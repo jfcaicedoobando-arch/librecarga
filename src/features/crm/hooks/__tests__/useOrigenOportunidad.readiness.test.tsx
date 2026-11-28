@@ -14,9 +14,11 @@ import { useOportunidadForm } from "../useOportunidadForm";
 const crear = vi.fn(async () => ({ id: "op" }));
 const actualizar = vi.fn(async () => ({}));
 const fetchOrigen = vi.fn<(id: string) => Promise<OrigenEmpresa>>();
-vi.mock("@/features/crm/hooks", () => ({
+vi.mock("../useOportunidades", () => ({
   useCrearOportunidad: () => ({ mutateAsync: crear, isPending: false }),
   useActualizarOportunidad: () => ({ mutateAsync: actualizar, isPending: false }),
+}));
+vi.mock("../useActividades", () => ({
   useCrearActividad: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock("@/features/crm/services/origenEmpresaCrm", () => ({

@@ -20,7 +20,7 @@ vi.mock("@/lib/ui/appFeedback", () => ({
 vi.mock("@/features/cxp/services", () => ({
   fetchFacturaParaEdicion: (...a: unknown[]) => fetchFacturaParaEdicion(...a),
 }));
-vi.mock("@/features/cxp/hooks", () => ({
+vi.mock("../useFacturaProveedorMutations", () => ({
   useActualizarFacturaProveedor: () => ({ mutateAsync, isPending: false }),
 }));
 

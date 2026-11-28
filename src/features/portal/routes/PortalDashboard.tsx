@@ -6,7 +6,6 @@ import { DashboardSkeleton } from "@/components/shared/skeletons";
 import { SolicitarCotizacionDialog } from "@/features/portal/components/SolicitarCotizacionDialog";
 
 import {
-  usePortalEmbarques,
   usePortalCotizaciones,
   usePortalClientUsers,
   usePortalClienteName,
@@ -39,7 +38,7 @@ export default function PortalDashboard() {
   // en silencio al primer cliente del usuario.
   const clientes = useMemo(() => opcionesSolicitante(clientUsers), [clientUsers]);
   const clienteIds = useMemo(() => clientes.map((c) => c.id), [clientes]);
-  const { data: embarques = [], isLoading: loadingEmb, isError: errorEmb, refetch: refetchEmb } = usePortalEmbarques(clienteIds);
+  const { data: resumen, isLoading: loadingEmb, isError: errorEmb, refetch: refetchEmb } = usePortalDashboardKpis(clienteIds);
   const { data: cotizaciones = [], isLoading: loadingCot, isError: errorCot, refetch: refetchCot } = usePortalCotizaciones(clienteIds);
   // B-068/B-076: la tarjeta de Facturación Pendiente se alimenta del MISMO
   // agregado que el estado de cuenta del portal — saldo real por moneda
@@ -48,12 +47,6 @@ export default function PortalDashboard() {
     clienteIds,
     soloConSaldo: true,
   });
-
-  const {
-    embarquesActivos,
-    proximosArribos,
-    estadoDistribucion,
-  } = usePortalDashboardKpis(embarques);
 
   const cargando = loadingClientes || loadingEmb || loadingCot;
 
@@ -88,37 +81,52 @@ export default function PortalDashboard() {
         clientes={clientes}
       />
 
-      {cargando ? (
-        <DashboardSkeleton kpis={3} charts={2} />
-      ) : (
-        <>
-          <PortalKpiGrid
-            values={{
-              embarques: embarquesActivos.length,
-              cotizaciones: cotizaciones.filter((c) => c.estado === "Enviada").length,
-              facturas: saldos.hasData ? saldos.kpis.facturasAdeudadas : null,
-            }}
-          />
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <PortalEstadoEmbarquesCard
-              total={embarquesActivos.length}
-              distribucion={estadoDistribucion}
-            />
-            <PortalProximosArribosCard items={proximosArribos} />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <FacturacionPendiente saldos={saldos} errorClientes={errorClientes} />
-            <PortalEmbarquesRecientesCard
-              embarques={embarquesActivos}
-              className="lg:col-span-2"
-            />
-          </div>
-        </>
+      {cargando ? <DashboardSkeleton kpis={3} charts={2} /> : (
+        <PortalDashboardDatos
+          resumen={resumen} errorEmb={errorEmb} errorClientes={errorClientes}
+          cotizaciones={cotizaciones} saldos={saldos}
+        />
       )}
 
     </PortalPageShell>
+  );
+}
+
+function PortalDashboardDatos({ resumen, errorEmb, errorClientes, cotizaciones, saldos }: {
+  resumen: ReturnType<typeof usePortalDashboardKpis>["data"];
+  errorEmb: boolean;
+  errorClientes: boolean;
+  cotizaciones: { estado: string }[];
+  saldos: ReturnType<typeof useEstadoCuenta>;
+}) {
+  const tieneDatos = !errorEmb || resumen !== undefined;
+  const total = resumen?.total ?? 0;
+  return (
+    <>
+      <PortalKpiGrid
+        values={{
+          embarques: tieneDatos ? total : null,
+          cotizaciones: cotizaciones.filter((c) => c.estado === "Enviada").length,
+          facturas: saldos.hasData ? saldos.kpis.facturasAdeudadas : null,
+        }}
+      />
+
+      {(tieneDatos) && <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <PortalEstadoEmbarquesCard
+          total={total}
+          distribucion={resumen?.distribucion ?? []}
+        />
+        <PortalProximosArribosCard items={resumen?.arribos ?? []} />
+      </div>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <FacturacionPendiente saldos={saldos} errorClientes={errorClientes} />
+        {(tieneDatos) && <PortalEmbarquesRecientesCard
+          embarques={resumen?.recientes ?? []}
+          className="lg:col-span-2"
+        />}
+      </div>
+    </>
   );
 }
 

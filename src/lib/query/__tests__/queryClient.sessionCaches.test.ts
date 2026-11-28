@@ -4,7 +4,7 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { registerSessionCache } from "@/lib/auth/sessionCacheRegistry";
 
 afterEach(() => queryClient.clear());
-it("invalidates registered data before a mutation's local refetch without revoking auth", async () => {
+it("allows local mutation effects without clearing unrelated session data", async () => {
   const order: string[] = [];
   const operation = captureAuthOperationScope();
   const unregister = registerSessionCache(() => order.push("invalidate-private-data"));
@@ -14,6 +14,6 @@ it("invalidates registered data before a mutation's local refetch without revoki
       onSuccess: () => { order.push("hook-refetch"); expect(operation.isCurrent()).toBe(true); },
     });
     await mutation.execute(undefined);
-    expect(order).toEqual(["write-complete", "invalidate-private-data", "hook-refetch"]);
+    expect(order).toEqual(["write-complete", "hook-refetch"]);
   } finally { unregister(); }
 });

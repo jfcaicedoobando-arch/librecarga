@@ -14,6 +14,13 @@ import type { OportunidadFormState } from "@/features/crm/domain/oportunidadForm
 const mutateAsync = vi.fn(async () => ({ id: "op-1" }));
 let formActual: OportunidadFormState = EMPTY_OPORTUNIDAD;
 
+vi.mock("@/features/crm/hooks/useOportunidades", () => ({
+  useCrearOportunidad: () => ({ mutateAsync, isPending: false }),
+  useActualizarOportunidad: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock("@/features/crm/hooks/useActividades", () => ({
+  useCrearActividad: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", () => ({
   useCrearOportunidad: () => ({ mutateAsync, isPending: false }),
   useActualizarOportunidad: () => ({ mutateAsync: vi.fn(), isPending: false }),

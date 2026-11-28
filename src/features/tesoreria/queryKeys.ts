@@ -1,6 +1,7 @@
 export const tesoreria = {
   all: ["tesoreria"] as const,
-  cuentas: (activas?: boolean) => ["tesoreria", "cuentas", activas] as const,
+  cuentas: (activas?: boolean, org?: string | null) => ["tesoreria", "cuentas", activas, org ?? null] as const,
+  cuentasAll: ["tesoreria", "cuentas"] as const,
   saldosCuentas: ["tesoreria", "saldos-cuentas"] as const,
   saldosCuentasPorOrg: (organizationId: string | null) =>
     ["tesoreria", "saldos-cuentas", organizationId ?? "none"] as const,

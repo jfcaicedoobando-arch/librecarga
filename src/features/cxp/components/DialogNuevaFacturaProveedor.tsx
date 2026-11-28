@@ -111,18 +111,22 @@ function DialogNuevaFacturaProveedorForm({
 
   const pasos = useCapturaFacturaPasos({ abierto: open, pendientes, validarDatos: ctl.validate });
 
+  const capturaIncompleta = ctl.capturaPendiente;
+  const reintentarCaptura = () => {
+    if (wiring.facturaIdPendiente) return wiring.reintentar();
+    if (capturaIncompleta || pasos.revisarDatos()) void ctl.submit();
+  };
   const footer = (
     <CapturaFacturaFooter
       pasos={pasos}
       guardando={ctl.isPending || wiring.cerrandoEntrada}
       puedeGuardar={ctl.puedeGuardar}
-      facturaIdPendiente={wiring.facturaIdPendiente}
+      facturaIdPendiente={capturaIncompleta ? capturaIncompleta.facturaId : wiring.facturaIdPendiente}
+      pasosPendientes={capturaIncompleta?.pendientes()}
       onCancelar={cerrarYLimpiar}
       // Con una factura ya creada y pendiente de marcarse como capturada,
       // "Guardar" reintenta sólo ese paso (nunca vuelve a insertar la factura).
-      onGuardar={() =>
-        wiring.facturaIdPendiente ? wiring.reintentar() : pasos.revisarDatos() && void ctl.submit()
-      }
+      onGuardar={reintentarCaptura}
     />
   );
 
@@ -165,7 +169,7 @@ function DialogNuevaFacturaProveedorForm({
           ) : undefined
         }
       >
-        <CapturaFacturaPasosBody
+        {!capturaIncompleta && <CapturaFacturaPasosBody
           ctl={ctl}
           pasos={pasos}
           categorias={cats.data ?? []}
@@ -176,7 +180,7 @@ function DialogNuevaFacturaProveedorForm({
           keyRenglonSospechoso={keyRenglonSospechoso}
           modoBuzon={modoBuzon}
           onCerrar={cerrarYLimpiar}
-        />
+        />}
 
     </FormDialogShell>
     </>

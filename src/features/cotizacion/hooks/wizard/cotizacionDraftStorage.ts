@@ -7,7 +7,8 @@
 import { safeLocalStorage } from "@/lib/browserStorage";
 import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/cotizacionForm";
 import { leerSnapshotVentasBorrador } from "./cotizacionDraftVentas";
-import type { ConceptoVentaCotizacion, FilaCostoLocal } from "@/features/cotizacion/types";
+import type { StoredDraft } from "../../domain/cotizacionDraft";
+import type { FilaCostoLocal } from "@/features/cotizacion/types";
 
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000; // 24 h
 /** VF-17: tolerancia de sesgo de reloj; un savedAt más allá es inválido. */
@@ -24,39 +25,7 @@ export { clearAllDrafts } from "@/lib/auth/clearSessionDrafts";
 export const draftKey = (userId: string, organizationId?: string | null): string =>
   `${DRAFT_KEY_PREFIX}${organizationId || "sin-org"}:${userId || "anon"}`;
 
-export interface StoredDraft {
-  version: 3 | 4;
-  userId?: string;
-  organizationId?: string | null;
-  conceptosUSD?: ConceptoVentaCotizacion[];
-  conceptosMXN?: ConceptoVentaCotizacion[];
-  tipoCambioUsd?: number | null;
-  costosSincronizados?: FilaCostoLocal[];
-  savedAt: number;
-  /** B-003 (v13.320.32): sin esto, recargar el wizard tras paso 1 duplicaba
-   *  la cotización — el `cotizacionId` vivía sólo en memoria React. */
-  cotizacionId: string | null;
-  /**
-   * v13.823.69: sello (`cotizaciones.updated_at`) vigente cuando se autoguardó
-   * el borrador. Al restaurar se compara contra el sello canónico del servidor:
-   * si cambió, hay conflicto y no se guarda encima. Ausente en drafts legacy
-   * (si tienen id pero no sello se exige abrir la versión servidor).
-   */
-  updatedAt?: string | null;
-  values: CotizacionFormValues;
-  /** Q-12: paso del wizard en el que estaba el usuario al autoguardar. */
-  currentStep: number;
-  /** Q-12: filas de costos internos (P&L) capturadas en el paso 2. */
-  costosInternos: FilaCostoLocal[];
-  /** Etiquetas de lo que NO se pudo restaurar (drafts legacy sin estos campos,
-   *  o el archivo MSDS que nunca se persiste por no ser serializable). */
-  noRestaurado: string[];
-  /** M-12 (v14-2): identificador de la pestaña que escribió el borrador.
-   *  Sirve para detectar que OTRA pestaña sobrescribió el draft (evento
-   *  `storage`) y avisar en vez de perder captura en silencio. Ausente en
-   *  drafts legacy (se tratan como de otra pestaña desconocida). */
-  tabId?: string;
-}
+export type { StoredDraft } from "../../domain/cotizacionDraft";
 
 /** Campos `Date` del form que se pierden al pasar por JSON.stringify. */
 const DATE_FIELDS: readonly (keyof CotizacionFormValues)[] = ["validezPropuesta"];

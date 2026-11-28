@@ -12,7 +12,7 @@ vi.mock("@/lib/auth/authOperationScope", () => ({
 vi.mock("@/hooks/shared/useOrgFilter", () => ({
   useOrgFilter: () => ({ organizationId: "org-a", orgListo: true }),
 }));
-vi.mock("@/features/crm/hooks", () => ({
+vi.mock("../leads/bulk", () => ({
   useCrearLeadsBulk: () => ({ mutateAsync: mocks.mutate, isPending: false }),
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));

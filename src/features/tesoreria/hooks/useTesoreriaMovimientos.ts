@@ -73,10 +73,9 @@ export function useSugerirCandidatos(mov: MovimientoBBVA | null) {
 }
 
 export function useConciliarPago() {
-  const { user } = useAuth();
   return useMutationWithFeedback({
     mutationFn: (v: { movId: string; tipo: "cxc" | "cxp"; pagoId: string }) =>
-      conciliarConPago(v.movId, v.tipo, v.pagoId, user?.id ?? null),
+      conciliarConPago(v.movId, v.tipo, v.pagoId),
     invalidate: queryKeys.tesoreria.all,
     successTitle: "Movimiento conciliado",
     errorTitle: "Error al conciliar",

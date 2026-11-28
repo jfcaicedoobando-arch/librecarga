@@ -18,7 +18,7 @@ import { join } from "node:path";
 const ROOT = process.cwd();
 const FILES = [
   "supabase/functions/facturapi-emitir/index.ts",
-  "supabase/functions/facturapi-cancelar/index.ts",
+  "supabase/functions/facturapi-cancelar/ejecutarCancelacionFactura.ts",
   "supabase/functions/facturapi-emitir-rep/index.ts",
   "supabase/functions/facturapi-cancelar-rep/index.ts",
   "supabase/functions/facturapi-emitir-nota-credito/index.ts",
@@ -29,10 +29,11 @@ describe("facturapi multi-tenant guardrail", () => {
   for (const rel of FILES) {
     it(`${rel} resuelve la API key vía helper multi-tenant`, () => {
       const src = readFileSync(join(ROOT, rel), "utf8");
-      expect(src).toContain('from "../_shared/facturapiAuth.ts"');
       // Acepta la forma directa o vía getFacturapiClient (que internamente la llama).
       const usaDirecto = /resolveFacturapiKey\(\s*supabase/.test(src);
       const usaSdkHelper = /getFacturapiClient\(\s*supabase/.test(src);
+      if (usaDirecto) expect(src).toContain('from "../_shared/facturapiAuth.ts"');
+      else expect(src).toContain('from "../_shared/facturapiClient.ts"');
       expect(usaDirecto || usaSdkHelper).toBe(true);
     });
 

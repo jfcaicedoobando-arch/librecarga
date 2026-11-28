@@ -6,7 +6,8 @@
 import { useCallback, useRef, useState } from "react";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { enfocarPrimerInvalido } from "@/lib/ui/enfocarPrimerInvalido";
-import { useCrearLead, useCrearActividad } from "@/features/crm/hooks";
+import { useCrearLead } from "./leads/mutations";
+import { useCrearActividad } from "./useActividades";
 import { actividadDefaultFechaMx } from "@/features/crm/domain/actividadDefaultFecha";
 import { mxLocalToUtcIso } from "@/lib/date/mx";
 import { emailLooksValid } from "@/features/cliente/components/nuevoClienteValidators";

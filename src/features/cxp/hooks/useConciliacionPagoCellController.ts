@@ -4,7 +4,6 @@
  */
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/lib/contexts/AuthContext";
 import { queryKeys } from "@/lib/query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { sugerirMovsParaPagoProveedor } from "@/features/cxp/services/conciliacionBancaria";
@@ -26,7 +25,6 @@ export function useConciliacionPagoCellController({
 }: Params) {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
-  const { user } = useAuth();
 
   const candidatos = useQuery({
     queryKey: queryKeys.cxp.conciliacionCandidatos(pagoId, { fechaPago, monto, moneda, tipoCambio, cuentaBancariaId }),
@@ -45,7 +43,7 @@ export function useConciliacionPagoCellController({
   };
 
   const vincular = useMutation({
-    mutationFn: (movId: string) => conciliarConPago(movId, "cxp", pagoId, user?.id ?? null),
+    mutationFn: (movId: string) => conciliarConPago(movId, "cxp", pagoId),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Movimiento vinculado al pago" });
       invalidar();

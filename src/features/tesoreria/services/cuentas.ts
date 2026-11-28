@@ -21,9 +21,10 @@ function etiquetaCuentaBitacora(cuenta: Pick<CuentaBancaria, "banco" | "alias" |
   return [cuenta.alias || cuenta.banco, cuenta.moneda].filter(Boolean).join(" · ");
 }
 
-export async function listarCuentas(activas = true): Promise<CuentaBancaria[]> {
+export async function listarCuentas(activas = true, organizationId?: string | null): Promise<CuentaBancaria[]> {
   // FIX BL-10: las cuentas eliminadas nunca se listan aquí; `activas` es filtro adicional.
   let q = supabase.from("cuentas_bancarias").select(CUENTA_BANCARIA_COLUMNS).is("deleted_at", null).order("alias", { ascending: true });
+  if (organizationId) q = q.eq("organization_id", organizationId);
   if (activas) q = q.eq("activa", true);
   // MNY-03: antes `unwrapOr(q, [])` convertía un error (o RLS) en "sin cuentas"
   // y la pantalla ofrecía dar de alta una cuenta que sí existe. El error se

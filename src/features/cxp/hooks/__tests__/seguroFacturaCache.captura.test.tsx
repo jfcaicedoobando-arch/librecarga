@@ -8,7 +8,7 @@ const svc = vi.hoisted(() => ({ submit: vi.fn(), crear: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: vi.fn(() => { throw new Error("I/O no simulado"); }), rpc: vi.fn(() => { throw new Error("RPC no simulado"); }) } }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "operador" } }) }));
 vi.mock("@/hooks/shared", () => ({ useOrgFilter: () => ({ organizationId: "org-a" }) }));
-vi.mock("@/features/cxp/hooks", () => ({ useCrearFacturaProveedor: () => ({ mutateAsync: svc.crear, isPending: false }) }));
+vi.mock("../useFacturaProveedorMutations", () => ({ useCrearFacturaProveedor: () => ({ mutateAsync: svc.crear, isPending: false }) }));
 vi.mock("@/features/cxp/services", () => ({}));
 vi.mock("@/features/proveedor/services", () => ({ findProveedorByRfcEnOrg: vi.fn() }));
 vi.mock("../useNuevaFacturaProveedorForm.submit", () => ({ runSubmit: svc.submit }));

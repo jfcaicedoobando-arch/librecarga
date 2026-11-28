@@ -855,6 +855,13 @@
       "when": 1795831200000,
       "tag": "0121_or041_cartera_cxc_al_corte",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1795834800000,
+      "tag": "0122_arquitectura_captura_conciliacion_portal",
+      "breakpoints": true
     }
   ]
 }

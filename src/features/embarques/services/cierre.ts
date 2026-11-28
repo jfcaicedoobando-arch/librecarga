@@ -1,39 +1,8 @@
+import { olvidarEmbarqueInterno } from "./internoEmbarque";
 import { supabase } from "@/integrations/supabase/client";
 
-export type ReglaCierre =
-  | "cxc_sin_pendientes"
-  | "cxp_sin_pendientes"
-  | "documentos_completos"
-  | "pnl_margen_minimo"
-  | "comision_calculada";
-
-export interface CierreCheck {
-  regla: ReglaCierre;
-  ok: boolean;
-  detalle?: Record<string, unknown>;
-}
-
-export interface CierreValidacion {
-  puede_cerrar: boolean;
-  estatus_actual?: string;
-  cerrado?: boolean;
-  checks: CierreCheck[];
-  error?: string;
-}
-
-export interface CierreLogEntry {
-  id: string;
-  embarque_id: string;
-  accion: "cerrar" | "cerrar_forzado" | "cerrar_automatico" | "reabrir";
-  usuario_id: string | null;
-  usuario_email?: string | null;
-  motivo: string | null;
-  snapshot: Record<string, unknown> | null;
-  created_at: string;
-  organization_id?: string | null;
-  origen?: "log" | "bitacora";
-}
-
+import type { CierreLogEntry, CierreValidacion } from "../domain/cierreTipos";
+export type { CierreCheck, CierreLogEntry, CierreValidacion, ReglaCierre } from "../domain/cierreTipos";
 
 export async function validarCierre(embarqueId: string): Promise<CierreValidacion> {
   // SAFE-CAST: RPC tipada como Json en types.ts generados.
@@ -52,9 +21,13 @@ export async function cerrarEmbarque(embarqueId: string, confirmacion?: string):
     ? await supabase.rpc("forzar_cierre_embarque", { p_embarque_id: embarqueId, p_confirmacion: confirmacion })
     : await supabase.rpc("cerrar_embarque", { p_embarque_id: embarqueId });
   if (error) {
-    if ((error.message ?? "").includes(MSG_YA_CERRADO)) return { yaCerrado: true };
+    if ((error.message ?? "").includes(MSG_YA_CERRADO)) {
+      olvidarEmbarqueInterno(embarqueId);
+      return { yaCerrado: true };
+    }
     throw new Error(error.message);
   }
+  olvidarEmbarqueInterno(embarqueId);
   return data && typeof data === "object" && "forzado_admin" in data && data.forzado_admin === true
     ? { yaCerrado: false, forzado: true } : { yaCerrado: false };
 }
@@ -83,7 +56,9 @@ export async function reabrirEmbarque(
   // v13.823.47 — un claim de idempotencia en vuelo (`__idempotency_pending`)
   // NO reabrió el embarque: el caller no debe anunciarlo como éxito.
   const bag = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
-  return { pendiente: bag.__idempotency_pending === true };
+  const pendiente = bag.__idempotency_pending === true;
+  if (!pendiente) olvidarEmbarqueInterno(embarqueId);
+  return { pendiente };
 }
 
 export async function fetchCierreLog(embarqueId: string): Promise<CierreLogEntry[]> {

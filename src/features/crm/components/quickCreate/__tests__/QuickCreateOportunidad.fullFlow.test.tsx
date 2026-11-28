@@ -23,6 +23,13 @@ const ORIGEN = {
   vendedorId: "u-dueno", vendedorEmail: "dueno@example.test",
 };
 
+vi.mock("@/features/crm/hooks/useOportunidades", () => ({
+  useCrearOportunidad: () => ({ mutateAsync: mocks.crear, isPending: false }),
+  useActualizarOportunidad: () => ({ mutateAsync: mocks.actualizar, isPending: false }),
+}));
+vi.mock("@/features/crm/hooks/useActividades", () => ({
+  useCrearActividad: () => ({ mutateAsync: mocks.actividad, isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", async () => {
   const real = await vi.importActual<typeof import("@/features/crm/hooks/useOportunidadForm")>(
     "@/features/crm/hooks/useOportunidadForm",

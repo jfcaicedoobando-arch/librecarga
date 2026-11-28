@@ -1,120 +1,100 @@
-import { invalidateSessionCacheEntries } from "@/lib/auth/sessionCacheRegistry";
-/**
- * RG7/RG9/RG19/RG21 (Ola 3) — lógica de tenant activo del super admin.
- * Extraída de `OrganizationContext.tsx` para respetar el límite de 200 líneas.
- */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { notifyError } from "@/lib/ui/appFeedback";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  getSuperAdminOrg,
-  listActiveOrganizations,
-  setSuperAdminOrg,
-} from "@/services/organization";
-import { safeLocalStorage, STORAGE_KEYS } from "@/lib/browserStorage";
+import { getSuperAdminOrg, listActiveOrganizations, setSuperAdminOrg } from "@/services/organization";
+import { revokeAuthOperations, syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 import { logger } from "@/lib/observability/logger";
 import type { Organization } from "./types";
 
-export interface SuperAdminOrgState {
-  organizations: Organization[];
-  activeId: string | null;
-  loading: boolean;
-  errorOrganizaciones: boolean;
-  reintentarCargaOrganizaciones: () => void;
-  cambiarTenant: (id: string | null) => void;
-}
-
-export function useSuperAdminOrgs(enabled: boolean): SuperAdminOrgState {
+export function useSuperAdminOrgs(userId: string | null) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [errorOrganizaciones, setError] = useState(false);
+  const running = useRef<object | null>(null);
+  const mountedFor = useRef<string | null>(null);
   const queryClient = useQueryClient();
-  // RG19: token monotónico para que sólo el cambio de tenant MÁS RECIENTE haga
-  // la limpieza final de caché (evita la carrera del doble clear).
-  const tenantSeq = useRef(0);
 
-  // RG7: try/catch/finally; antes un fallo dejaba `loading` en true para siempre
-  // y el super admin quedaba atrapado sin lista ni forma de reintentar.
   const cargarOrganizaciones = useCallback(async () => {
-    if (!enabled) return;
-    setLoading(true);
+    if (!userId || running.current) return;
+    const request = {};
+    running.current = request;
+    setBusy(true);
     setError(false);
     try {
-      const orgList = await listActiveOrganizations();
+      const [orgList, serverId] = await Promise.all([listActiveOrganizations(), getSuperAdminOrg()]);
+      if (running.current !== request) return;
       setOrganizations(orgList);
-      const stored = safeLocalStorage.getItem(STORAGE_KEYS.superAdminActiveOrg);
-      // El super admin administra la plataforma, NO es miembro de un tenant:
-      // sólo se restaura la preferencia que él eligió explícitamente.
-      let siguiente = stored && orgList.some((o) => o.id === stored) ? stored : null;
-      // RG9: sin preferencia local, LEER la del servidor antes de tocar nada;
-      // el arranque anterior la machacaba enviando `null`.
-      if (!siguiente) {
-        const serverId = await getSuperAdminOrg().catch((err: unknown) => {
-          logger.warn("organization", "No se pudo leer el tenant activo del servidor", err);
-          return null;
-        });
-        if (serverId && orgList.some((o) => o.id === serverId)) {
-          siguiente = serverId;
-          safeLocalStorage.setItem(STORAGE_KEYS.superAdminActiveOrg, serverId);
-        }
-      }
-      setActiveId(siguiente);
-      // Sólo se re-sincroniza el servidor cuando había preferencia local que
-      // restaurar; sin ella NO se envía nada (RG9).
-      if (stored) {
-        await setSuperAdminOrg(siguiente).catch((err: unknown) =>
-          logger.warn("organization", "No se pudo re-sincronizar el tenant activo", err),
-        );
-      }
-    } catch (err) {
-      logger.warn("organization", "Falló la carga de organizaciones del super admin", err);
+      setActiveId(orgList.some((org) => org.id === serverId) ? serverId : null);
+    } catch (error) {
+      if (running.current !== request) return;
+      logger.warn("organization", "Falló la carga de organizaciones del super admin", error);
       setError(true);
     } finally {
-      setLoading(false);
+      if (running.current === request) {
+        running.current = null;
+        setLoadedFor(userId);
+        setBusy(false);
+      }
     }
-  }, [enabled]);
+  }, [userId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    mountedFor.current = userId;
+    setOrganizations([]);
+    setActiveId(null);
+    setLoadedFor(null);
+    setBusy(false);
+    setError(false);
     void cargarOrganizaciones();
-  }, [cargarOrganizaciones]);
+    return () => {
+      mountedFor.current = null;
+      running.current = null;
+    };
+  }, [userId, cargarOrganizaciones]);
 
-  const cambiarTenant = useCallback(
-    (id: string | null) => {
-      setActiveId(id);
-      if (id) safeLocalStorage.setItem(STORAGE_KEYS.superAdminActiveOrg, id);
-      else safeLocalStorage.removeItem(STORAGE_KEYS.superAdminActiveOrg);
-      // El tenant activo se persiste en el servidor: las RPC de agregación lo
-      // resuelven con `org_scope()`. Se limpia la caché antes del round-trip y,
-      // si sigue siendo el cambio más reciente, también después.
-      const seq = ++tenantSeq.current;
-      invalidateSessionCacheEntries();
-      queryClient.clear();
-      void setSuperAdminOrg(id)
-        // RG21: antes el catch era silencioso y el tenant quedaba distinto
-        // entre pestañas sin dejar rastro.
-        .catch((err: unknown) =>
-          logger.warn("organization", "No se pudo persistir el tenant activo en el servidor", err),
-        )
-        .finally(() => {
-          if (seq === tenantSeq.current) {
-            invalidateSessionCacheEntries();
-            queryClient.clear();
-          }
-        });
-    },
-    [queryClient],
-  );
+  const aplicarConfirmacion = useCallback((confirmado: string | null) => {
+    syncActiveOrganizationScope({ userId, organizationId: confirmado });
+    queryClient.clear();
+    setActiveId(confirmado);
+  }, [queryClient, userId]);
 
-  const reintentarCargaOrganizaciones = useCallback(() => {
-    void cargarOrganizaciones();
-  }, [cargarOrganizaciones]);
+  const cambiarTenant = useCallback(async (id: string | null): Promise<boolean> => {
+    if (!userId || mountedFor.current !== userId || running.current || loadedFor !== userId) return false;
+    if (id === activeId) return true;
+    const request = {};
+    running.current = request;
+    setBusy(true);
+    revokeAuthOperations();
+    try {
+      await setSuperAdminOrg(id);
+      if (running.current !== request) return false;
+      aplicarConfirmacion(id);
+      return true;
+    } catch (error) {
+      if (running.current !== request) return false;
+      const confirmado = await getSuperAdminOrg().catch(() => undefined);
+      if (running.current !== request) return false;
+      if (confirmado !== activeId) aplicarConfirmacion(confirmado ?? null);
+      if (confirmado === id) return true;
+      if (confirmado === undefined) setError(true);
+      notifyError(undefined, { title: "No se pudo confirmar el cambio de organización", error });
+      return false;
+    } finally {
+      if (running.current === request) {
+        running.current = null;
+        setBusy(false);
+      }
+    }
+  }, [activeId, aplicarConfirmacion, loadedFor, userId]);
 
   return {
-    organizations,
-    activeId,
-    loading,
+    organizations: loadedFor === userId ? organizations : [],
+    activeId: loadedFor === userId ? activeId : null,
+    loading: Boolean(userId) && (busy || loadedFor !== userId),
     errorOrganizaciones,
-    reintentarCargaOrganizaciones,
+    reintentarCargaOrganizaciones: cargarOrganizaciones,
     cambiarTenant,
   };
 }

@@ -12752,6 +12752,10 @@ export type Database = {
           utilidad_prorrateada_mxn: number
         }[]
       }
+      completar_conceptos_captura_proveedor: {
+        Args: { p_conceptos: Json; p_factura: string; p_org: string }
+        Returns: undefined
+      }
       complete_onboarding: {
         Args: {
           _direccion: string
@@ -12764,6 +12768,10 @@ export type Database = {
       conciliacion_resumen: {
         Args: { p_cuenta_bancaria_id: string }
         Returns: Json
+      }
+      conciliar_movimiento_pago: {
+        Args: { p_mov: string; p_pago: string; p_tipo: string }
+        Returns: undefined
       }
       conciliar_tesoreria_proveedor: {
         Args: { p_factura_id?: string; p_proveedor_id?: string }
@@ -14626,6 +14634,13 @@ export type Database = {
       pago_detalle: { Args: { p_id: string; p_tipo: string }; Returns: Json }
       pago_rep_anulado: { Args: { p_estado_rep: string }; Returns: boolean }
       pnl_financiero_embarque: { Args: { _embarque_id: string }; Returns: Json }
+      portal_embarques_distribucion: {
+        Args: { p_clientes: string[] }
+        Returns: {
+          estado: string
+          total: number
+        }[]
+      }
       portal_factura_resumen_saldo: {
         Args: { p_factura_id: string }
         Returns: {

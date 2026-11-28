@@ -1,20 +1,15 @@
 /**
  * Estado del formulario de subida al buzón CxP: dos ranuras (PDF + XML),
  * lectura automática del CFDI y detección del proveedor por RFC.
- *
- * v13.506.0 — El operador también marca a qué conceptos de costo del embarque
- * corresponde el documento (sugerencia para contabilidad).
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emparejarArchivosEntrantes, validarParejaEntrante } from "@/lib/domain/facturasEntrantes";
 import { extraerCfdiXmlMetaDeArchivo, metaCfdiUtil, type CfdiXmlMeta } from "@/lib/domain/cfdiXmlMeta";
 import { findProveedorByRfcEnOrg } from "@/features/proveedor/services/duplicadoRfc";
 import { notifyError } from "@/lib/ui/appFeedback";
 
-export interface ProveedorDetectado {
-  id: string;
-  nombre: string;
-}
+import { datosDeclarados, type ProveedorDetectado } from "./useSubirEntranteForm.datos";
+export type { ProveedorDetectado } from "./useSubirEntranteForm.datos";
 
 /** Concepto de costo marcado por el operador, con su importe sugerido. */
 export interface ConceptoSugeridoSeleccion {
@@ -31,50 +26,56 @@ export function useSubirEntranteForm({ organizationId }: Args) {
   const [pdf, setPdf] = useState<File | null>(null);
   const [xml, setXml] = useState<File | null>(null);
   const [meta, setMeta] = useState<CfdiXmlMeta | null>(null);
-  const [proveedor, setProveedor] = useState<ProveedorDetectado | null>(null);
+  const [proveedorManual, setProveedorManual] = useState<ProveedorDetectado | null>();
   const [proveedorDetectado, setProveedorDetectado] = useState<ProveedorDetectado | null>(null);
   const [nota, setNota] = useState("");
   // v13.503.0 — Monto declarado por operaciones (se coteja contra lo costeado).
-  const [montoDeclarado, setMontoDeclarado] = useState<number | null>(null);
-  const [monedaDeclarada, setMonedaDeclarada] = useState("MXN");
+  const [montoManual, setMontoDeclarado] = useState<number | null>();
+  const [monedaManual, setMonedaDeclarada] = useState<string>();
   // v13.506.0 — Conceptos de costo que el operador dice que cubre el documento.
   const [conceptos, setConceptos] = useState<Record<string, ConceptoSugeridoSeleccion>>({});
   const [sinCostoCapturado, setSinCostoCapturado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [leyendoXml, setLeyendoXml] = useState(false);
 
+  const xmlRequest = useRef(0);
+  const { proveedor, montoDeclarado, monedaDeclarada } = datosDeclarados({
+    meta, proveedorManual, proveedorDetectado, montoManual, monedaManual,
+  });
+
   const limpiar = useCallback(() => {
+    xmlRequest.current += 1;
+    setLeyendoXml(false);
     setPdf(null);
     setXml(null);
     setMeta(null);
-    setProveedor(null);
+    setProveedorManual(undefined);
     setProveedorDetectado(null);
     setNota("");
-    setMontoDeclarado(null);
-    setMonedaDeclarada("MXN");
+    setMontoDeclarado(undefined);
+    setMonedaDeclarada(undefined);
     setConceptos({});
     setSinCostoCapturado(false);
     setError(null);
   }, []);
 
-  const procesarXml = useCallback(async (archivo: File) => {
+  useLayoutEffect(() => {
+    limpiar();
+    return () => { xmlRequest.current += 1; };
+  }, [organizationId, limpiar]);
+
+  const procesarXml = useCallback(async (archivo: File, request: number) => {
     setLeyendoXml(true);
     try {
       const leido = await extraerCfdiXmlMetaDeArchivo(archivo);
+      if (request !== xmlRequest.current) return;
       setMeta(leido);
-      // v13.744.0 — Prellena con el SUBTOTAL (sin IVA) del CFDI, porque los
-      // costos del ERP se manejan sin impuestos. Si el XML no trae subtotal,
-      // se usa el total como último recurso.
-      const base = leido.subTotal != null && leido.subTotal > 0 ? leido.subTotal : leido.total;
-      if (base != null && base > 0) setMontoDeclarado(base);
-      if (leido.moneda) setMonedaDeclarada(leido.moneda);
       const encontrado = leido.rfcEmisor
         ? await findProveedorByRfcEnOrg(leido.rfcEmisor, organizationId)
         : null;
-      setProveedorDetectado(encontrado);
-      // Sugerencia: sólo prellena si el operador aún no eligió a mano.
-      if (encontrado) setProveedor((actual) => actual ?? encontrado);
+      if (request === xmlRequest.current) setProveedorDetectado(encontrado);
     } catch (e) {
+      if (request !== xmlRequest.current) return;
       notifyError(undefined, {
         title: "No se pudo leer el XML; puedes subirlo igual y contabilidad lo revisará.",
         error: e,
@@ -82,34 +83,41 @@ export function useSubirEntranteForm({ organizationId }: Args) {
       });
       setMeta(null);
     } finally {
-      setLeyendoXml(false);
+      if (request === xmlRequest.current) setLeyendoXml(false);
     }
   }, [organizationId]);
+
+  const cambiarXml = useCallback((archivo: File | null) => {
+    const request = ++xmlRequest.current;
+    setXml(archivo);
+    setMeta(null);
+    setProveedorDetectado(null);
+    setLeyendoXml(false);
+    if (proveedorManual === undefined) setConceptos({});
+    if (archivo) void procesarXml(archivo, request);
+  }, [procesarXml, proveedorManual]);
 
   /** Acepta una selección múltiple y la acomoda en las dos ranuras. */
   const agregarArchivos = useCallback((archivos: readonly File[]) => {
     const pareja = emparejarArchivosEntrantes(archivos, { pdf, xml });
     setPdf(pareja.pdf);
-    setXml(pareja.xml);
+    if (pareja.xml !== xml) cambiarXml(pareja.xml);
     setError(
       pareja.ignorados.length > 0
         ? "Sólo se usa un PDF y un XML por factura; los demás archivos se ignoraron."
         : validarParejaEntrante({ pdf: pareja.pdf, xml: pareja.xml }),
     );
-    if (pareja.xml && pareja.xml !== xml) void procesarXml(pareja.xml);
-  }, [pdf, xml, procesarXml]);
+  }, [pdf, xml, cambiarXml]);
 
   const quitarPdf = useCallback(() => { setPdf(null); setError(null); }, []);
   const quitarXml = useCallback(() => {
-    setXml(null);
-    setMeta(null);
-    setProveedorDetectado(null);
+    cambiarXml(null);
     setError(null);
-  }, []);
+  }, [cambiarXml]);
 
   /** Al cambiar de proveedor los conceptos marcados ya no aplican. */
   const elegirProveedor = useCallback((sel: ProveedorDetectado | null) => {
-    setProveedor(sel);
+    setProveedorManual(sel);
     setConceptos({});
   }, []);
 

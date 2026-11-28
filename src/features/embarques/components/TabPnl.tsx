@@ -6,8 +6,9 @@
 import { KpiGridSkeleton } from "@/components/shared/skeletons";
 import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { fmtPnl, pctPnl, deltaPnl, centavosPnl } from "@/lib/formatters/pnl";
-import { calcularAlertasPnl, PNL_UMBRAL_MARGEN_MIN_PCT } from "@/features/embarques/domain/pnlAlertas";
+import { fmtPnl, pctPnl } from "@/lib/formatters/pnl";
+import { proyectarPnl } from "@/features/embarques/domain/proyectarPnl";
+import { PNL_UMBRAL_MARGEN_MIN_PCT } from "@/features/embarques/domain/pnlAlertas";
 import { usePnlFinanciero } from "@/features/embarques/hooks/usePnlFinanciero";
 import { useFocusSection } from "@/features/embarques/hooks/useFocusSection";
 import { KpiCard } from "@/components/shared/KpiCard";
@@ -47,41 +48,12 @@ export function TabPnl({ embarqueId, estadoEmbarque, monedasExtranjeras = [] }: 
     );
   }
 
-  // P2-7: redondeo a centavos antes de restar, igual que `computeEmbarqueKpis`
-  // en el tab Costos. Así Costos y Utilidad muestran la misma cifra y la
-  // utilidad mostrada es la resta de la venta y el costo mostrados.
-  const ventaReal = data.venta.real_mxn !== null && Number.isFinite(data.venta.real_mxn)
-    ? centavosPnl(data.venta.real_mxn) : null;
-  const costoReal = data.costo.real_mxn !== null && Number.isFinite(data.costo.real_mxn)
-    ? centavosPnl(data.costo.real_mxn) : null;
-  const ventaPresup = centavosPnl(data.venta.presupuestada_mxn);
-  const costoPresup = centavosPnl(data.costo.presupuestado_mxn);
-  const utilidadPresup = centavosPnl(ventaPresup - costoPresup);
-  const margenPresup = ventaPresup > 0 ? (utilidadPresup / ventaPresup) * 100 : 0;
-
-
-  const coberturaNoEvaluada = data.seguros_cobertura?.evaluada !== true;
-  const segurosInconsistentes = data.seguros_cobertura?.inconsistentes ?? 0;
-  const documentacionNoEvaluada = data.costos_documentacion?.evaluada !== true;
-  const conceptosSinDocumentar = data.costos_documentacion?.sin_documentar ?? 0;
-  const costosIncompletos = data.estado_costos === "incompleto" || costoReal === null
-    || coberturaNoEvaluada || segurosInconsistentes > 0
-    || documentacionNoEvaluada || conceptosSinDocumentar > 0;
-  const ingresos = data.ingresos_documentacion;
-  const ingresosNoEvaluados = ingresos?.evaluada !== true;
-  const ingresosIncompletos = data.estado_ingresos !== "completo" || ingresosNoEvaluados || ventaReal === null
-    || (ingresos?.notas_credito_sin_base ?? 0) > 0 || (ingresos?.notas_credito_sin_valoracion ?? 0) > 0
-    || (ingresos?.facturas_sin_valoracion ?? 0) > 0 || (ingresos?.repartos_provisionales ?? 0) > 0
-    || (ingresos?.desbordamientos ?? 0) > 0;
-  const actividadIngresos = (ingresos?.facturas ?? 0) > 0 || (ingresos?.notas_credito_activas ?? 0) > 0;
-  const dVenta = deltaPnl(ventaReal ?? 0, ventaPresup);
-  const dCosto = deltaPnl(costoReal ?? 0, costoPresup);
-  const { utilidadReal, margenReal, alertaSobrecosto, alertaVenta, alertaMargen, sinActividadReal } =
-    calcularAlertasPnl({
-      ventaReal, costoReal, ventaPresup, costoPresup, deltaCostoPct: dCosto.pct, estadoEmbarque, costosIncompletos,
-      ingresosIncompletos, actividadIngresos,
-    });
-  const dUtilidad = deltaPnl(utilidadReal ?? 0, utilidadPresup);
+  const {
+    ventaReal, costoReal, ventaPresup, costoPresup, utilidadPresup, margenPresup,
+     coberturaNoEvaluada, segurosInconsistentes, documentacionNoEvaluada, conceptosSinDocumentar, costosIncompletos,
+     ingresos, ingresosNoEvaluados, ingresosIncompletos, dVenta, dCosto,
+     utilidadReal, margenReal, alertaSobrecosto, alertaVenta, alertaMargen, sinActividadReal, dUtilidad
+  } = proyectarPnl(data, estadoEmbarque);
 
   return (
     <div className="space-y-6">

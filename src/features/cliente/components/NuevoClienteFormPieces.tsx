@@ -3,11 +3,11 @@
  * Aislado del Dialog para mantenerlo ≤200 líneas.
  */
 import { useState } from "react";
-import { Upload, FileText, CheckCircle2, Sparkles } from "lucide-react";
+import { Upload, FileText, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { PrellenadoBadge } from "./PrellenadoBadge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 
@@ -100,17 +100,6 @@ export function ModoAltaTabs({ modo, onChange }: ModoTabsProps) {
         Subir CSF (PDF)
       </ToggleGroupItem>
     </ToggleGroup>
-  );
-}
-
-/** Badge "Prellenado desde CSF" usado junto al label cuando el campo vino del PDF. */
-export function PrellenadoBadge() {
-  return (
-    <Badge variant="secondary" className="ml-2 text-3xs gap-0.5 px-1.5 py-0 h-4 font-medium">
-      <Sparkles aria-hidden="true" className="h-2.5 w-2.5" />
-      <span aria-hidden="true">CSF</span>
-      <span className="sr-only">Extraído de la CSF</span>
-    </Badge>
   );
 }
 

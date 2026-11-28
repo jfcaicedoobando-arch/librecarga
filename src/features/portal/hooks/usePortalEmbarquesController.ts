@@ -25,7 +25,8 @@ function embarqueMatchesSearch(e: EmbarqueRow, estadoVisual: string, q: string):
 export function usePortalEmbarquesController() {
   const cuentas = usePortalClientUsers();
   const clienteIds = useMemo(() => (cuentas.data ?? []).map((cu) => cu.cliente_id), [cuentas.data]);
-  const { data: embarques = [], isLoading, isError, refetch } = usePortalEmbarques(clienteIds);
+  const consulta = usePortalEmbarques(clienteIds);
+  const { data: embarques = [], isLoading, isError, refetch } = consulta;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const initialEstado = searchParams.get("estado") || "todos";
@@ -81,7 +82,11 @@ export function usePortalEmbarquesController() {
 
   return {
     isLoading: cuentas.isLoading || isLoading,
-    isError: cuentas.isError || isError,
+    isError: cuentas.isError || (isError && embarques.length === 0),
+    hayMas: consulta.hasNextPage,
+    cargandoMas: consulta.isFetchingNextPage,
+    errorCargandoMas: consulta.isFetchNextPageError,
+    cargarMas: consulta.fetchNextPage,
     errorCuentas: cuentas.isError,
     refetch: cuentas.isError || cuentas.isLoading ? cuentas.refetch : refetch,
     embarques,

@@ -21,15 +21,13 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
   // Analogía: cambias de archivero, así que volvemos al índice, no a la gaveta
   // que ya no existe.
   const cambiarA = useCallback(
-    (id: string) => {
-      setActiveOrganization(id);
-      navigate("/", { replace: true });
+    async (id: string) => {
+      if (await setActiveOrganization(id)) navigate("/", { replace: true });
     },
     [setActiveOrganization, navigate],
   );
-  const salirATablero = useCallback(() => {
-    clearActiveOrganization();
-    navigate("/", { replace: true });
+  const salirATablero = useCallback(async () => {
+    if (await clearActiveOrganization()) navigate("/", { replace: true });
   }, [clearActiveOrganization, navigate]);
 
   if (!isSuperAdmin || organizations.length === 0) return null;

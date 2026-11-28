@@ -12,7 +12,7 @@ const Login = lazy(() => import("@/features/auth/routes/Login"));
 const ResetPassword = lazy(() => import("@/features/auth/routes/ResetPassword"));
 const NotFound = lazy(() => import("@/features/auth/routes/NotFound"));
 const SinAcceso = lazy(() => import("@/features/auth/routes/SinAcceso"));
-const TrackingPublico = lazy(() => import("@/features/auth/routes/TrackingPublico"));
+const TrackingPublico = lazy(() => import("@/features/embarques/routes/TrackingPublico"));
 const HomeRoute = lazy(() => import("@/features/marketing/routes/HomeRoute"));
 const LogoPreview = lazy(() => import("@/features/marketing/routes/LogoPreview"));
 const Privacidad = lazy(() => import("@/features/legal/routes/Privacidad"));

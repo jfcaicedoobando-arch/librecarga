@@ -30,6 +30,8 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
   LC_MOVIMIENTO_MANUAL_FECHA_ANTES_CORTE:
     "La fecha del movimiento es anterior al corte de saldo inicial de la cuenta. Ajusta la fecha o el saldo inicial de la cuenta.",
   // N5 (v13.823.386): sentido bancario al conciliar.
+  LC_CONCILIACION_CONCURRENTE:
+    "El movimiento cambió mientras conciliabas. Recarga e inténtalo de nuevo.",
   LC_MOVIMIENTO_SENTIDO_COBRO:
     "Un cobro de cliente sólo se concilia con un depósito (abono) en la cuenta. Este movimiento es un cargo (salida de dinero).",
   LC_MOVIMIENTO_SENTIDO_DEVOLUCION:

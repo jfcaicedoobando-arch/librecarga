@@ -18,6 +18,9 @@ vi.mock("@/features/crm/hooks/useLeadsDuplicados", () => ({
   useDuplicadoLead: (clave: unknown, habilitado?: boolean) => duplicadoLead(clave, habilitado),
   useDuplicadosLote: (filas: unknown) => duplicadosLote(filas),
 }));
+vi.mock("@/features/crm/hooks/leads/bulk", () => ({
+  useCrearLeadsBulk: () => ({ mutateAsync, isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", () => ({
   useCrearLeadsBulk: () => ({ mutateAsync, isPending: false }),
 }));

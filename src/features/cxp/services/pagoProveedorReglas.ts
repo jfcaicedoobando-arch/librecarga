@@ -2,8 +2,8 @@
  * Reglas individuales de validación de un pago a proveedor.
  * Extraído de pagoProveedorValidaciones.ts para respetar el límite de líneas.
  */
-import type { ValidarPagoInput, FacturaPagoInfo } from "./pagoProveedorValidaciones";
-import { tieneMasDeDosDecimales, TC_MAX } from "./pagoProveedorValidaciones";
+import type { ValidarPagoInput, FacturaPagoInfo } from "../domain/pagoProveedorPrimitivos";
+import { tieneMasDeDosDecimales, TC_MAX } from "../domain/pagoProveedorPrimitivos";
 import { parInvolucraMxn, validarTcMxn } from "@/lib/financial/tcBanda";
 import { cruceMonedasNoSoportado } from "@/features/cxp/domain/monedaPago";
 

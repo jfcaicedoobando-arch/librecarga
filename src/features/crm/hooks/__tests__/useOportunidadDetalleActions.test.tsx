@@ -22,8 +22,10 @@ vi.mock("react-router", () => ({
 vi.mock("@/features/crm/hooks/useCrmProspectoOportunidad", () => ({
   useCrmProspectoOportunidad: () => ({ data: null, isLoading: false }),
 }));
-vi.mock("@/features/crm/hooks", () => ({
+vi.mock("../useOportunidades", () => ({
   useEliminarOportunidad: () => ({ mutateAsync: eliminarMutateAsync, isPending: false }),
+}));
+vi.mock("../useCrearCotizacionDesdeOportunidad", () => ({
   useCrearCotizacionDesdeOportunidad: () => ({ mutateAsync: crearCotMutateAsync, isPending: false }),
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({

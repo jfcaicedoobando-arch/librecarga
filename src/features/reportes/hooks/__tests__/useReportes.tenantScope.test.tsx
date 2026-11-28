@@ -22,7 +22,7 @@ import { setAuthSnapshot } from '@/lib/auth/authSnapshot';
 import { syncActiveOrganizationScope } from '@/lib/auth/authOperationScope';
 
 describe('Rentabilidad: origen tenant de filas y exportaciones', () => {
-  it('bloquea encabezado B/filas A durante cambio pendiente y exporta sólo al recuperar B', async () => {
+  it('conserva A mientras el cambio está pendiente y exporta sólo al recuperar B', async () => {
     localStorage.clear();
     setAuthSnapshot({ userId:'synthetic-user', email:null, organizationId:null, organizationName:null, role:'super_admin', effectiveRole:'super_admin' });
     syncActiveOrganizationScope({ userId:'synthetic-user', organizationId:null });
@@ -35,14 +35,14 @@ describe('Rentabilidad: origen tenant de filas y exportaciones', () => {
     function Wrapper({children}:{children:ReactNode}) { return <QueryClientProvider client={client}><MemoryRouter><OrganizationProvider>{children}</OrganizationProvider></MemoryRouter></QueryClientProvider>; }
     const {result,unmount} = renderHook(() => ({org:useOrganization(), report:useReportesPageController()}),{wrapper:Wrapper});
     await waitFor(() => {expect(result.current.org.organizationId).toBe('synthetic-a');expect(result.current.report.canExport).toBe(true);});
-    act(() => result.current.org.setActiveOrganization('synthetic-b'));
-    await waitFor(() => {expect(result.current.org.organizationId).toBe('synthetic-b');expect(result.current.report.canExport).toBe(false);});
+    act(() => { void result.current.org.setActiveOrganization('synthetic-b'); });
+    await waitFor(() => {expect(result.current.org.organizationId).toBe('synthetic-a');expect(result.current.org.loading).toBe(true);expect(result.current.report.canExport).toBe(false);});
     expect(result.current.report.sorted).toEqual([]);
     act(() => { result.current.report.handleExportPdf(); result.current.report.handleExport(); });
     expect(mocks.pdf).not.toHaveBeenCalled();
     expect(mocks.csv).not.toHaveBeenCalled();
     await act(async () => finish());
-    await waitFor(() => expect(result.current.report.canExport).toBe(true));
+    await waitFor(() => { expect(result.current.org.organizationId).toBe('synthetic-b'); expect(result.current.report.canExport).toBe(true); });
     act(() => result.current.report.handleExportPdf());
     await waitFor(() => expect(mocks.pdf).toHaveBeenCalledOnce());
     expect(mocks.pdf.mock.calls[0][0]).toMatchObject({ organizacion:{id:'synthetic-b',nombre:'Synthetic B'}, clientes:[{cliente_id:'client-b',cliente_nombre:'Client from synthetic B'}] });

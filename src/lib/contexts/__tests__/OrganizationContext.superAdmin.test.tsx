@@ -23,23 +23,12 @@ vi.mock("@/lib/contexts/AuthContext", () => ({
   }),
 }));
 const setSuperAdminOrg = vi.fn(async (_id: string | null) => undefined);
+const getSuperAdminOrg = vi.fn<() => Promise<string | null>>();
 vi.mock("@/services/organization", () => ({
   listActiveOrganizations: vi.fn(async () => orgs),
   setSuperAdminOrg: (id: string | null) => setSuperAdminOrg(id),
   // Completar el mock (antes faltaba y el hook registraba un aviso de ruido).
-  getSuperAdminOrg: vi.fn(async () => null),
-}));
-
-const getItem = vi.fn((_key: string): string | null => null);
-const setItem = vi.fn();
-const removeItem = vi.fn();
-vi.mock("@/lib/browserStorage", () => ({
-  safeLocalStorage: {
-    getItem: (k: string) => getItem(k),
-    setItem: (k: string, v: string) => setItem(k, v),
-    removeItem: (k: string) => removeItem(k),
-  },
-  STORAGE_KEYS: { superAdminActiveOrg: "sa_active_org" },
+  getSuperAdminOrg: () => getSuperAdminOrg(),
 }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -51,15 +40,13 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 describe("OrganizationContext · super admin sin organización", () => {
   beforeEach(() => {
     setAuthSnapshot({ userId: "sa-1", email: null, organizationId: null, organizationName: null, role: "super_admin", effectiveRole: "super_admin" });
-    getItem.mockReset();
-    getItem.mockReturnValue(null);
-    setItem.mockReset();
-    removeItem.mockReset();
+    getSuperAdminOrg.mockReset();
+    getSuperAdminOrg.mockResolvedValue(null);
     setSuperAdminOrg.mockClear();
   });
 
   it("35: cambio efectivo invalida descarga y reporte antes del roundtrip al servidor", async () => {
-    getItem.mockReturnValue("org-a");
+    getSuperAdminOrg.mockResolvedValue("org-a");
     const { result } = renderHook(() => useOrganization(), { wrapper });
     await waitFor(() => expect(result.current.organizationId).toBe("org-a"));
     const scope = captureAuthOperationScope(); const report = buildErrorReport({ error: new Error("descarga NC original") });
@@ -70,7 +57,7 @@ describe("OrganizationContext · super admin sin organización", () => {
     });
     await waitFor(() => expect(result.current.organizationId).toBe("org-b"));
     const next = captureAuthOperationScope();
-    act(() => result.current.setActiveOrganization("org-b"));
+    await act(async () => { await result.current.setActiveOrganization("org-b"); });
     expect(next.isCurrent()).toBe(true);
   });
 
@@ -81,7 +68,7 @@ describe("OrganizationContext · super admin sin organización", () => {
     setSuperAdminOrg.mockImplementationOnce(() => new Promise<undefined>((resolve) => { finish = () => resolve(undefined); }));
     const reset = vi.fn(); const unregister = registerSessionCache(reset);
     try {
-      act(() => result.current.setActiveOrganization("org-b"));
+      act(() => { void result.current.setActiveOrganization("org-b"); });
       expect(reset).toHaveBeenCalled();
       reset.mockClear();
       await act(async () => { finish(); });
@@ -97,8 +84,8 @@ describe("OrganizationContext · super admin sin organización", () => {
     expect(result.current.organizations).toHaveLength(2);
   });
 
-  it("respeta la preferencia guardada", async () => {
-    getItem.mockReturnValue("org-b");
+  it("hidrata el tenant que ya confirmó el servidor", async () => {
+    getSuperAdminOrg.mockResolvedValue("org-b");
     const { result } = renderHook(() => useOrganization(), { wrapper });
     // Timeout holgado: bajo la suite completa el efecto de hidratación tarda
     // más que el default de 1s de `waitFor` (test intermitente en CI).
@@ -106,13 +93,12 @@ describe("OrganizationContext · super admin sin organización", () => {
     expect(result.current.requiereSeleccionOrg).toBe(false);
   });
 
-  it("salir del tenant limpia la preferencia", async () => {
-    getItem.mockReturnValue("org-a");
+  it("salir del tenant confirma la selección vacía en el servidor", async () => {
+    getSuperAdminOrg.mockResolvedValue("org-a");
     const { result } = renderHook(() => useOrganization(), { wrapper });
     await waitFor(() => expect(result.current.organizationId).toBe("org-a"));
-    act(() => result.current.clearActiveOrganization());
+    await act(async () => { await result.current.clearActiveOrganization(); });
     await waitFor(() => expect(result.current.organizationId).toBeNull());
-    expect(removeItem).toHaveBeenCalledWith("sa_active_org");
     await waitFor(() => expect(setSuperAdminOrg).toHaveBeenCalledWith(null));
   });
 
@@ -122,14 +108,15 @@ describe("OrganizationContext · super admin sin organización", () => {
   it("persiste el tenant elegido en el servidor", async () => {
     const { result } = renderHook(() => useOrganization(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => result.current.setActiveOrganization("org-b"));
+    await act(async () => { await result.current.setActiveOrganization("org-b"); });
     await waitFor(() => expect(setSuperAdminOrg).toHaveBeenCalledWith("org-b"));
   });
 
-  it("sincroniza la preferencia restaurada antes de terminar la carga", async () => {
-    getItem.mockReturnValue("org-a");
+  it("restaurar una selección confirmada no genera escrituras", async () => {
+    getSuperAdminOrg.mockResolvedValue("org-a");
     const { result } = renderHook(() => useOrganization(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(setSuperAdminOrg).toHaveBeenCalledWith("org-a");
+    expect(setSuperAdminOrg).not.toHaveBeenCalled();
+    expect(result.current.organizationId).toBe("org-a");
   });
 });

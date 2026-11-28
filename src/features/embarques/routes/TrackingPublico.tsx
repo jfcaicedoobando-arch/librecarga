@@ -6,7 +6,7 @@ import { getOrigen, getDestino, formatFechaDia } from "@/lib/formatters";
 import { labelNaviera } from "@/lib/formatters/carrierLabels";
 import { Ship } from "lucide-react";
 import { type TrackingPublicoData } from "@/features/embarques/services/tracking";
-import { useTrackingPublicoPage } from "@/features/embarques/services/tracking/useTrackingPublicoPage";
+import { useTrackingPublicoPage } from "../hooks/useTrackingPublicoPage";
 import { TrackingPublicoErrorCard } from "@/features/embarques/components/tracking/TrackingPublicoErrorCard";
 import { TrackingPublicoLoading } from "@/features/embarques/components/tracking/TrackingPublicoLoading";
 import { TrackingPublicoTimeline } from "@/features/embarques/components/tracking/TrackingPublicoTimeline";
@@ -56,7 +56,7 @@ export default function TrackingPublico() {
           <Ship className="h-6 w-6 text-accent" />
           <div>
             <p className="font-semibold text-foreground">{orgNombre}</p>
-            <p className="text-xs text-muted-foreground">{COPY_PIE.seguimientoSubtitulo}</p>
+            <p className="text-body-sm text-muted-foreground">{COPY_PIE.seguimientoSubtitulo}</p>
           </div>
         </div>
       </header>
@@ -82,7 +82,7 @@ export default function TrackingPublico() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card>
             <CardHeader className="pb-2"><CardTitle>Ruta</CardTitle></CardHeader>
-            <CardContent className="text-sm space-y-1">
+            <CardContent className="text-body space-y-1">
               <p><strong>Origen:</strong> {getOrigen(e)}</p>
               <p><strong>Destino:</strong> {getDestino(e)}</p>
               <p><strong>ETD:</strong> {formatFechaDia(e.etd)}</p>
@@ -91,7 +91,7 @@ export default function TrackingPublico() {
           </Card>
           <Card>
             <CardHeader className="pb-2"><CardTitle>Detalles</CardTitle></CardHeader>
-            <CardContent className="text-sm space-y-1">
+            <CardContent className="text-body space-y-1">
               <p><strong>Modo:</strong> {e.modo}</p>
               <p><strong>Tipo:</strong> {e.tipo}</p>
               <p><strong>Transporte:</strong> {transporteLabel(e)}</p>
@@ -105,7 +105,7 @@ export default function TrackingPublico() {
       </main>
 
       <footer className="border-t bg-card mt-12">
-        <div className="max-w-3xl mx-auto px-4 py-4 text-center text-xs text-muted-foreground">
+        <div className="max-w-3xl mx-auto px-4 py-4 text-center text-body-sm text-muted-foreground">
           {COPY_PIE.tecnologia} {organizacion?.nombre || "Libre Carga"}
         </div>
       </footer>

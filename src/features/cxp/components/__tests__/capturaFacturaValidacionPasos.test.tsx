@@ -51,7 +51,7 @@ function Harness() {
     cfdiDuplicado: null, topeVinculacion: { asignado: 0, disponible: 1, excedente: 0, excede: false, lineas: 0 },
     embarqueAdHoc: null, setEmbarqueAdHoc: vi.fn(), reset: vi.fn(), validate: validarDatos,
     isPending: false, organizationId: "org", tcOrigen: "vacio", tcFechaAplicada: undefined,
-    obtenerDofManual: vi.fn(), dofLoading: false,
+    obtenerDofManual: vi.fn(), dofLoading: false, capturaPendiente: null,
   };
   return <MemoryRouter><TooltipProvider>
     <output aria-label="Paso activo">{pasos.paso}</output>

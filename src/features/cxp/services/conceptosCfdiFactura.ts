@@ -21,6 +21,7 @@ export interface InsertarConceptosCfdiParams {
   facturaId: string;
   organizationId: string;
   conceptos: ReadonlyArray<CfdiConceptoParsed>;
+  idempotente?: boolean;
 }
 
 /** Bulk-insert de conceptos del CFDI. Devuelve la cantidad insertada. */
@@ -44,7 +45,11 @@ export async function insertarConceptosCfdi(
   }));
 
 
-  const { error } = await supabase.from("proveedor_facturas_conceptos").insert(rows);
+  const { error } = params.idempotente
+    ? await supabase.rpc("completar_conceptos_captura_proveedor" as never, {
+        p_factura: facturaId, p_org: organizationId, p_conceptos: rows,
+      } as never)
+    : await supabase.from("proveedor_facturas_conceptos").insert(rows);
   if (error) throw error;
   await registrarActividad({
     modulo: "cxp",

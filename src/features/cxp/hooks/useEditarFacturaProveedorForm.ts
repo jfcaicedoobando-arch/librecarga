@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
-import { useActualizarFacturaProveedor } from "@/features/cxp/hooks";
+import { useActualizarFacturaProveedor } from "./useFacturaProveedorMutations";
 import {
   fetchFacturaParaEdicion,
   type ActualizarFacturaPayload,

@@ -7,10 +7,8 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
-export interface FapiCancelResponse {
-  status?: string;
-  cancellation_status?: string;
-}
+import { interpretarCancelacionFacturapi, type FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
+export type { FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
 
 export interface OutcomeCtx {
   ncId: string;
@@ -131,13 +129,12 @@ export function handleCancelOutcome(
   ctx: OutcomeCtx,
   cancelResp: FapiCancelResponse,
 ): Promise<Response> {
-  const estado = (cancelResp.cancellation_status ?? "none").toLowerCase();
-  const invoiceStatus = (cancelResp.status ?? "").toLowerCase();
+  const resultado = interpretarCancelacionFacturapi(cancelResp);
+  const { cancellationStatus: estado, invoiceStatus } = resultado;
   const nowIso = new Date().toISOString();
 
-  if (estado === "rejected" || estado === "expired") return rechazada(supabase, ctx, estado);
-  if (estado === "pending" || estado === "verifying") return pendiente(supabase, ctx, estado, nowIso);
-  const esAceptada = estado === "accepted" || (invoiceStatus === "canceled" && estado === "none");
-  if (!esAceptada) return desconocida(supabase, ctx, estado, invoiceStatus);
+  if (resultado.rechazada) return rechazada(supabase, ctx, estado);
+  if (resultado.pendiente) return pendiente(supabase, ctx, estado, nowIso);
+  if (!resultado.aceptada) return desconocida(supabase, ctx, estado, invoiceStatus);
   return aceptada(supabase, ctx, nowIso, cancelResp.status);
 }
