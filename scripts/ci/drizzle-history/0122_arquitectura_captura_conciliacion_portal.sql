@@ -1,6 +1,9 @@
 -- Conciliación directa. El UPDATE conserva RLS, el trigger de consistencia y los índices únicos.
 CREATE OR REPLACE FUNCTION public.conciliar_movimiento_pago(p_mov uuid, p_tipo text, p_pago uuid)
-RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path TO 'public' AS $fn$
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER
+SET search_path TO 'public'
+SET librecarga.conciliacion_atomica TO 'on'
+AS $fn$
 BEGIN
   IF auth.uid() IS NULL OR p_tipo IS NULL OR p_tipo NOT IN ('cxp', 'cxc') OR p_pago IS NULL THEN
     RAISE EXCEPTION 'LC_MOVIMIENTO_TRANSICION_INVALIDA: faltan los datos de la conciliación';
@@ -23,7 +26,8 @@ $fn$;
 REVOKE ALL ON FUNCTION public.conciliar_movimiento_pago(uuid,text,uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.conciliar_movimiento_pago(uuid,text,uuid) TO authenticated;
 
--- Registro estricto, con organización y autor derivados de la operación verificada.
+-- Sólo el comando nuevo escribe aquí. El cliente anterior registra su propia bitácora
+-- y puede seguir activo durante la publicación o en una pestaña con el bundle anterior.
 CREATE OR REPLACE FUNCTION public._bitacora_conciliar_movimiento_pago()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $fn$
 BEGIN
@@ -45,7 +49,8 @@ REVOKE ALL ON FUNCTION public._bitacora_conciliar_movimiento_pago() FROM PUBLIC,
 
 CREATE TRIGGER trg_bitacora_conciliar_movimiento_pago
 AFTER UPDATE OF estado_conciliacion ON public.bbva_movimientos FOR EACH ROW
-WHEN (OLD.estado_conciliacion = 'Pendiente' AND NEW.estado_conciliacion = 'Conciliado'
+WHEN (current_setting('librecarga.conciliacion_atomica', true) = 'on'
+  AND OLD.estado_conciliacion = 'Pendiente' AND NEW.estado_conciliacion = 'Conciliado'
   AND NEW.deleted_at IS NULL AND (NEW.pago_factura_id IS NOT NULL OR NEW.pago_proveedor_id IS NOT NULL)
   AND (OLD.pago_factura_id IS DISTINCT FROM NEW.pago_factura_id
     OR OLD.pago_proveedor_id IS DISTINCT FROM NEW.pago_proveedor_id))

@@ -7,9 +7,11 @@ DECLARE
   cli uuid := gen_random_uuid();
   fac uuid := gen_random_uuid();
   pago uuid := gen_random_uuid();
+  pago_legacy uuid := gen_random_uuid();
   cuenta uuid := gen_random_uuid();
   mov uuid := gen_random_uuid();
   mov_erroneo uuid := gen_random_uuid();
+  mov_legacy uuid := gen_random_uuid();
   prov uuid := gen_random_uuid();
   provfac uuid := gen_random_uuid();
   cat uuid := gen_random_uuid();
@@ -31,13 +33,15 @@ BEGIN
       500, 0, 500, 'Emitida', gen_random_uuid()::text, now());
   INSERT INTO public.pagos_factura(id, factura_id, organization_id, fecha_pago, monto, moneda,
     tipo_cambio, monto_aplicado_factura, forma_pago, referencia, notas, diferencia_cambiaria_mxn)
-    VALUES(pago, fac, fx.org_a, hoy, 100, 'MXN', 1, 100, 'Transferencia', 'AUD-ARQ122', '', 0);
+    VALUES(pago, fac, fx.org_a, hoy, 100, 'MXN', 1, 100, 'Transferencia', 'AUD-ARQ122', '', 0),
+      (pago_legacy, fac, fx.org_a, hoy, 50, 'MXN', 1, 50, 'Transferencia', 'AUD-ARQ122-LEGACY', '', 0);
   INSERT INTO public.cuentas_bancarias(id, organization_id, alias, moneda, saldo_inicial, fecha_saldo_inicial)
     VALUES(cuenta, fx.org_a, 'Banco pruebas', 'MXN', 0, hoy-30);
   INSERT INTO public.bbva_movimientos(id, organization_id, cuenta_bancaria_id, fecha, concepto, referencia,
     cargo, abono, hash_dedupe, estado_conciliacion)
     VALUES(mov,fx.org_a,cuenta,hoy,'Prueba','AUD-ARQ122',0,100,'arq122-ok','Pendiente'),
-      (mov_erroneo,fx.org_a,cuenta,hoy,'Prueba','AUD-ARQ122-B',100,0,'arq122-error','Pendiente');
+      (mov_erroneo,fx.org_a,cuenta,hoy,'Prueba','AUD-ARQ122-B',100,0,'arq122-error','Pendiente'),
+      (mov_legacy,fx.org_a,cuenta,hoy,'Prueba','AUD-ARQ122-LEGACY',0,50,'arq122-old','Pendiente');
 
   INSERT INTO public.proveedores(id,organization_id,nombre,categoria,subtipo_gasto)
     VALUES(prov,fx.org_a,'Proveedor pruebas','GastoOperativo','Otros');
@@ -73,12 +77,16 @@ BEGIN
     IF SQLERRM NOT LIKE 'LC_MOVIMIENTO_SENTIDO_COBRO:%' THEN RAISE; END IF;
   END;
   PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago);
+  UPDATE public.bbva_movimientos SET pago_factura_id=pago_legacy, estado_conciliacion='Conciliado',
+    conciliado_por=auth.uid(), conciliado_at=now() WHERE id=mov_legacy;
   PERFORM public.completar_conceptos_captura_proveedor(provfac,fx.org_a,partidas);
   PERFORM public.completar_conceptos_captura_proveedor(provfac,fx.org_a,partidas);
   PERFORM pg_temp.as_postgres();
   PERFORM pg_temp.assert((SELECT count(*) FROM public.bitacora_actividad WHERE entidad_id=mov
     AND accion='Concilió movimiento bancario' AND organization_id=fx.org_a AND usuario_id=fx.admin_a)=1,
     'conciliación y bitácora llevan el mismo actor y tenant');
+  PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.bitacora_actividad WHERE entidad_id=mov_legacy
+    AND accion='Concilió movimiento bancario'), 'la escritura del cliente anterior conserva su propia bitácora');
   PERFORM pg_temp.assert((SELECT estado_conciliacion FROM public.bbva_movimientos WHERE id=mov_erroneo)='Pendiente',
     'la transacción fallida no modifica el movimiento');
   PERFORM pg_temp.assert((SELECT count(*) FROM public.proveedor_facturas_conceptos

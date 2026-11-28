@@ -115,7 +115,7 @@ export const HISTORY = [
   { file: '0119_cxp_alcance_aprobacion_edicion.sql', sha256: '16332a9972869e9d36d8a6209a6455e29530a47f3b1fdb8047b9a9a02d9cab0d', eligibleName: '20261128000000_replay_cxp_alcance_aprobacion_edicion.sql' },
   { file: '0120_co068_fecha_efectiva_entrega.sql', sha256: '662cd4fe22e2d41870521807f600082014059f1dc05be2b2acaed3b3dc68218f', eligibleName: '20261128010000_replay_co068_fecha_efectiva_entrega.sql' },
   { file: '0121_or041_cartera_cxc_al_corte.sql', sha256: '843a338b8b2f9b7126345fb4a767b9d7ac9d90569a870b5e802c7ddf6069375a', eligibleName: '20261128020000_replay_or041_cartera_cxc_al_corte.sql' },
-  { file: '0122_arquitectura_captura_conciliacion_portal.sql', sha256: '289d978f29bc5a68960d2a4c0a128bc3b24c999a3a62af8a0270f5e2bd6f6b49', eligibleName: '20261128030000_replay_arquitectura_captura_conciliacion_portal.sql' },
+  { file: '0122_arquitectura_captura_conciliacion_portal.sql', sha256: '8a50792cb3b6a100022931d21292bce1994d731cecda6c61915ddb3eb7d8bdf8', eligibleName: '20261128030000_replay_arquitectura_captura_conciliacion_portal.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],
