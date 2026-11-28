@@ -16,6 +16,7 @@ import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
 import { resolverResultadoCancelacionRep, type FapiCancelResponse } from "./resultadoCancelacion.ts";
+import { esFalloCancelacionIncierto } from "../_shared/facturapiErrorClasificacion.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -166,6 +167,28 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
       );
     }
     const { status, detail } = describeFacturapiError(err);
+    if (esFalloCancelacionIncierto(status)) {
+      const marca = await marcarTimeoutCancelacionRep({
+        supabase: createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } }),
+        pagoId: pago.id,
+        organizationId: pago.organization_id,
+        usuarioId: userData.user.id,
+        usuarioEmail: userData.user.email,
+        motivo: body.motivo!,
+        op: "invoices.cancel",
+        timeoutMs: 0,
+      });
+      if (marca.persisted) {
+        return json({
+          ok: true,
+          pending: true,
+          uncertain: true,
+          cancellation_status: marca.cancellationStatus,
+          message:
+            "La solicitud fue enviada, pero FacturApi devolvió un error transitorio. Estamos verificando el estado del REP; no vuelvas a cancelarlo.",
+        }, 202);
+      }
+    }
     await registrarBitacoraEdge(supabase, {
       organizationId: pago.organization_id,
       usuarioId: userData.user.id,
@@ -175,8 +198,10 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
       entidadId: pago.id,
       detalles: { status, response: detail },
     });
-    const message = typeof detail?.message === "string" ? detail.message : `FacturApi respondió ${status}`;
-    return json({ error: "facturapi_error", status, detail, message }, 502);
+    const message = typeof detail?.message === "string" && detail.message.length > 0
+      ? detail.message
+      : `FacturApi respondió ${status}`;
+    return json({ error: "facturapi_error", status, message }, 502);
   }
 
   return await resolverResultadoCancelacionRep({

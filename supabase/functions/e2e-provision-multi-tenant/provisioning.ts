@@ -13,6 +13,9 @@ import {
   nombreOrgPermitido,
   primerNombreOrgNoPermitido,
 } from "./orgNameAllowlist.ts";
+import { primerEmailNoPermitido } from "../e2e-provision-users/emailAllowlist.ts";
+
+declare const Deno: { env: { get(key: string): string | undefined } };
 
 
 type AdminClient = SupabaseClient;
@@ -54,6 +57,7 @@ export async function provisionMultiTenant(
   admin: AdminClient,
   payload: MultiTenantPayload,
   allowlistRaw?: string | null,
+  emailAllowlistRaw?: string | null,
 ): Promise<{ org_a: OrgProvisionResult; org_b: OrgProvisionResult }> {
   if (!payload.org_a || !payload.org_b) {
     throw new Error("payload requires org_a and org_b");
@@ -66,6 +70,13 @@ export async function provisionMultiTenant(
   );
   if (rechazado) {
     throw new Error(`org_name_not_allowed: ${rechazado}`);
+  }
+  const emailRechazado = primerEmailNoPermitido(
+    [payload.org_a.admin_email, payload.org_b.admin_email],
+    emailAllowlistRaw ?? Deno.env.get("E2E_PROVISION_EMAIL_ALLOWLIST"),
+  );
+  if (emailRechazado) {
+    throw new Error(`admin_email_not_allowed: ${emailRechazado}`);
   }
   const org_a = await provisionOne(admin, payload.org_a, "A");
   const org_b = await provisionOne(admin, payload.org_b, "B");

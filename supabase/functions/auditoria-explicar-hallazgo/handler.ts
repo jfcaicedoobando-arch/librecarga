@@ -98,6 +98,7 @@ async function callGateway(apiKey: string, userPrompt: string): Promise<Response
         { role: "user", content: userPrompt },
       ],
     }),
+    signal: AbortSignal.timeout(30_000),
   });
 }
 
@@ -113,7 +114,7 @@ async function authorizeEmbarque(
   embarqueId: string,
 ): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
   const { data: emb } = await adminClient
-    .from("embarques").select("organization_id").eq("id", embarqueId).maybeSingle();
+    .from("embarques").select("organization_id").eq("id", embarqueId).is("deleted_at", null).maybeSingle();
   if (!emb?.organization_id) return { ok: false, status: 404, message: "Embarque no encontrado" };
 
   const { data: membership } = await adminClient

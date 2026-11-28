@@ -63,7 +63,7 @@ async function gmailGet(
   path: string,
   headers: Record<string, string>,
 ): Promise<unknown> {
-  const res = await fetch(`${GW}${path}`, { headers });
+  const res = await fetch(`${GW}${path}`, { headers, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) {
     const cuerpo = await res.text();
     throw new Error(`${res.status}:Gmail respondió ${res.status}: ${cuerpo.slice(0, 300)}`);
@@ -133,11 +133,39 @@ async function handle(
 ): Promise<Response> {
   const auth = await authenticate(req, log);
   const { organizationId } = (await req.json().catch(() => ({}))) as { organizationId?: string };
-  if (!organizationId) return errorResponse("Falta la organización", 400, cors);
+  if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId)) {
+    return errorResponse("Falta una organización válida", 400, cors);
+  }
+  const allowedOrgs = new Set(
+    (Deno.env.get("PRICING_GMAIL_ORG_IDS") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  if (!allowedOrgs.has(organizationId)) {
+    return errorResponse("La integración de Gmail no está habilitada para esta organización", 403, cors);
+  }
   const autorizado = await authorizeOrgRole(
     auth.adminClient, auth.userId, organizationId, ROLES_PRICING_TARIFARIO,
   );
   if (!autorizado) return errorResponse("No tienes permiso para extraer tarifas del correo", 403, cors);
+
+  const { data: rl, error: rlErr } = await auth.adminClient.rpc("check_ratelimit", {
+    p_key: `extraer-tarifas-correo:${organizationId}:${auth.userId}`,
+    p_window_seconds: 60,
+    p_max: 6,
+  });
+  if (rlErr) {
+    return errorResponse("rate_limit_unavailable", 503, cors);
+  }
+  const rlResult = rl as { ok?: boolean; retry_after?: number } | null;
+  if (rlResult?.ok === false) {
+    return jsonResponse(
+      { error: "Demasiadas consultas seguidas al buzón. Espera un momento." },
+      429,
+      { ...cors, "Retry-After": String(rlResult.retry_after ?? 60) },
+    );
+  }
 
   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
   const gmailKey = Deno.env.get("GOOGLE_MAIL_API_KEY");
@@ -159,7 +187,7 @@ async function handle(
       correos.push({
         proveedor: p.id, asunto: "", fecha: "", textoPlano: "",
         xlsxBase64: null, xlsxNombre: null,
-        error: `No se pudo leer el correo: ${detalle.replace(/^\d+:/, "")}`,
+        error: "No se pudo consultar el correo de este proveedor en este momento.",
       });
     }
   }

@@ -113,7 +113,7 @@ Deno.serve(wrapEdgeHandler("verificar-sat-lote", async (req) => {
     );
   } catch (e) {
     await captureEdgeException(e, { fn: "verificar-sat-lote", extra: { orgId } });
-    return jsonResponse({ error: "query_failed", detail: (e as Error).message }, 500, cors);
+    return jsonResponse({ error: "query_failed" }, 500, cors);
   }
 
   const out = await barrerOrganizacion(admin, orgId, facturas, rfcReceptor);

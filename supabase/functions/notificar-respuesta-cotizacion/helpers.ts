@@ -3,8 +3,11 @@
  * la complejidad ciclomática del handler ≤ 16 (ESLint).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { corsHeaders } from "../_shared/cors.ts";
+import { buildCors } from "../_shared/cors.ts";
 import { enviarEmailPlantilla } from "../_shared/enviarEmailPlantilla.ts";
+import { esUuid } from "../_shared/uuid.ts";
+
+const MAX_COMENTARIO_LEN = 500;
 
 export interface ReqBody {
   cotizacion_id: string;
@@ -18,24 +21,40 @@ export interface ParsedInput {
   comentario?: string;
 }
 
-export function jsonResponse(body: unknown, status = 200): Response {
+export function jsonResponse(
+  body: unknown,
+  status = 200,
+  cors?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...(cors ?? {}), "Content-Type": "application/json" },
   });
 }
 
-export function badRequest(message: string, status = 400): Response {
-  return jsonResponse({ error: message }, status);
+export function badRequest(
+  message: string,
+  status = 400,
+  cors?: Record<string, string>,
+): Response {
+  return jsonResponse({ error: message }, status, cors);
+}
+
+export function corsForReq(req: Request): Record<string, string> {
+  return buildCors(req);
 }
 
 export function parseInput(body: unknown): ParsedInput | { error: string } {
   const b = (body ?? {}) as Partial<ReqBody>;
   const cotizacionId = b.cotizacion_id;
   const estado = b.estado;
-  const comentario = (b.comentario ?? "").trim() || undefined;
-  if (!cotizacionId || typeof cotizacionId !== "string") {
-    return { error: "cotizacion_id requerido" };
+  const rawComentario = typeof b.comentario === "string" ? b.comentario.trim() : "";
+  if (rawComentario.length > MAX_COMENTARIO_LEN) {
+    return { error: `El comentario no debe superar ${MAX_COMENTARIO_LEN} caracteres` };
+  }
+  const comentario = rawComentario || undefined;
+  if (!cotizacionId || typeof cotizacionId !== "string" || !esUuid(cotizacionId)) {
+    return { error: "cotizacion_id inválido" };
   }
   if (estado !== "Aceptada" && estado !== "Rechazada") {
     return { error: "estado inválido" };

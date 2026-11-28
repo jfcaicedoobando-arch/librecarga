@@ -9,7 +9,7 @@ const ORG_ID = "33333333-3333-4333-8333-333333333333";
 const ORG_ADMIN: AdminAccess = { isGlobalAdmin: false, orgId: ORG_ID };
 const GLOBAL_ADMIN: AdminAccess = { isGlobalAdmin: true, orgId: null };
 
-function makeCtx(body: Record<string, unknown>, options: { found?: boolean; member?: boolean } = {}) {
+function makeCtx(body: Record<string, unknown>, options: { found?: boolean; member?: boolean; targetIsSuperAdmin?: boolean } = {}) {
   const calls = { lookups: [] as string[], memberships: [] as string[], rateLimits: [] as string[] };
   const logs: Array<{ status: number; event: string; meta?: Record<string, unknown> }> = [];
   const client = {
@@ -25,6 +25,23 @@ function makeCtx(body: Record<string, unknown>, options: { found?: boolean; memb
       },
     },
     from(table: string) {
+      if (table === "user_roles") {
+        return {
+          select(_cols: string) {
+            return {
+              eq(_col: string, _val: string) {
+                return {
+                  eq(_roleCol: string, _roleVal: string) {
+                    return {
+                      maybeSingle: async () => ({ data: options.targetIsSuperAdmin ? { role: "super_admin" } : null }),
+                    };
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
       assertEquals(table, "organization_members");
       return {
         select(columns: string) {

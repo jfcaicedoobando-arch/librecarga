@@ -14,10 +14,18 @@ function req(origin: string | null, method = "GET"): Request {
   return new Request("https://x.test/fn", { method, headers });
 }
 
-Deno.test("buildCors: refleja origin permitido *.lovable.app", () => {
-  const c = buildCors(req("https://app.lovable.app"));
-  assertEquals(c["Access-Control-Allow-Origin"], "https://app.lovable.app");
+const PREVIEW_ORIGIN = "https://id-preview--341dfc00-0308-4aba-9246-e4b2041e31f1.lovable.app";
+const PROJECT_ORIGIN = "https://341dfc00-0308-4aba-9246-e4b2041e31f1.lovableproject.com";
+
+Deno.test("buildCors: refleja origin permitido preview *.lovable.app de LibreCarga", () => {
+  const c = buildCors(req(PREVIEW_ORIGIN));
+  assertEquals(c["Access-Control-Allow-Origin"], PREVIEW_ORIGIN);
   assertEquals(c["Vary"], "Origin");
+});
+
+Deno.test("buildCors: rechaza *.lovable.app arbitrario de terceros", () => {
+  const c = buildCors(req("https://evil-app.lovable.app"));
+  assertEquals(c["Access-Control-Allow-Origin"], "null");
 });
 
 Deno.test("buildCors: refleja localhost:8080 dev", () => {
@@ -31,7 +39,7 @@ Deno.test("buildCors: rechaza origin desconocido devolviendo 'null'", () => {
 });
 
 Deno.test("buildCors: rechaza http no-localhost (solo https permitido)", () => {
-  const c = buildCors(req("http://app.lovable.app"));
+  const c = buildCors(req("http://elogistix.lovable.app"));
   assertEquals(c["Access-Control-Allow-Origin"], "null");
 });
 
@@ -40,20 +48,25 @@ Deno.test("buildCors: sin origin devuelve 'null'", () => {
   assertEquals(c["Access-Control-Allow-Origin"], "null");
 });
 
-Deno.test("buildCors: acepta sufijo .lovableproject.com", () => {
+Deno.test("buildCors: acepta proyecto LibreCarga en .lovableproject.com", () => {
+  const c = buildCors(req(PROJECT_ORIGIN));
+  assertEquals(c["Access-Control-Allow-Origin"], PROJECT_ORIGIN);
+});
+
+Deno.test("buildCors: rechaza .lovableproject.com de terceros", () => {
   const c = buildCors(req("https://abc.lovableproject.com"));
-  assertEquals(c["Access-Control-Allow-Origin"], "https://abc.lovableproject.com");
+  assertEquals(c["Access-Control-Allow-Origin"], "null");
 });
 
 Deno.test("handlePreflightStrict: responde 200 + CORS headers en OPTIONS", () => {
-  const res = handlePreflightStrict(req("https://app.lovable.app", "OPTIONS"));
+  const res = handlePreflightStrict(req(PREVIEW_ORIGIN, "OPTIONS"));
   assert(res);
   assertEquals(res!.status, 200);
-  assertEquals(res!.headers.get("Access-Control-Allow-Origin"), "https://app.lovable.app");
+  assertEquals(res!.headers.get("Access-Control-Allow-Origin"), PREVIEW_ORIGIN);
 });
 
 Deno.test("handlePreflightStrict: null en métodos no-OPTIONS", () => {
-  assertEquals(handlePreflightStrict(req("https://app.lovable.app", "POST")), null);
+  assertEquals(handlePreflightStrict(req(PREVIEW_ORIGIN, "POST")), null);
 });
 
 Deno.test("handlePreflight (wildcard): responde con * en OPTIONS", () => {

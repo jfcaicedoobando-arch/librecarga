@@ -12,9 +12,9 @@
  * sólo URL, id, eventos y estado. Requiere rol emisor fiscal en la org.
  */
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { corsHeaders } from "../_shared/cors.ts";
+import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
-import { jsonResponse } from "../_shared/response.ts";
+import { makeJson } from "../_shared/response.ts";
 import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import {
   basicAuthHeader,
@@ -53,17 +53,19 @@ interface Body {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SB = any;
 
-async function autorizar(req: Request, orgId: string, admin: SB): Promise<Response | null> {
+type JsonFn = (body: unknown, status?: number) => Response;
+
+async function autorizar(req: Request, orgId: string, admin: SB, json: JsonFn): Promise<Response | null> {
   const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!authHeader?.startsWith("Bearer ")) return json({ error: "unauthorized" }, 401);
   const sbUser = createClient(SUPABASE_URL, ANON_KEY, {
     global: { headers: { Authorization: authHeader } },
   });
   const { data, error } = await sbUser.auth.getUser(authHeader.replace("Bearer ", ""));
   const userId = data?.user?.id;
-  if (error || !userId) return jsonResponse({ error: "unauthorized" }, 401);
+  if (error || !userId) return json({ error: "unauthorized" }, 401);
   const permitido = await authorizeOrgRole(admin, userId, orgId, ROLES_EMISOR_FISCAL);
-  if (!permitido) return jsonResponse({ error: "forbidden" }, 403);
+  if (!permitido) return json({ error: "forbidden" }, 403);
   return null;
 }
 
@@ -97,15 +99,16 @@ async function resolverKeyDelAmbiente(
   admin: SupabaseClient,
   orgId: string,
   ambiente: FacturapiAmbiente,
+  json: JsonFn,
 ): Promise<{ apiKey: string } | { respuesta: Response }> {
   const resolverClient = facturapiResolverClient(admin);
   const resolved = await resolveFacturapiKey(resolverClient, orgId);
-  if (!resolved.ok) return { respuesta: jsonResponse(resolved.data, resolved.data.status) };
+  if (!resolved.ok) return { respuesta: json(resolved.data, resolved.data.status) };
   if (resolved.data.ambiente === ambiente) return { apiKey: resolved.data.apiKey };
   const otra = await resolveFacturapiKeyOtherAmbiente(resolverClient, orgId);
   if (otra && otra.ambiente === ambiente) return { apiKey: otra.apiKey };
   return {
-    respuesta: jsonResponse({
+    respuesta: json({
       error: "ambiente_sin_credencial",
       message: "Esta organización no tiene clave de API configurada para el ambiente " +
         `${ambiente === "live" ? "Producción" : "Pruebas"}. Configúrala para poder verificarlo.`,
@@ -120,6 +123,7 @@ async function listarOMarcarError(
   orgId: string,
   ambiente: FacturapiAmbiente,
   apiKey: string,
+  json: JsonFn,
 ): Promise<{ remotos: FacturapiWebhookRemoto[] } | { respuesta: Response }> {
   try {
     return { remotos: await listarWebhooksRemotos(apiKey) };
@@ -133,7 +137,7 @@ async function listarOMarcarError(
       })
       .eq("organization_id", orgId);
     return {
-      respuesta: jsonResponse({
+      respuesta: json({
         error: "verificacion_no_disponible",
         message: norm.mensajeUsuario,
         retryable: norm.reintentable,
@@ -145,19 +149,21 @@ async function listarOMarcarError(
 
 
 Deno.serve(wrapEdgeHandler("facturapi-verificar-webhook", async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  const preflight = handlePreflightStrict(req);
+  if (preflight) return preflight;
+  const json = makeJson(req);
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const body = await req.json().catch(() => ({})) as Body;
   const orgId = body.organization_id;
-  if (!orgId) return jsonResponse({ error: "missing_organization_id" }, 400);
+  if (!orgId) return json({ error: "missing_organization_id" }, 400);
   if (body.ambiente !== "sandbox" && body.ambiente !== "live") {
-    return jsonResponse({ error: "ambiente_invalido" }, 400);
+    return json({ error: "ambiente_invalido" }, 400);
   }
   const ambiente = body.ambiente as FacturapiAmbiente;
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  const noAutorizado = await autorizar(req, orgId, admin);
+  const noAutorizado = await autorizar(req, orgId, admin, json);
   if (noAutorizado) return noAutorizado;
 
   const { data: cred } = await admin
@@ -175,12 +181,12 @@ Deno.serve(wrapEdgeHandler("facturapi-verificar-webhook", async (req) => {
 
   // La API key también es la del ambiente PEDIDO: si no es el activo se resuelve
   // la del otro ambiente explícitamente (nunca se inventa ni se reutiliza).
-  const llave = await resolverKeyDelAmbiente(admin, orgId, ambiente);
+  const llave = await resolverKeyDelAmbiente(admin, orgId, ambiente, json);
   if ("respuesta" in llave) return llave.respuesta;
   const apiKey = llave.apiKey;
 
 
-  const listado = await listarOMarcarError(admin, orgId, ambiente, apiKey);
+  const listado = await listarOMarcarError(admin, orgId, ambiente, apiKey, json);
   if ("respuesta" in listado) return listado.respuesta;
   const remotos = listado.remotos;
 
@@ -205,5 +211,5 @@ Deno.serve(wrapEdgeHandler("facturapi-verificar-webhook", async (req) => {
     .update(patchVerificacion(diagnostico))
     .eq("organization_id", orgId);
 
-  return jsonResponse({ ok: diagnostico.estado === "ok", diagnostico });
+  return json({ ok: diagnostico.estado === "ok", diagnostico });
 }));

@@ -65,6 +65,23 @@ export async function handleDelete(ctx: HandlerCtx, admin: AdminAccess): Promise
         });
         return errorResponse("No tienes permiso para eliminar a un super administrador", 403, cors);
       }
+      const [otherOrgRes, otherClientRes, otherAgenteRes, otherBrokerRes] = await Promise.all([
+        adminClient.from("organization_members").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
+        adminClient.from("client_users").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
+        adminClient.from("agente_users").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
+        adminClient.from("crm_brokers").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
+      ]);
+      const hasOtherOrgLinks = [otherOrgRes, otherClientRes, otherAgenteRes, otherBrokerRes].some(
+        (r) => (r.data?.length ?? 0) > 0,
+      );
+      if (hasOtherOrgLinks) {
+        log.finish(403, "multi_org_delete_blocked", {
+          user_id: callerId,
+          organization_id: admin.orgId,
+          payload: { target_user_id: user_id },
+        });
+        return errorResponse("El usuario pertenece a otra organización y no puede eliminarse globalmente", 403, cors);
+      }
     } catch (error) {
       log.finish(500, "target_roles_lookup_failed", {
         user_id: callerId,

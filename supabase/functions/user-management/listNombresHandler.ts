@@ -8,7 +8,7 @@ import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import {
   resolveOrgScope,
   listarTodosLosUsuarios,
-  filtrarPorOrganizacion,
+  listarUsuariosPorOrganizacion,
   tieneAlgunRol,
 } from "./listHandler.ts";
 
@@ -51,10 +51,9 @@ export async function handleListNombres(ctx: HandlerCtx, admin: AdminAccess): Pr
     return errorResponse(msg.replace(/^403:/, ""), 403, cors);
   }
 
-  const baseRows = await listarTodosLosUsuarios(adminClient);
   const scoped = !admin.isGlobalAdmin && orgId
-    ? await filtrarPorOrganizacion(adminClient, orgId, baseRows)
-    : baseRows;
+    ? await listarUsuariosPorOrganizacion(adminClient, orgId)
+    : await listarTodosLosUsuarios(adminClient);
 
   const result: NombreUsuarioRow[] = scoped.map((u) => ({ id: u.id, full_name: u.full_name }));
 

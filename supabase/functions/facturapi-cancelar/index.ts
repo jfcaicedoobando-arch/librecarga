@@ -9,7 +9,7 @@
  *   04 = Operación nominativa relacionada en una factura global
  */
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { handlePreflightStrict } from "../_shared/cors.ts";
+import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 import type { CancelacionInput } from "./helpers.ts";
@@ -46,9 +46,10 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   // Modo "solo descargar acuse PDF": Facturapi expone el acuse SAT en
   // formato PDF (además del XML). Aquí lo streameamos como binario al
   // navegador sin guardarlo en BD (el XML sigue siendo la fuente de verdad).
+  const cors = buildCors(req);
   if (rawBody.solo_descargar_acuse_pdf === true) {
     if (!rawBody.factura_id) return json({ error: "factura_id_required" }, 400);
-    return await handleDescargarAcusePdf(supabase, userData.user.id, rawBody.factura_id);
+    return await handleDescargarAcusePdf(supabase, userData.user.id, rawBody.factura_id, cors);
   }
 
   // Modo "solo descargar acuse": la factura ya se canceló antes y sólo
@@ -56,7 +57,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   // primera cancelación quedó con `acuse_cancelacion_status = 'pending'`).
   if (rawBody.solo_descargar_acuse === true) {
     if (!rawBody.factura_id) return json({ error: "factura_id_required" }, 400);
-    return await handleDescargarAcuseXml(supabase, userData.user.id, rawBody.factura_id);
+    return await handleDescargarAcuseXml(supabase, userData.user.id, rawBody.factura_id, cors);
   }
 
   return await ejecutarCancelacionFactura(rawBody, supabase, userData.user, json);

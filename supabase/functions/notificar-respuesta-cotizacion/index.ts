@@ -3,7 +3,7 @@
  * cuando un cliente responde una cotización desde el portal.
  */
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { corsHeaders } from "../_shared/cors.ts";
+import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { authenticate, type AuthContext } from "../_shared/auth.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import {
@@ -24,12 +24,13 @@ async function readBody(req: Request): Promise<unknown | null> {
 }
 
 async function authOrError(req: Request) {
+  const cors = buildCors(req);
   try {
     return { ctx: await authenticate(req) };
   } catch (e) {
     const msg = (e as Error).message ?? "";
     const status = msg.startsWith("401:") ? 401 : 500;
-    return { error: badRequest(msg.replace(/^\d+:/, ""), status) };
+    return { error: badRequest(msg.replace(/^\d+:/, ""), status, cors) };
   }
 }
 
@@ -38,6 +39,7 @@ async function checkThrottle(
   ctx: AuthContext,
   cotizacionId: string,
   estado: string,
+  cors: Record<string, string>,
 ): Promise<Response | null> {
   const reglas = [
     { key: `cotizacion-respuesta:${cotizacionId}:${estado}`, windowSeconds: 600, max: 1, duplicada: true },
@@ -59,8 +61,8 @@ async function checkThrottle(
     if (res?.ok === false) {
       return regla.duplicada
         // Misma respuesta ya notificada hace <10 min: idempotente, no es error.
-        ? jsonResponse({ sent: 0, deduplicated: true })
-        : jsonResponse({ error: "Demasiadas notificaciones; intenta más tarde" }, 429);
+        ? jsonResponse({ sent: 0, deduplicated: true }, 200, cors)
+        : jsonResponse({ error: "Demasiadas notificaciones; intenta más tarde" }, 429, cors);
     }
   }
   return null;
@@ -68,25 +70,23 @@ async function checkThrottle(
 
 Deno.serve(
   wrapEdgeHandler("notificar-respuesta-cotizacion", async (req) => {
-    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-    if (req.method !== "POST") return badRequest("Método no permitido", 405);
-
-    const raw = await readBody(req);
-    if (raw === null) return badRequest("JSON inválido");
-
-    const parsed = parseInput(raw);
-    if ("error" in parsed) return badRequest(parsed.error);
+    const preflight = handlePreflightStrict(req);
+    if (preflight) return preflight;
+    const cors = buildCors(req);
+    if (req.method !== "POST") return badRequest("Método no permitido", 405, cors);
 
     const auth = await authOrError(req);
     if (auth.error) return auth.error;
     const ctx = auth.ctx!;
 
-    // R3 · P3: freno de frecuencia. Un usuario portal podía invocar en bucle
-    // con el mismo cotizacion_id y cada llamada reenviaba correos a TODOS los
-    // operadores de la org. Dedupe por (cotización, estado) 10 min + tope por
-    // usuario. Fail-open con captura a Sentry: si la RPC falta, la notificación
-    // legítima no debe perderse.
-    const throttle = await checkThrottle(ctx, parsed.cotizacionId, parsed.estado);
+    const raw = await readBody(req);
+    if (raw === null) return badRequest("JSON inválido", 400, cors);
+
+    const parsed = parseInput(raw);
+    if ("error" in parsed) return badRequest(parsed.error, 400, cors);
+
+    // R3 · P3: freno de frecuencia DESPUÉS de autenticar y ANTES de cargar/enviar.
+    const throttle = await checkThrottle(ctx, parsed.cotizacionId, parsed.estado, cors);
     if (throttle) return throttle;
 
     const { data: operadores, error: rpcErr } = await ctx.anonClient.rpc(
@@ -95,11 +95,11 @@ Deno.serve(
     );
     if (rpcErr) {
       console.error("get_operadores_para_cotizacion failed", rpcErr);
-      return badRequest("No se pudieron resolver destinatarios", 500);
+      return badRequest("No se pudieron resolver destinatarios", 500, cors);
     }
 
     const recipients = (operadores ?? []) as Recipient[];
-    if (recipients.length === 0) return jsonResponse({ sent: 0 });
+    if (recipients.length === 0) return jsonResponse({ sent: 0 }, 200, cors);
 
     const { data: cot, error: cotErr } = await ctx.adminClient
       .from("cotizaciones")
@@ -108,7 +108,7 @@ Deno.serve(
       .maybeSingle();
     if (cotErr || !cot) {
       console.error("cotizacion fetch failed", cotErr);
-      return badRequest("Cotización no encontrada", 404);
+      return badRequest("Cotización no encontrada", 404, cors);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -128,6 +128,6 @@ Deno.serve(
       enlace,
     });
 
-    return jsonResponse(result);
+    return jsonResponse(result, 200, cors);
   }),
 );

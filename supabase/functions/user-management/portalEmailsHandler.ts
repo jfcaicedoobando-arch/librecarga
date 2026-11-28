@@ -12,7 +12,10 @@
  * si es admin global). Evita fuga de emails cross-org.
  */
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
+import { esUuid } from "../_shared/uuid.ts";
 import type { HandlerCtx, AdminAccess } from "./handlers.ts";
+
+const MAX_PORTAL_EMAIL_BATCH = 200;
 
 export async function handleListPortalEmails(
   ctx: HandlerCtx,
@@ -25,8 +28,12 @@ export async function handleListPortalEmails(
   }
 
   const rawIds = Array.isArray(body.user_ids) ? body.user_ids : [];
+  if (rawIds.length > MAX_PORTAL_EMAIL_BATCH) {
+    log.finish(400, "too_many_user_ids", { user_id: callerId, payload: { count: rawIds.length } });
+    return errorResponse(`Máximo ${MAX_PORTAL_EMAIL_BATCH} user_ids por consulta`, 400, cors);
+  }
   const userIds = Array.from(
-    new Set(rawIds.filter((v): v is string => typeof v === "string" && v.length > 0)),
+    new Set(rawIds.filter((v): v is string => typeof v === "string" && esUuid(v))),
   );
   if (userIds.length === 0) {
     return jsonResponse([], 200, cors);

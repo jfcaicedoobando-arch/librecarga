@@ -43,6 +43,7 @@ export async function loadFactura(
     // `facturas` no tiene columna `folio` (sólo `numero`, `serie` y `folio_fiscal`).
     .select('id, organization_id, cliente_id, numero, serie, cliente_nombre, total, moneda, fecha_vencimiento')
     .eq('id', facturaId)
+    .is('deleted_at', null)
     .maybeSingle();
   if (error) return { factura: null, error: `Error al leer factura: ${error.message}` };
   if (!data) return { factura: null, error: null };

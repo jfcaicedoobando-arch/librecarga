@@ -27,6 +27,10 @@ export const LC_CUENTA_NO_REINVITABLE =
   "de esta organización. Pide a la persona que inicie sesión con su cuenta " +
   "actual o usa otro correo.";
 
+function escapeLikeLiteral(val: string): string {
+  return val.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
 /**
  * Valida si el correo puede invitarse/re-invitarse a la organización dada.
  * Devuelve `null` si es seguro continuar, o el mensaje de rechazo.
@@ -36,11 +40,13 @@ export async function validarReinvitacionPortal(
   email: string,
   organizationId: string,
 ): Promise<string | null> {
+  const cleanEmail = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return LC_CUENTA_NO_REINVITABLE;
   const { data: existing } = await adminClient
     .schema("auth")
     .from("users")
     .select("id")
-    .ilike("email", email)
+    .ilike("email", escapeLikeLiteral(cleanEmail))
     .maybeSingle();
   const userId = (existing as { id?: string } | null)?.id;
   // Cuenta nueva: no hay nada que tomar.

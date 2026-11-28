@@ -2,16 +2,34 @@
  * Helpers de persistencia para `enviar-factura-email`. Extraídos de
  * `helpers.ts` para respetar el límite `max-lines` del linter.
  */
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import type { AuthedCtx, FacturaCtx, SendParsed } from './helpers.ts';
 
-export function buildTemplateData(factura: FacturaCtx, parsed: SendParsed, pdfLink: string, xmlLink: string) {
+export async function buildTemplateData(params: {
+  admin: SupabaseClient;
+  factura: FacturaCtx;
+  userId: string;
+  parsed: SendParsed;
+  pdfLink: string;
+  xmlLink: string;
+}) {
+  const { admin, factura, userId, parsed, pdfLink, xmlLink } = params;
+  const { data: perfil } = await admin
+    .from('profiles')
+    .select('nombre, email, telefono')
+    .eq('id', userId)
+    .maybeSingle();
+  const moneda = factura.moneda || 'MXN';
+  const totalFormateado = typeof factura.total === 'number'
+    ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: moneda }).format(factura.total)
+    : undefined;
   const fechaEmision = factura.fecha_emision
     ? new Date(factura.fecha_emision).toLocaleDateString('es-MX', { year: 'numeric', month: '2-digit', day: '2-digit' })
     : undefined;
   return {
     numero: factura.numero,
     cliente: factura.cliente_nombre ?? '',
-    total: parsed.totalFormateado,
+    total: totalFormateado,
     moneda: factura.moneda ?? undefined,
     uuid: factura.uuid_fiscal ?? undefined,
     fechaEmision,
@@ -20,9 +38,9 @@ export function buildTemplateData(factura: FacturaCtx, parsed: SendParsed, pdfLi
     mensaje: parsed.mensaje,
     enlacePdf: pdfLink,
     enlaceXml: xmlLink,
-    ejecutivoNombre: parsed.ejecutivo.nombre,
-    ejecutivoEmail: parsed.ejecutivo.email,
-    ejecutivoTelefono: parsed.ejecutivo.telefono,
+    ejecutivoNombre: perfil?.nombre ?? undefined,
+    ejecutivoEmail: perfil?.email ?? undefined,
+    ejecutivoTelefono: perfil?.telefono ?? undefined,
   };
 }
 

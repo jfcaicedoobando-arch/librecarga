@@ -196,6 +196,7 @@ async function solicitarCancelacion(params: {
       organizationId,
       usuarioId: usuario.id,
       usuarioEmail: usuario.email,
+      motivo,
     });
   }
 

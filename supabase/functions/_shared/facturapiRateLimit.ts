@@ -39,8 +39,11 @@ export function cuerpoRateLimit(detail: DetalleRateLimit | null | undefined): Re
 }
 
 /** 429 con `Retry-After` cuando el proveedor lo indicó. */
-export function respuestaRateLimit(detail: DetalleRateLimit | null | undefined): Response {
-  const res = jsonResponse(cuerpoRateLimit(detail), 429);
+export function respuestaRateLimit(
+  detail: DetalleRateLimit | null | undefined,
+  cors?: Record<string, string>,
+): Response {
+  const res = jsonResponse(cuerpoRateLimit(detail), 429, cors);
   const segundos = detail?.retryAfterSegundos;
   if (typeof segundos === "number" && segundos >= 0) {
     res.headers.set("Retry-After", String(segundos));

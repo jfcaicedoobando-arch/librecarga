@@ -14,10 +14,12 @@ import { mensajeSeguro } from "./errores.ts";
 
 declare const Deno: { env: { get(key: string): string | undefined } };
 
+const PASSWORD_MIN = 10;
+
 function validateInviteAgente(body: Record<string, unknown>):
   | { email: string; agente_id: string; organization_id: string; mode: "email" | "password"; password?: string }
   | string {
-  const email = typeof body.email === "string" ? body.email : "";
+  const email = typeof body.email === "string" ? body.email.trim() : "";
   const agente_id = typeof body.agente_id === "string" ? body.agente_id : "";
   const organization_id = typeof body.organization_id === "string" ? body.organization_id : "";
   const rawMode = typeof body.mode === "string" ? body.mode : "email";
@@ -27,8 +29,8 @@ function validateInviteAgente(body: Record<string, unknown>):
     return "Faltan campos requeridos: email, agente_id, organization_id";
   }
   if (mode === "password") {
-    if (!password || password.length < 8) {
-      return "La contraseña debe tener al menos 8 caracteres";
+    if (!password || password.length < PASSWORD_MIN) {
+      return `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`;
     }
   }
   return { email, agente_id, organization_id, mode, password };
@@ -71,7 +73,7 @@ async function inviteOrLinkUser(
 
   const { data, error } = await adminClient.auth.admin.inviteUserByEmail(email, {
     redirectTo,
-    data: { role: "agente_carga" },
+    data: { role: "agente_carga", skip_auto_org: true },
   });
   if (error || !data.user) {
     return { error: error?.message ?? "Error desconocido al invitar" };

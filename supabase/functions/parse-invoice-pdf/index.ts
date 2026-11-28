@@ -132,7 +132,9 @@ async function handle(
       },
     });
     return errorResponse(
-      err.message ?? "La IA no pudo procesar el PDF",
+      status === 429
+        ? "Límite de solicitudes de IA alcanzado; intenta más tarde."
+        : "La IA no pudo procesar el PDF.",
       status,
       cors,
     );

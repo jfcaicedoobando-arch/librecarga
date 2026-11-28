@@ -24,7 +24,17 @@ const ALLOW_HEADERS =
 const ALLOW_METHODS = "GET, POST, OPTIONS";
 const MAX_AGE = "86400";
 
-const ALLOWED_HOST_SUFFIXES = [".lovable.app", ".lovableproject.com"];
+const ALLOWED_HOST_PATTERNS = [
+  /^id-preview--[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.lovable\.app$/i,
+  /^elogistix(?:--[a-z0-9-]+)?\.lovable\.app$/i,
+  /^341dfc00-0308-4aba-9246-e4b2041e31f1\.lovableproject\.com$/i,
+];
+const EXTRA_ORIGINS = new Set(
+  (typeof Deno !== "undefined" ? (Deno.env.get("CORS_EXTRA_ORIGINS") ?? "") : "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
+);
 const ALLOWED_EXACT = new Set([
   "http://localhost:8080",
   "http://localhost:5173",
@@ -37,11 +47,11 @@ const ALLOWED_EXACT = new Set([
 
 function isAllowedOrigin(origin: string): boolean {
   if (!origin) return false;
-  if (ALLOWED_EXACT.has(origin)) return true;
+  if (ALLOWED_EXACT.has(origin) || EXTRA_ORIGINS.has(origin)) return true;
   try {
     const { hostname, protocol } = new URL(origin);
     if (protocol !== "https:") return false;
-    return ALLOWED_HOST_SUFFIXES.some((s) => hostname.endsWith(s));
+    return ALLOWED_HOST_PATTERNS.some((pattern) => pattern.test(hostname));
   } catch {
     return false;
   }

@@ -131,8 +131,11 @@ Deno.serve(async (req) => {
 
     const ctx = { req, cors, log, callerId, adminClient, body: body as Record<string, unknown> };
 
+    const targetOrgId = typeof (body as Record<string, unknown>)?.organization_id === "string"
+      ? (body as Record<string, unknown>).organization_id as string
+      : null;
     const admin = ACCIONES_ADMIN.has(action)
-      ? await checkAdminAccess(adminClient, callerId)
+      ? await checkAdminAccess(adminClient, callerId, targetOrgId)
       : null;
     const handler = HANDLERS[action];
     return await handler(ctx, admin!);

@@ -6,7 +6,7 @@
 export interface Categoria { id: string; nombre: string }
 
 export function parseCategoriasJson(raw: string | null): Categoria[] {
-  if (!raw) return [];
+  if (!raw || raw.length > 65_536) return [];
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];

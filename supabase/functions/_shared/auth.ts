@@ -105,6 +105,7 @@ export async function authenticate(req: Request, log?: Logger): Promise<AuthCont
 export async function checkAdminAccess(
   adminClient: SupabaseClient,
   userId: string,
+  targetOrgId?: string | null,
 ): Promise<{ isGlobalAdmin: boolean; orgId: string | null }> {
   const { data: roleData } = await adminClient
     .from("user_roles")
@@ -113,10 +114,18 @@ export async function checkAdminAccess(
     .eq("role", "super_admin")
     .maybeSingle();
 
-
   const isGlobalAdmin = !!roleData;
 
   if (isGlobalAdmin) {
+    if (targetOrgId) {
+      const { data: targetOrg } = await adminClient
+        .from("organization_members")
+        .select("organization_id")
+        .eq("user_id", userId)
+        .eq("organization_id", targetOrgId)
+        .maybeSingle();
+      return { isGlobalAdmin: true, orgId: targetOrg?.organization_id ?? targetOrgId };
+    }
     const { data: orgMember } = await adminClient
       .from("organization_members")
       .select("organization_id")
@@ -126,12 +135,15 @@ export async function checkAdminAccess(
     return { isGlobalAdmin: true, orgId: orgMember?.organization_id ?? null };
   }
 
-  const { data: orgData } = await adminClient
+  let orgQuery = adminClient
     .from("organization_members")
     .select("role, organization_id")
     .eq("user_id", userId)
-    .in("role", ["admin", "admin_org"])
-    .maybeSingle();
+    .in("role", ["admin", "admin_org"]);
+  if (targetOrgId) {
+    orgQuery = orgQuery.eq("organization_id", targetOrgId);
+  }
+  const { data: orgData } = await orgQuery.limit(1).maybeSingle();
 
   if (!orgData) {
     return { isGlobalAdmin: false, orgId: null };

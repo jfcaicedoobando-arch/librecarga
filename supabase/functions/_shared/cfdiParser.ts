@@ -53,6 +53,13 @@ export interface CfdiParsed {
 
 const ATTR = (name: string) => new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, "i");
 
+function decodeCodePoint(rawMatch: string, cp: number): string {
+  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return rawMatch;
+  }
+  return String.fromCodePoint(cp);
+}
+
 /**
  * v13.320.62 — Decodifica entidades XML en valores de atributo.
  *
@@ -63,8 +70,8 @@ const ATTR = (name: string) => new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, "i");
  */
 export function decodeXmlEntities(raw: string): string {
   return raw
-    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => decodeCodePoint(m, parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => decodeCodePoint(m, parseInt(d, 10)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -95,15 +102,23 @@ function num(s: string): number {
 
 
 function findTag(xml: string, localName: string): string | null {
-  // Acepta prefijo (cfdi:, tfd:) o sin prefijo. Toma el primer match.
-  const re = new RegExp(`<(?:[A-Za-z0-9]+:)?${localName}\\b[^>]*/?>`, "i");
+  // Acepta prefijo (cfdi:, tfd:) o sin prefijo; respeta `>` dentro de atributos comillados.
+  const re = new RegExp(`<(?:[A-Za-z0-9]+:)?${localName}\\b(?:"[^"]*"|'[^']*'|[^>])*/?>`, "i");
   const m = xml.match(re);
   return m ? m[0] : null;
 }
 
 function findAllTags(xml: string, localName: string): string[] {
-  const re = new RegExp(`<(?:[A-Za-z0-9]+:)?${localName}\\b[^>]*/?>`, "gi");
+  const re = new RegExp(`<(?:[A-Za-z0-9]+:)?${localName}\\b(?:"[^"]*"|'[^']*'|[^>])*/?>`, "gi");
   return xml.match(re) ?? [];
+}
+
+function sanitizeCfdiXml(xml: string): string {
+  return xml
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "")
+    .replace(/<(?:[A-Za-z0-9]+:)?Addenda\b[\s\S]*?<\/(?:[A-Za-z0-9]+:)?Addenda\s*>/gi, "")
+    .replace(/<(?:[A-Za-z0-9]+:)?Addenda\b(?:"[^"]*"|'[^']*'|[^>])*\/>/gi, "");
 }
 
 /**
@@ -208,8 +223,35 @@ function extractTrasladosLinea(conceptoBlock: string): CfdiTrasladoLinea[] {
 
 /** Encuentra bloques completos <Concepto>...</Concepto> preservando su contenido. */
 function findConceptoBlocks(xml: string): string[] {
-  const re = /<(?:[A-Za-z0-9]+:)?Concepto\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:[A-Za-z0-9]+:)?Concepto\s*>)/gi;
+  const re = /<(?:[A-Za-z0-9]+:)?Concepto\b(?:"[^"]*"|'[^']*'|[^>])*?(?:\/>|>[\s\S]*?<\/(?:[A-Za-z0-9]+:)?Concepto\s*>)/gi;
   return xml.match(re) ?? [];
+}
+
+function parseConceptoBlock(c: string): CfdiConcepto {
+  const imp = extractImpuestosConcepto(c);
+  const cantidadRaw = num(attr(c, "Cantidad"));
+  const cantidad = cantidadRaw > 0 ? cantidadRaw : 1;
+  const importeLinea = num(attr(c, "Importe"));
+  const valorUnitario = num(attr(c, "ValorUnitario"));
+  const unitario = valorUnitario > 0
+    ? valorUnitario
+    : (cantidad > 0 ? importeLinea / cantidad : importeLinea);
+  return {
+    descripcion: attr(c, "Descripcion"),
+    cantidad,
+    clave_unidad: attr(c, "ClaveUnidad"),
+    importe: Math.round(unitario * 1e6) / 1e6,
+    iva: imp.iva,
+    ieps: imp.ieps,
+    objeto_imp: attr(c, "ObjetoImp"),
+    traslados: extractTrasladosLinea(c),
+  };
+}
+
+function parseTipoCambioCfdi(comprobante: string, monedaCfdi: string): number | null {
+  if (monedaCfdi === "MXN") return 1;
+  const tcRaw = num(attr(comprobante, "TipoCambio"));
+  return Number.isFinite(tcRaw) && tcRaw > 0 ? tcRaw : null;
 }
 
 export function parseCfdi(xml: string): CfdiParsed {
@@ -220,71 +262,37 @@ export function parseCfdi(xml: string): CfdiParsed {
   if (/<!DOCTYPE/i.test(xml)) {
     throw new Error("XML con DOCTYPE no permitido");
   }
+  const cleanXml = sanitizeCfdiXml(xml);
 
-  const comprobante = findTag(xml, "Comprobante");
-  if (!comprobante) throw new Error("Falta elemento Comprobante");
+  const comprobantes = findAllTags(cleanXml, "Comprobante");
+  if (comprobantes.length === 0) throw new Error("Falta elemento Comprobante");
+  if (comprobantes.length > 1) throw new Error("XML contiene múltiples Comprobante");
+  const comprobante = comprobantes[0];
 
   const version = attr(comprobante, "Version");
   if (!version.startsWith("4.")) {
     throw new Error(`Solo se acepta CFDI 4.0 (recibido: ${version || "desconocido"})`);
   }
 
-  const tfd = findTag(xml, "TimbreFiscalDigital");
+  const tfds = findAllTags(cleanXml, "TimbreFiscalDigital");
+  if (tfds.length > 1) throw new Error("XML contiene múltiples TimbreFiscalDigital");
+  const tfd = tfds[0] ?? null;
   const uuid = tfd ? attr(tfd, "UUID") : "";
   if (!uuid) throw new Error("CFDI sin timbre fiscal (UUID)");
 
-  const emisor = findTag(xml, "Emisor") ?? "";
-  const receptor = findTag(xml, "Receptor") ?? "";
-
-  const { iva, ieps, retenciones } = extractImpuestos(xml);
-
-  // Tope defensivo anti-DoS. Antes era 10, pero CFDIs reales de fletes marítimos
-  // suelen desglosar 10-30 líneas (BAF, THC, DOC, VGM, etc.); truncar rompía el
-  // cuadre subtotal↔conceptos en `validarCuadreCfdi`. 200 sigue siendo un tope
-  // razonable: un CFDI 4.0 legítimo casi nunca los excede.
-  const conceptos: CfdiConcepto[] = findConceptoBlocks(xml).slice(0, 200).map((c) => {
-    const imp = extractImpuestosConcepto(c);
-    const cantidadRaw = num(attr(c, "Cantidad"));
-    const cantidad = cantidadRaw > 0 ? cantidadRaw : 1;
-    // El atributo CFDI `Importe` es el TOTAL de la línea (Cantidad × ValorUnitario),
-    // pero el sistema (y el trigger `_cxp_validar_aprobacion`) tratan `importe`
-    // como UNITARIO y lo multiplican por la cantidad. Sin esta normalización una
-    // línea con cantidad > 1 se contaba dos veces (LC_CXP_DESCUADRE).
-    const importeLinea = num(attr(c, "Importe"));
-    const valorUnitario = num(attr(c, "ValorUnitario"));
-    const unitario = valorUnitario > 0
-      ? valorUnitario
-      : (cantidad > 0 ? importeLinea / cantidad : importeLinea);
-    return {
-      descripcion: attr(c, "Descripcion"),
-      cantidad,
-      clave_unidad: attr(c, "ClaveUnidad"),
-      importe: Math.round(unitario * 1e6) / 1e6,
-      iva: imp.iva,
-      ieps: imp.ieps,
-      objeto_imp: attr(c, "ObjetoImp"),
-      traslados: extractTrasladosLinea(c),
-
-    };
-  });
-
-
-  const fechaRaw = attr(comprobante, "Fecha"); // 2025-03-14T10:22:01
-  const fecha = fechaRaw.slice(0, 10);
-
+  const emisor = findTag(cleanXml, "Emisor") ?? "";
+  const receptor = findTag(cleanXml, "Receptor") ?? "";
+  const { iva, ieps, retenciones } = extractImpuestos(cleanXml);
+  const conceptos: CfdiConcepto[] = findConceptoBlocks(cleanXml).slice(0, 200).map(parseConceptoBlock);
   const monedaCfdi = attr(comprobante, "Moneda") || "MXN";
-  const tcRaw = num(attr(comprobante, "TipoCambio"));
-  // FIX-11: sólo colapsamos a 1 cuando la moneda es MXN. Para USD/EUR sin TC
-  // válido devolvemos null: el caller decide si rechazar o pedir captura manual.
-  const tcCfdi = monedaCfdi === "MXN" ? 1 : (Number.isFinite(tcRaw) && tcRaw > 0 ? tcRaw : null);
 
   return {
     uuid,
     serie: attr(comprobante, "Serie"),
     folio: attr(comprobante, "Folio"),
-    fecha,
+    fecha: attr(comprobante, "Fecha").slice(0, 10),
     moneda: monedaCfdi,
-    tipo_cambio: tcCfdi,
+    tipo_cambio: parseTipoCambioCfdi(comprobante, monedaCfdi),
     subtotal: num(attr(comprobante, "SubTotal")),
     total: num(attr(comprobante, "Total")),
     iva_trasladado: iva,
@@ -301,6 +309,6 @@ export function parseCfdi(xml: string): CfdiParsed {
       nombre: attr(receptor, "Nombre"),
     },
     conceptos,
-    relacionados: findAllTags(xml, "CfdiRelacionado").map((tag) => attr(tag, "UUID")).filter(Boolean),
+    relacionados: findAllTags(cleanXml, "CfdiRelacionado").map((tag) => attr(tag, "UUID")).filter(Boolean),
   };
 }

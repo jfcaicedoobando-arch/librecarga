@@ -29,6 +29,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 
 
 export const FACTURAPI_BASE = "https://www.facturapi.io/v2";
+const FACTURAPI_SECRET_RE = /^FACTURAPI_(?:KEY|SANDBOX|LIVE)_[A-Z0-9_]+$/;
 
 /** Header `Authorization: Basic ...` para Facturapi (usuario = api key, password vacío). */
 export function basicAuthHeader(apiKey: string): string {
@@ -198,8 +199,8 @@ export async function resolveFacturapiKey(
   }
 
   const secretName = resolveSecretName(cred, ambiente);
-  if (!secretName) {
-    console.error("[facturapiAuth] org sin secret_name asignado para su ambiente", {
+  if (!secretName || !FACTURAPI_SECRET_RE.test(secretName)) {
+    console.error("[facturapiAuth] org sin secret_name válido asignado para su ambiente", {
       organizationId, ambiente,
     });
     return {
@@ -265,7 +266,7 @@ export async function resolveFacturapiKeyOtherAmbiente(
   const vaultKey = await tryVaultKey(supabase, organizationId, other, vaultId);
   if (vaultKey) return { apiKey: vaultKey, ambiente: other };
   const secretName = other === "live" ? cred.api_key_live_secret_name : cred.api_key_sandbox_secret_name;
-  if (!secretName) return null;
+  if (!secretName || !FACTURAPI_SECRET_RE.test(secretName)) return null;
   const apiKey = Deno.env.get(secretName) ?? "";
   if (!apiKey) return null;
   return { apiKey, ambiente: other };

@@ -82,10 +82,17 @@ Deno.serve(wrapEdgeHandler("enviar-factura-email", async (req) => {
     paths = await prepareAttachments(authed.admin, factura, keyRes.data.apiKey, ts, fallback?.apiKey ?? null);
   } catch (e) {
     await captureEdgeException(e, { fn: 'enviar-factura-email', extra: { phase: 'fetch_upload_sign', factura_id: factura.id } });
-    return json(cors, { error: 'No se pudo preparar los adjuntos', detail: (e as Error).message }, 500);
+    return json(cors, { error: 'No se pudieron preparar los adjuntos de la factura' }, 500);
   }
 
-  const templateData = buildTemplateData(factura, parsed, paths.pdfLink, paths.xmlLink);
+  const templateData = await buildTemplateData({
+    admin: authed.admin,
+    factura,
+    userId: authed.userId,
+    parsed,
+    pdfLink: paths.pdfLink,
+    xmlLink: paths.xmlLink,
+  });
   const recipients = [
     ...parsed.validRecipients.map((d) => ({ email: d.email, nombre: d.nombre, tipo: 'to' as const })),
     ...parsed.ccEmails.map((e) => ({ email: e, tipo: 'cc' as const })),

@@ -48,13 +48,33 @@ function saneaTotal(valor: unknown): string | undefined {
   return limpio || undefined;
 }
 
+function dedupRecipients(rawDest: unknown, rawCc: unknown) {
+  const destinatarios = Array.isArray(rawDest) ? (rawDest as Destinatario[]) : [];
+  const vistos = new Set<string>();
+  const validRecipients: Destinatario[] = [];
+  for (const d of destinatarios) {
+    const email = typeof d?.email === 'string' ? d.email.trim().toLowerCase() : '';
+    if (!email || !isEmail(email) || vistos.has(email)) continue;
+    vistos.add(email);
+    const nombre = typeof d.nombre === 'string' ? d.nombre.trim() : '';
+    validRecipients.push({ email, ...(nombre ? { nombre } : {}) });
+  }
+  const ccEmails: string[] = [];
+  for (const raw of Array.isArray(rawCc) ? rawCc : []) {
+    const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+    if (!email || !isEmail(email) || vistos.has(email)) continue;
+    vistos.add(email);
+    ccEmails.push(email);
+  }
+  return { destinatarios, validRecipients, ccEmails };
+}
+
 export function parseSendBody(body: Record<string, unknown>): SendBodyParsed {
-  const destinatarios = Array.isArray(body.destinatarios) ? (body.destinatarios as Destinatario[]) : [];
-  const ccEmails = Array.isArray(body.cc) ? (body.cc as string[]).filter(isEmail) : [];
+  const { destinatarios, validRecipients, ccEmails } = dedupRecipients(body.destinatarios, body.cc);
   const totales = (body.totales ?? {}) as { mxn?: unknown; usd?: unknown };
   return {
     destinatarios,
-    validRecipients: destinatarios.filter((d) => d?.email && isEmail(d.email)),
+    validRecipients,
     ccEmails,
     mensaje: typeof body.mensaje === 'string' ? body.mensaje : '',
     asunto: typeof body.asunto === 'string' ? body.asunto : '',

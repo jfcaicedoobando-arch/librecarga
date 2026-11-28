@@ -7,6 +7,7 @@ import { describeFacturapiError, withFacturapiTimeout, FacturapiTimeoutError } f
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { esIdempotencyKeyEnUso, MSG_IDEMPOTENCY_EN_USO } from "../_shared/timbradoPendiente.ts";
 import { esRateLimitFacturapi, respuestaRateLimit } from "../_shared/facturapiRateLimit.ts";
+import { esRechazoDefinitivoPreTimbrado } from "../_shared/facturapiErrorClasificacion.ts";
 import { exigirInvoices, esContratoSdkError, cuerpoContratoSdk } from "../_shared/facturapiSdk.ts";
 
 
@@ -36,34 +37,86 @@ interface TimbrarDeps {
 
 type Resultado = { ok: true; invoice: FapiInvoice } | { ok: false; response: Response };
 
+async function handleRepEmitFailure(deps: TimbrarDeps, err: unknown): Promise<Resultado> {
+  const { supabase, pagoId, organizationId, usuarioId, usuarioEmail, claimTag, json } = deps;
+  const { status, detail } = describeFacturapiError(err);
+  if (esIdempotencyKeyEnUso(detail, status)) {
+    await registrarBitacoraEdge(supabase, {
+      organizationId, usuarioId, usuarioEmail, modulo: "facturacion",
+      accion: "facturapi_rep_idempotency_en_uso", entidadId: pagoId,
+      detalles: { external_id: claimTag },
+    });
+    return {
+      ok: false,
+      response: json({
+        error: "idempotency_key_in_use", reintentable: false,
+        external_id: claimTag, message: MSG_IDEMPOTENCY_EN_USO,
+      }, 409),
+    };
+  }
+  if (esRateLimitFacturapi(status, detail)) {
+    await deps.releaseClaim();
+    await registrarBitacoraEdge(supabase, {
+      organizationId, usuarioId, usuarioEmail, modulo: "facturacion",
+      accion: "facturapi_rep_rate_limited", entidadId: pagoId,
+      detalles: {
+        status, external_id: claimTag,
+        retry_after_segundos: detail.retryAfterSegundos ?? null,
+        request_id: detail.requestId ?? null, log_id: detail.logId ?? null,
+      },
+    });
+    return { ok: false, response: respuestaRateLimit(detail) };
+  }
+  const definitivo = esRechazoDefinitivoPreTimbrado(status, detail);
+  if (definitivo) {
+    await deps.releaseClaim();
+    const errMsg = JSON.stringify(detail).slice(0, 500);
+    await supabase.from("pagos_factura")
+      .update({ estado_rep: "Error", rep_error: errMsg })
+      .eq("id", pagoId);
+  }
+  await registrarBitacoraEdge(supabase, {
+    organizationId, usuarioId, usuarioEmail, modulo: "facturacion",
+    accion: definitivo ? "facturapi_rep_emitir_failed" : "facturapi_rep_emitir_uncertain",
+    entidadId: pagoId,
+    detalles: { status, response: detail, claim_retained: !definitivo },
+  });
+  const rawMsg = typeof detail.message === "string" && detail.message.length > 0
+    ? detail.message
+    : `FacturApi respondió ${status}`;
+  const message = definitivo
+    ? rawMsg
+    : "No pudimos confirmar si FacturApi timbró el REP. Usa 'Recuperar timbrado' antes de reintentar.";
+  return {
+    ok: false,
+    response: json({
+      error: definitivo ? "facturapi_error" : "facturapi_uncertain",
+      status,
+      message,
+      ...(definitivo ? {} : { external_id: claimTag }),
+    }, definitivo ? 502 : 202),
+  };
+}
+
 /** Timbra el REP; en error devuelve la respuesta HTTP ya construida. */
 export async function timbrarRep(deps: TimbrarDeps): Promise<Resultado> {
   const { supabase, pagoId, organizationId, usuarioId, usuarioEmail, claimTag, json } = deps;
   try {
-    // P2-C: el cast del SDK está centralizado en el adaptador tipado.
     const invoices = exigirInvoices(deps.facturapi, "create");
-    // EF-01/EF-02: timeout defensivo. En timeout NO se libera el claim: si
-    // Facturapi sí timbró, el tag es la única correlación para recuperarlo.
     const invoice = await withFacturapiTimeout(
       "invoices.create",
       invoices.create(deps.payload),
     ) as FapiInvoice;
     return { ok: true, invoice };
   } catch (err) {
-    // P2-C: contrato del SDK roto ⇒ no se llamó al PAC: se conserva el claim y
-    // NO se reintenta automáticamente.
     if (esContratoSdkError(err)) {
       const r = cuerpoContratoSdk(err, claimTag);
       return { ok: false, response: json(r.body, r.status) };
     }
     if (err instanceof FacturapiTimeoutError) {
       await registrarBitacoraEdge(supabase, {
-        organizationId,
-        usuarioId,
-        usuarioEmail,
-        modulo: "facturacion",
-        accion: "facturapi_rep_emitir_timeout",
-        entidadId: pagoId,
+        organizationId, usuarioId, usuarioEmail, modulo: "facturacion",
+        accion: "facturapi_rep_emitir_timeout", entidadId: pagoId,
         detalles: { op: err.op, timeout_ms: err.timeoutMs, external_id: claimTag },
       });
       return {
@@ -76,64 +129,6 @@ export async function timbrarRep(deps: TimbrarDeps): Promise<Resultado> {
         }, 504),
       };
     }
-
-    const { status, detail } = describeFacturapiError(err);
-    // P0-B.4: llave de idempotencia en uso ⇒ hay un intento vivo en FacturAPI.
-    // NO se libera el claim ni se marca Error: se reconcilia.
-    if (esIdempotencyKeyEnUso(detail, status)) {
-      await registrarBitacoraEdge(supabase, {
-        organizationId, usuarioId, usuarioEmail, modulo: "facturacion",
-        accion: "facturapi_rep_idempotency_en_uso", entidadId: pagoId,
-        detalles: { external_id: claimTag },
-      });
-      return {
-        ok: false,
-        response: json({
-          error: "idempotency_key_in_use", reintentable: false,
-          external_id: claimTag, message: MSG_IDEMPOTENCY_EN_USO,
-        }, 409),
-      };
-    }
-
-    // P2-B: 429 (tope de peticiones) es transitorio y ocurre ANTES de timbrar:
-    // se libera el claim para permitir un reintento MANUAL y NO se marca
-    // `estado_rep='Error'` (no hay nada que conciliar, sólo hay que esperar).
-    if (esRateLimitFacturapi(status, detail)) {
-      await deps.releaseClaim();
-      await registrarBitacoraEdge(supabase, {
-        organizationId, usuarioId, usuarioEmail, modulo: "facturacion",
-        accion: "facturapi_rep_rate_limited", entidadId: pagoId,
-        detalles: {
-          status, external_id: claimTag,
-          retry_after_segundos: detail.retryAfterSegundos ?? null,
-          request_id: detail.requestId ?? null, log_id: detail.logId ?? null,
-        },
-      });
-      return { ok: false, response: respuestaRateLimit(detail) };
-    }
-
-
-    // Error definitivo de Facturapi (no timbró): liberar el claim para reintentar.
-    await deps.releaseClaim();
-    const errMsg = typeof detail === "object" && detail !== null
-      ? JSON.stringify(detail).slice(0, 500)
-      : "Facturapi error";
-    await supabase.from("pagos_factura")
-      .update({ estado_rep: "Error", rep_error: errMsg })
-      .eq("id", pagoId);
-    await registrarBitacoraEdge(supabase, {
-      organizationId,
-      usuarioId,
-      usuarioEmail,
-      modulo: "facturacion",
-      accion: "facturapi_rep_emitir_failed",
-      entidadId: pagoId,
-      detalles: { status, response: detail },
-    });
-    const message = typeof detail.message === "string" && detail.message.length > 0
-      ? detail.message
-      : `FacturApi respondió ${status}`;
-
-    return { ok: false, response: json({ error: "facturapi_error", status, detail, message }, 502) };
+    return await handleRepEmitFailure(deps, err);
   }
 }

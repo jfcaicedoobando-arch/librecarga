@@ -4,6 +4,7 @@
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { captureEdgeException } from "../_shared/sentry.ts";
+import { authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { enviarEmailPlantilla } from "../_shared/enviarEmailPlantilla.ts";
 import { jsonResponse as _jsonResponse } from "../_shared/response.ts";
 import { FACTURAPI_BASE, basicAuthHeader } from '../_shared/facturapiAuth.ts';
@@ -54,25 +55,25 @@ export async function loadFactura(admin: SupabaseClient, id: string, userId: str
     .from('facturas')
     .select('id, numero, organization_id, cliente_id, cliente_nombre, total, moneda, uuid_fiscal, folio_fiscal, serie, metodo_pago, forma_pago, fecha_emision, facturapi_id')
     .eq('id', id)
+    .is('deleted_at', null)
     // RTC-01: sin genérico el cliente sin tipos infiere `never`.
     .maybeSingle<FacturaCtx>();
   if (error || !data) return { err: 'Factura no encontrada', status: 404 };
   if (!data.facturapi_id || !data.uuid_fiscal) {
     return { err: 'La factura no está timbrada aún', status: 400 };
   }
-  const { data: membership } = await admin
-    .from('organization_members')
-    .select('id')
-    .eq('organization_id', data.organization_id)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (!membership) return { err: 'No tienes acceso a esta factura', status: 403 };
+  if (!(await authorizeOrgRole(admin, userId, data.organization_id, ROLES_CONSULTA_FISCAL))) {
+    return { err: 'No tienes permiso para enviar esta factura', status: 403 };
+  }
   return { factura: data };
 }
 
 export async function fetchFacturapiFile(apiKey: string, facturapiId: string, tipo: 'pdf' | 'xml'): Promise<Uint8Array> {
   const url = `${FACTURAPI_BASE}/invoices/${facturapiId}/${tipo}`;
-  const res = await fetch(url, { headers: { Authorization: basicAuthHeader(apiKey) } });
+  const res = await fetch(url, {
+    headers: { Authorization: basicAuthHeader(apiKey) },
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
     const err = new Error(`FacturApi ${tipo} ${res.status}: ${detail.slice(0, 200)}`) as Error & { status?: number; body?: string };
@@ -133,17 +134,36 @@ export async function signUrl(
   return data.signedUrl;
 }
 
+function dedupFacturaRecipients(rawDest: unknown, rawCc: unknown) {
+  const destinatarios = Array.isArray(rawDest) ? (rawDest as Destinatario[]) : [];
+  const vistos = new Set<string>();
+  const validRecipients: Destinatario[] = [];
+  for (const d of destinatarios) {
+    const email = typeof d?.email === 'string' ? d.email.trim().toLowerCase() : '';
+    if (!email || !EMAIL_RE.test(email) || vistos.has(email)) continue;
+    vistos.add(email);
+    const nombre = typeof d.nombre === 'string' ? d.nombre.trim() : '';
+    validRecipients.push({ email, ...(nombre ? { nombre } : {}) });
+  }
+  const ccEmails: string[] = [];
+  for (const raw of Array.isArray(rawCc) ? rawCc : []) {
+    const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+    if (!email || !EMAIL_RE.test(email) || vistos.has(email)) continue;
+    vistos.add(email);
+    ccEmails.push(email);
+  }
+  return { destinatarios, validRecipients, ccEmails };
+}
+
 export function parseBody(body: Record<string, unknown>): SendParsed {
-  const destinatarios = Array.isArray(body.destinatarios) ? (body.destinatarios as Destinatario[]) : [];
-  const ccEmails = Array.isArray(body.cc) ? (body.cc as string[]).filter((e) => EMAIL_RE.test(e)) : [];
+  const { destinatarios, validRecipients, ccEmails } = dedupFacturaRecipients(body.destinatarios, body.cc);
   return {
     destinatarios,
-    validRecipients: destinatarios.filter((d) => d?.email && EMAIL_RE.test(d.email)),
+    validRecipients,
     ccEmails,
     mensaje: typeof body.mensaje === 'string' ? body.mensaje : '',
     asunto: typeof body.asunto === 'string' ? body.asunto : '',
-    totalFormateado: typeof body.total_formateado === 'string' ? body.total_formateado : undefined,
-    ejecutivo: (body.ejecutivo ?? {}) as { nombre?: string; email?: string; telefono?: string },
+    ejecutivo: {},
   };
 }
 

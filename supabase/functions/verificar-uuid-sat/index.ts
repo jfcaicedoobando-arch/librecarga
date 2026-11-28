@@ -127,10 +127,17 @@ async function consultarSat(rfcEmisor: string, rfcReceptor: string, total: numbe
  * del fix del parser quedaron con entidades XML (`AL&amp;0807074L5`).
  * Normalizamos aquí también para no depender solo del backfill.
  */
+function decodeSafeCodePoint(rawMatch: string, cp: number): string {
+  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return rawMatch;
+  }
+  return String.fromCodePoint(cp);
+}
+
 function normalizarRfc(raw: string | null | undefined): string {
   return (raw ?? "")
-    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => decodeSafeCodePoint(m, parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => decodeSafeCodePoint(m, parseInt(d, 10)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -156,23 +163,27 @@ async function fetchOrgRfc(admin: SupabaseClient, orgId: string | null): Promise
   return normalizarRfc((data as { rfc?: string } | null)?.rfc);
 }
 
+function toCfdiParaVerificar(
+  uuid_fiscal: string | null,
+  rfcEmisor: string,
+  rfcReceptor: string,
+  total: number,
+  organization_id: string | null,
+): CfdiParaVerificar {
+  return { uuid_fiscal, rfc_emisor: rfcEmisor, rfc_receptor: rfcReceptor, total, organization_id };
+}
+
 async function loadFacturaCxp(admin: SupabaseClient, facturaId: string): Promise<{ data: CfdiParaVerificar | null; error: unknown }> {
   const { data, error } = await admin
     .from("proveedor_facturas")
     .select("id, uuid_fiscal, rfc_proveedor, total, organization_id")
     .eq("id", facturaId)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error || !data) return { data: null, error };
   const row = data as { uuid_fiscal: string | null; rfc_proveedor: string | null; total: number; organization_id: string | null };
-  const rfcReceptor = await fetchOrgRfc(admin, row.organization_id);
   return {
-    data: {
-      uuid_fiscal: row.uuid_fiscal,
-      rfc_emisor: normalizarRfc(row.rfc_proveedor),
-      rfc_receptor: rfcReceptor,
-      total: Number(row.total ?? 0),
-      organization_id: row.organization_id,
-    },
+    data: toCfdiParaVerificar(row.uuid_fiscal, normalizarRfc(row.rfc_proveedor), await fetchOrgRfc(admin, row.organization_id), Number(row.total ?? 0), row.organization_id),
     error: null,
   };
 }
@@ -183,18 +194,12 @@ async function loadFacturaCxc(admin: SupabaseClient, facturaId: string): Promise
     .from("facturas")
     .select("id, uuid_fiscal, rfc_cliente, total, organization_id")
     .eq("id", facturaId)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error || !data) return { data: null, error };
   const row = data as { uuid_fiscal: string | null; rfc_cliente: string | null; total: number; organization_id: string | null };
-  const rfcEmisor = await fetchOrgRfc(admin, row.organization_id);
   return {
-    data: {
-      uuid_fiscal: row.uuid_fiscal,
-      rfc_emisor: rfcEmisor,
-      rfc_receptor: normalizarRfc(row.rfc_cliente),
-      total: Number(row.total ?? 0),
-      organization_id: row.organization_id,
-    },
+    data: toCfdiParaVerificar(row.uuid_fiscal, await fetchOrgRfc(admin, row.organization_id), normalizarRfc(row.rfc_cliente), Number(row.total ?? 0), row.organization_id),
     error: null,
   };
 }
@@ -204,6 +209,7 @@ async function loadNotaCreditoCxp(admin: SupabaseClient, ncId: string): Promise<
     .from("proveedor_notas_credito")
     .select("id, uuid_fiscal, monto, organization_id, proveedor_factura_id, proveedor_facturas:proveedor_factura_id (rfc_proveedor)")
     .eq("id", ncId)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error || !data) return { data: null, error };
   const row = data as {
@@ -212,15 +218,8 @@ async function loadNotaCreditoCxp(admin: SupabaseClient, ncId: string): Promise<
     organization_id: string | null;
     proveedor_facturas?: { rfc_proveedor?: string | null } | null;
   };
-  const rfcReceptor = await fetchOrgRfc(admin, row.organization_id);
   return {
-    data: {
-      uuid_fiscal: row.uuid_fiscal,
-      rfc_emisor: normalizarRfc(row.proveedor_facturas?.rfc_proveedor),
-      rfc_receptor: rfcReceptor,
-      total: Number(row.monto ?? 0),
-      organization_id: row.organization_id,
-    },
+    data: toCfdiParaVerificar(row.uuid_fiscal, normalizarRfc(row.proveedor_facturas?.rfc_proveedor), await fetchOrgRfc(admin, row.organization_id), Number(row.monto ?? 0), row.organization_id),
     error: null,
   };
 }
@@ -270,7 +269,7 @@ async function processVerification(
     ({ data: fact, error: fErr } = await loadFacturaCxp(admin, id));
   }
 
-  if (fErr || !fact) return json(cors, { error: "factura_not_found", detail: (fErr as { message?: string })?.message }, 404);
+  if (fErr || !fact) return json(cors, { error: "factura_not_found" }, 404);
   if (!fact.organization_id) return json(cors, { error: "factura_sin_organizacion" }, 422);
   const allowed = await authorizeOrgMembership(admin, userId, fact.organization_id);
   if (!allowed) return json(cors, { error: "forbidden" }, 403);
@@ -300,7 +299,7 @@ async function processVerification(
       uuid_verificado_fecha: new Date().toISOString(),
     })
     .eq("id", id);
-  if (uErr) return json(cors, { error: "update_failed", detail: uErr.message }, 500);
+  if (uErr) return json(cors, { error: "update_failed" }, 500);
 
   return json(cors, { estatus: result.estatus, raw: result.raw });
 }

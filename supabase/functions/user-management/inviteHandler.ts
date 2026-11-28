@@ -13,6 +13,7 @@ import { VALID_ROLES, ASSIGNABLE_BY_ORG_ADMIN } from "./types.ts";
 import { esCorreoDuplicado, mensajeSeguro, MENSAJE_CORREO_NO_DISPONIBLE } from "./errores.ts";
 import { captureEdgeException } from "../_shared/sentry.ts";
 import { esUuid } from "../_shared/uuid.ts";
+import { resolveRedirectTo } from "./clientHandlers.ts";
 
 declare const Deno: { env: { get(key: string): string | undefined } };
 
@@ -114,6 +115,7 @@ export async function handleInvite(ctx: HandlerCtx, admin: AdminAccess): Promise
   };
 
   const targetOrgId = await resolverOrg(adminClient, admin, orgIdPayload);
+  const safeRedirectTo = redirectTo ? resolveRedirectTo(redirectTo) : undefined;
 
   // R4EF-03: tope por organización antes de enviar el correo de invitación.
   const rlInvite = await checkRateLimitCorreo(
@@ -127,7 +129,7 @@ export async function handleInvite(ctx: HandlerCtx, admin: AdminAccess): Promise
   const { data: invited, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(
     email,
     {
-      redirectTo,
+      redirectTo: safeRedirectTo,
       // Evita que el trigger de signup cree una organización fantasma.
       data: { skip_auto_org: true },
     },
@@ -205,7 +207,7 @@ export async function handleResetPassword(ctx: HandlerCtx, admin: AdminAccess): 
     return errorResponse("Usuario no encontrado", 404, cors);
   }
 
-  // Un admin_org sólo puede actuar sobre miembros de su organización.
+  // Un admin_org sólo puede actuar sobre miembros de su organización y nunca sobre un super_admin.
   if (!admin.isGlobalAdmin) {
     const { data: membresia } = await adminClient
       .from("organization_members")
@@ -216,6 +218,16 @@ export async function handleResetPassword(ctx: HandlerCtx, admin: AdminAccess): 
     if (!membresia) {
       log.finish(403, "cross_org_denied", { user_id: callerId, payload: { target: userId } });
       return errorResponse("El usuario no pertenece a tu organización", 403, cors);
+    }
+    const { data: superTarget } = await adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "super_admin")
+      .maybeSingle();
+    if (superTarget) {
+      log.finish(403, "privesc_reset_super_admin", { user_id: callerId, payload: { target: userId } });
+      return errorResponse("No tienes permiso para restablecer la contraseña de un super administrador", 403, cors);
     }
   }
 
@@ -228,9 +240,10 @@ export async function handleResetPassword(ctx: HandlerCtx, admin: AdminAccess): 
   );
   if (rlReset) return rlReset;
 
+  const safeRedirectTo = redirectTo ? resolveRedirectTo(redirectTo) : undefined;
   const { error: resetErr } = await anonClient().auth.resetPasswordForEmail(
     target.user.email,
-    redirectTo ? { redirectTo } : undefined,
+    safeRedirectTo ? { redirectTo: safeRedirectTo } : undefined,
   );
   if (resetErr) {
     log.finish(400, "reset_failed", { user_id: callerId, payload: { error: resetErr.message } });
