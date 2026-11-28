@@ -45,11 +45,27 @@ Fuente de la verdad para on-call y para futuras auditorías.
 
 **Build:** `SENTRY_AUTH_TOKEN` es secreto de build, nunca `VITE_*`.
 Se usa `@sentry/bundler-plugins/vite`; release coincide con runtime.
-El build de producción incluye Debug IDs. Con el token del proyecto en el build de Lovable, el plugin sube los mapas del mismo artefacto y borra los archivos `.map` del directorio público. `BUILD_SOURCEMAPS=false` desactiva la generación y subida. Verifica la resolución con un evento de la versión desplegada.
-Lovable Build Secrets requiere Enterprise; los secretos de Cloud son de
-runtime Edge, no de build. En el plan Pro, sin token de build, se acepta el
-stack minificado como limitación conocida, no como un mapa verificado.
-No instalar otro pipeline de publicación sólo para obtener sourcemaps.
+El build de producción en Lovable incluye Debug IDs y omite los mapas cuando no
+recibe un token de build. GitHub Actions puede reconstruir esos mapas en privado
+con el plan actual.
+
+### Subida privada de mapas desde GitHub Actions
+
+1. Configura el secreto `SENTRY_AUTH_TOKEN` en Actions con un token de organización
+   de Sentry con permiso `org:ci`. El paso de subida utiliza `elogistix/librecarga`.
+2. Después de publicar con Lovable, ejecuta **Sentry production source maps** en
+   `main` e introduce el SHA completo que publicó Lovable en `published_sha`.
+   `verify_only` viene activado y permite validar la reconstrucción sin token.
+3. El runner compila mapas ocultos y coteja cada archivo JavaScript generado con
+   producción. Sólo admite el comentario final del Debug ID como diferencia.
+   El workflow prepara únicamente pares con código fuente y Debug IDs válidos.
+   Si la compilación difiere, la subida se detiene.
+4. Ejecuta el flujo con `verify_only` desactivado para enviar los pares directo a
+   Sentry. Los archivos se quedan en el runner durante la ejecución y la subida
+   se hace sin generar artefactos descargables de Actions.
+5. Confirma el bundle en **Project Settings → Source Maps → Artifact Bundles**
+   y comprueba un evento posterior a la subida cuya traza muestre el archivo y
+   la línea originales.
 
 ## 3. Envolturas obligatorias
 

@@ -1,0 +1,77 @@
+name: Sentry production source maps
+
+on:
+  workflow_dispatch:
+    inputs:
+      published_sha:
+        description: Full Git SHA actually published by Lovable
+        required: true
+        type: string
+      verify_only:
+        description: Verify matching maps without sending them to Sentry
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentry-production-source-maps
+  cancel-in-progress: false
+
+jobs:
+  source-maps:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check out the published commit
+        env:
+          PUBLISHED_SHA: ${{ inputs.published_sha }}
+        run: |
+          if [[ ! "$PUBLISHED_SHA" =~ ^[0-9a-f]{40}$ ]] ||
+             ! git merge-base --is-ancestor "$PUBLISHED_SHA" HEAD; then
+            echo "::error::Give the full SHA of a published commit in main."
+            exit 1
+          fi
+          git worktree add --detach "$RUNNER_TEMP/librecarga-release" "$PUBLISHED_SHA"
+      - name: Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: ${{ runner.temp }}/librecarga-release/.node-version
+          package-manager-cache: false
+      - name: Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: ${{ runner.temp }}/librecarga-release/.bun-version
+      - name: Build hidden maps in the runner
+        working-directory: ${{ runner.temp }}/librecarga-release
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          CI_REPORT_COMPRESSED_SIZE: "false"
+          ANALYZE: "false"
+        run: |
+          bash scripts/ci/install.sh
+          bun run build --sourcemap hidden --outDir "$RUNNER_TEMP/librecarga-dist"
+      - name: Verify the exact JavaScript served by Lovable
+        run: |
+          node scripts/ci/verify-sentry-sourcemaps.mjs \
+            "$RUNNER_TEMP/librecarga-dist" "$RUNNER_TEMP/sentry-verified-pairs"
+      - name: Upload the verified pairs privately to Sentry
+        if: ${{ !inputs.verify_only }}
+        working-directory: ${{ runner.temp }}/librecarga-release
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: elogistix
+          SENTRY_PROJECT: librecarga
+        run: |
+          if [[ -z "$SENTRY_AUTH_TOKEN" ]]; then
+            echo "::error::Configure the SENTRY_AUTH_TOKEN Actions secret with org:ci."
+            exit 1
+          fi
+          node_modules/.bin/sentry sourcemaps upload --url-prefix '~/assets/' \
+            "$RUNNER_TEMP/sentry-verified-pairs"
