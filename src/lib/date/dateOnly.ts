@@ -106,6 +106,13 @@ export function diffDiasCalendario(
   return Math.round((b - a) / 86_400_000);
 }
 
+/** Diferencia en días civiles UTC entre dos date-only `YYYY-MM-DD` (inmune a DST). */
+export function diffDiasCivilUtc(desdeIso: string, hastaIso: string): number {
+  const [y1, m1, d1] = desdeIso.split("-").map(Number);
+  const [y2, m2, d2] = hastaIso.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
 /**
  * Días que lleva vencida una fecha respecto a `hoy` (positivo = ya venció).
  * Espejo exacto de `diffDiasCalendario(vencimiento, hoy)`.

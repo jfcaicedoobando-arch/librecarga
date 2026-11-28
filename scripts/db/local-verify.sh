@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # db:verify — levanta un Postgres efímero (Docker o `initdb` local), aplica
 # TODAS las migraciones y corre una suite SQL/RLS mínima de verificación. Sirve
-# para detectar fallos antes de pushear, sin esperar el workflow `rls-tests`.
+# para detectar fallos antes de pushear, sin esperar el job `database` de CI.
 #
 # Uso:
 #   bun run db:verify                       # base limpia + migraciones + suite mínima
@@ -25,12 +25,12 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-# Misma imagen pinneada que .github/workflows/rls-tests.yml (postgres 17.9).
+# Misma imagen pinneada que CI / scripts/ci/database-full.sh (postgres 17.9).
 PG_IMAGE="postgres@sha256:66b6a97eac1771fc78bd201b918b4253859f436c6913aeede97bd5366cce89ae"
 CONTAINER="elogistix-verify-db"
 
 # Punto de partida de toda base limpia: historial consolidado (squash) + corte.
-# Fuente única compartida con .github/workflows/rls-tests.yml.
+# Fuente única compartida con scripts/ci/rls-prepare-db.sh.
 # shellcheck disable=SC1091
 . supabase/schema/squash/cutoff.env
 
@@ -335,7 +335,7 @@ if [ "$REUSE" != "1" ]; then
 
 
   step "Guardia de integridad de esquema"
-  if psql -X -q -A -t -f scripts/db/integrity-guard.sql > "$LOGDIR/integrity.log" 2>&1 \
+  if psql -v ON_ERROR_STOP=1 -X -q -A -t -f scripts/db/integrity-guard.sql > "$LOGDIR/integrity.log" 2>&1 \
      && [ "$(grep -c . "$LOGDIR/integrity.log")" = "0" ]; then
     ok "integridad"
   else

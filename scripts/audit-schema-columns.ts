@@ -49,8 +49,14 @@ interface Finding { file: string; line: number; table: string; column: string; k
  * columna directa de la tabla.
  */
 function columnasDeSelect(arg: string): string[] {
-  if (arg.includes("(") || arg.includes("*") || arg.includes("$")) return [];
-  return arg
+  if (arg.includes("$")) return [];
+  let stripped = arg;
+  let prev: string;
+  do {
+    prev = stripped;
+    stripped = stripped.replace(/[A-Za-z0-9_!:-]*\([^()]*\)/g, "");
+  } while (stripped !== prev);
+  return stripped
     .split(",")
     .map((t) => t.trim())
     .filter((t) => /^\w+$/.test(t));

@@ -37,7 +37,7 @@ import {
 } from "@/features/costeo/utils/puertoLabel";
 
 function useFiltrosCatalogoCosteo(
-  rutaIdFromUrl: string | null,
+  rutaIdFromUrl: string | null | undefined,
   primeraTarifa: ReturnType<typeof useCosteoTarifasPageState>["tarifas"][number] | undefined,
 ) {
   const agentesQ = useCosteoAgentes();

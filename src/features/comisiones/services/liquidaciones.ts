@@ -12,7 +12,6 @@ import type { Tables } from "@/integrations/supabase/types";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { CAP_LISTA } from "@/constants/queryCaps";
 import { ymMx } from "@/lib/date/mx";
-import { roundMoney } from "@/lib/financial/financialUtils";
 
 export type LiquidacionRow = Tables<"liquidaciones_comision">;
 

@@ -22,4 +22,4 @@ pre-push:
     tests-changed:
       # Corre sólo los tests relacionados con los archivos del push.
       # Si falla, abortar el push para evitar romper main/PR.
-      run: bun x vitest related --run {push_files} || bun run test:shard
+      run: bun x vitest related --run --passWithNoTests {push_files}

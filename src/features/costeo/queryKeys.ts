@@ -9,7 +9,9 @@ export const costeo = {
     entidades: (tipo: string) => ["tarifario", "entidades", tipo] as const,
     cargos: (tipo: string) => ["tarifario", "cargos", tipo] as const,
     tarifas: (filtro: string, hoy?: string) =>
-      (hoy ? ["tarifario", "tarifas", filtro, hoy] : ["tarifario", "tarifas", filtro]) as const,
+      hoy
+        ? (["tarifario", "tarifas", filtro, hoy] as const)
+        : (["tarifario", "tarifas", filtro] as const),
   },
 
   tarifas: {

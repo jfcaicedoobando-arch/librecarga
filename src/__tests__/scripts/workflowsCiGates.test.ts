@@ -8,7 +8,7 @@ const gate=(jobs:unknown)=>spawnSync(process.execPath,["scripts/ci/result.mjs"],
 describe("single CI workflow",()=> {
   it("retires every previous wrapper and local action",()=> {
     expect(readdirSync(".github/workflows").filter(name=>/\.ya?ml$/.test(name)).sort())
-      .toEqual(["ci.yml", "sentry-sourcemaps.yml"]);
+      .toEqual(["ci.yml", "nightly-full-verification.yml", "sentry-sourcemaps.yml"]);
     for(const name of ["setup-bun","setup-pg-client"]) expect(existsSync(`.github/actions/${name}/action.yml`)).toBe(false);
   });
   it("keeps source map upload outside automatic CI and restricted to main", () => {
@@ -23,7 +23,7 @@ describe("single CI workflow",()=> {
     expect(ci).not.toMatch(/(?:contents|actions|pull-requests): write|pull_request_target|secrets\./);
     for(const line of ci.split("\n").filter(line=>line.includes("uses:"))) expect(line).toMatch(/uses: [\w/-]+@[a-f0-9]{40}\s*$/);
     expect(ci).toContain("persist-credentials: false");
-    expect(ci).toContain("cancel-in-progress: true");
+    expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}");
   });
   it("requires full unit execution with an exact evidence union",()=> {
     expect(ci).toContain("bun run test -- --shard=${{ matrix.shard }}/${{ needs.changes.outputs.shards }}");
@@ -33,7 +33,7 @@ describe("single CI workflow",()=> {
     expect(ci).not.toMatch(/continue-on-error|--retry|--passWithNoTests/);
   });
   it("retains output guards and conditional backend validation",()=> {
-    for(const command of ["bun run lint -- --max-warnings 0","bun run typecheck","bun run test:dependencies","bun run build","bash scripts/check-bundle-size.sh","bash scripts/check-sourcemaps.sh","bun run test:pdf -- tests/pdf/carteraPagination.test.tsx","bash scripts/db/local-verify.sh --no-behavioral","bash scripts/ci/edge.sh"]) expect(ci).toContain(command);
+    for(const command of ["bun run lint -- --max-warnings 0","bun run audit:no-env","bun run audit:soft-delete","bun run audit:sonner","bun run typecheck","bun run test:dependencies","bun run build","bash scripts/check-bundle-size.sh","bash scripts/check-sourcemaps.sh","bun run test:pdf","bash scripts/db/local-verify.sh --no-behavioral","bash scripts/ci/edge.sh"]) expect(ci).toContain(command);
     expect(ci.indexOf("bun run build")).toBeLessThan(ci.indexOf("bash scripts/check-bundle-size.sh"));
     expect(ci).toContain("if: needs.changes.outputs.database == 'true'");
     expect(ci).toContain("if: needs.changes.outputs.edge == 'true'");

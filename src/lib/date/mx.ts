@@ -7,6 +7,7 @@
  * buckets del dashboard, cortes de recordatorios de CxC).
  */
 
+import { diffDiasCivilUtc } from "./dateOnly";
 import { mxLocalToUtcIso, utcIsoToMxLocal } from "./mxDatetimeLocal";
 import { TZ_MX as TZ } from "./mxTz";
 
@@ -139,7 +140,5 @@ export function diffDiasMx(
   const a = diaMx(desde);
   const b = diaMx(hasta);
   if (!a || !b) return null;
-  const [y1, m1, d1] = a.split("-").map(Number);
-  const [y2, m2, d2] = b.split("-").map(Number);
-  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+  return diffDiasCivilUtc(a, b);
 }

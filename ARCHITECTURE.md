@@ -6,7 +6,7 @@ ni el esquema desplegados en producción.
 ## Stack y capas
 
 SPA: React 19, Vite 8, TypeScript 6 estricto, Router 8 declarativo
-(`BrowserRouter`, nuqs v2) y Tailwind 3. No SSR, TanStack Start ni Router framework mode.
+(`BrowserRouter`, nuqs v2) y Tailwind 4. No SSR, TanStack Start ni Router framework mode.
 
 ```text
 páginas / componentes

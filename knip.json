@@ -16,7 +16,6 @@
       ],
       "node": {
         "entry": [
-          "server.js",
           "!supabase/functions/**"
         ]
       },

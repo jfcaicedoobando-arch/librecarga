@@ -7,18 +7,20 @@ useDefault = true
 [allowlist]
 description = "Allowlist global de secretos públicos del proyecto"
 
-# Ola C · C.4 — Sin blanqueo por regex de secretos.
-# El único lugar donde vive la anon key pública (rol `anon` de Lovable Cloud,
-# segura por diseño) es el `.env` versionado por la plataforma. Se permite ese
-# ARCHIVO, no el valor: así un secreto real pegado en código sí se detecta.
-
 paths = [
-  # .env generado por Lovable (sólo URL + claves publicables).
-  '''^\.env$''',
   '''^\.env\.example$''',
   '''(.*?)(jpg|jpeg|png|gif|webp|svg|ico|pdf|woff2?|ttf|otf)$''',
   '''bun\.lockb$''',
   '''package-lock\.json$''',
+]
+
+[[allowlists]]
+description = "Public Lovable Cloud and Sentry variables in root .env only"
+condition = "AND"
+paths = ['''^\.env$''']
+regexTarget = "line"
+regexes = [
+  '''^(?:\r?\n)?(?:VITE_SUPABASE_URL|SUPABASE_URL|VITE_SUPABASE_PROJECT_ID|VITE_SUPABASE_PUBLISHABLE_KEY|SUPABASE_PUBLISHABLE_KEY|VITE_SENTRY_DSN)=(?:"[^\s"\r\n]+"|'[^\s'\r\n]+'|[^\s"'#\r\n]+)[ \t]*(?:\r?\n)?$''',
 ]
 
 # Gitleaks 8.24.3: these three verified SQL column joins are not credentials.

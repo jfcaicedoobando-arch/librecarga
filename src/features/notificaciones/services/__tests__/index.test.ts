@@ -66,7 +66,7 @@ describe('notificaciones/index', () => {
   it('subscribeNotificaciones crea nombres de canal únicos por suscripción', () => {
     const on = vi.fn().mockReturnThis();
     const subscribe = vi.fn().mockReturnThis();
-    const channel = vi.fn(() => ({ on, subscribe }));
+    const channel = vi.fn((_name: string) => ({ on, subscribe }));
     const removeChannel = vi.fn();
     mockSupabase.current = { channel, removeChannel };
 

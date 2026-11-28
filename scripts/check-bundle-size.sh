@@ -31,10 +31,20 @@ if [ ! -d "$DIST_DIR" ]; then
   exit 1
 fi
 
-# index-*.js es el entry chunk (main bundle). Tomamos el más grande por seguridad.
-ENTRY_FILE=$(ls -S "$DIST_DIR"/index-*.js 2>/dev/null | head -1 || true)
+# Resolvemos el entry chunk exacto desde dist/.vite/manifest.json (fallback seguro a index-*.js).
+MANIFEST="${DIST_ROOT:-$(dirname "$DIST_DIR")}/.vite/manifest.json"
+ENTRY_FILE=""
+if [ -f "$MANIFEST" ]; then
+  ENTRY_REL=$(node -e 'const m=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); console.log(m["index.html"]?.file ?? "");' "$MANIFEST")
+  if [ -n "$ENTRY_REL" ] && [ -f "$(dirname "$DIST_DIR")/$ENTRY_REL" ]; then
+    ENTRY_FILE="$(dirname "$DIST_DIR")/$ENTRY_REL"
+  fi
+fi
 if [ -z "$ENTRY_FILE" ]; then
-  echo "::error::No se encontró ningún chunk index-*.js en $DIST_DIR"
+  ENTRY_FILE=$(ls -S "$DIST_DIR"/index-*.js 2>/dev/null | head -1 || true)
+fi
+if [ -z "$ENTRY_FILE" ]; then
+  echo "::error::No se encontró ningún chunk de entrada en $DIST_DIR"
   exit 1
 fi
 
@@ -56,12 +66,15 @@ fi
 LAZY_BUDGET_KB="${LAZY_BUDGET_KB:-250}"
 VENDOR_BUDGET_KB="${VENDOR_BUDGET_KB:-500}"
 FAIL=0
+ENTRY_BASENAME=$(basename "$ENTRY_FILE")
 
 for f in "$DIST_DIR"/*.js; do
   [ -f "$f" ] || continue
   name=$(basename "$f")
-  # Saltar el entry, ya validado arriba.
-  case "$name" in index-*.js) continue ;; esac
+  # Saltar únicamente el entry exacto, ya validado arriba.
+  if [ "$name" = "$ENTRY_BASENAME" ]; then
+    continue
+  fi
 
   g=$(gzip -c "$f" | wc -c)
   kb=$(( g / 1024 ))

@@ -295,7 +295,7 @@ describe("Wave 5B · Dates, numbers & aging", () => {
 
   it("numbers, vencimiento, facturaDiasVencido y buckets protegen null/\"\"/NaN/Infinity", () => {
     expect(formatPercent(null)).toBe("—");
-    expect(formatPercent("")).toBe("—");
+    expect(formatPercent("" as unknown as number)).toBe("—");
     expect(fraccionAPorcentaje(null)).toBeNull();
     expect(porcentajeEntero(null, 100)).toBeNull();
     expect(formatCurrencySafe(null)).toBe("—");

@@ -29,10 +29,11 @@ const ALLOWED_HOST_PATTERNS = [
   /^elogistix(?:--[a-z0-9-]+)?\.lovable\.app$/i,
   /^341dfc00-0308-4aba-9246-e4b2041e31f1\.lovableproject\.com$/i,
 ];
+const denoEnv = (globalThis as { Deno?: { env?: { get(key: string): string | undefined } } }).Deno?.env;
 const EXTRA_ORIGINS = new Set(
-  (typeof Deno !== "undefined" ? (Deno.env.get("CORS_EXTRA_ORIGINS") ?? "") : "")
+  (denoEnv?.get("CORS_EXTRA_ORIGINS") ?? "")
     .split(",")
-    .map((o) => o.trim())
+    .map((o: string) => o.trim())
     .filter(Boolean),
 );
 const ALLOWED_EXACT = new Set([

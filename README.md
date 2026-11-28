@@ -28,12 +28,12 @@ instalada. No significa que sean las últimas versiones de cada proveedor.
 | Interfaz | React 19, TypeScript 6 estricto |
 | Desarrollo/build | Vite 8, React SWC, Terser |
 | Navegación | React Router 8 declarativo (`BrowserRouter`), adaptador nuqs v8 |
-| UI | Tailwind CSS 3, Radix/shadcn adaptados, Lucide |
-| Formularios | React Hook Form 7, resolvers 5, Zod 4 |
-| Datos/tablas | TanStack Query 5, Table 8 y Virtual 3, Supabase |
+| UI | Tailwind CSS 4, Radix/shadcn adaptados, Lucide |
+| Formularios | React Hook Form 7, resolvers 7, Zod 4 |
+| Datos/tablas | TanStack Query 5, Table 9 y Virtual 3, Supabase |
 | Pruebas | Vitest 5, Testing Library, Playwright |
 | Backend | PostgreSQL, Supabase Edge Functions / Deno |
-| CFDI | SDK FacturAPI 5.1.0 exclusivamente en backend |
+| CFDI | SDK FacturAPI 6 exclusivamente en backend |
 | PDF | `@react-pdf/renderer` |
 
 ## Desarrollo
@@ -62,7 +62,7 @@ sin subir secretos. Localhost puede apuntar a datos remotos: no equivale a stagi
 | `bun run test:ci` | Suite normal sin coverage; admite filtros y `--shard=i/N` |
 | `bun run test:perf` | Benchmarks separados |
 | `bun run ci:local` | Lint sin warnings, typecheck, Knip, tests y build |
-| `bun run test:coverage:merge` | Une blobs ya generados en `.vitest-reports`; no ejecuta la suite desde cero |
+| `bun run test:coverage:merge` | Une blobs ya generados en `.vitest/blob`; no ejecuta la suite desde cero |
 | `bun run build` | Producción |
 | `bun run build:low-mem` | Build sin sourcemaps |
 | `bun run audit:report` | Informe generado en `reports/` |

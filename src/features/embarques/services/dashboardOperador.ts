@@ -111,9 +111,8 @@ export async function fetchSinTrackingOperador(email: string): Promise<SinTracki
       const last = ultimo.get(e.id) ?? null;
       const dias = last ? diffDiasCalendario(last, ahoraDate) : null;
       const diasHastaEta = e.eta ? diffDiasCalendario(ahoraDate, e.eta) : null;
-      const etaInstante = e.eta
-        ? new Date(mxLocalToUtcIso(`${e.eta.slice(0, 10)}T00:00`)).getTime()
-        : Number.NaN;
+      const etaUtc = e.eta ? mxLocalToUtcIso(`${e.eta.slice(0, 10)}T00:00`) : null;
+      const etaInstante = etaUtc ? new Date(etaUtc).getTime() : Number.NaN;
       const lastBeforePreArrival = last && e.eta && Number.isFinite(etaInstante)
         ? new Date(last).getTime() < etaInstante - DIAS_PRE_ARRIBO * DAY_MS
         : true;
