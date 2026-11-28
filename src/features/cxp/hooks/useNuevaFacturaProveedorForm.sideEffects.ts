@@ -29,16 +29,20 @@ export async function persistirConceptosCfdiSafe(params: {
   facturaId: string;
   organizationId: string | null;
   conceptos: ReadonlyArray<CfdiConceptoParsed>;
-}): Promise<void> {
-  if (!params.organizationId || !params.conceptos.length) return;
+}): Promise<boolean> {
+  if (!params.conceptos.length) return true;
+  if (!params.organizationId) return false;
   try {
     await insertarConceptosCfdi({
       facturaId: params.facturaId,
       organizationId: params.organizationId,
       conceptos: params.conceptos,
+      idempotente: true,
     });
+    return true;
   } catch (e) {
-    notifyBestEffortFallo("Factura guardada pero no se registraron los conceptos del XML", e);
+    notifyBestEffortFallo("Factura guardada pero no se registraron los conceptos", e);
+    return false;
   }
 }
 
@@ -46,8 +50,8 @@ export async function uploadCfdiSafe(params: {
   facturaId: string;
   organizationId: string | null;
   pendingCfdi: PendingCfdi | null;
-}): Promise<void> {
-  if (!params.pendingCfdi) return;
+}): Promise<boolean> {
+  if (!params.pendingCfdi) return true;
   try {
     await subirArchivosCfdiFactura({
       facturaId: params.facturaId,
@@ -55,8 +59,10 @@ export async function uploadCfdiSafe(params: {
       xmlFile: params.pendingCfdi.xmlFile,
       pdfFile: params.pendingCfdi.pdfFile,
     });
+    return true;
   } catch (uploadErr) {
     notifyBestEffortFallo("Factura guardada pero el XML/PDF falló", uploadErr);
+    return false;
   }
 }
 
@@ -81,6 +87,7 @@ export async function vincularSafe(params: {
   embarqueAdHoc: EmbarqueSeleccionado | null;
   /** Los vínculos ya fueron insertados junto con la factura en la RPC. */
   yaVinculado?: boolean;
+  clientRequestId?: string;
 }): Promise<VincularSafeResult> {
   const { facturaId, organizationId, values, total, vinculos, embarqueAdHoc } = params;
   if (!organizationId) return {};
@@ -104,6 +111,7 @@ export async function vincularSafe(params: {
       }
       // Sólo excesos: una parcialidad no reduce el costo comprometido.
       let ajustesCreados = 0;
+      let vinculoFallido = false;
       if (values.provId) {
         try {
           const r = await crearAjustesFacturaProveedor({
@@ -120,10 +128,11 @@ export async function vincularSafe(params: {
           ajustesCreados = r.ajustesCreados;
         } catch (ajErr) {
           notifyBestEffortFallo("Factura guardada, pero los ajustes de costo fallaron", ajErr);
+          vinculoFallido = true;
         }
       }
       // Fase P.3: la liquidación la determina el trigger en BD a partir de pagos.
-      return { liquidados: 0, ajustesCreados };
+      return { liquidados: 0, ajustesCreados, vinculoFallido };
     } catch (linkErr) {
       notifyBestEffortFallo("Factura guardada, pero el vínculo con embarque falló", linkErr);
       return { vinculoFallido: true };
@@ -146,12 +155,12 @@ export async function vincularSafe(params: {
         fechaEmision: values.emision,
         // Idempotencia: si el submit se reintenta (doble clic, retry de red)
         // la RPC atómica devuelve el concepto ya creado en vez de duplicarlo.
-        clientRequestId: crypto.randomUUID(),
+        clientRequestId: params.clientRequestId ?? crypto.randomUUID(),
       });
       return { conceptoAdHocExpediente: embarqueAdHoc.expediente };
     } catch (e) {
       notifyBestEffortFallo("Factura guardada, pero no se pudo crear el concepto", e);
-      return {};
+      return { vinculoFallido: true };
     }
   }
   return {};

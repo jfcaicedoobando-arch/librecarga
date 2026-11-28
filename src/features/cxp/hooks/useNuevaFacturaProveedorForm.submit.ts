@@ -15,10 +15,11 @@ import type { FacturaFormValues } from "@/features/cxp/types";
 import type { EmbarqueSeleccionado } from "@/features/cxp/types";
 import { buildPayload, type PendingCfdi, type VinculoLinea } from "./useNuevaFacturaProveedorForm.helpers";
 import {
-  uploadCfdiSafe, vincularSafe, persistirConceptosCfdiSafe, buildFacturaSuccessDescription,
-  aprenderAliasProveedorSafe,
+  buildFacturaSuccessDescription,
 } from "./useNuevaFacturaProveedorForm.sideEffects";
 import type { CfdiConceptoParsed } from "@/features/cxp/services";
+import { completarCapturaProveedor, type CapturaPendiente } from "../application/completarCapturaProveedor";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { getErrorMessage } from "@/lib/errors";
 import { prevalidarVinculosCosto } from "@/features/cxp/services/prevalidarVinculosCosto";
 import type { VincularSafeResult } from "./useNuevaFacturaProveedorForm.sideEffects";
@@ -102,6 +103,7 @@ export interface ResultadoSubmit {
   ok: boolean;
   /** Id de la factura creada; lo usa la captura desde el buzón CxP (v13.366.0). */
   facturaId: string | null;
+  pendiente?: CapturaPendiente;
 }
 
 function notificarCaptura(created: FacturaCreada | null | undefined, sideResult: VincularSafeResult) {
@@ -119,6 +121,7 @@ function notificarCaptura(created: FacturaCreada | null | undefined, sideResult:
 
 /** Devuelve el id creado si la operación fue exitosa. */
 export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
+  const scope = captureAuthOperationScope();
   const conceptos = p.cfdiConceptos.map(normalizarConceptoPersistible);
   if (!puedePersistirFactura(p.values, conceptos)) return { ok: false, facturaId: null };
   try {
@@ -166,28 +169,30 @@ export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
       ...buildPayload({ values: p.values, total: p.total, userId: p.userId, pendingCfdi: p.pendingCfdi, vinculos: p.vinculos, embarqueOrigenId: p.embarqueOrigenId }),
       vinculosAtomicos,
     });
-    let sideResult: VincularSafeResult = {};
-    if (created?.id) {
-      await uploadCfdiSafe({ facturaId: created.id, organizationId: p.organizationId, pendingCfdi: p.pendingCfdi });
-      await persistirConceptosCfdiSafe({
-        facturaId: created.id, organizationId: p.organizationId, conceptos,
-      });
-      sideResult = await vincularSafe({
-        facturaId: created.id, organizationId: p.organizationId,
-        values: p.values, total: p.total, vinculos: p.vinculos, embarqueAdHoc: p.embarqueAdHoc,
-        yaVinculado: vinculosAtomicos.length > 0,
-      });
-      // v13.415.0: aprendemos cómo se llama el proveedor en SUS documentos para
-      // que la próxima factura PDF se empareje sola (facturas sin Tax ID).
-      await aprenderAliasProveedorSafe({
-        values: p.values, pendingCfdi: p.pendingCfdi,
-        organizationId: p.organizationId, userId: p.userId,
-      });
-    }
-    notificarCaptura(created, sideResult);
-    return { ok: true, facturaId: created?.id ?? null };
+    return await concluirCaptura(p, { created, conceptos, scope, yaVinculado: vinculosAtomicos.length > 0 });
   } catch (e) {
     await handleSubmitError(e, p.pendingCfdi?.uuid);
     return { ok: false, facturaId: null };
   }
+}
+
+async function concluirCaptura(p: RunSubmitParams, datos: {
+  created: FacturaCreada | null | undefined;
+  conceptos: readonly CfdiConceptoParsed[];
+  scope: ReturnType<typeof captureAuthOperationScope>;
+  yaVinculado: boolean;
+}): Promise<ResultadoSubmit> {
+  const { created, conceptos, scope, yaVinculado } = datos;
+  const resultado = { ok: true, facturaId: created?.id ?? null };
+  if (!scope.isCurrent()) return { ...resultado, ok: false };
+  if (!created?.id) {
+    notificarCaptura(created, {});
+    return resultado;
+  }
+  const pendiente = completarCapturaProveedor({
+    ...p, facturaId: created.id, conceptos, scope, yaVinculado: yaVinculado,
+    alCompletar: (vinculo) => notificarCaptura(created, vinculo),
+  });
+  if (await pendiente.reintentar()) return resultado;
+  return { ...resultado, pendiente };
 }

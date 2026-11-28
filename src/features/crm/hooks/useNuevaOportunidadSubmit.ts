@@ -6,12 +6,9 @@
 import { useRef, useState } from "react";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { crmToast } from "@/features/crm/lib/crmToast";
-import {
-  useCrearOportunidad,
-  useActualizarOportunidad,
-  useCrearActividad,
-  type CrmOportunidadRow,
-} from "@/features/crm/hooks";
+import { useCrearOportunidad, useActualizarOportunidad } from "./useOportunidades";
+import { useCrearActividad } from "./useActividades";
+import type { CrmOportunidadRow } from "../types/oportunidades";
 import { actividadDefaultFechaMx } from "@/features/crm/domain/actividadDefaultFecha";
 import { mxLocalToUtcIso } from "@/lib/date/mx";
 import { ERROR_CODES } from "@/lib/domain/errorCatalog";

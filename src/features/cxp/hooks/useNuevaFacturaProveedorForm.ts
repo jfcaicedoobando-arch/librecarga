@@ -2,7 +2,8 @@
  * Hook controller para DialogNuevaFacturaProveedor.
  * Orquesta estado del formulario, parseo CFDI, validación y submit.
  */
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import type { CapturaPendiente } from "../application/completarCapturaProveedor";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
 import type { VinculosState } from "./useNuevaFacturaProveedorForm.vinculos";
@@ -10,7 +11,7 @@ import { crearAccionesVinculos } from "./useNuevaFacturaProveedorForm.acciones";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgFilter } from "@/hooks/shared";
 import type { CfdiParsedResponse, CfdiConceptoParsed } from "@/features/cxp/services";
-import { useCrearFacturaProveedor } from "@/features/cxp/hooks";
+import { useCrearFacturaProveedor } from "./useFacturaProveedorMutations";
 import type { FacturaFormValues } from "@/features/cxp/types";
 import type { EmbarqueSeleccionado } from "@/features/cxp/types";
 import { addDays, validateFactura, aplicarProveedorAValues } from "./useNuevaFacturaProveedorForm.helpers";
@@ -37,6 +38,9 @@ export function useNuevaFacturaProveedorForm(
   const crear = useCrearFacturaProveedor();
   const manuales = useConceptosManuales();
   const manualTcRef = useRef(false);
+  const submitEnCurso = useRef(false);
+  const [enviando, setEnviando] = useState(false);
+  const [capturaPendiente, setCapturaPendiente] = useState<CapturaPendiente | null>(null);
   const s = useFacturaFormState(initialEmbarqueAdHoc);
   const {
     values, setValues, errors, setErrors, mode, setMode,
@@ -48,7 +52,7 @@ export function useNuevaFacturaProveedorForm(
   } = s;
   const totalesManuales = useTotalesConceptosCaptura({
     manual: mode === "manual" && !pendingCfdi && cfdiConceptos.length === 0,
-    guardando: crear.isPending, conceptos: manuales.conceptos, values, setValues,
+    guardando: enviando || crear.isPending, conceptos: manuales.conceptos, values, setValues,
     onAplicar: () => setErrors((e) => ({ ...e, subtotal: undefined, iva: undefined, ieps: undefined })),
   });
 
@@ -119,6 +123,7 @@ export function useNuevaFacturaProveedorForm(
     crearAccionesVinculos(setVinculos, () => values.moneda);
 
   const reset = () => {
+    setCapturaPendiente(null);
     setValues(initialValues());
     setErrors({});
     setMode("manual");
@@ -161,22 +166,41 @@ export function useNuevaFacturaProveedorForm(
   // Tope: lo vinculado a conceptos de embarque no puede exceder el subtotal.
   const topeVinculacion = calcularTopeVinculacion(Number(values.subtotal) || 0, vinculos as VinculosState);
 
-  const submit = crearSubmit({
+  const onSuccess = async (facturaId?: string | null) => {
+    void invalidateSeguroFacturaDependencies(qc);
+    const cerrado = await onDone(facturaId);
+    if (cerrado !== false) reset();
+  };
+
+  const iniciarCaptura = crearSubmit({
     values, total, userId: user?.id, organizationId,
     pendingCfdi, cfdiConceptos, conceptosAPersistir, vinculos, embarqueAdHoc,
     embarqueOrigenId: initialEmbarqueAdHoc?.embarqueId ?? null,
     cfdiDuplicado, topeVinculacion, cuadreManual, manuales,
     validate, crearMutateAsync: crear.mutateAsync,
     setFolioError: () => setErrors((e) => ({ ...e, folio: "Ya existe una factura viva con este folio y fecha para el proveedor. Si es un documento distinto, corrige el folio o la fecha de emisión." })),
-    // P1: si el cierre posterior (marcar capturado en el buzón) falla, se
-    // conserva la captura para reintentar; sólo se limpia cuando cerró bien.
-    onSuccess: async (facturaId) => {
-      // El submit terminó de persistir conceptos y vínculos después del alta.
-      void invalidateSeguroFacturaDependencies(qc);
-      const cerrado = await onDone(facturaId);
-      if (cerrado !== false) reset();
-    },
+    onSuccess,
+    onPendiente: setCapturaPendiente,
   });
+
+  const submit = async () => {
+    if (submitEnCurso.current) return;
+    submitEnCurso.current = true;
+    setEnviando(true);
+    try {
+      if (capturaPendiente) {
+        if (await capturaPendiente.reintentar()) {
+          setCapturaPendiente(null);
+          await onSuccess(capturaPendiente.facturaId);
+        }
+      } else {
+        await iniciarCaptura();
+      }
+    } finally {
+      submitEnCurso.current = false;
+      setEnviando(false);
+    }
+  };
 
   return {
     values, errors, mode, setMode, total, pendingCfdi, cfdiConceptos, askCrearProv, setAskCrearProv,
@@ -185,9 +209,9 @@ export function useNuevaFacturaProveedorForm(
     vinculos, toggleVinculo, setVinculoMonto, aplicarSugerencias, limpiarVinculos,
     conceptosManuales: manuales, totalesManuales, cuadreManual, cfdiDuplicado, topeVinculacion,
     // Bloqueo de guardado: CFDI capturado, mutación en curso o tope excedido.
-    puedeGuardar: !cfdiDuplicado && !crear.isPending && !topeVinculacion.excede,
+    puedeGuardar: !enviando && !cfdiDuplicado && !crear.isPending && !topeVinculacion.excede,
     embarqueAdHoc, setEmbarqueAdHoc,
-    reset, submit, validate, isPending: crear.isPending, organizationId,
+    reset, submit, validate, capturaPendiente, isPending: enviando || crear.isPending, organizationId,
     tcOrigen, tcFechaAplicada, obtenerDofManual, dofLoading: tcDof.isPending,
   };
 }

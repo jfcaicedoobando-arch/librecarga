@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import {
-  fetchPortalEmbarques,
+  fetchPortalEmbarques, TAMANO_PAGINA_EMBARQUES,
   fetchPortalEmbarque,
   fetchPortalEventos,
   fetchPortalDocumentos,
@@ -19,11 +19,14 @@ import {
 } from "@/features/portal/services";
 
 export function usePortalEmbarques(clienteIds: string[]) {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: queryKeys.portal.embarques(clienteIds),
-    queryFn: () => fetchPortalEmbarques(clienteIds),
+    queryFn: ({ pageParam }) => fetchPortalEmbarques(clienteIds, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (ultima, paginas) => ultima.length === TAMANO_PAGINA_EMBARQUES ? paginas.length : undefined,
     enabled: clienteIds.length > 0,
   });
+  return { ...query, data: query.data?.pages.flat() };
 }
 
 export function usePortalEmbarque(id?: string) {

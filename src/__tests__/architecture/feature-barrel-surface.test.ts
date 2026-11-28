@@ -14,7 +14,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
 import { walk, relPath } from "../../../scripts/lib/walk";
 
@@ -63,8 +63,13 @@ function featureSpecifiers(text: string, file = "fixture.ts"): string[] {
   function visit(node: ts.Node): void {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const specifier = node.moduleSpecifier;
-      if (specifier && ts.isStringLiteral(specifier) && specifier.text.startsWith("@/features/")) {
-        specifiers.push(specifier.text);
+      if (specifier && ts.isStringLiteral(specifier)) {
+        const text = specifier.text;
+        const canonical = text.startsWith(".")
+          ? relPath(join(ROOT, "src"), resolve(dirname(file), text)) : text.slice(2);
+        if ((text.startsWith(".") || text.startsWith("@/")) && canonical.startsWith("features/")) {
+          specifiers.push(`@/${canonical.replace(/\.(?:tsx?|jsx?)$/, "").replace(/\/index$/, "")}`);
+        }
       }
     }
     ts.forEachChild(node, visit);
@@ -81,6 +86,12 @@ describe("O4 — deep imports en features con barrel", () => {
       const virtual = 'import { x } from "@/features/cxp/services/virtual";';
       // import { x } from "@/features/cxp/services/comment";
     `)).toEqual(["@/features/cxp/services/real", "@/features/proformas/types/real"]);
+  });
+
+  it("normaliza imports relativos e index explícito", () => {
+    const file = join(ROOT, "src/features/embarques/example.ts");
+    expect(featureSpecifiers('export { x } from "../cxp/services/private.ts"; import "../cxp/services/index";', file))
+      .toEqual(["@/features/cxp/services/private", "@/features/cxp/services"]);
   });
 
   it("ningún deep import nuevo fuera de la baseline", () => {

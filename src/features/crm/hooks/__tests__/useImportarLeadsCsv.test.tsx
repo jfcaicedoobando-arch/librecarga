@@ -8,7 +8,7 @@ import { renderHook, act } from "@testing-library/react";
 
 const mutateAsync = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/crm/hooks", () => ({
+vi.mock("../leads/bulk", () => ({
   useCrearLeadsBulk: () => ({ mutateAsync, isPending: false }),
 }));
 

@@ -6,7 +6,7 @@ import { USOS_CFDI_SAT, FORMAS_PAGO_SAT, METODOS_PAGO_SAT } from "@/constants/ca
 import { validarFormaMetodoPago } from "@/lib/financial/formaMetodoPago";
 import { validarUsoCfdiIngreso } from "@/lib/financial/usoCfdiFiscal";
 import { rfcLooksValid } from "./nuevoClienteValidators";
-import { PrellenadoBadge } from "./NuevoClienteFormPieces";
+import { PrellenadoBadge } from "./PrellenadoBadge";
 
 export interface ClienteFiscalCampos {
   rfc?: string;

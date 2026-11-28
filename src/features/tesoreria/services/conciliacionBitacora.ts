@@ -26,19 +26,6 @@ export async function bitacoraImportarMovimientos(
   });
 }
 
-export async function bitacoraConciliarMovimiento(
-  movId: string,
-  tipo: "cxc" | "cxp",
-  pagoId: string,
-): Promise<void> {
-  await registrarActividad({
-    modulo: "tesoreria",
-    accion: "Concilió movimiento bancario",
-    entidadId: movId,
-    detalles: { tipo, pago_id: pagoId },
-  });
-}
-
 export async function bitacoraDesconciliarMovimiento(movId: string): Promise<void> {
   await registrarActividad({
     modulo: "tesoreria",

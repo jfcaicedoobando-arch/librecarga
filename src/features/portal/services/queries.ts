@@ -25,19 +25,32 @@ export {
 
 
 
-export async function fetchPortalEmbarques(clienteIds: string[]) {
+export async function fetchPortalEmbarques(clienteIds: string[], pagina?: number) {
   if (!clienteIds.length) return [];
-  return unwrapOr(
-    supabase
-      .from("embarques")
-      .select(PORTAL_EMBARQUE_LIST_COLUMNS)
-      .in("cliente_id", clienteIds)
-      // N-03 (QA r2): ocultar embarques en papelera al cliente.
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(PORTAL_LIST_MAX),
-    [],
-  );
+  let consulta = embarquesPortal(clienteIds).order("created_at", { ascending: false }).order("id");
+  if (pagina === undefined) consulta = consulta.limit(PORTAL_LIST_MAX);
+  else consulta = consulta.range(pagina * TAMANO_PAGINA_EMBARQUES, (pagina + 1) * TAMANO_PAGINA_EMBARQUES - 1);
+  return unwrapOr(consulta, []);
+}
+
+export const TAMANO_PAGINA_EMBARQUES = 50;
+const ESTADOS_INACTIVOS = '(Entregado,Cerrado,Cancelado,EIR,"Por liquidar")';
+
+function embarquesPortal(clienteIds: string[]) {
+  return supabase.from("embarques").select(PORTAL_EMBARQUE_LIST_COLUMNS)
+    .in("cliente_id", clienteIds).is("deleted_at", null);
+}
+
+export async function fetchPortalResumenEmbarques(clienteIds: string[], hoy: string, hasta: string) {
+  const [distribucion, recientes, arribos] = await Promise.all([
+    supabase.rpc("portal_embarques_distribucion" as never, { p_clientes: clienteIds } as never),
+    unwrapOr(embarquesPortal(clienteIds).not("estado", "in", ESTADOS_INACTIVOS)
+      .order("created_at", { ascending: false }).order("id").limit(5), []),
+    unwrapOr(embarquesPortal(clienteIds).not("estado", "in", ESTADOS_INACTIVOS)
+      .gt("eta", hoy).lte("eta", hasta).order("eta").order("id").limit(5), []),
+  ]);
+  if (distribucion.error) throw distribucion.error;
+  return { distribucion: (distribucion.data ?? []) as { estado: string; total: number }[], recientes, arribos };
 }
 
 export async function fetchPortalEmbarque(id: string) {

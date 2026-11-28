@@ -1,5 +1,11 @@
 # Changelog
 
+## [13.824.114] - 2026-11-28
+
+- **Organizaciones y compras.** El selector espera la confirmación del cambio. Los datos sugeridos siguen al XML seleccionado y se pueden reintentar pasos de captura sobre la factura ya guardada.
+- **Tesorería y portal.** La conciliación registra su bitácora en la misma transacción. Los indicadores del portal usan todos los embarques activos y la lista de embarques se carga por páginas.
+- **ERP.** Se separaron los cálculos y decisiones de cierre de embarques, el borrador de cotización, la cancelación fiscal y la preparación de reportes. El CI comprueba las dependencias circulares.
+
 ## [13.824.113] - 2026-11-28
 
 - **Monitoreo.** El feedback y los errores de base de datos filtran información sensible. El diagnóstico distingue configuración, transporte y muestreo por ruta.

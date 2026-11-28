@@ -5,7 +5,7 @@ import { calcularEstadoEmbarque } from "@/features/embarques/domain/embarque";
 import { getOrigen, getDestino } from "@/lib/formatters";
 import EmbarqueCard from "@/features/portal/components/EmbarqueCard";
 import EmptyState from "@/components/empty/EmptyState";
-import { PORTAL_LIST_MAX } from "@/features/portal/services/limits";
+import { Button } from "@/components/ui/button";
 import { PortalPageShell } from "@/features/portal/components/layout/PortalPageShell";
 import { PortalFiltersBar } from "@/features/portal/components/filtros/PortalFiltersBar";
 import { PortalEmbarquesMobileFilters } from "@/features/portal/components/PortalEmbarquesMobileFilters";
@@ -21,6 +21,7 @@ export default function PortalEmbarques() {
     isLoading,
     isError,
     errorCuentas,
+    hayMas, cargandoMas, errorCargandoMas, cargarMas,
     refetch,
     embarques,
     filtered,
@@ -34,6 +35,8 @@ export default function PortalEmbarques() {
     filtroModo,
     setFiltroModo,
   } = usePortalEmbarquesController();
+
+  const hayFiltro = Boolean(search) || filtroEstado !== "todos" || filtroModo !== "todos";
 
   // UI-4: el encabezado del portal se pinta SIEMPRE; carga y error viven dentro
   // del shell (antes el early-return dejaba la pantalla sin título ni contexto).
@@ -93,20 +96,16 @@ export default function PortalEmbarques() {
       />
 
 
-      {embarques.length >= PORTAL_LIST_MAX && (
-        <p className="text-body-sm text-muted-foreground">Hasta {PORTAL_LIST_MAX} registros recientes. La búsqueda aplica a esta lista.</p>
+      {hayMas && (
+        <p className="text-body-sm text-muted-foreground">La búsqueda y los filtros aplican a los registros cargados.</p>
       )}
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={Ship}
-          title={search || filtroEstado !== "todos" || filtroModo !== "todos" ? "No se encontraron embarques" : "Aún no tienes embarques"}
-          description={embarques.length >= PORTAL_LIST_MAX
-            ? "Ajusta los filtros para buscar en los registros recientes de esta lista."
-            : search || filtroEstado !== "todos" || filtroModo !== "todos"
-            ? "Ajusta los filtros o busca con otro término."
-            : "Aquí darás seguimiento a tus embarques: ruta, fechas estimadas y documentos."}
-          primaryAction={search || filtroEstado !== "todos" || filtroModo !== "todos" ? {
+          title={hayFiltro ? "No se encontraron embarques" : "Aún no tienes embarques"}
+          description={descripcionListaVacia(hayMas, hayFiltro)}
+          primaryAction={hayFiltro ? {
             label: "Limpiar filtros",
             variant: "outline",
             onClick: () => { setSearch(""); setFiltroEstado("todos"); setFiltroModo("todos"); },
@@ -166,6 +165,18 @@ export default function PortalEmbarques() {
           })}
         </div>
       )}
+      {hayMas && (
+        <div className="flex flex-col items-center gap-2">
+          {errorCargandoMas && <p role="alert">No pudimos cargar más embarques.</p>}
+          <Button variant="outline" loading={cargandoMas} onClick={() => void cargarMas()}>Cargar más embarques</Button>
+        </div>
+      )}
     </PortalPageShell>
   );
+}
+
+function descripcionListaVacia(hayMas: boolean, hayFiltro: boolean) {
+  if (hayMas) return "Carga más embarques para buscar en más registros.";
+  if (hayFiltro) return "Ajusta los filtros o busca con otro término.";
+  return "Aquí darás seguimiento a tus embarques: ruta, fechas estimadas y documentos.";
 }

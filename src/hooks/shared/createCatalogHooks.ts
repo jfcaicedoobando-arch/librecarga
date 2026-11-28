@@ -12,7 +12,7 @@
  */
 import type { QueryKey } from "@tanstack/react-query";
 import { useCatalogQuery } from "./useCatalogQuery";
-import { useMutationWithFeedback } from "@/hooks/shared";
+import { useMutationWithFeedback } from "./useMutationWithFeedback";
 import { registrarActividad } from "@/services/bitacora/registrar";
 
 const HALF_HOUR = 30 * 60 * 1000;

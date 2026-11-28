@@ -3,7 +3,7 @@
  * Extraído de `index.ts` (Auditoría Paso 2: purga de barrels).
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/query";
+import { tesoreria } from "../queryKeys";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgFilter } from "@/hooks/shared";
 import {
@@ -15,9 +15,11 @@ import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 
 export function useCuentasBancarias(activas = true) {
+  const { organizationId, orgListo } = useOrgFilter();
   return useQuery({
-    queryKey: queryKeys.tesoreria.cuentas(activas),
-    queryFn: () => listarCuentas(activas),
+    queryKey: tesoreria.cuentas(activas, organizationId),
+    queryFn: () => listarCuentas(activas, organizationId),
+    enabled: orgListo,
     staleTime: 60_000,
   });
 }
@@ -27,7 +29,8 @@ export function useCrearCuenta() {
   return useMutation({
     mutationFn: (p: TablesInsert<"cuentas_bancarias">) => crearCuenta(p),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
+      void qc.invalidateQueries({ queryKey: tesoreria.cuentasAll });
+      void qc.invalidateQueries({ queryKey: tesoreria.saldosCuentas });
       notifySuccess(undefined, { title: "Cuenta bancaria creada" });
     },
     onError: (error: Error) => {
@@ -46,7 +49,8 @@ export function useActualizarCuenta() {
       expectedUpdatedAt?: string | null;
     }) => actualizarCuenta(vars.id, vars.patch, vars.expectedUpdatedAt),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
+      void qc.invalidateQueries({ queryKey: tesoreria.cuentasAll });
+      void qc.invalidateQueries({ queryKey: tesoreria.saldosCuentas });
       notifySuccess(undefined, { title: "Cuenta bancaria actualizada" });
     },
     onError: (error: Error) => {
@@ -58,7 +62,7 @@ export function useActualizarCuenta() {
 /** Indica si la cuenta ya tiene movimientos (bloquea el cambio de moneda). */
 export function useTieneMovimientosCuenta(cuentaId: string | null) {
   return useQuery({
-    queryKey: queryKeys.tesoreria.tieneMovimientos(cuentaId),
+    queryKey: tesoreria.tieneMovimientos(cuentaId),
     queryFn: () => cuentaTieneMovimientos(cuentaId as string),
     enabled: !!cuentaId,
     staleTime: 60_000,
@@ -71,7 +75,8 @@ export function useEliminarCuenta() {
   return useMutation({
     mutationFn: (id: string) => eliminarCuenta(id, user?.id ?? null),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
+      void qc.invalidateQueries({ queryKey: tesoreria.cuentasAll });
+      void qc.invalidateQueries({ queryKey: tesoreria.saldosCuentas });
       notifySuccess(undefined, { title: "Cuenta bancaria eliminada" });
     },
     onError: (error: Error) => {
@@ -82,11 +87,11 @@ export function useEliminarCuenta() {
 
 /** Saldos por cuenta (sin lectura de facturas). Filtra por tenant activo. */
 export function useSaldosCuentas() {
-  const { organizationId } = useOrgFilter();
+  const { organizationId, orgListo } = useOrgFilter();
   return useQuery({
-    queryKey: queryKeys.tesoreria.saldosCuentasPorOrg(organizationId ?? null),
+    queryKey: tesoreria.saldosCuentasPorOrg(organizationId ?? null),
     queryFn: () => fetchSaldosCuentas(organizationId ?? null),
-    enabled: !!organizationId,
+    enabled: orgListo && !!organizationId,
     staleTime: 60_000,
   });
 }

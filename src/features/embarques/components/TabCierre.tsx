@@ -15,6 +15,7 @@ import {
   useReabrirEmbarque,
   useValidacionCierre,
 } from "@/features/embarques/hooks/useCierreEmbarque";
+import { resolverAccionesCierre } from "../domain/accionesCierre";
 import { useCierreDialog } from "@/features/embarques/hooks/useCierreDialog";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useSinComisionEmbarque } from "@/features/embarques/hooks/useSinComisionEmbarque";
@@ -22,14 +23,6 @@ import { CierreChecklistCard } from "./cierre/CierreChecklistCard";
 import { CierreHistorialCard } from "./cierre/CierreHistorialCard";
 import { CerrarEmbarqueDialog, ReabrirEmbarqueDialog } from "./cierre/CierreDialogs";
 import { CIERRE_PERMISO_COPY } from "./cierre/cierrePermisoCopy";
-
-// v13.89.2 — Etiquetas y mapeos ahora viven en `utils/cierreCheckMeta.ts`.
-
-// EIR sólo aplica al flujo marítimo (último paso operativo del contenedor).
-// Aéreo/terrestre cierran desde Entregado.
-// v13.380.1 — "Por liquidar" (cierre operativo listo, falta cobrar/pagar) también
-// habilita el cierre: la BD lo acepta en `cerrar_embarque`.
-const ESTADOS_LISTOS_PARA_CIERRE = new Set(["entregado", "eir", "por liquidar"]);
 
 interface Props {
   embarqueId: string;
@@ -53,20 +46,14 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
   const { canCerrarEmbarque, isAdmin, isSuperAdmin } = usePermissions();
   const { data: comisionEstado } = useSinComisionEmbarque(embarqueId);
 
-  const estatusNormalizado = (estatus ?? "").toLowerCase();
-  const listoParaCierre = ESTADOS_LISTOS_PARA_CIERRE.has(estatusNormalizado);
-  const puedeCerrar = canCerrarEmbarque && listoParaCierre;
-  const puedeReabrir = isSuperAdmin || isAdmin;
-
   const dlg = useCierreDialog();
-
-  const esCerrado = estatusNormalizado === "cerrado";
   const validando = validacion.isLoading || validacion.isFetching;
   const resultadoVigente = validando || validacion.isError ? undefined : validacion.data;
   const checks = resultadoVigente?.checks ?? [];
-  const cierreDisponible = !esCerrado && puedeCerrar && resultadoVigente?.puede_cerrar === true;
-  const cierreForzado = !esCerrado && puedeCerrar && (isAdmin || isSuperAdmin)
-    && resultadoVigente?.puede_cerrar === false && checks.some((check) => !check.ok);
+  const { esCerrado, listoParaCierre, puedeReabrir, pendientes, ofrecerCierre, cierreDisponible, cierreForzado } =
+    resolverAccionesCierre({
+      estatus, autorizado: canCerrarEmbarque, administrador: isAdmin || isSuperAdmin, validacion: resultadoVigente,
+    });
   const puedeConfirmarCierre = cierreForzado
     ? dlg.confirmText === "FORZAR CIERRE" : cierreDisponible && dlg.puedeConfirmarCerrar;
 
@@ -110,9 +97,8 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        {!esCerrado && canCerrarEmbarque && (() => {
+        {ofrecerCierre && (() => {
           const disabled = !cierreDisponible || cerrarMut.isPending;
-          const pendientes = checks.filter((c) => !c.ok).length;
           const motivo = !listoParaCierre
             ? (modo?.toLowerCase() === "marítimo"
                 ? "El embarque debe estar en EIR o Por liquidar para cerrar."
@@ -148,7 +134,7 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
             {CIERRE_PERMISO_COPY}
           </p>
         )}
-        {esCerrado && puedeReabrir && (
+        {puedeReabrir && (
           <Button variant="outline" onClick={() => dlg.setOpenReabrir(true)}>
             <Unlock className="mr-2 h-4 w-4" />
             Reabrir embarque
@@ -184,7 +170,9 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
         onMotivoChange={dlg.setMotivoReapertura}
         puedeConfirmar={dlg.puedeConfirmarReabrir}
         isPending={reabrirMut.isPending}
-        onConfirm={() => reabrirMut.mutate(dlg.motivoReapertura, { onSuccess: dlg.resetReabrir })}
+        onConfirm={() => {
+          if (puedeReabrir && dlg.puedeConfirmarReabrir) reabrirMut.mutate(dlg.motivoReapertura, { onSuccess: dlg.resetReabrir });
+        }}
       />
     </div>
   );

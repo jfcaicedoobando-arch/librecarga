@@ -12,7 +12,7 @@ import { useMovimientosPendientes, useResumenTesoreria } from "@/features/tesore
 import { descargarPdf } from "@/pdf/render/descargarPdf";
 // P12: ReporteTesoreriaDocument se carga dinámicamente en el handler.
 import { PageContainer } from "@/components/shared/PageContainer";
-import { withOrgPrefix } from "@/lib/filenames";
+import { withOrgPrefix } from "@/features/configuracion/services/orgFilename";
 import { ROUTES } from "@/constants/routes";
 import { todayLocalISO } from "@/lib/date/today";
 import { Badge } from "@/components/ui/badge";

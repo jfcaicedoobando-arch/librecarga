@@ -5,29 +5,11 @@
  */
 import { todayLocalISO } from "@/lib/date/today";
 import { descargarBlob } from "@/lib/downloadBlob";
-import { fetchEmisorReporte } from "@/features/configuracion/services/emisorPdf";
-import { LEYENDA_VALUACION_EUR } from "../domain/carteraLeyendas";
+import { prepararDocumentoCartera, proyectarBloquesCartera, type BloqueCartera } from "./carteraDocumento";
+export type { BloqueCartera } from "./carteraDocumento";
 import { assertCarteraScopeCurrent, type CarteraDataScope } from "./carteraSnapshot";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
-import {
-  carteraACsv,
-  filasCarteraExport,
-  filasTotalesExport,
-  nombreArchivoCartera,
-  type FilaCarteraExport,
-} from "@/features/reportes/cartera/services/carteraExport";
-import type {
-  FilaCartera,
-  TotalBucket,
-  TotalesCartera,
-} from "@/features/reportes/cartera/domain/agingCartera";
-
-export interface BloqueCartera {
-  titulo: string;
-  filas: FilaCartera[];
-  buckets: TotalBucket[];
-  total: TotalesCartera;
-}
+import { carteraACsv, nombreArchivoCartera } from "./carteraExport";
 
 function assertCorteActual(fechaCorte: string, revisionCorte?: number): void {
   if (!revisionCorte && fechaCorte !== todayLocalISO()) {
@@ -40,12 +22,9 @@ function nombreCorte(fecha: string, extension: "pdf" | "csv", filtrado: boolean,
   return revision ? nombre.replace(`.${extension}`, `-r${revision}.${extension}`) : nombre;
 }
 
-function armarFilas(bloques: readonly BloqueCartera[]): FilaCarteraExport[] {
-  return bloques.flatMap((b) => filasCarteraExport(b.titulo, b.filas));
-}
-
 export function descargarCarteraCsv(fechaCorte: string, bloques: readonly BloqueCartera[], dataScope: CarteraDataScope, busqueda = "", revisionCorte?: number): void {
-  const detalle = armarFilas(bloques);
+  const proyeccion = proyectarBloquesCartera(bloques);
+  const detalle = proyeccion.flatMap((b) => b.facturas);
   if (detalle.length === 0) {
     notifyWarning(undefined, {
       title: "Sin datos para exportar",
@@ -58,10 +37,7 @@ export function descargarCarteraCsv(fechaCorte: string, bloques: readonly Bloque
     assertCorteActual(fechaCorte, revisionCorte);
     const csv = carteraACsv(
       detalle,
-      bloques.map((b) => ({
-        bloque: b.titulo,
-        filas: filasTotalesExport(b.buckets, b.total, b.titulo),
-      })),
+      proyeccion.map((b) => ({ bloque: b.titulo, filas: b.totales })),
     );
     const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
     descargarBlob(blob, nombreCorte(fechaCorte, "csv", !!busqueda.trim(), revisionCorte));
@@ -93,28 +69,15 @@ export async function descargarCarteraPdf(
     if (cancelado()) return;
     assertCarteraScopeCurrent(dataScope);
     assertCorteActual(fechaCorte, revisionCorte);
-    const [{ pdf }, { ReporteCarteraDocument }, emisor] = await Promise.all([
+    const [{ pdf }, { ReporteCarteraDocument }, documento] = await Promise.all([
       import("@react-pdf/renderer"),
       import("@/pdf/documents/ReporteCarteraDocument"),
-      fetchEmisorReporte(dataScope.organizationId),
+      prepararDocumentoCartera({ organizationId: dataScope.organizationId, fechaCorte, leyendaTc, busqueda, bloques }),
     ]);
     if (cancelado()) return;
     assertCarteraScopeCurrent(dataScope);
     assertCorteActual(fechaCorte, revisionCorte);
-    const blob = await pdf(
-      <ReporteCarteraDocument
-        fechaCorte={fechaCorte}
-        leyendaTc={leyendaTc}
-        leyendaValuacion={LEYENDA_VALUACION_EUR}
-        busqueda={busqueda}
-        emisor={emisor}
-        bloques={bloques.map((b) => ({
-          titulo: b.titulo,
-          totales: filasTotalesExport(b.buckets, b.total, b.titulo),
-          facturas: filasCarteraExport(b.titulo, b.filas),
-        }))}
-      />,
-    ).toBlob();
+    const blob = await pdf(<ReporteCarteraDocument {...documento} />).toBlob();
     if (cancelado()) return;
     assertCarteraScopeCurrent(dataScope);
     assertCorteActual(fechaCorte, revisionCorte);

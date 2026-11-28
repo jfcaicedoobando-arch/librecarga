@@ -1,67 +1,27 @@
-/**
- * Cómputos derivados para el dashboard del portal cliente.
- * Extraído de PortalDashboard para separar lógica de render.
- *
- * B-068/B-076: los KPIs de facturación pendiente YA NO se calculan aquí.
- * El dashboard usa `useEstadoCuenta` — la misma fuente que el estado de
- * cuenta del portal (saldo por moneda, incluye Parcialmente pagada y resta
- * pagos + notas de crédito).
- */
-import { useMemo } from "react";
-import { isAfter, addDays } from "date-fns";
-import { parseDateOnlyLocal } from "@/lib/date/dateOnly";
-import { calcularEstadoEmbarque } from "@/features/embarques/domain/embarque";
+import { addDays, format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPortalResumenEmbarques } from "../services/queries";
+import { portal } from "../queryKeys";
 import { ESTADOS_EMBARQUE } from "@/features/embarques/constants/embarqueConstants";
 
-interface EmbarqueLike {
-  id: string;
-  modo: string;
-  tipo: string;
-  etd: string | null;
-  eta: string | null;
-  estado: string;
-}
+const estadoOrden = new Map<string, number>(ESTADOS_EMBARQUE.map((estado, index) => [estado, index]));
 
-export function usePortalDashboardKpis<E extends EmbarqueLike>(embarques: E[]) {
-  const embarquesActivos = useMemo(
-    // VT-25: "Entregado" tampoco es activo — el KPI "Embarques activos" lo
-    // contaba y contradecía el gráfico de distribución por estado.
-    () => embarques.filter((e) => !["Entregado", "Cerrado", "Cancelado", "EIR", "Por liquidar"].includes(e.estado)),
-    [embarques],
-  );
-
-  const proximosArribos = useMemo(() => {
-    const hoy = new Date();
-    const en14Dias = addDays(hoy, 14);
-    return embarquesActivos
-      .filter((e) => {
-        if (!e.eta) return false;
-        try {
-          // B-089: la ETA es date-only; parsear como medianoche LOCAL (no UTC).
-          const etaDate = parseDateOnlyLocal(e.eta);
-          return isAfter(etaDate, hoy) && !isAfter(etaDate, en14Dias);
-        } catch { return false; }
-      })
-      .sort((a, b) => (a.eta! > b.eta! ? 1 : -1))
-      .slice(0, 5);
-  }, [embarquesActivos]);
-
-  const estadoDistribucion = useMemo(() => {
-    const counts: Record<string, number> = {};
-    embarquesActivos.forEach((e) => {
-      const est = calcularEstadoEmbarque(e.modo, e.tipo, e.etd, e.eta, e.estado);
-      counts[est] = (counts[est] || 0) + 1;
-    });
-    return Object.entries(counts).sort((a, b) => {
-      const idxA = (ESTADOS_EMBARQUE as readonly string[]).indexOf(a[0]);
-      const idxB = (ESTADOS_EMBARQUE as readonly string[]).indexOf(b[0]);
-      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-    });
-  }, [embarquesActivos]);
-
-  return {
-    embarquesActivos,
-    proximosArribos,
-    estadoDistribucion,
-  };
+export function usePortalDashboardKpis(clienteIds: string[]) {
+  const hoy = new Date();
+  const fecha = format(hoy, "yyyy-MM-dd");
+  return useQuery({
+    queryKey: portal.resumenEmbarques(clienteIds, fecha),
+    queryFn: async () => {
+      const datos = await fetchPortalResumenEmbarques(clienteIds, fecha, format(addDays(hoy, 14), "yyyy-MM-dd"));
+      return {
+        total: datos.distribucion.reduce((total, fila) => total + fila.total, 0),
+        distribucion: [...datos.distribucion]
+          .sort((a, b) => (estadoOrden.get(a.estado) ?? 99) - (estadoOrden.get(b.estado) ?? 99))
+          .map(({ estado, total }): [string, number] => [estado, total]),
+        arribos: datos.arribos,
+        recientes: datos.recientes,
+      };
+    },
+    enabled: clienteIds.length > 0,
+  });
 }

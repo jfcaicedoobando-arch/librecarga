@@ -6,7 +6,7 @@ import { getOrigen, getDestino, formatFechaDia } from "@/lib/formatters";
 import { labelNaviera } from "@/lib/formatters/carrierLabels";
 import { Ship } from "lucide-react";
 import { type TrackingPublicoData } from "@/features/embarques/services/tracking";
-import { useTrackingPublicoPage } from "@/features/embarques/services/tracking/useTrackingPublicoPage";
+import { useTrackingPublicoPage } from "../hooks/useTrackingPublicoPage";
 import { TrackingPublicoErrorCard } from "@/features/embarques/components/tracking/TrackingPublicoErrorCard";
 import { TrackingPublicoLoading } from "@/features/embarques/components/tracking/TrackingPublicoLoading";
 import { TrackingPublicoTimeline } from "@/features/embarques/components/tracking/TrackingPublicoTimeline";

@@ -10,7 +10,7 @@ const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
 vi.mock("@/features/embarques/services/tracking", () => ({ fetchTrackingPublico: fetchMock }));
 
 import { createWrapper } from "@/test/utils/queryWrapper";
-import { useTrackingPublicoPage } from "../useTrackingPublicoPage";
+import { useTrackingPublicoPage } from "../../../hooks/useTrackingPublicoPage";
 
 beforeEach(() => fetchMock.mockReset());
 

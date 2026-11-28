@@ -50,6 +50,7 @@ export function SubirFacturaEntranteDialog({ open, onOpenChange, embarqueId, org
   };
 
   const onSubmit = async () => {
+    if (!form.listo || subir.isPending) return;
     // EC-8: sin try/catch, un fallo de storage o de red dejaba una promesa
     // rechazada sin manejar y el usuario no veía nada (el diálogo se quedaba
     // "pensando").

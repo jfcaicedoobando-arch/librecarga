@@ -41,20 +41,12 @@ vi.mock("@/features/crm/hooks/useCrmProspectoOportunidad", () => ({
   useCrmProspectoOportunidad: () => ({ data: null, isLoading: false }),
 }));
 
-vi.mock("@/features/crm/hooks", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/crm/hooks")>();
-  return {
-    ...actual,
-    useCrearCotizacionDesdeOportunidad: () => ({
-      mutateAsync: crearCotizacionMutateAsync,
-      isPending: false,
-    }),
-    useEliminarOportunidad: () => ({
-      mutateAsync: eliminarMutateAsync,
-      isPending: false,
-    }),
-  };
-});
+vi.mock("../useCrearCotizacionDesdeOportunidad", () => ({
+  useCrearCotizacionDesdeOportunidad: () => ({ mutateAsync: crearCotizacionMutateAsync, isPending: false }),
+}));
+vi.mock("../useOportunidades", () => ({
+  useEliminarOportunidad: () => ({ mutateAsync: eliminarMutateAsync, isPending: false }),
+}));
 
 import { useOportunidadDetalleActions } from "../useOportunidadDetalleActions";
 

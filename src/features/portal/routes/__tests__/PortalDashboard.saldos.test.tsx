@@ -17,7 +17,7 @@ vi.mock("@/features/portal/hooks", () => ({
   usePortalOrgName: () => ({}),
   usePortalCotizaciones: () => ({ data: [] }),
   usePortalEmbarques: () => ({ data: [], refetch: reintentarEmbarques }),
-  usePortalDashboardKpis: () => ({ embarquesActivos: [], proximosArribos: [], estadoDistribucion: [] }),
+  usePortalDashboardKpis: () => ({ data: { total: 0, arribos: [], recientes: [], distribucion: [] } }),
 }));
 vi.mock("@/features/facturacion/estadoCuenta/hooks/useEstadoCuenta", () => ({
   useEstadoCuenta: consultarSaldos,

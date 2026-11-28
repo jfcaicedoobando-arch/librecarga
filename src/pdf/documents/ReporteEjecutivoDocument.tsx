@@ -21,7 +21,7 @@ import { Footer } from "@/pdf/components/Footer";
 import { DataTable, type PdfColumn } from "@/pdf/components/DataTable";
 import type { SnapshotEjecutivo } from "@/features/dashboardEjecutivo/services";
 import type { ResumenCuenta, TopItem } from "@/features/tesoreria/services";
-import { importeEjecutivo } from "@/features/dashboardEjecutivo/components/kpiValuacion";
+import { importeEjecutivo } from "@/features/dashboardEjecutivo/domain/kpiValuacion";
 import type { AlertaEjecutiva } from "@/features/dashboardEjecutivo/services";
 
 interface Props {

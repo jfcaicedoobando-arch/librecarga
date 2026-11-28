@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router";
 import { notifyInfo } from "@/lib/ui/appFeedback";
 import { crmToast } from "@/features/crm/lib/crmToast";
-import { useEliminarOportunidad, useCrearCotizacionDesdeOportunidad } from "@/features/crm/hooks";
+import { useEliminarOportunidad } from "./useOportunidades";
+import { useCrearCotizacionDesdeOportunidad } from "./useCrearCotizacionDesdeOportunidad";
 // Import directo (no por el barrel) para no acoplar los tests del hook.
 import { useCrmProspectoOportunidad } from "./useCrmProspectoOportunidad";
 

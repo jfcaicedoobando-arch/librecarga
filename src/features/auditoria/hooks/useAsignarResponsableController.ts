@@ -5,10 +5,8 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { useAuth } from "@/lib/contexts/AuthContext";
-import {
-  useAsignarResponsable,
-  useOrgMembersAsignables,
-} from "@/features/auditoria/hooks";
+import { useAsignarResponsable } from "./revisiones/asignar";
+import { useOrgMembersAsignables } from "./useOrgMembersAsignables";
 import type { AuditoriaRevision, HallazgoAuditoria } from "@/features/auditoria/types";
 
 export const SIN_RESPONSABLE = "__sin__";

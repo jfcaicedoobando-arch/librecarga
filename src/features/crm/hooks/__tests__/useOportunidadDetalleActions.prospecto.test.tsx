@@ -14,8 +14,10 @@ vi.mock("react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/crm/hooks/useCrmProspectoOportunidad", () => ({
   useCrmProspectoOportunidad: () => prospecto,
 }));
-vi.mock("@/features/crm/hooks", () => ({
+vi.mock("../useOportunidades", () => ({
   useEliminarOportunidad: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock("../useCrearCotizacionDesdeOportunidad", () => ({
   useCrearCotizacionDesdeOportunidad: () => ({ mutateAsync: crearCotMutateAsync, isPending: false }),
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifyInfo: vi.fn() }));

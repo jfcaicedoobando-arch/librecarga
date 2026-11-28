@@ -12,6 +12,7 @@ import type { CfdiParsedResponse } from "@/features/cxp/services";
 const mutateAsync = vi.fn();
 const findProveedor = vi.fn();
 const subirArchivos = vi.fn();
+const insertarConceptos = vi.fn();
 const vincular = vi.fn();
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
@@ -40,12 +41,13 @@ vi.mock("@/features/proveedor/services", () => ({
   findProveedorByRfcEnOrg: (...a: unknown[]) => findProveedor(...a),
 }));
 vi.mock("@/features/cxp/services", () => ({
+  insertarConceptosCfdi: (...a: unknown[]) => insertarConceptos(...a),
   subirArchivosCfdiFactura: (...a: unknown[]) => subirArchivos(...a),
   vincularFacturaAConceptos: (...a: unknown[]) => vincular(...a),
   existeFacturaDuplicada: vi.fn().mockResolvedValue(false),
   validarCuadreCfdi: vi.fn().mockReturnValue({ ok: true, errores: [] }),
 }));
-vi.mock("@/features/cxp/hooks", () => ({
+vi.mock("../useFacturaProveedorMutations", () => ({
   useCrearFacturaProveedor: () => ({ mutateAsync, isPending: false }),
 }));
 
@@ -55,6 +57,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mutateAsync.mockResolvedValue({ id: "fact-1" });
   subirArchivos.mockResolvedValue(undefined);
+  insertarConceptos.mockResolvedValue(1);
   vincular.mockResolvedValue({ liquidados: [] });
 });
 
@@ -165,6 +168,29 @@ describe("useNuevaFacturaProveedorForm", () => {
     });
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(result.current.values.folio).toBe("");
+  });
+
+  it("reintenta los conceptos sobre la factura guardada y sólo entonces cierra el formulario", async () => {
+    insertarConceptos.mockRejectedValueOnce(new Error("falló la persistencia"));
+    const onDone = vi.fn();
+    const { result } = renderHook(() => useNuevaFacturaProveedorForm(onDone), { wrapper: createWrapper() });
+    act(() => {
+      result.current.handleProveedor("p1", "ACME");
+      result.current.handleChange("folio", "F-REINTENTO");
+      result.current.handleChange("subtotal", "1000");
+      result.current.handleChange("iva", "160");
+      result.current.handleChange("categoriaId", "cat-1");
+    });
+    capturarConcepto(result, 1000);
+    await act(async () => { await result.current.submit(); });
+    expect(result.current.capturaPendiente?.facturaId).toBe("fact-1");
+    expect(result.current.capturaPendiente?.pendientes()).toEqual(["conceptos"]);
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => { await result.current.submit(); });
+    expect(mutateAsync).toHaveBeenCalledOnce();
+    expect(insertarConceptos).toHaveBeenCalledTimes(2);
+    expect(insertarConceptos).toHaveBeenLastCalledWith(expect.objectContaining({ facturaId: "fact-1", idempotente: true }));
+    expect(onDone).toHaveBeenCalledExactlyOnceWith("fact-1");
   });
 
   it("submit con error UUID duplicado muestra mensaje específico", async () => {

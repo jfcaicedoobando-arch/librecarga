@@ -9,7 +9,8 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 
-export interface FapiCancelResponse { status?: string; cancellation_status?: string }
+import { interpretarCancelacionFacturapi, type FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
+export type { FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
 
 export interface ResultadoCancelacionArgs {
   supabase: SupabaseClient;
@@ -24,20 +25,15 @@ export interface ResultadoCancelacionArgs {
   cancelResp: FapiCancelResponse;
 }
 
-function cancelacionAceptada(cancellationStatus: string, invoiceStatus: string) {
-  return cancellationStatus === "accepted" || (invoiceStatus === "canceled" && cancellationStatus === "none");
-}
-
 export async function resolverResultadoCancelacionRep(args: ResultadoCancelacionArgs): Promise<Response> {
   const { supabase, json, pagoId, organizationId, usuarioId, usuarioEmail, motivo, cancelResp } = args;
-  const cancellationStatus = (cancelResp.cancellation_status ?? "none").toLowerCase();
-  const invoiceStatus = (cancelResp.status ?? "").toLowerCase();
+  const { cancellationStatus, invoiceStatus, aceptada, pendiente, rechazada } = interpretarCancelacionFacturapi(cancelResp);
   const bitacoraBase = { organizationId, usuarioId, usuarioEmail, modulo: "facturacion" as const };
   const actualizar = (patch: Record<string, unknown>) => supabase.from("pagos_factura").update(patch)
     .eq("id", pagoId).eq("organization_id", organizationId).eq("facturapi_rep_id", args.facturapiId)
     .is("deleted_at", null).select("id").maybeSingle();
 
-  if (["rejected", "expired"].includes(cancellationStatus)) {
+  if (rechazada) {
     const resultado = await actualizar({ rep_cancellation_status: cancellationStatus });
     if (resultado.error || !resultado.data) return json({ error: "db_update_failed" }, 409);
     await registrarBitacoraEdge(supabase, {
@@ -55,8 +51,7 @@ export async function resolverResultadoCancelacionRep(args: ResultadoCancelacion
     }, 409);
   }
 
-  const pendiente = ["pending", "verifying"].includes(cancellationStatus);
-  if (!pendiente && !cancelacionAceptada(cancellationStatus, invoiceStatus)) {
+  if (!pendiente && !aceptada) {
     await registrarBitacoraEdge(supabase, {
       ...bitacoraBase,
       accion: "facturapi_rep_cancelacion_estado_desconocido",

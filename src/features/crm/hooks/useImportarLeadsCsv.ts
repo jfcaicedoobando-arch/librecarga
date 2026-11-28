@@ -8,7 +8,7 @@
  */
 import { useState, useMemo, useCallback } from "react";
 import { notifySuccess, notifyError } from "@/lib/ui/appFeedback";
-import { useCrearLeadsBulk } from "@/features/crm/hooks";
+import { useCrearLeadsBulk } from "./leads/bulk";
 import { useDuplicadosLote } from "@/features/crm/hooks/useLeadsDuplicados";
 import {
   parseLeadsCsv,

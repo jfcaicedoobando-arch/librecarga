@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { slugifyOrg, getOrgFilenameSlug, withOrgPrefix } from "@/lib/filenames";
+import { slugifyOrg } from "@/lib/filenames";
+import { getOrgFilenameSlug, withOrgPrefix } from "@/features/configuracion/services/orgFilename";
 
 vi.mock("@/features/configuracion/services", () => ({
   fetchEmisorEmpresa: vi.fn(),

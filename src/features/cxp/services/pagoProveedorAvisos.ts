@@ -3,8 +3,8 @@
  * Extraído de pagoProveedorValidaciones.ts para respetar el límite de líneas.
  */
 import { formatCurrency } from "@/lib/formatters";
-import type { ValidarPagoInput } from "./pagoProveedorValidaciones";
-import { descuadreTotalesFactura } from "./pagoProveedorValidaciones";
+import type { ValidarPagoInput } from "../domain/pagoProveedorPrimitivos";
+import { descuadreTotalesFactura } from "../domain/pagoProveedorPrimitivos";
 
 /** Incoherencias informativas de IVA/totales que conviene mostrar al usuario. */
 export function calcularAvisosPago(a: ValidarPagoInput): string[] {

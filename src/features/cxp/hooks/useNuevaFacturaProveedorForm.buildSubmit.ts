@@ -12,6 +12,7 @@ import type { FacturaExistentePorUuid } from "./useNuevaFacturaProveedorForm.dup
 import type { ResultadoTopeVinculacion } from "@/features/cxp/utils/topeVinculacion";
 import type { ResultadoCuadre } from "@/features/cxp/utils/cuadreConceptos";
 import type { ConceptosManualesApi } from "./useConceptosManuales";
+import type { CapturaPendiente } from "../application/completarCapturaProveedor";
 import { runSubmit } from "./useNuevaFacturaProveedorForm.submit";
 import type { buildPayload } from "./useNuevaFacturaProveedorForm.helpers";
 import type { VinculoFacturaAtomico } from "@/features/cxp/services/proveedorFacturas.crud";
@@ -36,6 +37,7 @@ export interface BuildSubmitDeps {
   crearMutateAsync: (payload: ReturnType<typeof buildPayload> & { vinculosAtomicos?: VinculoFacturaAtomico[] }) => Promise<{ id?: string; estado_aprobacion?: string | null } | null | undefined>;
   setFolioError: () => void;
   onSuccess: (facturaId?: string | null) => void;
+  onPendiente?: (resultado: CapturaPendiente) => void;
 }
 
 /** Crea la función `submit` con todos sus candados de validación (Q-02). */
@@ -77,6 +79,7 @@ export function crearSubmit(deps: BuildSubmitDeps): () => Promise<void> {
       crearMutateAsync,
       setFolioError,
     });
-    if (res.ok) onSuccess(res.facturaId);
+    if (res.pendiente) deps.onPendiente?.(res.pendiente);
+    else if (res.ok) await onSuccess(res.facturaId);
   };
 }

@@ -4,11 +4,9 @@
  * 11.49.0: removida `vencidas` independiente (VencidasAlert eliminado —
  * las vencidas ya son la regla #1 dentro de NextBestActions, prioridad ≥110).
  */
-import {
-  useCrmDashboardData,
-  useCotizacionesSinRespuesta,
-  useNextBestActions,
-} from "@/features/crm/hooks";
+import { useCrmDashboardData } from "./useCrmDashboard";
+import { useCotizacionesSinRespuesta } from "./useCotizacionesSinRespuesta";
+import { useNextBestActions } from "./useNextBestActions";
 
 export function useCrmInicioVM() {
   const { data, isLoading, isError, refetch } = useCrmDashboardData();

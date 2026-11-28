@@ -1,3 +1,4 @@
+import { olvidarEmbarqueInterno } from "./internoEmbarque";
 /**
  * RPCs de cambio de estado de un embarque (avanzar / reabrir).
  *
@@ -113,7 +114,9 @@ export async function reabrirEmbarqueRpc(
       }),
     );
     const bag = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
-    return { replay: bag.replay === true, pendiente: bag.__idempotency_pending === true };
+    const pendiente = bag.__idempotency_pending === true;
+    if (!pendiente) olvidarEmbarqueInterno(input.embarqueId);
+    return { replay: bag.replay === true, pendiente };
 
 
   } catch (e) {

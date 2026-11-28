@@ -7,7 +7,7 @@ import { formatNumber, formatPercent} from "@/lib/formatters/numbers";
 import type { KPIsEjecutivos } from "@/features/dashboardEjecutivo/services";
 import type { TopVencimiento } from "../domain/vencimientos";
 import { cumplimientoDisplay, puedeVerExcesos } from "./cumplimientoDisplay";
-import { importeEjecutivo } from "./kpiValuacion";
+import { importeEjecutivo } from "../domain/kpiValuacion";
 import type { ResumenVsReal } from "@/features/presupuesto/services";
 import { KpiStrip } from "@/components/shared/KpiStrip";
 import { KpiDrilldownSheet } from "./KpiDrilldownSheet";

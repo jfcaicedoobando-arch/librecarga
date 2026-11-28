@@ -138,3 +138,43 @@ export function sharedDependencyViolations(root: string) {
   }
   return { runtime: [...runtime].sort(), types: [...types].sort() };
 }
+
+/** Los barrels y módulos de producción forman un grafo de ejecución acíclico. */
+export function ciclosEstaticos(root: string): string[][] {
+  const resolve = tsResolver(root);
+  const entradas = walk(join(root, "src"), {
+    exts: EXTENSIONS.map((ext) => ext.slice(1)),
+    excludeDirs: EXCLUDED_DIRS,
+    excludeFileRe: EXCLUDED_FILE,
+  });
+  if (!entradas.length) throw new Error("No se encontraron módulos para comprobar ciclos.");
+  const dependencias = new Map<string, string[]>();
+  for (const file of entradas) {
+    dependencias.set(relPath(root, file), references(file).flatMap(({ kind, specifier }) => {
+      if (kind !== "import" && kind !== "export") return [];
+      if (!specifier.startsWith(".") && !specifier.startsWith("@/")) return [];
+      const target = resolve(specifier, file);
+      return target ? [target] : [];
+    }));
+  }
+  const ciclos: string[][] = [];
+  const visitados = new Set<string>();
+  const enPila = new Map<string, number>();
+  const pila: string[] = [];
+  function visitar(modulo: string) {
+    const repetido = enPila.get(modulo);
+    if (repetido !== undefined) {
+      ciclos.push([...pila.slice(repetido), modulo]);
+      return;
+    }
+    if (visitados.has(modulo)) return;
+    visitados.add(modulo);
+    enPila.set(modulo, pila.length);
+    pila.push(modulo);
+    for (const target of dependencias.get(modulo) ?? []) visitar(target);
+    pila.pop();
+    enPila.delete(modulo);
+  }
+  for (const modulo of dependencias.keys()) visitar(modulo);
+  return ciclos;
+}

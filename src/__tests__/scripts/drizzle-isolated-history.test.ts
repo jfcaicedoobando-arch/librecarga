@@ -144,6 +144,7 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0119_cxp_alcance_aprobacion_edicion.sql",
       "0120_co068_fecha_efectiva_entrega.sql",
       "0121_or041_cartera_cxc_al_corte.sql",
+      "0122_arquitectura_captura_conciliacion_portal.sql",
     ]);
     expect(readIsolatedDrizzleReplay().size).toBe(99);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");

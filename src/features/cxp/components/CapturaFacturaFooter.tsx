@@ -14,13 +14,14 @@ interface Props {
   guardando: boolean;
   puedeGuardar: boolean;
   facturaIdPendiente?: string | null;
+  pasosPendientes?: string[];
   /** Fallback cuando el footer se usa fuera de un `FormDialogShell`. */
   onCancelar: () => void;
   onGuardar: () => void;
 }
 
 export function CapturaFacturaFooter({
-  pasos, guardando, puedeGuardar, facturaIdPendiente, onCancelar, onGuardar,
+  pasos, guardando, puedeGuardar, facturaIdPendiente, pasosPendientes, onCancelar, onGuardar,
 }: Props) {
   // v13.819.3 — "Cancelar" pasa por el cierre guardado del shell: con captura
   // real pide confirmación en vez de descartar en silencio.
@@ -29,14 +30,16 @@ export function CapturaFacturaFooter({
     return (
       <>
         <p className="mr-auto text-body-sm" role="status">
-          La factura ya existe. Falta marcar el documento en el Buzón.{" "}
+          {pasosPendientes
+            ? `La factura ya existe. Pendiente: ${pasosPendientes.join(", ")}.`
+            : "La factura ya existe. Falta marcar el documento en el Buzón."}{" "}
           <Link className="font-medium underline" to={`/compras/facturas/${facturaIdPendiente}`} target="_blank" rel="noopener">
             Ver factura en otra pestaña
           </Link>
         </p>
         <Button type="button" variant="outline" onClick={cerrarGuardado ?? onCancelar} disabled={guardando}>Cancelar</Button>
         <Button onClick={onGuardar} loading={guardando}>
-          {guardando ? "Marcando como capturada…" : "Reintentar marcar como capturada"}
+          {pasosPendientes ? "Reintentar pasos pendientes" : "Reintentar marcar como capturada"}
         </Button>
       </>
     );

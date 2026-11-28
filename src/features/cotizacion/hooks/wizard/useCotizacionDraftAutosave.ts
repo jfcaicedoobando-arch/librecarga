@@ -1,8 +1,9 @@
 /** Autoguardado local de formulario, costos y ventas; TTL/validación en storage. */
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useCallback, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { safeLocalStorage } from "@/lib/browserStorage";
 import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/cotizacionForm";
+import { construirSnapshotCotizacion } from "../../domain/cotizacionDraft";
 import { draftTieneContenido } from "./cotizacionDraftContent";
 import type { ConceptoVentaCotizacion, FilaCostoLocal } from "@/features/cotizacion/types";
 import {
@@ -10,7 +11,6 @@ import {
   clearDraft,
   draftKey,
   loadDraft,
-  type StoredDraft,
 } from "./cotizacionDraftStorage";
 
 export { clearDraft, draftKey, loadDraft, draftTieneContenido };
@@ -52,20 +52,11 @@ export function useCotizacionDraftAutosave({ form, userId, organizationId = null
   descartarConflicto: () => void;
 } {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cotIdRef = useRef<string | null>(cotizacionId);
-  cotIdRef.current = cotizacionId;
-  const stepRef = useRef<number>(currentStep);
-  stepRef.current = currentStep;
-  const costosRef = useRef<FilaCostoLocal[]>(costosInternos);
-  costosRef.current = costosInternos;
-  const ventasRef = useRef({ conceptosUSD, conceptosMXN, tipoCambioUsd, getCostosSincronizados });
-  ventasRef.current = { conceptosUSD, conceptosMXN, tipoCambioUsd, getCostosSincronizados };
-  const scopeRef = useRef({ userId, organizationId });
-  const wroteRef = useRef(false);
-  const selloRef = useRef<(() => string | null) | undefined>(selloActual);
-  selloRef.current = selloActual;
-  const pausedRef = useRef<boolean>(paused);
-  pausedRef.current = paused;
+  const datos = { cotizacionId, currentStep, costosInternos, conceptosUSD, conceptosMXN, tipoCambioUsd,
+    getCostosSincronizados, selloActual, userId, organizationId, paused };
+  const actual = useRef(datos);
+  const ultimaClave = useRef<string | null>(null);
+  useLayoutEffect(() => { actual.current = datos; });
   // M-12 (v14-2): identidad estable de ESTA pestaña; se estampa en cada
   // escritura del draft para que el listener `storage` distinga escrituras
   // propias de las de otra pestaña (antes: last-write-wins silencioso).
@@ -76,36 +67,26 @@ export function useCotizacionDraftAutosave({ form, userId, organizationId = null
     clearDraft(userId, organizationId);
   }, [userId, organizationId]);
 
-  const buildPayload = useCallback((values: CotizacionFormValues): StoredDraft => ({
-    version: 4,
-    userId, organizationId,
-    conceptosUSD: ventasRef.current.conceptosUSD ?? [],
-    conceptosMXN: ventasRef.current.conceptosMXN ?? [],
-    tipoCambioUsd: ventasRef.current.tipoCambioUsd,
-    costosSincronizados: ventasRef.current.getCostosSincronizados?.() ?? costosRef.current,
-    savedAt: Date.now(),
-    cotizacionId: values.pricingVinculoPendienteId ?? cotIdRef.current,
-    updatedAt: selloRef.current?.() ?? null,
-    values,
-    currentStep: stepRef.current,
-    costosInternos: costosRef.current,
-    noRestaurado: [],
-    tabId: tabIdRef.current,
-  }), [userId, organizationId]);
-
   const persist = useCallback((values: CotizacionFormValues) => {
-    if (pausedRef.current || !userId || scopeRef.current.userId !== userId || scopeRef.current.organizationId !== organizationId) return;
-    if (!cotIdRef.current && !draftTieneContenido(values, costosRef.current, [...(ventasRef.current.conceptosUSD ?? []), ...(ventasRef.current.conceptosMXN ?? [])])) {
-      if (wroteRef.current) clearDraft(userId, organizationId);
+    const snapshot = actual.current;
+    if (snapshot.paused || !userId || snapshot.userId !== userId || snapshot.organizationId !== organizationId) return;
+    const key = draftKey(userId, organizationId);
+    const { cotizacionId, currentStep, costosInternos, conceptosUSD, conceptosMXN, tipoCambioUsd } = snapshot;
+    if (!cotizacionId && !values.pricingVinculoPendienteId &&
+        !draftTieneContenido(values, costosInternos, [...(conceptosUSD ?? []), ...(conceptosMXN ?? [])])) {
+      if (ultimaClave.current === key) clearDraft(userId, organizationId);
       return;
     }
-    try {
-      safeLocalStorage.setItem(draftKey(userId, organizationId), JSON.stringify(buildPayload(values)));
-      wroteRef.current = true;
-    } catch {
-      // safeLocalStorage ya loguea.
-    }
-  }, [buildPayload, userId, organizationId]);
+    const draft = construirSnapshotCotizacion({
+      userId, organizationId, cotizacionId, currentStep, costosInternos, conceptosUSD, conceptosMXN,
+      tipoCambioUsd, values, savedAt: Date.now(), tabId: tabIdRef.current,
+      // El wizard es dueño de la sincronización de tarifas y del sello de servidor.
+      costosSincronizados: snapshot.getCostosSincronizados?.(),
+      updatedAt: snapshot.selloActual?.() ?? null,
+    });
+    safeLocalStorage.setItem(key, JSON.stringify(draft));
+    ultimaClave.current = key;
+  }, [userId, organizationId]);
 
   const flush = useCallback(() => {
     if (!enabled) return;
