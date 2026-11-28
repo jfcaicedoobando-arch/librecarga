@@ -7,6 +7,7 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
+import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import {
   resumenRepLote,
@@ -44,8 +45,11 @@ export function usePagoClienteLote() {
     onSuccess: (res, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
       qc.invalidateQueries({ queryKey: queryKeys.facturacion.all });
+      qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
       qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
       qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
+      qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
+      invalidateProfitDependencies(qc);
 
       const aplicadas = vars.renglones.filter((r) => r.monto > 0).length;
       const base = `Cobro aplicado a ${aplicadas} facturas`;

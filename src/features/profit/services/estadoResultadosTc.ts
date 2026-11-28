@@ -7,10 +7,10 @@
  */
 import { fetchExchangeRates, EXCHANGE_RATES_FALLBACK } from "@/features/catalogos/services";
 
-export interface TcFallback { usd: number; eur: number }
+export interface TcFallback { usd: number | null; eur: number | null }
 
 /** Devuelve `tc` si es positivo; si no, el respaldo indicado. */
-export const fallbackTC = (tc: number | null, respaldo: number) => (tc && tc > 0 ? tc : respaldo);
+export const fallbackTC = (tc: number | null, respaldo: number | null) => (tc && tc > 0 ? tc : respaldo);
 
 /** El TC genérico fiscal corresponde a la moneda del documento, USD o EUR. */
 export function tcDocumentoPorMoneda(moneda: string, documental: number | null, respaldo: TcFallback): TcFallback {
@@ -23,7 +23,7 @@ export function tcDocumentoPorMoneda(moneda: string, documental: number | null, 
 export async function tcFallbackDof(): Promise<TcFallback> {
   const rates = await fetchExchangeRates().catch(() => EXCHANGE_RATES_FALLBACK);
   return {
-    usd: rates.usdMxn > 0 ? rates.usdMxn : EXCHANGE_RATES_FALLBACK.usdMxn,
-    eur: rates.eurMxn > 0 ? rates.eurMxn : EXCHANGE_RATES_FALLBACK.eurMxn,
+    usd: !rates.esFallback && rates.usdMxn > 0 ? rates.usdMxn : null,
+    eur: !rates.esFallback && !rates.eurEsFallback && rates.eurMxn > 0 ? rates.eurMxn : null,
   };
 }

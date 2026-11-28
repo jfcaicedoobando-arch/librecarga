@@ -3,7 +3,7 @@
  * de la pantalla de conciliación bancaria. Extraído de
  * `TesoreriaConciliacion` para bajar su complejidad ciclomática.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { sugerirCandidatosDetalle } from "@/features/tesoreria/services/sugerirCandidatos";
 import { encontrarCandidatosExactos, seleccionarMatchUnico } from "@/features/tesoreria/domain/conciliacionMatcher";
@@ -21,55 +21,59 @@ export function useAutoConciliarExactos(
   conciliarPagoAsync: (input: ConciliarPagoInput) => Promise<unknown>,
 ) {
   const [isAutoConciliando, setIsAutoConciliando] = useState(false);
+  const runningRef = useRef(false);
 
   const handleConciliarExactos = async () => {
-    if (!movs.length) return;
+    if (runningRef.current || !movs.length) return;
+    runningRef.current = true;
     setIsAutoConciliando(true);
     let conciliados = 0;
     let revision = 0;
 
-    const pendientes = movs.filter((m) => m.estado_conciliacion === "Pendiente");
+    try {
+      const pendientes = movs.filter((m) => m.estado_conciliacion === "Pendiente");
 
-    for (const m of pendientes) {
-      try {
-        const { candidatos, truncado } = await sugerirCandidatosDetalle(m);
-        const exactos = encontrarCandidatosExactos(m, candidatos);
-        // MNY: con la lista recortada por el tope puede existir otra
-        // coincidencia exacta que no se leyó; la unicidad NO está comprobada,
-        // así que se manda a revisión manual en vez de conciliar a ciegas.
-        const unico = truncado ? null : seleccionarMatchUnico(exactos);
+      for (const m of pendientes) {
+        try {
+          const { candidatos, truncado } = await sugerirCandidatosDetalle(m);
+          const exactos = encontrarCandidatosExactos(m, candidatos);
+          // MNY: con la lista recortada por el tope puede existir otra
+          // coincidencia exacta que no se leyó; la unicidad NO está comprobada,
+          // así que se manda a revisión manual en vez de conciliar a ciegas.
+          const unico = truncado ? null : seleccionarMatchUnico(exactos);
 
-        if (unico) {
-          // Usamos mutateAsync para esperar el resultado antes de contar éxito
-          await conciliarPagoAsync({
-            movId: m.id,
-            tipo: unico.tipo,
-            pagoId: unico.pago_id,
-          });
-          conciliados++;
-        } else {
+          if (unico) {
+            // Usamos mutateAsync para esperar el resultado antes de contar éxito
+            await conciliarPagoAsync({
+              movId: m.id,
+              tipo: unico.tipo,
+              pagoId: unico.pago_id,
+            });
+            conciliados++;
+          } else {
+            revision++;
+          }
+        } catch {
+          // Falló el guard o la red, cuenta como revisión
           revision++;
         }
-      } catch {
-        // Falló el guard o la red, cuenta como revisión
-        revision++;
       }
+
+      if (conciliados > 0) {
+        notifySuccess(undefined, {
+          title: `${conciliados} movimientos conciliados automáticamente`,
+          description: revision > 0 ? `${revision} requieren revisión manual` : undefined,
+        });
+      } else if (revision > 0) {
+        notifyWarning(undefined, {
+          title: "No se conciliaron movimientos automáticamente",
+          description: `${revision} movimientos pendientes requieren revisión`,
+        });
+      }
+    } finally {
+      runningRef.current = false;
+      setIsAutoConciliando(false);
     }
-
-
-
-    if (conciliados > 0) {
-      notifySuccess(undefined, {
-        title: `${conciliados} movimientos conciliados automáticamente`,
-        description: revision > 0 ? `${revision} requieren revisión manual` : undefined,
-      });
-    } else if (revision > 0) {
-      notifyWarning(undefined, {
-        title: "No se conciliaron movimientos automáticamente",
-        description: `${revision} movimientos pendientes requieren revisión`,
-      });
-    }
-    setIsAutoConciliando(false);
   };
 
   return { isAutoConciliando, handleConciliarExactos };

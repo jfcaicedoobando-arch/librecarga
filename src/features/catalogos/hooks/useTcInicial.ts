@@ -53,7 +53,7 @@ export function useTcInicial(): { data: TcInicial | null; isLoading: boolean } {
     return {
       data: {
         usdMxn: remoto.data.usdMxn,
-        eurMxn: remoto.data.eurMxn,
+        eurMxn: remoto.data.eurEsFallback ? null : remoto.data.eurMxn,
         fecha: null,
         fuente: "remoto",
         esFallback: remoto.data.esFallback === true,

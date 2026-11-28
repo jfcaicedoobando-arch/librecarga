@@ -1,6 +1,7 @@
 /**
  * Servicio de liquidaciones de comisión: lista, RPC de generación, registro de pago.
  */
+import Decimal from "decimal.js";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
@@ -157,6 +158,9 @@ export async function fetchLiquidadoMxnPorMes(periodo?: string): Promise<number>
   // cifra muda más baja que la real. Mejor error visible que número falso.
   assertNotTruncated(rows, CAP_LISTA, "comisiones.fetchLiquidadoMxnPorMes");
 
-  return roundMoney(rows.reduce((acc, r) => acc + Number(r.total_mxn ?? 0), 0));
+  return rows
+    .reduce((acc, r) => acc.plus(Number(r.total_mxn ?? 0)), new Decimal(0))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toNumber();
 }
 

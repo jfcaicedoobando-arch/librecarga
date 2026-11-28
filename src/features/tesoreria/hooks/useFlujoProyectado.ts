@@ -34,20 +34,21 @@ export function claveTasasFlujo(estado: EstadoTasasFlujo): string | null {
 }
 
 export function useFlujoProyectado(dias = 90) {
-  const { organizationId } = useOrgFilter();
+  const { organizationId, orgListo } = useOrgFilter();
   const cobranzaQ = useCobranza({});
   const cxpQ = useFacturasCxP({});
   const cuentasQ = useSaldosCuentas();
   const tcQ = useExchangeRates();
+  const usdReal = tcQ.data && !tcQ.data.esFallback ? tcQ.data.usdMxn : undefined;
+  const eurReal = tcQ.data && !tcQ.data.esFallback && !tcQ.data.eurEsFallback ? tcQ.data.eurMxn : undefined;
 
   // La respuesta del TC es "estable" cuando la consulta terminó (éxito o
-  // error): con error se sigue adelante y las divisas quedan marcadas como
-  // excluidas por la propia conversión canónica.
+  // error): con error o fallback operativo las divisas quedan excluidas.
   const claveTc = claveTasasFlujo({
     cargado: tcQ.isSuccess || tcQ.isError,
     error: tcQ.isError,
-    usdMxn: tcQ.data?.usdMxn,
-    eurMxn: tcQ.data?.eurMxn,
+    usdMxn: usdReal,
+    eurMxn: eurReal,
     fecha: tcQ.data?.fechaAplicada ?? null,
   });
 
@@ -70,11 +71,11 @@ export function useFlujoProyectado(dias = 90) {
         cxp: cxpQ.data!,
         dias,
         organizationId: organizationId ?? null,
-        tipoCambioUsd: tcQ.data?.usdMxn,
-        tipoCambioEur: tcQ.data?.eurMxn,
+        tipoCambioUsd: usdReal,
+        tipoCambioEur: eurReal,
         tipoCambioFecha: tcQ.data?.fechaAplicada ?? null,
       }),
-    enabled: ready && !!organizationId,
+    enabled: ready && orgListo && !!organizationId,
     staleTime: 60_000,
   });
 }

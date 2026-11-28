@@ -22,6 +22,12 @@ import type { useConceptosFactura } from "@/features/facturacion/hooks/useConcep
 
 type ConceptosVivos = NonNullable<ReturnType<typeof useConceptosFactura>["data"]>;
 
+function resolverTcFacturaNc(moneda: string, tcRaw: unknown): number {
+  if (moneda === "MXN") return 1;
+  const n = Number(tcRaw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 interface FacturaDetalleBodyProps {
   factura: FacturaDetalle;
   canEdit: boolean;
@@ -133,7 +139,7 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
           facturaNumero={factura.numero}
           fechaFactura={factura.fecha_emision}
           monedaFactura={factura.moneda}
-          tipoCambioFactura={Number(factura.tipo_cambio ?? 1)}
+          tipoCambioFactura={resolverTcFacturaNc(factura.moneda, factura.tipo_cambio)}
           saldoFactura={Number(props.saldo ?? factura.total)}
           saldoError={props.saldoError}
           uuidFacturaOriginal={factura.uuid_fiscal ?? null}

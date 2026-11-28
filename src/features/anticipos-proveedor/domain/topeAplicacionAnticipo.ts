@@ -9,14 +9,16 @@
  * paridad disponible, se devuelve `null` (fail-closed: la UI no inventa 1:1).
  */
 
+import Decimal from "decimal.js";
+
 /** Paridades DOF disponibles (pesos por 1 unidad de divisa). */
 export interface TcDofMxn {
   usdMxn?: number | null;
   eurMxn?: number | null;
 }
 
-const redondear4 = (n: number) => Math.round(n * 10_000) / 10_000;
-const truncar2 = (n: number) => Math.floor(n * 100) / 100;
+const redondear4 = (n: number) => new Decimal(n).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toNumber();
+const truncar2 = (n: number) => new Decimal(n).toDecimalPlaces(2, Decimal.ROUND_DOWN).toNumber();
 
 /** Pesos por 1 unidad de la moneda dada; `null` si no hay paridad publicada. */
 export function tcAMxn(moneda: string, tc: TcDofMxn | null | undefined): number | null {
@@ -38,7 +40,7 @@ export function convertirMoneda(
   const o = tcAMxn(origen, tc);
   const d = tcAMxn(destino, tc);
   if (o === null || d === null) return null;
-  return redondear4((monto * o) / d);
+  return redondear4(new Decimal(monto).times(o).div(d).toNumber());
 }
 
 export interface TopeAplicableParams {

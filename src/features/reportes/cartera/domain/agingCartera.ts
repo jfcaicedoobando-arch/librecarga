@@ -1,5 +1,6 @@
+import Decimal from "decimal.js";
 import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
-import { roundMoney } from "@/lib/financial/financialUtils";
+import { multiplyMoney } from "@/lib/financial/financialUtils";
 /**
  * Dominio puro del reporte contable de Cartera y Antigüedad (CxC + CxP).
  *
@@ -70,7 +71,8 @@ export interface TotalBucket extends TotalesCartera {
 }
 
 function round2(n: number): number {
-  return roundMoney(n);
+  if (!Number.isFinite(n) || n === 0) return 0;
+  return new Decimal(n).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
 }
 
 /** Días vencidos de una factura al corte (0 o negativo = aún no vence). */
@@ -103,14 +105,18 @@ export function valuarFactura(
   // Ola 4 · N47: sin TC histórico confiable no hay valuación histórica; se
   // reporta al TC del corte (si existe) en lugar de un falso 0.
   if (!esMxn && !(f.tipoCambio > 0)) {
-    const mxn = tcAlCorte ? round2(f.saldo * tcAlCorte) : 0;
+    const mxn = tcAlCorte ? multiplyMoney(f.saldo, tcAlCorte) : 0;
     return { mxnHistorico: mxn, mxnCorte: mxn, diferencia: 0 };
   }
   const tcHist = esMxn ? 1 : f.tipoCambio;
-  const mxnHistorico = round2(f.saldo * tcHist);
+  const mxnHistorico = multiplyMoney(f.saldo, tcHist);
   // Sin TC del corte disponible se conserva el histórico para no inventar cifras.
-  const mxnCorte = round2(f.saldo * (tcAlCorte ?? tcHist));
-  return { mxnHistorico, mxnCorte, diferencia: round2(mxnCorte - mxnHistorico) };
+  const mxnCorte = multiplyMoney(f.saldo, tcAlCorte ?? tcHist);
+  return {
+    mxnHistorico,
+    mxnCorte,
+    diferencia: new Decimal(mxnCorte).minus(mxnHistorico).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+  };
 }
 
 /** Filas del reporte: sólo facturas con saldo, ordenadas de más vencida a menos. */
@@ -161,6 +167,7 @@ export function totalCartera(filas: readonly FilaCartera[]): TotalesCartera {
 /** Leyenda del TC usado para el encabezado del reporte. */
 export function leyendaTcCorte(tc: TcCorte | null): string {
   if (!tc) return "Sin TC DOF disponible — los montos en divisa se muestran al TC histórico.";
-  const base = `TC DOF USD/MXN ${tc.usdMxn.toFixed(4)}`;
+  const eurSeg = tc.eurMxn && tc.eurMxn > 0 ? ` · EUR/MXN ${tc.eurMxn.toFixed(4)}` : "";
+  const base = `TC DOF USD/MXN ${tc.usdMxn.toFixed(4)}${eurSeg}`;
   return tc.exacto ? `${base} (publicado el día del corte)` : `${base} (último publicado: ${tc.fecha})`;
 }

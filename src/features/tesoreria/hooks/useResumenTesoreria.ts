@@ -27,16 +27,18 @@ export function useResumenTesoreria(): {
   const error = cobranzaQ.error ?? cxpQ.error ?? cuentasQ.error;
   const data = useMemo(() => {
     if (!Array.isArray(cobranzaQ.data) || !Array.isArray(cxpQ.data) || !Array.isArray(cuentasQ.data)) return undefined;
+    const usdReal = tcQ.data && !tcQ.data.esFallback ? tcQ.data.usdMxn : undefined;
+    const eurReal = tcQ.data && !tcQ.data.esFallback && !tcQ.data.eurEsFallback ? tcQ.data.eurMxn : undefined;
     return calcularResumenTesoreria({
       cuentas: cuentasQ.data,
       cobranza: cobranzaQ.data,
       cxp: cxpQ.data,
       hoy: new Date(`${diaNegocio}T00:00:00`),
-      tipoCambioUsd: tcQ.data?.usdMxn,
-      tipoCambioEur: tcQ.data?.eurMxn,
+      tipoCambioUsd: usdReal,
+      tipoCambioEur: eurReal,
       tipoCambioFecha: tcQ.data?.fechaAplicada ?? null,
     });
-  }, [cobranzaQ.data, cxpQ.data, cuentasQ.data, tcQ.data?.usdMxn, tcQ.data?.eurMxn, tcQ.data?.fechaAplicada, diaNegocio]);
+  }, [cobranzaQ.data, cxpQ.data, cuentasQ.data, tcQ.data, diaNegocio]);
 
   const isError = Boolean(error);
   const refetch = () => {
