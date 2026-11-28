@@ -18,7 +18,9 @@ BEGIN
     RAISE EXCEPTION 'LC_ORG_REQUERIDA: se requiere la organización' USING ERRCODE = 'P0001';
   END IF;
 
-  IF public.has_any_role_in_org(
+  IF NOT public.rls_tenant_scope_ok(p_org)
+     OR p_org IS DISTINCT FROM public.org_scope()
+     OR public.has_any_role_in_org_exact(
        v_uid,
        ARRAY['admin','admin_org','contador','tesorero','super_admin']::public.app_role[],
        p_org
@@ -61,3 +63,6 @@ BEGIN
   );
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.actualizar_cierre_periodo(uuid, date, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.actualizar_cierre_periodo(uuid, date, text) TO authenticated, service_role;

@@ -35,13 +35,16 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF v_pago.organization_id IS DISTINCT FROM v_org THEN
+  IF NOT public.rls_tenant_scope_ok(v_pago.organization_id)
+     OR v_pago.organization_id IS DISTINCT FROM v_org THEN
     RAISE EXCEPTION 'LC_ORG_MISMATCH: el pago pertenece a otra organización'
       USING ERRCODE = 'P0001';
   END IF;
 
-  IF NOT (
-    public.has_any_role(auth.uid(), ARRAY['tesorero','contador','admin','admin_org','super_admin']::app_role[])
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['tesorero','contador','admin','admin_org','super_admin']::public.app_role[],
+    v_pago.organization_id
   ) THEN
     RAISE EXCEPTION 'LC_MOVIMIENTO_SIN_PERMISO: se requiere permiso de tesorería para regenerar el movimiento bancario'
       USING ERRCODE = 'P0001';

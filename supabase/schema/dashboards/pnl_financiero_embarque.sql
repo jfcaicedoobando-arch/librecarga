@@ -46,8 +46,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Embarque % no encontrado', _embarque_id;
   END IF;
-  IF NOT public.has_role(auth.uid(), 'super_admin'::app_role)
-     AND _org IS DISTINCT FROM public.current_user_org_id() THEN
+  IF auth.uid() IS NOT NULL AND (
+    NOT public.rls_tenant_scope_ok(_org)
+    OR _org IS DISTINCT FROM public.org_scope()
+    OR NOT public.puede_ver_costos_cotizacion(auth.uid())
+  ) THEN
     RAISE EXCEPTION 'Sin acceso al embarque %', _embarque_id USING ERRCODE='42501';
   END IF;
 
@@ -57,6 +60,7 @@ BEGIN
   FOR _invoice IN
     SELECT fa.* FROM public.facturas fa
     WHERE fa.deleted_at IS NULL
+      AND fa.organization_id = _org
       AND fa.estado::text NOT IN ('Borrador','Cancelada','Sustituida')
       AND (fa.embarque_id = _embarque_id OR EXISTS (
         SELECT 1 FROM public.conceptos_factura cf

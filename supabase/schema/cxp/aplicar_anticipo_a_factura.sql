@@ -1,5 +1,5 @@
 -- Reconstruction from verified audit135 report. No historical dates are rewritten.
-CREATE OR REPLACE FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date DEFAULT CURRENT_DATE, p_request_id uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date DEFAULT NULL::date, p_request_id uuid DEFAULT NULL::uuid)
 RETURNS public.anticipos_aplicaciones
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path TO 'public'
@@ -20,27 +20,6 @@ BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'No autenticado';
   END IF;
-  v_cached := public.idempotency_claim(p_request_id, 'aplicar_anticipo_a_factura');
-  IF v_cached IS NOT NULL THEN
-    IF COALESCE((v_cached->>'__idempotency_pending')::boolean, false) THEN
-      RAISE EXCEPTION 'LC_ANTICIPO_EN_PROCESO: Esta aplicación de anticipo ya está en proceso; espera unos segundos y verifica antes de reintentar.'
-        USING ERRCODE = '42501';
-    END IF;
-    SELECT * INTO v_ap FROM public.anticipos_aplicaciones
-     WHERE id = (v_cached->>'aplicacion_id')::uuid;
-    IF v_ap.id IS NOT NULL THEN
-      RETURN v_ap;
-    END IF;
-  END IF;
-  SELECT EXISTS (
-    SELECT 1 FROM public.user_roles ur
-    WHERE ur.user_id = v_uid
-      AND ur.role::text = ANY (ARRAY['admin','admin_org','super_admin','contador','tesorero'])
-  ) INTO v_autorizado;
-  IF NOT v_autorizado THEN
-    RAISE EXCEPTION 'LC_ANTICIPO_SIN_ROL: Sólo administradores, contabilidad o tesorería pueden aplicar anticipos.'
-      USING ERRCODE = '42501';
-  END IF;
   IF p_monto IS NULL OR p_monto <= 0 THEN
     RAISE EXCEPTION 'LC_ANTICIPO_MONTO_INVALIDO: El monto a aplicar debe ser mayor a cero.';
   END IF;
@@ -48,10 +27,30 @@ BEGIN
   IF v_ant.id IS NULL OR v_ant.deleted_at IS NOT NULL THEN
     RAISE EXCEPTION 'LC_ANTICIPO_NO_EXISTE: El anticipo no existe.';
   END IF;
-  IF v_ant.organization_id IS DISTINCT FROM public.current_user_org_id()
-     AND NOT public.has_role(v_uid, 'super_admin'::app_role) THEN
+  IF NOT public.rls_tenant_scope_ok(v_ant.organization_id)
+     OR v_ant.organization_id IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_ANTICIPO_OTRA_ORG: El anticipo pertenece a otra organización.'
       USING ERRCODE = '42501';
+  END IF;
+  v_autorizado := public.has_any_role_in_org_exact(
+    v_uid, ARRAY['admin','admin_org','super_admin','contador','tesorero']::public.app_role[], v_ant.organization_id
+  );
+  IF NOT v_autorizado THEN
+    RAISE EXCEPTION 'LC_ANTICIPO_SIN_ROL: Sólo administradores, contabilidad o tesorería pueden aplicar anticipos.'
+      USING ERRCODE = '42501';
+  END IF;
+  v_cached := public.idempotency_claim(p_request_id, 'aplicar_anticipo_a_factura');
+  IF v_cached IS NOT NULL THEN
+    IF COALESCE((v_cached->>'__idempotency_pending')::boolean, false) THEN
+      RAISE EXCEPTION 'LC_ANTICIPO_EN_PROCESO: Esta aplicación de anticipo ya está en proceso; espera unos segundos y verifica antes de reintentar.'
+        USING ERRCODE = '42501';
+    END IF;
+    SELECT * INTO v_ap FROM public.anticipos_aplicaciones
+     WHERE id = (v_cached->>'aplicacion_id')::uuid
+       AND organization_id = v_ant.organization_id;
+    IF v_ap.id IS NOT NULL THEN
+      RETURN v_ap;
+    END IF;
   END IF;
   IF v_ant.estado = 'cancelado' THEN
     RAISE EXCEPTION 'LC_ANTICIPO_YA_CANCELADO: El anticipo está cancelado.';
@@ -60,7 +59,8 @@ BEGIN
     RAISE EXCEPTION 'LC_ANTICIPO_SIN_SALDO: Saldo disponible (%.4f) insuficiente para aplicar %.4f.',
       v_ant.saldo_disponible, p_monto;
   END IF;
-  SELECT * INTO v_fact FROM public.proveedor_facturas WHERE id = p_factura_id AND deleted_at IS NULL;
+  p_fecha_aplicacion := COALESCE(p_fecha_aplicacion, public.fecha_negocio_mx());
+  SELECT * INTO v_fact FROM public.proveedor_facturas WHERE id = p_factura_id AND deleted_at IS NULL FOR UPDATE;
   IF v_fact.id IS NULL THEN
     RAISE EXCEPTION 'LC_ANTICIPO_FACTURA_INVALIDA: La factura no existe.';
   END IF;
@@ -144,11 +144,11 @@ BEGIN
     RAISE WARNING 'bitacora insert failed en aplicar_anticipo_a_factura: % %', SQLSTATE, SQLERRM;
   END;
   PERFORM public.idempotency_store(p_request_id,
-    jsonb_build_object('aplicacion_id', v_ap.id, 'pago_id', v_pago.id));
+    jsonb_build_object('aplicacion_id', v_ap.id, 'pago_id', v_pago.id, 'organization_id', v_ant.organization_id));
   RETURN v_ap;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.aplicar_anticipo_a_factura(uuid, uuid, numeric, date, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.aplicar_anticipo_a_factura(uuid, uuid, numeric, date, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.aplicar_anticipo_a_factura(uuid, uuid, numeric, date, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.aplicar_anticipo_a_factura(uuid, uuid, numeric, date, uuid) TO service_role;

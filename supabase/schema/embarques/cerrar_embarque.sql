@@ -34,9 +34,13 @@ BEGIN
   v_is_admin :=
     NOT v_automatico AND
     public.has_any_role_in_org_exact(v_uid, ARRAY['admin','admin_org']::app_role[], v_emb.organization_id);
-  IF NOT v_automatico AND NOT (
-    v_is_admin OR
-    public.has_any_role_in_org_exact(v_uid, ARRAY['gerente_operaciones','coordinador_logistico']::app_role[], v_emb.organization_id)
+  IF NOT v_automatico AND (
+    NOT public.rls_tenant_scope_ok(v_emb.organization_id)
+    OR v_emb.organization_id IS DISTINCT FROM public.org_scope()
+    OR NOT (
+      v_is_admin OR
+      public.has_any_role_in_org_exact(v_uid, ARRAY['gerente_operaciones','coordinador_logistico']::app_role[], v_emb.organization_id)
+    )
   ) THEN
     RAISE EXCEPTION 'No autorizado para cerrar embarques. Esta acción es responsabilidad del coordinador logístico.';
   END IF;

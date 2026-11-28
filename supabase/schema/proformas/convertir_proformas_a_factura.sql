@@ -42,31 +42,11 @@ BEGIN
 
   PERFORM public.convertir_proformas_a_factura_check_embarque_vivo(p_proforma_ids);
 
-  v_caller_org := public.current_user_org_id();
-
-  IF NOT (
-    public.es_escritor_financiero(auth.uid())
-    OR public.has_role(auth.uid(), 'super_admin'::app_role)
-  ) THEN
-    RAISE EXCEPTION 'LC_PROFORMA_SIN_PERMISO: rol no autorizado para convertir proformas' USING ERRCODE='P0001';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'No autenticado' USING ERRCODE = '42501';
   END IF;
 
-  v_cached := public.idempotency_claim(p_request_id, 'convertir_proformas_a_factura');
-  IF v_cached ? 'factura_ids' THEN
-    IF v_cached ? 'proforma_ids' AND NOT (
-      (v_cached->'proforma_ids') @> to_jsonb(p_proforma_ids) AND to_jsonb(p_proforma_ids) @> (v_cached->'proforma_ids')
-    ) THEN
-      RAISE EXCEPTION 'LC_ISR_CONVERSION_REVISION' USING ERRCODE='23514';
-    END IF;
-    RETURN QUERY SELECT f.* FROM public.facturas f
-      WHERE f.id = ANY(ARRAY(SELECT jsonb_array_elements_text(v_cached->'factura_ids'))::uuid[])
-        AND f.deleted_at IS NULL
-        AND (f.organization_id = v_caller_org OR public.has_role(auth.uid(), 'super_admin'::app_role))
-        AND (f.evaluacion_fiscal IS NULL OR (f.organization_id = public.org_scope()
-          AND public.has_any_role_in_org_exact(auth.uid(), ARRAY['admin','admin_org','contador']::public.app_role[],
-            f.organization_id)));
-    RETURN;
-  END IF;
+  v_caller_org := public.org_scope();
 
   PERFORM 1 FROM public.proformas
     WHERE id = ANY(p_proforma_ids) AND deleted_at IS NULL ORDER BY id FOR UPDATE;
@@ -91,8 +71,33 @@ BEGIN
 
   v_org := v_first.organization_id;
 
-  IF NOT public.has_role(auth.uid(), 'super_admin'::app_role) AND v_org IS DISTINCT FROM v_caller_org THEN
+  IF NOT public.rls_tenant_scope_ok(v_org) OR v_org IS DISTINCT FROM v_caller_org THEN
     RAISE EXCEPTION 'No puedes convertir proformas de otra organización';
+  END IF;
+
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['admin','admin_org','super_admin','contador','tesorero','auxiliar_contable','ejecutivo_cobranza']::public.app_role[],
+    v_org
+  ) THEN
+    RAISE EXCEPTION 'LC_PROFORMA_SIN_PERMISO: rol no autorizado para convertir proformas' USING ERRCODE='P0001';
+  END IF;
+
+  v_cached := public.idempotency_claim(p_request_id, 'convertir_proformas_a_factura');
+  IF v_cached ? 'factura_ids' THEN
+    IF v_cached ? 'proforma_ids' AND NOT (
+      (v_cached->'proforma_ids') @> to_jsonb(p_proforma_ids) AND to_jsonb(p_proforma_ids) @> (v_cached->'proforma_ids')
+    ) THEN
+      RAISE EXCEPTION 'LC_ISR_CONVERSION_REVISION' USING ERRCODE='23514';
+    END IF;
+    RETURN QUERY SELECT f.* FROM public.facturas f
+      WHERE f.id = ANY(ARRAY(SELECT jsonb_array_elements_text(v_cached->'factura_ids'))::uuid[])
+        AND f.deleted_at IS NULL
+        AND f.organization_id = v_org
+        AND (f.evaluacion_fiscal IS NULL OR (f.organization_id = public.org_scope()
+          AND public.has_any_role_in_org_exact(auth.uid(), ARRAY['admin','admin_org','contador']::public.app_role[],
+            f.organization_id)));
+    RETURN;
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.proformas WHERE id = ANY(p_proforma_ids) AND estado_proforma = 'cancelada') THEN
@@ -159,6 +164,7 @@ BEGIN
 
   SELECT * INTO v_serie FROM public.factura_series WHERE id = p_serie_id AND organization_id = v_org;
   IF v_serie IS NULL THEN RAISE EXCEPTION 'Serie no encontrada'; END IF;
+  IF NOT COALESCE(v_serie.activa, false) THEN RAISE EXCEPTION 'Serie inactiva'; END IF;
 
   -- Cascada de plazo de crédito: parámetro → proforma → ficha del cliente → 0.
   v_dias := COALESCE(NULLIF(p_dias_credito, 0), v_first.dias_credito, v_cliente.dias_credito, p_dias_credito, 0);
@@ -168,7 +174,6 @@ BEGIN
     IF v_count <> 1 THEN
       RAISE EXCEPTION 'LC_ISR_CONVERSION_REQUIERE_CONSOLIDAR' USING ERRCODE = '23514';
     END IF;
-    IF NOT v_serie.activa THEN RAISE EXCEPTION 'Serie inactiva'; END IF;
     v_factura_ids := public._isr_convertir_proforma_a_facturas(v_first.id, p_serie_id, p_metodo_pago,
       p_forma_pago, p_uso_cfdi, v_dias, p_notas, v_hoy_mx);
     PERFORM public.idempotency_store(p_request_id, jsonb_build_object('factura_ids', to_jsonb(v_factura_ids),
@@ -341,7 +346,7 @@ BEGIN
   END IF;
 
   IF p_request_id IS NOT NULL THEN
-    PERFORM public.idempotency_store(p_request_id, jsonb_build_object('factura_ids', to_jsonb(v_factura_ids)));
+    PERFORM public.idempotency_store(p_request_id, jsonb_build_object('factura_ids', to_jsonb(v_factura_ids), 'proforma_ids', to_jsonb(p_proforma_ids)));
   END IF;
 
   RETURN QUERY SELECT * FROM public.facturas WHERE id = ANY(v_factura_ids);

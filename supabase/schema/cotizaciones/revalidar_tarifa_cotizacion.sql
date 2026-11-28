@@ -82,7 +82,14 @@ BEGIN
   IF v_cot.deleted_at IS NOT NULL THEN
     RAISE EXCEPTION 'LC_COTIZACION_ELIMINADA: la cotización está eliminada' USING ERRCODE='P0001';
   END IF;
-  IF NOT v_is_super AND v_cot.organization_id IS DISTINCT FROM v_caller_org THEN
+  IF auth.uid() IS NOT NULL AND (
+    NOT public.rls_tenant_scope_ok(v_cot.organization_id)
+    OR v_cot.organization_id IS DISTINCT FROM public.org_scope()
+    OR NOT (
+      public.puede_ver_costos_cotizacion(auth.uid())
+      OR public.puede_ver_costos_cotizacion_propia(p_cotizacion_id, auth.uid())
+    )
+  ) THEN
     RAISE EXCEPTION 'No autorizado' USING ERRCODE='42501'; END IF;
   SELECT COALESCE((valor#>>'{}')::numeric,5) INTO v_umbral_pct
     FROM public.configuracion

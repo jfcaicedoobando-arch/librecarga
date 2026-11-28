@@ -13,8 +13,13 @@ DECLARE
   v_concepto text;
   v_lado text;
   v_monto numeric;
+  v_modo_actual text;
+  v_moneda_actual text;
+  v_moneda_nueva text;
+  v_ruta_id uuid;
 BEGIN
-  SELECT organization_id INTO v_org
+  SELECT organization_id, modo, moneda
+    INTO v_org, v_modo_actual, v_moneda_actual
   FROM public.costeo_tarifas WHERE id = p_id
   FOR UPDATE;
   IF v_org IS NULL THEN
@@ -30,13 +35,37 @@ BEGIN
       AND t.estado_aprobacion = ANY (ARRAY['borrador'::text, 'rechazada'::text])
   ) INTO v_es_agente_dueno;
 
-  IF auth.uid() IS NOT NULL
-     AND NOT public.is_org_member(v_org)
-     AND NOT v_es_agente_dueno THEN
-    RAISE EXCEPTION 'LC_ORG_AJENA';
+  IF auth.uid() IS NOT NULL AND NOT v_es_agente_dueno THEN
+    IF NOT public.rls_tenant_scope_ok(v_org)
+       OR v_org IS DISTINCT FROM public.org_scope()
+       OR NOT public.has_any_role_in_org_exact(
+         auth.uid(),
+         ARRAY['admin','admin_org','gerente_operaciones','ejecutivo_pricing','operador','coordinador_logistico']::public.app_role[],
+         v_org
+       ) THEN
+      RAISE EXCEPTION 'LC_ORG_AJENA';
+    END IF;
   END IF;
 
-  IF v_es_agente_dueno AND NOT public.is_org_member(v_org) THEN
+  v_ruta_id := CASE WHEN p_tarifa ? 'ruta_id' THEN NULLIF(p_tarifa->>'ruta_id', '')::uuid ELSE NULL END;
+  IF v_ruta_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.costeo_rutas r WHERE r.id = v_ruta_id AND r.organization_id = v_org
+  ) THEN
+    RAISE EXCEPTION 'LC_RUTA_AJENA_O_INEXISTENTE';
+  END IF;
+
+  v_moneda_nueva := CASE
+    WHEN NOT (p_tarifa ? 'moneda') OR NULLIF(btrim(COALESCE(p_tarifa->>'moneda', '')), '') IS NULL
+      THEN COALESCE(v_moneda_actual, 'USD')
+    ELSE upper(btrim(p_tarifa->>'moneda'))
+  END;
+  IF COALESCE(v_modo_actual, 'Marítimo') = 'Marítimo' THEN
+    v_moneda_nueva := 'USD';
+  ELSIF v_moneda_nueva NOT IN ('USD', 'MXN') THEN
+    RAISE EXCEPTION 'Moneda no soportada para tarifa %: %', v_modo_actual, v_moneda_nueva USING ERRCODE = '22023';
+  END IF;
+
+  IF v_es_agente_dueno THEN
     p_tarifa := jsonb_set(
       COALESCE(p_tarifa, '{}'::jsonb),
       '{agente_id}',
@@ -63,7 +92,7 @@ BEGIN
       THEN NULLIF(p_tarifa->>'transit_time_dias', '')::integer ELSE transit_time_dias END,
     notas = CASE WHEN p_tarifa ? 'notas'
       THEN NULLIF(p_tarifa->>'notas', '') ELSE notas END,
-    moneda = 'USD',
+    moneda = v_moneda_nueva,
     updated_at = now()
   WHERE id = p_id;
 
@@ -91,8 +120,12 @@ BEGIN
         concepto = v_concepto,
         lado = v_lado,
         monto = v_monto,
-        moneda = (CASE WHEN v_recargo->>'ambito' = 'local' THEN 'MXN' ELSE 'USD' END),
-        ambito = (CASE WHEN v_recargo->>'ambito' = 'local' THEN 'local' ELSE 'internacional' END),
+        moneda = CASE
+          WHEN NOT (v_recargo ? 'ambito') THEN moneda
+          WHEN v_recargo->>'ambito' = 'local' THEN 'MXN' ELSE 'USD' END,
+        ambito = CASE
+          WHEN NOT (v_recargo ? 'ambito') THEN ambito
+          WHEN v_recargo->>'ambito' = 'local' THEN 'local' ELSE 'internacional' END,
         aplica_impuesto = CASE WHEN v_recargo ? 'aplica_impuesto' THEN COALESCE((v_recargo->>'aplica_impuesto')::boolean, false) ELSE aplica_impuesto END,
         base = CASE WHEN NOT (v_recargo ? 'base') THEN base
           WHEN v_recargo->>'base' = 'por_embarque' THEN 'por_embarque' ELSE 'por_unidad' END,

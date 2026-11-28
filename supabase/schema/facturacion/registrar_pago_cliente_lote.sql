@@ -67,8 +67,8 @@ BEGIN
     RAISE EXCEPTION 'LC_COBRO_LOTE_CLIENTE_NO_EXISTE: El cliente no existe.';
   END IF;
 
-  IF v_org <> public.current_user_org_id()
-     AND NOT public.has_role(v_uid,'super_admin'::app_role) THEN
+  IF NOT public.rls_tenant_scope_ok(v_org)
+     OR v_org IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_COBRO_LOTE_CLIENTE_OTRA_ORG: El cliente pertenece a otra organización.';
   END IF;
 
@@ -131,13 +131,16 @@ BEGIN
 
   IF v_cuenta_id IS NOT NULL THEN
     SELECT * INTO v_cuenta FROM public.cuentas_bancarias
-    WHERE id = v_cuenta_id AND deleted_at IS NULL;
+    WHERE id = v_cuenta_id AND deleted_at IS NULL FOR UPDATE;
 
     IF v_cuenta.id IS NULL THEN
       RAISE EXCEPTION 'LC_COBRO_LOTE_CUENTA_INVALIDA: La cuenta bancaria no existe o está dada de baja.';
     END IF;
     IF v_cuenta.organization_id <> v_org THEN
       RAISE EXCEPTION 'LC_COBRO_LOTE_CUENTA_OTRA_ORG: La cuenta bancaria pertenece a otra organización.';
+    END IF;
+    IF NOT COALESCE(v_cuenta.activa, false) THEN
+      RAISE EXCEPTION 'LC_COBRO_LOTE_CUENTA_INACTIVA: La cuenta bancaria está inactiva.';
     END IF;
     IF v_cuenta.moneda <> v_moneda THEN
       RAISE EXCEPTION 'LC_COBRO_LOTE_CUENTA_DIVISA: La cuenta está en % y el cobro en %.', v_cuenta.moneda, v_moneda;

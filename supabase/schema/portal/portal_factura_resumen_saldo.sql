@@ -35,7 +35,7 @@ BEGIN
              n.monto, n.moneda::text, n.tipo_cambio, v_moneda, v_tc)), 0) AS monto,
            COUNT(*)::int AS n
     FROM public.factura_notas_credito n
-    WHERE n.factura_id = p_factura_id AND n.deleted_at IS NULL AND n.estado = 'Aplicada'
+    WHERE n.factura_id = p_factura_id AND n.deleted_at IS NULL AND n.estado IN ('Timbrada', 'Aplicada')
   )
   SELECT COALESCE(v_total, 0), p.monto, nc.monto,
          CASE WHEN v_estado IN ('Cancelada','Sustituida') THEN 0

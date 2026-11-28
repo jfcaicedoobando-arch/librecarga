@@ -26,8 +26,8 @@ BEGIN
     RAISE EXCEPTION 'LC_LIQUIDACION_NO_EXISTE: La liquidación no existe.';
   END IF;
 
-  IF v_row.organization_id IS DISTINCT FROM public.current_user_org_id()
-     AND NOT public.has_role(v_uid,'super_admin'::app_role) THEN
+  IF NOT public.rls_tenant_scope_ok(v_row.organization_id)
+     OR v_row.organization_id IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_LIQUIDACION_OTRA_ORG: La liquidación pertenece a otra organización.';
   END IF;
 

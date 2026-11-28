@@ -33,16 +33,8 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_NO_ENCONTRADO: el pago % no existe', _pago_id USING ERRCODE = 'P0002';
   END IF;
 
-  IF v_pago.deleted_at IS NOT NULL THEN
-    RETURN jsonb_build_object(
-      'pago_id', _pago_id, 'ya_eliminado', true,
-      'movimientos_baja', 0, 'movimientos_desvinculados', 0, 'costos_recalculados', 0,
-      'anticipos_revertidos', 0
-    );
-  END IF;
-
-  IF NOT public.has_role(v_uid, 'super_admin'::app_role)
-     AND v_pago.organization_id IS DISTINCT FROM public.current_user_org_id() THEN
+  IF NOT public.rls_tenant_scope_ok(v_pago.organization_id)
+     OR v_pago.organization_id IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_ORG_FORBIDDEN: el pago pertenece a otra organizacion'
       USING ERRCODE = '42501';
   END IF;
@@ -53,6 +45,18 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_SIN_PERMISO: tu rol no puede eliminar pagos'
       USING ERRCODE = '42501';
   END IF;
+
+  IF v_pago.deleted_at IS NOT NULL THEN
+    RETURN jsonb_build_object(
+      'pago_id', _pago_id, 'ya_eliminado', true,
+      'movimientos_baja', 0, 'movimientos_desvinculados', 0, 'costos_recalculados', 0,
+      'anticipos_revertidos', 0
+    );
+  END IF;
+
+  PERFORM 1 FROM public.proveedor_facturas
+   WHERE id = v_pago.proveedor_factura_id AND organization_id = v_pago.organization_id
+   FOR UPDATE;
 
   IF v_pago.lote_id IS NOT NULL THEN
     RAISE EXCEPTION 'LC_PAGO_LOTE_NO_ELIMINABLE: revierte el lote completo para conservar sus aplicaciones'
@@ -67,6 +71,7 @@ BEGIN
     UPDATE public.anticipos_aplicaciones
        SET deleted_at = now(), deleted_by = v_uid, updated_at = now()
      WHERE pago_proveedor_id = _pago_id
+       AND organization_id = v_pago.organization_id
        AND deleted_at IS NULL
     RETURNING 1
   )
@@ -79,7 +84,8 @@ BEGIN
     UPDATE public.bbva_movimientos
        SET deleted_at = now(), deleted_by = v_uid
      WHERE deleted_at IS NULL
-       AND hash_dedupe = 'pago-' || _pago_id::text
+       AND organization_id = v_pago.organization_id
+       AND hash_dedupe IN ('pago-' || _pago_id::text, 'pago-programado-' || _pago_id::text)
     RETURNING 1
   )
   SELECT count(*) INTO v_baja FROM baja;
@@ -91,6 +97,7 @@ BEGIN
            conciliado_por = NULL,
            conciliado_at = NULL
      WHERE pago_proveedor_id = _pago_id
+       AND organization_id = v_pago.organization_id
        AND deleted_at IS NULL
     RETURNING 1
   )
@@ -99,6 +106,7 @@ BEGIN
   SELECT count(DISTINCT pfc.concepto_costo_id) INTO v_costos
   FROM public.proveedor_facturas_conceptos pfc
   WHERE pfc.proveedor_factura_id = v_pago.proveedor_factura_id
+    AND pfc.organization_id = v_pago.organization_id
     AND pfc.concepto_costo_id IS NOT NULL;
 
   INSERT INTO public.bitacora_actividad
@@ -132,3 +140,6 @@ BEGIN
   );
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.eliminar_pago_proveedor(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.eliminar_pago_proveedor(uuid, text) TO authenticated, service_role;

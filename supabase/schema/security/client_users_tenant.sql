@@ -11,6 +11,7 @@ AS $function$
   JOIN public.clientes c
     ON c.id = cu.cliente_id
    AND c.organization_id = cu.organization_id
+   AND c.deleted_at IS NULL
   WHERE cu.user_id = auth.uid();
 $function$;
 
@@ -44,10 +45,10 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  -- El tenant válido es el del CLIENTE, no el declarado en el vínculo.
-  IF NOT public.has_role(v_uid, 'super_admin'::app_role)
-     AND NOT public.has_any_role_in_org_exact(
-       v_uid, ARRAY['admin','admin_org','operador']::app_role[], v_org) THEN
+  IF NOT public.rls_tenant_scope_ok(v_org)
+     OR v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid, ARRAY['super_admin','admin','admin_org','operador']::app_role[], v_org) THEN
     RAISE EXCEPTION 'LC_PORTAL_SIN_PERMISO: requiere un rol administrativo en la organización del cliente'
       USING ERRCODE = '42501';
   END IF;
