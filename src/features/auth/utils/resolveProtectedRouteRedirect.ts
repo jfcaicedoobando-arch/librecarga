@@ -18,25 +18,30 @@ interface Params {
   pathname: string;
 }
 
+function isAreaPath(pathname: string, area: string): boolean {
+  return pathname === area || pathname.startsWith(`${area}/`);
+}
+
 export function resolveProtectedRouteRedirect({
   role,
+  effectiveRole,
   organization,
   pathname,
-}: Params): string | null {
+}: Params & { effectiveRole?: AppRole | null }): string | null {
   // Cliente accessing regular app routes → redirect to /portal
-  if (role === "cliente" && !pathname.startsWith("/portal")) {
+  if (role === "cliente" && !isAreaPath(pathname, "/portal")) {
     return "/portal";
   }
 
   // Agente de carga accediendo a rutas internas → redirigir a /agente.
   // Defensa en profundidad: aunque el usuario tenga membresía admin/viewer
   // en alguna organización, su rol global `agente_carga` lo confina al portal.
-  if (role === "agente_carga" && !pathname.startsWith("/agente")) {
+  if (role === "agente_carga" && !isAreaPath(pathname, "/agente")) {
     return "/agente";
   }
 
   // Broker (vendedor externo): confinado a su portal.
-  if (role === "broker" && !pathname.startsWith("/broker")) {
+  if (role === "broker" && !isAreaPath(pathname, "/broker")) {
     return "/broker";
   }
 
@@ -50,15 +55,16 @@ export function resolveProtectedRouteRedirect({
     return "/admin";
   }
 
+  const rolOnboarding = effectiveRole ?? role;
+  const esAdminOrganizacion = rolOnboarding === "admin" || rolOnboarding === "admin_org";
 
   // Onboarding inicial: si la organización del usuario no ha completado los
-  // datos básicos (RFC, dirección, moneda), forzar al admin a completarlos.
+  // datos básicos (RFC, dirección, moneda), forzar únicamente al admin de la org.
   if (
     organization &&
     organization.onboarding_completado === false &&
-    role !== "cliente" &&
-    !isSuperAdmin &&
-    !pathname.startsWith("/onboarding")
+    esAdminOrganizacion &&
+    !isAreaPath(pathname, "/onboarding")
   ) {
     return "/onboarding";
   }

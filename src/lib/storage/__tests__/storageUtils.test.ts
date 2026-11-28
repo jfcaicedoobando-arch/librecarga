@@ -64,8 +64,8 @@ describe("sanitizeFileName", () => {
     expect(sanitizeFileName("README")).toBe("README");
   });
 
-  it("para nombres que terminan en punto, sanitiza completo", () => {
-    expect(sanitizeFileName("archivo.")).toBe("archivo.");
+  it("para nombres que terminan en punto, recorta el punto final", () => {
+    expect(sanitizeFileName("archivo.")).toBe("archivo");
   });
 
   it("conserva solo la última extensión en .tar.gz", () => {

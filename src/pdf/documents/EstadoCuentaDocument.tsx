@@ -13,7 +13,8 @@
  */
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatFechaDia } from "@/lib/formatters";
+import { todayLocalISO } from "@/lib/date/today";
 import { styles, FONTS } from "../theme/styles";
 import { COLORS } from "../theme/tokens";
 import { ReportSummary } from "../components/ReportSummary";
@@ -125,7 +126,7 @@ export function EstadoCuentaDocument({ cliente, rows, totalesPorMoneda, emisor, 
   const direccion = [cliente.direccion, cliente.ciudad, cliente.estado].filter(Boolean).join(", ");
   const meta = [
     ...(cliente.rfc ? [{ label: "RFC", value: cliente.rfc }] : []),
-    { label: "Generado", value: formatDate(new Date().toISOString()) },
+    { label: "Generado", value: formatFechaDia(todayLocalISO()) },
   ];
   const notaContacto = emisor?.contacto
     ? `Para cualquier aclaración sobre este estado de cuenta: ${emisor.contacto}`

@@ -23,7 +23,7 @@ export function usePortalDocumentDownload() {
         const blob = await response.blob();
         descargarBlob(blob, filename);
       } catch {
-        window.open(signedUrl, "_blank");
+        window.open(signedUrl, "_blank", "noopener,noreferrer");
       }
     } catch (error) {
       notifyError(undefined, { title: "Error al descargar", error,

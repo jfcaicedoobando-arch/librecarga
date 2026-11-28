@@ -10,9 +10,11 @@ import { diasHastaFecha } from "@/lib/date/dateOnly";
 
 export function calcularDiasVencidoFactura(
   fechaVencimiento: string | null | undefined,
-  hoy: Date = new Date(),
+  hoy?: Date,
 ): number | null {
   if (!fechaVencimiento) return null;
+  const dias = diasHastaFecha(fechaVencimiento, hoy);
+  if (!Number.isFinite(dias)) return null;
   // `|| 0` normaliza el -0 que produce negar un cero (rompe toBe(0)).
-  return -diasHastaFecha(fechaVencimiento, hoy) || 0;
+  return -dias || 0;
 }

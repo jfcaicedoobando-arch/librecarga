@@ -25,16 +25,16 @@ export function ilikePattern(input: string): string {
 
 /**
  * Construye la expresión para `.or(...)` de PostgREST envolviendo el valor entre
- * comillas dobles cuando contiene caracteres reservados (`,`, `(`, `)`, `"`).
- * Los `"` internos se escapan como `""`.
+ * comillas dobles cuando contiene caracteres reservados (`,`, `(`, `)`, `"`, `\`).
+ * En la gramática de PostgREST, `\` se escapa como `\\` y `"` como `\"`.
  */
 /**
  * B-24: exportada para poder componer expresiones `.or()` con `eq` (no sólo
  * `ilike`), p. ej. filtros por email.
  */
 export function quoteOrValue(v: string): string {
-  if (/[,()"]/.test(v)) {
-    return `"${v.replace(/"/g, '""')}"`;
+  if (/[,()"\\]/.test(v)) {
+    return `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   }
   return v;
 }

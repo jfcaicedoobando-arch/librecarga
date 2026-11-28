@@ -5,7 +5,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
-import { fallóDirectorioUsuarios, fetchUsuariosOrganizacion } from "./listado";
+import { directorioUsuariosFallo, fetchUsuariosOrganizacion } from "./listado";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { resetRedirectUrl } from "./mutaciones.auth";
 import { errorDeEdgeFunction, traducirMensajeEdge } from "./mutaciones.errores";
@@ -37,7 +37,7 @@ async function validarAltaUsuario(orgId: string | undefined, emailNormalizado: s
     throw new Error("No se pudo resolver la organización destino del alta. Reintenta o selecciona una organización.");
   }
   const existentes = await fetchUsuariosOrganizacion(orgId);
-  if (fallóDirectorioUsuarios()) {
+  if (directorioUsuariosFallo(existentes)) {
     throw new Error("No se pudo verificar el directorio de usuarios; reintenta en unos segundos.");
   }
   if (existentes.some((u) => u.email.toLowerCase() === emailNormalizado)) {

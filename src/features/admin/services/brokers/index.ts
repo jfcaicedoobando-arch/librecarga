@@ -33,8 +33,10 @@ export async function listarBrokers(organizationId: string): Promise<BrokerFila[
 }
 
 export async function crearBroker(input: AltaBrokerInput): Promise<void> {
-  const { error } = await invokeUserManagement({ action: "invite-broker", ...input });
+  const { data, error } = await invokeUserManagement({ action: "invite-broker", ...input });
   if (error) throw error;
+  const payloadError = (data as { error?: string } | null)?.error;
+  if (payloadError) throw new Error(payloadError);
 }
 
 export interface ResumenComisionBroker {

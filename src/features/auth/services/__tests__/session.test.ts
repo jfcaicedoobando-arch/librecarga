@@ -62,6 +62,12 @@ describe("services/auth/session", () => {
     expect(await fetchUserContext()).toBeNull();
   });
 
+  it("fetchUserContext lanza cuando throwOnError es true y la RPC falla", async () => {
+    const rpcError = { message: "rpc boom" };
+    mock.setRpcResult("get_user_context", { data: null, error: rpcError });
+    await expect(fetchUserContext({ throwOnError: true })).rejects.toEqual(rpcError);
+  });
+
   it("fetchUserContext normaliza payload completo", async () => {
     mock.setRpcResult("get_user_context", {
       data: {

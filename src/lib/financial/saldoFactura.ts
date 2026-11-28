@@ -92,7 +92,8 @@ export function calcularSaldoFactura(
   // antes de clasificar evita convertir 1.16 - 1.155 en un falso saldo cero.
   const pagado = pagos.filter((p) => !esPagoAnulado(p))
     .reduce((s, p) => s.plus(num(p.monto_aplicado_factura)), new Decimal(0)).toNumber();
-  const usaServidor = typeof saldoServidor === "number" && Number.isFinite(saldoServidor);
+  const sinSaldo = esEstadoSinSaldo(estadoFactura);
+  const usaServidor = !sinSaldo && typeof saldoServidor === "number" && Number.isFinite(saldoServidor);
   const ncLocal = notasCredito.reduce((s, n) => s.plus(num(n.monto)), new Decimal(0)).toNumber();
   const ncServidor = usaServidor
     ? Math.max(0, new Decimal(totalFactura).minus(pagado).minus(saldoServidor as number).toNumber())
@@ -101,7 +102,7 @@ export function calcularSaldoFactura(
   const bruto = usaServidor
     ? (saldoServidor as number)
     : new Decimal(totalFactura).minus(pagado).minus(nc).toNumber();
-  const saldo = esEstadoSinSaldo(estadoFactura) || bruto <= 0 ? 0 : bruto;
+  const saldo = sinSaldo || bruto <= 0 ? 0 : bruto;
 
   return {
     total: totalFactura,

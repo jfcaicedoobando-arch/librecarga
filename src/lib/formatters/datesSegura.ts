@@ -14,6 +14,8 @@ import { es } from "date-fns/locale";
  * @param patron patrón de date-fns, p.ej. "dd/MM/yyyy HH:mm".
  * @param fallback texto cuando la fecha falta o no es parseable (default "—").
  */
+const SOLO_DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 export function formatFechaSegura(
   valor: string | Date | null | undefined,
   patron = "dd/MM/yyyy",
@@ -21,7 +23,8 @@ export function formatFechaSegura(
 ): string {
   if (!valor) return fallback;
   try {
-    const d = valor instanceof Date ? valor : new Date(valor);
+    const anchored = typeof valor === "string" && SOLO_DIA_RE.test(valor) ? `${valor}T12:00:00Z` : valor;
+    const d = anchored instanceof Date ? anchored : new Date(anchored);
     if (!isValid(d)) return fallback;
     return format(d, patron, { locale: es });
   } catch {

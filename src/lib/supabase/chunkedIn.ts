@@ -6,16 +6,23 @@
  * Estos helpers parten la lista en lotes y agregan los resultados.
  */
 
+import { mapWithConcurrency } from "@/lib/async/mapWithConcurrency";
+
 /** Tamaño máximo de IDs por petición. 200 UUIDs ≈ 7.4 KB de URL. */
 export const IN_CHUNK_SIZE = 200;
+const CHUNK_CONCURRENCY = 5;
 
 /** Parte una lista en lotes de `size` elementos (sin duplicados). */
 export function chunkIds<T>(ids: readonly T[], size: number = IN_CHUNK_SIZE): T[][] {
+  if (!Number.isFinite(size) || size < 1) {
+    throw new RangeError("chunkIds: size debe ser >= 1");
+  }
+  const step = Math.floor(size);
   const unicos = Array.from(new Set(ids));
   if (unicos.length === 0) return [];
   const lotes: T[][] = [];
-  for (let i = 0; i < unicos.length; i += size) {
-    lotes.push(unicos.slice(i, i + size));
+  for (let i = 0; i < unicos.length; i += step) {
+    lotes.push(unicos.slice(i, i + step));
   }
   return lotes;
 }
@@ -31,8 +38,9 @@ export async function fetchInChunks<TId, TRow>(
 ): Promise<TRow[]> {
   const lotes = chunkIds(ids, size);
   if (lotes.length === 0) return [];
-  const resultados = await Promise.all(lotes.map((lote) => fetcher(lote)));
-  return resultados.flat();
+  const { ok, errores } = await mapWithConcurrency(lotes, CHUNK_CONCURRENCY, fetcher);
+  if (errores.length > 0) throw errores[0].error;
+  return ok.flatMap((r) => r.value);
 }
 
 /**
@@ -46,6 +54,7 @@ export async function countInChunks<TId>(
 ): Promise<number> {
   const lotes = chunkIds(ids, size);
   if (lotes.length === 0) return 0;
-  const conteos = await Promise.all(lotes.map((lote) => counter(lote)));
-  return conteos.reduce((acc, n) => acc + n, 0);
+  const { ok, errores } = await mapWithConcurrency(lotes, CHUNK_CONCURRENCY, counter);
+  if (errores.length > 0) throw errores[0].error;
+  return ok.reduce((acc, r) => acc + r.value, 0);
 }

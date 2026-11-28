@@ -11,11 +11,15 @@ const ROW_LIMIT = 5000;
  * hallazgo revisado hace más de 90 días "desaparecía" de esta lista y volvía
  * a mostrarse como pendiente aunque ya tuviera una revisión registrada.
  */
-export async function fetchAuditoriaRevisiones(): Promise<AuditoriaRevision[]> {
+export async function fetchAuditoriaRevisiones(
+  organizationId: string,
+): Promise<AuditoriaRevision[]> {
+  if (!organizationId) throw new Error("LC_ORG_REQUERIDA");
   const data = await unwrapOr(
     supabase
       .from("auditoria_revisiones")
       .select("*")
+      .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(ROW_LIMIT),
     [],

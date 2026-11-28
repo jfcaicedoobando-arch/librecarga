@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { Outlet, useLocation } from "react-router";
@@ -21,14 +21,9 @@ import { useScrollRestoreOnPathname } from "@/components/layout/useScrollRestore
 export function Layout() {
   const location = useLocation();
   // En tablet (<lg = 1024px) el sidebar arranca colapsado para liberar ancho útil.
-  const [defaultOpen, setDefaultOpen] = useState(() =>
+  const [defaultOpen] = useState(() =>
     typeof window === "undefined" ? true : window.innerWidth >= 1024
   );
-  useEffect(() => {
-    const onResize = () => setDefaultOpen(window.innerWidth >= 1024);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
 
   const isMobile = useIsMobile();
   const { requiereSeleccionOrg, loading } = useOrganization();

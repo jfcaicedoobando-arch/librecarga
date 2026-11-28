@@ -26,7 +26,7 @@ export const CUBETAS_AGING: readonly CubetaAging[] = [
  * `dias <= 0` significa que la factura aún no vence (vigente).
  */
 export function bucketDeDias(dias: number): CubetaAging {
-  if (dias <= 0) return "vigente";
+  if (!Number.isFinite(dias) || dias <= 0) return "vigente";
   if (dias <= 30) return "d_1_30";
   if (dias <= 60) return "d_31_60";
   if (dias <= 90) return "d_61_90";

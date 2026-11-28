@@ -13,10 +13,19 @@ const resetProfile = vi.fn();
 const clearLoginAudit = vi.fn();
 const clearDrafts = vi.fn();
 const clearEmbarqueDrafts = vi.fn();
+const clearSessionBrowserState = vi.fn();
 vi.mock("@/services/bitacora", () => ({ registrarActividad: vi.fn() }));
-vi.mock("@/lib/auth/purgeSessionCache", () => ({ purgeSessionCache: vi.fn(), debePurgarPorCambioDeUsuario: () => false }));
+vi.mock("@/lib/auth/purgeSessionCache", () => ({
+  purgeSessionCache: vi.fn(),
+  debePurgarPorCambioDeUsuario: () => false,
+  debePurgarEstadoDeSesion: () => false,
+}));
 vi.mock("@/lib/browserStorage", () => ({ clearPersistedQueryCache: vi.fn() }));
-vi.mock("@/lib/auth/clearSessionDrafts", () => ({ clearAllDrafts: () => clearDrafts(), clearAllEmbarqueDrafts: () => clearEmbarqueDrafts() }));
+vi.mock("@/lib/auth/clearSessionDrafts", () => ({
+  clearAllDrafts: () => clearDrafts(),
+  clearAllEmbarqueDrafts: () => clearEmbarqueDrafts(),
+  clearSessionBrowserState: () => clearSessionBrowserState(),
+}));
 vi.mock("../auth/useAuthSession", () => ({
   useAuthSession: () => ({ user: null, session: null, loading: false, lastEvent: null }),
 }));

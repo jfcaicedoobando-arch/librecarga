@@ -16,6 +16,7 @@ import { formatFechaHora } from "@/lib/formatters";
 import { useToast, useDocumentTitle } from "@/hooks/shared";
 import { queryKeys } from "@/lib/query";
 import { todayLocalISO } from "@/lib/date/today";
+import { descargarBlob } from "@/lib/downloadBlob";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 
@@ -30,15 +31,9 @@ export default function AdminDemoLeads() {
 
   const handleExport = () => {
     const csv = demoLeadsToCsv(rows);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `demo-leads-${todayLocalISO()}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const bomCsv = csv.startsWith("\uFEFF") ? csv : `\uFEFF${csv}`;
+    const blob = new Blob([bomCsv], { type: "text/csv;charset=utf-8" });
+    descargarBlob(blob, `demo-leads-${todayLocalISO()}.csv`);
   };
 
   const copy = (text: string) => {

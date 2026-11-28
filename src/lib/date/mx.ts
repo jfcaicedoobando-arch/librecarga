@@ -7,7 +7,6 @@
  * buckets del dashboard, cortes de recordatorios de CxC).
  */
 
-import { diffDiasCalendario } from "./dateOnly";
 import { mxLocalToUtcIso, utcIsoToMxLocal } from "./mxDatetimeLocal";
 import { TZ_MX as TZ } from "./mxTz";
 
@@ -122,9 +121,10 @@ export function diaMx(valor: string | Date | null | undefined): string | null {
  */
 export function limitesDiaMx(base: Date = new Date()): { inicio: string; fin: string } {
   const dia = hoyMx(base);
+  const finSec = mxLocalToUtcIso(`${dia}T23:59:59`);
   return {
     inicio: mxLocalToUtcIso(`${dia}T00:00:00`) ?? base.toISOString(),
-    fin: mxLocalToUtcIso(`${dia}T23:59:59`) ?? base.toISOString(),
+    fin: finSec ? new Date(new Date(finSec).getTime() + 999).toISOString() : base.toISOString(),
   };
 }
 
@@ -139,6 +139,7 @@ export function diffDiasMx(
   const a = diaMx(desde);
   const b = diaMx(hasta);
   if (!a || !b) return null;
-  // El conteo de días vive en un solo lugar (`dateOnly.diffDiasCalendario`).
-  return diffDiasCalendario(parseLocalMx(a), parseLocalMx(b));
+  const [y1, m1, d1] = a.split("-").map(Number);
+  const [y2, m2, d2] = b.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
 }

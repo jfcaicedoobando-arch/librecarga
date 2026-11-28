@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDate } from "@/lib/formatters";
+import { formatFechaHoraCorta } from "@/lib/formatters";
 import {
   useNotificacionesInternas,
   type NotificacionInterna,
@@ -22,6 +22,7 @@ export function NotificacionesPopover() {
   const navigate = useNavigate();
   const headingId = useId();
   const headerRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const [avisoAbierto, setAvisoAbierto] = useState<string | null>(null);
   const {
     notificaciones, isSuccess, isError, isFetching, refetch, noLeidas,
@@ -30,12 +31,16 @@ export function NotificacionesPopover() {
 
   const handleClick = (n: NotificacionInterna) => {
     if (!n.leida) marcarLeida(n.id);
-    if (n.enlace) navigate(n.enlace);
-    else setAvisoAbierto((prev) => prev === n.id ? null : n.id);
+    if (n.enlace) {
+      setOpen(false);
+      navigate(n.enlace);
+    } else {
+      setAvisoAbierto((prev) => prev === n.id ? null : n.id);
+    }
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
@@ -143,7 +148,7 @@ export function NotificacionesPopover() {
                           </span>
                         )}
                         <div className="text-2xs text-muted-foreground mt-0.5">
-                          {formatDate(n.created_at, "dd/MM/yyyy HH:mm")}
+                          {formatFechaHoraCorta(n.created_at)}
                         </div>
                       </div>
                     </div>

@@ -24,8 +24,8 @@ function nEsimoDiaSemana(anio: number, mes: number, weekday: number, n: number):
 }
 
 /**
- * Año de transmisión del Poder Ejecutivo Federal: 1 de diciembre cada seis
- * años a partir de 2024 (2024, 2030, 2036, …).
+ * Año de transmisión del Poder Ejecutivo Federal: 1 de octubre cada seis
+ * años a partir de 2024 (reforma LFT art. 74 VII); previo a 2024 era 1 de diciembre.
  */
 export function esAnioTransmisionMx(anio: number): boolean {
   return (anio - 2024) % 6 === 0;
@@ -41,7 +41,7 @@ export function festivosMxDelAnio(anio: number): Map<string, string> {
   m.set(`${anio}-09-16`, "Independencia");
   m.set(nEsimoDiaSemana(anio, 11, 1, 3), "Revolución Mexicana");
   if (esAnioTransmisionMx(anio)) {
-    m.set(`${anio}-12-01`, "Transmisión del Poder Ejecutivo");
+    m.set(anio >= 2024 ? `${anio}-10-01` : `${anio}-12-01`, "Transmisión del Poder Ejecutivo");
   }
   m.set(`${anio}-12-25`, "Navidad");
   return m;

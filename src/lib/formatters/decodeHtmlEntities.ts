@@ -20,11 +20,11 @@ export function decodeHtmlEntities(input: string | null | undefined): string {
     const lower = code.toLowerCase();
     if (lower.startsWith("#x")) {
       const cp = parseInt(lower.slice(2), 16);
-      return Number.isFinite(cp) ? String.fromCodePoint(cp) : match;
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : match;
     }
     if (lower.startsWith("#")) {
       const cp = parseInt(lower.slice(1), 10);
-      return Number.isFinite(cp) ? String.fromCodePoint(cp) : match;
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : match;
     }
     return NAMED_ENTITIES[lower] ?? match;
   });

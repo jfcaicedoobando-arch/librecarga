@@ -3,7 +3,8 @@ import type { User } from "@supabase/supabase-js";
 import { fetchAuditoriaRevisiones } from "@/features/auditoria/services";
 import { getCurrentUser } from "@/features/auth/services";
 import type { AuditoriaRevision } from "@/features/auditoria/types";
-import { AUDITORIA_REVISIONES_KEY } from "./hash";
+import { useOrgFilter } from "@/hooks/shared";
+import { queryKeys } from "@/lib/query";
 
 /**
  * Resuelve el usuario autenticado tolerando ventanas de carrera en el
@@ -16,8 +17,10 @@ export async function resolveAuthUser(ctxUser: User | null): Promise<User> {
   return getCurrentUser();
 }
 
-async function buildRevisionesMap(): Promise<Map<string, AuditoriaRevision>> {
-  const list = await fetchAuditoriaRevisiones();
+async function buildRevisionesMap(
+  organizationId: string,
+): Promise<Map<string, AuditoriaRevision>> {
+  const list = await fetchAuditoriaRevisiones(organizationId);
   const map = new Map<string, AuditoriaRevision>();
   for (const r of list) {
     map.set(`${r.embarque_id}|${r.regla}|${r.detalle_hash}`, r);
@@ -26,9 +29,11 @@ async function buildRevisionesMap(): Promise<Map<string, AuditoriaRevision>> {
 }
 
 export function useAuditoriaRevisiones() {
+  const { organizationId, orgListo } = useOrgFilter();
   return useQuery({
-    queryKey: AUDITORIA_REVISIONES_KEY,
-    queryFn: buildRevisionesMap,
+    queryKey: queryKeys.auditoria.revisionesByOrg(organizationId),
+    queryFn: () => buildRevisionesMap(organizationId!),
+    enabled: orgListo && !!organizationId,
     // Perf (asesor BD 2026-08-07): este listado era la consulta #1 en tiempo
     // total (9 300 llamadas). Las revisiones cambian sólo cuando el usuario
     // marca un hallazgo, y esas mutaciones invalidan la key explícitamente.

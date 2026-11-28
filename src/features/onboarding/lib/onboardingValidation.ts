@@ -3,6 +3,32 @@
  * `Onboarding.tsx` por debajo del límite Power of 10 (200 líneas).
  */
 
+import { ROUTES } from "@/constants/routes";
+
+const ONBOARDING_REDIRECT_BY_ROLE: Record<string, string> = {
+  cliente: "/portal",
+  agente_carga: "/agente",
+  broker: "/broker",
+  super_admin: "/admin",
+};
+
+/** Resuelve redirección de guarda para `/onboarding` cuando el usuario no debe permanecer en la pantalla. */
+export function resolveOnboardingRedirect(params: {
+  user: unknown;
+  role: string | null;
+  effectiveRole: string | null;
+  onboardingCompletado?: boolean | null;
+}): { to: string; state?: { motivo: string; from: string } } | null {
+  if (!params.user) return { to: ROUTES.LOGIN };
+  const byRole = params.role ? ONBOARDING_REDIRECT_BY_ROLE[params.role] : undefined;
+  if (byRole) return { to: byRole };
+  if (params.effectiveRole && params.effectiveRole !== "admin" && params.effectiveRole !== "admin_org") {
+    return { to: "/sin-acceso", state: { motivo: "permiso-modulo", from: "/onboarding" } };
+  }
+  if (params.onboardingCompletado) return { to: ROUTES.INICIO };
+  return null;
+}
+
 export type OnboardingValidationResult =
   | { ok: true; rfc: string; direccion: string; moneda: string }
   | { ok: false; field: "rfc" | "direccion" | "moneda"; message: string };

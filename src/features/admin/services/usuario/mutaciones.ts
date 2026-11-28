@@ -25,11 +25,14 @@ export {
 export async function updateUserRole(
   userId: string,
   newRole: AppRole,
-  organizationId?: string | null,
+  organizationId: string,
 ): Promise<void> {
-  let query = supabase.from("organization_members").update({ role: newRole }).eq("user_id", userId);
-  if (organizationId) query = query.eq("organization_id", organizationId);
-  const { error } = await query;
+  if (!organizationId) throw new Error("LC_ORG_REQUERIDA");
+  const { error } = await supabase
+    .from("organization_members")
+    .update({ role: newRole })
+    .eq("user_id", userId)
+    .eq("organization_id", organizationId);
   if (error) throw error;
 }
 

@@ -1,8 +1,9 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, type KeyboardEvent, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { flexRender } from "@tanstack/react-table";
 import type { Row } from "@/components/shared/dataTable/tanstackTypes";
 import { ALIGN_CLASS, type ColumnAlign } from "@/components/shared/dataTable/types";
+import { isInteractiveDescendant } from "@/components/shared/dataTable/rowNav";
 import "@/components/shared/dataTable/columnMeta";
 
 interface VirtualRowProps<T extends object> {
@@ -40,19 +41,31 @@ function VirtualRowInner<T extends object>({
 }: VirtualRowProps<T>) {
   const item = row.original;
   const zebra = striped && index % 2 === 1 ? "bg-muted/30" : "";
-  const handleClick = useCallback(() => {
-    if (onRowClick) onRowClick(item);
+  const handleClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    if (onRowClick && !isInteractiveDescendant(e.target)) onRowClick(item);
+  }, [onRowClick, item]);
+  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      onRowClick
+      && !e.defaultPrevented
+      && !isInteractiveDescendant(e.target)
+      && (e.key === "Enter" || e.key === " ")
+    ) {
+      e.preventDefault();
+      onRowClick(item);
+    }
   }, [onRowClick, item]);
   return (
     <div
       ref={measureRef}
       data-index={index}
       role="row"
+      tabIndex={onRowClick ? 0 : undefined}
       className={cn(
         "absolute top-0 left-0 w-full grid border-b last:border-b-0",
         zebra,
         hoverable && "hover:bg-accent/40",
-        onRowClick && "cursor-pointer",
+        onRowClick && "cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         rowClassName?.(item),
       )}
       style={{
@@ -60,6 +73,7 @@ function VirtualRowInner<T extends object>({
         gridTemplateColumns: gridTemplate,
       }}
       onClick={onRowClick ? handleClick : undefined}
+      onKeyDown={onRowClick ? handleKeyDown : undefined}
     >
       {row.getVisibleCells().map((cell) => {
         const meta = cell.column.columnDef.meta ?? {};

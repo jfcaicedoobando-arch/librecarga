@@ -10,6 +10,7 @@
  * Todo pasa por `@/lib/ui/appFeedback` para respetar el guardrail
  * `no-direct-sonner`.
  */
+import { descargarBlob } from "@/lib/downloadBlob";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 
 interface Args {
@@ -34,13 +35,9 @@ export function downloadCsvWithFeedback({ filename, csv, rowCount, emptyWarning 
     return;
   }
 
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  const bomCsv = csv.startsWith("\uFEFF") ? csv : `\uFEFF${csv}`;
+  const blob = new Blob([bomCsv], { type: "text/csv;charset=utf-8" });
+  descargarBlob(blob, filename);
 
   notifySuccess(undefined, {
     title: "CSV descargado",

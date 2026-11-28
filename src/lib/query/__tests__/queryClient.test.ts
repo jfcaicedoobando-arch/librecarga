@@ -16,13 +16,21 @@ afterEach(() => {
 });
 
 describe("queryClient (lib/query)", () => {
-  it("aplica defaults conservadores (no refetch focus/reconnect, retry=2)", () => {
+  it("aplica defaults conservadores (no refetch focus/reconnect, retry selectivo)", () => {
     const opts = queryClient.getDefaultOptions().queries!;
     expect(opts.staleTime).toBe(60_000);
     expect(opts.gcTime).toBe(5 * 60_000);
     expect(opts.refetchOnWindowFocus).toBe(false);
     expect(opts.refetchOnReconnect).toBe(false);
-    expect(opts.retry).toBe(2);
+    expect(typeof opts.retry).toBe("function");
+    const retryFn = opts.retry as (failureCount: number, error: unknown) => boolean;
+    expect(retryFn(0, new Error("network"))).toBe(true);
+    expect(retryFn(1, new Error("network"))).toBe(true);
+    expect(retryFn(2, new Error("network"))).toBe(false);
+    expect(retryFn(0, { status: 401 })).toBe(false);
+    expect(retryFn(0, { code: "PGRST116" })).toBe(false);
+    expect(retryFn(0, { code: "42501" })).toBe(false);
+    expect(retryFn(0, { status: 503 })).toBe(true);
   });
 
   it("retiene sólo el prefijo persistido durante 24 h, sin cambiar su frescura", () => {

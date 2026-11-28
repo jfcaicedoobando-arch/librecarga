@@ -23,7 +23,7 @@ export function useAdminOrgInfo(id: string | undefined) {
   const [editRfc, setEditRfc] = useState("");
   const [editPlan, setEditPlan] = useState("");
 
-  const { data: org } = useQuery({
+  const { data: org, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.admin.org(id!),
     queryFn: () => fetchAdminOrganization(id!),
     enabled: !!id,
@@ -94,6 +94,7 @@ export function useAdminOrgInfo(id: string | undefined) {
 
   return {
     org,
+    isLoading, isError, refetch,
     editing, setEditing,
     editNombre, setEditNombre,
     editRfc, setEditRfc,

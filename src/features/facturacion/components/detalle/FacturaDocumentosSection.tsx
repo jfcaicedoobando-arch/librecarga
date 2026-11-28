@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useDescargarCfdi } from "@/features/facturacion/hooks/useDescargarCfdi";
 import type { FacturaDetalle } from "@/features/facturacion/services/detail";
+import { descargarBlob } from "@/lib/downloadBlob";
 
 interface Props {
   factura: FacturaDetalle;
@@ -49,12 +50,7 @@ function DocumentoRow({ label, icon, disponible, etiquetaAccion, onAccion }: Fil
 /** El acuse llega como XML embebido: se descarga como archivo local. */
 function descargarAcuse(xml: string, numero: string) {
   const blob = new Blob([xml], { type: "application/xml" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `Acuse_cancelacion_${numero}.xml`;
-  a.click();
-  URL.revokeObjectURL(url);
+  descargarBlob(blob, `Acuse_cancelacion_${numero}.xml`);
 }
 
 export function FacturaDocumentosSection({ factura }: Props) {

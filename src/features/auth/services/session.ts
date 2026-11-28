@@ -72,9 +72,14 @@ export interface UserContextPayload {
  * Llama al RPC `get_user_context` y normaliza el payload a tipos del dominio.
  * No lanza: devuelve `null` para que el caller decida mantener el perfil previo.
  */
-export async function fetchUserContext(): Promise<UserContextPayload | null> {
+export async function fetchUserContext(options?: {
+  throwOnError?: boolean;
+}): Promise<UserContextPayload | null> {
   const { data, error } = await supabase.rpc("get_user_context");
-  if (error) return null;
+  if (error) {
+    if (options?.throwOnError) throw error;
+    return null;
+  }
   const payload = (data ?? {}) as {
     role?: string | null;
     orgRole?: string | null;

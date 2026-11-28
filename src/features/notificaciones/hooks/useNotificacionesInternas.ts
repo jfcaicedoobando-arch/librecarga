@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import {
   fetchNotificaciones,
   marcarLeida as svcMarcarLeida,
@@ -20,11 +21,12 @@ export type { NotificacionInterna };
 export function useNotificacionesInternas() {
   const qc = useQueryClient();
   const { user } = useAuth();
+  const { organizationId } = useOrgActiva();
   const userId = user?.id ?? null;
 
   const query = useQuery({
-    queryKey: queryKeys.notificaciones.internas(userId),
-    queryFn: () => (userId ? fetchNotificaciones(userId) : Promise.resolve([])),
+    queryKey: queryKeys.notificaciones.internas(userId, organizationId),
+    queryFn: () => (userId ? fetchNotificaciones(userId, organizationId) : Promise.resolve([])),
     enabled: !!userId,
     staleTime: 30_000,
   });
@@ -33,21 +35,21 @@ export function useNotificacionesInternas() {
   useEffect(() => {
     if (!userId) return;
     const unsubscribe = subscribeNotificaciones(userId, () => {
-      qc.invalidateQueries({ queryKey: queryKeys.notificaciones.internas(userId) });
+      qc.invalidateQueries({ queryKey: queryKeys.notificaciones.internas(userId, organizationId) });
     });
     return unsubscribe;
-  }, [qc, userId]);
+  }, [qc, userId, organizationId]);
 
   const marcarLeidaMut = useMutationWithFeedback({
     mutationFn: svcMarcarLeida,
-    invalidate: queryKeys.notificaciones.internas(userId),
+    invalidate: queryKeys.notificaciones.internas(userId, organizationId),
     errorTitle: "Error al marcar notificación",
     errorMethod: "MARK_INTERNAL_NOTIF_READ",
   });
 
   const marcarTodasMut = useMutationWithFeedback({
-    mutationFn: () => (userId ? svcMarcarTodas(userId) : Promise.resolve()),
-    invalidate: queryKeys.notificaciones.internas(userId),
+    mutationFn: () => (userId ? svcMarcarTodas(userId, organizationId) : Promise.resolve()),
+    invalidate: queryKeys.notificaciones.internas(userId, organizationId),
     errorTitle: "Error al marcar notificaciones",
     errorMethod: "MARK_ALL_INTERNAL_NOTIF_READ",
   });

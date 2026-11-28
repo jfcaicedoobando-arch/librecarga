@@ -26,9 +26,8 @@ export function ProtectedRoute({ children, allowedRoles, inline = false }: Prote
   const sinAcceso =
     !loading &&
     Boolean(user) &&
-    allowedRoles !== undefined &&
-    // A1 (fail-closed): sin rol resuelto NO se concede acceso.
-    (!effectiveRole || !anyRoleSatisfies(allowedRoles, effectiveRole));
+    // A1/M-2 (fail-closed): sin rol resuelto NO se monta Layout ni módulo interno.
+    (!effectiveRole || (allowedRoles !== undefined && !anyRoleSatisfies(allowedRoles, effectiveRole)));
 
   // Aviso al usuario por qué fue redirigido, en lugar de un silencio total.
   useEffect(() => {
@@ -48,6 +47,7 @@ export function ProtectedRoute({ children, allowedRoles, inline = false }: Prote
 
   const redirectTo = resolveProtectedRouteRedirect({
     role,
+    effectiveRole,
     organization,
     pathname: location.pathname,
   });

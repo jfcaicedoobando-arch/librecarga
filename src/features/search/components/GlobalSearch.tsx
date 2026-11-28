@@ -44,7 +44,7 @@ export function GlobalSearch() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((estaAbierto) => !estaAbierto);
       }
@@ -78,8 +78,9 @@ export function GlobalSearch() {
 
   const debouncedQuery = useDebouncedValue(query, 300);
   useEffect(() => {
+    if (!open) return;
     buscar(debouncedQuery);
-  }, [debouncedQuery, buscar]);
+  }, [open, debouncedQuery, buscar]);
 
   const handleSelect = useCallback((url: string, title?: string) => {
     setOpen(false);

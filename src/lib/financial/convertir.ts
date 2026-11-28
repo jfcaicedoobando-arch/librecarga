@@ -12,6 +12,7 @@
  *
  * Prohibido reimplementar esta lógica fuera de `src/lib/financial/`.
  */
+import Decimal from "decimal.js";
 import { tcValido } from "@/lib/financial/tcValido";
 import { roundMoney, multiplyMoney } from "@/lib/financial/financialUtils";
 
@@ -127,9 +128,9 @@ export function sumarEnMxn<T>(
   get: (item: T) => { monto: number | null | undefined; moneda: string | null | undefined; tc?: TiposCambio },
   tcPorDefecto: TiposCambio = {},
 ): TotalMxn {
-  let total = 0;
+  let total = new Decimal(0);
   let sinTipoCambio = 0;
-  const excluidoPorMoneda: Record<string, number> = {};
+  const excluidoAcc = new Map<string, Decimal>();
 
   for (const item of items) {
     const { monto, moneda, tc } = get(item);
@@ -137,11 +138,18 @@ export function sumarEnMxn<T>(
     if (res.mxn === null) {
       sinTipoCambio += 1;
       const clave = normalizarMoneda(moneda);
-      excluidoPorMoneda[clave] = (excluidoPorMoneda[clave] ?? 0) + Number(monto ?? 0);
+      const bruto = Number(monto ?? 0);
+      const seguro = Number.isFinite(bruto) ? bruto : 0;
+      excluidoAcc.set(clave, (excluidoAcc.get(clave) ?? new Decimal(0)).plus(seguro));
       continue;
     }
-    total += res.mxn;
+    total = total.plus(res.mxn);
   }
 
-  return { total: roundMoney(total), sinTipoCambio, excluidoPorMoneda };
+  const excluidoPorMoneda: Record<string, number> = {};
+  for (const [clave, acc] of excluidoAcc) {
+    excluidoPorMoneda[clave] = roundMoney(acc.toNumber());
+  }
+
+  return { total: roundMoney(total.toNumber()), sinTipoCambio, excluidoPorMoneda };
 }

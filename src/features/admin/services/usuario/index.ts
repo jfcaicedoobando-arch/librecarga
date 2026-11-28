@@ -12,7 +12,7 @@ export { UNRESOLVED_EMAIL };
 
 export {
   fetchUsuariosOrganizacion,
-  fallóDirectorioUsuarios,
+  directorioUsuariosFallo,
   type UserRow,
   type EstadoInvitacion,
 } from "./listado";

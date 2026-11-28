@@ -7,6 +7,7 @@
  * tradicional para los operadores.
  */
 import { lazy, Suspense } from "react";
+import { usePermissions } from "@/hooks/shared";
 import { ChartSkeleton } from "@/components/shared/ChartSkeleton";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import type { AuditoriaEjecutivoData } from "@/features/auditoria/hooks";
@@ -36,8 +37,9 @@ interface Props {
 }
 
 export function AuditoriaEjecutivoTab({ data, onDrillDown }: Props) {
-  // Captura idempotente del snapshot del día (UNIQUE org+fecha en BD).
-  useAutoCapturarSnapshot(!data.isLoading);
+  const { isAdmin, canEditOperations } = usePermissions();
+  // Captura idempotente del snapshot del día (UNIQUE org+fecha en BD), sólo con permiso de escritura.
+  useAutoCapturarSnapshot(!data.isLoading && (isAdmin || canEditOperations));
 
   if (data.isLoading) {
     return (

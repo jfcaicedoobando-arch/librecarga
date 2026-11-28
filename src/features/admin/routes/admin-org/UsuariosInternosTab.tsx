@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 import {
   UNRESOLVED_EMAIL,
-  fallóDirectorioUsuarios,
+  directorioUsuariosFallo,
 } from "@/features/admin/services/usuario";
 
 import { useUsuarioColumns } from "./usuariosColumns";
@@ -55,13 +55,13 @@ export function UsuariosInternosTab() {
   useEffect(() => {
     if (isLoading || reportedRef.current || correosNoResueltos === 0) return;
     reportedRef.current = true;
-    if (fallóDirectorioUsuarios()) return;
+    if (directorioUsuariosFallo(users)) return;
     reportCaughtError(
       new Error("user-management: correos sin resolver"),
       { feature: "admin_usuarios", op: "list_emails" },
       { correosNoResueltos, total: users.length },
     );
-  }, [correosNoResueltos, isLoading, users.length]);
+  }, [correosNoResueltos, isLoading, users]);
 
   const confirmRoleChange = async () => {
     const pendiente = targets.pendingRole;

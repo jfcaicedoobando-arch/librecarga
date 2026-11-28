@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
-import { resolveLandingRoute } from "@/features/auth/services";
-import { subscribeToAuthChanges, getCurrentSession, updateUserPassword } from "@/features/auth/services";
+import {
+  subscribeToAuthChanges,
+  getCurrentSession,
+  updateUserPassword,
+  signOutCurrentSession,
+} from "@/features/auth/services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,12 +20,17 @@ import { translateAuthError } from "@/lib/auth/translateAuthError";
 import { PASSWORD_MIN, PASSWORD_MAX } from "@/lib/passwords/policy";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { resetSchema, copyPantalla, type ResetValues } from "./resetPasswordCopy";
+import {
+  resetSchema,
+  copyPantalla,
+  resolverDestinoInvitacion,
+  type ResetValues,
+} from "./resetPasswordCopy";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { role } = useAuth();
+  const { role, effectiveRole, loading: authLoading } = useAuth();
   // El enlace de invitación al portal (cliente/agente) llega aquí: la cuenta
   // existe pero aún no tiene contraseña, así que el copy y el destino cambian.
   const esInvitacion = searchParams.get("origen") === "invitacion";
@@ -30,6 +39,7 @@ export default function ResetPassword() {
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
     register,
@@ -59,17 +69,27 @@ export default function ResetPassword() {
       });
     return () => {
       sub.unsubscribe();
+      if (redirectTimerRef.current !== null) {
+        clearTimeout(redirectTimerRef.current);
+      }
     };
   }, []);
-
-  const destinoFinal = esInvitacion ? resolveLandingRoute(role ?? null) : "/login";
 
   const onSubmit = async (v: ResetValues) => {
     setError(null);
     try {
       await updateUserPassword(v.password);
+      const destinoFinal = esInvitacion
+        ? await resolverDestinoInvitacion(authLoading, effectiveRole ?? role)
+        : "/login";
+      if (!esInvitacion) {
+        await signOutCurrentSession();
+      }
       setDone(true);
-      setTimeout(() => navigate(destinoFinal, { replace: true }), 2500);
+      if (redirectTimerRef.current !== null) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => navigate(destinoFinal, { replace: true }), 2500);
     } catch (err) {
       setError(translateAuthError(err instanceof Error ? err.message : null));
     }

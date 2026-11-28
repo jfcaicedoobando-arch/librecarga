@@ -40,7 +40,7 @@ export function multiplicadorOrigenDestino(
   origen: string | null | undefined,
   tcQuote: number,
 ): number | null {
-  if (!par || !tcQuote || tcQuote <= 0) return null;
+  if (!par || !Number.isFinite(tcQuote) || tcQuote <= 0) return null;
   if (origen === par.base) return tcQuote;
   if (origen === par.quote) return 1 / tcQuote;
   return null;

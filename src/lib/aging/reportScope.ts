@@ -1,4 +1,5 @@
 import { diasVencidos } from "@/lib/date/dateOnly";
+import { neutralizarFormulaCsv } from "@/lib/csv/serializeCsv";
 import { CUBETA_LABELS_LARGAS, type CubetaAging } from "./buckets";
 
 export interface AgingTableFilters {
@@ -40,5 +41,6 @@ export function clasificarAFecha<T extends {
 }
 
 export function csvTexto(texto: string): string {
-  return `"${texto.replace(/"/g, '""')}"`;
+  const safe = neutralizarFormulaCsv(texto ?? "");
+  return `"${safe.replace(/"/g, '""')}"`;
 }

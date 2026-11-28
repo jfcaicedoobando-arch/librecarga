@@ -35,12 +35,12 @@ describe("buscarEmbarquesPorTexto — escapado del término", () => {
 
   it("escapa el comodín %", async () => {
     await buscarEmbarquesPorTexto("100%", "org-1");
-    expect(exprOr()).toContain("%100\\%%");
+    expect(exprOr()).toContain('"%100\\\\%%"');
   });
 
   it("escapa el comodín _", async () => {
     await buscarEmbarquesPorTexto("EXP_1", "org-1");
-    expect(exprOr()).toContain("%EXP\\_1%");
+    expect(exprOr()).toContain('"%EXP\\\\_1%"');
   });
 
   it("entrecomilla comas", async () => {
@@ -53,9 +53,9 @@ describe("buscarEmbarquesPorTexto — escapado del término", () => {
     expect(exprOr()).toContain('expediente.ilike."%ACME (MX)%"');
   });
 
-  it("duplica comillas dobles internas", async () => {
+  it("escapa comillas dobles internas en gramática PostgREST", async () => {
     await buscarEmbarquesPorTexto('EL "RAPIDO"', "org-1");
-    expect(exprOr()).toContain('expediente.ilike."%EL ""RAPIDO""%"');
+    expect(exprOr()).toContain('expediente.ilike."%EL \\"RAPIDO\\"%"');
   });
 
   it("excluye eliminados pero YA NO esconde cerrados/cancelados (se muestran deshabilitados)", async () => {

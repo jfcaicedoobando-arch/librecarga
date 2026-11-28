@@ -21,6 +21,7 @@ export function useAuditoriaSnapshots(dias = 30) {
     queryKey: queryKeys.auditoria.snapshots(dias, organizationId),
     queryFn: (): Promise<AuditoriaSnapshot[]> =>
       fetchAuditoriaSnapshots({ dias, organizationId }),
+    enabled: !!organizationId,
     staleTime: 5 * 60_000,
   });
 }
