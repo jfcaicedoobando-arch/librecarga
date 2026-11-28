@@ -56,6 +56,12 @@ set -euo pipefail
 node --test scripts/ci/post-deploy-smoke.test.mjs
 )
 
+# Source-map parity and staging contracts (offline, no Sentry token)
+(
+set -euo pipefail
+node --test scripts/ci/verify-sentry-sourcemaps.test.mjs
+)
+
 # Package script contracts (offline, stubbed commands)
 (
 set -euo pipefail

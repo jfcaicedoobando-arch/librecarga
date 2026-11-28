@@ -7,8 +7,16 @@ const required={changes:{result:"success",outputs:{database:"false",edge:"false"
 const gate=(jobs:unknown)=>spawnSync(process.execPath,["scripts/ci/result.mjs"],{env:{...process.env,RESULTS:JSON.stringify(jobs)},encoding:"utf8"});
 describe("single CI workflow",()=> {
   it("retires every previous wrapper and local action",()=> {
-    expect(readdirSync(".github/workflows").filter(name=>/\.ya?ml$/.test(name))).toEqual(["ci.yml"]);
+    expect(readdirSync(".github/workflows").filter(name=>/\.ya?ml$/.test(name)).sort())
+      .toEqual(["ci.yml", "sentry-sourcemaps.yml"]);
     for(const name of ["setup-bun","setup-pg-client"]) expect(existsSync(`.github/actions/${name}/action.yml`)).toBe(false);
+  });
+  it("keeps source map upload outside automatic CI and restricted to main", () => {
+    const maps = readFileSync(".github/workflows/sentry-sourcemaps.yml", "utf8");
+    const triggers = maps.split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
+    expect(triggers?.match(/^ {2}[\w-]+:/gm)).toEqual(["  workflow_dispatch:"]);
+    expect(maps).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/main'\s*$/m);
+    expect(maps).not.toMatch(/actions\/upload-artifact|pull_request_target/);
   });
   it("uses read-only credentials and immutable external action references",()=> {
     expect(ci).toContain("contents: read");
