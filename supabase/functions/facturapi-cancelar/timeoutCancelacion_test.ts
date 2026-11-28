@@ -95,8 +95,8 @@ Deno.test("v13.821.6: si NO se pudo persistir verifying, persisted=false (el ind
   assertEquals(res, { persisted: false, cancellationStatus: "none" });
 });
 
-Deno.test("R4EF-06/facturas: el index llama al helper ANTES de responder (estructural)", async () => {
-  const src = (await Deno.readTextFile(new URL("./index.ts", import.meta.url))).replace(/\r\n/g, "\n");
+Deno.test("R4EF-06/facturas: el comando llama al helper ANTES de responder (estructural)", async () => {
+  const src = (await Deno.readTextFile(new URL("./ejecutarCancelacionFactura.ts", import.meta.url))).replace(/\r\n/g, "\n");
   assertStringIncludes(src, 'import { marcarTimeoutCancelacion } from "./timeoutCancelacion.ts";');
   const iRama = src.indexOf("err instanceof FacturapiTimeoutError");
   const iHelper = src.indexOf("marcarTimeoutCancelacion({", iRama);
@@ -113,7 +113,7 @@ Deno.test("R4EF-06/facturas: el index llama al helper ANTES de responder (estruc
 });
 
 Deno.test("v13.821.6: invoices.cancel usa el timeout propio (margen para persistir y responder)", async () => {
-  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const src = await Deno.readTextFile(new URL("./ejecutarCancelacionFactura.ts", import.meta.url));
   assertStringIncludes(src, "FACTURAPI_CANCEL_TIMEOUT_MS");
   const shared = await Deno.readTextFile(new URL("../_shared/facturapiClient.ts", import.meta.url));
   assertStringIncludes(shared, "export const FACTURAPI_CANCEL_TIMEOUT_MS = 22_000;");

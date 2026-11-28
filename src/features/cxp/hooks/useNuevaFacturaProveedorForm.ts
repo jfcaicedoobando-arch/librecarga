@@ -2,8 +2,8 @@
  * Hook controller para DialogNuevaFacturaProveedor.
  * Orquesta estado del formulario, parseo CFDI, validación y submit.
  */
-import { useRef, useState } from "react";
-import type { CapturaPendiente } from "../application/completarCapturaProveedor";
+import { useRef } from "react";
+import { useCapturaProveedorPendiente } from "./useCapturaProveedorPendiente";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
 import type { VinculosState } from "./useNuevaFacturaProveedorForm.vinculos";
@@ -38,9 +38,7 @@ export function useNuevaFacturaProveedorForm(
   const crear = useCrearFacturaProveedor();
   const manuales = useConceptosManuales();
   const manualTcRef = useRef(false);
-  const submitEnCurso = useRef(false);
-  const [enviando, setEnviando] = useState(false);
-  const [capturaPendiente, setCapturaPendiente] = useState<CapturaPendiente | null>(null);
+  const { capturaPendiente, setCapturaPendiente, enviando, enviar } = useCapturaProveedorPendiente();
   const s = useFacturaFormState(initialEmbarqueAdHoc);
   const {
     values, setValues, errors, setErrors, mode, setMode,
@@ -183,24 +181,7 @@ export function useNuevaFacturaProveedorForm(
     onPendiente: setCapturaPendiente,
   });
 
-  const submit = async () => {
-    if (submitEnCurso.current) return;
-    submitEnCurso.current = true;
-    setEnviando(true);
-    try {
-      if (capturaPendiente) {
-        if (await capturaPendiente.reintentar()) {
-          setCapturaPendiente(null);
-          await onSuccess(capturaPendiente.facturaId);
-        }
-      } else {
-        await iniciarCaptura();
-      }
-    } finally {
-      submitEnCurso.current = false;
-      setEnviando(false);
-    }
-  };
+  const submit = () => enviar(iniciarCaptura, onSuccess);
 
   return {
     values, errors, mode, setMode, total, pendingCfdi, cfdiConceptos, askCrearProv, setAskCrearProv,

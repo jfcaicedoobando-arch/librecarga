@@ -5,6 +5,12 @@ import type { CrmEtapaRow, CrmOportunidadRow } from "@/features/crm/hooks";
 import { useOportunidadDetalleActions as useActions } from "../../hooks/useOportunidadDetalleActions";
 
 const crear = vi.hoisted(() => vi.fn(async () => ({ id: "cot-1", folio: "COT-1" })));
+vi.mock("@/features/crm/hooks/useOportunidades", () => ({
+  useEliminarOportunidad: () => ({}),
+}));
+vi.mock("@/features/crm/hooks/useCrearCotizacionDesdeOportunidad", () => ({
+  useCrearCotizacionDesdeOportunidad: () => ({ mutateAsync: crear, isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", () => ({
   useOportunidadDetalleActions: (...args: Parameters<typeof useActions>) => useActions(...args),
   useEliminarOportunidad: () => ({}),

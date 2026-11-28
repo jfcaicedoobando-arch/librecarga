@@ -6,7 +6,7 @@
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { resolveSustitutaSnapshot } from "./cancelacion.ts";
 
-const indexSource = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+import { ejecutarCancelacionFactura } from "./ejecutarCancelacionFactura.ts";
 
 Deno.test("resolveSustitutaSnapshot: incluye organization_id en el select y en el resultado (shape)", () => {
   const cancelacionSource = Deno.readTextFileSync(new URL("./cancelacion.ts", import.meta.url));
@@ -15,23 +15,28 @@ Deno.test("resolveSustitutaSnapshot: incluye organization_id en el select y en e
   assert(typeof resolveSustitutaSnapshot === "function");
 });
 
-Deno.test("index.ts: rechaza sustituta de otra organización con 422 sustituta_otra_org (Ola 4 · N38)", () => {
-  assertStringIncludes(indexSource, "sustitutaOrgId");
-  assertStringIncludes(indexSource, '"sustituta_otra_org"');
-  // El guard debe ejecutarse DESPUÉS de cargar `factura` (para tener
-  // factura.organization_id) y ANTES de invocar a FacturAPI.
-  const idxCargaFactura = indexSource.indexOf('.from("facturas")');
-  const idxGuardCrossOrg = indexSource.indexOf("sustitutaOrgId !== factura.organization_id");
-  const idxLlamadaCancel = indexSource.indexOf('exigirInvoices(facturapi, "cancel").cancel');
-  assert(idxCargaFactura >= 0 && idxGuardCrossOrg > idxCargaFactura && idxGuardCrossOrg < idxLlamadaCancel,
-    "El guard cross-org debe ir después de cargar la factura y antes de llamar a FacturAPI");
-});
-
-Deno.test("index.ts: el guard cross-org responde 422 explícito", () => {
-  const guardIdx = indexSource.indexOf("sustitutaOrgId !== factura.organization_id");
-  const bloque = indexSource.slice(guardIdx, guardIdx + 300);
-  assertStringIncludes(bloque, "422");
-  assertStringIncludes(bloque, "sustituta_otra_org");
+Deno.test("cancelación rechaza con 422 una sustituta de otra organización", async () => {
+  const supabase = {
+    from() {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        async maybeSingle() {
+          return { data: filas.shift() };
+        },
+      };
+    },
+  } as unknown as Parameters<typeof ejecutarCancelacionFactura>[1];
+  const filas = [
+    { id: "sustituta", uuid_fiscal: "uuid-sat", facturapi_id: "facturapi-s", organization_id: "otra-org", ambiente: "sandbox" },
+    { id: "original", facturapi_id: "facturapi-o", organization_id: "org", ambiente: "sandbox", deleted_at: null },
+  ];
+  const respuesta = await ejecutarCancelacionFactura({
+    factura_id: "original", motivo: "01", sustituida_por_factura_id: "sustituta",
+  }, supabase, { id: "actor" } as Parameters<typeof ejecutarCancelacionFactura>[2],
+  (body, status) => Response.json(body, { status }));
+  assertEquals(respuesta.status, 422);
+  assertEquals((await respuesta.json()).error, "sustituta_otra_org");
 });
 
 Deno.test("resolveSustitutaSnapshot: ok:false cuando la sustituta no tiene uuid_fiscal/facturapi_id", async () => {

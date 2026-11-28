@@ -41,11 +41,6 @@ const CASOS: Array<{ file: string; tabla: string; minOcurrencias: number }> = [
     minOcurrencias: 1,
   },
   {
-    file: "src/features/tesoreria/services/conciliacionVincular.ts",
-    tabla: "bbva_movimientos",
-    minOcurrencias: 2,
-  },
-  {
     // desconciliar/ignorar salieron a este archivo por el límite de 200 líneas.
     file: "src/features/tesoreria/services/conciliacionEstados.ts",
     tabla: "bbva_movimientos",
@@ -75,6 +70,12 @@ describe("M6: soft-delete en tablas de dinero", () => {
       ).toBeGreaterThanOrEqual(minOcurrencias);
     },
   );
+
+  it("la transacción de conciliación sólo modifica movimientos vigentes y pendientes", () => {
+    const sql = readFileSync(path.join(ROOT, "drizzle/migrations/0122_arquitectura_captura_conciliacion_portal.sql"), "utf8");
+    const comando = sql.split("CREATE OR REPLACE FUNCTION public.conciliar_movimiento_pago(")[1]?.split("$fn$;")[0];
+    expect(comando).toMatch(/UPDATE public\.bbva_movimientos[\s\S]+?WHERE id = p_mov AND deleted_at IS NULL AND estado_conciliacion = 'Pendiente'/);
+  });
 
   it("deleteProveedor es soft-delete (no hard .delete())", () => {
     const src = readFileSync(

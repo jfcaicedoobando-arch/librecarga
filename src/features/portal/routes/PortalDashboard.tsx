@@ -81,24 +81,24 @@ export default function PortalDashboard() {
         clientes={clientes}
       />
 
-      <PortalDashboardDatos
-        cargando={cargando} resumen={resumen} errorEmb={errorEmb} errorClientes={errorClientes}
-        cotizaciones={cotizaciones} saldos={saldos}
-      />
+      {cargando ? <DashboardSkeleton kpis={3} charts={2} /> : (
+        <PortalDashboardDatos
+          resumen={resumen} errorEmb={errorEmb} errorClientes={errorClientes}
+          cotizaciones={cotizaciones} saldos={saldos}
+        />
+      )}
 
     </PortalPageShell>
   );
 }
 
-function PortalDashboardDatos({ cargando, resumen, errorEmb, errorClientes, cotizaciones, saldos }: {
-  cargando: boolean;
+function PortalDashboardDatos({ resumen, errorEmb, errorClientes, cotizaciones, saldos }: {
   resumen: ReturnType<typeof usePortalDashboardKpis>["data"];
   errorEmb: boolean;
   errorClientes: boolean;
   cotizaciones: { estado: string }[];
   saldos: ReturnType<typeof useEstadoCuenta>;
 }) {
-  if (cargando) return <DashboardSkeleton kpis={3} charts={2} />;
   const tieneDatos = !errorEmb || resumen !== undefined;
   const total = resumen?.total ?? 0;
   return (

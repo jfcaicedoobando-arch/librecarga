@@ -13,6 +13,12 @@ import NuevaActividadDialog from "@/features/crm/components/NuevaActividadDialog
 const crearLead = vi.fn(async () => ({ id: "lead-1" }));
 const crearActividad = vi.fn(async () => ({ id: "act-1" }));
 
+vi.mock("@/features/crm/hooks/leads/mutations", () => ({
+  useCrearLead: () => ({ mutateAsync: crearLead, isPending: false }),
+}));
+vi.mock("@/features/crm/hooks/useActividades", () => ({
+  useCrearActividad: () => ({ mutateAsync: crearActividad, isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", () => ({
   ACTIVIDAD_TIPOS: ["tarea", "llamada"] as const,
   LEAD_ESTADOS_MANUALES: ["Nuevo"] as const,

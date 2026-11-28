@@ -1,9 +1,6 @@
 /**
  * Estado del formulario de subida al buzón CxP: dos ranuras (PDF + XML),
  * lectura automática del CFDI y detección del proveedor por RFC.
- *
- * v13.506.0 — El operador también marca a qué conceptos de costo del embarque
- * corresponde el documento (sugerencia para contabilidad).
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emparejarArchivosEntrantes, validarParejaEntrante } from "@/lib/domain/facturasEntrantes";
@@ -11,10 +8,8 @@ import { extraerCfdiXmlMetaDeArchivo, metaCfdiUtil, type CfdiXmlMeta } from "@/l
 import { findProveedorByRfcEnOrg } from "@/features/proveedor/services/duplicadoRfc";
 import { notifyError } from "@/lib/ui/appFeedback";
 
-export interface ProveedorDetectado {
-  id: string;
-  nombre: string;
-}
+import { datosDeclarados, type ProveedorDetectado } from "./useSubirEntranteForm.datos";
+export type { ProveedorDetectado } from "./useSubirEntranteForm.datos";
 
 /** Concepto de costo marcado por el operador, con su importe sugerido. */
 export interface ConceptoSugeridoSeleccion {
@@ -196,19 +191,4 @@ export function useSubirEntranteForm({ organizationId }: Args) {
     toggleConcepto, setMontoConcepto, marcarSinCosto, usarSumaSugerida,
     agregarArchivos, quitarPdf, quitarXml, limpiar,
   };
-}
-
-function datosDeclarados(datos: {
-  meta: CfdiXmlMeta | null;
-  proveedorManual?: ProveedorDetectado | null;
-  proveedorDetectado: ProveedorDetectado | null;
-  montoManual?: number | null;
-  monedaManual?: string;
-}) {
-  const { meta, proveedorManual, proveedorDetectado, montoManual, monedaManual } = datos;
-  const proveedor = proveedorManual === undefined ? proveedorDetectado : proveedorManual;
-  const montoXml = meta?.subTotal != null && meta.subTotal > 0 ? meta.subTotal : meta?.total;
-  const montoDeclarado = montoManual === undefined ? montoXml ?? null : montoManual;
-  const monedaDeclarada = monedaManual ?? (meta?.moneda || "MXN");
-  return { proveedor, montoDeclarado, monedaDeclarada };
 }

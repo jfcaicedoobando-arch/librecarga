@@ -5,6 +5,12 @@ import NuevoLeadDialog from "@/features/crm/components/NuevoLeadDialog";
 const mutateAsync = vi.fn(async () => ({ id: "lead-1" }));
 const mutateActividad = vi.fn(async () => ({ id: "act-1" }));
 
+vi.mock("@/features/crm/hooks/leads/mutations", () => ({
+  useCrearLead: () => ({ mutateAsync, isPending: false }),
+}));
+vi.mock("@/features/crm/hooks/useActividades", () => ({
+  useCrearActividad: () => ({ mutateAsync: mutateActividad, isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", () => ({
   useCrearLead: () => ({ mutateAsync, isPending: false }),
   useCrearActividad: () => ({ mutateAsync: mutateActividad, isPending: false }),

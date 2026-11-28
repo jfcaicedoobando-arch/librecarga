@@ -2,7 +2,7 @@ import { notifyError } from "@/lib/ui/appFeedback";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSuperAdminOrg, listActiveOrganizations, setSuperAdminOrg } from "@/services/organization";
-import { syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
+import { revokeAuthOperations, syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 import { logger } from "@/lib/observability/logger";
 import type { Organization } from "./types";
 
@@ -66,6 +66,7 @@ export function useSuperAdminOrgs(userId: string | null) {
     const request = {};
     running.current = request;
     setBusy(true);
+    revokeAuthOperations();
     try {
       await setSuperAdminOrg(id);
       if (running.current !== request) return false;

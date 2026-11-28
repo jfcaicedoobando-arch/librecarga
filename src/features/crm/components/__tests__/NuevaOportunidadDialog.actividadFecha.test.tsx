@@ -13,6 +13,13 @@ import { actividadDefaultFechaMx } from "@/features/crm/domain/actividadDefaultF
 const crearOportunidad = vi.fn(async () => ({ id: "op-1" }));
 const crearActividad = vi.fn(async (_payload: { fecha_programada: string }) => ({ id: "act-1" }));
 
+vi.mock("@/features/crm/hooks/useOportunidades", () => ({
+  useCrearOportunidad: () => ({ mutateAsync: crearOportunidad, isPending: false }),
+  useActualizarOportunidad: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock("@/features/crm/hooks/useActividades", () => ({
+  useCrearActividad: () => ({ mutateAsync: crearActividad, isPending: false }),
+}));
 vi.mock("@/features/crm/hooks", () => ({
   useCrearOportunidad: () => ({ mutateAsync: crearOportunidad, isPending: false }),
   useActualizarOportunidad: () => ({ mutateAsync: vi.fn(), isPending: false }),

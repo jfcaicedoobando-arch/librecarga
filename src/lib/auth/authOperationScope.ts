@@ -9,10 +9,15 @@ let active: ActiveContext = { userId: null, organizationId: null };
 /** Incluye el tenant efectivo del superadmin, separado de su perfil de plataforma. */
 export function syncActiveOrganizationScope(next: ActiveContext): void {
   if (next.userId !== active.userId || next.organizationId !== active.organizationId) {
-    resetSessionCaches();
-    clearErrorReports();
+    revokeAuthOperations();
   }
   active = next;
+}
+
+/** Revoca continuaciones pendientes sin sustituir la identidad confirmada. */
+export function revokeAuthOperations() {
+  resetSessionCaches();
+  clearErrorReports();
 }
 
 function currentContext() {

@@ -40,7 +40,7 @@ describe("PagoFila real: ajustes fuera de la conciliación bancaria", () => {
     fila(pago({ es_ajuste: false, referencia: "Ajuste", metodo_pago: "Ajuste" }));
     fireEvent.click(screen.getByRole("button", { name: "Vincular banco" }));
     fireEvent.click(await screen.findByRole("button", { name: "Vincular" }));
-    await waitFor(() => expect(vincular).toHaveBeenCalledWith("mov", "cxp", "ajuste", "u"));
+    await waitFor(() => expect(vincular).toHaveBeenCalledWith("mov", "cxp", "ajuste"));
     expect(sugerir).toHaveBeenCalled();
   });
 });

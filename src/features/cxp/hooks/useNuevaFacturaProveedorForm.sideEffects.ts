@@ -1,9 +1,3 @@
-/**
- * Efectos secundarios "best-effort" del submit de captura de factura de proveedor:
- *  - Subida de XML/PDF al storage de CFDI.
- *  - Vinculación de la factura con conceptos_costo existentes o creación ad-hoc.
- * Extraídos del controller para mantenerlo bajo el límite Power of 10.
- */
 import { notifyBestEffortFallo } from "./useNuevaFacturaProveedorForm.bestEffort";
 
 import {
@@ -66,10 +60,6 @@ export async function uploadCfdiSafe(params: {
   }
 }
 
-/**
- * Resultado de la vinculación best-effort para que el submit consolide un
- * único toast de éxito (evita doble toast reportado por Karol, 13.219.1).
- */
 export interface VincularSafeResult {
   liquidados?: number;
   conceptoAdHocExpediente?: string;
