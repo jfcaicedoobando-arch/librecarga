@@ -25,7 +25,7 @@ export async function fetchCoordinadores(organizationId: string): Promise<{ opci
 export async function fetchCoordinadorCliente(clienteId: string, organizationId: string) {
   const row = await unwrap(
     supabase.from("clientes").select("coordinador_logistico_id")
-      .eq("id", clienteId).eq("organization_id", organizationId).maybeSingle(),
+      .eq("id", clienteId).eq("organization_id", organizationId).is("deleted_at", null).maybeSingle(),
   );
   return row?.coordinador_logistico_id ?? null;
 }

@@ -9,19 +9,30 @@ export function prepararCostosConOrigen(costos: FilaCostoLocal[], ventas: Concep
     venta_vinculo_pendiente: hayVentas && !ventas.some(v => !!c.origen_venta_id && v.origen_costo_id === c.origen_venta_id) }));
 }
 
+function patchIvaCosto(costo: FilaCostoLocal, tasaIva: number, previo?: FilaCostoLocal) {
+  if (!previo || previo.aplica_iva === costo.aplica_iva || costo.aplica_iva === undefined) return null;
+  return {
+    aplica_iva: costo.aplica_iva,
+    tasa_iva_aplicada: costo.aplica_iva ? (costo.tasa_iva_aplicada ?? tasaIva) : 0,
+  };
+}
+
 export function actualizarVentaVinculada(venta: ConceptoVentaCotizacion, costo: FilaCostoLocal, tasaIva: number, previo?: FilaCostoLocal): ConceptoVentaCotizacion {
   const cambiaCantidad = !previo || previo.cantidad !== costo.cantidad;
   const cambiaPrecio = !previo || previo.precio_venta !== costo.precio_venta;
+  const ivaPatch = patchIvaCosto(costo, tasaIva, previo);
   const actualizada = { ...venta, origen_costo_id: costo.origen_venta_id ?? undefined,
     cantidad: cambiaCantidad ? costo.cantidad : venta.cantidad,
     precio_unitario: cambiaPrecio ? costo.precio_venta : venta.precio_unitario,
-    moneda: !previo || previo.moneda !== costo.moneda ? costo.moneda : venta.moneda };
-  return { ...actualizada, total: cambiaCantidad || cambiaPrecio
+    moneda: !previo || previo.moneda !== costo.moneda ? costo.moneda : venta.moneda,
+    ...(ivaPatch ?? {}),
+  };
+  return { ...actualizada, total: cambiaCantidad || cambiaPrecio || ivaPatch !== null
     ? calcularTotalConIVA(subtotalLinea(actualizada.cantidad, actualizada.precio_unitario), resolverTasaConcepto(actualizada, actualizada.tasa_iva_aplicada ?? tasaIva))
     : venta.total };
 }
 
-const firma = (c: FilaCostoLocal) => JSON.stringify([c.concepto, c.moneda, c.unidad_medida, c.cantidad, c.precio_venta, c.notas]);
+const firma = (c: FilaCostoLocal) => JSON.stringify([c.concepto, c.moneda, c.unidad_medida, c.cantidad, c.precio_venta, c.notas, c.aplica_iva]);
 
 /** Update only linked changed costs. Manual and unresolved legacy entries survive. */
 export function sincronizarVentasConCostos(costos: FilaCostoLocal[], anteriores: FilaCostoLocal[], ventas: ConceptoVentaCotizacion[], tasaIva: number) {

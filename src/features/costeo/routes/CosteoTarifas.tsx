@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
 import { Plus, Plane, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/query";
+import { invalidateTarifasGraph } from "@/features/costeo/hooks/invalidateTarifasGraph";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { useState } from "react";
 import { NuevaTarifaMultimodoDialog } from "@/features/costeo/tarifario/multimodo/NuevaTarifaMultimodoDialog";
 import { ImportarMultimodoDialog } from "@/features/costeo/tarifario/multimodo/ImportarMultimodoDialog";
@@ -35,6 +36,30 @@ import {
   destinoDe, etiquetaRutaCompleta, origenDe,
 } from "@/features/costeo/utils/puertoLabel";
 
+function useFiltrosCatalogoCosteo(
+  rutaIdFromUrl: string | null,
+  primeraTarifa: ReturnType<typeof useCosteoTarifasPageState>["tarifas"][number] | undefined,
+) {
+  const agentesQ = useCosteoAgentes();
+  const tiposQ = useTiposContenedor();
+  const rutasQ = useCosteoRutas();
+  const agentes = agentesQ.data ?? [];
+  const tipos = tiposQ.data ?? [];
+  const rutas = rutasQ.data ?? [];
+  const rutaUrl = rutas.find((r) => r.id === rutaIdFromUrl);
+  const rutaLabel = primeraTarifa
+    ? etiquetaRutaCompleta(origenDe(primeraTarifa), destinoDe(primeraTarifa))
+    : rutaUrl ? `${rutaUrl.puerto_origen_nombre ?? "—"} → ${rutaUrl.puerto_destino_nombre ?? "—"}` : "ruta seleccionada";
+  const catalogosConError = agentesQ.isError || tiposQ.isError || rutasQ.isError;
+  const retryingCatalogos = agentesQ.isFetching || tiposQ.isFetching || rutasQ.isFetching;
+  const reintentarCatalogos = () => {
+    if (agentesQ.isError) void agentesQ.refetch();
+    if (tiposQ.isError) void tiposQ.refetch();
+    if (rutasQ.isError) void rutasQ.refetch();
+  };
+  return { agentes, tipos, rutaLabel, catalogosConError, retryingCatalogos, reintentarCatalogos };
+}
+
 export default function CosteoTarifas() {
   const [params, setParams] = useSearchParams();
   const tabUrl = params.get("tab");
@@ -49,15 +74,9 @@ export default function CosteoTarifas() {
   const [multimodo, setMultimodo] = useState(false);
   const [importarMm, setImportarMm] = useState(false);
   const qc = useQueryClient();
-  const { data: agentes = [] } = useCosteoAgentes();
-  const { data: tipos = [] } = useTiposContenedor();
-
-  const { data: rutas = [] } = useCosteoRutas();
-  const rutaUrl = rutas.find((r) => r.id === s.rutaIdFromUrl);
-  // P2-A2: el contexto de ruta se muestra aunque la ruta no tenga tarifas.
-  const rutaLabel = s.tarifas[0]
-    ? etiquetaRutaCompleta(origenDe(s.tarifas[0]), destinoDe(s.tarifas[0]))
-    : rutaUrl ? `${rutaUrl.puerto_origen_nombre ?? "—"} → ${rutaUrl.puerto_destino_nombre ?? "—"}` : "ruta seleccionada";
+  const {
+    agentes, tipos, rutaLabel, catalogosConError, retryingCatalogos, reintentarCatalogos,
+  } = useFiltrosCatalogoCosteo(s.rutaIdFromUrl, s.tarifas[0]);
 
   return (
     <PageContainer className="short:space-y-3">
@@ -112,6 +131,15 @@ export default function CosteoTarifas() {
                   Limpiar filtro
                 </Button>
               </div>
+            )}
+
+            {catalogosConError && (
+              <ErrorStateInline
+                title="No se pudieron cargar todos los catálogos de filtro"
+                message="Algunos selectores de agente, contenedor o ruta pueden estar incompletos."
+                onRetry={reintentarCatalogos}
+                retrying={retryingCatalogos}
+              />
             )}
 
             {/* CosteoTarifasFiltros conservado: interfaz compleja de 5 dimensiones */}
@@ -191,7 +219,7 @@ export default function CosteoTarifas() {
       </Tabs>
       <NuevaTarifaMultimodoDialog open={multimodo} onOpenChange={setMultimodo} />
       <ImportarMultimodoDialog open={importarMm} onOpenChange={setImportarMm}
-        onDone={() => void qc.invalidateQueries({ queryKey: queryKeys.costeo.tarifas.all })} />
+        onDone={() => void invalidateTarifasGraph(qc)} />
     </PageContainer>
   );
 }

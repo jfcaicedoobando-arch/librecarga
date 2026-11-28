@@ -41,6 +41,7 @@ export interface EmbudoRow {
   tipo: string;
   count: number;
   monto: number;
+  montosPorMoneda?: SubtotalMoneda[];
 }
 
 /**
@@ -83,13 +84,21 @@ export function computeTopDeals(ops: OpRow[], limit = 5): TopDeal[] {
       probabilidad: Number(o.probabilidad ?? 0),
       ponderado: Number(o.monto_estimado ?? 0) * (Number(o.probabilidad ?? 0) / 100),
     }))
-    .sort((a, b) => b.ponderado - a.ponderado)
+    .sort((a, b) => {
+      const ma = (a.moneda || "MXN").toUpperCase();
+      const mb = (b.moneda || "MXN").toUpperCase();
+      if (ma !== mb) return ma.localeCompare(mb);
+      return b.ponderado - a.ponderado;
+    })
     .slice(0, limit);
 }
 
 export function computeEmbudo(ops: OpRow[], etapas: EtapaRow[]): EmbudoRow[] {
   return etapas.map((et) => {
     const stageOps = ops.filter((o) => o.etapa_id === et.id);
+    const montosPorMoneda = agruparMontosPorMonedaOrdenado(
+      stageOps.map((o) => ({ monto: o.monto_estimado, moneda: o.moneda })),
+    );
     return {
       etapa_id: et.id,
       nombre: et.nombre,
@@ -97,6 +106,7 @@ export function computeEmbudo(ops: OpRow[], etapas: EtapaRow[]): EmbudoRow[] {
       tipo: et.tipo,
       count: stageOps.length,
       monto: stageOps.reduce((s, o) => s + Number(o.monto_estimado ?? 0), 0),
+      montosPorMoneda,
     };
   });
 }

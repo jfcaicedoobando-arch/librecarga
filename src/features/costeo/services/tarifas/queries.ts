@@ -3,6 +3,9 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { CosteoTarifa, CosteoTarifaRecargo, CosteoTarifaRow } from "@/features/costeo/types";
+import { calcularTotalComparableTarifa } from "@/features/costeo/domain/totalComparable";
+import { fetchHistorialTcDof } from "@/features/catalogos/services/tipoCambioDof";
+import type { TiposCambio } from "@/lib/financial/convertir";
 import { CAP_LISTA } from "@/constants/queryCaps";
 import { todayLocalISO } from "@/lib/date/today";
 
@@ -72,11 +75,14 @@ function identidadPuertos(ruta?: {
   };
 }
 
-function mapRow(r: RawRow): CosteoTarifaRow {
+function mapRow(r: RawRow, tc: TiposCambio = {}): CosteoTarifaRow {
   const recargos = r.recargos ?? [];
-  const recargos_total = recargos
-    .filter((x) => x.incluido_en_total)
-    .reduce((acc, x) => acc + Number(x.monto || 0), 0);
+  const { recargos_total, total_comparable, fx_incompleto } = calcularTotalComparableTarifa(
+    r.flete_base,
+    r.moneda,
+    recargos,
+    tc,
+  );
   return {
     ...r,
     agente_nombre: r.costeo_agentes?.nombre ?? "—",
@@ -85,7 +91,8 @@ function mapRow(r: RawRow): CosteoTarifaRow {
     ...identidadPuertos(r.costeo_rutas),
     recargos,
     recargos_total,
-    total_comparable: Number(r.flete_base || 0) + recargos_total,
+    total_comparable,
+    fx_incompleto,
   };
 }
 
@@ -96,9 +103,35 @@ export interface FetchTarifasFilters {
   rutaId?: string;
 }
 
+function requiereTcDof(rows: readonly RawRow[]): boolean {
+  return rows.some((r) => {
+    const monBase = (r.moneda || "USD").toUpperCase();
+    return (r.recargos ?? []).some(
+      (x) => x.incluido_en_total && (x.moneda || monBase).toUpperCase() !== monBase,
+    );
+  });
+}
+
+async function resolverTasasDof(rows: readonly RawRow[], tc?: TiposCambio): Promise<TiposCambio> {
+  if (tc) return tc;
+  if (!requiereTcDof(rows)) return {};
+  try {
+    const hist = await fetchHistorialTcDof(1);
+    const fila = hist[0];
+    if (!fila) return {};
+    return {
+      usd: Number(fila.usd_mxn) > 1 ? Number(fila.usd_mxn) : null,
+      eur: fila.eur_mxn != null && Number(fila.eur_mxn) > 1 ? Number(fila.eur_mxn) : null,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export async function fetchCosteoTarifas(
   organizationId: string,
   filters: FetchTarifasFilters = {},
+  tc?: TiposCambio,
 ): Promise<CosteoTarifaRow[]> {
   let q = supabase
     .from("costeo_tarifas")
@@ -123,7 +156,9 @@ export async function fetchCosteoTarifas(
   const { data, error } = await q;
   if (error) throw error;
   // SAFE-CAST: la query usa select() con join anidado; el cliente generado infiere `never` por el alias de relación.
-  return ((data ?? []) as unknown as RawRow[]).map(mapRow);
+  const rows = (data ?? []) as unknown as RawRow[];
+  const tasas = await resolverTasasDof(rows, tc);
+  return rows.map((r) => mapRow(r, tasas));
 }
 
 export interface TarifaResumen {

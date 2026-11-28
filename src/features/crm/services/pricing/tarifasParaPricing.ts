@@ -22,7 +22,8 @@ export async function listarTarifasParaPricing(): Promise<TarifaParaPricing[]> {
   const { data, error } = await supabase
     .from("costeo_tarifas")
     .select("id, naviera_id, moneda, flete_base, transit_time_dias, costeo_agentes(nombre), navieras(name)")
-    .eq("estado_aprobacion", "aprobada")
+    .eq("estado", "vigente")
+    .eq("estado_aprobacion", "vigente")
     .lte("vigente_desde", hoy)
     .gte("vigente_hasta", hoy)
     .order("flete_base", { ascending: true })

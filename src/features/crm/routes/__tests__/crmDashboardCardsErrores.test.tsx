@@ -5,21 +5,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-const vm = {
+const dashboardData = {
   isLoading: false, isError: false, refetch: vi.fn(),
-  cotsSinResp: [], cotsError: false, cotsRefetch: vi.fn(),
-  nba: [], nbaLoading: false, nbaError: false, nbaRefetch: vi.fn(),
-  actividadesHoy: [], cerrandoSemana: [], leadsSinContactar: [],
-  kpis: {
-    leads: 0, oportunidadesAbiertas: 0, actividadesPendientes: 0,
-    pipelinePonderado: 0, pipelinePonderadoPorMoneda: [],
+  data: {
+    misActividadesHoy: [], cerrandoEstaSemana: [], leadsSinContactar: [],
+    topDeals: [], embudo: [],
+    kpis: {
+      leads: 0, oportunidadesAbiertas: 0, actividadesPendientes: 0,
+      pipelinePonderado: 0, pipelinePonderadoPorMoneda: [],
+    },
   },
 };
 const reportes = vi.fn();
 const forecast = vi.fn();
 
 vi.mock("@/features/crm/hooks", () => ({
-  useCrmInicioVM: () => vm,
+  useCrmDashboardData: () => dashboardData,
   useReportesCRM: (...a: unknown[]) => reportes(...a),
   useForecast: (...a: unknown[]) => forecast(...a),
 }));

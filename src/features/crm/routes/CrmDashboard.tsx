@@ -12,7 +12,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { KpiStrip } from "@/components/shared/KpiStrip";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { formatCurrencyCompact, porcentajeEntero } from "@/lib/formatters";
-import { useCrmInicioVM, useForecast, useReportesCRM } from "@/features/crm/hooks";
+import { useCrmDashboardData, useForecast, useReportesCRM } from "@/features/crm/hooks";
 import { primerDiaMesMx, ultimoDiaMesMx } from "@/lib/date/mx";
 import LeaderboardVendedores from "@/features/crm/components/LeaderboardVendedores";
 import { PricingResumenCards } from "@/features/crm/components/PricingResumenCards";
@@ -111,10 +111,36 @@ function ForecastMesCard() {
   );
 }
 
+function PipelineValorKpi({
+  isLoading,
+  porMoneda,
+}: {
+  isLoading: boolean;
+  porMoneda: ReadonlyArray<{ moneda: string; total: number }>;
+}) {
+  const multiples = porMoneda.length > 1;
+  const value = isLoading
+    ? "…"
+    : multiples
+      ? "Varias monedas"
+      : formatCurrencyCompact(porMoneda[0]?.total ?? 0, porMoneda[0]?.moneda ?? "MXN");
+  const valueTooltip = multiples
+    ? porMoneda.map((s) => formatCurrencyCompact(s.total, s.moneda)).join(" · ")
+    : undefined;
+  return (
+    <StatStripItem
+      icon={TrendingUp}
+      label="Valor ponderado de oportunidades"
+      value={value}
+      valueTooltip={valueTooltip}
+    />
+  );
+}
+
 export default function CrmDashboard() {
   useDocumentTitle('Resumen ejecutivo CRM');
-  const vm = useCrmInicioVM();
-  const { isLoading, isError, refetch } = vm;
+  const { data, isLoading, isError, refetch } = useCrmDashboardData();
+  const kpis = data?.kpis;
 
   return (
     <PageContainer>
@@ -131,31 +157,11 @@ export default function CrmDashboard() {
         errorDescription="Revisa tu conexión y vuelve a intentar."
       >
         <KpiStrip desktopCols={4} className="sm:border sm:rounded-md sm:bg-card sm:overflow-hidden sm:gap-0">
-          <StatStripItem icon={Users} label="Leads en cartera" value={v(isLoading, vm.kpis.leads)} />
-          <StatStripItem icon={Target} label="Oportunidades abiertas" value={v(isLoading, vm.kpis.oportunidadesAbiertas)} />
-          <StatStripItem icon={Activity} label="Actividades pendientes" value={v(isLoading, vm.kpis.actividadesPendientes)} />
+          <StatStripItem icon={Users} label="Leads en cartera" value={v(isLoading, kpis?.leads)} />
+          <StatStripItem icon={Target} label="Oportunidades abiertas" value={v(isLoading, kpis?.oportunidadesAbiertas)} />
+          <StatStripItem icon={Activity} label="Actividades pendientes" value={v(isLoading, kpis?.actividadesPendientes)} />
           {/* Hallazgo #5: nunca sumar monedas distintas ni etiquetarlas como MXN. */}
-          <StatStripItem
-            icon={TrendingUp}
-            label="Valor ponderado de oportunidades"
-            value={
-              isLoading
-                ? "…"
-                : vm.kpis.pipelinePonderadoPorMoneda.length > 1
-                  ? "Varias monedas"
-                  : formatCurrencyCompact(
-                      vm.kpis.pipelinePonderadoPorMoneda[0]?.total ?? 0,
-                      vm.kpis.pipelinePonderadoPorMoneda[0]?.moneda ?? "MXN",
-                    )
-            }
-            valueTooltip={
-              vm.kpis.pipelinePonderadoPorMoneda.length > 1
-                ? vm.kpis.pipelinePonderadoPorMoneda
-                    .map((s) => formatCurrencyCompact(s.total, s.moneda))
-                    .join(" · ")
-                : undefined
-            }
-          />
+          <PipelineValorKpi isLoading={isLoading} porMoneda={kpis?.pipelinePonderadoPorMoneda ?? []} />
 
         </KpiStrip>
 

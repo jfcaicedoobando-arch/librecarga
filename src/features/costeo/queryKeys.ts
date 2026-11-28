@@ -5,13 +5,18 @@
 export const costeo = {
   all: ["costeo"] as const,
   tarifario: {
+    tarifasRoot: ["tarifario", "tarifas"] as const,
     entidades: (tipo: string) => ["tarifario", "entidades", tipo] as const,
     cargos: (tipo: string) => ["tarifario", "cargos", tipo] as const,
-    tarifas: (filtro: string) => ["tarifario", "tarifas", filtro] as const,
+    tarifas: (filtro: string, hoy?: string) =>
+      (hoy ? ["tarifario", "tarifas", filtro, hoy] : ["tarifario", "tarifas", filtro]) as const,
   },
 
   tarifas: {
     all: ["costeo", "tarifas"] as const,
+    topRoot: ["costeo", "top-tarifas"] as const,
+    resumenRoot: ["tarifas", "resumen"] as const,
+    diagnosticoRoot: ["costeo", "diagnostico-tarifas"] as const,
     list: (organizationId: string | null | undefined, filters: unknown = {}) =>
       ["costeo", "tarifas", organizationId, filters] as const,
     recargos: (tarifaId: string) => ["costeo", "tarifa-recargos", tarifaId] as const,

@@ -40,7 +40,7 @@ describe("buildCostosLCLManual", () => {
     });
     expect(filas).toHaveLength(1);
     expect(filas[0].cantidad).toBe(1);
-    expect(filas[0].costo_unitario).toBe(100);
+    expect(filas[0].costo_unitario).toBe(500);
     expect(filas[0].precio_venta).toBe(500);
     expect(filas[0].unidad_medida).toBe("Servicio");
     expect(filas[0].notas).toMatch(/aplica mínimo/i);

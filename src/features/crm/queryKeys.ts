@@ -1,4 +1,7 @@
 export const crm = {
+  pricingTarifas: ["crm", "pricing", "tarifas"] as const,
+  pricingTarifasAereasRoot: ["pricing", "tarifas-aereas"] as const,
+  pricingTarifasTerrestresRoot: ["pricing", "tarifas-terrestres"] as const,
   brokerSolicitudes: {
     all: ["crm", "broker-solicitudes"] as const,
     list: (orgId: string | null) => ["crm", "broker-solicitudes", orgId] as const,

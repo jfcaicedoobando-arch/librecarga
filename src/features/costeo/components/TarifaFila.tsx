@@ -19,6 +19,7 @@ export interface FilaTarifa {
   flete_base: number | string;
   recargos_total: number;
   total_comparable: number;
+  fx_incompleto?: boolean;
   vigente_desde: string;
   vigente_hasta: string;
   estado: CosteoTarifaEstado;
@@ -124,6 +125,9 @@ export function TarifaFila({
         <div className="hidden text-label text-muted-foreground 2xl:block">
           Flete {usd(Number(t.flete_base))} · Recargos {usd(t.recargos_total)}
         </div>
+        {t.fx_incompleto && (
+          <div className="text-label text-warning">Sin TC DOF para recargos en otra moneda</div>
+        )}
         {delta > 0 && (
           <div className="text-label text-muted-foreground">+{usd(delta)} vs mejor</div>
         )}

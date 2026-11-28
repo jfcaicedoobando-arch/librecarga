@@ -1,4 +1,4 @@
-import { isoUtcDay } from "@/lib/date/mx";
+import { addDaysIso } from "@/lib/date/dateOnly";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface MarcarFacturadaParams {
@@ -10,9 +10,7 @@ export interface MarcarFacturadaParams {
 }
 
 function addDays(yyyyMmDd: string, days: number): string {
-  const d = new Date(yyyyMmDd + "T00:00:00");
-  d.setDate(d.getDate() + days);
-  return isoUtcDay(d);
+  return addDaysIso(yyyyMmDd, days) ?? yyyyMmDd;
 }
 
 /** Sube un archivo opcional al bucket privado `facturas`. Devuelve el path o null. */

@@ -13,7 +13,12 @@ import {
   esVencidoPorDias,
   esVencidoPorDiasParaVencer,
 } from "@/lib/domain/vencimiento";
+import Decimal from "decimal.js";
 import { aMxn } from "@/lib/financial/convertir";
+import { sumarMontos } from "@/lib/financial/financialUtils";
+
+const sumExact = (xs: readonly number[]): number =>
+  xs.reduce((acc, x) => acc.plus(Number.isFinite(x) ? x : 0), new Decimal(0)).toNumber();
 
 
 const num = (v: number | string | null | undefined): number => Number(v ?? 0) || 0;
@@ -49,26 +54,26 @@ function bucketVacio(): SaldosPorMonedaCartera {
 
 function acumular(bucket: SaldosPorMonedaCartera, moneda: string, s: number): void {
   const m = (moneda || "MXN").toUpperCase();
-  if (m === "MXN") bucket.MXN += s;
-  else if (m === "USD") bucket.USD += s;
-  else bucket.otras[m] = (bucket.otras[m] ?? 0) + s;
+  if (m === "MXN") bucket.MXN = new Decimal(bucket.MXN).plus(s).toNumber();
+  else if (m === "USD") bucket.USD = new Decimal(bucket.USD).plus(s).toNumber();
+  else bucket.otras[m] = new Decimal(bucket.otras[m] ?? 0).plus(s).toNumber();
 }
 
 export function resumirCartera(rows: CarteraPendienteRow[]): CarteraSummary {
   const saldosNativos = bucketVacio();
   const vencidoNativo = bucketVacio();
-  let totalSaldo = 0;
+  const totales: number[] = [];
   let vencidasCount = 0;
-  let vencidoSaldo = 0;
+  const vencidos: number[] = [];
 
   for (const r of rows) {
     const s = num(r.saldo);
     const moneda = (r as { moneda?: string }).moneda ?? "MXN";
     acumular(saldosNativos, moneda, s);
-    totalSaldo += s;
+    totales.push(s);
     if (esVencidoPorDias(r.dias_vencido)) {
       vencidasCount += 1;
-      vencidoSaldo += s;
+      vencidos.push(s);
       acumular(vencidoNativo, moneda, s);
     }
   }
@@ -78,9 +83,9 @@ export function resumirCartera(rows: CarteraPendienteRow[]): CarteraSummary {
     saldosNativos,
     vencidasCount,
     vencidoNativo,
-    totalSaldo,
+    totalSaldo: sumarMontos(totales),
     vencidas: vencidasCount,
-    vencidoSaldo,
+    vencidoSaldo: sumarMontos(vencidos),
   };
 }
 
@@ -120,9 +125,11 @@ export interface CxpPagarSummary {
 
 export function resumirCxpPorPagar(rows: CxpPorPagarRow[]): CxpPagarSummary {
   let vencidas = 0;
-  let saldoMXN = 0;
+  const mxns: number[] = [];
   let faltaTipoCambio = 0;
-  const porMoneda = { MXN: 0, USD: 0, EUR: 0 };
+  const mxnList: number[] = [];
+  const usdList: number[] = [];
+  const eurList: number[] = [];
 
   for (const r of rows) {
     const saldo = num(r.saldo);
@@ -130,17 +137,26 @@ export function resumirCxpPorPagar(rows: CxpPorPagarRow[]): CxpPagarSummary {
     // `dias_para_vencer` invierte el signo respecto a CxC: el canon lo normaliza.
     if (esVencidoPorDiasParaVencer(r.dias_para_vencer)) vencidas += 1;
 
-    if (moneda === "MXN" || moneda === "USD" || moneda === "EUR") {
-      porMoneda[moneda] += saldo;
-    }
+    if (moneda === "MXN") mxnList.push(saldo);
+    else if (moneda === "USD") usdList.push(saldo);
+    else if (moneda === "EUR") eurList.push(saldo);
     // El campo histórico `tipo_cambio_usd` guarda el TC documental también para EUR.
     const conv = aMxn(saldo, moneda, r.tipo_cambio_usd);
-    if (conv.completo) saldoMXN += conv.monto;
+    if (conv.completo) mxns.push(conv.monto);
     else faltaTipoCambio += 1;
   }
 
-
-  return { total: rows.length, vencidas, saldoMXN, porMoneda, faltaTipoCambio };
+  return {
+    total: rows.length,
+    vencidas,
+    saldoMXN: sumarMontos(mxns),
+    porMoneda: {
+      MXN: sumExact(mxnList),
+      USD: sumExact(usdList),
+      EUR: sumExact(eurList),
+    },
+    faltaTipoCambio,
+  };
 }
 
 /** Variante visual del badge según días para vencer. */

@@ -23,14 +23,43 @@ import { hoyMx } from "@/lib/date/mx";
 import { agruparTarifas, FILTROS_VIGENCIA, listarTarifasTarifario, type FilaTarifario, type FiltroVigencia } from "./tarifarioService";
 const fecha = (d: string | null) => (d ? formatDate(d) : "—");
 
-function aCsv(f: FilaTarifario) {
+const esModoExtra = (modo?: string) => Boolean(modo && modo !== "Marítimo");
+
+function csvContenedor20(f: FilaTarifario, t: FilaTarifario["base"], extra: boolean) {
   return {
-    origen: f.origen, destino: f.destino, tipo: "FCL", agente: f.agente, naviera: f.naviera,
-    t20: f.tarifa20?.flete_base ?? "", moneda20: f.tarifa20?.moneda ?? "",
-    t40: f.tarifa40?.flete_base ?? "", moneda40: f.tarifa40?.moneda ?? "",
-    desde: f.base.vigente_desde ?? "", hasta: f.base.vigente_hasta ?? "",
-    dias: f.base.dias_libres_demoras ?? "", obs: f.base.notas ?? "",
+    t20: f.tarifa20?.flete_base ?? (extra ? t.flete_base : ""),
+    moneda20: f.tarifa20?.moneda ?? (extra ? t.moneda : ""),
   };
+}
+
+function csvMetadata(t: FilaTarifario["base"]) {
+  return {
+    desde: t.vigente_desde ?? "",
+    hasta: t.vigente_hasta ?? "",
+    dias: t.dias_libres_demoras ?? "",
+    obs: t.notas ?? "",
+  };
+}
+
+function filaBaseACsv(f: FilaTarifario, origen: string, destino: string, t = f.base) {
+  const extra = esModoExtra(t.modo);
+  return {
+    origen, destino, tipo: extra ? t.modo! : "FCL",
+    agente: t.agente?.nombre ?? f.agente, naviera: t.naviera?.name ?? f.naviera,
+    ...csvContenedor20(f, t, extra),
+    t40: f.tarifa40?.flete_base ?? "", moneda40: f.tarifa40?.moneda ?? "",
+    ...csvMetadata(t),
+  };
+}
+
+function aCsv(f: FilaTarifario) {
+  if (!f.tarifa20 && !f.tarifa40 && f.otras.length > 0) {
+    return f.otras.map((t) => {
+      const [oriMm, destMm] = rutaTarifarioMultimodo(t);
+      return filaBaseACsv(f, oriMm || f.origen, destMm || f.destino, t);
+    });
+  }
+  return [filaBaseACsv(f, f.origen, f.destino)];
 }
 
 const columns = defineColumns<FilaTarifario>([
@@ -56,7 +85,11 @@ export function TarifasBaseTab({ puedeEditar }: { puedeEditar: boolean }) {
   const [nueva, setNueva] = useState(false);
   const [importar, setImportar] = useState(false);
   const [extraer, setExtraer] = useState(false);
-  const q = useQuery({ queryKey: costeo.tarifario.tarifas(filtro), queryFn: () => listarTarifasTarifario(filtro, hoyMx()) });
+  const hoy = hoyMx();
+  const q = useQuery({
+    queryKey: costeo.tarifario.tarifas(filtro, hoy),
+    queryFn: () => listarTarifasTarifario(filtro, hoy),
+  });
   const etiquetaFiltro = FILTROS_VIGENCIA.find((f) => f.valor === filtro)?.etiqueta ?? "";
   const filas = useMemo(() => {
     const t = texto.trim().toLowerCase();
@@ -85,7 +118,7 @@ export function TarifasBaseTab({ puedeEditar }: { puedeEditar: boolean }) {
           cargando={q.isFetching} error={q.isError}
           hayFilas={filas.length > 0} onExtraer={() => setExtraer(true)}
           onImportar={() => setImportar(true)} onNueva={() => setNueva(true)}
-          onDownload={() => exportToCsv(`tarifario-${hoyMx()}.csv`, ENCABEZADOS_TARIFARIO, filas.map(aCsv))} />
+          onDownload={() => exportToCsv(`tarifario-${hoyMx()}.csv`, ENCABEZADOS_TARIFARIO, filas.flatMap(aCsv))} />
       </div>
       <ResponsiveDataTable columns={columns} data={data} rowKey={(f) => f.clave} isLoading={q.isLoading}
         mobileCard={(fila) => <TarifaBaseCard fila={fila} />} density={TABLE_DENSITY.listado}

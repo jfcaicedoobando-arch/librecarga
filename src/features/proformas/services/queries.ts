@@ -88,7 +88,10 @@ export async function fetchProformaPorId(id: string): Promise<ProformaDetalleFul
  * facturadas). Usado por el listado unificado `/proformas` donde el usuario
  * filtra por estado en la UI. No filtra por `estado_revision`.
  */
-export async function fetchProformasTodas(organizationId: string): Promise<ProformaConFactura[]> {
+export async function fetchProformasTodas(
+  organizationId: string,
+  tasaIva: number = TASA_IVA,
+): Promise<ProformaConFactura[]> {
   const rows = fromDb<ProformaListaRow[]>(
     await unwrapOr(
       supabase
@@ -109,7 +112,7 @@ export async function fetchProformasTodas(organizationId: string): Promise<Profo
   return rows.map(({ cliente_autorizacion, conceptos_lista, consolidados_lista, ...proforma }) => {
     const conceptos = (proforma.es_consolidada ? consolidados_lista : conceptos_lista)
       ?.filter((c) => !c.deleted_at) ?? [];
-    const calculo = calcularTotalesProformaConRespaldo(proforma, conceptos, TASA_IVA);
+    const calculo = calcularTotalesProformaConRespaldo(proforma, conceptos, tasaIva);
     return mergeFacturasVinculadas({
       ...proforma,
       // Un snapshot legacy ausente no demuestra que el importe histórico sea cero.
@@ -140,6 +143,7 @@ export async function fetchProformasPendientes(
       .neq("estado_proforma", "cancelada")
       .is("factura_id", null)
       .is("deleted_at", null)
+      .is("conceptos_venta.deleted_at", null)
       .order("created_at", { ascending: false }),
     [],
   );

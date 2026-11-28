@@ -48,6 +48,7 @@ export const embarques = {
   // seguros, sinComision). El prefijo plural `all` (['embarques']) NO cubre
   // este árbol: toda mutación que afecte esas sub-queries debe invalidar su
   // key exacta o este prefijo — invalidar sólo `all` deja la pantalla obsoleta.
+  singleRoot: ['embarque'] as const,
   single: (id?: string) => ['embarque', id] as const,
   bitacora: (embarqueId?: string, expediente?: string) =>
     ['embarques', 'bitacora', embarqueId, expediente] as const,

@@ -173,7 +173,7 @@ export async function updateSeguroEmbarque(
   id: string,
   patch: Partial<SeguroEmbarqueInput>,
 ): Promise<void> {
-  await run(supabase.from("seguros_embarque").update(patch).eq("id", id));
+  await run(supabase.from("seguros_embarque").update(patch).eq("id", id).is("deleted_at", null));
   await registrarBitacoraEmbarque({
     accion: "Actualizó seguro de embarque",
     entidadId: patch.embarque_id,
@@ -181,15 +181,25 @@ export async function updateSeguroEmbarque(
   });
 }
 
-export async function deleteSeguroEmbarque(id: string): Promise<void> {
+export async function deleteSeguroEmbarque(id: string, embarqueId?: string): Promise<void> {
+  let targetEmbarqueId = embarqueId;
+  if (!targetEmbarqueId) {
+    const fila = await unwrapOr(
+      supabase.from("seguros_embarque").select("embarque_id").eq("id", id).is("deleted_at", null).maybeSingle(),
+      null,
+    );
+    targetEmbarqueId = fila?.embarque_id ?? undefined;
+  }
   await run(
     supabase
       .from("seguros_embarque")
       .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id),
+      .eq("id", id)
+      .is("deleted_at", null),
   );
   await registrarBitacoraEmbarque({
     accion: "Eliminó seguro de embarque",
+    entidadId: targetEmbarqueId,
     detalles: { seguroId: id },
   });
 }

@@ -8,11 +8,11 @@ const aereo: TarifaMultimodoCosteo = {
 
 describe("fleteMultimodo", () => {
   it("aéreo usa el rango del peso tasable", () => {
-    // 200 kg reales vs 1 m³ × 167 = 167 → tasable 200, rango +100 = 3.5
+    // 200 kg reales vs 1 m³ × (1_000_000 / 6000) = 166.67 → tasable 200, rango +100 = 3.5
     expect(fleteMultimodo(aereo, { pesoKg: 200, volumenM3: 1, viajes: 1 })).toMatchObject({ cantidad: 200, costo_unitario: 3.5, unidad: "kg" });
   });
   it("aéreo cobra el volumétrico si es mayor", () => {
-    expect(fleteMultimodo(aereo, { pesoKg: 50, volumenM3: 1, viajes: 1 })?.cantidad).toBe(167);
+    expect(fleteMultimodo(aereo, { pesoKg: 50, volumenM3: 1, viajes: 1 })?.cantidad).toBe(166.67);
   });
   it("aplica el mínimo por embarque", () => {
     expect(fleteMultimodo(aereo, { pesoKg: 20, volumenM3: 0, viajes: 1 })).toMatchObject({ cantidad: 1, costo_unitario: 150, unidad: "embarque" });

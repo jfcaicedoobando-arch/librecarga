@@ -17,6 +17,7 @@ import {
 } from "@/features/crm/services/pricing/tarifasParaPricing";
 import { CampoLista, CampoSiNo, CampoTexto } from "./CamposPricing";
 import { CargosPricingCampos } from "./CargosPricingCampos";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 
 interface Props {
   solicitudId: string;
@@ -58,13 +59,23 @@ export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion
       </CardHeader>
       <CardContent className="space-y-3">
         {editable && (
-          <CampoLista id={`${idBase}-tarifa`} label="Copiar de tarifa del catálogo (opcional)"
-            value={datos.tarifa_id ?? null}
-            opciones={(tarifas.data ?? []).map((t) => ({ value: t.id, label: etiquetaTarifa(t) }))}
-            onChange={(id) => {
-              const t = tarifas.data?.find((x) => x.id === id);
-              setDatos((p) => (t ? opcionDesdeTarifa(p, t) : { ...p, tarifa_id: null }));
-            }} />
+          <div className="space-y-2">
+            <CampoLista id={`${idBase}-tarifa`} label="Copiar de tarifa del catálogo (opcional)"
+              value={datos.tarifa_id ?? null}
+              opciones={(tarifas.data ?? []).map((t) => ({ value: t.id, label: etiquetaTarifa(t) }))}
+              onChange={(id) => {
+                const t = tarifas.data?.find((x) => x.id === id);
+                setDatos((p) => (t ? opcionDesdeTarifa(p, t) : { ...p, tarifa_id: null }));
+              }} />
+            {tarifas.isError && (
+              <ErrorStateInline
+                title="No se pudo cargar el catálogo de tarifas"
+                message="Puedes capturar la tarifa manualmente o reintentar."
+                onRetry={() => void tarifas.refetch()}
+                retrying={tarifas.isFetching}
+              />
+            )}
+          </div>
         )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <CampoTexto id={`${idBase}-agente`} label="Agente" disabled={off} value={datos.agente}

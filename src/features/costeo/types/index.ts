@@ -104,6 +104,7 @@ export interface CosteoTarifaRow extends CosteoTarifa {
   tipo_contenedor_nombre: string;
   recargos_total: number;
   total_comparable: number;
+  fx_incompleto?: boolean;
   recargos: CosteoTarifaRecargo[];
 }
 

@@ -19,9 +19,13 @@ export function useRefacturarProforma(proformaId: string, onSuccess: () => void)
   return useMutation({
     mutationFn: () => refacturarProforma(proformaId),
     onSuccess: async (r) => {
-      await qc.invalidateQueries({ queryKey: queryKeys.proformas.all });
-      await qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() });
-      await qc.invalidateQueries({ queryKey: queryKeys.embarques.all });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.proformas.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() }),
+        qc.invalidateQueries({ queryKey: queryKeys.embarques.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.embarques.single(r.embarque_id) }),
+        qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() }),
+      ]);
       notifySuccess(undefined, {
         title: `${r.anterior_numero} quedó cancelada`,
         description: "Revisa los conceptos y genera la proforma nueva.",

@@ -58,20 +58,23 @@ export function useCotizacionWizardSteps({
 
 
 
+  const paso3EnCursoRef = useRef(false);
   const handlePaso3 = useCallback(async () => {
-    const conceptosUSDValidos = conceptosUSD.filter(c => c.descripcion?.trim());
-    const conceptosMXNValidos = conceptosMXN.filter(c => c.descripcion?.trim());
-    const errorPaso3 = primerError(conceptosPaso3Schema, {
-      conceptosValidos: conceptosUSDValidos.length + conceptosMXNValidos.length,
-    })
-      // v13.823.357: mismo contrato que la base (cantidad/precio positivos y
-      // moneda soportada); antes sólo se exigía la descripción.
-      ?? errorConceptosVenta([...conceptosUSDValidos, ...conceptosMXNValidos]);
-    if (errorPaso3) {
-      notifyError(undefined, { title: errorPaso3 });
-      return;
-    }
+    if (paso3EnCursoRef.current) return;
+    paso3EnCursoRef.current = true;
     try {
+      const conceptosUSDValidos = conceptosUSD.filter(c => c.descripcion?.trim());
+      const conceptosMXNValidos = conceptosMXN.filter(c => c.descripcion?.trim());
+      const errorPaso3 = primerError(conceptosPaso3Schema, {
+        conceptosValidos: conceptosUSDValidos.length + conceptosMXNValidos.length,
+      })
+        // v13.823.357: mismo contrato que la base (cantidad/precio positivos y
+        // moneda soportada); antes sólo se exigía la descripción.
+        ?? errorConceptosVenta([...conceptosUSDValidos, ...conceptosMXNValidos]);
+      if (errorPaso3) {
+        notifyError(undefined, { title: errorPaso3 });
+        return;
+      }
       if (cotizacionId) {
         // W-01: `subtotal`/`moneda` se derivan de los conceptos dentro de savePaso3.
         // A1/A7 (13.823.159): la moneda del vínculo CRM (o la ya persistida)
@@ -88,6 +91,8 @@ export function useCotizacionWizardSteps({
         method: "SAVE_CONCEPTOS_VENTA_COTIZACION",
         context: { cotizacionId, paso: 3 },
       });
+    } finally {
+      paso3EnCursoRef.current = false;
     }
   }, [conceptosUSD, conceptosMXN, cotizacionId, updateCotizacion, setCurrentStep, form, tipoCambioUsd]);
 

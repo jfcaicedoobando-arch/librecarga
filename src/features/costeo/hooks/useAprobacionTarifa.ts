@@ -2,10 +2,9 @@
  * Hook: mutaciones de aprobación/rechazo/reactivación de tarifas para operaciones.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/query";
-import { notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyError } from "@/lib/ui/appFeedback";
 import { aprobarTarifaVerificada, rechazarTarifa, reactivarTarifa } from "@/features/costeo/services/aprobacion";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { invalidateTarifasGraph } from "./invalidateTarifasGraph";
 
 function describeError(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -16,8 +15,7 @@ function describeError(e: unknown): string {
 export function useAprobacionTarifa() {
   const qc = useQueryClient();
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: queryKeys.costeo.tarifas.all });
-    qc.invalidateQueries({ queryKey: queryKeys.portalAgente.tarifas() });
+    void invalidateTarifasGraph(qc);
   };
 
   const aprobar = useMutation({

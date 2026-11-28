@@ -1,6 +1,7 @@
 import { resumenDimensionesAereas } from "../medidasAereas";
+import { pesoTasable } from "@/features/costeo/domain/tarifaPorPeso";
 import { hoyMx, parseLocalMx } from "@/lib/date/mx";
-import { diffDiasCalendario } from "@/lib/date/dateOnly";
+import { diffDiasCalendario, parseDateOnlyLocal } from "@/lib/date/dateOnly";
 import type { ConceptoVentaCotizacion } from '@/features/cotizacion/types';
 import type { CotizacionFormValues } from '@/features/cotizacion/types';
 import {
@@ -32,16 +33,19 @@ function calcularPesoVolumenPiezas(v: CotizacionFormValues): PesoVolumen {
   }
   if (v.modo === "Aéreo") {
     const medidas = resumenDimensionesAereas(v.dimensionesAereas);
+    const volumen = medidas.volumenM3 || Number(v.volumenM3) || 0;
+    const peso = medidas.pesoVolumetricoKg || (volumen > 0 ? pesoTasable(0, volumen) : 0);
+    const piezas = medidas.piezas || Number(v.piezas) || 0;
     // peso_kg conserva su significado histórico en cotizaciones aéreas.
     // El peso físico viaja separado para no reinterpretar registros antiguos.
-    return { peso: medidas.pesoVolumetricoKg, volumen: medidas.volumenM3, piezas: medidas.piezas };
+    return { peso, volumen, piezas };
   }
   return { peso: v.pesoKg, volumen: v.volumenM3, piezas: v.piezas };
 }
 
 function coerceDate(v: unknown): Date | null {
   if (!v) return null;
-  const d = v instanceof Date ? v : new Date(v as string);
+  const d = v instanceof Date ? v : parseDateOnlyLocal(String(v));
   return Number.isNaN(d.getTime()) ? null : d;
 }
 

@@ -81,9 +81,12 @@ export function useConvertirProformaDirecto() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: queryKeys.proformas.all }),
         qc.invalidateQueries({ queryKey: queryKeys.facturas.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.embarques.all }),
         qc.invalidateQueries({ queryKey: queryKeys.embarques.fullRoot }),
         qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() }),
         qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() }),
+        qc.invalidateQueries({ queryKey: queryKeys.bandejas.carteraPendiente }),
+        qc.invalidateQueries({ queryKey: queryKeys.embarques.singleRoot }),
       ]);
     },
     onError: (err) =>

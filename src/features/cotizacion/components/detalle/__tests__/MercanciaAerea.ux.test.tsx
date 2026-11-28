@@ -15,7 +15,7 @@ describe("mercancía de una cotización aérea guardada", () => {
     render(<SeccionMercanciaCotizacionDetalle cotizacion={cotizacion} />);
     expect(screen.getByText("Peso físico").nextElementSibling).toHaveTextContent("70 kg");
     expect(screen.getByText("Peso volumétrico").nextElementSibling).toHaveTextContent("100 kg");
-    expect(screen.getByText("Peso tasable").nextElementSibling).toHaveTextContent("167 kg");
+    expect(screen.getByText("Peso tasable").nextElementSibling).toHaveTextContent("166.67 kg");
     expect(screen.getByText("Volumen total").nextElementSibling).toHaveTextContent("1 m³");
     expect(screen.getByText("Baterías de litio").nextElementSibling).toHaveTextContent("No");
     expect(screen.getByText("Tipo de avión").nextElementSibling).toHaveTextContent("CAO");

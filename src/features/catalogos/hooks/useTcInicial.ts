@@ -32,9 +32,11 @@ export function useTcInicial(): { data: TcInicial | null; isLoading: boolean } {
     staleTime: 15 * 60 * 1000,
     retry: 1,
   });
-  const remoto = useExchangeRates();
-
   const fila = dof.data?.[0];
+  const tieneUsdDof = Boolean(fila && Number(fila.usd_mxn) > 0);
+  const necesitaRemoto = !dof.isLoading && (!tieneUsdDof || fila?.eur_mxn == null);
+  const remoto = useExchangeRates(undefined, { enabled: necesitaRemoto });
+
   if (fila && Number(fila.usd_mxn) > 0) {
     return {
       data: {
@@ -50,14 +52,16 @@ export function useTcInicial(): { data: TcInicial | null; isLoading: boolean } {
   }
 
   if (!dof.isLoading && remoto.data) {
+    const esFb = remoto.data.esFallback === true;
+    const eurEsFb = remoto.data.eurEsFallback === true || esFb;
     return {
       data: {
         usdMxn: remoto.data.usdMxn,
-        eurMxn: remoto.data.eurEsFallback ? null : remoto.data.eurMxn,
+        eurMxn: eurEsFb ? null : remoto.data.eurMxn,
         fecha: null,
         fuente: "remoto",
-        esFallback: remoto.data.esFallback === true,
-        eurEsFallback: remoto.data.eurEsFallback === true,
+        esFallback: esFb,
+        eurEsFallback: eurEsFb,
       },
       isLoading: false,
     };

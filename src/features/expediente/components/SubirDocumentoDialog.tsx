@@ -2,7 +2,7 @@
  * Ola 4 — Modal compartido para agregar un documento al expediente
  * (cliente o proveedor). Usa el shell estándar de modales tipo formulario.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
@@ -54,6 +54,7 @@ export function SubirDocumentoDialog({
   const [notas, setNotas] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Ola 12 · R3FE-06: el diálogo NO se desmonta entre aperturas — sin esto el
   // tipo sugerido sólo aplicaba en el primer montaje.
@@ -62,6 +63,7 @@ export function SubirDocumentoDialog({
     setTipo(tipoInicial);
     if (!open) {
       setArchivo(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       setFechaDocumento("");
       setFechaVencimiento("");
       setNotas("");
@@ -144,6 +146,7 @@ export function SubirDocumentoDialog({
           <div className="space-y-2">
             <Label htmlFor="doc-archivo">Archivo</Label>
             <Input
+              ref={fileInputRef}
               id="doc-archivo"
               type="file"
               accept=".pdf,.xml,.jpg,.jpeg,.png,.webp"

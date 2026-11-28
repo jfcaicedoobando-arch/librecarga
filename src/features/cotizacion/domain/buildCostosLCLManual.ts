@@ -52,7 +52,7 @@ export function buildCostosLCLManual({
 
   // El flete marítimo LCL se cotiza como UN servicio único (cantidad = 1).
   // El desglose W/M vive en el paso 1 y queda documentado en `notas`.
-  const costoTotal = roundMoney(wmFacturable * tarifaWM);
+  const costoTotal = roundMoney(Math.max(wmFacturable * tarifaWM, minimo));
   const ventaTotal = calcularFleteVentaLCL(wmFacturable, tarifaWM, minimo, markup);
   const aplicaMinimo = tarifaWM * wmFacturable < minimo;
 

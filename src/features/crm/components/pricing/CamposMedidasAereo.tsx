@@ -1,7 +1,7 @@
 /**
  * Medidas de carga aérea: una o varias líneas de bultos L×A×H (cm) para carga
  * mixta. Suma volumen (CBM) y muestra el peso tasable (mayor entre peso real y
- * 167 kg/m³). Guarda en cantidad, dimensiones y volumen_cbm, sin columnas nuevas.
+ * relación IATA 1:6000 ~166.67 kg/m³). Guarda en cantidad, dimensiones y volumen_cbm, sin columnas nuevas.
  */
 import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";

@@ -3,7 +3,7 @@
  * Extraído de `embarqueWizardSchemas.ts` para mantener cada archivo bajo el
  * límite Power-of-10 (≤200 líneas).
  */
-import { isoUtcDay } from "@/lib/date/mx";
+import { addDaysIso } from "@/lib/date/dateOnly";
 import { z } from "zod";
 import { msg } from "@/lib/domain/errorCatalog";
 import type { StepValidationErrors } from "./embarqueWizardSchemas";
@@ -177,7 +177,5 @@ export function sugerirETA(
   diasTransito: number | null | undefined,
 ): string | null {
   if (!isValidDateStr(etd) || !diasTransito || diasTransito <= 0) return null;
-  const d = new Date(etd!);
-  d.setDate(d.getDate() + diasTransito);
-  return isoUtcDay(d);
+  return addDaysIso(etd, diasTransito);
 }

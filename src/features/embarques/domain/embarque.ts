@@ -1,3 +1,5 @@
+import { hoyMx } from "@/lib/date/mx";
+
 /**
  * Lógica pura de dominio de embarques.
  * Sin dependencias de Supabase, React Query ni UI.
@@ -26,10 +28,9 @@ export function calcularEstadoEmbarque(
 
   // Conserva la sincronización de arribo respaldada por llegada real.
   // La firma sigue estable para todos los consumidores de estado visual.
-  const now = new Date();
-  const hoy = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const fechaETA = new Date(eta + "T00:00:00Z");
-  if (hoy >= fechaETA) return "Arribo";
+  const fechaEta = eta.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaEta)) return estadoActual;
+  if (hoyMx() >= fechaEta) return "Arribo";
 
   return estadoActual;
 }

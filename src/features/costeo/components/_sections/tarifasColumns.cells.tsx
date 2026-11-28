@@ -31,6 +31,9 @@ export function TotalTarifaCell({
       <div className={`font-semibold ${esMejor ? "text-success" : ""}`}>
         {usd(t.total_comparable)}
       </div>
+      {t.fx_incompleto && (
+        <div className="text-label text-warning">Sin TC DOF para recargos en otra moneda</div>
+      )}
       {delta > 0 && <div className="text-label text-muted-foreground">+{usd(delta)} vs mejor</div>}
     </div>
   );
