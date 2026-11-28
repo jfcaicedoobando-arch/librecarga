@@ -15,10 +15,15 @@ DECLARE
   prov uuid := gen_random_uuid();
   provfac uuid := gen_random_uuid();
   cat uuid := gen_random_uuid();
+  actor_sin_permiso uuid := gen_random_uuid();
   hoy date := public.fecha_negocio_mx();
   partidas jsonb := '[{"descripcion":"Maniobra","cantidad":1,"monto":100,"iva":0,"ieps":0}]';
 BEGIN
   SELECT * INTO STRICT fx FROM pg_temp.seed_org_pair('AUD-ARQ122','contador');
+  PERFORM pg_temp.seed_auth_user(actor_sin_permiso, 'arq122-sin-permiso@example.invalid');
+  INSERT INTO public.organization_members(organization_id,user_id,role)
+    VALUES(fx.org_a,actor_sin_permiso,'coordinador_logistico');
+
   INSERT INTO public.clientes(id, organization_id, nombre, email)
     VALUES(cli, fx.org_a, 'Cliente pruebas', 'arq122-cliente@example.invalid');
   INSERT INTO public.embarques(organization_id, cliente_id, cliente_nombre, expediente, modo, tipo, estado)
@@ -63,6 +68,14 @@ BEGIN
     PERFORM public.completar_conceptos_captura_proveedor(provfac,fx.org_a,partidas);
     RAISE EXCEPTION 'Debe rechazar conceptos de una factura ajena';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  PERFORM pg_temp.as_user(actor_sin_permiso);
+  BEGIN
+    PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago);
+    RAISE EXCEPTION 'Coordinación carece de permiso financiero para conciliar';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'LC_CONCILIACION_CONCURRENTE' THEN RAISE; END IF;
   END;
 
   PERFORM pg_temp.as_user(fx.admin_a);

@@ -963,7 +963,7 @@
   },
   {
     "file": "0122_arquitectura_captura_conciliacion_portal.sql",
-    "sha256": "8a50792cb3b6a100022931d21292bce1994d731cecda6c61915ddb3eb7d8bdf8",
+    "sha256": "38d4de2834de77503813f6adfdf957e59bfa671007f5d0e045fd0426c038a611",
     "replays": [
       "0122_arquitectura_captura_conciliacion_portal.sql"
     ],

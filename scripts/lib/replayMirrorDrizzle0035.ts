@@ -147,7 +147,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0119_cxp_alcance_aprobacion_edicion.sql", "16332a9972869e9d36d8a6209a6455e29530a47f3b1fdb8047b9a9a02d9cab0d"],
   ["0120_co068_fecha_efectiva_entrega.sql", "662cd4fe22e2d41870521807f600082014059f1dc05be2b2acaed3b3dc68218f"],
   ["0121_or041_cartera_cxc_al_corte.sql", "843a338b8b2f9b7126345fb4a767b9d7ac9d90569a870b5e802c7ddf6069375a"],
-  ["0122_arquitectura_captura_conciliacion_portal.sql", "8a50792cb3b6a100022931d21292bce1994d731cecda6c61915ddb3eb7d8bdf8"],
+  ["0122_arquitectura_captura_conciliacion_portal.sql", "38d4de2834de77503813f6adfdf957e59bfa671007f5d0e045fd0426c038a611"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {
