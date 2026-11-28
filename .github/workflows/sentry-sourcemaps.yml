@@ -73,5 +73,5 @@ jobs:
             echo "::error::Configure the SENTRY_AUTH_TOKEN Actions secret with org:ci."
             exit 1
           fi
-          node_modules/.bin/sentry sourcemaps upload --url-prefix '~/assets/' \
+          node_modules/.bin/sentry sourcemaps upload --url-prefix 'https://librecarga.com/assets/' \
             "$RUNNER_TEMP/sentry-verified-pairs"
