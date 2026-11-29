@@ -34,7 +34,10 @@ export function useAvanzarEstadoEmbarque() {
       });
     },
     onSuccess: (_resultado, vars) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.embarques.all,
+        predicate: (q) => q.queryKey[1] !== "pnl-financiero",
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.detail(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.single(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.notas(vars.embarqueId) });

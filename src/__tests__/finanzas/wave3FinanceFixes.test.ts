@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { impuestosLineaNC, factorTotalNC, problemaLineaNC } from "@/features/facturacion/utils/impuestosNotaCredito";
 import { calcularTopeAplicable } from "@/features/anticipos-proveedor/domain/topeAplicacionAnticipo";
-import { sugerirDiferenciaCambiaria } from "@/features/cxp/services/pagoDiferenciaCambiaria";
+import { sugerirDiferenciaCambiaria } from "@/features/cxp/services";
 import { leyendaTcCorte, valuarFactura } from "@/features/reportes/cartera/domain/agingCartera";
 import { calcularKPIsComisiones } from "@/features/comisiones/services/devengadas";
-import { montosCuadran } from "@/features/tesoreria/domain/conciliacionMonto";
+import { montosCuadran } from "@/features/tesoreria/domain";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 

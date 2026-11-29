@@ -86,7 +86,7 @@ export async function handleCancelFailure(params: {
       organizationId: params.organizationId,
       usuarioId: params.usuarioId,
       usuarioEmail: params.usuarioEmail,
-      motivo: params.motivo,
+      motivo: params.motivo ?? "",
       op: "invoices.cancel",
       timeoutMs: 0,
     });

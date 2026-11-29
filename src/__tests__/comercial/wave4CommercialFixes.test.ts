@@ -4,7 +4,7 @@ import { calcularTotalComparableTarifa } from "@/features/costeo/domain/totalCom
 import { buildConceptosFromCostos } from "@/features/cotizacion/domain/cotizacion.conceptos";
 import { sincronizarVentasConCostos } from "@/features/cotizacion/domain/sincronizarVentasConCostos";
 import { buildCostosLCLManual } from "@/features/cotizacion/domain/buildCostosLCLManual";
-import { agruparProformasPendientes, totalesProformasSeleccionadas } from "@/features/proformas/domain/proformaAgrupacion";
+import { agruparProformasPendientes, totalesProformasSeleccionadas } from "@/features/proformas/domain";
 import { esSalidaPendienteDeConfirmar } from "@/features/embarques/domain/salidaPendiente";
 import { sugerirETA } from "@/features/embarques/domain/embarqueWizardRuta";
 import { ultimoPorTipo } from "@/features/expediente/domain/expediente";
@@ -73,9 +73,10 @@ describe("Oleada 4 — regresión comercial, costeo y operaciones", () => {
       .toEqual({ usd: 0.3, mxn: 0.3 });
   });
 
-  it("fechas CDMX, sugerirETA, expediente CDMX, bandejas Decimal y eurEsFallback", () => {
-    // 2026-10-02 01:00 UTC equivale a 2026-10-01 19:00 CDMX -> ETD 2026-10-01 aún en curso
-    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-02T01:00:00Z"))).toBe(false);
+  it("fechas UTC en salidaPendiente, sugerirETA, expediente CDMX, bandejas Decimal y eurEsFallback", () => {
+    // esSalidaPendienteDeConfirmar conserva día UTC (salidaConfirmada.test.ts)
+    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-01T23:00:00Z"))).toBe(false);
+    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-02T01:00:00Z"))).toBe(true);
     expect(sugerirETA("2026-10-01", 5)).toBe("2026-10-06");
     expect(EXCHANGE_RATES_FALLBACK.eurEsFallback).toBe(true);
 

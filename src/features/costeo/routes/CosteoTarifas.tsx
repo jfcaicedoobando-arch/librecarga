@@ -4,22 +4,13 @@
  * v13.135.49: vista agrupada por ruta + toggle agrupada/tabla.
  * Oleada 4: migrado a PageContainer + PageHeader compartidos.
  */
+import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { Plus, Plane, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
-import { Plus, Plane, Upload } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { invalidateTarifasGraph } from "@/features/costeo/hooks/invalidateTarifasGraph";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { useState } from "react";
-import { NuevaTarifaMultimodoDialog } from "@/features/costeo/tarifario/multimodo/NuevaTarifaMultimodoDialog";
-import { ImportarMultimodoDialog } from "@/features/costeo/tarifario/multimodo/ImportarMultimodoDialog";
-import { useCosteoAgentes } from "@/features/costeo/hooks/useCosteoAgentes";
-import { useCosteoRutas } from "@/features/costeo/hooks/useCosteoRutas";
-import { useTiposContenedor } from "@/features/catalogos/hooks";
-import { TarifaForm } from "@/features/costeo/components/TarifaForm";
-import { ConfirmDeleteAlert } from "@/features/costeo/components/ConfirmDeleteAlert";
 import { CosteoTarifasFiltros } from "@/features/costeo/components/CosteoTarifasFiltros";
 import { TarifasKpis } from "@/features/costeo/components/TarifasKpis";
 import { TarifasFilterChips } from "@/features/costeo/components/TarifasFilterChips";
@@ -32,33 +23,8 @@ import {
   DEFAULT_ESTADO,
 } from "./useCosteoTarifasPageState";
 import { CosteoTarifasResultados } from "./_sections/CosteoTarifasResultados";
-import {
-  destinoDe, etiquetaRutaCompleta, origenDe,
-} from "@/features/costeo/utils/puertoLabel";
-
-function useFiltrosCatalogoCosteo(
-  rutaIdFromUrl: string | null | undefined,
-  primeraTarifa: ReturnType<typeof useCosteoTarifasPageState>["tarifas"][number] | undefined,
-) {
-  const agentesQ = useCosteoAgentes();
-  const tiposQ = useTiposContenedor();
-  const rutasQ = useCosteoRutas();
-  const agentes = agentesQ.data ?? [];
-  const tipos = tiposQ.data ?? [];
-  const rutas = rutasQ.data ?? [];
-  const rutaUrl = rutas.find((r) => r.id === rutaIdFromUrl);
-  const rutaLabel = primeraTarifa
-    ? etiquetaRutaCompleta(origenDe(primeraTarifa), destinoDe(primeraTarifa))
-    : rutaUrl ? `${rutaUrl.puerto_origen_nombre ?? "—"} → ${rutaUrl.puerto_destino_nombre ?? "—"}` : "ruta seleccionada";
-  const catalogosConError = agentesQ.isError || tiposQ.isError || rutasQ.isError;
-  const retryingCatalogos = agentesQ.isFetching || tiposQ.isFetching || rutasQ.isFetching;
-  const reintentarCatalogos = () => {
-    if (agentesQ.isError) void agentesQ.refetch();
-    if (tiposQ.isError) void tiposQ.refetch();
-    if (rutasQ.isError) void rutasQ.refetch();
-  };
-  return { agentes, tipos, rutaLabel, catalogosConError, retryingCatalogos, reintentarCatalogos };
-}
+import { CosteoTarifasDialogs } from "./_sections/CosteoTarifasDialogs";
+import { useFiltrosCatalogoCosteo } from "./_sections/useFiltrosCatalogoCosteo";
 
 export default function CosteoTarifas() {
   const [params, setParams] = useSearchParams();
@@ -73,7 +39,6 @@ export default function CosteoTarifas() {
   const s = useCosteoTarifasPageState();
   const [multimodo, setMultimodo] = useState(false);
   const [importarMm, setImportarMm] = useState(false);
-  const qc = useQueryClient();
   const {
     agentes, tipos, rutaLabel, catalogosConError, retryingCatalogos, reintentarCatalogos,
   } = useFiltrosCatalogoCosteo(s.rutaIdFromUrl, s.tarifas[0]);
@@ -183,29 +148,6 @@ export default function CosteoTarifas() {
             />
 
             <CosteoTarifasResultados estado={s} rutaLabel={rutaLabel} />
-
-            <TarifaForm
-              open={s.open}
-              onOpenChange={s.setOpen}
-              initial={s.initial}
-              tarifaId={s.editId}
-              tituloOverride={s.editId ? undefined : "Nueva tarifa marítima"}
-            />
-
-            <ConfirmDeleteAlert
-              open={!!s.aEliminar}
-              onOpenChange={(o) => !o && s.setAEliminar(null)}
-              title="¿Eliminar esta tarifa?"
-              description={s.aEliminar
-                ? `${etiquetaRutaCompleta(origenDe(s.aEliminar), destinoDe(s.aEliminar))} · ${s.aEliminar.agente_nombre} · ${s.aEliminar.tipo_contenedor_nombre}. La tarifa se eliminará permanentemente.`
-                : "La tarifa se eliminará permanentemente."}
-              pending={s.eliminar.isPending}
-              onConfirm={() => {
-                if (s.aEliminar) {
-                  s.eliminar.mutate(s.aEliminar.id, { onSuccess: () => s.setAEliminar(null) });
-                }
-              }}
-            />
           </div>
         </TabsContent>
         <TabsContent value="bandeja">
@@ -217,9 +159,13 @@ export default function CosteoTarifas() {
           <div className="pt-4"><CostoVsRealPanel /></div>
         </TabsContent>
       </Tabs>
-      <NuevaTarifaMultimodoDialog open={multimodo} onOpenChange={setMultimodo} />
-      <ImportarMultimodoDialog open={importarMm} onOpenChange={setImportarMm}
-        onDone={() => void invalidateTarifasGraph(qc)} />
+      <CosteoTarifasDialogs
+        estado={s}
+        multimodo={multimodo}
+        onMultimodoChange={setMultimodo}
+        importarMm={importarMm}
+        onImportarMmChange={setImportarMm}
+      />
     </PageContainer>
   );
 }

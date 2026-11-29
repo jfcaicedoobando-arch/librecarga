@@ -9,7 +9,7 @@
  * las de 8). Regla: todo date-only se ancla a medianoche LOCAL.
  */
 
-import { hoyMx } from "./mx";
+import { hoyMx } from "./hoyMx";
 
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 

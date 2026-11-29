@@ -129,4 +129,18 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "No se puede actualizar el diagnóstico de baja porque la base de datos difiere de la versión revisada. Solicita una revisión técnica antes de continuar.",
   LC_H14_READER_POSTFLIGHT:
     "La actualización del diagnóstico de baja no superó la verificación de integridad. Solicita una revisión técnica antes de volver a aplicarla.",
+  LC_CARGO_FOB_AGENTE_ORG_MISMATCH:
+    "El agente seleccionado para el cargo FOB pertenece a otra organización.",
+  LC_COBRO_LOTE_CUENTA_INACTIVA:
+    "La cuenta bancaria del cobro en lote está inactiva. Elige una cuenta activa.",
+  LC_CUENTA_INACTIVA:
+    "La cuenta bancaria seleccionada está inactiva. Elige una cuenta activa.",
+  LC_LOTE_CUENTA_INACTIVA:
+    "La cuenta bancaria del pago en lote está inactiva. Elige una cuenta activa.",
+  LC_RUTA_AJENA_O_INEXISTENTE:
+    "La ruta seleccionada no existe o pertenece a otra organización.",
+  LC_TRASPASO_SIN_ORG:
+    "No hay una organización activa para registrar el traspaso.",
+  LC_TRASPASO_SIN_PERMISO:
+    "Tu rol no tiene permiso para registrar traspasos entre cuentas.",
 };

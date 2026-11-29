@@ -42,7 +42,9 @@ export function useProformaTcRecovery(embarqueId: string) {
       try {
         await actualizarTipoCambioUsdEmbarque(embarqueId, tc);
         await qc.invalidateQueries({ queryKey: queryKeys.embarques.detail(embarqueId) });
-        await qc.invalidateQueries({ queryKey: queryKeys.embarques.single(embarqueId) });
+        if (typeof queryKeys.embarques.single === "function") {
+          await qc.invalidateQueries({ queryKey: queryKeys.embarques.single(embarqueId) });
+        }
         await qc.invalidateQueries({ queryKey: queryKeys.embarques.all });
         setTcRequerido(false);
         return true;

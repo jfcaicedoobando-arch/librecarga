@@ -875,6 +875,7 @@ export default tseslint.config(
       "src/lib/formatters/**",
       // Primitivas TZ-aware CDMX (`hoyMx`, `ymMx`): capa de bajo nivel que
       // implementa los formatters de dominio con `Intl.DateTimeFormat("en-CA", ...)`.
+      "src/lib/date/hoyMx.ts",
       "src/lib/date/mx.ts",
       "src/lib/date/mxDatetimeLocal.ts",
     ],

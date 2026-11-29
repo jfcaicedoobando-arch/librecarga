@@ -34,7 +34,7 @@ describe("useProformas", () => {
     const { result } = renderHook(() => useProformas(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(fetchProformasTodas).toHaveBeenCalledWith("org-1");
+    expect(fetchProformasTodas).toHaveBeenCalledWith("org-1", expect.any(Number));
     expect(result.current.data).toEqual(aprobadas);
   });
 

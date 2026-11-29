@@ -65,17 +65,24 @@ describe("downloadCsvWithFeedback", () => {
   });
 
   it("descarga el CSV y notifica éxito cuando hay filas", () => {
+    vi.useFakeTimers();
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    downloadCsvWithFeedback({ filename: "reporte.csv", csv: "a,b\n1,2", rowCount: 1 });
+    try {
+      downloadCsvWithFeedback({ filename: "reporte.csv", csv: "a,b\n1,2", rowCount: 1 });
 
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-url");
-    expect(notifySuccess).toHaveBeenCalledWith(undefined, {
-      title: "CSV descargado",
-      description: "reporte.csv · 1 fila(s)",
-    });
-    expect(notifyWarning).not.toHaveBeenCalled();
-    clickSpy.mockRestore();
+      expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(4000);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-url");
+      expect(notifySuccess).toHaveBeenCalledWith(undefined, {
+        title: "CSV descargado",
+        description: "reporte.csv · 1 fila(s)",
+      });
+      expect(notifyWarning).not.toHaveBeenCalled();
+    } finally {
+      clickSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

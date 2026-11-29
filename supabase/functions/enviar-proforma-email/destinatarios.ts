@@ -4,7 +4,6 @@
  * deja que la reserva rechace el acceso sin revelar datos.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
-import { authorizeOrgMembership } from '../_shared/auth.ts';
 import { DESTINATARIO_NO_PERMITIDO, emailsPermitidosCliente } from '../_shared/destinatarioCliente.ts';
 
 export async function destinatariosAjenos(
@@ -17,7 +16,10 @@ export async function destinatariosAjenos(
     .select('organization_id, cliente_id').eq('id', proformaId).maybeSingle();
   if (error) throw error;
   if (!proforma) return null;
-  if (!(await authorizeOrgMembership(admin, usuarioId, proforma.organization_id))) return null;
+  const { data: miembro, error: miembroError } = await admin.from('organization_members')
+    .select('user_id').eq('organization_id', proforma.organization_id).eq('user_id', usuarioId).maybeSingle();
+  if (miembroError) throw miembroError;
+  if (!miembro) return null;
   const permitidos = proforma.cliente_id
     ? await emailsPermitidosCliente(admin, proforma.cliente_id)
     : new Set<string>();

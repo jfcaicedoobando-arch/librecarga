@@ -23,7 +23,6 @@ export interface InvoiceLike {
 export interface ErrorDetailLike {
   code?: string | null;
   message?: string | null;
-  [key: string]: unknown;
 }
 
 /** Estados remotos que NO son timbre final. */

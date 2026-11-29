@@ -8,15 +8,11 @@
  */
 
 import { diffDiasCivilUtc } from "./dateOnly";
+import { hoyMx } from "./hoyMx";
 import { mxLocalToUtcIso, utcIsoToMxLocal } from "./mxDatetimeLocal";
 import { TZ_MX as TZ } from "./mxTz";
 
-export { mxLocalToUtcIso, utcIsoToMxLocal };
-
-/** YYYY-MM-DD en zona CDMX. */
-export function hoyMx(base: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(base);
-}
+export { hoyMx, mxLocalToUtcIso, utcIsoToMxLocal };
 
 /** Hora (0-23) en zona CDMX. Para saludos y cortes por hora de negocio. */
 export function horaMx(base: Date = new Date()): number {

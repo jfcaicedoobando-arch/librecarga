@@ -1777,6 +1777,7 @@ DROP TRIGGER IF EXISTS trg_cxp_cancelacion_rol_financiero ON public.proveedor_fa
 CREATE TRIGGER trg_cxp_cancelacion_rol_financiero
   BEFORE UPDATE OF estado ON public.proveedor_facturas
   FOR EACH ROW
+  EXECUTE FUNCTION public.guard_cxp_cancelacion_rol_financiero();
 
 --> statement-breakpoint
 

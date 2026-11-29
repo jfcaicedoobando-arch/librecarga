@@ -33,7 +33,8 @@ const opciones = [{ value: "todas" as const, label: "Todas" },
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { clasificarAFecha } from "@/lib/aging/reportScope";
 import { toCsv } from "@/lib/csv/serializeCsv";
-import { downloadCsvWithFeedback } from "@/lib/ui/notifyCsvExport";
+import { descargarBlob } from "@/lib/downloadBlob";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 
 interface Props {
   proveedor: CxpAgingRow | null;
@@ -104,11 +105,12 @@ function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "to
       ];
     });
     const slug = proveedor.proveedor_nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30);
-    downloadCsvWithFeedback({
-      filename: `aging-${slug}-${fechaReferencia}.csv`,
-      csv: toCsv(headers, dataRows, ",", [3, 6]),
-      rowCount: filtradas.length,
-    });
+    const filename = `aging-${slug}-${fechaReferencia}.csv`;
+    descargarBlob(
+      new Blob([`\uFEFF${toCsv(headers, dataRows, ",", [3, 6])}`], { type: "text/csv;charset=utf-8;" }),
+      filename,
+    );
+    notifySuccess(undefined, { title: "CSV descargado", description: `${filename} · ${filtradas.length} fila(s)` });
   };
 
   return (

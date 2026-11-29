@@ -971,7 +971,7 @@
   },
   {
     "file": "0123_correcciones_auditoria_integral.sql",
-    "sha256": "ff3c2b22a0611713c5be75bd63891dbbe3fec6426066e660200cb4b269861595",
+    "sha256": "38c2afb9154bf6a0ab8afdb55bba2d9bc8724c949fc95a74d47d5a181896bbd8",
     "replays": [
       "0123_correcciones_auditoria_integral.sql"
     ],

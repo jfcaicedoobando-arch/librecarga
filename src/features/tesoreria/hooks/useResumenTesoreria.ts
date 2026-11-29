@@ -25,10 +25,15 @@ export function useResumenTesoreria(): {
 
   const isLoading = cobranzaQ.isLoading || cxpQ.isLoading || cuentasQ.isLoading;
   const error = cobranzaQ.error ?? cxpQ.error ?? cuentasQ.error;
+  const usdMxn = tcQ.data?.usdMxn;
+  const eurMxn = tcQ.data?.eurMxn;
+  const esFallback = tcQ.data?.esFallback;
+  const eurEsFallback = tcQ.data?.eurEsFallback;
+  const fechaAplicada = tcQ.data?.fechaAplicada ?? null;
   const data = useMemo(() => {
     if (!Array.isArray(cobranzaQ.data) || !Array.isArray(cxpQ.data) || !Array.isArray(cuentasQ.data)) return undefined;
-    const usdReal = tcQ.data && !tcQ.data.esFallback ? tcQ.data.usdMxn : undefined;
-    const eurReal = tcQ.data && !tcQ.data.esFallback && !tcQ.data.eurEsFallback ? tcQ.data.eurMxn : undefined;
+    const usdReal = usdMxn !== undefined && !esFallback ? usdMxn : undefined;
+    const eurReal = eurMxn !== undefined && !esFallback && !eurEsFallback ? eurMxn : undefined;
     return calcularResumenTesoreria({
       cuentas: cuentasQ.data,
       cobranza: cobranzaQ.data,
@@ -36,9 +41,19 @@ export function useResumenTesoreria(): {
       hoy: new Date(`${diaNegocio}T00:00:00`),
       tipoCambioUsd: usdReal,
       tipoCambioEur: eurReal,
-      tipoCambioFecha: tcQ.data?.fechaAplicada ?? null,
+      tipoCambioFecha: fechaAplicada,
     });
-  }, [cobranzaQ.data, cxpQ.data, cuentasQ.data, tcQ.data, diaNegocio]);
+  }, [
+    cobranzaQ.data,
+    cxpQ.data,
+    cuentasQ.data,
+    usdMxn,
+    eurMxn,
+    esFallback,
+    eurEsFallback,
+    fechaAplicada,
+    diaNegocio,
+  ]);
 
   const isError = Boolean(error);
   const refetch = () => {

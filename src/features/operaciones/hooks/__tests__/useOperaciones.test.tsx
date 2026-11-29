@@ -10,6 +10,10 @@ vi.mock('@/features/operaciones/services', () => ({
   fetchOperacionesStats: mockFetchStats,
 }));
 
+vi.mock('@/hooks/shared', () => ({
+  useOrgActiva: () => ({ organizationId: 'org-1' }),
+}));
+
 import { useOperacionesData } from '../useOperacionesData';
 import { useOperacionesPageController } from '../useOperacionesPageController';
 

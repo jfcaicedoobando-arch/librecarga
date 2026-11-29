@@ -10,7 +10,14 @@ export function prepararCostosConOrigen(costos: FilaCostoLocal[], ventas: Concep
 }
 
 function patchIvaCosto(costo: FilaCostoLocal, tasaIva: number, previo?: FilaCostoLocal) {
-  if (!previo || previo.aplica_iva === costo.aplica_iva || costo.aplica_iva === undefined) return null;
+  if (
+    !previo ||
+    previo.aplica_iva === undefined ||
+    costo.aplica_iva === undefined ||
+    previo.aplica_iva === costo.aplica_iva
+  ) {
+    return null;
+  }
   return {
     aplica_iva: costo.aplica_iva,
     tasa_iva_aplicada: costo.aplica_iva ? (costo.tasa_iva_aplicada ?? tasaIva) : 0,

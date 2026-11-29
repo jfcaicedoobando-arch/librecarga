@@ -14,13 +14,18 @@ export function fakeClient(options: { contacts?: Row[]; factura?: Row | null; co
   const writes = vi.fn(() => { throw new Error('La consulta no puede escribir'); });
   const from = vi.fn((table: string) => {
     let rows: Row[] = table === 'facturas'
-      ? (options.factura === null ? [] : [options.factura ?? { id: FACTURA_ID, organization_id: 'org-a', cliente_id: 'cliente-a' }])
+      ? (options.factura === null ? [] : [options.factura ?? { id: FACTURA_ID, organization_id: 'org-a', cliente_id: 'cliente-a', deleted_at: null }])
       : table === 'clientes' ? [{ id: 'cliente-a', organization_id: 'org-a', deleted_at: null, email: 'principal@example.test' }]
       : options.contacts ?? contacts;
     const error = table === 'contactos_cliente' && options.contactError ? new Error('lectura fallida') : null;
-    const result = () => ({ data: rows, error });
+    let selected: string[] | null = null;
+    const project = (row: Row) => selected ? Object.fromEntries(selected.map(k => [k, row[k]])) : row;
+    const result = () => ({ data: rows.map(project), error });
     const query = {
-      select: vi.fn(() => query),
+      select: vi.fn((cols?: string) => {
+        if (cols && cols.trim() !== '*') selected = cols.split(',').map(c => c.trim()).filter(Boolean);
+        return query;
+      }),
       eq: vi.fn((field: string, value: unknown) => { rows = rows.filter(row => row[field] === value); return query; }),
       is: vi.fn((field: string, value: unknown) => { rows = rows.filter(row => row[field] === value); return query; }),
       not: vi.fn((field: string) => { rows = rows.filter(row => row[field] !== null); return query; }),
@@ -29,7 +34,7 @@ export function fakeClient(options: { contacts?: Row[]; factura?: Row | null; co
         return query;
       }),
       limit: vi.fn((limit: number) => { rows = rows.slice(0, limit); return query; }),
-      maybeSingle: vi.fn(async () => ({ data: rows[0] ?? null, error })),
+      maybeSingle: vi.fn(async () => ({ data: rows[0] ? project(rows[0]) : null, error })),
       then: (resolve: (value: ReturnType<typeof result>) => unknown) => Promise.resolve(result()).then(resolve),
       insert: writes, update: writes, delete: writes,
     };
