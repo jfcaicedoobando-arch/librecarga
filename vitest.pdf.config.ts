@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     include: ["tests/pdf/**/*.test.tsx"],
-    environment: "node", pool: "forks", maxWorkers: 1,
+    environment: "node", pool: "forks", maxWorkers: 2,
     testTimeout: 30_000, hookTimeout: 30_000,
     env: { TZ: "America/Mexico_City", VITE_SENTRY_DSN: "" },
   },

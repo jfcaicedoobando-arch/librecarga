@@ -74,7 +74,7 @@ jobs:
       - name: Workflow syntax
         run: bash scripts/ci/lint-workflows.sh
   quality:
-    name: Types, build and PDF
+    name: Types and build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -110,11 +110,44 @@ jobs:
           bash scripts/check-bundle-size.sh
           node scripts/check-login-bundle-size.mjs
           bash scripts/check-sourcemaps.sh
+  pdf:
+    name: Real PDF regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |-
+            node_modules
+            ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ hashFiles('.node-version','.bun-version','package.json','bun.lock') }}
+        id: deps
+      - name: Install
+        run: bash scripts/ci/install.sh
+      - name: Poppler cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/poppler-utils
+          key: ${{ runner.os }}-${{ runner.arch }}-poppler-v26.06.0-1-2764246c
       - name: Real PDF regressions
         run: |-
+          poppler_bin="$HOME/.cache/poppler-utils"
+          export PATH="$poppler_bin:$PATH"
           if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null; then
             # Los mirrors de Ubuntu pueden quedar fuera de la red del runner.
-            poppler_bin="$RUNNER_TEMP/poppler"
             mkdir -p "$poppler_bin"
             curl --fail --silent --show-error --location --max-time 30 \
               https://github.com/unpins/poppler-utils/releases/download/v26.06.0-1/poppler-utils-26.06.0-1-x86_64-linux.zst \
@@ -122,9 +155,9 @@ jobs:
             printf '%s  %s\n' 2764246c1e70669942883bbc2fbf32408ffde786304f9904b1be65efbba3ce2c "$poppler_bin/poppler-utils.zst" | sha256sum --check
             node -e 'const fs = require("node:fs"); const zlib = require("node:zlib"); fs.writeFileSync(process.argv[2], zlib.zstdDecompressSync(fs.readFileSync(process.argv[1])), { mode: 0o755 });' \
               "$poppler_bin/poppler-utils.zst" "$poppler_bin/poppler-utils"
-            ln -s poppler-utils "$poppler_bin/pdfinfo"
-            ln -s poppler-utils "$poppler_bin/pdftotext"
-            export PATH="$poppler_bin:$PATH"
+            rm -f "$poppler_bin/poppler-utils.zst"
+            ln -sf poppler-utils "$poppler_bin/pdfinfo"
+            ln -sf poppler-utils "$poppler_bin/pdftotext"
           fi
           bun run test:pdf
   tests:
@@ -276,6 +309,7 @@ jobs:
     needs:
       - changes
       - quality
+      - pdf
       - lint
       - tests
       - database

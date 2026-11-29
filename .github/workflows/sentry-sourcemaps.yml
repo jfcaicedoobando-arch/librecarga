@@ -48,6 +48,12 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: ${{ runner.temp }}/librecarga-release/.bun-version
+      - name: Bun cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-cache-${{ hashFiles('.bun-version','bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-bun-cache-
       - name: Build hidden maps in the runner
         working-directory: ${{ runner.temp }}/librecarga-release
         env:
