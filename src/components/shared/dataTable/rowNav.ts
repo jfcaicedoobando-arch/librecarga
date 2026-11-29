@@ -19,6 +19,13 @@ export function isInteractiveDescendant(target: EventTarget | null): boolean {
   return !!target.closest(INTERACTIVE_SELECTOR);
 }
 
+/** ¿El evento se originó en un control interactivo anidado distinto al host? */
+export function isNestedInteractive(target: EventTarget | null, host: Element): boolean {
+  if (!(target instanceof Element)) return false;
+  const match = target.closest(INTERACTIVE_SELECTOR);
+  return !!match && match !== host;
+}
+
 /** Abre `href` en pestaña nueva si el modificador correspondiente está presente. */
 export function shouldOpenInNewTab(e: MouseEvent): boolean {
   return e.metaKey || e.ctrlKey || e.button === 1 || e.shiftKey;

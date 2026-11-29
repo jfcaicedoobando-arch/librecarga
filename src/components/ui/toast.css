@@ -14,9 +14,12 @@
   border-radius: 12px;
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.14);
+  box-shadow: var(--shadow-overlay), 0 8px 28px hsl(var(--scrim) / 0.16);
   font-size: 14px;
   line-height: 1.4;
+}
+:root.dark [data-sonner-toast].lc-toast {
+  box-shadow: var(--shadow-overlay), 0 10px 30px hsl(var(--scrim) / 0.45);
 }
 [data-sonner-toaster].lc-toaster [data-sonner-toast].lc-toast { width: 100%; }
 [data-sonner-toast].lc-toast[data-type="error"] { --toast-accent: var(--destructive); }

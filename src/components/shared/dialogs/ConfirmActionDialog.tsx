@@ -44,6 +44,18 @@ export interface ConfirmActionDialogProps {
   onConfirm: () => void | Promise<void>;
 }
 
+function ConfirmDescription({ description }: { description?: React.ReactNode }) {
+  if (!description) return null;
+  if (typeof description === "string") {
+    return <AlertDialogDescription>{description}</AlertDialogDescription>;
+  }
+  return (
+    <AlertDialogDescription asChild>
+      <div className="text-body text-muted-foreground">{description}</div>
+    </AlertDialogDescription>
+  );
+}
+
 export function ConfirmActionDialog({
   open,
   onOpenChange,
@@ -61,9 +73,10 @@ export function ConfirmActionDialog({
   onConfirm,
 }: ConfirmActionDialogProps) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={(next) => { if (isPending && !next) return; onOpenChange(next); }}>
       <AlertDialogContent
         className={cn("grid-cols-1 scroll-py-2", dialogSize[size], scrollableDialog)}
+        aria-busy={isPending || undefined}
         onFocusCapture={event => keepDialogControlVisible(event.currentTarget, event.target)}
       >
         <AlertDialogHeader>
@@ -76,15 +89,7 @@ export function ConfirmActionDialog({
             {titleIcon}
             {title}
           </AlertDialogTitle>
-          {description ? (
-            typeof description === "string" ? (
-              <AlertDialogDescription>{description}</AlertDialogDescription>
-            ) : (
-              <AlertDialogDescription asChild>
-                <div className="text-body text-muted-foreground">{description}</div>
-              </AlertDialogDescription>
-            )
-          ) : null}
+          <ConfirmDescription description={description} />
         </AlertDialogHeader>
         {children ? <div className="space-y-3 py-2">{children}</div> : null}
         <AlertDialogFooter>
@@ -92,9 +97,10 @@ export function ConfirmActionDialog({
           <AlertDialogAction
             className={cn(
               variant === "destructive" &&
-                "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+                "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive",
             )}
             disabled={isPending || confirmDisabled}
+            aria-busy={isPending || undefined}
             onClick={async (e) => {
               e.preventDefault();
               // N-EC-02: red de seguridad. Los callers suelen envolver

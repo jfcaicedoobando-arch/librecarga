@@ -3,8 +3,9 @@
  * el límite de complejidad ciclomática (ESLint 16) y mantener el body legible.
  */
 import { flexRender } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 import type { Cell, Row } from "@/components/shared/dataTable/tanstackTypes";
-import type { NavigateFunction } from "react-router";
+import { Link, type NavigateFunction } from "react-router";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { ALIGN_CLASS, type ColumnAlign } from "./types";
@@ -20,6 +21,8 @@ const STICKY_LEFT =
   "sticky left-0 z-sticky bg-background [tr:nth-child(even)_&]:bg-muted border-r border-border/60";
 const STICKY_RIGHT =
   "sticky right-0 z-sticky bg-background [tr:nth-child(even)_&]:bg-muted border-l border-border/60";
+const ROW_ACTION_CLASS =
+  "sr-only focus:not-sr-only focus:mr-1.5 focus:inline-flex focus:items-center focus:rounded-sm focus:bg-primary focus:px-1.5 focus:py-0.5 focus:text-label focus:font-medium focus:text-primary-foreground focus:outline-hidden focus:ring-2 focus:ring-ring";
 
 interface Props<T extends object> {
   row: Row<T>;
@@ -44,38 +47,93 @@ export function DataTableRow<T extends object>({
   const seleccionable = selectionMode && row.getCanSelect();
   const href = seleccionable ? null : (getRowHref?.(item) ?? null);
   const navigable = !!href;
-  const clickable = navigable || !!onRowClick || seleccionable;
-  const rowRole = getRowRole(navigable, seleccionable, Boolean(onRowClick));
+  const hasCallback = !!onRowClick && !seleccionable;
+  const clickable = navigable || hasCallback || seleccionable;
+  const cells = row.getVisibleCells();
+  const firstDataCellId = cells.find((c) => c.column.id !== "__select")?.id;
 
   const behavior: RowBehavior<T> = {
     item, href, seleccionable, navigable, navigate, onRowClick,
     toggleSelected: () => row.toggleSelected(!row.getIsSelected()),
   };
 
+  const actionLabel = getRowAriaLabel?.(item) ?? (navigable ? "Ver detalle" : "Abrir detalle");
+  const rowAction = buildRowAction({
+    href,
+    navigable,
+    hasCallback,
+    actionLabel,
+    navigate,
+    onActivate: () => onRowClick?.(item),
+  });
+
   return (
     <TableRow
       className={cn(rowClasses({ clickable, striped, hoverable }), rowClassName?.(item))}
-      role={rowRole}
-      tabIndex={clickable ? 0 : undefined}
       aria-selected={seleccionable ? row.getIsSelected() : undefined}
-      aria-label={rowRole ? getRowAriaLabel?.(item) : undefined}
       onClick={buildRowClickHandler(behavior)}
-      onKeyDown={buildRowKeyDownHandler(behavior)}
+      onKeyDown={seleccionable ? buildRowKeyDownHandler(behavior) : undefined}
       onAuxClick={buildRowAuxClickHandler(behavior)}
       onMouseEnter={onRowMouseEnter ? () => onRowMouseEnter(item) : undefined}
     >
-      {row.getVisibleCells().map((cell) => (
-        <DataTableCell key={cell.id} cell={cell} cellPad={cellPad} borderCell={borderCell} />
+      {cells.map((cell) => (
+        <DataTableCell
+          key={cell.id}
+          cell={cell}
+          cellPad={cellPad}
+          borderCell={borderCell}
+          rowAction={cell.id === firstDataCellId ? rowAction : undefined}
+        />
       ))}
     </TableRow>
   );
 }
 
-/** La selección conserva semántica de fila; las otras acciones anuncian su destino. */
-function getRowRole(navigable: boolean, seleccionable: boolean, hasCallback: boolean) {
-  if (navigable) return "link";
-  if (!seleccionable && hasCallback) return "button";
-  return undefined;
+function buildRowAction({
+  href, navigable, hasCallback, actionLabel, navigate, onActivate,
+}: {
+  href: string | null;
+  navigable: boolean;
+  hasCallback: boolean;
+  actionLabel: string;
+  navigate: NavigateFunction;
+  onActivate: () => void;
+}): ReactNode {
+  if (navigable && href) {
+    return (
+      <Link
+        to={href}
+        tabIndex={0}
+        aria-label={actionLabel}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            navigate(href);
+          }
+        }}
+        className={ROW_ACTION_CLASS}
+      >
+        {actionLabel}
+      </Link>
+    );
+  }
+  if (hasCallback) {
+    return (
+      <button
+        type="button"
+        tabIndex={0}
+        aria-label={actionLabel}
+        onClick={(e) => {
+          e.stopPropagation();
+          onActivate();
+        }}
+        className={ROW_ACTION_CLASS}
+      >
+        {actionLabel}
+      </button>
+    );
+  }
+  return null;
 }
 
 interface RowClassArgs {
@@ -87,19 +145,18 @@ interface RowClassArgs {
 function rowClasses({ clickable, striped, hoverable }: RowClassArgs) {
   return cn(
     clickable && "cursor-pointer",
-    clickable
-      && "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
     !striped && "even:bg-transparent",
     !hoverable && "hover:bg-transparent",
   );
 }
 
 function DataTableCell<T extends object>({
-  cell, cellPad, borderCell,
+  cell, cellPad, borderCell, rowAction,
 }: {
   cell: Cell<T, unknown>;
   cellPad: string;
   borderCell: string;
+  rowAction?: ReactNode;
 }) {
   const meta = cell.column.columnDef.meta ?? {};
   const align: ColumnAlign = meta.align ?? "left";
@@ -111,6 +168,7 @@ function DataTableCell<T extends object>({
         meta.stickyRight && STICKY_RIGHT,
       )}
     >
+      {rowAction}
       {flexRender(cell.column.columnDef.cell, cell.getContext())}
     </TableCell>
   );

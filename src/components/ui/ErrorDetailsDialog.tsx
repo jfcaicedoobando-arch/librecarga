@@ -35,7 +35,7 @@ function ErrorDetailsContent({ report }: { report: ErrorReport }) {
         readOnly
         value={json}
         onFocus={(event) => event.currentTarget.select()}
-        className="h-[min(40vh,320px)] w-full resize-none overflow-auto rounded-md border bg-muted p-3 text-body-sm font-mono"
+        className="h-[min(40vh,320px)] w-full resize-none overflow-auto rounded-md border bg-muted p-3 text-body-sm font-mono focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       />
       {status && <p role={copyError ? "alert" : "status"} className="text-body-sm text-muted-foreground">{status}</p>}
       <DialogFooter className="gap-2 sm:gap-2">
@@ -57,8 +57,8 @@ export function ErrorDetailsDialog() {
   return (
     <>
       {!report && recoverable && (
-        <Button size="sm" variant="outline" className="fixed bottom-4 left-4 z-40 rounded-full shadow-xs"
-          onClick={() => openErrorReport(recoverable)}><FileJson className="h-4 w-4 mr-2" />Ver último diagnóstico</Button>
+        <Button size="sm" variant="outline" className="fixed bottom-4 right-4 z-40 rounded-full shadow-raised focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => openErrorReport(recoverable)}><FileJson className="h-4 w-4 mr-2" aria-hidden="true" />Ver último diagnóstico</Button>
       )}
       <Dialog open={report !== null} onOpenChange={(open) => { if (!open) closeErrorReport(); }}>
         {report && <ErrorDetailsContent key={report.clientReportId ?? report.requestId} report={report} />}

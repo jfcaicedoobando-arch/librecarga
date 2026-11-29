@@ -38,14 +38,17 @@ function mount(href = false) {
 }
 
 describe("DataTable — apertura por callback con teclado", () => {
-  it.each(["Enter", " "])("enfoca la fila y abre una sola vez con %s", (key) => {
+  it("conserva el rol nativo de fila y enfoca el botón interno para abrir una sola vez", () => {
     const onOpen = mount();
-    const row = screen.getByRole("button", { name: "Ver Cliente A" });
-    row.focus();
-    expect(row).toHaveFocus();
-    expect(row).toHaveAttribute("tabindex", "0");
-    expect(fireEvent.keyDown(row, { key })).toBe(false);
-    fireEvent.keyUp(row, { key });
+    const tr = screen.getByText("Cliente A").closest("tr")!;
+    expect(tr).not.toHaveAttribute("role");
+    expect(tr).not.toHaveAttribute("tabindex");
+
+    const rowButton = screen.getByRole("button", { name: "Ver Cliente A" });
+    rowButton.focus();
+    expect(rowButton).toHaveFocus();
+    expect(rowButton).toHaveAttribute("tabindex", "0");
+    fireEvent.click(rowButton);
     expect(onOpen).toHaveBeenCalledExactlyOnceWith(data[0]);
     expect(screen.getByTestId("ruta")).toHaveTextContent(/^\/$/);
   });
@@ -87,13 +90,20 @@ describe("DataTable — apertura por callback con teclado", () => {
     expect(screen.getByRole("button", { name: "Ver Cliente A" })).toHaveAttribute("tabindex", "0");
   });
 
-  it.each(["Enter", " "])("mantiene navegación de enlace con %s", (key) => {
+  it("mantiene navegación de enlace enfocable dentro de la fila y clic completo en <tr>", () => {
     const onOpen = mount(true);
+    const tr = screen.getByText("Cliente A").closest("tr")!;
+    expect(tr).not.toHaveAttribute("role");
+
     const link = screen.getByRole("link", { name: "Ver Cliente A" });
     link.focus();
     expect(link).toHaveFocus();
-    fireEvent.keyDown(link, { key });
+    expect(link).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(link, { key: "Enter" });
     expect(screen.getByTestId("ruta")).toHaveTextContent(/^\/clientes\/a$/);
     expect(onOpen).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("Cliente B"));
+    expect(screen.getByTestId("ruta")).toHaveTextContent(/^\/clientes\/b$/);
   });
 });

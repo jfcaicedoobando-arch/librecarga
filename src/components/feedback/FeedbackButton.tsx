@@ -46,10 +46,10 @@ export function FeedbackButton({ variant = "ghost", className }: Props) {
           aria-label="Reportar bug o mejora"
           className={className}
         >
-          <MessageSquarePlus className="h-4 w-4" />
+          <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="text-xs">
+      <TooltipContent side="bottom" className="text-body-sm">
         Reportar bug o sugerir mejora
       </TooltipContent>
     </Tooltip>

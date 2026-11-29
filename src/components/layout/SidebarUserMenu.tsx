@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronUp, LogOut, Sun, Moon, KeyRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CambiarPasswordDialog } from "@/components/shared/dialogs/CambiarPasswordDialog";
 
 interface Props {
@@ -37,6 +36,7 @@ export function SidebarUserMenu({
   onSignOut,
 }: Props) {
   const [cambiarPass, setCambiarPass] = useState(false);
+  const identity = displayName || email;
 
   return (
     <>
@@ -45,48 +45,43 @@ export function SidebarUserMenu({
           <button
             type="button"
             className={cn(
-              "flex items-center gap-2 w-full rounded-md p-2 text-left",
+              "flex min-h-11 items-center gap-2 w-full rounded-md p-2 text-left",
               "hover:bg-sidebar-accent/15 transition-colors",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               collapsed && "justify-center p-1.5",
             )}
-            aria-label="Menú de usuario"
+            aria-label={identity ? `Menú de usuario: ${identity}` : "Menú de usuario"}
           >
-            <Avatar className="h-8 w-8 shrink-0 ring-1 ring-sidebar-border">
+            <Avatar aria-hidden="true" className="h-8 w-8 shrink-0 ring-1 ring-sidebar-border">
               <AvatarFallback className="bg-muted text-foreground text-label font-semibold">
                 {initials}
               </AvatarFallback>
             </Avatar>
             {!collapsed && (
               <>
-                <div className="flex-1 min-w-0">
+                <span className="flex-1 min-w-0 block">
                   {displayName && (
-                    <div className="text-xs font-medium text-sidebar-foreground truncate leading-tight">
+                    <span className="block text-xs font-medium text-sidebar-foreground truncate leading-tight">
                       {displayName}
-                    </div>
+                    </span>
                   )}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div
-                        className={cn(
-                          "truncate leading-tight",
-                          displayName
-                            ? "text-2xs text-sidebar-foreground/65"
-                            : "text-xs font-medium text-sidebar-foreground",
-                        )}
-                      >
-                        {email}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent side="top">{email}</TooltipContent>
-                  </Tooltip>
+                  <span
+                    className={cn(
+                      "block truncate leading-tight",
+                      displayName
+                        ? "text-2xs text-sidebar-foreground/80"
+                        : "text-xs font-medium text-sidebar-foreground",
+                    )}
+                  >
+                    {email}
+                  </span>
                   {roleLabel && (
-                    <div className="text-2xs text-sidebar-foreground/65 truncate">
+                    <span className="block text-2xs text-sidebar-foreground/80 truncate">
                       {roleLabel}
-                    </div>
+                    </span>
                   )}
-                </div>
-                <ChevronUp className="h-4 w-4 text-sidebar-foreground/50 shrink-0" />
+                </span>
+                <ChevronUp className="h-4 w-4 text-sidebar-foreground/75 shrink-0" aria-hidden="true" />
               </>
             )}
           </button>

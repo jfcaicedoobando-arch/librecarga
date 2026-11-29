@@ -36,6 +36,21 @@ interface KpiCardProps {
   children?: React.ReactNode;
 }
 
+function interactiveCardProps(interactive: boolean, onClick?: () => void) {
+  if (!interactive || !onClick) return {};
+  return {
+    onClick,
+    role: "button" as const,
+    tabIndex: 0,
+    onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onClick();
+      }
+    },
+  };
+}
+
 /**
  * Tarjeta KPI canónica: label, valor, delta opcional, icono y variante semántica.
  *
@@ -70,22 +85,16 @@ export function KpiCard({
 
   const card = (
     <Card
+      aria-busy={loading || undefined}
       className={cn(
         "transition-shadow h-full",
         kpiVariantStyles[variant],
         (onClick || to) && "cursor-pointer hover:shadow-raised",
+        interactive && "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         to && "group-hover:border-primary/40 group-hover:bg-muted/30",
         className,
       )}
-      onClick={interactive ? onClick : undefined}
-      role={interactive ? "button" : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      onKeyDown={(e) => {
-        if (interactive && onClick && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onClick();
-        }
-      }}
+      {...interactiveCardProps(interactive, onClick)}
     >
       {iconVariant === "chip" ? <KpiBodyChip {...bodyProps} /> : <KpiBodyInline {...bodyProps} />}
     </Card>
@@ -95,7 +104,7 @@ export function KpiCard({
     return (
       <Link
         to={to}
-        className="group block rounded-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="group block rounded-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         {card}
       </Link>

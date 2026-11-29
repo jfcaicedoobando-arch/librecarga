@@ -12,10 +12,10 @@ const alertVariants = cva(
         /* Ola 3 · O3.8 — callout canónico: borde y fondo suave tintados +
            icono al tono; es la única forma permitida de banner de estado
            (ver guardia no-raw-callout). */
-        info: "border-info/40 bg-info/5 text-foreground [&>svg]:text-info",
-        destructive: "border-destructive/40 bg-destructive/5 text-foreground [&>svg]:text-destructive",
-        warning: "border-warning/40 bg-warning/5 text-foreground [&>svg]:text-warning",
-        success: "border-success/40 bg-success/5 text-foreground [&>svg]:text-success",
+        info: "border-info/50 bg-info/10 dark:bg-info/15 text-foreground [&>svg]:text-info",
+        destructive: "border-destructive/50 bg-destructive/10 dark:bg-destructive/15 text-foreground [&>svg]:text-destructive",
+        warning: "border-warning/50 bg-warning/10 dark:bg-warning/15 text-foreground [&>svg]:text-warning",
+        success: "border-success/50 bg-success/10 dark:bg-success/15 text-foreground [&>svg]:text-success",
       },
     },
     defaultVariants: {

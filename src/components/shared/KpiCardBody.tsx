@@ -45,14 +45,14 @@ function KpiLabel({ label, hint }: { label: string; hint?: string }) {
       {hint && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
+              onClick={(e) => e.stopPropagation()}
               aria-label={`Información: ${label}`}
-              className="inline-flex shrink-0 rounded-sm text-muted-foreground/70 hover:text-foreground focus:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+              className="inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Info className="h-3 w-3" />
-            </span>
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="max-w-[260px] text-body-sm">{hint}</TooltipContent>
         </Tooltip>
@@ -86,9 +86,9 @@ export function KpiBodyInline({
           {children}
         </div>
         {showArrow ? (
-          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary" />
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
         ) : Icon ? (
-          <Icon className={cn("h-5 w-5 shrink-0", kpiIconStyles[variant])} />
+          <Icon className={cn("h-5 w-5 shrink-0", kpiIconStyles[variant])} aria-hidden="true" />
         ) : null}
       </div>
     </CardContent>
@@ -97,7 +97,7 @@ export function KpiBodyInline({
 
 export function KpiBodyChip({
   label, value, valueStr, loading, delta, deltaVariant, sublabel, Icon, variant,
-  valueTooltip, hint, children,
+  valueTooltip, hint, showArrow, children,
 }: KpiBodyProps) {
   const tone = kpiVariantToTone[variant];
   return (
@@ -115,6 +115,9 @@ export function KpiBodyChip({
         </div>
       )}
         <KpiLabel label={label} hint={hint} />
+        {showArrow && (
+          <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
+        )}
       </div>
       <div className="min-w-0">
         {loading ? (
