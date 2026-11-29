@@ -121,42 +121,46 @@ export function FacturaNotasCreditoSeccion(props: Props) {
       <FacturaNotasCreditoModales
         canEdit={canEdit}
         soloLectura={soloLectura}
-        facturaId={facturaId}
-        facturaNumero={facturaNumero}
-        fechaFactura={fechaFactura}
-        monedaFactura={monedaFactura}
-        tipoCambioFactura={tipoCambioFactura}
-        saldoFactura={saldoFactura}
-        uuidFacturaOriginal={uuidFacturaOriginal}
-        conceptosSugeridos={conceptosSugeridos}
-        cuadreAgrupado={usaCuadreAgrupadoNC(snapshotEmision)}
-        facturaCobrada={!!cobroVigente}
-        formaPagoCobro={cobroVigente?.forma_pago ?? null}
-        clienteNombre={clienteNombre}
-        rfcCliente={rfcCliente}
-        organizationId={organizationId}
-        ambienteOrg={ambienteOrg}
-        openCrear={openCrear}
-        setOpenCrear={setOpenCrear}
-        emailNcId={emailNcId}
-        setEmailNcId={setEmailNcId}
-        cancelarNcId={cancelarNcId}
-        setCancelarNcId={setCancelarNcId}
-        notaATimbrar={notaATimbrar}
-        notaACancelar={notaACancelar}
-        timbrando={timbrar.isPending}
-        cancelando={cancelar.isPending}
-        onCloseTimbrar={() => setTimbrarNcId(null)}
-        onConfirmTimbrar={async () => {
-          if (!canEdit || !notaATimbrar) return;
-          try { await timbrar.mutateAsync(notaATimbrar.id); } finally { setTimbrarNcId(null); }
+        factura={{
+          facturaId,
+          facturaNumero,
+          fechaFactura,
+          monedaFactura,
+          tipoCambioFactura,
+          saldoFactura,
+          uuidFacturaOriginal,
+          conceptosSugeridos,
+          cuadreAgrupado: usaCuadreAgrupadoNC(snapshotEmision),
+          facturaCobrada: !!cobroVigente,
+          formaPagoCobro: cobroVigente?.forma_pago ?? null,
+          clienteNombre,
+          rfcCliente,
+          organizationId,
+          ambienteOrg,
         }}
-        onConfirmCancelar={(motivo, sustituyeUuid) => {
-          if (!canEdit || !notaACancelar) return;
-          cancelar.mutate(
-            { notaCreditoId: notaACancelar.id, motivo, sustituyeUuid },
-            { onSuccess: () => setCancelarNcId(null) },
-          );
+        modales={{
+          openCrear,
+          setOpenCrear,
+          emailNcId,
+          setEmailNcId,
+          cancelarNcId,
+          setCancelarNcId,
+          notaATimbrar,
+          notaACancelar,
+          timbrando: timbrar.isPending,
+          cancelando: cancelar.isPending,
+          onCloseTimbrar: () => setTimbrarNcId(null),
+          onConfirmTimbrar: async () => {
+            if (!canEdit || !notaATimbrar) return;
+            try { await timbrar.mutateAsync(notaATimbrar.id); } finally { setTimbrarNcId(null); }
+          },
+          onConfirmCancelar: (motivo, sustituyeUuid) => {
+            if (!canEdit || !notaACancelar) return;
+            cancelar.mutate(
+              { notaCreditoId: notaACancelar.id, motivo, sustituyeUuid },
+              { onSuccess: () => setCancelarNcId(null) },
+            );
+          },
         }}
       />
     </Card>

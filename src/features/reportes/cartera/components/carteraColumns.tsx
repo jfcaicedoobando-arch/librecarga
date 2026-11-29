@@ -3,6 +3,7 @@
  * Muestra saldo en su moneda y la doble valuación en pesos.
  */
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/hint";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { cn } from "@/lib/utils";
@@ -125,18 +126,19 @@ export function carteraColumns(
         const diff = row.original.diferencia;
         const { favorable, desfavorable, etiqueta } = claseDiferenciaCambiaria(diff, naturaleza);
         return (
-          <span
-            className={cn(
-              "text-body-sm tabular-nums",
-              favorable && "text-success",
-              desfavorable && "text-destructive",
-            )}
-            title={etiqueta ?? undefined}
-          >
-            {etiqueta && <span className="sr-only">{etiqueta}: </span>}
-            {diff > 0 ? "+" : ""}
-            {formatCurrency(diff, "MXN")}
-          </span>
+          <Hint label={etiqueta ?? undefined}>
+            <span
+              className={cn(
+                "text-body-sm tabular-nums",
+                favorable && "text-success",
+                desfavorable && "text-destructive",
+              )}
+            >
+              {etiqueta && <span className="sr-only">{etiqueta}: </span>}
+              {diff > 0 ? "+" : ""}
+              {formatCurrency(diff, "MXN")}
+            </span>
+          </Hint>
         );
       },
     },

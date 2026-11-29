@@ -11,9 +11,7 @@ import type { ConceptoNotaCredito } from "@/features/facturacion/services/notasC
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
 import type { Moneda } from "@/features/facturacion/types";
 
-interface Props {
-  canEdit: boolean;
-  soloLectura?: boolean;
+export interface FacturaContextoNc {
   facturaId: string;
   facturaNumero: string;
   fechaFactura?: string | null;
@@ -29,6 +27,9 @@ interface Props {
   rfcCliente?: string | null;
   organizationId?: string | null;
   ambienteOrg?: "sandbox" | "live" | null;
+}
+
+export interface ModalesNcEstado {
   openCrear: boolean;
   setOpenCrear: (v: boolean) => void;
   emailNcId: string | null;
@@ -44,58 +45,65 @@ interface Props {
   onConfirmCancelar: (motivo: MotivoCancelacionSat, sustituyeUuid?: string) => void;
 }
 
+interface Props {
+  canEdit: boolean;
+  soloLectura?: boolean;
+  factura: FacturaContextoNc;
+  modales: ModalesNcEstado;
+}
+
 function folioFiscal(nota?: NotaCreditoRow) {
   if (!nota) return undefined;
   return nota.folio_fiscal != null ? `${nota.serie ?? ""}${nota.folio_fiscal}` : nota.folio;
 }
 
-export function FacturaNotasCreditoModales(p: Props) {
-  const { canEdit, soloLectura, notaATimbrar, notaACancelar } = p;
+export function FacturaNotasCreditoModales({ canEdit, soloLectura, factura, modales }: Props) {
+  const { notaATimbrar, notaACancelar } = modales;
   return (
     <>
       <DialogConfirmarTimbradoRapido
         open={canEdit && !!notaATimbrar}
-        onOpenChange={(o) => { if (!o && !p.timbrando) p.onCloseTimbrar(); }}
+        onOpenChange={(o) => { if (!o && !modales.timbrando) modales.onCloseTimbrar(); }}
         titulo={`Timbrar nota de crédito ${folioFiscal(notaATimbrar) ?? ""}`}
-        ambiente={notaATimbrar?.ambiente ?? p.ambienteOrg}
-        cliente={p.clienteNombre ?? `Factura ${p.facturaNumero}`}
-        rfc={p.rfcCliente}
+        ambiente={notaATimbrar?.ambiente ?? factura.ambienteOrg}
+        cliente={factura.clienteNombre ?? `Factura ${factura.facturaNumero}`}
+        rfc={factura.rfcCliente}
         total={Number(notaATimbrar?.monto ?? 0)}
-        moneda={notaATimbrar?.moneda ?? p.monedaFactura}
-        isPending={p.timbrando}
-        onConfirm={p.onConfirmTimbrar}
+        moneda={notaATimbrar?.moneda ?? factura.monedaFactura}
+        isPending={modales.timbrando}
+        onConfirm={modales.onConfirmTimbrar}
       />
       <DialogCrearNotaCredito
-        open={canEdit && p.openCrear}
-        onOpenChange={p.setOpenCrear}
-        facturaId={p.facturaId}
-        facturaNumero={p.facturaNumero}
-        fechaFactura={p.fechaFactura}
-        monedaFactura={p.monedaFactura}
-        tipoCambioFactura={p.tipoCambioFactura}
-        saldoFactura={p.saldoFactura}
-        uuidFacturaOriginal={p.uuidFacturaOriginal}
-        conceptosSugeridos={p.conceptosSugeridos}
-        cuadreAgrupado={p.cuadreAgrupado}
-        facturaCobrada={p.facturaCobrada}
-        clienteNombre={p.clienteNombre}
-        rfcCliente={p.rfcCliente}
-        organizationId={p.organizationId}
-        formaPagoCobro={p.formaPagoCobro}
+        open={canEdit && modales.openCrear}
+        onOpenChange={modales.setOpenCrear}
+        facturaId={factura.facturaId}
+        facturaNumero={factura.facturaNumero}
+        fechaFactura={factura.fechaFactura}
+        monedaFactura={factura.monedaFactura}
+        tipoCambioFactura={factura.tipoCambioFactura}
+        saldoFactura={factura.saldoFactura}
+        uuidFacturaOriginal={factura.uuidFacturaOriginal}
+        conceptosSugeridos={factura.conceptosSugeridos}
+        cuadreAgrupado={factura.cuadreAgrupado}
+        facturaCobrada={factura.facturaCobrada}
+        clienteNombre={factura.clienteNombre}
+        rfcCliente={factura.rfcCliente}
+        organizationId={factura.organizationId}
+        formaPagoCobro={factura.formaPagoCobro}
       />
       <DialogEnviarCfdi
-        open={!soloLectura && !!p.emailNcId}
-        onOpenChange={(o) => !o && p.setEmailNcId(null)}
-        notaCreditoId={p.emailNcId ?? undefined}
+        open={!soloLectura && !!modales.emailNcId}
+        onOpenChange={(o) => !o && modales.setEmailNcId(null)}
+        notaCreditoId={modales.emailNcId ?? undefined}
         titulo="Reenviar nota de crédito"
       />
       <DialogCancelarNotaCredito
-        key={p.cancelarNcId ?? "cerrado"}
+        key={modales.cancelarNcId ?? "cerrado"}
         open={canEdit && !!notaACancelar}
         folio={folioFiscal(notaACancelar)}
-        onOpenChange={(o) => !o && p.setCancelarNcId(null)}
-        loading={p.cancelando}
-        onConfirm={p.onConfirmCancelar}
+        onOpenChange={(o) => !o && modales.setCancelarNcId(null)}
+        loading={modales.cancelando}
+        onConfirm={modales.onConfirmCancelar}
       />
     </>
   );

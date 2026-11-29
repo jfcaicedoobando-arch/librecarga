@@ -19,7 +19,7 @@ interface Props {
  * Confirmación explícita al cambiar el rol de un miembro de organización,
  * mostrando la descripción del rol destino desde `ROLE_DESCRIPTIONS`.
  */
-export function RoleChangeAlertDialog({ pendingRole, isPending, onConfirm, onCancel }: Props) {
+export function OrgMemberRoleChangeDialog({ pendingRole, isPending, onConfirm, onCancel }: Props) {
   return (
     <ConfirmActionDialog
       open={!!pendingRole}

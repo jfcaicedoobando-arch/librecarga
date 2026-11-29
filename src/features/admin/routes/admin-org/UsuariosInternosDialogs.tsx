@@ -3,27 +3,26 @@ import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDi
 import type { UserRow } from "@/features/admin/services/usuario";
 import { RoleChangeAlertDialog, type PendingRoleChange } from "./RoleChangeAlertDialog";
 
+export interface ConfirmacionUsuarioGrupo {
+  target: UserRow | null;
+  onTargetChange: (u: UserRow | null) => void;
+  onConfirm: () => void | Promise<void>;
+  isPending: boolean;
+}
+
+export interface CambioRolUsuarioGrupo {
+  pending: PendingRoleChange | null;
+  onConfirm: () => void | Promise<void>;
+  onCancel: () => void;
+  isPending: boolean;
+}
+
 interface Props {
-  deleteTarget: UserRow | null;
-  onDeleteTargetChange: (u: UserRow | null) => void;
-  onDelete: () => void | Promise<void>;
-  deletePending: boolean;
-  quitarTarget: UserRow | null;
-  onQuitarTargetChange: (u: UserRow | null) => void;
-  onQuitar: () => void | Promise<void>;
-  quitarPending: boolean;
-  desactivarTarget: UserRow | null;
-  onDesactivarTargetChange: (u: UserRow | null) => void;
-  onDesactivar: () => void | Promise<void>;
-  desactivarPending: boolean;
-  resetTarget: UserRow | null;
-  onResetTargetChange: (u: UserRow | null) => void;
-  onReset: () => void | Promise<void>;
-  resetPending: boolean;
-  pendingRole: PendingRoleChange | null;
-  onConfirmRole: () => void | Promise<void>;
-  onCancelRole: () => void;
-  rolePending: boolean;
+  eliminar: ConfirmacionUsuarioGrupo;
+  quitar: ConfirmacionUsuarioGrupo;
+  desactivar: ConfirmacionUsuarioGrupo;
+  reset: ConfirmacionUsuarioGrupo;
+  rol: CambioRolUsuarioGrupo;
 }
 
 /**
@@ -32,86 +31,71 @@ interface Props {
  * `UsuariosInternosTab.tsx` (Power of 10 ≤200).
  */
 export function UsuariosInternosDialogs({
-  deleteTarget,
-  onDeleteTargetChange,
-  onDelete,
-  deletePending,
-  quitarTarget,
-  onQuitarTargetChange,
-  onQuitar,
-  quitarPending,
-  desactivarTarget,
-  onDesactivarTargetChange,
-  onDesactivar,
-  desactivarPending,
-  resetTarget,
-  onResetTargetChange,
-  onReset,
-  resetPending,
-  pendingRole,
-  onConfirmRole,
-  onCancelRole,
-  rolePending,
+  eliminar,
+  quitar,
+  desactivar,
+  reset,
+  rol,
 }: Props) {
   return (
     <>
       <DoubleConfirmDeleteDialog
-        open={!!deleteTarget}
+        open={!!eliminar.target}
         onOpenChange={(open) => {
-          if (!open) onDeleteTargetChange(null);
+          if (!open) eliminar.onTargetChange(null);
         }}
-        entityName={deleteTarget?.email ?? "este usuario"}
-        description={`El usuario ${deleteTarget?.email ?? "seleccionado"} será eliminado permanentemente del sistema y de la organización.`}
+        entityName={eliminar.target?.email ?? "este usuario"}
+        description={`El usuario ${eliminar.target?.email ?? "seleccionado"} será eliminado permanentemente del sistema y de la organización.`}
         finalDescription="Esta acción eliminará al usuario completamente. No se puede deshacer."
         confirmLabel="Eliminar cuenta"
-        onConfirm={onDelete}
-        isPending={deletePending}
+        onConfirm={eliminar.onConfirm}
+        isPending={eliminar.isPending}
       />
 
       <ConfirmActionDialog
-        open={!!quitarTarget}
+        open={!!quitar.target}
         onOpenChange={(open) => {
-          if (!open && !quitarPending) onQuitarTargetChange(null);
+          if (!open && !quitar.isPending) quitar.onTargetChange(null);
         }}
         size="md"
         title="Quitar de la organización"
-        description={`${quitarTarget?.email} perderá el acceso a ${quitarTarget?.organizacion_nombre ?? "la organización"}, pero su cuenta y su historial se conservan. Puedes volver a agregarlo después.`}
+        description={`${quitar.target?.email} perderá el acceso a ${quitar.target?.organizacion_nombre ?? "la organización"}, pero su cuenta y su historial se conservan. Puedes volver a agregarlo después.`}
         confirmLabel="Quitar acceso"
-        onConfirm={onQuitar}
-        isPending={quitarPending}
+        onConfirm={quitar.onConfirm}
+        isPending={quitar.isPending}
       />
 
       <ConfirmActionDialog
-        open={!!desactivarTarget}
+        open={!!desactivar.target}
         onOpenChange={(open) => {
-          if (!open && !desactivarPending) onDesactivarTargetChange(null);
+          if (!open && !desactivar.isPending) desactivar.onTargetChange(null);
         }}
         size="md"
         title="¿Desactivar acceso del usuario?"
-        description={`${desactivarTarget?.email ?? "Este usuario"} no podrá iniciar sesión mientras su acceso esté desactivado. Su cuenta e historial se conservan y podrás reactivarlo después.`}
+        description={`${desactivar.target?.email ?? "Este usuario"} no podrá iniciar sesión mientras su acceso esté desactivado. Su cuenta e historial se conservan y podrás reactivarlo después.`}
         confirmLabel="Desactivar acceso"
         variant="destructive"
-        onConfirm={onDesactivar}
-        isPending={desactivarPending}
+        onConfirm={desactivar.onConfirm}
+        isPending={desactivar.isPending}
       />
 
       <ConfirmActionDialog
-        open={!!resetTarget}
+        open={!!reset.target}
         onOpenChange={(open) => {
-          if (!open && !resetPending) onResetTargetChange(null);
+          if (!open && !reset.isPending) reset.onTargetChange(null);
         }}
         title="¿Restablecer contraseña?"
-        description={`Se enviará un correo a ${resetTarget?.email ?? "este usuario"} con instrucciones para restablecer su contraseña.`}
+        description={`Se enviará un correo a ${reset.target?.email ?? "este usuario"} con instrucciones para restablecer su contraseña.`}
         confirmLabel="Enviar correo"
-        onConfirm={onReset}
-        isPending={resetPending}
+        onConfirm={reset.onConfirm}
+        isPending={reset.isPending}
       />
 
       <RoleChangeAlertDialog
-        pendingRole={pendingRole}
-        isPending={rolePending}
-        onConfirm={onConfirmRole}
-        onCancel={onCancelRole}
+        pendingRole={rol.pending}
+        isPending={rol.isPending}
+        onConfirm={rol.onConfirm}
+        onCancel={rol.onCancel}
       />
     </>
   );

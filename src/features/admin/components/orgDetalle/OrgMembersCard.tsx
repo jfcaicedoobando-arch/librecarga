@@ -24,7 +24,7 @@ import {
 } from "@/features/admin/domain/roles/roleCatalog";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
-import { RoleChangeAlertDialog, type PendingMemberRole } from "./members/RoleChangeAlertDialog";
+import { OrgMemberRoleChangeDialog, type PendingMemberRole } from "./members/OrgMemberRoleChangeDialog";
 
 interface OrgMembersCardProps {
   members: MemberRow[];
@@ -170,7 +170,7 @@ export function OrgMembersCard({ members, loading, onAddClick, onChangeRole, onR
         }
       />
 
-      <RoleChangeAlertDialog
+      <OrgMemberRoleChangeDialog
         pendingRole={pendingRole}
         isPending={changingRole}
         onConfirm={handleConfirmRoleChange}

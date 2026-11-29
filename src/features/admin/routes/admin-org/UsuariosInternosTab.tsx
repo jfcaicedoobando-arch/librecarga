@@ -76,26 +76,36 @@ export function UsuariosInternosTab() {
   return (
     <div className="space-y-4">
       <UsuariosInternosDialogs
-        deleteTarget={targets.deleteTarget}
-        onDeleteTargetChange={targets.setDeleteTarget}
-        onDelete={acciones.onDelete}
-        deletePending={acciones.deletePending}
-        quitarTarget={targets.quitarTarget}
-        onQuitarTargetChange={targets.setQuitarTarget}
-        onQuitar={acciones.onQuitar}
-        quitarPending={acciones.quitarPending}
-        desactivarTarget={acciones.desactivarTarget}
-        onDesactivarTargetChange={acciones.setDesactivarTarget}
-        onDesactivar={acciones.onDesactivar}
-        desactivarPending={acciones.desactivarPending}
-        resetTarget={acciones.resetTarget}
-        onResetTargetChange={acciones.setResetTarget}
-        onReset={acciones.onReset}
-        resetPending={acciones.resetPending}
-        pendingRole={targets.pendingRole}
-        onConfirmRole={acciones.onConfirmRole}
-        onCancelRole={() => targets.setPendingRole(null)}
-        rolePending={acciones.rolePending}
+        eliminar={{
+          target: targets.deleteTarget,
+          onTargetChange: targets.setDeleteTarget,
+          onConfirm: acciones.onDelete,
+          isPending: acciones.deletePending,
+        }}
+        quitar={{
+          target: targets.quitarTarget,
+          onTargetChange: targets.setQuitarTarget,
+          onConfirm: acciones.onQuitar,
+          isPending: acciones.quitarPending,
+        }}
+        desactivar={{
+          target: acciones.desactivarTarget,
+          onTargetChange: acciones.setDesactivarTarget,
+          onConfirm: acciones.onDesactivar,
+          isPending: acciones.desactivarPending,
+        }}
+        reset={{
+          target: acciones.resetTarget,
+          onTargetChange: acciones.setResetTarget,
+          onConfirm: acciones.onReset,
+          isPending: acciones.resetPending,
+        }}
+        rol={{
+          pending: targets.pendingRole,
+          onConfirm: acciones.onConfirmRole,
+          onCancel: () => targets.setPendingRole(null),
+          isPending: acciones.rolePending,
+        }}
       />
 
       {correosNoResueltos > 0 ? (
