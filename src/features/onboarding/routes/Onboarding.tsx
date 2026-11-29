@@ -18,12 +18,12 @@ import { PageSkeleton } from "@/components/shared/skeletons/PageSkeleton";
 import { useToast } from "@/hooks/shared";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { ROUTES } from "@/constants/routes";
-import { validateOnboarding } from "@/features/onboarding/lib/onboardingValidation";
+import { validateOnboarding, resolveOnboardingRedirect } from "@/features/onboarding/lib/onboardingValidation";
 import { getErrorMessage } from "@/lib/errors";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 
 export default function Onboarding() {
-  const { user, organization, loading, refreshProfile } = useAuth();
+  const { user, role, effectiveRole, organization, loading, refreshProfile } = useAuth();
   // A2: la organización activa (soporta super admin con tenant seleccionado).
   const { organizationId } = useOrgActiva();
   const navigate = useNavigate();
@@ -46,8 +46,10 @@ export default function Onboarding() {
       </div>
     );
   }
-  if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
-  if (organization?.onboarding_completado) return <Navigate to={ROUTES.INICIO} replace />;
+  const redirect = resolveOnboardingRedirect({
+    user, role, effectiveRole, onboardingCompletado: organization?.onboarding_completado,
+  });
+  if (redirect) return <Navigate to={redirect.to} replace state={redirect.state} />;
 
   const submit = async (opts: { skipFiscal: boolean }) => {
     setError(null);

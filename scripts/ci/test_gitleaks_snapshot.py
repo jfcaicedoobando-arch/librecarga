@@ -423,6 +423,9 @@ class RealScannerTests(Fixture):
 
     def test_real_allowlist_retains_relative_env_path(self):
         self.write(".env", DUMMY)
+        with self.assertRaisesRegex(snapshot.CoverageError, "exit 2"):
+            self.actual_scan(self.commit())
+        self.write(".env", b'VITE_SUPABASE_URL="https://example.supabase.co"\n')
         result, output = self.actual_scan(self.commit())
         self.assertEqual(result, 0)
         # Git mode counts patch bytes before checking path allowlists.
@@ -461,7 +464,13 @@ class SQLAllowlistConfigTests(unittest.TestCase):
     def test_default_rules_and_detection_parameters_are_not_overridden(self):
         config = tomllib.loads(CONFIG.decode())
         self.assertEqual(config["extend"], {"useDefault": True})
-        self.assertEqual(set(config), {"extend", "allowlist", "rules"})
+        self.assertEqual(set(config), {"extend", "allowlist", "allowlists", "rules"})
+        self.assertNotIn(r"^\.env$", config["allowlist"]["paths"])
+        self.assertEqual(len(config["allowlists"]), 1)
+        env_allowlist = config["allowlists"][0]
+        self.assertEqual(env_allowlist["condition"], "AND")
+        self.assertEqual(env_allowlist["paths"], [r"^\.env$"])
+        self.assertEqual(env_allowlist["regexTarget"], "line")
         self.assertEqual(len(config["rules"]), 1)
         rule = config["rules"][0]
         # Inherit the complete default rule, including regex, entropy and its

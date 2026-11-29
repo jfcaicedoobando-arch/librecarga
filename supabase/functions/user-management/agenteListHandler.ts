@@ -15,7 +15,7 @@ async function authorizeListAgentes(
     .from("user_roles")
     .select("role")
     .eq("user_id", callerId)
-    .in("role", ["super_admin", "admin"])
+    .eq("role", "super_admin")
     .maybeSingle();
   if (superRole) return true;
   const { data: member } = await adminClient

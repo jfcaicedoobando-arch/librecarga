@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { AUTH_ERROR_MESSAGES } from "@/constants/authMessages";
 import type { PostLoginRole } from "@/features/auth/domain/auth";
+import { fetchUserContext } from "./session";
 import { registrarActividad } from "@/services/bitacora/registrar";
 
 
@@ -38,14 +39,9 @@ export async function signInWithEmail(email: string, password: string): Promise<
   const userId = signInData.user?.id ?? null;
   if (!userId) return { userId: null, role: null };
 
-  const { data: roleData } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .limit(1)
-    .single();
-
-  return { userId, role: (roleData?.role ?? null) as PostLoginRole };
+  const ctx = await fetchUserContext();
+  const role = (ctx?.role ?? ctx?.orgRole ?? null) as PostLoginRole;
+  return { userId, role };
 }
 
 export interface SignUpInput {

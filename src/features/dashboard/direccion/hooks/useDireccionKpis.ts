@@ -10,8 +10,8 @@ import { queryKeys } from "@/lib/query";
 export function useDireccionKpis() {
   const { organizationId } = useOrgFilter();
   const { data: tc } = useExchangeRates();
-  const usd = tc?.usdMxn ?? 0;
-  const eur = tc?.eurMxn ?? 0;
+  const usd = tc && !tc.esFallback ? tc.usdMxn : 0;
+  const eur = tc && !tc.esFallback && !tc.eurEsFallback ? tc.eurMxn : 0;
   const dia = diaNegocio();
   const hoy = useMemo(() => parseLocalMx(dia), [dia]);
   const desdeIso = useMemo(() => ventanaDireccionDesdeIso(hoy), [hoy]);

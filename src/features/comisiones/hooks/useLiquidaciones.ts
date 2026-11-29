@@ -52,7 +52,8 @@ export function useRegistrarPagoLiquidacion() {
   return useMutation({
     mutationFn: (p: RegistrarPagoLiquidacionParams) => registrarPagoLiquidacion(p),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.comisiones.liquidaciones() });
+      qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
+      qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
       notifySuccess(undefined, { title: "Pago de liquidación registrado" });
     },
     onError: (error: Error) => {

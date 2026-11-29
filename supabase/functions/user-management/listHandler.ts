@@ -114,6 +114,52 @@ export async function filtrarPorOrganizacion(
   return baseRows.filter((u) => allowedIds.has(u.id));
 }
 
+/** Carga puntual por lotes de los usuarios pertenecientes a `orgId` sin escanear toda la instancia Auth. */
+export async function listarUsuariosPorOrganizacion(
+  adminClient: SupabaseClient,
+  orgId: string,
+): Promise<AuthUserRow[]> {
+  const { data: members, error: membersErr } = await adminClient
+    .from("organization_members")
+    .select("user_id")
+    .eq("organization_id", orgId);
+  if (membersErr) throw membersErr;
+  const userIds = Array.from(
+    new Set(((members ?? []) as Array<{ user_id: string }>).map((m) => m.user_id).filter(Boolean)),
+  );
+  const rows: AuthUserRow[] = [];
+  const CHUNK_SIZE = 20;
+  for (let i = 0; i < userIds.length; i += CHUNK_SIZE) {
+    const chunk = userIds.slice(i, i + CHUNK_SIZE);
+    const fetched = await Promise.all(
+      chunk.map((uid) => adminClient.auth.admin.getUserById(uid)),
+    );
+    for (const res of fetched) {
+      const u = res.data?.user as {
+        id: string;
+        email?: string;
+        created_at: string;
+        last_sign_in_at?: string | null;
+        email_confirmed_at?: string | null;
+        confirmed_at?: string | null;
+        banned_until?: string | null;
+        user_metadata?: { full_name?: string | null } | null;
+      } | null | undefined;
+      if (!u) continue;
+      rows.push({
+        id: u.id,
+        email: u.email ?? "",
+        created_at: u.created_at,
+        full_name: u.user_metadata?.full_name ?? null,
+        last_sign_in_at: u.last_sign_in_at ?? null,
+        email_confirmed_at: u.email_confirmed_at ?? u.confirmed_at ?? null,
+        banned_until: u.banned_until ?? null,
+      });
+    }
+  }
+  return rows;
+}
+
 export async function handleList(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
   const { cors, log, callerId, adminClient } = ctx;
 
@@ -132,11 +178,9 @@ export async function handleList(ctx: HandlerCtx, admin: AdminAccess): Promise<R
     return errorResponse(msg.replace(/^403:/, ""), 403, cors);
   }
 
-  const baseRows = await listarTodosLosUsuarios(adminClient);
-
   const result = !admin.isGlobalAdmin && orgId
-    ? await filtrarPorOrganizacion(adminClient, orgId, baseRows)
-    : baseRows;
+    ? await listarUsuariosPorOrganizacion(adminClient, orgId)
+    : await listarTodosLosUsuarios(adminClient);
 
   log.finish(200, "users_listed", {
     user_id: callerId,

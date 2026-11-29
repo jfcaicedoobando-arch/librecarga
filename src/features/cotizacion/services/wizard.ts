@@ -12,6 +12,7 @@ import type { CreateCotizacionInput } from "@/features/cotizacion/types";
 import type { CostoCotizacion } from "@/features/cotizacion/types";
 import type { FilaCostoLocal } from "@/features/cotizacion/types";
 import { fromDb } from "@/lib/supabase/cast";
+import { subtotalLinea } from "@/lib/financial/financialUtils";
 import { requiereTransicionABorrador } from "@/features/cotizacion/domain/estadosEditables";
 import { buildVentaCotizacionPayload, type VentaCotizacionPayloadInput } from "./ventaPayload";
 
@@ -120,7 +121,7 @@ export async function savePaso2(opts: {
     id: "", cotizacion_id: cotizacionId, concepto: f.concepto, moneda: f.moneda,
     origen_venta_id: f.origen_venta_id,
     proveedor: f.proveedor, cantidad: f.cantidad, costo_unitario: f.costo_unitario,
-    costo_total: f.cantidad * f.costo_unitario, precio_venta: f.precio_venta,
+    costo_total: subtotalLinea(f.cantidad, f.costo_unitario), precio_venta: f.precio_venta,
     unidad_medida: f.unidad_medida, notas: f.notas ?? "", created_at: "", updated_at: "",
     // B-073: propagar el linkage tarifa/recargo al upsert de costos.
     costeo_tarifa_id: f.costeo_tarifa_id ?? null,

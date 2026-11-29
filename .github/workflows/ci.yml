@@ -21,7 +21,7 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 env:
   CI: "true"
   ANALYZE: "false"
@@ -126,7 +126,7 @@ jobs:
             ln -s poppler-utils "$poppler_bin/pdftotext"
             export PATH="$poppler_bin:$PATH"
           fi
-          bun run test:pdf -- tests/pdf/carteraPagination.test.tsx
+          bun run test:pdf
   tests:
     name: Unit tests ${{ matrix.shard }}/${{ needs.changes.outputs.shards }}
     needs: changes
@@ -344,4 +344,9 @@ jobs:
         run: bun run lint -- --max-warnings 0
       - name: Unused code
         run: bun run lint:unused
+      - name: Repo hygiene audits
+        run: |-
+          bun run audit:no-env
+          bun run audit:soft-delete
+          bun run audit:sonner
 

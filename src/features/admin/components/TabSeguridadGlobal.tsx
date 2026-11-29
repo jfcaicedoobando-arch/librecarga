@@ -94,7 +94,9 @@ export default function TabSeguridadGlobal() {
     <Card>
       <CardHeader>
         <CardTitle>Seguridad Global</CardTitle>
-        <CardDescription>Políticas de seguridad que aplican a toda la plataforma</CardDescription>
+        <CardDescription>
+          Referencia operativa de seguridad. El registro público, la confirmación de email, el largo de contraseña y los límites de sesión/bloqueo se gestionan directamente desde Supabase Auth.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

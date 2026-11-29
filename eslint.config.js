@@ -242,6 +242,7 @@ const policyRules = Object.fromEntries([
   ["retired-money-api", "no-restricted-imports"],
   ["sentry", "no-restricted-imports"],
   ["design-system", "no-restricted-imports"],
+  ["direct-sonner", "no-restricted-imports"],
   ["legacy-state", "no-restricted-imports"],
   ["spacing", "no-restricted-syntax"],
   ["input-label", "no-restricted-syntax"],
@@ -251,14 +252,13 @@ export default tseslint.config(
   { plugins: { architecture: { rules: policyRules } } },
   // v13.303.5 — Ignores ampliados: además de `dist`/`coverage` (build output),
   // excluimos artefactos que nunca deberían pasar por el parser TS de ESLint:
-  //   · `.vitest-reports/`, `reports/`, `playwright-report/`, `test-results/` — outputs de test.
+  //   · `reports/`, `playwright-report/`, `test-results/` — outputs de test.
   //   · `node_modules/`, `.cache/` — deps y caches.
   //   · `public/`, `supabase/migrations/` — assets estáticos y SQL puro.
   //   · `**/*.md` — markdown (no procesable por el parser TS).
   { ignores: [
     "dist",
     "coverage",
-    ".vitest-reports",
     "reports",
     "playwright-report",
     "test-results",
@@ -278,7 +278,7 @@ export default tseslint.config(
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
-      ecmaVersion: 2020,
+      ecmaVersion: 2022,
       globals: globals.browser,
     },
     plugins: {
@@ -705,39 +705,15 @@ export default tseslint.config(
   },
   {
     // ─────────────────────────────────────────────────────────────────────
-    // Guardrail `inline-query-keys` — allowlist LEGACY (13.279.0).
+    // Guardrail `no-raw-table` — design system.
     //
-    // Los archivos abajo aún declaran `queryKey`/`mutationKey` inline. Se
-    // migrarán en olas al catálogo central `src/features/<dominio>/queryKeys.ts`.
-    // Al migrar un archivo: quítalo de esta lista. NO agregues archivos
-    // nuevos aquí — el guardrail existe para bloquear regresiones.
-    //
-    // Este bloque redefine `no-restricted-syntax` con SÓLO los selectores
-    // base (lucide-namespace + useEffect+supabase/fetch), omitiendo los
-    // selectores `queryKey`/`mutationKey`. En ESLint flat-config el último
-    // bloque coincidente gana para esa regla.
-    // ─────────────────────────────────────────────────────────────────────
-    name: "inline-query-keys-legacy",
-    files: ["src/__never_match__.ts"],
-    rules: {
-      "no-restricted-syntax": ["error", ...NO_RESTRICTED_SYNTAX_BASE],
-    },
-  },
-  {
-    // ─────────────────────────────────────────────────────────────────────
-    // Guardrail `no-raw-table` + `no-direct-sonner` — design system.
-    //
-    // 1. `@/components/ui/table` (primitivas shadcn) — usar `<DataTable />`
-    //    de `@/components/shared/DataTable` + builders.
-    // 2. `sonner` directo (Sprint 4) — usar `notifyError`/`notifySuccess`/
-    //    `notifyInfo` de `@/lib/ui/appFeedback` (wrapper con Sentry breadcrumbs
-    //    + diagnóstico) o `useToast` de `@/hooks/shared`. Baseline temporal
-    //    de 82 archivos + 6 wrappers en `SONNER_LEGACY_ALLOWLIST` (burn-down).
+    // `@/components/ui/table` (primitivas shadcn) — usar `<DataTable />`
+    // de `@/components/shared/DataTable` + builders.
     //
     // Este bloque va aparte porque el override de `src/features/**` apaga
     // `no-restricted-imports` completo; scopearlo aquí lo mantiene activo.
     // ─────────────────────────────────────────────────────────────────────
-    name: "no-raw-table-and-sonner",
+    name: "no-raw-table",
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       // Implementación misma del DataTable — consume las primitivas.
@@ -797,34 +773,60 @@ export default tseslint.config(
       // Flujo semanal de tesorería: filas expandibles con colSpan por semana.
       "src/features/tesoreria/components/TablaFlujoSemanal.tsx",
 
-
       // Ola 5.2 — tablas de detalle migradas de `<table>` crudo a primitivas.
-  "src/components/shared/LoteRenglonesTable.tsx",
-  "src/features/admin/routes/AdminDemoLeads.tsx",
-  "src/features/anticipos-proveedor/components/AnticiposAplicadosSection.tsx",
-  "src/features/compras/routes/_sections/ConciliacionDetalleCuerpoTabla.tsx",
-  "src/features/compras/routes/_sections/ConciliacionDetalleFilaRenglon.tsx",
-  "src/features/cotizacion/components/revalidacion/RevalidarTarifaModal.tsx",
-  "src/features/crm/components/ImportarLeadsCsvPreview.tsx",
-  "src/features/crm/routes/Analitica.tsx",
-  "src/features/crm/routes/CrmDashboard.tsx",
-  "src/features/cxp/components/CfdiConceptosPreview.tsx",
-  "src/features/cxp/components/ConceptosFacturaSection.tsx",
-  "src/features/cxp/components/DialogDetallePagosProveedor.fila.tsx",
-  "src/features/cxp/components/DialogDetallePagosProveedor.sections.tsx",
-  "src/features/cxp/components/DialogPagoLoteRenglones.tsx",
-  "src/features/cxp/components/NotaCreditoFila.tsx",
-  "src/features/cxp/components/NotasCreditoSection.tsx",
-  "src/features/dashboardEjecutivo/components/SaldosBancosCard.tsx",
-  "src/features/embarques/components/OrigenCostosSection.tsx",
-  "src/features/embarques/components/costos/GrupoCostosProveedor.tsx",
-  "src/features/facturacion/components/CobroLoteRenglon.tsx",
-  "src/features/facturacion/components/NotasCreditoRecientes.tsx",
-  "src/features/facturacion/estadoCuenta/components/EstadoCuentaRowExpanded.tsx",
-  "src/features/marketing/routes/GuiaPuertosMexicoArticle.tsx",
-  "src/features/proformas/components/portal/PortalProformaResumen.tsx",
+      "src/components/shared/LoteRenglonesTable.tsx",
+      "src/features/admin/routes/AdminDemoLeads.tsx",
+      "src/features/anticipos-proveedor/components/AnticiposAplicadosSection.tsx",
+      "src/features/compras/routes/_sections/ConciliacionDetalleCuerpoTabla.tsx",
+      "src/features/compras/routes/_sections/ConciliacionDetalleFilaRenglon.tsx",
+      "src/features/cotizacion/components/revalidacion/RevalidarTarifaModal.tsx",
+      "src/features/crm/components/ImportarLeadsCsvPreview.tsx",
+      "src/features/crm/routes/Analitica.tsx",
+      "src/features/crm/routes/CrmDashboard.tsx",
+      "src/features/cxp/components/CfdiConceptosPreview.tsx",
+      "src/features/cxp/components/ConceptosFacturaSection.tsx",
+      "src/features/cxp/components/DialogDetallePagosProveedor.fila.tsx",
+      "src/features/cxp/components/DialogDetallePagosProveedor.sections.tsx",
+      "src/features/cxp/components/DialogPagoLoteRenglones.tsx",
+      "src/features/cxp/components/NotaCreditoFila.tsx",
+      "src/features/cxp/components/NotasCreditoSection.tsx",
+      "src/features/dashboardEjecutivo/components/SaldosBancosCard.tsx",
+      "src/features/embarques/components/OrigenCostosSection.tsx",
+      "src/features/embarques/components/costos/GrupoCostosProveedor.tsx",
+      "src/features/facturacion/components/CobroLoteRenglon.tsx",
+      "src/features/facturacion/components/NotasCreditoRecientes.tsx",
+      "src/features/facturacion/estadoCuenta/components/EstadoCuentaRowExpanded.tsx",
+      "src/features/marketing/routes/GuiaPuertosMexicoArticle.tsx",
+      "src/features/proformas/components/portal/PortalProformaResumen.tsx",
 
       // Tests pueden importar primitivas para renders aislados.
+      "**/__tests__/**",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+    ],
+    rules: {
+      "architecture/design-system": ["error", {
+        paths: [
+          {
+            name: "@/components/ui/table",
+            message: "Usa <DataTable /> de '@/components/shared/DataTable' + columnBuilders/defineColumns para estandarizar tablas. Excepciones: agrega el archivo a la allowlist del bloque `no-raw-table` en eslint.config.js con un comentario que explique el motivo.",
+          },
+        ],
+      }],
+    },
+  },
+  {
+    // ─────────────────────────────────────────────────────────────────────
+    // Guardrail `no-direct-sonner` — design system (separado de `no-raw-table`
+    // para que las excepciones de tablas no eximan a esos archivos de Sonner).
+    //
+    // `sonner` directo (Sprint 4) — usar `notifyError`/`notifySuccess`/
+    // `notifyInfo` de `@/lib/ui/appFeedback` (wrapper con Sentry breadcrumbs
+    // + diagnóstico) o `useToast` de `@/hooks/shared`.
+    // ─────────────────────────────────────────────────────────────────────
+    name: "no-direct-sonner",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
       "**/__tests__/**",
       "**/*.test.ts",
       "**/*.test.tsx",
@@ -842,12 +844,8 @@ export default tseslint.config(
       // NO agregar entradas nuevas.
     ],
     rules: {
-      "architecture/design-system": ["error", {
+      "architecture/direct-sonner": ["error", {
         paths: [
-          {
-            name: "@/components/ui/table",
-            message: "Usa <DataTable /> de '@/components/shared/DataTable' + columnBuilders/defineColumns para estandarizar tablas. Excepciones: agrega el archivo a la allowlist del bloque `no-raw-table-and-sonner` en eslint.config.js con un comentario que explique el motivo.",
-          },
           {
             name: "sonner",
             message: "Sprint 4: no importes `sonner` directo. Usa `notifyError`/`notifySuccess`/`notifyInfo` de `@/lib/ui/appFeedback` (wrapper con diagnóstico) o `useToast` de `@/hooks/shared`. Excepciones sólo en la baseline SONNER-LEGACY (burn-down).",
@@ -877,6 +875,7 @@ export default tseslint.config(
       "src/lib/formatters/**",
       // Primitivas TZ-aware CDMX (`hoyMx`, `ymMx`): capa de bajo nivel que
       // implementa los formatters de dominio con `Intl.DateTimeFormat("en-CA", ...)`.
+      "src/lib/date/hoyMx.ts",
       "src/lib/date/mx.ts",
       "src/lib/date/mxDatetimeLocal.ts",
     ],

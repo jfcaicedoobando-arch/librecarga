@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { notifySuccess, notifyError, notifyInfo } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyError, notifyInfo, notifyWarning } from "@/lib/ui/appFeedback";
 import {
   timbrarNotaCreditoFacturapi,
   cancelarNotaCreditoFacturapi,
 } from "@/features/facturacion/services/notasCreditoFacturapi";
+import { esPendiente } from "@/features/facturacion/services/timbradoPendiente";
+import { TimbradoContratoError } from "@/features/facturacion/services/timbradoWire";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
 import { facturas as facturasKeys } from "@/features/facturacion/queryKeys";
 import { queryKeys } from "@/lib/query";
@@ -17,7 +19,15 @@ export function useTimbrarNotaCredito(facturaId: string) {
     mutationKey: queryKeys.facturacion.emitirNotaCredito,
     mutationFn: (notaCreditoId: string) => timbrarNotaCreditoFacturapi(notaCreditoId),
     onSuccess: (res) => {
-      notifySuccess(undefined, { title: tituloTimbrado("Nota de crédito timbrada", res.uuid) });
+      if (esPendiente(res)) {
+        notifyInfo(undefined, {
+          title: "Timbrado en proceso",
+          description: res.message,
+          duration: 15000,
+        });
+      } else {
+        notifySuccess(undefined, { title: tituloTimbrado("Nota de crédito timbrada", res.uuid) });
+      }
     },
     // Una respuesta incierta o un error tras persistir también exige relectura.
     // Esperar el P&L activo no transforma un fallo fiscal en éxito ni lo reintenta.
@@ -26,12 +36,24 @@ export function useTimbrarNotaCredito(facturaId: string) {
       qc.invalidateQueries({ queryKey: facturasKeys.notasCreditoRecientes() }),
       invalidarTrasTimbrado(qc, facturaId),
     ]),
-    onError: (err: Error) =>
+    onError: (err: Error) => {
+      if (err instanceof TimbradoContratoError) {
+        notifyWarning(undefined, {
+          title: "Timbrado sin confirmar",
+          description: err.message,
+          error: err,
+          context: { facturaId },
+          method: "FACTURACION_NC_TIMBRADO_RESULTADO_INCIERTO",
+          duration: 15000,
+        });
+        return;
+      }
       notifyError(undefined, {
         title: "No se pudo timbrar la nota de crédito", description: getErrorMessage(err),
         error: err,
         method: "FEATURES_FACTURACION_HOOKS_USENOTACREDITOFACTURAPI_1",
-      }),
+      });
+    },
   });
 }
 

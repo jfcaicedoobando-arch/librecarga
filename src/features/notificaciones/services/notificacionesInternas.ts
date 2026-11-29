@@ -11,14 +11,19 @@ export type NotificacionInterna =
 
 const MAX_RECIENTES = 50;
 
-export async function fetchNotificaciones(userId: string): Promise<NotificacionInterna[]> {
+export async function fetchNotificaciones(
+  userId: string,
+  organizationId?: string | null,
+): Promise<NotificacionInterna[]> {
+  let query = supabase
+    .from("notificaciones_internas")
+    .select("*")
+    .eq("usuario_id", userId);
+  if (organizationId) {
+    query = query.eq("organization_id", organizationId);
+  }
   return unwrapOr(
-    supabase
-      .from("notificaciones_internas")
-      .select("*")
-      .eq("usuario_id", userId)
-      .order("created_at", { ascending: false })
-      .range(0, MAX_RECIENTES - 1),
+    query.order("created_at", { ascending: false }).range(0, MAX_RECIENTES - 1),
     [],
   );
 }
@@ -32,21 +37,31 @@ export async function marcarLeida(id: string): Promise<void> {
   );
 }
 
-export async function marcarTodasLeidas(userId: string): Promise<void> {
-  await run(
-    supabase
-      .from("notificaciones_internas")
-      .update({ leida: true, leida_at: new Date().toISOString() })
-      .eq("usuario_id", userId)
-      .eq("leida", false),
-  );
+export async function marcarTodasLeidas(
+  userId: string,
+  organizationId?: string | null,
+): Promise<void> {
+  let query = supabase
+    .from("notificaciones_internas")
+    .update({ leida: true, leida_at: new Date().toISOString() })
+    .eq("usuario_id", userId)
+    .eq("leida", false);
+  if (organizationId) {
+    query = query.eq("organization_id", organizationId);
+  }
+  await run(query);
 }
 
+function uniqueRealtimeSuffix(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 /** Suscribe al canal realtime; devuelve función de cleanup. */
 export function subscribeNotificaciones(userId: string, onChange: () => void): () => void {
   const channel = supabase
-    .channel(`notif-internas-${userId}`)
+    .channel(`notif-internas-${userId}-${uniqueRealtimeSuffix()}`)
     .on(
       "postgres_changes",
       {

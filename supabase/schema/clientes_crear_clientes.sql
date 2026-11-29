@@ -28,19 +28,25 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF NOT (
-    public.has_any_role(v_uid, ARRAY['admin'::public.app_role, 'admin_org'::public.app_role,
-                                     'operador'::public.app_role, 'contador'::public.app_role,
-                                     'super_admin'::public.app_role])
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'No autenticado' USING ERRCODE = '42501';
+  END IF;
+
+  v_org := public.org_scope();
+  IF v_org IS NULL OR NOT public.rls_tenant_scope_ok(v_org) THEN
+    RAISE EXCEPTION 'LC_CLIENTE_SIN_ORG: no hay organización activa'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT public.has_any_role_in_org_exact(
+    v_uid,
+    ARRAY['admin'::public.app_role, 'admin_org'::public.app_role,
+          'operador'::public.app_role, 'contador'::public.app_role,
+          'super_admin'::public.app_role],
+    v_org
   ) THEN
     RAISE EXCEPTION 'LC_CLIENTE_SIN_PERMISO: tu rol no puede dar de alta clientes'
       USING ERRCODE = '42501';
-  END IF;
-
-  v_org := public.current_user_org_id();
-  IF v_org IS NULL THEN
-    RAISE EXCEPTION 'LC_CLIENTE_SIN_ORG: no hay organización activa'
-      USING ERRCODE = '22023';
   END IF;
 
   FOR v_row IN SELECT * FROM jsonb_array_elements(p_clientes) LOOP

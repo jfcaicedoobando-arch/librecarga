@@ -4,6 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOrgFilter } from "@/hooks/shared";
+import { useTasaIVA } from "@/features/catalogos/hooks";
 import { queryKeys } from "@/lib/query";
 import {
   crearProforma as svcCrear,
@@ -41,10 +42,11 @@ export function useProformasEmbarque(embarqueId?: string) {
  */
 export function useProformas() {
   const { organizationId } = useOrgFilter();
+  const tasaIva = useTasaIVA();
   return useQuery({
-    queryKey: queryKeys.proformas.aprobadas(organizationId),
+    queryKey: queryKeys.proformas.aprobadas(organizationId, tasaIva),
     enabled: !!organizationId,
-    queryFn: () => fetchProformasTodas(organizationId!),
+    queryFn: () => fetchProformasTodas(organizationId!, tasaIva),
     staleTime: 30_000,
   });
 }
@@ -59,9 +61,11 @@ function invalidateProformaCaches(qc: ReturnType<typeof useQueryClient>, embarqu
   qc.invalidateQueries({ queryKey: queryKeys.proformas.all });
   qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() });
   qc.invalidateQueries({ queryKey: queryKeys.embarques.all });
+  qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() });
   if (embarqueId) {
     qc.invalidateQueries({ queryKey: queryKeys.proformas.embarque(embarqueId) });
     qc.invalidateQueries({ queryKey: queryKeys.embarques.detail(embarqueId) });
+    qc.invalidateQueries({ queryKey: queryKeys.embarques.single(embarqueId) });
   }
 }
 

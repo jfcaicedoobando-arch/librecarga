@@ -2,10 +2,13 @@ import { describe, it, expect } from "vitest";
 import { isDeepLinkPermitido, resolveDeepLinkDestino } from "../deepLink";
 
 describe("isDeepLinkPermitido (P-07)", () => {
-  it("rechaza rutas ausentes, externas y protocol-relative", () => {
+  it("rechaza rutas ausentes, externas, protocol-relative, backslash y caracteres de control", () => {
     expect(isDeepLinkPermitido("cliente", undefined)).toBe(false);
     expect(isDeepLinkPermitido("cliente", null)).toBe(false);
     expect(isDeepLinkPermitido("cliente", "//evil.com/portal")).toBe(false);
+    expect(isDeepLinkPermitido("cliente", "/\\evil.com/portal")).toBe(false);
+    expect(isDeepLinkPermitido("admin", "/clientes\r\n")).toBe(false);
+    expect(isDeepLinkPermitido("admin", "/clientes\t")).toBe(false);
     expect(isDeepLinkPermitido("cliente", "https://evil.com")).toBe(false);
   });
 
@@ -53,7 +56,9 @@ describe("resolveDeepLinkDestino", () => {
     expect(resolveDeepLinkDestino("cliente", { pathname: "/facturacion" })).toBeNull();
   });
 
-  it("no agrega search cuando no existe", () => {
+  it("no agrega search cuando no existe y rechaza search malformado", () => {
     expect(resolveDeepLinkDestino("admin", { pathname: "/clientes" })).toBe("/clientes");
+    expect(resolveDeepLinkDestino("admin", { pathname: "/clientes", search: "foo=1" })).toBeNull();
+    expect(resolveDeepLinkDestino("admin", { pathname: "/clientes", search: "?ok=1\n" })).toBeNull();
   });
 });

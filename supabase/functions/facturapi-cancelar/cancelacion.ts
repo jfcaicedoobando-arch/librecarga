@@ -4,6 +4,8 @@
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { describeFacturapiError, type FacturapiErrorDetail } from "../_shared/facturapiClient.ts";
+import { esFalloCancelacionIncierto } from "../_shared/facturapiErrorClasificacion.ts";
+import { marcarTimeoutCancelacion } from "./timeoutCancelacion.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
@@ -73,8 +75,32 @@ export async function handleCancelFailure(params: {
   organizationId: string;
   usuarioId: string;
   usuarioEmail?: string;
+  motivo?: string;
+  cors?: Record<string, string>;
 }): Promise<Response> {
   const { status, detail } = describeFacturapiError(params.err);
+  if (esFalloCancelacionIncierto(status)) {
+    const marca = await marcarTimeoutCancelacion({
+      supabase: params.supabase,
+      facturaId: params.facturaId,
+      organizationId: params.organizationId,
+      usuarioId: params.usuarioId,
+      usuarioEmail: params.usuarioEmail,
+      motivo: params.motivo ?? "",
+      op: "invoices.cancel",
+      timeoutMs: 0,
+    });
+    if (marca.persisted) {
+      return jsonResponse({
+        ok: true,
+        pending: true,
+        uncertain: true,
+        cancellation_status: marca.cancellationStatus,
+        message:
+          "La solicitud fue enviada, pero FacturApi devolvió un error transitorio. Estamos verificando el estado; no vuelvas a cancelarla.",
+      }, 202, params.cors);
+    }
+  }
   await registrarBitacoraEdge(params.supabase, {
     organizationId: params.organizationId,
     usuarioId: params.usuarioId,
@@ -94,9 +120,8 @@ export async function handleCancelFailure(params: {
   return jsonResponse({
     error: "facturapi_error",
     status,
-    detail,
     ...buildCancelacionErrorPayload(detail, status),
-  }, 502);
+  }, 502, params.cors);
 }
 
 function buildCancelacionErrorPayload(detail: FacturapiErrorDetail, status: number): {

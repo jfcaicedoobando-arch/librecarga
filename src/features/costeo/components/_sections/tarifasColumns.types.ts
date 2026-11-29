@@ -21,6 +21,7 @@ export interface TarifaRow {
   flete_base: number | string;
   recargos_total: number;
   total_comparable: number;
+  fx_incompleto?: boolean;
   vigente_desde: string;
   vigente_hasta: string;
   estado: CosteoTarifaEstado;

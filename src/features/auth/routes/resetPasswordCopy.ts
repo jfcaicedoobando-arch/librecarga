@@ -6,6 +6,8 @@
 import { z } from "zod";
 import { passwordSchema } from "@/lib/passwords/policySchema";
 import { COPY_VALIDACION } from "@/lib/copy/publicoCopy";
+import { fetchUserContext, resolveLandingRoute } from "@/features/auth/services";
+import type { AppRole } from "@/types/appRole";
 
 /**
  * v13.312.19 — Ola 1 · PR-6 paso 2: migrado de 8 `useState` a RHF+zod.
@@ -56,4 +58,20 @@ export function copyPantalla(esInvitacion: boolean): CopyPantallaReset {
         vencidoAccion: "Solicitar otro enlace",
         vencidoDestino: "/login?recuperar=1",
       };
+}
+
+/** Resuelve la ruta de aterrizaje tras aceptar invitación, hidratando contexto si aún carga. */
+export async function resolverDestinoInvitacion(
+  authLoading: boolean,
+  currentRole: AppRole | null | undefined,
+): Promise<string> {
+  let resolvedRole = currentRole ?? null;
+  if (authLoading || resolvedRole == null) {
+    const ctx = await fetchUserContext();
+    if (ctx) {
+      const orgRoleSeguro = ctx.orgRole === "super_admin" ? null : ctx.orgRole ?? null;
+      resolvedRole = ctx.role === "super_admin" ? ctx.role : orgRoleSeguro ?? ctx.role;
+    }
+  }
+  return resolveLandingRoute(resolvedRole);
 }

@@ -18,6 +18,7 @@ import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
 import { ESTADOS_ACTIVOS } from "@/features/embarques/constants/embarqueConstants";
 import { CAP_REPORTE } from "@/constants/queryCaps";
 import { diffDiasCalendario } from "@/lib/date/dateOnly";
+import { mxLocalToUtcIso } from "@/lib/date/mx";
 
 export interface OperadorEmbarqueLite {
   id: string;
@@ -110,8 +111,10 @@ export async function fetchSinTrackingOperador(email: string): Promise<SinTracki
       const last = ultimo.get(e.id) ?? null;
       const dias = last ? diffDiasCalendario(last, ahoraDate) : null;
       const diasHastaEta = e.eta ? diffDiasCalendario(ahoraDate, e.eta) : null;
-      const lastBeforePreArrival = last && e.eta
-        ? new Date(last).getTime() < new Date(e.eta).getTime() - DIAS_PRE_ARRIBO * DAY_MS
+      const etaUtc = e.eta ? mxLocalToUtcIso(`${e.eta.slice(0, 10)}T00:00`) : null;
+      const etaInstante = etaUtc ? new Date(etaUtc).getTime() : Number.NaN;
+      const lastBeforePreArrival = last && e.eta && Number.isFinite(etaInstante)
+        ? new Date(last).getTime() < etaInstante - DIAS_PRE_ARRIBO * DAY_MS
         : true;
       const proximoArribo =
         diasHastaEta !== null && diasHastaEta <= DIAS_PRE_ARRIBO && diasHastaEta >= 0 && lastBeforePreArrival;

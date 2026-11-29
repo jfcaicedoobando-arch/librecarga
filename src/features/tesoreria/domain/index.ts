@@ -10,3 +10,4 @@ export { renglonesFlujoMonedas } from "./flujoMonedas";
 export type { RenglonFlujoMoneda } from "./flujoMonedas";
 export { totalesLibroPagos } from "./libroPagos";
 export type { PagoLibro } from "./libroPagos";
+export { montosCuadran } from "./conciliacionMonto";

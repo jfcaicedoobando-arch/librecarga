@@ -42,7 +42,7 @@ export function useAuthProfile(userId: string | null) {
     refetchOnWindowFocus: false,
     retry: 1,
     queryFn: async ({ queryKey }) => {
-      const payload = await fetchUserContext();
+      const payload = await fetchUserContext({ throwOnError: true });
       // QueryCache reporta el fallo terminal tras agotar los reintentos.
       return payload ?? queryClient.getQueryData<AuthProfile>(queryKey) ?? EMPTY_PROFILE;
     },

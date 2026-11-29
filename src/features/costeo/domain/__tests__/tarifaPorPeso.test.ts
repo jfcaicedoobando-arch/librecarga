@@ -4,8 +4,8 @@ import { pesoTasable, precioPorTramo, fletePorPeso, escalonMasBarato } from "../
 const tramos = [{ desde_kg: 45, precio: 3 }, { desde_kg: 100, precio: 2.5 }, { desde_kg: 300, precio: 2 }];
 
 describe("tarifa por peso", () => {
-  it("usa el volumétrico 167 kg/m³ cuando supera al real", () => {
-    expect(pesoTasable(100, 1)).toBe(167);
+  it("usa el volumétrico IATA 1:6000 (~166.67 kg/m³) cuando supera al real", () => {
+    expect(pesoTasable(100, 1)).toBe(166.67);
     expect(pesoTasable(200, 1)).toBe(200);
   });
   it("aplica el tramo mayor que no excede el peso", () => {
@@ -31,5 +31,9 @@ describe("escalón más barato (as higher weight)", () => {
   });
   it("60 kg no sube porque 360 < 500", () => {
     expect(escalonMasBarato(t, 60, 7)).toEqual({ kgCobrados: 60, precio: 6 });
+  });
+  it("flete_base en 0 bajo el primer tramo toma el escalón mínimo positivo en vez de 0", () => {
+    expect(escalonMasBarato([{ desde_kg: 45, precio: 4.5 }, { desde_kg: 100, precio: 3.8 }], 30, 0))
+      .toEqual({ kgCobrados: 45, precio: 4.5 });
   });
 });

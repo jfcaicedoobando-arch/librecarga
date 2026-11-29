@@ -43,14 +43,19 @@ function makeCtx(
               },
             };
           }
-          assertEquals(table, "organization_members");
           if (columns === "organization_id") {
+            assertEquals(
+              ["organization_members", "client_users", "agente_users", "crm_brokers"].includes(table),
+              true,
+            );
+            const rows = table === "organization_members"
+              ? orgs.map((organization_id) => ({ organization_id }))
+              : [];
             return {
-              eq: async () => ({
-                data: orgs.map((organization_id) => ({ organization_id })), error: null,
-              }),
+              eq: async () => ({ data: rows, error: null }),
             };
           }
+          assertEquals(table, "organization_members");
           assertEquals(columns, "id");
           return {
             eq: () => ({

@@ -15,6 +15,7 @@ function render(hits: CastHit[]): string {
   const s = summarizeCasts(hits, { topFiles: 15, topHits: 30 });
   const total = s.total;
   const b = s.bySeverity;
+  const pct = (n: number) => (total === 0 ? "0.0" : ((n / total) * 100).toFixed(1));
   const date = new Date().toISOString().slice(0, 10);
 
   return `# Cast Audit — generado ${date}
@@ -28,13 +29,13 @@ Total de \`as\` casts detectados: **${total}**
 
 | Categoría | Peso | Cantidad | % |
 |-----------|------|----------|---|
-| SAFE      | 0 | ${b.SAFE}     | ${((b.SAFE / total) * 100).toFixed(1)}% |
-| LOW       | 1 | ${b.LOW}      | ${((b.LOW / total) * 100).toFixed(1)}% |
-| MEDIUM    | 2 | ${b.MEDIUM}   | ${((b.MEDIUM / total) * 100).toFixed(1)}% |
-| HIGH      | 3 | ${b.HIGH}     | ${((b.HIGH / total) * 100).toFixed(1)}% |
-| CRITICAL  | 4 | ${b.CRITICAL} | ${((b.CRITICAL / total) * 100).toFixed(1)}% |
+| SAFE      | 0 | ${b.SAFE}     | ${pct(b.SAFE)}% |
+| LOW       | 1 | ${b.LOW}      | ${pct(b.LOW)}% |
+| MEDIUM    | 2 | ${b.MEDIUM}   | ${pct(b.MEDIUM)}% |
+| HIGH      | 3 | ${b.HIGH}     | ${pct(b.HIGH)}% |
+| CRITICAL  | 4 | ${b.CRITICAL} | ${pct(b.CRITICAL)}% |
 
-**Lectura clave:** los casts a accionar son los **HIGH + CRITICAL** = ${b.HIGH + b.CRITICAL} (~${(((b.HIGH + b.CRITICAL) / total) * 100).toFixed(1)}%). El resto es seguro o aceptable bajo política.
+**Lectura clave:** los casts a accionar son los **HIGH + CRITICAL** = ${b.HIGH + b.CRITICAL} (~${pct(b.HIGH + b.CRITICAL)}%). El resto es seguro o aceptable bajo política.
 
 ## Definición de categorías
 
@@ -72,9 +73,19 @@ Ver [\`docs/strict-mode-roadmap.md\`](./strict-mode-roadmap.md) (cerrado) para e
 `;
 }
 
+const checkOnly = process.argv.includes("--check");
 const hits = scanCasts(ROOT);
-mkdirSync(join(ROOT, "docs"), { recursive: true });
-writeFileSync(OUT, render(hits), "utf8");
-console.log(`✔ ${hits.length} casts analizados → ${relative(ROOT, OUT)}`);
+const summary = summarizeCasts(hits, { topFiles: 15, topHits: 30 });
+const highCritical = summary.bySeverity.HIGH + summary.bySeverity.CRITICAL;
+if (!checkOnly) {
+  mkdirSync(join(ROOT, "docs"), { recursive: true });
+  writeFileSync(OUT, render(hits), "utf8");
+  console.log(`✔ ${hits.length} casts analizados → ${relative(ROOT, OUT)}`);
+} else {
+  console.log(
+    `✔ ${hits.length} casts analizados (HIGH=${summary.bySeverity.HIGH}, CRITICAL=${summary.bySeverity.CRITICAL}) — modo --check`,
+  );
+  if (highCritical > 0) process.exit(1);
+}
 // Mantiene compat: variable usada para evitar warning de WEIGHT no-importado.
 void WEIGHT;

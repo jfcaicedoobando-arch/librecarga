@@ -58,9 +58,14 @@ try {
   for (const [signature, definition] of indexarMigraciones(anteriores)) index.set(signature, definition);
   const permisos = aplicarReplayMirrorAuthority(index, isolated);
   const efectivos = aplicarReplayMirrorPricingFase5(permisos, isolated);
-  const posteriores = new Map(definitions.filter(([file]) => Number(file.slice(0, 4)) > 114));
-  for (const [signature, definition] of indexarMigraciones(posteriores)) efectivos.set(signature, definition);
+  const hasta0116 = new Map(definitions.filter(([file]) => {
+    const num = Number(file.slice(0, 4));
+    return num > 114 && num <= 116;
+  }));
+  for (const [signature, definition] of indexarMigraciones(hasta0116)) efectivos.set(signature, definition);
   aplicarRepinVinculoPricing(efectivos);
+  const posteriores = new Map(definitions.filter(([file]) => Number(file.slice(0, 4)) > 116));
+  for (const [signature, definition] of indexarMigraciones(posteriores)) efectivos.set(signature, definition);
   const result = auditarIndiceReplayMirror(espejos, efectivos, baseline);
   if (result.violaciones.length) {
     console.error("❌ audit:replay-mirror — divergencia o excepción fuera de su huella exacta:");

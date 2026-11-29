@@ -36,6 +36,10 @@ export function useAvanzarEstadoEmbarque() {
     onSuccess: (_resultado, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.detail(vars.embarqueId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.embarques.single(vars.embarqueId),
+        predicate: (q) => q.queryKey[2] !== "pnl-financiero",
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.notas(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.eventos(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
@@ -76,6 +80,7 @@ export function useReabrirEmbarque() {
       if (resultado.pendiente) return;
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.detail(vars.embarqueId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.embarques.single(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.notas(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.eventos(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });

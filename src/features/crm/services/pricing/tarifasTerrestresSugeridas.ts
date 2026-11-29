@@ -1,5 +1,6 @@
 /** Sugerencias del tarifario terrestre: misma submodalidad, origen/destino por CP o ciudad y unidad en FTL. */
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import type { SolicitudPricingRow } from "./tiposPricing";
 
 export interface TarifaTerrestreSugerida {
@@ -35,13 +36,14 @@ export function coincideTerrestre(t: FilaTarifa, c: CriterioTerrestre): boolean 
 export async function listarTarifasTerrestresSugeridas(
   organizationId: string, c: CriterioTerrestre, fecha: string,
 ): Promise<TarifaTerrestreSugerida[]> {
-  const { data, error } = await supabase.from("costeo_tarifas")
-    .select("id, submodalidad, tipo_unidad, origen_cp, origen_ciudad, destino_cp, destino_ciudad, flete_base, minimo, moneda, vigente_hasta, transit_time_dias")
-    .eq("organization_id", organizationId).eq("modo", "Terrestre").eq("submodalidad", c.submodalidad)
-    .eq("estado", "vigente").eq("estado_aprobacion", "vigente")
-    .lte("vigente_desde", fecha).gte("vigente_hasta", fecha)
-    .order("flete_base").limit(100);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("crm.tarifasTerrestresSugeridas", (desde, hasta) =>
+    supabase.from("costeo_tarifas")
+      .select("id, submodalidad, tipo_unidad, origen_cp, origen_ciudad, destino_cp, destino_ciudad, flete_base, minimo, moneda, vigente_hasta, transit_time_dias")
+      .eq("organization_id", organizationId).eq("modo", "Terrestre").eq("submodalidad", c.submodalidad)
+      .eq("estado", "vigente").eq("estado_aprobacion", "vigente")
+      .lte("vigente_desde", fecha).gte("vigente_hasta", fecha)
+      .order("flete_base").order("id").range(desde, hasta),
+  );
   return (data ?? []).filter((t) => coincideTerrestre(t, c)).slice(0, 20).map((t) => ({
     id: t.id, submodalidad: t.submodalidad ?? c.submodalidad, tipo_unidad: t.tipo_unidad,
     origen: t.origen_ciudad || t.origen_cp || "", destino: t.destino_ciudad || t.destino_cp || "",

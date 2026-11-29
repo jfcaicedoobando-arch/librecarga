@@ -51,10 +51,11 @@ export function buildConceptosFromCostos(
     .map(c => {
       const tasaProducto = c.tasa_iva_aplicada;
       const desdeCatalogo = tasaProducto !== undefined;
+      const deshabilitadoExplicito = c.aplica_iva === false;
       const noObjeto = esNoObjetoIva(c.tipo_iva);
       const tieneIva = !noObjeto && (desdeCatalogo
         ? tasaProducto! > 0
-        : (CONCEPTOS_CON_IVA_USD as readonly string[]).includes(c.concepto));
+        : !deshabilitadoExplicito && (CONCEPTOS_CON_IVA_USD as readonly string[]).includes(c.concepto));
       const tasaAplicar = desdeCatalogo ? (tasaProducto as number) : tasaIva;
       // BL-12: canon `subtotalLinea` (redondeo currency.js), no float crudo.
       const subtotal = subtotalLinea(c.cantidad, c.precio_venta);
@@ -83,8 +84,9 @@ export function buildConceptosFromCostos(
     .map(c => {
       const tasaProducto = c.tasa_iva_aplicada;
       const desdeCatalogo = tasaProducto !== undefined;
-      // En MXN el default histórico es IVA general; sólo se apaga si el catálogo lo marca exento/tasa 0.
-      const tieneIva = !esNoObjetoIva(c.tipo_iva) && (desdeCatalogo ? tasaProducto! > 0 : true);
+      const deshabilitadoExplicito = c.aplica_iva === false;
+      // En MXN el default histórico es IVA general; sólo se apaga si el catálogo o la fila lo marca exento/sin IVA.
+      const tieneIva = !esNoObjetoIva(c.tipo_iva) && (desdeCatalogo ? tasaProducto! > 0 : !deshabilitadoExplicito);
       const tasaAplicar = desdeCatalogo ? (tasaProducto as number) : tasaIva;
       // BL-12: canon `subtotalLinea` (redondeo currency.js), no float crudo.
       const subtotal = subtotalLinea(c.cantidad, c.precio_venta);

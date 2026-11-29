@@ -10,8 +10,8 @@ import { useAuthProfile, type CachedOrganization } from "./auth/useAuthProfile";
 import { useLoginAudit } from "./auth/useLoginAudit";
 import { AuthSessionProvider } from "./auth/AuthSessionContext";
 import { signOutCurrentSession } from "@/lib/auth/signOut";
-import { purgeSessionCache, debePurgarPorCambioDeUsuario } from "@/lib/auth/purgeSessionCache";
-import { clearAllDrafts, clearAllEmbarqueDrafts } from "@/lib/auth/clearSessionDrafts";
+import { purgeSessionCache, debePurgarEstadoDeSesion } from "@/lib/auth/purgeSessionCache";
+import { clearAllDrafts, clearAllEmbarqueDrafts, clearSessionBrowserState } from "@/lib/auth/clearSessionDrafts";
 import { clearPersistedQueryCache } from "@/lib/browserStorage";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { removeStaleCatalogQueries } from "@/lib/query/catalogScope";
@@ -91,14 +91,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
   // También purga logout externo/cambio de rol sin consumidores montados.
   useEffect(() => removeStaleCatalogQueries(queryClient, generation), [queryClient, generation]);
-  const prevUserIdRef = useRef<string | null>(null);
+  const lastAuthenticatedUserIdRef = useRef<string | null>(null);
+  const purgedWhileSignedOutRef = useRef(false);
+  const limpiarEstadoSesion = useCallback(() => {
+    purgeSessionCache(queryClient);
+    // Sin import() ni red: los borradores privados se limpian también offline.
+    clearAllDrafts();
+    clearAllEmbarqueDrafts();
+    clearSessionBrowserState();
+    // La copia persistida del query cache (lc-query-cache-v1) tampoco queda.
+    clearPersistedQueryCache();
+  }, [queryClient]);
+
   useEffect(() => {
     const currentUserId = user?.id ?? null;
-    if (debePurgarPorCambioDeUsuario(lastEvent, prevUserIdRef.current, currentUserId)) {
-      purgeSessionCache(queryClient);
+    const prevAuthId = lastAuthenticatedUserIdRef.current;
+    if (debePurgarEstadoDeSesion(lastEvent, prevAuthId, currentUserId)) {
+      if (lastEvent === "SIGNED_OUT" && !purgedWhileSignedOutRef.current) {
+        purgedWhileSignedOutRef.current = true;
+        limpiarEstadoSesion();
+      } else if (lastEvent !== "SIGNED_OUT" && prevAuthId && currentUserId && prevAuthId !== currentUserId) {
+        purgedWhileSignedOutRef.current = false;
+        limpiarEstadoSesion();
+      }
+      if (lastEvent === "SIGNED_OUT" && !currentUserId) {
+        lastAuthenticatedUserIdRef.current = null;
+      }
     }
-    prevUserIdRef.current = currentUserId;
-  }, [user, lastEvent, queryClient]);
+    if (currentUserId) {
+      lastAuthenticatedUserIdRef.current = currentUserId;
+      purgedWhileSignedOutRef.current = false;
+    }
+  }, [user, lastEvent, limpiarEstadoSesion]);
 
   const userId = user?.id;
   const signOut = useCallback(async () => {
@@ -107,19 +131,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authScope: captureAuthOperationScope(),
     }).catch(() => { /* La bitácora no bloquea la salida. */ });
     const result = await signOutCurrentSession();
+    lastAuthenticatedUserIdRef.current = null;
     clearLoginAudit(userId);
     resetProfile();
-    // EC-01: no dejar datos del tenant saliente para el siguiente usuario.
-    purgeSessionCache(queryClient);
-    // Sin import() ni red: los borradores privados se limpian también offline.
-    clearAllDrafts();
-    clearAllEmbarqueDrafts();
-    // La copia persistida del query cache (lc-query-cache-v1) tampoco queda.
-    clearPersistedQueryCache();
+    if (!purgedWhileSignedOutRef.current) {
+      purgedWhileSignedOutRef.current = true;
+      // EC-01: no dejar datos del tenant saliente para el siguiente usuario.
+      limpiarEstadoSesion();
+    }
     if (result && !result.globalRequestSucceeded) {
       notifyWarning(undefined, { title: "Sesión cerrada en este dispositivo", description: "No se pudo confirmar el cierre en otros dispositivos." });
     }
-  }, [userId, clearLoginAudit, resetProfile, queryClient]);
+  }, [userId, clearLoginAudit, resetProfile, limpiarEstadoSesion]);
 
 
   const value = useMemo<AuthContextType>(

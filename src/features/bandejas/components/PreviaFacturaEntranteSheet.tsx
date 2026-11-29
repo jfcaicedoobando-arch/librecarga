@@ -35,11 +35,11 @@ function useUrlPrevia(path: string | null) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    setUrl(null);
+    setError(false);
     if (!path) return;
     let objectUrl: string | null = null;
     let cancelado = false;
-    setUrl(null);
-    setError(false);
     void urlPreviaFacturaEntrante(path)
       .then((generada) => {
         objectUrl = generada;

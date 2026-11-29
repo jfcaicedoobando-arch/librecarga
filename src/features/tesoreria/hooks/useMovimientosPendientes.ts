@@ -5,11 +5,11 @@ import { useOrgFilter } from "@/hooks/shared";
 
 /** Movimientos bancarios sin conciliar (badge del dashboard de Tesorería). */
 export function useMovimientosPendientes() {
-  const { organizationId } = useOrgFilter();
+  const { organizationId, orgListo } = useOrgFilter();
   return useQuery({
     queryKey: queryKeys.tesoreria.movimientosPendientes(organizationId ?? null),
     queryFn: contarMovimientosPendientes,
-    enabled: !!organizationId,
+    enabled: orgListo && !!organizationId,
     staleTime: 60_000,
   });
 }

@@ -31,7 +31,7 @@ describe("subscribeEntrantesBuzon", () => {
     const cleanup = subscribeEntrantesBuzon("org-1", onChange);
 
     // EC-09: canal por organización + filtro server-side (sin cross-tenant).
-    expect(channel).toHaveBeenCalledWith("cxp-entrantes-buzon-org-1");
+    expect(channel).toHaveBeenCalledWith(expect.stringMatching(/^cxp-entrantes-buzon-org-1-.+/));
     expect(on).toHaveBeenCalledWith(
       "postgres_changes",
       {

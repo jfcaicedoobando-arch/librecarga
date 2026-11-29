@@ -73,6 +73,7 @@ export function estadoVigencia(
 export async function listarTarifasTarifario(filtro: FiltroVigencia, hoy: string): Promise<TarifaTarifario[]> {
   const data = await leerTodasLasPaginas("costeo.tarifario", (desde, hasta) => {
     let q = supabase.from("costeo_tarifas").select(COLS).eq("estado", "vigente")
+      .eq("estado_aprobacion", "vigente")
       .order("vigente_hasta", { ascending: false }).order("id");
     if (filtro === "vigentes") {
       q = q.or(`vigente_desde.is.null,vigente_desde.lte.${hoy}`).or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`);

@@ -32,8 +32,8 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  * posiblemente timbrado habilitaba un doble timbrado al reintentar (FacturAPI
  * no deduplica por external_id). El usuario reintenta más tarde.
  */
-function respuestaBusquedaIncompleta(): Response {
-  return jsonResponse({
+function respuestaBusquedaIncompleta(json: (body: unknown, status?: number) => Response): Response {
+  return json({
     outcome: "sin_cambios",
     busqueda_incompleta: true,
     message: "La búsqueda en FacturAPI quedó incompleta (muchas facturas recientes). Por seguridad no se liberó el claim; reintenta en unos minutos.",
@@ -43,6 +43,7 @@ function respuestaBusquedaIncompleta(): Response {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SB = any;
 type Usuario = { id: string; email?: string };
+type JsonFn = (body: unknown, status?: number) => Response;
 
 /**
  * Ola 5 · RG4-4: la emisión de NC (Ola 4 · N1) también usa claim
@@ -50,12 +51,12 @@ type Usuario = { id: string; email?: string };
  * persist, preloadNcContext devuelve 409 ya_timbrada para siempre. Aquí la
  * reconciliamos contra FacturAPI con el mismo flujo que las facturas.
  */
-async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string): Promise<Response> {
+async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string, json: JsonFn): Promise<Response> {
   const nc = await loadNotaCredito(supabase, ncId);
   if (nc instanceof Response) return nc;
 
   if (!(await authorizeOrgRole(supabase, user.id, nc.organization_id, ROLES_EMISOR_FISCAL))) {
-    return jsonResponse({ error: "forbidden" }, 403);
+    return json({ error: "forbidden" }, 403);
   }
 
   const { claimTag, edadMin, response: ncValidation } = validarClaim(nc, "nota de crédito");
@@ -67,7 +68,7 @@ async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string): 
 
   const resolved = await getFacturapiClient(supabase, nc.organization_id);
   if (!resolved.ok) {
-    return jsonResponse(
+    return json(
       { error: resolved.data.error, message: resolved.data.message },
       resolved.data.status,
     );
@@ -77,7 +78,7 @@ async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string): 
   const busqueda = await buscarPorIdPendiente(cliente, nc.facturapi_pendiente_id ?? null)
     ?? await buscarCfdiPorExternalId(cliente, claimTag, nc.facturapi_claim_at);
   if (busqueda instanceof Response) return busqueda;
-  if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta();
+  if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta(json);
   if (busqueda.kind === "pendiente_remoto") return respuestaPendienteRemoto(busqueda.invoice, claimTag);
   if (busqueda.kind === "encontrado" && busqueda.invoice.id && busqueda.invoice.uuid) {
     return promoverNc({
@@ -90,12 +91,12 @@ async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string): 
   return liberarClaimNc(supabase, nc, claimTag, edadMin, user);
 }
 
-async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string): Promise<Response> {
+async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string, json: JsonFn): Promise<Response> {
   const factura = await loadFactura(supabase, facturaId);
   if (factura instanceof Response) return factura;
 
   if (!(await authorizeOrgRole(supabase, user.id, factura.organization_id, ROLES_EMISOR_FISCAL))) {
-    return jsonResponse({ error: "forbidden" }, 403);
+    return json({ error: "forbidden" }, 403);
   }
 
   const { claimTag, edadMin, response: validationResponse } = validarClaim(factura);
@@ -107,7 +108,7 @@ async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string):
 
   const resolved = await getFacturapiClient(supabase, factura.organization_id);
   if (!resolved.ok) {
-    return jsonResponse(
+    return json(
       { error: resolved.data.error, message: resolved.data.message },
       resolved.data.status,
     );
@@ -117,7 +118,7 @@ async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string):
   const busqueda = await buscarPorIdPendiente(cliente, factura.facturapi_pendiente_id ?? null)
     ?? await buscarCfdiPorExternalId(cliente, claimTag, factura.facturapi_claim_at);
   if (busqueda instanceof Response) return busqueda;
-  if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta();
+  if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta(json);
   if (busqueda.kind === "pendiente_remoto") return respuestaPendienteRemoto(busqueda.invoice, claimTag);
   if (busqueda.kind === "encontrado" && busqueda.invoice.id && busqueda.invoice.uuid) {
     return promoverFactura({
@@ -137,12 +138,12 @@ async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string):
  * el pago queda 409 ya_timbrado_rep para siempre. Reconciliamos contra
  * FacturAPI con el mismo flujo que facturas/NC.
  */
-async function recuperarPago(supabase: SB, user: Usuario, pagoId: string): Promise<Response> {
+async function recuperarPago(supabase: SB, user: Usuario, pagoId: string, json: JsonFn): Promise<Response> {
   const pago = await loadPago(supabase, pagoId);
   if (pago instanceof Response) return pago;
 
   if (!(await authorizeOrgRole(supabase, user.id, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
-    return jsonResponse({ error: "forbidden" }, 403);
+    return json({ error: "forbidden" }, 403);
   }
 
   const { claimTag, edadMin, response: validationResponse } = validarClaim(
@@ -157,7 +158,7 @@ async function recuperarPago(supabase: SB, user: Usuario, pagoId: string): Promi
 
   const resolved = await getFacturapiClient(supabase, pago.organization_id);
   if (!resolved.ok) {
-    return jsonResponse(
+    return json(
       { error: resolved.data.error, message: resolved.data.message },
       resolved.data.status,
     );
@@ -167,7 +168,7 @@ async function recuperarPago(supabase: SB, user: Usuario, pagoId: string): Promi
   const busqueda = await buscarPorIdPendiente(cliente, pago.facturapi_rep_pendiente_id ?? null)
     ?? await buscarCfdiPorExternalId(cliente, claimTag, pago.facturapi_rep_claim_at);
   if (busqueda instanceof Response) return busqueda;
-  if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta();
+  if (busqueda.kind === "incierto") return respuestaBusquedaIncompleta(json);
   if (busqueda.kind === "pendiente_remoto") return respuestaPendienteRemoto(busqueda.invoice, claimTag);
   if (busqueda.kind === "encontrado" && busqueda.invoice.id && busqueda.invoice.uuid) {
     return promoverPago({
@@ -201,8 +202,8 @@ Deno.serve(wrapEdgeHandler("facturapi-recuperar-claim", async (req) => {
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
 
-  if (body.nota_credito_id) return recuperarNotaCredito(supabase, user, body.nota_credito_id);
-  if (body.factura_id) return recuperarFactura(supabase, user, body.factura_id);
-  if (body.pago_id) return recuperarPago(supabase, user, body.pago_id);
+  if (body.nota_credito_id) return recuperarNotaCredito(supabase, user, body.nota_credito_id, json);
+  if (body.factura_id) return recuperarFactura(supabase, user, body.factura_id, json);
+  if (body.pago_id) return recuperarPago(supabase, user, body.pago_id, json);
   return json({ error: "factura_id_o_nota_credito_id_o_pago_id_required" }, 400);
 }));

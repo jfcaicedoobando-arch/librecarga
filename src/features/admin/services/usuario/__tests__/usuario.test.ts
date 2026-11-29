@@ -28,6 +28,7 @@ vi.mock("@/lib/observability/logger", () => ({ logger: loggerMock }));
 
 import {
   fetchUsuariosOrganizacion,
+  directorioUsuariosFallo,
   updateUserRole,
   deleteUserViaEdgeFunction,
   createUserViaEdgeFunction,
@@ -73,14 +74,23 @@ describe("services/usuario", () => {
     expect(r[0].full_name).toBe("Admin Demo");
   });
 
-  it("fetchUsuariosOrganizacion usa UNRESOLVED_EMAIL si edge falla", async () => {
+  it("fetchUsuariosOrganizacion usa UNRESOLVED_EMAIL si edge falla y marca sólo ese resultado", async () => {
     mock.setTableResult("organization_members", {
       data: [{ user_id: "u1", role: "admin", created_at: "2026-01-01" }],
       error: null,
     });
-    mock.invoke.mockResolvedValue({ data: null, error: { message: "fail" } });
-    const r = await fetchUsuariosOrganizacion("org-1");
-    expect(r[0].email).toBe(UNRESOLVED_EMAIL);
+    mock.invoke.mockResolvedValueOnce({ data: null, error: { message: "fail" } });
+    const failedRows = await fetchUsuariosOrganizacion("org-1");
+    expect(failedRows[0].email).toBe(UNRESOLVED_EMAIL);
+    expect(directorioUsuariosFallo(failedRows)).toBe(true);
+
+    mock.invoke.mockResolvedValueOnce({
+      data: [{ id: "u1", email: "ok@b.com", created_at: "2026-02-01" }],
+      error: null,
+    });
+    const okRows = await fetchUsuariosOrganizacion("org-1");
+    expect(directorioUsuariosFallo(okRows)).toBe(false);
+    expect(directorioUsuariosFallo(failedRows)).toBe(true);
   });
 
   it("fetchUsuariosOrganizacion propaga error de members", async () => {
@@ -90,12 +100,17 @@ describe("services/usuario", () => {
 
   it("updateUserRole hace update", async () => {
     mock.setTableResult("organization_members", { data: null, error: null });
-    await expect(updateUserRole("u1", "admin")).resolves.toBeUndefined();
+    await expect(updateUserRole("u1", "admin", "org-1")).resolves.toBeUndefined();
   });
 
   it("updateUserRole propaga error", async () => {
     mock.setTableResult("organization_members", { data: null, error: { message: "fail" } });
-    await expect(updateUserRole("u1", "admin")).rejects.toThrow();
+    await expect(updateUserRole("u1", "admin", "org-1")).rejects.toThrow();
+  });
+
+  it("updateUserRole rechaza llamadas sin organizationId", async () => {
+    await expect(updateUserRole("u1", "admin", "")).rejects.toThrow("LC_ORG_REQUERIDA");
+    expect(mock.tableCalls).toHaveLength(0);
   });
 
   it("deleteUserViaEdgeFunction lanza si edge devuelve error", async () => {

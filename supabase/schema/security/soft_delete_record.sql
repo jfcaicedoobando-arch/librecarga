@@ -23,13 +23,13 @@ BEGIN
   IF _org IS NULL THEN
     RAISE EXCEPTION 'Registro no encontrado o ya borrado';
   END IF;
-  IF _org IS DISTINCT FROM public.org_scope() THEN
+  IF NOT public.rls_tenant_scope_ok(_org) OR _org IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_ORG_FUERA_DE_SCOPE: el registro pertenece a otra organización';
   END IF;
-  IF NOT (
-    public.has_role(_uid, 'super_admin'::app_role)
-    OR public.has_role(_uid, 'admin'::app_role)
-    OR public.has_role(_uid, 'operador'::app_role)
+  IF NOT public.has_any_role_in_org_exact(
+    _uid,
+    ARRAY['super_admin','admin','admin_org','operador']::public.app_role[],
+    _org
   ) THEN
     RAISE EXCEPTION 'Permisos insuficientes';
   END IF;

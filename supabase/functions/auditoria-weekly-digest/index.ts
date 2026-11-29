@@ -109,7 +109,7 @@ async function resolveAdminEmails(admin: SupabaseClient, orgId: string): Promise
     .from("organization_members")
     .select("user_id, role")
     .eq("organization_id", orgId)
-    .eq("role", "admin");
+    .in("role", ["admin", "admin_org"]);
   const userIds = (members ?? []).map((m: { user_id: string }) => m.user_id);
   const emails: string[] = [];
   for (const uid of userIds) {
@@ -138,11 +138,12 @@ async function sendDigest({ org, emails, html, lovableKey, resendKey, admin, mes
       "X-Connection-Api-Key": resendKey,
     },
     body: JSON.stringify({
-      from: "Libre Carga <onboarding@resend.dev>",
+      from: "Libre Carga <noreply@librecarga.com>",
       to: emails,
       subject: `Resumen semanal de auditoría — ${org.nombre}`,
       html,
     }),
+    signal: AbortSignal.timeout(30_000),
   });
   const error = res.ok ? undefined : await res.text();
   // Defecto 10: deja constancia del intento para que el reintento del cron no

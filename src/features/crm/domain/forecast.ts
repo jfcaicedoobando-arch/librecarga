@@ -96,7 +96,10 @@ export function computeForecast(
 
   return {
     porMes: Array.from(mes.values()).sort((a, b) => a.key.localeCompare(b.key)),
-    porVendedor: Array.from(vend.values()).sort((a, b) => b.ponderado - a.ponderado),
+    porVendedor: Array.from(vend.values()).sort((a, b) => {
+      const cm = (a.moneda || "MXN").localeCompare(b.moneda || "MXN");
+      return cm !== 0 ? cm : b.ponderado - a.ponderado;
+    }),
     totalesPorMoneda: Array.from(totales.values()).sort((a, b) => a.moneda.localeCompare(b.moneda)),
   };
 }

@@ -4,7 +4,7 @@ import { columnasBanderasAereas } from "@/features/cotizacion/domain/banderasAer
  * Extraído de `cotizacion.ts` (Power-of-10 #4: archivos ≤200 líneas). Sin
  * cambios de comportamiento.
  */
-import { format } from "date-fns";
+import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
 import type { DimensionLCL, DimensionAerea } from "@/features/cotizacion/types";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 
@@ -15,9 +15,9 @@ import type { CotizacionFormValues } from "@/features/cotizacion/types";
  */
 export function toIsoDateString(v: unknown): string | null {
   if (!v) return null;
-  const d = v instanceof Date ? v : new Date(v as string);
+  const d = v instanceof Date ? v : parseDateOnlyLocal(String(v));
   if (Number.isNaN(d.getTime())) return null;
-  return format(d, "yyyy-MM-dd"); // FE-04: día local, no UTC
+  return formatDateOnlyLocal(d);
 }
 
 export function partesCliente(

@@ -112,7 +112,7 @@ export function buildMercanciaUpdates(cot: CotizacionParaVincular): FieldUpdate[
     ["tipoCarga", cot.tipo_carga || "Carga General"],
     ["tipoContenedor", cot.tipo_contenedor || ""],
     ["pesoKg", String((esModoAereo(cot.modo) ? cot.peso_fisico_kg : cot.peso_kg) || "")],
-    ["volumenM3", String((esModoAereo(cot.modo) ? resumenDimensionesAereas(cot.dimensiones_aereas ?? []).volumenM3 : cot.volumen_m3) || "")],
+    ["volumenM3", String((esModoAereo(cot.modo) ? (resumenDimensionesAereas(cot.dimensiones_aereas ?? []).volumenM3 || Number(cot.volumen_m3) || 0) : cot.volumen_m3) || "")],
     ["piezas", String(cot.piezas || "")],
   ];
 }

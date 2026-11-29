@@ -158,11 +158,11 @@ export function SignupForm() {
         />
         <span>
           Acepto los{" "}
-          <a href="/legal/terminos" target="_blank" className="text-accent hover:underline">
+          <a href="/legal/terminos" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
             Términos
           </a>{" "}
           y el{" "}
-          <a href="/legal/privacidad" target="_blank" className="text-accent hover:underline">
+          <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
             Aviso de privacidad
           </a>
           .

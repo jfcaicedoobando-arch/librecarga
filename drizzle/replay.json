@@ -968,5 +968,13 @@
       "0122_arquitectura_captura_conciliacion_portal.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0123_correcciones_auditoria_integral.sql",
+    "sha256": "93625e7ae03d6eb7bbbf804311037439fe04ccd16a269bda40751255b03c78bb",
+    "replays": [
+      "0123_correcciones_auditoria_integral.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

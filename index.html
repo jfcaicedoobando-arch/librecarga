@@ -20,15 +20,13 @@
 
 
     <!-- Performance: anticipate connection to backend (Lovable Cloud) to save TLS negotiation on first request -->
-    <link rel="preconnect" href="https://eorqadkulqtneqjbsblk.supabase.co" crossorigin />
-    <link rel="dns-prefetch" href="https://eorqadkulqtneqjbsblk.supabase.co" />
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+    <link rel="dns-prefetch" href="%VITE_SUPABASE_URL%" />
 
-    <!-- Performance: Inter font no bloqueante (reemplaza @import en index.css que bloqueaba CSS) -->
+    <!-- Performance: Inter font sin script inline (compatible con CSP estricta) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" /></noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Libre Carga" />

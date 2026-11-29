@@ -173,6 +173,7 @@ export function useOperacionesData() {
   const { data: stats, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.operaciones.stats(organizationId),
     queryFn: fetchOperacionesStats,
+    enabled: Boolean(organizationId),
     staleTime: 60_000,
   });
 

@@ -120,6 +120,10 @@ async function processCsf(req: Request, cors: Record<string, string>, log: Retur
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (contentLength > 6 * 1024 * 1024) {
+    return errorResponse("El archivo excede el tamaño máximo permitido", 413, cors);
+  }
   const formData = await req.formData();
   const file = formData.get("file") as File | null;
   const fileError = validateFile(file);
@@ -177,6 +181,9 @@ export const handler = async (req: Request): Promise<Response> => {
     if (message.startsWith("401:")) {
       status = 401;
       mensajeCliente = "No autorizado";
+    } else if (message.startsWith("503:")) {
+      status = 503;
+      mensajeCliente = "Servicio de autenticación temporalmente no disponible";
     } else if (error instanceof DOMException && error.name === "AbortError") {
       status = 504;
       mensajeCliente = "El servicio de IA tardó demasiado en responder, intenta de nuevo.";

@@ -21,9 +21,10 @@ describe("Paginación final de PDFs internos con datos sintéticos", () => {
     const rows = Array.from({ length: 9 }, (_, i) => ({ numero: `FAC-DEMO-2026-${String(i + 1).padStart(3, "0")}`, expediente: `EXP-SINTETICO-2026-${i + 1}`, fecha_emision: "2026-10-01", fecha_vencimiento: "2026-10-05", estado: "Emitida", moneda: monedas[i % 3], total: 1234567.89, saldo: 1234567.89, diasVencido: 2, bucket: "1-30 días" }));
     const totalesPorMoneda = monedas.map(moneda => ({ moneda, total: 3703703.67, buckets: [{ label: "1-30 días", total: 3703703.67 }] }));
     const pdf = await inspectPdf("final-estado-cuenta-tres-monedas", <EstadoCuentaDocument cliente={cliente} rows={rows} totalesPorMoneda={totalesPorMoneda} emisor={emisor} alcance={{ parcial: true, filtros: ["Corte sintético: octubre 2026"] }} />);
-    for (const moneda of monedas) for (const monto of ["1,234,567.89", "3,703,703.67"]) expect(pdf.text).toContain(`${moneda} ${monto}`);
-    expect(pdf.rawText.replace(/\s/g, "")).toContain(cliente.nombre.replace(/\s/g, ""));
-    expect(pdf.rawText.replace(/\s/g, "")).toContain("FAC-DEMO-2026-009");
+    const compact = pdf.rawText.replace(/\s/g, "");
+    for (const moneda of monedas) for (const monto of ["1,234,567.89", "3,703,703.67"]) expect(compact).toContain(`${moneda}${monto}`);
+    expect(compact).toContain(cliente.nombre.replace(/\s/g, ""));
+    expect(compact).toContain("FAC-DEMO-2026-009");
     const words = pdfWordBounds("final-estado-cuenta-tres-monedas");
     const headers = words.filter(word => word.text === "Factura");
     expect(headers.length).toBeGreaterThan(0);

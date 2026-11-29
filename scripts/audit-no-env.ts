@@ -21,11 +21,22 @@
  * Uso: `bun run audit:no-env` (incluido en `audit:all` y en el job de
  * guardrails de CI).
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 /** Archivos `.env*` aceptados en la raíz del repo. */
 export const PERMITIDOS = new Set([".env", ".env.example", ".env.e2e.example"]);
+
+/** Claves públicas permitidas en `.env` y `.env.example`. */
+export const CLAVES_PUBLICAS_ENV = new Set([
+  "VITE_SUPABASE_URL",
+  "SUPABASE_URL",
+  "VITE_SUPABASE_PROJECT_ID",
+  "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "VITE_SENTRY_DSN",
+]);
 
 /** Claves cuya presencia (con valor) en un `.env` es un incidente. */
 const CLAVES_PROHIBIDAS = [
@@ -33,18 +44,25 @@ const CLAVES_PROHIBIDAS = [
   "SERVICE_ROLE_KEY",
   "SUPABASE_DB_PASSWORD",
   "SUPABASE_DB_URL",
+  "DATABASE_URL",
+  "LOVABLE_DB_MIGRATION_URL",
   "SENTRY_AUTH_TOKEN",
+  "SENTRY_DSN_EDGE",
   "FACTURAPI_SECRET_KEY",
   "FACTURAPI_LIVE_KEY",
+  "FACTURAPI_TEST_KEY",
   "LOVABLE_API_KEY",
   "OPENAI_API_KEY",
+  "RESEND_API_KEY",
+  "SUPABASE_ACCESS_TOKEN",
+  "E2E_PROVISION_SECRET",
 ];
 
 const JWT_RE = /eyJ[A-Za-z0-9_-]{5,}\.([A-Za-z0-9_-]{10,})\.[A-Za-z0-9_-]{10,}/g;
 
 function decodificarPayload(b64: string): Record<string, unknown> | null {
   try {
-    const json = atob(b64.replace(/-/g, "+").replace(/_/g, "/"));
+    const json = Buffer.from(b64, "base64url").toString("utf8");
     return JSON.parse(json) as Record<string, unknown>;
   } catch {
     return null;
@@ -57,22 +75,32 @@ function decodificarPayload(b64: string): Record<string, unknown> | null {
  */
 export function analizarEnv(nombre: string, contenido: string): string[] {
   const violaciones: string[] = [];
+  const esPlantillaE2e = basename(nombre) === ".env.e2e.example";
 
   for (const linea of contenido.split("\n")) {
     const limpia = linea.trim();
     if (!limpia || limpia.startsWith("#")) continue;
-    const [clave, ...resto] = limpia.split("=");
-    const valor = resto.join("=").trim();
+    const sinExport = limpia.replace(/^export\s+/, "");
+    const eqIdx = sinExport.indexOf("=");
+    if (eqIdx === -1) continue;
+    const clave = sinExport.slice(0, eqIdx).trim();
+    const valor = sinExport.slice(eqIdx + 1).trim();
     if (!valor) continue;
-    if (CLAVES_PROHIBIDAS.includes(clave.trim())) {
-      violaciones.push(`${nombre}: contiene el secreto server-side ${clave.trim()}`);
+    if (CLAVES_PROHIBIDAS.includes(clave)) {
+      violaciones.push(`${nombre}: contiene el secreto server-side ${clave}`);
+    } else if (!esPlantillaE2e && !CLAVES_PUBLICAS_ENV.has(clave)) {
+      violaciones.push(`${nombre}: clave no permitida ${clave}`);
     }
   }
 
   // Cualquier JWT con rol distinto de anon/publishable es un secreto.
   for (const [, payload] of contenido.matchAll(JWT_RE)) {
     const claims = decodificarPayload(payload);
-    const role = typeof claims?.role === "string" ? claims.role : null;
+    if (!claims) {
+      violaciones.push(`${nombre}: contiene un JWT con payload inválido`);
+      continue;
+    }
+    const role = typeof claims.role === "string" ? claims.role : null;
     if (role && role !== "anon") {
       violaciones.push(`${nombre}: contiene un JWT con rol "${role}" (sólo se permite anon)`);
     }
@@ -81,14 +109,25 @@ export function analizarEnv(nombre: string, contenido: string): string[] {
   return violaciones;
 }
 
-/** Recorre la raíz y devuelve todas las violaciones (archivos + contenido). */
+/** Lista archivos `.env*` rastreados en cualquier subdirectorio del repo. */
+export function listarEnvRastreados(root: string): string[] {
+  const salida = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
+  return salida
+    .split("\0")
+    .filter(Boolean)
+    .map((p) => p.replace(/\\/g, "/"))
+    .filter((rel) => basename(rel).startsWith(".env"));
+}
+
+/** Recorre las entradas dadas (raíz + rastreadas) y devuelve todas las violaciones. */
 export function auditarRaiz(root: string, entradas: string[]): string[] {
   const violaciones: string[] = [];
-  for (const entrada of entradas) {
-    if (!entrada.startsWith(".env")) continue;
+  const unicas = [...new Set(entradas.map((e) => e.replace(/\\/g, "/")))].sort();
+  for (const entrada of unicas) {
+    if (!basename(entrada).startsWith(".env")) continue;
     if (!PERMITIDOS.has(entrada)) {
       violaciones.push(
-        `archivo .env no declarado en la raíz: ${entrada} (permitidos: ${[...PERMITIDOS].join(", ")})`,
+        `archivo .env no declarado en el repo: ${entrada} (permitidos: ${[...PERMITIDOS].join(", ")})`,
       );
       continue;
     }
@@ -105,7 +144,8 @@ export function auditarRaiz(root: string, entradas: string[]): string[] {
 
 function main(): void {
   const root = process.cwd();
-  const violaciones = auditarRaiz(root, readdirSync(root));
+  const entradas = [...readdirSync(root), ...listarEnvRastreados(root)];
+  const violaciones = auditarRaiz(root, entradas);
 
   if (violaciones.length === 0) {
     console.log("✓ Higiene .env: 0 violaciones");

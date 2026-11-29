@@ -24,8 +24,10 @@ describe("festivos MX (art. 74 LFT)", () => {
   });
 
   it("marca transmisión de poder sólo cada 6 años", () => {
-    expect(esFestivoMx("2030-12-01")).toBe(true);
+    expect(esFestivoMx("2030-10-01")).toBe(true);
+    expect(esFestivoMx("2018-12-01")).toBe(true);
     expect(esFestivoMx("2026-12-01")).toBe(false);
+    expect(esFestivoMx("2030-12-01")).toBe(false);
   });
 
   it("un día hábil normal no es inhábil", () => {

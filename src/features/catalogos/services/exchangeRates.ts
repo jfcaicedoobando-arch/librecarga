@@ -11,7 +11,12 @@ import type { ExchangeRates } from "./catalogosTypes";
  * Fuente única: cualquier consumidor debe importar esta constante en vez de
  * volver a codificar 17.25/18.5 (Ola 5 · A21).
  */
-export const EXCHANGE_RATES_FALLBACK: ExchangeRates = { usdMxn: 17.25, eurMxn: 18.5, esFallback: true };
+export const EXCHANGE_RATES_FALLBACK: ExchangeRates = {
+  usdMxn: 17.25,
+  eurMxn: 18.5,
+  esFallback: true,
+  eurEsFallback: true,
+};
 
 /**
  * @param fecha ISO `YYYY-MM-DD` opcional. Si se provee y es anterior a hoy,

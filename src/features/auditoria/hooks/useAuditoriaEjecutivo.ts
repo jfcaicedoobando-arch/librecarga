@@ -69,7 +69,7 @@ export function useAuditoriaEjecutivo(): AuditoriaEjecutivoData {
     const todos = data?.hallazgos ?? [];
     const totalHallazgos = todos.length;
     const pendientes = revisiones && revisiones.size > 0
-      ? todos.filter((h) => !revisiones.has(revisionKey(h)))
+      ? todos.filter((h) => revisiones.get(revisionKey(h))?.estado_revision !== "revisado")
       : todos;
     const totalPendientes = pendientes.length;
     const totalRevisados = totalHallazgos - totalPendientes;

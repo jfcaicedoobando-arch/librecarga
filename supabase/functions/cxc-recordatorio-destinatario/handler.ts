@@ -25,7 +25,7 @@ export function createDestinatarioRecordatorioHandler(deps: Dependencies) {
       if (!facturaId) return json({ error: 'Datos inválidos' }, 400);
 
       const { data: factura, error } = await adminClient.from('facturas')
-        .select('id, organization_id, cliente_id').eq('id', facturaId).maybeSingle();
+        .select('id, organization_id, cliente_id').eq('id', facturaId).is('deleted_at', null).maybeSingle();
       if (error) return json({ error: 'No se pudo consultar la factura' }, 500);
       if (!factura) return json({ error: 'Factura no encontrada' }, 404);
       if (!await deps.authorize(adminClient, userId, factura.organization_id)) {

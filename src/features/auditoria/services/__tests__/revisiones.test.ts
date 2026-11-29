@@ -19,18 +19,25 @@ import {
 describe('auditoria/revisiones', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('fetchAuditoriaRevisiones lista ordenado por created_at desc', async () => {
+  it('fetchAuditoriaRevisiones lista ordenado por created_at desc filtrado por organización', async () => {
     const rows = [{ id: '1' }];
     mockSupabase.current = createSupabaseChainMock(rows);
-    const result = await fetchAuditoriaRevisiones();
+    const result = await fetchAuditoriaRevisiones('org-1');
     expect(mockSupabase.current.from).toHaveBeenCalledWith('auditoria_revisiones');
+    expect(mockSupabase.current.eq).toHaveBeenCalledWith('organization_id', 'org-1');
     expect(mockSupabase.current.order).toHaveBeenCalledWith('created_at', { ascending: false });
     expect(result).toEqual(rows);
   });
 
+  it('fetchAuditoriaRevisiones rechaza si falta organizationId', async () => {
+    mockSupabase.current = createSupabaseChainMock([]);
+    await expect(fetchAuditoriaRevisiones('')).rejects.toThrow('LC_ORG_REQUERIDA');
+    expect(mockSupabase.current.from).not.toHaveBeenCalled();
+  });
+
   it('fetchAuditoriaRevisiones lanza ante error de Supabase', async () => {
     mockSupabase.current = createSupabaseChainMock(null, { message: 'boom' });
-    await expect(fetchAuditoriaRevisiones()).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchAuditoriaRevisiones('org-1')).rejects.toMatchObject({ message: 'boom' });
   });
 
   it('upsertAuditoriaRevision usa onConflict correcto y marca estado=revisado', async () => {

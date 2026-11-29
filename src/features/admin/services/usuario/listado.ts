@@ -56,23 +56,26 @@ export function derivarEstado(row: ListUsersRow | undefined, ahora = Date.now())
 }
 
 /**
- * Indica si la última llamada a `user-management` (action: "list") falló por
- * red/edge. Sirve para NO reportar a Sentry los correos sin resolver cuando la
- * causa es un fallo de conectividad y no un bug de datos.
+ * Registra qué resultados de `fetchUsuariosOrganizacion` sufrieron fallo en
+ * `user-management` (action: "list") por red/edge, ligado a la referencia
+ * del arreglo devuelto para evitar carreras entre consultas concurrentes.
  */
-let ultimoListadoFallo = false;
+const failedDirectoryResults = new WeakSet<readonly UserRow[]>();
 
-export function fallóDirectorioUsuarios(): boolean {
-  return ultimoListadoFallo;
+export function directorioUsuariosFallo(rows: readonly UserRow[]): boolean {
+  return failedDirectoryResults.has(rows);
 }
 
-async function cargarDirectorioAuth(): Promise<Record<string, ListUsersRow>> {
+async function cargarDirectorioAuth(): Promise<{
+  authMap: Record<string, ListUsersRow>;
+  directoryFailed: boolean;
+}> {
   const authMap: Record<string, ListUsersRow> = {};
-  ultimoListadoFallo = false;
+  let directoryFailed = false;
   try {
     const { data: usersData, error: fnError } = await invokeUserManagement({ action: "list" });
     if (fnError) {
-      ultimoListadoFallo = true;
+      directoryFailed = true;
       logger.warn("fetchUsuariosOrganizacion", "user-management invoke error:", fnError);
     } else if (Array.isArray(usersData)) {
       (usersData as ListUsersRow[]).forEach((u) => {
@@ -81,10 +84,10 @@ async function cargarDirectorioAuth(): Promise<Record<string, ListUsersRow>> {
     }
   } catch (err) {
     // Mantenemos la tabla funcional con placeholder UNRESOLVED_EMAIL.
-    ultimoListadoFallo = true;
+    directoryFailed = true;
     logger.warn("fetchUsuariosOrganizacion", "user-management threw:", err);
   }
-  return authMap;
+  return { authMap, directoryFailed };
 }
 
 /**
@@ -108,9 +111,9 @@ export async function fetchUsuariosOrganizacion(orgId?: string | null): Promise<
 
   if (membersError) throw membersError;
   const members = (membersData ?? []) as OrgMemberRow[];
-  const authMap = await cargarDirectorioAuth();
+  const { authMap, directoryFailed } = await cargarDirectorioAuth();
 
-  return members.map((m) => ({
+  const rows: UserRow[] = members.map((m) => ({
     user_id: m.user_id,
     email: authMap[m.user_id]?.email || UNRESOLVED_EMAIL,
     full_name: authMap[m.user_id]?.full_name ?? null,
@@ -120,4 +123,8 @@ export async function fetchUsuariosOrganizacion(orgId?: string | null): Promise<
     organization_id: m.organization_id,
     organizacion_nombre: m.organizations?.nombre ?? "—",
   }));
+  if (directoryFailed) {
+    failedDirectoryResults.add(rows);
+  }
+  return rows;
 }

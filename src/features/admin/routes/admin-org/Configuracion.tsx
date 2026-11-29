@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Save, Building2, Receipt, Anchor, Wrench, Scale, ShoppingCart } from "lucide-react";
 import { useConfiguracionState, TabEmpresa, OrgInfoCard, TabFacturacion, TabCatalogos, TabOperaciones, TabCompras } from "@/features/configuracion";
-import { useAuth } from "@/lib/contexts/AuthContext";
 import TabExportar from "@/features/admin/components/TabExportar";
 import { MargenMinimoCard } from "@/features/configuracion";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -41,13 +40,11 @@ export default function Configuracion() {
   const {
     s, set, isLoading, isError, refetch, isSaving, isDirty, handleSave, cambioRemoto, recargarGuardada,
   } = useConfiguracionState();
-  const { effectiveRole } = useAuth();
-  const esContador = effectiveRole === "contador";
-  const { canEmitirFactura } = usePermissions();
-  const { guardDialog } = useDirtyGuard(!esContador && isDirty && !isSaving, true);
+  const { isAdmin, canEmitirFactura } = usePermissions();
+  const { guardDialog } = useDirtyGuard(isAdmin && isDirty && !isSaving, true);
   const { activeTab: tab, setActiveTab: setTab } = useTabsParam(
-    esContador ? ["facturacion"] : TABS_CONFIGURACION,
-    esContador ? "facturacion" : "empresa",
+    isAdmin ? TABS_CONFIGURACION : ["facturacion"],
+    isAdmin ? "empresa" : "facturacion",
   );
 
   // P1-1: antes un fallo dejaba el esqueleto para siempre. Ahora hay error + retry.
@@ -69,7 +66,7 @@ export default function Configuracion() {
   }
 
 
-  const mostrarGuardar = !esContador && tab === "empresa";
+  const mostrarGuardar = isAdmin && tab === "empresa";
 
   return (
     <PageContainer>
@@ -87,11 +84,11 @@ export default function Configuracion() {
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList variant="seccion" className="flex-wrap h-auto gap-1">
-          {!esContador && (
+          {isAdmin && (
             <TabsTrigger variant="seccion" value="empresa" className="gap-1.5"><Building2 className="h-3.5 w-3.5" /> Empresa</TabsTrigger>
           )}
           <TabsTrigger variant="seccion" value="facturacion" className="gap-1.5"><Receipt className="h-3.5 w-3.5" /> Facturación</TabsTrigger>
-          {!esContador && (
+          {isAdmin && (
             <>
               <TabsTrigger variant="seccion" value="catalogos" className="gap-1.5"><Anchor className="h-3.5 w-3.5" /> Catálogos</TabsTrigger>
               <TabsTrigger variant="seccion" value="operaciones" className="gap-1.5"><Scale className="h-3.5 w-3.5" /> Operaciones</TabsTrigger>
@@ -101,7 +98,7 @@ export default function Configuracion() {
           )}
         </TabsList>
 
-        {!esContador && (
+        {isAdmin && (
           <TabsContent value="empresa" className="space-y-4">
             <OrgInfoCard />
             <AvisoCambioRemoto visible={cambioRemoto} guardando={isSaving} recargar={recargarGuardada} />
@@ -119,7 +116,7 @@ export default function Configuracion() {
         <TabsContent value="facturacion">
           <TabFacturacion />
         </TabsContent>
-        {!esContador && (
+        {isAdmin && (
           <>
             <TabsContent value="catalogos"><TabCatalogos /></TabsContent>
             <TabsContent value="operaciones" className="space-y-4"><MargenMinimoCard /><TabOperaciones /></TabsContent>

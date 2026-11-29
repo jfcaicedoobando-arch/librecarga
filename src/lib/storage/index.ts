@@ -24,9 +24,13 @@ export function sanitizeStorageKey(value: string, maxLen = MAX_SEGMENT_LEN): str
   if (!value) return "_";
   const sinAcentos = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const ascii = sinAcentos.replace(/[^A-Za-z0-9._-]/g, "_");
-  const colapsado = ascii.replace(/_{2,}/g, "_").replace(/^_+|_+$/g, "");
-  const recortado = colapsado.slice(0, maxLen);
-  return recortado || "_";
+  const sinTraversal = ascii.replace(/\.{2,}/g, "_");
+  const colapsado = sinTraversal
+    .replace(/_{2,}/g, "_")
+    .replace(/^[._]+|[._]+$/g, "");
+  const recortado = colapsado.slice(0, maxLen).replace(/[._]+$/g, "");
+  if (!recortado || recortado === "." || recortado === "..") return "_";
+  return recortado;
 }
 
 /**
@@ -39,13 +43,15 @@ export function sanitizeFileName(fileName: string, maxLen = MAX_SEGMENT_LEN): st
   if (!fileName) return "_";
   const lastDot = fileName.lastIndexOf(".");
   if (lastDot <= 0 || lastDot === fileName.length - 1) {
-    return sanitizeStorageKey(fileName, maxLen);
+    const solo = sanitizeStorageKey(fileName, maxLen);
+    return solo === "." || solo === ".." ? "_" : solo;
   }
   const base = fileName.slice(0, lastDot);
   const ext = fileName.slice(lastDot + 1);
-  const baseSano = sanitizeStorageKey(base, Math.max(1, maxLen - ext.length - 1));
   const extSano = sanitizeStorageKey(ext, 16);
-  return `${baseSano}.${extSano}`;
+  const baseSano = sanitizeStorageKey(base, Math.max(1, maxLen - extSano.length - 1));
+  const resultado = `${baseSano}.${extSano}`;
+  return resultado === "." || resultado === ".." ? "_" : resultado;
 }
 
 /**

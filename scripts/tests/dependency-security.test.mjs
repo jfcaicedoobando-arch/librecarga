@@ -299,7 +299,7 @@ test("Knip scopes Node test entrypoints while retaining reachable import errors"
   // boundary must never ignore a Deno file actually imported by Node.
   const config = JSON.parse(readFileSync(new URL("../../knip.json", import.meta.url), "utf8"));
   const node = config.workspaces["."].node;
-  assert.deepEqual(node.entry, ["server.js", "!supabase/functions/**"]);
+  assert.deepEqual(node.entry, ["!supabase/functions/**"]);
   const temporary = path.resolve(tmpdir());
   const fixtureRoot = mkdtempSync(path.join(temporary, "elog-knip-runtime-"));
   assert.ok(fixtureRoot.startsWith(`${temporary}${path.sep}`));

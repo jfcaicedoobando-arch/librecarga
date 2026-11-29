@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { useToast } from "@/hooks/shared";
-import { queryKeys } from "@/lib/query";
+import { invalidateTarifasGraph } from "@/features/costeo/hooks/invalidateTarifasGraph";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { useCosteoAgentes } from "@/features/costeo/hooks/useCosteoAgentes";
 import { crearTarifaMultimodo } from "@/features/costeo/services/tarifas/crearMultimodo";
@@ -50,10 +50,20 @@ function EstadoAgentes({ consulta }: { consulta: ReturnType<typeof useCosteoAgen
 }
 
 export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSaved }: Props) {
-  const [base] = useState<TarifaMultimodoForm>(() => ({ ...VACIO, ...inicial }));
+  const base = useMemo<TarifaMultimodoForm>(() => ({ ...VACIO, ...inicial }), [inicial]);
   const [f, setF] = useState<TarifaMultimodoForm>(base);
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
   const [modoPendiente, setModoPendiente] = useState<TarifaMultimodoForm["modo"] | null>(null);
+  const wasOpenRef = useRef(open);
+  useEffect(() => {
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (justOpened || !open) {
+      setF(base);
+      setRecargos([]);
+      setModoPendiente(null);
+    }
+  }, [open, base]);
   const set = (p: Partial<TarifaMultimodoForm>) => setF((prev) => ({ ...prev, ...p }));
   const { organizationId } = useOrganization();
   const consultaAgentes = useCosteoAgentes();
@@ -67,7 +77,7 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
       return crearTarifaMultimodo(organizationId, f, recargos);
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.costeo.tarifas.all });
+      void invalidateTarifasGraph(qc);
       toast({ title: "Tarifa guardada" });
       onSaved?.(); setF(base); setRecargos([]); onOpenChange(false);
     },
@@ -91,7 +101,7 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Plane} size="lg"
       title="Nueva tarifa aérea o terrestre" description="Elige la moneda de la tarifa base. Los recargos locales se capturan en MXN y los internacionales en USD."
       isDirty={f !== base || recargos.length > 0} busy={m.isPending} formId="tarifa-multimodo"
-      onSubmit={(e) => { e.preventDefault(); if (faltan.length === 0) m.mutate(); }}
+      onSubmit={(e) => { e.preventDefault(); if (!m.isPending && faltan.length === 0) m.mutate(); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={m.isPending} />
         <Button type="submit" form="tarifa-multimodo" disabled={m.isPending || faltan.length > 0}>Guardar</Button>

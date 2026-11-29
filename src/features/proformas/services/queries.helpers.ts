@@ -1,4 +1,10 @@
-import type { ProformaDetalleFull, ProformaEnvioLite, ProformaFacturaAsociada, ProformaFacturaAsociadaLite } from "./types";
+import type {
+  ProformaDetalleFull,
+  ProformaEnvioLite,
+  ProformaFacturaAsociada,
+  ProformaFacturaAsociadaLite,
+  ProformaPendienteConEmbarque,
+} from "./types";
 
 type RawAsociada = ProformaFacturaAsociada & { deleted_at: string | null; created_at: string };
 
@@ -71,4 +77,27 @@ export function mergeFacturasVinculadas<
     vistas.set(f.id, f);
   }
   return { ...p, facturas_asociadas: Array.from(vistas.values()) };
+}
+
+type RawProformaPendiente = ProformaPendienteConEmbarque & {
+  conceptos_venta?: Array<{
+    contenedor_id: string | null;
+    embarque_contenedores: { numero_contenedor: string; tipo_contenedor: string } | null;
+  }> | null;
+};
+
+/** Deriva `contenedores_lista` (única por numero_contenedor) por proforma pendiente. */
+export function enriquecerContenedoresPendiente(p: unknown): ProformaPendienteConEmbarque {
+  const raw = p as RawProformaPendiente;
+  const seen = new Set<string>();
+  const lista: { numero: string | null; tipo: string | null }[] = [];
+  for (const cv of raw.conceptos_venta ?? []) {
+    const numero = cv.embarque_contenedores?.numero_contenedor?.trim() || null;
+    const tipo = cv.embarque_contenedores?.tipo_contenedor?.trim() || null;
+    const key = numero ?? "__sin__";
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lista.push({ numero, tipo });
+  }
+  return { ...raw, contenedores_lista: lista } as ProformaPendienteConEmbarque;
 }

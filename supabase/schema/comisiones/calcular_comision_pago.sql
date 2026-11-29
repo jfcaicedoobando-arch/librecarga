@@ -26,7 +26,7 @@ BEGIN
   SELECT * INTO v_pago FROM pagos_factura WHERE id = p_pago_factura_id;
   -- v13.823.287: un pago con REP cancelado esta anulado y se revierte igual
   -- que un pago eliminado (Cancelada, o Por recuperar si ya se liquido).
-  IF NOT FOUND OR v_pago.deleted_at IS NOT NULL OR v_pago.estado_rep = 'Cancelado' THEN
+  IF NOT FOUND OR v_pago.deleted_at IS NOT NULL OR public.pago_rep_anulado(v_pago.estado_rep) THEN
     UPDATE comisiones_devengadas
        SET estado = 'Cancelada', comision_mxn = 0
      WHERE pago_factura_id = p_pago_factura_id
@@ -293,3 +293,6 @@ BEGIN
                AND COALESCE(comisiones_devengadas.estado_previo_liquidacion = 'Por recuperar', false));
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.calcular_comision_pago(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.calcular_comision_pago(uuid) TO service_role;

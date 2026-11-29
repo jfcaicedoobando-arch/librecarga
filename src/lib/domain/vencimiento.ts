@@ -32,8 +32,8 @@ export function esVencidoPorDiasParaVencer(diasParaVencer: number | null | undef
 
 /** ¿Cae en la ventana "Por vencer"? (incluye "vence hoy"). */
 export function estaPorVencer(diasVencido: number | null | undefined): boolean {
-  const d = num(diasVencido);
-  return d <= 0 && d >= -DIAS_POR_VENCER_CXC;
+  if (diasVencido === null || diasVencido === undefined || !Number.isFinite(diasVencido)) return false;
+  return diasVencido <= 0 && diasVencido >= -DIAS_POR_VENCER_CXC;
 }
 
 /** Accionable para cobranza: ya vencida o por vencer dentro de la ventana. */

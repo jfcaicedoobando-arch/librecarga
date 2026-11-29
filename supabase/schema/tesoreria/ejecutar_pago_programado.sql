@@ -22,15 +22,6 @@ BEGIN
     RAISE EXCEPTION 'No autenticado';
   END IF;
 
-  v_cached := public.idempotency_claim(p_request_id, 'ejecutar_pago_programado');
-  IF v_cached IS NOT NULL THEN
-    IF COALESCE((v_cached->>'__idempotency_pending')::boolean, false) THEN
-      RAISE EXCEPTION 'LC_PAGO_PROGRAMADO_EN_PROCESO: Este pago programado ya está en proceso; espera unos segundos y verifica antes de reintentar.'
-        USING ERRCODE = '42501';
-    END IF;
-    RETURN v_cached;
-  END IF;
-
   IF p_monto IS NULL OR p_monto <= 0 OR p_monto::text IN ('NaN', 'Infinity', '-Infinity') THEN
     RAISE EXCEPTION 'LC_PAGO_MONTO_INVALIDO: El monto del pago no es válido.';
   END IF;
@@ -45,19 +36,28 @@ BEGIN
 
   v_org := v_factura.organization_id;
 
-  -- Rol EXACTO dentro de la organización de la factura (antes bastaba tener
-  -- el rol en CUALQUIER organización).
-  IF NOT (
-    public.has_role(v_uid, 'super_admin'::app_role)
-    OR EXISTS (
-      SELECT 1 FROM public.organization_members om
-       WHERE om.organization_id = v_org
-         AND om.user_id = v_uid
-         AND om.role::text = ANY (ARRAY['admin','admin_org','tesorero'])
-    )
+  IF NOT public.rls_tenant_scope_ok(v_org)
+     OR v_org IS DISTINCT FROM public.org_scope() THEN
+    RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la factura pertenece a otra organización.' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.has_any_role_in_org_exact(
+    v_uid, ARRAY['admin','admin_org','super_admin','tesorero']::public.app_role[], v_org
   ) THEN
     RAISE EXCEPTION 'LC_SOD_VIOLATION: Tu rol no puede ejecutar pagos programados en esta organización.'
       USING ERRCODE = '42501';
+  END IF;
+
+  v_cached := public.idempotency_claim(p_request_id, 'ejecutar_pago_programado');
+  IF v_cached IS NOT NULL THEN
+    IF COALESCE((v_cached->>'__idempotency_pending')::boolean, false) THEN
+      RAISE EXCEPTION 'LC_PAGO_PROGRAMADO_EN_PROCESO: Este pago programado ya está en proceso; espera unos segundos y verifica antes de reintentar.'
+        USING ERRCODE = '42501';
+    END IF;
+    IF (v_cached ? 'organization_id') AND (v_cached->>'organization_id')::uuid IS DISTINCT FROM v_org THEN
+      RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
+    END IF;
+    RETURN v_cached - 'organization_id';
   END IF;
 
   IF v_factura.fecha_programada_pago IS NULL THEN
@@ -92,6 +92,9 @@ BEGIN
 
     IF v_cuenta.organization_id <> v_org THEN
       RAISE EXCEPTION 'LC_CUENTA_ORG_MISMATCH: La cuenta bancaria pertenece a otra organización.';
+    END IF;
+    IF NOT COALESCE(v_cuenta.activa, false) THEN
+      RAISE EXCEPTION 'LC_CUENTA_INACTIVA: La cuenta bancaria está inactiva.';
     END IF;
 
     IF v_cuenta.moneda <> v_factura.moneda THEN
@@ -138,12 +141,13 @@ BEGIN
   v_resp := jsonb_build_object(
     'pago_id', v_pago.id,
     'movimiento_id', v_mov_id,
-    'saldo_cuenta_restante', v_saldo_cuenta - p_monto
+    'saldo_cuenta_restante', v_saldo_cuenta - p_monto,
+    'organization_id', v_org
   );
 
   PERFORM public.idempotency_store(p_request_id, v_resp);
 
-  RETURN v_resp;
+  RETURN v_resp - 'organization_id';
 END;
 $$;
 

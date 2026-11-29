@@ -32,6 +32,9 @@ const opciones = [{ value: "todas" as const, label: "Todas" },
 ];
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { clasificarAFecha } from "@/lib/aging/reportScope";
+import { toCsv } from "@/lib/csv/serializeCsv";
+import { descargarBlob } from "@/lib/downloadBlob";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 
 interface Props {
   proveedor: CxpAgingRow | null;
@@ -93,24 +96,21 @@ function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "to
   const handleExport = () => {
     if (!detalleDisponible || filtradas.length === 0 || !proveedor) return;
     const headers = ["Folio proveedor", "Emisión", "Vencimiento", "Días", "Cubeta", "Moneda", "Saldo", "Fecha para antigüedad", "Filtro de cubeta"];
-    const lines = filtradas.map((f) => {
+    const dataRows = filtradas.map((f) => {
       const bucket = bucketDeDias(f.dias_vencido);
       return [
-        `"${f.folio_proveedor.replace(/"/g, '""')}"`,
-        f.fecha_emision, f.fecha_vencimiento ?? "",
-        f.dias_vencido, BUCKET_LABELS[bucket], f.moneda, f.saldo,
+        f.folio_proveedor ?? "", f.fecha_emision ?? "", f.fecha_vencimiento ?? "",
+        String(f.dias_vencido), BUCKET_LABELS[bucket], f.moneda, String(f.saldo),
         fechaReferencia, cubeta === "todas" ? "Todas las cubetas" : BUCKET_LABELS[cubeta],
-      ].join(",");
+      ];
     });
-    const csv = [headers.join(","), ...lines].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
     const slug = proveedor.proveedor_nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30);
-    a.download = `aging-${slug}-${fechaReferencia}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const filename = `aging-${slug}-${fechaReferencia}.csv`;
+    descargarBlob(
+      new Blob([`\uFEFF${toCsv(headers, dataRows, ",", [3, 6])}`], { type: "text/csv;charset=utf-8;" }),
+      filename,
+    );
+    notifySuccess(undefined, { title: "CSV descargado", description: `${filename} · ${filtradas.length} fila(s)` });
   };
 
   return (

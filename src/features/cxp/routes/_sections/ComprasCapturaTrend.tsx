@@ -15,11 +15,10 @@ export interface CapturaTrendRow { fecha_emision: string | null }
 
 export function ComprasCapturaTrend({ rows }: { rows: CapturaTrendRow[] }) {
   const data = useMemo(() => {
-    const today = new Date(hoyMx() + "T00:00:00");
+    const today = new Date(`${hoyMx()}T12:00:00Z`);
     const bucket = new Map<string, number>();
     for (let i = 13; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
+      const d = new Date(today.getTime() - i * 86_400_000);
       bucket.set(d.toISOString().slice(0, 10), 0);
     }
     for (const r of rows) {

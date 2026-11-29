@@ -56,7 +56,8 @@ export function useSuperAdminOrgs(userId: string | null) {
 
   const aplicarConfirmacion = useCallback((confirmado: string | null) => {
     syncActiveOrganizationScope({ userId, organizationId: confirmado });
-    queryClient.clear();
+    void queryClient.cancelQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
     setActiveId(confirmado);
   }, [queryClient, userId]);
 

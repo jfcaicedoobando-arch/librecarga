@@ -51,16 +51,15 @@ BEGIN
   -- Fase M: gate de rol.
   -- Bypass super_admin; en caso normal exige que el usuario pertenezca a la org
   -- de la factura Y tenga uno de los roles autorizados.
-  IF public.has_role(v_uid, 'super_admin'::public.app_role) THEN
-    v_rol_ejecutor := 'super_admin';
-  ELSIF v_org = public.current_user_org_id() AND public.has_role(v_uid, 'admin'::public.app_role) THEN
-    v_rol_ejecutor := 'admin';
-  ELSIF v_org = public.current_user_org_id() AND public.has_role(v_uid, 'admin_org'::public.app_role) THEN
-    v_rol_ejecutor := 'admin_org';
-  ELSIF v_org = public.current_user_org_id() AND public.has_role(v_uid, 'contador'::public.app_role) THEN
-    v_rol_ejecutor := 'contador';
-  ELSIF v_org = public.current_user_org_id() AND public.has_role(v_uid, 'tesorero'::public.app_role) THEN
-    v_rol_ejecutor := 'tesorero';
+  IF public.rls_tenant_scope_ok(v_org)
+     AND v_org = public.org_scope()
+     AND public.has_any_role_in_org_exact(
+       v_uid, ARRAY['admin','admin_org','super_admin','contador','tesorero']::public.app_role[], v_org
+     ) THEN
+    v_rol_ejecutor := CASE
+      WHEN public.has_role(v_uid, 'super_admin'::public.app_role) THEN 'super_admin'
+      ELSE public.rol_efectivo(v_uid, v_org)::text
+    END;
   ELSE
     RAISE EXCEPTION 'LC_CERRAR_FACTURA_SIN_ROL: sólo admin, admin_org, contador o tesorero pueden cerrar una factura sin pago.'
       USING ERRCODE = '42501',

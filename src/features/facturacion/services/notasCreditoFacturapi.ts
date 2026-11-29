@@ -6,9 +6,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
 import { parseFunctionError, toReadableError } from "@/features/facturacion/services/facturapiError";
+import { type TimbradoRespuesta } from "@/features/facturacion/services/facturapi";
+import { interpretarTimbrado } from "@/features/facturacion/services/timbradoParse";
 
 export interface ValidationIssue { field: string; message: string }
 
+export type { TimbradoRespuesta };
 export interface TimbradoNcResult {
   uuid: string;
   folio: number;
@@ -18,20 +21,21 @@ export interface TimbradoNcResult {
   xml_url: string;
 }
 
-export async function timbrarNotaCreditoFacturapi(notaCreditoId: string): Promise<TimbradoNcResult> {
-  const { data, error } = await supabase.functions.invoke<
-    TimbradoNcResult & { error?: string; issues?: ValidationIssue[]; message?: string }
-  >("facturapi-emitir-nota-credito", { body: { nota_credito_id: notaCreditoId } });
+export async function timbrarNotaCreditoFacturapi(notaCreditoId: string): Promise<TimbradoRespuesta> {
+  const { data, error } = await supabase.functions.invoke<unknown>(
+    "facturapi-emitir-nota-credito",
+    { body: { nota_credito_id: notaCreditoId } },
+  );
   // El SDK oculta el cuerpo en `error.context`; lo leemos para mostrar el
   // motivo real de FacturApi/SAT en vez de "non-2xx status code".
   if (error) {
     throw toReadableError(error, await parseFunctionError(error), "No se pudo timbrar la nota de crédito.");
   }
-  if (data?.error) {
-    const issues = data.issues?.length ? `: ${data.issues.map((i) => i.message).join("; ")}` : "";
-    throw new Error((data.message ?? data.error) + issues);
-  }
-  return data as TimbradoNcResult;
+  return interpretarTimbrado(data, "El timbrado de la nota de crédito", (body) => {
+    const ext = body as { error: string; issues?: ValidationIssue[]; message?: string };
+    const issues = ext.issues?.length ? `: ${ext.issues.map((i) => i.message).join("; ")}` : "";
+    throw new Error((ext.message ?? ext.error) + issues);
+  });
 }
 
 export async function cancelarNotaCreditoFacturapi(

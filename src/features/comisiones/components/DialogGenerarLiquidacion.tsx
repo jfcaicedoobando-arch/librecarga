@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,12 @@ export function DialogGenerarLiquidacion({
   const [vendedoraId, setVendedoraId] = useState("");
   const [periodo, setPeriodo] = useState(ymMx());
   const gen = useGenerarLiquidacion();
+  useEffect(() => {
+    if (!open) {
+      setVendedoraId("");
+      setPeriodo(ymMx());
+    }
+  }, [open]);
   const seleccionada = vendedoras.find((v) => v.id === vendedoraId);
   const puedeGenerar = Boolean(seleccionada?.identidadResuelta && periodo && organizationId);
 

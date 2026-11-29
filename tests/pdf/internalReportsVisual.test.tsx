@@ -128,7 +128,7 @@ describe("Sistema visual compartido de reportes: renderer real", () => {
 
   it("mantiene alcance y aviso provisional en presupuesto vacío filtrado", async () => {
     const pdf = await inspectPdf("diseno-presupuesto-vacio", <ReportePresupuestoDocument resumen={presupuesto} filas={[]} soloExcesos />);
-    for (const text of ["Documento interno", "Ninguna categoría excede", "Solo excesos", "periodo completo", "Reporte provisional"]) expect(pdf.text).toContain(text);
+    for (const text of ["Documento interno", "Sin categorías con más del 110%", "Solo excepciones", "periodo completo", "Reporte provisional"]) expect(pdf.text).toContain(text);
     expect(pdf.text).not.toContain("Última categoría logística");
     expect(pdf.text).not.toContain("RFC:");
   });

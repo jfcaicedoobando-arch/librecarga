@@ -27,6 +27,7 @@ import type { CxcAgingRow } from "@/features/cxc/services/cxcAging";
 import { bucketDeDias, CUBETA_LABELS, CUBETAS_AGING, type CubetaAging } from "@/lib/aging/buckets";
 import { formatDate } from "@/lib/formatters";
 import { todayLocalISO } from "@/lib/date/today";
+import { toCsv } from "@/lib/csv/serializeCsv";
 import { downloadCsvWithFeedback } from "@/lib/ui/notifyCsvExport";
 import { CxcAgingKpiRow } from "./CxcAgingDrillDownDialog.parts";
 import { AgingActionBar } from "@/components/shared/AgingActionBar";
@@ -75,23 +76,21 @@ function CxcAgingDrillDownBody({
   function exportar() {
     if (exportDisabled) return;
     const headers = ["Factura", "Expediente", "Emisión", "Vencimiento", "Días vencido", "Antigüedad", "Moneda", "Saldo", "Fecha para antigüedad", "Filtro de cubeta"];
-    const lines = filtradas.map((f) =>
-      [
-        f.numero,
-        `"${(f.expediente ?? "").replace(/"/g, '""')}"`,
-        f.fecha_emision,
-        f.fecha_vencimiento,
-        f.dias_vencido,
-        CUBETA_LABELS[bucketDeDias(f.dias_vencido)],
-        f.moneda,
-        f.saldo,
-        fechaReferencia,
-        cubeta === "todas" ? "Todas las cubetas" : CUBETA_LABELS[cubeta],
-      ].join(","),
-    );
+    const dataRows = filtradas.map((f) => [
+      f.numero ?? "",
+      f.expediente ?? "",
+      f.fecha_emision ?? "",
+      f.fecha_vencimiento ?? "",
+      String(f.dias_vencido),
+      CUBETA_LABELS[bucketDeDias(f.dias_vencido)],
+      f.moneda,
+      String(f.saldo),
+      fechaReferencia,
+      cubeta === "todas" ? "Todas las cubetas" : CUBETA_LABELS[cubeta],
+    ]);
     downloadCsvWithFeedback({
       filename: `aging-cxc-${cliente?.cliente_nombre ?? "cliente"}-${fechaReferencia}.csv`,
-      csv: [headers.join(","), ...lines].join("\n"),
+      csv: toCsv(headers, dataRows, ",", [4, 7]),
       rowCount: filtradas.length,
       emptyWarning: { description: "No hay facturas con saldo en la cubeta seleccionada." },
     });

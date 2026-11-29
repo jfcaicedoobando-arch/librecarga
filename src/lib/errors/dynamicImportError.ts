@@ -22,10 +22,13 @@ const SIGNATURES = [
   "loading chunk",
   "chunkloaderror",
   // React.lazy resuelve con módulo "vacío" cuando el chunk servido es de un
-  // deploy anterior y no contiene el `default` export esperado. La firma
-  // exacta es `Cannot read properties of undefined (reading 'default')`.
-  "reading 'default'",
-  "reading \"default\"",
+  // deploy anterior y no contiene el `default` export esperado. Acotamos la
+  // firma completa de TypeError sobre undefined para no confundir errores de
+  // código normales con chunks caducados.
+  "cannot read properties of undefined (reading 'default')",
+  'cannot read properties of undefined (reading "default")',
+  "cannot read property 'default' of undefined",
+  'cannot read property "default" of undefined',
 ];
 
 const RELOAD_WINDOW_MS = 2 * 60 * 1000;

@@ -1,0 +1,150 @@
+name: Nightly full verification
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-full-verification
+  cancel-in-progress: false
+
+env:
+  CI: "true"
+  ANALYZE: "false"
+  CI_REPORT_COMPRESSED_SIZE: "false"
+
+jobs:
+  coverage-shards:
+    name: Coverage shard ${{ matrix.shard }}/14
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |-
+            node_modules
+            ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ hashFiles('.node-version','.bun-version','package.json','bun.lock') }}
+      - name: Install
+        run: bash scripts/ci/install.sh
+      - name: Run Vitest coverage shard
+        run: bun run test:coverage:shard -- --shard=${{ matrix.shard }}/14
+      - name: Upload coverage blob
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vitest-coverage-blob-${{ matrix.shard }}
+          path: .vitest/blob/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  coverage-merge:
+    name: Merge coverage and enforce thresholds
+    needs: coverage-shards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |-
+            node_modules
+            ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ hashFiles('.node-version','.bun-version','package.json','bun.lock') }}
+      - name: Install
+        run: bash scripts/ci/install.sh
+      - name: Download coverage blobs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: vitest-coverage-blob-*
+          path: .vitest/blob
+          merge-multiple: true
+      - name: Merge coverage and verify ratchet thresholds
+        run: bun run test:coverage:merge
+
+  database-full:
+    name: Full SQL, RLS, guards and concurrency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |-
+            node_modules
+            ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ hashFiles('.node-version','.bun-version','package.json','bun.lock') }}
+      - name: Install
+        run: bash scripts/ci/install.sh
+      - name: PostgreSQL client
+        run: bash scripts/ci/setup-pg.sh
+      - name: Start pinned disposable PostgreSQL container
+        run: |-
+          POSTGRES_IMAGE='postgres@sha256:66b6a97eac1771fc78bd201b918b4253859f436c6913aeede97bd5366cce89ae'
+          container_id=$(docker run -d --name nightly-postgres \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_DB=postgres \
+            -p 5432:5432 \
+            --shm-size=256m \
+            "$POSTGRES_IMAGE")
+          for _ in $(seq 1 60); do
+            if docker exec nightly-postgres pg_isready -U postgres >/dev/null 2>&1; then
+              echo "POSTGRES_SERVICE_ID=$container_id" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Disposable PostgreSQL did not become ready in time"
+          exit 1
+      - name: Run full database verification suite
+        run: bash scripts/ci/database-full.sh
+      - name: Stop disposable PostgreSQL container
+        if: always()
+        run: docker rm -f nightly-postgres >/dev/null 2>&1 || true

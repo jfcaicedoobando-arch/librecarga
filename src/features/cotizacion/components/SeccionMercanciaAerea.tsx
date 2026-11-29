@@ -32,6 +32,7 @@ export default function SeccionMercanciaAerea({ msdsFile, setMsdsFile }: Props) 
     copia[index] = { ...copia[index], [campo]: valor };
     copia[index].peso_volumetrico_kg = calcularPesoVolumetrico(copia[index]);
     setValue("dimensionesAereas", copia);
+    setValue("volumenM3", resumenDimensionesAereas(copia).volumenM3, { shouldDirty: true });
   };
 
   const agregarFila = () => {
@@ -40,7 +41,9 @@ export default function SeccionMercanciaAerea({ msdsFile, setMsdsFile }: Props) 
 
   const eliminarFila = (index: number) => {
     if (dimensiones.length <= 1) return;
-    setValue("dimensionesAereas", dimensiones.filter((_, i) => i !== index));
+    const filtradas = dimensiones.filter((_, i) => i !== index);
+    setValue("dimensionesAereas", filtradas);
+    setValue("volumenM3", resumenDimensionesAereas(filtradas).volumenM3, { shouldDirty: true });
   };
 
   const medidas = resumenDimensionesAereas(dimensiones);

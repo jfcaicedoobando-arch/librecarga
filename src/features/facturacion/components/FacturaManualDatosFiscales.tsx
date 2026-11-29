@@ -133,7 +133,12 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
             placeholder={TC_PLACEHOLDER_MXN}
             aria-label={etiquetaTcContraMxn(value.moneda)}
             value={value.tipoCambio}
-            onChange={(e) => onChange({ tipoCambio: Number(e.target.value) || 1 })}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === "") { onChange({ tipoCambio: 0 }); return; }
+              const parsed = Number(raw);
+              if (Number.isFinite(parsed) && parsed >= 0) onChange({ tipoCambio: parsed });
+            }}
             disabled={!requiereTc}
             className="text-right"
           />

@@ -10,8 +10,8 @@ describe("medidas aéreas", () => {
   it("guarda y lee el texto de dimensiones", () => {
     expect(leerDimensiones(textoDimensiones(m))).toEqual(m);
   });
-  it("peso tasable usa el mayor entre real y 167 kg/m³", () => {
-    expect(pesoTasableSolicitud("250", "kg", 2)).toBe(334);
+  it("peso tasable usa el mayor entre real y IATA 1:6000 (~166.67 kg/m³)", () => {
+    expect(pesoTasableSolicitud("250", "kg", 2)).toBe(333.33);
     expect(pesoTasableSolicitud("500", "kg", 2)).toBe(500);
     expect(pesoTasableSolicitud("250", null, 2)).toBeNull();
   });

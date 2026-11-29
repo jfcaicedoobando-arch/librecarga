@@ -27,6 +27,11 @@ function withTz(options: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormatOp
   return { timeZone: TZ_MX, ...options };
 }
 
+function parseValidDate(value: Date | string): Date | null {
+  const d = typeof value === "string" ? new Date(value) : value;
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /**
  * Formato corto día+mes+hora (es-MX), p.ej. "17 jun, 14:35".
  * Usado por la campanita de notificaciones del portal.
@@ -34,12 +39,9 @@ function withTz(options: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormatOp
 export function formatDateTimeShort(iso: string): string {
   if (!iso) return "-";
   try {
-    return new Date(iso).toLocaleDateString("es-MX", withTz({
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }));
+    const d = parseValidDate(iso);
+    if (!d) return iso;
+    return d.toLocaleDateString("es-MX", withTz({ day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }));
   } catch {
     return iso;
   }
@@ -64,25 +66,23 @@ export function formatFechaEs(
     // Una fecha "sólo día" no tiene hora: se ancla a mediodía UTC para que
     // ninguna zona horaria la corra al día anterior/siguiente.
     const soloDia = /^\d{4}-\d{2}-\d{2}$/.test(iso);
-    const anchored = soloDia ? `${iso}T12:00:00Z` : iso;
-    return new Date(anchored).toLocaleDateString("es-MX", withTz(options));
+    const d = parseValidDate(soloDia ? `${iso}T12:00:00Z` : iso);
+    if (!d) return iso;
+    return d.toLocaleDateString("es-MX", withTz(options));
   } catch {
     return iso;
   }
 }
 
-/**
- * Fecha + hora corta es-MX. Por defecto `dateStyle: "short"` + `timeStyle: "short"`.
- * Acepta `Intl.DateTimeFormatOptions` para casos que requieran segundos,
- * año de 2 dígitos, mes largo, etc. (usa `toLocaleString` bajo el capó).
- */
+/** Fecha + hora corta es-MX (`dateStyle: "short"` + `timeStyle: "short"`). */
 export function formatFechaHora(
   iso: string | null | undefined,
   options: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" },
 ): string {
   if (!iso) return "-";
   try {
-    return new Date(iso).toLocaleString("es-MX", withTz(options));
+    const d = parseValidDate(iso);
+    return d ? d.toLocaleString("es-MX", withTz(options)) : iso;
   } catch {
     return iso;
   }
@@ -90,45 +90,33 @@ export function formatFechaHora(
 
 /**
  * FIX 6 (P3) — Fecha + hora para insertar dentro de una frase (toasts,
- * correos). Usa reloj de 24 h para evitar el "p. m.." que aparecía al
- * concatenar el punto final de la oración, y siempre en horario de México
- * para que el toast no muestre un día distinto al del detalle.
- * Ejemplo: "03/08/2026 a las 14:35".
+ * correos). Usa reloj de 24 h en TZ_MX. Ejemplo: "03/08/2026 a las 14:35".
  */
 export function formatFechaHoraTexto(iso: string | null | undefined): string {
   if (!iso) return "-";
   try {
-    const d = new Date(iso);
-    const fecha = d.toLocaleDateString("es-MX", withTz({
-      day: "2-digit", month: "2-digit", year: "numeric",
-    }));
-    const hora = d.toLocaleTimeString("es-MX", withTz({
-      hour: "2-digit", minute: "2-digit", hour12: false,
-    }));
+    const d = parseValidDate(iso);
+    if (!d) return iso;
+    const fecha = d.toLocaleDateString("es-MX", withTz({ day: "2-digit", month: "2-digit", year: "numeric" }));
+    const hora = d.toLocaleTimeString("es-MX", withTz({ hour: "2-digit", minute: "2-digit", hour12: false }));
     return `${fecha} a las ${hora}`;
   } catch {
     return iso;
   }
 }
 
-
-/**
- * Fecha larga es-MX ("lunes, 23 de julio de 2026"). Con capitalización opcional
- * de la primera letra (por defecto sí, para uso en encabezados).
- */
+/** Fecha larga es-MX ("lunes, 23 de julio de 2026"), con capitalización opcional. */
 export function formatFechaLarga(
   date: Date | string | null | undefined,
-  options: Intl.DateTimeFormatOptions = {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  },
+  options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", year: "numeric" },
   capitalize = true,
 ): string {
   if (!date) return "-";
   try {
-    const d = typeof date === "string" ? new Date(date) : date;
+    const anchored =
+      typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00Z` : date;
+    const d = parseValidDate(anchored);
+    if (!d) return String(date);
     const s = d.toLocaleDateString("es-MX", withTz(options));
     return capitalize ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   } catch {
@@ -136,22 +124,14 @@ export function formatFechaLarga(
   }
 }
 
-/**
- * Fecha + hora corta numérica unificada: "dd/MM/yyyy, HH:mm" (24 h, TZ_MX).
- * Formato corto canónico para metadatos tipo "Reporte generado" (VB-12):
- * `dateStyle: "short"` de es-MX recorta el año a 2 dígitos ("16/08/26"), lo
- * que se mezclaba con el resto de la app ("17/08/2026").
- */
+/** Fecha + hora corta numérica unificada: "dd/MM/yyyy, HH:mm" (24 h, TZ_MX). */
 export function formatFechaHoraCorta(iso: string | null | undefined): string {
   if (!iso) return "-";
   try {
-    const d = new Date(iso);
-    const fecha = d.toLocaleDateString("es-MX", withTz({
-      day: "2-digit", month: "2-digit", year: "numeric",
-    }));
-    const hora = d.toLocaleTimeString("es-MX", withTz({
-      hour: "2-digit", minute: "2-digit", hour12: false,
-    }));
+    const d = parseValidDate(iso);
+    if (!d) return iso;
+    const fecha = d.toLocaleDateString("es-MX", withTz({ day: "2-digit", month: "2-digit", year: "numeric" }));
+    const hora = d.toLocaleTimeString("es-MX", withTz({ hour: "2-digit", minute: "2-digit", hour12: false }));
     return `${fecha}, ${hora}`;
   } catch {
     return iso;

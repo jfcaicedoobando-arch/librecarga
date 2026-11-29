@@ -2,9 +2,17 @@
  * Consultas de tarifas marítimas: listado completo + resumen ligero por IDs.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { CosteoTarifa, CosteoTarifaRecargo, CosteoTarifaRow } from "@/features/costeo/types";
+import type { CosteoTarifaRow } from "@/features/costeo/types";
+import type { TiposCambio } from "@/lib/financial/convertir";
 import { CAP_LISTA } from "@/constants/queryCaps";
 import { todayLocalISO } from "@/lib/date/today";
+import {
+  identidadPuertos,
+  mapRow,
+  resolverTasasDof,
+  type RawResumenRow,
+  type RawRow,
+} from "./queries.helpers";
 
 // O8 (auditoría 2026-07-29): `*` → columnas explícitas. La lista cubre el
 // listado agrupado/tabla, KPIs, filtros y `buildInitialFromTarifa`
@@ -26,69 +34,6 @@ const SELECT = `
   recargos:costeo_tarifa_recargos(id, tarifa_id, concepto, lado, monto, moneda, incluido_en_total, base, minimo, proveedor, ambito, aplica_impuesto)
 `;
 
-/** Puerto con identidad completa (Etapa 2): nombre + UN/LOCODE + país. */
-interface RawPuerto {
-  name: string;
-  code: string | null;
-  country: string | null;
-}
-
-interface RawRow extends CosteoTarifa {
-  costeo_agentes?: { nombre: string } | null;
-  navieras?: { name: string } | null;
-  tipos_contenedor?: { name: string } | null;
-  costeo_rutas?: {
-    puerto_origen?: RawPuerto | null;
-    puerto_destino?: RawPuerto | null;
-  } | null;
-  recargos?: CosteoTarifaRecargo[];
-}
-
-/**
- * Identidad de puertos (Etapa 2) normalizada en un solo lugar: mantiene
- * `mapRow`/`fetchTarifasResumen` por debajo del límite de complejidad.
- */
-function idPuerto(p?: RawPuerto | null) {
-  return {
-    nombre: p?.name ?? "—",
-    code: p?.code ?? null,
-    country: p?.country ?? null,
-  };
-}
-
-function identidadPuertos(ruta?: {
-  puerto_origen?: RawPuerto | null;
-  puerto_destino?: RawPuerto | null;
-} | null) {
-  const o = idPuerto(ruta?.puerto_origen);
-  const d = idPuerto(ruta?.puerto_destino);
-  return {
-    puerto_origen_nombre: o.nombre,
-    puerto_origen_code: o.code,
-    puerto_origen_country: o.country,
-    puerto_destino_nombre: d.nombre,
-    puerto_destino_code: d.code,
-    puerto_destino_country: d.country,
-  };
-}
-
-function mapRow(r: RawRow): CosteoTarifaRow {
-  const recargos = r.recargos ?? [];
-  const recargos_total = recargos
-    .filter((x) => x.incluido_en_total)
-    .reduce((acc, x) => acc + Number(x.monto || 0), 0);
-  return {
-    ...r,
-    agente_nombre: r.costeo_agentes?.nombre ?? "—",
-    naviera_nombre: r.navieras?.name ?? "—",
-    tipo_contenedor_nombre: r.tipos_contenedor?.name ?? "—",
-    ...identidadPuertos(r.costeo_rutas),
-    recargos,
-    recargos_total,
-    total_comparable: Number(r.flete_base || 0) + recargos_total,
-  };
-}
-
 export interface FetchTarifasFilters {
   estado?: "vigente" | "vencida" | "reemplazada" | "todas";
   agenteId?: string;
@@ -99,6 +44,7 @@ export interface FetchTarifasFilters {
 export async function fetchCosteoTarifas(
   organizationId: string,
   filters: FetchTarifasFilters = {},
+  tc?: TiposCambio,
 ): Promise<CosteoTarifaRow[]> {
   let q = supabase
     .from("costeo_tarifas")
@@ -123,7 +69,9 @@ export async function fetchCosteoTarifas(
   const { data, error } = await q;
   if (error) throw error;
   // SAFE-CAST: la query usa select() con join anidado; el cliente generado infiere `never` por el alias de relación.
-  return ((data ?? []) as unknown as RawRow[]).map(mapRow);
+  const rows = (data ?? []) as unknown as RawRow[];
+  const tasas = await resolverTasasDof(rows, tc);
+  return rows.map((r) => mapRow(r, tasas));
 }
 
 export interface TarifaResumen {
@@ -138,18 +86,6 @@ export interface TarifaResumen {
   tipo_contenedor_nombre: string;
   vigente_desde: string | null;
   vigente_hasta: string | null;
-}
-
-interface RawResumenRow {
-  id: string;
-  vigente_desde: string | null;
-  vigente_hasta: string | null;
-  navieras?: { name: string } | null;
-  tipos_contenedor?: { name: string } | null;
-  costeo_rutas?: {
-    puerto_origen?: RawPuerto | null;
-    puerto_destino?: RawPuerto | null;
-  } | null;
 }
 
 export async function fetchTarifasResumen(

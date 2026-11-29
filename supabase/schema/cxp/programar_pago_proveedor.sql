@@ -27,15 +27,14 @@ BEGIN
     RAISE EXCEPTION 'LC_CXP_NO_EXISTE: la factura de proveedor no existe o fue eliminada' USING ERRCODE = 'P0001';
   END IF;
 
+  IF NOT public.rls_tenant_scope_ok(v_factura.organization_id)
+     OR v_factura.organization_id IS DISTINCT FROM public.org_scope() THEN
+    RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la factura pertenece a otra organización' USING ERRCODE = '42501';
+  END IF;
+
   -- Roles EXACTOS y dentro de la organización de la factura (sin jerarquías).
-  IF NOT (
-    public.has_role(v_uid, 'super_admin'::app_role)
-    OR EXISTS (
-      SELECT 1 FROM public.organization_members om
-       WHERE om.organization_id = v_factura.organization_id
-         AND om.user_id = v_uid
-         AND om.role::text = ANY (ARRAY['admin','admin_org','tesorero','contador'])
-    )
+  IF NOT public.has_any_role_in_org_exact(
+    v_uid, ARRAY['admin','admin_org','tesorero','contador','super_admin']::public.app_role[], v_factura.organization_id
   ) THEN
     RAISE EXCEPTION 'LC_SOD_VIOLATION: tu rol no puede programar pagos en esta organización' USING ERRCODE = '42501';
   END IF;
@@ -56,3 +55,6 @@ BEGIN
   RETURN p_factura_id;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.programar_pago_proveedor(uuid, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.programar_pago_proveedor(uuid, date) TO authenticated, service_role;

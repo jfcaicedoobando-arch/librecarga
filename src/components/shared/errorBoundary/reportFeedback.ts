@@ -7,6 +7,7 @@ import { logger } from "@/lib/observability/logger";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { APP_VERSION } from "@/constants/appVersion";
 import { loadInitializedSentry } from "@/lib/observability/sentry/runtime";
+import { scrubUrl } from "@/lib/observability/piiScrub";
 
 export interface ErrorBoundarySnapshot {
   error: Error | null;
@@ -19,7 +20,7 @@ export function buildDetailsText(snap: ErrorBoundarySnapshot): string {
   const { error, eventId, componentStack, timestamp } = snap;
   const route =
     typeof window !== "undefined"
-      ? window.location.pathname + window.location.search
+      ? scrubUrl(window.location.pathname + window.location.search) ?? ""
       : "";
   return [
     `Versión: ${APP_VERSION}`,

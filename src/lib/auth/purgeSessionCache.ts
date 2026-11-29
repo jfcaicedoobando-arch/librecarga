@@ -28,3 +28,17 @@ export function debePurgarPorCambioDeUsuario(
     prevUserId !== currentUserId
   );
 }
+
+/**
+ * Purga ante cierre de sesión remoto/expiración (`SIGNED_OUT`) o cuando inicia
+ * sesión un usuario distinto al último autenticado en la pestaña (incluso si
+ * hubo un `SIGNED_OUT` intermedio).
+ */
+export function debePurgarEstadoDeSesion(
+  lastEvent: string | null | undefined,
+  lastAuthenticatedUserId: string | null,
+  currentUserId: string | null,
+): boolean {
+  if (lastEvent === "SIGNED_OUT") return true;
+  return debePurgarPorCambioDeUsuario(lastEvent, lastAuthenticatedUserId, currentUserId);
+}

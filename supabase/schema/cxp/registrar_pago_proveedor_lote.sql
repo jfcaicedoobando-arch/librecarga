@@ -30,8 +30,9 @@ DECLARE
   -- MNY P1.2: Efectivo NUNCA genera salida bancaria. Si el cliente manda una
   -- cuenta obsoleta (selector no limpiado al cambiar de método), se ignora de
   -- forma autoritativa para no crear un cargo bancario fantasma.
+  v_efectivo boolean := lower(btrim(COALESCE(NULLIF(TRIM(p_payload->>'metodo_pago'), ''), 'Transferencia'))) IN ('efectivo', '01');
   v_cuenta_id uuid := CASE
-    WHEN COALESCE(NULLIF(TRIM(p_payload->>'metodo_pago'), ''), 'Transferencia') = 'Efectivo'
+    WHEN lower(btrim(COALESCE(NULLIF(TRIM(p_payload->>'metodo_pago'), ''), 'Transferencia'))) IN ('efectivo', '01')
       THEN NULL
     ELSE NULLIF(p_payload->>'cuenta_bancaria_id','')::uuid
   END;
@@ -58,40 +59,35 @@ BEGIN
     RAISE EXCEPTION 'No autenticado' USING ERRCODE = '42501';
   END IF;
 
-  -- BL-02: reclamo atómico de la llave. Reintento del mismo submit →
-  -- respuesta almacenada; ejecución aún en vuelo → rechazo claro.
+  SELECT organization_id, nombre INTO v_org, v_proveedor_nombre
+  FROM public.proveedores WHERE id = v_proveedor_id AND deleted_at IS NULL;
+
+  IF v_org IS NULL THEN
+    RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_NO_EXISTE: El proveedor no existe.';
+  END IF;
+
+  IF NOT public.rls_tenant_scope_ok(v_org)
+     OR v_org IS DISTINCT FROM public.org_scope() THEN
+    RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_OTRA_ORG: El proveedor pertenece a otra organización.';
+  END IF;
+
+  IF NOT public.has_any_role_in_org_exact(v_uid,
+       ARRAY['admin','admin_org','super_admin','contador','tesorero']::public.app_role[],
+       v_org) THEN
+    RAISE EXCEPTION 'LC_LOTE_SIN_ROL: Sólo administración, contabilidad o tesorería pueden registrar pagos en lote.'
+      USING ERRCODE = '42501';
+  END IF;
+
   v_cached := public.idempotency_claim(v_request_id, 'registrar_pago_proveedor_lote');
   IF v_cached IS NOT NULL THEN
     IF COALESCE((v_cached->>'__idempotency_pending')::boolean, false) THEN
       RAISE EXCEPTION 'LC_LOTE_EN_PROCESO: Este pago en lote ya está en proceso; espera unos segundos y verifica el historial antes de reintentar.'
         USING ERRCODE = '42501';
     END IF;
+    IF (v_cached ? 'organization_id') AND (v_cached->>'organization_id')::uuid IS DISTINCT FROM v_org THEN
+      RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_OTRA_ORG: La llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
+    END IF;
     RETURN (v_cached->>'lote_id')::uuid;
-  END IF;
-
-  SELECT organization_id, nombre INTO v_org, v_proveedor_nombre
-  FROM public.proveedores WHERE id = v_proveedor_id;
-
-  IF v_org IS NULL THEN
-    RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_NO_EXISTE: El proveedor no existe.';
-  END IF;
-
-  IF v_org <> public.current_user_org_id()
-     AND NOT public.has_role(v_uid,'super_admin'::app_role) THEN
-    RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_OTRA_ORG: El proveedor pertenece a otra organización.';
-  END IF;
-
-  -- Ola 8 + FIX B-6: el rol financiero debe venir de la membresía en ESTA
-  -- organización (antes: EXISTS global sobre user_roles — un contador de la
-  -- org A podía registrar pagos en la org B), con la lista EXACTA previa al
-  -- piloto {admin, admin_org, super_admin, contador, tesorero} y SIN expansión
-  -- de jerarquía: `auxiliar_contable` queda fuera por decisión conservadora.
-  -- super_admin conserva su bypass de plataforma dentro del helper.
-  IF NOT public.has_any_role_in_org_exact(v_uid,
-       ARRAY['admin','admin_org','super_admin','contador','tesorero']::public.app_role[],
-       v_org) THEN
-    RAISE EXCEPTION 'LC_LOTE_SIN_ROL: Sólo administración, contabilidad o tesorería pueden registrar pagos en lote.'
-      USING ERRCODE = '42501';
   END IF;
 
   -- Ola 11 · RFE-02/RNF-03: misma regla que el pago individual.
@@ -109,19 +105,22 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF v_cuenta_id IS NULL AND v_metodo <> 'Efectivo' THEN
+  IF v_cuenta_id IS NULL AND NOT v_efectivo THEN
     RAISE EXCEPTION 'LC_LOTE_CUENTA_REQUERIDA: Selecciona la cuenta bancaria de donde sale el pago (sólo Efectivo puede omitirla).';
   END IF;
 
   IF v_cuenta_id IS NOT NULL THEN
     SELECT * INTO v_cuenta FROM public.cuentas_bancarias
-    WHERE id = v_cuenta_id AND deleted_at IS NULL;
+    WHERE id = v_cuenta_id AND deleted_at IS NULL FOR UPDATE;
 
     IF v_cuenta.id IS NULL THEN
       RAISE EXCEPTION 'LC_LOTE_CUENTA_INVALIDA: La cuenta bancaria no existe o está dada de baja.';
     END IF;
     IF v_cuenta.organization_id <> v_org THEN
       RAISE EXCEPTION 'LC_LOTE_CUENTA_OTRA_ORG: La cuenta bancaria pertenece a otra organización.';
+    END IF;
+    IF NOT COALESCE(v_cuenta.activa, false) THEN
+      RAISE EXCEPTION 'LC_LOTE_CUENTA_INACTIVA: La cuenta bancaria está inactiva.';
     END IF;
     IF v_cuenta.moneda <> v_moneda THEN
       RAISE EXCEPTION 'LC_LOTE_CUENTA_DIVISA: La cuenta está en % y el pago en %.', v_cuenta.moneda, v_moneda;
@@ -256,7 +255,7 @@ BEGIN
   -- BL-02: almacena la respuesta para los reintentos con la misma llave
   -- (no-op cuando request_id viene NULL).
   PERFORM public.idempotency_store(v_request_id,
-    jsonb_build_object('lote_id', v_lote_id, 'monto_total', v_total, 'facturas', v_n));
+    jsonb_build_object('lote_id', v_lote_id, 'monto_total', v_total, 'facturas', v_n, 'organization_id', v_org));
 
   RETURN v_lote_id;
 END;

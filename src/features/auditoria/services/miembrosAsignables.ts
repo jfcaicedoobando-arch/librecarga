@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { unwrapOr } from "@/lib/supabase/response";
 import { fetchNombresUsuarios } from "@/features/admin/services/usuario/availableUsers";
 import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario";
+import { roleSatisfies } from "@/lib/auth/roleHierarchy";
 import type { AppRole } from "@/types/appRole";
 
 export interface ResponsableOption {
@@ -37,7 +38,7 @@ export async function fetchMiembrosAsignables(
     [],
   )) as OrgMemberRoleRow[];
 
-  const elegibles = members.filter((m) => m.role === "admin" || m.role === "operador");
+  const elegibles = members.filter((m) => roleSatisfies("operador", m.role));
   if (elegibles.length === 0) return [];
 
   const nombres = await fetchNombresUsuarios().catch(() => []);

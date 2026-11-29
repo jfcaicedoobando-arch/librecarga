@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrecargaRutasFrecuentes } from "../PrecargaRutasFrecuentes";
 
 const { auth, precargar } = vi.hoisted(() => ({
-  auth: { user: null as { id: string } | null, loading: true },
+  auth: { user: null as { id: string } | null, loading: true, effectiveRole: null as string | null },
   precargar: vi.fn(),
 }));
 
@@ -13,6 +13,7 @@ vi.mock("../appRoutes.lazy", () => ({ precargarRutasFrecuentes: precargar }));
 beforeEach(() => {
   auth.user = null;
   auth.loading = true;
+  auth.effectiveRole = null;
   precargar.mockClear();
 });
 
@@ -34,6 +35,10 @@ describe("precarga de rutas frecuentes", () => {
 
     auth.loading = false;
     rerender(<PrecargaRutasFrecuentes />);
+    expect(idle).not.toHaveBeenCalled();
+
+    auth.effectiveRole = "operador";
+    rerender(<PrecargaRutasFrecuentes />);
     expect(idle).toHaveBeenCalledTimes(1);
     expect(precargar).not.toHaveBeenCalled();
 
@@ -41,9 +46,24 @@ describe("precarga de rutas frecuentes", () => {
     expect(precargar).toHaveBeenCalledTimes(1);
   });
 
+  it("omite la precarga para portales externos (cliente, agente_carga, broker)", () => {
+    const idle = vi.fn<(run: () => void) => number>(() => 9);
+    vi.stubGlobal("requestIdleCallback", idle);
+    auth.user = { id: "u1" };
+    auth.loading = false;
+
+    for (const rolExterno of ["cliente", "agente_carga", "broker"]) {
+      auth.effectiveRole = rolExterno;
+      const { unmount } = render(<PrecargaRutasFrecuentes />);
+      expect(idle).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
   it("cancela la precarga pendiente al cerrar la sesión", () => {
     auth.user = { id: "u1" };
     auth.loading = false;
+    auth.effectiveRole = "operador";
     const cancel = vi.fn();
     vi.stubGlobal("requestIdleCallback", vi.fn(() => 7));
     vi.stubGlobal("cancelIdleCallback", cancel);
@@ -61,6 +81,7 @@ describe("precarga de rutas frecuentes", () => {
     vi.stubGlobal("requestIdleCallback", undefined);
     auth.user = { id: "u1" };
     auth.loading = false;
+    auth.effectiveRole = "operador";
     const { unmount } = render(<PrecargaRutasFrecuentes />);
 
     act(() => vi.advanceTimersByTime(1499));

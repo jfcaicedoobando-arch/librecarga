@@ -5,6 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { hoyMx } from "@/lib/date/mx";
 import { formatFechaHoraCorta } from "@/lib/formatters/dates";
 import {
   AUDITORIA_QUERY_KEY,
@@ -35,12 +36,19 @@ export function useAuditoriaPageController() {
 
   const hallazgosVisibles = useMemo(() => {
     if (mostrarRevisados || !revisiones || revisiones.size === 0) return hallazgos;
-    return hallazgos.filter((h) => !revisiones.has(revisionKey(h)));
+    const hoyIso = hoyMx();
+    return hallazgos.filter((h) => {
+      const rev = revisiones.get(revisionKey(h));
+      if (!rev) return true;
+      if (rev.estado_revision === "revisado") return false;
+      if (rev.snoozed_until && rev.snoozed_until >= hoyIso) return false;
+      return true;
+    });
   }, [hallazgos, revisiones, mostrarRevisados]);
 
   const revisadosCount = useMemo(() => {
     if (!revisiones || revisiones.size === 0) return 0;
-    return hallazgos.filter((h) => revisiones.has(revisionKey(h))).length;
+    return hallazgos.filter((h) => revisiones.get(revisionKey(h))?.estado_revision === "revisado").length;
   }, [hallazgos, revisiones]);
 
   const hallazgosFiltrados = useMemo(

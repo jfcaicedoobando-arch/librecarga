@@ -36,7 +36,7 @@ export function useFiltrosTarifa(open: boolean, initial: FiltrosTarifaInitial | 
       setOrigenState(initial?.puertoOrigenId ?? "");
       setDestinoState(initial?.puertoDestinoId ?? "");
       setTipoState(initial?.tipoContenedorId ?? "");
-      if (initial?.fecha) setFecha(initial.fecha);
+      setFecha(initial?.fecha ?? todayLocalISO());
     }
   }, [open, initial?.puertoOrigenId, initial?.puertoDestinoId, initial?.tipoContenedorId, initial?.fecha]);
 

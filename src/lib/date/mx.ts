@@ -7,16 +7,12 @@
  * buckets del dashboard, cortes de recordatorios de CxC).
  */
 
-import { diffDiasCalendario } from "./dateOnly";
+import { diffDiasCivilUtc } from "./dateOnly";
+import { hoyMx } from "./hoyMx";
 import { mxLocalToUtcIso, utcIsoToMxLocal } from "./mxDatetimeLocal";
 import { TZ_MX as TZ } from "./mxTz";
 
-export { mxLocalToUtcIso, utcIsoToMxLocal };
-
-/** YYYY-MM-DD en zona CDMX. */
-export function hoyMx(base: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(base);
-}
+export { hoyMx, mxLocalToUtcIso, utcIsoToMxLocal };
 
 /** Hora (0-23) en zona CDMX. Para saludos y cortes por hora de negocio. */
 export function horaMx(base: Date = new Date()): number {
@@ -122,9 +118,10 @@ export function diaMx(valor: string | Date | null | undefined): string | null {
  */
 export function limitesDiaMx(base: Date = new Date()): { inicio: string; fin: string } {
   const dia = hoyMx(base);
+  const finSec = mxLocalToUtcIso(`${dia}T23:59:59`);
   return {
     inicio: mxLocalToUtcIso(`${dia}T00:00:00`) ?? base.toISOString(),
-    fin: mxLocalToUtcIso(`${dia}T23:59:59`) ?? base.toISOString(),
+    fin: finSec ? new Date(new Date(finSec).getTime() + 999).toISOString() : base.toISOString(),
   };
 }
 
@@ -139,6 +136,5 @@ export function diffDiasMx(
   const a = diaMx(desde);
   const b = diaMx(hasta);
   if (!a || !b) return null;
-  // El conteo de días vive en un solo lugar (`dateOnly.diffDiasCalendario`).
-  return diffDiasCalendario(parseLocalMx(a), parseLocalMx(b));
+  return diffDiasCivilUtc(a, b);
 }

@@ -215,5 +215,11 @@ INSERT INTO _ci_service_role_only (fn) VALUES
    ('public.reservar_rep_isr(uuid, uuid, uuid, timestamp with time zone, jsonb)'),
    ('public.obtener_intento_rep_isr(uuid, uuid, text)'),
    ('public.registrar_resultado_rep_isr(uuid, uuid, text, text, jsonb)'),
-   ('public._isr_rep_confirmado_webhook(uuid, uuid, text, text, text)');
+   ('public._isr_rep_confirmado_webhook(uuid, uuid, text, text, text)'),
+  -- 0123: trigger functions revoked from authenticated.
+  ('public.guard_cxp_cancelacion_rol_financiero()'),
+  ('public.assert_movimiento_pago_consistente()'),
+  ('public._crm_sol_pricing_before_upd()'),
+  ('public._costeo_cargo_fob_agente_misma_org()'),
+  ('public._cxc_reabrir_cortes()');
 

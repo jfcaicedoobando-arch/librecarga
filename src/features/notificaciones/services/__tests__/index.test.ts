@@ -9,7 +9,7 @@ vi.mock('@/integrations/supabase/client', () => ({
   },
 }));
 
-import { fetchNotificaciones, marcarLeida, marcarTodasLeidas } from '../index';
+import { fetchNotificaciones, marcarLeida, marcarTodasLeidas, subscribeNotificaciones } from '../index';
 
 describe('notificaciones/index', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -51,5 +51,30 @@ describe('notificaciones/index', () => {
   it('marcarTodasLeidas propaga errores', async () => {
     mockSupabase.current = createSupabaseChainMock(null, { message: 'rls' });
     await expect(marcarTodasLeidas('user1')).rejects.toMatchObject({ message: 'rls' });
+  });
+
+  it('fetchNotificaciones y marcarTodasLeidas acotan por organization_id cuando se indica', async () => {
+    mockSupabase.current = createSupabaseChainMock([]);
+    await fetchNotificaciones('user1', 'org-1');
+    expect(mockSupabase.current.eq).toHaveBeenCalledWith('organization_id', 'org-1');
+
+    mockSupabase.current = createSupabaseChainMock(null);
+    await marcarTodasLeidas('user1', 'org-1');
+    expect(mockSupabase.current.eq).toHaveBeenCalledWith('organization_id', 'org-1');
+  });
+
+  it('subscribeNotificaciones crea nombres de canal únicos por suscripción', () => {
+    const on = vi.fn().mockReturnThis();
+    const subscribe = vi.fn().mockReturnThis();
+    const channel = vi.fn((_name: string) => ({ on, subscribe }));
+    const removeChannel = vi.fn();
+    mockSupabase.current = { channel, removeChannel };
+
+    subscribeNotificaciones('user1', vi.fn());
+    subscribeNotificaciones('user1', vi.fn());
+
+    expect(channel).toHaveBeenCalledTimes(2);
+    expect(channel.mock.calls[0][0]).toMatch(/^notif-internas-user1-/);
+    expect(channel.mock.calls[1][0]).not.toBe(channel.mock.calls[0][0]);
   });
 });

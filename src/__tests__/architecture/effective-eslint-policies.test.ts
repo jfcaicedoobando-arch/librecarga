@@ -23,9 +23,18 @@ describe("effective independent architecture policies", () => {
     expect(result.some((m) => /Cross-feature/.test(m.message))).toBe(true);
   });
   it("keeps service UI boundaries and design system policy", async () => {
-    const result = await messages('import { x } from "@/features/cxc/components/private"; import { toast } from "sonner"; export const value = [x, toast];', "src/features/cxc/services/__policy_probe.ts");
+    const result = await messages(
+      'import { x } from "@/features/cxc/components/private"; import { toast } from "sonner"; import { Table } from "@/components/ui/table"; export const value = [x, toast, Table];',
+      "src/features/cxc/services/__policy_probe.ts",
+    );
     expect(result.some((m) => m.ruleId === "architecture/layers")).toBe(true);
+    expect(result.some((m) => m.ruleId === "architecture/direct-sonner")).toBe(true);
     expect(result.some((m) => m.ruleId === "architecture/design-system")).toBe(true);
+    const exemptTableResult = await messages(
+      'import { toast } from "sonner"; export const value = toast;',
+      "src/features/proformas/components/portal/PortalProformaResumen.tsx",
+    );
+    expect(exemptTableResult.some((m) => m.ruleId === "architecture/direct-sonner")).toBe(true);
   });
   it("retains test fixtures and formatter implementation exemptions", async () => {
     expect(await messages('export const fixture = { queryKey: ["test"] };', "src/features/cxc/domain/policy.test.ts")).toEqual([]);

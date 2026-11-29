@@ -7,7 +7,11 @@ import { calcularTotalesProformaConRespaldo } from "@/features/proformas/domain/
 import { TASA_IVA } from "@/lib/financial/financialUtils";
 
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
-import { mergeProformaDetalle, mergeFacturasVinculadas } from "./queries.helpers";
+import {
+  enriquecerContenedoresPendiente,
+  mergeProformaDetalle,
+  mergeFacturasVinculadas,
+} from "./queries.helpers";
 import { PROFORMA_LISTA_SELECT, PROFORMA_EMBARQUE_SELECT } from "./queries.selects";
 import type {
   ConceptoVentaRow,
@@ -88,7 +92,10 @@ export async function fetchProformaPorId(id: string): Promise<ProformaDetalleFul
  * facturadas). Usado por el listado unificado `/proformas` donde el usuario
  * filtra por estado en la UI. No filtra por `estado_revision`.
  */
-export async function fetchProformasTodas(organizationId: string): Promise<ProformaConFactura[]> {
+export async function fetchProformasTodas(
+  organizationId: string,
+  tasaIva: number = TASA_IVA,
+): Promise<ProformaConFactura[]> {
   const rows = fromDb<ProformaListaRow[]>(
     await unwrapOr(
       supabase
@@ -109,7 +116,7 @@ export async function fetchProformasTodas(organizationId: string): Promise<Profo
   return rows.map(({ cliente_autorizacion, conceptos_lista, consolidados_lista, ...proforma }) => {
     const conceptos = (proforma.es_consolidada ? consolidados_lista : conceptos_lista)
       ?.filter((c) => !c.deleted_at) ?? [];
-    const calculo = calcularTotalesProformaConRespaldo(proforma, conceptos, TASA_IVA);
+    const calculo = calcularTotalesProformaConRespaldo(proforma, conceptos, tasaIva);
     return mergeFacturasVinculadas({
       ...proforma,
       // Un snapshot legacy ausente no demuestra que el importe histórico sea cero.
@@ -140,31 +147,12 @@ export async function fetchProformasPendientes(
       .neq("estado_proforma", "cancelada")
       .is("factura_id", null)
       .is("deleted_at", null)
+      .is("conceptos_venta.deleted_at", null)
       .order("created_at", { ascending: false }),
     [],
   );
 
-  // Derivar `contenedores_lista` (única por numero_contenedor) por proforma.
-  type RawProforma = ProformaPendienteConEmbarque & {
-    conceptos_venta?: Array<{
-      contenedor_id: string | null;
-      embarque_contenedores: { numero_contenedor: string; tipo_contenedor: string } | null;
-    }> | null;
-  };
-  const enriched = data.map((p) => {
-    const raw = p as RawProforma;
-    const seen = new Set<string>();
-    const lista: { numero: string | null; tipo: string | null }[] = [];
-    for (const cv of raw.conceptos_venta ?? []) {
-      const numero = cv.embarque_contenedores?.numero_contenedor?.trim() || null;
-      const tipo = cv.embarque_contenedores?.tipo_contenedor?.trim() || null;
-      const key = numero ?? "__sin__";
-      if (seen.has(key)) continue;
-      seen.add(key);
-      lista.push({ numero, tipo });
-    }
-    return { ...raw, contenedores_lista: lista } as ProformaPendienteConEmbarque;
-  });
+  const enriched = data.map(enriquecerContenedoresPendiente);
   return fromDb<ProformaPendienteConEmbarque[]>(enriched);
 }
 

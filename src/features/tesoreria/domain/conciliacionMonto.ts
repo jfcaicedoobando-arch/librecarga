@@ -33,6 +33,7 @@ export function montosCuadran(
   pago: number,
   moneda?: string | null,
 ): boolean {
+  if (!Number.isFinite(movimiento) || !Number.isFinite(pago)) return false;
   if (!(movimiento > 0) || !(pago > 0)) return true;
   const tol = moneda === undefined ? TOLERANCIA_CONCILIACION : toleranciaMonto(moneda);
   return Math.abs(movimiento - pago) <= tol;

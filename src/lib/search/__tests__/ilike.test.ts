@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { escapeIlike, ilikePattern, orIlike } from "../ilike";
+import { escapeIlike, ilikePattern, orIlike, quoteOrValue } from "../ilike";
 
 describe("escapeIlike", () => {
   it("escapa % y _ y \\", () => {
@@ -21,12 +21,13 @@ describe("orIlike", () => {
   it("construye expresión OR sin quoting cuando no hay reservados", () => {
     expect(orIlike(["a", "b"], "foo")).toBe("a.ilike.%foo%,b.ilike.%foo%");
   });
-  it("envuelve entre comillas cuando el término tiene , ( ) o \"", () => {
+  it("envuelve entre comillas cuando el término tiene , ( ) \" o \\", () => {
     expect(orIlike(["a"], "ACME, S.A.")).toBe('a.ilike."%ACME, S.A.%"');
-    expect(orIlike(["a"], 'x"y')).toBe('a.ilike."%x""y%"');
+    expect(orIlike(["a"], 'x"y')).toBe('a.ilike."%x\\"y%"');
     expect(orIlike(["a"], "(paren)")).toBe('a.ilike."%(paren)%"');
+    expect(quoteOrValue('a\\b"c')).toBe('"a\\\\b\\"c"');
   });
   it("escapa comodines ilike aunque haya comas", () => {
-    expect(orIlike(["a"], "50%, off")).toBe('a.ilike."%50\\%, off%"');
+    expect(orIlike(["a"], "50%, off")).toBe('a.ilike."%50\\\\%, off%"');
   });
 });

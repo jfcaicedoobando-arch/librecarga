@@ -21,8 +21,8 @@ export function isDeepLinkPermitido(
   pathname?: string | null,
 ): boolean {
   if (!pathname) return false;
-  // Ruta absoluta interna únicamente: `//host` y `http://…` son externas.
-  if (!pathname.startsWith("/") || pathname.startsWith("//")) return false;
+  // Ruta absoluta interna únicamente: `//host`, `/\host`, `http://…` o caracteres de control.
+  if (!pathname.startsWith("/") || /^\/[\\/]|[\r\n\t]/.test(pathname)) return false;
   if (pathname === "/login" || pathname === "/") return false;
   if (pathname === "/ayuda") return true;
 
@@ -41,5 +41,7 @@ export function resolveDeepLinkDestino(
   from?: { pathname?: string; search?: string } | null,
 ): string | null {
   if (!from?.pathname || !isDeepLinkPermitido(role, from.pathname)) return null;
-  return `${from.pathname}${from.search ?? ""}`;
+  const search = from.search ?? "";
+  if (search && (!search.startsWith("?") || /[\r\n\t]/.test(search))) return null;
+  return `${from.pathname}${search}`;
 }

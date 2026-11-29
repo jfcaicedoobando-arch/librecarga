@@ -5,10 +5,10 @@
  * Genera `reports/rpc-sync-audit.md`. Sólo lectura.
  * Uso: `bun run audit:rpc-sync`.
  */
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { join, relative } from "node:path";
-import { auditSql, type RpcFinding } from "./lib/rpcSync";
+import { analyzeBody, extractFunctions, scoreFinding, type RpcFinding } from "./lib/rpcSync";
 
 interface LiveResult {
   suspiciousFns: string[];
@@ -57,24 +57,57 @@ function inspectLive(): LiveResult {
 
 
 const ROOT = process.cwd();
-const MIGRATIONS_DIR = join(ROOT, "supabase", "migrations");
+const MIGRATION_DIRS = [
+  join(ROOT, "supabase", "migrations"),
+  join(ROOT, "drizzle", "migrations"),
+];
 const OUT = join(ROOT, "reports", "rpc-sync-audit.md");
 
-function collectSqlFiles(dir: string): string[] {
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".sql"))
-    .map((f) => join(dir, f));
+function collectSqlFiles(dirs: string[]): string[] {
+  const files: string[] = [];
+  for (const dir of dirs) {
+    if (!existsSync(dir)) continue;
+    const entries = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort((a, b) => a.localeCompare(b))
+      .map((f) => join(dir, f));
+    files.push(...entries);
+  }
+  return files;
 }
 
 /**
- * Sólo nos quedamos con la definición más reciente de cada función
- * (última migración en orden lexicográfico = timestamp).
+ * Indexa la definición más reciente de cada función en orden de replay
+ * (`supabase/migrations` seguido de `drizzle/migrations`) y evalúa sólo
+ * esa última versión para que correcciones posteriores limpien hallazgos previos.
  */
-function dedupeLatest(findings: RpcFinding[]): RpcFinding[] {
-  const byFn = new Map<string, RpcFinding>();
-  const sorted = [...findings].sort((a, b) => a.file.localeCompare(b.file));
-  for (const f of sorted) byFn.set(f.functionName, f);
-  return [...byFn.values()];
+function auditLatestDefinitions(files: string[]): RpcFinding[] {
+  const latestByFn = new Map<string, { file: string; body: string }>();
+  for (const file of files) {
+    const sql = readFileSync(file, "utf8");
+    for (const fn of extractFunctions(sql)) {
+      latestByFn.set(fn.name, { file, body: fn.body });
+    }
+  }
+  const findings: RpcFinding[] = [];
+  for (const [functionName, { file, body }] of latestByFn) {
+    const signals = analyzeBody(body);
+    const severity = scoreFinding(signals);
+    if (!severity) continue;
+    const reasons: string[] = [];
+    if (signals.capturePriorIds) reasons.push("captura ids del payload antes del loop");
+    if (signals.insertReturningId && !signals.appendAfterInsert)
+      reasons.push("INSERT ... RETURNING id sin array_append posterior");
+    if (signals.deleteByComplement) reasons.push("borrado por complemento (NOT IN / NOT ANY)");
+    findings.push({
+      file,
+      functionName,
+      signals,
+      severity,
+      reason: reasons.join(" + "),
+    });
+  }
+  return findings;
 }
 
 function render(findings: RpcFinding[], live: LiveResult): string {
@@ -152,13 +185,8 @@ function render(findings: RpcFinding[], live: LiveResult): string {
 }
 
 function main() {
-  const files = collectSqlFiles(MIGRATIONS_DIR);
-  const all: RpcFinding[] = [];
-  for (const f of files) {
-    const sql = readFileSync(f, "utf8");
-    all.push(...auditSql(f, sql));
-  }
-  const latest = dedupeLatest(all);
+  const files = collectSqlFiles(MIGRATION_DIRS);
+  const latest = auditLatestDefinitions(files);
   const live = inspectLive();
   mkdirSync(join(ROOT, "reports"), { recursive: true });
   writeFileSync(OUT, render(latest, live), "utf8");
@@ -168,6 +196,7 @@ function main() {
     `✔ ${files.length} migraciones · ${latest.length} sospechosas (${c} CRITICAL, ${h} HIGH) · ${live.suspiciousFns.length} en catálogo vivo`,
   );
   console.log(`  → ${relative(ROOT, OUT)}`);
+  if (c > 0) process.exit(1);
 }
 
 main();

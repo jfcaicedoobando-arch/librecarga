@@ -18,6 +18,7 @@ import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
 import { esIdempotencyKeyEnUso } from "../_shared/timbradoPendiente.ts";
 import { cuerpoRateLimit, esRateLimitFacturapi } from "../_shared/facturapiRateLimit.ts";
+import { esRechazoDefinitivoPreTimbrado } from "../_shared/facturapiErrorClasificacion.ts";
 import { MENSAJE_PERFIL_CFDI_ORIGEN, verificarLlaveCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
 import { calcularTotalesNotaFiscal } from "./cuadreIsr.ts";
 import { emitirNotaCreditoIsr } from "./emitirIsr.ts";
@@ -99,20 +100,24 @@ async function createNcInvoice(
       });
       return { ok: false, body: cuerpoRateLimit(detail), status: 429 };
     }
-    // Error definitivo de FacturAPI (no timbró): liberar el claim para reintentar.
-    await releaseClaim();
+    const definitivo = esRechazoDefinitivoPreTimbrado(status, detail);
+    if (definitivo) {
+      await releaseClaim();
+    }
 
     await registrarBitacoraEdge(supabase, {
       organizationId: meta.organizationId,
       usuarioId: meta.userId,
       usuarioEmail: meta.userEmail,
       modulo: "facturacion",
-      accion: "facturapi_nc_emitir_failed",
+      accion: definitivo ? "facturapi_nc_emitir_failed" : "facturapi_nc_emitir_uncertain",
       entidadId: meta.notaCreditoId,
-      detalles: { status, response: detail },
+      detalles: { status, response: detail, claim_retained: !definitivo },
     });
-    const message = extractFacturapiMessage(detail, status);
-    return { ok: false, body: { error: "facturapi_error", status, detail, message }, status: 502 };
+    const message = definitivo
+      ? extractFacturapiMessage(detail, status)
+      : "No pudimos confirmar si FacturApi timbró la nota de crédito. Usa 'Recuperar timbrado' antes de reintentar.";
+    return { ok: false, body: { error: definitivo ? "facturapi_error" : "facturapi_uncertain", status, message }, status: definitivo ? 502 : 202 };
   }
 }
 

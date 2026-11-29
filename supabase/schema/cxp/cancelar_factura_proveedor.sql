@@ -40,7 +40,9 @@ BEGIN
     RAISE EXCEPTION 'La factura ya está cancelada.' USING ERRCODE = '22023';
   END IF;
 
-  IF NOT public.is_org_member(v_org) THEN
+  IF NOT public.rls_tenant_scope_ok(v_org)
+     OR v_org IS DISTINCT FROM public.org_scope()
+     OR (NOT public.is_org_member(v_org) AND NOT public.has_role(v_uid, 'super_admin'::public.app_role)) THEN
     RAISE EXCEPTION 'No tienes permiso para cancelar esta factura.' USING ERRCODE = '42501';
   END IF;
 
@@ -138,13 +140,7 @@ BEGIN
   -- para roles de plataforma. Sólo mirar has_role bloqueaba a admin_org legítimos.
   v_rol := public.rol_efectivo(v_uid, NEW.organization_id);
 
-  IF NOT (v_rol = ANY (c_permitidos)
-          OR public.has_role(v_uid, 'admin'::app_role)
-          OR public.has_role(v_uid, 'super_admin'::app_role)
-          OR public.has_role(v_uid, 'admin_org'::app_role)
-          OR public.has_role(v_uid, 'contador'::app_role)
-          OR public.has_role(v_uid, 'auxiliar_contable'::app_role)
-          OR public.has_role(v_uid, 'tesorero'::app_role)) THEN
+  IF NOT public.has_any_role_in_org_exact(v_uid, c_permitidos, NEW.organization_id) THEN
     RAISE EXCEPTION 'LC_CXP_CANCELAR_FORBIDDEN: tu rol no puede cancelar facturas de proveedor.'
       USING ERRCODE = '42501';
   END IF;
@@ -152,8 +148,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.guard_cxp_cancelacion_rol_financiero() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.guard_cxp_cancelacion_rol_financiero() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.guard_cxp_cancelacion_rol_financiero() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guard_cxp_cancelacion_rol_financiero() TO service_role;
 
 DROP TRIGGER IF EXISTS trg_cxp_cancelacion_rol_financiero ON public.proveedor_facturas;
 CREATE TRIGGER trg_cxp_cancelacion_rol_financiero

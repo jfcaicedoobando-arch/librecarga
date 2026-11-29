@@ -56,7 +56,7 @@ describe.each([["CxC", CxcAging], ["CxP", CxpAging]] as const)("CSV Aging %s res
     expect(content).toContain("Alfa Norte");
     expect(content).toContain("Alfa Sur");
     for (const sucursal of sucursales) expect(content).toContain(sucursal.nombre);
-    expect(content).toContain('"Alfa Norte",MXN,3,0,0,116.04,0,0,116.04,2026-11-04');
+    expect(content).toContain("Alfa Norte,MXN,3,0,0,116.04,0,0,116.04,2026-11-04");
     expect(content).not.toContain("Alfa Vigente");
     expect(content).not.toContain("Beta");
     expect(content).toContain("Con saldo en 31-60 días; Búsqueda: Alfa");

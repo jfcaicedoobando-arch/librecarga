@@ -15,15 +15,6 @@ BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'No autenticado';
   END IF;
-  SELECT EXISTS (
-    SELECT 1 FROM public.user_roles ur
-    WHERE ur.user_id = v_uid
-      AND ur.role::text = ANY (ARRAY['admin','admin_org','super_admin','contador','tesorero'])
-  ) INTO v_autorizado;
-  IF NOT v_autorizado THEN
-    RAISE EXCEPTION 'LC_ANTICIPO_SIN_ROL: Sólo administradores, contabilidad o tesorería pueden registrar devoluciones de anticipo.'
-      USING ERRCODE = '42501';
-  END IF;
   IF COALESCE(trim(p_motivo),'') = '' OR length(trim(p_motivo)) < 3 THEN
     RAISE EXCEPTION 'LC_ANTICIPO_MOTIVO_REQUERIDO: Debes indicar el motivo de la devolución.';
   END IF;
@@ -33,9 +24,16 @@ BEGIN
   IF v_row.id IS NULL THEN
     RAISE EXCEPTION 'LC_ANTICIPO_NO_EXISTE: El anticipo no existe.';
   END IF;
-  IF v_row.organization_id IS DISTINCT FROM public.current_user_org_id()
-     AND NOT public.has_role(v_uid, 'super_admin'::app_role) THEN
+  IF NOT public.rls_tenant_scope_ok(v_row.organization_id)
+     OR v_row.organization_id IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_ANTICIPO_OTRA_ORG: El anticipo pertenece a otra organización.'
+      USING ERRCODE = '42501';
+  END IF;
+  v_autorizado := public.has_any_role_in_org_exact(
+    v_uid, ARRAY['admin','admin_org','super_admin','contador','tesorero']::public.app_role[], v_row.organization_id
+  );
+  IF NOT v_autorizado THEN
+    RAISE EXCEPTION 'LC_ANTICIPO_SIN_ROL: Sólo administradores, contabilidad o tesorería pueden registrar devoluciones de anticipo.'
       USING ERRCODE = '42501';
   END IF;
   IF v_row.estado = 'cancelado' THEN
@@ -69,6 +67,7 @@ BEGIN
     RAISE EXCEPTION 'LC_ANTICIPO_FECHA_FUTURA: la fecha de la devolución (%) no puede ser futura', p_fecha
       USING ERRCODE = '22023';
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('cierre-contable:' || v_row.organization_id::text, 0));
   IF current_setting('app.bypass_cierre_periodo', true) IS DISTINCT FROM '1' THEN
     v_cierre := public.cierre_periodo_fecha(v_row.organization_id);
     IF v_cierre IS NOT NULL AND p_fecha <= v_cierre THEN
@@ -86,7 +85,8 @@ BEGIN
   SELECT cb.organization_id INTO v_cuenta_org
     FROM public.cuentas_bancarias cb
    WHERE cb.id = p_cuenta_bancaria_id AND cb.activa AND cb.deleted_at IS NULL
-     AND cb.moneda = v_row.moneda;
+     AND cb.moneda = v_row.moneda
+   FOR UPDATE;
   IF v_cuenta_org IS NULL THEN
     RAISE EXCEPTION 'LC_ANTICIPO_CUENTA_REQUERIDA: Selecciona la cuenta bancaria donde entró el dinero.';
   END IF;

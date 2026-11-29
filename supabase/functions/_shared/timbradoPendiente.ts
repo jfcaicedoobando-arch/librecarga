@@ -20,6 +20,11 @@ export interface InvoiceLike {
   status?: string | null;
 }
 
+export interface ErrorDetailLike {
+  code?: string | null;
+  message?: string | null;
+}
+
 /** Estados remotos que NO son timbre final. */
 const ESTADOS_NO_TERMINALES = new Set(["pending", "processing", "in_progress"]);
 

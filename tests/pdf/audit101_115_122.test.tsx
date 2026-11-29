@@ -14,8 +14,8 @@ describe("PDF real auditoría101/115/122", () => {
   it("preserva filtro vacío, alcance y aviso de base histórica incompleta", async () => {
     const pdf = await inspectPdf("audit115-122-presupuesto", <ReportePresupuestoDocument resumen={resumen} filas={[]} soloExcesos />);
     expect(pdf.pages).toBe(1);
-    expect(pdf.text).toContain("Solo excesos");
-    expect(pdf.text).toContain("Ninguna categoría excede");
+    expect(pdf.text).toContain("Solo excepciones");
+    expect(pdf.text).toContain("Sin categorías con más del 110%");
     expect(pdf.text).toContain("Reporte provisional");
     expect(pdf.text).toContain("periodo completo");
     expect(pdf.text).not.toContain("Categoría oculta");
@@ -25,7 +25,7 @@ describe("PDF real auditoría101/115/122", () => {
       kpis={{ total_venta_usd: 0, total_costo_usd: 100, total_profit_usd: -100, margen_promedio: 0 }}
       clientes={[{ cliente_nombre: "Cliente de prueba", total_embarques: 1, venta_usd: 0, costo_usd: 100, profit_usd: -100, margen: 0 }]} />);
     expect(pdf.pages).toBe(1);
-    expect(pdf.text).toContain("ETA");
+    expect(pdf.text).toContain("entrega confirmada");
     expect(pdf.text).toContain("ventas facturadas");
     expect(pdf.text).toContain("costos operativos");
     expect(pdf.text).toContain("No calculable");

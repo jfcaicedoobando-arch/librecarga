@@ -2,7 +2,8 @@ export const proformas = {
   all: ['proformas'] as const,
   embarque: (embarqueId?: string) => ['proformas', 'embarque', embarqueId] as const,
   pendientes: (orgId?: string | null) => ['proformas', 'pendientes', orgId] as const,
-  aprobadas: (orgId?: string | null) => ['proformas', 'all', orgId] as const,
+  aprobadas: (orgId?: string | null, tasaIva?: number) =>
+    ['proformas', 'all', orgId, ...(tasaIva === undefined ? [] : [tasaIva])] as const,
   detalle: (id?: string) => ['proformas', 'detalle', id] as const,
   facturaCancelada: (id: string) => ['proformas', 'factura-cancelada', id] as const,
   bitacora: (id?: string) => ['proformas', 'bitacora', id] as const,

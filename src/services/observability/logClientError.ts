@@ -9,6 +9,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { APP_VERSION } from "@/constants/appVersion";
 import { scrubUrl } from "@/lib/observability/piiScrub";
+import { scrubTelemetryText } from "@/lib/observability/scrubTelemetryData";
 
 export interface ClientErrorPayload {
   message: string;
@@ -45,11 +46,12 @@ function debeReportar(message: string): boolean {
 
 export function logClientError({ message, stack, componentStack }: ClientErrorPayload): void {
   try {
-    if (!debeReportar(message)) return;
+    const safeMessage = scrubTelemetryText(message);
+    if (!debeReportar(safeMessage)) return;
     void supabase.functions.invoke("client-error-log", {
       body: {
-        message,
-        stack: stack ?? null,
+        message: safeMessage,
+        stack: stack ? scrubTelemetryText(stack) : null,
         component_stack: componentStack ?? null,
         // Se pasa por scrubUrl para no persistir tokens públicos
         // (/tracking/<32-hex>, /portal/proformas/<uuid>, ?token=…) en

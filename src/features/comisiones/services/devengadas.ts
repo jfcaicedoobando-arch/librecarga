@@ -1,6 +1,7 @@
 /**
  * Servicio de comisiones devengadas: lectura + KPIs por organización.
  */
+import Decimal from "decimal.js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { ymMx } from "@/lib/date/mx";
@@ -152,18 +153,22 @@ export function calcularKPIsComisiones(
   periodo?: string,
 ): KPIsComisiones {
   const mesRef = periodo || ymMx();
-  let dev = 0, pend = 0, liq = 0, porRecuperar = 0;
+  let dev = new Decimal(0);
+  let pend = new Decimal(0);
+  let liq = new Decimal(0);
+  let porRecuperar = new Decimal(0);
   for (const it of items) {
     const mes = ymMx(new Date(it.created_at));
-    if (mes === mesRef && it.estado !== "Cancelada") dev += it.comision_mxn;
-    if (it.estado === "Devengada") pend += it.comision_mxn;
-    if (it.estado === "Liquidada" && mes === mesRef) liq += it.comision_mxn;
-    if (it.estado === "Por recuperar") porRecuperar += it.comision_mxn;
+    const monto = Number.isFinite(it.comision_mxn) ? it.comision_mxn : 0;
+    if (mes === mesRef && it.estado !== "Cancelada") dev = dev.plus(monto);
+    if (it.estado === "Devengada") pend = pend.plus(monto);
+    if (it.estado === "Liquidada" && mes === mesRef) liq = liq.plus(monto);
+    if (it.estado === "Por recuperar") porRecuperar = porRecuperar.plus(monto);
   }
   return {
-    devengado_mes_mxn: dev,
-    pendiente_liquidar_mxn: pend,
-    liquidado_mes_mxn: liq,
-    por_recuperar_mxn: porRecuperar,
+    devengado_mes_mxn: dev.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+    pendiente_liquidar_mxn: pend.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+    liquidado_mes_mxn: liq.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+    por_recuperar_mxn: porRecuperar.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
   };
 }

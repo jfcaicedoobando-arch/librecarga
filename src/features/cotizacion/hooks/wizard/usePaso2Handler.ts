@@ -3,7 +3,7 @@
  * `useCotizacionWizardSteps` para mantenerlo bajo el límite Power-of-10 de
  * 200 líneas).
  */
-import { useCallback, type MutableRefObject } from "react";
+import { useCallback, useRef, type MutableRefObject } from "react";
 import { savePaso2 } from "@/features/cotizacion/services";
 import { getErrorMessage } from "@/lib/errors";
 import { esConflictoConcurrencia } from "@/lib/errors/concurrencia";
@@ -35,22 +35,25 @@ export function usePaso2Handler({
   setConceptosUSD, setConceptosMXN, setCurrentStep, tasaIva,
   updateCotizacion, upsertCostos, lastCostosHash,
 }: Paso2Deps) {
+  const enCursoRef = useRef(false);
   return useCallback(async () => {
-    // Race-fix + B-081: reglas de validez del paso 2 (EC-4) en `validarPaso2`.
-    if (!validarPaso2(costosInternos, costosDesajuste ?? null)) return;
-
-    // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
-    const selloPaso2 = updateCotizacion.selloActual?.() ?? null;
-    if (cotizacionId && costosInternos.length > 0 && !selloPaso2) {
-      notifyError(undefined, {
-        title: "No se puede guardar sin la versión actual",
-        description:
-          "Tus costos capturados se conservan. Recarga los datos de la cotización y vuelve a intentar; nada se guardó encima.",
-      });
-      return;
-    }
-
+    if (enCursoRef.current) return;
+    enCursoRef.current = true;
     try {
+      // Race-fix + B-081: reglas de validez del paso 2 (EC-4) en `validarPaso2`.
+      if (!validarPaso2(costosInternos, costosDesajuste ?? null)) return;
+
+      // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
+      const selloPaso2 = updateCotizacion.selloActual?.() ?? null;
+      if (cotizacionId && costosInternos.length > 0 && !selloPaso2) {
+        notifyError(undefined, {
+          title: "No se puede guardar sin la versión actual",
+          description:
+            "Tus costos capturados se conservan. Recarga los datos de la cotización y vuelve a intentar; nada se guardó encima.",
+        });
+        return;
+      }
+
       if (cotizacionId) {
         // v13.823.69: el paso 2 viaja con el mismo sello optimista que el resto
         // del wizard; la RPC reemplaza los costos sólo si nadie más tocó la
@@ -89,6 +92,8 @@ export function usePaso2Handler({
         method: "SAVE_COSTOS_COTIZACION",
         context: { cotizacionId, paso: 2 },
       });
+    } finally {
+      enCursoRef.current = false;
     }
   }, [conceptosUSD, conceptosMXN, costosAnteriores, costosInternos, costosDesajuste, cotizacionId, costosPreLlenados, tasaIva, upsertCostos, updateCotizacion, setConceptosUSD, setConceptosMXN, setCostosPreLlenados, setCurrentStep, lastCostosHash]);
 }

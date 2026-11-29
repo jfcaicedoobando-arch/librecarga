@@ -19,6 +19,7 @@ const PASSWORD_MIN = 10;
 
 export function validateCreatePayload(body: { email?: string; password?: string }): string | null {
   if (!body.email || !body.password) return "Email y contraseña son requeridos";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) return "Correo electrónico inválido";
   if (body.password.length < PASSWORD_MIN) return `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`;
   return null;
 }

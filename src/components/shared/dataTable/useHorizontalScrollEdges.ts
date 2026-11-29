@@ -36,10 +36,21 @@ export function useHorizontalScrollEdges<T extends HTMLElement>() {
     measure();
     el.addEventListener("scroll", measure, { passive: true });
     const ro = new ResizeObserver(measure);
+    let observedChild = el.firstElementChild;
     ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    if (observedChild) ro.observe(observedChild);
+    const mo = new MutationObserver(() => {
+      const nextChild = el.firstElementChild;
+      if (nextChild === observedChild) return;
+      if (observedChild) ro.unobserve(observedChild);
+      observedChild = nextChild;
+      if (observedChild) ro.observe(observedChild);
+      measure();
+    });
+    mo.observe(el, { childList: true });
     return () => {
       el.removeEventListener("scroll", measure);
+      mo.disconnect();
       ro.disconnect();
     };
   }, [measure]);

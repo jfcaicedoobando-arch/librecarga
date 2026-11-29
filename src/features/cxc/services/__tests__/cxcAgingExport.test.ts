@@ -71,9 +71,10 @@ describe("exportarCxcAgingCsv", () => {
       "2026-08-09",
     );
 
-    const lineas = csvGenerado.split("\n");
+    expect(csvGenerado.startsWith("\uFEFF")).toBe(true);
+    const lineas = csvGenerado.replace(/^\uFEFF/, "").split("\n");
     expect(lineas[0]).toBe(
-      "Cliente,Moneda,Facturas,Vigente,1-30 d,31-60 d,61-90 d,+90 d,Total,Fecha para antigüedad,Alcance del saldo,Filtros de tabla,Alcance de filas",
+      "Cliente,Moneda,Facturas,Vigente,1-30 d,31-60 d,61-90 d,'+90 d,Total,Fecha para antigüedad,Alcance del saldo,Filtros de tabla,Alcance de filas",
     );
     expect(lineas[1]).toContain('"Cliente ""Dos"""');
     expect(lineas[1]).toContain("MXN");

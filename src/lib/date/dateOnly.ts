@@ -9,6 +9,8 @@
  * las de 8). Regla: todo date-only se ancla a medianoche LOCAL.
  */
 
+import { hoyMx } from "./hoyMx";
+
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -62,7 +64,7 @@ export function addDaysIso(iso: string | null | undefined, days: number): string
  * Negativo si ya pasó. Usa Math.round para ser inmune al cambio de horario
  * (DST), a diferencia de Math.floor((utcMs - hoyMs) / 86400000).
  */
-export function diasHastaFecha(iso: string, hoy: Date = new Date()): number {
+export function diasHastaFecha(iso: string, hoy: Date = parseDateOnlyLocal(hoyMx())): number {
   const target = parseDateOnlyLocal(iso);
   const base = new Date(hoy);
   base.setHours(0, 0, 0, 0);
@@ -104,11 +106,18 @@ export function diffDiasCalendario(
   return Math.round((b - a) / 86_400_000);
 }
 
+/** Diferencia en días civiles UTC entre dos date-only `YYYY-MM-DD` (inmune a DST). */
+export function diffDiasCivilUtc(desdeIso: string, hastaIso: string): number {
+  const [y1, m1, d1] = desdeIso.split("-").map(Number);
+  const [y2, m2, d2] = hastaIso.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
 /**
  * Días que lleva vencida una fecha respecto a `hoy` (positivo = ya venció).
  * Espejo exacto de `diffDiasCalendario(vencimiento, hoy)`.
  */
-export function diasVencidos(vencimiento: Date | string, hoy: Date | string = new Date()): number {
+export function diasVencidos(vencimiento: Date | string, hoy: Date | string = hoyMx()): number {
   return diffDiasCalendario(vencimiento, hoy);
 }
 

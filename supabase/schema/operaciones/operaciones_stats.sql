@@ -30,10 +30,24 @@ CREATE OR REPLACE FUNCTION public.operaciones_stats()
 AS $function$
 DECLARE
   result jsonb;
-  v_hoy date := current_date;
+  v_hoy date := public.fecha_negocio_mx();
   v_dias_libres int := 7;
   v_max_contenedores int := 150;
+  v_org uuid := public.org_scope();
+  v_puede_ver_costos boolean := (auth.uid() IS NULL) OR public.puede_ver_costos_cotizacion(auth.uid());
 BEGIN
+  IF auth.uid() IS NOT NULL THEN
+    IF v_org IS NULL OR NOT public.rls_tenant_scope_ok(v_org) OR NOT (
+      public.has_role(auth.uid(), 'super_admin'::public.app_role)
+      OR EXISTS (
+        SELECT 1 FROM public.organization_members m
+        WHERE m.organization_id = v_org AND m.user_id = auth.uid()
+          AND m.role::text NOT IN ('cliente', 'agente_carga', 'broker')
+      )
+    ) THEN
+      RAISE EXCEPTION 'No autorizado' USING ERRCODE = '42501';
+    END IF;
+  END IF;
   WITH base AS (
     SELECT
       e.id, e.expediente, e.cliente_nombre, e.cliente_id,
@@ -68,9 +82,9 @@ BEGIN
   enriched AS (
     SELECT
       b.*,
-      COALESCE(p.venta_usd, 0) AS venta_usd,
-      COALESCE(p.costo_usd, 0) AS costo_usd,
-      COALESCE(p.venta_usd, 0) - COALESCE(p.costo_usd, 0) AS profit,
+      CASE WHEN v_puede_ver_costos THEN COALESCE(p.venta_usd, 0) ELSE 0 END AS venta_usd,
+      CASE WHEN v_puede_ver_costos THEN COALESCE(p.costo_usd, 0) ELSE 0 END AS costo_usd,
+      CASE WHEN v_puede_ver_costos THEN COALESCE(p.venta_usd, 0) - COALESCE(p.costo_usd, 0) ELSE 0 END AS profit,
       COALESCE(t.teu, 0) AS teu,
       COALESCE(t.contenedores_fisicos, 0) AS contenedores_fisicos,
       COALESCE(NULLIF(b.operador, ''), 'Sin Asignar') AS operador_norm,
@@ -339,3 +353,6 @@ BEGIN
   RETURN result;
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.operaciones_stats() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.operaciones_stats() TO authenticated, service_role;

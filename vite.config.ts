@@ -79,7 +79,7 @@ export default defineConfig(({ mode }) => {
     }),
     mode === "production" && sentryVitePlugin({
       org: "elogistix",
-      project: "javascript-react",
+      project: "librecarga",
       authToken: process.env.SENTRY_AUTH_TOKEN,
       telemetry: false,
       // Empata con `release` runtime en src/lib/observability/sentry/core.ts.

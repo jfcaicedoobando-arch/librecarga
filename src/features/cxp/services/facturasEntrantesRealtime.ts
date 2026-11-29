@@ -16,12 +16,18 @@ import { supabase } from "@/integrations/supabase/client";
  * Suscribe a los cambios del buzón de la organización indicada.
  * @returns función de cleanup que remueve el canal.
  */
+function uniqueRealtimeSuffix(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export function subscribeEntrantesBuzon(
   organizationId: string,
   onChange: () => void,
 ): () => void {
   const channel = supabase
-    .channel(`cxp-entrantes-buzon-${organizationId}`)
+    .channel(`cxp-entrantes-buzon-${organizationId}-${uniqueRealtimeSuffix()}`)
     .on(
       "postgres_changes",
       {

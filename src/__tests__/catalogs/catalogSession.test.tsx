@@ -25,7 +25,7 @@ vi.mock('@/lib/errors', () => ({getErrorMessage: (error: Error) => error.message
 vi.mock('@/services/bitacora', () => ({registrarActividad: vi.fn().mockResolvedValue(undefined)}));
 vi.mock('@/lib/auth/signOut', () => ({signOutCurrentSession: io.signOut}));
 vi.mock('@/lib/browserStorage', () => ({clearPersistedQueryCache: io.persistedClear}));
-vi.mock('@/lib/auth/clearSessionDrafts', () => ({clearAllDrafts: vi.fn(), clearAllEmbarqueDrafts: vi.fn()}));
+vi.mock('@/lib/auth/clearSessionDrafts', () => ({clearAllDrafts: vi.fn(), clearAllEmbarqueDrafts: vi.fn(), clearSessionBrowserState: vi.fn()}));
 vi.mock('@/integrations/supabase/client', () => ({supabase: new Proxy({}, {
   get: () => {throw new Error('Remote I/O is forbidden in this local audit');},
 })}));
@@ -160,6 +160,6 @@ describe('Local audit: plan cache and actual auth lifecycle', () => {
     await waitFor(() => {
       for(const root of roots) expect(client.getQueryData([root])).toBeUndefined();
     });
-    expect(client.getQueryData(['unrelated-audit-domain'])).toBe('keep');
+    expect(client.getQueryData(['unrelated-audit-domain'])).toBeUndefined();
   });
 });

@@ -53,7 +53,7 @@ export function useUpdateUserRole() {
       userId: string;
       newRole: AppRole;
       organizationId?: string | null;
-    }) => updateUserRole(userId, newRole, organizationId),
+    }) => updateUserRole(userId, newRole, organizationId as string),
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.usuarios.all });
       notifySuccess(undefined, { title: `Rol actualizado a ${vars.newRole}` });

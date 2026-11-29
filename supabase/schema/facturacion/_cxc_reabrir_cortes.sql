@@ -6,7 +6,7 @@ DECLARE
 BEGIN
   IF OLD.categoria<>'contabilidad' OR OLD.clave<>'cierre_periodo_fecha' THEN RETURN NULL; END IF;
   IF TG_OP='UPDATE' AND NEW.categoria='contabilidad' AND NEW.clave='cierre_periodo_fecha' THEN
-    v_fecha := (NEW.valor #>> '{}')::date;
+    v_fecha := NULLIF(btrim(NEW.valor #>> '{}'), '')::date;
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('cierre-contable:' || v_org::text,0));
   UPDATE public.cxc_cortes SET reabierto_en=now()
@@ -14,3 +14,6 @@ BEGIN
   RETURN NULL;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public._cxc_reabrir_cortes() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._cxc_reabrir_cortes() TO service_role;

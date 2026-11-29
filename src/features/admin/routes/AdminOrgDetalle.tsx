@@ -1,6 +1,6 @@
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useState } from "react";
-import { Users, Ship, UserCheck, ClipboardList } from "lucide-react";
+import { Building2, Users, Ship, UserCheck, ClipboardList } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import CrearMiembroOrgDialog from "@/features/admin/components/CrearMiembroOrgDialog";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
@@ -10,16 +10,20 @@ import { OrgMembersCard } from "@/features/admin/components/orgDetalle/OrgMember
 import { OrgConfigCard } from "@/features/admin/components/orgDetalle/OrgConfigCard";
 import { useAdminOrgDetalle } from "@/features/admin/hooks";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { AsyncBoundary } from "@/components/shared/states/AsyncBoundary";
+import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
+import EmptyState from "@/components/empty/EmptyState";
 
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { useDocumentTitle } from "@/hooks/shared";
 
 export default function AdminOrgDetalle() {
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const {
-    org, planes,
+    org, isLoading, isError, refetch, planes,
     editing, setEditing,
     editNombre, setEditNombre,
     editRfc, setEditRfc,
@@ -35,7 +39,34 @@ export default function AdminOrgDetalle() {
   useRegisterBreadcrumbLabel(id, org?.nombre);
   useDocumentTitle(org ? `Organización · ${org.nombre}` : "Organización");
 
-  if (!org) return null;
+  if (isLoading || isError) {
+    return (
+      <PageContainer>
+        <AsyncBoundary
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => void refetch()}
+          skeleton={<ListSkeleton rows={4} />}
+          errorTitle="No se pudo cargar la organización"
+        >
+          {null}
+        </AsyncBoundary>
+      </PageContainer>
+    );
+  }
+
+  if (!org) {
+    return (
+      <PageContainer>
+        <EmptyState
+          icon={Building2}
+          title="Organización no encontrada"
+          description="La organización solicitada no existe o no está disponible."
+          primaryAction={{ label: "Volver a organizaciones", onClick: () => navigate("/admin/organizaciones") }}
+        />
+      </PageContainer>
+    );
+  }
   const isActive = org.activo !== false;
 
   return (

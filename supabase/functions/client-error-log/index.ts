@@ -67,6 +67,35 @@ function jsonResponse(body: unknown, status: number, extraHeaders?: Record<strin
   });
 }
 
+async function readBodyCapped(req: Request, maxBytes: number): Promise<string | null> {
+  if (!req.body) {
+    const raw = await req.text();
+    return raw.length > maxBytes ? null : raw;
+  }
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 /**
  * N51 (Ola 4): lógica principal extraída para poder testearla con un cliente
  * RPC simulado (sin levantar `createClient` real ni la red).
@@ -82,46 +111,48 @@ export async function handleClientErrorLog(
     return jsonResponse({ error: "payload_too_large" }, 413);
   }
 
-  const { data: rl, error: rlError } = await client.rpc("check_ratelimit", {
-    p_key: buildRateLimitKey(req),
-    p_window_seconds: 60,
-    p_max: 20,
-  });
-  // N51 (Ola 4): fail-CLOSED — antes un error de la RPC dejaba pasar la
-  // petición (rate limit decorativo justo cuando la BD está en problemas).
-  if (rlError) {
-    const detalle = (rlError.message ?? "").slice(0, 200);
-    console.error("client-error-log ratelimit rpc failed:", detalle);
-    // JAVASCRIPT-REACT-54: cuando la BD/gateway responde 5xx con una página
-    // HTML (Cloudflare 502/522/523), es indisponibilidad transitoria de
-    // infraestructura, no un bug: se registra en consola pero no se envía a
-    // Sentry para no ahogar el proyecto con HTML sin valor de diagnóstico.
-    const esInfraTransitoria = /^\s*<(!doctype|html)/i.test(rlError.message ?? "");
-    if (!esInfraTransitoria) {
-      await captureEdgeException(new Error(`check_ratelimit failed: ${detalle}`), {
-        fn: "client-error-log",
-        status_code: 503,
-        request_id: requestId,
-      });
+  for (const [key, max] of [[buildRateLimitKey(req), 20], ["client-error-log:global", 200]] as const) {
+    const { data: rl, error: rlError } = await client.rpc("check_ratelimit", {
+      p_key: key,
+      p_window_seconds: 60,
+      p_max: max,
+    });
+    // N51 (Ola 4): fail-CLOSED — antes un error de la RPC dejaba pasar la
+    // petición (rate limit decorativo justo cuando la BD está en problemas).
+    if (rlError) {
+      const detalle = (rlError.message ?? "").slice(0, 200);
+      console.error("client-error-log ratelimit rpc failed:", detalle);
+      // JAVASCRIPT-REACT-54: cuando la BD/gateway responde 5xx con una página
+      // HTML (Cloudflare 502/522/523), es indisponibilidad transitoria de
+      // infraestructura, no un bug: se registra en consola pero no se envía a
+      // Sentry para no ahogar el proyecto con HTML sin valor de diagnóstico.
+      const esInfraTransitoria = /^\s*<(!doctype|html)/i.test(rlError.message ?? "");
+      if (!esInfraTransitoria) {
+        await captureEdgeException(new Error(`check_ratelimit failed: ${detalle}`), {
+          fn: "client-error-log",
+          status_code: 503,
+          request_id: requestId,
+        });
+      }
+      return jsonResponse({ error: "rate_limit_unavailable" }, 503, { "Retry-After": "30" });
     }
-    return jsonResponse({ error: "rate_limit_unavailable" }, 503, { "Retry-After": "30" });
-  }
 
-  const rlResult = rl as { ok?: boolean; retry_after?: number } | null;
-  if (rlResult && rlResult.ok === false) {
-    return jsonResponse(
-      { error: "rate_limited" },
-      429,
-      { "Retry-After": String(rlResult.retry_after ?? 60) },
-    );
+    const rlResult = rl as { ok?: boolean; retry_after?: number } | null;
+    if (rlResult && rlResult.ok === false) {
+      return jsonResponse(
+        { error: "rate_limited" },
+        429,
+        { "Retry-After": String(rlResult.retry_after ?? 60) },
+      );
+    }
   }
 
   let body: ClientErrorPayload;
   try {
     // N51 (Ola 4): red de seguridad para requests chunked sin Content-Length:
-    // leer texto, validar largo y parsear manualmente.
-    const raw = await req.text();
-    if (raw.length > MAX_BODY_BYTES) {
+    // lee el stream acotando bytes en vuelo para no cargar payloads enormes en RAM.
+    const raw = await readBodyCapped(req, MAX_BODY_BYTES);
+    if (raw === null) {
       return jsonResponse({ error: "payload_too_large" }, 413);
     }
     const parsed: unknown = JSON.parse(raw);

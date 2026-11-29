@@ -6,7 +6,7 @@
  * vigente, cuál es el más reciente de cada tipo y qué le falta a la carpeta.
  * Sin red y sin UI, para que ambas fichas se comporten idéntico.
  */
-import { hoyMx, parseLocalMx } from "@/lib/date/mx";
+import { diaMx, hoyMx, parseLocalMx } from "@/lib/date/mx";
 
 /** Forma mínima de un documento del expediente (misma en cliente y proveedor). */
 export interface DocumentoExpediente {
@@ -74,8 +74,8 @@ export function ultimoPorTipo<T extends DocumentoExpediente>(
   const delTipo = documentos
     .filter((d) => d.tipo === tipo)
     .sort((a, b) => {
-      const fa = a.fecha_documento ?? a.created_at.slice(0, 10);
-      const fb = b.fecha_documento ?? b.created_at.slice(0, 10);
+      const fa = a.fecha_documento ?? diaMx(a.created_at) ?? "";
+      const fb = b.fecha_documento ?? diaMx(b.created_at) ?? "";
       if (fa === fb) return b.created_at.localeCompare(a.created_at);
       return fb.localeCompare(fa);
     });

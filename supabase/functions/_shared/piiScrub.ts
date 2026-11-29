@@ -8,7 +8,7 @@
 // RFC mexicano persona física (4 letras) o moral (3 letras) + 6 dígitos + 3 alfanum.
 const RFC_RE = /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi;
 // CURP: 18 caracteres con patrón fijo.
-const CURP_RE = /\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d\b/g;
+const CURP_RE = /\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d\b/gi;
 const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 // 13.114.17: teléfonos MX en formatos comunes:
 //   +52 55 1234 5678 / +521 5512345678 / (55) 1234-5678 / 5512345678
@@ -116,7 +116,8 @@ export function scrubUrl(url: string | undefined | null): string | undefined {
 }
 
 /** URLs de la API de datos con payload sensible (RFC, montos, nombres). */
-const SENSITIVE_API_RE = /\/rest\/v1\/(clientes|facturas|proformas|proveedores|conceptos_venta|conceptos_costo|pagos_factura|pagos_proveedor)/i;
+const SENSITIVE_API_RE =
+  /\/(?:functions\/v1\/|rest\/v1\/(?:clientes|facturas|proformas|proveedores|conceptos_venta|conceptos_costo|pagos_factura|pagos_proveedor|crm_leads|crm_empresas|crm_contactos|crm_brokers|crm_oportunidades|crm_actividades|crm_cotizaciones|demo_leads|cotizaciones|embarques|profiles|notas_credito|cuentas_bancarias|movimientos_bancarios|anticipos_proveedor|facturas_proveedor|pagos_cxp|rpc\/))/i;
 
 export function isSensitiveApiUrl(url: string | undefined | null): boolean {
   if (!url) return false;

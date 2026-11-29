@@ -15,6 +15,7 @@ import {
   type TarifaInput,
 } from "@/features/costeo/services/tarifas";
 import { mensajeErrorCosteo } from "@/features/costeo/utils/mensajeErrorCosteo";
+import { TARIFAS_INVALIDATE_KEYS } from "./invalidateTarifasGraph";
 
 
 
@@ -24,10 +25,7 @@ import { mensajeErrorCosteo } from "@/features/costeo/utils/mensajeErrorCosteo";
  * portal cerraba el modal pero la tabla y los contadores seguían viejos hasta
  * recargar la página.
  */
-const TARIFAS_INVALIDATE = [
-  queryKeys.costeo.tarifas.all,
-  queryKeys.portalAgente.tarifas(),
-];
+const TARIFAS_INVALIDATE = [...TARIFAS_INVALIDATE_KEYS];
 
 export function useCosteoTarifas(filters: FetchTarifasFilters = {}) {
   const { organizationId } = useOrganization();
@@ -85,11 +83,12 @@ export function useCosteoTarifaMutations(organizationIdOverride?: string | null)
   // Sigue el mismo patrón que `useMarcarRevisadosBulk`.
   const crearMultiples = useMutation({
     mutationFn: async (inputs: TarifaInput[]) => {
+      const orgId = orgRequerida();
       const exitos: TarifaInput[] = [];
       const fallos: Array<{ input: TarifaInput; error: Error }> = [];
       for (const input of inputs) {
         try {
-          await insertTarifaConRecargos(organizationId!, input);
+          await insertTarifaConRecargos(orgId, input);
           exitos.push(input);
         } catch (e) {
           fallos.push({ input, error: e as Error });

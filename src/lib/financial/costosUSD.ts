@@ -13,9 +13,8 @@
  * produce un error explícito en vez de una suma silenciosa 1:1.
  */
 
-import currency from "currency.js";
 import { factorEntreMonedas } from "@/lib/financial/convertir";
-import { roundMoney, type Moneda } from "@/lib/financial/financialUtils";
+import { multiplyMoney, roundMoney, type Moneda } from "@/lib/financial/financialUtils";
 
 interface MontoEnMoneda {
   monto: number;
@@ -73,7 +72,7 @@ function convertirFila(
   if (factor === null) {
     throw new Error(`TC requerido para conversión: no hay tipo de cambio confiable de ${moneda} a ${target}`);
   }
-  return currency(monto, { precision: 2 }).multiply(factor).value;
+  return multiplyMoney(monto, factor);
 }
 
 
@@ -93,8 +92,9 @@ export function sumarEnMoneda(
   const homogenea = filasMixtas.length === 0;
 
   if (!homogenea) {
-    const necesitaUSD = filasMixtas.some(f => f.moneda === 'USD' || f.moneda === 'MXN' || f.moneda === 'EUR');
-    const necesitaEUR = filasMixtas.some(f => f.moneda === 'EUR');
+    const monedasInvolucradas = new Set<string>([target, ...filasMixtas.map((f) => f.moneda)]);
+    const necesitaUSD = monedasInvolucradas.has("USD");
+    const necesitaEUR = monedasInvolucradas.has("EUR");
     if (necesitaUSD && (!Number.isFinite(tcUSD) || tcUSD <= 0)) {
       throw new Error('TC requerido para conversión: tipoCambioUSD inválido con filas en moneda distinta al target');
     }
@@ -145,9 +145,7 @@ export function sumarEnMoneda(
       factores.set(moneda, factor);
     }
     // B-21: la fila convertida se redondea con la primitiva exacta.
-    centavos += Math.round(
-      roundMoney(currency(item.monto, { precision: 2 }).multiply(factor).value) * 100,
-    );
+    centavos += Math.round(multiplyMoney(item.monto, factor) * 100);
   }
   const total = centavos / 100;
 

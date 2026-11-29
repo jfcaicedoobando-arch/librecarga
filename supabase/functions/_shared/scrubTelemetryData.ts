@@ -57,7 +57,7 @@ export function scrubTelemetryData(value: unknown): unknown {
     if (++visited > MAX_NODES || depth > MAX_DEPTH) return "[Truncated]";
     if (typeof input === "string") return scrubTelemetryText(input);
     if (typeof input === "bigint") return input.toString();
-    if (input instanceof Date) return input.toISOString();
+    if (input instanceof Date) return Number.isNaN(input.getTime()) ? "[Invalid Date]" : input.toISOString();
     if (input === null || typeof input !== "object") return input;
     if (ancestors.has(input)) return "[Circular]";
     ancestors.add(input);

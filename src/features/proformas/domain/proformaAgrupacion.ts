@@ -3,6 +3,7 @@
  * Extraído de `proforma.ts` para mantener cada archivo bajo Power-of-10 (≤200 líneas).
  */
 import type { Moneda } from "./proforma";
+import { sumarMontos } from "@/lib/financial/financialUtils";
 
 /**
  * Forma mínima de proforma pendiente que esta lógica necesita.
@@ -120,7 +121,7 @@ export function agruparProformasPendientes<T extends ProformaPendienteLite>(
 
   return Array.from(porEmbarque.values()).sort((a, b) => {
     const cmp = a.expediente.localeCompare(b.expediente);
-    return cmp !== 0 ? cmp : a.embarqueId.localeCompare(b.embarqueId);
+    return cmp !== 0 ? cmp : (a.embarqueId ?? "").localeCompare(b.embarqueId ?? "");
   });
 }
 
@@ -145,13 +146,13 @@ export function totalesProformasSeleccionadas<T extends ProformaPendienteLite>(
   proformas: T[],
   selectedIds: ReadonlySet<string>,
 ): { usd: number; mxn: number } {
-  let usd = 0;
-  let mxn = 0;
+  const usds: number[] = [];
+  const mxns: number[] = [];
   for (const p of proformas) {
     if (selectedIds.has(p.id)) {
-      usd += Number(p.total_usd ?? 0);
-      mxn += Number(p.total_mxn ?? 0);
+      usds.push(Number(p.total_usd ?? 0));
+      mxns.push(Number(p.total_mxn ?? 0));
     }
   }
-  return { usd, mxn };
+  return { usd: sumarMontos(usds), mxn: sumarMontos(mxns) };
 }

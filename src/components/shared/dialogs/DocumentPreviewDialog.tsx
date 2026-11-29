@@ -9,6 +9,7 @@ import { Download, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -26,13 +27,28 @@ export interface DocumentPreviewDialogProps {
   title: string;
   /** URL del PDF/imagen a mostrar. */
   url: string | null;
+  /** MIME type opcional (útil para URLs `blob:` sin extensión). */
+  mimeType?: string | null;
+  /** Tipo de visor explícito opcional ("image" | "pdf"). */
+  mediaType?: "image" | "pdf";
   /** Handler opcional de descarga; si se omite se muestra el botón "Cerrar" solo. */
   onDownload?: () => void;
   downloadLabel?: string;
   className?: string;
 }
 
-function isImage(url: string): boolean {
+function isImagePreview(
+  url: string,
+  mimeType?: string | null,
+  mediaType?: "image" | "pdf",
+): boolean {
+  if (mediaType === "image") return true;
+  if (mediaType === "pdf") return false;
+  if (mimeType) {
+    const lower = mimeType.toLowerCase();
+    if (lower.startsWith("image/")) return true;
+    if (lower === "application/pdf") return false;
+  }
   return /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(url);
 }
 
@@ -41,6 +57,8 @@ export function DocumentPreviewDialog({
   onOpenChange,
   title,
   url,
+  mimeType,
+  mediaType,
   onDownload,
   downloadLabel = "Descargar",
   className,
@@ -52,10 +70,13 @@ export function DocumentPreviewDialog({
       >
         <DialogHeader className="px-6 pt-6 pb-3 border-b">
           <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Vista previa del documento: {title}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-hidden bg-muted/30">
           {url ? (
-            isImage(url) ? (
+            isImagePreview(url, mimeType, mediaType) ? (
               <img
                 src={url}
                 alt={title}

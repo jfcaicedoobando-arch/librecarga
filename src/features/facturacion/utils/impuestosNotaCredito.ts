@@ -1,25 +1,5 @@
-import { TASA_IVA } from "@/lib/financial/financialUtils";
-/**
- * P1-IVA — Impuestos por renglón de una nota de crédito.
- *
- * ESPEJO EXACTO de `buildTaxesNc` (supabase/functions/facturapi-emitir-nota-credito/
- * helpers.ts): el total interno que se guarda y se muestra se calcula con la
- * MISMA regla que arma el CFDI, para que el monto de la NC, el resumen y el XML
- * no puedan diferir.
- *
- * Reglas (nunca se infiere ni se corrige un tratamiento):
- *  - `no_objeto` (ObjetoImp 01) y `exento` no causan IVA trasladado.
- *  - `tasa_0` traslada IVA a tasa 0 (grupo distinto de exento).
- *  - `gravado_8` / `gravado_16` usan SIEMPRE su tasa canónica (0.08 / TASA_IVA).
- *  - Un renglón sin `tipo_iva` reconocido es INDETERMINADO: se bloquea antes de
- *    guardar o timbrar (una tasa numérica suelta no dice si el original era
- *    tasa 0%, exento o no objeto).
- *  - Un renglón cuya tasa guardada contradice su tipo es INCOHERENTE y también
- *    bloquea: no se elige silenciosamente una de las dos.
- *  - Las retenciones ISR/IVA del renglón original se reversan igual que en la
- *    factura: restan del total de la NC.
- */
-import { roundMoney, subtotalLinea } from "@/lib/financial/financialUtils";
+import Decimal from "decimal.js";
+import { multiplyMoney, subtotalLinea, TASA_IVA } from "@/lib/financial/financialUtils";
 import { TIPO_IVA_LABEL_SAT } from "@/lib/financial/tipoIvaSat";
 
 export const TRATAMIENTOS_NC = [
@@ -96,6 +76,9 @@ export function problemaLineaNC(linea: LineaNC): string | null {
   if (tasa !== null && Math.abs(tasa - canonica) >= EPS) {
     return `clasificado como ${TIPO_IVA_LABEL_SAT[tipo]} pero con una tasa guardada de ${(tasa * 100).toFixed(2)}%`;
   }
+  if (tipo === "no_objeto" && (num(linea.tasa_ret_isr) > 0 || num(linea.tasa_ret_iva) > 0)) {
+    return "clasificado como no objeto de IVA (SAT 01) y no debe tener retenciones";
+  }
   return null;
 }
 
@@ -122,10 +105,16 @@ export interface ImpuestosLineaNC {
 /** Base, IVA trasladado, retenciones y total del renglón (todo redondeado). */
 export function impuestosLineaNC(linea: LineaNC): ImpuestosLineaNC {
   const base = subtotalLinea(num(linea.cantidad), num(linea.precio_unitario));
-  const iva = roundMoney(base * tasaTrasladoNC(linea));
-  const retIsr = roundMoney(base * num(linea.tasa_ret_isr));
-  const retIva = roundMoney(base * num(linea.tasa_ret_iva));
-  return { base, iva, retIsr, retIva, total: roundMoney(base + iva - retIsr - retIva) };
+  const iva = multiplyMoney(base, tasaTrasladoNC(linea));
+  const retIsr = multiplyMoney(base, num(linea.tasa_ret_isr));
+  const retIva = multiplyMoney(base, num(linea.tasa_ret_iva));
+  const total = new Decimal(base)
+    .plus(iva)
+    .minus(retIsr)
+    .minus(retIva)
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toNumber();
+  return { base, iva, retIsr, retIva, total };
 }
 
 /**
@@ -134,7 +123,11 @@ export function impuestosLineaNC(linea: LineaNC): ImpuestosLineaNC {
  * total deseado (atajo "por el saldo completo").
  */
 export function factorTotalNC(linea: LineaNC): number {
-  return 1 + tasaTrasladoNC(linea) - num(linea.tasa_ret_isr) - num(linea.tasa_ret_iva);
+  return new Decimal(1)
+    .plus(tasaTrasladoNC(linea))
+    .minus(num(linea.tasa_ret_isr))
+    .minus(num(linea.tasa_ret_iva))
+    .toNumber();
 }
 
 /** Clave del grupo fiscal del renglón: dos renglones con la misma clave son homogéneos. */

@@ -11,6 +11,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { corsHeaders } from "../_shared/cors.ts";
+import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { primerEmailNoPermitido } from "./emailAllowlist.ts";
 import {
   jsonResponse,
@@ -81,7 +82,7 @@ async function guard(
   if (!expected) {
     return json({ error: "e2e_provision_secret_not_configured" }, 500);
   }
-  if (req.headers.get("x-e2e-secret") !== expected) {
+  if (!timingSafeEqual(req.headers.get("x-e2e-secret") ?? "", expected)) {
     return json({ error: "unauthorized" }, 401);
   }
 

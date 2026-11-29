@@ -287,5 +287,5 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.assert_movimiento_pago_consistente() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.assert_movimiento_pago_consistente() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.assert_movimiento_pago_consistente() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.assert_movimiento_pago_consistente() TO service_role;

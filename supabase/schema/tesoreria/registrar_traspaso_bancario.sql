@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION public.registrar_traspaso_bancario(p_cuenta_origen_id
  SET search_path TO 'public'
 AS $function$
 DECLARE
-  v_org uuid := current_user_org_id();
+  v_org uuid := public.org_scope();
   v_uid uuid := auth.uid();
   v_origen public.cuentas_bancarias%ROWTYPE;
   v_destino public.cuentas_bancarias%ROWTYPE;
@@ -30,6 +30,14 @@ DECLARE
   v_cta_lock uuid;
   v_concepto text := COALESCE(NULLIF(TRIM(p_concepto), ''), 'Traspaso entre cuentas propias');
 BEGIN
+  IF v_uid IS NULL OR v_org IS NULL OR NOT public.rls_tenant_scope_ok(v_org) THEN
+    RAISE EXCEPTION 'LC_TRASPASO_SIN_ORG: no hay organización activa';
+  END IF;
+  IF NOT public.has_any_role_in_org_exact(
+    v_uid, ARRAY['admin','admin_org','super_admin','tesorero','contador']::public.app_role[], v_org
+  ) THEN
+    RAISE EXCEPTION 'LC_TRASPASO_SIN_PERMISO: rol no autorizado para registrar traspasos' USING ERRCODE = '42501';
+  END IF;
   IF p_cuenta_origen_id = p_cuenta_destino_id THEN
     RAISE EXCEPTION 'LC_TRASPASO_MISMA_CUENTA: la cuenta origen y destino deben ser distintas';
   END IF;
@@ -49,13 +57,13 @@ BEGIN
     RAISE EXCEPTION 'LC_TRASPASO_FECHA_FUTURA: la fecha del traspaso (%) no puede ser futura', p_fecha
       USING ERRCODE = '22023';
   END IF;
-  SELECT * INTO v_origen FROM public.cuentas_bancarias WHERE id = p_cuenta_origen_id;
-  SELECT * INTO v_destino FROM public.cuentas_bancarias WHERE id = p_cuenta_destino_id;
+  SELECT * INTO v_origen FROM public.cuentas_bancarias WHERE id = p_cuenta_origen_id AND deleted_at IS NULL;
+  SELECT * INTO v_destino FROM public.cuentas_bancarias WHERE id = p_cuenta_destino_id AND deleted_at IS NULL;
   IF v_origen.id IS NULL OR v_destino.id IS NULL THEN
     RAISE EXCEPTION 'LC_TRASPASO_CUENTA_INEXISTENTE: no se encontró alguna de las cuentas';
   END IF;
-  IF v_origen.organization_id <> v_destino.organization_id THEN
-    RAISE EXCEPTION 'LC_TRASPASO_ORG_DISTINTA: las cuentas pertenecen a organizaciones diferentes';
+  IF v_origen.organization_id <> v_org OR v_destino.organization_id <> v_org THEN
+    RAISE EXCEPTION 'LC_TRASPASO_ORG_DISTINTA: las cuentas pertenecen a otra organización';
   END IF;
   IF NOT v_origen.activa OR NOT v_destino.activa THEN
     RAISE EXCEPTION 'LC_TRASPASO_CUENTA_INACTIVA: ambas cuentas deben estar activas';
@@ -80,10 +88,16 @@ BEGIN
   FOR v_cta_lock IN
     SELECT id FROM public.cuentas_bancarias
      WHERE id IN (p_cuenta_origen_id, p_cuenta_destino_id)
+       AND deleted_at IS NULL
      ORDER BY id
   LOOP
     PERFORM public._lock_cuenta_bancaria(v_cta_lock);
   END LOOP;
+  SELECT * INTO v_origen FROM public.cuentas_bancarias WHERE id = p_cuenta_origen_id AND deleted_at IS NULL;
+  SELECT * INTO v_destino FROM public.cuentas_bancarias WHERE id = p_cuenta_destino_id AND deleted_at IS NULL;
+  IF v_origen.id IS NULL OR v_destino.id IS NULL OR NOT v_origen.activa OR NOT v_destino.activa THEN
+    RAISE EXCEPTION 'LC_TRASPASO_CUENTA_INACTIVA: ambas cuentas deben estar activas';
+  END IF;
   IF v_origen.moneda = v_destino.moneda THEN
     v_tc := 1;
     v_monto_destino := ROUND(p_monto_origen, 2);
