@@ -3,7 +3,9 @@ import { CalendarDays, DollarSign, TrendingUp, FileCheck, Ship } from "lucide-re
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Badge } from "@/components/ui/badge";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { EmbarqueMesMobileCard } from "./EmbarqueMesMobileCard";
 import { statusColumn } from "@/components/shared/dataTable/columnBuilders";
 import { sortByString, sortByNumber, sortByDate } from "@/components/shared/dataTable/sortingFns";
 import { formatDate, formatCurrency, getOrigen, getDestino, toTitleCase, PLACEHOLDER_VACIO } from "@/lib/formatters";
@@ -13,10 +15,7 @@ import type { EmbarqueMesSiguiente, ResumenFacturacion } from "@/features/dashbo
 import { Progress } from "@/components/ui/progress";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { Hint } from "@/components/shared/Hint";
-import {
-  proyectarFilasUtilidadVisible,
-  proyectarUtilidadVisible,
-} from "@/features/dashboard/domain/proyeccionVisible";
+import { proyectarFilasUtilidadVisible, proyectarUtilidadVisible } from "@/features/dashboard/domain/proyeccionVisible";
 interface Props {
   embarques: EmbarqueMesSiguiente[];
   resumen: ResumenFacturacion;
@@ -144,7 +143,7 @@ export function EmbarquesActivosTable({ embarques, resumen: resumenCrudo, isLoad
         ) : (
           <>
             <p className="text-body-sm text-muted-foreground">Resumen de los embarques mostrados.</p>
-            <div className={`grid gap-3 ${hideFinancials ? "grid-cols-1" : "grid-cols-2 md:grid-cols-3 lg:grid-cols-5"}`}>
+            <div className={`grid gap-3 ${hideFinancials ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"}`}>
               <KpiCard label="Embarques" value={resumen.totalEmbarques} icon={Ship} iconVariant="chip" />
               {!hideFinancials && (
                 <>
@@ -175,7 +174,7 @@ export function EmbarquesActivosTable({ embarques, resumen: resumenCrudo, isLoad
                     icon={FileCheck}
                     iconVariant="chip"
                     delta={`${pctFacturados}%`}
-                    className="col-span-2 md:col-span-3 lg:col-span-1"
+                    className="sm:col-span-2 md:col-span-3 lg:col-span-1"
                   >
                     <Progress value={pctFacturados} className={`h-1.5 mt-1.5 ${colorClass}`} />
                   </KpiCard>
@@ -183,11 +182,12 @@ export function EmbarquesActivosTable({ embarques, resumen: resumenCrudo, isLoad
               )}
             </div>
 
-            <DataTable
+            <ResponsiveDataTable
               columns={visibleColumns}
               data={filas}
               getRowHref={(e) => `/embarques/${e.id}`}
               rowKey={(e) => e.id}
+              mobileCard={(e) => <EmbarqueMesMobileCard e={e} hideFinancials={hideFinancials} />}
               density={TABLE_DENSITY.embebida}
             />
           </>
