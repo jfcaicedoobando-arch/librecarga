@@ -49,12 +49,7 @@ function getBarStyles(perdida: boolean, pctReal: number) {
  * En móvil usa Popover para abrir con un toque. Una ayuda con diálogo
  * identificado también se abre al activar el control en escritorio.
  */
-function InfoHint({
-  trigger,
-  content,
-  widthClass,
-  popoverLabel,
-}: {
+function InfoHint({ trigger, content, widthClass, popoverLabel }: {
   trigger: ReactNode;
   content: ReactNode;
   widthClass: string;
@@ -134,25 +129,27 @@ export function ArribosCard({ arribosEsteMes, isLoading, hideFinancials = false 
                 loading={isLoading}
               />
               {!hideFinancials && (
-                isLoading ? (
-                  <KpiCard label="Utilidad MXN proyectada" value="" loading />
-                ) : (
-                  <div className="min-w-0 space-y-1">
-                    <KpiCard
-                      label="Utilidad MXN proyectada"
-                      value={formatCurrencyCompact(arribosEsteMes.profitMXN, "MXN")}
-                      valueTooltip={formatCurrency(arribosEsteMes.profitMXN, "MXN")}
-                      icon={TrendingUp}
-                      variant={profitPositivoFlag ? "success" : "destructive"}
-                    />
+                <KpiCard
+                  label="Utilidad MXN proyectada"
+                  value={formatCurrencyCompact(arribosEsteMes.profitMXN, "MXN")}
+                  valueTooltip={formatCurrency(arribosEsteMes.profitMXN, "MXN")}
+                  icon={TrendingUp}
+                  variant={profitPositivoFlag ? "success" : "destructive"}
+                  loading={isLoading}
+                >
+                  {!isLoading && (
                     <InfoHint
                       widthClass="w-[min(320px,calc(100vw-2rem))]"
                       popoverLabel="Desglose de utilidad proyectada"
-                      trigger={<Button type="button" variant="ghost" size="sm">Ver desglose</Button>}
+                      trigger={
+                        <Button type="button" variant="link" size="sm" className="h-auto p-0 pt-0.5 text-label font-medium text-primary">
+                          Ver desglose
+                        </Button>
+                      }
                       content={<ProfitTooltipContent data={arribosEsteMes} />}
                     />
-                  </div>
-                )
+                  )}
+                </KpiCard>
               )}
             </KpiStrip>
           </div>
