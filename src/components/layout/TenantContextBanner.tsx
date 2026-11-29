@@ -25,7 +25,7 @@ function TenantContextBannerBase() {
       <Button
         variant="outline"
         size="sm"
-        className="ml-auto h-9 sm:h-7 gap-1.5 text-xs shrink-0"
+        className="ml-auto min-h-9 gap-1.5 text-xs shrink-0"
         onClick={clearActiveOrganization}
       >
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

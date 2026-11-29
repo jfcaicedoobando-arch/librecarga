@@ -143,7 +143,7 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
           tooltipFaltantes={tooltipFaltantes} guardarLabel={guardarLabel} onCerrar={() => onOpenChange(false)} />
       }
     >
-      <form id="tarifa-form" onSubmit={guardar} className="space-y-4">
+      <form id="tarifa-form" noValidate onSubmit={guardar} className="space-y-4">
         {!esEdicion && !agenteIdFijo && (
           <CotizarGuardarTarifa
             disabled={!valido || pendiente || rutaIds.length !== 1}

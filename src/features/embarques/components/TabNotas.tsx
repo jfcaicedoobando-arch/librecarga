@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/hint";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageSquare, RefreshCw, Send } from "lucide-react";
 
@@ -30,9 +31,11 @@ export function TabNotas({ embarqueId, texto, setTexto, enviarNota, enviando }: 
         <CardTitle>Actividad y Notas</CardTitle>
         <div className="flex items-center gap-2">
           {isFetching && !isLoading && <span role="status" className="text-body-sm text-muted-foreground">Actualizando actividad…</span>}
-          <Button variant="ghost" size="sm" onClick={refetch} aria-label="Actualizar actividad" disabled={isFetching}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <Hint label="Actualizar actividad">
+            <Button variant="ghost" size="sm" onClick={refetch} aria-label="Actualizar actividad" disabled={isFetching}>
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </Hint>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -45,16 +48,18 @@ export function TabNotas({ embarqueId, texto, setTexto, enviarNota, enviando }: 
               onChange={(e) => setTexto(e.target.value)}
               className="min-h-16"
             />
-            <Button
-              size="icon"
-              className="shrink-0 self-end"
-              onClick={() => void enviarNota()}
-              aria-label="Enviar nota"
-              disabled={!texto.trim() || enviando}
-              loading={enviando}
-            >
-              {!enviando && <Send className="h-4 w-4" />}
-            </Button>
+            <Hint label="Enviar nota">
+              <Button
+                size="icon"
+                className="shrink-0 self-end"
+                onClick={() => void enviarNota()}
+                aria-label="Enviar nota"
+                disabled={!texto.trim() || enviando}
+                loading={enviando}
+              >
+                {!enviando && <Send className="h-4 w-4" />}
+              </Button>
+            </Hint>
           </div>
         )}
 

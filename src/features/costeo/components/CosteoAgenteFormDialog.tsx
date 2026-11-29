@@ -61,7 +61,7 @@ export function CosteoAgenteFormDialog({
         </>
       }
     >
-      <form id="agente-form" onSubmit={onSubmit} className="space-y-4">
+      <form id="agente-form" noValidate onSubmit={onSubmit} className="space-y-4">
         <FormDialogSection cols={1} flat>
           <div>
             <Label htmlFor="agente-proveedor">Proveedor (Agente de Carga) *</Label>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { notifyError } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import {
   crearDemoraVenta, eliminarDemoraVenta, fetchDemorasVenta,
   type DemoraVentaTarifaInput,
@@ -17,12 +18,12 @@ export function useDemorasVentaMutations() {
   const crear = useMutation({
     mutationFn: (input: DemoraVentaTarifaInput) => crearDemoraVenta(input),
     onSuccess: () => { qc.invalidateQueries({ queryKey: KEY }); notifySuccess(undefined, { title: "Tarifa creada" }); },
-    onError: (e: unknown) => notifyError(undefined, { title: e instanceof Error ? e.message : "Error al crear", error: e, method: "FEATURES_COSTEO_HOOKS_USEDEMORASVENTA_1" }),
+    onError: (e: unknown) => notifyError(undefined, { title: "Error al crear", description: getErrorMessage(e), error: e, method: "FEATURES_COSTEO_HOOKS_USEDEMORASVENTA_1" }),
   });
   const eliminar = useMutation({
     mutationFn: (id: string) => eliminarDemoraVenta(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: KEY }); notifySuccess(undefined, { title: "Tarifa eliminada" }); },
-    onError: (e: unknown) => notifyError(undefined, { title: e instanceof Error ? e.message : "Error al eliminar", error: e, method: "FEATURES_COSTEO_HOOKS_USEDEMORASVENTA_2" }),
+    onError: (e: unknown) => notifyError(undefined, { title: "Error al eliminar", description: getErrorMessage(e), error: e, method: "FEATURES_COSTEO_HOOKS_USEDEMORASVENTA_2" }),
   });
   return { crear, eliminar };
 }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getErrorMessage } from "@/lib/errors";
 import {
   enviarCotizacionPorEmail,
   type EnviarEmailInput,
@@ -32,7 +33,7 @@ export function useEnviarCotizacionEmail(cotizacionId: string | undefined) {
       }
       qc.invalidateQueries({ queryKey: queryKeys.cotizaciones.all });
     },
-    onError: (e: Error) => notifyError(undefined, { title: e.message, error: e, method: "FEATURES_COTIZACION_HOOKS_MUTATIONS_USEENVIARCOTIZACIONEMAIL_2" }),
+    onError: (e: Error) => notifyError(undefined, { title: "No se pudo enviar la cotización", description: getErrorMessage(e), error: e, method: "FEATURES_COTIZACION_HOOKS_MUTATIONS_USEENVIARCOTIZACIONEMAIL_2" }),
   });
 }
 

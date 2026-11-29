@@ -57,6 +57,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
       </CardHeader>
       <CardContent>
         <form
+          noValidate
           onSubmit={handleSubmit(onSubmit)}
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >

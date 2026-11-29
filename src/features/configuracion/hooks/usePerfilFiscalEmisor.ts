@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import { solicitarPerfilFiscal, type SolicitudPerfilFiscal } from "../services/perfilFiscalEmisor";
 import { facturapiCredencialesKeys, perfilFiscalEmisorKeys } from "../queryKeys";
 import type { FacturapiAmbiente } from "../services/facturapiCredenciales";
@@ -40,7 +41,7 @@ export function usePerfilFiscalEmisor(orgId: string, ambiente: FacturapiAmbiente
     onError: (error, _variables, context) => {
       if (active.current !== context?.scope) return;
       notifyError(undefined, { title: "No se pudo actualizar el perfil fiscal",
-        description: error.message, method: "usePerfilFiscalEmisor", error });
+        description: getErrorMessage(error), method: "usePerfilFiscalEmisor", error });
     },
   });
   return { query, mutation };

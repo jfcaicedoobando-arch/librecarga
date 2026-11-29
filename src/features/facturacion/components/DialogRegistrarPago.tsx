@@ -173,7 +173,7 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
     >
       {/* v13.550.0 — `<form>` real: Enter en cualquier campo guarda el pago
           (el botón del footer envía este formulario vía `form={FORM_ID}`). */}
-      <form id={FORM_ID} onSubmit={handleGuardar} className="space-y-5">
+      <form id={FORM_ID} noValidate onSubmit={handleGuardar} className="space-y-5">
         <PagoFormFields values={values} onChange={handleChange} consultaCuentas={cuentas} tc={{ monedaFactura: factura.moneda, saldo, rates }} />
         {formaPagoInvalida && <p role="alert" className="text-label text-destructive">{ERROR_FORMA_COBRO}</p>}
         <NotasPago

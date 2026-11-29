@@ -89,10 +89,12 @@ export default function DialogContacto({ open, onOpenChange, contacto, onSave, i
       size="lg"
       isDirty={isDirty}
       busy={isSaving}
+      formId="contacto-cliente-form"
+      onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isSaving} />
-          <Button onClick={handleSubmit} disabled={!form.nombre.trim()} loading={isSaving}>
+          <Button type="submit" form="contacto-cliente-form" formNoValidate disabled={!form.nombre.trim()} loading={isSaving}>
             {contacto ? 'Guardar Cambios' : 'Agregar'}
           </Button>
         </>
@@ -101,7 +103,7 @@ export default function DialogContacto({ open, onOpenChange, contacto, onSave, i
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           <Label htmlFor="contacto-nombre">Nombre<span className="text-destructive ml-0.5">*</span></Label>
-          <Input id="contacto-nombre" value={form.nombre} onChange={e => handleChange('nombre', e.target.value)} className="mt-1" />
+          <Input id="contacto-nombre" autoComplete="name" value={form.nombre} onChange={e => handleChange('nombre', e.target.value)} className="mt-1" />
         </div>
         <div>
           <Label htmlFor="contacto-tipo">Tipo</Label>
@@ -112,15 +114,15 @@ export default function DialogContacto({ open, onOpenChange, contacto, onSave, i
           <p id="contacto-tipo-ayuda" className="mt-1 text-label text-muted-foreground">Elige su papel en el embarque. Exportador envía la mercancía e Importador la recibe.</p>
         </div>
         <div><Label htmlFor="contacto-rfc">Tax ID</Label><Input id="contacto-rfc" value={form.rfc} onChange={e => handleChange('rfc', e.target.value)} className="mt-1" /></div>
-        <div><Label htmlFor="contacto-pais">País</Label><Input id="contacto-pais" value={form.pais} onChange={e => handleChange('pais', e.target.value)} className="mt-1" /></div>
-        <div><Label htmlFor="contacto-ciudad">Ciudad</Label><Input id="contacto-ciudad" value={form.ciudad} onChange={e => handleChange('ciudad', e.target.value)} className="mt-1" /></div>
-        <div className="sm:col-span-2"><Label htmlFor="contacto-direccion">Dirección</Label><Input id="contacto-direccion" value={form.direccion} onChange={e => handleChange('direccion', e.target.value)} className="mt-1" /></div>
+        <div><Label htmlFor="contacto-pais">País</Label><Input id="contacto-pais" autoComplete="country-name" value={form.pais} onChange={e => handleChange('pais', e.target.value)} className="mt-1" /></div>
+        <div><Label htmlFor="contacto-ciudad">Ciudad</Label><Input id="contacto-ciudad" autoComplete="address-level2" value={form.ciudad} onChange={e => handleChange('ciudad', e.target.value)} className="mt-1" /></div>
+        <div className="sm:col-span-2"><Label htmlFor="contacto-direccion">Dirección</Label><Input id="contacto-direccion" autoComplete="street-address" value={form.direccion} onChange={e => handleChange('direccion', e.target.value)} className="mt-1" /></div>
         <div><Label htmlFor="contacto-contacto">Contacto</Label><Input id="contacto-contacto" value={form.contacto} onChange={e => handleChange('contacto', e.target.value)} className="mt-1" /></div>
         <FormField label="Correo" error={validarCorreo && !correoValido ? "Captura una dirección de correo válida." : undefined}>
-          <Input id="contacto-email" ref={correoRef} type="email" value={form.email}
+          <Input id="contacto-email" ref={correoRef} type="email" autoComplete="email" value={form.email}
             onBlur={() => setValidarCorreo(true)} onChange={e => handleChange("email", e.target.value)} />
         </FormField>
-        <div><Label htmlFor="contacto-telefono">Teléfono</Label><Input id="contacto-telefono" value={form.telefono} onChange={e => handleChange('telefono', e.target.value)} className="mt-1" /></div>
+        <div><Label htmlFor="contacto-telefono">Teléfono</Label><Input id="contacto-telefono" type="tel" autoComplete="tel" value={form.telefono} onChange={e => handleChange('telefono', e.target.value)} className="mt-1" /></div>
       </div>
     </FormDialogShell>
   );

@@ -80,7 +80,7 @@ export default function PaginationControls({
               value={String(pageSize)}
               onValueChange={(v) => onPageSizeChange(Number(v))}
             >
-              <SelectTrigger className="h-8 w-[110px] text-body-sm">
+              <SelectTrigger className="min-h-9 h-9 w-[110px] text-body-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

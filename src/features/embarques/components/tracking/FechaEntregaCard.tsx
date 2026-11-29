@@ -64,7 +64,7 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
         {pendiente && <p role="status">Fecha propuesta {formatDate(pendiente.fecha_propuesta)} · {pendiente.documento_nombre}. {pendiente.motivo}</p>}
         {puedePedir && !solicitando && <Button variant="outline" onClick={() => setSolicitando(true)}>Solicitar corrección</Button>}
         {solicitando && puedePedir && (
-          <form className="space-y-3" onSubmit={(event) => {
+          <form noValidate className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
             mutation.mutate({ fecha, motivo: motivo.trim(), documento }, { onSuccess: limpiar });
           }}>

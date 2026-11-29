@@ -66,10 +66,12 @@ export function EditarContactoDialog({
       title="Editar contacto"
       description="Actualiza el nombre y teléfono del contacto principal."
       size="md"
+      formId="editar-contacto-portal-form"
+      onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>Cancelar</Button>
-          <Button onClick={handleSubmit} loading={isPending}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>Cancelar</Button>
+          <Button type="submit" form="editar-contacto-portal-form" loading={isPending}>
             Guardar
           </Button>
         </>
@@ -79,6 +81,7 @@ export function EditarContactoDialog({
         <Label htmlFor="perfil-contacto-nombre">Nombre del contacto</Label>
         <Input
           id="perfil-contacto-nombre"
+          autoComplete="name"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           maxLength={100}
@@ -89,6 +92,8 @@ export function EditarContactoDialog({
         <Label htmlFor="perfil-contacto-telefono">Teléfono</Label>
         <Input
           id="perfil-contacto-telefono"
+          type="tel"
+          autoComplete="tel"
           value={telefono}
           onChange={(e) => setTelefono(e.target.value)}
           maxLength={30}

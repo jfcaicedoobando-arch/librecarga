@@ -4,6 +4,7 @@
  * `counts` (totales por tabla) para mostrar badges en el selector.
  */
 import { useState } from "react";
+import { getErrorMessage } from "@/lib/errors";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/shared";
 import {
@@ -56,7 +57,7 @@ export function usePapelera(enabled: boolean) {
       invalidateAll();
     },
     onError: (e: Error) =>
-      notifyError(undefined, { title: "Error al restaurar", description: e.message, error: e, method: "FEATURES_ADMIN_HOOKS_USEPAPELERA_1" }),
+      notifyError(undefined, { title: "Error al restaurar", description: getErrorMessage(e), error: e, method: "FEATURES_ADMIN_HOOKS_USEPAPELERA_1" }),
   });
 
   const purge = useMutation({
@@ -66,7 +67,7 @@ export function usePapelera(enabled: boolean) {
       invalidateAll();
     },
     onError: (e: Error) =>
-      notifyError(undefined, { title: "Error al purgar", description: e.message, error: e, method: "FEATURES_ADMIN_HOOKS_USEPAPELERA_2" }),
+      notifyError(undefined, { title: "Error al purgar", description: getErrorMessage(e), error: e, method: "FEATURES_ADMIN_HOOKS_USEPAPELERA_2" }),
   });
 
   return {

@@ -4,6 +4,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { getErrorMessage } from "@/lib/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Textarea } from "@/components/ui/textarea";
@@ -69,7 +70,7 @@ export default function WizardInformativa() {
       toast({ title: "Tarifario creado", description: `Folio ${cot.folio}` });
       navigate(`/cotizaciones/${cot.id}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Error al guardar";
+      const msg = getErrorMessage(e);
       notifyError(undefined, { title: msg, error: e, method: "FEATURES_COTIZACION_COMPONENTS_INFORMATIVA_WIZARDINFORMATIVA_2" });
     }
   };

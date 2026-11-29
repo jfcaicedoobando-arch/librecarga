@@ -142,7 +142,7 @@ export default function ResetPassword() {
               </Button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <p className="text-sm text-muted-foreground">{copy.intro}</p>
               {alertMessage && (
                 <Alert variant="destructive" role="alert">

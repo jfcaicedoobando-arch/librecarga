@@ -34,7 +34,7 @@ export function LibroPagosKpis({ totales, isLoading, isError }: Props) {
         <p className="text-body-sm text-muted-foreground">No se pudieron cargar los totales del período.</p>
       ) : (
         <p className="text-body-sm text-muted-foreground">
-          Devoluciones de anticipos: {formatCurrency(totales.devueltoMxn, "MXN")}, incluidas en el neto.
+          Devoluciones de anticipos: <span className="tabular-nums font-medium">{formatCurrency(totales.devueltoMxn, "MXN")}</span>, incluidas en el neto.
           Los equivalentes en pesos usan el tipo de cambio guardado; las devoluciones usan el TC del anticipo original.
           Los cobros con complemento de pago cancelado se conservan como histórico, pero no suman en
           estos totales.

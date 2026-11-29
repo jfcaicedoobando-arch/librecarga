@@ -81,7 +81,7 @@ export function RutaFormDialog({ open, onOpenChange, crear, rutas, onCreada }: P
         </>
       }
     >
-      <form id="ruta-form" onSubmit={handleGuardar} className="space-y-4">
+      <form id="ruta-form" noValidate onSubmit={handleGuardar} className="space-y-4">
         <FormDialogSection cols={1} flat>
           <div>
             <Label htmlFor="ruta-origen">Puerto de origen *</Label>

@@ -21,7 +21,8 @@ async function leerArchivo(file: File): Promise<Record<string, unknown>[]> {
   return readWorkbook(await file.arrayBuffer(), { layout: "objects" });
 }
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
+import { getErrorMessage } from "@/lib/errors";
+const msg = getErrorMessage;
 
 export function ImportarTarifasDialog({ open, onOpenChange, onDone }: Props) {
   const { organizationId } = useOrganization();

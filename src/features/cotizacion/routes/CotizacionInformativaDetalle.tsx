@@ -4,6 +4,7 @@
  */
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRef, useState } from "react";
+import { getErrorMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { DetailHeader } from "@/components/shared/DetailHeader";
@@ -86,7 +87,7 @@ export default function CotizacionInformativaDetalle({ cotizacion }: Props) {
     setGenerando(true);
     try { await descargarTarifario(cotizacion); }
     catch (e) {
-      const msg = e instanceof Error ? e.message : "Error al generar PDF";
+      const msg = getErrorMessage(e);
       notifyError(undefined, { title: msg, error: e, method: "PAGES_COTIZACIONES_COTIZACIONINFORMATIVADETALLE_1" });
     } finally {
       descargaEnCurso.current = false;

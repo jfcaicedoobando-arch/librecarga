@@ -5,6 +5,7 @@
 import { useRef } from "react";
 import { FileCode2, FileText, PencilLine, RotateCcw, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/hint";
 import type { FacturaEntranteRow } from "@/features/cxp/services";
 
 function AdjuntarXmlButton({ onSelect }: { onSelect: (xml: File) => void }) {
@@ -78,9 +79,11 @@ export function AccionesEntrante({
         </Button>
       )}
       {puedeEliminar && (
-        <Button size="sm" variant="ghost" onClick={() => onEliminar(row)} aria-label="Retirar del buzón">
-          <Trash2 className="h-4 w-4 text-destructive" />
-        </Button>
+        <Hint label="Retirar del buzón">
+          <Button size="sm" variant="ghost" onClick={() => onEliminar(row)} aria-label="Retirar del buzón">
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </Hint>
       )}
     </div>
   );

@@ -40,7 +40,7 @@ const columnas = defineColumns<ConsultarFacturapiRep>([
   {
     id: "monto",
     header: "Monto",
-    meta: { align: "right" },
+    meta: { align: "right", className: "tabular-nums" },
     cell: ({ row }) =>
       row.original.monto == null
         ? "—"

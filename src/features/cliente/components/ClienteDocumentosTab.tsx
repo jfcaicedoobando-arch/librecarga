@@ -4,6 +4,7 @@
  * mismo semáforo, tabla y modal que el expediente de proveedor.
  */
 import { useMemo, useState } from "react";
+import { getErrorMessage } from "@/lib/errors";
 import { FilePlus2, FolderOpen } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,7 +77,7 @@ export function ClienteDocumentosTab({
     return (
       <ErrorStateInline
         title="No pudimos cargar el expediente del cliente"
-        message={error instanceof Error ? error.message : "Error desconocido"}
+        message={getErrorMessage(error)}
         onRetry={() => void refetch()}
         retrying={isFetching}
       />

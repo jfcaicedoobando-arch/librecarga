@@ -10,6 +10,17 @@ import { COL_COSTO, COSTO_GRID_MIN_W } from "./costosLocal/columnasCosto";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { cn } from "@/lib/utils";
 
+const filaKeys = new WeakMap<object, string>();
+function getFilaKey(fila: object & { id?: string }): string {
+  if (fila.id) return fila.id;
+  let k = filaKeys.get(fila);
+  if (!k) {
+    k = crypto.randomUUID();
+    filaKeys.set(fila, k);
+  }
+  return k;
+}
+
 function getGlobalIndex(filas: { moneda: string }[], moneda: string, localIdx: number) {
   let count = 0;
   for (let i = 0; i < filas.length; i++) {
@@ -80,7 +91,7 @@ export default function TablaCostosLocal({ filas, filasMoneda, moneda, title, ic
         )}
         {filasMoneda.map((fila, idx) => (
           <FilaCostoLocalRow
-            key={idx}
+            key={getFilaKey(fila)}
             fila={fila}
             gi={getGlobalIndex(filas, moneda, idx)}
             moneda={moneda}

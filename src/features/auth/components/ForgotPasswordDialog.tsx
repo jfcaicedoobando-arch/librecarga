@@ -85,7 +85,7 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
           </p>
         </div>
       ) : (
-        <form id="forgot-password-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="forgot-password-form" noValidate onSubmit={handleSubmit} className="space-y-4">
           {error && (
             <Alert variant="destructive" role="alert">
               <AlertCircle className="h-4 w-4" aria-hidden="true" />
@@ -97,6 +97,7 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
             <Input
               id="forgot-email"
               type="email"
+              autoComplete="email"
               placeholder="usuario@empresa.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

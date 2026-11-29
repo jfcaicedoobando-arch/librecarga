@@ -58,6 +58,7 @@ export function MarcarLlegadaForm({
       </CardHeader>
       <CardContent>
         <form
+          noValidate
           onSubmit={handleSubmit(onSubmit)}
           className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >

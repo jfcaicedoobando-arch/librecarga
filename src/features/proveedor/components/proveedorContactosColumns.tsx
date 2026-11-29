@@ -7,6 +7,7 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/hint";
 import { toTitleCase } from "@/lib/formatters";
 import type { ContactoProveedor } from "@/features/proveedor/domain/contactosProveedor";
 
@@ -77,22 +78,26 @@ export function proveedorContactosColumns(
       cell: ({ row }) => (
         <div className="flex justify-end gap-1">
           {acciones.onEditar && (
-            <Button
-              variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-              aria-label={`Editar contacto ${row.original.nombre}`}
-              onClick={(e) => { e.stopPropagation(); acciones.onEditar?.(row.original); }}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
+            <Hint label="Editar contacto">
+              <Button
+                variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                aria-label={`Editar contacto ${row.original.nombre}`}
+                onClick={(e) => { e.stopPropagation(); acciones.onEditar?.(row.original); }}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+            </Hint>
           )}
           {acciones.onEliminar && (
-            <Button
-              variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0 text-destructive"
-              aria-label={`Eliminar contacto ${row.original.nombre}`}
-              onClick={(e) => { e.stopPropagation(); acciones.onEliminar?.(row.original); }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            <Hint label="Eliminar contacto">
+              <Button
+                variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0 text-destructive"
+                aria-label={`Eliminar contacto ${row.original.nombre}`}
+                onClick={(e) => { e.stopPropagation(); acciones.onEliminar?.(row.original); }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </Hint>
           )}
         </div>
       ),

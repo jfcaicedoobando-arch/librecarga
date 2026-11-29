@@ -97,24 +97,28 @@ export function expedienteColumns<T extends DocumentoExpediente>(
       enableSorting: false,
       cell: ({ row }) => (
         <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Descargar ${row.original.nombre}`}
-            onClick={(e) => { e.stopPropagation(); acciones.onDescargar(row.original); }}
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-          {acciones.onEliminar && (
+          <Hint label="Descargar">
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Eliminar ${row.original.nombre}`}
-              className="text-destructive hover:text-destructive"
-              onClick={(e) => { e.stopPropagation(); acciones.onEliminar?.(row.original); }}
+              aria-label={`Descargar ${row.original.nombre}`}
+              onClick={(e) => { e.stopPropagation(); acciones.onDescargar(row.original); }}
             >
-              <Trash2 className="h-4 w-4" />
+              <Download className="h-4 w-4" />
             </Button>
+          </Hint>
+          {acciones.onEliminar && (
+            <Hint label="Eliminar">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Eliminar ${row.original.nombre}`}
+                className="text-destructive hover:text-destructive"
+                onClick={(e) => { e.stopPropagation(); acciones.onEliminar?.(row.original); }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </Hint>
           )}
         </div>
       ),
