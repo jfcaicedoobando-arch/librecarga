@@ -108,7 +108,7 @@ export default function EmbarquesFiltros(props: Props) {
   ) => (
     <>
       <Select value={valores.estado} onValueChange={onEstadoChange}>
-        <SelectTrigger className="w-[170px]" aria-label="Estado del embarque">
+        <SelectTrigger className="min-h-9 w-full md:w-[170px]" aria-label="Estado del embarque">
           <SelectValue placeholder="Estado" />
         </SelectTrigger>
         <SelectContent>
@@ -117,7 +117,7 @@ export default function EmbarquesFiltros(props: Props) {
         </SelectContent>
       </Select>
       <Select value={valores.cliente} onValueChange={onClienteChange}>
-        <SelectTrigger className="w-[210px]" aria-label="Cliente">
+        <SelectTrigger className="min-h-9 w-full md:w-[210px]" aria-label="Cliente">
           <SelectValue placeholder="Cliente" />
         </SelectTrigger>
         <SelectContent>
@@ -148,9 +148,9 @@ export default function EmbarquesFiltros(props: Props) {
       sheetPrimary={primarios(borrador, (v) => setBorradorCampo("estado", v), (v) => setBorradorCampo("cliente", v))}
       secondary={
         <div className="space-y-4">
-          <FieldGroup label="Modo de transporte">
+          <FieldGroup label="Modo de transporte" htmlFor={`${idFechas}-modo`}>
             <Select value={borrador.modo} onValueChange={(v) => setBorradorCampo("modo", v)}>
-              <SelectTrigger className="w-full" aria-label="Modo de transporte">
+              <SelectTrigger id={`${idFechas}-modo`} className="min-h-9 w-full" aria-label="Modo de transporte">
                 <SelectValue placeholder="Modo" />
               </SelectTrigger>
               <SelectContent>
@@ -165,9 +165,9 @@ export default function EmbarquesFiltros(props: Props) {
               </SelectContent>
             </Select>
           </FieldGroup>
-          <FieldGroup label="Operador">
+          <FieldGroup label="Operador" htmlFor={`${idFechas}-op`}>
             <Select value={borrador.operador} onValueChange={(v) => setBorradorCampo("operador", v)}>
-              <SelectTrigger className="w-full" aria-label="Operador">
+              <SelectTrigger id={`${idFechas}-op`} className="min-h-9 w-full" aria-label="Operador">
                 <SelectValue placeholder="Operador" />
               </SelectTrigger>
               <SelectContent>

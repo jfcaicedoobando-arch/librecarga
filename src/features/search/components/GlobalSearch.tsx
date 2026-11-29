@@ -118,13 +118,15 @@ export function GlobalSearch() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
         data-testid="global-search-trigger"
         aria-label="Abrir búsqueda global"
-        className="flex h-11 w-11 shrink-0 md:h-9 md:w-56 items-center gap-2 justify-center md:justify-start rounded-md border border-border bg-muted/50 px-0 md:px-3 text-body text-muted-foreground/90 hover:bg-muted hover:text-foreground transition-colors"
+        aria-keyshortcuts="Control+K Meta+K"
+        className="flex h-11 w-11 shrink-0 md:h-9 md:w-56 items-center gap-2 justify-center md:justify-start rounded-md border border-border bg-muted/50 px-0 md:px-3 text-body text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Search className="h-4 w-4" />
-        <span className="hidden md:inline">Buscar…</span>
+        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="hidden md:inline flex-1 text-left">Buscar…</span>
         <kbd className="hidden md:inline-flex pointer-events-none h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-2xs font-medium text-muted-foreground">
           {atajoBusquedaGlobal()}
         </kbd>
@@ -141,7 +143,7 @@ export function GlobalSearch() {
             placeholder="Buscar un módulo o un registro (ej. Clientes)…"
             value={query}
             onValueChange={setQuery}
-            className="pr-28"
+            className="pr-24"
           />
           {query !== "" && (
             <Button
@@ -149,7 +151,7 @@ export function GlobalSearch() {
               variant="ghost"
               size="sm"
               aria-label="Limpiar búsqueda"
-              className="absolute right-10 top-1/2 -translate-y-1/2"
+              className="absolute right-10 top-1/2 -translate-y-1/2 h-8 px-2 text-body-sm"
               onClick={() => {
                 setQuery("");
                 inputRef.current?.focus();
@@ -162,7 +164,7 @@ export function GlobalSearch() {
         {!cargando && busquedaFallo && query.trim() && (
           <GlobalSearchVacio busquedaFallo onRetry={() => void buscar(query)} />
         )}
-        <CommandList label="Resultados de búsqueda">
+        <CommandList label="Resultados de búsqueda" aria-busy={cargando}>
           {!cargando && !busquedaFallo && (
             <CommandEmpty>
               <GlobalSearchVacio busquedaFallo={false} enCrm={enCrm} atajoCrm={atajoCrmPalette()} />

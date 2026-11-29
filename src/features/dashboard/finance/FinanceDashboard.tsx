@@ -80,7 +80,7 @@ export function FinanceDashboard() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <FinanceHeader
         saludo={saludo}
         nombre={nombre}
@@ -106,7 +106,6 @@ export function FinanceDashboard() {
         facturasVencidas={dash.facturasVencidas}
         loading={dash.isLoading}
       />
-
 
       <PagosCajaBlock
         tesoreria={dash.tesoreria}

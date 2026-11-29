@@ -128,32 +128,32 @@ export default function PortalEmbarques() {
             return (
               <Collapsible key={key} defaultOpen={!isMobile}>
                 <Card className="border-dashed bg-muted/30 overflow-hidden">
-                  <CollapsibleTrigger className="w-full cursor-pointer group">
-                    <CardContent className="p-3 flex items-center justify-between">
-                      <div className="flex flex-col gap-0.5 text-left">
+                  <CollapsibleTrigger className="w-full cursor-pointer group rounded-t-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                    <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex flex-col gap-0.5 text-left min-w-0">
                         <div className="flex items-center gap-2 text-body font-bold text-foreground">
-                          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=closed]:-rotate-90" />
-                          <Package className="h-4 w-4 text-muted-foreground" />
-                          <span>{firstItem.expediente}</span>
-                          <span className="text-body-sm font-normal text-muted-foreground">· {items.length} embarques</span>
+                          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=closed]:-rotate-90" />
+                          <Package aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <span className="truncate font-mono">{firstItem.expediente}</span>
+                          <span className="text-body-sm font-normal text-muted-foreground shrink-0">· {items.length} embarques</span>
                         </div>
-                        <p className="text-body-sm text-muted-foreground ml-10">{ruta}</p>
+                        <p className="text-body-sm text-muted-foreground ml-6 sm:ml-10 truncate">{ruta}</p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 ml-6 sm:ml-0 shrink-0">
                         {Object.entries(statusCounts).map(([estado, count]) => (
                           <StatusBadge
                             key={estado}
                             domain="embarque"
                             status={estado}
                             label={`${count} ${estado}`}
-                            className="text-label px-1.5 py-0"
+                            className="text-label px-2 py-0.5"
                           />
                         ))}
                       </div>
                     </CardContent>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="overflow-hidden data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up">
-                    <div className="px-3 pb-3 grid gap-2">
+                    <div className="px-3 pb-3 grid gap-2.5">
                       {items.map((e) => (
                         <EmbarqueCard key={e.id} e={e} />
                       ))}
@@ -166,9 +166,15 @@ export default function PortalEmbarques() {
         </div>
       )}
       {hayMas && (
-        <div className="flex flex-col items-center gap-2">
-          {errorCargandoMas && <p role="alert">No pudimos cargar más embarques.</p>}
-          <Button variant="outline" loading={cargandoMas} onClick={() => void cargarMas()}>Cargar más embarques</Button>
+        <div className="flex flex-col items-center gap-2 pt-1">
+          {errorCargandoMas && (
+            <p role="alert" className="text-body-sm text-destructive">
+              No pudimos cargar más embarques.
+            </p>
+          )}
+          <Button variant="outline" className="min-h-11 sm:min-h-9" loading={cargandoMas} onClick={() => void cargarMas()}>
+            Cargar más embarques
+          </Button>
         </div>
       )}
     </PortalPageShell>

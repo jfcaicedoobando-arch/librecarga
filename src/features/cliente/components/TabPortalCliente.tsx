@@ -135,14 +135,15 @@ export default function TabPortalCliente({ clienteId, organizationId, canEdit }:
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="h-4 w-4" /> Acceso al Portal de Cliente
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Acceso al Portal de Cliente</span>
             {!isLoading && !isError && countBadge}
           </CardTitle>
           {canEdit && (
-            <Button size="sm" onClick={() => setInviteOpen(true)}>
-              <UserPlus className="h-4 w-4 mr-1" /> Invitar
+            <Button size="sm" className="min-h-11 sm:min-h-9 self-start sm:self-auto" onClick={() => setInviteOpen(true)}>
+              <UserPlus className="h-4 w-4 mr-1" aria-hidden="true" /> Invitar
             </Button>
           )}
         </CardHeader>

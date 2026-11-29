@@ -46,13 +46,13 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
         ) : !suficiente ? (
           <EmptyStateInline icon={LineChartIcon} message="No hay suficientes datos para graficar la tendencia." hint="Se requieren al menos 3 meses de historia para proyectar." />
         ) : (
-          <div className="h-64">
-            <p className="text-label text-muted-foreground mb-1">MXN</p>
+          <div className="h-64" role="img" aria-label={`Gráfica de forecast de ingresos para los próximos ${mesesAdelante} meses en MXN`}>
+            <p className="text-label font-medium text-muted-foreground mb-1">Cifras en MXN</p>
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={data}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="periodo" tick={CHART_TICK} />
-                <YAxis tick={CHART_TICK} tickFormatter={(v) => formatCompactNumber(v)} />
+              <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="periodo" tick={CHART_TICK} tickLine={false} />
+                <YAxis tick={CHART_TICK} tickLine={false} width={56} tickFormatter={(v) => formatCompactNumber(v)} />
                 <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
                 <Legend itemSorter={(item) => ["banda_max", "banda_min", "ingresos", "proyeccion"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
                 <Area
@@ -60,7 +60,7 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
                   dataKey="banda_max"
                   stroke="none"
                   fill="hsl(var(--accent))"
-                  fillOpacity={0.15}
+                  fillOpacity={0.18}
                   name="Banda +15%"
                   isAnimationActive={false}
                 />
@@ -68,20 +68,21 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
                   type="monotone"
                   dataKey="banda_min"
                   stroke="none"
-                  fill="hsl(var(--background))"
+                  fill="hsl(var(--card))"
                   fillOpacity={1}
                   name="Banda -15%"
                   isAnimationActive={false}
                 />
-                <Bar dataKey="ingresos" name="Ingresos reales" fill="hsl(var(--primary))" />
+                <Bar dataKey="ingresos" name="Ingresos reales" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 <Line
                   type="monotone"
                   dataKey="proyeccion"
                   name="Proyección"
                   stroke="hsl(var(--accent))"
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   strokeDasharray="4 4"
                   dot={{ r: 3 }}
+                  activeDot={{ r: 5 }}
                 />
               </ComposedChart>
             </ResponsiveContainer>

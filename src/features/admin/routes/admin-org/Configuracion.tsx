@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Save, Building2, Receipt, Anchor, Wrench, Scale, ShoppingCart } from "lucide-react";
-import { useConfiguracionState, TabEmpresa, OrgInfoCard, TabFacturacion, TabCatalogos, TabOperaciones, TabCompras } from "@/features/configuracion";
+import { Save, Building2, Receipt, Anchor, Wrench, Scale, ShoppingCart, TrendingUp } from "lucide-react";
+import { useConfiguracionState, TabEmpresa, OrgInfoCard, TabFacturacion, TabCatalogos, TabOperaciones, TabCompras, TabComercial } from "@/features/configuracion";
 import TabExportar from "@/features/admin/components/TabExportar";
 import { MargenMinimoCard } from "@/features/configuracion";
+import { Hint } from "@/components/shared/Hint";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
@@ -14,7 +15,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useTabsParam } from "@/hooks/shared/useTabsParam";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-const TABS_CONFIGURACION = ["empresa", "facturacion", "catalogos", "operaciones", "compras", "herramientas"] as const;
+const TABS_CONFIGURACION = ["empresa", "facturacion", "catalogos", "operaciones", "compras", "comercial", "herramientas"] as const;
 
 
 function getSaveButtonLabel(isSaving: boolean): string {
@@ -75,25 +76,30 @@ export default function Configuracion() {
         title="Configuración"
         description="Parámetros generales del sistema"
         actions={mostrarGuardar ? (
-          <Button onClick={handleSave} disabled={isSaving || !isDirty} title={!isDirty ? "No hay cambios pendientes" : undefined}>
-            <Save className="h-4 w-4 mr-2" />
-            {getSaveButtonLabel(isSaving)}
-          </Button>
+          <Hint label={!isDirty ? "No hay cambios pendientes" : undefined}>
+            <span className="inline-flex">
+              <Button onClick={handleSave} disabled={isSaving || !isDirty}>
+                <Save className="h-4 w-4 mr-2" aria-hidden="true" />
+                {getSaveButtonLabel(isSaving)}
+              </Button>
+            </span>
+          </Hint>
         ) : null}
       />
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList variant="seccion" className="flex-wrap h-auto gap-1">
           {isAdmin && (
-            <TabsTrigger variant="seccion" value="empresa" className="gap-1.5"><Building2 className="h-3.5 w-3.5" /> Empresa</TabsTrigger>
+            <TabsTrigger variant="seccion" value="empresa" className="gap-1.5"><Building2 className="h-3.5 w-3.5" aria-hidden="true" /> Empresa</TabsTrigger>
           )}
-          <TabsTrigger variant="seccion" value="facturacion" className="gap-1.5"><Receipt className="h-3.5 w-3.5" /> Facturación</TabsTrigger>
+          <TabsTrigger variant="seccion" value="facturacion" className="gap-1.5"><Receipt className="h-3.5 w-3.5" aria-hidden="true" /> Facturación</TabsTrigger>
           {isAdmin && (
             <>
-              <TabsTrigger variant="seccion" value="catalogos" className="gap-1.5"><Anchor className="h-3.5 w-3.5" /> Catálogos</TabsTrigger>
-              <TabsTrigger variant="seccion" value="operaciones" className="gap-1.5"><Scale className="h-3.5 w-3.5" /> Operaciones</TabsTrigger>
-              <TabsTrigger variant="seccion" value="compras" className="gap-1.5"><ShoppingCart className="h-3.5 w-3.5" /> Compras</TabsTrigger>
-              <TabsTrigger variant="seccion" value="herramientas" className="gap-1.5"><Wrench className="h-3.5 w-3.5" /> Herramientas</TabsTrigger>
+              <TabsTrigger variant="seccion" value="catalogos" className="gap-1.5"><Anchor className="h-3.5 w-3.5" aria-hidden="true" /> Catálogos</TabsTrigger>
+              <TabsTrigger variant="seccion" value="operaciones" className="gap-1.5"><Scale className="h-3.5 w-3.5" aria-hidden="true" /> Operaciones</TabsTrigger>
+              <TabsTrigger variant="seccion" value="compras" className="gap-1.5"><ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" /> Compras</TabsTrigger>
+              <TabsTrigger variant="seccion" value="comercial" className="gap-1.5"><TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Comercial</TabsTrigger>
+              <TabsTrigger variant="seccion" value="herramientas" className="gap-1.5"><Wrench className="h-3.5 w-3.5" aria-hidden="true" /> Herramientas</TabsTrigger>
             </>
           )}
         </TabsList>
@@ -121,6 +127,7 @@ export default function Configuracion() {
             <TabsContent value="catalogos"><TabCatalogos /></TabsContent>
             <TabsContent value="operaciones" className="space-y-4"><MargenMinimoCard /><TabOperaciones /></TabsContent>
             <TabsContent value="compras"><TabCompras /></TabsContent>
+            <TabsContent value="comercial"><TabComercial /></TabsContent>
             <TabsContent value="herramientas"><TabExportar /></TabsContent>
           </>
         )}

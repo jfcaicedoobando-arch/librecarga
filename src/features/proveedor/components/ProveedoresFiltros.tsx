@@ -37,7 +37,7 @@ export function ProveedoresFiltros(props: Props) {
   const selectsContent = (
     <>
       <Select value={origen} onValueChange={(v) => onOrigenChange(v as OrigenFiltro)}>
-        <SelectTrigger aria-label="Origen del proveedor" className="h-9 w-full md:w-[160px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Origen del proveedor" className="min-h-9 w-full md:w-[170px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="todos">Origen: todos</SelectItem>
           <SelectItem value="Nacional">Nacional</SelectItem>
@@ -46,7 +46,7 @@ export function ProveedoresFiltros(props: Props) {
       </Select>
 
       <Select value={tipoFiltro} onValueChange={(v) => onTipoChange(v as TipoFiltro)}>
-        <SelectTrigger aria-label="Tipo de proveedor" className="h-9 w-full md:w-[200px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Tipo de proveedor" className="min-h-9 w-full md:w-[210px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="todos">Tipo: todos</SelectItem>
           {TIPOS_PROVEEDOR.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
@@ -58,27 +58,29 @@ export function ProveedoresFiltros(props: Props) {
   return (
     <Card>
       <CardContent className="p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="flex-1 min-w-0">
-            <SearchInput id="buscar-proveedores" aria-label="Buscar proveedores" value={search} onChange={onSearchChange} placeholder="Buscar por nombre, RFC, contacto o email…" />
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="flex-1 min-w-0">
+              <SearchInput id="buscar-proveedores" aria-label="Buscar proveedores" value={search} onChange={onSearchChange} placeholder="Buscar por nombre, RFC, contacto o email…" />
+            </div>
+            <div className="md:hidden">
+              <MobileFiltersSheet
+                open={sheetOpen}
+                onOpenChange={setSheetOpen}
+                activeCount={filtrosActivos.length}
+                onClearAll={onLimpiar}
+                title="Filtros de proveedores"
+                snapshot={snapshot}
+                restore={(foto) => restore(foto as FiltrosSnapshot)}
+              >
+                {selectsContent}
+              </MobileFiltersSheet>
+            </div>
           </div>
-          <div className="md:hidden">
-            <MobileFiltersSheet
-              open={sheetOpen}
-              onOpenChange={setSheetOpen}
-              activeCount={filtrosActivos.length}
-              onClearAll={onLimpiar}
-              title="Filtros de proveedores"
-              snapshot={snapshot}
-              restore={(foto) => restore(foto as FiltrosSnapshot)}
-            >
-              {selectsContent}
-            </MobileFiltersSheet>
-          </div>
-        </div>
 
-        <div className="hidden md:flex flex-wrap items-center gap-2">
-          {selectsContent}
+          <div className="hidden md:flex flex-wrap items-center gap-2 shrink-0">
+            {selectsContent}
+          </div>
         </div>
 
         <ActiveFilterChips

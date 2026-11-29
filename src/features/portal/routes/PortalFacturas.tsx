@@ -3,8 +3,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { usePortalFacturas, usePortalClientUsers } from "@/features/portal/hooks";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { resolverEstadoFacturaCliente } from "@/lib/domain/estadosFactura";
-import { Receipt, AlertTriangle, ChevronRight } from "lucide-react";
+import { Receipt, AlertTriangle, ChevronRight, Wallet } from "lucide-react";
 import EmptyState from "@/components/empty/EmptyState";
+import { Button } from "@/components/ui/button";
+import { ROUTES } from "@/constants/routes";
 import { PORTAL_LIST_MAX } from "@/features/portal/services/limits";
 import { PortalPageShell } from "@/features/portal/components/layout/PortalPageShell";
 import { PortalFiltersBar } from "@/features/portal/components/filtros/PortalFiltersBar";
@@ -58,7 +60,17 @@ export default function PortalFacturas() {
     <PortalPageShell
       icon={<Receipt className="h-6 w-6 text-accent" />}
       title="Mis facturas"
-      actions={<span className="text-body text-muted-foreground tabular-nums">{filtered.length} de {facturas.length}</span>}
+      actions={(
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span className="text-body text-muted-foreground tabular-nums">{filtered.length} de {facturas.length}</span>
+          <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
+            <Link to={ROUTES.PORTAL_ESTADO_CUENTA}>
+              <Wallet className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              Estado de cuenta
+            </Link>
+          </Button>
+        </div>
+      )}
     >
       <PortalFiltersBar
         search={search}

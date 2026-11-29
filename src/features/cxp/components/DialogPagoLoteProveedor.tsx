@@ -1,26 +1,24 @@
 /**
- * Pago en lote a proveedor (v13.445.0).
- * Una transferencia (una referencia bancaria) contra varias facturas del mismo
- * proveedor y misma moneda. El reparto por defecto es FIFO por vencimiento y
- * es editable renglón por renglón.
- * v13.498.0: mismo layout/UX que el "Cobro en lote de cliente" (CxC).
+ * Pago en lote a proveedor: una transferencia bancaria contra varias facturas
+ * del mismo proveedor y misma moneda (reparto FIFO editable renglón a renglón).
  */
-import { Layers } from "lucide-react";
+import { Layers, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { usePagoLoteState } from "@/features/cxp/hooks/usePagoLoteState";
-import { type OrigenProveedor } from "./pagoProveedorHelpers";
-import { DialogPagoLoteDatos } from "./DialogPagoLoteDatos";
-import { DialogPagoLoteRenglones } from "./DialogPagoLoteRenglones";
-import { DialogPagoLoteResumen } from "./DialogPagoLoteResumen";
 import { formatCurrency } from "@/lib/formatters";
 import { type FacturaLoteCandidata } from "@/features/cxp/services/pagoProveedorLote";
 import { usePagoLotePreflight } from "../hooks/usePagoLotePreflight";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { DialogPagoLoteDatos } from "./DialogPagoLoteDatos";
+import { DialogPagoLoteRenglones } from "./DialogPagoLoteRenglones";
+import { DialogPagoLoteResumen } from "./DialogPagoLoteResumen";
+import { type OrigenProveedor } from "./pagoProveedorHelpers";
 
 interface Props {
   open: boolean;
@@ -47,15 +45,20 @@ export function DialogPagoLoteProveedor(p: Props) {
     onDone: p.onDone,
   });
 
+  const verificando = preflight.pendiente && !preflight.fallo;
+  const mostrarAlertaPreflight = Boolean(preflight.error) && !verificando;
+
   const footer = (
     <>
       <Button variant="outline" onClick={() => p.onOpenChange(false)} disabled={s.guardando}>
         Cancelar
       </Button>
       <Hint label={s.error ?? undefined}>
-        <Button onClick={s.submit} disabled={!!s.error} loading={s.guardando}>
-          {s.guardando ? "Guardando…" : "Registrar pago en lote"}
-        </Button>
+        <span>
+          <Button onClick={s.submit} disabled={!!s.error} loading={s.guardando}>
+            {s.guardando ? "Guardando…" : "Registrar pago en lote"}
+          </Button>
+        </span>
       </Hint>
     </>
   );
@@ -70,10 +73,16 @@ export function DialogPagoLoteProveedor(p: Props) {
       size="3xl"
       bodyClassName="py-4 space-y-4"
       headerAside={
-        <div className="pr-6 leading-tight">
-          <p className="text-overline text-muted-foreground">Saldo seleccionado</p>
+        <div className="pr-6 leading-tight text-right space-y-0.5">
+          <div className="flex items-center justify-end gap-1.5">
+            <span className="text-overline text-muted-foreground">Saldo seleccionado</span>
+            <Badge variant="outline" size="xs">{p.moneda}</Badge>
+          </div>
           <p className="text-body font-semibold tabular-nums">
             {formatCurrency(s.saldoTotal, p.moneda)}
+          </p>
+          <p className="text-label text-muted-foreground tabular-nums">
+            {p.facturas.length} factura{p.facturas.length === 1 ? "" : "s"}
           </p>
         </div>
       }
@@ -89,10 +98,29 @@ export function DialogPagoLoteProveedor(p: Props) {
       }
       footer={footer}
     >
-      {preflight.error && <Alert variant="warning"><AlertDescription>
-        {preflight.error}
-        {preflight.fallo && <Button variant="outline" size="sm" onClick={() => void preflight.reintentar()}>Reintentar</Button>}
-      </AlertDescription></Alert>}
+      {verificando && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-body-sm text-muted-foreground"
+        >
+          <Loader2 className="size-4 animate-spin shrink-0" aria-hidden />
+          <span>Verificando aprobación y saldos vigentes de las facturas…</span>
+        </div>
+      )}
+
+      {mostrarAlertaPreflight && (
+        <Alert variant="warning">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{preflight.error}</span>
+            {preflight.fallo && (
+              <Button variant="outline" size="sm" onClick={() => void preflight.reintentar()}>
+                Reintentar
+              </Button>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <DialogPagoLoteDatos
         moneda={p.moneda}
         proveedorOrigen={p.proveedorOrigen}

@@ -4,11 +4,9 @@
 import { useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Inbox } from "lucide-react";
-
 import { useCxpPorPagar } from "@/features/bandejas/hooks/useBandejas";
 import { resumirCxpPorPagar } from "@/features/bandejas/domain/aggregates";
 import { CxpPorPagarKpis } from "./_sections/CxpPorPagarKpis";
-
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
@@ -22,6 +20,7 @@ import { CxpPorPagarMobileCard } from "@/features/bandejas/components/CxpPorPaga
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { CxpPorPagarHeaderActions } from "./_sections/CxpPorPagarHeaderActions";
 import { CxpPorPagarDialogs } from "./_sections/CxpPorPagarDialogs";
+import { CxpSeleccionBanner } from "./_sections/CxpSeleccionBanner";
 import type { FalloProgramacion } from "./_sections/ProgramarPagoDialog";
 import {
   CXP_FILTERS_DEFAULTS,
@@ -43,9 +42,6 @@ export default function CxpPorPagar() {
   const fechasPorLote = useRef(new Map<string, string>());
   const [fallosProgramacion, setFallosProgramacion] = useState<FalloProgramacion[]>([]);
   const { programar, isRunning, progreso } = useProgramarPagoLote();
-  // RFE-04 (Ola 11): /compras/por-pagar admite gerentes de sólo lectura;
-  // `registrar_pago_proveedor_lote` rechaza con 42501 (LC_LOTE_SIN_ROL) a
-  // quien no está en PAGAR_PROVEEDOR. Mismo gate que el pago individual.
   const { canPagarProveedor } = usePermissions();
 
   const monedas = useMemo(
@@ -66,12 +62,10 @@ export default function CxpPorPagar() {
   });
 
   const columns = useMemo(() => buildCxpPorPagarColumns(), []);
-
   const selectedIds = useMemo(() => Object.keys(rowSelection), [rowSelection]);
   const claveLote = JSON.stringify([...selectedIds].sort());
   const hasSelection = selectedIds.length > 0;
 
-  // Pago en lote: sólo si la selección es del mismo proveedor y la misma moneda.
   const seleccionadas = useMemo(
     () => data.filter((r) => selectedIds.includes(r.factura_id)),
     [data, selectedIds],
@@ -124,73 +118,79 @@ export default function CxpPorPagar() {
         errorTitle="No se pudo cargar la bandeja de pagos"
         errorDescription="Revisa tu conexión y vuelve a intentar."
       >
-      <CxpPorPagarKpis
-        totalFacturas={data.length}
-        resumen={{ saldoMXN, porMoneda, faltaTipoCambio, vencidas }}
-      />
+        <CxpPorPagarKpis
+          totalFacturas={data.length}
+          resumen={{ saldoMXN, porMoneda, faltaTipoCambio, vencidas }}
+        />
 
-      <CxpPorPagarFiltersBar
-        search={paged.search}
-        onSearchChange={paged.setSearch}
-        vencidas={paged.filters.vencidas}
-        onVencidasChange={(v) => paged.setFilter("vencidas", v)}
-        moneda={paged.filters.moneda}
-        onMonedaChange={(v) => paged.setFilter("moneda", v)}
-        monedas={monedas}
-        dateFrom={paged.dateFrom ?? ""}
-        onDateFromChange={paged.setDateFrom}
-        dateTo={paged.dateTo ?? ""}
-        onDateToChange={paged.setDateTo}
+        <CxpPorPagarFiltersBar
+          search={paged.search}
+          onSearchChange={paged.setSearch}
+          vencidas={paged.filters.vencidas}
+          onVencidasChange={(v) => paged.setFilter("vencidas", v)}
+          moneda={paged.filters.moneda}
+          onMonedaChange={(v) => paged.setFilter("moneda", v)}
+          monedas={monedas}
+          dateFrom={paged.dateFrom ?? ""}
+          onDateFromChange={paged.setDateFrom}
+          dateTo={paged.dateTo ?? ""}
+          onDateToChange={paged.setDateTo}
+          chips={paged.activeChips}
+          activeCount={paged.activeCount}
+          onClearAll={paged.resetAll}
+        />
 
-        chips={paged.activeChips}
-        activeCount={paged.activeCount}
-        onClearAll={paged.resetAll}
-      />
-
-      <Card>
-        <CardContent className="p-0">
-          <ResponsiveDataTable<CxpRow>
-            columns={columns}
-            data={paged.rows}
-            rowKey={(r) => r.factura_id}
-            isLoading={paged.isLoading}
-            sortMode="server"
-            controlledSort={paged.controlledSort}
-            onSortChange={paged.setSort}
-            pagination={{ ...paged.pagination, hideWhenSinglePage: true }}
-            getRowHref={(r) => `/compras/facturas/${r.factura_id}`}
-            getRowAriaLabel={(r) => `Factura ${r.folio_proveedor ?? ""} de ${r.proveedor_nombre ?? ""}`}
-            emptyIcon={Inbox}
-            emptyMessage="Sin facturas pendientes de pago"
-            emptyHint="Cuando ingreses una factura de proveedor, aparecerá aquí."
-            rowSelection={canPagarProveedor ? rowSelection : undefined}
-            onRowSelectionChange={canPagarProveedor ? setRowSelection : undefined}
-            enableRowSelection={canPagarProveedor}
-            mobileCard={(r) => <CxpPorPagarMobileCard row={r} />}
+        {canPagarProveedor && (
+          <CxpSeleccionBanner
+            seleccionadas={seleccionadas}
+            loteDisponible={!!lote}
+            onLimpiar={() => setRowSelection({})}
           />
-        </CardContent>
-      </Card>
+        )}
 
-      <CxpPorPagarDialogs
-        isDialogOpen={isDialogOpen}
-        onDialogOpenChange={setIsDialogOpen}
-        selectedCount={selectedIds.length}
-        fechaProgramada={fechaProgramada}
-        onFechaChange={(fecha) => {
-          fechasPorLote.current.set(claveLote, fecha);
-          setFechaProgramada(fecha);
-        }}
-        isRunning={isRunning}
-        progreso={progreso}
-        fallosProgramacion={fallosProgramacion}
-        onConfirmarProgramar={handleProgramar}
-        lote={lote}
-        loteOpen={loteOpen}
-        onLoteOpenChange={setLoteOpen}
-        onLoteDone={() => setRowSelection({})}
-      />
+        <Card>
+          <CardContent className="p-0">
+            <ResponsiveDataTable<CxpRow>
+              columns={columns}
+              data={paged.rows}
+              rowKey={(r) => r.factura_id}
+              isLoading={paged.isLoading}
+              sortMode="server"
+              controlledSort={paged.controlledSort}
+              onSortChange={paged.setSort}
+              pagination={{ ...paged.pagination, hideWhenSinglePage: true }}
+              getRowHref={(r) => `/compras/facturas/${r.factura_id}`}
+              getRowAriaLabel={(r) => `Factura ${r.folio_proveedor ?? ""} de ${r.proveedor_nombre ?? ""}`}
+              emptyIcon={Inbox}
+              emptyMessage="Sin facturas pendientes de pago"
+              emptyHint="Cuando ingreses una factura de proveedor, aparecerá aquí."
+              rowSelection={canPagarProveedor ? rowSelection : undefined}
+              onRowSelectionChange={canPagarProveedor ? setRowSelection : undefined}
+              enableRowSelection={canPagarProveedor}
+              mobileCard={(r) => <CxpPorPagarMobileCard row={r} />}
+            />
+          </CardContent>
+        </Card>
+
+        <CxpPorPagarDialogs
+          isDialogOpen={isDialogOpen}
+          onDialogOpenChange={setIsDialogOpen}
+          selectedCount={selectedIds.length}
+          fechaProgramada={fechaProgramada}
+          onFechaChange={(fecha) => {
+            fechasPorLote.current.set(claveLote, fecha);
+            setFechaProgramada(fecha);
+          }}
+          isRunning={isRunning}
+          progreso={progreso}
+          fallosProgramacion={fallosProgramacion}
+          onConfirmarProgramar={handleProgramar}
+          lote={lote}
+          loteOpen={loteOpen}
+          onLoteOpenChange={setLoteOpen}
+          onLoteDone={() => setRowSelection({})}
+        />
       </CargaGuard>
-
     </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { requestPasswordReset } from "@/features/auth/services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,11 +19,20 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (open && defaultEmail && !email) setEmail(defaultEmail);
+  }, [open, defaultEmail, email]);
+
+  useEffect(() => () => {
+    if (resetTimerRef.current !== null) clearTimeout(resetTimerRef.current);
+  }, []);
 
   const handleClose = (next: boolean) => {
     if (!next) {
-      // Reset al cerrar
-      setTimeout(() => {
+      if (resetTimerRef.current !== null) clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = setTimeout(() => {
         setSent(false);
         setError(null);
         setLoading(false);
@@ -68,8 +77,8 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
       }
     >
       {sent ? (
-        <div className="space-y-3 py-2 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-accent" />
+        <div role="status" className="space-y-3 py-2 text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">Enlace enviado</p>
           <p className="text-xs text-muted-foreground">
             Revisa la bandeja de entrada de <strong>{email}</strong>. El enlace expira en 1 hora.
@@ -78,8 +87,8 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
       ) : (
         <form id="forgot-password-form" onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+            <Alert variant="destructive" role="alert">
+              <AlertCircle className="h-4 w-4" aria-hidden="true" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}

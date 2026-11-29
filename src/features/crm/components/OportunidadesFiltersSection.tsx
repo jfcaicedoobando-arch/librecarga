@@ -1,13 +1,9 @@
 /**
  * Card con búsqueda + filtros de la vista de Oportunidades.
- *
- * v13.823.49 — El sheet móvil y el collapsible de escritorio compartían un
- * único estado (`filtersOpen`), así que abrir los filtros en desktop también
- * abría el sheet (dos paneles y dos botones "Limpiar"). Ahora el sheet tiene
- * su propio estado local y sólo se monta en móvil.
+ * El sheet móvil tiene su propio estado local y sólo se monta en móvil.
  */
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,33 +34,49 @@ export default function OportunidadesFiltersSection({
 }: Props) {
   const isMobile = useIsMobile();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const hayAlgoActivo = activos > 0 || search.trim() !== "";
+  const limpiarTodo = () => {
+    onFiltrosChange(FILTROS_DEFAULT);
+    if (search) onSearchChange("");
+  };
 
   return (
-    <Card>
+    <Card aria-label="Filtros de oportunidades">
       <CardContent className="p-3 space-y-3">
         <OportunidadesViewChips value={filtros} onChange={onFiltrosChange} />
         {/* Mobile */}
-        <div className="flex gap-2 md:hidden">
-          <div className="flex-1 min-w-0">
-            <SearchInput value={search} onChange={onSearchChange} placeholder="Buscar…" />
+        <div className="space-y-2 md:hidden">
+          <div className="flex gap-2">
+            <div className="flex-1 min-w-0">
+              <SearchInput value={search} onChange={onSearchChange} placeholder="Buscar…" />
+            </div>
+            {isMobile && (
+              <MobileFiltersSheet
+                open={sheetOpen}
+                onOpenChange={setSheetOpen}
+                title="Filtros de oportunidades"
+                activeCount={activos}
+                onClearAll={() => onFiltrosChange(FILTROS_DEFAULT)}
+                snapshot={() => filtros}
+                restore={(foto) => onFiltrosChange(foto as OportunidadesFiltros)}
+              >
+                <OportunidadesFiltersBar
+                  etapas={etapas}
+                  vendedores={vendedores}
+                  value={filtros}
+                  onChange={onFiltrosChange}
+                />
+              </MobileFiltersSheet>
+            )}
           </div>
-          {isMobile && (
-            <MobileFiltersSheet
-              open={sheetOpen}
-              onOpenChange={setSheetOpen}
-              title="Filtros de oportunidades"
-              activeCount={activos}
-              onClearAll={() => onFiltrosChange(FILTROS_DEFAULT)}
-              snapshot={() => filtros}
-              restore={(foto) => onFiltrosChange(foto as OportunidadesFiltros)}
-            >
-              <OportunidadesFiltersBar
-                etapas={etapas}
-                vendedores={vendedores}
-                value={filtros}
-                onChange={onFiltrosChange}
-              />
-            </MobileFiltersSheet>
+          {hayAlgoActivo && (
+            <div className="flex items-center justify-between text-body-sm text-muted-foreground">
+              <span>{activos > 0 ? `${activos} filtro(s) activo(s)` : "Búsqueda activa"}</span>
+              <Button variant="ghost" size="sm" onClick={limpiarTodo}>
+                <RotateCcw className="size-3.5 mr-1" aria-hidden />
+                Limpiar
+              </Button>
+            </div>
           )}
         </div>
         {/* Desktop */}
@@ -75,25 +87,33 @@ export default function OportunidadesFiltersSection({
           <Button
             variant="outline"
             size="sm"
-            className="gap-1"
+            className="gap-1.5"
             aria-expanded={filtersOpen}
             onClick={() => onFiltersOpenChange(!filtersOpen)}
           >
-            {filtersOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            <SlidersHorizontal className="size-3.5" aria-hidden />
             Filtros
-            {activos > 0 && <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-label">{activos}</Badge>}
+            {activos > 0 && <Badge variant="secondary" size="sm">{activos}</Badge>}
+            {filtersOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
           </Button>
+          {hayAlgoActivo && !filtersOpen && (
+            <Button variant="ghost" size="sm" onClick={limpiarTodo}>
+              <RotateCcw className="size-3.5 mr-1" aria-hidden />
+              Limpiar
+            </Button>
+          )}
         </div>
         {filtersOpen && (
-          <div className="hidden md:block space-y-2">
+          <div className="hidden md:block space-y-2 border-t pt-2.5">
             <OportunidadesFiltersBar
               etapas={etapas}
               vendedores={vendedores}
               value={filtros}
               onChange={onFiltrosChange}
             />
-            {activos > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => onFiltrosChange(FILTROS_DEFAULT)}>
+            {hayAlgoActivo && (
+              <Button variant="ghost" size="sm" onClick={limpiarTodo}>
+                <RotateCcw className="size-3.5 mr-1" aria-hidden />
                 Limpiar filtros
               </Button>
             )}

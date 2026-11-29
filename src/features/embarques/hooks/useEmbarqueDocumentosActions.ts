@@ -85,13 +85,18 @@ export function useEmbarqueDocumentosActions(embarque: EmbarqueRow | undefined, 
   };
 
   const handleDownload = async (rutaArchivo: string, docId: string) => {
+    if (downloadingDocId) return;
     setDownloadingDocId(docId);
     try {
       const url = await getSignedUrl(rutaArchivo);
       const response = await fetch(url);
       if (!response.ok) throw new Error("Error al descargar el archivo");
       const blob = await response.blob();
-      const fileName = rutaArchivo.split("/").pop() ?? "documento";
+      const partes = rutaArchivo.split("/");
+      const rawName = partes.at(-1) || "documento";
+      const fileName = partes[0] === "embarques" && partes.length === 4
+        ? rawName.replace(/^[a-f0-9]{12}-(?=.)/, "")
+        : rawName;
       descargarBlob(blob, fileName);
     } catch (err: unknown) {
       notifyError(undefined, { title: "Error al descargar", description: getErrorMessage(err), error: err, method: "HANDLE_DOWNLOAD" });

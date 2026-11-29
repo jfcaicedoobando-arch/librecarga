@@ -47,9 +47,10 @@ export default function PortSelect({
   const ports = excludeId ? todos.filter((p) => p.id !== excludeId) : todos;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch(""); }}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           id={id}
           variant="outline"
           role="combobox"
@@ -57,25 +58,29 @@ export default function PortSelect({
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
           disabled={disabled}
-          className={cn("w-full justify-between font-normal", className)}
+          className={cn("min-h-10 w-full justify-between font-normal", className)}
         >
 
-          {value ? <span className="truncate">{value}</span> : <span className="text-muted-foreground">{placeholder}</span>}
+          {value ? <span className="truncate">{value}</span> : <span className="truncate text-muted-foreground">{placeholder}</span>}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[350px] p-0" align="start">
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[280px] max-w-[92vw] p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar puerto, país o ciudad…" value={search} onValueChange={setSearch} />
+          <CommandInput
+            placeholder="Buscar puerto, país o código UN/LOCODE…"
+            value={search}
+            onValueChange={setSearch}
+          />
           <CommandList>
-            <CommandEmpty>
+            <CommandEmpty className="p-2 text-body-sm text-muted-foreground">
               {search.trim() ? (
                 <button
                   type="button"
-                  className="w-full px-2 py-1.5 text-sm text-left hover:bg-muted/50 rounded cursor-pointer"
+                  className="min-h-9 w-full rounded px-2.5 py-2 text-left text-foreground hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   onClick={() => { onValueChange(search.trim(), null); setSearch(""); setOpen(false); }}
                 >
-                  Usar "<span className="font-medium">{search.trim()}</span>"
+                  Usar texto libre: "<span className="font-medium">{search.trim()}</span>"
                 </button>
               ) : (
                 "No se encontró el puerto."
@@ -88,10 +93,12 @@ export default function PortSelect({
                   <CommandItem
                     key={port.id}
                     value={`${port.name} ${port.country} ${port.code}`}
+                    className="min-h-10"
                     onSelect={() => { onValueChange(display, port.id); setSearch(""); setOpen(false); }}
                   >
-                    <Check className={cn("mr-2 h-4 w-4", value === display ? "opacity-100" : "opacity-0")} />
-                    {display}
+                    <Check className={cn("mr-2 h-4 w-4 shrink-0", value === display ? "opacity-100" : "opacity-0")} />
+                    <span className="truncate flex-1">{port.name}, {port.country}</span>
+                    <span className="ml-2 font-mono text-label text-muted-foreground shrink-0">{port.code}</span>
                   </CommandItem>
                 );
               })}

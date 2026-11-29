@@ -12,6 +12,14 @@ export const PORTAL_NAV_ITEMS: PortalNavItem[] = [
   { label: "Embarques", href: ROUTES.PORTAL_EMBARQUES, icon: Ship },
   { label: "Cotizaciones", href: ROUTES.PORTAL_COTIZACIONES, icon: ClipboardList },
   { label: "Facturas", href: ROUTES.PORTAL_FACTURAS, icon: Receipt },
+  { label: "Perfil", href: ROUTES.PORTAL_PERFIL, icon: User },
+];
+
+export const PORTAL_DESKTOP_NAV_ITEMS: PortalNavItem[] = [
+  { label: "Inicio", href: ROUTES.PORTAL, icon: LayoutDashboard },
+  { label: "Embarques", href: ROUTES.PORTAL_EMBARQUES, icon: Ship },
+  { label: "Cotizaciones", href: ROUTES.PORTAL_COTIZACIONES, icon: ClipboardList },
+  { label: "Facturas", href: ROUTES.PORTAL_FACTURAS, icon: Receipt },
   { label: "Estado de cuenta", href: ROUTES.PORTAL_ESTADO_CUENTA, icon: Wallet },
   { label: "Perfil", href: ROUTES.PORTAL_PERFIL, icon: User },
 ];
@@ -27,7 +35,7 @@ export const PORTAL_BREADCRUMB_MAP: Record<string, string> = {
 
 export function getActiveSectionLabel(pathname: string): string | null {
   if (pathname === ROUTES.PORTAL) return "Inicio";
-  for (const item of PORTAL_NAV_ITEMS) {
+  for (const item of PORTAL_DESKTOP_NAV_ITEMS) {
     if (item.href !== ROUTES.PORTAL && pathname.startsWith(item.href)) return item.label;
   }
   return null;

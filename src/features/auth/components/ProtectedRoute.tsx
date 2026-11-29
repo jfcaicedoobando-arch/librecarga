@@ -29,12 +29,12 @@ export function ProtectedRoute({ children, allowedRoles, inline = false }: Prote
     // A1/M-2 (fail-closed): sin rol resuelto NO se monta Layout ni módulo interno.
     (!effectiveRole || (allowedRoles !== undefined && !anyRoleSatisfies(allowedRoles, effectiveRole)));
 
-  // Aviso al usuario por qué fue redirigido, en lugar de un silencio total.
+  // Aviso al usuario por qué fue redirigido por falta de permisos (no cuando hubo error de carga).
   useEffect(() => {
-    if (sinAcceso) {
+    if (sinAcceso && !profileError) {
       notifyWarning(undefined, { title: "No tienes acceso a esa sección" });
     }
-  }, [sinAcceso, location.pathname]);
+  }, [sinAcceso, profileError, location.pathname]);
 
   if (loading) {
     return <RouteLoadingSkeleton inline={inline} />;

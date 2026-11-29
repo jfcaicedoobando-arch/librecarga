@@ -50,12 +50,12 @@ export function NotificacionesPopover() {
               className="relative min-h-11 min-w-11 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
               aria-label={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : "Notificaciones"}
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-4 w-4" aria-hidden="true" />
               {noLeidas > 0 && (
                 <Badge
                   variant="destructive"
                   aria-hidden="true"
-                  className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full"
+                  className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
                 >
                   {noLeidas > 9 ? "9+" : noLeidas}
                 </Badge>
@@ -70,7 +70,7 @@ export function NotificacionesPopover() {
 
       <PopoverContent
         align="end"
-        className="w-80 p-0"
+        className="w-[min(22rem,calc(100vw-24px))] p-0"
         aria-labelledby={headingId}
         onOpenAutoFocus={(event) => {
           if (!headerRef.current) return;
@@ -125,7 +125,7 @@ export function NotificacionesPopover() {
                     onClick={() => handleClick(n)}
                     aria-expanded={n.enlace ? undefined : avisoAbierto === n.id}
                     aria-controls={n.enlace ? undefined : `${headingId}-aviso-${n.id}`}
-                    className={`w-full text-left px-3 py-2 hover:bg-muted/60 transition-colors ${
+                    className={`w-full min-h-[44px] text-left px-3 py-2.5 hover:bg-muted/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                       !n.leida ? "bg-accent/10" : ""
                     }`}
                   >

@@ -39,46 +39,46 @@ export default function DireccionDashboard() {
         <DashboardSkeleton kpis={3} showHeader={false} />
       ) : error ? (
         <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
+          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>No se pudieron cargar los KPIs</AlertTitle>
           <AlertDescription className="space-y-3">
             <p>{(error as Error).message}</p>
-            <Button variant="outline" size="sm" onClick={() => { void refetch(); }}>
+            <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={() => { void refetch(); }}>
               Reintentar
             </Button>
           </AlertDescription>
         </Alert>
       ) : !data ? (
         <Alert>
-          <AlertTriangle className="h-4 w-4" />
+          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>Sin información</AlertTitle>
           <AlertDescription className="space-y-3">
             <p>Todavía no hay datos suficientes para calcular los KPIs.</p>
-            <Button variant="outline" size="sm" onClick={() => { void refetch(); }}>
+            <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={() => { void refetch(); }}>
               Reintentar
             </Button>
           </AlertDescription>
         </Alert>
       ) : (
-        <>
+        <div className="space-y-6">
           <HeroCards hero={data.hero} />
           <TotalesPeriodoCard totales={totales.data} desdeIso={totales.desdeIso}
             isLoading={totales.isLoading} isError={totales.isError} isFetching={totales.isFetching}
             onRetry={() => void totales.refetch()} />
 
-          <section className="space-y-2">
-            <SectionHeading variant="overline">Rentabilidad</SectionHeading>
+          <section aria-labelledby="dir-rentabilidad-heading" className="space-y-2.5">
+            <SectionHeading id="dir-rentabilidad-heading" variant="overline">Rentabilidad</SectionHeading>
             <RentabilidadSection margen6m={data.margen_6m} porModo={data.margen_por_modo} />
           </section>
-          <section className="space-y-2">
-            <SectionHeading variant="overline">Riesgo y cartera</SectionHeading>
+          <section aria-labelledby="dir-cartera-heading" className="space-y-2.5">
+            <SectionHeading id="dir-cartera-heading" variant="overline">Riesgo y cartera</SectionHeading>
             <CarteraSection antiguedad={data.antiguedad} topClientes={data.top_clientes} />
           </section>
-          <section className="space-y-2">
-            <SectionHeading variant="overline">Pulso del negocio</SectionHeading>
+          <section aria-labelledby="dir-pulso-heading" className="space-y-2.5">
+            <SectionHeading id="dir-pulso-heading" variant="overline">Pulso del negocio</SectionHeading>
             <PulsoSection pulso={data.pulso} />
           </section>
-        </>
+        </div>
       )}
     </PageContainer>
   );

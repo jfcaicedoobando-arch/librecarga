@@ -2,10 +2,11 @@
  * Encabezado del detalle de proveedor (título, badges y acciones).
  * Vive aparte para respetar el límite de 200 líneas de la ruta.
  */
-import { Truck, Pencil, Trash2, MoreHorizontal } from "lucide-react";
+import { Truck, Pencil, Trash2, MoreHorizontal, AlertTriangle } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DetailHeader } from "@/components/shared/DetailHeader";
@@ -36,6 +37,7 @@ export function ProveedorDetalleHeader({
 }: Props) {
   const { effectiveRole } = useAuth();
   const provisional = proveedor.estado_alta === "provisional";
+  const puedeAprobar = provisional && puedeAprobarProveedor(effectiveRole);
   return (
     <DetailHeader
       backTo={volver}
@@ -49,22 +51,26 @@ export function ProveedorDetalleHeader({
           <Badge variant="outline" className="font-normal">
             {esNacional ? "Nacional" : "Extranjero"}
           </Badge>
-          {provisional && <Badge variant="destructive">Provisional · pendiente de Contabilidad</Badge>}
+          {provisional && <Badge variant="warning">Provisional · pendiente de Contabilidad</Badge>}
         </div>
       }
       meta={provisional ? (
-        <div className="space-y-2 text-body-sm text-muted-foreground">
-          <p>Puede usarse para capturar tarifas. Mientras siga provisional, no se podrán registrar sus facturas ni pagos.</p>
-          <p>Antes de aprobar, Contabilidad debe completar en Editar: RFC / Tax ID, contacto, correo y al menos uno de estos datos bancarios: CLABE, SWIFT o IBAN.</p>
-          <p>Aprobar retira sólo el bloqueo por alta provisional; las facturas y los pagos conservan sus demás validaciones.</p>
-        </div>
+        <Alert variant="warning" className="w-full">
+          <AlertTriangle className="size-4" />
+          <AlertTitle>Alta provisional: faltan validaciones para facturar o pagar</AlertTitle>
+          <AlertDescription className="space-y-1 text-body-sm">
+            <p>Puede usarse para capturar tarifas. Mientras siga provisional, no se podrán registrar sus facturas ni pagos.</p>
+            <p>Antes de aprobar, Contabilidad debe completar en Editar: RFC / Tax ID, contacto, correo y al menos uno de estos datos bancarios: CLABE, SWIFT o IBAN.</p>
+            <p>Aprobar retira sólo el bloqueo por alta provisional; las facturas y los pagos conservan sus demás validaciones.</p>
+          </AlertDescription>
+        </Alert>
       ) : undefined}
       trailing={canEdit ? (
         <>
-          {provisional && puedeAprobarProveedor(effectiveRole) && (
+          {puedeAprobar && (
             <AprobarProveedorButton proveedorId={proveedor.id} nombre={nombreFmt} />
           )}
-          <Button size="sm" onClick={onEditar}>
+          <Button size="sm" variant={puedeAprobar ? "outline" : "default"} className="min-h-9" onClick={onEditar}>
             <Pencil className="mr-2 h-4 w-4" /> Editar
           </Button>
           {esNacional && (

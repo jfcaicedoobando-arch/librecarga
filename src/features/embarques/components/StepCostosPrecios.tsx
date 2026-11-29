@@ -165,17 +165,17 @@ export function StepCostosPrecios(props: Props) {
         <PreviewFiscalEmbarque conceptos={conceptosVenta} clienteId={watch("clienteId")} embarqueId={embarqueId} />
         <Card>
           <CardContent className="p-4 space-y-3">
-            <div className="grid grid-cols-3 gap-4 text-center">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:text-center">
               <div>
-                <p className="text-body-sm text-muted-foreground" id="tc-usd-label">Tipo de Cambio USD</p>
-                <Input aria-label="Tipo de Cambio USD" {...register('tipoCambioUSD')} inputMode="decimal" className="text-center mt-1 [appearance:textfield]" />
+                <label htmlFor="tc-usd-input" className="block text-body-sm text-muted-foreground">Tipo de Cambio USD</label>
+                <Input id="tc-usd-input" {...register('tipoCambioUSD')} inputMode="decimal" className="mt-1 min-h-10 sm:text-center [appearance:textfield]" />
                 <p className="text-label text-muted-foreground mt-1">
                   {tcOrigen ?? "Captura el tipo de cambio del día"}
                 </p>
               </div>
               <div>
-                <p className="text-body-sm text-muted-foreground" id="tc-eur-label">Tipo de Cambio EUR</p>
-                <Input aria-label="Tipo de Cambio EUR" {...register('tipoCambioEUR')} inputMode="decimal" className="text-center mt-1 [appearance:textfield]" />
+                <label htmlFor="tc-eur-input" className="block text-body-sm text-muted-foreground">Tipo de Cambio EUR</label>
+                <Input id="tc-eur-input" {...register('tipoCambioEUR')} inputMode="decimal" className="mt-1 min-h-10 sm:text-center [appearance:textfield]" />
               </div>
               <div className="min-w-0">
                 <p className="text-body-sm text-muted-foreground">Utilidad Estimada (USD)</p>

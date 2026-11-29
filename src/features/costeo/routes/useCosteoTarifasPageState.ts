@@ -15,25 +15,29 @@ import { todayLocalISO } from "@/lib/date/today";
 export type ViewMode = "agrupada" | "tabla";
 const DEFAULT_APROB: AprobacionFiltro = "todas";
 const DEFAULT_ESTADO: EstadoFiltro = "todas";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function readViewMode(): ViewMode {
   return safeLocalStorage.getItem(STORAGE_KEYS.tarifasViewMode) === "tabla" ? "tabla" : "agrupada";
 }
 
 function readAprobacionFromUrl(value: string | null): AprobacionFiltro {
   return value === "borrador" || value === "vigente" || value === "programada" || value === "rechazada"
-    ? value
-    : DEFAULT_APROB;
+    ? value : DEFAULT_APROB;
 }
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function useCosteoTarifasPageState() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { organizationId } = useOrgActiva();
   const rutaIdFromUrl = searchParams.get("ruta") ?? undefined;
-
   const [estado, setEstado] = useState<EstadoFiltro>(DEFAULT_ESTADO);
   const aprobacion = readAprobacionFromUrl(searchParams.get("aprobacion"));
+  const [agenteId, setAgenteId] = useState("todos");
+  const [tipoId, setTipoId] = useState("todos");
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroPorVencer, setSoloPorVencer] = useState(false);
+  const soloPorVencer = filtroPorVencer && aprobacion !== "programada" && aprobacion !== "borrador";
+
   const cambiarAprobacion = useCallback((valor: AprobacionFiltro) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -41,14 +45,9 @@ export function useCosteoTarifasPageState() {
       else next.set("aprobacion", valor);
       return next;
     });
-    if (valor === "programada") setSoloPorVencer(false);
+    if (valor === "programada" || valor === "borrador") setSoloPorVencer(false);
   }, [setSearchParams]);
-  const [agenteId, setAgenteId] = useState<string>("todos");
-  const [tipoId, setTipoId] = useState<string>("todos");
-  const [busqueda, setBusqueda] = useState("");
-  // P1-3: filtro explícito "Por vencer ≤ 7 días" (no es sinónimo de Vigentes).
-  const [filtroPorVencer, setSoloPorVencer] = useState(false);
-  const soloPorVencer = filtroPorVencer && aprobacion !== "programada" && aprobacion !== "borrador";
+
   const [open, setOpen] = useState(false);
   const [initial, setInitial] = useState<Partial<TarifaInput> | undefined>();
   const [editId, setEditId] = useState<string | undefined>();
@@ -70,26 +69,25 @@ export function useCosteoTarifasPageState() {
     [estado, agenteId, tipoId, rutaIdFromUrl],
   );
 
-  const { data: tarifas = [], isLoading, isError, refetch } = useCosteoTarifas(tarifaFilters);
+  const { data: tarifas = [], isLoading, isFetching, isError, refetch } = useCosteoTarifas(tarifaFilters);
   const { eliminar } = useCosteoTarifaMutations();
   const { tarifasFiltradas, pendientesCount, programadasCount } = useMemo(
     () => seleccionarTarifasCatalogo(tarifas, { aprobacion, busqueda, soloPorVencer }, todayLocalISO()),
     [tarifas, aprobacion, busqueda, soloPorVencer],
   );
 
-  const hasActiveFilters =
-    aprobacion !== DEFAULT_APROB ||
-    estado !== DEFAULT_ESTADO ||
-    agenteId !== "todos" ||
-    tipoId !== "todos" ||
-    soloPorVencer ||
-    !!rutaIdFromUrl ||
-    busqueda.trim() !== "";
+  const activeFiltersCount =
+    Number(aprobacion !== DEFAULT_APROB) +
+    Number(estado !== DEFAULT_ESTADO) +
+    Number(agenteId !== "todos") +
+    Number(tipoId !== "todos") +
+    Number(soloPorVencer) +
+    Number(Boolean(rutaIdFromUrl)) +
+    Number(busqueda.trim() !== "");
+  const hasActiveFilters = activeFiltersCount > 0;
 
   const activeKpi: "pendientes" | "porVencer" | null =
-    aprobacion === "borrador" ? "pendientes"
-      : soloPorVencer ? "porVencer"
-      : null;
+    aprobacion === "borrador" ? "pendientes" : soloPorVencer ? "porVencer" : null;
 
   const clearAll = useCallback(() => {
     setEstado(DEFAULT_ESTADO);
@@ -97,7 +95,6 @@ export function useCosteoTarifasPageState() {
     setTipoId("todos");
     setBusqueda("");
     setSoloPorVencer(false);
-    // P2-A2: "Limpiar filtros" también quita la ruta y la aprobación del URL.
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete("ruta");
@@ -124,33 +121,22 @@ export function useCosteoTarifasPageState() {
     (id: string): CosteoTarifaRow | undefined => tarifas.find((x) => x.id === id),
     [tarifas],
   );
-
   const setAEliminar = useCallback((id: string | null) => {
     guardarTarifaAEliminar(id ? findTarifa(id) ?? null : null);
   }, [findTarifa]);
-
   const duplicar = useCallback((id: string) => {
     const t = findTarifa(id);
-    if (!t) return;
-    openFormFrom(undefined, {
-      ...buildInitialFromTarifa(t),
-      vigente_desde: todayLocalISO(),
-    });
+    if (t) openFormFrom(undefined, { ...buildInitialFromTarifa(t), vigente_desde: todayLocalISO() });
   }, [findTarifa, openFormFrom]);
-
   const editar = useCallback((id: string) => {
     const t = findTarifa(id);
-    if (!t) return;
-    openFormFrom(id, buildInitialFromTarifa(t));
+    if (t) openFormFrom(id, buildInitialFromTarifa(t));
   }, [findTarifa, openFormFrom]);
-
-  // P2-A3: desde una ruta filtrada, "Nueva tarifa" la preselecciona.
   const nuevo = useCallback(
     () => openFormFrom(undefined, rutaIdFromUrl && UUID_RE.test(rutaIdFromUrl) ? { ruta_id: rutaIdFromUrl } : undefined),
     [openFormFrom, rutaIdFromUrl],
   );
 
-  // P2-A4: cada KPI restablece los filtros incompatibles con su universo.
   const onFilterPendientes = useCallback(() => {
     setSoloPorVencer(false);
     setEstado(DEFAULT_ESTADO);
@@ -163,35 +149,15 @@ export function useCosteoTarifasPageState() {
   }, [cambiarAprobacion]);
 
   return {
-    // url
-    rutaIdFromUrl,
-    clearRutaUrl,
-    // datos
-    tarifas,
-    tarifasFiltradas,
-    isLoading,
-    isError,
-    refetch,
-    pendientesCount,
-    programadasCount,
-    // filtros
-    estado, setEstado,
-    aprobacion, setAprobacion: cambiarAprobacion,
-    agenteId, setAgenteId,
-    tipoId, setTipoId,
-    busqueda, setBusqueda,
-    soloPorVencer, setSoloPorVencer,
-    hasActiveFilters,
-    clearAll,
-    activeKpi,
-    onFilterPendientes,
-    onFilterPorVencer,
-    // vista
+    rutaIdFromUrl, clearRutaUrl,
+    tarifas, tarifasFiltradas, isLoading, isFetching, isError, refetch,
+    pendientesCount, programadasCount,
+    estado, setEstado, aprobacion, setAprobacion: cambiarAprobacion,
+    agenteId, setAgenteId, tipoId, setTipoId, busqueda, setBusqueda,
+    soloPorVencer, setSoloPorVencer, activeFiltersCount, hasActiveFilters,
+    clearAll, activeKpi, onFilterPendientes, onFilterPorVencer,
     viewMode, changeView,
-    // form
-    open, setOpen, initial, editId,
-    nuevo, editar, duplicar,
-    // delete
+    open, setOpen, initial, editId, nuevo, editar, duplicar,
     aEliminar, setAEliminar, eliminar,
   };
 }

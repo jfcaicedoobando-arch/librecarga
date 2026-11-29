@@ -1,37 +1,64 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
+import { getStatusVisual } from "@/lib/status/statusRegistry";
+import { labelEstadoEmbarque } from "@/features/embarques/constants/estadoEmbarqueLabels";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { value: "resumen", label: "Resumen" },
-  { value: "tracking", label: "Tracking" },
-  { value: "documentos", label: "Documentos" },
-  { value: "costos", label: "Costos" },
-  { value: "garantias", label: "Demoras y Garantías" },
-  { value: "seguros", label: "Seguros" },
-  { value: "facturacion", label: "Facturación" },
-  { value: "conciliacion", label: "Conciliación" },
-  { value: "pnl", label: "Utilidad" },
-  { value: "cierre", label: "Cierre" },
-  { value: "notas", label: "Notas y actividad" },
+  { value: "resumen", label: "Resumen", group: "operacion" },
+  { value: "tracking", label: "Tracking", group: "operacion" },
+  { value: "documentos", label: "Documentos", group: "operacion" },
+  { value: "costos", label: "Costos", group: "finanzas" },
+  { value: "garantias", label: "Demoras y Garantías", group: "finanzas" },
+  { value: "seguros", label: "Seguros", group: "finanzas" },
+  { value: "facturacion", label: "Facturación", group: "finanzas" },
+  { value: "conciliacion", label: "Conciliación", group: "finanzas" },
+  { value: "pnl", label: "Utilidad", group: "finanzas" },
+  { value: "cierre", label: "Cierre", group: "cierre" },
+  { value: "notas", label: "Notas y actividad", group: "cierre" },
 ] as const;
 
+export type EmbarqueTabValue = (typeof TABS)[number]["value"];
+
+interface Props {
+  mostrarGarantias?: boolean;
+  soloHistorico?: boolean;
+  folio?: string;
+  estadoVisual?: string;
+  pendientes?: Partial<Record<EmbarqueTabValue, number>>;
+}
+
 /**
- * Barra de pestañas del detalle de embarque (11 pestañas).
- *
- * v13.139.18 (F-04 auditoría 3): 11 tabs desbordaban a 2ª línea con flex-wrap.
- * Cambiamos a scroll horizontal nativo con scrollbar fino para mantener todas
- * las tabs en una sola fila sin partir el header.
- * v13.823.25 (fold 692px): máscara de degradado en el borde derecho.
- * v13.823.26 (auditoría scroll poco visible): el scrollbar nativo es
- * demasiado sutil como única affordance. Se agregan degradados en ambos
- * bordes (según haya contenido oculto a cada lado) y flechas de
- * desplazamiento accesibles (`aria-label`) que sólo aparecen cuando hay algo
- * que desplazar; en lg+ todas las pestañas caben y no se muestran.
+ * Barra sticky de pestañas del detalle de embarque (11 pestañas en grupos
+ * Operación | Finanzas | Cierre). Mantiene folio y estatus visibles al hacer
+ * scroll, degradados y flechas de desplazamiento accesibles (`aria-label`).
  */
-export function EmbarqueDetalleTabsBar({ mostrarGarantias = true, soloHistorico = false }: { mostrarGarantias?: boolean; soloHistorico?: boolean }) {
+function ScrollArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => void }) {
+  const Icon = dir === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="icon"
+      aria-label={dir === "left" ? "Desplazar pestañas hacia la izquierda" : "Desplazar pestañas hacia la derecha"}
+      onClick={onClick}
+      className={cn(
+        "absolute top-1/2 z-10 h-7 w-7 -translate-y-1/2 rounded-full shadow-raised",
+        dir === "left" ? "left-0" : "right-0",
+      )}
+    >
+      <Icon className="size-4" />
+    </Button>
+  );
+}
+
+export function EmbarqueDetalleTabsBar({
+  mostrarGarantias = true, soloHistorico = false, folio, estadoVisual, pendientes,
+}: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -90,72 +117,55 @@ export function EmbarqueDetalleTabsBar({ mostrarGarantias = true, soloHistorico 
   const scrollBy = (delta: number) => scrollRef.current?.scrollBy({ left: delta, behavior: "smooth" });
 
 
-  return (
-    // TABS-UX-01: el espacio de las flechas se reserva FUERA del área
-    // desplazable; antes el `pl-8` viajaba con el contenido y la flecha
-    // izquierda tapaba el texto de la primera pestaña visible.
-    <div
-      className={cn(
-        "relative",
-        canScrollLeft && "pl-8",
-        canScrollRight && "pr-8",
-      )}
-    >
-      {canScrollLeft && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label="Desplazar pestañas hacia la izquierda"
-          onClick={() => scrollBy(-160)}
-          className="absolute left-0 top-1/2 z-10 h-7 w-7 -translate-y-1/2 rounded-full shadow-raised"
-        >
-          <ChevronLeft className="size-4" />
-        </Button>
-      )}
-      <div
-        ref={scrollRef}
-        className={cn(
-          // v13.823.336: sin scrollbar nativo permanente; la affordance son
-          // las flechas y el degradado, visibles también en escritorio.
-          "w-full overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-          // TABS-UX-02: `calc` requiere espacios (escritos con `_` en Tailwind).
-          canScrollLeft && canScrollRight && "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_calc(100%_-_24px),transparent_100%)]",
-          canScrollLeft && !canScrollRight && "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_100%)]",
-          !canScrollLeft && canScrollRight && "[mask-image:linear-gradient(to_right,black_0,black_calc(100%_-_24px),transparent_100%)]",
+  const visibleTabs = TABS.filter((tab) => tab.value !== "garantias" || mostrarGarantias);
+  const maskClass = canScrollLeft && canScrollRight
+    ? "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_calc(100%_-_24px),transparent_100%)]"
+    : canScrollLeft
+      ? "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_100%)]"
+      : canScrollRight
+        ? "[mask-image:linear-gradient(to_right,black_0,black_calc(100%_-_24px),transparent_100%)]"
+        : "";
 
+  return (
+    <div
+      data-testid="embarque-sticky-tabs-bar"
+      className="sticky top-0 z-20 -mx-4 border-b border-border/70 bg-background/95 px-4 py-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 sm:-mx-6 sm:px-6"
+    >
+      <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-3">
+        {(folio || estadoVisual) && (
+          <div className="flex shrink-0 items-center gap-2 lg:border-r lg:border-border/70 lg:pr-3">
+            {folio && <span className="max-w-[180px] truncate font-mono text-body-sm font-semibold text-foreground">{folio}</span>}
+            {estadoVisual && (
+              <Badge className={cn("shrink-0 px-2 py-0.5 text-label font-medium", getStatusVisual("embarque", estadoVisual).badgeClass)}>
+                {labelEstadoEmbarque(estadoVisual)}
+              </Badge>
+            )}
+          </div>
         )}
-      >
-        <TabsList
-          className={cn(
-            "gap-1 inline-flex w-max flex-nowrap",
-          )}
-          data-testid="embarque-detalle-tabs"
-        >
-          {TABS.filter((tab) => tab.value !== "garantias" || mostrarGarantias).map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              data-testid={`tab-${tab.value}`}
-              className="whitespace-nowrap"
-            >
-              {tab.value === "garantias" && soloHistorico ? "Histórico marítimo" : tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className={cn("relative min-w-0 flex-1", canScrollLeft && "pl-8", canScrollRight && "pr-8")}>
+          {canScrollLeft && <ScrollArrow dir="left" onClick={() => scrollBy(-160)} />}
+          <div
+            ref={scrollRef}
+            className={cn("w-full overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", maskClass)}
+          >
+            <TabsList className="inline-flex w-max flex-nowrap gap-1" data-testid="embarque-detalle-tabs">
+              {visibleTabs.map((tab, idx) => {
+                const showDivider = idx > 0 && visibleTabs[idx - 1].group !== tab.group;
+                const label = tab.value === "garantias" && soloHistorico ? "Histórico marítimo" : tab.label;
+                return (
+                  <Fragment key={tab.value}>
+                    {showDivider && <span role="separator" aria-orientation="vertical" className="mx-1 h-4 w-px shrink-0 self-center bg-border/80" />}
+                    <TabsTrigger value={tab.value} data-testid={`tab-${tab.value}`} data-tab-group={tab.group} className="whitespace-nowrap">
+                      <DetailTabLabel count={pendientes?.[tab.value]} tone="warning">{label}</DetailTabLabel>
+                    </TabsTrigger>
+                  </Fragment>
+                );
+              })}
+            </TabsList>
+          </div>
+          {canScrollRight && <ScrollArrow dir="right" onClick={() => scrollBy(160)} />}
+        </div>
       </div>
-      {canScrollRight && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          aria-label="Desplazar pestañas hacia la derecha"
-          onClick={() => scrollBy(160)}
-          className="absolute right-0 top-1/2 z-10 h-7 w-7 -translate-y-1/2 rounded-full shadow-raised"
-        >
-          <ChevronRight className="size-4" />
-        </Button>
-      )}
     </div>
   );
 }

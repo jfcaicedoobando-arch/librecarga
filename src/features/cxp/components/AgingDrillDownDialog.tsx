@@ -4,13 +4,10 @@
  */
 import { useMemo, useState } from "react";
 import { FileText, X, AlertTriangle } from "lucide-react";
-import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Button } from "@/components/ui/button";
-
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { dialogSize } from "@/components/shared/utils/dialogTokens";
 import { defineColumns } from "@/components/shared/DataTable";
@@ -21,20 +18,55 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { CxpAgingRow } from "@/features/cxp/services/cxpAging";
 import { bucketDeDias, BUCKET_LABELS, BUCKET_TONE, type CubetaAging } from "./agingBuckets";
 import { ToneBadge } from "@/components/shared/ToneBadge";
-
 import { todayLocalISO } from "@/lib/date/today";
 import { AgingKpiRow, FacturaAgingCard } from "./AgingDrillDownDialog.parts";
 import { AgingActionBar } from "@/components/shared/AgingActionBar";
 import { CUBETAS_AGING } from "@/lib/aging/buckets";
-
-const opciones = [{ value: "todas" as const, label: "Todas" },
-  ...CUBETAS_AGING.map((value) => ({ value, label: value === "mas_90" ? ">90 d" : BUCKET_LABELS[value] })),
-];
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { clasificarAFecha } from "@/lib/aging/reportScope";
 import { toCsv } from "@/lib/csv/serializeCsv";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { notifySuccess } from "@/lib/ui/appFeedback";
+
+const opciones = [
+  { value: "todas" as const, label: "Todas" },
+  ...CUBETAS_AGING.map((value) => ({ value, label: value === "mas_90" ? ">90 d" : BUCKET_LABELS[value] })),
+];
+
+const COLUMNS = defineColumns<FacturaCxP>([
+  { id: "folio_prov", header: "Folio prov.", cell: ({ row }) => <span className="font-mono text-body-sm">{row.original.folio_proveedor}</span> },
+  { id: "emision", header: "Emisión", cell: ({ row }) => formatDate(row.original.fecha_emision) },
+  { id: "vencimiento", header: "Vencimiento", cell: ({ row }) => row.original.fecha_vencimiento ? formatDate(row.original.fecha_vencimiento) : "—" },
+  {
+    id: "dias", header: "Días",
+    cell: ({ row }) => {
+      const bucket = bucketDeDias(row.original.dias_vencido);
+      return (
+        <div className="flex items-center gap-1.5">
+          <span className="tabular-nums text-body">{row.original.dias_vencido > 0 ? `+${row.original.dias_vencido}` : row.original.dias_vencido}</span>
+          <ToneBadge tone={BUCKET_TONE[bucket]}>{BUCKET_LABELS[bucket]}</ToneBadge>
+        </div>
+      );
+    },
+  },
+  { id: "saldo", header: "Saldo", cell: ({ row }) => <span className="tabular-nums font-medium">{formatCurrency(row.original.saldo, row.original.moneda)}</span> },
+]);
+
+function exportarCsvAging(filtradas: FacturaCxP[], proveedor: CxpAgingRow, fechaReferencia: string, cubeta: CubetaAging | "todas") {
+  const headers = ["Folio proveedor", "Emisión", "Vencimiento", "Días", "Cubeta", "Moneda", "Saldo", "Fecha para antigüedad", "Filtro de cubeta"];
+  const dataRows = filtradas.map((f) => {
+    const bucket = bucketDeDias(f.dias_vencido);
+    return [
+      f.folio_proveedor ?? "", f.fecha_emision ?? "", f.fecha_vencimiento ?? "",
+      String(f.dias_vencido), BUCKET_LABELS[bucket], f.moneda, String(f.saldo),
+      fechaReferencia, cubeta === "todas" ? "Todas las cubetas" : BUCKET_LABELS[cubeta],
+    ];
+  });
+  const slug = proveedor.proveedor_nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30);
+  const filename = `aging-${slug}-${fechaReferencia}.csv`;
+  descargarBlob(new Blob([`\uFEFF${toCsv(headers, dataRows, ",", [3, 6])}`], { type: "text/csv;charset=utf-8;" }), filename);
+  notifySuccess(undefined, { title: "CSV descargado", description: `${filename} · ${filtradas.length} fila(s)` });
+}
 
 interface Props {
   proveedor: CxpAgingRow | null;
@@ -44,144 +76,103 @@ interface Props {
   fechaReferencia?: string;
 }
 
+function AgingHeader({ proveedor, detalleDisponible, count, fechaReferencia }: {
+  proveedor: CxpAgingRow | null;
+  detalleDisponible: boolean;
+  count: number;
+  fechaReferencia: string;
+}) {
+  return (
+    <DialogHeader className="px-6 pt-5 pb-4 border-b bg-muted/30 space-y-1">
+      <div className="flex items-center gap-3 flex-wrap">
+        <FileText className="size-5 text-accent" aria-hidden />
+        <DialogTitle className="text-primary">Facturas con saldo</DialogTitle>
+        {proveedor && detalleDisponible && (
+          <Badge variant="neutral" size="sm" className="font-mono tabular-nums">
+            {count} factura{count === 1 ? "" : "s"}
+          </Badge>
+        )}
+        {proveedor && <Badge variant="outline" size="sm">{proveedor.moneda}</Badge>}
+      </div>
+      <DialogDescription>
+        Facturas abiertas del proveedor clasificadas al {formatDate(fechaReferencia)} en la cubeta seleccionada.
+      </DialogDescription>
+      {proveedor && <p className="text-body-sm font-medium text-foreground">{proveedor.proveedor_nombre}</p>}
+    </DialogHeader>
+  );
+}
+
+function AgingTableBody({ proveedor, isError, isLoading, isFetching, refetch, filtradas }: {
+  proveedor: CxpAgingRow | null;
+  isError: boolean;
+  isLoading: boolean;
+  isFetching: boolean;
+  refetch: () => void;
+  filtradas: FacturaCxP[];
+}) {
+  if (!proveedor) {
+    return (
+      <div className="flex items-center gap-2 text-body text-muted-foreground py-8 justify-center">
+        <AlertTriangle className="size-4" aria-hidden /> Selecciona un proveedor.
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <ErrorStateInline title="No se pudieron consultar las facturas del proveedor"
+        message="Reintenta para actualizar la cubeta seleccionada." onRetry={refetch} retrying={isFetching} />
+    );
+  }
+  return (
+    <ResponsiveDataTable<FacturaCxP> columns={COLUMNS} data={filtradas} isLoading={isLoading}
+      rowKey={(f) => f.id} mobileCard={(factura) => <FacturaAgingCard factura={factura} />}
+      emptyMessage="Este proveedor no tiene facturas con saldo en esta cubeta"
+      density={TABLE_DENSITY.embebida} striped hoverable />
+  );
+}
+
 function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "todas", fechaReferencia = todayLocalISO() }: Props) {
   const [cubeta, setCubeta] = useState<CubetaAging | "todas">(cubetaInicial);
   const { data: facturas = [], isLoading, isError, isFetching, refetch } = useFacturasCxP(
     proveedor ? { proveedor_id: proveedor.proveedor_id, moneda: proveedor.moneda } : {},
   );
-
   const moneda = proveedor?.moneda;
-  const abiertas = useMemo(() => clasificarAFecha(facturas, fechaReferencia).filter((f) => f.saldo > 0.005 && f.moneda === moneda), [facturas, moneda, fechaReferencia]);
-  const filtradas = useMemo(() => {
-    if (cubeta === "todas") return abiertas;
-    return abiertas.filter((f) => bucketDeDias(f.dias_vencido) === cubeta);
-  }, [abiertas, cubeta]);
-
-  const columns = useMemo(() => defineColumns<FacturaCxP>([
-    {
-      id: "folio_prov", header: "Folio prov.",
-      cell: ({ row }) => <span className="font-mono text-body-sm">{row.original.folio_proveedor}</span>,
-    },
-    { id: "emision", header: "Emisión", cell: ({ row }) => formatDate(row.original.fecha_emision) },
-    {
-      id: "vencimiento", header: "Vencimiento",
-      cell: ({ row }) => row.original.fecha_vencimiento ? formatDate(row.original.fecha_vencimiento) : "—",
-    },
-    {
-      id: "dias", header: "Días",
-      cell: ({ row }) => {
-        const bucket = bucketDeDias(row.original.dias_vencido);
-        return (
-          <div className="flex items-center gap-1.5">
-            <span className="tabular-nums text-body">
-              {row.original.dias_vencido > 0 ? `+${row.original.dias_vencido}` : row.original.dias_vencido}
-            </span>
-            <ToneBadge tone={BUCKET_TONE[bucket]}>{BUCKET_LABELS[bucket]}</ToneBadge>
-          </div>
-        );
-      },
-    },
-    {
-      id: "saldo", header: "Saldo",
-      cell: ({ row }) => (
-        <span className="tabular-nums font-medium">
-          {formatCurrency(row.original.saldo, row.original.moneda)}
-        </span>
-      ),
-    },
-  ]), []);
-
+  const abiertas = useMemo(
+    () => clasificarAFecha(facturas, fechaReferencia).filter((f) => f.saldo > 0.005 && f.moneda === moneda),
+    [facturas, moneda, fechaReferencia],
+  );
+  const filtradas = useMemo(
+    () => (cubeta === "todas" ? abiertas : abiertas.filter((f) => bucketDeDias(f.dias_vencido) === cubeta)),
+    [abiertas, cubeta],
+  );
+  const subtotalVisible = useMemo(() => filtradas.reduce((acc, f) => acc + Number(f.saldo ?? 0), 0), [filtradas]);
   const detalleDisponible = !isLoading && !isError;
   const exportCount = detalleDisponible ? filtradas.length : undefined;
-  const handleExport = () => {
-    if (!detalleDisponible || filtradas.length === 0 || !proveedor) return;
-    const headers = ["Folio proveedor", "Emisión", "Vencimiento", "Días", "Cubeta", "Moneda", "Saldo", "Fecha para antigüedad", "Filtro de cubeta"];
-    const dataRows = filtradas.map((f) => {
-      const bucket = bucketDeDias(f.dias_vencido);
-      return [
-        f.folio_proveedor ?? "", f.fecha_emision ?? "", f.fecha_vencimiento ?? "",
-        String(f.dias_vencido), BUCKET_LABELS[bucket], f.moneda, String(f.saldo),
-        fechaReferencia, cubeta === "todas" ? "Todas las cubetas" : BUCKET_LABELS[cubeta],
-      ];
-    });
-    const slug = proveedor.proveedor_nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30);
-    const filename = `aging-${slug}-${fechaReferencia}.csv`;
-    descargarBlob(
-      new Blob([`\uFEFF${toCsv(headers, dataRows, ",", [3, 6])}`], { type: "text/csv;charset=utf-8;" }),
-      filename,
-    );
-    notifySuccess(undefined, { title: "CSV descargado", description: `${filename} · ${filtradas.length} fila(s)` });
-  };
 
   return (
     <TooltipProvider delayDuration={150}>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`${dialogSize["3xl"]} max-h-[90vh] flex flex-col gap-0 p-0`}>
-          <DialogHeader className="px-6 pt-5 pb-4 border-b bg-muted/30 space-y-1">
-            <div className="flex items-center gap-3 flex-wrap">
-              <FileText className="h-5 w-5 text-accent" aria-hidden />
-              <DialogTitle className="text-primary">
-                Facturas con saldo
-              </DialogTitle>
-              {proveedor && detalleDisponible && (
-                <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-body-sm font-mono font-semibold uppercase tracking-wider border">
-                  {filtradas.length} factura{filtradas.length === 1 ? "" : "s"}
-                </span>
-              )}
-            </div>
-            <DialogDescription>
-              Facturas abiertas del proveedor clasificadas al {formatDate(fechaReferencia)} en la cubeta seleccionada.
-            </DialogDescription>
-            {proveedor && (
-              <p className="text-body-sm text-muted-foreground">{proveedor.proveedor_nombre}</p>
-            )}
-          </DialogHeader>
-
-
+          <AgingHeader proveedor={proveedor} detalleDisponible={detalleDisponible} count={filtradas.length} fechaReferencia={fechaReferencia} />
           {proveedor && (
-            <AgingActionBar
-              options={opciones}
-              cubeta={cubeta}
-              onChange={setCubeta}
-              onExport={handleExport}
-              exportDisabled={!exportCount}
-              exportCount={exportCount}
-            />
+            <AgingActionBar options={opciones} cubeta={cubeta} onChange={setCubeta}
+              onExport={() => { if (detalleDisponible && filtradas.length > 0) exportarCsvAging(filtradas, proveedor, fechaReferencia, cubeta); }}
+              exportDisabled={!exportCount} exportCount={exportCount} />
           )}
-
           {proveedor && <AgingKpiRow proveedor={proveedor} />}
-
           <div className="flex-1 overflow-y-auto px-6 py-4">
-            {!proveedor ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground py-8 justify-center">
-                <AlertTriangle className="h-4 w-4" />
-                Selecciona un proveedor.
-              </div>
-            ) : isError ? (
-              <ErrorStateInline
-                title="No se pudieron consultar las facturas del proveedor"
-                message="Reintenta para actualizar la cubeta seleccionada."
-                onRetry={() => void refetch()}
-                retrying={isFetching}
-              />
-            ) : (
-              <ResponsiveDataTable<FacturaCxP>
-                columns={columns}
-                data={filtradas}
-                isLoading={isLoading}
-                rowKey={(f) => f.id}
-                mobileCard={(factura) => <FacturaAgingCard factura={factura} />}
-                emptyMessage="Este proveedor no tiene facturas con saldo en esta cubeta"
-                density={TABLE_DENSITY.embebida}
-                striped
-                hoverable
-              />
-            )}
+            <AgingTableBody proveedor={proveedor} isError={isError} isLoading={isLoading} isFetching={isFetching}
+              refetch={() => void refetch()} filtradas={filtradas} />
           </div>
-
-          <div className="px-6 py-3 border-t flex justify-end bg-background">
+          <div className="px-6 py-3 border-t flex flex-wrap items-center justify-between gap-2 bg-background">
+            {proveedor && detalleDisponible && filtradas.length > 0 ? (
+              <p className="text-body-sm text-muted-foreground tabular-nums">
+                Subtotal cubeta ({proveedor.moneda}):{" "}
+                <span className="font-semibold text-foreground">{formatCurrency(subtotalVisible, proveedor.moneda)}</span>
+              </p>
+            ) : <span />}
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              <X className="h-4 w-4 mr-1" /> Cerrar
+              <X className="size-4 mr-1" aria-hidden /> Cerrar
             </Button>
           </div>
         </DialogContent>

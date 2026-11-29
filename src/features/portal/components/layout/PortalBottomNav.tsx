@@ -21,21 +21,27 @@ export function PortalBottomNav() {
             <li key={item.href} className="flex">
               <Link
                 to={item.href}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-label font-medium transition-colors w-full min-h-14 ${
+                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 text-label transition-colors w-full min-h-[56px] min-w-[44px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                   isActive
-                    ? "text-accent"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "text-accent font-semibold"
+                    : "text-muted-foreground font-medium hover:text-foreground"
                 }`}
                 aria-current={isActive ? "page" : undefined}
               >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-accent"
+                  />
+                )}
                 <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                    isActive ? "bg-accent/10" : ""
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                    isActive ? "bg-accent/15" : ""
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="leading-none">{item.label}</span>
+                <span className="leading-none truncate max-w-full text-center">{item.label}</span>
               </Link>
             </li>
           );

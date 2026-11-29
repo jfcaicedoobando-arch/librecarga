@@ -63,17 +63,17 @@ export default function Login() {
             La ruta destino se conserva vía location.state.from (LoginForm). */}
         {subtituloAudiencia ? (
           <div className="space-y-4">
-            <div className="text-center text-body-sm text-muted-foreground">
-              <p className="font-medium text-foreground">{subtituloAudiencia}</p>
+            <div className="rounded-lg border bg-muted/40 px-3 py-2.5 text-center text-body-sm text-muted-foreground space-y-0.5">
+              <p className="font-semibold text-foreground">{subtituloAudiencia}</p>
               <p>¿Te invitaron? Abre el enlace recibido para activar tu acceso.</p>
             </div>
             <LoginForm onForgotPassword={() => setForgotOpen(true)} onEmailChange={setLastEmail} />
           </div>
         ) : (
         <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
-            <TabsTrigger value="login">Iniciar sesión</TabsTrigger>
-            <TabsTrigger value="signup">Crear agencia</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 mb-4 h-auto p-1">
+            <TabsTrigger value="login" className="min-h-10 sm:min-h-8">Iniciar sesión</TabsTrigger>
+            <TabsTrigger value="signup" className="min-h-10 sm:min-h-8">Crear agencia</TabsTrigger>
           </TabsList>
 
           <TabsContent value="login">

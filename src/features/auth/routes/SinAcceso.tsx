@@ -56,16 +56,19 @@ export default function SinAcceso() {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-6">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-6 py-8">
       <Seo
         title={`${titulo} · Libre Carga`}
         description="Tu cuenta aún no tiene permisos asignados en Libre Carga."
         ogTitle={`${titulo} · Libre Carga`}
         ogDescription="Tu cuenta aún no tiene permisos asignados en Libre Carga."
       />
-      <div className="max-w-md space-y-5 text-center">
+      <div
+        role={variant === "error-carga" ? "alert" : "status"}
+        className="w-full max-w-md space-y-5 text-center"
+      >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-          <Icono className="h-8 w-8" aria-hidden />
+          <Icono className="h-8 w-8" aria-hidden="true" />
         </div>
         <h1 className="text-display text-foreground">{titulo}</h1>
         <SinAccesoMensaje

@@ -44,15 +44,15 @@ export function PortalNotificationsBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className="relative h-11 w-11 sm:h-9 sm:w-9"
           aria-label={noLeidas ? `Notificaciones, ${noLeidas} sin leer` : "Notificaciones"}
         >
-          <Bell className="h-5 w-5" aria-hidden />
+          <Bell className="h-5 w-5" aria-hidden="true" />
           {noLeidas > 0 && (
             <Badge
               variant="destructive"
               aria-hidden="true"
-              className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-label tabular-nums rounded-full"
+              className="absolute top-0.5 right-0.5 sm:-top-1 sm:-right-1 h-4 min-w-4 px-1 text-label tabular-nums rounded-full"
             >
               {noLeidas > 99 ? "99+" : noLeidas}
             </Badge>
@@ -69,26 +69,29 @@ export function PortalNotificationsBell() {
           headerRef.current.focus();
         }}
       >
-        <div ref={headerRef} tabIndex={-1} className="flex items-center justify-between border-b px-3 py-2">
+        <div ref={headerRef} tabIndex={-1} className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
           <SectionHeading id={headingId} as="h3">Notificaciones</SectionHeading>
           {noLeidas > 0 && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 text-body-sm"
+              className="h-8 gap-1 text-body-sm shrink-0"
               onClick={() => marcarTodas.mutate()}
               loading={marcarTodas.isPending}
             >
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden />
+              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Marcar todas como leídas
             </Button>
           )}
         </div>
         <div className="max-h-80 overflow-y-auto">
           {items.length === 0 ? (
-            <p className="px-3 py-8 text-center text-body-sm text-muted-foreground">
-              Sin notificaciones por ahora.
-            </p>
+            <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
+              <Bell className="h-6 w-6 text-muted-foreground/60" aria-hidden="true" />
+              <p className="text-body-sm text-muted-foreground">
+                Sin notificaciones por ahora.
+              </p>
+            </div>
           ) : (
             <ul className="divide-y">
               {items.map((n) => (

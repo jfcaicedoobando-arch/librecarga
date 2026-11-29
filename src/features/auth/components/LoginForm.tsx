@@ -81,14 +81,15 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
           placeholder="usuario@empresa.com"
           value={email}
           onChange={(e) => { setEmail(e.target.value); onEmailChange?.(e.target.value); if (loginError) setLoginError(null); }}
+          aria-invalid={Boolean(loginError)}
           required
           autoComplete="email"
         />
       </div>
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <Label htmlFor="password">Contraseña</Label>
-          <Button type="button" variant="link" size="sm" onClick={onForgotPassword} className="h-auto p-0 text-xs">
+          <Button type="button" variant="link" size="sm" onClick={onForgotPassword} className="h-auto py-1 px-0 text-xs">
             ¿Olvidaste tu contraseña?
           </Button>
         </div>
@@ -101,31 +102,32 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
             onChange={(e) => { setPassword(e.target.value); if (loginError) setLoginError(null); }}
             onKeyUp={(e) => setCapsOn(e.getModifierState && e.getModifierState("CapsLock"))}
             onKeyDown={(e) => setCapsOn(e.getModifierState && e.getModifierState("CapsLock"))}
+            aria-invalid={Boolean(loginError)}
             required
             /* Ola 9 · B2: el inicio de sesión no impone la política (usuarios
                antiguos pueden tener contraseñas más cortas); la política vive en
                `src/lib/passwords/policy.ts` y aplica en alta/cambio. */
 
             autoComplete="current-password"
-            className="pr-10"
+            className="pr-11"
           />
           <button
             type="button"
             onClick={() => setShowPwd((v) => !v)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"}
-            tabIndex={-1}
+            aria-pressed={showPwd}
           >
-            {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {showPwd ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
         {capsOn && (
-          <p className="text-xs text-warning flex items-center gap-1">
-            <AlertCircle className="h-3 w-3" /> Bloq Mayús está activado
+          <p role="status" className="text-xs text-warning flex items-center gap-1">
+            <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" /> Bloq Mayús está activado
           </p>
         )}
       </div>
-      <Button type="submit" className="w-full" loading={loading}>
+      <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={loading}>
         Iniciar sesión
       </Button>
     </form>

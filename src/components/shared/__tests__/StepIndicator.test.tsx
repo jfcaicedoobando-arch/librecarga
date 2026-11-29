@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { StepIndicator } from "@/components/shared/StepIndicator";
 
 const STEPS = [
@@ -37,5 +37,21 @@ describe("<StepIndicator />", () => {
 
     expect(screen.getByRole("button", { name: "Ir al paso 1: Datos Generales" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ir al paso 3: Cotización del cliente" })).toBeInTheDocument();
+  });
+
+  it("permite saltar hasta maxReachableStep y navegar con flechas de teclado", () => {
+    const onStepClick = vi.fn();
+    render(<StepIndicator steps={STEPS} currentStep={2} maxReachableStep={3} onStepClick={onStepClick} />);
+
+    const btn1 = screen.getByRole("button", { name: "Ir al paso 1: Datos Generales" });
+    const btn3 = screen.getByRole("button", { name: "Ir al paso 3: Cotización del cliente" });
+    expect(screen.queryByRole("button", { name: /Ir al paso 4/ })).not.toBeInTheDocument();
+
+    btn1.focus();
+    fireEvent.keyDown(btn1, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(btn3);
+
+    fireEvent.click(btn3);
+    expect(onStepClick).toHaveBeenCalledWith(3);
   });
 });
