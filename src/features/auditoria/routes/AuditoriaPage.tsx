@@ -14,6 +14,7 @@ import { useTabsParam } from "@/hooks/shared/useTabsParam";
 import type { UseHallazgosTablaStateOptions } from "@/features/auditoria/hooks";
 import { exportHallazgosCsv } from "@/features/auditoria/domain/csv";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+import type { HallazgoAuditoria } from "@/features/auditoria/types";
 
 const AUDITORIA_TABS = ["ejecutivo", "tabla", "por_regla"] as const;
 type TabId = (typeof AUDITORIA_TABS)[number];
@@ -30,6 +31,8 @@ export default function Auditoria() {
   );
   const [drillFilters, setDrillFilters] = useState<UseHallazgosTablaStateOptions>({});
   const [tablaKey, setTablaKey] = useState(0);
+  const [tablaFiltrados, setTablaFiltrados] = useState<HallazgoAuditoria[] | null>(null);
+  const filasCsv = tab === "tabla" && tablaFiltrados ? tablaFiltrados : c.hallazgosFiltrados;
   const errorReporte = c.isError ? (
     <ErrorState title="No se pudo cargar la auditoría" onRetry={() => void c.refetch()} />
   ) : null;
@@ -72,8 +75,8 @@ export default function Auditoria() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => exportHallazgosCsv(c.hallazgosFiltrados)}
-                disabled={c.isLoading || c.isError || c.hallazgosFiltrados.length === 0}
+                onClick={() => exportHallazgosCsv(filasCsv)}
+                disabled={c.isLoading || c.isError || filasCsv.length === 0}
                 title="Exportar la lista filtrada a CSV"
               >
                 <Download className="mr-2 h-4 w-4" />
@@ -107,7 +110,14 @@ export default function Auditoria() {
         </TabsContent>
 
         <TabsContent value="tabla" className="mt-0 space-y-4">
-          {errorReporte ?? <AuditoriaHallazgosTab c={c} drillFilters={drillFilters} tablaKey={tablaKey} />}
+          {errorReporte ?? (
+            <AuditoriaHallazgosTab
+              c={c}
+              drillFilters={drillFilters}
+              tablaKey={tablaKey}
+              onFiltradosChange={setTablaFiltrados}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="por_regla" className="mt-0">

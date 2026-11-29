@@ -65,6 +65,7 @@ export function ReasonDialog({
       title={title}
       description={description}
       size="md"
+      busy={pending}
       footer={
         <>
           <Button
@@ -77,6 +78,7 @@ export function ReasonDialog({
           <Button
             variant="destructive"
             onClick={handleConfirm}
+            loading={pending}
             disabled={!valido || pending}
           >
             {pending ? "Procesando…" : confirmLabel}
@@ -86,13 +88,15 @@ export function ReasonDialog({
     >
       <div className="space-y-2">
         <Label htmlFor="reason-dialog-motivo">
-          {label} <span className="text-muted-foreground text-body-sm">(mínimo {minLength} caracteres)</span>
+          {label} <span id="reason-dialog-hint" className="text-muted-foreground text-body-sm">(mínimo {minLength} caracteres)</span>
         </Label>
         <Textarea
           id="reason-dialog-motivo"
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
           placeholder={placeholder}
+          aria-describedby="reason-dialog-hint"
+          aria-invalid={motivo.length > 0 && !valido ? true : undefined}
           rows={4}
           autoFocus
         />

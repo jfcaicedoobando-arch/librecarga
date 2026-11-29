@@ -1,0 +1,110 @@
+@layer base {
+  /* :root.dark mantiene especificidad (0,2,0) sobre :root (0,1,0). */
+  :root.dark {
+    --background: 220 40% 7%;
+    --foreground: 210 33% 96%;
+
+    --card: 220 35% 13%;
+    --card-foreground: 210 33% 96%;
+
+    --brand-surface: 210 25% 92%;
+
+    --popover: 220 38% 11%;
+    --popover-foreground: 210 33% 96%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 220 40% 5%;
+
+    --secondary: 217 33% 18%;
+    --secondary-foreground: 210 33% 96%;
+
+    --muted: 217 33% 16%;
+    --muted-foreground: 215 22% 78%;
+
+    --accent: 217 91% 60%;
+    --accent-foreground: 220 40% 5%;
+
+    --selection-surface: 217 45% 22%;
+    --selection-surface-foreground: 210 33% 96%;
+
+    /* WCAG AA en dark: >= 4.5:1 sobre card/soft y con destructive-foreground oscuro. */
+    --destructive: 0 84% 70%;
+    --destructive-foreground: 220 40% 5%;
+
+    /* --border suave; --input >= 3:1 contra fondo/card (WCAG 1.4.11). */
+    --border: 217 30% 22%;
+    --input: 217 22% 45%;
+    --ring: 217 91% 60%;
+    --scrim: 0 0% 0%;
+
+    --sidebar-background: 220 45% 5%;
+    --sidebar-foreground: 210 33% 92%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 220 40% 5%;
+    --sidebar-accent: 217 33% 16%;
+    --sidebar-accent-foreground: 210 33% 96%;
+    --sidebar-border: 217 33% 14%;
+    --sidebar-ring: 217 91% 60%;
+
+    --success: 142 65% 50%;
+    --success-foreground: 220 40% 5%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 220 40% 10%;
+    --info: 217 91% 69%;
+    --info-foreground: 220 40% 5%;
+
+    --state-llegada: 199 89% 60%;
+    --state-en-proceso: 262 83% 70%;
+    --state-cerrado: 160 70% 50%;
+    --state-arribo: 189 84% 58%;       --state-arribo-soft: 189 35% 20%;
+    --state-aduana: 262 83% 70%;       --state-aduana-soft: 262 30% 22%;
+    --state-eir: 25 95% 60%;           --state-eir-soft: 25 35% 22%;
+    --state-operacion: 239 84% 72%;    --state-operacion-soft: 239 35% 22%;
+    --mode-aereo: 199 89% 65%;         --mode-aereo-soft: 199 35% 20%;
+    --mode-multimodal: 262 83% 74%;    --mode-multimodal-soft: 262 30% 22%;
+
+    /* Aging en dark — contraste WCAG AA sobre card y /15. */
+    --aging-1: 142 65% 55%;
+    --aging-2: 38 92% 60%;
+    --aging-3: 25 95% 63%;
+    --aging-4: 0 84% 70%;
+    --aging-5: 0 80% 72%;
+
+    --kpi-info: 217 91% 65%;          --kpi-info-soft: 217 33% 18%;
+    --kpi-success: 152 65% 55%;       --kpi-success-soft: 152 30% 18%;
+    --kpi-accent: 262 83% 70%;        --kpi-accent-soft: 262 30% 22%;
+    --kpi-warning: 38 92% 60%;        --kpi-warning-soft: 38 35% 20%;
+    --kpi-secondary: 199 89% 65%;     --kpi-secondary-soft: 199 35% 20%;
+    --kpi-danger: 0 72% 65%;          --kpi-danger-soft: 0 35% 22%;
+
+    --shadow-card: 0 0 0 1px hsl(217 33% 100% / 0.04), 0 1px 2px 0 hsl(0 0% 0% / 0.30), 0 1px 3px 0 hsl(0 0% 0% / 0.30);
+    --shadow-raised: 0 0 0 1px hsl(217 33% 100% / 0.05), 0 4px 6px -1px hsl(0 0% 0% / 0.34), 0 2px 4px -2px hsl(0 0% 0% / 0.28);
+    --shadow-overlay: 0 0 0 1px hsl(217 33% 100% / 0.05), 0 10px 25px -5px hsl(0 0% 0% / 0.45), 0 8px 10px -6px hsl(0 0% 0% / 0.36);
+    --shadow-sticky-top: 0 -8px 24px -12px hsl(0 0% 0% / 0.6);
+  }
+}
+
+/* Landing público (marketing) — paleta Navy Trust fija, independiente del tema interno. */
+.landing-scope {
+  color-scheme: light;
+  --background: 210 30% 99%;
+  --foreground: 216 47% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 216 47% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 216 47% 12%;
+  --primary: 216 60% 12%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 216 30% 95%;
+  --secondary-foreground: 216 47% 12%;
+  --muted: 216 20% 94%;
+  --muted-foreground: 216 16% 45%;
+  --accent: 217 91% 60%;
+  --accent-foreground: 0 0% 100%;
+  --selection-surface: 217 90% 92%;
+  --selection-surface-foreground: 216 47% 12%;
+  --border: 216 24% 88%;
+  --input: 214 18% 58%;
+  --ring: 217 91% 60%;
+  --scrim: 0 0% 0%;
+}

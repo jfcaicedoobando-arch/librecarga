@@ -36,18 +36,18 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
     <>
       <DropdownMenuItem
         onClick={salirATablero}
-        className={!organization ? "bg-accent font-medium" : ""}
+        className={!organization ? "bg-accent text-accent-foreground font-medium" : ""}
       >
-        <ShieldCheck className="h-4 w-4 mr-2" />
+        <ShieldCheck className="h-4 w-4 mr-2" aria-hidden="true" />
         Plataforma · Libre Carga
       </DropdownMenuItem>
       {organizations.map((org) => (
         <DropdownMenuItem
           key={org.id}
           onClick={() => cambiarA(org.id)}
-          className={org.id === organization?.id ? "bg-accent font-medium" : ""}
+          className={org.id === organization?.id ? "bg-accent text-accent-foreground font-medium" : ""}
         >
-          <Building2 className="h-4 w-4 mr-2" />
+          <Building2 className="h-4 w-4 mr-2" aria-hidden="true" />
           {org.nombre}
         </DropdownMenuItem>
       ))}
@@ -59,7 +59,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="w-full" aria-label="Cambiar de organización">
-            {organization ? <Building2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+            {organization ? <Building2 className="h-4 w-4" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start">
@@ -75,17 +75,17 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
         className="w-full text-left px-1 py-0.5 rounded-sm hover:bg-sidebar-accent/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         aria-label="Cambiar de organización"
       >
-        <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/50">
+        <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/75">
           {organization ? "Organización" : "Contexto"}
         </div>
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-sidebar-foreground/90">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-sidebar-foreground/95">
           {organization ? (
-            <Building2 className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/50" aria-hidden="true" />
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/75" aria-hidden="true" />
           ) : (
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/50" aria-hidden="true" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/75" aria-hidden="true" />
           )}
           <span className="truncate flex-1">{organization?.nombre ?? "Plataforma · Libre Carga"}</span>
-          <ChevronDown className="h-3 w-3 shrink-0 opacity-50" aria-hidden="true" />
+          <ChevronDown className="h-3 w-3 shrink-0 text-sidebar-foreground/75" aria-hidden="true" />
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">

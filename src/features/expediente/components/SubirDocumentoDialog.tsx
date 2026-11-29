@@ -89,10 +89,12 @@ export function SubirDocumentoDialog({
     if (isPending || !tipo) return;
     if (!archivo) {
       setErrorArchivo(errorArchivo ?? "Selecciona un archivo (PDF, XML o imagen).");
+      fileInputRef.current?.focus();
       return;
     }
     if (archivo.size > MAX_BYTES) {
       setErrorArchivo(ARCHIVO_GRANDE);
+      fileInputRef.current?.focus();
       return;
     }
     const errorVigencia = validarVigencia(
@@ -135,11 +137,9 @@ export function SubirDocumentoDialog({
           <div className="space-y-2">
             <Label htmlFor="doc-tipo">Tipo de documento</Label>
             <Select required value={tipo} onValueChange={(nuevoTipo) => { setTipo(nuevoTipo); setError(null); }}>
-              <SelectTrigger id="doc-tipo" aria-required="true"><SelectValue placeholder="Selecciona el tipo de documento" /></SelectTrigger>
+              <SelectTrigger id="doc-tipo" className="min-h-10" aria-required="true"><SelectValue placeholder="Selecciona el tipo de documento" /></SelectTrigger>
               <SelectContent>
-                {tipos.map((t) => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
-                ))}
+                {tipos.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -150,14 +150,15 @@ export function SubirDocumentoDialog({
               id="doc-archivo"
               type="file"
               accept=".pdf,.xml,.jpg,.jpeg,.png,.webp"
+              className="min-h-10 cursor-pointer file:mr-3 file:font-medium"
               aria-invalid={!!errorArchivo}
               aria-describedby={errorArchivo ? "doc-archivo-ayuda doc-archivo-error" : "doc-archivo-ayuda"}
               onChange={seleccionarArchivo}
             />
-            <p id="doc-archivo-ayuda" className="text-2xs text-muted-foreground">
-              PDF, XML o imagen, hasta {MAX_MB} MB.
+            <p id="doc-archivo-ayuda" className="text-label text-muted-foreground">
+              {archivo ? `${archivo.name} (${Math.max(1, Math.round(archivo.size / 1024))} KB)` : `PDF, XML o imagen, hasta ${MAX_MB} MB.`}
             </p>
-            {errorArchivo && <p id="doc-archivo-error" role="alert" className="text-sm text-destructive">{errorArchivo}</p>}
+            {errorArchivo && <p id="doc-archivo-error" role="alert" className="text-body-sm text-destructive">{errorArchivo}</p>}
           </div>
         </div>
       </FormDialogSection>

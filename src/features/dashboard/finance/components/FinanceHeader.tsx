@@ -39,23 +39,23 @@ export function FinanceHeader({
   const rawChips: (Chip | null)[] = [
     vencidoMxn > 0
       ? {
-          icon: <AlertCircle className="h-3.5 w-3.5" />,
+          icon: <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
           label: `${formatCurrencyCompact(vencidoMxn, "MXN")} vencido`,
           className: "border-destructive/30 bg-destructive/10 text-destructive",
         }
       : null,
     porPagarMxn > 0
       ? {
-          icon: <Banknote className="h-3.5 w-3.5" />,
+          icon: <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
           label: `${formatCurrencyCompact(porPagarMxn, "MXN")} por pagar`,
-          className: "border-warning/50 bg-warning/10 text-warning dark:bg-warning/30 dark:text-warning",
+          className: "border-warning/50 bg-warning/15 text-warning dark:bg-warning/30 dark:text-warning",
         }
       : null,
     porTimbrar > 0
       ? {
-          icon: <Receipt className="h-3.5 w-3.5" />,
+          icon: <Receipt className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
           label: `${porTimbrar} por timbrar`,
-          className: "border-info/50 bg-info/10 text-info dark:bg-info/30 dark:text-info",
+          className: "border-info/50 bg-info/15 text-info dark:bg-info/30 dark:text-info",
         }
       : null,
   ];

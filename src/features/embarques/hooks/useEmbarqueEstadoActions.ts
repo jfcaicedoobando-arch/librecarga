@@ -1,10 +1,7 @@
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useRegistrarActividad } from "@/features/auditoria";
 import { getErrorMessage } from "@/lib/errors";
-import {
-  useAvanzarEstadoEmbarque,
-  type EmbarqueRow,
-} from "@/features/embarques/hooks/useEmbarques";
+import { useAvanzarEstadoEmbarque, type EmbarqueRow } from "@/features/embarques/hooks/useEmbarques";
 import { useEmbarqueConceptosVenta } from "@/features/embarques/hooks/useEmbarqueQueries";
 import { useDocsFaltantesParaEstado } from "@/features/embarques/hooks/useDocsFaltantesParaEstado";
 import { useContenedoresEmbarque } from "@/features/embarques/hooks/useContenedoresEmbarque";
@@ -19,12 +16,8 @@ import {
   clasificarAvanceError,
   faltantesParaConfirmado,
   faltantesDesdeErrorConfirmado,
-
 } from "./useEmbarqueEstadoActions.helpers";
-import {
-  useAutoSyncEstadoEmbarque,
-  useCierreGate,
-} from "./useEmbarqueEstadoActions.internals";
+import { useAutoSyncEstadoEmbarque, useCierreGate } from "./useEmbarqueEstadoActions.internals";
 import { useValidacionCierre } from "./useCierreEmbarque";
 import { useEmbarqueReabrirCancelar } from "./useEmbarqueReabrirCancelar";
 
@@ -107,8 +100,8 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
     notifyError(undefined, { title: "Error al cambiar estado", description: msg, error: err, method: "HANDLE_AVANZAR_ESTADO" });
   }, []);
 
-  const ejecutarAvance = useCallback(async (siguiente: string, fechaEntrega?: string) => {
-    if (!embarque || !id) return;
+  const ejecutarAvance = useCallback(async (siguiente: string, fechaEntrega?: string): Promise<boolean> => {
+    if (!embarque || !id) return false;
     try {
       // O1.11: la llave viaja estable entre reintentos; si la red falla y el
       // usuario vuelve a intentar, la RPC devuelve el resultado ya registrado
@@ -127,15 +120,17 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
         detalles: { estado_anterior: embarque.estado, estado_nuevo: siguiente },
       });
       notifySuccess(undefined, { title: `Estado actualizado a "${siguiente}"` });
+      return true;
     } catch (err: unknown) {
       notificarErrorAvance(err, embarque.estado, siguiente);
+      return false;
     }
   }, [embarque, id, avanzarEstado, usuarioEmail, registrarActividad, notificarErrorAvance, reqIdAvance]);
 
-  const handleAvanzarEstado = async (fechaEntrega?: string) => {
-    if (!embarque || !id) return;
+  const handleAvanzarEstado = async (fechaEntrega?: string): Promise<boolean> => {
+    if (!embarque || !id) return false;
     const siguiente = getSiguienteEstado(embarque.estado);
-    if (!siguiente) return;
+    if (!siguiente) return false;
     if (siguiente === "Confirmado") {
       const faltantes = faltantesParaConfirmado(embarque, contenedores.length);
       if (faltantes.length > 0) {
@@ -145,7 +140,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
           title: "Aún falta información para confirmar",
           description: `Captura estos datos y vuelve a intentar: ${faltantes.join(", ")}.`,
         });
-        return;
+        return false;
       }
     }
     const bloqueo = clasificarBloqueoAvance({
@@ -153,9 +148,9 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
       bloqueoCierreMotivo: cierre.motivo,
       fechaLlegadaReal: embarque.fecha_llegada_real ?? null,
     });
-    if (bloqueo === "block_docs") { setBlockDocsOpen(true); return; }
-    if (bloqueo === "block_fecha_llegada") { setBlockFechaLlegadaOpen(true); return; }
-    if (bloqueo === "warn_docs") { setWarnDocsOpen(true); return; }
+    if (bloqueo === "block_docs") { setBlockDocsOpen(true); return false; }
+    if (bloqueo === "block_fecha_llegada") { setBlockFechaLlegadaOpen(true); return false; }
+    if (bloqueo === "warn_docs") { setWarnDocsOpen(true); return false; }
     if (bloqueo === "gate_cierre") {
       notifyError(undefined, {
         title: cierre.motivo === "rol"
@@ -163,9 +158,9 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
           : "Hay pendientes de cierre. Revisa la pestaña Cierre.",
         method: "GATE_CERRAR_EMBARQUE",
       });
-      return;
+      return false;
     }
-    await ejecutarAvance(siguiente, fechaEntrega);
+    return await ejecutarAvance(siguiente, fechaEntrega);
   };
 
   const confirmarCierreSinProforma = useCallback(async () => {

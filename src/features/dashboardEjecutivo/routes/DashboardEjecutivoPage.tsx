@@ -88,13 +88,11 @@ export default function DashboardEjecutivoPage() {
           />
           <div className="flex-1" />
           <FuenteEerrToggle />
-          <Button variant="outline" size="sm" onClick={exportar} disabled={!data || isFetching || generandoPdf}>
-            <Download className="h-4 w-4 mr-1" /> {generandoPdf ? "Generando…" : "PDF"}
+          <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={exportar} disabled={!data || isFetching || generandoPdf}>
+            <Download className="h-4 w-4 mr-1" aria-hidden="true" /> {generandoPdf ? "Generando…" : "PDF"}
           </Button>
         </CardContent>
       </Card>
-
-      <BandaKPIsEficiencia analysis={financialAnalysis} error={financialAnalysisError} loading={financialAnalysisLoading} />
 
       {/* Máquina de estados: loading → error → empty → data. Exactamente una
           rama se renderiza; nunca pantalla en blanco. */}
@@ -118,16 +116,16 @@ export default function DashboardEjecutivoPage() {
         />
       ) : (
         <>
-      {data.tcEsFallback && (
-        <Alert variant="warning">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Tipo de cambio no disponible</AlertTitle>
-          <AlertDescription>
-            No se pudo consultar el TC del DOF; los saldos en dólares se valuaron con el tipo de
-            cambio de respaldo ({data.tipoCambioUsd.toFixed(4)} MXN/USD). Úsalo sólo como referencia.
-          </AlertDescription>
-        </Alert>
-      )}
+          {data.tcEsFallback && (
+            <Alert variant="warning">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <AlertTitle>Tipo de cambio no disponible</AlertTitle>
+              <AlertDescription>
+                No se pudo consultar el TC del DOF; los saldos en dólares se valuaron con el tipo de
+                cambio de respaldo ({data.tipoCambioUsd.toFixed(4)} MXN/USD). Úsalo sólo como referencia.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Alert variant="info"><AlertDescription>
             Resultados del mes {data.periodo}. Bancos y cartera al {data.vencimientos.fechaReferencia}; DSO, DPO y runway requieren evidencia independiente por moneda y permanecen N/D mientras falte.
@@ -142,6 +140,7 @@ export default function DashboardEjecutivoPage() {
             deudoresSinValuar={data.vencimientos.cobranzaMayor30.sin_valuar}
             acreedoresSinValuar={data.vencimientos.cxpProximos7.sin_valuar}
           />
+          <BandaKPIsEficiencia analysis={financialAnalysis} error={financialAnalysisError} loading={financialAnalysisLoading} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <div className="lg:col-span-2"><GraficoEERR12m data={data.eerr12m} /></div>
             <SaldosBancosCard cuentas={data.tesoreria.cuentas} />
@@ -154,6 +153,9 @@ export default function DashboardEjecutivoPage() {
           </div>
           <MiniFlujoCard flujo={data.flujo} />
         </>
+      )}
+      {(isLoading || Boolean(error) || !data) && (
+        <BandaKPIsEficiencia analysis={financialAnalysis} error={financialAnalysisError} loading={financialAnalysisLoading} />
       )}
     </PageContainer>
   );

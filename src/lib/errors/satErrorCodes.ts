@@ -8,6 +8,8 @@
  * "Ver detalles" para soporte administrativo.
  */
 
+import { SAT_CFDI40_CODIGOS, SAT_REP20_CODIGOS } from "./satErrorCodesCfdi40";
+
 export interface SatErrorInfo {
   /** Código del SAT (`301`) o de FacturApi (`invalid_customer_tax_id`). */
   codigo: string;
@@ -152,22 +154,31 @@ export function buscarCodigoSat(codigo: string | null | undefined): SatErrorInfo
   const clave = codigo.trim();
   const upper = clave.toUpperCase();
   const lower = clave.toLowerCase();
-  const info = SAT_CODIGOS[upper] ?? SAT_CANCELACION[upper] ?? FACTURAPI_CODIGOS[lower];
+  const info =
+    SAT_CODIGOS[upper] ??
+    SAT_CFDI40_CODIGOS[upper] ??
+    SAT_REP20_CODIGOS[upper] ??
+    SAT_CANCELACION[upper] ??
+    FACTURAPI_CODIGOS[lower];
   return info ? { codigo: clave, ...info } : null;
 }
 
 /**
  * Extrae un código del SAT de un texto libre (`"CFDI40147 - ..."`,
- * `"El SAT respondió 402"`). Sólo reconoce códigos del catálogo para no
- * confundir montos o folios con códigos de error.
+ * `"CRP20215"`, `"El SAT respondió 402"`). Sólo reconoce códigos del catálogo
+ * para no confundir montos o folios con códigos de error.
  */
 export function extraerCodigoSatDeTexto(texto: string | null | undefined): string | null {
   if (!texto) return null;
   const cfdi = texto.match(/\bCFDI\s?(\d{5})\b/i);
-  if (cfdi && SAT_CODIGOS[`CFDI${cfdi[1]}`]) return `CFDI${cfdi[1]}`;
+  if (cfdi && (SAT_CODIGOS[`CFDI${cfdi[1]}`] || SAT_CFDI40_CODIGOS[`CFDI${cfdi[1]}`])) {
+    return `CFDI${cfdi[1]}`;
+  }
+  const crp = texto.match(/\bCRP\s?(\d{5})\b/i);
+  if (crp && SAT_REP20_CODIGOS[`CRP${crp[1]}`]) return `CRP${crp[1]}`;
   const num = texto.match(/\b([2-7]\d{2})\b/g) ?? [];
   for (const n of num) {
-    if (SAT_CODIGOS[n] || SAT_CANCELACION[n]) return n;
+    if (SAT_CODIGOS[n] || SAT_CFDI40_CODIGOS[n] || SAT_CANCELACION[n]) return n;
   }
   return null;
 }

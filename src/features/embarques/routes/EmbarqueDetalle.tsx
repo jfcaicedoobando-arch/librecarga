@@ -11,6 +11,8 @@ import {
 import { useEmbarqueResumen } from "@/features/embarques/hooks/useEmbarqueQueries";
 
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import DialogEliminarEmbarque from "@/features/embarques/components/DialogEliminarEmbarque";
 import DialogDuplicarEmbarque from "@/features/embarques/components/DialogDuplicarEmbarque";
@@ -120,7 +122,12 @@ export default function EmbarqueDetalle() {
 
             <AprobacionMargenBorrador id={embarque.id} estado={embarque.estado} canEdit={canEdit} />
             <EtiquetaMargenBajo data={etiquetas.data?.[embarque.id]} detalle />
-            {etiquetas.isError && <p className="text-body-sm text-warning">No se pudo consultar la etiqueta ni el autorizador del margen.</p>}
+            {etiquetas.isError && (
+              <Alert variant="warning">
+                <AlertTriangle className="size-4" />
+                <AlertDescription>No se pudo consultar la etiqueta ni el autorizador del margen.</AlertDescription>
+              </Alert>
+            )}
             <DialogEliminarEmbarque embarque={embarque} open={dialogEliminarAbierto} onOpenChange={setDialogEliminarAbierto} />
             <DialogDuplicarEmbarque embarque={embarque} open={dialogDuplicarAbierto} onOpenChange={setDialogDuplicarAbierto} />
 

@@ -99,7 +99,7 @@ export function FacturaNotasCreditoTable(props: Props) {
       cell: ({ row }) => <CfdiEstadoBadge tono={ESTADO_TONO[row.original.estado]}>{row.original.estado}</CfdiEstadoBadge>,
     },
     {
-      id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right" },
+      id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right", className: "tabular-nums" },
       cell: ({ row }) => formatCurrency(Number(row.original.monto), row.original.moneda),
     },
     {

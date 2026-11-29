@@ -32,14 +32,14 @@ export function ErrorStateInline({
       role="alert"
       className={cn(
         "flex flex-col items-center justify-center gap-3 text-center py-8 px-4",
-        "border border-destructive/30 bg-destructive/5 rounded-md text-destructive",
+        "border border-destructive/50 bg-destructive/10 dark:bg-destructive/15 rounded-md text-destructive",
         className,
       )}
     >
-      <AlertTriangle className="h-8 w-8 opacity-80" strokeWidth={1.5} />
+      <AlertTriangle className="h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
       <div className="space-y-1">
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs opacity-80 max-w-md break-words">{message}</p>
+        <p className="text-xs text-foreground max-w-md break-words">{message}</p>
       </div>
       {onRetry && (
         <Button
@@ -47,9 +47,9 @@ export function ErrorStateInline({
           size="sm"
           onClick={onRetry}
           disabled={retrying}
-          className="gap-2"
+          className="gap-2 text-foreground"
         >
-          <RefreshCw className={cn("h-3.5 w-3.5", retrying && "animate-spin")} />
+          <RefreshCw className={cn("h-3.5 w-3.5", retrying && "animate-spin")} aria-hidden="true" />
           {retrying ? "Reintentando…" : "Reintentar"}
         </Button>
       )}

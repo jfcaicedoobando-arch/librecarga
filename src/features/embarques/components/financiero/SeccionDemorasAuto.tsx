@@ -5,9 +5,10 @@
  */
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, RefreshCw, AlertTriangle, Trash2 } from "lucide-react";
+import { Calculator, RefreshCw, AlertTriangle, Trash2, CheckCircle2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import {
   useRecalcularDemoras,
@@ -44,18 +45,25 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
 
   return (
     <Card>
-      <CardHeader className="pb-2 flex flex-row items-start justify-between">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <Calculator className="size-4" /> Demoras automáticas
-          </CardTitle>
-          <p className="text-body-sm text-muted-foreground mt-1">
+      <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="flex items-center gap-2">
+              <Calculator className="size-4" /> Demoras automáticas
+            </CardTitle>
+            {hayDemorasAuto && (
+              <Badge variant="secondary" className="tabular-nums">
+                {existentes.data} aplicada(s)
+              </Badge>
+            )}
+          </div>
+          <p className="mt-1 text-body-sm text-muted-foreground">
             Calcula días excedidos = días en puerto (timeline) − días libres de la naviera, y aplica los tabuladores de costo y venta.
           </p>
         </div>
         {canEdit && (
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={handleRecalcular} disabled={recalc.isPending}>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button size="sm" variant="outline" onClick={handleRecalcular} disabled={recalc.isPending} className="min-h-9">
               <RefreshCw className={`size-4 mr-2 ${recalc.isPending ? 'animate-spin' : ''}`} />
               Recalcular
             </Button>
@@ -64,7 +72,7 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-destructive"
+                  className="min-h-9 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmOpen(true)}
                   disabled={elim.isPending}
                 >
@@ -72,13 +80,18 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
                 </Button>
                 <ConfirmActionDialog
                   open={confirmOpen}
-                  onOpenChange={setConfirmOpen}
+                  onOpenChange={(open) => { if (!open && !elim.isPending) setConfirmOpen(false); }}
                   title="Eliminar demoras automáticas"
                   variant="destructive"
                   confirmLabel="Eliminar"
-                  onConfirm={() => {
-                    elim.mutate();
-                    setConfirmOpen(false);
+                  isPending={elim.isPending}
+                  onConfirm={async () => {
+                    try {
+                      await elim.mutateAsync();
+                      setConfirmOpen(false);
+                    } catch {
+                      // El hook notifica el error; mantenemos el diálogo abierto.
+                    }
                   }}
                   description={'Se eliminarán los conceptos de costo y venta marcados como "demoras_auto". Los conceptos manuales no se tocarán.'}
                 />
@@ -97,13 +110,13 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
         )}
 
         {last?.sin_eventos && (
-          <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 p-3 text-body">
-            <AlertTriangle className="size-4 mt-0.5 text-warning" />
-            <div>
-              <p className="font-medium text-warning">Faltan eventos en el timeline</p>
-              <p className="text-body-sm text-muted-foreground">Captura los eventos de <strong>Descarga</strong> y <strong>Entrega</strong> para poder calcular demoras.</p>
-            </div>
-          </div>
+          <Alert variant="warning">
+            <AlertTriangle className="size-4" />
+            <AlertTitle>Faltan eventos en el timeline</AlertTitle>
+            <AlertDescription>
+              Captura los eventos de <strong>Descarga</strong> y <strong>Entrega</strong> para poder calcular demoras.
+            </AlertDescription>
+          </Alert>
         )}
         {last && !last.sin_eventos && <DemorasResumen data={last} />}
       </CardContent>
@@ -117,33 +130,42 @@ function DemorasResumen({ data }: { data: DemoraDesglose }) {
   if (costos.length === 0) costos.push([data.moneda_costo ?? 'USD', data.total_costo_usd]);
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-body">
+      <div className="grid grid-cols-2 gap-3 text-body sm:grid-cols-3 md:grid-cols-5">
         <Stat label="Descarga" value={data.fecha_descarga ? formatDate(data.fecha_descarga) : '—'} />
         <Stat label="Devolución" value={data.fecha_devolucion ? formatDate(data.fecha_devolucion) : '—'} />
-        <Stat label="Días puerto" value={(data.dias_en_puerto ?? 0).toString()} />
+        <Stat label="Días en puerto" value={(data.dias_en_puerto ?? 0).toString()} />
         <Stat label="Días libres" value={(data.dias_libres ?? 0).toString()} />
-        <Stat
-          label="Excedidos"
-          value={excedidos.toString()}
-          className={excedidos > 0 ? 'text-destructive font-bold' : ''}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-md border p-3">
-          <p className="text-body-sm text-muted-foreground uppercase">Costo total por moneda (naviera)</p>
-          {costos.map(([moneda, monto]) => (
-            <p key={moneda} className="text-kpi tabular-nums">{formatCurrency(monto, moneda)}</p>
-          ))}
+        <div>
+          <p className="text-label font-medium text-muted-foreground">Excedidos</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className={`font-semibold tabular-nums ${excedidos > 0 ? 'text-destructive' : 'text-success'}`}>
+              {excedidos}
+            </span>
+            <Badge variant={excedidos > 0 ? "destructive" : "success"} className="gap-1">
+              {excedidos > 0 ? <AlertTriangle className="size-3" /> : <CheckCircle2 className="size-3" />}
+              {excedidos > 0 ? "Con cargo" : "Sin cargo"}
+            </Badge>
+          </div>
         </div>
-        <div className="rounded-md border p-3">
-          <p className="text-body-sm text-muted-foreground uppercase">Venta total (cliente)</p>
-          <p className="text-kpi tabular-nums text-success">{formatCurrency(data.total_venta_usd, 'USD')}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="rounded-md border bg-muted/20 p-3">
+          <p className="text-body-sm font-medium text-muted-foreground">Costo total por moneda (naviera)</p>
+          <div className="mt-1 space-y-0.5">
+            {costos.map(([moneda, monto]) => (
+              <p key={moneda} className="text-kpi tabular-nums">{formatCurrency(monto, moneda)}</p>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-md border bg-muted/20 p-3">
+          <p className="text-body-sm font-medium text-muted-foreground">Venta total (cliente)</p>
+          <p className="mt-1 text-kpi tabular-nums text-success">{formatCurrency(data.total_venta_usd, 'USD')}</p>
         </div>
       </div>
       {data.contenedores.length > 0 && (
-        <div className="text-body-sm text-muted-foreground">
-          <Badge variant="outline" className="mr-2">{data.contenedores.length} contenedor(es)</Badge>
-          Generados con origen <code className="text-body-sm">demoras_auto</code>; aparecen en las tablas de Venta y Costo de abajo.
+        <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
+          <Badge variant="outline">{data.contenedores.length} contenedor(es)</Badge>
+          <span>Generados con origen <code className="text-body-sm">demoras_auto</code>; aparecen en las tablas de Venta y Costo de abajo.</span>
         </div>
       )}
     </div>
@@ -153,8 +175,8 @@ function DemorasResumen({ data }: { data: DemoraDesglose }) {
 function Stat({ label, value, className = '' }: { label: string; value: string; className?: string }) {
   return (
     <div>
-      <p className="text-body-sm text-muted-foreground uppercase">{label}</p>
-      <p className={`tabular-nums ${className}`}>{value}</p>
+      <p className="text-label font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-0.5 font-medium tabular-nums ${className}`}>{value}</p>
     </div>
   );
 }

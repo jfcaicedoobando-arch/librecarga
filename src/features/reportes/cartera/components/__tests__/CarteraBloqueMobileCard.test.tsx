@@ -28,7 +28,7 @@ describe("CarteraBloqueMobileCard", () => {
     expect(detail.getByText("MXN histórico")).toBeInTheDocument();
     expect(detail.getByText("Dif. cambiaria")).toBeInTheDocument();
     expect(detail.getByText(formatCurrency(row.mxnHistorico, "MXN"))).toBeInTheDocument();
-    expect(detail.getByText(formatCurrency(diferencia, "MXN"))).toBeInTheDocument();
+    expect(detail.getByText(`${diferencia > 0 ? "+" : ""}${formatCurrency(diferencia, "MXN")}`)).toBeInTheDocument();
     expect(screen.getByText(formatCurrency(row.mxnCorte, "MXN"))).toBeInTheDocument();
     expect(row.diferencia).toBe(diferencia);
     fireEvent.click(summary);

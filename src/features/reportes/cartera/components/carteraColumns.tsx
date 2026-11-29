@@ -3,6 +3,7 @@
  * Muestra saldo en su moneda y la doble valuación en pesos.
  */
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/hint";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,25 @@ const CLASE_BUCKET: Record<FilaCartera["bucket"], string> = {
   mas_90: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
-export function carteraColumns(etiquetaContraparte: string): ColumnDef<FilaCartera, unknown>[] {
+export type NaturalezaCartera = "cxc" | "cxp";
+
+export function claseDiferenciaCambiaria(
+  diferencia: number,
+  naturaleza: NaturalezaCartera = "cxc",
+): { favorable: boolean; desfavorable: boolean; etiqueta: string | null } {
+  if (diferencia === 0) return { favorable: false, desfavorable: false, etiqueta: null };
+  const favorable = naturaleza === "cxp" ? diferencia < 0 : diferencia > 0;
+  return {
+    favorable,
+    desfavorable: !favorable,
+    etiqueta: favorable ? "Utilidad cambiaria" : "Pérdida cambiaria",
+  };
+}
+
+export function carteraColumns(
+  etiquetaContraparte: string,
+  naturaleza: NaturalezaCartera = "cxc",
+): ColumnDef<FilaCartera, unknown>[] {
   return defineColumns<FilaCartera>([
     {
       id: "contraparte",
@@ -102,18 +121,26 @@ export function carteraColumns(etiquetaContraparte: string): ColumnDef<FilaCarte
       id: "diferencia",
       header: "Dif. cambiaria",
       accessorFn: (f) => f.diferencia,
-      meta: { width: "w-32", align: "right" },
-      cell: ({ row }) => (
-        <span
-          className={cn(
-            "text-body-sm tabular-nums",
-            row.original.diferencia > 0 && "text-success",
-            row.original.diferencia < 0 && "text-destructive",
-          )}
-        >
-          {formatCurrency(row.original.diferencia, "MXN")}
-        </span>
-      ),
+      meta: { width: "w-36", align: "right" },
+      cell: ({ row }) => {
+        const diff = row.original.diferencia;
+        const { favorable, desfavorable, etiqueta } = claseDiferenciaCambiaria(diff, naturaleza);
+        return (
+          <Hint label={etiqueta ?? undefined}>
+            <span
+              className={cn(
+                "text-body-sm tabular-nums",
+                favorable && "text-success",
+                desfavorable && "text-destructive",
+              )}
+            >
+              {etiqueta && <span className="sr-only">{etiqueta}: </span>}
+              {diff > 0 ? "+" : ""}
+              {formatCurrency(diff, "MXN")}
+            </span>
+          </Hint>
+        );
+      },
     },
   ]);
 }

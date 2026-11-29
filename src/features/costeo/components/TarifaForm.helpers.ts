@@ -34,11 +34,29 @@ export function buildInitialForm(initial?: Partial<TarifaInput>): TarifaInput {
   return { ...base, ...(initial ?? {}) };
 }
 
+import { ambitoDeRecargo, monedaDeAmbito } from "@/features/costeo/domain/ambitoRecargo";
+
+export interface TotalesTarifaPorMoneda {
+  usd: number;
+  mxn: number;
+}
+
+/** Suma flete base (USD) y recargos incluidos separados por su moneda real, sin mezclar divisas. */
+export function calcularTotalesPorMoneda(form: TarifaInput): TotalesTarifaPorMoneda {
+  let usd = Number(form.flete_base) || 0;
+  let mxn = 0;
+  for (const r of form.recargos) {
+    if (r.incluido_en_total === false) continue;
+    const moneda = monedaDeAmbito(ambitoDeRecargo(r));
+    const monto = Number(r.monto) || 0;
+    if (moneda === "MXN") mxn += monto;
+    else usd += monto;
+  }
+  return { usd, mxn };
+}
+
 export function calcularTotal(form: TarifaInput): number {
-  const rec = form.recargos
-    .filter((r) => r.incluido_en_total !== false)
-    .reduce((acc, r) => acc + (Number(r.monto) || 0), 0);
-  return (Number(form.flete_base) || 0) + rec;
+  return calcularTotalesPorMoneda(form).usd;
 }
 
 export function esFormValido(form: TarifaInput, opts?: { skipRutaId?: boolean }): boolean {

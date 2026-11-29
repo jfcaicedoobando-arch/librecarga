@@ -15,7 +15,7 @@ function badgeTone(estado: string): "outline" | "destructive" {
 }
 
 interface Opts {
-  onTimbrar: (pagoId: string) => void;
+  onTimbrar: (row: FilaRepPendiente) => void;
   pagoEnProceso: string | null;
   bloqueado: boolean;
 }
@@ -64,7 +64,7 @@ export function buildRepPendientesColumns(o: Opts) {
               variant="outline"
               disabled={o.bloqueado}
               loading={enProceso}
-              onClick={() => o.onTimbrar(row.original.id)}
+              onClick={() => o.onTimbrar(row.original)}
               aria-label={`Timbrar REP de la factura ${row.original.factura_numero}`}
             >
               {!enProceso && <ReceiptText className="mr-2 h-3.5 w-3.5" />}

@@ -48,7 +48,7 @@ export function NuevaTarifaDemoraDialog({
         </>
       }
     >
-      <form id="dem-venta-form" onSubmit={onSubmit} className="space-y-3">
+      <form id="dem-venta-form" noValidate onSubmit={onSubmit} className="space-y-3">
         <div>
           <Label htmlFor="dem-tipo">Tipo de contenedor *</Label>
           <Select

@@ -77,27 +77,25 @@ it("confirma los pagos de otras páginas sin perderlos al cancelar ni duplicar e
   expect(screen.queryByRole("button", { name: "Timbrar REP seleccionados" })).not.toBeInTheDocument();
 });
 
-it("requiere confirmar una selección que queda oculta tras buscar y timbra directo si todas las filas están visibles", async () => {
-  fetchPage.mockImplementation((_org: string, { search }: { search: string }) =>
-    Promise.resolve(paginaRep(search ? 200 : 0, 1)),
+it("confirma toda selección de lote e individual incluso cuando todas las filas están visibles", async () => {
+  fetchPage.mockImplementation((_org: string, { range }: { range: { from: number } }) =>
+    Promise.resolve(paginaRep(range.from, 1)),
   );
   renderBandeja();
 
   await screen.findByRole("button", { name: "Timbrar REP de la factura F-0" });
   fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar fila" }));
-  fireEvent.change(screen.getByPlaceholderText("Buscar factura o cliente…"), { target: { value: "F-200" } });
-  expect(screen.getByRole("button", { name: "Timbrar REP seleccionados" })).toBeDisabled();
-  await screen.findByRole("button", { name: "Timbrar REP de la factura F-200" });
-  fireEvent.click(screen.getByRole("button", { name: "Timbrar REP seleccionados" }));
-  const dialog = screen.getByRole("alertdialog", { name: "Confirmar timbrado de REP" });
-  expect(dialog).toHaveTextContent("El lote contiene 1 REP. 1 fuera de esta página.");
-  expect(timbrar).not.toHaveBeenCalled();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-  fireEvent.click(screen.getByRole("button", { name: "Limpiar selección" }));
-
-  fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar fila" }));
-  expect(screen.queryByText(/fuera de esta página/)).not.toBeInTheDocument();
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Timbrar REP seleccionados" })); });
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  expect(timbrar).toHaveBeenCalledExactlyOnceWith(["rep-200"]);
+  const dialogLote = screen.getByRole("alertdialog", { name: "Confirmar timbrado de REP" });
+  expect(dialogLote).toHaveTextContent("El lote contiene 1 REP.");
+  expect(timbrar).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.click(within(dialogLote).getByRole("button", { name: "Timbrar lote" })); });
+  expect(timbrar).toHaveBeenCalledExactlyOnceWith(["rep-0"]);
+
+  timbrar.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Timbrar REP de la factura F-0" }));
+  const dialogIndividual = screen.getByRole("alertdialog", { name: "Confirmar timbrado de REP · F-0" });
+  expect(timbrar).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.click(within(dialogIndividual).getByRole("button", { name: "Timbrar REP" })); });
+  expect(timbrar).toHaveBeenCalledExactlyOnceWith(["rep-0"]);
 });

@@ -1,7 +1,5 @@
 import { useMemo } from "react";
-import { formatDate, formatFechaHora } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-
 import {
   calcularFasesEmbarque,
   esEtaVencida,
@@ -12,6 +10,12 @@ import {
 } from "@/features/embarques/domain/embarqueFases";
 import { FaseNodo } from "./FaseNodo";
 import { AvisoFechasFueraDeOrden } from "./FasesEmbarqueAvisoFechas";
+import {
+  claseConector,
+  estadoFaseSrLabel,
+  textoFecha,
+  tituloNodo,
+} from "./fasesStepperHelpers";
 
 interface Props {
   embarque: EmbarqueFasesInput;
@@ -21,36 +25,6 @@ interface Props {
    * `completa`: stepper con etiquetas y fechas para el tab Tracking.
    */
   variant?: "compacta" | "completa";
-}
-
-/**
- * Texto de fecha de la fase: real, estimada o pendiente.
- * P2-1: una fase completada sin fecha capturada decía "Pendiente" aunque el
- * nodo se pintaba con check; "Pendiente" queda reservado a fases pendientes.
- */
-function textoFecha(fase: FaseEmbarque): string {
-  if (!fase.fecha) return fase.estado === "pendiente" ? "Pendiente" : "Sin fecha registrada";
-  const fecha = formatDate(fase.fecha, "dd MMM");
-  return fase.estado === "pendiente" ? `est. ${fecha}` : fecha;
-}
-
-
-function tituloNodo(fase: FaseEmbarque): string {
-  if (!fase.fecha) return `${fase.label} — sin fecha`;
-  const fechaHora = formatFechaHora(fase.fecha, {
-    day: "2-digit", month: "2-digit", year: "numeric",
-    hour: "2-digit", minute: "2-digit", hour12: false,
-  });
-  const usuario = fase.usuario ? ` · ${fase.usuario}` : "";
-  return `${fase.label} — ${fechaHora}${usuario}`;
-}
-
-
-function claseConector(siguiente: FaseEmbarque["estado"]): string {
-  if (siguiente === "completada") return "bg-accent";
-  // Tramo hacia la fase actual: relleno a la mitad para señalar avance parcial.
-  if (siguiente === "actual") return "bg-linear-to-r/srgb from-accent to-border";
-  return "bg-border";
 }
 
 function useFases(embarque: EmbarqueFasesInput, cotizacionCreatedAt?: string | null) {
@@ -82,9 +56,16 @@ function StepperCompacto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
         )}
       </div>
 
-      <div className="mt-2 flex items-center">
+      <ol aria-label="Fases del embarque" className="mt-2 flex items-center">
         {fases.map((fase, i) => (
-          <div key={fase.id} className="flex items-center flex-1 last:flex-none">
+          <li
+            key={fase.id}
+            aria-current={fase.estado === "actual" ? "step" : undefined}
+            className="flex items-center flex-1 last:flex-none"
+          >
+            <span className="sr-only">
+              {estadoFaseSrLabel(fase.estado)}: {fase.label}
+            </span>
             <FaseNodo
               iconoId={fase.iconoId}
               estado={fase.estado}
@@ -93,15 +74,16 @@ function StepperCompacto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
               titulo={tituloNodo(fase)}
             />
             {i < fases.length - 1 && (
-              <div className={cn("h-1 flex-1 mx-1 rounded-full", claseConector(fases[i + 1].estado))} />
+              <div aria-hidden="true" className={cn("h-1 flex-1 mx-1 rounded-full", claseConector(fases[i + 1].estado))} />
             )}
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
 
       <div
         className="sr-only"
         role="progressbar"
+        aria-label="Progreso del embarque"
         aria-valuenow={progreso}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -116,13 +98,14 @@ function StepperCompleto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
   return (
     <div data-testid="fases-stepper" data-variant="completa">
       {/* Escritorio: horizontal, con scroll contenido si el ancho aprieta */}
-      {/* UIA-17: ambas variantes visuales son aria-hidden; el canal accesible
-          canónico es el role="progressbar" sr-only de arriba (antes el stepper
-          se anunciaba dos veces: escritorio + móvil). */}
-      <div className="hidden md:block overflow-x-auto" aria-hidden="true">
-        <div className="flex items-start min-w-[640px]">
+      <div className="hidden md:block overflow-x-auto">
+        <ol aria-label="Fases del embarque" className="flex items-start min-w-[640px]">
           {fases.map((fase, i) => (
-            <div key={fase.id} className="flex items-start flex-1 last:flex-none">
+            <li
+              key={fase.id}
+              aria-current={fase.estado === "actual" ? "step" : undefined}
+              className="flex items-start flex-1 last:flex-none"
+            >
               <div className="flex flex-col items-center min-w-[76px]">
                 <FaseNodo
                   iconoId={fase.iconoId}
@@ -135,25 +118,30 @@ function StepperCompleto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
                     "text-body-sm",
                     fase.estado === "pendiente" ? "text-muted-foreground" : "text-foreground font-medium",
                   )}>
+                    <span className="sr-only">{estadoFaseSrLabel(fase.estado)}: </span>
                     {fase.label}
                   </p>
                   <p className="text-2xs text-muted-foreground mt-0.5">{textoFecha(fase)}</p>
                 </div>
               </div>
               {i < fases.length - 1 && (
-                <div className={cn("h-0.5 flex-1 mt-4 mx-1 rounded-full", claseConector(fases[i + 1].estado))} />
+                <div aria-hidden="true" className={cn("h-0.5 flex-1 mt-4 mx-1 rounded-full", claseConector(fases[i + 1].estado))} />
               )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
 
       {/* Móvil: vertical */}
-      <div className="md:hidden relative" aria-hidden="true">
-        <div className="absolute left-[17px] top-2 bottom-2 w-0.5 bg-border" />
-        <div className="space-y-4">
+      <div className="md:hidden relative">
+        <div aria-hidden="true" className="absolute left-[17px] top-2 bottom-2 w-0.5 bg-border" />
+        <ol aria-label="Fases del embarque" className="space-y-4">
           {fases.map((fase) => (
-            <div key={fase.id} className="relative pl-12">
+            <li
+              key={fase.id}
+              aria-current={fase.estado === "actual" ? "step" : undefined}
+              className="relative pl-12"
+            >
               <div className="absolute left-0 top-0">
                 <FaseNodo
                   iconoId={fase.iconoId}
@@ -166,12 +154,13 @@ function StepperCompleto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
                 "text-body",
                 fase.estado === "pendiente" ? "text-muted-foreground" : "text-foreground font-medium",
               )}>
+                <span className="sr-only">{estadoFaseSrLabel(fase.estado)}: </span>
                 {fase.label}
               </p>
               <p className="text-body-sm text-muted-foreground">{textoFecha(fase)}</p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </div>
   );

@@ -10,7 +10,18 @@ const setNativeInputValue = (el: HTMLInputElement, value: string) => {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-const Input = ({ ref, className, type, onWheel, onFocus, onBlur, ...props }: React.ComponentProps<"input"> & { ref?: React.Ref<HTMLInputElement> }) => {
+const Input = ({
+  ref,
+  className,
+  type,
+  onWheel,
+  onFocus,
+  onBlur,
+  defaultZeroOnBlur = false,
+  ...props
+}: React.ComponentProps<"input"> & { ref?: React.Ref<HTMLInputElement>; defaultZeroOnBlur?: boolean }) => {
+    const wasZeroOnFocusRef = React.useRef(false);
+
     const handleWheel = React.useCallback(
       (e: React.WheelEvent<HTMLInputElement>) => {
         // Evita que la rueda del mouse cambie el valor en inputs numéricos
@@ -32,9 +43,13 @@ const Input = ({ ref, className, type, onWheel, onFocus, onBlur, ...props }: Rea
         // usuario pueda escribir directamente sin quedar con "05".
         if (type === "number") {
           const raw = e.currentTarget.value;
-          if (raw === "0" || Number(raw) === 0) {
+          const isZero = raw !== "" && Number(raw) === 0;
+          wasZeroOnFocusRef.current = isZero;
+          if (isZero) {
             setNativeInputValue(e.currentTarget, "");
           }
+        } else {
+          wasZeroOnFocusRef.current = false;
         }
         onFocus?.(e);
       },
@@ -43,14 +58,16 @@ const Input = ({ ref, className, type, onWheel, onFocus, onBlur, ...props }: Rea
 
     const handleBlur = React.useCallback(
       (e: React.FocusEvent<HTMLInputElement>) => {
-        // Si el usuario deja el campo numérico vacío, restauramos "0"
-        // para no romper cálculos/validaciones que asumen número.
-        if (type === "number" && e.currentTarget.value === "") {
+        // Sólo restaura "0" si el campo ya mostraba "0" al enfocarse (o si es
+        // opt-in explícito), evitando mutar campos numéricos opcionales vacíos.
+        const shouldRestoreZero = wasZeroOnFocusRef.current || defaultZeroOnBlur;
+        wasZeroOnFocusRef.current = false;
+        if (type === "number" && shouldRestoreZero && e.currentTarget.value === "") {
           setNativeInputValue(e.currentTarget, "0");
         }
         onBlur?.(e);
       },
-      [type, onBlur],
+      [type, defaultZeroOnBlur, onBlur],
     );
 
     return (

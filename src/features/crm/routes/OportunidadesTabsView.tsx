@@ -2,6 +2,7 @@
  * Tabs Kanban/Tabla de /crm/oportunidades. Extraído de `Oportunidades` para
  * mantenerlo compacto.
  */
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
@@ -36,15 +37,31 @@ export default function OportunidadesTabsView({
 }: Props) {
   return (
     <Tabs value={vista} onValueChange={(v) => onVistaChange(v === "tabla" ? "tabla" : "kanban")}>
-      <TabsList variant="vista">
-        <TabsTrigger variant="vista" value="kanban">Kanban</TabsTrigger>
-        <TabsTrigger variant="vista" value="tabla">Tabla</TabsTrigger>
-      </TabsList>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TabsList variant="vista" aria-label="Vista de oportunidades">
+          <TabsTrigger variant="vista" value="kanban">Kanban</TabsTrigger>
+          <TabsTrigger variant="vista" value="tabla">Tabla</TabsTrigger>
+        </TabsList>
+        {!isLoading && !isError && (
+          <Badge variant="neutral" size="sm" className="tabular-nums">
+            {ops.length} oportunidad{ops.length === 1 ? "" : "es"}
+          </Badge>
+        )}
+      </div>
       <TabsContent value="kanban" className="mt-2">
         {isError ? (
           <ErrorState onRetry={() => void refetch()} />
         ) : isLoading ? (
           <LoadingState label="Cargando oportunidades…" />
+        ) : ops.length === 0 && onLimpiarFiltros ? (
+          <Card>
+            <CardContent className="p-4">
+              <EmptyStateInline
+                message="No hay oportunidades con estos filtros."
+                action={{ label: "Limpiar filtros", onClick: onLimpiarFiltros }}
+              />
+            </CardContent>
+          </Card>
         ) : (
           <OportunidadKanban
             etapas={etapas}
@@ -68,8 +85,10 @@ export default function OportunidadesTabsView({
                 isLoading={isLoading}
                 emptyMessage="No hay oportunidades"
                 emptyState={onLimpiarFiltros && (
-                  <EmptyStateInline message="No hay oportunidades con estos filtros."
-                    action={{ label: "Limpiar filtros", onClick: onLimpiarFiltros }} />
+                  <EmptyStateInline
+                    message="No hay oportunidades con estos filtros."
+                    action={{ label: "Limpiar filtros", onClick: onLimpiarFiltros }}
+                  />
                 )}
                 getRowHref={(o) => `/crm/oportunidades/${o.id}`}
                 rowKey={(o) => o.id}

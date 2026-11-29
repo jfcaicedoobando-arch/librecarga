@@ -25,16 +25,16 @@ interface Props {
 export function PortalEmbarqueStepper({ progressSteps, currentStepIndex, diasParaEta, eta }: Props) {
   const isMobile = useIsMobile();
   const lastIdx = Math.max(0, progressSteps.length - 1);
-  const progressPct = Math.min(100, (currentStepIndex / lastIdx) * 100);
+  const progressPct = lastIdx === 0 ? 0 : Math.min(100, (currentStepIndex / lastIdx) * 100);
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden" role="region" aria-label="Progreso del embarque">
       <CardContent className="p-4 sm:p-6">
         {isMobile ? (
           <ol className="relative space-y-4 pl-2">
-            <span aria-hidden className="absolute left-7 top-2 bottom-2 w-0.5 bg-border" />
+            <span aria-hidden="true" className="absolute left-7 top-2 bottom-2 w-0.5 bg-border" />
             <span
-              aria-hidden
+              aria-hidden="true"
               className="absolute left-7 top-2 bottom-2 w-0.5 bg-accent origin-top transition-transform duration-500"
               style={{ transform: `scaleY(${lastIdx === 0 ? 0 : currentStepIndex / lastIdx})` }}
             />
@@ -43,34 +43,53 @@ export function PortalEmbarqueStepper({ progressSteps, currentStepIndex, diasPar
               const isCompleted = i < currentStepIndex;
               const isCurrent = i === currentStepIndex;
               const Icon = step.icon;
+              const statusSr = isCompleted ? "Completado" : isCurrent ? "Paso actual" : "Pendiente";
               return (
-                <li key={step.key} className="flex items-center gap-3 relative">
+                <li
+                  key={step.key}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className="flex items-center gap-3 relative"
+                >
                   <div
+                    aria-hidden="true"
                     className={`w-10 h-10 rounded-full flex items-center justify-center text-body border-2 shrink-0 z-10 transition-colors ${
                       isCompleted
                         ? "bg-accent border-accent text-accent-foreground"
                         : isCurrent
-                        ? "bg-accent/10 border-accent text-accent ring-4 ring-accent/20"
+                        ? "bg-accent/15 border-accent text-accent ring-4 ring-accent/20"
                         : "bg-card border-border text-muted-foreground"
                     }`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
-                  <span
-                    className={`text-body font-medium ${
-                      isCompleted || isCurrent ? "text-foreground" : "text-muted-foreground"
-                    }`}
-                  >
-                    {step.label}
-                  </span>
+                  <div className="min-w-0 flex items-center gap-2">
+                    <span
+                      className={`text-body ${
+                        isCurrent
+                          ? "font-semibold text-foreground"
+                          : isCompleted
+                          ? "font-medium text-foreground"
+                          : "font-medium text-muted-foreground"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                    {isCurrent && (
+                      <span className="text-label font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                        Actual
+                      </span>
+                    )}
+                    <span className="sr-only">({statusSr})</span>
+                  </div>
                 </li>
               );
             })}
           </ol>
         ) : (
-          <div className="flex items-center justify-between relative">
-            <div className="absolute top-5 left-0 right-0 h-0.5 bg-border" />
+          <ol className="flex items-start justify-between relative">
+            <div aria-hidden="true" className="absolute top-5 left-0 right-0 h-0.5 bg-border" />
             <div
+              aria-hidden="true"
               className="absolute top-5 left-0 h-0.5 bg-accent transition-[width] duration-500"
               style={{ width: `${progressPct}%` }}
             />
@@ -78,37 +97,48 @@ export function PortalEmbarqueStepper({ progressSteps, currentStepIndex, diasPar
               const isCompleted = i < currentStepIndex;
               const isCurrent = i === currentStepIndex;
               const Icon = step.icon;
+              const statusSr = isCompleted ? "Completado" : isCurrent ? "Paso actual" : "Pendiente";
               return (
-                <div key={step.key} className="flex flex-col items-center relative z-10 flex-1">
+                <li
+                  key={step.key}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className="flex flex-col items-center relative z-10 flex-1 px-1"
+                >
                   <div
+                    aria-hidden="true"
                     className={`w-10 h-10 rounded-full flex items-center justify-center text-body border-2 transition-colors ${
                       isCompleted
                         ? "bg-accent border-accent text-accent-foreground"
                         : isCurrent
-                        ? "bg-accent/10 border-accent text-accent ring-4 ring-accent/20"
+                        ? "bg-accent/15 border-accent text-accent ring-4 ring-accent/20"
                         : "bg-card border-border text-muted-foreground"
                     }`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <span
-                    className={`text-label mt-2 text-center font-medium ${
-                      isCompleted || isCurrent ? "text-foreground" : "text-muted-foreground"
+                    className={`text-label mt-2 text-center leading-tight ${
+                      isCurrent
+                        ? "font-semibold text-foreground"
+                        : isCompleted
+                        ? "font-medium text-foreground"
+                        : "font-medium text-muted-foreground"
                     }`}
                   >
                     {step.label}
                   </span>
-                </div>
+                  <span className="sr-only">({statusSr})</span>
+                </li>
               );
             })}
-          </div>
+          </ol>
         )}
 
         {diasParaEta !== null && diasParaEta > 0 && (
-          <div className="mt-4 text-center">
-            <p className="text-body-sm text-muted-foreground">
+          <div className="mt-4 pt-3 border-t text-center">
+            <p className="text-body-sm text-muted-foreground tabular-nums">
               Llegada estimada en{" "}
-              <span className="font-bold text-accent">
+              <span className="font-semibold text-accent">
                 {diasParaEta} día{diasParaEta !== 1 ? "s" : ""}
               </span>
               {eta && <span> ({formatDate(eta, "dd 'de' MMMM")})</span>}

@@ -2,7 +2,9 @@
  * Archivos y capturas de una Solicitud a Pricing. Los ve quien solicita y
  * quien responde (misma organización); se puede adjuntar mientras no esté cancelada.
  */
-import { FileText } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -11,7 +13,7 @@ import { useAdjuntosSolicitudPricing, useUrlAdjuntoPricing } from "@/features/cr
 import type { AdjuntoPricing } from "@/features/crm/services/pricing/adjuntosPricing";
 import { SelectorAdjuntos } from "./SelectorAdjuntos";
 import { SelectorMsdsPricing } from "./SelectorMsdsPricing";
-import { faltaMsdsPricing } from "@/features/crm/services/pricing/msdsPricing";
+import { esMsdsPricing, faltaMsdsPricing } from "@/features/crm/services/pricing/msdsPricing";
 
 interface Props { organizationId: string; solicitudId: string; puedeAdjuntar: boolean; peligrosa?: boolean }
 
@@ -22,9 +24,13 @@ const ESTILO_ADJUNTO = "flex w-36 flex-col gap-1 rounded-md border border-border
 function Miniatura({ a }: { a: AdjuntoPricing }) {
   const { data: url, isFetching, isPending, refetch } = useUrlAdjuntoPricing(a.path);
   const preparando = isFetching || isPending;
+  const esMsds = esMsdsPricing(a.nombre);
   if (!url) return (
     <div className={ESTILO_ADJUNTO}>
-      <span className="break-words font-medium text-foreground">{a.nombre}</span>
+      <div className="flex items-start justify-between gap-1">
+        <span className="break-words font-medium text-foreground">{a.nombre}</span>
+        {esMsds && <Badge variant="info" className="shrink-0">MSDS</Badge>}
+      </div>
       <span className="text-muted-foreground">{kb(a.tamano)}</span>
       {preparando ? <p role="status">Preparando enlace…</p> : (
         <>
@@ -42,7 +48,10 @@ function Miniatura({ a }: { a: AdjuntoPricing }) {
         className={`${ESTILO_ADJUNTO} hover:bg-muted`}>
         {a.esImagen
           ? <img src={url} alt={a.nombre} className="h-24 w-full rounded object-cover" loading="lazy" />
-          : <div className="flex h-24 items-center justify-center rounded bg-muted"><FileText className="h-8 w-8 text-muted-foreground" /></div>}
+          : <div className="relative flex h-24 items-center justify-center rounded bg-muted">
+              <FileText className="h-8 w-8 text-muted-foreground" />
+              {esMsds && <Badge variant="info" className="absolute top-1.5 right-1.5">MSDS</Badge>}
+            </div>}
         <span className="truncate font-medium text-foreground">{a.nombre}</span>
         <span className="text-muted-foreground">{kb(a.tamano)}</span>
       </a>
@@ -50,21 +59,41 @@ function Miniatura({ a }: { a: AdjuntoPricing }) {
   );
 }
 
+function MsdsEstadoAlert({ isLoading, faltaMsds }: { isLoading: boolean; faltaMsds: boolean }) {
+  const variant = isLoading ? "info" : faltaMsds ? "destructive" : "success";
+  const title = isLoading
+    ? "Consultando hoja de seguridad (MSDS)…"
+    : faltaMsds
+      ? "Carga peligrosa: falta hoja de seguridad (MSDS)"
+      : "Hoja de seguridad (MSDS) adjunta";
+  const description = isLoading
+    ? "Verificando archivos MSDS-*.pdf en la solicitud…"
+    : faltaMsds
+      ? "Adjunta un PDF (máx. 10 MB); el nombre se valida/guarda con prefijo obligatorio MSDS-*.pdf. No se puede enviar a Pricing sin ella."
+      : "Requisito MSDS-*.pdf cumplido para envío de mercancía peligrosa.";
+  return (
+    <Alert variant={variant} role="status">
+      {faltaMsds ? <AlertTriangle className="size-4" /> : <CheckCircle2 className="size-4" />}
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription className="text-body-sm">{description}</AlertDescription>
+    </Alert>
+  );
+}
+
 export function AdjuntosSolicitudPricing({ organizationId, solicitudId, puedeAdjuntar, peligrosa }: Props) {
   const { adjuntos, isLoading, isFetching, refetch, error, subir } = useAdjuntosSolicitudPricing(organizationId, solicitudId);
+  const faltaMsds = peligrosa ? faltaMsdsPricing(true, adjuntos.map((a) => a.nombre)) : false;
 
   return (
     <Card>
       <CardHeader className="pb-3"><CardTitle>Archivos adjuntos</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        {peligrosa && <>
-          <p role="status" className={`text-body-sm ${faltaMsdsPricing(true, adjuntos.map((a) => a.nombre)) ? "text-destructive" : "text-success"}`}>
-            {isLoading ? "Consultando MSDS…" : faltaMsdsPricing(true, adjuntos.map((a) => a.nombre))
-              ? "Carga peligrosa: falta adjuntar la hoja de seguridad (MSDS) en PDF. No se puede enviar a Pricing sin ella."
-              : "Hoja de seguridad (MSDS) adjunta."}
-          </p>
-          {puedeAdjuntar && <SelectorMsdsPricing disabled={subir.isPending} onArchivo={(f) => subir.mutate([f])} />}
-        </>}
+        {peligrosa && (
+          <div className="space-y-2">
+            <MsdsEstadoAlert isLoading={isLoading} faltaMsds={faltaMsds} />
+            {puedeAdjuntar && <SelectorMsdsPricing disabled={subir.isPending} onArchivo={(f) => subir.mutate([f])} />}
+          </div>
+        )}
         {puedeAdjuntar && <SelectorAdjuntos disabled={subir.isPending} onArchivos={(f) => f.length && subir.mutate(f)} />}
         {subir.isPending && <p className="text-body text-muted-foreground">Subiendo…</p>}
         {isLoading && <p role="status" className="text-body text-muted-foreground">Cargando archivos adjuntos…</p>}

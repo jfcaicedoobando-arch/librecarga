@@ -41,6 +41,7 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, 
   const duplicando = duplicandoEn === scope;
   const navigate = useNavigate();
   const cancelar = useCancelarFactura();
+  const busy = duplicando || Boolean(cancelar.isPending);
   const s = useSustitucionState(facturaId, open);
 
   if (!facturaId) return null;
@@ -106,13 +107,14 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, 
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      busy={busy}
       icon={Replace}
       title={`Sustituir CFDI ${numero ?? ""}`}
       description="Sustitución SAT motivo 01. Se crea una nueva factura, la editas/timbras y al confirmar se cancela la original enlazándolas."
       size="lg"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cerrar</Button>
 
           {s.step === "intro" && (
             <Button onClick={handleDuplicar} disabled={duplicando || !uuidOriginal}>
@@ -122,10 +124,10 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, 
 
           {s.step === "confirmar" && (
             <>
-              <Button variant="outline" onClick={handleReiniciar}>
+              <Button variant="outline" onClick={handleReiniciar} disabled={busy}>
                 <RotateCw className="h-4 w-4 mr-1" /> Reiniciar
               </Button>
-              <Button variant="secondary" onClick={handleIrABorrador}>
+              <Button variant="secondary" onClick={handleIrABorrador} disabled={busy}>
                 Volver al borrador
               </Button>
               <Hint label={!s.sustitutaTimbrada ? "La sustituta debe estar timbrada" : undefined}>

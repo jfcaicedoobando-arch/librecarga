@@ -50,5 +50,11 @@ describe("SidebarMenuItemBlock · accesibilidad", () => {
   it("en modo colapsado el dot también pluraliza correctamente", () => {
     renderItem(1, true);
     expect(screen.getByLabelText("1 alerta activa")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Inicio/i })).toBeInTheDocument();
+  });
+
+  it("marca aria-current='page' en el enlace de la ruta activa", () => {
+    renderItem(0);
+    expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
   });
 });

@@ -13,19 +13,29 @@ interface Props {
 export function PortalBreadcrumbsBar({ breadcrumbs }: Props) {
   if (breadcrumbs.length <= 1) return null;
   return (
-    <div className="border-b bg-muted/30">
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1 text-body-sm text-muted-foreground">
-        {breadcrumbs.map((crumb, i) => (
-          <span key={crumb.href} className="flex items-center gap-1">
-            {i > 0 && <ChevronRight className="h-3 w-3" />}
-            {i === breadcrumbs.length - 1 ? (
-              <span className="text-foreground font-medium">{crumb.label}</span>
-            ) : (
-              <Link to={crumb.href} className="hover:text-foreground transition-colors">{crumb.label}</Link>
-            )}
-          </span>
-        ))}
-      </div>
-    </div>
+    <nav aria-label="Breadcrumb" className="border-b bg-muted/30">
+      <ol className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1 text-body-sm text-muted-foreground">
+        {breadcrumbs.map((crumb, i) => {
+          const isLast = i === breadcrumbs.length - 1;
+          return (
+            <li key={crumb.href} className="flex items-center gap-1">
+              {i > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3" />}
+              {isLast ? (
+                <span aria-current="page" className="text-foreground font-medium">
+                  {crumb.label}
+                </span>
+              ) : (
+                <Link
+                  to={crumb.href}
+                  className="hover:text-foreground transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {crumb.label}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }

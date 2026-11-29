@@ -62,7 +62,7 @@ function OperationalDashboard() {
 
         description={hoyStr}
         actions={
-          <Badge variant="secondary" className="text-body-sm w-fit">
+          <Badge variant="secondary" className="text-body-sm w-fit tabular-nums">
             {scoped.totalActivos} embarques activos
           </Badge>
         }
@@ -70,15 +70,15 @@ function OperationalDashboard() {
 
       {showScopeToggle && (
         <Tabs value={scope} onValueChange={(v) => setScope(v as DashboardScope)}>
-          <TabsList>
-            <TabsTrigger value="mios" disabled={!operadorEmail}>Míos</TabsTrigger>
-            <TabsTrigger value="todos">Todos</TabsTrigger>
+          <TabsList className="grid w-full sm:w-auto grid-cols-2 h-auto p-1">
+            <TabsTrigger value="mios" disabled={!operadorEmail} className="min-h-10 sm:min-h-8">Míos</TabsTrigger>
+            <TabsTrigger value="todos" className="min-h-10 sm:min-h-8">Todos</TabsTrigger>
           </TabsList>
         </Tabs>
       )}
       {misReaprob > 0 && (
         <Alert variant="warning">
-          <AlertTriangle className="h-4 w-4" />
+          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>
             Tienes {misReaprob} {misReaprob === 1 ? "cotización pendiente" : "cotizaciones pendientes"} de reaprobación
           </AlertTitle>

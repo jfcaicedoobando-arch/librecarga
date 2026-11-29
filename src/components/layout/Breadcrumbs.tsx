@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router";
 import { ChevronRight } from "lucide-react";
-import { Fragment, memo, useMemo } from "react";
+import { memo, useMemo } from "react";
 import { useBreadcrumbLabels } from "@/lib/contexts/BreadcrumbContext";
 import { Hint } from "@/components/shared/Hint";
 
@@ -149,11 +149,11 @@ function BreadcrumbsBase() {
     <nav aria-label="Migas de pan" className="min-w-0 flex-1">
       <ol className="flex items-center gap-1.5 text-sm overflow-hidden">
         {crumbs.map((c, i) => (
-          <Fragment key={`${c.to}-${i}`}>
+          <li key={`${c.to}-${i}`} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && (
               <ChevronRight
-                aria-hidden
-                className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0"
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0"
               />
             )}
             {c.isLast ? (
@@ -169,13 +169,13 @@ function BreadcrumbsBase() {
               <Hint label={c.label}>
                 <Link
                   to={c.to}
-                  className="text-muted-foreground hover:text-foreground transition-colors truncate"
+                  className="text-muted-foreground hover:text-foreground transition-colors truncate rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {c.label}
                 </Link>
               </Hint>
             )}
-          </Fragment>
+          </li>
         ))}
       </ol>
     </nav>

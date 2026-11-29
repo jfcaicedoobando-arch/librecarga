@@ -1,24 +1,21 @@
-import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
 /**
  * FacturaNotasCreditoSeccion — lista las NCs ligadas a una factura y
  * permite crear, timbrar, descargar, reenviar y cancelar cada una.
  */
 import { useMemo, useState } from "react";
-import { FileMinus, Plus } from "lucide-react";
+import { FileMinus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNotasCreditoDeFactura } from "@/features/facturacion/hooks/useNotasCreditoDeFactura";
 import { usePagosFactura } from "@/features/facturacion/hooks";
-import { DialogCrearNotaCredito } from "@/features/facturacion/components/DialogCrearNotaCredito";
-import { DialogEnviarCfdi } from "@/features/facturacion/components/DialogEnviarCfdi";
-import { DialogCancelarNotaCredito } from "@/features/facturacion/components/DialogCancelarNotaCredito";
 import { useTimbrarNotaCredito, useCancelarNotaCredito } from "@/features/facturacion/hooks/useNotaCreditoFacturapi";
-import { FacturaNotasCreditoTable, type NotaCreditoRow } from "./FacturaNotasCreditoTable";
+import { useAmbienteEmision } from "@/features/facturacion/hooks/useAmbienteEmision";
+import { FacturaNotasCreditoTable } from "./FacturaNotasCreditoTable";
+import { FacturaNotasCreditoModales } from "./FacturaNotasCreditoModales";
 import type { Moneda } from "@/features/facturacion/types";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { ClaimPendingBanner } from "./ClaimPendingBanner";
+import { NuevaNotaCreditoButton } from "./NuevaNotaCreditoButton";
 import { parseConceptosSugeridos, usaCuadreAgrupadoNC } from "./facturaNotasCreditoConceptos";
 
 interface Props {
@@ -33,21 +30,27 @@ interface Props {
   saldoError?: boolean;
   uuidFacturaOriginal: string | null;
   snapshotEmision: unknown;
+  clienteNombre?: string | null;
+  rfcCliente?: string | null;
+  organizationId?: string | null;
   canEdit: boolean;
   soloLectura?: boolean;
 }
 
 export function FacturaNotasCreditoSeccion(props: Props) {
-  const { facturaId, facturaNumero, fechaFactura, monedaFactura, tipoCambioFactura, saldoFactura, saldoError, uuidFacturaOriginal, snapshotEmision, canEdit, soloLectura } = props;
+  const { facturaId, facturaNumero, fechaFactura, monedaFactura, tipoCambioFactura, saldoFactura, saldoError, uuidFacturaOriginal, snapshotEmision, clienteNombre, rfcCliente, organizationId, canEdit, soloLectura } = props;
   const [openCrear, setOpenCrear] = useState(false);
   const [emailNcId, setEmailNcId] = useState<string | null>(null);
   const [cancelarNcId, setCancelarNcId] = useState<string | null>(null);
+  const [timbrarNcId, setTimbrarNcId] = useState<string | null>(null);
 
   const timbrar = useTimbrarNotaCredito(facturaId);
   const cancelar = useCancelarNotaCredito(facturaId);
+  const { data: ambienteOrg } = useAmbienteEmision(organizationId, canEdit);
 
   const { data: notas = [], isLoading, isError, isFetching, refetch } = useNotasCreditoDeFactura(facturaId);
   const notaACancelar = notas.find((nota) => nota.id === cancelarNcId);
+  const notaATimbrar = notas.find((nota) => nota.id === timbrarNcId);
   const { data: pagos = [] } = usePagosFactura(facturaId);
 
   const conceptosSugeridos = useMemo(
@@ -71,7 +74,7 @@ export function FacturaNotasCreditoSeccion(props: Props) {
             <span className="text-body-sm text-muted-foreground font-normal">({notas.length})</span>
           )}
         </CardTitle>
-        <NuevaNotaCredito canEdit={canEdit} saldo={saldoFactura} saldoError={saldoError} onCrear={() => setOpenCrear(true)} />
+        <NuevaNotaCreditoButton canEdit={canEdit} saldo={saldoFactura} saldoError={saldoError} onCrear={() => setOpenCrear(true)} />
       </CardHeader>
       <CardContent className="space-y-3">
         {isError ? (
@@ -107,7 +110,7 @@ export function FacturaNotasCreditoSeccion(props: Props) {
               soloLectura={soloLectura}
               uuidFacturaOriginal={uuidFacturaOriginal}
               timbrando={timbrar.isPending}
-              onTimbrar={(id) => { if (canEdit) timbrar.mutate(id); }}
+              onTimbrar={(id) => { if (canEdit) setTimbrarNcId(id); }}
               onEmail={setEmailNcId}
               onCancelar={setCancelarNcId}
             />
@@ -115,74 +118,51 @@ export function FacturaNotasCreditoSeccion(props: Props) {
         )}
       </CardContent>
 
-      <DialogCrearNotaCredito
-        open={canEdit && openCrear}
-        onOpenChange={setOpenCrear}
-        facturaId={facturaId}
-        facturaNumero={facturaNumero}
-        fechaFactura={fechaFactura}
-        monedaFactura={monedaFactura}
-        tipoCambioFactura={tipoCambioFactura}
-        saldoFactura={saldoFactura}
-        uuidFacturaOriginal={uuidFacturaOriginal}
-        conceptosSugeridos={conceptosSugeridos}
-        cuadreAgrupado={usaCuadreAgrupadoNC(snapshotEmision)}
-        facturaCobrada={!!cobroVigente}
-        formaPagoCobro={cobroVigente?.forma_pago ?? null}
-      />
-
-      <DialogEnviarCfdi
-        open={!soloLectura && !!emailNcId}
-        onOpenChange={(o) => !o && setEmailNcId(null)}
-        notaCreditoId={emailNcId ?? undefined}
-        titulo="Reenviar nota de crédito"
-      />
-
-      <DialogCancelarNotaCredito
-        key={cancelarNcId ?? "cerrado"}
-        open={canEdit && !!notaACancelar}
-        folio={folioFiscal(notaACancelar)}
-        onOpenChange={(o) => !o && setCancelarNcId(null)}
-        loading={cancelar.isPending}
-        onConfirm={(motivo, sustituyeUuid) => {
-          if (!canEdit || !notaACancelar) return;
-          cancelar.mutate(
-            { notaCreditoId: notaACancelar.id, motivo, sustituyeUuid },
-            { onSuccess: () => setCancelarNcId(null) },
-          );
+      <FacturaNotasCreditoModales
+        canEdit={canEdit}
+        soloLectura={soloLectura}
+        factura={{
+          facturaId,
+          facturaNumero,
+          fechaFactura,
+          monedaFactura,
+          tipoCambioFactura,
+          saldoFactura,
+          uuidFacturaOriginal,
+          conceptosSugeridos,
+          cuadreAgrupado: usaCuadreAgrupadoNC(snapshotEmision),
+          facturaCobrada: !!cobroVigente,
+          formaPagoCobro: cobroVigente?.forma_pago ?? null,
+          clienteNombre,
+          rfcCliente,
+          organizationId,
+          ambienteOrg,
+        }}
+        modales={{
+          openCrear,
+          setOpenCrear,
+          emailNcId,
+          setEmailNcId,
+          cancelarNcId,
+          setCancelarNcId,
+          notaATimbrar,
+          notaACancelar,
+          timbrando: timbrar.isPending,
+          cancelando: cancelar.isPending,
+          onCloseTimbrar: () => setTimbrarNcId(null),
+          onConfirmTimbrar: async () => {
+            if (!canEdit || !notaATimbrar) return;
+            try { await timbrar.mutateAsync(notaATimbrar.id); } finally { setTimbrarNcId(null); }
+          },
+          onConfirmCancelar: (motivo, sustituyeUuid) => {
+            if (!canEdit || !notaACancelar) return;
+            cancelar.mutate(
+              { notaCreditoId: notaACancelar.id, motivo, sustituyeUuid },
+              { onSuccess: () => setCancelarNcId(null) },
+            );
+          },
         }}
       />
     </Card>
-  );
-}
-
-function folioFiscal(nota?: NotaCreditoRow) {
-  if (!nota) return undefined;
-  return nota.folio_fiscal != null ? `${nota.serie ?? ""}${nota.folio_fiscal}` : nota.folio;
-}
-
-function NuevaNotaCredito({ canEdit, saldo, saldoError, onCrear }: {
-  canEdit: boolean;
-  saldo: number;
-  saldoError?: boolean;
-  onCrear: () => void;
-}) {
-  if (!canEdit) return null;
-  if (!saldoError && tieneSaldoMonetario(saldo)) {
-    return <Button size="sm" onClick={onCrear}><Plus className="h-3.5 w-3.5 mr-1" /> Nueva</Button>;
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0}>
-          <Button size="sm" disabled><Plus className="h-3.5 w-3.5 mr-1" /> Nueva</Button>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-xs">
-        {saldoError
-          ? "No pudimos verificar el saldo de la factura (falló la lectura de pagos o notas de crédito). Reintenta desde el aviso superior antes de emitir una nota de crédito."
-          : "La factura ya está liquidada. No se pueden emitir notas de crédito sobre facturas sin saldo pendiente."}
-      </TooltipContent>
-    </Tooltip>
   );
 }

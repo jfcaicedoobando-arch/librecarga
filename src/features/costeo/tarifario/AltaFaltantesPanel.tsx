@@ -11,7 +11,8 @@ import { insertNaviera, insertPuerto } from "@/features/catalogos/services";
 interface Props { puertos: string[]; navieras: string[]; onAltas: (creadas: number) => void }
 interface Item { tipo: "puerto" | "naviera"; nombre: string; sel: boolean; code: string; country: string }
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
+import { getErrorMessage } from "@/lib/errors";
+const msg = getErrorMessage;
 
 export function AltaFaltantesPanel({ puertos, navieras, onAltas }: Props) {
   const [items, setItems] = useState<Item[]>(() => [

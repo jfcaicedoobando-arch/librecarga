@@ -2,6 +2,17 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WizardSection } from "@/components/shared/WizardSection";
 import { AlertTriangle, Plus } from "lucide-react";
+
+const rowKeys = new WeakMap<object, string>();
+function getRowKey(row: object & { id?: string }): string {
+  if (row.id) return row.id;
+  let k = rowKeys.get(row);
+  if (!k) {
+    k = crypto.randomUUID();
+    rowKeys.set(row, k);
+  }
+  return k;
+}
 import type { ReactNode } from "react";
 
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/hooks";
@@ -88,7 +99,7 @@ export default function SeccionConceptosVentaCotizacion({
 
           {conceptosUSD.map((c, i) => (
             <ConceptoRowUSD
-              key={i}
+              key={getRowKey(c)}
               concepto={c}
               index={i}
               total={conceptosUSD.length}
@@ -141,7 +152,7 @@ export default function SeccionConceptosVentaCotizacion({
           )}
           {conceptosMXN.map((c, i) => (
             <ConceptoRowMXN
-              key={i}
+              key={getRowKey(c)}
               concepto={c}
               index={i}
               total={conceptosMXN.length + 1}

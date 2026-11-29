@@ -24,13 +24,14 @@ import {
 } from "@/features/admin/domain/roles/roleCatalog";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
+import { OrgMemberRoleChangeDialog, type PendingMemberRole } from "./members/OrgMemberRoleChangeDialog";
 
 interface OrgMembersCardProps {
   members: MemberRow[];
   loading: boolean;
   onAddClick: () => void;
-  onChangeRole: (memberId: string, role: AppRole) => void;
-  onRemove: (memberId: string) => void;
+  onChangeRole: (memberId: string, role: AppRole) => void | Promise<unknown>;
+  onRemove: (memberId: string) => void | Promise<unknown>;
 }
 
 /**
@@ -40,6 +41,35 @@ interface OrgMembersCardProps {
  */
 export function OrgMembersCard({ members, loading, onAddClick, onChangeRole, onRemove }: OrgMembersCardProps) {
   const [memberAEliminar, setMemberAEliminar] = useState<MemberRow | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [pendingRole, setPendingRole] = useState<PendingMemberRole | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
+
+  const handleConfirmRemove = async () => {
+    if (!memberAEliminar) return;
+    setRemoving(true);
+    try {
+      await onRemove(memberAEliminar.id);
+      setMemberAEliminar(null);
+    } catch {
+      // El caller (hook) notifica el error; mantener diálogo abierto si falla.
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const handleConfirmRoleChange = async () => {
+    if (!pendingRole) return;
+    setChangingRole(true);
+    try {
+      await onChangeRole(pendingRole.member.id, pendingRole.newRole);
+      setPendingRole(null);
+    } catch {
+      // El caller (hook) notifica el error; mantener diálogo abierto si falla.
+    } finally {
+      setChangingRole(false);
+    }
+  };
 
   const columns: ColumnDef<MemberRow, unknown>[] = defineColumns<MemberRow>([
     { id: "email", header: "Usuario", meta: { width: COL_W.texto, className: "font-medium" }, cell: ({ row }) => row.original.email ?? row.original.user_id },
@@ -59,7 +89,13 @@ export function OrgMembersCard({ members, loading, onAddClick, onChangeRole, onR
         const currentRole = m.role as AppRole;
         const isLegacy = (LEGACY_ROLES as readonly string[]).includes(currentRole);
         return (
-          <Select value={currentRole} onValueChange={(val) => onChangeRole(m.id, val as AppRole)}>
+          <Select
+            value={currentRole}
+            onValueChange={(val) => {
+              const next = val as AppRole;
+              if (next !== currentRole) setPendingRole({ member: m, newRole: next });
+            }}
+          >
             <SelectTrigger className="w-[200px]" aria-label={`Cambiar rol de ${m.email ?? m.user_id}`}><SelectValue /></SelectTrigger>
             <SelectContent>
               {ASSIGNABLE_ROLE_GROUPS.map((group) => (
@@ -121,19 +157,24 @@ export function OrgMembersCard({ members, loading, onAddClick, onChangeRole, onR
 
       <ConfirmActionDialog
         open={!!memberAEliminar}
-        onOpenChange={(o) => { if (!o) setMemberAEliminar(null); }}
+        onOpenChange={(o) => { if (!o && !removing) setMemberAEliminar(null); }}
         title="¿Eliminar miembro?"
         variant="destructive"
         confirmLabel="Eliminar"
-        onConfirm={() => {
-          if (memberAEliminar) onRemove(memberAEliminar.id);
-          setMemberAEliminar(null);
-        }}
+        isPending={removing}
+        onConfirm={handleConfirmRemove}
         description={
           memberAEliminar
             ? <>Se eliminará a <strong>{memberAEliminar.email}</strong> de esta organización. El usuario seguirá existiendo en el sistema.</>
             : null
         }
+      />
+
+      <OrgMemberRoleChangeDialog
+        pendingRole={pendingRole}
+        isPending={changingRole}
+        onConfirm={handleConfirmRoleChange}
+        onCancel={() => setPendingRole(null)}
       />
     </Card>
   );

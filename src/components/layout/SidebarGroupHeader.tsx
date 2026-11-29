@@ -15,10 +15,11 @@ interface Props {
 export function SidebarGroupHeader({ label, hasActive, open }: Props) {
   return (
     <CollapsibleTrigger
+      type="button"
       aria-label={label}
       aria-expanded={open}
       className={cn(
-        "flex w-full items-center justify-between px-3 py-2 text-label font-semibold uppercase tracking-wider transition-colors",
+        "flex min-h-11 md:min-h-0 w-full items-center justify-between rounded-md px-3 py-2 text-label font-semibold uppercase tracking-wider transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         hasActive
           ? "text-sidebar-primary"
           : "text-sidebar-foreground/80 hover:text-sidebar-foreground",
@@ -26,9 +27,10 @@ export function SidebarGroupHeader({ label, hasActive, open }: Props) {
     >
       <span>{label}</span>
       <ChevronRight
+        aria-hidden="true"
         className={cn(
           "h-3.5 w-3.5 transition-transform",
-          hasActive ? "text-sidebar-primary" : "text-sidebar-foreground/60",
+          hasActive ? "text-sidebar-primary" : "text-sidebar-foreground/75",
           open && "rotate-90",
         )}
       />

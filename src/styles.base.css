@@ -1,0 +1,95 @@
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.018em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  #filtro-buscar::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  /* v13.303.89 — Ocultar spin buttons nativos en <input type="number"> global. */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+@layer components {
+  .text-overline {
+    @apply text-label uppercase tracking-wide text-muted-foreground;
+  }
+
+  /* Ola 2 · RN-3 — Realce de la fila "mejor opción" en tablas comparativas. */
+  .row-highlight-success {
+    background-color: hsl(var(--success) / 0.05);
+  }
+
+  .bg-grid-hero {
+    background-image:
+      linear-gradient(to right, hsl(var(--primary-foreground) / 0.15) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--primary-foreground) / 0.15) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}
+
+/* Kanban CRM: scrollbar horizontal siempre visible para indicar etapas a la derecha. */
+.kanban-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.45) hsl(var(--muted) / 0.6);
+}
+.kanban-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+.kanban-scroll::-webkit-scrollbar-track {
+  background: hsl(var(--muted) / 0.6);
+  border-radius: 5px;
+}
+.kanban-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.45);
+  border-radius: 5px;
+}
+
+/* WCAG 2.3.3 — Reducción de movimiento: preserva eventos de fin de animación para portales. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

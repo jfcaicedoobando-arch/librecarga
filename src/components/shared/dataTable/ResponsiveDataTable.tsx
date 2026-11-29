@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { ColumnDef, OnChangeFn, RowSelectionState, VisibilityState, TableOptions } from "@/components/shared/dataTable/tanstackTypes";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { DataTable } from "@/components/shared/DataTable";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import PaginationControls from "@/components/shared/PaginationControls";
@@ -9,12 +9,8 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 
 import { Inbox } from "lucide-react";
 import { useIsMobile } from "@/hooks/shared";
-import { handleRowClick, handleRowKeyDown, isInteractiveDescendant } from "./rowNav";
-import type {
-  DataTablePagination,
-  TableDensity,
-  SortDir,
-} from "@/components/shared/dataTable/types";
+import { buildMobileLinkHandlers } from "./rowNav";
+import type { DataTablePagination, TableDensity, SortDir } from "@/components/shared/dataTable/types";
 
 /**
  * ResponsiveDataTable — wrapper sobre DataTable.
@@ -127,23 +123,16 @@ export function ResponsiveDataTable<T extends object>(props: Props<T>) {
               const ariaLabel = getRowAriaLabel?.(row);
               if (href) {
                 return (
-                  <li
-                    key={rowKey(row)}
-                    role="link"
-                    tabIndex={0}
-                    aria-label={ariaLabel}
-                    onClick={(e) => handleRowClick(e, { href, navigate })}
-                    onKeyDown={(e) => handleRowKeyDown(e, { href, navigate })}
-                    onAuxClick={(e) => {
-                      if (isInteractiveDescendant(e.target)) return;
-                      if (e.button === 1) {
-                        e.preventDefault();
-                        window.open(href, "_blank", "noopener,noreferrer");
-                      }
-                    }}
-                    className="min-h-14 px-3 py-2.5 cursor-pointer active:bg-muted/60 hover:bg-muted/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                  >
-                    {mobileCard(row)}
+                  <li key={rowKey(row)}>
+                    <Link
+                      to={href}
+                      tabIndex={0}
+                      aria-label={ariaLabel}
+                      {...buildMobileLinkHandlers(href, navigate)}
+                      className="block min-h-14 px-3 py-2.5 active:bg-muted/60 hover:bg-muted/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
+                      {mobileCard(row)}
+                    </Link>
                   </li>
                 );
               }
@@ -155,7 +144,7 @@ export function ResponsiveDataTable<T extends object>(props: Props<T>) {
                       type="button"
                       aria-label={ariaLabel}
                       onClick={() => onRowClick?.(row)}
-                      className="w-full text-left min-h-14 px-3 py-2.5 active:bg-muted/60 transition-colors focus-visible:outline-hidden focus-visible:bg-muted/60"
+                      className="w-full text-left min-h-14 px-3 py-2.5 active:bg-muted/60 hover:bg-muted/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
                       {mobileCard(row)}
                     </button>

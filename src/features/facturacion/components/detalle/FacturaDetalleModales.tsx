@@ -11,7 +11,7 @@ import { DialogRefacturarReceptor } from "@/features/facturacion/components/refa
 import type { Factura } from "@/features/facturacion/types";
 
 interface Props {
-  factura: Pick<Factura, "id" | "numero" | "total" | "moneda" | "metodo_pago" | "uuid_fiscal" | "cliente_id" | "fecha_emision" | "rfc_cliente" | "estado">;
+  factura: Pick<Factura, "id" | "numero" | "total" | "moneda" | "tipo_cambio" | "cliente_nombre" | "metodo_pago" | "uuid_fiscal" | "cliente_id" | "fecha_emision" | "rfc_cliente" | "estado">;
   pagoOpen: boolean;
   setPagoOpen: (v: boolean) => void;
   timbrarOpen: boolean;
@@ -26,10 +26,24 @@ interface Props {
   setRefacturarOpen: (v: boolean) => void;
 }
 
+function buildCancelacionProps(factura: Props["factura"], cancelarOpen: boolean) {
+  return {
+    facturaId: cancelarOpen ? factura.id : null,
+    numero: factura.numero,
+    fechaEmision: factura.fecha_emision ?? null,
+    total: factura.total != null ? Number(factura.total) : null,
+    moneda: factura.moneda ?? null,
+    tipoCambio: factura.tipo_cambio ?? null,
+    clienteNombre: factura.cliente_nombre ?? null,
+    rfcCliente: factura.rfc_cliente ?? null,
+  };
+}
+
 export function FacturaDetalleModales(props: Props) {
   const { factura, pagoOpen, setPagoOpen, timbrarOpen, setTimbrarOpen,
     enviarOpen, setEnviarOpen, sustituirOpen, setSustituirOpen,
     cancelarOpen, setCancelarOpen, refacturarOpen, setRefacturarOpen } = props;
+  const idSi = (abierto: boolean) => (abierto ? factura.id : null);
   return (
     <>
       <DialogRegistrarPago
@@ -46,11 +60,7 @@ export function FacturaDetalleModales(props: Props) {
           estado: factura.estado ?? null,
         }}
       />
-      <DialogTimbrarFactura
-        facturaId={timbrarOpen ? factura.id : null}
-        open={timbrarOpen}
-        onOpenChange={setTimbrarOpen}
-      />
+      <DialogTimbrarFactura facturaId={idSi(timbrarOpen)} open={timbrarOpen} onOpenChange={setTimbrarOpen} />
       <DialogEnviarFacturaBranded
         open={enviarOpen}
         onOpenChange={setEnviarOpen}
@@ -63,27 +73,19 @@ export function FacturaDetalleModales(props: Props) {
         }}
       />
       <DialogSustituirFactura
-        facturaId={sustituirOpen ? factura.id : null}
+        facturaId={idSi(sustituirOpen)}
         numero={factura.numero}
         uuidOriginal={factura.uuid_fiscal ?? null}
         open={sustituirOpen}
         onOpenChange={setSustituirOpen}
       />
       <DialogCancelarFactura
-        facturaId={cancelarOpen ? factura.id : null}
-        numero={factura.numero}
-        fechaEmision={factura.fecha_emision ?? null}
-        total={factura.total !== null && factura.total !== undefined ? Number(factura.total) : null}
-        rfcCliente={factura.rfc_cliente ?? null}
+        {...buildCancelacionProps(factura, cancelarOpen)}
         open={cancelarOpen}
         onOpenChange={setCancelarOpen}
         onAbrirSustituir={() => { setCancelarOpen(false); setSustituirOpen(true); }}
       />
-      <DialogRefacturarReceptor
-        facturaId={refacturarOpen ? factura.id : null}
-        open={refacturarOpen}
-        onOpenChange={setRefacturarOpen}
-      />
+      <DialogRefacturarReceptor facturaId={idSi(refacturarOpen)} open={refacturarOpen} onOpenChange={setRefacturarOpen} />
     </>
   );
 }

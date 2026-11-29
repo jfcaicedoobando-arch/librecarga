@@ -67,7 +67,7 @@ export default function Operaciones() {
       {/* v13.823.26 (auditoría 1280x720): grid con ancho mínimo por tarjeta
           para que el label envuelva antes de truncar ("Contenedore…",
           "Tarifas pendi…"); 5 columnas sólo cuando hay espacio real (2xl). */}
-      <div className="grid grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-3">
         <KpiCard label="Cargas activas" value={global.totalActivas} icon={Ship} variant="info" iconVariant="chip" loading={isLoading} />
         {/* R221: TEU real de `embarque_contenedores` (40'/45' = 2 TEU); antes contaba embarques. */}
         <KpiCard
@@ -116,7 +116,7 @@ export default function Operaciones() {
               Tendencia de cargas
             </CardTitle>
             <Select value={operadorChart} onValueChange={setOperadorChart}>
-              <SelectTrigger className="w-[200px]" aria-label="Operador de la tendencia">
+              <SelectTrigger className="w-full sm:w-[220px]" aria-label="Operador de la tendencia">
                 <SelectValue placeholder="Todos los operadores" />
               </SelectTrigger>
               <SelectContent>
@@ -127,7 +127,7 @@ export default function Operaciones() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-3 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
             <div className="rounded-xl bg-kpi-info-soft p-3 text-center">
               <p className="text-xs text-kpi-info font-medium">ETD este mes</p>
               <p className="text-kpi text-kpi-info">{creadasEsteMes}</p>
@@ -163,7 +163,7 @@ function BalanceCargas({ balancePct }: { balancePct: number | null }) {
       ) : (
         <>
           <Progress aria-label="Balance ETD/llegadas" aria-valuenow={valorVisual} aria-valuetext={`${balancePct}%`} value={valorVisual}
-            className={`h-2 flex-1 ${balancePct >= 100 ? "[&>div]:bg-success" : "[&>div]:bg-warning"}`} />
+            className={`h-2 min-w-[140px] flex-1 ${balancePct >= 100 ? "[&>div]:bg-success" : "[&>div]:bg-warning"}`} />
           <span className="text-xs font-medium">{balancePct}%</span>
         </>
       )}

@@ -1,13 +1,13 @@
 /**
- * Página: matriz de tarifas marítimas (alta + lista filtrable) con la
- * bandeja de pricing como pestaña (`?tab=bandeja`).
- * v13.135.49: vista agrupada por ruta + toggle agrupada/tabla.
- * Oleada 4: migrado a PageContainer + PageHeader compartidos.
+ * Página: matriz de tarifas (alta + lista filtrable) con la bandeja de pricing
+ * y Cotizado vs real como pestañas (`?tab=bandeja` / `?tab=costo-real`).
  */
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus, Plane, Upload } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/shared/Hint";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -47,30 +47,37 @@ export default function CosteoTarifas() {
     <PageContainer className="short:space-y-3">
       <Tabs value={tab} onValueChange={cambiarTab} className="min-w-0">
         <ScrollableTabsList activeValue={tab} aria-label="Tarifas de costeo">
-          <TabsTrigger value="tarifas">Tarifas</TabsTrigger>
+          <TabsTrigger value="tarifas" className="gap-1.5">
+            Tarifas
+            {!s.isLoading && (
+              <Badge variant="neutral" size="sm">{s.tarifasFiltradas.length}</Badge>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="bandeja">Bandeja de pricing</TabsTrigger>
           <TabsTrigger value="costo-real">Cotizado vs real</TabsTrigger>
         </ScrollableTabsList>
         <TabsContent value="tarifas">
-          <div className="space-y-4 pt-4">
+          <div className="space-y-4 pt-4" aria-busy={s.isFetching || undefined}>
             <PageHeader
               title="Tarifas de costeo"
               description="Consulta tarifas marítimas, aéreas y terrestres por agente y ruta."
               actions={
-                <>
-                <Button variant="outline" onClick={() => setImportarMm(true)}>
-                  <Upload className="size-4 mr-2" />Importar aéreas/terrestres
-                </Button>
-                <Button variant="outline" onClick={() => setMultimodo(true)}>
-                  <Plane className="size-4 mr-2" />Nueva tarifa aérea o terrestre
-                </Button>
-                <Button
-                  onClick={s.nuevo}
-                  title="Puedes capturar una tarifa o seleccionar varias rutas para crearlas en lote."
-                >
-                  <Plus className="size-4 mr-2" />Nueva tarifa marítima
-                </Button>
-                </>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setImportarMm(true)}>
+                    <Upload className="size-4 mr-1.5" aria-hidden />
+                    Importar aéreas/terrestres
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setMultimodo(true)}>
+                    <Plane className="size-4 mr-1.5" aria-hidden />
+                    Nueva aérea/terrestre
+                  </Button>
+                  <Hint label="Puedes capturar una tarifa o seleccionar varias rutas para crearlas en lote.">
+                    <Button size="sm" onClick={s.nuevo}>
+                      <Plus className="size-4 mr-1.5" aria-hidden />
+                      Nueva tarifa marítima
+                    </Button>
+                  </Hint>
+                </div>
               }
             />
 
@@ -80,17 +87,19 @@ export default function CosteoTarifas() {
               onFilterPorVencer={s.onFilterPorVencer}
               activeKpi={s.activeKpi}
             />
-            <p className="text-body-sm text-muted-foreground">
-              El resumen usa los filtros de vigencia, agente, contenedor y ruta. La lista también aplica búsqueda, aprobación y Por vencer.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-muted-foreground">
+              <p>
+                El resumen usa los filtros de vigencia, agente, contenedor y ruta. La lista también aplica búsqueda, aprobación y Por vencer.
+              </p>
+              {s.isFetching && !s.isLoading && (
+                <Badge variant="neutral" size="sm">Actualizando…</Badge>
+              )}
+            </div>
 
             {s.rutaIdFromUrl && (
-              <div className="flex items-center justify-between rounded-md border bg-muted/40 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2">
                 <p className="text-body">
-                  Filtrando por ruta:{" "}
-                  <span className="font-medium">
-                    {rutaLabel}
-                  </span>
+                  Filtrando por ruta: <span className="font-medium">{rutaLabel}</span>
                 </p>
                 <Button variant="ghost" size="sm" onClick={s.clearRutaUrl}>
                   Limpiar filtro
@@ -107,7 +116,6 @@ export default function CosteoTarifas() {
               />
             )}
 
-            {/* CosteoTarifasFiltros conservado: interfaz compleja de 5 dimensiones */}
             <CosteoTarifasFiltros
               estado={s.estado}
               onEstadoChange={s.setEstado}

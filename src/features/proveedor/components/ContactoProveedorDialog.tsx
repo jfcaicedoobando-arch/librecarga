@@ -85,12 +85,12 @@ export function ContactoProveedorDialog({
       <FormDialogSection title="Persona">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Nombre" required error={error?.campo === "nombre" ? error.mensaje : undefined}>
-            <Input id="cp-nombre" aria-required="true" value={form.nombre}
+            <Input id="cp-nombre" aria-required="true" autoComplete="name" value={form.nombre}
               onChange={(e) => set("nombre", e.target.value)} />
           </FormField>
           <div className="space-y-2">
             <Label htmlFor="cp-puesto">Puesto</Label>
-            <Input id="cp-puesto" value={form.puesto}
+            <Input id="cp-puesto" autoComplete="organization-title" value={form.puesto}
               onChange={(e) => set("puesto", e.target.value)} />
           </div>
           <div className="space-y-2">
@@ -104,13 +104,13 @@ export function ContactoProveedorDialog({
       <FormDialogSection title="Medios de contacto" description="Captura al menos correo o teléfono.">
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label="Correo" className="sm:col-span-2" error={error?.campo === "correo" ? error.mensaje : undefined}>
-            <Input id="cp-email" type="email" value={form.email}
+            <Input id="cp-email" type="email" autoComplete="email" value={form.email}
               aria-describedby={errorMedio ? "cp-medio-error" : undefined}
               onChange={(e) => set("email", e.target.value)} />
           </FormField>
           <div className="space-y-2">
             <Label htmlFor="cp-tel">Teléfono</Label>
-            <Input id="cp-tel" value={form.telefono}
+            <Input id="cp-tel" type="tel" autoComplete="tel" value={form.telefono}
               aria-describedby={errorMedio ? "cp-medio-error" : undefined}
               onChange={(e) => set("telefono", e.target.value)} />
           </div>

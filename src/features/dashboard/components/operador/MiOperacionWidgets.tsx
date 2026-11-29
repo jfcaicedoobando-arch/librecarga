@@ -30,15 +30,21 @@ export function WidgetCard({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2">
-          <Icon className={`h-4 w-4 ${iconClass}`} />
-          {title}
+        <CardTitle as="h3" className="flex items-center gap-2">
+          <Icon className={`h-4 w-4 ${iconClass}`} aria-hidden="true" />
+          <span>{title}</span>
           {!isLoading && count > 0 && (
-            <Badge variant="secondary" className="ml-auto text-label">{count}</Badge>
+            <Badge
+              variant="secondary"
+              aria-label={`${count} elemento${count === 1 ? "" : "s"}`}
+              className="ml-auto text-label"
+            >
+              {count}
+            </Badge>
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-1">
+      <CardContent className="space-y-1" aria-busy={isLoading || undefined}>
         {isLoading
           ? <ListSkeleton rows={3} />
           : children}
@@ -57,20 +63,21 @@ interface RowProps {
 
 export function Row({ onClick, badge, badgeClass, title, subtitle }: RowProps) {
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      className="flex items-center gap-3 rounded-lg border p-2.5 cursor-pointer hover:bg-muted/50 transition-colors"
+      className="flex w-full min-h-11 items-center gap-3 rounded-lg border p-2.5 text-left cursor-pointer hover:bg-muted/50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div
+      <span
         className={`shrink-0 min-w-[2.25rem] h-8 px-2 rounded-md flex items-center justify-center text-body-sm font-bold text-primary-foreground ${badgeClass}`}
       >
         {badge}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-body font-medium truncate">{title}</p>
-        <p className="text-body-sm text-muted-foreground truncate">{subtitle}</p>
-      </div>
-      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-    </div>
+      </span>
+      <span className="min-w-0 flex-1 block">
+        <span className="block text-body font-medium text-foreground truncate">{title}</span>
+        <span className="block text-body-sm text-muted-foreground truncate">{subtitle}</span>
+      </span>
+      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+    </button>
   );
 }

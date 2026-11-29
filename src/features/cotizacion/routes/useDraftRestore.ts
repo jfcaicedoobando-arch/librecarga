@@ -4,6 +4,7 @@
  * Power-of-10 de 200 líneas). Valida la captura antes de aplicarla.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getErrorMessage } from "@/lib/errors";
 import type { UseFormReturn } from "react-hook-form";
 import type { CotizacionFormValues } from "@/features/cotizacion/types/form";
 import { loadDraft, clearDraft, draftTieneContenido } from "@/features/cotizacion/hooks/wizard/useCotizacionDraftAutosave";
@@ -104,7 +105,7 @@ export function useDraftRestore({
       setConflictoSello(true);
       notifyWarning(undefined, {
         title: "No se pudo restaurar el borrador",
-        description: error instanceof Error ? error.message : "No se pudo consultar la cotización. El borrador local se conserva; vuelve a intentar.",
+        description: error ? getErrorMessage(error) : "No se pudo consultar la cotización. El borrador local se conserva; vuelve a intentar.",
       });
     } finally {
       if (requestRef.current === request && scopeRef.current === scope) {

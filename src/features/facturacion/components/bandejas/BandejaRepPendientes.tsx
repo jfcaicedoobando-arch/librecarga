@@ -9,15 +9,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ReceiptText } from "lucide-react";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
-import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrgFilter } from "@/hooks/shared";
 import { useRowSelection } from "@/components/shared/dataTable/useRowSelection";
 import { buildSelectionColumn } from "@/components/shared/dataTable/buildSelectionColumn";
 import { usePagosRepPendientes, type FilaRepPendiente } from "@/features/facturacion/hooks/useBandejas";
 import { useTimbrarRepsLote } from "@/features/facturacion/hooks/useTimbrarRepsLote";
+import { useAmbienteEmision } from "@/features/facturacion/hooks/useAmbienteEmision";
 import { BandejaShell } from "./BandejaShell";
 import { BandejaRepAcciones } from "./BandejaRepAcciones";
+import { RepConfirmacionDialogs } from "./RepConfirmacionDialogs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
@@ -31,9 +32,11 @@ export function BandejaRepPendientes() {
 
 function BandejaRepPendientesContenido({ organizationId }: { organizationId: string | null }) {
   const paged = usePagosRepPendientes(organizationId);
+  const { data: ambiente } = useAmbienteEmision(organizationId);
   const selection = useRowSelection();
   const { timbrar, enProceso, progreso } = useTimbrarRepsLote();
   const [pagoEnProceso, setPagoEnProceso] = useState<string | null>(null);
+  const [pagoPorConfirmar, setPagoPorConfirmar] = useState<FilaRepPendiente | null>(null);
   const [lotePorConfirmar, setLotePorConfirmar] = useState<ReadonlySet<string> | null>(null);
   const timbrando = useRef(false);
   const vistaNoDisponible = paged.isLoading || paged.isStaleView || Boolean(paged.error);
@@ -65,23 +68,19 @@ function BandejaRepPendientesContenido({ organizationId }: { organizationId: str
 
   const solicitarTimbrado = () => {
     if (timbradoBloqueado || timbrando.current || selection.selectedCount === 0) return;
-    if (fueraDePagina > 0) {
-      setLotePorConfirmar(selection.selectedIds);
-      return;
-    }
-    void timbrarSeleccion(selection.selectedIds);
+    setLotePorConfirmar(selection.selectedIds);
   };
 
   const columns = useMemo(
     () => [
       buildSelectionColumn<FilaRepPendiente>(),
       ...buildRepPendientesColumns({
-        onTimbrar: (id) => void timbrarPagos([id], id),
+        onTimbrar: (row) => setPagoPorConfirmar(row),
         pagoEnProceso,
         bloqueado: timbradoBloqueado,
       }),
     ],
-    [pagoEnProceso, timbradoBloqueado, timbrarPagos],
+    [pagoEnProceso, timbradoBloqueado],
   );
 
   return (
@@ -119,20 +118,22 @@ function BandejaRepPendientesContenido({ organizationId }: { organizationId: str
         onTimbrar={solicitarTimbrado}
         onLimpiar={selection.clear}
       />
-      {lotePorConfirmar && (
-        <ConfirmActionDialog
-          open
-          onOpenChange={(open) => { if (!open && !timbrando.current) setLotePorConfirmar(null); }}
-          title="Confirmar timbrado de REP"
-          description={`El lote contiene ${lotePorConfirmar.size} REP.${fueraDePagina > 0 ? ` ${fueraDePagina} fuera de esta página.` : ""}`}
-          confirmLabel="Timbrar lote"
-          isPending={enProceso}
-          confirmDisabled={vistaNoDisponible || lotePorConfirmar !== selection.selectedIds}
-          onConfirm={async () => {
-            if (lotePorConfirmar === selection.selectedIds) await timbrarSeleccion(lotePorConfirmar);
-          }}
-        />
-      )}
+      <RepConfirmacionDialogs
+        ambiente={ambiente}
+        pagoPorConfirmar={pagoPorConfirmar}
+        onCerrarPago={() => { if (!timbrando.current) setPagoPorConfirmar(null); }}
+        onConfirmarPago={async (pago) => {
+          if (await timbrarPagos([pago.id], pago.id)) setPagoPorConfirmar(null);
+        }}
+        lotePorConfirmar={lotePorConfirmar}
+        fueraDePagina={fueraDePagina}
+        enProceso={enProceso}
+        confirmDisabled={vistaNoDisponible || lotePorConfirmar !== selection.selectedIds}
+        onCerrarLote={() => { if (!timbrando.current) setLotePorConfirmar(null); }}
+        onConfirmarLote={async (ids) => {
+          if (ids === selection.selectedIds) await timbrarSeleccion(ids);
+        }}
+      />
       <Card>
         <CardContent className="p-0">
           <ResponsiveDataTable
@@ -172,7 +173,7 @@ function BandejaRepPendientesContenido({ organizationId }: { organizationId: str
                     variant="outline"
                     disabled={timbradoBloqueado}
                     loading={pagoEnProceso === r.id}
-                    onClick={() => void timbrarPagos([r.id], r.id)}
+                    onClick={() => setPagoPorConfirmar(r)}
                     aria-label={`Timbrar REP de la factura ${r.factura_numero}`}
                   >
                     {pagoEnProceso !== r.id && <ReceiptIcon className="mr-2 h-3.5 w-3.5" />}

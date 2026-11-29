@@ -9,6 +9,7 @@ import { KpiCard } from "@/components/shared/KpiCard";
 import { KpiStrip } from "@/components/shared/KpiStrip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/hint";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import EmptyState from "@/components/empty/EmptyState";
@@ -85,14 +86,14 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
       id: "acciones", header: "",
       cell: ({ row }) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <Button variant="ghost" size="icon" disabled={!canEdit}
+          <Hint label="Editar"><Button variant="ghost" size="icon" disabled={!canEdit}
             onClick={() => { setEditing(row.original); setOpen(true); }} aria-label="Editar">
             <Pencil className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" disabled={!canEdit || del.isPending}
+          </Button></Hint>
+          <Hint label="Eliminar"><Button variant="ghost" size="icon" disabled={!canEdit || del.isPending}
             onClick={() => setDeleting(row.original)} aria-label="Eliminar">
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </Button></Hint>
         </div>
       ),
     },
@@ -177,15 +178,18 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
 
       <ConfirmDeleteAlert
         open={!!deleting}
-        onOpenChange={(v) => { if (!v) setDeleting(null); }}
+        onOpenChange={(v) => { if (!v && !del.isPending) setDeleting(null); }}
         title={deleting ? `¿Eliminar póliza ${deleting.numero_poliza}?` : "¿Eliminar póliza?"}
         description="Se eliminará la póliza y la prima dejará de contar como costo en el P&L del embarque."
         confirmLabel="Eliminar"
         pending={del.isPending}
-        onConfirm={() => {
-          if (deleting) {
-            del.mutate(deleting.id);
+        onConfirm={async () => {
+          if (!deleting) return;
+          try {
+            await del.mutateAsync(deleting.id);
             setDeleting(null);
+          } catch {
+            // El hook notifica el error; mantenemos el diálogo abierto.
           }
         }}
       />

@@ -105,9 +105,9 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
     <Card>
       <CardContent className="p-3 space-y-3">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => onAnioChange(anio - 1)}>◀</Button>
-          <span className="font-semibold w-16 text-center">{anio}</span>
-          <Button variant="outline" size="sm" onClick={() => onAnioChange(anio + 1)}>▶</Button>
+          <Button type="button" variant="outline" size="sm" aria-label="Año anterior" onClick={() => onAnioChange(anio - 1)}>◀</Button>
+          <span className="font-semibold w-16 text-center tabular-nums">{anio}</span>
+          <Button type="button" variant="outline" size="sm" aria-label="Año siguiente" onClick={() => onAnioChange(anio + 1)}>▶</Button>
           <p className="text-body-sm text-muted-foreground ml-3">
             Captura el presupuesto mensual por categoría. Autosave al salir del campo.
           </p>
@@ -117,7 +117,7 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
           <Table>
             <TableHeader>
               <DetailTableRow hoverable={false}>
-                <DetailTableHead className="sticky left-0 bg-muted/80">Categoría</DetailTableHead>
+                <DetailTableHead className="sticky left-0 z-10 bg-muted">Categoría</DetailTableHead>
                 {MESES_LABEL.map((m) => <DetailTableHead key={m} className="text-right">{m}</DetailTableHead>)}
                 <DetailTableHead className="text-right">Total año</DetailTableHead>
               </DetailTableRow>
@@ -128,9 +128,10 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
                   const periodo = `${anio}-${String(mi + 1).padStart(2, "0")}`;
                   return acc + (matriz.get(`${c.id}|${periodo}`) ?? 0);
                 }, 0);
+                const par = i % 2 === 1;
                 return (
-                  <DetailTableRow key={c.id} className={i % 2 === 1 ? "bg-muted/20" : undefined}>
-                    <TableCell className="py-1 font-medium sticky left-0 bg-inherit">{c.nombre}</TableCell>
+                  <DetailTableRow key={c.id} className={par ? "bg-muted/20" : undefined}>
+                    <TableCell className={`py-1 font-medium sticky left-0 z-10 ${par ? "bg-muted" : "bg-background"}`}>{c.nombre}</TableCell>
                     {MESES_LABEL.map((_, mi) => {
                       const periodo = `${anio}-${String(mi + 1).padStart(2, "0")}`;
                       const key = `${c.id}|${periodo}`;
@@ -138,7 +139,7 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
                       return (
                         <TableCell key={mi} className="p-1">
                           <Input
-                            type="number" step="100" min={0}
+                            type="number" step="0.01" min={0} inputMode="decimal"
                             aria-label={`Monto de ${c.nombre} para ${periodo}`}
                             className="h-7 text-right tabular-nums px-1"
                             value={val}

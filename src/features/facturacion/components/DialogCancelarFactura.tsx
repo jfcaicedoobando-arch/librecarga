@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { MOTIVOS_CANCELACION_SAT } from "@/constants/catalogosSAT";
+import { formatCurrency } from "@/lib/formatters";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
 import { useCancelarFacturaController } from "@/features/facturacion/hooks/useCancelarFacturaController";
 import { SelectorSustituta } from "@/features/facturacion/components/cancelacion/SelectorSustituta";
@@ -16,14 +17,50 @@ interface Props {
   numero?: string;
   fechaEmision?: string | null;
   total?: number | null;
+  moneda?: string | null;
+  tipoCambio?: number | null;
+  clienteNombre?: string | null;
   rfcCliente?: string | null;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onAbrirSustituir?: () => void;
 }
 
+function formatTotalComprobante(total?: number | null, moneda?: string | null) {
+  return total != null && Number.isFinite(total) ? formatCurrency(total, moneda ?? "MXN") : "No disponible";
+}
+
+function etiquetaSustituta(s: { numero?: string | null; serie?: string | null; folio_fiscal?: number | string | null; uuid_fiscal?: string | null }) {
+  return s.numero || [s.serie, s.folio_fiscal].join("") || s.uuid_fiscal;
+}
+
+function DialogCancelarFooter({
+  errorMessage, isPending, puedeConfirmar, onConsultar, onCerrar, onConfirm,
+}: {
+  errorMessage: string | null;
+  isPending: boolean;
+  puedeConfirmar: boolean;
+  onConsultar: () => void;
+  onCerrar: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <>
+      {errorMessage && (
+        <Button type="button" variant="outline" onClick={onConsultar} disabled={isPending} className="mr-auto">
+          <Search className="h-4 w-4 mr-1" /> Consultar en FacturAPI
+        </Button>
+      )}
+      <Button variant="outline" onClick={onCerrar} disabled={isPending}>Cerrar</Button>
+      <Button variant="destructive" onClick={onConfirm} disabled={isPending || !puedeConfirmar}>
+        {isPending ? "Cancelando…" : "Confirmar cancelación"}
+      </Button>
+    </>
+  );
+}
+
 export function DialogCancelarFactura({
-  facturaId, numero, fechaEmision, total, rfcCliente, open, onOpenChange, onAbrirSustituir,
+  facturaId, numero, fechaEmision, total, moneda, tipoCambio, clienteNombre, rfcCliente, open, onOpenChange, onAbrirSustituir,
 }: Props) {
   const {
     cancelar,
@@ -42,32 +79,9 @@ export function DialogCancelarFactura({
     onConfirm,
     abrirWizard,
     errorMessage,
-  } = useCancelarFacturaController({ facturaId, fechaEmision, total, rfcCliente, open, onOpenChange, onAbrirSustituir });
+  } = useCancelarFacturaController({ facturaId, fechaEmision, total, moneda, tipoCambio, rfcCliente, open, onOpenChange, onAbrirSustituir });
 
   if (!facturaId) return null;
-
-  const footer = (
-    <>
-      {errorMessage && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setConsultarOpen(true)}
-          className="mr-auto"
-        >
-          <Search className="h-4 w-4 mr-1" /> Consultar en FacturAPI
-        </Button>
-      )}
-      <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
-      <Button
-        variant="destructive"
-        onClick={onConfirm}
-        disabled={cancelar.isPending || !puedeConfirmar}
-      >
-        {cancelar.isPending ? "Cancelando…" : "Confirmar cancelación"}
-      </Button>
-    </>
-  );
 
   return (
     <>
@@ -76,10 +90,31 @@ export function DialogCancelarFactura({
         onOpenChange={onOpenChange}
         icon={Ban}
         title={`Cancelar CFDI ${numero ?? ""}`}
-        description="La cancelación se enviará al SAT a través de Facturapi. Selecciona el motivo correcto."
+        description="Esta acción se enviará al SAT a través de Facturapi y es irreversible una vez aceptada o procesada."
         size="lg"
-        footer={footer}
+        busy={cancelar.isPending}
+        footer={
+          <DialogCancelarFooter
+            errorMessage={errorMessage}
+            isPending={cancelar.isPending}
+            puedeConfirmar={puedeConfirmar}
+            onConsultar={() => setConsultarOpen(true)}
+            onCerrar={() => onOpenChange(false)}
+            onConfirm={onConfirm}
+          />
+        }
       >
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-md border bg-muted/30 p-3 text-body-sm">
+          <div>
+            <dt className="text-muted-foreground">Cliente / Receptor</dt>
+            <dd className="font-medium">{clienteNombre ?? "Cliente no disponible"} · {rfcCliente ?? "Sin RFC"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Total del comprobante</dt>
+            <dd className="font-medium tabular-nums">{formatTotalComprobante(total, moneda)}</dd>
+          </div>
+        </dl>
+
         <BannersCondicionesSAT {...cond} />
 
         {errorMessage && (
@@ -117,11 +152,7 @@ export function DialogCancelarFactura({
             />
             {puedeConfirmar && sustitutaElegida && (
               <p className="text-body-sm" role="status">
-                CFDI que sustituirá a esta factura al confirmar: <strong>{
-                  sustitutaElegida.numero ||
-                  [sustitutaElegida.serie, sustitutaElegida.folio_fiscal].join("") ||
-                  sustitutaElegida.uuid_fiscal
-                }</strong>
+                CFDI que sustituirá a esta factura al confirmar: <strong>{etiquetaSustituta(sustitutaElegida)}</strong>
               </p>
             )}
           </div>

@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { carteraColumns } from "@/features/reportes/cartera/components/carteraColumns";
+import { carteraColumns, type NaturalezaCartera } from "@/features/reportes/cartera/components/carteraColumns";
 import { CarteraBloqueMobileCard } from "./CarteraBloqueMobileCard";
 import {
   BUCKET_AGING_LABELS,
@@ -19,6 +19,7 @@ import {
 interface Props {
   titulo: string;
   etiquetaContraparte: string;
+  naturaleza?: NaturalezaCartera;
   filas: FilaCartera[];
   buckets: TotalBucket[];
   total: TotalesCartera;
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export function CarteraBloque({
-  titulo, etiquetaContraparte, filas, buckets, total, busquedaActiva, isLoading, isError, onRetry,
+  titulo, etiquetaContraparte, naturaleza = "cxc", filas, buckets, total, busquedaActiva, isLoading, isError, onRetry,
 }: Props) {
   const sinResumen = isLoading || isError;
   return (
@@ -69,7 +70,7 @@ export function CarteraBloque({
       </div>}
 
       <ResponsiveDataTable
-        columns={carteraColumns(etiquetaContraparte)}
+        columns={carteraColumns(etiquetaContraparte, naturaleza)}
         data={sinResumen ? [] : filas}
         rowKey={(f) => f.id}
         density={TABLE_DENSITY.listado}
@@ -80,7 +81,7 @@ export function CarteraBloque({
         onRetry={onRetry}
         emptyMessage="Sin saldos pendientes con estos filtros."
         mobileCard={(row) => (
-          <CarteraBloqueMobileCard row={row} etiquetaContraparte={etiquetaContraparte} />
+          <CarteraBloqueMobileCard row={row} etiquetaContraparte={etiquetaContraparte} naturaleza={naturaleza} />
         )}
       />
     </section>

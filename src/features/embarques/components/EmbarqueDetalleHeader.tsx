@@ -165,8 +165,12 @@ export function EmbarqueDetalleHeader({
       <SalidaPendienteAlert estado={embarque.estado} etd={embarque.etd} />
       {capturaEntrega && <ConfirmarFechaEntrega
         fechaLlegada={embarque.fecha_llegada_real ?? undefined}
+        isPending={avanzarEstado.isPending}
         cerrar={() => setCapturaEntrega(false)}
-        confirmar={(fecha) => { setCapturaEntrega(false); void handleAvanzarEstado(fecha); }}
+        confirmar={async (fecha) => {
+          const ok = await handleAvanzarEstado(fecha);
+          if (ok) setCapturaEntrega(false);
+        }}
       />}
 
       <EmbarqueHeaderDialogs

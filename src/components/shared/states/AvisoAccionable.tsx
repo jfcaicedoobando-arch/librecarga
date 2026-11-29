@@ -28,10 +28,20 @@ export function AvisoAccionable({
   className,
 }: AvisoAccionableProps) {
   return (
-    <div className={cn("rounded-lg border bg-card p-5 text-left", className)}>
+    <div
+      role={tono === "error" ? "alert" : undefined}
+      className={cn(
+        "rounded-lg border bg-card p-5 text-left",
+        tono === "error" && "border-destructive/60 border-l-4 border-l-destructive",
+        className,
+      )}
+    >
       <div className="flex items-start gap-3">
         {icon && (
-          <span className={tono === "error" ? "text-destructive" : "text-muted-foreground"}>
+          <span
+            aria-hidden="true"
+            className={tono === "error" ? "text-destructive" : "text-muted-foreground"}
+          >
             {icon}
           </span>
         )}

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { MoneyCell } from "@/components/shared/MoneyCell";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { claseDiferenciaCambiaria, type NaturalezaCartera } from "@/features/reportes/cartera/components/carteraColumns";
 import {
   BUCKET_AGING_LABELS,
   type FilaCartera,
@@ -22,9 +23,11 @@ const CLASE_BUCKET: Record<FilaCartera["bucket"], string> = {
 interface Props {
   row: FilaCartera;
   etiquetaContraparte: string;
+  naturaleza?: NaturalezaCartera;
 }
 
-export function CarteraBloqueMobileCard({ row: f }: Props) {
+export function CarteraBloqueMobileCard({ row: f, naturaleza = "cxc" }: Props) {
+  const { favorable, desfavorable, etiqueta } = claseDiferenciaCambiaria(f.diferencia, naturaleza);
   return (
     <div className="space-y-1.5">
       <div className="flex items-start justify-between gap-2">
@@ -62,7 +65,9 @@ export function CarteraBloqueMobileCard({ row: f }: Props) {
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <dt className="text-muted-foreground">Dif. cambiaria</dt>
-            <dd className={cn("font-medium tabular-nums", f.diferencia > 0 && "text-success", f.diferencia < 0 && "text-destructive")}>
+            <dd className={cn("font-medium tabular-nums", favorable && "text-success", desfavorable && "text-destructive")}>
+              {etiqueta && <span className="sr-only">{etiqueta}: </span>}
+              {f.diferencia > 0 ? "+" : ""}
               {formatCurrency(f.diferencia, "MXN")}
             </dd>
           </div>

@@ -3,16 +3,19 @@
  * Cada empresa define sus propios umbrales de varianza para la
  * reconciliación Cotizado / Refrescado / Real.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 import { Save } from "lucide-react";
-import { useConfigValue, useUpdateConfiguracion } from "@/features/configuracion/hooks/useConfiguracion";
+import { useConfiguracion, useConfigValue, useUpdateConfiguracion } from "@/features/configuracion/hooks/useConfiguracion";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { UMBRALES_DEFAULT } from "@/lib/domain/versionadoCotizacion";
 
 export default function TabOperaciones() {
+  const { organizationId } = useOrgActiva();
+  const { isSuccess } = useConfiguracion();
   const alertaActual = useConfigValue<number>(
     "operaciones",
     "reconciliacion_varianza_alerta_pct",
@@ -25,26 +28,40 @@ export default function TabOperaciones() {
   );
   const updateConfig = useUpdateConfiguracion();
 
-  const [alerta, setAlerta] = useState(String(alertaActual));
-  const [critica, setCritica] = useState(String(criticaActual));
+  const [alerta, setAlerta] = useState("");
+  const [critica, setCritica] = useState("");
   const [initialized, setInitialized] = useState(false);
+  const prevOrgRef = useRef(organizationId);
 
   useEffect(() => {
-    if (initialized) return;
+    if (prevOrgRef.current !== organizationId) {
+      prevOrgRef.current = organizationId;
+      setAlerta("");
+      setCritica("");
+      setInitialized(false);
+      return;
+    }
+    if (!isSuccess || initialized) return;
     setAlerta(String(alertaActual));
     setCritica(String(criticaActual));
     setInitialized(true);
-  }, [alertaActual, criticaActual, initialized]);
+  }, [organizationId, isSuccess, alertaActual, criticaActual, initialized]);
 
   const alertaPct = Number(alerta);
   const criticaPct = Number(critica);
-  const errorAlerta = !alerta.trim() || !Number.isFinite(alertaPct) || alertaPct < 0
-    ? "Captura un umbral de alerta mayor o igual a cero."
-    : undefined;
-  const errorCritica = !critica.trim() || !Number.isFinite(criticaPct)
-    ? "Captura el umbral crítico."
-    : !errorAlerta && criticaPct <= alertaPct ? "El umbral crítico debe ser mayor que el de alerta." : undefined;
-  const valido = !errorAlerta && !errorCritica;
+  const errorAlerta = !initialized
+    ? undefined
+    : !alerta.trim() || !Number.isFinite(alertaPct) || alertaPct < 0
+      ? "Captura un umbral de alerta mayor o igual a cero."
+      : undefined;
+  const errorCritica = !initialized
+    ? undefined
+    : !critica.trim() || !Number.isFinite(criticaPct)
+      ? "Captura el umbral crítico."
+      : !errorAlerta && criticaPct <= alertaPct
+        ? "El umbral crítico debe ser mayor que el de alerta."
+        : undefined;
+  const valido = initialized && !errorAlerta && !errorCritica;
 
   const handleGuardar = () => {
     if (!valido) return;

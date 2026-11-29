@@ -3,6 +3,7 @@ import {
   usdFormatter,
   buildInitialForm,
   calcularTotal,
+  calcularTotalesPorMoneda,
   esFormValido,
   computeValido,
   getTituloModal,
@@ -59,6 +60,19 @@ describe("calcularTotal (TarifaForm)", () => {
       recargos: [{ concepto: "X", monto: "abc" as unknown as number, moneda: "USD", incluido_en_total: true }] as TarifaInput["recargos"],
     });
     expect(total).toBe(1000);
+  });
+
+  it("separa recargos locales MXN de los internacionales USD sin sumarlos nominalmente", () => {
+    const totales = calcularTotalesPorMoneda({
+      ...baseForm,
+      flete_base: 2000,
+      recargos: [
+        { concepto: "BAF", monto: 150, ambito: "internacional", moneda: "USD", incluido_en_total: true },
+        { concepto: "DESCONSOLIDACIÓN", monto: 5000, ambito: "local", moneda: "MXN", incluido_en_total: true },
+        { concepto: "OTRO", monto: 900, ambito: "local", moneda: "MXN", incluido_en_total: false },
+      ] as TarifaInput["recargos"],
+    });
+    expect(totales).toEqual({ usd: 2150, mxn: 5000 });
   });
 });
 

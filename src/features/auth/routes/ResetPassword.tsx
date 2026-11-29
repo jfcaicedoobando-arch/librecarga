@@ -44,7 +44,6 @@ export default function ResetPassword() {
   const {
     register,
     watch,
-
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ResetValues>({
@@ -126,28 +125,28 @@ export default function ResetPassword() {
               <Skeleton className="h-10 w-full" />
             </SkeletonGroup>
           ) : done ? (
-            <div className="space-y-3 py-4 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-accent" />
+            <div role="status" className="space-y-3 py-4 text-center">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">{copy.exito}</p>
               <p className="text-xs text-muted-foreground">{copy.exitoDetalle}</p>
             </div>
           ) : !validSession ? (
-            <div className="space-y-3 py-4 text-center">
-              <AlertCircle className="mx-auto h-10 w-10 text-destructive" />
+            <div role="alert" className="space-y-3 py-4 text-center">
+              <AlertCircle className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">Enlace no válido o expirado</p>
               <p className="text-xs text-muted-foreground">
                 {copy.vencidoDetalle}
               </p>
-              <Button variant="outline" className="w-full" onClick={() => navigate(copy.vencidoDestino)}>
+              <Button variant="outline" className="w-full min-h-11 sm:min-h-10" onClick={() => navigate(copy.vencidoDestino)}>
                 {copy.vencidoAccion}
               </Button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <p className="text-sm text-muted-foreground">{copy.intro}</p>
               {alertMessage && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
+                <Alert variant="destructive" role="alert">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
                   <AlertDescription>{alertMessage}</AlertDescription>
                 </Alert>
               )}
@@ -160,16 +159,18 @@ export default function ResetPassword() {
                     placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
                     autoComplete="new-password"
                     maxLength={PASSWORD_MAX}
-                    className="pr-10"
+                    aria-invalid={Boolean(errors.password)}
+                    className="pr-11"
                     {...register("password")}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-pressed={showPwd}
                   >
-                    {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPwd ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
                 <PasswordStrengthMeter password={watch("password")} />
@@ -182,10 +183,11 @@ export default function ResetPassword() {
                   type={showPwd ? "text" : "password"}
                   placeholder="Repite tu nueva contraseña"
                   autoComplete="new-password"
+                  aria-invalid={Boolean(errors.password2)}
                   {...register("password2")}
                 />
               </div>
-              <Button type="submit" className="w-full" loading={isSubmitting}>
+              <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={isSubmitting}>
                 Actualizar contraseña
               </Button>
             </form>

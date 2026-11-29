@@ -1,10 +1,11 @@
 /**
  * Columnas de la tabla /compras/por-pagar.
- * v13.200.0: sin <Link> inline. Navegación por row-click desde el consumer.
+ * Sin <Link> inline: navegación por row-click desde el consumer.
  */
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { moneyColumn } from "@/components/shared/dataTable/columnBuilders";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
+import { Hint } from "@/components/shared/Hint";
 import { formatDate, toTitleCase } from "@/lib/formatters";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { ToneBadge } from "@/components/shared/ToneBadge";
@@ -20,6 +21,11 @@ function toneDiasParaVencer(dias: number): ChipTone {
   return "neutral";
 }
 
+function etiquetaDias(dias: number): string {
+  if (dias < 0) return `${Math.abs(dias)} venc.`;
+  if (dias === 0) return "Hoy";
+  return `${dias}d`;
+}
 
 export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
   return defineColumns<CxpRow>([
@@ -55,8 +61,6 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
       accessorFn: (r) => r.proveedor_nombre ?? "",
       enableSorting: true,
       meta: { width: COL_W.texto, className: "font-medium max-w-[240px] truncate", sticky: true },
-      // v13.424.0 — Razón social en Title Case, igual que /compras/facturas,
-      // clientes y reportes (el dato se guarda en MAYÚSCULAS para el SAT).
       cell: ({ row }) => toTitleCase(row.original.proveedor_nombre ?? "") || "—",
     },
     {
@@ -84,7 +88,11 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
         <span className="inline-flex items-center gap-1.5">
           {row.original.fecha_vencimiento ? formatDate(row.original.fecha_vencimiento) : "—"}
           {row.original.fecha_programada_pago && (
-            <ToneBadge tone="info" size="sm">Prog.</ToneBadge>
+            <Hint label={`Pago programado: ${formatDate(row.original.fecha_programada_pago)}`}>
+              <span>
+                <ToneBadge tone="info" size="sm">Prog.</ToneBadge>
+              </span>
+            </Hint>
           )}
         </span>
       ),
@@ -99,10 +107,9 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
         const dias = row.original.dias_para_vencer ?? 0;
         return (
           <ToneBadge tone={toneDiasParaVencer(dias)} size="md">
-            {dias < 0 ? `${Math.abs(dias)} venc.` : `${dias}d`}
+            {etiquetaDias(dias)}
           </ToneBadge>
         );
-
       },
     },
     {
@@ -131,14 +138,19 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
         currencyAccessor: (r) => r.moneda,
       }),
       meta: { width: COL_W.monto, align: "right", className: "tabular-nums whitespace-nowrap font-semibold" },
-      cell: ({ row }) => (
-        <div className="text-right tabular-nums whitespace-nowrap">
-          <span className="font-semibold">{formatCurrency(Number(row.original.saldo), row.original.moneda)}</span>
-          <span className="block text-xs font-normal text-muted-foreground 2xl:hidden">
-            Pagado: {formatCurrency(Number(row.original.pagado), row.original.moneda)}
-          </span>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const pagado = Number(row.original.pagado ?? 0);
+        return (
+          <div className="text-right tabular-nums whitespace-nowrap">
+            <span className="font-semibold">{formatCurrency(Number(row.original.saldo), row.original.moneda)}</span>
+            {pagado > 0 && (
+              <span className="block text-xs font-normal text-muted-foreground 2xl:hidden">
+                Pagado: {formatCurrency(pagado, row.original.moneda)}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
   ]);
 }

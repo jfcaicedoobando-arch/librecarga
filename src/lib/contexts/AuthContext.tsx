@@ -21,8 +21,6 @@ import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { syncSentryUser } from "@/lib/observability/sentry/user";
 import { buildAuthSnapshot, buildSentryUserContext } from "@/lib/auth/authSnapshotBuilder";
 
-;
-
 // Paso 11: `session` vive fuera de este contexto (ver auth/AuthSessionContext).
 // Su `access_token` rota en cada TOKEN_REFRESHED y re-renderizaría a todos los
 // consumidores; quien necesita el token usa `useAuthSessionToken`.

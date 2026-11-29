@@ -24,11 +24,11 @@ export function DialogTimbrarFacturaFooter({
   return (
     <>
       {mostrarCompacto && (
-        <Button variant="ghost" onClick={onExpandir} className="mr-auto">
+        <Button variant="ghost" onClick={onExpandir} disabled={timbrando} className="mr-auto">
           Editar datos fiscales
         </Button>
       )}
-      <Button variant="outline" onClick={onCancelar}>Cancelar</Button>
+      <Button variant="outline" onClick={onCancelar} disabled={timbrando}>Cancelar</Button>
       <Button onClick={onConfirm} disabled={!puedeTimbrar || timbrando}>
         {timbrando ? "Timbrando…" : "Timbrar ahora"}
       </Button>

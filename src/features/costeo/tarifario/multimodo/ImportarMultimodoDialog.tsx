@@ -13,7 +13,8 @@ import { exportToCsv } from "@/generators/exportCsv";
 import { ENCABEZADOS_MULTIMODO, prepararMultimodo, type ResultadoMultimodo } from "./importarMultimodo";
 
 interface Props { open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void }
-const msg = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
+import { getErrorMessage } from "@/lib/errors";
+const msg = getErrorMessage;
 
 export function ImportarMultimodoDialog({ open, onOpenChange, onDone }: Props) {
   const { organizationId } = useOrganization();

@@ -3,9 +3,11 @@
  * de Costeo o a mano. Sólo editable mientras la solicitud está enviada.
  */
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Save, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Hint } from "@/components/shared/Hint";
 import { Label } from "@/components/ui/label";
 import { NavieraSelect } from "@/features/catalogos";
 import { useEliminarOpcion, useGuardarOpcion, useTarifasPricing } from "@/features/crm/hooks/usePricingCrm";
@@ -34,11 +36,39 @@ function aForm(o?: OpcionPricingRow): OpcionPricingForm {
   return resto;
 }
 
+function SelectorTarifaCatalogo({ idBase, tarifaId, editable, onElegir }: {
+  idBase: string;
+  tarifaId: string | null;
+  editable: boolean;
+  onElegir: (tarifa: NonNullable<ReturnType<typeof useTarifasPricing>["data"]>[number] | undefined) => void;
+}) {
+  const tarifas = useTarifasPricing(editable);
+  if (!editable) return null;
+  return (
+    <div className="space-y-2">
+      <CampoLista
+        id={`${idBase}-tarifa`}
+        label="Copiar de tarifa del catálogo (opcional)"
+        value={tarifaId}
+        opciones={(tarifas.data ?? []).map((t) => ({ value: t.id, label: etiquetaTarifa(t) }))}
+        onChange={(id) => onElegir(tarifas.data?.find((x) => x.id === id))}
+      />
+      {tarifas.isError && (
+        <ErrorStateInline
+          title="No se pudo cargar el catálogo de tarifas"
+          message="Puedes capturar la tarifa manualmente o reintentar."
+          onRetry={() => void tarifas.refetch()}
+          retrying={tarifas.isFetching}
+        />
+      )}
+    </div>
+  );
+}
+
 export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion, editable, onListo }: Props) {
   const [datos, setDatos] = useState<OpcionPricingForm>(() => aForm(opcion));
   const guardar = useGuardarOpcion();
   const eliminar = useEliminarOpcion();
-  const tarifas = useTarifasPricing(editable);
   const set = (c: Partial<OpcionPricingForm>) => setDatos((p) => ({ ...p, ...c }));
   const idBase = `op-${opcion?.id ?? "nueva"}`;
   const off = !editable || guardar.isPending;
@@ -46,37 +76,41 @@ export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion
   const onGuardar = () =>
     guardar.mutate({ id: opcion?.id, solicitudId, organizationId, orden, datos }, { onSuccess: () => onListo?.() });
 
+  const origenLabel = !editable ? "Solo lectura" : datos.tarifa_id ? "Del catálogo" : "Manual";
+  const resumenRapido = [datos.ruta, datos.transito].filter(Boolean).join(" · ");
+
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-body">Opción {orden}</CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="text-body">Opción {orden}</CardTitle>
+            <Badge variant={datos.tarifa_id ? "info" : "neutral"} size="sm">{origenLabel}</Badge>
+          </div>
+          {resumenRapido && <p className="text-body-sm text-muted-foreground truncate">{resumenRapido}</p>}
+        </div>
         {editable && opcion && (
-          <Button type="button" size="icon" variant="ghost" aria-label="Quitar opción"
-            disabled={eliminar.isPending} onClick={() => eliminar.mutate({ id: opcion.id, solicitudId })}>
-            <Trash2 className="size-4" />
-          </Button>
+          <Hint label="Quitar opción">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label="Quitar opción"
+              loading={eliminar.isPending}
+              onClick={() => eliminar.mutate({ id: opcion.id, solicitudId })}
+            >
+              <Trash2 className="size-4 text-destructive" aria-hidden />
+            </Button>
+          </Hint>
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        {editable && (
-          <div className="space-y-2">
-            <CampoLista id={`${idBase}-tarifa`} label="Copiar de tarifa del catálogo (opcional)"
-              value={datos.tarifa_id ?? null}
-              opciones={(tarifas.data ?? []).map((t) => ({ value: t.id, label: etiquetaTarifa(t) }))}
-              onChange={(id) => {
-                const t = tarifas.data?.find((x) => x.id === id);
-                setDatos((p) => (t ? opcionDesdeTarifa(p, t) : { ...p, tarifa_id: null }));
-              }} />
-            {tarifas.isError && (
-              <ErrorStateInline
-                title="No se pudo cargar el catálogo de tarifas"
-                message="Puedes capturar la tarifa manualmente o reintentar."
-                onRetry={() => void tarifas.refetch()}
-                retrying={tarifas.isFetching}
-              />
-            )}
-          </div>
-        )}
+        <SelectorTarifaCatalogo
+          idBase={idBase}
+          tarifaId={datos.tarifa_id ?? null}
+          editable={editable}
+          onElegir={(t) => setDatos((p) => (t ? opcionDesdeTarifa(p, t) : { ...p, tarifa_id: null }))}
+        />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <CampoTexto id={`${idBase}-agente`} label="Agente" disabled={off} value={datos.agente}
             onChange={(v) => set({ agente: v || null })} />
@@ -93,8 +127,12 @@ export function OpcionPricingEditor({ solicitudId, organizationId, orden, opcion
         </div>
         <CargosPricingCampos idBase={idBase} datos={datos} set={set} disabled={off} />
         {editable && (
-          <div className="flex justify-end">
-            <Button type="button" onClick={onGuardar} disabled={guardar.isPending}>
+          <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-body-sm text-muted-foreground">
+              Guarda cada opción para conservar sus tarifas y recargos.
+            </p>
+            <Button type="button" className="w-full sm:w-auto" onClick={onGuardar} loading={guardar.isPending}>
+              <Save className="size-4 mr-1.5" aria-hidden />
               {guardar.isPending ? "Guardando…" : "Guardar opción"}
             </Button>
           </div>

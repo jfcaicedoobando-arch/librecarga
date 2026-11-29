@@ -36,6 +36,19 @@ function nombreDelAdjunto(ruta?: string | null) {
     : nombre;
 }
 
+function DocumentosProgresoBadges({ documentos }: { documentos: DocumentoEmbarqueRow[] }) {
+  if (documentos.length === 0) return null;
+  const aplicables = documentos.filter((d) => d.estado !== "No aplica");
+  const cargados = aplicables.filter((d) => !!d.archivo).length;
+  const pendientes = aplicables.length - cargados;
+  return (
+    <>
+      <Badge variant="secondary" className="tabular-nums">{cargados}/{aplicables.length} cargados</Badge>
+      {pendientes > 0 && <Badge variant="warning" className="tabular-nums">{pendientes} pendiente(s)</Badge>}
+    </>
+  );
+}
+
 export function TabDocumentos({
   embarqueId, modo, documentos, canEdit, uploadingDocId, downloadingDocId, deletingDocId, togglingNoAplicaDocId,
   onUpload, onDownload, onDelete, onToggleNoAplica, rechazandoDocId, onRechazar,
@@ -78,22 +91,23 @@ export function TabDocumentos({
         <CardHeader className="flex flex-col items-start gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <CardTitle ref={tituloDocumentos} tabIndex={-1}>Documentos del embarque</CardTitle>
+            <DocumentosProgresoBadges documentos={documentos} />
             {filtrarFaltantes && (
               <>
                 <Badge variant="outline" className="max-w-full whitespace-normal border-primary text-primary">
                   Filtrando: documentos faltantes
                 </Badge>
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-body-sm" onClick={() => {
+                <Button size="sm" variant="ghost" className="min-h-9 px-2.5 text-body-sm" onClick={() => {
                   clearFocus();
                   tituloDocumentos.current?.focus();
                 }} aria-label="Limpiar filtro de documentos faltantes">
-                  <X className="mr-1 h-3 w-3" /> Limpiar
+                  <X className="mr-1 h-3.5 w-3.5" /> Limpiar
                 </Button>
               </>
             )}
           </div>
           {canEdit && (
-            <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
+            <Button size="sm" variant="outline" className="min-h-9" onClick={() => setAddOpen(true)}>
               <Plus className="h-3.5 w-3.5 mr-1" /> Agregar documento
             </Button>
           )}

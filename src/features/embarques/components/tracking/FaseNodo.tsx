@@ -35,7 +35,6 @@ export function FaseNodo({ iconoId, estado, enRiesgo = false, tamano = "md", tit
   return (
     <Hint label={titulo}>
       <div
-        aria-current={estado === "actual" ? "step" : undefined}
         className={cn(
           "flex items-center justify-center rounded-full border-2 shrink-0 transition-colors",
           estado === "pendiente" ? "border-border border-dashed" : "border-background",

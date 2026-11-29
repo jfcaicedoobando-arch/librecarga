@@ -18,6 +18,7 @@ interface BuildColumnsArgs {
   saveEdit: () => void;
   setEditingId: (id: string | null) => void;
   startEdit: (plan: Plan) => void;
+  onToggleActivo: (plan: Plan, activo: boolean) => void;
   updatePlan: ReturnType<typeof useUpdatePlan>;
 }
 
@@ -28,6 +29,7 @@ export function buildPlanesColumns({
   saveEdit,
   setEditingId,
   startEdit,
+  onToggleActivo,
   updatePlan,
 }: BuildColumnsArgs): ColumnDef<Plan, unknown>[] {
   return defineColumns<Plan>([
@@ -127,7 +129,8 @@ export function buildPlanesColumns({
       cell: ({ row }) => (
         <Switch
           checked={row.original.activo}
-          onCheckedChange={(checked) => updatePlan.mutate({ id: row.original.id, activo: checked })}
+          disabled={updatePlan.isPending}
+          onCheckedChange={(checked) => onToggleActivo(row.original, checked)}
           aria-label={row.original.activo ? `Desactivar plan ${row.original.nombre}` : `Activar plan ${row.original.nombre}`}
         />
       ),

@@ -1,8 +1,8 @@
 /**
  * Subcomponentes de botones usados por `CotizacionDetalleAcciones`.
- * Extraídos para mantener el archivo principal bajo el límite de líneas
- * (Power-of-10); sin cambios de comportamiento.
+ * Extraídos para mantener el archivo principal bajo el límite de líneas.
  */
+import { Check, Info, Pencil, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router";
 import { CrearEmbarqueConRevalidacion } from "@/features/cotizacion/components/revalidacion/CrearEmbarqueConRevalidacion";
@@ -17,8 +17,8 @@ export interface AccionesCapturaProps {
 
 /**
  * R-02 — Una cotización "Solicitada" (creada por el cliente desde el portal)
- * también necesita entrar a captura: sin este botón quedaba en un callejón sin
- * salida. R-08 — cuando el total es $0 se explica por qué no se puede enviar.
+ * también necesita entrar a captura. R-08 — cuando el total es $0 se explica
+ * por qué no se puede enviar.
  */
 export function AccionesCaptura({
   cotizacionId, onCambiarEstado, puedeEnviar, esSolicitada, total,
@@ -31,13 +31,22 @@ export function AccionesCaptura({
         size="sm"
         onClick={() => navigate(`/cotizaciones/${cotizacionId}/editar`)}
       >
+        <Pencil className="size-3.5 mr-1.5" aria-hidden />
         {esSolicitada ? "Completar cotización" : "Editar"}
       </Button>
       {puedeEnviar && (
-        <Button variant="outline" size="sm" onClick={() => onCambiarEstado("Enviada")}>Marcar como Enviada</Button>
+        <Button
+          variant={esSolicitada ? "outline" : "default"}
+          size="sm"
+          onClick={() => onCambiarEstado("Enviada")}
+        >
+          <Send className="size-3.5 mr-1.5" aria-hidden />
+          Marcar como Enviada
+        </Button>
       )}
       {!puedeEnviar && Number(total) <= 0 && (
-        <span className="self-center text-body-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2.5 py-1 text-body-sm text-muted-foreground">
+          <Info className="size-3.5 shrink-0" aria-hidden />
           Agrega al menos un concepto con importe para poder enviarla.
         </span>
       )}
@@ -56,9 +65,22 @@ export function AccionesBorradorOEnviada({
   return (
     <>
       {puedeRechazar && (
-        <Button variant="outline" size="sm" onClick={() => onCambiarEstado("Rechazada")}>Rechazar</Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-destructive border-destructive/30 hover:bg-destructive/10"
+          onClick={() => onCambiarEstado("Rechazada")}
+        >
+          <X className="size-3.5 mr-1.5" aria-hidden />
+          Rechazar
+        </Button>
       )}
-      {puedeAceptar && <Button size="sm" onClick={() => onCambiarEstado("Aceptada")}>Aceptar</Button>}
+      {puedeAceptar && (
+        <Button size="sm" onClick={() => onCambiarEstado("Aceptada")}>
+          <Check className="size-3.5 mr-1.5" aria-hidden />
+          Aceptar
+        </Button>
+      )}
     </>
   );
 }

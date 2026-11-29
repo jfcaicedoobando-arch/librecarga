@@ -53,7 +53,7 @@ export function CertificacionCxcCard() {
         {apertura.isPending && <p role="status">Consultando apertura…</p>}
         {apertura.isError && <Button variant="outline" onClick={() => void apertura.refetch()}>Reintentar consulta de apertura</Button>}
         {apertura.isSuccess && (
-          <form className="space-y-3" onSubmit={(event) => {
+          <form noValidate className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
             if (!apertura.data) guardar.mutate({ evidencia: evidencia.trim() }, { onSuccess: () => setEvidencia("") });
             else if (huella && fecha < hoy) guardar.mutate({ fecha, fingerprint: huella, evidencia: evidencia.trim() }, { onSuccess: () => setEvidencia("") });

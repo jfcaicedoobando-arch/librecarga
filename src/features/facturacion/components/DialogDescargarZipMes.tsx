@@ -16,6 +16,7 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { descargarZipMensual } from "@/features/facturacion/services/descargarZipMensual";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 
 interface Props {
@@ -73,7 +74,8 @@ export function DialogDescargarZipMes({ open, onOpenChange, onCloseAutoFocus }: 
       onOpenChange(false);
     } catch (e) {
       notifyError(undefined, {
-        title: `No se pudo descargar el ZIP: ${(e as Error).message}`,
+        title: "No se pudo descargar el ZIP del mes",
+        description: getErrorMessage(e),
         error: e,
         method: "DIALOG_DESCARGAR_ZIP_MES",
       });

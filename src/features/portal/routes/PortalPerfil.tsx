@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Pencil, KeyRound, User as UserIcon, Building2 } from "lucide-react";
+import { Pencil, KeyRound, User as UserIcon, Building2, Wallet, ChevronRight } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
 import { usePortalPerfil } from "@/features/portal/hooks";
 import { EditarContactoDialog } from "@/features/portal/components/perfil/EditarContactoDialog";
 import { CambiarPasswordDialog } from "@/features/portal/components/perfil/CambiarPasswordDialog";
@@ -86,6 +88,25 @@ export default function PortalPerfil() {
             />
           </div>
         </CardContent>
+      </Card>
+
+      <Card className="transition-[box-shadow,border-color] hover:shadow-raised hover:border-accent/40 focus-within:ring-2 focus-within:ring-ring">
+        <Link to={ROUTES.PORTAL_ESTADO_CUENTA} className="block focus:outline-hidden">
+          <CardContent className="flex items-center justify-between gap-3 p-4 min-h-[56px]">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <Wallet className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-body font-semibold text-foreground">Estado de cuenta</p>
+                <p className="text-body-sm text-muted-foreground truncate">
+                  Consulta tus saldos pendientes, pagos y anticipos.
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </CardContent>
+        </Link>
       </Card>
 
       <p className="text-body-sm text-muted-foreground">

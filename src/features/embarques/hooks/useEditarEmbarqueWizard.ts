@@ -20,6 +20,7 @@ import { useMargenMinimo } from "@/features/configuracion/hooks/useMargenMinimo"
 import { puedeAutorizarMargenBajo } from "@/lib/domain/margenMinimo";
 import type { PropuestaRevisionFiscalEmbarque } from "../services/evaluacionFiscalEmbarque";
 import { useVolverAlDetalleEmbarque } from "./useNavegacionEdicionEmbarque";
+import { useConfirmacionesGuardarEmbarque } from "./useConfirmacionesGuardarEmbarque";
 
 /** Carga e hidrata el embarque y coordina el guardado del formulario. */
 export function useEditarEmbarqueWizard(id: string | undefined) {
@@ -43,17 +44,9 @@ export function useEditarEmbarqueWizard(id: string | undefined) {
   const [currentStep, setCurrentStep] = useState(1);
   const [guardando, setGuardando] = useState(false);
   const guardadoEnCurso = useRef<AbortController | null>(null);
-  const [revisionFiscal, setRevisionFiscal] = useState<PropuestaRevisionFiscalEmbarque | null>(null);
-  const resolverRevision = useRef<((motivo: string | null) => void) | null>(null);
-  const responderRevisionFiscal = (motivo: string | null) => {
-    resolverRevision.current?.(motivo);
-    resolverRevision.current = null;
-    setRevisionFiscal(null);
-  };
+  const confirmaciones = useConfirmacionesGuardarEmbarque(id);
   useEffect(() => () => {
     guardadoEnCurso.current?.abort();
-    resolverRevision.current?.(null);
-    resolverRevision.current = null;
   }, [id]);
 
   const {
@@ -159,15 +152,13 @@ export function useEditarEmbarqueWizard(id: string | undefined) {
         margenMinimoPct,
         puedeAutorizarMargen: puedeAutorizarMargenBajo(effectiveRole),
         signal: operacion.signal,
-        solicitarRevisionFiscal: (propuesta) => new Promise((resolve) => {
-          resolverRevision.current = resolve;
-          setRevisionFiscal(propuesta);
-        }),
+        confirmar: confirmaciones.confirmarMargen,
+        solicitarRevisionFiscal: confirmaciones.solicitarRevisionFiscal,
       });
     } finally {
       guardadoEnCurso.current = null;
       setGuardando(false);
-      setRevisionFiscal(null);
+      confirmaciones.limpiar();
     }
   };
 
@@ -187,8 +178,10 @@ export function useEditarEmbarqueWizard(id: string | undefined) {
     handleMsdsUpload,
     handleSave,
     isPending: guardando || updateEmbarque.isPending,
-    revisionFiscal,
-    responderRevisionFiscal,
+    revisionFiscal: confirmaciones.revisionFiscal as PropuestaRevisionFiscalEmbarque | null,
+    responderRevisionFiscal: confirmaciones.responderRevisionFiscal,
+    margenConfirmacion: confirmaciones.margenConfirmacion,
+    responderMargenConfirmacion: confirmaciones.responderMargenConfirmacion,
     volverAlDetalle,
     conceptosForm,
     validateStep,

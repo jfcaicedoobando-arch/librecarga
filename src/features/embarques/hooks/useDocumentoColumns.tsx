@@ -1,16 +1,31 @@
 import { useMemo } from "react";
 import { Upload, Download, Trash2, Ban, RotateCcw, XCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import type { DocumentoEmbarqueRow } from "@/features/embarques/hooks";
 import { getDocEstadoColorClass } from "@/lib/ui/uiMappings";
 import { Hint } from "@/components/shared/Hint";
 
-/**
- * Nombres de documentos considerados SIEMPRE obligatorios.
- * Para estos no se permite marcar "No aplica".
- */
 const DOCUMENTOS_OBLIGATORIOS = new Set(["BL Master"]);
+
+const ESTADO_BADGE_VARIANT: Record<string, "success" | "warning" | "destructive" | "secondary" | "outline"> = {
+  Recibido: "success",
+  Aprobado: "success",
+  Pendiente: "warning",
+  Rechazado: "destructive",
+  "No aplica": "secondary",
+};
+
+function nombreArchivoVisible(ruta?: string | null): string | null {
+  if (!ruta) return null;
+  const partes = ruta.split("/");
+  const nombre = partes.at(-1) || "";
+  if (!nombre) return null;
+  return partes[0] === "embarques" && partes.length === 4
+    ? nombre.replace(/^[a-f0-9]{12}-(?=.)/, "")
+    : nombre;
+}
 
 interface Options {
   canEdit: boolean;
@@ -34,18 +49,41 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
     rechazandoDocId, onRequestRechazo,
   } = opts;
   return useMemo<ColumnDef<DocumentoEmbarqueRow, unknown>[]>(() => defineColumns<DocumentoEmbarqueRow>([
-    { id: "nombre", header: "Documento", meta: { className: "font-medium" }, cell: ({ row }) => row.original.nombre },
+    {
+      id: "nombre",
+      header: "Documento",
+      meta: { className: "font-medium" },
+      cell: ({ row }) => {
+        const doc = row.original;
+        const archivo = nombreArchivoVisible(doc.archivo);
+        return (
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span>{doc.nombre}</span>
+              {DOCUMENTOS_OBLIGATORIOS.has(doc.nombre) && (
+                <Badge variant="outline" className="text-label font-normal">Obligatorio</Badge>
+              )}
+            </div>
+            {archivo && <span className="truncate text-label font-normal text-muted-foreground max-w-[240px]">{archivo}</span>}
+          </div>
+        );
+      },
+    },
     {
       id: "estado",
       header: "Estado",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <div className={`h-3 w-3 rounded-full ${getDocEstadoColorClass(row.original.estado)}`} />
-          <span className="text-body">{row.original.estado}</span>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const estado = row.original.estado;
+        const variant = ESTADO_BADGE_VARIANT[estado] ?? "outline";
+        return (
+          <Badge variant={variant} className="gap-1.5 font-medium">
+            <span className={`h-2 w-2 rounded-full ${getDocEstadoColorClass(estado)}`} aria-hidden />
+            {estado}
+          </Badge>
+        );
+      },
     },
-    { id: "notas", header: "Notas", meta: { className: "text-body text-muted-foreground" }, cell: ({ row }) => row.original.notas || '-' },
+    { id: "notas", header: "Notas", meta: { className: "text-body text-muted-foreground" }, cell: ({ row }) => row.original.notas || "—" },
     {
       id: "acciones",
       header: "Acciones",
@@ -56,11 +94,12 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
         const puedeMarcarNoAplica =
           canEdit && !!onToggleNoAplica && !doc.archivo && !esObligatorio;
         return (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {canEdit && !esNoAplica && (
               <Button
                 variant="outline"
                 size="sm"
+                className="min-h-9"
                 aria-label={`${doc.archivo ? "Reemplazar archivo" : "Subir archivo"} de ${doc.nombre}`}
                 loading={uploadingDocId === doc.id}
                 onClick={(e) => {
@@ -83,6 +122,7 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="min-h-9"
                   loading={togglingNoAplicaDocId === doc.id}
                   aria-label={`${esNoAplica ? "Marcar pendiente" : "No aplica"} · ${doc.nombre}`}
                   onClick={(e) => { e.stopPropagation(); onToggleNoAplica!(doc); }}
@@ -101,6 +141,7 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="min-h-9"
                   loading={downloadingDocId === doc.id}
                   aria-label={`Descargar ${doc.nombre}`}
                   onClick={(e) => { e.stopPropagation(); onDownload(doc.archivo!, doc.id); }}
@@ -113,7 +154,7 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-warning hover:text-warning hover:bg-warning/10"
+                      className="min-h-9 text-warning hover:text-warning hover:bg-warning/10"
                       loading={rechazandoDocId === doc.id}
                       aria-label={`Rechazar ${doc.nombre}`}
                       onClick={(e) => { e.stopPropagation(); onRequestRechazo(doc); }}
@@ -127,7 +168,7 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="min-h-9 text-destructive hover:text-destructive hover:bg-destructive/10"
                     loading={deletingDocId === doc.id}
                     aria-label={`Eliminar ${doc.nombre}`}
                     onClick={(e) => { e.stopPropagation(); onRequestDelete(doc); }}

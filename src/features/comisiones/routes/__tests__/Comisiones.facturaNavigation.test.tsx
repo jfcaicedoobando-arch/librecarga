@@ -50,11 +50,12 @@ describe("82: factura identificable y navegable en Comisiones", () => {
     const links = screen.getAllByRole("link", { name: "Abrir factura A2" });
     expect(links).toHaveLength(2);
     for (const link of links) {
-      const invoice = within(link).getByText("A2").closest("td")!;
+      const fila = link.closest("tr")!;
+      const invoice = within(fila).getByText("A2").closest("td")!;
       expect(invoice.className).not.toMatch(/\bhidden\b/);
-      expect(within(link).getByText("MXN 116.00")).toBeVisible();
-      expect(within(link).getAllByText("No calculada")).toHaveLength(2);
-      expect(within(link).getAllByText("Sin embarque asociado").length).toBeGreaterThan(0);
+      expect(within(fila).getByText("MXN 116.00")).toBeVisible();
+      expect(within(fila).getAllByText("No calculada")).toHaveLength(2);
+      expect(within(fila).getAllByText("Sin embarque asociado").length).toBeGreaterThan(0);
     }
   });
 

@@ -9,12 +9,8 @@ import { Hint } from "@/components/shared/Hint";
 
 function OrigenBadge({ origen }: { origen: ProveedorListItem["origen_proveedor"] }) {
   if (!origen) return <span className="text-muted-foreground text-body-sm">—</span>;
-  const cls =
-    origen === "Nacional"
-      ? "bg-primary/10 text-primary border-primary/20"
-      : "bg-warning/10 text-warning border-warning/20";
   return (
-    <Badge variant="outline" className={cls}>
+    <Badge variant={origen === "Nacional" ? "info" : "warning"}>
       {origen}
     </Badge>
   );
@@ -39,9 +35,41 @@ export const proveedorColumns: ColumnDef<ProveedorListItem, unknown>[] = defineC
       );
     },
   },
-  { id: "tipo", header: "Tipo", meta: { width: COL_W.estado }, cell: ({ row }) => <span className="text-body">{row.original.tipo ?? "—"}</span> },
+  {
+    id: "tipo",
+    header: "Tipo",
+    meta: { width: COL_W.estado },
+    cell: ({ row }) => row.original.tipo
+      ? <Badge variant="secondary" className="font-normal">{row.original.tipo}</Badge>
+      : <span className="text-body-sm text-muted-foreground">—</span>,
+  },
   { id: "origen", header: "Origen", meta: { width: COL_W.short, className: "hidden xl:table-cell", headerClassName: "hidden xl:table-cell" }, cell: ({ row }) => <OrigenBadge origen={row.original.origen_proveedor} /> },
-  { id: "rfc", header: "RFC / Tax ID", accessorFn: (p) => decodeHtmlEntities(p.rfc), enableSorting: true, sortFn: sortByString<ProveedorListItem>((p) => decodeHtmlEntities(p.rfc)), meta: { width: COL_W.folio, className: "text-body-sm font-mono hidden md:table-cell", headerClassName: "hidden md:table-cell" }, cell: ({ row }) => decodeHtmlEntities(row.original.rfc) },
-  { id: "contacto", header: "Contacto", meta: { width: COL_W.nombre, className: "text-body-sm hidden xl:table-cell", headerClassName: "hidden xl:table-cell" }, cell: ({ row }) => row.original.contacto ? <Hint label={row.original.contacto}><span>{toTitleCase(row.original.contacto)}</span></Hint> : null },
-  { id: "moneda", header: "Moneda", meta: { width: COL_W.tiny, className: "text-body-sm hidden xl:table-cell", headerClassName: "hidden xl:table-cell" }, cell: ({ row }) => row.original.moneda_preferida },
+  {
+    id: "rfc",
+    header: "RFC / Tax ID",
+    accessorFn: (p) => decodeHtmlEntities(p.rfc),
+    enableSorting: true,
+    sortFn: sortByString<ProveedorListItem>((p) => decodeHtmlEntities(p.rfc)),
+    meta: { width: COL_W.folio, className: "text-body-sm font-mono hidden md:table-cell", headerClassName: "hidden md:table-cell" },
+    cell: ({ row }) => {
+      const rfc = decodeHtmlEntities(row.original.rfc);
+      return rfc ? rfc : <span className="font-sans text-muted-foreground">Sin RFC</span>;
+    },
+  },
+  {
+    id: "contacto",
+    header: "Contacto",
+    meta: { width: COL_W.nombre, className: "text-body-sm hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+    cell: ({ row }) => row.original.contacto
+      ? <Hint label={row.original.contacto}><span>{toTitleCase(row.original.contacto)}</span></Hint>
+      : <span className="text-muted-foreground">—</span>,
+  },
+  {
+    id: "moneda",
+    header: "Moneda",
+    meta: { width: COL_W.tiny, className: "text-body-sm hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+    cell: ({ row }) => row.original.moneda_preferida
+      ? <Badge variant="outline" className="font-mono">{row.original.moneda_preferida}</Badge>
+      : <span className="text-muted-foreground">—</span>,
+  },
 ]);

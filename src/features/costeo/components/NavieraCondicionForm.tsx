@@ -77,6 +77,7 @@ export function NavieraCondicionForm({ navieraId, existente, onSaved }: Props) {
 
   return (
     <form
+      noValidate
       onSubmit={(e) => { e.preventDefault(); submit(); }}
       className="space-y-4"
     >

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { BrandLockup } from "@/components/layout/BrandLockup";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { PORTAL_NAV_ITEMS, isPortalNavItemActive } from "./portalNav";
+import { PORTAL_DESKTOP_NAV_ITEMS, isPortalNavItemActive } from "./portalNav";
 import { PortalUserMenu } from "@/components/layout/portal/PortalUserMenu";
 import { ROUTES } from "@/constants/routes";
 import { PortalNotificationsBell } from "./PortalNotificationsBell";
@@ -30,7 +30,11 @@ export function PortalHeader({
     <header className="border-b bg-card sticky top-0 z-50 shadow-card">
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14 sm:h-16 gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Link to="/portal" className="flex items-center min-w-0">
+          <Link
+            to={ROUTES.PORTAL}
+            className="flex items-center min-w-0 min-h-11 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Inicio del portal de cliente"
+          >
             <span className="hidden md:flex">
               <BrandLockup
                 variant="horizontal"
@@ -49,20 +53,21 @@ export function PortalHeader({
           )}
         </div>
 
-        <nav className="hidden md:flex items-center gap-1">
-          {PORTAL_NAV_ITEMS.map((item) => {
+        <nav aria-label="Navegación principal" className="hidden md:flex items-center gap-1">
+          {PORTAL_DESKTOP_NAV_ITEMS.map((item) => {
             const isActive = isPortalNavItemActive(item.href, pathname);
             return (
               <Link
                 key={item.href}
                 to={item.href}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-body font-medium transition-colors ${
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-body font-medium whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive
-                    ? "bg-accent/10 text-accent"
+                    ? "bg-accent/15 text-accent font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
-                <item.icon className="h-4 w-4" />
+                <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {item.label}
               </Link>
             );

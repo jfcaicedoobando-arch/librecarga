@@ -2,11 +2,18 @@
  * Fila hero del Dashboard Dirección: utilidad, cartera vencida y facturación vs meta.
  * v13.5xx: migrado a `KpiCard` canónico — plano por defecto, color sólo en alarma.
  */
+import { Link } from "react-router";
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency, formatPercent } from "@/lib/formatters/numbers";
-import { META_FACTURACION_MENSUAL_MXN } from "@/features/dashboard/direccion/constants";
+import {
+  META_FACTURACION_CATEGORIA,
+  META_FACTURACION_CLAVE,
+  normalizarMetaFacturacion,
+  useConfigValue,
+} from "@/features/configuracion";
+import { ROUTES } from "@/constants/routes";
 import type { HeroKpis } from "@/features/dashboard/direccion/services/tipos";
 
 function fmt(n: number): string { return formatCurrency(n, "MXN"); }
@@ -16,16 +23,17 @@ function DeltaMargen({ actual, previo }: { actual: number; previo: number }) {
   const Icon = delta > 0.05 ? ArrowUp : delta < -0.05 ? ArrowDown : ArrowRight;
   const color = delta > 0.05 ? "text-success" : delta < -0.05 ? "text-destructive" : "text-muted-foreground";
   return (
-    <span className={`inline-flex items-center gap-1 text-body-sm ${color}`}>
-      <Icon className="h-3.5 w-3.5" aria-hidden />
+    <span className={`inline-flex items-center gap-1 text-body-sm tabular-nums ${color}`}>
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {delta >= 0 ? "+" : ""}{delta.toFixed(1)} pts vs mes anterior
     </span>
   );
 }
 
 export function HeroCards({ hero }: { hero: HeroKpis }) {
-  const meta = META_FACTURACION_MENSUAL_MXN;
-  const avance = meta > 0 ? Math.min(100, (hero.facturado_mes_mxn / meta) * 100) : 0;
+  const rawMeta = useConfigValue<unknown>(META_FACTURACION_CATEGORIA, META_FACTURACION_CLAVE, null);
+  const meta = normalizarMetaFacturacion(rawMeta);
+  const avance = meta !== null ? Math.min(100, (hero.facturado_mes_mxn / meta) * 100) : 0;
   const hayCarteraVencida = hero.cartera_vencida_mxn > 0;
 
   return (
@@ -49,9 +57,22 @@ export function HeroCards({ hero }: { hero: HeroKpis }) {
       <KpiCard
         label="Facturación del mes"
         value={fmt(hero.facturado_mes_mxn)}
-        sublabel={`${formatPercent(avance)} de la meta (${fmt(meta)})`}
+        sublabel={meta !== null ? `${formatPercent(avance)} de la meta (${fmt(meta)})` : "Sin meta configurada"}
       >
-        <Progress value={avance} className="mt-1 h-2" />
+        {meta !== null ? (
+          <Progress
+            value={avance}
+            className="mt-1.5 h-2"
+            aria-label={`Avance del ${formatPercent(avance)} respecto a la meta mensual`}
+          />
+        ) : (
+          <Link
+            to={`${ROUTES.CONFIGURACION}?tab=comercial`}
+            className="inline-flex items-center text-body-sm text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+          >
+            Configurar meta en Configuración
+          </Link>
+        )}
       </KpiCard>
     </div>
   );

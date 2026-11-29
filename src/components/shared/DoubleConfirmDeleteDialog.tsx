@@ -139,6 +139,7 @@ function DoubleConfirmInner({
               }}
               placeholder="ELIMINAR"
               autoComplete="off"
+              autoFocus
               disabled={isPending}
               className="font-mono"
             />
@@ -151,7 +152,8 @@ function DoubleConfirmInner({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive"
+              aria-busy={isPending || undefined}
               onClick={async (e) => {
                 e.preventDefault();
                 // N-EC-02: mismo criterio que el Enter del input.
@@ -165,7 +167,7 @@ function DoubleConfirmInner({
               disabled={isPending || !canDelete}
             >
               {isPending ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Eliminando…</>
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Eliminando…</>
               ) : (
                 confirmLabel
               )}

@@ -18,6 +18,25 @@ interface Props {
   onNavigate: (item: SidebarItem) => void;
 }
 
+function buildLinkAriaLabel(title: string, collapsed: boolean, badge: number): string | undefined {
+  if (!collapsed) return undefined;
+  return badge > 0
+    ? `${title} (${badge} alerta${pluralS(badge)} activa${pluralS(badge)})`
+    : title;
+}
+
+function SidebarItemTooltipContent({ item, badge }: { item: SidebarItem; badge: number }) {
+  if (badge <= 0) return item.title;
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span>{item.title}</span>
+      <span className="text-2xs font-normal opacity-80">
+        {item.badgeHint ?? `${badge} alerta${pluralS(badge)} activa${pluralS(badge)}`}
+      </span>
+    </span>
+  );
+}
+
 /**
  * Ítem individual del menú del sidebar. Extraído de `SidebarGroupBlock`
  * (Power of 10: archivos ≤200 líneas) sin cambiar comportamiento.
@@ -33,17 +52,7 @@ export function SidebarMenuItemBlock({ item, items, pathname, search, collapsed,
         asChild
         isActive={active}
         tooltip={{
-          children:
-            badge > 0 ? (
-              <span className="flex flex-col gap-0.5">
-                <span>{item.title}</span>
-                <span className="text-2xs font-normal opacity-80">
-                  {item.badgeHint ?? `${badge} alerta${pluralS(badge)} activa${pluralS(badge)}`}
-                </span>
-              </span>
-            ) : (
-              item.title
-            ),
+          children: <SidebarItemTooltipContent item={item} badge={badge} />,
           className:
             "bg-sidebar text-sidebar-foreground border-sidebar-border shadow-overlay font-medium",
           sideOffset: 8,
@@ -57,7 +66,8 @@ export function SidebarMenuItemBlock({ item, items, pathname, search, collapsed,
         <NavLink
           to={item.url}
           end={item.url === "/" || exact}
-          aria-label={item.title}
+          aria-current={active ? "page" : undefined}
+          aria-label={buildLinkAriaLabel(item.title, collapsed, badge)}
           onClick={() => onNavigate(item)}
           className={cn(
             "hover:bg-sidebar-accent/10 hover:text-sidebar-foreground",
@@ -65,7 +75,7 @@ export function SidebarMenuItemBlock({ item, items, pathname, search, collapsed,
           )}
         >
           <span className="relative shrink-0">
-            <item.icon className="h-4 w-4" />
+            <item.icon className="h-4 w-4" aria-hidden="true" />
             {/* VB-41: en el rail colapsado el badge numérico no cabe;
                 se sustituye por UN solo dot sobre la esquina del icono
                 (v13.823.23: antes se pintaban dos dots). El desglose

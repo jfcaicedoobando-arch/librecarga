@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { getErrorMessage } from "@/lib/errors";
 import { Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,7 +83,7 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
       onSaved?.(); setF(base); setRecargos([]); onOpenChange(false);
     },
     onError: (error: Error) => notifyError(undefined, {
-      title: "No se pudo guardar", description: error.message, error, method: "crearTarifaMultimodo",
+      title: "No se pudo guardar", description: getErrorMessage(error), error, method: "crearTarifaMultimodo",
     }),
   });
   const aplicarModo = (modo: TarifaMultimodoForm["modo"]) => {

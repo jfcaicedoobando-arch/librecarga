@@ -73,13 +73,13 @@ describe("ProfitTable (QA B-07)", () => {
     expect(header).toHaveAttribute("aria-sort", "none");
     fireEvent.click(ordenar);
     expect(header).toHaveAttribute("aria-sort", "descending");
-    expect(screen.getAllByRole("link")[0]).toHaveTextContent("ELIMP00001");
+    expect(screen.getAllByRole("link")[0].closest("tr")).toHaveTextContent("ELIMP00001");
     fireEvent.click(ordenar);
     expect(header).toHaveAttribute("aria-sort", "ascending");
-    expect(screen.getAllByRole("link")[0]).toHaveTextContent("ELIMP00002");
+    expect(screen.getAllByRole("link")[0].closest("tr")).toHaveTextContent("ELIMP00002");
     fireEvent.click(ordenar);
     expect(header).toHaveAttribute("aria-sort", "none");
-    expect(screen.getAllByRole("link")[0]).toHaveTextContent("ELIMP00001");
+    expect(screen.getAllByRole("link")[0].closest("tr")).toHaveTextContent("ELIMP00001");
   });
 
   it("muestra importes, margen y cliente completos en tarjetas que abren el embarque", () => {

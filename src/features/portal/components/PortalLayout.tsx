@@ -43,6 +43,12 @@ export default function PortalLayout() {
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
+      <a
+        href="#portal-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-body-sm focus:font-medium focus:text-foreground focus:shadow-raised focus:ring-2 focus:ring-ring"
+      >
+        Saltar al contenido principal
+      </a>
       <PortalHeader
         pathname={location.pathname}
         orgName={orgName}
@@ -57,7 +63,7 @@ export default function PortalLayout() {
         <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
       </div>
 
-      <main className="flex-1 pb-24 md:pb-6">
+      <main id="portal-main" className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-6">
         <PageContainer noSpacing>
           {cargandoVinculo ? (
             <ListSkeleton rows={6} />

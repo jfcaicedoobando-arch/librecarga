@@ -10,6 +10,7 @@ import {
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
 import type { MargenMes, MargenModo } from "@/features/dashboard/direccion/services/tipos";
 import { formatPercent } from "@/lib/formatters";
+import { claseTonoMargen } from "@/lib/ui/margen";
 
 const MESES_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 function labelMes(ymStr: string): string {
@@ -25,19 +26,25 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <Card className="p-5 rounded-xl border border-border">
-        <p className="text-body font-medium">Margen bruto — últimos 6 meses</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-body font-semibold text-foreground">Margen bruto — últimos 6 meses</p>
+          <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
+            <span className="h-2 w-2 rounded-xs bg-primary inline-block" aria-hidden="true" />
+            Mes actual resaltado
+          </span>
+        </div>
         {data.length === 0 ? (
           <EmptyStateInline icon={BarChart3} message="Sin datos de margen en los últimos 6 meses." className="py-6" />
         ) : (
-        <div className="h-56 mt-4">
+        <div className="h-56 mt-4" role="img" aria-label="Gráfica de margen bruto de los últimos 6 meses">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>
-              <XAxis dataKey="mes" tickLine={false} axisLine={false} fontSize={12} />
-              <YAxis tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} fontSize={12} width={40} />
+              <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
+              <YAxis tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} width={44} />
               <Tooltip content={<ChartTooltip formatValue={(v) => `${v}%`} />} />
-              <Bar dataKey="pct" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="pct" name="Margen %" radius={[6, 6, 0, 0]}>
                 {data.map((d) => (
-                  <Cell key={d.raw} fill={d.raw === actual ? "hsl(var(--primary))" : "hsl(var(--muted-foreground) / 0.3)"} />
+                  <Cell key={d.raw} fill={d.raw === actual ? "hsl(var(--primary))" : "hsl(var(--muted-foreground) / 0.45)"} />
                 ))}
               </Bar>
             </BarChart>
@@ -47,11 +54,11 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
       </Card>
 
       <Card className="p-5 rounded-xl border border-border">
-        <p className="text-body font-medium">Margen por modo de transporte (mes actual)</p>
+        <p className="text-body font-semibold text-foreground">Margen por modo de transporte (mes actual)</p>
         {porModo.length === 0 ? (
           <EmptyStateInline icon={BarChart3} message="Sin datos del mes." className="py-6" />
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-4 space-y-3.5">
             {porModo.map((m) => {
               // VB-21: un modo sin ventas en el mes no tiene margen medible;
               // mostrar "—" en vez de "0.0%" con barra vacía (desbalanceaba la card).
@@ -60,17 +67,24 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
               const color = m.margen_pct < 0 ? "bg-destructive" : "bg-primary";
               return (
                 <li key={m.modo}>
-                  <div className="flex items-center justify-between text-body">
-                    <span>{m.modo}</span>
-                    <span className="tabular-nums font-medium">
+                  <div className="flex items-center justify-between gap-2 text-body">
+                    <span className="truncate font-medium text-foreground">{m.modo}</span>
+                    <span className={`tabular-nums font-semibold shrink-0 ${sinOperaciones ? "text-muted-foreground" : claseTonoMargen(m.margen_pct, { venta: m.venta_mxn })}`}>
                       {sinOperaciones ? "—" : formatPercent(m.margen_pct, 1)}
                     </span>
                   </div>
                   {sinOperaciones ? (
                     <p className="mt-1 text-body-sm text-muted-foreground">Sin operaciones en el mes</p>
                   ) : (
-                    <div className="mt-1 h-2 rounded bg-muted overflow-hidden">
-                      <div className={`h-full ${color}`} style={{ width: `${w}%` }} />
+                    <div
+                      role="progressbar"
+                      aria-label={`Margen ${m.modo}`}
+                      aria-valuenow={Math.round(m.margen_pct * 10) / 10}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="mt-1.5 h-2 rounded-full bg-muted overflow-hidden"
+                    >
+                      <div className={`h-full rounded-full transition-[width] ${color}`} style={{ width: `${w}%` }} />
                     </div>
                   )}
                 </li>

@@ -15,6 +15,12 @@ vi.mock("@/features/dashboard/direccion/hooks/useDireccionTotales", () => ({
 vi.mock("@/features/catalogos", () => ({
   TipoCambioFallbackBanner: () => null,
 }));
+vi.mock("@/features/configuracion", () => ({
+  META_FACTURACION_CATEGORIA: "comercial",
+  META_FACTURACION_CLAVE: "meta_facturacion_mensual_mxn",
+  normalizarMetaFacturacion: (v: unknown) => (typeof v === "number" && v > 0 ? v : null),
+  useConfigValue: () => null,
+}));
 
 import DireccionDashboard from "../DireccionDashboard";
 

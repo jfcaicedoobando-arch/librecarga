@@ -131,7 +131,14 @@ export function AvanzarEstadoButton({
 
   return (
     <>
-      <Button size="sm" disabled={avanzandoEstado} onClick={() => setDialogOpen(true)}>
+      <Button
+        size="sm"
+        disabled={avanzandoEstado}
+        onClick={() => {
+          if (siguienteEstado === "Entregado") onAvanzarEstado();
+          else setDialogOpen(true);
+        }}
+      >
         <ChevronRight className="h-4 w-4 mr-1" />
         Avanzar a {siguienteLabel}
       </Button>

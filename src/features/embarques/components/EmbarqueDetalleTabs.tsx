@@ -21,6 +21,10 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { EDITAR_DOCUMENTOS_EMBARQUE } from "@/lib/access/permissionMatrix.operaciones";
 import { hasRole } from "@/lib/access/permissionMatrix";
 import { useGarantiasContenedor } from "@/features/embarques/hooks/useGarantiasContenedor";
+import { useDocsFaltantesParaEstado } from "@/features/embarques/hooks/useDocsFaltantesParaEstado";
+import { getSiguienteEstado } from "@/features/embarques/hooks/useEmbarqueEstadoActions.helpers";
+import { useValidacionCierre } from "@/features/embarques/hooks/useCierreEmbarque";
+import { labelExpediente } from "@/lib/domain/labelExpediente";
 
 const TabResumen = lazy(() => import("./TabResumen").then((m) => ({ default: m.TabResumen })));
 const TabDocumentos = lazy(() => import("./_sections/DocumentosDetalleContenido"));
@@ -76,26 +80,26 @@ export function EmbarqueDetalleTabs({
   const { conceptosVenta, conceptosCosto, documentos, facturas, financials, query } =
     useEmbarqueDetalleTabsData(embarque, activeTab);
   const { mostrarGarantias, permitePnlContenedor } = useOpcionesContenedor(embarqueId, esMaritimo, activeTab);
+  const { faltantes: docsFaltantes } = useDocsFaltantesParaEstado(embarqueId, getSiguienteEstado(estadoVisual));
+  const { data: cierreCheck } = useValidacionCierre(embarqueId);
+  const pendientes = useMemo(() => ({
+    documentos: docsFaltantes.length,
+    cierre: cierreCheck?.cerrado ? 0 : (cierreCheck?.checks ?? []).filter((c) => !c.ok).length,
+  }), [docsFaltantes.length, cierreCheck]);
+  const folio = labelExpediente(embarque.expediente, embarque.id, embarque.estado);
   const monedasExtranjeras = useMemo(
     () => monedasExtranjerasActivas(conceptosVenta, conceptosCosto),
     [conceptosVenta, conceptosCosto],
   );
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab}>
-      {/*
-        Orden por flujo (v13.66.15):
-          Operación: Resumen · Tracking · Documentos
-          Finanzas:  Costos · Garantías y Demoras · Seguros · P&L · Facturación · Conciliación
-          Cierre:    Cierre
-          Bitácora:  Notas y actividad
-      */}
-      {/* v13.139.18 (F-04 auditoría 3): 11 tabs desbordaban a 2ª línea con
-          flex-wrap. Cambiamos a scroll horizontal nativo con scrollbar fino
-          para mantener todas las tabs en una sola fila sin partir el header.
-          v13.823.26: la affordance de scroll (degradados + flechas) vive en
-          `EmbarqueDetalleTabsBar` para mantener este archivo enfocado en el
-          contenido de cada pestaña. */}
-      <EmbarqueDetalleTabsBar mostrarGarantias={mostrarGarantias} soloHistorico={!esMaritimo} />
+      <EmbarqueDetalleTabsBar
+        mostrarGarantias={mostrarGarantias}
+        soloHistorico={!esMaritimo}
+        folio={folio}
+        estadoVisual={estadoVisual}
+        pendientes={pendientes}
+      />
 
       {estadoVisual === "Borrador" && <AlertaBorrador etd={embarque.etd ?? null} />}
 

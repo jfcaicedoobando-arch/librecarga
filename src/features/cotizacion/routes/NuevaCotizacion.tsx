@@ -25,7 +25,7 @@ function NuevaCotizacionScope() {
     draftDetectado, banderaBorrador, handleRestore, handleDiscard,
     conflictoExterno, descartarConflicto,
     conflictoSello, resincronizando, handleResincronizar, recargarPorConflictoSello,
-    flushDraft, savedId, cerrarSuccess, closeSuccessAndGoTo,
+    flushDraft, lastSavedAt, savedId, cerrarSuccess, closeSuccessAndGoTo,
     guardarPlantillaOpen, setGuardarPlantillaOpen, irAlListado, prefillTarifa,
   } = useNuevaCotizacionPageController();
 
@@ -86,6 +86,7 @@ function NuevaCotizacionScope() {
         onBack={irAlListado}
         saveLabel="Guardar cotización"
         onFlushDraft={flushDraft}
+        lastSavedAt={lastSavedAt}
         esAlta
       />
 

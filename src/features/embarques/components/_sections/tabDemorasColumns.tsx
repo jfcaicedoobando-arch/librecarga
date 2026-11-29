@@ -1,13 +1,15 @@
 /**
  * Columnas para `TabDemoras` — extraídas en v13.182.0 (Wave 2 splits).
  */
+import { diffDiasCalendario } from "@/lib/date/dateOnly";
 import { formatDate } from "@/lib/formatters";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Hint } from "@/components/shared/Hint";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Button } from "@/components/ui/button";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
-import { Save } from "lucide-react";
+import { AlertTriangle, HelpCircle, Save } from "lucide-react";
 import type { EmbarqueContenedor } from "@/features/embarques/types/contenedor";
 import { resolveTipoContenedorNombre, type TipoContenedorCatalogo } from "@/lib/domain/tipoContenedor";
 
@@ -37,6 +39,37 @@ export interface DemorasColumnsDeps {
 
 function etiquetaContenedor(row: EditableRow): string {
   return row.numero_contenedor || `#${row.orden}`;
+}
+
+function calcularDiasPuerto(descarga: string | null, devolucion: string | null): number | null {
+  if (!descarga || !devolucion) return null;
+  const dias = diffDiasCalendario(descarga, devolucion);
+  return Number.isFinite(dias) ? Math.max(0, dias) : null;
+}
+
+function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
+  descarga: string | null;
+  devolucion: string | null;
+  diasLibres: number | null;
+}) {
+  const dias = calcularDiasPuerto(descarga, devolucion);
+  if (dias === null) {
+    if (descarga && !devolucion) return <Badge variant="warning">En puerto · sin devolución</Badge>;
+    return <span className="text-body-sm text-muted-foreground">Usa cronología</span>;
+  }
+  const excedidos = diasLibres !== null ? Math.max(0, dias - diasLibres) : null;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span className="font-medium tabular-nums text-body">{dias} día(s)</span>
+      {excedidos !== null && excedidos > 0 && (
+        <Badge variant="destructive" className="gap-1">
+          <AlertTriangle className="size-3" /> +{excedidos} excedido(s)
+        </Badge>
+      )}
+      {excedidos === 0 && <Badge variant="success">Dentro de libres</Badge>}
+      {excedidos === null && <span className="text-label text-muted-foreground">Tarifa naviera</span>}
+    </div>
+  );
 }
 
 export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<EditableRow, unknown>[] {
@@ -83,26 +116,52 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
     },
     {
       id: "dias_libres",
-      header: "Días libres (override)",
+      header: () => (
+        <span className="inline-flex items-center justify-end gap-1">
+          Días libres
+          <Hint label="Vacío = usa los días libres de la naviera. Captura un número para sobrescribir sólo este contenedor.">
+            <HelpCircle className="size-3.5 text-muted-foreground" aria-hidden />
+          </Hint>
+        </span>
+      ),
       meta: { align: "right" },
+      cell: ({ row }) => {
+        const val = valorActual(row.original, "dias_libres_override") as number | null;
+        return (
+          <div className="flex flex-col items-end gap-1">
+            <Hint label="Vacío = usa los días libres configurados en la naviera. Captura un número para sobrescribir.">
+              <Input
+                aria-label={`Días libres, contenedor ${etiquetaContenedor(row.original)}`}
+                type="number"
+                min={0}
+                disabled={!canEdit}
+                placeholder="Usa naviera"
+                className="h-9 w-[124px] tabular-nums text-right placeholder:italic placeholder:text-muted-foreground/60"
+                value={val ?? ""}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setDraft(row.original.id, {
+                    dias_libres_override: raw === "" ? null : Number(raw),
+                  });
+                }}
+              />
+            </Hint>
+            <span className="text-label text-muted-foreground">
+              {val !== null ? `Override: ${val} d` : "Tabulador naviera"}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: "estancia",
+      header: "Estancia / Alerta",
       cell: ({ row }) => (
-        <Hint label="Vacío = usa los días libres configurados en la naviera. Capturá un número para sobreescribir.">
-          <Input
-            aria-label={`Días libres, contenedor ${etiquetaContenedor(row.original)}`}
-            type="number"
-            min={0}
-            disabled={!canEdit}
-            placeholder="usa naviera"
-            className="h-8 w-[120px] tabular-nums text-right placeholder:italic placeholder:text-muted-foreground/60"
-            value={(valorActual(row.original, "dias_libres_override") as number | null) ?? ""}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setDraft(row.original.id, {
-                dias_libres_override: raw === "" ? null : Number(raw),
-              });
-            }}
-          />
-        </Hint>
+        <EstadoDemoraCell
+          descarga={(valorActual(row.original, "fecha_descarga") as string | null) ?? null}
+          devolucion={(valorActual(row.original, "fecha_devolucion") as string | null) ?? null}
+          diasLibres={(valorActual(row.original, "dias_libres_override") as number | null) ?? null}
+        />
       ),
     },
     {
@@ -115,10 +174,12 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
             size="sm"
             variant={hasDraft ? "default" : "ghost"}
             disabled={!hasDraft || isPending || !canEdit}
+            loading={isPending && hasDraft}
             onClick={() => guardar(row.original.id)}
+            className="min-h-9"
             aria-label={`Guardar demoras, contenedor ${etiquetaContenedor(row.original)}`}
           >
-            <Save className="size-3.5 mr-1" />
+            {!(isPending && hasDraft) && <Save className="size-3.5 mr-1" />}
             Guardar
           </Button>
         );

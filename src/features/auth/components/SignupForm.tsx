@@ -65,8 +65,8 @@ export function SignupForm() {
 
   if (signupDone) {
     return (
-      <div className="space-y-3 py-4 text-center">
-        <CheckCircle2 className="mx-auto h-10 w-10 text-accent" />
+      <div role="status" className="space-y-3 py-4 text-center">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
         <p className="text-sm font-medium text-foreground">¡Listo! Te enviamos un correo de confirmación.</p>
         <p className="text-xs text-muted-foreground">Abre el enlace para activar tu cuenta y entrar a Libre Carga.</p>
       </div>
@@ -140,7 +140,7 @@ export function SignupForm() {
           {...register("password2")}
         />
       </FormField>
-      <label className="flex items-start gap-2 text-xs text-muted-foreground">
+      <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer py-1">
         <Controller
           control={control}
           name="acceptTerms"
@@ -169,7 +169,7 @@ export function SignupForm() {
         </span>
       </label>
       {errors.acceptTerms && <p id="signup-terms-error" className="text-body-sm text-destructive">{errors.acceptTerms.message}</p>}
-      <Button type="submit" className="w-full" loading={isSubmitting}>
+      <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={isSubmitting}>
         Crear cuenta gratis
       </Button>
     </form>

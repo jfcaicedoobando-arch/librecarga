@@ -15,17 +15,30 @@ const RFC_GENERICOS = new Set(["XAXX010101000", "XEXX010101000"]);
 
 /**
  * Evalúa si la cancelación requiere aceptación del receptor según la
- * regla SAT 2.7.1.34 (RMF 2022+).
+ * regla SAT 2.7.1.34 (RMF 2022+). El umbral de $1,000 MXN siempre se evalúa
+ * en moneda nacional; en divisas extranjeras sin tipo de cambio válido se
+ * asume fail-closed (no exenta).
  */
-function evaluarCondicionesSAT(params: {
+export function evaluarCondicionesSAT(params: {
   fechaEmision: string | null | undefined;
   total: number | null | undefined;
+  moneda?: string | null;
+  tipoCambio?: number | null;
   rfc: string | null | undefined;
 }): { mismoDia: boolean; montoBajo: boolean; rfcGenerico: boolean; requiereAceptacion: boolean } {
   const hoy = todayLocalISO();
   const fecha = params.fechaEmision?.slice(0, 10) ?? null;
   const mismoDia = fecha !== null && fecha === hoy;
-  const montoBajo = (params.total ?? Infinity) <= 1000;
+  const moneda = (params.moneda ?? "MXN").toUpperCase().trim() || "MXN";
+  let montoMxn: number | null = null;
+  if (params.total != null && Number.isFinite(params.total)) {
+    if (moneda === "MXN") {
+      montoMxn = params.total;
+    } else if (params.tipoCambio != null && Number.isFinite(params.tipoCambio) && params.tipoCambio > 0) {
+      montoMxn = params.total * params.tipoCambio;
+    }
+  }
+  const montoBajo = montoMxn !== null && montoMxn <= 1000;
   const rfc = (params.rfc ?? "").toUpperCase().trim();
   const rfcGenerico = RFC_GENERICOS.has(rfc);
   const requiereAceptacion = !(mismoDia || montoBajo || rfcGenerico);
@@ -36,6 +49,8 @@ interface Params {
   facturaId: string | null;
   fechaEmision?: string | null;
   total?: number | null;
+  moneda?: string | null;
+  tipoCambio?: number | null;
   rfcCliente?: string | null;
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -43,15 +58,15 @@ interface Params {
 }
 
 export function useCancelarFacturaController(params: Params) {
-  const { facturaId, fechaEmision, total, rfcCliente, open, onOpenChange, onAbrirSustituir } = params;
+  const { facturaId, fechaEmision, total, moneda, tipoCambio, rfcCliente, open, onOpenChange, onAbrirSustituir } = params;
   const cancelar = useCancelarFactura();
   const [motivo, setMotivoState] = useState<MotivoCancelacionSat>("02");
   const [sustitutaId, setSustitutaId] = useState<string>("");
   const [consultarOpen, setConsultarOpen] = useState(false);
 
   const cond = useMemo(
-    () => evaluarCondicionesSAT({ fechaEmision, total, rfc: rfcCliente }),
-    [fechaEmision, total, rfcCliente],
+    () => evaluarCondicionesSAT({ fechaEmision, total, moneda, tipoCambio, rfc: rfcCliente }),
+    [fechaEmision, total, moneda, tipoCambio, rfcCliente],
   );
 
   const sustitutasQ = useSustitutasDeFactura(facturaId, open && motivo === "01");

@@ -82,7 +82,7 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
         </FormField>
       ) : (
         <FormField label="Incoterm" required error={errors.incoterm?.message}>
-          <Select value={watch("incoterm")} onValueChange={v => { setValue("incoterm", v); clearErrors("incoterm"); }}>
+          <Select value={watch("incoterm")} onValueChange={v => { setValue("incoterm", v, { shouldValidate: true, shouldDirty: true }); clearErrors("incoterm"); }}>
             <SelectTrigger aria-label="Incoterm" aria-invalid={!!errors.incoterm}><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
             <SelectContent>{INCOTERMS.map(i => <SelectItem key={i} value={i}>{i}</SelectItem>)}</SelectContent>
           </Select>

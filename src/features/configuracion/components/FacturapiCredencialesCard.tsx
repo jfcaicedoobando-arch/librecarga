@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Receipt } from "lucide-react";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { FacturapiConfirmLiveDialog } from "./FacturapiConfirmLiveDialog";
 import { useCopyText } from "@/hooks/shared";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import {
@@ -25,8 +26,8 @@ import { AccesoAsistenteFacturapi, EstadoLecturaCredenciales, HeaderBadges } fro
 
 const NOMBRE_AMBIENTE = { sandbox: "Sandbox", live: "Producción" } satisfies Record<FacturapiAmbiente, string>;
 
-function GuardarConfiguracionFacturapi({ ambiente, guardado, busy, onGuardar }: {
-  ambiente: FacturapiAmbiente; guardado: FacturapiAmbiente; busy: boolean; onGuardar: () => void;
+function GuardarConfiguracionFacturapi({ ambiente, guardado, faltaLiveKey, busy, onGuardar }: {
+  ambiente: FacturapiAmbiente; guardado: FacturapiAmbiente; faltaLiveKey: boolean; busy: boolean; onGuardar: () => void;
 }) {
   const cambia = ambiente !== guardado;
   return (
@@ -34,6 +35,11 @@ function GuardarConfiguracionFacturapi({ ambiente, guardado, busy, onGuardar }: 
       {cambia && (
         <p role="status" className="text-body-sm text-muted-foreground">
           Ambiente activo: {NOMBRE_AMBIENTE[guardado]}. Cambiará a {NOMBRE_AMBIENTE[ambiente]} al guardar.
+        </p>
+      )}
+      {faltaLiveKey && (
+        <p className="text-body-sm text-destructive">
+          Configura primero tu API key de Producción (<code>sk_live_…</code>) antes de activar este ambiente.
         </p>
       )}
       <div className="flex justify-end">
@@ -58,6 +64,7 @@ export default function FacturapiCredencialesCard() {
   const [csdCargado, setCsdCargado] = useState(false);
   const [csdVence, setCsdVence] = useState("");
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [confirmarLive, setConfirmarLive] = useState(false);
 
   useEffect(() => {
     if (!orgId) return;
@@ -70,11 +77,19 @@ export default function FacturapiCredencialesCard() {
 
   if (!orgId) return null;
 
+  const {
+    api_key_sandbox_last4: sandboxLast4 = null,
+    api_key_live_last4: liveLast4 = null,
+    ambiente: ambienteGuardado = "sandbox",
+  } = data ?? {};
+  const configurado = ambienteGuardado === "sandbox" ? !!sandboxLast4 : !!liveLast4;
+  const faltaLiveKey = ambiente === "live" && !liveLast4;
+
   const copiar = (texto: string) => {
     void copy(texto, { errorTitle: "No se pudo copiar", method: "FacturapiCredencialesCard.copiar" });
   };
 
-  const onGuardar = async () => {
+  const ejecutarGuardar = async (): Promise<boolean> => {
     try {
       await upsert.mutateAsync({
         ambiente,
@@ -84,17 +99,28 @@ export default function FacturapiCredencialesCard() {
         certificado_vence_at: csdVence || null,
       });
       notifySuccess(undefined, { title: "Configuración de FacturApi guardada" });
+      return true;
     } catch (err) {
       notifyError(undefined, { title: "No se pudo guardar la configuración", method: "FacturapiCredencialesCard.onGuardar", error: err });
+      return false;
     }
   };
 
-  const {
-    api_key_sandbox_last4: sandboxLast4 = null,
-    api_key_live_last4: liveLast4 = null,
-    ambiente: ambienteGuardado = "sandbox",
-  } = data ?? {};
-  const configurado = ambienteGuardado === "sandbox" ? !!sandboxLast4 : !!liveLast4;
+  const onGuardar = async () => {
+    if (faltaLiveKey) {
+      notifyError(undefined, {
+        title: "Falta la API key de Producción",
+        description: "Guarda una API key sk_live_ antes de activar el ambiente de Producción.",
+        method: "FacturapiCredencialesCard.onGuardar",
+      });
+      return;
+    }
+    if (ambiente === "live" && ambienteGuardado !== "live") {
+      setConfirmarLive(true);
+      return;
+    }
+    await ejecutarGuardar();
+  };
 
   if (isLoading || isError) {
     return <EstadoLecturaCredenciales error={isError} ultimoAmbiente={data?.ambiente}
@@ -139,18 +165,24 @@ export default function FacturapiCredencialesCard() {
               setCsdVence={setCsdVence}
             />
             <GuardarConfiguracionFacturapi ambiente={ambiente} guardado={ambienteGuardado}
-              busy={upsert.isPending} onGuardar={onGuardar} />
+              faltaLiveKey={faltaLiveKey} busy={upsert.isPending} onGuardar={onGuardar} />
           </div>
         </details>
 
         <FacturapiWebhookUrlSection orgId={orgId} copiar={copiar} cred={data ?? null} />
 
-
-
         <FacturapiOnboardingWizard
           orgId={orgId}
           open={wizardOpen}
           onOpenChange={setWizardOpen}
+        />
+
+        <FacturapiConfirmLiveDialog
+          open={confirmarLive}
+          onOpenChange={setConfirmarLive}
+          csdCargado={csdCargado}
+          isPending={upsert.isPending}
+          onConfirm={async () => { if (await ejecutarGuardar()) setConfirmarLive(false); }}
         />
       </CardContent>
     </Card>

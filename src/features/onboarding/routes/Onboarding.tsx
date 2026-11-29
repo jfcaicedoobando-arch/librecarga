@@ -117,7 +117,7 @@ export default function Onboarding() {
   };
 
   return (
-    <div className="min-h-dvh bg-muted/30 flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-muted/30 flex items-center justify-center p-4 py-8">
       <Seo
         title="Configura tu agencia · Libre Carga"
         description="Completa los datos de tu agencia de carga (RFC, dirección y moneda) para empezar a operar embarques y cotizaciones en Libre Carga."
@@ -141,7 +141,7 @@ export default function Onboarding() {
       <Card className="w-full max-w-xl">
         <CardHeader className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Building2 className="h-6 w-6 text-primary" />
+            <Building2 className="h-6 w-6 text-primary" aria-hidden="true" />
           </div>
           <CardTitle>Completa los datos de tu agencia</CardTitle>
           <CardDescription>
@@ -151,9 +151,13 @@ export default function Onboarding() {
         </CardHeader>
         <CardContent>
           {!organizationId ? (
-            <div className="space-y-3" role="status">
-              <p>{error ?? "Aún no pudimos determinar tu organización. Reintenta la carga de tu acceso antes de capturar los datos."}</p>
-              <Button variant="outline" onClick={() => void reintentar()} loading={reintentando}>Reintentar acceso</Button>
+            <div className="space-y-4 rounded-lg border bg-muted/40 p-4" role="status">
+              <p className="text-body-sm text-foreground">
+                {error ?? "Aún no pudimos determinar tu organización. Reintenta la carga de tu acceso antes de capturar los datos."}
+              </p>
+              <Button variant="outline" className="min-h-11 sm:min-h-9" onClick={() => void reintentar()} loading={reintentando}>
+                Reintentar acceso
+              </Button>
             </div>
           ) : (
           <OnboardingForm

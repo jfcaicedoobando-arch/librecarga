@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FilePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +49,12 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
   };
   const cerrar = () => { resetForm(); onOpenChange(false); };
 
-  const handleCrear = async () => {
+  useEffect(() => {
+    if (nombreSel === OTRO_VALUE) nombreRef.current?.focus();
+  }, [nombreSel]);
+
+  const handleCrear = async (e?: React.FormEvent<HTMLFormElement>) => {
+    e?.preventDefault();
     const nombreFinal = nombreSel === OTRO_VALUE ? nombreLibre.trim() : nombreSel.trim();
     if (!nombreFinal) {
       setIntentoGuardar(true);
@@ -74,11 +79,13 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
       title="Agregar documento"
       description="Crea una nueva entrada en el checklist para luego adjuntar el archivo."
       size="lg"
+      formId="form-agregar-documento"
+      onSubmit={handleCrear}
       busy={createDoc.isPending}
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={cerrar} disabled={createDoc.isPending} />
-          <Button onClick={handleCrear} loading={createDoc.isPending}>
+          <Button type="submit" form="form-agregar-documento" loading={createDoc.isPending}>
             Agregar
           </Button>
         </>
@@ -86,8 +93,8 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
     >
       <div className="space-y-1.5">
         <Label htmlFor="doc-nombre">Tipo de documento</Label>
-        <Select value={nombreSel} onValueChange={setNombreSel}>
-          <SelectTrigger id="doc-nombre" ref={tipoRef} aria-required="true"
+        <Select value={nombreSel} onValueChange={(v) => { setNombreSel(v); setIntentoGuardar(false); }}>
+          <SelectTrigger id="doc-nombre" ref={tipoRef} className="min-h-10" aria-required="true"
             aria-invalid={faltaTipo || undefined}
             aria-describedby={faltaTipo ? "doc-tipo-error" : undefined}>
             <SelectValue placeholder="Selecciona un documento estándar" />
@@ -99,6 +106,11 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
             <SelectItem value={OTRO_VALUE}>Otro (nombre personalizado)…</SelectItem>
           </SelectContent>
         </Select>
+        {sugerencias.length === 0 && (
+          <p className="text-label text-muted-foreground">
+            Los documentos estándar ya están en el checklist; puedes capturar uno personalizado.
+          </p>
+        )}
         {faltaTipo && <p id="doc-tipo-error" role="alert" className="text-body-sm text-destructive">Selecciona el tipo de documento.</p>}
       </div>
       {nombreSel === OTRO_VALUE && (
@@ -111,7 +123,7 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
             aria-invalid={faltaNombre || undefined}
             aria-describedby={faltaNombre ? "doc-nombre-libre-error" : undefined}
             value={nombreLibre}
-            onChange={(e) => setNombreLibre(e.target.value)}
+            onChange={(e) => { setNombreLibre(e.target.value); setIntentoGuardar(false); }}
             placeholder="Ej. Pedimento, Certificado fitosanitario…"
             maxLength={120}
           />

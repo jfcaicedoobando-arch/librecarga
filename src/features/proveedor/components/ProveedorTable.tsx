@@ -88,6 +88,7 @@ export function ProveedorTable({ tipo, search, origen, onTotalChange, onLimpiarF
             />
           }
           getRowHref={(p) => `/proveedores/${p.id}`}
+          getRowAriaLabel={(p) => `Ver proveedor ${toTitleCase(p.nombre)}`}
           rowKey={(p) => p.id}
           density={TABLE_DENSITY.listado}
           className="pb-24 sm:pb-0"

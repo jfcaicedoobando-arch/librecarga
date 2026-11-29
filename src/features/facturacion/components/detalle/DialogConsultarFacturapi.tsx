@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useConsultarFacturapi } from "@/features/facturacion/hooks/useConsultarFacturapi";
 import { DialogConsultarFacturapiResult } from "./DialogConsultarFacturapiResult";
 import { dialogSize, scrollableDialog } from "@/components/shared/utils/dialogTokens";
+import { getErrorMessage } from "@/lib/errors";
 
 interface Props {
   facturaId: string | null;
@@ -47,7 +48,7 @@ export function DialogConsultarFacturapi({ facturaId, numero, open, onOpenChange
         {isError && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error?.message ?? "Error al consultar."}</AlertDescription>
+            <AlertDescription>{error ? getErrorMessage(error) : "No se pudo consultar el estatus en FacturApi."}</AlertDescription>
           </Alert>
         )}
 

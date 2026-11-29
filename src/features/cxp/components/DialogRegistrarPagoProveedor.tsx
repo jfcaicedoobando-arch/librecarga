@@ -135,6 +135,7 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
       size="2xl"
       footer={footer}
       isDirty={isDirty}
+      busy={guardando}
     >
       {factura && <PagoFacturaHeaderInfo factura={factura} />}
 
