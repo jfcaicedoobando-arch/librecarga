@@ -5025,8 +5025,7 @@ DROP POLICY IF EXISTS "Cliente read own tracking_externo" ON public.tracking_ext
 CREATE POLICY "Cliente read own tracking_externo" ON public.tracking_externo
   FOR SELECT TO authenticated
   USING (
-    deleted_at IS NULL
-    AND (SELECT public.has_role((SELECT auth.uid() AS uid), 'cliente'::public.app_role) AS has_role)
+    (SELECT public.has_role((SELECT auth.uid() AS uid), 'cliente'::public.app_role) AS has_role)
     AND embarque_id IN (
       SELECT e.id FROM public.embarques e
       WHERE e.deleted_at IS NULL AND e.cliente_id IN (SELECT public.current_user_client_ids() AS current_user_client_ids)

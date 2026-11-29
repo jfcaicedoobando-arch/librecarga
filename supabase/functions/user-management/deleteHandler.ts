@@ -7,6 +7,34 @@ import type { HandlerCtx, AdminAccess } from "./types.ts";
 import { mensajeSeguro } from "./errores.ts";
 import { esUuid } from "../_shared/uuid.ts";
 
+const TABLAS_MEMBRESIA_ORG = [
+  "organization_members",
+  "client_users",
+  "agente_users",
+  "crm_brokers",
+] as const;
+
+async function tieneVinculosOtrasOrgs(
+  adminClient: HandlerCtx["adminClient"],
+  userId: string,
+  orgId: string,
+): Promise<boolean> {
+  const results = await Promise.all(
+    TABLAS_MEMBRESIA_ORG.map((table) =>
+      adminClient.from(table).select("organization_id").eq("user_id", userId),
+    ),
+  );
+  for (const res of results) {
+    if (res.error) throw res.error;
+  }
+  return results.some((res) =>
+    (res.data ?? []).some(
+      (row: { organization_id: string | null }) =>
+        Boolean(row.organization_id) && row.organization_id !== orgId,
+    ),
+  );
+}
+
 function validarDestinoBaja(ctx: HandlerCtx): { user_id: string } | { error: Response } {
   const { cors, log, callerId, body } = ctx;
   const user_id = typeof body.user_id === "string" ? body.user_id : "";
@@ -65,16 +93,7 @@ export async function handleDelete(ctx: HandlerCtx, admin: AdminAccess): Promise
         });
         return errorResponse("No tienes permiso para eliminar a un super administrador", 403, cors);
       }
-      const [otherOrgRes, otherClientRes, otherAgenteRes, otherBrokerRes] = await Promise.all([
-        adminClient.from("organization_members").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
-        adminClient.from("client_users").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
-        adminClient.from("agente_users").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
-        adminClient.from("crm_brokers").select("organization_id").eq("user_id", user_id).neq("organization_id", admin.orgId).limit(1),
-      ]);
-      const hasOtherOrgLinks = [otherOrgRes, otherClientRes, otherAgenteRes, otherBrokerRes].some(
-        (r) => (r.data?.length ?? 0) > 0,
-      );
-      if (hasOtherOrgLinks) {
+      if (await tieneVinculosOtrasOrgs(adminClient, user_id, admin.orgId)) {
         log.finish(403, "multi_org_delete_blocked", {
           user_id: callerId,
           organization_id: admin.orgId,

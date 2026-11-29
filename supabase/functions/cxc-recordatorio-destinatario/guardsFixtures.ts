@@ -28,8 +28,8 @@ function selectRows(source: Row[], url: URL): Row[] {
 export function fixtureTables(): Tables {
   return {
     facturas: [
-      { id: FACTURA_A, organization_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', cliente_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', numero: 'QA-A', total: 100, moneda: 'MXN' },
-      { id: FACTURA_B, organization_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', cliente_id: 'dddddddd-dddd-dddd-dddd-dddddddddddd', numero: 'QA-B', total: 100, moneda: 'MXN' },
+      { id: FACTURA_A, organization_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', cliente_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', numero: 'QA-A', total: 100, moneda: 'MXN', deleted_at: null },
+      { id: FACTURA_B, organization_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', cliente_id: 'dddddddd-dddd-dddd-dddd-dddddddddddd', numero: 'QA-B', total: 100, moneda: 'MXN', deleted_at: null },
     ],
     clientes: [
       { id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', organization_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', email: 'principal-a@example.test', deleted_at: null },

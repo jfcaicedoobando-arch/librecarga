@@ -92,16 +92,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // También purga logout externo/cambio de rol sin consumidores montados.
   useEffect(() => removeStaleCatalogQueries(queryClient, generation), [queryClient, generation]);
   const lastAuthenticatedUserIdRef = useRef<string | null>(null);
+  const purgedWhileSignedOutRef = useRef(false);
+  const limpiarEstadoSesion = useCallback(() => {
+    purgeSessionCache(queryClient);
+    // Sin import() ni red: los borradores privados se limpian también offline.
+    clearAllDrafts();
+    clearAllEmbarqueDrafts();
+    clearSessionBrowserState();
+    // La copia persistida del query cache (lc-query-cache-v1) tampoco queda.
+    clearPersistedQueryCache();
+  }, [queryClient]);
+
   useEffect(() => {
     const currentUserId = user?.id ?? null;
     const prevAuthId = lastAuthenticatedUserIdRef.current;
     if (debePurgarEstadoDeSesion(lastEvent, prevAuthId, currentUserId)) {
-      if (lastEvent === "SIGNED_OUT" || (prevAuthId && currentUserId && prevAuthId !== currentUserId)) {
-        purgeSessionCache(queryClient);
-        clearAllDrafts();
-        clearAllEmbarqueDrafts();
-        clearSessionBrowserState();
-        clearPersistedQueryCache();
+      if (lastEvent === "SIGNED_OUT" && !purgedWhileSignedOutRef.current) {
+        purgedWhileSignedOutRef.current = true;
+        limpiarEstadoSesion();
+      } else if (lastEvent !== "SIGNED_OUT" && prevAuthId && currentUserId && prevAuthId !== currentUserId) {
+        purgedWhileSignedOutRef.current = false;
+        limpiarEstadoSesion();
       }
       if (lastEvent === "SIGNED_OUT" && !currentUserId) {
         lastAuthenticatedUserIdRef.current = null;
@@ -109,8 +120,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (currentUserId) {
       lastAuthenticatedUserIdRef.current = currentUserId;
+      purgedWhileSignedOutRef.current = false;
     }
-  }, [user, lastEvent, queryClient]);
+  }, [user, lastEvent, limpiarEstadoSesion]);
 
   const userId = user?.id;
   const signOut = useCallback(async () => {
@@ -122,18 +134,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastAuthenticatedUserIdRef.current = null;
     clearLoginAudit(userId);
     resetProfile();
-    // EC-01: no dejar datos del tenant saliente para el siguiente usuario.
-    purgeSessionCache(queryClient);
-    // Sin import() ni red: los borradores privados se limpian también offline.
-    clearAllDrafts();
-    clearAllEmbarqueDrafts();
-    clearSessionBrowserState();
-    // La copia persistida del query cache (lc-query-cache-v1) tampoco queda.
-    clearPersistedQueryCache();
+    if (!purgedWhileSignedOutRef.current) {
+      purgedWhileSignedOutRef.current = true;
+      // EC-01: no dejar datos del tenant saliente para el siguiente usuario.
+      limpiarEstadoSesion();
+    }
     if (result && !result.globalRequestSucceeded) {
       notifyWarning(undefined, { title: "Sesión cerrada en este dispositivo", description: "No se pudo confirmar el cierre en otros dispositivos." });
     }
-  }, [userId, clearLoginAudit, resetProfile, queryClient]);
+  }, [userId, clearLoginAudit, resetProfile, limpiarEstadoSesion]);
 
 
   const value = useMemo<AuthContextType>(

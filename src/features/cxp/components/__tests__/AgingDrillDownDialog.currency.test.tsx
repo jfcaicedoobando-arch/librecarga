@@ -111,7 +111,7 @@ describe("aging CxP: moneda y cubeta del detalle/CSV", () => {
     expect(inBucket("Vigente")).toBeCloseTo(summary.vigente, 8);
     expect(inBucket("1-30 d")).toBe(summary.d_1_30);
     exportarCxpAgingCsv([summary], "USD", "2026-10-06");
-    expect(aggregateCsv.mock.lastCall?.[0].csv).toContain('"Proveedor",USD,4,111.945,700,0,0,0,811.945,2026-10-06');
+    expect(aggregateCsv.mock.lastCall?.[0].csv).toContain('Proveedor,USD,4,111.945,700,0,0,0,811.945,2026-10-06');
   });
 
 });

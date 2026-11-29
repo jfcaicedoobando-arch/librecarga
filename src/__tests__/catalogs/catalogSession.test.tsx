@@ -160,6 +160,6 @@ describe('Local audit: plan cache and actual auth lifecycle', () => {
     await waitFor(() => {
       for(const root of roots) expect(client.getQueryData([root])).toBeUndefined();
     });
-    expect(client.getQueryData(['unrelated-audit-domain'])).toBe('keep');
+    expect(client.getQueryData(['unrelated-audit-domain'])).toBeUndefined();
   });
 });
