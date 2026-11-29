@@ -15,6 +15,7 @@ import {
   buildRowKeyDownHandler,
   type RowBehavior,
 } from "./rowHandlers";
+import { handleRowLinkAuxClick, handleRowLinkClick, handleRowLinkKeyDown } from "./rowNav";
 import "./columnMeta";
 
 const STICKY_LEFT =
@@ -105,16 +106,11 @@ function buildRowAction({
         to={href}
         tabIndex={0}
         aria-label={actionLabel}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            navigate(href);
-          }
-        }}
+        onClick={(e) => handleRowLinkClick(e, { href, navigate })}
+        onAuxClick={(e) => handleRowLinkAuxClick(e, href)}
+        onKeyDown={(e) => handleRowLinkKeyDown(e, { href, navigate })}
         className={ROW_ACTION_CLASS}
-      >
-        {actionLabel}
-      </Link>
+      />
     );
   }
   if (hasCallback) {
@@ -128,9 +124,7 @@ function buildRowAction({
           onActivate();
         }}
         className={ROW_ACTION_CLASS}
-      >
-        {actionLabel}
-      </button>
+      />
     );
   }
   return null;

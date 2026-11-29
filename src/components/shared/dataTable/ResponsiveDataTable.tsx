@@ -9,12 +9,8 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 
 import { Inbox } from "lucide-react";
 import { useIsMobile } from "@/hooks/shared";
-import { isNestedInteractive } from "./rowNav";
-import type {
-  DataTablePagination,
-  TableDensity,
-  SortDir,
-} from "@/components/shared/dataTable/types";
+import { buildMobileLinkHandlers } from "./rowNav";
+import type { DataTablePagination, TableDensity, SortDir } from "@/components/shared/dataTable/types";
 
 /**
  * ResponsiveDataTable — wrapper sobre DataTable.
@@ -130,16 +126,9 @@ export function ResponsiveDataTable<T extends object>(props: Props<T>) {
                   <li key={rowKey(row)}>
                     <Link
                       to={href}
+                      tabIndex={0}
                       aria-label={ariaLabel}
-                      onClick={(e) => {
-                        if (isNestedInteractive(e.target, e.currentTarget)) e.preventDefault();
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !isNestedInteractive(e.target, e.currentTarget)) {
-                          e.preventDefault();
-                          navigate(href);
-                        }
-                      }}
+                      {...buildMobileLinkHandlers(href, navigate)}
                       className="block min-h-14 px-3 py-2.5 active:bg-muted/60 hover:bg-muted/40 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
                       {mobileCard(row)}

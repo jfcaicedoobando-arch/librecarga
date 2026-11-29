@@ -1,9 +1,9 @@
 /**
  * Helpers para drilldown accesible en filas de tabla y tarjetas mobile.
  *
- * Convención transversal (v13.200.0):
- * - `getRowHref` disponible en `DataTable` / `ResponsiveDataTable`.
- * - Fila = `role="link"` + `tabIndex=0` + click/keyboard/Ctrl+click.
+ * Convención transversal (Decisión #7):
+ * - `getRowHref` / `onRowClick` disponible en `DataTable` / `ResponsiveDataTable`.
+ * - Fila `<tr>` / `<li>` conserva su rol semántico nativo con `<Link>` / `<button>` enfocable interno.
  * - Los controles internos (checkbox, botones, dropdown) llevan
  *   `data-no-row-nav` o `stopPropagation` para no chocar.
  */
@@ -59,4 +59,50 @@ export function handleRowKeyDown(e: KeyboardEvent, opts: HandleRowClickOpts) {
     e.preventDefault();
     opts.navigate(opts.href);
   }
+}
+
+export function handleRowLinkClick(e: MouseEvent, opts: HandleRowClickOpts) {
+  e.stopPropagation();
+  if (e.defaultPrevented) return;
+  if (shouldOpenInNewTab(e)) {
+    e.preventDefault();
+    window.open(opts.href, "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (e.button === 0 && !e.altKey) {
+    e.preventDefault();
+    if (e.detail <= 1) opts.navigate(opts.href);
+  }
+}
+
+export function handleRowLinkAuxClick(e: MouseEvent, href: string) {
+  if (e.button !== 1) return;
+  e.preventDefault();
+  e.stopPropagation();
+  window.open(href, "_blank", "noopener,noreferrer");
+}
+
+export function handleRowLinkKeyDown(e: KeyboardEvent, opts: HandleRowClickOpts) {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    opts.navigate(opts.href);
+  }
+}
+
+export function buildMobileLinkHandlers(href: string, navigate: NavigateFunction) {
+  return {
+    onClick: (e: MouseEvent) => {
+      if (isNestedInteractive(e.target, e.currentTarget)) {
+        e.preventDefault();
+        return;
+      }
+      handleRowLinkClick(e, { href, navigate });
+    },
+    onAuxClick: (e: MouseEvent) => {
+      if (!isNestedInteractive(e.target, e.currentTarget)) handleRowLinkAuxClick(e, href);
+    },
+    onKeyDown: (e: KeyboardEvent) => {
+      if (!isNestedInteractive(e.target, e.currentTarget)) handleRowLinkKeyDown(e, { href, navigate });
+    },
+  };
 }

@@ -78,8 +78,10 @@ describe("ListaObjetosCrm · tabla canónica", () => {
     scoring.mockReturnValue({ data: new Map([["ana", { letra: "B", puntaje: 25 }]]) });
     query.mockReturnValue({ isLoading: false, isError: false, data: { filas: [{ id: "ana", nombre: "Ana" }], total: 60 } });
     show("empresa", "?q=Ana&pagina=1&letra=A&estado=Lead");
-    expect(within(screen.getByRole("link")).getByText("B · 25")).toBeVisible();
-    fireEvent.keyDown(screen.getByRole("link"), { key: "Enter" });
+    const link = screen.getByRole("link");
+    const contenedor = movil ? link : link.closest("tr")!;
+    expect(within(contenedor).getByText("B · 25")).toBeVisible();
+    fireEvent.keyDown(link, { key: "Enter" });
     const ruta = screen.getByLabelText("Ruta actual").textContent ?? "";
     expect(ruta).toContain("/crm/empresas/ana?");
     expect(Object.fromEntries(new URLSearchParams(ruta.split("?")[1]))).toEqual({

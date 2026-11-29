@@ -147,6 +147,7 @@ export function HistorialProformas({
           rowKey={(p) => p.id}
           density={TABLE_DENSITY.embebida}
           getRowHref={(p) => `/proformas/${p.id}`}
+          getRowAriaLabel={(p) => `Ver proforma ${p.numero}`}
           rowClassName={() => "cursor-pointer hover:bg-muted/40"}
           emptyIcon={Receipt}
           emptyMessage="No hay proformas generadas para este embarque."

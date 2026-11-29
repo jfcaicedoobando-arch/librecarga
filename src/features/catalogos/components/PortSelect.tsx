@@ -98,7 +98,7 @@ export default function PortSelect({
                   >
                     <Check className={cn("mr-2 h-4 w-4 shrink-0", value === display ? "opacity-100" : "opacity-0")} />
                     <span className="truncate flex-1">{port.name}, {port.country}</span>
-                    <span className="ml-2 font-mono text-label text-muted-foreground shrink-0">{port.code}</span>
+                    <span className="ml-2 font-mono text-label text-muted-foreground shrink-0">({port.code})</span>
                   </CommandItem>
                 );
               })}

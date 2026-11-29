@@ -96,6 +96,7 @@ export function HistorialFacturas({ facturas, proformas }: Props) {
           rowKey={(f) => f.id}
           density={TABLE_DENSITY.embebida}
           getRowHref={(f) => `/facturacion/${f.id}`}
+          getRowAriaLabel={(f) => `Ver factura ${f.numero}`}
           rowClassName={() => "cursor-pointer hover:bg-muted/40"}
           emptyIcon={Receipt}
           emptyMessage="No hay facturas generadas para este embarque."

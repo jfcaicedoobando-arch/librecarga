@@ -48,7 +48,7 @@ describe("TabProyeccion: historial de tarjetas y filas", () => {
     expect(screen.getByTestId("url")).toHaveTextContent(/^\/embarques\/fixture-0$/);
   });
   it.each(["Enter", " "])("mantiene activación accesible mediante %s", (key) => {
-    mount(); const link = card().closest('[role="link"]'); expect(link).not.toBeNull();
+    mount(); const link = card().closest('a, [role="link"]'); expect(link).not.toBeNull();
     fireEvent.keyDown(link!, { key });
     expect(screen.getByTestId("url")).toHaveTextContent(/^\/embarques\/fixture-0$/);
     fireEvent.click(screen.getByText("Atrás"));

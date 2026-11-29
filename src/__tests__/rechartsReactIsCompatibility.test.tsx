@@ -133,7 +133,7 @@ describe("React-is compatibility through real Recharts SVG", () => {
       { mes: "2026-10", margen_pct: 24, utilidad_mxn: 240 },
     ]} porModo={[]} />);
     await expectSvgColors(container, ".recharts-bar-rectangle path", [
-      "hsl(var(--muted-foreground) / 0.3)", "hsl(var(--muted-foreground) / 0.3)", CHART.primary,
+      "hsl(var(--muted-foreground) / 0.45)", "hsl(var(--muted-foreground) / 0.45)", CHART.primary,
     ]);
   });
 
