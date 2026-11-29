@@ -5,7 +5,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { Tag } from "lucide-react";
-import { TarifaFormFooter } from "./TarifaFormFooter";
+import { TarifaFormFooter, TarifaTotalAside } from "./TarifaFormFooter";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
@@ -18,14 +18,13 @@ import {
   EntidadesFields, RutaTipoFields, NumerosFields, VigenciaFields,
 } from "./TarifaFormFields";
 import {
-  buildInitialForm, calcularTotal, esFormValido,
+  buildInitialForm, calcularTotalesPorMoneda, esFormValido,
   calcularErrores, camposFaltantes, computeGuardarLabel,
   computeValido, getTituloModal, esTarifaSucia,
 } from "./TarifaForm.helpers";
 import { TarifaPricingFields } from "./TarifaPricingFields";
 import { CotizarGuardarTarifa } from "./CotizarGuardarTarifa";
 import { useTarifaFormReset } from "../hooks/useTarifaFormReset";
-import { formatUSD } from "@/lib/formatters";
 import { useTarifaSubmit } from "@/features/costeo/hooks/useTarifaSubmit";
 import type { TarifaInput, TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import type { TarifaFormProps } from "./TarifaForm.types";
@@ -71,7 +70,7 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
 
   useTarifaFormReset({ open, initial, agenteIdFijo, onReset: aplicarInicial });
 
-  const total = useMemo(() => calcularTotal(form), [form]);
+  const totales = useMemo(() => calcularTotalesPorMoneda(form), [form]);
   const valido = !avisoRutas && computeValido(esFormValido(form, { skipRutaId: multiple }), multiple, rutaIds.length);
   const pendiente = [crear, crearMultiples, actualizar].some((m) => m.isPending);
   const sucio = esTarifaSucia(form, baseline.form, rutaIds, baseline.rutaIds);
@@ -96,17 +95,25 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
     },
   });
 
+  const enfocarPrimerInvalido = () => {
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>("#tarifa-form [aria-invalid='true']");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus();
+    });
+  };
+
   const guardar = (e: React.FormEvent) => {
     e.preventDefault();
     setIntentoEnvio(true);
-    if (!valido || pendiente) return;
+    if (!valido || pendiente) { enfocarPrimerInvalido(); return; }
     ejecutarSubmit();
   };
 
   // Clientes especiales: guarda una sola ruta y abre la cotización con la tarifa.
   const cotizarYGuardar = (onGuardada: (t: Awaited<ReturnType<typeof crear.mutateAsync>>) => void) => {
     setIntentoEnvio(true);
-    if (!valido || pendiente || rutaIds.length !== 1) return;
+    if (!valido || pendiente || rutaIds.length !== 1) { enfocarPrimerInvalido(); return; }
     crear.mutate({ ...form, ruta_id: rutaIds[0] }, { onSuccess: (t) => { onSaved?.(); onOpenChange(false); onGuardada(t); } });
   };
 
@@ -127,18 +134,13 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
         ? "Captura la tarifa una sola vez y elige una o varias rutas para generarlas en lote."
         : "Captura o edita la tarifa marítima con sus costos y condiciones."}
       size="2xl"
-      headerAside={
-        <div className="text-right">
-          <div className="text-overline">Total comparable</div>
-          <div className="text-kpi text-foreground tabular-nums">{formatUSD(total)}</div>
-        </div>
-      }
+      headerAside={<TarifaTotalAside totales={totales} />}
       // El resumen de campos faltantes vive en el cuerpo desplazable (ver
       // abajo): en pantallas angostas (≤390px) el footer sólo trae botones,
       // así ninguno de los dos se comprime ni se corta.
       footer={
-        <TarifaFormFooter pendiente={pendiente} valido={valido} tooltipFaltantes={tooltipFaltantes}
-          guardarLabel={guardarLabel} onCerrar={() => onOpenChange(false)} />
+        <TarifaFormFooter pendiente={pendiente} valido={valido} rutasBloqueadas={Boolean(avisoRutas)}
+          tooltipFaltantes={tooltipFaltantes} guardarLabel={guardarLabel} onCerrar={() => onOpenChange(false)} />
       }
     >
       <form id="tarifa-form" onSubmit={guardar} className="space-y-4">

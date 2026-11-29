@@ -8,27 +8,23 @@
  */
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { Link2, Unlink, RefreshCcw, AlertTriangle, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { WizardSection } from "@/components/shared/WizardSection";
 import { BuscarTarifaDialog } from "@/features/costeo/components/BuscarTarifaDialog";
 import { useTiposContenedor } from "@/features/catalogos/hooks";
 import TarifaResumenHeredado from "./TarifaResumenHeredado";
-import { formatNumber } from "@/lib/formatters/numbers";
 import { useTarifaVinculada } from "@/features/cotizacion/hooks/useTarifaVinculada";
 import SugerenciasTarifaInline from "./seccionRuta/SugerenciasTarifaInline";
 import { desvincularTarifa } from "./seccionRuta/rutaPuertoHandlers";
 import { aplicarTarifaAlForm } from "@/features/cotizacion/hooks/wizard/aplicarTarifaAlForm";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import type { TopTarifaRow } from "@/features/costeo/types";
-import { CartaGarantiaBadge, destinoDe, etiquetaRutaCompleta, origenDe } from "@/features/costeo";
 import { resolveTipoContenedorId, computeTarifaWarnings, faltaCatalogoParaValidarTipo } from "./tarifaVinculadaPanel.helpers";
 import { TarifaVinculadaEstadoConsulta } from "./TarifaVinculadaEstadoConsulta";
+import { TarifaVinculadaResumen } from "./TarifaVinculadaResumen";
 import { useSolicitudPricing } from "@/features/crm/hooks/usePricingCrm";
 import { fechaVigenciaCarga } from "@/lib/date/fechaVigenciaCarga";
-
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -113,58 +109,21 @@ export default function TarifaVinculadaPanel({
         )}
 
         {tarifa && (
-          <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Link2 className="size-4 text-primary" />
-                  <span className="font-medium">{tarifa.naviera_nombre}</span>
-                  <span className="text-muted-foreground">·</span>
-                  <span className="text-body">{etiquetaRutaCompleta(origenDe(tarifa), destinoDe(tarifa))}</span>
-                  <Badge variant="secondary">{tarifa.tipo_contenedor_nombre}</Badge>
-                </div>
-                <p className="text-body-sm text-muted-foreground">
-                  Agente: {tarifa.agente_nombre} · Vigente hasta {tarifa.vigente_hasta} ·
-                  {" "}USD {formatNumber(Number(tarifa.flete_base), { decimals: 2 })} +
-                  {" "}USD {formatNumber(Number(tarifa.recargos_total), { decimals: 2 })} recargos
-                </p>
-                <div className="pt-1"><CartaGarantiaBadge tarifa={tarifa} /></div>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
-                  <RefreshCcw className="size-4 mr-1" /> Cambiar
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={quitarVinculo}>
-                  <Unlink className="size-4 mr-1" /> Quitar
-                </Button>
-              </div>
-            </div>
-
-            {vencidaAntesDeValidez && (
-              <div className="flex items-start gap-2 text-body-sm text-warning">
-                <AlertTriangle className="size-3.5 mt-0.5" />
-                La tarifa vence el {tarifa.vigente_hasta}, antes de la validez ofrecida al cliente.
-              </div>
-            )}
-            {tipoMismatch && (
-              <div className="flex items-start gap-2 text-body-sm text-warning">
-                <AlertTriangle className="size-3.5 mt-0.5" />
-                El tipo de contenedor del Paso 1 difiere del de la tarifa. Considera cambiar la tarifa.
-              </div>
-            )}
-            {sinCatalogoParaValidar && (
-              <p className="text-body-sm text-warning">
-                No se pudo comprobar el tipo de contenedor: el catálogo no está disponible.
-              </p>
-            )}
-          </div>
+          <TarifaVinculadaResumen
+            tarifa={tarifa}
+            vencidaAntesDeValidez={vencidaAntesDeValidez}
+            tipoMismatch={tipoMismatch}
+            sinCatalogoParaValidar={sinCatalogoParaValidar}
+            onCambiar={() => setOpen(true)}
+            onQuitar={quitarVinculo}
+          />
         )}
 
         {tarifa && <TarifaResumenHeredado tarifa={tarifa} />}
       </div>
 
       <BuscarTarifaDialog
-        open={Boolean(solicitudId) && !solicitud.isSuccess ? false : open}
+        open={open && (!solicitudId || solicitud.isSuccess)}
         onOpenChange={setOpen}
         onElegir={aplicarTarifa}
         selectLabel="Usar esta tarifa"

@@ -1,15 +1,14 @@
 import { useCallback, useRef, useState } from "react";
 import { FormProvider } from "react-hook-form";
-import { AlertTriangle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { WizardShell } from "@/components/shared/WizardShell";
 import { CotizacionWizardFooter } from "@/features/cotizacion/components/wizard/CotizacionWizardFooter";
 import { CotizacionWizardSteps } from "@/features/cotizacion/components/wizard/CotizacionWizardSteps";
 import { ConfirmSinDesgloseDialog } from "@/features/cotizacion/components/ConfirmSinDesgloseDialog";
+import { CotizacionCrmErrorAlert } from "@/features/cotizacion/components/wizard/CotizacionCrmErrorAlert";
 import { WizardTotalsBar } from "@/features/cotizacion/components/wizard/WizardTotalsBar";
 import { useCotizacionKeyboardShortcuts } from "@/features/cotizacion/hooks/wizard/useCotizacionKeyboardShortcuts";
+import { useCotizacionDirtyState } from "@/features/cotizacion/hooks/wizard/useCotizacionDirtyState";
 import { usePermissions } from "@/hooks/shared";
 import { useCotizacionFolio } from "@/features/cotizacion/hooks/useCotizacionQueries";
 import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
@@ -35,6 +34,7 @@ interface CotizacionWizardLayoutProps {
   saveLabel: string;
   /** P1 (v13.294.1): flush del autosave para atajo Ctrl/Cmd+S. */
   onFlushDraft?: () => void;
+  lastSavedAt?: number | null;
   esAlta?: boolean;
 }
 
@@ -47,6 +47,7 @@ export default function CotizacionWizardLayout({
   onBack,
   saveLabel,
   onFlushDraft,
+  lastSavedAt = null,
   esAlta = false,
 }: CotizacionWizardLayoutProps) {
   const { data: folioBorrador } = useCotizacionFolio(esAlta ? w.cotizacionId : null);
@@ -77,7 +78,15 @@ export default function CotizacionWizardLayout({
     });
   }, [runProcessing, handleSiguiente, w.currentStep]);
   const handleSave = useCallback(() => { void runProcessing(handleGuardar); }, [runProcessing, handleGuardar]);
-  const { guardDialog, confirmarSalida } = useDirtyGuard(form.formState.isDirty && !isBusy);
+  const hasUnsavedChanges = useCotizacionDirtyState({
+    isFormDirty: form.formState.isDirty,
+    costosInternos: w.costosInternos,
+    conceptosUSD: w.conceptosUSD,
+    conceptosMXN: w.conceptosMXN,
+    tipoCambioUsd: w.tipoCambioUsd,
+    msdsFile: w.msdsFile,
+  });
+  const { guardDialog, confirmarSalida } = useDirtyGuard(hasUnsavedChanges && !isBusy);
   const handleBack = useCallback(
     () => ejecutarSalidaWizard({
       currentStep: w.currentStep,
@@ -154,24 +163,13 @@ export default function CotizacionWizardLayout({
               onCotizarSinDesglose={handleOpenSinDesglose}
               canSkipCostos={canCotizarSinDesglose}
               guardarBorradorAlContinuar={esAlta}
+              lastSavedAt={lastSavedAt}
             />
           </>
         }
       >
         {w.currentStep === 1 && w.vinculoCrmError && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Falta el vínculo con el CRM</AlertTitle>
-            <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <span>
-                La cotización se guardó como borrador, pero no se pudo ligar al prospecto u
-                oportunidad del CRM: {w.vinculoCrmError}
-              </span>
-              <Button size="sm" variant="outline" onClick={handleNext} disabled={isBusy}>
-                Reintentar vínculo y continuar
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <CotizacionCrmErrorAlert error={w.vinculoCrmError} disabled={isBusy} onRetry={handleNext} />
         )}
         <div ref={pasosRef}>
           <CotizacionWizardSteps

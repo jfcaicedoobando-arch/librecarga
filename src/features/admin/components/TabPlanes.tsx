@@ -1,4 +1,5 @@
 import { CatalogQueryError } from "@/components/shared/CatalogQueryError";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { useState } from "react";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -13,6 +14,7 @@ export default function TabPlanes() {
   const updatePlan = useUpdatePlan();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValues, setEditValues] = useState<Partial<Plan>>({});
+  const [toggleTarget, setToggleTarget] = useState<{ plan: Plan; activo: boolean } | null>(null);
 
   const startEdit = (plan: Plan) => {
     setEditingId(plan.id);
@@ -47,6 +49,16 @@ export default function TabPlanes() {
     );
   };
 
+  const confirmarToggleActivo = async () => {
+    if (!toggleTarget) return;
+    try {
+      await updatePlan.mutateAsync({ id: toggleTarget.plan.id, activo: toggleTarget.activo });
+      setToggleTarget(null);
+    } catch {
+      // hook notifica
+    }
+  };
+
   const columns = buildPlanesColumns({
     editingId,
     editValues,
@@ -54,6 +66,7 @@ export default function TabPlanes() {
     saveEdit,
     setEditingId,
     startEdit,
+    onToggleActivo: (plan, activo) => setToggleTarget({ plan, activo }),
     updatePlan,
   });
 
@@ -75,6 +88,24 @@ export default function TabPlanes() {
           density={TABLE_DENSITY.listado}
         />
       </CardContent>
+      <ConfirmActionDialog
+        open={!!toggleTarget}
+        onOpenChange={(open) => { if (!open && !updatePlan.isPending) setToggleTarget(null); }}
+        title={toggleTarget?.activo ? "¿Activar plan?" : "¿Desactivar plan?"}
+        description={
+          toggleTarget ? (
+            toggleTarget.activo ? (
+              <>El plan <strong className="capitalize">{toggleTarget.plan.nombre}</strong> volverá a estar disponible para asignar a organizaciones.</>
+            ) : (
+              <>El plan <strong className="capitalize">{toggleTarget.plan.nombre}</strong> dejará de mostrarse para nuevas asignaciones. Las organizaciones actuales conservarán su plan.</>
+            )
+          ) : null
+        }
+        confirmLabel={toggleTarget?.activo ? "Activar plan" : "Desactivar plan"}
+        variant={toggleTarget?.activo ? "default" : "destructive"}
+        isPending={updatePlan.isPending}
+        onConfirm={confirmarToggleActivo}
+      />
     </Card>
   );
 }

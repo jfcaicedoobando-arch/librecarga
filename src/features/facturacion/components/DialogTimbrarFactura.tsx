@@ -61,6 +61,7 @@ export function DialogTimbrarFactura({ facturaId, open, onOpenChange }: Props) {
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      busy={dlg.timbrarPending}
       icon={Stamp}
       title={`Timbrar factura ${factura.numero}`}
       description={

@@ -3,7 +3,7 @@
  * Composición: Filtros + Tabla + Paginación + Diálogo de revisión.
  * El estado vive en `useHallazgosTablaState`.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -25,18 +25,24 @@ interface Props {
   mostrarRevisadosDefault?: boolean;
   /** Filtros iniciales (drill-down desde la vista ejecutiva). */
   initialFilters?: UseHallazgosTablaStateOptions;
+  onFiltradosChange?: (rows: HallazgoAuditoria[]) => void;
 }
 
 export function HallazgosTablaPaginada({
   hallazgos,
   mostrarRevisadosDefault = false,
   initialFilters,
+  onFiltradosChange,
 }: Props) {
   const { user } = useAuth();
   const state = useHallazgosTablaState(hallazgos, mostrarRevisadosDefault, initialFilters);
   const [dialogHallazgo, setDialogHallazgo] = useState<HallazgoAuditoria | null>(null);
   const [asignarHallazgo, setAsignarHallazgo] = useState<HallazgoAuditoria | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+
+  useEffect(() => {
+    onFiltradosChange?.(state.filtrados);
+  }, [onFiltradosChange, state.filtrados]);
 
   const hallazgosSeleccionados = useMemo(
     () => state.visibles.filter((h) => state.selectedIds.has(revisionKey(h))),

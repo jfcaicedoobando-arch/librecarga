@@ -19,7 +19,10 @@ vi.mock("@/features/facturacion/services/facturaManualVistaFiscal", () => ({
   consultarVistaFiscalManual: async () => null,
 }));
 vi.mock("@/features/facturacion/services/facturapi", () => ({ emitirFacturapi: mocks.emitir }));
-vi.mock("@/features/facturacion/services/datosFiscalesCliente", () => ({ fetchClienteFiscal: mocks.fiscal }));
+vi.mock("@/features/facturacion/services/datosFiscalesCliente", () => ({
+  fetchClienteFiscal: mocks.fiscal,
+  fetchAmbienteEmision: vi.fn().mockResolvedValue("sandbox"),
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: mocks.success, notifyError: mocks.error, notifyInfo: vi.fn() }));
 
 beforeEach(() => {
@@ -82,6 +85,7 @@ describe("Nueva factura manual: receptor y acciones visibles", () => {
     fireEvent.click(screen.getByRole("option", { name: /S01/ }));
     expect(screen.getByRole("button", { name: "Crear y timbrar" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Crear y timbrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Timbrar ahora" }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(mocks.crear).toHaveBeenCalledWith(expect.objectContaining({ usoCfdi: "S01", rfcCliente: "XAXX010101000" }));
     expect(mocks.emitir).toHaveBeenCalledExactlyOnceWith("f1");

@@ -12,9 +12,8 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgFilter } from "@/hooks/shared";
 import type { CfdiParsedResponse, CfdiConceptoParsed } from "@/features/cxp/services";
 import { useCrearFacturaProveedor } from "./useFacturaProveedorMutations";
-import type { FacturaFormValues } from "@/features/cxp/types";
-import type { EmbarqueSeleccionado } from "@/features/cxp/types";
-import { addDays, validateFactura, aplicarProveedorAValues } from "./useNuevaFacturaProveedorForm.helpers";
+import type { EmbarqueSeleccionado, FacturaFormValues } from "@/features/cxp/types";
+import { addDays, validateFactura, aplicarProveedorAValues, initialValues } from "./useNuevaFacturaProveedorForm.helpers";
 import { isFechaEmisionValida, type MonedaTc } from "./useTcDofPorFecha";
 import { aplicarCfdiParsed, aplicarPdfIaParsed } from "./useNuevaFacturaProveedorForm.applyParsed";
 import { useConceptosManuales } from "./useConceptosManuales";
@@ -23,8 +22,8 @@ import { calcularTopeVinculacion } from "@/features/cxp/utils/topeVinculacion";
 import { detectarCfdiDuplicado } from "./useNuevaFacturaProveedorForm.dup";
 import { editarConceptoIa, eliminarConceptoIa } from "@/features/cxp/utils/conceptosIa";
 import { useFacturaFormState } from "./useNuevaFacturaProveedorForm.state";
+import { useConfirmarAjustesGrapaDialog } from "./useConfirmarAjustesGrapaDialog";
 import { crearSubmit } from "./useNuevaFacturaProveedorForm.buildSubmit";
-import { initialValues } from "./useNuevaFacturaProveedorForm.helpers";
 import { useTotalesConceptosCaptura } from "./useTotalesConceptosCaptura";
 
 export function useNuevaFacturaProveedorForm(
@@ -38,6 +37,7 @@ export function useNuevaFacturaProveedorForm(
   const crear = useCrearFacturaProveedor();
   const manuales = useConceptosManuales();
   const manualTcRef = useRef(false);
+  const ajustesDialog = useConfirmarAjustesGrapaDialog();
   const { capturaPendiente, setCapturaPendiente, enviando, enviar } = useCapturaProveedorPendiente();
   const s = useFacturaFormState(initialEmbarqueAdHoc);
   const {
@@ -76,7 +76,7 @@ export function useNuevaFacturaProveedorForm(
     if (k === "moneda") {
       // Al cambiar moneda reseteamos el origen para permitir auto-fetch nuevo.
       manualTcRef.current = false;
-      setTcOrigen(v === "MXN" ? "vacio" : "vacio");
+      setTcOrigen("vacio");
       setTcFechaAplicada(undefined);
       // Los montos vinculados están SIEMPRE en la moneda de la factura: si la
       // moneda cambia, lo pre-marcado antes ya no significa lo mismo (bug de
@@ -93,15 +93,10 @@ export function useNuevaFacturaProveedorForm(
     const normalizados = conceptos.map(normalizarConceptoPersistible);
     setCfdiConceptos(normalizados);
     const subtotal = calcularCuadreCaptura(
-      0,
-      normalizados.map((c) => ({ monto: Number(c.importe) || 0, cantidad: c.cantidad })),
+      0, normalizados.map((c) => ({ monto: Number(c.importe) || 0, cantidad: c.cantidad })),
     ).suma;
     setValues((prev) => ({ ...prev, subtotal: subtotal === 0 ? "" : String(subtotal) }));
   };
-  const editarConceptoIaLinea = (idx: number, patch: Partial<CfdiConceptoParsed>) =>
-    sincronizarConceptosIa(editarConceptoIa(cfdiConceptos, idx, patch));
-  const eliminarConceptoIaLinea = (idx: number) =>
-    sincronizarConceptosIa(eliminarConceptoIa(cfdiConceptos, idx));
 
   const obtenerDofManual = () => {
     if (values.moneda === "MXN") return;
@@ -179,13 +174,15 @@ export function useNuevaFacturaProveedorForm(
     setFolioError: () => setErrors((e) => ({ ...e, folio: "Ya existe una factura viva con este folio y fecha para el proveedor. Si es un documento distinto, corrige el folio o la fecha de emisión." })),
     onSuccess,
     onPendiente: setCapturaPendiente,
+    confirmarAjustes: ajustesDialog.solicitarConfirmacion,
   });
 
   const submit = () => enviar(iniciarCaptura, onSuccess);
 
   return {
     values, errors, mode, setMode, total, pendingCfdi, cfdiConceptos, askCrearProv, setAskCrearProv,
-    editarConceptoIa: editarConceptoIaLinea, eliminarConceptoIa: eliminarConceptoIaLinea,
+    editarConceptoIa: (idx: number, patch: Partial<CfdiConceptoParsed>) => sincronizarConceptosIa(editarConceptoIa(cfdiConceptos, idx, patch)),
+    eliminarConceptoIa: (idx: number) => sincronizarConceptosIa(eliminarConceptoIa(cfdiConceptos, idx)),
     handleChange, handleProveedor, handleCfdiParsed, handlePdfIaParsed,
     vinculos, toggleVinculo, setVinculoMonto, aplicarSugerencias, limpiarVinculos,
     conceptosManuales: manuales, totalesManuales, cuadreManual, cfdiDuplicado, topeVinculacion,
@@ -194,5 +191,7 @@ export function useNuevaFacturaProveedorForm(
     embarqueAdHoc, setEmbarqueAdHoc,
     reset, submit, validate, capturaPendiente, isPending: enviando || crear.isPending, organizationId,
     tcOrigen, tcFechaAplicada, obtenerDofManual, dofLoading: tcDof.isPending,
+    ajustesGrapaPropuesta: ajustesDialog.propuesta,
+    responderAjustesGrapa: ajustesDialog.responder,
   };
 }

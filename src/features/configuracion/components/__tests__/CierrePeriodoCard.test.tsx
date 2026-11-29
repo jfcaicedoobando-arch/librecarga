@@ -7,6 +7,7 @@ const actualizarCierrePeriodo = vi.fn();
 let valorGuardado = "";
 
 vi.mock("@/features/configuracion/hooks/useConfiguracion", () => ({
+  useConfiguracion: () => ({ isSuccess: true }),
   useConfigValue: () => valorGuardado,
 }));
 

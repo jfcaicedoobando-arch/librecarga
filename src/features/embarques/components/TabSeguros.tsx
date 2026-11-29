@@ -177,15 +177,18 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
 
       <ConfirmDeleteAlert
         open={!!deleting}
-        onOpenChange={(v) => { if (!v) setDeleting(null); }}
+        onOpenChange={(v) => { if (!v && !del.isPending) setDeleting(null); }}
         title={deleting ? `¿Eliminar póliza ${deleting.numero_poliza}?` : "¿Eliminar póliza?"}
         description="Se eliminará la póliza y la prima dejará de contar como costo en el P&L del embarque."
         confirmLabel="Eliminar"
         pending={del.isPending}
-        onConfirm={() => {
-          if (deleting) {
-            del.mutate(deleting.id);
+        onConfirm={async () => {
+          if (!deleting) return;
+          try {
+            await del.mutateAsync(deleting.id);
             setDeleting(null);
+          } catch {
+            // El hook notifica el error; mantenemos el diálogo abierto.
           }
         }}
       />

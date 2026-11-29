@@ -160,23 +160,33 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
       <EntrantesConfirmDialogs
         aEliminar={aEliminar}
         aReactivar={aReactivar}
+        eliminando={eliminar.isPending}
+        reactivando={reactivar.isPending}
         onCerrarEliminar={() => setAEliminar(null)}
         onCerrarReactivar={() => setAReactivar(null)}
         onConfirmarEliminar={async () => {
           if (!aEliminar) return;
-          await eliminar.mutateAsync({
-            id: aEliminar.id,
-            archivo_path: aEliminar.archivo_path,
-            xml_path: aEliminar.xml_path,
-            // RFE-10: requerido para la limpieza segura de storage.
-            organization_id: aEliminar.organization_id,
-          });
-          setAEliminar(null);
+          try {
+            await eliminar.mutateAsync({
+              id: aEliminar.id,
+              archivo_path: aEliminar.archivo_path,
+              xml_path: aEliminar.xml_path,
+              // RFE-10: requerido para la limpieza segura de storage.
+              organization_id: aEliminar.organization_id,
+            });
+            setAEliminar(null);
+          } catch {
+            // El hook notifica el error; mantenemos el diálogo abierto para reintentar o cancelar.
+          }
         }}
         onConfirmarReactivar={async () => {
           if (!aReactivar) return;
-          await reactivar.mutateAsync({ id: aReactivar.id, nombre: aReactivar.nombre_archivo });
-          setAReactivar(null);
+          try {
+            await reactivar.mutateAsync({ id: aReactivar.id, nombre: aReactivar.nombre_archivo });
+            setAReactivar(null);
+          } catch {
+            // El hook notifica el error; mantenemos el diálogo abierto para reintentar o cancelar.
+          }
         }}
       />
     </>

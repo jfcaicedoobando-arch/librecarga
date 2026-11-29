@@ -144,6 +144,9 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
           saldoError={props.saldoError}
           uuidFacturaOriginal={factura.uuid_fiscal ?? null}
           snapshotEmision={factura.snapshot_emision}
+          clienteNombre={factura.cliente_nombre}
+          rfcCliente={factura.rfc_cliente}
+          organizationId={factura.organization_id}
           canEdit={canEdit}
           soloLectura={!vigente}
         />

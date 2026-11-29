@@ -20,7 +20,17 @@ export function textoConfirmacionAjustes(ajustes: AjustePropuesto[], moneda: str
   ].join("\n");
 }
 
-export function confirmarAjustesGrapa(ajustes: AjustePropuesto[], moneda: string): boolean {
+export type ResolverAjustesGrapa = (
+  ajustes: AjustePropuesto[],
+  moneda: string,
+) => Promise<boolean> | boolean;
+
+export function confirmarAjustesGrapa(
+  ajustes: AjustePropuesto[],
+  moneda: string,
+  resolver?: ResolverAjustesGrapa,
+): Promise<boolean> | boolean {
   if (ajustes.length === 0) return true;
-  return window.confirm(textoConfirmacionAjustes(ajustes, moneda));
+  if (!resolver) return false;
+  return resolver(ajustes, moneda);
 }

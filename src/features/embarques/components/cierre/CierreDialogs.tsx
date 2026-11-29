@@ -36,6 +36,7 @@ export function CerrarEmbarqueDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      busy={isPending}
       icon={Lock}
       title={forzado ? "Confirmar cierre forzado" : "Confirmar cierre del embarque"}
       description={
@@ -48,8 +49,13 @@ export function CerrarEmbarqueDialog({
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button disabled={!puedeConfirmar || isPending} onClick={onConfirm}>
+          <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button
+            variant={forzado ? "destructive" : "default"}
+            disabled={!puedeConfirmar}
+            loading={isPending}
+            onClick={onConfirm}
+          >
             {forzado ? "Forzar cierre" : "Cerrar embarque"}
           </Button>
         </>
@@ -62,6 +68,7 @@ export function CerrarEmbarqueDialog({
           value={confirmText}
           onChange={(e) => onConfirmTextChange(e.target.value)}
           placeholder={palabra}
+          disabled={isPending}
         />
       </div>
     </FormDialogShell>
@@ -91,14 +98,15 @@ export function ReabrirEmbarqueDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      busy={isPending}
       icon={RotateCcw}
       title="Reabrir embarque cerrado"
       description={`Describe el motivo (mínimo ${CIERRE_MOTIVO_MIN} caracteres). Quedará registrado en bitácora.`}
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button disabled={!puedeConfirmar || isPending} onClick={onConfirm}>
+          <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button disabled={!puedeConfirmar} loading={isPending} onClick={onConfirm}>
             Reabrir
           </Button>
         </>
@@ -111,6 +119,7 @@ export function ReabrirEmbarqueDialog({
           value={motivo}
           onChange={(e) => onMotivoChange(e.target.value)}
           rows={4}
+          disabled={isPending}
         />
         <p className="text-body-sm text-muted-foreground">
           {motivo.trim().length}/{CIERRE_MOTIVO_MIN} caracteres

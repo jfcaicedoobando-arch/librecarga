@@ -93,6 +93,7 @@ export function DialogEditarPagoProveedor({ open, onOpenChange, factura, pago }:
       size="2xl"
       footer={footer}
       isDirty={isDirty}
+      busy={actualizar.isPending}
     >
       {factura && <PagoFacturaHeaderInfo factura={factura} />}
       <PagoProveedorFormBody factura={factura} {...f} />

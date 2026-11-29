@@ -65,6 +65,7 @@ export function MovimientoManualDialog({
       open={open}
       onOpenChange={onOpenChange}
       isDirty={movimientoManualSucio(manualForm)}
+      busy={isPending}
 
       icon={Landmark}
       title="Registrar movimiento manual"

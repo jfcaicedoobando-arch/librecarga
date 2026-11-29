@@ -72,13 +72,18 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
                 </Button>
                 <ConfirmActionDialog
                   open={confirmOpen}
-                  onOpenChange={setConfirmOpen}
+                  onOpenChange={(open) => { if (!open && !elim.isPending) setConfirmOpen(false); }}
                   title="Eliminar demoras automáticas"
                   variant="destructive"
                   confirmLabel="Eliminar"
-                  onConfirm={() => {
-                    elim.mutate();
-                    setConfirmOpen(false);
+                  isPending={elim.isPending}
+                  onConfirm={async () => {
+                    try {
+                      await elim.mutateAsync();
+                      setConfirmOpen(false);
+                    } catch {
+                      // El hook notifica el error; mantenemos el diálogo abierto.
+                    }
                   }}
                   description={'Se eliminarán los conceptos de costo y venta marcados como "demoras_auto". Los conceptos manuales no se tocarán.'}
                 />

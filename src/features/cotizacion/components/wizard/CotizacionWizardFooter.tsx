@@ -27,6 +27,51 @@ interface Props {
   /** Role gate (Pack D): sólo gerencia/admin puede ver el atajo destructivo. */
   canSkipCostos?: boolean;
   guardarBorradorAlContinuar?: boolean;
+  lastSavedAt?: number | null;
+}
+
+function BotonPrincipalWizard({
+  currentStep,
+  busy,
+  saveLabel,
+  siguienteLabel,
+  onNext,
+  onSave,
+}: {
+  currentStep: number;
+  busy: boolean;
+  saveLabel: string;
+  siguienteLabel: string;
+  onNext: () => void;
+  onSave: () => void;
+}) {
+  const esUltimoPaso = currentStep === 4;
+  const label = esUltimoPaso ? saveLabel : siguienteLabel;
+  return (
+    <TooltipProvider delayDuration={400}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            disabled={busy}
+            loading={busy}
+            onClick={() => { if (currentStep < 4) onNext(); else onSave(); }}
+          >
+            {busy
+              ? (esUltimoPaso ? "Guardando…" : "Procesando…")
+              : esUltimoPaso
+                ? <><Save className="h-4 w-4 mr-1" /> {label}</>
+                : <>{label} <ChevronRight className="h-4 w-4 ml-1" /></>}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="text-body-sm">
+          <span className="font-medium">{esUltimoPaso ? "Guardar" : siguienteLabel}</span>
+          <kbd className="ml-2 rounded bg-muted px-1.5 py-0.5 text-label font-mono">Ctrl</kbd>
+          <span className="mx-0.5 text-label">+</span>
+          <kbd className="rounded bg-muted px-1.5 py-0.5 text-label font-mono">↵</kbd>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 }
 
 export function CotizacionWizardFooter({
@@ -40,6 +85,7 @@ export function CotizacionWizardFooter({
   isProcessing = false,
   canSkipCostos = false,
   guardarBorradorAlContinuar = false,
+  lastSavedAt = null,
 }: Props) {
   const busy = isPending || isProcessing;
   const siguienteLabel = guardarBorradorAlContinuar && currentStep === 1
@@ -48,15 +94,25 @@ export function CotizacionWizardFooter({
   // v13.293.0 (P0): "Cotizar sin desglose" ya no compite con "Siguiente".
   // Se relega a un menú "Más acciones" para bajar riesgo de click accidental.
   const mostrarMenuMas = currentStep === 1 && !!onCotizarSinDesglose && canSkipCostos;
+  const horaGuardado = lastSavedAt
+    ? new Date(lastSavedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })
+    : null;
   return (
     // VIS-CE-251-03: marcador para que el panel de progreso calcule su
     // altura útil real (el pie se superponía a la sección «Cierre»).
     <div data-wizard-footer className="flex flex-wrap gap-2 justify-between items-center">
-      <Button variant="outline" onClick={onBack} disabled={busy}>
-        {currentStep === 1
-          ? "Cancelar"
-          : <><ChevronLeft className="h-4 w-4 mr-1" /> Anterior</>}
-      </Button>
+      <div className="flex items-center gap-3">
+        <Button variant="outline" onClick={onBack} disabled={busy}>
+          {currentStep === 1
+            ? "Cancelar"
+            : <><ChevronLeft className="h-4 w-4 mr-1" /> Anterior</>}
+        </Button>
+        {horaGuardado && (
+          <span role="status" className="hidden sm:inline text-body-sm text-muted-foreground tabular-nums">
+            Borrador guardado · {horaGuardado}
+          </span>
+        )}
+      </div>
       <div className="flex flex-wrap gap-2 items-center">
         {mostrarMenuMas && (
           <DropdownMenu>
@@ -82,31 +138,14 @@ export function CotizacionWizardFooter({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <TooltipProvider delayDuration={400}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                disabled={busy}
-                loading={busy}
-                onClick={() => { if (currentStep < 4) onNext(); else onSave(); }}
-              >
-                {busy
-                  ? (currentStep === 4 ? "Guardando…" : "Procesando…")
-                  : currentStep === 4
-                    ? <><Save className="h-4 w-4 mr-1" /> {saveLabel}</>
-                    : <>{siguienteLabel} <ChevronRight className="h-4 w-4 ml-1" /></>}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="text-body-sm">
-              <span className="font-medium">
-                {currentStep === 4 ? "Guardar" : siguienteLabel}
-              </span>
-              <kbd className="ml-2 rounded bg-muted px-1.5 py-0.5 text-label font-mono">Ctrl</kbd>
-              <span className="mx-0.5 text-label">+</span>
-              <kbd className="rounded bg-muted px-1.5 py-0.5 text-label font-mono">↵</kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <BotonPrincipalWizard
+          currentStep={currentStep}
+          busy={busy}
+          saveLabel={saveLabel}
+          siguienteLabel={siguienteLabel}
+          onNext={onNext}
+          onSave={onSave}
+        />
       </div>
     </div>
   );

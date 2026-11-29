@@ -16,6 +16,7 @@ import { DialogFacturaProveedorSinPermiso } from "@/features/cxp/components/Dial
 import { useNuevaFacturaProveedorForm } from "@/features/cxp/hooks";
 import { CuadreConceptosBar } from "./CuadreConceptosBar";
 import { TotalesChipDesglose } from "./TotalesChipDesglose";
+import { ConfirmarAjustesGrapaDialog } from "./ConfirmarAjustesGrapaDialog";
 import { CapturaFacturaFooter } from "./CapturaFacturaFooter";
 import { CapturaFacturaPasosBody } from "./_sections/CapturaFacturaPasosBody";
 
@@ -133,6 +134,10 @@ function DialogNuevaFacturaProveedorForm({
   return (
     <>
     {guardDialog}
+    <ConfirmarAjustesGrapaDialog
+      propuesta={ctl.ajustesGrapaPropuesta}
+      responder={ctl.responderAjustesGrapa}
+    />
     <FormDialogShell
         open={open}
         onOpenChange={(o) => { if (!o) { if (isCloseBlocked()) return; ctl.reset(); } onOpenChange(o); }}

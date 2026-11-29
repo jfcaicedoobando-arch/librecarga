@@ -52,6 +52,7 @@ function Harness() {
     embarqueAdHoc: null, setEmbarqueAdHoc: vi.fn(), reset: vi.fn(), validate: validarDatos,
     isPending: false, organizationId: "org", tcOrigen: "vacio", tcFechaAplicada: undefined,
     obtenerDofManual: vi.fn(), dofLoading: false, capturaPendiente: null,
+    ajustesGrapaPropuesta: null, responderAjustesGrapa: vi.fn(),
   };
   return <MemoryRouter><TooltipProvider>
     <output aria-label="Paso activo">{pasos.paso}</output>

@@ -13,15 +13,16 @@ import { AuditoriaKpis } from "@/features/auditoria/components/AuditoriaKpis";
 import { HallazgosTablaPaginada } from "@/features/auditoria/components/HallazgosTablaPaginada";
 import type { useAuditoriaPageController } from "@/features/auditoria/hooks";
 import type { UseHallazgosTablaStateOptions } from "@/features/auditoria/hooks";
-import type { SeveridadAuditoria } from "@/features/auditoria/types";
+import type { HallazgoAuditoria } from "@/features/auditoria/types";
 
 interface Props {
   c: ReturnType<typeof useAuditoriaPageController>;
   drillFilters: UseHallazgosTablaStateOptions;
   tablaKey: number;
+  onFiltradosChange?: (rows: HallazgoAuditoria[]) => void;
 }
 
-export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey }: Props) {
+export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey, onFiltradosChange }: Props) {
   if (c.isLoading) {
     return (
       <div className="space-y-4">
@@ -81,23 +82,6 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey }: Props) {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-body-sm text-muted-foreground">Severidad:</span>
-          <Select
-            value={c.filtroSev}
-            onValueChange={(v) => c.setFiltroSev(v as SeveridadAuditoria | "todas")}
-          >
-            <SelectTrigger aria-label="Severidad rápida" className="w-[140px] h-8 text-body-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todas">Todas</SelectItem>
-              <SelectItem value="critico">Crítico</SelectItem>
-              <SelectItem value="alto">Alto</SelectItem>
-              <SelectItem value="medio">Medio</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex items-center gap-2">
           <span className="text-body-sm text-muted-foreground">Modo:</span>
           <Select value={c.filtroModo} onValueChange={c.setFiltroModo}>
             <SelectTrigger aria-label="Modo de transporte" className="w-[140px] h-8 text-body-sm">
@@ -113,18 +97,15 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey }: Props) {
             </SelectContent>
           </Select>
         </div>
-        <div className="ml-auto text-body-sm text-muted-foreground tabular-nums">
-          Mostrando{" "}
-          <span className="font-semibold text-foreground">{c.hallazgosFiltrados.length}</span> de{" "}
-          {c.hallazgosVisibles.length} hallazgos
-          {!c.mostrarRevisados && c.revisadosCount > 0 && (
-            <span className="text-muted-foreground/70"> · {c.data.total_hallazgos} totales</span>
-          )}
-        </div>
+        {!c.mostrarRevisados && c.revisadosCount > 0 && (
+          <div className="ml-auto text-body-sm text-muted-foreground tabular-nums">
+            {c.data.total_hallazgos} totales
+          </div>
+        )}
       </div>
 
       {/*
-        Se pasa `hallazgosFiltrados` (subset ya filtrado por severidad/modo)
+        Se pasa `hallazgosFiltrados` (subset ya filtrado por modo)
         a la tabla. El `key` incluye `mostrarRevisados` para que el filtro
         interno `defaultRevision` de `useHallazgosTablaState` se recalcule
         al alternar "Ver/Ocultar revisados".
@@ -134,6 +115,7 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey }: Props) {
         hallazgos={c.hallazgosFiltrados}
         mostrarRevisadosDefault={c.mostrarRevisados}
         initialFilters={drillFilters}
+        onFiltradosChange={onFiltradosChange}
       />
     </>
   );

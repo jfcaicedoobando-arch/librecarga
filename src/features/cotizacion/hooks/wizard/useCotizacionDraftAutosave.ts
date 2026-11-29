@@ -46,6 +46,7 @@ interface Params {
 export function useCotizacionDraftAutosave({ form, userId, organizationId = null, enabled, cotizacionId, currentStep, costosInternos, conceptosUSD, conceptosMXN, tipoCambioUsd = null, getCostosSincronizados, selloActual, paused = false }: Params): {
   clear: () => void;
   flush: () => void;
+  lastSavedAt: number | null;
   /** M-12: true cuando OTRA pestaña sobrescribió el borrador de este wizard. */
   conflictoExterno: boolean;
   /** M-12: el usuario ya vio el aviso; se reactiva si hay otra escritura externa. */
@@ -62,9 +63,11 @@ export function useCotizacionDraftAutosave({ form, userId, organizationId = null
   // propias de las de otra pestaña (antes: last-write-wins silencioso).
   const tabIdRef = useRef<string>(crypto.randomUUID());
   const [conflictoExterno, setConflictoExterno] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
 
   const clear = useCallback(() => {
     clearDraft(userId, organizationId);
+    setLastSavedAt(null);
   }, [userId, organizationId]);
 
   const persist = useCallback((values: CotizacionFormValues) => {
@@ -75,17 +78,20 @@ export function useCotizacionDraftAutosave({ form, userId, organizationId = null
     if (!cotizacionId && !values.pricingVinculoPendienteId &&
         !draftTieneContenido(values, costosInternos, [...(conceptosUSD ?? []), ...(conceptosMXN ?? [])])) {
       if (ultimaClave.current === key) clearDraft(userId, organizationId);
+      setLastSavedAt(null);
       return;
     }
+    const savedAt = Date.now();
     const draft = construirSnapshotCotizacion({
       userId, organizationId, cotizacionId, currentStep, costosInternos, conceptosUSD, conceptosMXN,
-      tipoCambioUsd, values, savedAt: Date.now(), tabId: tabIdRef.current,
+      tipoCambioUsd, values, savedAt, tabId: tabIdRef.current,
       // El wizard es dueño de la sincronización de tarifas y del sello de servidor.
       costosSincronizados: snapshot.getCostosSincronizados?.(),
       updatedAt: snapshot.selloActual?.() ?? null,
     });
     safeLocalStorage.setItem(key, JSON.stringify(draft));
     ultimaClave.current = key;
+    setLastSavedAt(savedAt);
   }, [userId, organizationId]);
 
   const flush = useCallback(() => {
@@ -153,5 +159,5 @@ export function useCotizacionDraftAutosave({ form, userId, organizationId = null
 
   const descartarConflicto = useCallback(() => setConflictoExterno(false), []);
 
-  return { clear, flush, conflictoExterno, descartarConflicto };
+  return { clear, flush, lastSavedAt, conflictoExterno, descartarConflicto };
 }

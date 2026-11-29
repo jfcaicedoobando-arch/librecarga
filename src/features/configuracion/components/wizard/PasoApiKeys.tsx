@@ -53,6 +53,15 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
     }
   };
 
+  const onQuitar = async () => {
+    try {
+      await clearKey.mutateAsync(ambiente);
+      setConfirmarQuitar(false);
+    } catch {
+      /* hook ya notificó */
+    }
+  };
+
   return (
     <div className={`rounded border p-3 space-y-2 ${activo ? "border-primary/50 bg-primary/5" : ""}`}>
       <div className="flex items-center justify-between gap-2">
@@ -102,16 +111,13 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
       </div>
       <ConfirmActionDialog
         open={confirmarQuitar}
-        onOpenChange={setConfirmarQuitar}
+        onOpenChange={(open) => { if (!open && !clearKey.isPending) setConfirmarQuitar(false); }}
         title={`¿Quitar la ${label}?`}
         description="Mientras no cargues una key nueva no podrás timbrar facturas en este ambiente. Esta acción no se puede deshacer."
         confirmLabel="Quitar la key"
         variant="destructive"
         isPending={clearKey.isPending}
-        onConfirm={() => {
-          clearKey.mutate(ambiente);
-          setConfirmarQuitar(false);
-        }}
+        onConfirm={onQuitar}
       />
     </div>
   );

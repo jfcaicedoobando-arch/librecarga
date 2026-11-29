@@ -5,7 +5,8 @@ import type { ComponentProps } from "react";
 const mocks = vi.hoisted(() => ({ notas: vi.fn(), timbrar: vi.fn(), cancelar: vi.fn(), tabla: {} as Record<string, (id: string) => void>, confirmar: null as null | ((motivo: string) => void) }));
 vi.mock("@/features/facturacion/hooks", () => ({ usePagosFactura: () => ({ data: [] }) }));
 vi.mock("@/features/facturacion/hooks/useNotasCreditoDeFactura", () => ({ useNotasCreditoDeFactura: mocks.notas }));
-vi.mock("@/features/facturacion/hooks/useNotaCreditoFacturapi", () => ({ useTimbrarNotaCredito: () => ({ mutate: mocks.timbrar }), useCancelarNotaCredito: () => ({ mutate: mocks.cancelar }) }));
+vi.mock("@/features/facturacion/hooks/useNotaCreditoFacturapi", () => ({ useTimbrarNotaCredito: () => ({ mutateAsync: mocks.timbrar, isPending: false }), useCancelarNotaCredito: () => ({ mutate: mocks.cancelar }) }));
+vi.mock("@/features/facturacion/hooks/useAmbienteEmision", () => ({ useAmbienteEmision: () => ({ data: "sandbox" }) }));
 vi.mock("../FacturaNotasCreditoTable", () => ({ FacturaNotasCreditoTable: (p: Record<string, (id: string) => void>) => { mocks.tabla = p; return <p>NC histórica visible</p>; } }));
 vi.mock("../ClaimPendingBanner", () => ({ ClaimPendingBanner: ({ soloLectura }: { soloLectura: boolean }) => <p>{soloLectura ? "Claim en consulta" : "Claim recuperable"}</p> }));
 vi.mock("../../DialogCrearNotaCredito", () => ({ DialogCrearNotaCredito: ({ open }: { open: boolean }) => open ? <p>Crear NC abierto</p> : null }));
@@ -54,9 +55,11 @@ describe("NC: cambio de elegibilidad con modal abierto", () => {
     expect(screen.getByText("NC histórica visible")).toBeTruthy();
     expect(screen.getByText("Claim en consulta")).toBeTruthy();
   });
-  it("vigente conserva timbrado de NC", () => {
+  it("vigente confirma antes de timbrar una NC", async () => {
     render(<FacturaNotasCreditoSeccion {...props} />);
-    mocks.tabla.onTimbrar("nc1");
+    act(() => { mocks.tabla.onTimbrar("nc1"); });
+    expect(mocks.timbrar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Timbrar ahora" }));
     expect(mocks.timbrar).toHaveBeenCalledWith("nc1");
   });
 });

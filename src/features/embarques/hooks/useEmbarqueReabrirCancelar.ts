@@ -27,8 +27,8 @@ export function useEmbarqueReabrirCancelar(
   const reqIdReabrir = useStableRequestId();
   const reqIdCancelar = useStableRequestId();
 
-  const handleReabrir = useCallback(async (motivo: string) => {
-    if (!embarque || !id) return;
+  const handleReabrir = useCallback(async (motivo: string): Promise<boolean> => {
+    if (!embarque || !id) return false;
     try {
       const resultado = await reabrirEmbarque.mutateAsync({
         embarqueId: id,
@@ -44,7 +44,7 @@ export function useEmbarqueReabrirCancelar(
           title: "Reapertura en proceso",
           description: "La solicitud anterior aún se está procesando. Espera unos segundos y vuelve a intentar.",
         });
-        return;
+        return false;
       }
       reqIdReabrir.reset();
       if (!resultado.replay) {
@@ -61,7 +61,7 @@ export function useEmbarqueReabrirCancelar(
         title: "Embarque reabierto",
         description: "Ahora puedes generar la proforma o ajustar facturación.",
       });
-
+      return true;
     } catch (err: unknown) {
       notifyError(undefined, {
         title: "Error al reabrir embarque",
@@ -69,6 +69,7 @@ export function useEmbarqueReabrirCancelar(
         error: err,
         method: "HANDLE_REABRIR_EMBARQUE",
       });
+      return false;
     }
   }, [embarque, id, reabrirEmbarque, usuarioEmail, registrarActividad, reqIdReabrir]);
 

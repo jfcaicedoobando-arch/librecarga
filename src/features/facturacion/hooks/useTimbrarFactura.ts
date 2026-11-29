@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { TimbradoContratoError } from "../services/timbradoWire";
 import type { TimbradoScope } from "./useTimbradoScope";
 import { descripcionTimbradoExitoso } from "../utils/usoCfdiTimbrado";
@@ -124,10 +125,17 @@ function manejarResultadoCancelacion(res: CancelarFacturapiResult, qc: QueryClie
  */
 export function useCancelarFactura() {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.cancelarFactura,
-    mutationFn: (vars: CancelarVars) =>
-      cancelarFacturapi(vars.facturaId, vars.motivo, vars.sustituyeUuid, vars.sustituidaPorFacturaId),
+    mutationFn: async (vars: CancelarVars) => {
+      inFlightRef.current = true;
+      try {
+        return await cancelarFacturapi(vars.facturaId, vars.motivo, vars.sustituyeUuid, vars.sustituidaPorFacturaId);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: (res) => manejarResultadoCancelacion(res, qc),
     onError: (err: Error, vars) => {
       if (err instanceof CancelacionContratoError) {
@@ -154,6 +162,8 @@ export function useCancelarFactura() {
           action: {
             label: "Reintentar",
             onClick: () => {
+              if (inFlightRef.current) return;
+              inFlightRef.current = true;
               // Reinvocamos la mutación desde el mismo hook (misma queryKey).
               cancelarFacturapi(
                 vars.facturaId,
@@ -164,6 +174,9 @@ export function useCancelarFactura() {
                 .then((res) => manejarResultadoCancelacion(res, qc))
                 .catch((e: Error) => {
                   notifyError(undefined, { title: "No se pudo cancelar la factura", description: getErrorMessage(e), error: e, method: "FEATURES_FACTURACION_HOOKS_USETIMBRARFACTURA_RETRY" });
+                })
+                .finally(() => {
+                  inFlightRef.current = false;
                 });
             },
           },

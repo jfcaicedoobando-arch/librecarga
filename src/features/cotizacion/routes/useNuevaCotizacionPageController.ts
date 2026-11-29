@@ -129,7 +129,7 @@ export function useNuevaCotizacionPageController() {
   // B-003 (v13.320.32) — Autoguardado persiste `cotizacionId` en el draft para
   // que recargar el wizard NO duplique la cotización. Sólo se apaga en modo
   // edición (initialData) — aquí siempre es alta, así que enabled=true.
-  const { flush: flushDraft, conflictoExterno, descartarConflicto } = useCotizacionDraftAutosave({
+  const { flush: flushDraft, lastSavedAt, conflictoExterno, descartarConflicto } = useCotizacionDraftAutosave({
     form: w.form,
     userId,
     organizationId,
@@ -181,6 +181,7 @@ export function useNuevaCotizacionPageController() {
     handleResincronizar,
     recargarPorConflictoSello,
     flushDraft,
+    lastSavedAt,
     // Success dialog + plantilla
     savedId,
     cerrarSuccess,

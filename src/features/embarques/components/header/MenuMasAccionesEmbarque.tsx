@@ -5,8 +5,10 @@
  * Extraído de `EmbarqueDetalleHeaderActions.tsx` para respetar el límite de
  * 200 líneas por archivo y la complejidad máxima del componente raíz.
  */
+import { useState } from "react";
 import { Trash2, Share2, Copy, MoreHorizontal, Ban, Link2Off } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +35,9 @@ export function MenuMasAccionesEmbarque(props: {
     trackingPending, tieneLinkActivo, puedeCancelar, puedeEliminar, esTerminal, canEliminarEmbarque,
     onCompartirTracking, onRevocarTracking, onAbrirDuplicar, onAbrirEliminar, onPedirCancelar,
   } = props;
+  const [confirmRevocar, setConfirmRevocar] = useState(false);
   return (
+        <>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" aria-label="Más acciones" className="h-9 w-9 p-0">
@@ -59,7 +63,7 @@ export function MenuMasAccionesEmbarque(props: {
               <DropdownMenuItem
                 onSelect={(e) => {
                   e.preventDefault();
-                  onRevocarTracking();
+                  setConfirmRevocar(true);
                 }}
                 disabled={trackingPending}
                 className="group items-start"
@@ -125,6 +129,20 @@ export function MenuMasAccionesEmbarque(props: {
 
           </DropdownMenuContent>
         </DropdownMenu>
+        <ConfirmActionDialog
+          open={confirmRevocar}
+          onOpenChange={(open) => { if (!open && !trackingPending) setConfirmRevocar(false); }}
+          variant="destructive"
+          title="Revocar enlace público de seguimiento"
+          description="El enlace vigente dejará de abrir el seguimiento para quienes ya lo tengan. Podrás generar uno nuevo después si lo necesitas."
+          confirmLabel="Revocar enlace"
+          isPending={trackingPending}
+          onConfirm={async () => {
+            await onRevocarTracking();
+            setConfirmRevocar(false);
+          }}
+        />
+        </>
   );
 }
 

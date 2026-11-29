@@ -47,7 +47,7 @@ interface Deps {
   /** Regla de margen mínimo (los totales se convierten a USD al guardar). */
   margenMinimoPct: number;
   puedeAutorizarMargen: boolean;
-  confirmar?: (mensaje: string) => boolean;
+  confirmar?: (mensaje: string) => Promise<boolean> | boolean;
   solicitarRevisionFiscal: (propuesta: PropuestaRevisionFiscalEmbarque) => Promise<string | null>;
   signal: AbortSignal;
 }
@@ -65,7 +65,7 @@ function resumenMargenBajo(deps: Deps): string | null {
 }
 
 /** Sólo valida si el margen queda POR DEBAJO del mínimo; por encima no pide nada. */
-function validarMargenMinimo(deps: Deps): boolean {
+async function validarMargenMinimo(deps: Deps): Promise<boolean> {
   const resumen = resumenMargenBajo(deps);
   if (!resumen) return true;
   if (!deps.puedeAutorizarMargen) {
@@ -76,8 +76,8 @@ function validarMargenMinimo(deps: Deps): boolean {
     });
     return false;
   }
-  const confirmar = deps.confirmar ?? ((m: string) => window.confirm(m));
-  return confirmar(`${resumen} ¿Autorizas y guardas este cambio?`);
+  if (!deps.confirmar) return false;
+  return await deps.confirmar(`${resumen} ¿Autorizas y guardas este cambio?`);
 }
 
 async function confirmarCambiosFiscales(
@@ -153,7 +153,7 @@ export async function ejecutarGuardarEmbarque(deps: Deps): Promise<void> {
     const borradorConAprobacion = await usaAprobacionBorrador(id, embarque.estado);
     if (signal.aborted) return;
     scope.assertCurrent();
-    if (tocoMontos && !borradorConAprobacion && !validarMargenMinimo(deps)) return;
+    if (tocoMontos && !borradorConAprobacion && !(await validarMargenMinimo(deps))) return;
     const revisionFiscal = await confirmarCambiosFiscales(deps, embarque,
       nuevoEmbarquePayload.cliente_id ?? embarque.cliente_id, nuevosVenta, scope);
     if (revisionFiscal === null || signal.aborted) return;

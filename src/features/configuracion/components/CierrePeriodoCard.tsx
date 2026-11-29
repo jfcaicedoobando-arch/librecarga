@@ -6,7 +6,7 @@
  * libremente, pero exige un motivo (≥10 caracteres) para retroceder o vaciar
  * un cierre existente, y deja bitácora siempre.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/FormField";
@@ -14,7 +14,7 @@ import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatDate } from "@/lib/formatters";
 import { Lock, Save, Unlock } from "lucide-react";
-import { useConfigValue } from "@/features/configuracion/hooks/useConfiguracion";
+import { useConfiguracion, useConfigValue } from "@/features/configuracion/hooks/useConfiguracion";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useActualizarCierrePeriodo } from "@/features/configuracion/hooks/useActualizarCierrePeriodo";
 import { CierrePeriodoMotivoField, MOTIVO_MIN_LARGO } from "./CierrePeriodoMotivoField";
@@ -23,6 +23,7 @@ const CATEGORIA = "contabilidad";
 const CLAVE = "cierre_periodo_fecha";
 
 export default function CierrePeriodoCard() {
+  const { isSuccess } = useConfiguracion();
   const guardada = useConfigValue<string>(CATEGORIA, CLAVE, "");
   const { organizationId } = useOrgActiva();
 
@@ -30,12 +31,21 @@ export default function CierrePeriodoCard() {
   const [motivo, setMotivo] = useState("");
   const [motivoError, setMotivoError] = useState<string | undefined>();
   const [inicializado, setInicializado] = useState(false);
+  const prevOrgRef = useRef(organizationId);
 
   useEffect(() => {
-    if (inicializado) return;
+    if (prevOrgRef.current !== organizationId) {
+      prevOrgRef.current = organizationId;
+      setFecha("");
+      setMotivo("");
+      setMotivoError(undefined);
+      setInicializado(false);
+      return;
+    }
+    if (!isSuccess || inicializado) return;
     setFecha(typeof guardada === "string" ? guardada : "");
     setInicializado(true);
-  }, [guardada, inicializado]);
+  }, [organizationId, isSuccess, guardada, inicializado]);
 
   const esRetroceso = (nuevaFecha: string): boolean =>
     !!guardada && (!nuevaFecha || nuevaFecha < guardada);

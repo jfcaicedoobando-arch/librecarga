@@ -11,7 +11,7 @@ const MOTIVO_MIN = 20;
 interface Props {
   expediente: string;
   reabriendoEstado: boolean;
-  onReabrir: (motivo: string) => void;
+  onReabrir: (motivo: string) => boolean | Promise<boolean> | void;
 }
 
 export function ReabrirEmbarqueButton({ expediente, reabriendoEstado, onReabrir }: Props) {
@@ -21,6 +21,7 @@ export function ReabrirEmbarqueButton({ expediente, reabriendoEstado, onReabrir 
   const motivoValido = motivoLimpio.length >= MOTIVO_MIN;
 
   const handleOpenChange = (next: boolean) => {
+    if (!next && reabriendoEstado) return;
     setOpen(next);
     if (!next) setMotivo("");
   };
@@ -48,10 +49,10 @@ export function ReabrirEmbarqueButton({ expediente, reabriendoEstado, onReabrir 
         confirmLabel="Reabrir"
         isPending={reabriendoEstado}
         confirmDisabled={!motivoValido}
-        onConfirm={() => {
-          if (!motivoValido) return;
-          onReabrir(motivoLimpio);
-          handleOpenChange(false);
+        onConfirm={async () => {
+          if (!motivoValido || reabriendoEstado) return;
+          const res = await onReabrir(motivoLimpio);
+          if (res !== false) handleOpenChange(false);
         }}
       >
         <div className="space-y-2">

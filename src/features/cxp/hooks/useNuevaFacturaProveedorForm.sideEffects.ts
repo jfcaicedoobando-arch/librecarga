@@ -1,5 +1,4 @@
 import { notifyBestEffortFallo } from "./useNuevaFacturaProveedorForm.bestEffort";
-
 import {
   subirArchivosCfdiFactura,
   vincularFacturaAConceptos,
@@ -8,12 +7,11 @@ import {
   insertarConceptosCfdi,
   type CfdiConceptoParsed,
 } from "@/features/cxp/services";
-import type { FacturaFormValues } from "@/features/cxp/types";
-import type { EmbarqueSeleccionado } from "@/features/cxp/types";
+import type { EmbarqueSeleccionado, FacturaFormValues } from "@/features/cxp/types";
 import type { PendingCfdi, VinculoLinea } from "./useNuevaFacturaProveedorForm.helpers";
 import { registrarAliasProveedor } from "@/features/proveedor/services/matchProveedorPorNombre";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
-import { confirmarAjustesGrapa } from "@/features/cxp/utils/confirmarAjustesGrapa";
+import { confirmarAjustesGrapa, type ResolverAjustesGrapa } from "@/features/cxp/utils/confirmarAjustesGrapa";
 
 /**
  * Persiste los conceptos del XML CFDI como líneas informativas de la factura.
@@ -78,6 +76,7 @@ export async function vincularSafe(params: {
   /** Los vínculos ya fueron insertados junto con la factura en la RPC. */
   yaVinculado?: boolean;
   clientRequestId?: string;
+  confirmarAjustes?: ResolverAjustesGrapa;
 }): Promise<VincularSafeResult> {
   const { facturaId, organizationId, values, total, vinculos, embarqueAdHoc } = params;
   if (!organizationId) return {};
@@ -113,7 +112,8 @@ export async function vincularSafe(params: {
             proveedorNombre: values.provNombre,
             vinculos,
             totalFactura: total,
-            confirmarAjustes: confirmarAjustesGrapa,
+            confirmarAjustes: (ajustes, moneda) =>
+              confirmarAjustesGrapa(ajustes, moneda, params.confirmarAjustes),
           });
           ajustesCreados = r.ajustesCreados;
         } catch (ajErr) {

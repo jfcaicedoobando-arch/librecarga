@@ -15,6 +15,8 @@ import type { ConceptosManualesApi } from "./useConceptosManuales";
 import type { CapturaPendiente } from "../application/completarCapturaProveedor";
 import { runSubmit } from "./useNuevaFacturaProveedorForm.submit";
 import type { buildPayload } from "./useNuevaFacturaProveedorForm.helpers";
+import type { ResolverAjustesGrapa } from "@/features/cxp/utils/confirmarAjustesGrapa";
+type ResolverAjustes = ResolverAjustesGrapa;
 import type { VinculoFacturaAtomico } from "@/features/cxp/services/proveedorFacturas.crud";
 import { puedeContinuarSubmit, puedeContinuarTope } from "./useNuevaFacturaProveedorForm.guard";
 
@@ -38,6 +40,7 @@ export interface BuildSubmitDeps {
   setFolioError: () => void;
   onSuccess: (facturaId?: string | null) => void;
   onPendiente?: (resultado: CapturaPendiente) => void;
+  confirmarAjustes?: ResolverAjustes;
 }
 
 /** Crea la función `submit` con todos sus candados de validación (Q-02). */
@@ -78,6 +81,7 @@ export function crearSubmit(deps: BuildSubmitDeps): () => Promise<void> {
       embarqueOrigenId,
       crearMutateAsync,
       setFolioError,
+      confirmarAjustes: deps.confirmarAjustes,
     });
     if (res.pendiente) deps.onPendiente?.(res.pendiente);
     else if (res.ok) await onSuccess(res.facturaId);

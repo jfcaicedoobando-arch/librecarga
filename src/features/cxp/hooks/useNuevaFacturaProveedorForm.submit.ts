@@ -97,6 +97,7 @@ interface RunSubmitParams {
   embarqueOrigenId?: string | null;
   crearMutateAsync: (payload: ReturnType<typeof buildPayload> & { vinculosAtomicos?: VinculoFacturaAtomico[] }) => Promise<FacturaCreada | null | undefined>;
   setFolioError: () => void;
+  confirmarAjustes?: import("@/features/cxp/utils/confirmarAjustesGrapa").ResolverAjustesGrapa;
 }
 
 export interface ResultadoSubmit {

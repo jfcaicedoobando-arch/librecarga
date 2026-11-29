@@ -60,6 +60,13 @@ export function FacturapiApiKeyRow({ orgId, ambiente, last4, label, prefijo }: A
     } catch { /* ya notificó */ }
   };
 
+  const onQuitar = async () => {
+    try {
+      await clearKey.mutateAsync(ambiente);
+      setConfirmarQuitar(false);
+    } catch { /* hook ya notificó */ }
+  };
+
   return (
     <div className="rounded border p-3 space-y-2">
       <div className="flex items-center justify-between">
@@ -119,16 +126,13 @@ export function FacturapiApiKeyRow({ orgId, ambiente, last4, label, prefijo }: A
       </p>
       <ConfirmActionDialog
         open={confirmarQuitar}
-        onOpenChange={setConfirmarQuitar}
+        onOpenChange={(open) => { if (!open && !clearKey.isPending) setConfirmarQuitar(false); }}
         title={`¿Quitar la API key de ${label}?`}
         description="Mientras no cargues una key nueva no podrás timbrar facturas en este ambiente. Esta acción no se puede deshacer."
         confirmLabel="Quitar la key"
         variant="destructive"
         isPending={clearKey.isPending}
-        onConfirm={() => {
-          clearKey.mutate(ambiente);
-          setConfirmarQuitar(false);
-        }}
+        onConfirm={onQuitar}
       />
     </div>
   );

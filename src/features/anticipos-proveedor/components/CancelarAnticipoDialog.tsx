@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useCancelarAnticipo } from "@/features/anticipos-proveedor/hooks/useAnticipoProveedorMutations";
+import { formatCurrencySafe, formatFechaDia } from "@/lib/formatters";
 import { notifyWarning } from "@/lib/ui/appFeedback";
 import type { AnticipoProveedorRow } from "@/features/anticipos-proveedor/hooks/useAnticiposProveedor";
 
@@ -20,12 +21,13 @@ export function CancelarAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
   const cancelar = useCancelarAnticipo();
 
   const handleOpenChange = (o: boolean) => {
+    if (!o && cancelar.isPending) return;
     if (!o) setMotivo("");
     onOpenChange(o);
   };
 
   const handleConfirm = async () => {
-    if (!anticipo) return;
+    if (!anticipo || cancelar.isPending) return;
     if (motivo.trim().length < 3) {
       notifyWarning(undefined, {
         title: "Indica un motivo",
@@ -33,21 +35,32 @@ export function CancelarAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
       });
       return;
     }
-    await cancelar.mutateAsync({ id: anticipo.id, motivo: motivo.trim() });
-    handleOpenChange(false);
+    try {
+      await cancelar.mutateAsync({ id: anticipo.id, motivo: motivo.trim() });
+      handleOpenChange(false);
+    } catch {
+      // El toast de error ya lo emite useCancelarAnticipo.
+    }
   };
 
   if (!anticipo) return null;
+
+  const montoTexto = formatCurrencySafe(anticipo.monto, anticipo.moneda ?? "MXN");
+  const fechaTexto = formatFechaDia(anticipo.fecha_anticipo);
 
   return (
     <FormDialogShell
       open={open}
       onOpenChange={handleOpenChange}
+      busy={cancelar.isPending}
       icon={Ban}
       title="¿Anular el registro de este anticipo?"
       description={
         <>
-          El anticipo de {anticipo.proveedor_nombre ?? "este proveedor"} quedará cancelado y ya no podrá aplicarse a facturas.
+          El anticipo de {anticipo.proveedor_nombre ?? "este proveedor"} por{" "}
+          <strong className="font-medium text-foreground">{montoTexto}</strong>{" "}
+          del <strong className="font-medium text-foreground">{fechaTexto}</strong>{" "}
+          quedará cancelado y ya no podrá aplicarse a facturas.{" "}
           Se anulará también su movimiento bancario en el ERP; esto no devuelve dinero en el banco.
           Si el proveedor regresó el dinero, usa “Registrar devolución”. Esta anulación no se puede deshacer desde la interfaz.
         </>

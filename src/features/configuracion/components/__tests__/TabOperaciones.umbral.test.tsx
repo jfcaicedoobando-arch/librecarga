@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import TabOperaciones from "../TabOperaciones";
 
 vi.mock("@/features/configuracion/hooks/useConfiguracion", () => ({
+  useConfiguracion: () => ({ isSuccess: true }),
   useConfigValue: (_categoria: string, _clave: string, fallback: number) => fallback,
   useUpdateConfiguracion: () => ({ mutate: vi.fn(), isPending: false }),
 }));

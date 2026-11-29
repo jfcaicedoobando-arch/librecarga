@@ -120,6 +120,7 @@ function CarteraActual() {
       <CarteraBloque
         titulo="Cuentas por cobrar"
         etiquetaContraparte="Cliente"
+        naturaleza="cxc"
         filas={cxc.filas}
         buckets={cxc.buckets}
         total={cxc.total}
@@ -132,6 +133,7 @@ function CarteraActual() {
       <CarteraBloque
         titulo="Cuentas por pagar"
         etiquetaContraparte="Proveedor"
+        naturaleza="cxp"
         filas={cxp.filas}
         buckets={cxp.buckets}
         total={cxp.total}

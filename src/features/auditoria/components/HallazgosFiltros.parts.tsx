@@ -68,9 +68,9 @@ export function HallazgosFiltrosSelects(p: SelectsProps) {
       </Select>
 
       <Select value={p.filtroRevision} onValueChange={(v) => p.setFiltroRevision(filtroRevisionSchema.parse(v))}>
-        <SelectTrigger className="w-[150px] h-8 text-body-sm" aria-label="Filtrar por revisión"><SelectValue placeholder="Revisión" /></SelectTrigger>
+        <SelectTrigger className="w-[175px] h-8 text-body-sm" aria-label="Filtrar por revisión"><SelectValue placeholder="Revisión" /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="todos">Todos</SelectItem>
+          <SelectItem value="todos">Todas las revisiones</SelectItem>
           <SelectItem value="pendientes">Pendientes</SelectItem>
           <SelectItem value="en_progreso">En progreso</SelectItem>
           <SelectItem value="revisados">Revisados</SelectItem>
@@ -78,9 +78,9 @@ export function HallazgosFiltrosSelects(p: SelectsProps) {
       </Select>
 
       <Select value={p.filtroResponsable} onValueChange={(v) => p.setFiltroResponsable(filtroResponsableSchema.parse(v))}>
-        <SelectTrigger className="w-[150px] h-8 text-body-sm" aria-label="Filtrar por responsable"><SelectValue placeholder="Responsable" /></SelectTrigger>
+        <SelectTrigger className="w-[185px] h-8 text-body-sm" aria-label="Filtrar por responsable"><SelectValue placeholder="Responsable" /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="todos">Todos</SelectItem>
+          <SelectItem value="todos">Todos los responsables</SelectItem>
           <SelectItem value="mios">Asignados a mí</SelectItem>
           <SelectItem value="sin_asignar">Sin asignar</SelectItem>
           <SelectItem value="vencidos">Vencidos</SelectItem>

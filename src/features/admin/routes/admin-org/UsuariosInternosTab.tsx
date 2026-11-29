@@ -2,34 +2,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pluralizar } from "@/lib/format/pluralizar";
 import { useDebouncedValue } from "@/lib/hooks";
 import { DataTable } from "@/components/shared/DataTable";
-import {
-  useUsuarios,
-  useUpdateUserRole,
-  useDeleteUser,
-  useQuitarDeOrganizacion,
-  useResetPasswordUsuario,
-  useCambiarAccesoUsuario,
-  useUsuariosOrgScope,
-} from "@/features/admin/hooks/usuario";
+import { useUsuarios, useUsuariosOrgScope } from "@/features/admin/hooks/usuario";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
-import {
-  UNRESOLVED_EMAIL,
-  directorioUsuariosFallo,
-} from "@/features/admin/services/usuario";
-
+import { UNRESOLVED_EMAIL, directorioUsuariosFallo } from "@/features/admin/services/usuario";
 import { useUsuarioColumns } from "./usuariosColumns";
 import { UsuariosToolbar } from "./UsuariosToolbar";
 import { UsuariosInternosDialogs } from "./UsuariosInternosDialogs";
-import { useUsuariosInternosTargets } from "./usuariosInternosTargets";
+import { useUsuariosInternosAcciones } from "./useUsuariosInternosAcciones";
 import { TODOS, filtrarUsuarios, hayFiltrosActivos } from "./usuariosInternosFiltros";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 
 export function UsuariosInternosTab() {
-  const targets = useUsuariosInternosTargets();
+  const acciones = useUsuariosInternosAcciones();
+  const { targets } = acciones;
   const [busqueda, setBusqueda] = useState("");
   const busquedaDebounced = useDebouncedValue(busqueda.trim().toLowerCase(), 200);
   const [filtroRol, setFiltroRol] = useState<string>(TODOS);
@@ -37,11 +26,6 @@ export function UsuariosInternosTab() {
   const { user } = useAuth();
   const orgScope = useUsuariosOrgScope();
   const { data: users = [], isLoading, isError, refetch, isFetching } = useUsuarios();
-  const updateRole = useUpdateUserRole();
-  const deleteUser = useDeleteUser();
-  const quitarDeOrg = useQuitarDeOrganizacion();
-  const resetPassword = useResetPasswordUsuario();
-  const cambiarAcceso = useCambiarAccesoUsuario();
   const reportedRef = useRef(false);
 
   // P-09: si la edge function `user-management` falla, los correos quedan como
@@ -63,47 +47,6 @@ export function UsuariosInternosTab() {
     );
   }, [correosNoResueltos, isLoading, users]);
 
-  const confirmRoleChange = async () => {
-    const pendiente = targets.pendingRole;
-    if (!pendiente) return;
-    try {
-      await updateRole.mutateAsync({
-        userId: pendiente.user.user_id,
-        newRole: pendiente.newRole,
-        // U-02: el cambio se acota a la organización de la fila editada.
-        organizationId: pendiente.user.organization_id,
-      });
-    } catch {
-      // hook notifica
-    } finally {
-      targets.setPendingRole(null);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!targets.deleteTarget) return;
-    try {
-      await deleteUser.mutateAsync(targets.deleteTarget.user_id);
-      targets.setDeleteTarget(null);
-    } catch {
-      // hook notifica
-    }
-  };
-
-  const handleQuitar = async () => {
-    const objetivo = targets.quitarTarget;
-    if (!objetivo) return;
-    try {
-      await quitarDeOrg.mutateAsync({
-        userId: objetivo.user_id,
-        organizationId: objetivo.organization_id,
-      });
-      targets.setQuitarTarget(null);
-    } catch {
-      // hook notifica
-    }
-  };
-
   const filtros = useMemo(
     () => ({ busqueda: busquedaDebounced, rol: filtroRol, estado: filtroEstado }),
     [busquedaDebounced, filtroRol, filtroEstado],
@@ -123,10 +66,10 @@ export function UsuariosInternosTab() {
     // U-01: sin organización activa (super_admin) mostramos a qué org pertenece.
     mostrarOrganizacion: !orgScope,
     acciones: {
-      onResetPassword: (u) => void resetPassword.mutate(u.user_id),
+      onResetPassword: acciones.setResetTarget,
       onQuitarDeOrg: targets.setQuitarTarget,
       onDelete: targets.setDeleteTarget,
-      onCambiarAcceso: (u, activo) => void cambiarAcceso.mutate({ userId: u.user_id, activo }),
+      onCambiarAcceso: acciones.onCambiarAcceso,
     },
   });
 
@@ -135,16 +78,24 @@ export function UsuariosInternosTab() {
       <UsuariosInternosDialogs
         deleteTarget={targets.deleteTarget}
         onDeleteTargetChange={targets.setDeleteTarget}
-        onDelete={handleDelete}
-        deletePending={deleteUser.isPending}
+        onDelete={acciones.onDelete}
+        deletePending={acciones.deletePending}
         quitarTarget={targets.quitarTarget}
         onQuitarTargetChange={targets.setQuitarTarget}
-        onQuitar={handleQuitar}
-        quitarPending={quitarDeOrg.isPending}
+        onQuitar={acciones.onQuitar}
+        quitarPending={acciones.quitarPending}
+        desactivarTarget={acciones.desactivarTarget}
+        onDesactivarTargetChange={acciones.setDesactivarTarget}
+        onDesactivar={acciones.onDesactivar}
+        desactivarPending={acciones.desactivarPending}
+        resetTarget={acciones.resetTarget}
+        onResetTargetChange={acciones.setResetTarget}
+        onReset={acciones.onReset}
+        resetPending={acciones.resetPending}
         pendingRole={targets.pendingRole}
-        onConfirmRole={confirmRoleChange}
+        onConfirmRole={acciones.onConfirmRole}
         onCancelRole={() => targets.setPendingRole(null)}
-        rolePending={updateRole.isPending}
+        rolePending={acciones.rolePending}
       />
 
       {correosNoResueltos > 0 ? (
