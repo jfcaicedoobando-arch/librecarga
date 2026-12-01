@@ -151,7 +151,7 @@ export function CargoFormDialog({ tipo, orgId, cargo, onClose, onSaved }: Props)
             onChange={(e) => setMonto(e.target.value)}
           />
           {montoInvalido && <p id="cargo-monto-error" role="alert" className="text-body-sm text-destructive">
-            Captura un monto válido (0 o mayor).
+            Captura el monto. Escribe 0 si el cargo no tiene costo.
           </p>}
         </div>
         <div className="space-y-1">

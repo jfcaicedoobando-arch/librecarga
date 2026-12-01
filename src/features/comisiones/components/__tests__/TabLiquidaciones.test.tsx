@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { createWrapper } from "@/test/utils/queryWrapper";
 import { TabLiquidaciones } from "../TabLiquidaciones";
 
@@ -34,7 +35,7 @@ const LIQ_ROW = {
 function renderTab(effectiveRole: string | null) {
   mockUseAuth.mockReturnValue({ effectiveRole });
   mockUseLiquidaciones.mockReturnValue({ data: [LIQ_ROW], isLoading: false });
-  return render(<TabLiquidaciones vendedoras={[]} />, { wrapper: createWrapper() });
+  return render(<MemoryRouter><TabLiquidaciones vendedoras={[]} /></MemoryRouter>, { wrapper: createWrapper() });
 }
 
 describe("TabLiquidaciones — gating por rol (Ola 4 · N28)", () => {
@@ -44,10 +45,10 @@ describe("TabLiquidaciones — gating por rol (Ola 4 · N28)", () => {
       data: [LIQ_ROW, { ...LIQ_ROW, id: "l2", vendedora_id: "v2" }],
       isLoading: false,
     });
-    render(<TabLiquidaciones vendedoras={[
+    render(<MemoryRouter><TabLiquidaciones vendedoras={[
       { id: "v1", nombre: "Ana", email: "ana@example.com", estadoIdentidad: "resuelta", identidadResuelta: true },
       { id: "v2", nombre: "Irma", email: "irma@example.com", estadoIdentidad: "resuelta", identidadResuelta: true },
-    ]} />, { wrapper: createWrapper() });
+    ]} /></MemoryRouter>, { wrapper: createWrapper() });
     fireEvent.click(screen.getAllByRole("button", { name: "Registrar pago" })[1]!);
     const dialogo = screen.getByRole("dialog", { name: /2024-01/ });
     expect(within(dialogo).getByText(/Vendedora: Irma/)).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe("TabLiquidaciones — gating por rol (Ola 4 · N28)", () => {
     mockUseAuth.mockReturnValue({ effectiveRole: "contador" });
     const refetch = vi.fn();
     mockUseLiquidaciones.mockReturnValue({ isError: true, refetch });
-    render(<TabLiquidaciones vendedoras={[]} />, { wrapper: createWrapper() });
+    render(<MemoryRouter><TabLiquidaciones vendedoras={[]} /></MemoryRouter>, { wrapper: createWrapper() });
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(refetch).toHaveBeenCalledOnce();
     expect(screen.queryByText(/Sin liquidaciones registradas/)).not.toBeInTheDocument();

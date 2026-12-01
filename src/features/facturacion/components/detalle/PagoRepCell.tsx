@@ -10,11 +10,10 @@ import { Eye, RotateCw, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FacturaDownloadButton } from "@/features/facturacion/components/FacturaDownloadButton";
 import { CfdiEstadoBadge } from "@/features/facturacion/components/CfdiEstadoBadge";
-import { DialogConfirmarTimbradoRapido } from "@/features/facturacion/components/DialogConfirmarTimbradoRapido";
 import { useTimbrarRep } from "@/features/facturacion/hooks";
-import { useAmbienteEmision } from "@/features/facturacion/hooks/useAmbienteEmision";
 import { useConsultarRep } from "@/features/facturacion/hooks/useConsultarRep";
 import { Hint } from "@/components/shared/Hint";
+import { PagoRepConfirmDialog } from "./FacturaRepConfirmModal";
 
 interface Props {
   pagoId: string;
@@ -101,7 +100,6 @@ export function PagoRepCell({
   const enTramite = ["pending", "verifying"].includes((cancellationStatus ?? "").toLowerCase());
   const timbrar = useTimbrarRep(facturaId);
   const consultar = useConsultarRep(facturaId);
-  const { data: ambiente } = useAmbienteEmision(organizationId, confirmOpen);
 
   const solicitarTimbrado = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -115,21 +113,19 @@ export function PagoRepCell({
     } catch { /* el hook notifica el error */ }
   };
 
-  const confirmDialog = (
-    <DialogConfirmarTimbradoRapido
-      open={confirmOpen}
-      onOpenChange={(o) => { if (o || !timbrar.isPending) setConfirmOpen(o); }}
-      titulo={repCancelado ? "Confirmar re-timbrado de REP" : "Reintentar timbrado de REP"}
-      ambiente={ambiente}
-      cliente={clienteNombre ?? "Cliente"}
-      rfc={rfcCliente}
-      total={monto ?? 0}
-      moneda={moneda ?? "MXN"}
-      confirmLabel={repCancelado ? "Re-timbrar REP" : "Timbrar REP"}
+  const confirmDialog = confirmOpen ? (
+    <PagoRepConfirmDialog
+      organizationId={organizationId}
+      repCancelado={repCancelado}
+      clienteNombre={clienteNombre}
+      rfcCliente={rfcCliente}
+      monto={monto}
+      moneda={moneda}
       isPending={timbrar.isPending}
+      onClose={() => setConfirmOpen(false)}
       onConfirm={confirmarTimbrado}
     />
-  );
+  ) : null;
 
   if (estadoRep === "NoAplica") {
     return <span className="text-body text-muted-foreground">REP no aplica</span>;

@@ -176,7 +176,7 @@ export function NavieraCondicionForm({ navieraId, existente, onSaved, onStateCha
       </fieldset>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={sinProveedor || guardar.isPending} loading={guardar.isPending}>
+        <Button type="submit" disabled={sinProveedor || !form.proveedor_id || guardar.isPending} loading={guardar.isPending}>
           {existente ? "Actualizar" : "Crear"} condiciones
         </Button>
       </div>

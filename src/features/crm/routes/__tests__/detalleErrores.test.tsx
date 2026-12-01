@@ -24,6 +24,7 @@ vi.mock("@/features/crm/hooks/useLeadDetalleAcciones", () => ({
 }));
 vi.mock("@/hooks/shared", () => ({
   useDocumentTitle: () => {},
+  useVolver: () => "/crm/oportunidades",
   usePermissions: () => ({
     canTomarLead: () => false,
     canGestionarLead: () => false,
