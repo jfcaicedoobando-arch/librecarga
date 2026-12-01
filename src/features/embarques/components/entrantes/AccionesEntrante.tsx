@@ -8,12 +8,26 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import type { FacturaEntranteRow } from "@/features/cxp/services";
 
-function AdjuntarXmlButton({ onSelect }: { onSelect: (xml: File) => void }) {
+function AdjuntarXmlButton({
+  onSelect,
+  loading,
+  disabled,
+}: {
+  onSelect: (xml: File) => void;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
   const inputXml = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={() => inputXml.current?.click()}>
-        <Upload className="mr-2 h-4 w-4" /> Adjuntar XML
+      <Button
+        size="sm"
+        variant="secondary"
+        loading={loading}
+        disabled={disabled}
+        onClick={() => inputXml.current?.click()}
+      >
+        {!loading && <Upload className="mr-2 h-4 w-4" />} Adjuntar XML
       </Button>
       <input
         ref={inputXml}
@@ -36,6 +50,7 @@ interface AccionesProps {
   tieneXml: boolean;
   puedeEliminar: boolean;
   puedeAdjuntarXml: boolean;
+  adjuntandoId?: string | null;
   puedeReactivar: boolean;
   puedeCorregir: boolean;
   onVer: (path: string, nombre: string) => void;
@@ -46,7 +61,7 @@ interface AccionesProps {
 }
 
 export function AccionesEntrante({
-  row, tienePdf, tieneXml, puedeEliminar, puedeAdjuntarXml, puedeReactivar, puedeCorregir,
+  row, tienePdf, tieneXml, puedeEliminar, puedeAdjuntarXml, adjuntandoId, puedeReactivar, puedeCorregir,
   onVer, onAdjuntarXml, onEliminar, onReactivar, onCorregir,
 }: AccionesProps) {
   return (
@@ -66,7 +81,11 @@ export function AccionesEntrante({
         </Button>
       )}
       {!tieneXml && puedeAdjuntarXml && (
-        <AdjuntarXmlButton onSelect={(xml) => onAdjuntarXml(row, xml)} />
+        <AdjuntarXmlButton
+          loading={adjuntandoId === row.id}
+          disabled={Boolean(adjuntandoId)}
+          onSelect={(xml) => onAdjuntarXml(row, xml)}
+        />
       )}
       {puedeCorregir && onCorregir && (
         <Button size="sm" variant="outline" onClick={() => onCorregir(row)}>

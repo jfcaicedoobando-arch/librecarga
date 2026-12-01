@@ -38,6 +38,7 @@ export default function CosteoAgentes() {
   const [open, setOpen] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [form, setForm] = useState<CosteoAgenteInput>(EMPTY);
+  const [formInicial, setFormInicial] = useState<CosteoAgenteInput>(EMPTY);
   const [aEliminar, setAEliminar] = useState<{ id: string; nombre: string } | null>(null);
   const [intentoEnvio, setIntentoEnvio] = useState(false);
   const [invitarAgente, setInvitarAgente] = useState<AgenteRow | null>(null);
@@ -58,13 +59,14 @@ export default function CosteoAgentes() {
   const abrirNuevo = () => {
     setEditandoId(null);
     setForm(EMPTY);
+    setFormInicial(EMPTY);
     setIntentoEnvio(false);
     setOpen(true);
   };
 
   const abrirEditar = (a: AgenteRow) => {
     setEditandoId(a.id);
-    setForm({
+    const inicial: CosteoAgenteInput = {
       nombre: a.nombre,
       proveedor_id: a.proveedor_id ?? "",
       pais: a.pais ?? "",
@@ -72,24 +74,33 @@ export default function CosteoAgentes() {
       contacto_tarifario: a.contacto_tarifario ?? "",
       email: a.email ?? "",
       activo: a.activo ?? true,
-    });
+    };
+    setForm(inicial);
+    setFormInicial(inicial);
     setIntentoEnvio(false);
     setOpen(true);
   };
 
+  const isDirty = JSON.stringify(form) !== JSON.stringify(formInicial);
+
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
     setIntentoEnvio(true);
-    if (!valido) return;
-    if (editandoId) {
-      await actualizar.mutateAsync({ id: editandoId, patch: form });
-    } else {
-      await crear.mutateAsync(form);
+    if (!valido || crear.isPending || actualizar.isPending) return;
+    try {
+      if (editandoId) {
+        await actualizar.mutateAsync({ id: editandoId, patch: form });
+      } else {
+        await crear.mutateAsync(form);
+      }
+      setForm(EMPTY);
+      setFormInicial(EMPTY);
+      setEditandoId(null);
+      setIntentoEnvio(false);
+      setOpen(false);
+    } catch {
+      // onError del hook ya muestra la notificación; mantenemos el diálogo abierto.
     }
-    setForm(EMPTY);
-    setEditandoId(null);
-    setIntentoEnvio(false);
-    setOpen(false);
   };
 
   const descripcion = isLoading
@@ -140,6 +151,7 @@ export default function CosteoAgentes() {
         setForm={setForm}
         proveedores={proveedores}
         intentoEnvio={intentoEnvio}
+        isDirty={isDirty}
         isPending={crear.isPending || actualizar.isPending}
         onSubmit={handleGuardar}
       />

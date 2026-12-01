@@ -2,7 +2,7 @@
  * Formulario de condiciones por naviera (carta garantía + días libres).
  * Vínculo obligatorio a proveedor tipo "Naviera".
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,7 @@ interface Props {
   navieraNombre: string;
   existente: CosteoNavieraCondicion | null;
   onSaved: () => void;
+  onStateChange?: (state: { isDirty: boolean; busy: boolean }) => void;
 }
 
 const empty = (navieraId: string): NavieraCondicionInput => ({
@@ -41,13 +42,9 @@ const empty = (navieraId: string): NavieraCondicionInput => ({
   notas: null,
 });
 
-export function NavieraCondicionForm({ navieraId, existente, onSaved }: Props) {
-  const { data: proveedores = [] } = useProveedoresNaviera();
-  const { guardar } = useCondicionNavieraMutations();
-  // El diálogo remonta por organización/naviera/condición. Hidratar antes del
-  // primer render evita que el Select nativo de Radix emita un vacío al montar
-  // con opciones en caché; un refetch del mismo registro no borra el borrador.
-  const [form, setForm] = useState<NavieraCondicionInput>(() => existente ? {
+function buildInicialNaviera(navieraId: string, existente: CosteoNavieraCondicion | null): NavieraCondicionInput {
+  if (!existente) return empty(navieraId);
+  return {
     naviera_id: existente.naviera_id,
     proveedor_id: existente.proveedor_id,
     tiene_carta_garantia: existente.tiene_carta_garantia,
@@ -57,28 +54,46 @@ export function NavieraCondicionForm({ navieraId, existente, onSaved }: Props) {
     dias_libres_demoras_default: existente.dias_libres_demoras_default,
     moneda_demoras: existente.moneda_demoras,
     notas: existente.notas,
-  } : empty(navieraId));
+  };
+}
 
-  // P2 (auditoría v13.823.143 · bug 4): sin proveedor tipo "Naviera" vinculado
-  // no se puede guardar nada; los campos quedan deshabilitados para no invitar
-  // a capturar datos que se perderían.
+function esNavieraFormValido(form: NavieraCondicionInput, sinProveedor: boolean): boolean {
+  return !sinProveedor && Boolean(form.proveedor_id) && (!form.tiene_carta_garantia || Boolean(form.carta_garantia_vigente_hasta));
+}
+
+export function NavieraCondicionForm({ navieraId, existente, onSaved, onStateChange }: Props) {
+  const { data: proveedores = [] } = useProveedoresNaviera();
+  const { guardar } = useCondicionNavieraMutations();
+  const [inicial] = useState<NavieraCondicionInput>(() => buildInicialNaviera(navieraId, existente));
+  const [form, setForm] = useState<NavieraCondicionInput>(inicial);
+  const [intentoEnvio, setIntentoEnvio] = useState(false);
+
   const sinProveedor = proveedores.length === 0;
+  const isDirty = JSON.stringify(form) !== JSON.stringify(inicial);
 
-  const valido =
-    !sinProveedor &&
-    !!form.proveedor_id &&
-    (!form.tiene_carta_garantia || !!form.carta_garantia_vigente_hasta);
+  useEffect(() => {
+    onStateChange?.({ isDirty, busy: guardar.isPending });
+  }, [isDirty, guardar.isPending, onStateChange]);
+
+  const faltaProveedor = intentoEnvio && !sinProveedor && !form.proveedor_id;
+  const faltaVigencia = intentoEnvio && form.tiene_carta_garantia && !form.carta_garantia_vigente_hasta;
+  const valido = esNavieraFormValido(form, sinProveedor);
 
   const submit = async () => {
-    if (!valido) return;
-    await guardar.mutateAsync({ input: form, id: existente?.id });
-    onSaved();
+    setIntentoEnvio(true);
+    if (!valido || guardar.isPending) return;
+    try {
+      await guardar.mutateAsync({ input: form, id: existente?.id });
+      onSaved();
+    } catch {
+      // onError del hook ya muestra la notificación.
+    }
   };
 
   return (
     <form
       noValidate
-      onSubmit={(e) => { e.preventDefault(); submit(); }}
+      onSubmit={(e) => { e.preventDefault(); void submit(); }}
       className="space-y-4"
     >
       {proveedores.length === 0 ? (
@@ -89,23 +104,35 @@ export function NavieraCondicionForm({ navieraId, existente, onSaved }: Props) {
           <Select value={form.proveedor_id} onValueChange={(v) => {
             if (v) setForm((actual) => ({ ...actual, proveedor_id: v }));
           }}>
-            <SelectTrigger id="nav-proveedor"><SelectValue placeholder="Selecciona proveedor tipo 'Naviera'" /></SelectTrigger>
+            <SelectTrigger id="nav-proveedor" aria-invalid={faltaProveedor || undefined}>
+              <SelectValue placeholder="Selecciona proveedor tipo 'Naviera'" />
+            </SelectTrigger>
             <SelectContent>
               {(proveedores as ProveedorOpcion[]).map((p) => (
                 <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {faltaProveedor && (
+            <p role="alert" className="mt-1 text-body-sm text-destructive">
+              Selecciona un proveedor tipo Naviera.
+            </p>
+          )}
         </div>
       )}
 
-      <fieldset disabled={sinProveedor} className="space-y-4 disabled:opacity-60">
+      <fieldset disabled={sinProveedor || guardar.isPending} className="space-y-4 disabled:opacity-60">
       {sinProveedor && (
         <p className="text-body-sm text-muted-foreground">
           Vincula primero un proveedor tipo &quot;Naviera&quot; para capturar carta garantía y demoras.
         </p>
       )}
       <NavieraCartaGarantiaFields form={form} setForm={setForm} />
+      {faltaVigencia && (
+        <p role="alert" className="text-body-sm text-destructive">
+          Captura la fecha de vigencia de la carta garantía.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
@@ -149,7 +176,7 @@ export function NavieraCondicionForm({ navieraId, existente, onSaved }: Props) {
       </fieldset>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={!valido || guardar.isPending}>
+        <Button type="submit" disabled={sinProveedor || guardar.isPending} loading={guardar.isPending}>
           {existente ? "Actualizar" : "Crear"} condiciones
         </Button>
       </div>

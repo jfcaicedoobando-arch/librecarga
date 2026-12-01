@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PackageX } from "lucide-react";
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { useVolver } from "@/hooks/shared/useVolver";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { formatNombreEntidad } from "@/lib/formatNombreEntidad";
@@ -37,7 +38,9 @@ export default function ProveedorDetalle() {
     isErrorProveedor, errorProveedor, refetchProveedor,
     isLoadingEstadoCuenta, isErrorEstadoCuenta, errorEstadoCuenta, refetchEstadoCuenta, isFetchingEstadoCuenta,
   } = useProveedorDetalleController();
-  useRegisterBreadcrumbLabel(id, proveedor?.nombre ? formatNombreEntidad(proveedor.nombre) : undefined);
+  const nombreProveedor = proveedor?.nombre ? formatNombreEntidad(proveedor.nombre) : undefined;
+  useRegisterBreadcrumbLabel(id, nombreProveedor);
+  useDocumentTitle(nombreProveedor ? `${nombreProveedor} — Proveedor` : "Proveedor");
 
   // Mismo estado de carga que el detalle de cliente (PageContainer + skeleton).
   if (isLoading) {
@@ -55,9 +58,7 @@ export default function ProveedorDetalle() {
         <PageContainer>
           <ErrorStateInline
             title="No pudimos cargar el proveedor"
-            message={errorProveedor instanceof Error
-              ? errorProveedor.message
-              : "Error desconocido al consultar la información."}
+            message={getErrorMessage(errorProveedor)}
             onRetry={() => void refetchProveedor()}
           />
         </PageContainer>

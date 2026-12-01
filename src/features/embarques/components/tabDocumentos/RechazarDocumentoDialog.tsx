@@ -29,6 +29,7 @@ export function RechazarDocumentoDialog({
   const valido = motivo.trim().length >= MIN_MOTIVO;
 
   const cerrar = () => {
+    if (pendiente) return;
     setMotivo("");
     setFallo(false);
     onOpenChange(false);
@@ -43,6 +44,7 @@ export function RechazarDocumentoDialog({
       description="Se quitará el archivo adjunto, el documento volverá a contar como faltante y se avisará a quien abrió el embarque."
       size="md"
       busy={pendiente}
+      isDirty={motivo.trim().length > 0}
       footer={(
         <>
           <Button variant="outline" onClick={cerrar} disabled={pendiente}>Cancelar</Button>
@@ -71,8 +73,12 @@ export function RechazarDocumentoDialog({
             disabled={pendiente}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
+            aria-describedby="motivo-rechazo-contador"
             placeholder="Ej. El BL está ilegible y no coincide el número de contenedor."
           />
+          <p id="motivo-rechazo-contador" className="text-body-sm text-muted-foreground tabular-nums">
+            {motivo.trim().length}/{MIN_MOTIVO} caracteres mínimos
+          </p>
         </div>
         {fallo && <p role="alert" className="text-body-sm text-destructive">No pudimos rechazar el documento. Conservamos el motivo para que puedas reintentar.</p>}
       </FormDialogSection>

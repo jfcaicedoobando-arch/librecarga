@@ -60,9 +60,8 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
   const [subirOpen, setSubirOpen] = useState(false);
   const [aEliminar, setAEliminar] = useState<FacturaEntranteRow | null>(null);
   const [aReactivar, setAReactivar] = useState<FacturaEntranteRow | null>(null);
-  // v13.508.0 — Corrección de datos declarados sin volver a subir el archivo.
   const [aCorregir, setACorregir] = useState<FacturaEntranteRow | null>(null);
-
+  const [adjuntandoId, setAdjuntandoId] = useState<string | null>(null);
 
   const filas = isError ? [] : data ?? [];
   const resumen = isError || !data ? undefined : resumirEntrantes(filas);
@@ -70,13 +69,8 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
     esNacional: (row.proveedores?.origen_proveedor ?? "Nacional") === "Nacional",
     tieneXml: chipsArchivosEntrante(row).includes("xml"),
   })).length;
-  // v13.489.0 — Segregación de funciones: operaciones entrega los archivos del
-  // agente; contabilidad sólo los consulta y captura la factura desde CxP.
   const puedeSubir = canEdit && canSubirFacturaEntranteEmbarque && Boolean(organizationId);
-  // RNF-08 (Ola 11): la RPC `adjuntar_xml_factura_entrante` admite operaciones
-  // y contabilidad (matriz ADJUNTAR_XML_FACTURA_ENTRANTE); la UI ofrece el
-  // botón exactamente a esos roles — nunca una acción que la base rechaza.
-  const puedeAdjuntar = canAdjuntarXmlFacturaEntrante && Boolean(organizationId);
+  const puedeAdjuntar = !cerrado && canAdjuntarXmlFacturaEntrante && Boolean(organizationId);
 
   const abrirArchivo = async (path: string, nombre: string) => {
     try {
@@ -87,13 +81,16 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
   };
 
   const onAdjuntarXml = async (row: FacturaEntranteRow, xml: File) => {
-    if (!organizationId) return;
-    const meta = await extraerCfdiXmlMetaDeArchivo(xml).catch(() => null);
-    // JAVASCRIPT-REACT-4J: el aviso ya lo muestra onError del hook; aquí sólo
-    // evitamos que el rechazo quede "suelto" y se reporte como falla.
-    await adjuntarXml
-      .mutateAsync({ id: row.id, xml, meta, embarqueId, organizationId })
-      .catch(() => undefined);
+    if (!organizationId || adjuntandoId) return;
+    setAdjuntandoId(row.id);
+    try {
+      const meta = await extraerCfdiXmlMetaDeArchivo(xml).catch(() => null);
+      await adjuntarXml
+        .mutateAsync({ id: row.id, xml, meta, embarqueId, organizationId })
+        .catch(() => undefined);
+    } finally {
+      setAdjuntandoId(null);
+    }
   };
 
   return (
@@ -128,6 +125,7 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
                 isAdmin,
               })}
               puedeAdjuntarXml={Boolean(puedeAdjuntar && row.estado === "por_capturar")}
+              adjuntandoId={adjuntandoId}
               puedeReactivar={canEdit && puedeReactivarEntrante({
                 estado: row.estado,
                 proveedorFacturaId: row.proveedor_factura_id,

@@ -22,7 +22,7 @@ interface Props {
 export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }: Props) {
   const { data: tiposContenedor = [] } = useTiposContenedor();
   const {
-    copias, isPending,
+    copias, isDirty, validationError, isPending,
     handleAgregar, handleQuitar, updateCampo, handleConfirmar,
   } = useDuplicarEmbarqueDialog({ embarque, open, onOpenChange });
 
@@ -31,6 +31,7 @@ export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }:
       open={open}
       onOpenChange={onOpenChange}
       busy={isPending}
+      isDirty={isDirty}
       icon={Copy}
       title={`Duplicar embarque ${embarque.expediente}`}
       description="Se crearán nuevos embarques con los mismos datos (cliente, ruta, contenedores hijos, conceptos de venta/costo, documentos). Los conceptos asignados a un contenedor específico mantienen su asignación al contenedor copiado."
@@ -47,6 +48,9 @@ export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }:
       }
     >
       <fieldset disabled={isPending} className="min-w-0 space-y-3">
+        {validationError && (
+          <p role="alert" className="text-body-sm text-destructive">{validationError}</p>
+        )}
         {copias.map((copia, idx) => (
           <CopiaContenedorRow
             key={idx}
