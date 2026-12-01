@@ -8,17 +8,18 @@ import type { CotizacionRow } from "../types";
 
 /** Los agentes son de la empresa activa; las navieras son catálogo global. */
 export function useHandoverProveedores(
-  cotizacion: Pick<CotizacionRow, "organization_id" | "agente_id" | "naviera_id">,
+  cotizacion: Pick<CotizacionRow, "organization_id" | "agente_id" | "naviera_id"> & { id?: string; modo?: string | null },
   tieneHandover: boolean,
 ) {
   const { effectiveRole } = useAuth();
   const { organizationId } = useOrganization();
   const enabled = tieneHandover && puedeVerHandover(effectiveRole, organizationId, cotizacion.organization_id);
+  const costosId = cotizacion.modo && cotizacion.modo !== "Marítimo" ? cotizacion.id : undefined;
   return useQuery({
-    queryKey: cotizaciones.handoverProveedores(organizationId, cotizacion.agente_id ?? null, cotizacion.naviera_id ?? null),
+    queryKey: [...cotizaciones.handoverProveedores(organizationId, cotizacion.agente_id ?? null, cotizacion.naviera_id ?? null), costosId ?? null],
     enabled,
     queryFn: () => enabled && organizationId
-      ? fetchHandoverProveedores(organizationId, cotizacion.agente_id, cotizacion.naviera_id)
+      ? fetchHandoverProveedores(organizationId, cotizacion.agente_id, cotizacion.naviera_id, costosId)
       : Promise.resolve(null),
   });
 }

@@ -84,7 +84,7 @@ function camposEquipo(cotizacion: CotizacionRow, tiposContenedor: NonNullable<Ti
 
 function handoverFields(
   cotizacion: CotizacionRow, createdAt: string,
-  tiposContenedor: NonNullable<TiposContenedor>, prov: { agente: string | null; naviera: string | null } | null | undefined,
+  tiposContenedor: NonNullable<TiposContenedor>, prov: { agente: string | null; naviera: string | null; transportista?: string | null } | null | undefined,
 ): Array<[string, string]> {
   return [
     ["Cliente", cotizacion.cliente_nombre || cotizacion.prospecto_empresa || "—"],
@@ -97,8 +97,14 @@ function handoverFields(
     ...camposEquipo(cotizacion, tiposContenedor),
     ["Peso", cotizacion.peso_kg == null ? "—" : `${formatNumber(cotizacion.peso_kg)} kg`],
     ["Volumen", cotizacion.volumen_m3 == null ? "—" : `${formatNumber(cotizacion.volumen_m3)} m³`],
-    ["Agente en origen", prov?.agente ?? "—"],
-    ["Naviera", prov?.naviera ?? "—"],
+    ...camposProveedor(cotizacion.modo, prov),
     ["Seguro", cotizacion.seguro ? "Sí" : "No"],
   ];
+}
+
+type Prov = { agente: string | null; naviera: string | null; transportista?: string | null } | null | undefined;
+function camposProveedor(modo: string, prov: Prov): Array<[string, string]> {
+  if (modo === "Marítimo") return [["Agente en origen", prov?.agente ?? "—"], ["Naviera", prov?.naviera ?? "—"]];
+  const etiqueta = modo === "Aéreo" ? "Aerolínea / Proveedor" : "Transportista / Proveedor";
+  return [[etiqueta, prov?.transportista || prov?.agente || "—"]];
 }
