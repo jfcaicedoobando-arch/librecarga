@@ -55,7 +55,7 @@ export async function handleListNombres(ctx: HandlerCtx, admin: AdminAccess): Pr
     ? await listarUsuariosPorOrganizacion(adminClient, orgId)
     : await listarTodosLosUsuarios(adminClient);
 
-  const result: NombreUsuarioRow[] = scoped.map((u) => ({ id: u.id, full_name: u.full_name }));
+  const result: NombreUsuarioRow[] = scoped.map((u) => ({ id: u.id, full_name: u.full_name?.trim() || nombreDesdeCorreo(u.email) }));
 
   log.finish(200, "nombres_listed", {
     user_id: callerId,
@@ -63,4 +63,12 @@ export async function handleListNombres(ctx: HandlerCtx, admin: AdminAccess): Pr
     payload: { count: result.length, scope: admin.isGlobalAdmin ? "global" : "org" },
   });
   return jsonResponse(result, 200, cors);
+}
+
+/** "valeria.zamora@x.com" → "Valeria Zamora"; sólo la parte local, nunca el correo completo. */
+export function nombreDesdeCorreo(email: string | null | undefined): string | null {
+  const local = (email ?? "").split("@")[0]?.trim();
+  if (!local) return null;
+  return local.split(/[._-]+/).filter(Boolean)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(" ") || null;
 }
