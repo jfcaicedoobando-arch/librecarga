@@ -69,3 +69,37 @@ describe("reportQueryError — errores sin mensaje", () => {
     expect(opciones.tags.error_kind).toBe("db_error");
   });
 });
+
+describe("reportQueryError — validaciones de vinculación de Compras", () => {
+  it.each([
+    "LC_CXP_VINCULO_PROVEEDOR",
+    "LC_CXP_VINCULO_MONEDA",
+    "LC_CXP_VINCULO_TC_REQUERIDO",
+    "LC_CXP_VINCULO_SOBREASIGNADO",
+  ])("conserva sólo el código aprobado %s", async (rule) => {
+    const privateText = "Folio FICTICIO-990, expediente ERP-123, importe 4321.99";
+    const raw = { code: "P0001", message: rule + ": " + privateText, details: privateText, hint: privateText };
+    reportQueryError(raw, "mutation", undefined, { payload: raw });
+    await flush();
+
+    const [error, context] = sentryMock.captureException.mock.calls[0];
+    expect(error.message).toBe("Error de base de datos (P0001)");
+    expect(error.cause).toBeUndefined();
+    expect(context.tags).toMatchObject({ pg_code: "P0001", pg_rule: rule });
+    expect(context.extra).toEqual({});
+    expect(JSON.stringify([error, context])).not.toContain(privateText);
+  });
+
+  it.each([
+    { code: "P0001", message: "LC_CXP_VINCULO_NO_REVISADO: valor interno" },
+    { code: "P0001", message: "falló LC_CXP_VINCULO_MONEDA", details: "LC_CXP_VINCULO_MONEDA" },
+    { code: "22007", message: "LC_CXP_VINCULO_MONEDA: otro SQLSTATE" },
+  ])("reporta errores sin derivar etiquetas de cadenas no autorizadas", async (raw) => {
+    reportQueryError(raw, "mutation", undefined);
+    await flush();
+
+    const [error, context] = sentryMock.captureException.mock.calls[0];
+    expect(error.message).toBe("Error de base de datos (" + raw.code + ")");
+    expect(context.tags.pg_rule).toBeUndefined();
+  });
+});
