@@ -52,7 +52,7 @@ export default function SeccionTarifasInformativas({ tarifas, onChange, validar 
             "aria-describedby": errores?.[campo] ? errorId(campo) : undefined,
           });
           const errorCampo = (campo: Campo) => errores?.[campo] && (
-            <p id={errorId(campo)} className="text-body-sm text-destructive">Tarifa {idx + 1}: {errores[campo]}.</p>
+            <p id={errorId(campo)} role="alert" className="text-body-sm text-destructive">Tarifa {idx + 1}: {errores[campo]}.</p>
           );
           return (
             <div key={t.id} role="group" aria-labelledby={`tarifa-${t.id}-titulo`} className="border rounded-md p-3 space-y-2 bg-muted/30">
