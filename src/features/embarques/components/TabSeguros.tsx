@@ -10,7 +10,8 @@ import { KpiStrip } from "@/components/shared/KpiStrip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import EmptyState from "@/components/empty/EmptyState";
 import { ConfirmDeleteAlert } from "@/features/costeo/components/ConfirmDeleteAlert";
@@ -20,22 +21,15 @@ import { useDeleteSeguro, useSegurosEmbarque } from "@/features/embarques/hooks/
 import type { SeguroEmbarque } from "@/features/embarques/services/seguros";
 import { DialogSeguroForm } from "./DialogSeguroForm";
 import { NuevaPolizaAction } from "./NuevaPolizaAction";
+import { SeguroMobileCard, VigenciaSeguroBadge } from "./seguros/SeguroMobileCard";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
-import { contarVigenciasSeguros, diasRestantesSeguro } from "@/features/embarques/domain/vigenciaSeguros";
+import { contarVigenciasSeguros } from "@/features/embarques/domain/vigenciaSeguros";
 
 interface Props {
   embarqueId: string;
   canEdit: boolean;
   tipoCambioUsd?: number | null;
   tipoCambioEur?: number | null;
-}
-
-function VigenciaBadge({ desde, hasta }: { desde: string; hasta: string }) {
-  if (diasRestantesSeguro(desde) > 0) return <Badge variant="secondary">Inicia el {formatDate(desde)}</Badge>;
-  const dias = diasRestantesSeguro(hasta);
-  if (dias < 0) return <Badge variant="destructive">Vencida</Badge>;
-  if (dias <= 7) return <Badge className="bg-warning/10 text-warning">Vence en {dias}d</Badge>;
-  return <Badge variant="secondary">Vigente · {dias}d</Badge>;
 }
 
 export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCambioEur = null }: Props) {
@@ -62,7 +56,7 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <span className="text-body-sm">{formatDate(row.original.vigencia_desde)} → {formatDate(row.original.vigencia_hasta)}</span>
-          <VigenciaBadge desde={row.original.vigencia_desde} hasta={row.original.vigencia_hasta} />
+          <VigenciaSeguroBadge desde={row.original.vigencia_desde} hasta={row.original.vigencia_hasta} />
         </div>
       ),
     },
@@ -146,34 +140,38 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : <DataTable
-            data={seguros}
-            isLoading={isLoading}
-            columns={columns}
-            rowKey={(r) => r.id}
-            density={TABLE_DENSITY.listado}
-            emptyState={
-              <div className="p-6">
-                <EmptyState
-                  icon={Shield}
-                  title="Sin pólizas registradas"
-                  description={canEdit
-                    ? "Registra la póliza de seguro de carga del embarque para que la prima entre en el P&L."
-                    : "Este embarque aún no tiene pólizas de seguro de carga."}
+          ) : (
+            <ResponsiveDataTable
+              data={seguros}
+              isLoading={isLoading}
+              columns={columns}
+              rowKey={(r) => r.id}
+              density={TABLE_DENSITY.listado}
+              mobileCard={(seguro) => (
+                <SeguroMobileCard
+                  seguro={seguro} canEdit={canEdit} isDeleting={del.isPending}
+                  onEdit={(s) => { setEditing(s); setOpen(true); }} onDelete={setDeleting}
                 />
-              </div>
-            }
-          />}
+              )}
+              emptyState={(
+                <div className="p-6">
+                  <EmptyState
+                    icon={Shield}
+                    title="Sin pólizas registradas"
+                    description={canEdit
+                      ? "Registra la póliza de seguro de carga del embarque para que la prima entre en el P&L."
+                      : "Este embarque aún no tiene pólizas de seguro de carga."}
+                  />
+                </div>
+              )}
+            />
+          )}
         </CardContent>
       </Card>
 
       <DialogSeguroForm
-        open={open}
-        onOpenChange={setOpen}
-        embarqueId={embarqueId}
-        seguro={editing}
-        tipoCambioUsd={tipoCambioUsd}
-        tipoCambioEur={tipoCambioEur}
+        open={open} onOpenChange={setOpen} embarqueId={embarqueId}
+        seguro={editing} tipoCambioUsd={tipoCambioUsd} tipoCambioEur={tipoCambioEur}
       />
 
       <ConfirmDeleteAlert

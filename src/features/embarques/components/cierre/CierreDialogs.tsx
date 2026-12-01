@@ -67,6 +67,12 @@ export function CerrarEmbarqueDialog({
           id="confirm-cerrar"
           value={confirmText}
           onChange={(e) => onConfirmTextChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && puedeConfirmar && !isPending) {
+              e.preventDefault();
+              onConfirm();
+            }
+          }}
           placeholder={palabra}
           disabled={isPending}
         />

@@ -30,15 +30,16 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
   // `demoras_auto` se deriva de la base para no ofrecer un borrado vacío.
   const existentes = useDemorasAutoExistentes(embarqueId);
   const hayDemorasAuto = (existentes.data ?? 0) > 0;
+  const busy = recalc.isPending || elim.isPending;
   const [last, setLast] = useState<DemoraDesglose | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const handleRecalcular = async () => {
+    if (busy) return;
     try {
       const res = await recalc.mutateAsync();
       setLast(res);
     } catch {
-      // El hook muestra la causa; no presentar un desglose anterior como vigente.
       setLast(null);
     }
   };
@@ -63,7 +64,7 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2 shrink-0">
-            <Button size="sm" variant="outline" onClick={handleRecalcular} disabled={recalc.isPending} className="min-h-9">
+            <Button size="sm" variant="outline" onClick={handleRecalcular} disabled={busy} className="min-h-9">
               <RefreshCw className={`size-4 mr-2 ${recalc.isPending ? 'animate-spin' : ''}`} />
               Recalcular
             </Button>
@@ -74,13 +75,13 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
                   variant="ghost"
                   className="min-h-9 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmOpen(true)}
-                  disabled={elim.isPending}
+                  disabled={busy}
                 >
                   <Trash2 className="size-4 mr-2" /> Eliminar auto
                 </Button>
                 <ConfirmActionDialog
                   open={confirmOpen}
-                  onOpenChange={(open) => { if (!open && !elim.isPending) setConfirmOpen(false); }}
+                  onOpenChange={(open) => { if (!open && !busy) setConfirmOpen(false); }}
                   title="Eliminar demoras automáticas"
                   variant="destructive"
                   confirmLabel="Eliminar"
@@ -88,12 +89,13 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
                   onConfirm={async () => {
                     try {
                       await elim.mutateAsync();
+                      setLast(null);
                       setConfirmOpen(false);
                     } catch {
                       // El hook notifica el error; mantenemos el diálogo abierto.
                     }
                   }}
-                  description={'Se eliminarán los conceptos de costo y venta marcados como "demoras_auto". Los conceptos manuales no se tocarán.'}
+                  description="Se eliminarán los conceptos de costo y venta generados automáticamente por demoras. Los conceptos manuales no se tocarán."
                 />
               </>
             )}
@@ -102,11 +104,22 @@ export function SeccionDemorasAuto({ embarqueId, canEdit }: Props) {
       </CardHeader>
       <CardContent>
         {!last && (
-          <p className="text-body text-muted-foreground">
-            {hayDemorasAuto
-              ? <>Este embarque ya tiene <strong>{existentes.data}</strong> concepto(s) de demoras automáticas aplicados. Pulsa <strong>Recalcular</strong> para ver el desglose actualizado.</>
-              : <>No hay demoras automáticas aplicadas. Pulsa <strong>Recalcular</strong> para obtener el desglose actual.</>}
-          </p>
+          existentes.isLoading ? (
+            <p className="text-body text-muted-foreground">Verificando demoras automáticas aplicadas…</p>
+          ) : existentes.isError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-body text-destructive">
+              <span>No se pudo consultar si hay demoras automáticas aplicadas.</span>
+              <Button size="sm" variant="outline" onClick={() => void existentes.refetch()} disabled={existentes.isFetching}>
+                Reintentar
+              </Button>
+            </div>
+          ) : (
+            <p className="text-body text-muted-foreground">
+              {hayDemorasAuto
+                ? <>Este embarque ya tiene <strong>{existentes.data}</strong> concepto(s) de demoras automáticas aplicados. Pulsa <strong>Recalcular</strong> para ver el desglose actualizado.</>
+                : <>No hay demoras automáticas aplicadas. Pulsa <strong>Recalcular</strong> para obtener el desglose actual.</>}
+            </p>
+          )
         )}
 
         {last?.sin_eventos && (
@@ -165,7 +178,7 @@ function DemorasResumen({ data }: { data: DemoraDesglose }) {
       {data.contenedores.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
           <Badge variant="outline">{data.contenedores.length} contenedor(es)</Badge>
-          <span>Generados con origen <code className="text-body-sm">demoras_auto</code>; aparecen en las tablas de Venta y Costo de abajo.</span>
+          <span>Aplicados como demoras automáticas en los conceptos de venta y costo del embarque.</span>
         </div>
       )}
     </div>

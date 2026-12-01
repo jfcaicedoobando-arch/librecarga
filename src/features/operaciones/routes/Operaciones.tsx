@@ -16,6 +16,7 @@ import { useOperacionesPageController } from "@/features/operaciones/hooks";
 import { useTarifasPendientesAprobacion } from "@/features/costeo/hooks/useTarifasPendientesAprobacion";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 
 // Lazy: difiere recharts (~95 KB gzip) fuera del TTI.
 const OperacionesTendenciaChart = lazy(
@@ -23,6 +24,7 @@ const OperacionesTendenciaChart = lazy(
 );
 
 export default function Operaciones() {
+  useDocumentTitle("Operaciones");
   const {
     operadorChart, setOperadorChart,
     isLoading, isError, refetch, operadores, global,

@@ -28,6 +28,7 @@ interface Props {
   row: FacturaEntranteRow;
   puedeEliminar: boolean;
   puedeAdjuntarXml: boolean;
+  adjuntandoId?: string | null;
   /** v13.494.0 — Documento rechazado que puede volver a "Por capturar". */
   puedeReactivar?: boolean;
   /** v13.508.0 — Corregir proveedor/monto/conceptos sin volver a subir. */
@@ -88,7 +89,7 @@ function IconoDocumento({ rechazada }: { rechazada: boolean }) {
 }
 
 export function FacturaEntranteItem({
-  row, puedeEliminar, puedeAdjuntarXml, puedeReactivar = false, puedeCorregir = false,
+  row, puedeEliminar, puedeAdjuntarXml, adjuntandoId, puedeReactivar = false, puedeCorregir = false,
   onVer, onAdjuntarXml, onEliminar, onReactivar, onCorregir,
 }: Props) {
   const chips = chipsArchivosEntrante(row);
@@ -143,6 +144,7 @@ export function FacturaEntranteItem({
             tieneXml={tieneXml}
             puedeEliminar={puedeEliminar}
             puedeAdjuntarXml={puedeAdjuntarXml}
+            adjuntandoId={adjuntandoId}
             puedeReactivar={puedeReactivar}
             puedeCorregir={puedeCorregir}
             onVer={onVer}
