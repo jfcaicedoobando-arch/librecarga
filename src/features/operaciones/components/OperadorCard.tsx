@@ -37,7 +37,9 @@ export const OperadorCard = memo(function OperadorCard({ operador }: { operador:
             <User className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold truncate">{nombreDesdeEmail(operador.nombre)}</p>
+            <Hint label={nombreDesdeEmail(operador.nombre)}>
+              <p className="text-sm font-semibold truncate">{nombreDesdeEmail(operador.nombre)}</p>
+            </Hint>
             <p className="text-label text-muted-foreground">
               {operador.cargasActivas} embarques activos
             </p>

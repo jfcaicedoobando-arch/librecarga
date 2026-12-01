@@ -21,11 +21,7 @@ export function visibilidadAcciones(params: {
    * comercial y finanzas veían un botón que terminaba en 42501.
    */
   puedeCrearEmbarque: boolean;
-  /**
-   * v13.823.346 — ¿el rol puede escribir cotizaciones? Espejo de
-   * `archivar_version_cotizacion`: sin esto finanzas veía "Re-cotizar" y la RPC
-   * respondía 42501.
-   */
+  /** Permiso comercial exigido por `recotizar_cotizacion`. */
   puedeRecotizar: boolean;
 }) {
   const {

@@ -21,6 +21,7 @@ vi.mock("@/components/ui/select", () => ({
 }));
 vi.mock("@/components/ui/date-picker-mx", () => ({ DatePickerMx: () => null }));
 vi.mock("@/components/shared/DataTable", () => ({ DataTable: () => <div>Tabla vacía</div>, defineColumns: (v: unknown) => v }));
+vi.mock("@/components/shared/dataTable/ResponsiveDataTable", () => ({ ResponsiveDataTable: () => <div>Tabla vacía</div> }));
 
 beforeEach(() => { mocks.isError = false; });
 

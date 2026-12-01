@@ -3,7 +3,7 @@
  * El sheet móvil tiene su propio estado local y sólo se monta en móvil.
  */
 import { useState } from "react";
-import { ChevronDown, ChevronRight, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronRight, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,24 +26,46 @@ interface Props {
   etapas: CrmEtapaRow[];
   vendedores: { id: string; email: string }[];
   activos: number;
+  clienteIdFiltro?: string | null;
+  clienteNombreFiltro?: string | null;
+  onClearClienteId?: () => void;
 }
 
 export default function OportunidadesFiltersSection({
   search, onSearchChange, filtros, onFiltrosChange,
   filtersOpen, onFiltersOpenChange, etapas, vendedores, activos,
+  clienteIdFiltro, clienteNombreFiltro, onClearClienteId,
 }: Props) {
   const isMobile = useIsMobile();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const hayAlgoActivo = activos > 0 || search.trim() !== "";
+  const hayAlgoActivo = activos > 0 || search.trim() !== "" || Boolean(clienteIdFiltro);
   const limpiarTodo = () => {
     onFiltrosChange(FILTROS_DEFAULT);
     if (search) onSearchChange("");
+    if (clienteIdFiltro) onClearClienteId?.();
   };
 
   return (
     <Card aria-label="Filtros de oportunidades">
       <CardContent className="p-3 space-y-3">
-        <OportunidadesViewChips value={filtros} onChange={onFiltrosChange} />
+        <div className="flex flex-wrap items-center gap-2">
+          <OportunidadesViewChips value={filtros} onChange={onFiltrosChange} />
+          {clienteIdFiltro && (
+            <Badge variant="secondary" className="gap-1.5 py-1 pl-2.5 pr-1 text-body-sm">
+              <span>Cliente: {clienteNombreFiltro || "seleccionado"}</span>
+              {onClearClienteId && (
+                <button
+                  type="button"
+                  onClick={onClearClienteId}
+                  aria-label="Quitar filtro de cliente"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-muted-foreground/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </Badge>
+          )}
+        </div>
         {/* Mobile */}
         <div className="space-y-2 md:hidden">
           <div className="flex gap-2">

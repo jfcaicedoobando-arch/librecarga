@@ -55,7 +55,7 @@ export function NotificacionesPopover() {
                 <Badge
                   variant="destructive"
                   aria-hidden="true"
-                  className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
+                  className="absolute top-1 right-1 md:-top-1 md:-right-1 h-4 min-w-4 px-1 text-2xs font-semibold leading-none flex items-center justify-center rounded-full tabular-nums"
                 >
                   {noLeidas > 9 ? "9+" : noLeidas}
                 </Badge>
@@ -88,7 +88,7 @@ export function NotificacionesPopover() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-2 text-xs"
+                  className="h-11 px-3 md:h-6 md:px-2 text-xs"
                   onClick={() => marcarTodasLeidas()}
                   loading={marcandoTodasLeidas}
                 >

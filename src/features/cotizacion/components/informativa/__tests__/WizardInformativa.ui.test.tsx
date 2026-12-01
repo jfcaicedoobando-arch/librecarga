@@ -41,14 +41,16 @@ describe("Cotización informativa", () => {
     expect(screen.getByRole("heading", { name: "Cotizaciones" })).toBeInTheDocument();
   });
 
-  it("distingue los campos y anuncia el primer error de la tarifa", () => {
+  it("distingue los campos y anuncia errores inline enfocando el primer campo inválido", () => {
     abrir();
-    expect(screen.getByRole("combobox", { name: /Cliente/ })).toBeInTheDocument();
+    const cliente = screen.getByRole("combobox", { name: /Cliente/ });
+    expect(cliente).toBeInTheDocument();
     expect(screen.getByLabelText(/Vigencia desde/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Vigencia hasta/)).toBeInTheDocument();
     const tarifa = screen.getByRole("group", { name: "Tarifa 1" });
     fireEvent.click(screen.getByRole("button", { name: "Guardar tarifario" }));
-    expect(within(tarifa).getByRole("textbox", { name: "Origen de la tarifa 1" })).toHaveFocus();
+    expect(cliente).toHaveFocus();
+    expect(screen.getByText("Cliente requerido.")).toBeVisible();
     expect(within(tarifa).getByText("Tarifa 1: origen requerido.")).toBeVisible();
   });
 });

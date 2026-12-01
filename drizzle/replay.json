@@ -976,5 +976,13 @@
       "0123_correcciones_auditoria_integral.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql",
+    "sha256": "84e652a4f72992e4e9017bb5470449a0eb87531ce16ff0935f3e0e3052aa5a37",
+    "replays": [
+      "0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

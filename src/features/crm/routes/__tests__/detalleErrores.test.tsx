@@ -24,6 +24,7 @@ vi.mock("@/features/crm/hooks/useLeadDetalleAcciones", () => ({
 }));
 vi.mock("@/hooks/shared", () => ({
   useDocumentTitle: () => {},
+  useVolver: () => "/crm/oportunidades",
   usePermissions: () => ({
     canTomarLead: () => false,
     canGestionarLead: () => false,
@@ -35,7 +36,7 @@ vi.mock("@/hooks/shared/useVolver", () => ({ useVolver: () => "/crm/leads" }));
 vi.mock("@/features/crm/components/oportunidadDetalle/OportunidadDetalleContent", () => ({
   OportunidadDetalleContent: () => <div>contenido</div>,
 }));
-vi.mock("@/components/shared/DetailHeader", () => ({ DetailHeader: () => <div /> }));
+vi.mock("@/components/shared/DetailHeader", () => ({ DetailHeader: ({ title }: { title?: string }) => <div>{title}</div> }));
 vi.mock("@/features/crm/components/LineageCard", () => ({ LeadLineageCard: () => <div /> }));
 vi.mock("@/features/crm/components/ActividadTimeline", () => ({ default: () => <div /> }));
 vi.mock("@/features/crm/components/leadDetalle/LeadDatosCard", () => ({ default: () => <div /> }));
@@ -111,7 +112,7 @@ describe("LeadDetalle — error vs no encontrado", () => {
   it("éxito sin registro sí muestra 'no encontrado'", () => {
     useLead.mockReturnValue({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() } satisfies Q);
     renderLead();
-    expect(screen.getByText(/Lead no encontrado/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Lead no encontrado/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/No se pudo cargar/i)).toBeNull();
   });
 });

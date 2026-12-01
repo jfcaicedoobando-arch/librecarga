@@ -47,7 +47,12 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
     setNotasNuevo("");
     setIntentoGuardar(false);
   };
-  const cerrar = () => { resetForm(); onOpenChange(false); };
+  const isDirty = Boolean(nombreSel || nombreLibre.trim() || notasNuevo.trim());
+  const cerrar = () => {
+    if (createDoc.isPending) return;
+    resetForm();
+    onOpenChange(false);
+  };
 
   useEffect(() => {
     if (nombreSel === OTRO_VALUE) nombreRef.current?.focus();
@@ -82,6 +87,7 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
       formId="form-agregar-documento"
       onSubmit={handleCrear}
       busy={createDoc.isPending}
+      isDirty={isDirty}
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={cerrar} disabled={createDoc.isPending} />

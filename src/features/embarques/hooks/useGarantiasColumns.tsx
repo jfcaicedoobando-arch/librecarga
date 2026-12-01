@@ -124,7 +124,7 @@ export function useGarantiasColumns({ embarqueId, canEdit, fechaLlegadaReal }: P
     { id: 'fLib', header: 'F. Liberación', cell: ({ row }) => row.original.fecha_liberacion ? formatDate(row.original.fecha_liberacion) : '—' },
   ]), [canEdit, editableColumns, handleChangeEstado, tiposContenedor]);
 
-  return { columns };
+  return { columns, handleChangeEstado, mutate, tiposContenedor };
 }
 
 export type { Row as GarantiaRow };

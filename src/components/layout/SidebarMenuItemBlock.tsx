@@ -4,7 +4,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { pluralS } from "@/lib/formatters";
 import { isActive, queriesHermanasDe, esExacto, type SidebarItem } from "@/components/layout/sidebarActivo";
@@ -82,7 +81,7 @@ export function SidebarMenuItemBlock({ item, items, pathname, search, collapsed,
                 viaja en el tooltip del propio botón. */}
             {collapsed && badge > 0 && (
               <span
-                aria-label={`${badge} alerta${pluralS(badge)} activa${pluralS(badge)}`}
+                aria-hidden="true"
                 className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive ring-1 ring-sidebar"
               />
             )}
@@ -90,20 +89,15 @@ export function SidebarMenuItemBlock({ item, items, pathname, search, collapsed,
           {!collapsed && <span className="flex-1 truncate">{item.title}</span>}
 
           {badge > 0 && !collapsed && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge
-                  variant="destructive"
-                  aria-label={`${badge} alerta${pluralS(badge)}`}
-                  className="ml-auto h-5 min-w-5 px-1 text-2xs font-bold rounded-full shrink-0"
-                >
-                  {badge > 99 ? "99+" : badge}
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent side="right">
+            <Badge
+              variant="destructive"
+              className="ml-auto h-5 min-w-5 px-1 text-2xs font-bold rounded-full shrink-0"
+            >
+              <span aria-hidden="true">{badge > 99 ? "99+" : badge}</span>
+              <span className="sr-only">
                 {item.badgeHint ?? `${badge} alerta${pluralS(badge)} activa${pluralS(badge)}`}
-              </TooltipContent>
-            </Tooltip>
+              </span>
+            </Badge>
           )}
         </NavLink>
       </SidebarMenuButton>

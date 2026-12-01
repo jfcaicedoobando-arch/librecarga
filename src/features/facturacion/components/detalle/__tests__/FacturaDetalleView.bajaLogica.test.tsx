@@ -15,6 +15,7 @@ vi.mock("../../refacturacion/RefacturacionTrazabilidadSection", () => ({ Refactu
 vi.mock("../FacturaDetalleActionsBar", () => ({ FacturaDetalleActionsBar: (props: Record<string, () => void>) => { mocks.acciones = props; return <button onClick={props.onTimbrarRep}>Invocar REP</button>; } }));
 vi.mock("../FacturaDetalleModales", () => ({ FacturaDetalleModales: () => <button>Confirmar operación abierta</button> }));
 vi.mock("../FacturaDetalleFooterDialogs", () => ({ FacturaDetalleFooterDialogs: ({ onEliminar }: { onEliminar: () => void }) => <button onClick={onEliminar}>Confirmar eliminación abierta</button> }));
+vi.mock("@/features/facturacion/hooks/useAmbienteEmision", () => ({ useAmbienteEmision: () => ({ data: "test" }) }));
 import { FacturaDetalleView } from "../FacturaDetalleView";
 
 type Props = ComponentProps<typeof FacturaDetalleView>;
@@ -23,7 +24,7 @@ function props(deleted_at?: string | null): Props {
   return {
     factura, canEdit: true, puedeEmitir: true, flags: deriveFacturaFlags(factura, true, { saldo: 100, pagosRepPendientes: 1 }),
     acuse: {} as Props["acuse"], eliminando: false, conceptosVivos: [], pagoRepPendiente: { id: "p1" } as Props["pagoRepPendiente"],
-    timbrarRep: { mutate: vi.fn() } as unknown as Props["timbrarRep"], handleDownload: vi.fn(), onEliminar: vi.fn(), volverHref: "/facturacion", volverLabel: "Volver", saldo: 100,
+    timbrarRep: { mutate: vi.fn(), mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false } as unknown as Props["timbrarRep"], handleDownload: vi.fn(), onEliminar: vi.fn(), volverHref: "/facturacion", volverLabel: "Volver", saldo: 100,
     dialogs: Object.fromEntries(["Pago", "Timbrar", "Enviar", "Sustituir", "Cancelar", "Eliminar", "Consultar", "Recordatorio", "Refacturar"].flatMap((name) => [[name[0].toLowerCase() + name.slice(1) + "Open", true], ["set" + name + "Open", vi.fn()]])) as Props["dialogs"],
   };
 }
@@ -46,11 +47,12 @@ describe("detalle vivo que pasa a baja con diálogos abiertos", () => {
     expect(screen.getByText("Detalle histórico")).toBeTruthy();
     expect(screen.getByText("Trazabilidad histórica")).toBeTruthy();
   });
-  it("vigente conserva la entrada a REP y a sus diálogos", () => {
+  it("vigente conserva la entrada a REP y a sus diálogos", async () => {
     const live = props(null);
     render(<FacturaDetalleView {...live} />);
     fireEvent.click(screen.getByRole("button", { name: "Invocar REP" }));
-    expect(live.timbrarRep.mutate).toHaveBeenCalledWith("p1");
+    fireEvent.click(await screen.findByRole("button", { name: "Timbrar REP" }));
+    expect(live.timbrarRep.mutateAsync).toHaveBeenCalledWith("p1");
     mocks.acciones.onRegistrarPago();
     expect(live.dialogs.setPagoOpen).toHaveBeenCalledWith(true);
   });

@@ -135,7 +135,7 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
           </p>
         )}
         {puedeReabrir && (
-          <Button variant="outline" onClick={() => dlg.setOpenReabrir(true)}>
+          <Button variant="outline" onClick={() => dlg.setOpenReabrir(true)} disabled={reabrirMut.isPending}>
             <Unlock className="mr-2 h-4 w-4" />
             Reabrir embarque
           </Button>

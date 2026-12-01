@@ -10,6 +10,7 @@
  * para no romper flujos de edición.
  */
 import { useEffect } from "react";
+import { normalizarTeclaAtajo } from "@/lib/ui/atajoTeclado";
 
 interface Params {
   currentStep: number;
@@ -42,7 +43,7 @@ export function useCotizacionKeyboardShortcuts({
     const handler = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
-      const key = e.key.toLowerCase();
+      const key = normalizarTeclaAtajo(e.key);
 
       // Ctrl/Cmd + S — guardar borrador manual.
       if (key === "s") {

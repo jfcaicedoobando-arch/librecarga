@@ -59,6 +59,7 @@ describe("CierrePeriodoCard", () => {
     expect(screen.queryByLabelText(/Motivo del retroceso/i)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /Actualizar fecha de cierre/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Confirmar cierre/i }));
 
     await waitFor(() =>
       expect(actualizarCierrePeriodo).toHaveBeenCalledWith("org-1", "2026-03-31", undefined),
@@ -82,6 +83,7 @@ describe("CierrePeriodoCard", () => {
       target: { value: "Se corrige una factura mal capturada" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Confirmar reapertura/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Reabrir periodo/i }));
 
     await waitFor(() =>
       expect(actualizarCierrePeriodo).toHaveBeenCalledWith(
@@ -106,6 +108,7 @@ describe("CierrePeriodoCard", () => {
       target: { value: "Motivo suficientemente largo" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Confirmar reapertura/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Reabrir periodo/i }));
 
     await waitFor(() => expect(notifyError).toHaveBeenCalled());
     const [, opts] = notifyError.mock.calls[0];

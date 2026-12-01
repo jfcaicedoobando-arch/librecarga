@@ -9,15 +9,17 @@
  */
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import EmptyState from "@/components/empty/EmptyState";
 import { Clock } from "lucide-react";
 import { useTabDemorasController } from "@/features/embarques/hooks/useTabDemorasController";
 import { useTiposContenedor } from "@/features/catalogos/hooks";
 import { buildDemorasColumns } from "./_sections/tabDemorasColumns";
+import { DemoraMobileCard } from "./_sections/DemoraMobileCard";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
+import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
 
 interface Props {
   embarqueId: string;
@@ -26,23 +28,25 @@ interface Props {
 }
 
 export function TabDemoras({ embarqueId, canEdit, soloConsulta = false }: Props) {
-  const { rows, isLoading, isError, isFetching, refetch, drafts, isPending, setDraft, valorActual, guardar } =
+  const { rows, isLoading, isError, isFetching, refetch, drafts, savingId, setDraft, valorActual, guardar } =
     useTabDemorasController(embarqueId);
+
+  const { guardDialog } = useDirtyGuard(Object.keys(drafts).length > 0 && !savingId);
 
   // VIS-CE-251-05: catálogo para mostrar el nombre del tipo aunque el valor
   // guardado sea un UUID.
   const { data: tiposContenedor = [] } = useTiposContenedor();
 
   const columns = useMemo(
-    () => buildDemorasColumns({ canEdit, drafts, isPending, valorActual, setDraft, guardar, tiposContenedor }),
-    [canEdit, drafts, isPending, valorActual, setDraft, guardar, tiposContenedor],
+    () => buildDemorasColumns({ canEdit, drafts, savingId, valorActual, setDraft, guardar, tiposContenedor }),
+    [canEdit, drafts, savingId, valorActual, setDraft, guardar, tiposContenedor],
   );
-
 
   if (isLoading) return <EmptyStateInline loading message="Cargando contenedores…" />;
 
   return (
     <div className="space-y-4">
+      {guardDialog}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>Demoras por contenedor</CardTitle>
@@ -61,22 +65,36 @@ export function TabDemoras({ embarqueId, canEdit, soloConsulta = false }: Props)
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : <DataTable
-            columns={columns}
-            data={rows}
-            rowKey={(r) => r.id}
-            density={TABLE_DENSITY.embebida}
-            tableClassName="w-full"
-            emptyState={
-              <div className="p-6">
-                <EmptyState
-                  icon={Clock}
-                  title="Sin contenedores"
-                  description={soloConsulta ? "No hay demoras históricas registradas." : "Agrega contenedores al embarque para capturar sus demoras."}
+          ) : (
+            <ResponsiveDataTable
+              columns={columns}
+              data={rows}
+              rowKey={(r) => r.id}
+              density={TABLE_DENSITY.embebida}
+              tableClassName="w-full"
+              mobileCard={(row) => (
+                <DemoraMobileCard
+                  row={row}
+                  canEdit={canEdit}
+                  hasDraft={Boolean(drafts[row.id])}
+                  savingId={savingId}
+                  valorActual={valorActual}
+                  setDraft={setDraft}
+                  guardar={guardar}
+                  tiposContenedor={tiposContenedor}
                 />
-              </div>
-            }
-          />}
+              )}
+              emptyState={
+                <div className="p-6">
+                  <EmptyState
+                    icon={Clock}
+                    title="Sin contenedores"
+                    description={soloConsulta ? "No hay demoras históricas registradas." : "Agrega contenedores al embarque para capturar sus demoras."}
+                  />
+                </div>
+              }
+            />
+          )}
         </CardContent>
       </Card>
     </div>

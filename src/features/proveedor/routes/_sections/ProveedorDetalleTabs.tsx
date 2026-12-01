@@ -5,6 +5,7 @@ import { DetailTabSection } from "@/components/shared/DetailTabSection";
 import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { getErrorMessage } from "@/lib/errors";
 import { ProveedorOperacionesTable } from "../../components/ProveedorOperacionesTable";
 import { ProveedorSaludTab } from "../../components/ProveedorSaludTab";
 import { ProveedorEstadoCuentaTab } from "../../components/ProveedorEstadoCuentaTab";
@@ -52,9 +53,7 @@ export function ProveedorDetalleTabs({
   const errorOperaciones = (
     <ErrorStateInline
       title="No pudimos cargar las operaciones del proveedor"
-      message={errorEstadoCuenta instanceof Error
-        ? errorEstadoCuenta.message
-        : "Error desconocido al consultar la información."}
+      message={getErrorMessage(errorEstadoCuenta)}
       onRetry={() => refetchEstadoCuenta?.()}
       retrying={isFetchingEstadoCuenta}
       className="m-6"

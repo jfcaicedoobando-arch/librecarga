@@ -28,8 +28,8 @@ export interface UseCierreDialogResult {
 }
 
 export function useCierreDialog(): UseCierreDialogResult {
-  const [openCerrar, setOpenCerrar] = useState(false);
-  const [openReabrir, setOpenReabrir] = useState(false);
+  const [openCerrar, setOpenCerrarRaw] = useState(false);
+  const [openReabrir, setOpenReabrirRaw] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [motivoReapertura, setMotivoReapertura] = useState("");
 
@@ -37,14 +37,24 @@ export function useCierreDialog(): UseCierreDialogResult {
   const puedeConfirmarReabrir = motivoReapertura.trim().length >= CIERRE_MOTIVO_MIN;
 
   const resetCerrar = useCallback(() => {
-    setOpenCerrar(false);
+    setOpenCerrarRaw(false);
     setConfirmText("");
   }, []);
 
   const resetReabrir = useCallback(() => {
-    setOpenReabrir(false);
+    setOpenReabrirRaw(false);
     setMotivoReapertura("");
   }, []);
+
+  const setOpenCerrar = useCallback((v: boolean) => {
+    if (v) setOpenCerrarRaw(true);
+    else resetCerrar();
+  }, [resetCerrar]);
+
+  const setOpenReabrir = useCallback((v: boolean) => {
+    if (v) setOpenReabrirRaw(true);
+    else resetReabrir();
+  }, [resetReabrir]);
 
   return {
     openCerrar, openReabrir, confirmText, motivoReapertura,

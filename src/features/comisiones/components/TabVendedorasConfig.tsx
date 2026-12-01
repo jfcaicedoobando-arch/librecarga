@@ -121,15 +121,24 @@ function SeccionConfig({ vendedoras, estadoUsuarios }: PropsConfig) {
   const { data: configs = [], isLoading, isError, isFetching, refetch } = useVendedorasConfig();
   const update = useUpdateVendedoraConfig();
   const [pcts, setPcts] = useState<Record<string, string>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const guardarPct = (id: string) => {
     const v = leerPorcentaje(pcts[id]);
-    if (v === null) return;
-    update.mutate({ id, changes: { porcentaje_default: v } });
+    if (v === null || savingId === id) return;
+    setSavingId(id);
+    update.mutate({ id, changes: { porcentaje_default: v } }, {
+      onSuccess: () => setPcts((prev) => { const next = { ...prev }; delete next[id]; return next; }),
+      onSettled: () => setSavingId((cur) => (cur === id ? null : cur)),
+    });
   };
 
   const toggleActiva = (id: string, activa: boolean) => {
-    update.mutate({ id, changes: { activa } });
+    if (savingId === id) return;
+    setSavingId(id);
+    update.mutate({ id, changes: { activa } }, {
+      onSettled: () => setSavingId((cur) => (cur === id ? null : cur)),
+    });
   };
 
   return (
@@ -150,6 +159,7 @@ function SeccionConfig({ vendedoras, estadoUsuarios }: PropsConfig) {
               const v = vendedoras.find((x) => x.id === c.user_id);
               const pct = pcts[c.id] ?? String(c.porcentaje_default);
               const invalido = leerPorcentaje(pct) === null;
+              const guardando = savingId === c.id;
               const errorId = `vendedora-pct-error-${c.id}`;
               return (
                 <div key={c.id} className="flex flex-wrap items-center gap-3 border rounded p-2">
@@ -163,15 +173,16 @@ function SeccionConfig({ vendedoras, estadoUsuarios }: PropsConfig) {
                     type="number" step="0.1" min="0" max="100"
                     value={pct}
                     onChange={(e) => setPcts((p) => ({ ...p, [c.id]: e.target.value }))}
+                    disabled={guardando}
                     className="w-24"
                     aria-label={`Porcentaje de comisión de ${v?.nombre ?? "vendedora"}`}
                     aria-invalid={invalido} aria-describedby={invalido ? errorId : undefined}
                   />
-                  <Button size="sm" variant="outline" onClick={() => guardarPct(c.id)} disabled={invalido || pcts[c.id] === undefined || update.isPending} aria-label={`Guardar porcentaje de comisión de ${v?.nombre || "vendedora sin identificar"}`}>
+                  <Button size="sm" variant="outline" onClick={() => guardarPct(c.id)} disabled={invalido || pcts[c.id] === undefined || guardando} loading={guardando} aria-label={`Guardar porcentaje de comisión de ${v?.nombre || "vendedora sin identificar"}`}>
                     <Save className="h-4 w-4" />
                   </Button>
                   <div className="flex items-center gap-2">
-                    <Switch checked={c.activa} onCheckedChange={(v) => toggleActiva(c.id, v)} aria-label={`Comisión activa de ${v?.nombre || "vendedora sin identificar"}`} />
+                    <Switch checked={c.activa} disabled={guardando} onCheckedChange={(val) => toggleActiva(c.id, val)} aria-label={`Comisión activa de ${v?.nombre || "vendedora sin identificar"}`} />
                     <span className="text-xs text-muted-foreground">Activa</span>
                   </div>
                   {invalido && <p id={errorId} className="w-full text-body-sm text-destructive">{ERROR_PORCENTAJE}</p>}

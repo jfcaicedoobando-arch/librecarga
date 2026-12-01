@@ -16,6 +16,7 @@ export function useTabDemorasController(embarqueId: string) {
   const { data: contenedores = [], isLoading, isError, isFetching, refetch } = useContenedoresEmbarque(embarqueId);
   const qc = useQueryClient();
   const [drafts, setDrafts] = useState<Record<string, DraftPatch>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const rows = useMemo<EditableRow[]>(
     // SAFE-CAST: `contenedores` viene de supabase/types con columnas nuevas (13.66.11) aún no regeneradas; shape compatible con EditableRow en runtime.
@@ -26,7 +27,10 @@ export function useTabDemorasController(embarqueId: string) {
   const updateMut = useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: DraftPatch }) =>
       actualizarDemorasContenedor(id, patch),
-    onMutate: () => ({ embarqueId }),
+    onMutate: (vars) => {
+      setSavingId(vars.id);
+      return { embarqueId };
+    },
     onSuccess: (_, vars) => {
       notifySuccess(undefined, { title: "Demoras del contenedor actualizadas" });
       setDrafts((d) => {
@@ -38,7 +42,8 @@ export function useTabDemorasController(embarqueId: string) {
     },
     // The trigger updates costs and full-detail budget totals, even before a
     // transport error. Refresh the submitted shipment after navigation too.
-    onSettled: (_data, _error, _variables, context) => {
+    onSettled: (_data, _error, variables, context) => {
+      setSavingId((curr) => (curr === variables.id ? null : curr));
       if (context?.embarqueId) {
         return Promise.all([
           qc.invalidateQueries({ queryKey: queryKeys.embarques.full(context.embarqueId), exact: true }),
@@ -69,9 +74,9 @@ export function useTabDemorasController(embarqueId: string) {
 
   const guardar = useCallback((id: string) => {
     const patch = drafts[id];
-    if (!patch) return;
+    if (!patch || savingId) return;
     updateMut.mutate({ id, patch });
-  }, [drafts, updateMut]);
+  }, [drafts, savingId, updateMut]);
 
   return {
     rows,
@@ -80,6 +85,7 @@ export function useTabDemorasController(embarqueId: string) {
     isFetching,
     refetch,
     drafts,
+    savingId,
     isPending: updateMut.isPending,
     setDraft,
     valorActual,

@@ -99,7 +99,9 @@ export function ArribosCard({ arribosEsteMes, isLoading, hideFinancials = false 
   return (
     <Card>
       <CardContent density="compact">
-        <div className="grid grid-cols-1 2xl:grid-cols-[auto_minmax(0,1fr)_auto] 2xl:items-center gap-4 min-w-0">
+        <div
+          className={`grid grid-cols-1 ${hideFinancials ? "2xl:grid-cols-[auto_minmax(0,1fr)]" : "2xl:grid-cols-[auto_minmax(0,1fr)_auto]"} 2xl:items-center gap-4 min-w-0`}
+        >
           <div className="flex items-center gap-2 shrink-0">
             <div className="p-2 rounded-lg bg-linear-to-br/srgb from-primary to-primary/80">
               <CalendarDays className="h-4 w-4 text-primary-foreground" />
@@ -111,7 +113,7 @@ export function ArribosCard({ arribosEsteMes, isLoading, hideFinancials = false 
             <KpiStrip
               desktopCols={hideFinancials ? 3 : 4}
               mobileStack
-              mobileCols={2}
+              mobileCols={1}
             >
               <KpiCard label="Total" value={arribosEsteMes.total} loading={isLoading} />
               <KpiCard
@@ -154,39 +156,41 @@ export function ArribosCard({ arribosEsteMes, isLoading, hideFinancials = false 
             </KpiStrip>
           </div>
 
-          <div className="flex flex-col gap-0.5 w-full 2xl:w-56 2xl:min-w-56 shrink-0">
-            {isLoading ? <Skeleton className="h-5 w-full" /> : (
-              <InfoHint
-                widthClass="w-[min(280px,calc(100vw-2rem))]"
-                popoverLabel="Cálculo de la cobertura de gastos fijos"
-                trigger={
-                  <button
-                    type="button"
-                    aria-label={`Ver cálculo de cobertura de gastos fijos (${cobertura})`}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {!sinGastos && (
-                      <Progress aria-hidden="true" value={pctBarra} className={`h-2 flex-1 ${barColor}`} />
-                    )}
-                    <span className={sinGastos ? "w-full text-center text-body-sm text-muted-foreground" : `w-12 text-right text-body-sm font-semibold tabular-nums ${pctTextColor}`}>
-                      {cobertura}
-                    </span>
-                  </button>
-                }
-                content={
-                  <CoberturaTooltipContent
-                    profitMXN={arribosEsteMes.profitMXN}
-                    gastos={gastos}
-                    faltante={faltante}
-                    sinGastos={sinGastos}
-                    perdida={perdida}
-                    pctReal={pctReal}
-                  />
-                }
-              />
-            )}
-            <p className="text-label text-muted-foreground text-center">Cobertura proyectada de gastos fijos</p>
-          </div>
+          {!hideFinancials && (
+            <div className="flex flex-col gap-0.5 w-full 2xl:w-56 2xl:min-w-56 shrink-0">
+              {isLoading ? <Skeleton className="h-5 w-full" /> : (
+                <InfoHint
+                  widthClass="w-[min(280px,calc(100vw-2rem))]"
+                  popoverLabel="Cálculo de la cobertura de gastos fijos"
+                  trigger={
+                    <button
+                      type="button"
+                      aria-label={`Ver cálculo de cobertura de gastos fijos (${cobertura})`}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {!sinGastos && (
+                        <Progress aria-hidden="true" value={pctBarra} className={`h-2 flex-1 ${barColor}`} />
+                      )}
+                      <span className={sinGastos ? "w-full text-center text-body-sm text-muted-foreground" : `w-12 text-right text-body-sm font-semibold tabular-nums ${pctTextColor}`}>
+                        {cobertura}
+                      </span>
+                    </button>
+                  }
+                  content={
+                    <CoberturaTooltipContent
+                      profitMXN={arribosEsteMes.profitMXN}
+                      gastos={gastos}
+                      faltante={faltante}
+                      sinGastos={sinGastos}
+                      perdida={perdida}
+                      pctReal={pctReal}
+                    />
+                  }
+                />
+              )}
+              <p className="text-label text-muted-foreground text-center">Cobertura proyectada de gastos fijos</p>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

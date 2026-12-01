@@ -59,8 +59,8 @@ export default function PaginationControls({
   const hasta = total && pageSize ? Math.min((page + 1) * pageSize, total) : 0;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-t bg-muted/30">
-      <div className="flex items-center gap-3">
+    <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-3 p-4 border-t bg-muted/30">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-body text-muted-foreground tabular-nums">
           Página {page + 1} de {Math.max(totalPages, 1)}
         </span>
@@ -80,7 +80,10 @@ export default function PaginationControls({
               value={String(pageSize)}
               onValueChange={(v) => onPageSizeChange(Number(v))}
             >
-              <SelectTrigger className="min-h-9 h-9 w-[110px] text-body-sm">
+              <SelectTrigger
+                aria-label="Registros por página"
+                className="min-h-11 h-11 md:min-h-9 md:h-9 w-[110px] text-body-sm"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -94,28 +97,28 @@ export default function PaginationControls({
           </div>
         )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
-          variant="outline" size="sm" className="h-10 w-10 md:h-9 md:w-9 p-0"
+          variant="outline" size="sm" className="h-11 w-11 md:h-9 md:w-9 p-0"
           aria-label="Primera página"
           disabled={enPrimera} onClick={() => onPageChange(0)}
         >
           «
         </Button>
-        <Button variant="outline" size="sm" disabled={enPrimera} onClick={() => onPageChange(page - 1)}>
+        <Button variant="outline" size="sm" className="h-11 md:h-9" disabled={enPrimera} onClick={() => onPageChange(page - 1)}>
           Anterior
         </Button>
-        <Button variant="outline" size="sm" disabled={enUltima} onClick={() => onPageChange(page + 1)}>
+        <Button variant="outline" size="sm" className="h-11 md:h-9" disabled={enUltima} onClick={() => onPageChange(page + 1)}>
           Siguiente
         </Button>
         <Button
-          variant="outline" size="sm" className="h-10 w-10 md:h-9 md:w-9 p-0"
+          variant="outline" size="sm" className="h-11 w-11 md:h-9 md:w-9 p-0"
           aria-label="Última página"
           disabled={enUltima} onClick={() => onPageChange(ultima)}
         >
           »
         </Button>
       </div>
-    </div>
+    </nav>
   );
 }

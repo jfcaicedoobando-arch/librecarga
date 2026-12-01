@@ -28,7 +28,7 @@ export const proveedorColumns: ColumnDef<ProveedorListItem, unknown>[] = defineC
       const nombre = toTitleCase(row.original.nombre ?? "");
       return (
         <Hint label={nombre}>
-          <span className="block whitespace-normal break-words leading-snug truncate">
+          <span className="block truncate leading-snug">
             {nombre}
           </span>
         </Hint>

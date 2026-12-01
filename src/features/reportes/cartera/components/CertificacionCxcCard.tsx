@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { getErrorMessage } from "@/lib/errors";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -34,14 +35,41 @@ function VistaPreviaCxc({ fecha, hoy, preview }: {
   </div>;
 }
 
+function puedeCertificarCorte(args: {
+  isPending: boolean;
+  evidencia: string;
+  conApertura: boolean;
+  huella?: string;
+  fecha: string;
+  hoy: string;
+  previewFetching: boolean;
+}): boolean {
+  if (args.isPending || args.evidencia.trim().length < 10) return false;
+  if (!args.conApertura) return true;
+  return Boolean(args.huella) && Boolean(args.fecha) && args.fecha < args.hoy && !args.previewFetching;
+}
+
 export function CertificacionCxcCard() {
   const hoy = useDiaNegocio();
   const [mes, setMes] = useState("");
   const [evidencia, setEvidencia] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const fecha = finDeMes(mes);
   const { permitido, apertura, preview, guardar } = useCertificarCorteCxc(fecha < hoy ? fecha : "");
   const huella = preview.data?.fingerprint;
   if (!permitido) return null;
+
+  const conApertura = Boolean(apertura.data);
+  const puedeEnviar = puedeCertificarCorte({
+    isPending: guardar.isPending, evidencia, conApertura, huella, fecha, hoy, previewFetching: preview.isFetching,
+  });
+
+  const confirmarCertificacion = () => {
+    if (!puedeEnviar) return;
+    const onSuccess = () => { setEvidencia(""); setConfirmOpen(false); };
+    if (!conApertura) guardar.mutate({ evidencia: evidencia.trim() }, { onSuccess });
+    else if (huella) guardar.mutate({ fecha, fingerprint: huella, evidencia: evidencia.trim() }, { onSuccess });
+  };
 
   return (
     <Card>
@@ -55,8 +83,7 @@ export function CertificacionCxcCard() {
         {apertura.isSuccess && (
           <form noValidate className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
-            if (!apertura.data) guardar.mutate({ evidencia: evidencia.trim() }, { onSuccess: () => setEvidencia("") });
-            else if (huella && fecha < hoy) guardar.mutate({ fecha, fingerprint: huella, evidencia: evidencia.trim() }, { onSuccess: () => setEvidencia("") });
+            if (puedeEnviar) setConfirmOpen(true);
           }}>
             {apertura.data ? (
               <>
@@ -70,12 +97,24 @@ export function CertificacionCxcCard() {
             <Label htmlFor="evidencia-certificacion-cxc">Referencia de conciliación</Label>
             <Input id="evidencia-certificacion-cxc" value={evidencia} onChange={(event) => setEvidencia(event.target.value)}
               minLength={10} maxLength={1000} required />
-            <Button type="submit" disabled={guardar.isPending || evidencia.trim().length < 10 ||
-              (!!apertura.data && (!huella || !fecha || fecha >= hoy || preview.isFetching))}>
+            <Button type="submit" disabled={!puedeEnviar} loading={guardar.isPending}>
               {apertura.data ? "Certificar corte de CxC" : "Registrar apertura conciliada"}
             </Button>
           </form>
         )}
+        <ConfirmActionDialog
+          open={confirmOpen}
+          onOpenChange={(o) => { if (o || !guardar.isPending) setConfirmOpen(o); }}
+          title={apertura.data ? "Confirmar certificación de corte CxC" : "Confirmar apertura conciliada"}
+          description={
+            apertura.data
+              ? `Se certificará el corte mensual de cuentas por cobrar al ${formatDate(fecha)} con la referencia capturada.`
+              : "Se registrará la apertura conciliada para iniciar el historial de cortes de CxC."
+          }
+          confirmLabel={apertura.data ? "Certificar corte" : "Registrar apertura"}
+          isPending={guardar.isPending}
+          onConfirm={confirmarCertificacion}
+        />
       </CardContent>
     </Card>
   );

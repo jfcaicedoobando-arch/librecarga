@@ -8,7 +8,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import EmptyState from "@/components/empty/EmptyState";
 import { ShieldCheck, RefreshCw } from "lucide-react";
 import {
@@ -18,6 +18,7 @@ import {
 import { useContenedoresEmbarque } from "@/features/embarques/hooks";
 import { diffDias } from "./garantias/garantiasUtils";
 import { GarantiasKpiCards } from "./garantias/GarantiasKpiCards";
+import { GarantiaMobileCard } from "./garantias/GarantiaMobileCard";
 import { useGarantiasColumns, type GarantiaRow } from "@/features/embarques/hooks/useGarantiasColumns";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -58,7 +59,7 @@ export function TabGarantias({ embarqueId, canEdit, fechaLlegadaReal, soloConsul
     return Math.round(suma / liberados.length);
   }, [rows]);
 
-  const { columns } = useGarantiasColumns({ embarqueId, canEdit, fechaLlegadaReal });
+  const { columns, handleChangeEstado, mutate, tiposContenedor } = useGarantiasColumns({ embarqueId, canEdit, fechaLlegadaReal });
   const refrescarMut = useRefrescarGarantiasDesdeTarifa(embarqueId);
 
   if (isLoading) return <EmptyStateInline loading message="Cargando garantías…" />;
@@ -114,12 +115,22 @@ export function TabGarantias({ embarqueId, canEdit, fechaLlegadaReal, soloConsul
           )}
         </CardHeader>
         <CardContent className="p-0">
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={rows}
             rowKey={(r) => r.id}
             density={TABLE_DENSITY.embebida}
             tableClassName="w-full"
+            mobileCard={(row) => (
+              <GarantiaMobileCard
+                row={row}
+                canEdit={canEdit}
+                tiposContenedor={tiposContenedor}
+                onChangeEstado={handleChangeEstado}
+                onUpdateMonto={(id, monto) => mutate({ id, monto_deposito_usd: monto })}
+                onUpdateReferencia={(id, ref) => mutate({ id, referencia_deposito: ref })}
+              />
+            )}
             emptyState={
               <div className="p-6">
                 <EmptyState

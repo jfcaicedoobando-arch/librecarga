@@ -28,6 +28,7 @@ import { cargarEmisorReporte } from "@/pdf/emisor";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { usePeriodoMesUrl } from "@/features/profit/hooks/usePeriodoMesUrl";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { getErrorMessage } from "@/lib/errors";
 import { usePdfExport } from "@/hooks/shared";
 import { Table, TableHeader, TableBody } from "@/components/ui/table";
 import { DetailTableRow } from "@/components/shared/DetailTable";
@@ -108,7 +109,7 @@ export function TabVsReal() {
 
       {error ? (
         <ErrorStateInline
-          message={(error as Error).message}
+          message={getErrorMessage(error)}
           onRetry={() => { void refetch(); }}
           retrying={isFetching}
         />

@@ -869,6 +869,13 @@
       "when": 1795838400000,
       "tag": "0123_correcciones_auditoria_integral",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796078318269,
+      "tag": "0124_crm_vincular_adopta_moneda_oportunidad_vacia",
+      "breakpoints": true
     }
   ]
 }

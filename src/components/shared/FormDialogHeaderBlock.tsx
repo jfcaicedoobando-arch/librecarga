@@ -25,7 +25,7 @@ export function FormDialogHeaderBlock({
 }: Props) {
   const showStepper = stepper !== undefined && stepper.totalSteps > 1;
   return (
-    <DialogHeader className="pl-6 pr-20 pt-6 pb-4 border-b space-y-3">
+    <DialogHeader className="pl-4 sm:pl-6 pr-14 sm:pr-20 pt-5 sm:pt-6 pb-4 border-b space-y-3">
       <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
           <div className="shrink-0 h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">

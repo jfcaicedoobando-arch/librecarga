@@ -5,11 +5,12 @@
  * Extraída de `TesoreriaConciliacion.tsx` para respetar el límite de 200
  * líneas por archivo (baseline de arquitectura). Sólo presentación.
  */
-import type { ChangeEvent, RefObject } from "react";
+import { useState, type ChangeEvent, type RefObject } from "react";
 import { Upload, Sparkles, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { toleranciaMonto, TOLERANCIA_DIAS } from "@/lib/domain/tolerancia";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -105,6 +106,7 @@ export function ConciliacionToolbar({
                 variant={!cuentaId || importando ? "outline" : "default"}
                 onClick={() => fileRef.current?.click()}
                 disabled={!cuentaId || importando}
+                loading={importando}
               >
                 <Upload className="h-4 w-4 mr-2" />
                 {importando ? "Importando…" : "Importar XLSX/CSV"}
@@ -127,6 +129,7 @@ type ConciliarProps = Pick<Props, "cuentaId" | "estado" | "pendientesCount" | "p
 function ConciliarCoincidencias({
   moneda, cuentaId, estado, pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos,
 }: ConciliarProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const filtroOcultaPendientes = (estado === "Conciliado" || estado === "Ignorado")
     && pendientesCount === 0 && (pendientesCuenta ?? 0) > 0;
   const ayudaAuto = moneda
@@ -138,9 +141,10 @@ function ConciliarCoincidencias({
       <Hint label={ayudaAuto}>
         <Button
           variant="outline"
-          onClick={onConciliarExactos}
+          onClick={() => { if (!isAutoConciliando) setConfirmOpen(true); }}
           aria-describedby={filtroOcultaPendientes ? "conciliacion-filtro-pendientes" : undefined}
           disabled={!cuentaId || isAutoConciliando || pendientesCount === 0}
+          loading={isAutoConciliando}
         >
           <Sparkles className="h-4 w-4 mr-2 text-primary" />
           {isAutoConciliando ? "Conciliando…" : "Conciliar coincidencias únicas"}
@@ -151,6 +155,19 @@ function ConciliarCoincidencias({
           Cambia el filtro a Pendientes para revisar coincidencias.
         </p>
       )}
+      <ConfirmActionDialog
+        open={confirmOpen}
+        onOpenChange={(o) => { if (o || !isAutoConciliando) setConfirmOpen(o); }}
+        title="Conciliar coincidencias únicas"
+        description={`Se conciliarán automáticamente los movimientos pendientes (${pendientesCount}) que tengan una coincidencia única dentro de la tolerancia configurada.`}
+        confirmLabel="Conciliar"
+        isPending={isAutoConciliando}
+        onConfirm={() => {
+          if (isAutoConciliando) return;
+          onConciliarExactos();
+          setConfirmOpen(false);
+        }}
+      />
     </>
   );
 }

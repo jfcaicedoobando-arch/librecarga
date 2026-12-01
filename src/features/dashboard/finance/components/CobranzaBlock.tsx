@@ -39,7 +39,7 @@ export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
         <CardTitle>Cobranza — Antigüedad de saldos</CardTitle>
         <Button variant="link" size="sm" asChild className="h-auto p-0 text-body-sm">
             <Link to="/cobranza" className="flex items-center gap-1">
-              Ver cartera <ArrowRight className="h-3 w-3" />
+              Ver cartera <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           </Button>
       </CardHeader>
@@ -49,7 +49,7 @@ export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
         ) : totalAging === 0 ? (
           <EmptyStateInline icon={PartyPopper} message="Sin saldo vencido" className="py-4" />
         ) : (
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {CUBETAS_VENCIDAS.map((cubeta) => {
               const value = aging.buckets[cubeta];
               const pct = totalAging > 0 ? (value / totalAging) * 100 : 0;
@@ -97,7 +97,7 @@ export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
                   as="li"
                   href={`/facturacion/${f.id}`}
                   ariaLabel={`Abrir factura ${f.numero}`}
-                  className="px-3 py-2 text-body flex items-center gap-3 hover:bg-muted/50 transition-colors"
+                  className="px-3 py-2.5 min-h-11 text-body flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 hover:bg-muted/50 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-medium truncate">{f.numero}</p>
@@ -105,13 +105,15 @@ export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
                       {f.cliente_nombre}
                     </p>
                   </div>
-                  <span className="text-body tabular-nums font-semibold">
-                    {formatCurrency(f.saldo, f.moneda)}
-                  </span>
-                  <Badge variant="outline" className="text-label border-destructive/40 text-destructive">
-                    {f.dias_vencido} d
-                  </Badge>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-body tabular-nums font-semibold whitespace-nowrap">
+                      {formatCurrency(f.saldo, f.moneda)}
+                    </span>
+                    <Badge variant="outline" className="text-label border-destructive/40 text-destructive whitespace-nowrap">
+                      {f.dias_vencido} d
+                    </Badge>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  </div>
                 </DrilldownRow>
               ))}
             </ul>

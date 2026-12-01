@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { TabGarantias } from "../TabGarantias";
 import { TabTracking } from "../TabTracking";
@@ -23,6 +24,7 @@ vi.mock("@/features/embarques/hooks/useGarantiasColumns", () => ({
 }));
 vi.mock("@/hooks/shared", () => ({
   usePermissions: () => ({ canEdit: false }),
+  useIsMobile: () => false,
 }));
 vi.mock("../tracking/TrackingNuevoEventoForm", () => ({
   TrackingNuevoEventoForm: () => null,
@@ -36,7 +38,7 @@ it("reintenta garantías y contenedores por separado", () => {
   const reintentarContenedores = vi.fn();
   garantias.mockReturnValue({ isError: true, refetch: reintentarGarantias });
   contenedores.mockReturnValue({ isError: true, refetch: reintentarContenedores });
-  const view = render(<TabGarantias embarqueId="emb" canEdit={false} />);
+  const view = render(<MemoryRouter><TabGarantias embarqueId="emb" canEdit={false} /></MemoryRouter>);
 
   expect(screen.getByRole("alert")).toHaveTextContent("No se pudieron consultar las garantías");
   expect(screen.queryByText("Sin garantías registradas")).not.toBeInTheDocument();
@@ -44,7 +46,7 @@ it("reintenta garantías y contenedores por separado", () => {
   expect(reintentarGarantias).toHaveBeenCalledOnce();
 
   garantias.mockReturnValue({ data: [] });
-  view.rerender(<TabGarantias embarqueId="emb" canEdit={false} />);
+  view.rerender(<MemoryRouter><TabGarantias embarqueId="emb" canEdit={false} /></MemoryRouter>);
   expect(screen.getByRole("alert")).toHaveTextContent("No se pudieron consultar los contenedores");
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(reintentarContenedores).toHaveBeenCalledOnce();

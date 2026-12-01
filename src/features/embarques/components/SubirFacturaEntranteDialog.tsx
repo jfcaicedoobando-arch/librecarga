@@ -87,11 +87,22 @@ export function SubirFacturaEntranteDialog({ open, onOpenChange, embarqueId, org
   };
 
 
+  const isDirty = Boolean(
+    form.pdf
+    || form.xml
+    || form.proveedor
+    || form.nota.trim()
+    || form.montoDeclarado != null
+    || form.conceptosSeleccionados.length > 0
+    || form.sinCostoCapturado,
+  );
+
   return (
     <FormDialogShell
       open={open}
       onOpenChange={(v) => { if (!v) cerrar(); }}
       busy={subir.isPending}
+      isDirty={isDirty}
       icon={Inbox}
       title="Subir factura de proveedor al buzón"
       description="Los proveedores mexicanos envían PDF y XML: adjunta ambos en un solo documento. Contabilidad lo capturará como factura de proveedor."

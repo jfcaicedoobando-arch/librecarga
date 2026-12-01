@@ -64,6 +64,7 @@ export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
       navigate("/crm/oportunidades");
     } catch {
       // useEliminarOportunidad ya notifica el error en onError.
+      return false;
     }
   };
 
@@ -116,6 +117,7 @@ export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
 
   return {
     handleEliminar,
+    eliminando: eliminar.isPending,
     crearCotizacion,
     crearCotPending: crearCot.isPending || (!tieneCliente && prospectoLoading),
     puedeCotizar: enCotizacion && (tieneCliente || puedeCotizarProspecto),

@@ -54,7 +54,9 @@ export function buildPrimary(props: FacturaActionsBarProps): DetalleActionItem |
   if (canEdit && flags.repPendiente && !flags.estaCancelada) {
     return {
       id: "rep", label: "Timbrar REP", icon: Stamp,
-      onClick: props.onTimbrarRep, loading: props.timbrarRepPending,
+      onClick: () => { if (!props.timbrarRepPending) props.onTimbrarRep(); },
+      loading: props.timbrarRepPending,
+      disabled: props.timbrarRepPending,
     };
   }
   if (!flags.sinTimbrar && !flags.estaCancelada) {

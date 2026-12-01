@@ -35,6 +35,54 @@ function valoresIniciales(tipo: TipoCargo, cargo: CargoTarifario | null) {
   };
 }
 
+function esMontoValido(raw: string): boolean {
+  const n = Number(raw);
+  return raw.trim().length > 0 && Number.isFinite(n) && n >= 0;
+}
+
+function CargoConceptoField({ tipo, concepto, setConcepto, invalido }: {
+  tipo: TipoCargo; concepto: string; setConcepto: (v: string) => void; invalido: boolean;
+}) {
+  if (tipo === "fob") {
+    return (
+      <div className="space-y-1 md:col-span-2">
+        <Label htmlFor="cargo-concepto">Concepto</Label>
+        <Input id="cargo-concepto" value={concepto} aria-invalid={invalido || undefined} onChange={(e) => setConcepto(e.target.value)} />
+        {invalido && <p role="alert" className="text-body-sm text-destructive">Captura el concepto del cargo.</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="md:col-span-2">
+      <ConceptoNavieraSelect value={concepto} onChange={setConcepto} />
+      {invalido && <p role="alert" className="mt-1 text-body-sm text-destructive">Selecciona un concepto.</p>}
+    </div>
+  );
+}
+
+function CargoEntidadField({
+  tipo, entidad, setEntidad, entidades, disabled, invalida, cargando, error, reintentando, onRetry,
+}: {
+  tipo: TipoCargo; entidad: string; setEntidad: (v: string) => void;
+  entidades: { id: string; nombre: string }[]; disabled: boolean; invalida: boolean;
+  cargando: boolean; error: boolean; reintentando: boolean; onRetry: () => void;
+}) {
+  return (
+    <div className="space-y-1 md:col-span-2">
+      <Label htmlFor="cargo-entidad">{tipo === "fob" ? "Agente" : "Naviera"}</Label>
+      <Select value={entidad} onValueChange={setEntidad} disabled={disabled}>
+        <SelectTrigger id="cargo-entidad" aria-invalid={invalida || undefined} aria-describedby={invalida ? "cargo-entidad-error" : undefined}>
+          <SelectValue placeholder="Selecciona" />
+        </SelectTrigger>
+        <SelectContent>{entidades.map((e) => <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>)}</SelectContent>
+      </Select>
+      {invalida && <p id="cargo-entidad-error" role="alert" className="text-body-sm text-destructive">Selecciona {tipo === "fob" ? "un agente" : "una naviera"}.</p>}
+      <EstadoCatalogoCargo tipo={tipo} cargando={cargando} sinOpciones={entidades.length === 0}
+        error={error} reintentando={reintentando} onRetry={onRetry} />
+    </div>
+  );
+}
+
 export function CargoFormDialog({ tipo, orgId, cargo, onClose, onSaved }: Props) {
   const catalogo = useQuery({ queryKey: costeo.tarifario.entidades(tipo), queryFn: () => listarEntidadesCargo(tipo) });
   const entidades = catalogo.data ?? [];
@@ -43,28 +91,27 @@ export function CargoFormDialog({ tipo, orgId, cargo, onClose, onSaved }: Props)
   const [entidad, setEntidad] = useState(ini.entidad);
   const [concepto, setConcepto] = useState(ini.concepto);
   const [monto, setMonto] = useState(ini.monto);
-  const [montoVacio, setMontoVacio] = useState(false);
+  const [intentoGuardar, setIntentoGuardar] = useState(false);
   const montoRef = useRef<HTMLInputElement>(null);
   const [moneda, setMoneda] = useState(ini.moneda);
   const [unidad, setUnidad] = useState(ini.unidad);
   const [aplicaIva, setAplicaIva] = useState(ini.aplicaIva);
   const [busy, setBusy] = useState(false);
 
+  const montoValido = esMontoValido(monto);
+  const entidadInvalida = intentoGuardar && !entidad;
+  const conceptoInvalido = intentoGuardar && !concepto.trim();
+  const montoInvalido = intentoGuardar && !montoValido;
+  const isDirty = JSON.stringify({ entidad, concepto, monto, moneda, unidad, aplicaIva }) !== JSON.stringify(ini);
+
   const guardar = async () => {
     if (busy) return;
-    if (!monto.trim()) {
-      setMontoVacio(true);
-      montoRef.current?.focus();
-      return;
-    }
-    const n = Number(monto);
-    if (!entidad || !concepto.trim() || !Number.isFinite(n) || n < 0) {
-      notifyError(undefined, { title: "Revisa el cargo", description: "Completa el " + (tipo === "fob" ? "agente" : "naviera") + ", concepto y un monto válido.", method: "CargoFormDialog.validar" });
-      return;
-    }
+    setIntentoGuardar(true);
+    if (!montoValido) { montoRef.current?.focus(); return; }
+    if (!entidad || !concepto.trim()) return;
     setBusy(true);
     try {
-      await guardarCargo(tipo, orgId, { entidad_id: entidad, concepto: concepto.trim(), monto: n, moneda, unidad: unidad.trim() || null, aplica_iva: aplicaIva }, cargo?.id);
+      await guardarCargo(tipo, orgId, { entidad_id: entidad, concepto: concepto.trim(), monto: Number(monto), moneda, unidad: unidad.trim() || null, aplica_iva: aplicaIva }, cargo?.id);
       notifySuccess(undefined, { title: "Cargo guardado" });
       onSaved();
       onClose();
@@ -76,27 +123,21 @@ export function CargoFormDialog({ tipo, orgId, cargo, onClose, onSaved }: Props)
   };
 
   return (
-    <FormDialogShell open onOpenChange={(o) => { if (!o) onClose(); }} icon={Receipt} busy={busy}
+    <FormDialogShell open onOpenChange={(o) => { if (!o && !busy) onClose(); }} icon={Receipt} busy={busy} isDirty={isDirty}
       title={cargo ? "Editar cargo" : "Nuevo cargo"}
       footer={<>
         <Button variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
-        <Button onClick={() => void guardar()} disabled={busy || (sinOpciones && !entidad)}>
+        <Button onClick={() => void guardar()} disabled={busy || (sinOpciones && !entidad)} loading={busy}>
           {busy ? "Guardando cargo…" : "Guardar"}
         </Button>
       </>}>
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-1 md:col-span-2">
-          <Label htmlFor="cargo-entidad">{tipo === "fob" ? "Agente" : "Naviera"}</Label>
-          <Select value={entidad} onValueChange={setEntidad} disabled={sinOpciones || busy}>
-            <SelectTrigger id="cargo-entidad"><SelectValue placeholder="Selecciona" /></SelectTrigger>
-            <SelectContent>{entidades.map((e) => <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>)}</SelectContent>
-          </Select>
-          <EstadoCatalogoCargo tipo={tipo} cargando={catalogo.isLoading} sinOpciones={sinOpciones}
-            error={catalogo.isError} reintentando={catalogo.isFetching} onRetry={() => void catalogo.refetch()} />
-        </div>
-        {tipo === "fob"
-          ? <div className="space-y-1 md:col-span-2"><Label htmlFor="cargo-concepto">Concepto</Label><Input id="cargo-concepto" value={concepto} onChange={(e) => setConcepto(e.target.value)} /></div>
-          : <div className="md:col-span-2"><ConceptoNavieraSelect value={concepto} onChange={setConcepto} /></div>}
+        <CargoEntidadField
+          tipo={tipo} entidad={entidad} setEntidad={setEntidad} entidades={entidades}
+          disabled={sinOpciones || busy} invalida={entidadInvalida} cargando={catalogo.isLoading}
+          error={catalogo.isError} reintentando={catalogo.isFetching} onRetry={() => void catalogo.refetch()}
+        />
+        <CargoConceptoField tipo={tipo} concepto={concepto} setConcepto={setConcepto} invalido={conceptoInvalido} />
         <div className="space-y-1">
           <Label htmlFor="cargo-monto">Monto</Label>
           <Input
@@ -105,11 +146,11 @@ export function CargoFormDialog({ tipo, orgId, cargo, onClose, onSaved }: Props)
             inputMode="decimal"
             value={monto}
             required
-            aria-invalid={montoVacio || undefined}
-            aria-describedby={montoVacio ? "cargo-monto-error" : undefined}
-            onChange={(e) => { setMonto(e.target.value); setMontoVacio(false); }}
+            aria-invalid={montoInvalido || undefined}
+            aria-describedby={montoInvalido ? "cargo-monto-error" : undefined}
+            onChange={(e) => setMonto(e.target.value)}
           />
-          {montoVacio && <p id="cargo-monto-error" role="alert" className="text-body-sm text-destructive">
+          {montoInvalido && <p id="cargo-monto-error" role="alert" className="text-body-sm text-destructive">
             Captura el monto. Escribe 0 si el cargo no tiene costo.
           </p>}
         </div>

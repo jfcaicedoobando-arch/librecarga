@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/FormField";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { formatDate } from "@/lib/formatters";
 import { Lock, Save, Unlock } from "lucide-react";
 import { useConfiguracion, useConfigValue } from "@/features/configuracion/hooks/useConfiguracion";
@@ -22,6 +23,24 @@ import { CierrePeriodoMotivoField, MOTIVO_MIN_LARGO } from "./CierrePeriodoMotiv
 const CATEGORIA = "contabilidad";
 const CLAVE = "cierre_periodo_fecha";
 
+function getCierreCopy(guardada: string, fecha: string) {
+  const esReapertura = Boolean(guardada && !fecha);
+  const labelBoton = esReapertura
+    ? "Confirmar reapertura"
+    : guardada && fecha !== guardada
+      ? "Actualizar fecha de cierre"
+      : "Guardar cierre";
+  return {
+    esReapertura,
+    labelBoton,
+    dialogTitle: esReapertura ? "Confirmar reapertura de periodo" : "Confirmar cierre de periodo",
+    dialogDescription: esReapertura
+      ? "Se reabrirán todos los periodos contables cerrados y quedará registrado en bitácora."
+      : `El periodo contable quedará cerrado hasta el ${formatDate(fecha, "dd/MM/yyyy")}.`,
+    dialogConfirm: esReapertura ? "Reabrir periodo" : "Confirmar cierre",
+  };
+}
+
 export default function CierrePeriodoCard() {
   const { isSuccess } = useConfiguracion();
   const guardada = useConfigValue<string>(CATEGORIA, CLAVE, "");
@@ -31,6 +50,7 @@ export default function CierrePeriodoCard() {
   const [motivo, setMotivo] = useState("");
   const [motivoError, setMotivoError] = useState<string | undefined>();
   const [inicializado, setInicializado] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const prevOrgRef = useRef(organizationId);
 
   useEffect(() => {
@@ -56,10 +76,12 @@ export default function CierrePeriodoCard() {
     onExito: () => {
       setMotivo("");
       setMotivoError(undefined);
+      setConfirmOpen(false);
     },
   });
 
   const guardar = (valor: string) => {
+    if (mutation.isPending) return;
     if (esRetroceso(valor)) {
       const motivoLimpio = motivo.trim();
       if (motivoLimpio.length < MOTIVO_MIN_LARGO) {
@@ -68,10 +90,16 @@ export default function CierrePeriodoCard() {
       }
     }
     setMotivoError(undefined);
-    mutation.mutate(valor);
+    setConfirmOpen(true);
+  };
+
+  const confirmarGuardar = () => {
+    if (mutation.isPending) return;
+    mutation.mutate(fecha);
   };
 
   const mostrarMotivo = esRetroceso(fecha);
+  const copy = getCierreCopy(guardada, fecha);
 
   return (
     <Card>
@@ -119,9 +147,9 @@ export default function CierrePeriodoCard() {
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => guardar(fecha)} disabled={mutation.isPending || (!fecha && !guardada)}>
+          <Button onClick={() => guardar(fecha)} disabled={mutation.isPending || (!fecha && !guardada)} loading={mutation.isPending}>
             <Save className="h-4 w-4 mr-2" aria-hidden="true" />
-            {guardada && !fecha ? "Confirmar reapertura" : guardada && fecha !== guardada ? "Actualizar fecha de cierre" : "Guardar cierre"}
+            {copy.labelBoton}
           </Button>
           {guardada && fecha !== "" ? (
             <Button
@@ -134,6 +162,16 @@ export default function CierrePeriodoCard() {
             </Button>
           ) : null}
         </div>
+        <ConfirmActionDialog
+          open={confirmOpen}
+          onOpenChange={(o) => { if (o || !mutation.isPending) setConfirmOpen(o); }}
+          title={copy.dialogTitle}
+          description={copy.dialogDescription}
+          variant={mostrarMotivo ? "destructive" : "default"}
+          confirmLabel={copy.dialogConfirm}
+          isPending={mutation.isPending}
+          onConfirm={confirmarGuardar}
+        />
       </CardContent>
     </Card>
   );

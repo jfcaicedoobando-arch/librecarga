@@ -133,6 +133,17 @@ BEGIN
 
     -- Candado de moneda: la oportunidad objetivo ya existe con moneda propia,
     -- si difiere de la cotización el vínculo dejaría valores cruzados.
+    IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text
+       AND EXISTS (SELECT 1 FROM public.crm_oportunidades oa
+                   WHERE oa.id = v_op_id AND COALESCE(oa.monto_estimado, 0) = 0
+                     AND oa.valor_real IS NULL AND oa.monto_meta IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM public.cotizaciones ca
+                       WHERE ca.oportunidad_id = v_op_id AND ca.deleted_at IS NULL
+                         AND ca.id <> p_cotizacion_id) THEN
+      -- Oportunidad sin valor: adopta la moneda de la primera cotización.
+      UPDATE public.crm_oportunidades SET moneda = v_cot_moneda::text WHERE id = v_op_id;
+      v_op_moneda := v_cot_moneda::text;
+    END IF;
     IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text THEN
       RAISE EXCEPTION 'LC_CRM_MONEDA_INCOMPATIBLE: la cotización está en % y la oportunidad ya tiene registrada la moneda %. Corrige la moneda de la cotización o vincúlala a una oportunidad en %, o crea una oportunidad nueva.',
         v_cot_moneda, v_op_moneda, v_cot_moneda
@@ -172,7 +183,18 @@ BEGIN
     FOR UPDATE OF o;
 
     IF v_op_id IS NOT NULL THEN
-      IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text THEN
+      IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text
+       AND EXISTS (SELECT 1 FROM public.crm_oportunidades oa
+                   WHERE oa.id = v_op_id AND COALESCE(oa.monto_estimado, 0) = 0
+                     AND oa.valor_real IS NULL AND oa.monto_meta IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM public.cotizaciones ca
+                       WHERE ca.oportunidad_id = v_op_id AND ca.deleted_at IS NULL
+                         AND ca.id <> p_cotizacion_id) THEN
+      -- Oportunidad sin valor: adopta la moneda de la primera cotización.
+      UPDATE public.crm_oportunidades SET moneda = v_cot_moneda::text WHERE id = v_op_id;
+      v_op_moneda := v_cot_moneda::text;
+    END IF;
+    IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text THEN
         RAISE EXCEPTION 'LC_CRM_MONEDA_INCOMPATIBLE: la cotización está en % y la oportunidad abierta del prospecto ya tiene registrada la moneda %. Corrige la moneda de la cotización o vincúlala a una oportunidad en %, o crea una oportunidad nueva.',
           v_cot_moneda, v_op_moneda, v_cot_moneda
           USING ERRCODE = '22023';

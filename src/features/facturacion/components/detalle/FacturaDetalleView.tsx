@@ -1,6 +1,8 @@
 /** FacturaDetalleView — vista pura de la factura ya resuelta. */
 import { esFacturaVigenteParaOperar } from "../../domain/facturaVigencia";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { FacturaRepConfirmModal } from "./FacturaRepConfirmModal";
+import { useTimbrarRepConfirm } from "@/features/facturacion/hooks/useTimbrarRepConfirm";
 import { FacturaDetalleFooterDialogs } from "@/features/facturacion/components/detalle/FacturaDetalleFooterDialogs";
 import { FacturaDetalleActionsBar } from "@/features/facturacion/components/detalle/FacturaDetalleActionsBar";
 import { FacturaDetalleHeader } from "@/features/facturacion/components/detalle/FacturaDetalleHeader";
@@ -73,9 +75,8 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
 
   const acuseCancelacionStatus = factura.acuse_cancelacion_status ?? null;
   const cancellationStatus = factura.cancellation_status ?? null;
-  const handleTimbrarRep = () => {
-    if (vigente && canEdit && pagoRepPendiente) timbrarRep.mutate(pagoRepPendiente.id);
-  };
+  const repConfirm = useTimbrarRepConfirm(vigente, canEdit, pagoRepPendiente, timbrarRep);
+  const abrirSiVigente = (setter: (v: boolean) => void) => () => { if (vigente) setter(true); };
 
   return (
     <PageContainer>
@@ -107,15 +108,15 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
                 eliminando={eliminando}
                 puedeEliminarBorrador={puedeEliminarBorrador}
                 timbrarRepPending={timbrarRep.isPending}
-                onTimbrar={() => { if (vigente) setTimbrarOpen(true); }}
-                onEnviarEmail={() => { if (vigente) setEnviarOpen(true); }}
-                onRegistrarPago={() => { if (vigente) setPagoOpen(true); }}
-                onTimbrarRep={handleTimbrarRep}
-                onSustituir={() => { if (vigente) setSustituirOpen(true); }}
-                onRefacturar={() => { if (vigente) setRefacturarOpen(true); }}
-                onCancelar={() => { if (vigente) setCancelarOpen(true); }}
-                onEliminar={() => { if (vigente) setEliminarOpen(true); }}
-                onConsultar={() => { if (vigente) setConsultarOpen(true); }}
+                onTimbrar={abrirSiVigente(setTimbrarOpen)}
+                onEnviarEmail={abrirSiVigente(setEnviarOpen)}
+                onRegistrarPago={abrirSiVigente(setPagoOpen)}
+                onTimbrarRep={repConfirm.solicitar}
+                onSustituir={abrirSiVigente(setSustituirOpen)}
+                onRefacturar={abrirSiVigente(setRefacturarOpen)}
+                onCancelar={abrirSiVigente(setCancelarOpen)}
+                onEliminar={abrirSiVigente(setEliminarOpen)}
+                onConsultar={abrirSiVigente(setConsultarOpen)}
                 onDownload={handleDownload}
               />
             }
@@ -158,27 +159,23 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
       />}
 
       {vigente && <FacturaDetalleFooterDialogs
-        facturaId={factura.id}
-        numero={factura.numero}
-        eliminarOpen={eliminarOpen}
-        setEliminarOpen={setEliminarOpen}
-        eliminando={eliminando}
-        onEliminar={onEliminar}
-        consultarOpen={consultarOpen}
-        setConsultarOpen={setConsultarOpen}
-        recordatorioOpen={recordatorioOpen}
-        setRecordatorioOpen={setRecordatorioOpen}
+        facturaId={factura.id} numero={factura.numero}
+        eliminarOpen={eliminarOpen} setEliminarOpen={setEliminarOpen} eliminando={eliminando} onEliminar={onEliminar}
+        consultarOpen={consultarOpen} setConsultarOpen={setConsultarOpen}
+        recordatorioOpen={recordatorioOpen} setRecordatorioOpen={setRecordatorioOpen}
         recordatorio={{
-          factura_id: factura.id,
-          numero: factura.numero,
-          total: Number(factura.total ?? 0),
-          saldo: saldoFactura,
-          moneda: factura.moneda,
-          dias_vencido: calcularDiasVencidoFactura(factura.fecha_vencimiento) ?? 0,
-          fecha_vencimiento: factura.fecha_vencimiento,
-          cliente_nombre: factura.cliente_nombre,
+          factura_id: factura.id, numero: factura.numero, total: Number(factura.total ?? 0), saldo: saldoFactura,
+          moneda: factura.moneda, dias_vencido: calcularDiasVencidoFactura(factura.fecha_vencimiento) ?? 0,
+          fecha_vencimiento: factura.fecha_vencimiento, cliente_nombre: factura.cliente_nombre,
         }}
       />}
+      {vigente && (
+        <FacturaRepConfirmModal
+          open={repConfirm.open} onOpenChange={repConfirm.setOpen}
+          factura={factura} pago={pagoRepPendiente}
+          timbrarRep={timbrarRep} onConfirm={repConfirm.confirmar}
+        />
+      )}
     </PageContainer>
   );
 }

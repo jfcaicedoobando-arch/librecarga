@@ -4,6 +4,7 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
+import { Hint } from "@/components/shared/Hint";
 import { getStatusVisual } from "@/lib/status/statusRegistry";
 import { labelEstadoEmbarque } from "@/features/embarques/constants/estadoEmbarqueLabels";
 import { cn } from "@/lib/utils";
@@ -134,7 +135,11 @@ export function EmbarqueDetalleTabsBar({
       <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-3">
         {(folio || estadoVisual) && (
           <div className="flex shrink-0 items-center gap-2 lg:border-r lg:border-border/70 lg:pr-3">
-            {folio && <span className="max-w-[180px] truncate font-mono text-body-sm font-semibold text-foreground">{folio}</span>}
+            {folio && (
+              <Hint label={folio}>
+                <span className="max-w-[180px] truncate font-mono text-body-sm font-semibold text-foreground">{folio}</span>
+              </Hint>
+            )}
             {estadoVisual && (
               <Badge className={cn("shrink-0 px-2 py-0.5 text-label font-medium", getStatusVisual("embarque", estadoVisual).badgeClass)}>
                 {labelEstadoEmbarque(estadoVisual)}

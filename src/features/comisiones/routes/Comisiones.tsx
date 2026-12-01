@@ -14,11 +14,12 @@ import {
 } from "@/components/ui/select";
 import { useQueryStates, parseAsString, parseAsStringLiteral } from "nuqs";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { useComisionesDevengadas, useUsuariosVendedores } from "@/features/comisiones/hooks";
 import { useVendedorasEmailWarning } from "@/features/comisiones/hooks/useVendedorasEmailWarning";
 import { buildComisionesColumns, comisionSearchAccessor, comisionesSorters } from "@/features/comisiones/components/comisionesColumns";
+import { ComisionMobileCard } from "@/features/comisiones/components/ComisionMobileCard";
 import { TabLiquidaciones } from "@/features/comisiones/components/TabLiquidaciones";
 import { AlertaComisionesPendientes } from "@/features/comisiones/components/AlertaComisionesPendientes";
 import { TabVendedorasConfig } from "@/features/comisiones/components/TabVendedorasConfig";
@@ -30,7 +31,7 @@ import { useTabsParam } from "@/hooks/shared/useTabsParam";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { FILTRO_ANCHO } from "@/lib/ui/filterWidths";
-import { useDocumentTitle } from "@/hooks/shared";
+import { useDocumentTitle, type ChipItem } from "@/hooks/shared";
 
 const COMISIONES_TABS = ["devengadas", "liquidaciones", "config"] as const;
 const ESTADO_VALUES = ["todos", "Devengada", "Liquidada", "Cancelada", "Por recuperar"] as const;
@@ -74,6 +75,16 @@ export default function Comisiones() {
     sorters: comisionesSorters,
   });
 
+  const serverChips: ChipItem[] = [
+    ...(server.v !== "todas" ? [{
+      key: "v",
+      label: `Vendedora: ${vendedoras.find((x) => x.id === server.v)?.nombre ?? server.v}`,
+      onRemove: () => setVendedora("todas"),
+    }] : []),
+    ...(server.estado !== "todos" ? [{ key: "estado", label: `Estado: ${server.estado}`, onRemove: () => setEstado("todos") }] : []),
+    ...(server.m ? [{ key: "m", label: `Periodo: ${server.m}`, onRemove: () => setPeriodo("") }] : []),
+  ];
+
   return (
     <PageContainer>
       <PageHeader
@@ -81,84 +92,59 @@ export default function Comisiones() {
         description="Comisiones devengadas al cobrar facturas y liquidaciones a vendedoras"
       />
 
-      <CargaGuard
-        isLoading={isLoading}
-        isError={isError}
-        onRetry={refetch}
-        errorTitle="No se pudieron cargar las comisiones"
-        errorDescription="Ocurrió un error al obtener las comisiones devengadas. Intenta de nuevo."
-      >
-        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-          <ScrollableTabsList activeValue={tab} aria-label="Secciones de comisiones">
-            <TabsTrigger value="devengadas" className="gap-1.5">
-              Devengadas
-              <Badge variant="neutral" size="sm">{comisiones.length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="liquidaciones">Liquidaciones</TabsTrigger>
-            <TabsTrigger value="config">Configuración</TabsTrigger>
-          </ScrollableTabsList>
+      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <ScrollableTabsList activeValue={tab} aria-label="Secciones de comisiones">
+          <TabsTrigger value="devengadas" className="gap-1.5">
+            Devengadas
+            <Badge variant="neutral" size="sm">{comisiones.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="liquidaciones">Liquidaciones</TabsTrigger>
+          <TabsTrigger value="config">Configuración</TabsTrigger>
+        </ScrollableTabsList>
 
-          <TabsContent value="devengadas" className="space-y-4">
-            <AlertaComisionesPendientes />
-            <ComisionesKpis
-              kpis={kpis}
-              loading={kpisLoading}
-              error={kpisError}
-              onRetry={() => { void refetchKpis(); }}
-            />
+        <TabsContent value="devengadas" className="space-y-4">
+          <AlertaComisionesPendientes />
+          <ComisionesKpis kpis={kpis} loading={kpisLoading} error={kpisError} onRetry={() => { void refetchKpis(); }} />
 
-            <UnifiedFiltersBar
-              search={paged.search}
-              onSearchChange={paged.setSearch}
-              searchPlaceholder="Buscar factura, cliente o expediente…"
-              primary={
-                <>
-                  <Select value={server.v} onValueChange={setVendedora}>
-                    <SelectTrigger className={FILTRO_ANCHO.mdAuto} aria-label="Vendedora">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todas">Todas las vendedoras</SelectItem>
-                      {vendedoras.map((v) => (
-                        <SelectItem key={v.id} value={v.id}>{v.nombre}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select value={server.estado} onValueChange={(v) => setEstado(v as EstadoUrl)}>
-                    <SelectTrigger className={FILTRO_ANCHO.mdAuto} aria-label="Estado">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ESTADO_VALUES.map((e) => (
-                        <SelectItem key={e} value={e}>
-                          {e === "todos" ? "Todos los estados" : e}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <MonthPickerMx
-                    value={server.m}
-                    onChange={setPeriodo}
-                    className="w-52 max-w-full md:w-[180px]"
-                  />
-                </>
-              }
-              chips={paged.activeChips}
-              activeCount={
-                paged.activeCount +
-                (server.v !== "todas" ? 1 : 0) +
-                (server.estado !== "todos" ? 1 : 0) +
-                (server.m ? 1 : 0)
-              }
-              onClearAll={() => {
-                paged.resetAll();
-                setServer({ v: null, estado: null, m: null });
-              }}
-            />
+          <UnifiedFiltersBar
+            search={paged.search}
+            onSearchChange={paged.setSearch}
+            searchPlaceholder="Buscar factura, cliente o expediente…"
+            primary={
+              <>
+                <Select value={server.v} onValueChange={setVendedora}>
+                  <SelectTrigger className={FILTRO_ANCHO.mdAuto} aria-label="Vendedora"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todas">Todas las vendedoras</SelectItem>
+                    {vendedoras.map((v) => <SelectItem key={v.id} value={v.id}>{v.nombre}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={server.estado} onValueChange={(v) => setEstado(v as EstadoUrl)}>
+                  <SelectTrigger className={FILTRO_ANCHO.mdAuto} aria-label="Estado"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ESTADO_VALUES.map((e) => (
+                      <SelectItem key={e} value={e}>{e === "todos" ? "Todos los estados" : e}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <MonthPickerMx value={server.m} onChange={setPeriodo} className="w-52 max-w-full md:w-[180px]" />
+              </>
+            }
+            chips={[...paged.activeChips, ...serverChips]}
+            activeCount={paged.activeCount + serverChips.length}
+            onClearAll={() => { paged.resetAll(); setServer({ v: null, estado: null, m: null }); }}
+          />
 
+          <CargaGuard
+            isLoading={isLoading}
+            isError={isError}
+            onRetry={refetch}
+            errorTitle="No se pudieron cargar las comisiones"
+            errorDescription="Ocurrió un error al obtener las comisiones devengadas. Intenta de nuevo."
+          >
             <Card>
               <CardContent density="flush">
-                <DataTable<ComisionDevengada>
+                <ResponsiveDataTable<ComisionDevengada>
                   columns={columns}
                   data={paged.rows}
                   isLoading={paged.isLoading}
@@ -171,25 +157,26 @@ export default function Comisiones() {
                   onSortChange={paged.setSort}
                   pagination={{ ...paged.pagination, hideWhenSinglePage: true }}
                   density={TABLE_DENSITY.listado}
+                  mobileCard={(c) => <ComisionMobileCard row={c} />}
                 />
               </CardContent>
             </Card>
-          </TabsContent>
+          </CargaGuard>
+        </TabsContent>
 
-          <TabsContent value="liquidaciones">
-            <TabLiquidaciones vendedoras={vendedoras} />
-          </TabsContent>
+        <TabsContent value="liquidaciones">
+          <TabLiquidaciones vendedoras={vendedoras} />
+        </TabsContent>
 
-          <TabsContent value="config">
-            <TabVendedorasConfig vendedoras={vendedoras} estadoUsuarios={{
-              cargando: usuariosVendedores.isLoading,
-              error: usuariosVendedores.isError,
-              consultando: usuariosVendedores.isFetching,
-              reintentar: () => void usuariosVendedores.refetch(),
-            }} />
-          </TabsContent>
-        </Tabs>
-      </CargaGuard>
+        <TabsContent value="config">
+          <TabVendedorasConfig vendedoras={vendedoras} estadoUsuarios={{
+            cargando: usuariosVendedores.isLoading,
+            error: usuariosVendedores.isError,
+            consultando: usuariosVendedores.isFetching,
+            reintentar: () => void usuariosVendedores.refetch(),
+          }} />
+        </TabsContent>
+      </Tabs>
     </PageContainer>
   );
 }
