@@ -5,6 +5,7 @@ import { PanelLeft } from "lucide-react";
 
 import { useIsMobile } from "@/hooks/shared";
 import { cn } from "@/lib/utils";
+import { normalizarTeclaAtajo } from "@/lib/ui/atajoTeclado";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -77,7 +78,7 @@ const SidebarProvider = ({ ref, defaultOpen = true, open: openProp, onOpenChange
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        event.key.toLowerCase() !== SIDEBAR_KEYBOARD_SHORTCUT ||
+        normalizarTeclaAtajo(event.key) !== SIDEBAR_KEYBOARD_SHORTCUT ||
         !(event.metaKey || event.ctrlKey) ||
         event.altKey
       ) {

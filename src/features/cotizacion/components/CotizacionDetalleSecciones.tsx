@@ -9,6 +9,7 @@ import {
   AccionCrearEmbarque,
 } from "@/features/cotizacion/components/CotizacionDetalleAccionesBotones";
 import type { AppRole } from "@/types/appRole";
+import { APROBAR_TARIFA_COTIZACION, hasRole } from "@/lib/access/permissionMatrix";
 import { AutorizacionCotizacion } from "@/features/cotizacion/components/autorizacion/AutorizacionCotizacion";
 import { esAutorizadorCotizacion, requiereAutorizacionParaAvanzar } from "@/features/cotizacion/domain/autorizacionCotizacion";
 import { BadgeClienteDeCasa } from "@/components/shared/BadgeClienteDeCasa";
@@ -120,7 +121,7 @@ function resolverAcciones({ estado, total, rol, creadaPor, usuarioActual, esPros
     tieneOportunidad,
     tieneVenta: Number(total) > 0,
     puedeCrearEmbarque: acciones.crearEmbarque && !fiscalPendiente,
-    puedeRecotizar: puedeEscribirCotizaciones(rol),
+    puedeRecotizar: hasRole(APROBAR_TARIFA_COTIZACION, rol),
   });
 
   return { acciones, visibilidad };

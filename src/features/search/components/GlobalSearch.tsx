@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useDeferredValue, useMemo, useRef } f
 import { useNavigate, useLocation } from "react-router";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { atajoBusquedaGlobal, atajoCrmPalette } from "@/lib/ui/atajoTeclado";
+import { atajoBusquedaGlobal, atajoCrmPalette, normalizarTeclaAtajo } from "@/lib/ui/atajoTeclado";
 import {
   CommandDialog,
   CommandEmpty,
@@ -44,7 +44,7 @@ export function GlobalSearch() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+      if ((e.metaKey || e.ctrlKey) && normalizarTeclaAtajo(e.key) === "k") {
         e.preventDefault();
         setOpen((estaAbierto) => !estaAbierto);
       }

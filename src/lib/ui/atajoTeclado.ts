@@ -5,6 +5,11 @@
  * usuario veía una tecla que no existe en su teclado.
  */
 
+/** Los listeners globales también pueden recibir eventos sintéticos sin tecla. */
+export function normalizarTeclaAtajo(tecla: unknown): string | undefined {
+  return typeof tecla === "string" ? tecla.toLowerCase() : undefined;
+}
+
 /** ¿El navegador corre en macOS/iOS? Defensivo ante entornos sin `navigator`. */
 export function esMac(nav?: { platform?: string; userAgent?: string }): boolean {
   const n = nav ?? (typeof navigator !== "undefined" ? navigator : undefined);
