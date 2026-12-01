@@ -81,7 +81,7 @@ export function BandaKPIs({ kpis, periodo, fuente, topDeudores, topAcreedores, p
 
   return (
     <>
-      <KpiStrip desktopCols={4}>
+      <KpiStrip desktopCols={3} mobileStack>
         <KpiCard
           label="Ingresos del periodo"
           value={importeEjecutivo(kpis.ingresos_mxn, kpis.eerr_incompleto)}

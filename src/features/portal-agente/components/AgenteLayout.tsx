@@ -41,15 +41,7 @@ function isActive(href: string, pathname: string) {
 }
 
 function computeInitials(source: string): string {
-  return (
-    source
-      .split(" ")
-      .map((w) => w[0])
-      .filter(Boolean)
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "?"
-  );
+  return source.split(" ").map((w) => w[0]).filter(Boolean).join("").slice(0, 2).toUpperCase() || "?";
 }
 
 function useAgenteBreadcrumbs(pathname: string, labels: Record<string, string>): PortalCrumb[] {
@@ -89,6 +81,12 @@ export default function AgenteLayout() {
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
+      <a
+        href="#agente-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
+      >
+        Ir al contenido principal
+      </a>
       <header className="border-b bg-card sticky top-0 z-50 shadow-card">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14 sm:h-16 gap-2">
           <Link to="/agente" className="flex items-center min-w-0 xl:max-w-[260px]">
@@ -148,13 +146,6 @@ export default function AgenteLayout() {
           </div>
         </div>
 
-        {orgName && (
-          <div className="xl:hidden border-t bg-muted/30 px-3 py-1 flex items-center gap-1.5 text-label text-muted-foreground">
-            <Building2 className="h-3 w-3 shrink-0" />
-            <span className="truncate font-medium text-foreground">{orgName}</span>
-          </div>
-        )}
-
         <nav aria-label="Portal del agente" className="xl:hidden border-t bg-card/80 px-2 py-1 flex items-center gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_0,black_calc(100%-20px),transparent_100%)]">
           {NAV.map((item) => {
             const active = isActive(item.href, location.pathname);
@@ -163,11 +154,11 @@ export default function AgenteLayout() {
                 key={item.href}
                 to={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap ${
+                className={`flex items-center gap-1.5 min-h-11 px-3 py-2 rounded text-xs font-medium whitespace-nowrap ${
                   active ? "bg-accent/10 text-accent" : "text-muted-foreground"
                 }`}
               >
-                <item.icon className="h-3.5 w-3.5" />
+                <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {item.label}
               </Link>
             );
@@ -175,11 +166,18 @@ export default function AgenteLayout() {
         </nav>
       </header>
 
+      {orgName && (
+        <div className="sm:hidden border-b bg-muted/30 px-4 py-1.5 flex items-center gap-1.5 text-label text-muted-foreground">
+          <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate font-medium text-foreground">{orgName}</span>
+        </div>
+      )}
+
       <div className="hidden sm:block">
         <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
       </div>
 
-      <main className="flex-1">
+      <main id="agente-main" className="flex-1">
         <PageContainer noSpacing>
           <Outlet />
         </PageContainer>

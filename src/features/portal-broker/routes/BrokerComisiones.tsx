@@ -5,9 +5,12 @@ import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DataTable, defineColumns } from "@/components/shared/DataTable";
+import { defineColumns } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { dateColumn, moneyColumn } from "@/components/shared/dataTable/columnBuilders";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { useDocumentTitle } from "@/hooks/shared";
+import { formatDate } from "@/lib/formatters";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import type { ComisionBrokerFila } from "../services/brokerPortal";
 import { estatusVisible, totalesComisiones } from "../domain/totalesComisiones";
@@ -69,14 +72,39 @@ export default function BrokerComisiones() {
           <Total label="Liquidada por pagar" monto={t.liquidado} isLoading={q.isLoading} />
           <Total label="Pagada" monto={t.pagado} isLoading={q.isLoading} />
         </div>
-        <DataTable
+        <ResponsiveDataTable
           columns={columns}
           data={filas}
           isLoading={q.isLoading}
           rowKey={(f) => f.id}
-          emptyIcon={Wallet}
-          emptyMessage="Aún no tienes comisiones."
-          emptyHint="Las comisiones se generan y actualizan conforme tus clientes pagan sus facturas."
+          emptyState={(
+            <EmptyStateInline
+              icon={Wallet}
+              message="Aún no tienes comisiones."
+              hint="Las comisiones se generan y actualizan conforme tus clientes pagan sus facturas."
+            />
+          )}
+          mobileCard={(f) => {
+            const estatus = estatusVisible(f);
+            return (
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-body truncate">{f.empresa}</p>
+                    <p className="text-body-sm text-muted-foreground truncate">{f.organizacion}</p>
+                  </div>
+                  <Badge variant={badgeVariant(estatus)} className="shrink-0">{estatus}</Badge>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
+                  <span className="text-muted-foreground">
+                    {f.fecha ? formatDate(f.fecha) : "—"} · Factura: <span className="font-mono text-foreground">{f.factura || "—"}</span>
+                  </span>
+                  <span className="font-semibold tabular-nums">{formatCurrency(Number(f.comision_mxn), "MXN")}</span>
+                </div>
+                <DesgloseComisionBroker desglose={f.desglose} />
+              </div>
+            );
+          }}
         />
       </CargaGuard>
     </div>
