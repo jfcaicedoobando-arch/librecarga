@@ -16,6 +16,7 @@ vi.mock("../../refacturacion/RefacturacionTrazabilidadSection", () => ({ Refactu
 vi.mock("../FacturaDetalleActionsBar", () => ({ FacturaDetalleActionsBar: (props: Record<string, () => void>) => { mocks.acciones = props; return <button onClick={props.onTimbrarRep}>Invocar REP</button>; } }));
 vi.mock("../FacturaDetalleModales", () => ({ FacturaDetalleModales: ({ factura, pagoOpen }: { factura: FacturaDetalle; pagoOpen: boolean }) => pagoOpen ? <button>Confirmar pago {factura.id}</button> : null }));
 vi.mock("../FacturaDetalleFooterDialogs", () => ({ FacturaDetalleFooterDialogs: ({ onEliminar }: { onEliminar: () => void }) => <button onClick={onEliminar}>Confirmar eliminación abierta</button> }));
+vi.mock("@/features/facturacion/hooks/useAmbienteEmision", () => ({ useAmbienteEmision: () => ({ data: "test" }) }));
 import { FacturaDetalleView } from "../FacturaDetalleView";
 
 type Props = ComponentProps<typeof FacturaDetalleView>;

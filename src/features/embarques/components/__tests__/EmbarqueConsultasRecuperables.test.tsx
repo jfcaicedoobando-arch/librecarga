@@ -24,6 +24,7 @@ vi.mock("@/features/embarques/hooks/useGarantiasColumns", () => ({
 }));
 vi.mock("@/hooks/shared", () => ({
   usePermissions: () => ({ canEdit: false }),
+  useIsMobile: () => false,
 }));
 vi.mock("../tracking/TrackingNuevoEventoForm", () => ({
   TrackingNuevoEventoForm: () => null,

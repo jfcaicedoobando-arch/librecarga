@@ -36,7 +36,7 @@ vi.mock("@/hooks/shared/useVolver", () => ({ useVolver: () => "/crm/leads" }));
 vi.mock("@/features/crm/components/oportunidadDetalle/OportunidadDetalleContent", () => ({
   OportunidadDetalleContent: () => <div>contenido</div>,
 }));
-vi.mock("@/components/shared/DetailHeader", () => ({ DetailHeader: () => <div /> }));
+vi.mock("@/components/shared/DetailHeader", () => ({ DetailHeader: ({ title }: { title?: string }) => <div>{title}</div> }));
 vi.mock("@/features/crm/components/LineageCard", () => ({ LeadLineageCard: () => <div /> }));
 vi.mock("@/features/crm/components/ActividadTimeline", () => ({ default: () => <div /> }));
 vi.mock("@/features/crm/components/leadDetalle/LeadDatosCard", () => ({ default: () => <div /> }));
