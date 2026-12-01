@@ -31,28 +31,30 @@ export function GraficoEERR12m({ data }: Props) {
         ) : data.length < 2 ? (
           <EmptyStateInline icon={LineChartIcon} message="No hay suficientes datos para graficar la tendencia." hint="Se necesitan al menos 2 periodos." />
         ) : (
-        <div className="h-64" role="img" aria-label="Gráfica de estado de resultados de los últimos 12 meses en MXN">
-          <p className="text-label font-medium text-muted-foreground mb-1">Cifras en MXN</p>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="periodo" tick={CHART_TICK} tickLine={false} />
-              <YAxis tick={CHART_TICK} tickLine={false} width={56} tickFormatter={(v) => formatCompactNumber(v)} />
-              <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
-              <Legend itemSorter={(item) => ["ingresos", "costos", "utilidad"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
-              <Bar dataKey="ingresos" name="Ingresos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="costos" name="Costos" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
-              <Line
-                type="monotone"
-                dataKey="utilidad"
-                name="Utilidad"
-                stroke="hsl(var(--accent))"
-                strokeWidth={2.5}
-                dot={{ r: 3 }}
-                activeDot={{ r: 5 }}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+        <div className="space-y-1">
+          <p className="text-label font-medium text-muted-foreground">Cifras en MXN</p>
+          <div className="h-64" role="img" aria-label="Gráfica de estado de resultados de los últimos 12 meses en MXN">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="periodo" tick={CHART_TICK} tickLine={false} />
+                <YAxis tick={CHART_TICK} tickLine={false} width={56} tickFormatter={(v) => formatCompactNumber(v)} />
+                <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
+                <Legend itemSorter={(item) => ["ingresos", "costos", "utilidad"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
+                <Bar dataKey="ingresos" name="Ingresos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="costos" name="Costos" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                <Line
+                  type="monotone"
+                  dataKey="utilidad"
+                  name="Utilidad"
+                  stroke="hsl(var(--accent))"
+                  strokeWidth={2.5}
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 5 }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
         </div>
         )}
       </CardContent>

@@ -140,7 +140,6 @@ export default function DashboardEjecutivoPage() {
             deudoresSinValuar={data.vencimientos.cobranzaMayor30.sin_valuar}
             acreedoresSinValuar={data.vencimientos.cxpProximos7.sin_valuar}
           />
-          <BandaKPIsEficiencia analysis={financialAnalysis} error={financialAnalysisError} loading={financialAnalysisLoading} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <div className="lg:col-span-2"><GraficoEERR12m data={data.eerr12m} /></div>
             <SaldosBancosCard cuentas={data.tesoreria.cuentas} />
@@ -154,9 +153,11 @@ export default function DashboardEjecutivoPage() {
           <MiniFlujoCard flujo={data.flujo} />
         </>
       )}
-      {(isLoading || Boolean(error) || !data) && (
-        <BandaKPIsEficiencia analysis={financialAnalysis} error={financialAnalysisError} loading={financialAnalysisLoading} />
-      )}
+      <BandaKPIsEficiencia
+        analysis={financialAnalysis}
+        error={financialAnalysisError}
+        loading={financialAnalysisLoading}
+      />
     </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MemoryRouter } from "react-router";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -51,16 +51,15 @@ describe("Indicadores financieros", () => {
     aging.mockReturnValue(reporteAging);
   });
 
-  it("mantiene separados los importes pendientes y muestra el saldo aprobado en EUR", async () => {
+  it("mantiene separados los importes pendientes y muestra el saldo aprobado en EUR", () => {
     render(<MemoryRouter><TooltipProvider><Compras /></TooltipProvider></MemoryRouter>);
-    const aprobar = screen.getByRole("link", { name: /Por aprobar/ });
+    const aprobarCard = screen.getByRole("link", { name: /Por aprobar/ }).closest(".relative")!;
     const detalle = [formatCurrency(1000, "MXN"), formatCurrency(100, "USD")].join(" · ");
-    expect(aprobar).toHaveTextContent([formatCurrencyCompact(1000, "MXN"), formatCurrencyCompact(100, "USD")].join(" · "));
-    fireEvent.focus(within(aprobar).getByText("2"));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(detalle);
-    expect(aprobar).not.toHaveTextContent(formatCurrency(1100, "MXN"));
-    const pagar = screen.getByRole("link", { name: /Por pagar/ });
-    expect(pagar).toHaveTextContent(formatCurrencyCompact(85, "EUR"));
+    expect(aprobarCard).toHaveTextContent([formatCurrencyCompact(1000, "MXN"), formatCurrencyCompact(100, "USD")].join(" · "));
+    expect(aprobarCard).toHaveTextContent(detalle);
+    expect(aprobarCard).not.toHaveTextContent(formatCurrency(1100, "MXN"));
+    const pagarCard = screen.getByRole("link", { name: /Por pagar/ }).closest(".relative")!;
+    expect(pagarCard).toHaveTextContent(formatCurrencyCompact(85, "EUR"));
   });
 
   it("oculta las cifras cacheadas y pausa la exportación hasta recuperar Antigüedad", () => {

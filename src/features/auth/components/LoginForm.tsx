@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { signInWithEmail, resolveLandingRoute } from "@/features/auth/services";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,8 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
   const [capsOn, setCapsOn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,10 +37,13 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
     // crudo en inglés de Supabase Auth con campos vacíos).
     if (!email.trim() || !password) {
       setLoginError("Ingresa tu email y tu contraseña.");
+      if (!email.trim()) emailRef.current?.focus();
+      else passwordRef.current?.focus();
       return;
     }
     if (!EMAIL_RE.test(email.trim())) {
       setLoginError("Escribe un email válido (ej. usuario@empresa.com).");
+      emailRef.current?.focus();
       return;
     }
     setLoading(true);
@@ -69,19 +74,21 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
           // el mensaje envuelve a dos líneas (default: icono fijo en top-4).
           className="[&>svg]:top-1/2 [&>svg]:-translate-y-1/2"
         >
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{loginError}</AlertDescription>
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
+          <AlertDescription id="login-error">{loginError}</AlertDescription>
         </Alert>
       )}
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
         <Input
+          ref={emailRef}
           id="email"
           type="email"
           placeholder="usuario@empresa.com"
           value={email}
           onChange={(e) => { setEmail(e.target.value); onEmailChange?.(e.target.value); if (loginError) setLoginError(null); }}
           aria-invalid={Boolean(loginError)}
+          aria-describedby={loginError ? "login-error" : undefined}
           required
           autoComplete="email"
         />
@@ -89,12 +96,13 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="password">Contraseña</Label>
-          <Button type="button" variant="link" size="sm" onClick={onForgotPassword} className="h-auto py-1 px-0 text-xs">
+          <Button type="button" variant="link" size="sm" onClick={onForgotPassword} className="h-auto min-h-11 sm:min-h-0 py-2 sm:py-1 px-0 text-xs">
             ¿Olvidaste tu contraseña?
           </Button>
         </div>
         <div className="relative">
           <Input
+            ref={passwordRef}
             id="password"
             type={showPwd ? "text" : "password"}
             placeholder="Tu contraseña"
@@ -103,6 +111,7 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
             onKeyUp={(e) => setCapsOn(e.getModifierState && e.getModifierState("CapsLock"))}
             onKeyDown={(e) => setCapsOn(e.getModifierState && e.getModifierState("CapsLock"))}
             aria-invalid={Boolean(loginError)}
+            aria-describedby={loginError ? "login-error" : undefined}
             required
             /* Ola 9 · B2: el inicio de sesión no impone la política (usuarios
                antiguos pueden tener contraseñas más cortas); la política vive en

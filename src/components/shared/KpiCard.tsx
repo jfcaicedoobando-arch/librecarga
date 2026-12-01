@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
@@ -25,30 +24,14 @@ interface KpiCardProps {
   sublabel?: string;
   /** Ayuda contextual (icono de info + tooltip junto al label). */
   hint?: string;
-  /** Tooltip nativo sobre el valor. Útil cuando el valor viene en notación
-   *  compacta (p.ej. "USD 1.2M") y se quiere mostrar el valor completo. */
+  /** Descripción completa accesible para valores compactos (p.ej. "USD 1.2M"). */
   valueTooltip?: string;
   onClick?: () => void;
-  /** Si se pasa, la card se envuelve en un `<Link to={...}>` (react-router). */
+  /** Si se pasa, la card activa un stretched `<Link to={...}>` (react-router). */
   to?: string;
   loading?: boolean;
   className?: string;
   children?: React.ReactNode;
-}
-
-function interactiveCardProps(interactive: boolean, onClick?: () => void) {
-  if (!interactive || !onClick) return {};
-  return {
-    onClick,
-    role: "button" as const,
-    tabIndex: 0,
-    onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onClick();
-      }
-    },
-  };
 }
 
 /**
@@ -76,39 +59,26 @@ export function KpiCard({
 }: KpiCardProps) {
   const valueStr = String(value ?? "");
   const interactive = Boolean(onClick) && !to;
+  const clickable = Boolean(to) || interactive;
 
   const bodyProps: KpiBodyProps = {
     label, value, valueStr, loading, delta, deltaVariant, sublabel,
     Icon, variant, iconVariant, valueTooltip, hint,
-    showArrow: Boolean(to), children,
+    showArrow: Boolean(to), to, onClick: interactive ? onClick : undefined, children,
   };
 
-  const card = (
+  return (
     <Card
       aria-busy={loading || undefined}
       className={cn(
-        "transition-shadow h-full",
+        "relative transition-shadow h-full",
         kpiVariantStyles[variant],
-        (onClick || to) && "cursor-pointer hover:shadow-raised",
-        interactive && "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        to && "group-hover:border-primary/40 group-hover:bg-muted/30",
+        clickable && "group cursor-pointer hover:shadow-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+        to && "hover:border-primary/40 hover:bg-muted/30",
         className,
       )}
-      {...interactiveCardProps(interactive, onClick)}
     >
       {iconVariant === "chip" ? <KpiBodyChip {...bodyProps} /> : <KpiBodyInline {...bodyProps} />}
     </Card>
   );
-
-  if (to) {
-    return (
-      <Link
-        to={to}
-        className="group block rounded-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        {card}
-      </Link>
-    );
-  }
-  return card;
 }

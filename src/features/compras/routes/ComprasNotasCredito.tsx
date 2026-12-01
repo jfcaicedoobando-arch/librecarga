@@ -5,22 +5,24 @@
  * `useComprasNotasCreditoController`.
  */
 import { useMemo } from "react";
-import { ReceiptText, Download, Banknote, Coins, Euro, ListFilter } from "lucide-react";
+import { ReceiptText, Download, Banknote, Coins, Euro, ListFilter, SearchX } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import SearchInput from "@/components/shared/SearchInput";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { formatCurrency } from "@/lib/formatters";
 import { buildNotasCreditoColumns } from "./_sections/notasCreditoColumns";
+import { ComprasNotaCreditoMobileCard } from "./_sections/ComprasNotaCreditoMobileCard";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { RANGO_DESDE_LABEL, RANGO_HASTA_LABEL } from "@/lib/ui/rangoFechasCopy";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import {
   useComprasNotasCreditoController,
   ESTADOS_FILTRO,
@@ -38,6 +40,8 @@ export default function ComprasNotasCredito() {
   } = useComprasNotasCreditoController();
 
   const columns = useMemo(() => buildNotasCreditoColumns(), []);
+  const filtrosActivos = moneda !== "todas" || estado !== "todos" || Boolean(search.trim());
+  const limpiarFiltros = () => { setMoneda("todas"); setEstado("todos"); setSearch(""); };
 
   return (
     <PageContainer width="wide">
@@ -105,15 +109,24 @@ export default function ComprasNotasCredito() {
           {isError ? (
             <ErrorState className="m-4" onRetry={() => void refetch()} />
           ) : (
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={rows}
             isLoading={isLoading}
+            emptyState={filtrosActivos ? (
+              <EmptyStateInline
+                icon={SearchX}
+                message="Sin notas de crédito que coincidan con la búsqueda o los filtros"
+                hint="Conservamos el periodo seleccionado."
+                action={{ label: "Limpiar búsqueda y filtros", onClick: limpiarFiltros }}
+              />
+            ) : undefined}
             emptyMessage="No hay notas de crédito en el período"
             emptyHint="Ajusta el rango de fechas o los filtros para ver resultados."
             emptyIcon={ReceiptText}
             rowKey={(r) => r.id}
             density={TABLE_DENSITY.embebida}
+            mobileCard={(row) => <ComprasNotaCreditoMobileCard row={row} />}
           />
           )}
         </CardContent>

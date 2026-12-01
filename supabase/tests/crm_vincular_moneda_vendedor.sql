@@ -66,9 +66,10 @@ BEGIN
     (v_cot2, v_org, 'TEST-MV-2', 'Marítimo', 'Importación', true, 'Lead sin vendedor', 'EUR'::moneda),
     (v_cot3, v_org, 'TEST-MV-3', 'Marítimo', 'Importación', true, 'Lead moneda', 'USD'::moneda);
 
-  -- CASO 4 (setup): oportunidad abierta del prospecto ya registrada en MXN.
-  INSERT INTO public.crm_oportunidades (id, organization_id, nombre, etapa_id, lead_id, probabilidad, moneda)
-  VALUES (v_op_mxn, v_org, 'Op MXN existente', v_et_ab, v_lead_mon, 30, 'MXN');
+  -- CASO 4 (setup): oportunidad abierta del prospecto con valor capturado en MXN.
+  -- (Con valor $0 y sin cotizaciones adoptaría la moneda: ver CASO 5.)
+  INSERT INTO public.crm_oportunidades (id, organization_id, nombre, etapa_id, lead_id, probabilidad, moneda, monto_estimado)
+  VALUES (v_op_mxn, v_org, 'Op MXN existente', v_et_ab, v_lead_mon, 30, 'MXN', 50000);
 
   -- CASO 1 y 2: oportunidad nueva hereda moneda de la cotización y
   -- vendedor del lead (no el usuario actor).
@@ -118,7 +119,20 @@ BEGIN
     (SELECT oportunidad_id FROM public.cotizaciones WHERE id = v_cot3) IS NULL,
     'CASO 4: la cotización no debe quedar vinculada tras el rechazo por moneda');
 
-  RAISE NOTICE 'OK crm_vincular_moneda_vendedor: 4 casos verificados';
+  -- CASO 5: la misma oportunidad sin valor ($0) y sin cotizaciones adopta
+  -- la moneda de la cotización y queda vinculada.
+  UPDATE public.crm_oportunidades SET monto_estimado = 0 WHERE id = v_op_mxn;
+  PERFORM pg_temp.as_user(v_actor);
+  PERFORM public.crm_vincular_cotizacion(v_cot3, '{}'::jsonb, NULL, v_op_mxn);
+  PERFORM pg_temp.as_postgres();
+  PERFORM pg_temp.assert(
+    (SELECT moneda FROM public.crm_oportunidades WHERE id = v_op_mxn) = 'USD',
+    'CASO 5: la oportunidad sin valor debe adoptar USD');
+  PERFORM pg_temp.assert(
+    (SELECT oportunidad_id FROM public.cotizaciones WHERE id = v_cot3) = v_op_mxn,
+    'CASO 5: la cotización debe quedar vinculada');
+
+  RAISE NOTICE 'OK crm_vincular_moneda_vendedor: 5 casos verificados';
 END $$;
 
 ROLLBACK;

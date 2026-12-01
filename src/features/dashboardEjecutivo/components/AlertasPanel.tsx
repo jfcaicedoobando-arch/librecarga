@@ -21,6 +21,12 @@ const VARIANT: Record<SeveridadAlerta, "default" | "destructive" | "secondary"> 
   critica: "destructive",
 };
 
+const ETIQUETA_SEVERIDAD: Record<SeveridadAlerta, string> = {
+  info: "Informativa",
+  warning: "Advertencia",
+  critica: "Crítica",
+};
+
 export function AlertasPanel({ alertas }: Props) {
   return (
     <Card>
@@ -41,7 +47,7 @@ export function AlertasPanel({ alertas }: Props) {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-body">{a.titulo}</span>
                       <Badge variant={VARIANT[a.severidad]} className="text-label">
-                        {a.severidad}
+                        {ETIQUETA_SEVERIDAD[a.severidad]}
                       </Badge>
                     </div>
                     <p className="text-body-sm text-muted-foreground">{a.descripcion}</p>

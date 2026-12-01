@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { mobileFilterSheet } from "@/components/shared/utils/dialogTokens";
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter,
+  Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, SheetFooter,
 } from "@/components/ui/sheet";
 
 export interface MobileFiltersSheetProps {
@@ -100,6 +100,9 @@ export function MobileFiltersSheet({
       <SheetContent side="right" className={mobileFilterSheet}>
         <SheetHeader className="p-4 border-b">
           <SheetTitle>{title}</SheetTitle>
+          <SheetDescription className="sr-only">
+            Ajusta los filtros del listado y pulsa Aplicar para actualizar los resultados.
+          </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {children}

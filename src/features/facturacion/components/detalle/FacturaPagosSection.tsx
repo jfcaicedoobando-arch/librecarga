@@ -29,6 +29,9 @@ import { Receipt } from "lucide-react";
 interface Props {
   facturaId: string;
   facturaNumero: string;
+  organizationId?: string | null;
+  clienteNombre?: string;
+  rfcCliente?: string | null;
   totalFactura: number;
   moneda: string;
   canEdit: boolean;
@@ -44,7 +47,7 @@ function saldoClass(liquidada: boolean) {
 }
 
 export function FacturaPagosSection({
-  facturaId, facturaNumero, totalFactura, moneda, canEdit, estadoFactura, soloLectura,
+  facturaId, facturaNumero, organizationId, clienteNombre, rfcCliente, totalFactura, moneda, canEdit, estadoFactura, soloLectura,
 }: Props) {
   const pagosQuery = usePagosFactura(facturaId);
   const notasQuery = useNotasCreditoAplicadas(facturaId);
@@ -130,13 +133,10 @@ export function FacturaPagosSection({
             />
           ) : (
             <FacturaPagosTabla
-              pagos={pagos}
-              facturaId={facturaId}
-              moneda={moneda}
-              canEdit={canEdit}
-              soloLectura={soloLectura}
-              onEliminar={setPagoAEliminar}
-              onCancelarRep={setPagoACancelar}
+              pagos={pagos} facturaId={facturaId} organizationId={organizationId}
+              clienteNombre={clienteNombre} rfcCliente={rfcCliente}
+              moneda={moneda} canEdit={canEdit} soloLectura={soloLectura}
+              onEliminar={setPagoAEliminar} onCancelarRep={setPagoACancelar}
               onPreviewRep={(id, label) => setPreviewRep({ id, label })}
             />
 
@@ -178,21 +178,13 @@ export function FacturaPagosSection({
 
       <DialogCancelarRep
         open={!!pagoACancelar}
-        onOpenChange={(o) => {
-          if (!o) setPagoACancelar(null);
-        }}
-        pago={pagoACancelar}
-        motivo={repController.motivo}
-        onMotivoChange={repController.setMotivo}
+        onOpenChange={(o) => { if (!o) setPagoACancelar(null); }}
+        pago={pagoACancelar} motivo={repController.motivo} onMotivoChange={repController.setMotivo}
         onConfirm={async () => {
           if (!canEdit) return;
-          const res = await repController.confirmar();
-          if (res === "accepted") {
-            setPagoACancelar(null);
-          }
+          if ((await repController.confirmar()) === "accepted") setPagoACancelar(null);
         }}
-        isPending={repController.isPending}
-        resultado={repController.resultado}
+        isPending={repController.isPending} resultado={repController.resultado}
       />
     </>
   );

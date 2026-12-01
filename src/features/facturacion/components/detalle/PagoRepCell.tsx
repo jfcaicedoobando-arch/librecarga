@@ -5,6 +5,7 @@
  * v13.823.287 · Muestra "Cancelación en trámite" y permite actualizar el
  * estado ante el SAT sin esperar el cron de reconciliación.
  */
+import { useState } from "react";
 import { Eye, RotateCw, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FacturaDownloadButton } from "@/features/facturacion/components/FacturaDownloadButton";
@@ -12,21 +13,87 @@ import { CfdiEstadoBadge } from "@/features/facturacion/components/CfdiEstadoBad
 import { useTimbrarRep } from "@/features/facturacion/hooks";
 import { useConsultarRep } from "@/features/facturacion/hooks/useConsultarRep";
 import { Hint } from "@/components/shared/Hint";
+import { PagoRepConfirmDialog } from "./FacturaRepConfirmModal";
 
 interface Props {
   pagoId: string;
   facturaId?: string;
+  organizationId?: string | null;
+  clienteNombre?: string;
+  rfcCliente?: string | null;
+  monto?: number;
+  moneda?: string;
   estadoRep: string | null;
   serieRep: string | null;
   folioRep: number | string | null;
   cancellationStatus?: string | null;
+  canEdit?: boolean;
   soloLectura?: boolean;
   onPreview: (pagoId: string, label: string) => void;
 }
 
+function PagoRepReintentoBadge({
+  repCancelado, puedeMutar, isPending, onSolicitar, confirmDialog,
+}: {
+  repCancelado: boolean;
+  puedeMutar: boolean;
+  isPending: boolean;
+  onSolicitar: (e: React.MouseEvent) => void;
+  confirmDialog: React.ReactNode;
+}) {
+  const label = repCancelado
+    ? "Re-timbrar REP (el cancelado queda archivado como antecedente)"
+    : "Reintentar timbrado del REP";
+  return (
+    <div className="flex items-center gap-1.5">
+      <CfdiEstadoBadge tono={repCancelado ? "cancelada" : "borrador"}>
+        {repCancelado ? "REP cancelado" : "REP con error"}
+      </CfdiEstadoBadge>
+      {puedeMutar && (
+        <Hint label={label}>
+          <Button
+            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+            aria-label={label} disabled={isPending} onClick={onSolicitar}
+          >
+            <RotateCw className={`h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
+          </Button>
+        </Hint>
+      )}
+      {confirmDialog}
+    </div>
+  );
+}
+
+function PagoRepEnTramite({
+  puedeMutar, isPending, onConsultar,
+}: {
+  puedeMutar: boolean;
+  isPending: boolean;
+  onConsultar: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <CfdiEstadoBadge tono="borrador">Cancelación en trámite</CfdiEstadoBadge>
+      {puedeMutar && <Hint label="Actualizar estado ante el SAT">
+        <Button
+          variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+          aria-label="Actualizar estado ante el SAT"
+          disabled={isPending}
+          onClick={(e) => { e.stopPropagation(); if (puedeMutar && !isPending) onConsultar(); }}
+        >
+          <RefreshCw className={`h-3 w-3 ${isPending ? "animate-spin" : ""}`} />
+        </Button>
+      </Hint>}
+    </div>
+  );
+}
+
 export function PagoRepCell({
-  pagoId, facturaId, estadoRep, serieRep, folioRep, cancellationStatus, onPreview, soloLectura,
+  pagoId, facturaId, organizationId, clienteNombre, rfcCliente, monto, moneda,
+  estadoRep, serieRep, folioRep, cancellationStatus, canEdit, onPreview, soloLectura,
 }: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const puedeMutar = !soloLectura && canEdit !== false;
   const repTimbrado = estadoRep === "Timbrado" && folioRep != null;
   const repCancelado = estadoRep === "Cancelado";
   const repError = estadoRep === "Error";
@@ -34,25 +101,43 @@ export function PagoRepCell({
   const timbrar = useTimbrarRep(facturaId);
   const consultar = useConsultarRep(facturaId);
 
+  const solicitarTimbrado = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (puedeMutar && !timbrar.isPending) setConfirmOpen(true);
+  };
+  const confirmarTimbrado = async () => {
+    if (!puedeMutar || timbrar.isPending) return;
+    try {
+      await timbrar.mutateAsync(pagoId);
+      setConfirmOpen(false);
+    } catch { /* el hook notifica el error */ }
+  };
+
+  const confirmDialog = confirmOpen ? (
+    <PagoRepConfirmDialog
+      organizationId={organizationId}
+      repCancelado={repCancelado}
+      clienteNombre={clienteNombre}
+      rfcCliente={rfcCliente}
+      monto={monto}
+      moneda={moneda}
+      isPending={timbrar.isPending}
+      onClose={() => setConfirmOpen(false)}
+      onConfirm={confirmarTimbrado}
+    />
+  ) : null;
+
   if (estadoRep === "NoAplica") {
     return <span className="text-body text-muted-foreground">REP no aplica</span>;
   }
 
   if (enTramite && !repCancelado) {
     return (
-      <div className="flex items-center gap-1.5">
-        <CfdiEstadoBadge tono="borrador">Cancelación en trámite</CfdiEstadoBadge>
-        {!soloLectura && <Hint label="Actualizar estado ante el SAT">
-          <Button
-            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
-            aria-label="Actualizar estado ante el SAT"
-            disabled={consultar.isPending}
-            onClick={(e) => { e.stopPropagation(); if (!soloLectura) consultar.mutate(pagoId); }}
-          >
-            <RefreshCw className={`h-3 w-3 ${consultar.isPending ? "animate-spin" : ""}`} />
-          </Button>
-        </Hint>}
-      </div>
+      <PagoRepEnTramite
+        puedeMutar={puedeMutar}
+        isPending={consultar.isPending}
+        onConsultar={() => consultar.mutate(pagoId)}
+      />
     );
   }
 
@@ -76,40 +161,15 @@ export function PagoRepCell({
       </div>
     );
   }
-  if (repCancelado) {
-    // Ola 13 · R4P-01: el pago puede re-timbrar su REP; el cancelado queda
-    // archivado como antecedente (trazabilidad), sin una segunda cancelación.
+  if (repCancelado || repError) {
     return (
-      <div className="flex items-center gap-1.5">
-        <CfdiEstadoBadge tono="cancelada">REP cancelado</CfdiEstadoBadge>
-        {!soloLectura && <Hint label="Re-timbrar REP (el cancelado queda archivado como antecedente)">
-          <Button
-            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
-            aria-label="Re-timbrar REP (el cancelado queda archivado como antecedente)"
-            disabled={timbrar.isPending}
-            onClick={(e) => { e.stopPropagation(); if (!soloLectura) timbrar.mutate(pagoId); }}
-          >
-            <RotateCw className={`h-3 w-3 ${timbrar.isPending ? "animate-spin" : ""}`} />
-          </Button>
-        </Hint>}
-      </div>
-    );
-  }
-  if (repError) {
-    return (
-      <div className="flex items-center gap-1.5">
-        <CfdiEstadoBadge tono="borrador">REP con error</CfdiEstadoBadge>
-        {!soloLectura && <Hint label="Reintentar timbrado del REP">
-          <Button
-            variant="outline" size="icon" className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0"
-            aria-label="Reintentar timbrado del REP"
-            disabled={timbrar.isPending}
-            onClick={(e) => { e.stopPropagation(); if (!soloLectura) timbrar.mutate(pagoId); }}
-          >
-            <RotateCw className={`h-3 w-3 ${timbrar.isPending ? "animate-spin" : ""}`} />
-          </Button>
-        </Hint>}
-      </div>
+      <PagoRepReintentoBadge
+        repCancelado={repCancelado}
+        puedeMutar={puedeMutar}
+        isPending={timbrar.isPending}
+        onSolicitar={solicitarTimbrado}
+        confirmDialog={confirmDialog}
+      />
     );
   }
   return <CfdiEstadoBadge tono="borrador">REP pendiente</CfdiEstadoBadge>;

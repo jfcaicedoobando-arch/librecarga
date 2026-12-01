@@ -79,29 +79,20 @@ export function buildAnticipoColumns({
     {
       header: "Monto",
       accessorKey: "monto",
-      cell: (info: CellCtx) => (
-        <div className="text-right tabular-nums">
-          {formatCurrency(info.getValue() as number, info.row.original.moneda)}
-        </div>
-      ),
+      meta: { align: "right" as const, className: "tabular-nums whitespace-nowrap" },
+      cell: (info: CellCtx) => formatCurrency(info.getValue() as number, info.row.original.moneda),
     },
     {
       header: "Aplicado",
       accessorKey: "aplicado",
-      cell: (info: CellCtx) => (
-        <div className="text-right tabular-nums">
-          {formatCurrency(info.getValue() as number, info.row.original.moneda)}
-        </div>
-      ),
+      meta: { align: "right" as const, className: "tabular-nums whitespace-nowrap" },
+      cell: (info: CellCtx) => formatCurrency(info.getValue() as number, info.row.original.moneda),
     },
     {
       header: "Disponible",
       accessorKey: "disponible",
-      cell: (info: CellCtx) => (
-        <div className="text-right font-semibold text-primary tabular-nums">
-          {formatCurrency(info.getValue() as number, info.row.original.moneda)}
-        </div>
-      ),
+      meta: { align: "right" as const, className: "tabular-nums whitespace-nowrap font-semibold text-primary" },
+      cell: (info: CellCtx) => formatCurrency(info.getValue() as number, info.row.original.moneda),
     },
     { header: "Moneda", accessorKey: "moneda" },
     {

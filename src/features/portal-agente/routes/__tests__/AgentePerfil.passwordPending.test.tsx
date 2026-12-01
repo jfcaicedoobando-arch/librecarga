@@ -13,6 +13,7 @@ it("bloquea el campo durante la actualización y conserva la captura cuando fall
   render(<AgentePerfil />);
   const campo = screen.getByLabelText("Nueva contraseña");
   fireEvent.change(campo, { target: { value: "cambio-local-fixture" } });
+  fireEvent.change(screen.getByLabelText("Confirmar contraseña"), { target: { value: "cambio-local-fixture" } });
   fireEvent.click(screen.getByRole("button", { name: "Actualizar contraseña" }));
   expect(campo).toBeDisabled();
   expect(screen.getByRole("status")).toHaveTextContent("Actualizando contraseña…");

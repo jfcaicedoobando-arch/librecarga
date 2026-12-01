@@ -58,22 +58,35 @@ export function RutaFormDialog({ open, onOpenChange, crear, rutas, onCreada }: P
     }
   };
 
+  const isDirty = Boolean(origenId || destinoId);
+
+  const cerrar = () => {
+    if (crear.isPending) return;
+    setOrigenId("");
+    setDestinoId("");
+    setIntentoEnvio(false);
+    onOpenChange(false);
+  };
+
   return (
     <FormDialogShell
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(v) => { if (v) onOpenChange(true); else cerrar(); }}
+      busy={crear.isPending}
+      isDirty={isDirty}
       icon={Route}
       title="Nueva ruta marítima"
       description="Agrega una ruta entre dos puertos del catálogo, sin importar el país."
       size="lg"
       footer={
         <>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={cerrar} disabled={crear.isPending}>
             Cancelar
           </Button>
           <Button
             type="submit"
             form="ruta-form"
+            loading={crear.isPending}
             disabled={crear.isPending || rutaDuplicada || mismoPuerto}
           >
             Guardar
@@ -92,6 +105,11 @@ export function RutaFormDialog({ open, onOpenChange, crear, rutas, onCreada }: P
               placeholder="Buscar puerto de origen…"
               aria-invalid={origenInvalido || undefined}
             />
+            {origenInvalido && (
+              <p role="alert" className="mt-1 text-body-sm text-destructive">
+                Selecciona el puerto de origen.
+              </p>
+            )}
           </div>
           <div>
             <Label htmlFor="ruta-destino">Puerto de destino *</Label>
@@ -103,6 +121,11 @@ export function RutaFormDialog({ open, onOpenChange, crear, rutas, onCreada }: P
               excludeId={origenId}
               aria-invalid={destinoInvalido || undefined}
             />
+            {destinoInvalido && (
+              <p role="alert" className="mt-1 text-body-sm text-destructive">
+                Selecciona el puerto de destino.
+              </p>
+            )}
           </div>
           {mismoPuerto && (
             <p className="text-body text-destructive" role="alert">

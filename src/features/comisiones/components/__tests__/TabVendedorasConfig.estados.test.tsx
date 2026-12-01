@@ -34,7 +34,10 @@ it("impide guardar vacío y admite un cero explícito", () => {
 
   fireEvent.change(porcentaje, { target: { value: "0" } });
   fireEvent.click(guardar);
-  expect(mocks.actualizar).toHaveBeenCalledWith({ id: "conf-1", changes: { porcentaje_default: 0 } });
+  expect(mocks.actualizar).toHaveBeenCalledWith(
+    { id: "conf-1", changes: { porcentaje_default: 0 } },
+    expect.any(Object),
+  );
 });
 
 it("distingue carga y error de la falta de configuración", () => {

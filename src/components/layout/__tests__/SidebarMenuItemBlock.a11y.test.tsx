@@ -39,18 +39,21 @@ const renderItem = (badgeCount: number, collapsed = false) =>
 describe("SidebarMenuItemBlock · accesibilidad", () => {
   it("anuncia '1 alerta' cuando hay una sola alerta", () => {
     renderItem(1);
-    expect(screen.getByLabelText("1 alerta")).toBeInTheDocument();
+    expect(screen.getByText("1 alerta activa")).toHaveClass("sr-only");
+    expect(screen.getByRole("link", { name: /Inicio.*1 alerta activa/i })).toBeInTheDocument();
   });
 
   it("anuncia '2 alertas' cuando hay varias alertas", () => {
     renderItem(2);
-    expect(screen.getByLabelText("2 alertas")).toBeInTheDocument();
+    expect(screen.getByText("2 alertas activas")).toHaveClass("sr-only");
+    expect(screen.getByRole("link", { name: /Inicio.*2 alertas activas/i })).toBeInTheDocument();
   });
 
-  it("en modo colapsado el dot también pluraliza correctamente", () => {
-    renderItem(1, true);
-    expect(screen.getByLabelText("1 alerta activa")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Inicio/i })).toBeInTheDocument();
+  it("en modo colapsado el enlace anuncia el conteo y el dot es decorativo", () => {
+    const { container } = renderItem(1, true);
+    expect(screen.getByRole("link", { name: /Inicio \(1 alerta activa\)/i })).toBeInTheDocument();
+    const dot = container.querySelector(".bg-destructive");
+    expect(dot).toHaveAttribute("aria-hidden", "true");
   });
 
   it("marca aria-current='page' en el enlace de la ruta activa", () => {

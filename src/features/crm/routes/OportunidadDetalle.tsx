@@ -3,8 +3,10 @@
  * Resumen / Comunicación / Trazabilidad para reducir scroll.
  */
 import { useParams } from "react-router";
+import { Target } from "lucide-react";
 import { useOportunidad, useEtapasPipeline } from "@/features/crm/hooks";
 import { OportunidadDetalleContent } from "@/features/crm/components/oportunidadDetalle/OportunidadDetalleContent";
+import { DetailNotFound } from "@/components/shared/DetailNotFound";
 import { LoadingState } from "@/components/shared/states/LoadingState";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { useDocumentTitle } from "@/hooks/shared";
@@ -32,12 +34,13 @@ export default function OportunidadDetalle() {
   }
   if (!op) {
     return (
-      <PageContainer>
-        <ErrorState
-          title="Oportunidad no encontrada"
-          description="La oportunidad que buscas no existe o fue eliminada."
-        />
-      </PageContainer>
+      <DetailNotFound
+        icon={Target}
+        title="Oportunidad no encontrada"
+        description="La oportunidad que buscas no existe o fue eliminada."
+        backTo="/crm/oportunidades"
+        backLabel="Volver a Oportunidades"
+      />
     );
   }
   return (

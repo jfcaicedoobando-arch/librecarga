@@ -39,14 +39,10 @@ export default function ResetPassword() {
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [destinoExito, setDestinoExito] = useState("/login");
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const {
-    register,
-    watch,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ResetValues>({
+  const { register, watch, handleSubmit, formState: { errors, isSubmitting } } = useForm<ResetValues>({
     resolver: zodResolver(resetSchema),
     defaultValues: { password: "", password2: "" },
   });
@@ -84,10 +80,9 @@ export default function ResetPassword() {
       if (!esInvitacion) {
         await signOutCurrentSession();
       }
+      setDestinoExito(destinoFinal);
       setDone(true);
-      if (redirectTimerRef.current !== null) {
-        clearTimeout(redirectTimerRef.current);
-      }
+      if (redirectTimerRef.current !== null) clearTimeout(redirectTimerRef.current);
       redirectTimerRef.current = setTimeout(() => navigate(destinoFinal, { replace: true }), 2500);
     } catch (err) {
       setError(translateAuthError(err instanceof Error ? err.message : null));
@@ -96,9 +91,6 @@ export default function ResetPassword() {
 
   const copy = copyPantalla(esInvitacion);
   const tituloPantalla = copy.titulo;
-
-  const firstFieldError = errors.password?.message ?? errors.password2?.message ?? null;
-  const alertMessage = error ?? firstFieldError;
 
   return (
     <>
@@ -114,14 +106,8 @@ export default function ResetPassword() {
           {!ready ? (
             <SkeletonGroup loadingLabel="Verificando enlace" className="space-y-4 py-2">
               <Skeleton className="h-4 w-3/4" />
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-10 w-full" />
-              </div>
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
               <Skeleton className="h-10 w-full" />
             </SkeletonGroup>
           ) : done ? (
@@ -129,14 +115,19 @@ export default function ResetPassword() {
               <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">{copy.exito}</p>
               <p className="text-xs text-muted-foreground">{copy.exitoDetalle}</p>
+              <Button
+                type="button"
+                className="w-full min-h-11 sm:min-h-10"
+                onClick={() => navigate(destinoExito, { replace: true })}
+              >
+                {esInvitacion ? "Ir a mi portal" : "Ir a iniciar sesión"}
+              </Button>
             </div>
           ) : !validSession ? (
             <div role="alert" className="space-y-3 py-4 text-center">
               <AlertCircle className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">Enlace no válido o expirado</p>
-              <p className="text-xs text-muted-foreground">
-                {copy.vencidoDetalle}
-              </p>
+              <p className="text-xs text-muted-foreground">{copy.vencidoDetalle}</p>
               <Button variant="outline" className="w-full min-h-11 sm:min-h-10" onClick={() => navigate(copy.vencidoDestino)}>
                 {copy.vencidoAccion}
               </Button>
@@ -144,10 +135,10 @@ export default function ResetPassword() {
           ) : (
             <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <p className="text-sm text-muted-foreground">{copy.intro}</p>
-              {alertMessage && (
+              {error && (
                 <Alert variant="destructive" role="alert">
                   <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                  <AlertDescription>{alertMessage}</AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
               <div className="space-y-2">
@@ -160,6 +151,7 @@ export default function ResetPassword() {
                     autoComplete="new-password"
                     maxLength={PASSWORD_MAX}
                     aria-invalid={Boolean(errors.password)}
+                    aria-describedby={errors.password ? "new-password-error" : undefined}
                     className="pr-11"
                     {...register("password")}
                   />
@@ -173,6 +165,9 @@ export default function ResetPassword() {
                     {showPwd ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
+                {errors.password?.message && (
+                  <p id="new-password-error" role="alert" className="text-body-sm text-destructive">{errors.password.message}</p>
+                )}
                 <PasswordStrengthMeter password={watch("password")} />
               </div>
 
@@ -183,9 +178,14 @@ export default function ResetPassword() {
                   type={showPwd ? "text" : "password"}
                   placeholder="Repite tu nueva contraseña"
                   autoComplete="new-password"
+                  maxLength={PASSWORD_MAX}
                   aria-invalid={Boolean(errors.password2)}
+                  aria-describedby={errors.password2 ? "new-password-2-error" : undefined}
                   {...register("password2")}
                 />
+                {errors.password2?.message && (
+                  <p id="new-password-2-error" role="alert" className="text-body-sm text-destructive">{errors.password2.message}</p>
+                )}
               </div>
               <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={isSubmitting}>
                 Actualizar contraseña

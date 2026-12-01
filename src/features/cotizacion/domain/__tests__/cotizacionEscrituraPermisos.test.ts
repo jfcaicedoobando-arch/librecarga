@@ -1,7 +1,7 @@
 /**
  * v13.823.346 — Espejo UI de `ROLES_ESCRITURA_COTIZACIONES` (edge function de
- * envío) y de `archivar_version_cotizacion`. Finanzas puede LEER el detalle,
- * pero no debe ver "Enviar por correo" ni "Re-cotizar".
+ * envío). Finanzas puede LEER el detalle, pero el envío exige escritura.
+ * "Re-cotizar" tiene su propio permiso de aprobación de tarifa.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,14 +11,14 @@ import { visibilidadAcciones } from "@/features/cotizacion/domain/cotizacionDeta
 
 describe("puedeEscribirCotizaciones", () => {
   it.each(["contador", "auxiliar_contable", "tesorero", "viewer", "cliente"] as const)(
-    "%s NO puede enviar ni re-cotizar",
+    "%s NO puede enviar",
     (rol) => {
       expect(puedeEscribirCotizaciones(rol)).toBe(false);
     },
   );
 
   it.each(["vendedor", "gerente_comercial", "admin_org", "operador"] as const)(
-    "%s sí puede enviar y re-cotizar",
+    "%s sí puede enviar",
     (rol) => {
       expect(puedeEscribirCotizaciones(rol)).toBe(true);
     },
@@ -46,7 +46,7 @@ describe("visibilidadAcciones — Re-cotizar por permiso", () => {
     expect(visibilidadAcciones({ ...base, puedeRecotizar: false }).mostrarRecotizar).toBe(false);
   });
 
-  it("muestra Re-cotizar a un rol de escritura", () => {
+  it("muestra Re-cotizar con el permiso específico", () => {
     expect(visibilidadAcciones({ ...base, puedeRecotizar: true }).mostrarRecotizar).toBe(true);
   });
 });

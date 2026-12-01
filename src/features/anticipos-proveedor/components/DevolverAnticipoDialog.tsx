@@ -43,7 +43,9 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
   return (
     <FormDialogShell
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(o) => { if (o || !f.isPending) onOpenChange(o); }}
+      isDirty={f.isDirty}
+      busy={f.isPending}
       icon={Undo2}
       title="Registrar devolución del anticipo"
       description={
@@ -59,12 +61,13 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={f.isPending}>
             Volver
           </Button>
-          <Button onClick={() => void f.handleConfirm()} disabled={f.isPending || !f.medioValido}>
+          <Button onClick={() => void f.handleConfirm()} disabled={f.isPending || !f.medioValido} loading={f.isPending}>
             {f.isPending ? "Registrando…" : "Registrar devolución"}
           </Button>
         </>
       }
     >
+      <fieldset disabled={f.isPending} className="min-w-0 space-y-4">
       <FormDialogSection title="Devolución recibida">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="dev-medio">Medio de devolución</Label>
@@ -154,6 +157,7 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
           />
         </div>
       </FormDialogSection>
+      </fieldset>
     </FormDialogShell>
   );
 }

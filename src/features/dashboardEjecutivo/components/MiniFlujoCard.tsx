@@ -31,24 +31,26 @@ export function MiniFlujoCard({ flujo }: Props) {
         ) : data.length < 2 ? (
           <EmptyStateInline icon={LineChartIcon} message="No hay suficientes datos para graficar la tendencia." hint="Se necesitan al menos 2 semanas." />
         ) : (
-        <div className="h-48">
-          <p className="text-label text-muted-foreground mb-1">MXN</p>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="semana" tick={CHART_TICK} />
-              <YAxis tick={CHART_TICK} tickFormatter={(v) => formatCompactNumber(v)} />
-              <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
-              <ReferenceLine y={0} stroke="hsl(var(--destructive))" strokeDasharray="3 3" />
-              <Line
-                type="monotone"
-                dataKey="saldo"
-                stroke="hsl(var(--primary))"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+        <div className="space-y-1">
+          <p className="text-label font-medium text-muted-foreground">Cifras en MXN</p>
+          <div className="h-48" role="img" aria-label="Gráfica de flujo proyectado 4 semanas en MXN">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="semana" tick={CHART_TICK} />
+                <YAxis tick={CHART_TICK} tickFormatter={(v) => formatCompactNumber(v)} />
+                <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
+                <ReferenceLine y={0} stroke="hsl(var(--destructive))" strokeDasharray="3 3" />
+                <Line
+                  type="monotone"
+                  dataKey="saldo"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         </div>
         )}
       </CardContent>

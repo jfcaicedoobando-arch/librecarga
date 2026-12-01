@@ -82,7 +82,7 @@ export default function EmbarquesFiltros(props: Props) {
   // Chips activos (UnifiedFiltersBar maneja search aparte)
   const chips: ChipItem[] = [];
   if (filterEstado !== "todos") {
-    chips.push({ key: "estado", label: `Estado: ${filterEstado}`, onRemove: () => onFilterEstadoChange("todos") });
+    chips.push({ key: "estado", label: `Estado: ${labelEstadoEmbarque(filterEstado)}`, onRemove: () => onFilterEstadoChange("todos") });
   }
   if (filterCliente !== "todos") {
     const nombre = clientes.find((c) => c.id === filterCliente)?.nombre ?? filterCliente;

@@ -2,6 +2,7 @@
  * Diálogo de condiciones de naviera: carta garantía, días libres y tabulador
  * de demoras. Compartido por `CosteoNavieras` y `AgenteGarantias`.
  */
+import { useCallback, useEffect, useState } from "react";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,10 +29,21 @@ export function NavieraCondicionesDialog({
     seleccionRecibida.condicion.organization_id === organizationId)
     ? seleccionRecibida : null;
 
+  const [formState, setFormState] = useState({ isDirty: false, busy: false });
+  const handleStateChange = useCallback((next: { isDirty: boolean; busy: boolean }) => {
+    setFormState((prev) => (prev.isDirty === next.isDirty && prev.busy === next.busy ? prev : next));
+  }, []);
+
+  useEffect(() => {
+    if (!seleccion) setFormState({ isDirty: false, busy: false });
+  }, [seleccion]);
+
   return (
     <FormDialogShell
       open={!!seleccion}
-      onOpenChange={onOpenChange}
+      onOpenChange={(open) => { if (!open && formState.busy) return; onOpenChange(open); }}
+      busy={formState.busy}
+      isDirty={formState.isDirty}
       icon={FileSignature}
       title={seleccion ? `Condiciones — ${seleccion.naviera_nombre}` : "Condiciones"}
       description="Carta garantía, días libres y tabulador de demoras por tipo de contenedor."
@@ -67,6 +79,7 @@ export function NavieraCondicionesDialog({
               navieraNombre={seleccion.naviera_nombre}
               existente={seleccion.condicion}
               onSaved={onSaved}
+              onStateChange={handleStateChange}
             />
           </TabsContent>
           <TabsContent value="demoras" forceMount className="pt-4 data-[state=inactive]:hidden">

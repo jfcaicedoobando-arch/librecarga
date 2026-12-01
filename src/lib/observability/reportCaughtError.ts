@@ -28,6 +28,21 @@ import { isExpectedTelemetryError } from "./expectedTelemetryError";
 import { captureExceptionOnce } from "./captureExceptionOnce";
 import { scrubTelemetryData } from "./scrubTelemetryData";
 
+const CXP_PG_RULES = new Set([
+  "LC_CXP_VINCULO_PROVEEDOR",
+  "LC_CXP_VINCULO_MONEDA",
+  "LC_CXP_VINCULO_TC_REQUERIDO",
+  "LC_CXP_VINCULO_SOBREASIGNADO",
+]);
+
+function getPostgresRule(source: unknown, pgCode: string | undefined): string | undefined {
+  if (pgCode !== "P0001") return undefined;
+  const message = (source as { message?: unknown } | undefined)?.message;
+  if (typeof message !== "string") return undefined;
+  const rule = message.split(":", 1)[0].trim();
+  return CXP_PG_RULES.has(rule) ? rule : undefined;
+}
+
 export interface ReportTags {
   /** Dominio funcional. Ejemplos: facturacion, tesoreria, cotizacion, pnl. */
   feature: string;
@@ -93,6 +108,10 @@ export function reportCaughtError(
   if (!forceReport && (isExpectedTelemetryError(err) || isExpectedTelemetryError(source))) return;
 
   const enrichedTags = buildEnrichedTags(tags, ctx, classified);
+  // Derive this reserved tag before capture removes the original SQL message.
+  delete enrichedTags.pg_rule;
+  const pgRule = getPostgresRule(source, classified.pgCode);
+  if (pgRule) enrichedTags.pg_rule = pgRule;
   const enrichedExtra = buildEnrichedExtra(extra, Boolean(classified.pgCode));
 
   void captureExceptionOnce(err, {

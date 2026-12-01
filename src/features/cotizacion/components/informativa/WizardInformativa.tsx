@@ -6,17 +6,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { getErrorMessage } from "@/lib/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/shared";
 import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useClientesForSelect } from "@/features/cliente/hooks";
 import { useCreateCotizacionInformativa } from "@/features/cotizacion/hooks";
 import SeccionTarifasInformativas from "./SeccionTarifasInformativas";
+import {
+  DatosGeneralesInformativaCard,
+  type ErroresGeneralesInformativa,
+} from "./DatosGeneralesInformativaCard";
 import { notifyError } from "@/lib/ui/appFeedback";
 import {
   nuevaTarifaInformativa,
@@ -24,11 +25,45 @@ import {
   type TarifaInformativa,
 } from "@/features/cotizacion/types";
 
+function getErroresGeneralesInformativa(
+  validar: boolean,
+  clienteId: string,
+  vigenciaDesde: string,
+  vigenciaHasta: string,
+): ErroresGeneralesInformativa {
+  if (!validar) return {};
+  let hasta: string | undefined;
+  if (!vigenciaHasta) hasta = "Vigencia hasta requerida.";
+  else if (vigenciaDesde && vigenciaDesde > vigenciaHasta) {
+    hasta = "La vigencia desde no puede ser posterior a vigencia hasta.";
+  }
+  return {
+    cliente: clienteId ? undefined : "Cliente requerido.",
+    desde: vigenciaDesde ? undefined : "Vigencia desde requerida.",
+    hasta,
+  };
+}
+
+function tieneCambiosBorrador(
+  campos: string[],
+  tarifas: TarifaInformativa[],
+  tarifaInicial: TarifaInformativa,
+) {
+  return campos.some(Boolean)
+    || tarifas.length !== 1
+    || JSON.stringify(tarifas[0]) !== JSON.stringify(tarifaInicial);
+}
+
 export default function WizardInformativa() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
-  const { data: clientes = [] } = useClientesForSelect();
+  const {
+    data: clientes = [],
+    isLoading: loadingClientes = false,
+    isError: errorClientes = false,
+    refetch: refetchClientes,
+  } = useClientesForSelect();
   const createMut = useCreateCotizacionInformativa();
 
   const [clienteId, setClienteId] = useState("");
@@ -36,16 +71,17 @@ export default function WizardInformativa() {
   const [vigenciaHasta, setVigenciaHasta] = useState("");
   const [notas, setNotas] = useState("");
   const formId = useId();
-  const tarifasRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const [intentoValidacion, setIntentoValidacion] = useState(0);
   useEffect(() => {
-    if (intentoValidacion) tarifasRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    if (intentoValidacion) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [intentoValidacion]);
   const [tarifaInicial] = useState(nuevaTarifaInformativa);
   const [tarifas, setTarifas] = useState<TarifaInformativa[]>([tarifaInicial]);
-  const hayCambios = !!(clienteId || vigenciaDesde || vigenciaHasta || notas)
-    || tarifas.length !== 1 || JSON.stringify(tarifas[0]) !== JSON.stringify(tarifaInicial);
-  const { guardDialog, confirmarSalida } = useDirtyGuard(hayCambios, true);
+  const hayCambios = tieneCambiosBorrador([clienteId, vigenciaDesde, vigenciaHasta, notas], tarifas, tarifaInicial);
+  const { guardDialog, confirmarSalida } = useDirtyGuard(hayCambios && !createMut.isPending, true);
+  const validar = intentoValidacion > 0;
+  const erroresGenerales = getErroresGeneralesInformativa(validar, clienteId, vigenciaDesde, vigenciaHasta);
 
   const guardar = async () => {
     const cliente = clientes.find((c) => c.id === clienteId);
@@ -76,36 +112,26 @@ export default function WizardInformativa() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <Card>
-        <CardHeader><CardTitle>Datos generales</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-3">
-            <Label htmlFor={`${formId}-cliente`}>Cliente *</Label>
-            <Select value={clienteId} onValueChange={setClienteId}>
-              <SelectTrigger id={`${formId}-cliente`} aria-required="true"><SelectValue placeholder="Seleccionar cliente…" /></SelectTrigger>
-              <SelectContent>
-                {clientes.map((c) => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor={`${formId}-desde`}>Vigencia desde *</Label>
-            <DatePickerMx id={`${formId}-desde`} value={vigenciaDesde} onChange={setVigenciaDesde} className="w-full" />
-          </div>
-          <div>
-            <Label htmlFor={`${formId}-hasta`}>Vigencia hasta *</Label>
-            <DatePickerMx id={`${formId}-hasta`} value={vigenciaHasta} onChange={setVigenciaHasta} className="w-full" />
-          </div>
-        </CardContent>
-      </Card>
+    <div ref={formRef} className="max-w-5xl mx-auto space-y-6">
+      <DatosGeneralesInformativaCard
+        formId={formId}
+        clientes={clientes}
+        loadingClientes={loadingClientes}
+        errorClientes={errorClientes}
+        onRefetchClientes={refetchClientes}
+        clienteId={clienteId}
+        onClienteChange={setClienteId}
+        vigenciaDesde={vigenciaDesde}
+        onVigenciaDesdeChange={setVigenciaDesde}
+        vigenciaHasta={vigenciaHasta}
+        onVigenciaHastaChange={setVigenciaHasta}
+        errores={erroresGenerales}
+      />
 
       <Card>
         <CardHeader><CardTitle>Tarifas vigentes</CardTitle></CardHeader>
         <CardContent>
-          <div ref={tarifasRef}>
-            <SeccionTarifasInformativas tarifas={tarifas} onChange={setTarifas} validar={intentoValidacion > 0} />
-          </div>
+          <SeccionTarifasInformativas tarifas={tarifas} onChange={setTarifas} validar={validar} />
         </CardContent>
       </Card>
 

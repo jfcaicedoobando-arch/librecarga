@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { TabDemoras } from "../TabDemoras";
 
@@ -22,13 +23,13 @@ vi.mock("@/features/embarques/hooks/useTabDemorasController", () => ({
 }));
 
 it("conserva fechas de consulta y sólo ofrece calendarios a quien puede editar", () => {
-  const vista = render(<TabDemoras embarqueId="emb" canEdit={false} />);
+  const vista = render(<MemoryRouter><TabDemoras embarqueId="emb" canEdit={false} /></MemoryRouter>);
   expect(screen.getByText("11/10/2026")).toBeInTheDocument();
   expect(screen.getByText("13/10/2026")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /calendario de descarga/ })).not.toBeInTheDocument();
   expect(setDraft).not.toHaveBeenCalled();
 
-  vista.rerender(<TabDemoras embarqueId="emb" canEdit />);
+  vista.rerender(<MemoryRouter><TabDemoras embarqueId="emb" canEdit /></MemoryRouter>);
   expect(screen.getByRole("textbox", { name: "Fecha de descarga, contenedor TEST001" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Abrir calendario de descarga, contenedor TEST001" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Abrir calendario de devolución, contenedor TEST001" })).toBeEnabled();

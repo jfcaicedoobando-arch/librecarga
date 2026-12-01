@@ -85,7 +85,7 @@ export function SignupForm() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       {alertMessage && (
         <Alert variant="destructive" role="alert">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{alertMessage}</AlertDescription>
         </Alert>
       )}
@@ -123,9 +123,10 @@ export function SignupForm() {
           maxLength={PASSWORD_MAX}
           {...register("password")}
         />
-        <Button type="button" variant="ghost" size="sm" aria-controls="signup-password signup-password2"
+        <Button type="button" variant="ghost" size="sm" className="min-h-11 sm:min-h-9"
+          aria-controls="signup-password signup-password2" aria-pressed={mostrarContrasena}
           onClick={() => setMostrarContrasena(v => !v)}>
-          {mostrarContrasena ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+          {mostrarContrasena ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
           {mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
         </Button>
         <PasswordStrengthMeter password={form.watch("password")} />
@@ -137,6 +138,7 @@ export function SignupForm() {
           type={mostrarContrasena ? "text" : "password"}
           placeholder="Repite tu contraseña"
           autoComplete="new-password"
+          maxLength={PASSWORD_MAX}
           {...register("password2")}
         />
       </FormField>
@@ -168,7 +170,7 @@ export function SignupForm() {
           .
         </span>
       </label>
-      {errors.acceptTerms && <p id="signup-terms-error" className="text-body-sm text-destructive">{errors.acceptTerms.message}</p>}
+      {errors.acceptTerms && <p id="signup-terms-error" role="alert" className="text-body-sm text-destructive">{errors.acceptTerms.message}</p>}
       <Button type="submit" className="w-full min-h-11 sm:min-h-10" loading={isSubmitting}>
         Crear cuenta gratis
       </Button>

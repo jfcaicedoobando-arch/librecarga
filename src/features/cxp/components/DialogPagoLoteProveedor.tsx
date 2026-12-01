@@ -66,7 +66,9 @@ export function DialogPagoLoteProveedor(p: Props) {
   return (
     <FormDialogShell
       open={p.open}
-      onOpenChange={p.onOpenChange}
+      onOpenChange={(open) => { if (open || !s.guardando) p.onOpenChange(open); }}
+      isDirty={s.isDirty}
+      busy={s.guardando}
       icon={Layers}
       title="Pago en lote a proveedor"
       description={`Una sola transferencia a ${p.proveedorNombre} repartida entre ${p.facturas.length} facturas en ${p.moneda}.`}
@@ -98,6 +100,7 @@ export function DialogPagoLoteProveedor(p: Props) {
       }
       footer={footer}
     >
+      <fieldset disabled={s.guardando} className="min-w-0 space-y-4">
       {verificando && (
         <div
           role="status"
@@ -167,6 +170,7 @@ export function DialogPagoLoteProveedor(p: Props) {
           />
         </div>
       </FormDialogSection>
+      </fieldset>
     </FormDialogShell>
   );
 }

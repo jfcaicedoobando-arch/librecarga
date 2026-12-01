@@ -17,11 +17,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import SearchInput from "@/components/shared/SearchInput";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { formatCurrency } from "@/lib/formatters";
 import { buildConciliacionColumns } from "./_sections/conciliacionColumns";
+import { ComprasConciliacionMobileCard } from "./_sections/ComprasConciliacionMobileCard";
 import { ConciliacionDetalleSheet } from "./_sections/ConciliacionDetalleSheet";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
@@ -59,15 +60,18 @@ export default function ComprasConciliacion() {
         description="Presupuesto (conceptos de costo) vs facturación real de proveedor por embarque. La cobertura es un cociente total; el estado y los pendientes consideran cada concepto."
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-        <KpiCard label="Sin facturar" value={valorKpi(kpis.sinFacturar)} loading={isLoading} icon={AlertTriangle} variant="destructive" />
-        <KpiCard label="Parciales" value={valorKpi(kpis.parcial)} loading={isLoading} icon={Clock} variant="warning" />
-        <KpiCard label="Conciliadas" value={valorKpi(kpis.completa)} loading={isLoading} icon={CheckCircle2} variant="success" />
-        <KpiCard label="Pendiente de TC" value={valorKpi(kpis.pendienteTc)} loading={isLoading} icon={AlertTriangle} variant="warning" />
-        <KpiCard label="Por facturar MXN (comparable)" value={valorKpi(formatCurrency(kpis.pendienteMxn, "MXN"))} loading={isLoading} />
-        <KpiCard label="Por facturar USD (comparable)" value={valorKpi(formatCurrency(kpis.pendienteUsd, "USD"))} loading={isLoading} />
-        <KpiCard label="Por facturar EUR (comparable)" value={valorKpi(formatCurrency(kpis.pendienteEur, "EUR"))} loading={isLoading} />
-
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <KpiCard label="Sin facturar" value={valorKpi(kpis.sinFacturar)} loading={isLoading} icon={AlertTriangle} variant="destructive" />
+          <KpiCard label="Parciales" value={valorKpi(kpis.parcial)} loading={isLoading} icon={Clock} variant="warning" />
+          <KpiCard label="Conciliadas" value={valorKpi(kpis.completa)} loading={isLoading} icon={CheckCircle2} variant="success" />
+          <KpiCard label="Pendiente de TC" value={valorKpi(kpis.pendienteTc)} loading={isLoading} icon={AlertTriangle} variant="warning" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <KpiCard label="Por facturar MXN (comparable)" value={valorKpi(formatCurrency(kpis.pendienteMxn, "MXN"))} loading={isLoading} />
+          <KpiCard label="Por facturar USD (comparable)" value={valorKpi(formatCurrency(kpis.pendienteUsd, "USD"))} loading={isLoading} />
+          <KpiCard label="Por facturar EUR (comparable)" value={valorKpi(formatCurrency(kpis.pendienteEur, "EUR"))} loading={isLoading} />
+        </div>
       </div>
 
       <Card>
@@ -125,7 +129,7 @@ export default function ComprasConciliacion() {
               <ErrorState onRetry={() => void refetch()} />
             )
           ) : (
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={rows}
             isLoading={isLoading}
@@ -139,6 +143,7 @@ export default function ComprasConciliacion() {
             rowKey={(r) => `${r.embarque_id}-${r.moneda}`}
             onRowClick={(row) => setDetalle(row)}
             stickyHeader
+            mobileCard={(row) => <ComprasConciliacionMobileCard row={row} />}
           />
           )}
         </CardContent>

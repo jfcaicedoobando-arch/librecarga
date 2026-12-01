@@ -46,10 +46,11 @@ export function FilaCostoLocalRow({ fila, gi, onUpdate, onRemove }: Props) {
       data-costo-cotizacion
       className={cn(
         "border-b border-border last:border-b-0 py-2 px-3",
+        COSTO_GRID_MIN_W,
         conceptoFaltante && "bg-destructive/5",
       )}
     >
-      <div className={cn("flex items-center gap-2", COSTO_GRID_MIN_W)}>
+      <div className="flex items-center gap-2">
         <div className={COL_COSTO.concepto}>
           {/* Combobox estricto contra `catalogo_claves_sat` — mismo origen que el paso 3. */}
           <ProductoServicioSelect
