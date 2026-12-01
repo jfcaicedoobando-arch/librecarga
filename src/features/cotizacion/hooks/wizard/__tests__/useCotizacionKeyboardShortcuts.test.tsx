@@ -34,6 +34,21 @@ describe("useCotizacionKeyboardShortcuts", () => {
     document.body.innerHTML = "";
   });
 
+  it("ignora keydown sintético con modificador y sin tecla", () => {
+    renderHook(() =>
+      useCotizacionKeyboardShortcuts({ currentStep: 2, onNext, onSave, onBack, onFlushDraft }),
+    );
+    const sinTecla = Object.assign(new Event("keydown", { cancelable: true }), { ctrlKey: true });
+    window.dispatchEvent(sinTecla);
+    expect(sinTecla.defaultPrevented).toBe(false);
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onBack).not.toHaveBeenCalled();
+    expect(onFlushDraft).not.toHaveBeenCalled();
+    dispatch("Enter");
+    expect(onNext).toHaveBeenCalledOnce();
+  });
+
   it("Ctrl+Enter dispara onNext en pasos <4", () => {
     renderHook(() =>
       useCotizacionKeyboardShortcuts({ currentStep: 2, onNext, onSave, onBack, onFlushDraft }),
