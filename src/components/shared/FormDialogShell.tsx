@@ -97,7 +97,7 @@ export function FormDialogShell({
   const busy = typeof busyState === "boolean" ? busyState : busyState.active;
   const suppressDiscardConfirmation = typeof busyState === "boolean" ? false : Boolean(busyState.suppressDiscardConfirmation);
   const bodyRef = useAutoFocusPrimerCampo(open, Boolean(formId));
-  const bodyClass = cn("flex-1 overflow-y-auto px-6 py-5 space-y-5", bodyClassName);
+  const bodyClass = cn("flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5", bodyClassName);
   const [confirmarDescartar, setConfirmarDescartar] = useState(false);
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export function FormDialogShell({
         />
 
         {stickyTop && (
-          <div className="border-b bg-muted/30 px-6 py-3">{stickyTop}</div>
+          <div className="border-b bg-muted/30 px-4 sm:px-6 py-3">{stickyTop}</div>
         )}
 
         {formId ? (
@@ -163,14 +163,14 @@ export function FormDialogShell({
 
 
         {stickyBottom && (
-          <div className="border-t bg-muted/30 px-6 py-3">{stickyBottom}</div>
+          <div className="border-t bg-muted/30 px-4 sm:px-6 py-3">{stickyBottom}</div>
         )}
 
         {/* El footer se envuelve en el contexto de cierre guardado: sus botones
             (p.ej. "Cancelar") pueden usar `useFormDialogCerrar()` y respetar
             la confirmación de descarte cuando hay captura. */}
         <FormDialogCloseContext.Provider value={cerrarGuardado}>
-          <div className="border-t bg-background px-6 py-3 flex flex-wrap justify-end items-center gap-2">
+          <div className="border-t bg-background px-4 sm:px-6 py-3 flex flex-wrap justify-end items-center gap-2">
             {footer}
           </div>
         </FormDialogCloseContext.Provider>

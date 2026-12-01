@@ -21,7 +21,8 @@ function OrgBadgeBase({ collapsed }: { collapsed?: boolean }) {
     return (
       <Hint label={`Organización: ${organization.nombre}`}>
         <div
-          className="flex items-center justify-center h-6 w-full cursor-default select-none text-sidebar-foreground/50"
+          role="group"
+          className="flex items-center justify-center h-6 w-full cursor-default select-none text-sidebar-foreground/75"
           aria-label={`Organización: ${organization.nombre}`}
         >
           <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -33,14 +34,15 @@ function OrgBadgeBase({ collapsed }: { collapsed?: boolean }) {
 
   return (
     <div
+      role="group"
       className="px-1 select-none"
       aria-label={`Organización activa: ${organization.nombre}`}
     >
-      <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/50">
+      <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/75">
         Organización
       </div>
-      <div className="flex items-center gap-1.5 text-sm font-semibold text-sidebar-foreground/90">
-        <Building2 className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/50" aria-hidden="true" />
+      <div className="flex items-center gap-1.5 text-sm font-semibold text-sidebar-foreground/95">
+        <Building2 className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/75" aria-hidden="true" />
         <span className="truncate">{organization.nombre}</span>
       </div>
     </div>
