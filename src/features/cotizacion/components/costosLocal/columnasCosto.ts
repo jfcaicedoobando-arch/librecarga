@@ -18,21 +18,21 @@ const SOLO_2XL = "hidden 2xl:block";
 
 export const COL_COSTO = {
   concepto: "flex-1 min-w-[170px]",
-  proveedor: "w-[110px] 2xl:w-[100px]",
-  unidad: "w-[124px] 2xl:w-[104px]",
-  cantidad: "w-[60px] 2xl:w-[56px]",
-  costoUnitario: "w-[92px] 2xl:w-[84px]",
-  ventaUnitaria: "w-[92px] 2xl:w-[84px]",
-  costoTotal: `${SOLO_2XL} w-[88px]`,
-  ventaTotal: `${SOLO_2XL} w-[88px]`,
-  utilidad: `${SOLO_2XL} w-[88px]`,
-  margen: `${SOLO_2XL} w-[56px]`,
-  acciones: "w-[68px]",
+  proveedor: "shrink-0 w-[110px] 2xl:w-[100px]",
+  unidad: "shrink-0 w-[124px] 2xl:w-[104px]",
+  cantidad: "shrink-0 w-[60px] 2xl:w-[56px]",
+  costoUnitario: "shrink-0 w-[92px] 2xl:w-[84px]",
+  ventaUnitaria: "shrink-0 w-[92px] 2xl:w-[84px]",
+  costoTotal: `${SOLO_2XL} shrink-0 w-[88px]`,
+  ventaTotal: `${SOLO_2XL} shrink-0 w-[88px]`,
+  utilidad: `${SOLO_2XL} shrink-0 w-[88px]`,
+  margen: `${SOLO_2XL} shrink-0 w-[56px]`,
+  acciones: "shrink-0 w-[68px]",
 } as const;
 
 /**
- * Ancho mínimo de la cuadrícula. En pantallas medianas no se fuerza (las
- * columnas calculadas están ocultas y todo cabe); desde `xl` se conserva el
- * mínimo que evita que las 11 columnas se compriman.
+ * Ancho mínimo de la cuadrícula: evita que las columnas editables se aplasten
+ * en pantallas menores a 800 px (el contenedor hace scroll horizontal) y
+ * conserva el mínimo para las 11 columnas en `2xl`.
  */
-export const COSTO_GRID_MIN_W = "min-w-0 2xl:min-w-[1040px]";
+export const COSTO_GRID_MIN_W = "min-w-[760px] 2xl:min-w-[1040px]";

@@ -4,10 +4,13 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { copiaContadorOportunidades } from "./oportunidadesContadorCopy";
+import {
+  buildContextoOportunidades,
+  copiaContadorOportunidades,
+  nombreClienteEnOps,
+} from "./oportunidadesContadorCopy";
 import { CrmSubheader } from "@/features/crm/components/CrmSubheader";
 import { useDebounce, useDocumentTitle, usePermissions } from "@/hooks/shared";
-import { formatCurrencyCompact } from "@/lib/formatters";
 import { useExchangeRates } from "@/features/catalogos/hooks";
 import { sumarPipelineMxn } from "@/features/crm/domain/pipelineMoneda";
 import OportunidadesFiltersSection from "@/features/crm/components/OportunidadesFiltersSection";
@@ -102,7 +105,11 @@ export default function Oportunidades() {
   const { exportando, exportarTodo } = useExportarOportunidades(filtrosServidor);
 
   const activos = activosFiltros(filtros);
+  const clienteNombreFiltro = nombreClienteEnOps(ops, clienteIdFiltro);
   const hayFiltros = [search.trim(), activos, clienteIdFiltro].some(Boolean);
+  const quitarClienteFiltro = useCallback(() => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev); next.delete("clienteId"); return next;
+  }, { replace: true }), [setSearchParams]);
   const limpiarFiltros = () => {
     setSearchParams((prev) => {
       const next = serializeOportunidadesUrl({ ...URL_STATE_DEFAULT, vista: parseOportunidadesUrl(prev).vista }, prev);
@@ -126,9 +133,7 @@ export default function Oportunidades() {
         }
       />
 
-      <CrmSubheader context={actualizandoResultados
-        ? "Actualizando oportunidades para los filtros seleccionados…"
-        : `${copiaContadorOportunidades(ops.length, totalServidor)}${clienteIdFiltro ? " (filtradas por cliente)" : ""} · total visible ${formatCurrencyCompact(pipelineMxn.mxn, "MXN")}${pipelineMxn.estimado ? " (T/C estimado)" : ""}`} />
+      <CrmSubheader context={buildContextoOportunidades(actualizandoResultados, ops.length, totalServidor, clienteIdFiltro, pipelineMxn)} />
       {!actualizandoResultados && listaTruncada && (
         <p className="text-label text-muted-foreground">
           Mostrando las primeras {copiaContadorOportunidades(ops.length, totalServidor)} que cumplen los filtros; la exportación CSV incluye todas.
@@ -145,6 +150,9 @@ export default function Oportunidades() {
         etapas={etapas as CrmEtapaRow[]}
         vendedores={vendedores}
         activos={activos}
+        clienteIdFiltro={clienteIdFiltro}
+        clienteNombreFiltro={clienteNombreFiltro}
+        onClearClienteId={quitarClienteFiltro}
       />
 
       <OportunidadesTabsView

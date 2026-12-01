@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
 import { Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { DetailHeader } from "@/components/shared/DetailHeader";
+import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
 import { useVolver } from "@/hooks/shared/useVolver";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
 import { usePermissions } from "@/hooks/shared";
@@ -40,6 +41,7 @@ export function OportunidadDetalleContent({ op, etapas }: Props) {
   const volver = useVolver("/crm/oportunidades");
   const [editOpen, setEditOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
+  const [tab, setTab] = useState("resumen");
 
   const { data: contactos = [] } = useContactosCliente(op.cliente_id ?? undefined);
   const contactoPrincipal = useMemo(() => contactos[0], [contactos]);
@@ -63,13 +65,13 @@ export function OportunidadDetalleContent({ op, etapas }: Props) {
   const montoEstimado = Number(op.monto_estimado ?? 0);
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <DetailHeader
         backTo={volver}
         backLabel="Volver a Oportunidades"
         icon={<Target className="h-6 w-6 text-accent shrink-0" />}
         title={op.nombre}
-        titleAs="h2"
+        titleAs="h1"
 
         badge={<span className="flex items-center gap-2">
           {etapa ? <Badge variant="outline">{etapa.nombre}</Badge> : null}
@@ -108,13 +110,13 @@ export function OportunidadDetalleContent({ op, etapas }: Props) {
         moneda={op.moneda}
       />
 
-      <Tabs defaultValue="resumen">
-        <TabsList>
+      <Tabs value={tab} onValueChange={setTab}>
+        <ScrollableTabsList activeValue={tab}>
           <TabsTrigger value="resumen">Resumen</TabsTrigger>
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
           <TabsTrigger value="comunicacion">Comunicación</TabsTrigger>
           <TabsTrigger value="trazabilidad">Trazabilidad</TabsTrigger>
-        </TabsList>
+        </ScrollableTabsList>
 
         <TabsContent value="resumen" className="mt-4 space-y-4">
           <OportunidadResumenTab op={op} etapa={etapa} canEdit={canEdit} />
@@ -151,6 +153,7 @@ export function OportunidadDetalleContent({ op, etapas }: Props) {
         open={delOpen}
         onOpenChange={setDelOpen}
         onConfirm={actions.handleEliminar}
+        isPending={actions.eliminando}
         entityName={op.nombre}
       />
     </div>

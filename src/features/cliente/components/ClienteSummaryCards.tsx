@@ -1,4 +1,4 @@
-import { Ship, ClipboardList, Users, DollarSign, AlertCircle, TrendingUp, type LucideIcon } from "lucide-react";
+import { Ship, ClipboardList, Users, DollarSign, AlertCircle, TrendingUp, TrendingDown, type LucideIcon } from "lucide-react";
 import { KpiCard, type KpiVariant } from "@/components/shared/KpiCard";
 import { KpiStrip } from "@/components/shared/KpiStrip";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/formatters";
@@ -28,6 +28,23 @@ interface Props {
  * cada documento — antes se rotulaban USD sumando monedas distintas. Cuando hay
  * documentos sin TC confiable se avisa en el subtítulo en lugar de callarlo.
  */
+function buildMontoCard(
+  label: string,
+  monto: number | null,
+  sublabel: string,
+  icon: LucideIcon,
+  variant: KpiVariant,
+) {
+  return {
+    label,
+    value: monto === null ? "—" : formatCurrencyCompact(monto, "MXN"),
+    sublabel,
+    tooltip: monto === null ? undefined : formatCurrency(monto, "MXN"),
+    icon,
+    variant,
+  };
+}
+
 export default function ClienteSummaryCards({
   embarques,
   cotizaciones,
@@ -44,6 +61,7 @@ export default function ClienteSummaryCards({
   const avisoEmbarques = embarquesSinTc > 0
     ? ` · ${embarquesSinTc} embarque${embarquesSinTc === 1 ? "" : "s"} sin tipo de cambio`
     : "";
+  const profitNegativo = profitMXN !== null && profitMXN < 0;
   const items: Array<{
     label: string;
     value: string;
@@ -55,30 +73,15 @@ export default function ClienteSummaryCards({
     { label: "Embarques", value: String(embarques), sublabel: "Operaciones del cliente", icon: Ship, variant: "info" },
     { label: "Cotizaciones", value: String(cotizaciones), sublabel: "Histórico comercial", icon: ClipboardList, variant: "accent" },
     { label: "Contactos", value: contactos === null ? "—" : String(contactos), sublabel: "Exportadores / importadores", icon: Users, variant: "success" },
-    {
-      label: "Facturado",
-      value: facturadoMXN === null ? "—" : formatCurrencyCompact(facturadoMXN, "MXN"),
-      sublabel: `Total emitido (MXN)${avisoFacturas}`,
-      tooltip: facturadoMXN === null ? undefined : formatCurrency(facturadoMXN, "MXN"),
-      icon: DollarSign,
-      variant: "secondary",
-    },
-    {
-      label: "Por cobrar",
-      value: pendienteMXN === null ? "—" : formatCurrencyCompact(pendienteMXN, "MXN"),
-      sublabel: `Saldo pendiente (MXN)${avisoFacturas}`,
-      tooltip: pendienteMXN === null ? undefined : formatCurrency(pendienteMXN, "MXN"),
-      icon: AlertCircle,
-      variant: "warning",
-    },
-    {
-      label: "Utilidad",
-      value: profitMXN === null ? "—" : formatCurrencyCompact(profitMXN, "MXN"),
-      sublabel: `Utilidad acumulada (MXN)${avisoEmbarques}`,
-      tooltip: profitMXN === null ? undefined : formatCurrency(profitMXN, "MXN"),
-      icon: TrendingUp,
-      variant: "success",
-    },
+    buildMontoCard("Facturado", facturadoMXN, `Total emitido (MXN)${avisoFacturas}`, DollarSign, "secondary"),
+    buildMontoCard("Por cobrar", pendienteMXN, `Saldo pendiente (MXN)${avisoFacturas}`, AlertCircle, "warning"),
+    buildMontoCard(
+      "Utilidad",
+      profitMXN,
+      `Utilidad acumulada (MXN)${avisoEmbarques}`,
+      profitNegativo ? TrendingDown : TrendingUp,
+      profitNegativo ? "destructive" : "success",
+    ),
   ];
 
   return (
