@@ -1,5 +1,5 @@
+import { Link } from "react-router";
 import { CardContent } from "@/components/ui/card";
-import { Hint } from "@/components/shared/Hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowUpRight, Info } from "lucide-react";
@@ -32,24 +32,51 @@ export interface KpiBodyProps {
   hint?: string;
   /** Afordancia de navegación (flecha) cuando la card es un enlace. */
   showArrow?: boolean;
+  to?: string;
+  onClick?: () => void;
   children?: React.ReactNode;
 }
 
+const LABEL_TEXT_CLASS = "block min-h-7 text-label leading-tight text-muted-foreground line-clamp-2";
+const STRETCHED_TRIGGER_CLASS =
+  "text-left focus-visible:outline-hidden after:absolute after:inset-0 after:content-[''] after:rounded-lg";
+
 /** Fila de etiqueta canónica: hasta dos líneas visibles + hint opcional. */
-function KpiLabel({ label, hint }: { label: string; hint?: string }) {
+function KpiLabel({
+  label,
+  hint,
+  to,
+  onClick,
+}: {
+  label: string;
+  hint?: string;
+  to?: string;
+  onClick?: () => void;
+}) {
   return (
     <div className="flex items-center gap-1.5 min-w-0">
-      <Hint label={label}>
-        <p className="min-h-7 text-label leading-tight text-muted-foreground line-clamp-2">{label}</p>
-      </Hint>
+      {to ? (
+        <Link to={to} className={STRETCHED_TRIGGER_CLASS}>
+          <span className={LABEL_TEXT_CLASS}>{label}</span>
+        </Link>
+      ) : onClick ? (
+        <button type="button" onClick={onClick} className={STRETCHED_TRIGGER_CLASS}>
+          <span className={LABEL_TEXT_CLASS}>{label}</span>
+        </button>
+      ) : (
+        <p className={LABEL_TEXT_CLASS}>{label}</p>
+      )}
       {hint && (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               aria-label={`Información: ${label}`}
-              className="inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="relative z-10 inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -63,25 +90,26 @@ function KpiLabel({ label, hint }: { label: string; hint?: string }) {
 
 export function KpiBodyInline({
   label, value, valueStr, loading, delta, deltaVariant, sublabel, Icon, variant,
-  valueTooltip, hint, showArrow, children,
+  valueTooltip, hint, showArrow, to, onClick, children,
 }: KpiBodyProps) {
   return (
     <CardContent className="p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">
-          <KpiLabel label={label} hint={hint} />
+          <KpiLabel label={label} hint={hint} to={to} onClick={onClick} />
           {loading ? (
             <Skeleton className="h-7 w-20" />
           ) : (
-            <Hint label={valueTooltip ?? valueStr}>
-              <p className={cn(kpiValueSize(valueStr, "inline"), "font-semibold tabular-nums leading-tight whitespace-nowrap")}>
-                {value}
-              </p>
-            </Hint>
+            <p className={cn(kpiValueSize(valueStr, "inline"), "font-semibold tabular-nums leading-tight whitespace-nowrap")}>
+              {value}
+              {valueTooltip && valueTooltip !== valueStr && (
+                <span className="sr-only"> ({valueTooltip})</span>
+              )}
+            </p>
           )}
           {delta && <p className={cn("text-body-sm tabular-nums", kpiDeltaClass(deltaVariant))}>{delta}</p>}
           {sublabel && !delta && (
-            <Hint label={sublabel}><p className="text-label text-muted-foreground line-clamp-2 break-words">{sublabel}</p></Hint>
+            <p className="text-label text-muted-foreground line-clamp-2 break-words">{sublabel}</p>
           )}
           {children}
         </div>
@@ -97,7 +125,7 @@ export function KpiBodyInline({
 
 export function KpiBodyChip({
   label, value, valueStr, loading, delta, deltaVariant, sublabel, Icon, variant,
-  valueTooltip, hint, showArrow, children,
+  valueTooltip, hint, showArrow, to, onClick, children,
 }: KpiBodyProps) {
   const tone = kpiVariantToTone[variant];
   return (
@@ -114,7 +142,7 @@ export function KpiBodyChip({
           <Icon className="h-5 w-5" />
         </div>
       )}
-        <KpiLabel label={label} hint={hint} />
+        <KpiLabel label={label} hint={hint} to={to} onClick={onClick} />
         {showArrow && (
           <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
         )}
@@ -124,25 +152,24 @@ export function KpiBodyChip({
           <Skeleton className="h-8 w-24 mt-1" />
         ) : (
           <>
-            <Hint label={valueTooltip ?? valueStr}>
-              <p
-                className={cn(
-                  kpiValueSize(valueStr, "chip"),
-                   "font-semibold text-foreground tabular-nums leading-tight whitespace-normal break-words",
-                )}
-              >
-                {value}
-              </p>
-            </Hint>
+            <p
+              className={cn(
+                kpiValueSize(valueStr, "chip"),
+                "font-semibold text-foreground tabular-nums leading-tight whitespace-normal break-words",
+              )}
+            >
+              {value}
+              {valueTooltip && valueTooltip !== valueStr && (
+                <span className="sr-only"> ({valueTooltip})</span>
+              )}
+            </p>
             {delta && (
               <p className={cn("text-body-sm tabular-nums mt-0.5", kpiDeltaClass(deltaVariant))}>{delta}</p>
             )}
             {sublabel && !delta && (
-              <Hint label={sublabel}>
-                <p className="text-body-sm text-muted-foreground line-clamp-2 break-words mt-0.5">
-                  {sublabel}
-                </p>
-              </Hint>
+              <p className="text-body-sm text-muted-foreground line-clamp-2 break-words mt-0.5">
+                {sublabel}
+              </p>
             )}
           </>
         )}

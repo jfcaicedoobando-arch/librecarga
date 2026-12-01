@@ -24,11 +24,14 @@ export function DataTableHeaderRow<T extends object>({ table, striped, bordered,
   const borderCell = bordered ? "border-r last:border-r-0" : "";
 
   return (
-    <TableHeader className={cn(stickyHeader && "sticky top-0 z-30 bg-background shadow-[0_1px_0_hsl(var(--border))]")}>
+    <TableHeader
+      sticky={stickyHeader}
+      className={cn(stickyHeader && "sticky top-0 z-30 bg-muted shadow-[0_1px_0_hsl(var(--border))]")}
+    >
       {table.getHeaderGroups().map((headerGroup) => (
         <TableRow
           key={headerGroup.id}
-          className={cn("hover:bg-transparent", !striped && "even:bg-transparent", stickyHeader && "bg-background")}
+          className={cn("hover:bg-transparent", !striped && "even:bg-transparent")}
         >
           {headerGroup.headers.map((header) => {
             const meta = header.column.columnDef.meta ?? {};
@@ -54,8 +57,8 @@ export function DataTableHeaderRow<T extends object>({ table, striped, bordered,
                   borderCell,
                   "whitespace-nowrap",
                   meta.headerClassName,
-                  meta.sticky && "sticky left-0 z-20 bg-background shadow-[4px_0_4px_-2px_hsl(var(--border)/0.3)]",
-                  meta.stickyRight && "sticky right-0 z-20 bg-background shadow-[-4px_0_4px_-2px_hsl(var(--border)/0.3)]",
+                  meta.sticky && "sticky left-0 z-20 bg-muted shadow-[4px_0_4px_-2px_hsl(var(--border)/0.3)]",
+                  meta.stickyRight && "sticky right-0 z-20 bg-muted shadow-[-4px_0_4px_-2px_hsl(var(--border)/0.3)]",
                 )}
               >
                 {canSort ? (

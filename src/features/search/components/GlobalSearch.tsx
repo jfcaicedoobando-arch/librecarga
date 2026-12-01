@@ -143,7 +143,7 @@ export function GlobalSearch() {
             placeholder="Buscar un módulo o un registro (ej. Clientes)…"
             value={query}
             onValueChange={setQuery}
-            className="pr-24"
+            className="pr-28"
           />
           {query !== "" && (
             <Button
@@ -151,7 +151,7 @@ export function GlobalSearch() {
               variant="ghost"
               size="sm"
               aria-label="Limpiar búsqueda"
-              className="absolute right-10 top-1/2 -translate-y-1/2 h-8 px-2 text-body-sm"
+              className="absolute right-14 top-1/2 -translate-y-1/2 h-11 md:h-8 px-2 text-body-sm"
               onClick={() => {
                 setQuery("");
                 inputRef.current?.focus();
