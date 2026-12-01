@@ -39,6 +39,7 @@ describe("Independent review: dismissed operations stay dismissed across entity 
   it("live -> deleted -> another live invoice must not resurrect the payment dialog", () => {
     const { rerender } = render(<Harness deleted_at={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Invocar REP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     // Open via current production action callback and real state hook.
     act(() => mocks.acciones.onRegistrarPago());
     expect(screen.getByRole("button", { name: "Confirmar pago f1" })).toBeTruthy();

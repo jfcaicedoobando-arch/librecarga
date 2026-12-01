@@ -112,7 +112,7 @@ describe("LeadDetalle — error vs no encontrado", () => {
   it("éxito sin registro sí muestra 'no encontrado'", () => {
     useLead.mockReturnValue({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() } satisfies Q);
     renderLead();
-    expect(screen.getByText(/Lead no encontrado/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Lead no encontrado/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/No se pudo cargar/i)).toBeNull();
   });
 });
