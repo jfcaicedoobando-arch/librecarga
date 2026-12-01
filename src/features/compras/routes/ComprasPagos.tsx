@@ -15,11 +15,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import SearchInput from "@/components/shared/SearchInput";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { formatCurrency } from "@/lib/formatters";
 import { buildPagosColumns } from "./_sections/pagosColumns";
+import { ComprasPagoMobileCard } from "./_sections/ComprasPagoMobileCard";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { RANGO_DESDE_LABEL, RANGO_HASTA_LABEL } from "@/lib/ui/rangoFechasCopy";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
@@ -111,7 +112,7 @@ export default function ComprasPagos() {
           {isError ? (
             <ErrorState className="m-4" onRetry={() => void refetch()} />
           ) : (
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={rows}
             isLoading={isLoading}
@@ -125,6 +126,7 @@ export default function ComprasPagos() {
             emptyIcon={Landmark}
             rowKey={(r) => r.id}
             density={TABLE_DENSITY.embebida}
+            mobileCard={(row) => <ComprasPagoMobileCard row={row} />}
           />
           )}
         </CardContent>

@@ -4,7 +4,7 @@ import { CatalogoClavesSATCard } from "@/features/configuracion/components/Catal
 import CierrePeriodoCard from "@/features/configuracion/components/CierrePeriodoCard";
 import { CertificacionCxcCard } from "@/features/reportes";
 import IvaFronteraCard from "@/features/configuracion/components/IvaFronteraCard";
-
+import { SectionHeading } from "@/components/shared/SectionHeading";
 
 /**
  * Tab de Facturación en Configuración.
@@ -15,14 +15,24 @@ import IvaFronteraCard from "@/features/configuracion/components/IvaFronteraCard
  */
 export default function TabFacturacion() {
   return (
-    <div className="space-y-4">
-      <FacturapiCredencialesCard />
-      <DatosFiscalesEmisorCard />
-      <CierrePeriodoCard />
-      <CertificacionCxcCard />
-      <IvaFronteraCard />
+    <div className="space-y-6">
+      <section className="space-y-4">
+        <SectionHeading as="h3">Emisor y PAC</SectionHeading>
+        <FacturapiCredencialesCard />
+        <DatosFiscalesEmisorCard />
+      </section>
 
-      <CatalogoClavesSATCard />
+      <section className="space-y-4">
+        <SectionHeading as="h3">Reglas SAT</SectionHeading>
+        <IvaFronteraCard />
+        <CatalogoClavesSATCard />
+      </section>
+
+      <section className="space-y-4">
+        <SectionHeading as="h3">Cierres</SectionHeading>
+        <CierrePeriodoCard />
+        <CertificacionCxcCard />
+      </section>
     </div>
   );
 }

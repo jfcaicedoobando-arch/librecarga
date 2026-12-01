@@ -36,6 +36,9 @@ export interface PagoRow {
 interface Props {
   pagos: PagoRow[];
   facturaId: string;
+  organizationId?: string | null;
+  clienteNombre?: string;
+  rfcCliente?: string | null;
   moneda: string;
   canEdit: boolean;
   soloLectura?: boolean;
@@ -45,7 +48,7 @@ interface Props {
 }
 
 export function FacturaPagosTabla({
-  pagos, facturaId, moneda, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
+  pagos, facturaId, organizationId, clienteNombre, rfcCliente, moneda, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
 }: Props) {
   // v13.823.287 — un pago con REP cancelado queda ANULADO: se conserva como
   // antecedente fiscal pero ya no cuenta para el saldo de la factura.
@@ -66,7 +69,7 @@ export function FacturaPagosTabla({
       ),
     },
     {
-      id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right" },
+      id: "monto", header: "Monto", meta: { width: COL_W.monto, align: "right", className: "tabular-nums whitespace-nowrap" },
       cell: ({ row }) => (
         <span className={importeClase(row.original)}>
           {formatCurrency(Number(row.original.monto), row.original.moneda)}
@@ -74,7 +77,7 @@ export function FacturaPagosTabla({
       ),
     },
     {
-      id: "aplicado", header: "Aplicado", meta: { width: COL_W.monto, align: "right" },
+      id: "aplicado", header: "Aplicado", meta: { width: COL_W.monto, align: "right", className: "tabular-nums whitespace-nowrap" },
       cell: ({ row }) => (
         <span className={importeClase(row.original)}>
           {anulado(row.original)
@@ -103,14 +106,12 @@ export function FacturaPagosTabla({
         const p = row.original;
         return (
           <PagoRepCell
-            pagoId={p.id}
-            facturaId={facturaId}
-            estadoRep={p.estado_rep ?? null}
-            serieRep={p.serie_rep ?? null}
-            folioRep={p.folio_rep ?? null}
-            cancellationStatus={p.rep_cancellation_status ?? null}
-            onPreview={onPreviewRep}
-            soloLectura={soloLectura}
+            pagoId={p.id} facturaId={facturaId} organizationId={organizationId}
+            clienteNombre={clienteNombre} rfcCliente={rfcCliente}
+            monto={Number(p.monto)} moneda={p.moneda}
+            estadoRep={p.estado_rep ?? null} serieRep={p.serie_rep ?? null}
+            folioRep={p.folio_rep ?? null} cancellationStatus={p.rep_cancellation_status ?? null}
+            canEdit={canEdit} onPreview={onPreviewRep} soloLectura={soloLectura}
           />
         );
       },
@@ -175,14 +176,10 @@ export function FacturaPagosTabla({
       emptyMessage="Sin pagos registrados."
       mobileCard={(row) => (
         <FacturaPagosMobileCard
-          row={row}
-          facturaId={facturaId}
-          monedaFactura={moneda}
-          canEdit={canEdit}
-          soloLectura={soloLectura}
-          onEliminar={onEliminar}
-          onCancelarRep={onCancelarRep}
-          onPreviewRep={onPreviewRep}
+          row={row} facturaId={facturaId} organizationId={organizationId}
+          clienteNombre={clienteNombre} rfcCliente={rfcCliente}
+          monedaFactura={moneda} canEdit={canEdit} soloLectura={soloLectura}
+          onEliminar={onEliminar} onCancelarRep={onCancelarRep} onPreviewRep={onPreviewRep}
         />
       )}
     />

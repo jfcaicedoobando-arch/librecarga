@@ -7,7 +7,8 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { AlertTriangle, SearchX } from "lucide-react";
 import { UNRESOLVED_EMAIL, directorioUsuariosFallo } from "@/features/admin/services/usuario";
 import { useUsuarioColumns } from "./usuariosColumns";
 import { UsuariosToolbar } from "./UsuariosToolbar";
@@ -143,11 +144,17 @@ export function UsuariosInternosTab() {
           isLoading={isLoading}
           isError={isError}
           onRetry={() => void refetch()}
-          emptyMessage={
-            hayFiltrosActivos(filtros)
-              ? "Ningún usuario coincide con los filtros aplicados."
-              : "No hay usuarios registrados."
-          }
+          emptyState={hayFiltrosActivos(filtros) ? (
+            <EmptyStateInline
+              icon={SearchX}
+              message="Ningún usuario coincide con los filtros aplicados."
+              action={{
+                label: "Limpiar filtros",
+                onClick: () => { setBusqueda(""); setFiltroRol(TODOS); setFiltroEstado(TODOS); },
+              }}
+            />
+          ) : undefined}
+          emptyMessage="No hay usuarios registrados."
           rowKey={(u) => u.user_id}
           density={TABLE_DENSITY.listado}
           tableClassName="w-full"

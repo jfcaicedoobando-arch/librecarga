@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import type { DocumentoEmbarqueRow } from "@/features/embarques/hooks";
 import { useFocusSection } from "@/features/embarques/hooks/useFocusSection";
 import { AgregarDocumentoDialog } from "./tabDocumentos/AgregarDocumentoDialog";
 import { RechazarDocumentoDialog } from "./tabDocumentos/RechazarDocumentoDialog";
+import { DocumentoMobileCard } from "./tabDocumentos/DocumentoMobileCard";
 import { useDocumentoColumns } from "@/features/embarques/hooks/useDocumentoColumns";
 
 interface Props {
@@ -113,15 +114,22 @@ export function TabDocumentos({
           )}
         </CardHeader>
         <CardContent className="p-0">
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={documentosVisibles}
             rowKey={(d) => d.id}
+            mobileCard={(doc) => (
+              <DocumentoMobileCard
+                doc={doc} canEdit={canEdit} uploadingDocId={uploadingDocId} downloadingDocId={downloadingDocId}
+                deletingDocId={deletingDocId} togglingNoAplicaDocId={togglingNoAplicaDocId} rechazandoDocId={rechazandoDocId}
+                onUpload={requestUpload} onDownload={onDownload} onDelete={onDelete} onToggleNoAplica={onToggleNoAplica}
+                onRequestDelete={(d) => { setFalloEliminar(false); setDocToDelete(d); }}
+                onRequestRechazo={onRechazar ? setDocToReject : undefined}
+              />
+            )}
             emptyMessage={filtrarFaltantes
               ? (documentos.length ? 'Sin documentos pendientes.' : 'Aún no hay documentos registrados.')
-              : (canEdit
-                ? 'Sin documentos registrados. Usa "Agregar documento" para crear el primero.'
-                : 'Sin documentos registrados')}
+              : (canEdit ? 'Sin documentos registrados. Usa "Agregar documento" para crear el primero.' : 'Sin documentos registrados')}
           />
         </CardContent>
       </Card>

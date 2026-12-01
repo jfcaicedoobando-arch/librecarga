@@ -47,9 +47,17 @@ export function PulsoSection({ pulso }: { pulso: PulsoKpis }) {
             <span>Arribos próximos 7 días</span>
             <span className="tabular-nums">{pulso.arribos_7d}</span>
           </li>
-          <li className="flex justify-between text-muted-foreground italic">
+          <li
+            className={`flex justify-between ${pulso.documentos_vencidos === null ? "text-muted-foreground italic" : ""}`}
+          >
             <span>Documentos vencidos</span>
-            <span>sin datos</span>
+            {pulso.documentos_vencidos === null ? (
+              <span>sin datos</span>
+            ) : (
+              <span className={`tabular-nums ${pulso.documentos_vencidos > 0 ? "text-destructive font-medium" : ""}`}>
+                {pulso.documentos_vencidos}
+              </span>
+            )}
           </li>
         </ul>
       </Card>

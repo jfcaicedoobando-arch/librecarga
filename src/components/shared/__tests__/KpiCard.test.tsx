@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import { TrendingUp } from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { KpiCard } from "@/components/shared/KpiCard";
 
 describe("<KpiCard />", () => {
@@ -43,13 +45,28 @@ describe("<KpiCard />", () => {
     expect(container.querySelector(".border-success\\/30")).toBeNull();
   });
 
-  it("valueTooltip usa tooltip accesible, no el title nativo", () => {
+  it("valueTooltip expone el valor completo con sr-only sin title nativo ni tooltip en <p>", () => {
     render(
       <KpiCard label="Profit" value="USD 1.2M" valueTooltip="USD 1,234,567.89" />,
     );
-    const valor = screen.getByText("USD 1.2M");
+    const valor = screen.getByText(/USD 1\.2M/);
     expect(valor.getAttribute("title")).toBeNull();
-    expect(valor).toHaveAttribute("data-state");
+    expect(valor).not.toHaveAttribute("data-state");
+    expect(screen.getByText(/USD 1,234,567\.89/)).toHaveClass("sr-only");
+  });
+
+  it("usa stretched link con to y no anida el botón de hint dentro del enlace", () => {
+    render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <KpiCard label="Facturas" value="12" to="/facturas" hint="Incluye vigentes" />
+        </TooltipProvider>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole("link", { name: "Facturas" });
+    const hintBtn = screen.getByRole("button", { name: "Información: Facturas" });
+    expect(link).not.toContainElement(hintBtn);
+    expect(hintBtn.className).toContain("z-10");
   });
 
   it("renderiza children debajo del cuerpo", () => {

@@ -44,24 +44,36 @@ export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args
   const navigate = useNavigate();
   const duplicar = useDuplicarEmbarque();
   const [copias, setCopias] = useState<CopiaContenedor[]>([]);
+  const [isDirty, setIsDirty] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) setCopias([defaultCopia(embarque, 0)]);
+    if (open) {
+      setCopias([defaultCopia(embarque, 0)]);
+      setIsDirty(false);
+      setValidationError(null);
+    }
   }, [open, embarque]);
 
   const handleAgregar = useCallback(() => {
     setCopias((prev) =>
       prev.length >= MAX_COPIAS ? prev : [...prev, defaultCopia(embarque, prev.length)],
     );
+    setIsDirty(true);
+    setValidationError(null);
   }, [embarque]);
 
   const handleQuitar = useCallback((idx: number) => {
     setCopias((prev) => prev.filter((_, i) => i !== idx));
+    setIsDirty(true);
+    setValidationError(null);
   }, []);
 
   const updateCampo = useCallback(
     <K extends keyof CopiaContenedor>(idx: number, campo: K, value: CopiaContenedor[K]) => {
       setCopias((prev) => prev.map((c, i) => (i === idx ? { ...c, [campo]: value } : c)));
+      setIsDirty(true);
+      setValidationError(null);
     },
     [],
   );
@@ -74,6 +86,7 @@ export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args
     }));
     const err = validate(limpias);
     if (err) {
+      setValidationError(err);
       notifyError(undefined, {
         title: "Datos inválidos",
         description: err,
@@ -83,12 +96,14 @@ export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args
       return;
     }
 
+    setValidationError(null);
     try {
       const nuevos = await duplicar.mutateAsync({ embarqueOrigen: embarque, copias: limpias });
       notifySuccess(undefined, {
         title: nuevos.length === 1 ? "Embarque duplicado" : `${nuevos.length} embarques creados`,
         description: nuevos.map((n) => n.expediente).join(", "),
       });
+      setIsDirty(false);
       onOpenChange(false);
       if (nuevos.length > 0) navigate(`/embarques/${nuevos[0].id}`);
     } catch (error) {
@@ -104,6 +119,8 @@ export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args
 
   return {
     copias,
+    isDirty,
+    validationError,
     isPending: duplicar.isPending,
     handleAgregar,
     handleQuitar,

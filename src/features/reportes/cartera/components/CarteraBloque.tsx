@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { ROUTES } from "@/constants/routes";
 import { carteraColumns, type NaturalezaCartera } from "@/features/reportes/cartera/components/carteraColumns";
 import { CarteraBloqueMobileCard } from "./CarteraBloqueMobileCard";
 import {
@@ -73,6 +74,10 @@ export function CarteraBloque({
         columns={carteraColumns(etiquetaContraparte, naturaleza)}
         data={sinResumen ? [] : filas}
         rowKey={(f) => f.id}
+        getRowHref={(f) =>
+          naturaleza === "cxp" ? `${ROUTES.COMPRAS_FACTURAS}/${f.id}` : `${ROUTES.FACTURACION}/${f.id}`
+        }
+        getRowAriaLabel={(f) => `Abrir factura ${f.folio} de ${f.contraparte}`}
         density={TABLE_DENSITY.listado}
         striped
         stickyHeader

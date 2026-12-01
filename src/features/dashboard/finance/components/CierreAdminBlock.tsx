@@ -23,12 +23,12 @@ export function CierreAdminBlock({ huecoTotal, huecoUsd, huecoMxn, loading }: Pr
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2">
-            <FileWarning className="h-4 w-4 text-warning" />
+            <FileWarning className="h-4 w-4 text-warning" aria-hidden="true" />
             Hueco de facturación
           </CardTitle>
           <Button variant="link" size="sm" asChild className="h-auto p-0 text-body-sm">
             <Link to="/facturacion" className="flex items-center gap-1">
-              Ver facturación <ArrowRight className="h-3 w-3" />
+              Ver facturación <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           </Button>
         </CardHeader>
@@ -39,7 +39,7 @@ export function CierreAdminBlock({ huecoTotal, huecoUsd, huecoMxn, loading }: Pr
             <EmptyStateInline icon={PartyPopper} message="Sin huecos de facturación" className="py-6" />
           ) : (
             <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                 <Tile label="Embarques" value={String(huecoTotal)} />
                 <Tile
                   label="MXN"

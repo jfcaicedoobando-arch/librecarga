@@ -15,7 +15,7 @@ export const tabsUnderlineListClass =
   "bg-transparent border-0 border-b border-border rounded-none p-0 h-auto gap-4 justify-start";
 
 export const tabsUnderlineTriggerClass =
-  "rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2 pt-0 text-body font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none hover:text-foreground -mb-px";
+  "inline-flex min-h-11 md:min-h-0 items-center rounded-none border-b-2 border-transparent bg-transparent px-1 py-2 md:pt-0 text-body font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none hover:text-foreground -mb-px";
 
 /**
  * (E-8) Dos variantes documentadas para unificar los tres patrones de tabs
@@ -29,10 +29,10 @@ export const tabsUnderlineTriggerClass =
 const tabsListVariants = cva("", {
   variants: {
     variant: {
-      default: "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
+      default: "inline-flex min-h-11 md:min-h-0 md:h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
       underline: tabsUnderlineListClass,
       seccion: "inline-flex h-auto flex-wrap items-center justify-start gap-1 rounded-md bg-muted p-1 text-muted-foreground",
-      vista: "inline-flex h-9 items-center justify-center gap-0.5 rounded-md bg-muted p-0.5 text-muted-foreground",
+      vista: "inline-flex min-h-11 md:min-h-0 md:h-9 items-center justify-center gap-0.5 rounded-md bg-muted p-0.5 text-muted-foreground",
     } satisfies Record<TabsVariant, string>,
   },
   defaultVariants: { variant: "default" },
@@ -44,12 +44,12 @@ const tabsTriggerVariants = cva(
     variants: {
       variant: {
         default:
-          "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
+          "inline-flex min-h-10 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
         underline: tabsUnderlineTriggerClass,
         seccion:
-          "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
+          "inline-flex min-h-10 md:min-h-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
         vista:
-          "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1 text-label font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+          "inline-flex min-h-10 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1 text-label font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs",
       } satisfies Record<TabsVariant, string>,
     },
     defaultVariants: { variant: "default" },

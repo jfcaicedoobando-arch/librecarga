@@ -29,7 +29,7 @@ export interface EditableRow extends EmbarqueContenedor {
 export interface DemorasColumnsDeps {
   canEdit: boolean;
   drafts: Record<string, DraftPatch>;
-  isPending: boolean;
+  savingId: string | null;
   valorActual: <K extends keyof DraftPatch>(row: EditableRow, field: K) => DraftPatch[K];
   setDraft: (id: string, patch: DraftPatch) => void;
   guardar: (id: string) => void;
@@ -37,17 +37,17 @@ export interface DemorasColumnsDeps {
   tiposContenedor: TipoContenedorCatalogo[];
 }
 
-function etiquetaContenedor(row: EditableRow): string {
+export function etiquetaContenedor(row: EditableRow): string {
   return row.numero_contenedor || `#${row.orden}`;
 }
 
 function calcularDiasPuerto(descarga: string | null, devolucion: string | null): number | null {
   if (!descarga || !devolucion) return null;
   const dias = diffDiasCalendario(descarga, devolucion);
-  return Number.isFinite(dias) ? Math.max(0, dias) : null;
+  return Number.isFinite(dias) ? dias : null;
 }
 
-function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
+export function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
   descarga: string | null;
   devolucion: string | null;
   diasLibres: number | null;
@@ -56,6 +56,13 @@ function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
   if (dias === null) {
     if (descarga && !devolucion) return <Badge variant="warning">En puerto · sin devolución</Badge>;
     return <span className="text-body-sm text-muted-foreground">Usa cronología</span>;
+  }
+  if (dias < 0) {
+    return (
+      <Badge variant="destructive" className="gap-1">
+        <AlertTriangle className="size-3" /> Devolución anterior a descarga
+      </Badge>
+    );
   }
   const excedidos = diasLibres !== null ? Math.max(0, dias - diasLibres) : null;
   return (
@@ -73,7 +80,7 @@ function EstadoDemoraCell({ descarga, devolucion, diasLibres }: {
 }
 
 export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<EditableRow, unknown>[] {
-  const { canEdit, drafts, isPending, valorActual, setDraft, guardar, tiposContenedor } = deps;
+  const { canEdit, drafts, savingId, valorActual, setDraft, guardar, tiposContenedor } = deps;
   return defineColumns<EditableRow>([
     {
       id: "cont",
@@ -169,17 +176,18 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
       header: "",
       cell: ({ row }) => {
         const hasDraft = !!drafts[row.original.id];
+        const isSavingThis = savingId === row.original.id;
         return (
           <Button
             size="sm"
             variant={hasDraft ? "default" : "ghost"}
-            disabled={!hasDraft || isPending || !canEdit}
-            loading={isPending && hasDraft}
+            disabled={!hasDraft || Boolean(savingId) || !canEdit}
+            loading={isSavingThis}
             onClick={() => guardar(row.original.id)}
             className="min-h-9"
             aria-label={`Guardar demoras, contenedor ${etiquetaContenedor(row.original)}`}
           >
-            {!(isPending && hasDraft) && <Save className="size-3.5 mr-1" />}
+            {!isSavingThis && <Save className="size-3.5 mr-1" />}
             Guardar
           </Button>
         );

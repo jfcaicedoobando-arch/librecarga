@@ -110,7 +110,9 @@ function buildRowAction({
         onAuxClick={(e) => handleRowLinkAuxClick(e, href)}
         onKeyDown={(e) => handleRowLinkKeyDown(e, { href, navigate })}
         className={ROW_ACTION_CLASS}
-      />
+      >
+        Ver detalle
+      </Link>
     );
   }
   if (hasCallback) {
@@ -124,7 +126,9 @@ function buildRowAction({
           onActivate();
         }}
         className={ROW_ACTION_CLASS}
-      />
+      >
+        Abrir detalle
+      </button>
     );
   }
   return null;

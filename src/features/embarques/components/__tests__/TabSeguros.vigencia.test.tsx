@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import type { SeguroEmbarque } from "@/features/embarques/services/seguros";
 import { formatDate } from "@/lib/formatters";
@@ -28,7 +29,7 @@ it("identifica la cobertura futura y cuenta sólo la póliza que ya inició en e
     base,
     { ...base, id: "inicia-hoy", numero_poliza: "Póliza actual", vigencia_desde: "2026-10-06" },
   ] });
-  render(<TabSeguros embarqueId="emb" canEdit={false} />);
+  render(<MemoryRouter><TabSeguros embarqueId="emb" canEdit={false} /></MemoryRouter>);
 
   const futura = within(screen.getByRole("row", { name: /Póliza futura/ }));
   expect(futura.getByText(`Inicia el ${formatDate(base.vigencia_desde)}`)).toBeInTheDocument();
@@ -42,7 +43,7 @@ it("identifica la cobertura futura y cuenta sólo la póliza que ya inició en e
 it("permite reintentar una consulta fallida antes de ofrecer el alta de una póliza", () => {
   const refetch = vi.fn();
   useSegurosEmbarque.mockReturnValue({ isError: true, refetch });
-  render(<TabSeguros embarqueId="emb" canEdit />);
+  render(<MemoryRouter><TabSeguros embarqueId="emb" canEdit /></MemoryRouter>);
 
   expect(screen.getByRole("alert")).toHaveTextContent("No se pudieron consultar las pólizas");
   expect(screen.queryByText("Sin pólizas registradas")).not.toBeInTheDocument();

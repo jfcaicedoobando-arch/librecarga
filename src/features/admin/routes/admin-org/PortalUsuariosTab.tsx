@@ -21,8 +21,8 @@ interface Props {
 }
 
 export function PortalUsuariosTab({ tipo }: Props) {
-  const clienteQuery = useUsuariosPortalCliente();
-  const agenteQuery = useUsuariosPortalAgente();
+  const clienteQuery = useUsuariosPortalCliente({ enabled: tipo === "cliente" });
+  const agenteQuery = useUsuariosPortalAgente({ enabled: tipo === "agente" });
   const query = tipo === "cliente" ? clienteQuery : agenteQuery;
   const data = (query.data ?? []) as Array<PortalClienteUserRow | PortalAgenteUserRow>;
   const [busqueda, setBusqueda] = useState("");
@@ -91,7 +91,7 @@ export function PortalUsuariosTab({ tipo }: Props) {
       <DoubleConfirmDeleteDialog
         open={!!deleteTarget}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (!open && !deleteMutation.isPending) setDeleteTarget(null);
         }}
         // O3.7.7 (FIX-R3): mismos fallbacks que UsuariosInternosDialogs —
         // antes un email ausente imprimía "El usuario undefined perderá acceso…".

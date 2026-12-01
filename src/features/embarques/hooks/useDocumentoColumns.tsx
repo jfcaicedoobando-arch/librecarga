@@ -64,7 +64,13 @@ export function useDocumentoColumns(opts: Options): ColumnDef<DocumentoEmbarqueR
                 <Badge variant="outline" className="text-label font-normal">Obligatorio</Badge>
               )}
             </div>
-            {archivo && <span className="truncate text-label font-normal text-muted-foreground max-w-[240px]">{archivo}</span>}
+            {archivo && (
+              <Hint label={archivo}>
+                <span className="truncate text-label font-normal text-muted-foreground max-w-[240px]">
+                  {archivo}
+                </span>
+              </Hint>
+            )}
           </div>
         );
       },
