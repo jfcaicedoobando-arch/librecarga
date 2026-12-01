@@ -41,20 +41,24 @@ export function TabCategorias() {
   const [open, setOpen] = useState(false);
   const [editar, setEditar] = useState<CategoriaPresupuesto | null>(null);
   const [borrarId, setBorrarId] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
 
   const handleSeed = async () => {
-    if (!organizationId) return;
+    if (!organizationId || seeding) return;
+    setSeeding(true);
     try {
       await seedCategoriasDefault(organizationId);
       notifySuccess(undefined, { title: "Categorías por defecto creadas" });
       cats.refetch();
     } catch (e) {
       notifyError(undefined, { title: "No se pudieron crear las categorías por defecto", description: getErrorMessage(e), error: e, method: "FEATURES_PRESUPUESTO_COMPONENTS_TABCATEGORIAS_1" });
+    } finally {
+      setSeeding(false);
     }
   };
 
   const handleEliminar = async () => {
-    if (!borrarId) return;
+    if (!borrarId || eliminar.isPending) return;
     try {
       await eliminar.mutateAsync(borrarId);
       notifySuccess(undefined, { title: "Categoría eliminada" });
@@ -119,8 +123,8 @@ export function TabCategorias() {
         <SectionHeading as="h3">Categorías de gasto de administración</SectionHeading>
         <div className="flex gap-2">
           {sinDatos && (
-            <Button variant="outline" size="sm" onClick={handleSeed}>
-              Crear 6 categorías por defecto
+            <Button variant="outline" size="sm" onClick={handleSeed} disabled={seeding} loading={seeding}>
+              {seeding ? "Creando…" : "Crear 6 categorías por defecto"}
             </Button>
           )}
           <Button size="sm" onClick={() => { setEditar(null); setOpen(true); }}>
@@ -150,10 +154,11 @@ export function TabCategorias() {
 
       <ConfirmActionDialog
         open={!!borrarId}
-        onOpenChange={(v) => { if (!v) setBorrarId(null); }}
+        onOpenChange={(v) => { if (!v && !eliminar.isPending) setBorrarId(null); }}
         title="Eliminar categoría"
         variant="destructive"
         confirmLabel="Eliminar"
+        isPending={eliminar.isPending}
         onConfirm={handleEliminar}
         description="También se eliminarán los montos presupuestados asociados. Las facturas mantendrán su histórico sin categoría."
       />

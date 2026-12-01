@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTabsParam } from "@/hooks/shared/useTabsParam";
 import { notifyError } from "@/lib/ui/appFeedback";
@@ -44,6 +45,7 @@ export default function CxpBuzonEntrantes() {
   const [aCapturar, setACapturar] = useState<FacturaEntranteRow | null>(null);
   const [enPrevia, setEnPrevia] = useState<FacturaEntranteRow | null>(null);
   const [aCorregir, setACorregir] = useState<FacturaEntranteRow | null>(null);
+  const [aReactivar, setAReactivar] = useState<FacturaEntranteRow | null>(null);
   const captura = useCapturaDesdeBuzon();
   const { q, setQ, chip, setChip, orden, setOrden, resumen, filtradas } = useBuzonEntrantesFiltros(pendientes);
 
@@ -116,7 +118,7 @@ export default function CxpBuzonEntrantes() {
               errorHistorial={rechazadas.isError ? { onRetry: () => void rechazadas.refetch(), retrying: rechazadas.isFetching } : undefined}
               puedeProcesar={false} soloLectura tituloVacio="Sin documentos rechazados"
               textoVacio="Aquí aparecerán los documentos devueltos a operación, con su motivo."
-              {...acciones} onReactivar={(row) => void reactivar.mutateAsync({ id: row.id, nombre: row.nombre_archivo })} />
+              {...acciones} onReactivar={(row) => { if (!reactivar.isPending) setAReactivar(row); }} />
           </TabsContent>
         </Tabs>
 
@@ -126,19 +128,32 @@ export default function CxpBuzonEntrantes() {
           aCapturar={aCapturar} onCerrarCapturar={() => setACapturar(null)}
           capturarPendiente={capturar.isPending}
           onConfirmarCapturada={async (facturaId) => {
-            if (!aCapturar) return;
-            await capturar.mutateAsync({ id: aCapturar.id, facturaId });
-            setACapturar(null);
+            if (!aCapturar || capturar.isPending) return;
+            try { await capturar.mutateAsync({ id: aCapturar.id, facturaId }); setACapturar(null); } catch { /* el hook notifica */ }
           }}
           aRechazar={aRechazar} onCerrarRechazar={() => setARechazar(null)}
           rechazarPendiente={rechazar.isPending}
           onConfirmarRechazo={async (motivo) => {
-            if (!aRechazar) return;
-            await rechazar.mutateAsync({ id: aRechazar.id, motivo });
-            setARechazar(null);
+            if (!aRechazar || rechazar.isPending) return;
+            try { await rechazar.mutateAsync({ id: aRechazar.id, motivo }); setARechazar(null); } catch { /* el hook notifica */ }
           }}
           entranteCaptura={captura.entrante} onCerrarCaptura={captura.cerrar}
           aCorregir={aCorregir} onCerrarCorregir={() => setACorregir(null)}
+        />
+        <ConfirmActionDialog
+          open={!!aReactivar}
+          onOpenChange={(o) => { if (o || !reactivar.isPending) setAReactivar(null); }}
+          title="Reactivar documento rechazado"
+          description={aReactivar ? `El archivo «${aReactivar.nombre_archivo}» volverá a la bandeja de pendientes.` : ""}
+          confirmLabel="Reactivar"
+          isPending={reactivar.isPending}
+          onConfirm={async () => {
+            if (!aReactivar || reactivar.isPending) return;
+            try {
+              await reactivar.mutateAsync({ id: aReactivar.id, nombre: aReactivar.nombre_archivo });
+              setAReactivar(null);
+            } catch { /* el hook notifica */ }
+          }}
         />
       </CargaGuard>
     </PageContainer>

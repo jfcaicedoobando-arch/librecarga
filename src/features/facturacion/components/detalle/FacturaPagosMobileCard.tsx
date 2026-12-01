@@ -30,6 +30,9 @@ interface PagoRow {
 interface Props {
   row: PagoRow;
   facturaId: string;
+  organizationId?: string | null;
+  clienteNombre?: string;
+  rfcCliente?: string | null;
   monedaFactura: string;
   canEdit: boolean;
   soloLectura?: boolean;
@@ -38,7 +41,9 @@ interface Props {
   onPreviewRep: (id: string, label: string) => void;
 }
 
-export function FacturaPagosMobileCard({ row, facturaId, monedaFactura, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep }: Props) {
+export function FacturaPagosMobileCard({
+  row, facturaId, organizationId, clienteNombre, rfcCliente, monedaFactura, canEdit, soloLectura, onEliminar, onCancelarRep, onPreviewRep,
+}: Props) {
   const cs = (row.rep_cancellation_status ?? "").toLowerCase();
   const repVivo = !!row.uuid_rep && !row.rep_cancelado_en && cs !== "accepted";
   const repEnVerificacion = repVivo && ["pending", "verifying"].includes(cs);
@@ -73,10 +78,16 @@ export function FacturaPagosMobileCard({ row, facturaId, monedaFactura, canEdit,
         <PagoRepCell
           pagoId={row.id}
           facturaId={facturaId}
+          organizationId={organizationId}
+          clienteNombre={clienteNombre}
+          rfcCliente={rfcCliente}
+          monto={Number(row.monto)}
+          moneda={row.moneda}
           estadoRep={row.estado_rep ?? null}
           serieRep={row.serie_rep ?? null}
           folioRep={row.folio_rep ?? null}
           cancellationStatus={row.rep_cancellation_status ?? null}
+          canEdit={canEdit}
           onPreview={onPreviewRep}
           soloLectura={soloLectura}
         />

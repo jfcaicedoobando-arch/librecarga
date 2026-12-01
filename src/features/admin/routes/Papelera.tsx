@@ -41,7 +41,7 @@ export default function Papelera() {
 
   const categoria = TABLAS.find((opcion) => opcion.value === tabla)?.label;
   const columns = buildPapeleraColumns({
-    onRestore: (id) => restore.mutate(id),
+    onRestore: (id) => { if (!restore.isPending && !purge.isPending) restore.mutate(id); },
     onPurgeTarget: setPurgeTarget,
     isBusy: restore.isPending || purge.isPending,
   });
@@ -116,15 +116,18 @@ export default function Papelera() {
 
       <DoubleConfirmDeleteDialog
         open={!!purgeTarget}
-        onOpenChange={(v) => { if (!v) setPurgeTarget(null); }}
+        onOpenChange={(v) => { if (!v && !purge.isPending) setPurgeTarget(null); }}
         entityName={purgeTarget ? `«${purgeTarget.label}»` : "este registro"}
         description="El registro se eliminará definitivamente de la base de datos. Esta acción no se puede deshacer."
         finalDescription="Una vez purgado no podrás recuperarlo desde la papelera. ¿Continuar?"
         confirmLabel="Eliminar definitivamente"
         isPending={purge.isPending}
         onConfirm={async () => {
-          if (purgeTarget) await purge.mutateAsync(purgeTarget.id);
-          setPurgeTarget(null);
+          if (!purgeTarget || purge.isPending) return;
+          try {
+            await purge.mutateAsync(purgeTarget.id);
+            setPurgeTarget(null);
+          } catch { /* el hook notifica el error */ }
         }}
       />
     </PageContainer>

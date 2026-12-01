@@ -5,7 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Inbox, Ship, Coins, FileStack } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable, type SortDir } from "@/components/shared/DataTable";
+import type { SortDir } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { CxpPorCapturarMobileCard } from "@/features/bandejas/components/CxpPorCapturarMobileCard";
 
 
 import { useCxpPorCapturar } from "@/features/bandejas/hooks/useBandejas";
@@ -139,7 +141,7 @@ export default function CxpPorCapturar() {
               secondaryAction={{ label: "Ver todos los embarques", onClick: () => navigate("/embarques"), variant: "outline" }}
             />
           ) : (
-            <DataTable
+            <ResponsiveDataTable
               columns={columns}
               data={filters.filtradas}
               isLoading={isLoading}
@@ -158,6 +160,12 @@ export default function CxpPorCapturar() {
                   <Button variant="outline" size="sm" onClick={filters.reset}>Limpiar filtros</Button>
                 </div>
               }
+              mobileCard={(row) => (
+                <CxpPorCapturarMobileCard
+                  row={row}
+                  onCapturar={canCapturarFacturaProveedor ? handleCapturar : undefined}
+                />
+              )}
             />
           )}
         </CardContent>

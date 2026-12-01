@@ -9,6 +9,7 @@ import { Wallet, ArrowRight, FileText, TrendingUp, AlertTriangle } from "lucide-
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useMovimientosPendientes, useResumenTesoreria } from "@/features/tesoreria/hooks";
+import { usePdfExport } from "@/hooks/shared/usePdfExport";
 import { descargarPdf } from "@/pdf/render/descargarPdf";
 // P12: ReporteTesoreriaDocument se carga dinámicamente en el handler.
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -34,14 +35,17 @@ export default function Tesoreria() {
   // EC-10: `esFallback` es la única señal que distingue TC oficial de respaldo.
   const { data: rates } = useExchangeRates();
   const tcEstimado = rates?.esFallback === true;
+  const pdf = usePdfExport({ method: "TESORERIA_REPORTE_PDF" });
 
-  const handlePdf = async () => {
+  const handlePdf = () => {
     if (!data) return;
-    const { ReporteTesoreriaDocument } = await import("@/pdf/documents/ReporteTesoreriaDocument");
-    await descargarPdf(
-      <ReporteTesoreriaDocument fechaCorte={hoy} resumen={data} />,
-      await withOrgPrefix(`Reporte_Tesoreria_${hoy}.pdf`),
-    );
+    void pdf.run(async () => {
+      const { ReporteTesoreriaDocument } = await import("@/pdf/documents/ReporteTesoreriaDocument");
+      await descargarPdf(
+        <ReporteTesoreriaDocument fechaCorte={hoy} resumen={data} />,
+        await withOrgPrefix(`Reporte_Tesoreria_${hoy}.pdf`),
+      );
+    });
   };
 
   return (
@@ -51,8 +55,8 @@ export default function Tesoreria() {
         description={`Saldo bancario, cartera y flujo esperado · saldos al ${formatFechaEs(hoy, { day: "2-digit", month: "2-digit", year: "numeric" })}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" onClick={handlePdf} disabled={!data}>
-              <FileText className="mr-2 h-4 w-4" /> Reporte PDF
+            <Button variant="outline" onClick={handlePdf} disabled={!data || pdf.isExporting} loading={pdf.isExporting}>
+              <FileText className="mr-2 h-4 w-4" /> {pdf.isExporting ? "Generando…" : "Reporte PDF"}
             </Button>
             <Button variant="outline" asChild>
               <Link to={ROUTES.TESORERIA_CUENTAS}><Wallet className="mr-2 h-4 w-4" /> Cuentas</Link>

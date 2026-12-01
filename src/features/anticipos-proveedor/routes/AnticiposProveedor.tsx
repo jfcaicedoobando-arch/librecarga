@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Plus, Inbox } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,6 +18,7 @@ import { useProveedoresLite } from "@/features/proveedor/hooks";
 import { PageSkeleton } from "@/components/shared/skeletons";
 import EmptyState from "@/components/empty/EmptyState";
 import { buildAnticipoColumns } from "./_sections/buildAnticipoColumns";
+import { AnticipoMobileCard } from "./_sections/AnticipoMobileCard";
 import { AnticiposKpis } from "./_sections/AnticiposKpis";
 
 export default function AnticiposProveedor() {
@@ -149,46 +150,30 @@ export default function AnticiposProveedor() {
               }
             />
           ) : (
-            <DataTable
+            <ResponsiveDataTable
               columns={columns}
               data={data}
               rowKey={(r) => r.id}
               isLoading={isLoading}
               isError={isError}
               onRetry={refetch}
+              mobileCard={(row) => (
+                <AnticipoMobileCard
+                  row={row} canEditFinance={canEditFinance}
+                  onAplicar={setAnticipoParaAplicar} onCancelar={setAnticipoParaCancelar}
+                  onDevolver={setAnticipoParaDevolver} onVincularEmbarque={setAnticipoParaVincular}
+                />
+              )}
             />
           )}
         </CardContent>
       </Card>
 
-      <RegistrarAnticipoDialog
-        open={openRegistrar}
-        onOpenChange={setOpenRegistrar}
-      />
-
-      <AplicarAnticipoDialog
-        open={!!anticipoParaAplicar}
-        onOpenChange={(o) => !o && setAnticipoParaAplicar(null)}
-        anticipo={anticipoParaAplicar}
-      />
-
-      <CancelarAnticipoDialog
-        open={!!anticipoParaCancelar}
-        onOpenChange={(o) => !o && setAnticipoParaCancelar(null)}
-        anticipo={anticipoParaCancelar}
-      />
-
-      <DevolverAnticipoDialog
-        open={!!anticipoParaDevolver}
-        onOpenChange={(o) => !o && setAnticipoParaDevolver(null)}
-        anticipo={anticipoParaDevolver}
-      />
-
-      <VincularEmbarqueAnticipoDialog
-        open={!!anticipoParaVincular}
-        onOpenChange={(o) => !o && setAnticipoParaVincular(null)}
-        anticipo={anticipoParaVincular}
-      />
+      <RegistrarAnticipoDialog open={openRegistrar} onOpenChange={setOpenRegistrar} />
+      <AplicarAnticipoDialog open={!!anticipoParaAplicar} onOpenChange={(o) => !o && setAnticipoParaAplicar(null)} anticipo={anticipoParaAplicar} />
+      <CancelarAnticipoDialog open={!!anticipoParaCancelar} onOpenChange={(o) => !o && setAnticipoParaCancelar(null)} anticipo={anticipoParaCancelar} />
+      <DevolverAnticipoDialog open={!!anticipoParaDevolver} onOpenChange={(o) => !o && setAnticipoParaDevolver(null)} anticipo={anticipoParaDevolver} />
+      <VincularEmbarqueAnticipoDialog open={!!anticipoParaVincular} onOpenChange={(o) => !o && setAnticipoParaVincular(null)} anticipo={anticipoParaVincular} />
     </PageContainer>
   );
 }

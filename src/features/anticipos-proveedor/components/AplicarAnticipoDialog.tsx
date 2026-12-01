@@ -6,9 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { MoneyInput } from "@/components/shared/MoneyInput";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { SelectorFacturaAbierta } from "@/features/anticipos-proveedor/components/SelectorFacturaAbierta";
@@ -59,12 +59,9 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
     [saldoDisponible, monedaAnticipo, tope.tope, fechaMinima],
   );
 
-  const { control, register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormInput, unknown, FormValues>({
+  const { control, handleSubmit, reset, watch, setValue, formState: { errors, isDirty } } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      facturaId: "", saldoFactura: 0, monedaFactura: "MXN",
-      monto: 0, fechaAplicacion: todayLocalISO(),
-    },
+    defaultValues: { facturaId: "", saldoFactura: 0, monedaFactura: "MXN", monto: 0, fechaAplicacion: todayLocalISO() },
   });
 
   useEffect(() => {
@@ -77,6 +74,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   }, [open, reset]);
 
   const handleOpenChange = (o: boolean) => {
+    if (!o && aplicar.isPending) return;
     if (!o) reset();
     onOpenChange(o);
   };
@@ -84,9 +82,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const facturaId = watch("facturaId");
   const monedaFactura = watch("monedaFactura");
   const fechaAplicacion = watch("fechaAplicacion");
-  useEffect(() => {
-    if (fechaAplicacion) setFechaTope(fechaAplicacion);
-  }, [fechaAplicacion]);
+  useEffect(() => { if (fechaAplicacion) setFechaTope(fechaAplicacion); }, [fechaAplicacion]);
   const monedaDifiere = Boolean(anticipo) && monedaFactura && anticipo!.moneda !== monedaFactura;
 
   // B-061: handler de inválidos — el JSON crudo de zod ya no se traga.
@@ -100,14 +96,15 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   };
 
   const onSubmit = handleSubmit(async (values) => {
-    if (!anticipo) return;
-    await aplicar.mutateAsync({
-      anticipoId: anticipo.id,
-      facturaId: values.facturaId,
-      monto: values.monto,
-      fechaAplicacion: values.fechaAplicacion,
-    });
-    handleOpenChange(false);
+    if (!anticipo || aplicar.isPending) return;
+    try {
+      await aplicar.mutateAsync({
+        anticipoId: anticipo.id, facturaId: values.facturaId,
+        monto: values.monto, fechaAplicacion: values.fechaAplicacion,
+      });
+      reset();
+      onOpenChange(false);
+    } catch { /* El hook `useAplicarAnticipo` notifica el error real. */ }
   }, onInvalid);
 
   const footer = (
@@ -125,6 +122,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
     <FormDialogShell
       open={open}
       onOpenChange={handleOpenChange}
+      isDirty={isDirty}
+      busy={aplicar.isPending}
       icon={ArrowRightLeft}
       title="Aplicar anticipo a factura"
       description={`Saldo disponible del anticipo: ${formatCurrency(saldoDisponible, anticipo.moneda)} (${anticipo.proveedor_nombre ?? "proveedor"}).`}
@@ -176,7 +175,13 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="apl-monto">Monto a aplicar ({anticipo.moneda})</Label>
-          <Input id="apl-monto" type="number" step="0.01" min="0" {...register("monto")} />
+          <Controller control={control} name="monto" render={({ field }) => (
+            <MoneyInput
+              id="apl-monto" name="monto" currency={anticipo.moneda}
+              value={Number(field.value) || 0} onChange={field.onChange} onBlur={field.onBlur}
+              max={tope.tope ?? saldoDisponible} disabled={aplicar.isPending} aria-invalid={!!errors.monto}
+            />
+          )} />
           {errors.monto && <p className="text-xs text-destructive">{errors.monto.message}</p>}
         </div>
         {monedaDifiere && (

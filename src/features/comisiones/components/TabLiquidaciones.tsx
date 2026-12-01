@@ -7,7 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Hint } from "@/components/shared/Hint";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -16,6 +17,7 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { DialogCancelarLiquidacion } from "./DialogCancelarLiquidacion";
 import { DialogGenerarLiquidacion } from "./DialogGenerarLiquidacion";
 import { DialogRegistrarPagoLiquidacion } from "./DialogRegistrarPagoLiquidacion";
+import { LiquidacionMobileCard } from "./LiquidacionMobileCard";
 import type { LiquidacionRow } from "@/features/comisiones/services";
 import type { UsuarioVendedor } from "../services/vendedoras";
 
@@ -102,7 +104,7 @@ export function TabLiquidaciones({ vendedoras }: { vendedoras: VendedoraOpt[] })
       )}
       {(!isError || liquidaciones.length > 0) && <Card>
         <CardContent className="p-0">
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={liquidaciones}
             isLoading={isLoading}
@@ -110,6 +112,15 @@ export function TabLiquidaciones({ vendedoras }: { vendedoras: VendedoraOpt[] })
             density={TABLE_DENSITY.embebida}
             emptyIcon={Receipt}
             emptyMessage="Sin liquidaciones registradas."
+            mobileCard={(l) => (
+              <LiquidacionMobileCard
+                row={l}
+                vendedoraNombre={vendedoras.find((x) => x.id === l.vendedora_id)?.nombre}
+                puedeGestionar={puedeGestionar}
+                onPago={setPagoOpen}
+                onCancelar={setCancelOpen}
+              />
+            )}
           />
         </CardContent>
       </Card>}

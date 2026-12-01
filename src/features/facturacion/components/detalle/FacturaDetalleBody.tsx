@@ -120,6 +120,9 @@ export function FacturaDetalleBody(props: FacturaDetalleBodyProps) {
         <FacturaPagosSection
           facturaId={factura.id}
           facturaNumero={factura.numero}
+          organizationId={factura.organization_id}
+          clienteNombre={factura.cliente_nombre}
+          rfcCliente={factura.rfc_cliente}
           totalFactura={Number(factura.total)}
           moneda={factura.moneda}
           estadoFactura={factura.estado}
