@@ -73,21 +73,28 @@ export function usePagoLoteState(a: Args) {
   // saldo re-ejecutaba este efecto, borraba los importes ya capturados y
   // regeneraba el `requestId`, rompiendo la idempotencia del reintento.
   const inicializadoRef = useRef(false);
+  const capturaInicial = useRef<string | null>(null);
   useEffect(() => {
     if (!a.open) {
       inicializadoRef.current = false;
+      capturaInicial.current = null;
       return;
     }
     if (inicializadoRef.current || a.preflightPendiente) return;
     inicializadoRef.current = true;
-    setFecha(todayLocalISO());
-    setTotal(String(saldoTotal));
-    setMetodo(defaultMetodo(a.proveedorOrigen));
+    const fechaIni = todayLocalISO();
+    const totalIni = String(saldoTotal);
+    const metodoIni = defaultMetodo(a.proveedorOrigen);
+    const renglonesIni = repartirFifo(a.facturas, saldoTotal).renglones;
+    setFecha(fechaIni);
+    setTotal(totalIni);
+    setMetodo(metodoIni);
     setReferencia("");
     setCuentaId("");
     setNotas("");
-    setRenglones(repartirFifo(a.facturas, saldoTotal).renglones);
+    setRenglones(renglonesIni);
     setRequestId(crypto.randomUUID());
+    capturaInicial.current = JSON.stringify([fechaIni, totalIni, metodoIni, "", "", "", renglonesIni]);
   }, [a.open, a.facturas, a.proveedorOrigen, a.preflightPendiente, saldoTotal]);
 
   const { tcDof, tcAplicable, tcBloqueado } = useTcLotePago(a.open, a.moneda, fecha);
@@ -168,6 +175,8 @@ export function usePagoLoteState(a: Args) {
     saldoTotal, tcDof, tcAplicable, tcBloqueado, cuentasMoneda, requiereCuenta,
     error, sinAsignar, totalRepartido, recalcular, setMonto, submit,
 
+    isDirty: capturaInicial.current !== null && capturaInicial.current !==
+      JSON.stringify([fecha, total, metodo, referencia, cuentaId, notas, renglones]),
     guardando: registrar.isPending,
   };
 }

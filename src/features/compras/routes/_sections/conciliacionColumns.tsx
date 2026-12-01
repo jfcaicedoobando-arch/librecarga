@@ -49,12 +49,14 @@ export function buildConciliacionColumns() {
       id: "presupuestado",
       header: "Presupuestado",
       accessorFn: (r) => r.presupuestado,
+      meta: { align: "right", className: "tabular-nums whitespace-nowrap" },
       cell: ({ row }) => formatCurrency(row.original.presupuestado, row.original.moneda),
     },
     {
       id: "facturado",
       header: "Facturado",
       accessorFn: (r) => r.facturado,
+      meta: { align: "right", className: "tabular-nums whitespace-nowrap" },
       cell: ({ row }) => (
         <span>{row.original.estado_conciliacion === "ajuste" ? "No aplica" : formatCurrency(row.original.facturado, row.original.moneda)}{row.original.pendientes_tc > 0 ? " (parcial)" : ""}</span>
       ),
@@ -63,6 +65,7 @@ export function buildConciliacionColumns() {
       id: "pendiente",
       header: "Pendiente",
       accessorFn: (r) => r.pendiente,
+      meta: { align: "right", className: "tabular-nums whitespace-nowrap" },
       cell: ({ row }) => (
         <span className={row.original.pendiente > 0 ? "font-medium text-destructive" : ""}>
           {row.original.pendientes_tc > 0 || row.original.estado_conciliacion === "ajuste" ? "N/D" : formatCurrency(row.original.pendiente, row.original.moneda)}

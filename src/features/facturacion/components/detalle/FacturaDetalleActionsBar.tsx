@@ -79,7 +79,9 @@ function buildMore(
   if (canEdit && flags.repPendiente && !flags.estaCancelada && primaryId !== "rep") {
     items.push({
       id: "rep", label: "Timbrar REP", icon: Stamp,
-      onClick: props.onTimbrarRep, loading: props.timbrarRepPending,
+      onClick: () => { if (!props.timbrarRepPending) props.onTimbrarRep(); },
+      loading: props.timbrarRepPending,
+      disabled: props.timbrarRepPending,
     });
   }
   if (canEdit && flags.puedeRegistrarPago && primaryId !== "cobrar") {

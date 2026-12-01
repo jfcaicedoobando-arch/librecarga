@@ -8,8 +8,10 @@
  * `<table>` crudo, para compartir estilos base con el resto del ERP.
  */
 import { useMemo, useState } from "react";
+import { FolderPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { CardSkeleton } from "@/components/shared/skeletons";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableCell } from "@/components/ui/table";
@@ -22,9 +24,10 @@ import {
   usePresupuestoMensualAnio,
   useUpsertCeldaPresupuesto,
 } from "@/features/presupuesto/hooks";
+import { seedCategoriasDefault } from "@/features/presupuesto/services";
 import { formatCurrency } from "@/lib/formatters/numbers";
 
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 const MESES_LABEL = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 
@@ -46,6 +49,21 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
   }, [presup.data]);
 
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [seeding, setSeeding] = useState(false);
+
+  const handleSeed = async () => {
+    if (!organizationId || seeding) return;
+    setSeeding(true);
+    try {
+      await seedCategoriasDefault(organizationId);
+      notifySuccess(undefined, { title: "Categorías por defecto creadas" });
+      await cats.refetch();
+    } catch (e) {
+      notifyError(undefined, { title: "No se pudieron crear las categorías por defecto", description: getErrorMessage(e), error: e, method: "FEATURES_PRESUPUESTO_COMPONENTS_TABCAPTURA_SEED" });
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   if (cats.isError || presup.isError) {
     return (
@@ -53,16 +71,26 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
         title="No se pudo cargar el presupuesto"
         message="Reintenta para consultar los montos y continuar la captura."
         retrying={cats.isFetching || presup.isFetching}
-        onRetry={() => {
-          if (cats.isError) void cats.refetch();
-          if (presup.isError) void presup.refetch();
-        }}
+        onRetry={() => { if (cats.isError) void cats.refetch(); if (presup.isError) void presup.refetch(); }}
       />
     );
   }
 
-  if (cats.isLoading || presup.isLoading) {
-    return <CardSkeleton lines={8} />;
+  if (cats.isLoading || presup.isLoading) return <CardSkeleton lines={8} />;
+
+  if ((cats.data ?? []).length === 0) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <EmptyStateInline
+            icon={FolderPlus}
+            message="No hay categorías presupuestales activas"
+            hint="Crea las 6 categorías por defecto para iniciar la captura del presupuesto mensual."
+            action={organizationId ? { label: seeding ? "Creando…" : "Crear 6 categorías por defecto", onClick: () => void handleSeed() } : undefined}
+          />
+        </CardContent>
+      </Card>
+    );
   }
 
   const handleBlur = async (categoria_id: string, periodo: string) => {

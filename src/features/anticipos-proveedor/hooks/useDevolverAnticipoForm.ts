@@ -19,6 +19,57 @@ interface Args {
   onOpenChange: (o: boolean) => void;
 }
 
+function esDevolucionModificada(args: {
+  referencia: string;
+  motivo: string;
+  fecha: string;
+  medio: "Efectivo" | "Bancario";
+  medioInicial: "Efectivo" | "Bancario";
+  cuentaId: string;
+  cuentaOriginalId?: string;
+}): boolean {
+  const cambioCuenta = args.cuentaOriginalId
+    ? args.cuentaId !== args.cuentaOriginalId
+    : Boolean(args.cuentaId);
+  return Boolean(
+    args.referencia.trim() || args.motivo.trim() || (args.fecha && args.fecha !== hoyMx()) ||
+    args.medio !== args.medioInicial || cambioCuenta,
+  );
+}
+
+function validarDevolucion(args: {
+  monto: number | null;
+  disponible: number;
+  moneda: string;
+  excede: boolean;
+  esParcial: boolean;
+  fecha: string;
+  medio: "Efectivo" | "Bancario";
+  cuentaValida: boolean;
+  motivo: string;
+}): boolean {
+  if (!args.monto || args.monto <= 0 || args.excede || args.esParcial) {
+    notifyWarning(undefined, {
+      title: "Revisa el monto",
+      description: `La devolución debe ser por el saldo completo (${formatCurrency(args.disponible, args.moneda)}); no se permiten devoluciones parciales.`,
+    });
+    return false;
+  }
+  if (!args.fecha) {
+    notifyWarning(undefined, { title: "Falta la fecha", description: "Indica cuándo recibiste la devolución." });
+    return false;
+  }
+  if (args.medio === "Bancario" && !args.cuentaValida) {
+    notifyWarning(undefined, { title: "Falta la cuenta", description: "Selecciona la cuenta bancaria donde entró el dinero." });
+    return false;
+  }
+  if (args.motivo.trim().length < 3) {
+    notifyWarning(undefined, { title: "Indica un motivo", description: "Escribe el motivo de la devolución (al menos 3 caracteres)." });
+    return false;
+  }
+  return true;
+}
+
 export function useDevolverAnticipoForm({ open, anticipo, onOpenChange }: Args) {
   const devolver = useDevolverAnticipo();
   const { data: cuentas = [] } = useCuentasBancarias(true);
@@ -70,42 +121,27 @@ export function useDevolverAnticipoForm({ open, anticipo, onOpenChange }: Args) 
 
   const handleConfirm = async () => {
     if (!anticipo || devolver.isPending) return;
-    if (!monto || monto <= 0 || excede || esParcial) {
-      notifyWarning(undefined, {
-        title: "Revisa el monto",
-        description: `La devolución debe ser por el saldo completo (${formatCurrency(disponible, moneda)}); no se permiten devoluciones parciales.`,
+    if (!validarDevolucion({ monto, disponible, moneda, excede, esParcial, fecha, medio, cuentaValida, motivo })) return;
+    try {
+      await devolver.mutateAsync({
+        id: anticipo.id,
+        monto: monto!,
+        fecha,
+        cuentaBancariaId: medio === "Efectivo" ? null : cuentaId,
+        medio,
+        referencia: referencia.trim() || null,
+        motivo: motivo.trim(),
       });
-      return;
+      onOpenChange(false);
+    } catch {
+      // El hook `useDevolverAnticipo` notifica el error real.
     }
-    if (!fecha) {
-      notifyWarning(undefined, { title: "Falta la fecha", description: "Indica cuándo recibiste la devolución." });
-      return;
-    }
-    if (medio === "Bancario" && !cuentaValida) {
-      notifyWarning(undefined, {
-        title: "Falta la cuenta",
-        description: "Selecciona la cuenta bancaria donde entró el dinero.",
-      });
-      return;
-    }
-    if (motivo.trim().length < 3) {
-      notifyWarning(undefined, {
-        title: "Indica un motivo",
-        description: "Escribe el motivo de la devolución (al menos 3 caracteres).",
-      });
-      return;
-    }
-    await devolver.mutateAsync({
-      id: anticipo.id,
-      monto,
-      fecha,
-      cuentaBancariaId: medio === "Efectivo" ? null : cuentaId,
-      medio,
-      referencia: referencia.trim() || null,
-      motivo: motivo.trim(),
-    });
-    onOpenChange(false);
   };
+
+  const medioInicial = anticipo?.metodo_pago?.toLowerCase() === "efectivo" ? "Efectivo" : "Bancario";
+  const isDirty = esDevolucionModificada({
+    referencia, motivo, fecha, medio, medioInicial, cuentaId, cuentaOriginalId: cuentaOriginal?.id,
+  });
 
   return {
     monto,
@@ -127,6 +163,7 @@ export function useDevolverAnticipoForm({ open, anticipo, onOpenChange }: Args) 
     disponible,
     moneda,
     excede,
+    isDirty,
     isPending: devolver.isPending,
     handleConfirm,
   };
