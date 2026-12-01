@@ -14,12 +14,15 @@ interface Props {
   defaultEmail?: string;
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: Props) {
   const [email, setEmail] = useState(defaultEmail);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open && defaultEmail && !email) setEmail(defaultEmail);
@@ -30,6 +33,7 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
   }, []);
 
   const handleClose = (next: boolean) => {
+    if (!next && loading) return;
     if (!next) {
       if (resetTimerRef.current !== null) clearTimeout(resetTimerRef.current);
       resetTimerRef.current = setTimeout(() => {
@@ -43,13 +47,25 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError("Ingresa tu correo electrónico.");
+      emailInputRef.current?.focus();
+      return;
+    }
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setError("Ingresa un correo electrónico válido.");
+      emailInputRef.current?.focus();
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
-      await requestPasswordReset(email, `${window.location.origin}/reset-password`);
+      await requestPasswordReset(trimmed, `${window.location.origin}/reset-password`);
       setSent(true);
     } catch (err) {
       setError(translateAuthError(err instanceof Error ? err.message : null));
+      emailInputRef.current?.focus();
     } finally {
       setLoading(false);
     }
@@ -63,6 +79,7 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
       title="Recuperar contraseña"
       description="Te enviaremos un enlace a tu correo para que puedas crear una nueva contraseña."
       size="md"
+      busy={loading}
       footer={
         sent ? (
           <Button variant="outline" onClick={() => handleClose(false)}>Cerrar</Button>
@@ -81,7 +98,7 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
           <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">Enlace enviado</p>
           <p className="text-xs text-muted-foreground">
-            Revisa la bandeja de entrada de <strong>{email}</strong>. El enlace expira en 1 hora.
+            Revisa la bandeja de entrada de <strong>{email.trim()}</strong>. El enlace expira en 1 hora.
           </p>
         </div>
       ) : (
@@ -89,18 +106,24 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
           {error && (
             <Alert variant="destructive" role="alert">
               <AlertCircle className="h-4 w-4" aria-hidden="true" />
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription id="forgot-email-error">{error}</AlertDescription>
             </Alert>
           )}
           <div className="space-y-2">
             <Label htmlFor="forgot-email">Email</Label>
             <Input
+              ref={emailInputRef}
               id="forgot-email"
               type="email"
               autoComplete="email"
               placeholder="usuario@empresa.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "forgot-email-error" : undefined}
               required
               autoFocus
             />

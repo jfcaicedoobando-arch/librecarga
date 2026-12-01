@@ -40,7 +40,7 @@ export function PagosCajaBlock({ tesoreria, cxpPorPagar, loading }: Props) {
         <CardTitle>Pagos & Caja</CardTitle>
         <Button variant="link" size="sm" asChild className="h-auto p-0 text-body-sm">
             <Link to="/tesoreria" className="flex items-center gap-1">
-              Ver tesorería <ArrowRight className="h-3 w-3" />
+              Ver tesorería <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           </Button>
       </CardHeader>
@@ -51,7 +51,7 @@ export function PagosCajaBlock({ tesoreria, cxpPorPagar, loading }: Props) {
             mxn={saldoMxn}
             usd={saldoUsd}
             loading={loading}
-            icon={<Wallet className="h-4 w-4 text-success" />}
+            icon={<Wallet className="h-4 w-4 text-success" aria-hidden="true" />}
           />
           <FlujoTile
             label="Por cobrar 30 d"
@@ -86,7 +86,7 @@ export function PagosCajaBlock({ tesoreria, cxpPorPagar, loading }: Props) {
                       as="li"
                       href={to}
                       ariaLabel={`Abrir ${f.embarque_id ? "embarque" : "CxP"} ${f.folio_proveedor}`}
-                      className="px-3 py-2 text-body flex items-center gap-3 hover:bg-muted/50 transition-colors"
+                      className="px-3 py-2.5 min-h-11 text-body flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 hover:bg-muted/50 transition-colors"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-medium truncate">{f.folio_proveedor || "—"}</p>
@@ -94,15 +94,17 @@ export function PagosCajaBlock({ tesoreria, cxpPorPagar, loading }: Props) {
                           {f.proveedor_nombre}
                         </p>
                       </div>
-                      <span className="text-body tabular-nums font-semibold">
-                        {formatCurrency(f.saldo, f.moneda)}
-                      </span>
-                      <span className="text-label text-muted-foreground w-20 text-right">
-                        {f.fecha_vencimiento
-                          ? formatFechaEs(f.fecha_vencimiento, { day: "2-digit", month: "short" })
-                          : "—"}
-                      </span>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-body tabular-nums font-semibold whitespace-nowrap">
+                          {formatCurrency(f.saldo, f.moneda)}
+                        </span>
+                        <span className="text-label text-muted-foreground sm:w-20 text-right whitespace-nowrap">
+                          {f.fecha_vencimiento
+                            ? formatFechaEs(f.fecha_vencimiento, { day: "2-digit", month: "short" })
+                            : "—"}
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                      </div>
                     </DrilldownRow>
                   );
                 })}
@@ -169,7 +171,7 @@ function FlujoTile({
   return (
     <div className="rounded-md border p-3">
       <div className={`flex items-center gap-2 text-body-sm text-muted-foreground`}>
-        <Icon className={`h-4 w-4 ${color}`} />
+        <Icon className={`h-4 w-4 ${color}`} aria-hidden="true" />
         <span>{label}</span>
       </div>
       {loading ? (

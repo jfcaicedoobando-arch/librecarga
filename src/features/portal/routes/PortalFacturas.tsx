@@ -29,14 +29,24 @@ export default function PortalFacturas() {
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const filtrosActivos = Boolean(search) || filtroEstado !== "todos";
 
+  const facturasConEstado = useMemo(
+    () => facturas.map((f) => ({
+      ...f,
+      // B-083: misma clasificación que el estado de cuenta — una
+      // Emitida/Parcialmente pagada ya vencida se muestra "Vencida".
+      estadoVisible: resolverEstadoFacturaCliente(f.estado, f.fecha_vencimiento),
+    })),
+    [facturas],
+  );
+
   const estados = useMemo(() => {
-    const set = new Set(facturas.map((f) => f.estado));
+    const set = new Set(facturasConEstado.map((f) => f.estadoVisible));
     return Array.from(set).sort();
-  }, [facturas]);
+  }, [facturasConEstado]);
 
   const filtered = useMemo(() => {
-    return facturas.filter((f) => {
-      if (filtroEstado !== "todos" && f.estado !== filtroEstado) return false;
+    return facturasConEstado.filter((f) => {
+      if (filtroEstado !== "todos" && f.estadoVisible !== filtroEstado) return false;
       if (search) {
         const q = search.toLowerCase();
         return (
@@ -46,7 +56,7 @@ export default function PortalFacturas() {
       }
       return true;
     });
-  }, [facturas, search, filtroEstado]);
+  }, [facturasConEstado, search, filtroEstado]);
 
   if (estadoListado) {
     return (
@@ -116,24 +126,22 @@ export default function PortalFacturas() {
         />
       ) : (
         <div className="grid gap-3">
-          {facturas.length > 0 && filtered.map((f) => {
-            // B-083: misma clasificación que el estado de cuenta — una
-            // Emitida/Parcialmente pagada ya vencida se muestra "Vencida".
-            const estadoVisible = resolverEstadoFacturaCliente(f.estado, f.fecha_vencimiento);
-            return (
+          {facturas.length > 0 && filtered.map((f) => (
             <Card key={f.id} className="transition-[box-shadow,border-color] hover:shadow-raised hover:border-accent/40 focus-within:ring-2 focus-within:ring-accent/40">
               <Link
                 to={`/portal/facturas/${f.id}`}
                 aria-label={`Ver factura ${f.numero}`}
                 className="block focus:outline-hidden"
               >
-                <CardContent className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <StatusBadge domain="factura" status={estadoVisible} className="shrink-0" />
+                <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 px-4 py-3">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                    <StatusBadge domain="factura" status={f.estadoVisible} className="shrink-0" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-body font-mono tabular-nums">{f.numero}</p>
-                        {estadoVisible === "Vencida" && <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
+                        {f.estadoVisible === "Vencida" && (
+                          <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" aria-hidden="true" />
+                        )}
                       </div>
                       <p className="text-body-sm text-muted-foreground truncate">
                         Exp: <span className="font-mono">{f.expediente || (f as { embarque_expediente?: string | null }).embarque_expediente || "—"}</span> • Emisión: {f.fecha_emision ? formatDate(f.fecha_emision) : "—"}
@@ -143,17 +151,16 @@ export default function PortalFacturas() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <p className="text-body font-bold tabular-nums text-right min-w-[110px]">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t border-border/50 pt-2 sm:border-t-0 sm:pt-0">
+                    <p className="text-body font-bold tabular-nums sm:text-right sm:min-w-[110px]">
                       {formatCurrency(f.total, f.moneda)}
                     </p>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
                   </div>
                 </CardContent>
               </Link>
             </Card>
-            );
-          })}
+          ))}
         </div>
       )}
     </PortalPageShell>

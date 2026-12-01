@@ -4,7 +4,7 @@
  * Sólo accesible para admins de organización cuyo onboarding no ha sido
  * completado. Si ya lo completaron, redirige a /inicio.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
@@ -37,6 +37,24 @@ export default function Onboarding() {
   const [confirmarOmitir, setConfirmarOmitir] = useState(false);
   const [reintentando, setReintentando] = useState(false);
   const [campoError, setCampoError] = useState<OnboardingFormProps["campoError"]>();
+  const dirtyRef = useRef(false);
+
+  useEffect(() => {
+    if (!organization || dirtyRef.current) return;
+    setRfc(organization.rfc ?? "");
+    setDireccion(organization.direccion ?? "");
+    setMoneda(organization.moneda_preferida ?? "MXN");
+  }, [organization]);
+
+  const clearFieldError = () => {
+    dirtyRef.current = true;
+    if (error) setError(null);
+    if (campoError) setCampoError(undefined);
+  };
+
+  const handleRfcChange = (value: string) => { clearFieldError(); setRfc(value); };
+  const handleDireccionChange = (value: string) => { clearFieldError(); setDireccion(value); };
+  const handleMonedaChange = (value: string) => { clearFieldError(); setMoneda(value); };
 
   if (loading) {
     return (
@@ -80,39 +98,24 @@ export default function Onboarding() {
     } catch (err) {
       const msg = getErrorMessage(err);
       setError(msg);
-      notifyError(undefined, {
-        title: "Error al completar onboarding",
-        description: msg,
-        error: err,
-        method: "COMPLETE_ONBOARDING",
-      });
+      notifyError(undefined, { title: "Error al completar onboarding", description: msg, error: err, method: "COMPLETE_ONBOARDING" });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void submit({ skipFiscal: false });
-  };
+  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); void submit({ skipFiscal: false }); };
 
   const reintentar = async () => {
     setReintentando(true);
     setError(null);
-    try {
-      await refreshProfile();
-    } catch {
-      setError("No pudimos actualizar tu acceso. Inténtalo de nuevo.");
-    } finally {
-      setReintentando(false);
-    }
+    try { await refreshProfile(); }
+    catch { setError("No pudimos actualizar tu acceso. Inténtalo de nuevo."); }
+    finally { setReintentando(false); }
   };
 
   const handleSkip = () => {
-    if (rfc.trim() || direccion.trim()) {
-      setConfirmarOmitir(true);
-      return;
-    }
+    if (rfc.trim() || direccion.trim()) { setConfirmarOmitir(true); return; }
     void submit({ skipFiscal: true });
   };
 
@@ -161,12 +164,13 @@ export default function Onboarding() {
             </div>
           ) : (
           <OnboardingForm
+            key={organizationId}
             rfc={rfc}
-            onRfcChange={setRfc}
+            onRfcChange={handleRfcChange}
             direccion={direccion}
-            onDireccionChange={setDireccion}
+            onDireccionChange={handleDireccionChange}
             moneda={moneda}
-            onMonedaChange={setMoneda}
+            onMonedaChange={handleMonedaChange}
             error={error}
             campoError={campoError}
             submitting={submitting}

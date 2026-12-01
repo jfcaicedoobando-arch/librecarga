@@ -20,9 +20,9 @@ import AltaProspectoDialog from "../components/AltaProspectoDialog";
 import MisSolicitudesBroker from "../components/MisSolicitudesBroker";
 
 function Accion({ e, onPedir }: { e: EmpresaEncontrada; onPedir: () => void }) {
-  if (e.es_mia) return <Badge variant="secondary">Ya es tuya</Badge>;
+  if (e.es_mia) return <Badge variant="secondary" className="shrink-0">Ya es tuya</Badge>;
   if (e.tipo === "Cliente") return <span className="text-body-sm text-muted-foreground">La asignación se solicita para prospectos.</span>;
-  return <Button size="sm" variant="outline" aria-label={`Solicitar asignación de ${e.nombre}`} onClick={onPedir}>Solicitar</Button>;
+  return <Button size="sm" variant="outline" className="min-h-11 sm:min-h-9 shrink-0" aria-label={`Solicitar asignación de ${e.nombre}`} onClick={onPedir}>Solicitar</Button>;
 }
 
 function estadoBusqueda(termino: string, consultado: string, brokerId: string | null,
@@ -68,17 +68,17 @@ function ResultadosEmpresa({ estado, empresas, onPedir, onAlta, onRetry }: {
   if (estado === "error") return (
     <div role="alert" className="flex flex-wrap items-center gap-2 text-body-sm text-destructive">
       <p>No se pudo consultar esta empresa.</p>
-      <Button size="sm" variant="outline" onClick={onRetry}>Reintentar búsqueda</Button>
+      <Button size="sm" variant="outline" className="min-h-11 sm:min-h-9" onClick={onRetry}>Reintentar búsqueda</Button>
     </div>
   );
   return (
     <Card>
       <CardContent className="p-0 divide-y">
         {empresas.map((e) => (
-          <div key={e.empresa_id} className="flex items-center justify-between gap-2 p-3">
-            <div className="min-w-0 flex items-center gap-2">
+          <div key={e.empresa_id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-3">
+            <div className="min-w-0 flex flex-wrap items-center gap-2">
               <span className="font-medium truncate">{e.nombre}</span>
-              <Badge variant="outline">{e.tipo === "Cliente" ? "Cliente" : `Prospecto${e.etapa ? ` · ${e.etapa}` : ""}`}</Badge>
+              <Badge variant="outline" className="shrink-0">{e.tipo === "Cliente" ? "Cliente" : `Prospecto${e.etapa ? ` · ${e.etapa}` : ""}`}</Badge>
             </div>
             <Accion e={e} onPedir={() => onPedir(e)} />
           </div>
@@ -86,7 +86,9 @@ function ResultadosEmpresa({ estado, empresas, onPedir, onAlta, onRetry }: {
         {empresas.length === 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 p-3">
             <span className="text-body-sm text-muted-foreground">No encontramos esa empresa.</span>
-            <Button size="sm" onClick={onAlta}><Plus className="h-4 w-4" /> Registrar empresa nueva</Button>
+            <Button size="sm" className="min-h-11 sm:min-h-9" onClick={onAlta}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Registrar empresa nueva
+            </Button>
           </div>
         )}
       </CardContent>
@@ -117,8 +119,15 @@ export default function BrokerConsultar() {
         description="Revisa si una empresa ya existe antes de registrarla."
       />
       <OrganizacionesConsulta orgs={orgs} brokerId={brokerId} onChange={setElegido} />
-      {brokerId && <SearchInput value={texto} onChange={setTexto}
-        placeholder="Escribe al menos 3 letras del nombre…" aria-label="Buscar empresa" />}
+      {brokerId && (
+        <div className="space-y-1">
+          <SearchInput value={texto} onChange={setTexto}
+            placeholder="Escribe al menos 3 letras del nombre…" aria-label="Buscar empresa" />
+          {termino.length > 0 && termino.length < 3 && (
+            <p className="text-body-sm text-muted-foreground">Escribe al menos 3 letras para iniciar la búsqueda.</p>
+          )}
+        </div>
+      )}
       <ResultadosEmpresa estado={estado} empresas={res} onPedir={setPedir}
         onAlta={() => setAlta(termino)} onRetry={() => void q.refetch()} />
       <MisSolicitudesBroker />
