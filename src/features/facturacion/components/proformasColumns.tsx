@@ -110,7 +110,7 @@ export function buildProformasColumns({
       accessorFn: (p) => p.cliente_nombre,
       enableSorting: true,
       sortFn: sortByString<ProformaConFactura>((p) => p.cliente_nombre),
-      meta: { width: COL_W.ruta, className: "max-w-[220px] truncate" },
+      meta: { width: "max-w-[180px]", className: "max-w-[180px] truncate" },
       cell: ({ row }) => <Hint label={toTitleCase(row.original.cliente_nombre)}><span>{toTitleCase(row.original.cliente_nombre)}</span></Hint>,
     },
     {
@@ -119,8 +119,8 @@ export function buildProformasColumns({
       accessorFn: (p) => p.operador ?? "",
       enableSorting: true,
       sortFn: sortByString<ProformaConFactura>((p) => p.operador),
-      // Oculto en tableta (<xl) para eliminar scroll horizontal en /proformas.
-      meta: { width: COL_W.monto, className: "text-body-sm whitespace-nowrap hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+      // Oculto en <2xl para eliminar scroll horizontal a 1280×800 en /proformas.
+      meta: { width: COL_W.monto, className: "text-body-sm whitespace-nowrap hidden 2xl:table-cell", headerClassName: "hidden 2xl:table-cell" },
       cell: ({ row }) => row.original.operador ? nombreDesdeEmail(row.original.operador) : <span className="text-muted-foreground">—</span>,
     },
     {

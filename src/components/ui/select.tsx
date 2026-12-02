@@ -53,7 +53,7 @@ const SelectScrollDownButton = ({ ref, className, ...props }: React.ComponentPro
 );
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
 
-const SelectContent = ({ ref, className, children, position = "popper", ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & { ref?: React.Ref<React.ElementRef<typeof SelectPrimitive.Content>> }) => (
+const SelectContent = ({ ref, className, children, position = "popper", onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & { ref?: React.Ref<React.ElementRef<typeof SelectPrimitive.Content>> }) => (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
@@ -64,21 +64,26 @@ const SelectContent = ({ ref, className, children, position = "popper", ...props
         className,
       )}
       position={position}
+      onEscapeKeyDown={(event) => {
+        // Evita que Esc cierre un modal padre (p. ej. Nueva tarifa) al cerrar el Select.
+        event.stopPropagation();
+        onEscapeKeyDown?.(event);
+      }}
       {...props}
     >
-      <SelectScrollUpButton />
       <SelectPrimitive.Viewport
+        onWheel={(e) => e.stopPropagation()}
         className={cn(
-          "p-1",
+          "p-1 max-h-[min(20rem,var(--radix-select-content-available-height,20rem))] overflow-y-auto overscroll-contain",
           position === "popper" &&
             // El trigger puede ser más ancho que el popup (máx. 32rem).
-            // Limitar el mínimo evita que el viewport recorte avisos largos.
-            "h-[var(--radix-select-trigger-height)] min-w-[min(var(--radix-select-trigger-width),90vw,32rem)] max-w-full",
+            // Evitamos h-[var(--radix-select-trigger-height)] y los botones
+            // dinámicos de scroll que desplazaban los ítems bajo el cursor.
+            "min-w-[min(var(--radix-select-trigger-width),90vw,32rem)] max-w-full",
         )}
       >
         {children}
       </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 );

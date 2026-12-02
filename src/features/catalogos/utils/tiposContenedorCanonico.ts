@@ -155,3 +155,23 @@ export function agruparTiposContenedorComerciales(
     };
   });
 }
+
+/**
+ * Colapsa variantes equivalentes (p. ej. `20' Dry (Standard)` y `20' GP`) para
+ * selectores visuales sin alterar IDs en BD: si `selectedId` pertenece a un
+ * grupo equivalente, conserva ese ID como `id` de la opción visible.
+ */
+export function agruparTiposParaSelector<
+  T extends { id: string; code?: string | null; name?: string; nombre?: string; created_at?: string | null; idsEquivalentes?: string[] },
+>(
+  catalogo: ReadonlyArray<T>,
+  selectedId?: string | null,
+): T[] {
+  if (catalogo.some((t) => !t.name && !t.code)) return [...catalogo];
+  const agrupados = agruparTiposContenedorComerciales(catalogo as ReadonlyArray<TipoContenedorCanonico>);
+  const id = (selectedId ?? "").trim();
+  const mapped = id
+    ? agrupados.map((t) => (coincideId(t, id) && t.id !== id ? { ...t, id } : t))
+    : agrupados;
+  return mapped.sort((a, b) => a.name.localeCompare(b.name, "es-MX")) as unknown as T[];
+}

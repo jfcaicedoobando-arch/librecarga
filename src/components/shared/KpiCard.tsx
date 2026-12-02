@@ -71,7 +71,7 @@ export function KpiCard({
     <Card
       aria-busy={loading || undefined}
       className={cn(
-        "relative transition-shadow h-full",
+        "relative transition-shadow h-full min-w-0 overflow-hidden",
         kpiVariantStyles[variant],
         clickable && "group cursor-pointer hover:shadow-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
         to && "hover:border-primary/40 hover:bg-muted/30",

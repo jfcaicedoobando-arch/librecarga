@@ -106,7 +106,7 @@ export function buildEmbarqueColumns({
             )}
             </span>
             <Hint label={ruta}>
-              <span className="block max-w-[220px] truncate text-label font-normal text-muted-foreground">{ruta}</span>
+              <span className="block max-w-[170px] xl:max-w-[200px] truncate text-label font-normal text-muted-foreground">{ruta}</span>
             </Hint>
             <EtiquetaMargenBajo data={etiquetasMargen[e.id]} />
           </span>
@@ -115,7 +115,7 @@ export function buildEmbarqueColumns({
     },
     clientColumn<EmbarqueRow>({
       accessor: (e) => e.cliente_nombre,
-      ...(({ meta: { width: COL_W.texto, className: "max-w-[240px] truncate" } }) as object),
+      ...(({ meta: { width: COL_W.texto, className: "max-w-[180px] xl:max-w-[220px] truncate" } }) as object),
     }),
     statusColumn<EmbarqueRow>({
       domain: "embarque",
@@ -133,7 +133,7 @@ export function buildEmbarqueColumns({
     {
       id: "contenedor",
       header: "Contenedores",
-      meta: { width: COL_W.ruta, className: "text-body-sm font-mono" },
+      meta: { width: "min-w-[160px] max-w-[200px]", className: "text-body-sm font-mono" },
       cell: ({ row }) => (
         <ContenedorCell
           embarque={row.original}

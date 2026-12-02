@@ -108,7 +108,7 @@ export default function CxcAging() {
         errorDescription="Ocurrió un error al obtener los saldos de clientes. Intenta de nuevo."
       >
       <p className="text-body-sm text-muted-foreground">Totales de {monedaActiva}, antes de filtros de clientes.</p>
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {CUBETAS_AGING.map((b) => (
           <AgingKpiBucket
             key={b}

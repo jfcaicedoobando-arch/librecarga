@@ -13,6 +13,7 @@ import { useCosteoAgentes } from "@/features/costeo/hooks/useCosteoAgentes";
 import { useCosteoRutas } from "@/features/costeo/hooks/useCosteoRutas";
 import { useCosteoTarifaMutations } from "@/features/costeo/hooks/useCosteoTarifas";
 import { useNavieras, useTiposContenedor } from "@/features/catalogos/hooks";
+import { agruparTiposParaSelector } from "@/features/catalogos/utils/tiposContenedorCanonico";
 import { TarifaRecargosEditor } from "./TarifaRecargosEditor";
 import {
   EntidadesFields, RutaTipoFields, NumerosFields, VigenciaFields,
@@ -159,7 +160,7 @@ export function TarifaForm({ open, onOpenChange, onSaved, initial, tarifaId, age
           form={form}
           setForm={setForm}
           rutas={rutas}
-          tipos={tipos}
+          tipos={agruparTiposParaSelector(tipos, form.tipo_contenedor_id)}
           errores={errores}
           multiple={multiple}
           rutaIds={rutaIds}
