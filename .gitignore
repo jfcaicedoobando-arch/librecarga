@@ -47,3 +47,6 @@ reports/
 
 # Vitest 5 generated blobs, attachments and traces
 .vitest/
+
+# Credenciales locales para auditoría multi-rol en paralelo
+.audit-users.local.json

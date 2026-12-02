@@ -66,6 +66,8 @@
     "db:release-manifest:update": "tsx scripts/audit-release-manifest.ts --update",
     "db:baseline:check": "bash scripts/db/local-verify.sh --only-schema --snapshot /tmp/schema.actual.sql && diff -u supabase/schema/baseline.sql /tmp/schema.actual.sql",
     "audit:all": "bun run audit:no-env && bun run audit:arch && bun run audit:casts && bun run audit:tests && bun run audit:rpc-sync && bun run audit:schema && bun run audit:rpc-columns && bun run audit:migrations && bun run audit:schema-functions && bun run audit:replay-mirror && bun run audit:manifest && bun run audit:sonner && bun run audit:soft-delete && bun run audit:report",
+    "audit:multirol": "bun scripts/audit-multirol/run.ts",
+    "audit:multirol:live": "bun scripts/audit-multirol/run.ts --mode=live --headed",
     "e2e:provision": "tsx scripts/e2e/provision-users.ts",
     "e2e:check": "tsx scripts/e2e/check-env.ts",
     "e2e:install": "playwright install --with-deps chromium",
