@@ -5,6 +5,7 @@ import { fetchReportesResumen } from "@/features/reportes/services";
 import { getSuperAdminOrg } from "@/services/organization";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
+import { usePermissions } from "@/hooks/shared";
 
 interface FiltrosRentabilidad {
   fechaDesde?: string;
@@ -22,6 +23,7 @@ import type { RentabilidadCliente } from "@/types/rentabilidad";
  */
 export function useRentabilidadClientes(filtros: FiltrosRentabilidad) {
   const { organizationId, loading: organizationLoading } = useOrganization();
+  const { canViewFinancials } = usePermissions();
   // Espera un commit del tenant antes de iniciar la query: en el arranque,
   // OrganizationProvider sincroniza el ámbito global durante sus efectos.
   const [committedOrgId, setCommittedOrgId] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function useRentabilidadClientes(filtros: FiltrosRentabilidad) {
   const scopeReady = !organizationLoading && committedOrgId === organizationId;
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: queryKeys.reportes.rentabilidadClientes(filtros, organizationId),
-    enabled: Boolean(organizationId) && scopeReady,
+    enabled: Boolean(organizationId) && scopeReady && canViewFinancials,
     queryFn: async () => {
       const scope = captureAuthOperationScope();
       const serverOrg = await getSuperAdminOrg();

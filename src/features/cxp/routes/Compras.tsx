@@ -10,7 +10,7 @@ import { useFacturasCxP } from "@/features/cxp/hooks";
 import { useCxpPorCapturar } from "@/features/bandejas/hooks/useBandejas";
 import { useCxpAging } from "@/features/cxp/hooks/useCxpAging";
 import { useCxpPendientesAprobacion } from "@/features/cxp/hooks/useCxpPendientesAprobacion";
-import { usePermissions } from "@/hooks/shared";
+import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/formatters";
 import { TopProveedoresCard, UltimasFacturasCard } from "./_sections/ComprasDashboardCards";
 import { KpiCard, LecturaCompra } from "./_sections/ComprasDashboardTiles";
@@ -28,6 +28,7 @@ function rotulosPorAprobar(importes: Array<[number, string]>, pendientes: number
 }
 
 export default function Compras() {
+  useDocumentTitle("Compras");
   const { canCapturarFacturaProveedor } = usePermissions();
   const { data: cxp = [], kpis, isLoading, isError, refetch } = useFacturasCxP();
   const captura = useCxpPorCapturar();

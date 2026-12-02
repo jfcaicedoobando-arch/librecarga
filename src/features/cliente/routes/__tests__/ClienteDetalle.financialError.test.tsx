@@ -134,3 +134,15 @@ it("no muestra un total de contactos si no pudo confirmar la consulta", () => {
   rerender(<ClienteDetalle />);
   expect(card("Contactos").getByText("2")).toBeVisible();
 });
+
+it("oculta la tarjeta Utilidad cuando el rol no tiene permiso financiero", () => {
+  mocks.controller.mockReturnValue({
+    ...controller(),
+    canViewFinancials: false,
+    financials: { ...FINANCIALS, profitMXN: null },
+  });
+  render(<ClienteDetalle />);
+  expect(screen.queryByRole("region", { name: "Utilidad" })).not.toBeInTheDocument();
+  expect(card("Facturado").getByText("MXN 116")).toBeVisible();
+  expect(card("Por cobrar").getByText("MXN 58")).toBeVisible();
+});

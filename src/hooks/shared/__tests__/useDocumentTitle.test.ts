@@ -24,4 +24,12 @@ describe("useDocumentTitle", () => {
     unmount();
     expect(document.title).toBe(original);
   });
+
+  it("no restaura el título de Iniciar sesión al desmontar una ruta autenticada", () => {
+    document.title = "Iniciar sesión · Libre Carga";
+    const { unmount } = renderHook(() => useDocumentTitle("Cotizaciones"));
+    expect(document.title).toBe("Cotizaciones · Libre Carga");
+    unmount();
+    expect(document.title).toBe("Libre Carga");
+  });
 });

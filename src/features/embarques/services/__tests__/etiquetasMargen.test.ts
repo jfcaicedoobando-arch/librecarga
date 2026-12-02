@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { consultarEtiquetasMargen } from '../etiquetasMargen';
+import { consultarEtiquetasMargen, resetEtiquetasMargenCache } from '../etiquetasMargen';
 
 const m = vi.hoisted(() => ({ rpc: vi.fn(), assertCurrent: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: m.rpc } }));
 vi.mock('@/lib/auth/authOperationScope', () => ({ captureAuthDataScope: () => ({ assertCurrent: m.assertCurrent }) }));
-beforeEach(() => { vi.clearAllMocks(); m.rpc.mockResolvedValue({ data: {}, error: null }); });
+beforeEach(() => { vi.clearAllMocks(); resetEtiquetasMargenCache(); m.rpc.mockResolvedValue({ data: {}, error: null }); });
 describe('identificación y autor de margen bajo', () => {
   it('conserva el ID, correo y fecha verificados del autorizador', async () => {
     const aprobada = { autorizada_por: '10000000-0000-4000-8000-000000000002',
@@ -28,6 +28,12 @@ describe('identificación y autor de margen bajo', () => {
   it('no activa etiquetas si la candidata todavía no está instalada', async () => {
     m.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'consultar_etiquetas_margen_embarques not found' } });
     expect(await consultarEtiquetasMargen(['embarque'])).toEqual({});
+  });
+  it('degrada limpiamente ante 404 y evita llamadas repetidas en la sesión', async () => {
+    m.rpc.mockResolvedValue({ data: null, error: { message: 'Not Found' }, status: 404 });
+    expect(await consultarEtiquetasMargen(['emb-1'])).toEqual({});
+    expect(await consultarEtiquetasMargen(['emb-2'])).toEqual({});
+    expect(m.rpc).toHaveBeenCalledTimes(1);
   });
   it('no oculta permisos denegados ni convierte respuestas inválidas en etiquetas', async () => {
     m.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'Sin permiso' } });

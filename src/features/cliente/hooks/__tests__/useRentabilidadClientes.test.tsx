@@ -3,6 +3,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useRentabilidadClientes } from "../useRentabilidadClientes";
 import { createWrapper } from "@/test/utils/queryWrapper";
 
+const authState = vi.hoisted(() => ({ effectiveRole: "super_admin" as string | null }));
+vi.mock("@/lib/contexts/AuthContext", () => ({
+  useAuth: () => ({ role: authState.effectiveRole, effectiveRole: authState.effectiveRole, user: { id: "user-sintetico" } }),
+}));
 vi.mock("@/lib/contexts/OrganizationContext", () => ({ useOrganization: () => ({ organizationId: "org-sintetica", loading: false }) }));
 vi.mock("@/services/organization", () => ({ getSuperAdminOrg: vi.fn().mockResolvedValue("org-sintetica") }));
 import { getSuperAdminOrg } from "@/services/organization";
@@ -10,6 +14,8 @@ import { fetchReportesResumen } from "@/features/reportes/services";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 beforeEach(() => {
+  vi.clearAllMocks();
+  authState.effectiveRole = "super_admin";
   vi.mocked(getSuperAdminOrg).mockReset().mockResolvedValue("org-sintetica");
   setAuthSnapshot({ userId: "user-sintetico", email: null, organizationId: null, organizationName: null, role: "super_admin", effectiveRole: "super_admin" });
   syncActiveOrganizationScope({ userId: "user-sintetico", organizationId: "org-sintetica" });
@@ -59,6 +65,14 @@ describe("useRentabilidadClientes", () => {
     vi.mocked(fetchReportesResumen).mockResolvedValueOnce({ clientes: [], kpis: null } as any);
     const { result } = renderHook(() => useRentabilidadClientes({}), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.clientes).toEqual([]);
+  });
+
+  it("no consulta reportes_resumen cuando el rol no tiene permiso financiero (coordinador_logistico)", async () => {
+    authState.effectiveRole = "coordinador_logistico";
+    const { result } = renderHook(() => useRentabilidadClientes({}), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(fetchReportesResumen).not.toHaveBeenCalled();
     expect(result.current.clientes).toEqual([]);
   });
 });

@@ -28,9 +28,11 @@ import { RANGO_DESDE_LABEL, RANGO_HASTA_LABEL } from "@/lib/ui/rangoFechasCopy";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { TipoCambioFallbackBanner } from "@/features/catalogos";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { useComprasReportesController } from "../hooks/useComprasReportesController";
 
 export default function ComprasReportes() {
+  useDocumentTitle("Reportes de compras");
   const {
     desde, setDesde, hasta, setHasta, errorRango,
     isLoading, isError, refetch,

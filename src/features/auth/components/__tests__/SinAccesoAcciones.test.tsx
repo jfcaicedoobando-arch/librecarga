@@ -5,6 +5,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import type { AppRole } from "@/types/appRole";
 
 const navigate = vi.fn();
 vi.mock("react-router", async () => {
@@ -88,4 +89,28 @@ describe("SinAccesoAcciones · cerrar sesión", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login", { replace: true }));
   });
 
+  it("muestra botón de regreso al inicio específico del rol cuando hay rol efectivo", () => {
+    const casos: Array<[AppRole, string]> = [
+      ["coordinador_logistico", "/inicio"],
+      ["super_admin", "/admin"],
+      ["cliente", "/portal"],
+      ["agente_carga", "/agente"],
+      ["broker", "/broker"],
+    ];
+    for (const [rol, esperado] of casos) {
+      const { unmount } = render(
+        <MemoryRouter>
+          <SinAccesoAcciones
+            variant="permiso-modulo"
+            effectiveRole={rol}
+            esAdministrador={rol === "super_admin"}
+            onRetry={vi.fn()}
+            retrying={false}
+          />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole("link", { name: /Volver al inicio/i })).toHaveAttribute("href", esperado);
+      unmount();
+    }
+  });
 });

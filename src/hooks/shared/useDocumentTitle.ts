@@ -26,7 +26,7 @@ export function useDocumentTitle(title?: string | null): void {
     document.title = aplicado;
     return () => {
       if (document.title === aplicado) {
-        document.title = previous;
+        document.title = previous === `Iniciar sesión · ${APP_TITLE_SUFFIX}` ? APP_TITLE_SUFFIX : previous;
       }
     };
   }, [title]);

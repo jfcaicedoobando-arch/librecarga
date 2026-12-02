@@ -26,6 +26,7 @@ import { RANGO_DESDE_LABEL, RANGO_HASTA_LABEL } from "@/lib/ui/rangoFechasCopy";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import {
   useComprasPagosController,
   MONEDAS_FILTRO,
@@ -33,6 +34,7 @@ import {
 } from "../hooks/useComprasPagosController";
 
 export default function ComprasPagos() {
+  useDocumentTitle("Pagos a proveedor");
   const {
     desde, setDesde, hasta, setHasta, errorRango,
     moneda, setMoneda, metodoPago, setMetodoPago, search, setSearch,

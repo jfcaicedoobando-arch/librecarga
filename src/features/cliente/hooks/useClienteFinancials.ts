@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
-import { fetchClienteFinancials } from "@/features/cliente/services";
+import { fetchClienteFinancials, type FetchClienteFinancialsOptions } from "@/features/cliente/services";
 
-export function useClienteFinancials(clienteId: string | undefined) {
+export function useClienteFinancials(
+  clienteId: string | undefined,
+  options?: FetchClienteFinancialsOptions,
+) {
+  const includeProfit = options?.includeProfit ?? true;
   return useQuery({
-    queryKey: queryKeys.clienteFinancials.byCliente(clienteId),
-    queryFn: () => fetchClienteFinancials(clienteId!),
+    queryKey: [...queryKeys.clienteFinancials.byCliente(clienteId), includeProfit],
+    queryFn: () => fetchClienteFinancials(clienteId!, { includeProfit }),
     enabled: !!clienteId,
   });
 }

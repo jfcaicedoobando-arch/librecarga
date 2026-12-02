@@ -7,8 +7,10 @@ import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { esRolPricing } from "@/features/crm/services/pricing/permisosPricing";
 import { TarifasBaseTab } from "@/features/costeo/tarifario/TarifasBaseTab";
 import { CargosTab } from "@/features/costeo/tarifario/CargosTab";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 
 export default function CosteoTarifario() {
+  useDocumentTitle("Tarifario");
   const { effectiveRole } = useAuth();
   const { organizationId } = useOrganization();
   const puedeEditar = esRolPricing(effectiveRole);

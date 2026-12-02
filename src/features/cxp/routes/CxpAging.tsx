@@ -15,6 +15,7 @@ import { buildCxpAgingColumns } from "@/features/cxp/components/cxpAgingColumns"
 import { useCxpAging } from "@/features/cxp/hooks/useCxpAging";
 import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar";
 import { useClientPagedList } from "@/hooks/shared/useClientPagedList";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { CXP_AGING_ALCANCE, type CxpAgingRow } from "@/features/cxp/services/cxpAging";
 
 import { AgingDrillDownDialog } from "@/features/cxp/components/AgingDrillDownDialog";
@@ -39,6 +40,7 @@ interface Filters extends Record<string, string> { cubeta: string }
 const DEFAULTS: Filters = { cubeta: "todas" };
 
 export default function CxpAging() {
+  useDocumentTitle("Antigüedad de compras");
   const [fecha, setFecha] = useState<string>(() => todayLocalISO());
   const aging = useCxpAging(fecha);
   const { rowsFiltradas, isLoading, totales, monedas, monedaActiva, setMoneda } = aging;

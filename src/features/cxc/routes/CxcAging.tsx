@@ -16,6 +16,7 @@ import { CxcAgingDrillDownDialog } from "@/features/cxc/components/CxcAgingDrill
 import { useCxcAging } from "@/features/cxc/hooks/useCxcAging";
 import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar";
 import { useClientPagedList } from "@/hooks/shared/useClientPagedList";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import type { CxcAgingRow } from "@/features/cxc/services/cxcAging";
 import { todayLocalISO } from "@/lib/date/today";
 import { exportarCxcAgingCsv } from "@/features/cxc/services/cxcAgingExport";
@@ -33,6 +34,7 @@ import { cubetaDesdeFiltro } from "@/lib/aging/reportScope";
 interface Filters extends Record<string, string> { cubeta: string }
 const DEFAULTS: Filters = { cubeta: "todas" };
 export default function CxcAging() {
+  useDocumentTitle("Antigüedad de cobranza");
   const [fecha, setFecha] = useState<string>(() => todayLocalISO());
   const aging = useCxcAging(fecha);
   const {

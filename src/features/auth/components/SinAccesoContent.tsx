@@ -47,11 +47,26 @@ function useMensaje({ variant, effectiveRole, esAdministrador, from }: Omit<SinA
   return "Tu cuenta está activa, pero todavía no tiene un rol ni una organización asignada. Pide a un administrador de tu empresa que te dé de alta para poder entrar.";
 }
 
+export function getInicioPorRol(role: AppRole | null | undefined): string {
+  switch (role) {
+    case "cliente":
+      return "/portal";
+    case "agente_carga":
+      return "/agente";
+    case "broker":
+      return "/broker";
+    case "super_admin":
+      return "/admin";
+    default:
+      return "/inicio";
+  }
+}
+
 export function SinAccesoMensaje(props: Omit<SinAccesoContentProps, "onRetry" | "retrying">) {
   return <p className="text-body text-muted-foreground">{useMensaje(props)}</p>;
 }
 
-export function SinAccesoAcciones({ variant, esAdministrador, onRetry, retrying }: SinAccesoContentProps) {
+export function SinAccesoAcciones({ variant, effectiveRole, esAdministrador, onRetry, retrying }: SinAccesoContentProps) {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const pending = useRef(false);
@@ -99,16 +114,18 @@ export function SinAccesoAcciones({ variant, esAdministrador, onRetry, retrying 
     );
   }
 
+  const inicioRol = effectiveRole ? getInicioPorRol(effectiveRole) : null;
+
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-      {variant === "permiso-modulo" && (
+      {inicioRol && (
         <Button asChild>
-          <Link to="/inicio">
+          <Link to={inicioRol}>
             <Home className="mr-2 h-4 w-4" aria-hidden /> Volver al inicio
           </Link>
         </Button>
       )}
-      {esAdministrador && variant === "sin-rol-org" ? (
+      {esAdministrador && variant === "sin-rol-org" && !inicioRol ? (
         <Button asChild>
           <Link to="/admin">
             <Home className="mr-2 h-4 w-4" aria-hidden /> Ir a administración
@@ -121,7 +138,7 @@ export function SinAccesoAcciones({ variant, esAdministrador, onRetry, retrying 
         </Link>
       </Button>
       <Button
-        variant={variant === "permiso-modulo" || esAdministrador ? "outline" : "default"}
+        variant={inicioRol || esAdministrador ? "outline" : "default"}
         disabled={signingOut} onClick={() => void cerrarSesion()}
       >
         <LogOut className="mr-2 h-4 w-4" aria-hidden /> Cerrar sesión

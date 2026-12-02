@@ -96,6 +96,7 @@ export default function ClienteDetalle() {
     financials,
     errorFinancials, refetchFinancials, fetchingFinancials,
     canEdit,
+    canViewFinancials = true,
     isContactSaving,
     isClientSaving,
     isContactDeleting,
@@ -148,6 +149,7 @@ export default function ClienteDetalle() {
         embarques={embarquesCliente.length}
         cotizaciones={cotizacionesCliente.length}
         contactos={loadingContactos || errorContactos ? null : contarContactos(contactos.length, cliente.contacto)}
+        showProfit={canViewFinancials}
         {...mapFinancialSummary(financials)}
       />
 

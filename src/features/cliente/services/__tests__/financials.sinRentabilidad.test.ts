@@ -23,6 +23,18 @@ describe("fetchClienteFinancials sin permiso de Rentabilidad", () => {
     expect(r.profitMXN).toBeNull();
   });
 
+  it("omite profit_por_cliente cuando includeProfit es false", async () => {
+    mock.supabase.rpc.mockClear();
+    mock.setTableResult("facturas", {
+      data: [{ total: 250, moneda: "MXN", tipo_cambio: null, estado: "Emitida", embarque_id: "e1" }],
+      error: null,
+    });
+    const r = await fetchClienteFinancials("cli-1", { includeProfit: false });
+    expect(r.facturadoMXN).toBe(250);
+    expect(r.profitMXN).toBeNull();
+    expect(mock.supabase.rpc).not.toHaveBeenCalled();
+  });
+
   it("otro error de la consulta sí se lanza", async () => {
     mock.setTableResult("facturas", { data: [], error: null });
     mock.setRpcResult("profit_por_cliente", {

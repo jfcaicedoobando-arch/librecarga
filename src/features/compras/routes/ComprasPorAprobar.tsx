@@ -1,6 +1,6 @@
 /** Bandeja /compras/por-aprobar — Ola C: facturas bajo flujo de aprobación. */
 import { useState } from "react";
-import { useFiltroUrl, useTextoUrl } from "@/hooks/shared";
+import { useFiltroUrl, useTextoUrl, useDocumentTitle } from "@/hooks/shared";
 import { ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -25,6 +25,7 @@ const APROBACION_FILTROS = ["pendiente", "aprobada", "rechazada"] as const;
 type AprobacionFiltro = (typeof APROBACION_FILTROS)[number];
 
 export default function ComprasPorAprobar() {
+  useDocumentTitle("Compras por aprobar");
   const { canAprobarFacturaProveedor } = usePermissions();
   const [aprobacion, setAprobacion] = useFiltroUrl<AprobacionFiltro>("estado", APROBACION_FILTROS, "pendiente");
   const [search, setSearch] = useTextoUrl("q");
