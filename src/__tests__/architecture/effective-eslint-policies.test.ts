@@ -12,7 +12,8 @@ describe("effective independent architecture policies", () => {
     const path = `src/features/cxc/${layer}/__policy_probe.ts`;
     it(`keeps monetary, query and formatter guards in ${layer}`, async () => {
       const config = await eslint.calculateConfigForFile(path);
-      expect(config.rules["no-restricted-syntax"][1]).toBeDefined();
+      const rule = config?.rules?.["no-restricted-syntax"];
+      expect(Array.isArray(rule) ? rule[1] : undefined).toBeDefined();
       const result = await messages('export const amount = Math.round(1.005 * 100) / 100; export const options = { queryKey: ["probe"] }; export const text = amount.toLocaleString();', path);
       expect(result.filter((m) => m.ruleId === "no-restricted-syntax")).toHaveLength(3);
     });
