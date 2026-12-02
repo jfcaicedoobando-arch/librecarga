@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Hint } from "@/components/shared/Hint";
 import { formatCurrencyCompact } from "@/lib/formatters";
 import { todayLocalISO } from "@/lib/date/today";
-import { estadoMeta, semaforoCriterios, type AvanceCriterios } from "@/features/crm/domain/criterios";
+import { estadoMeta, montoVisibleOportunidad, semaforoCriterios, type AvanceCriterios } from "@/features/crm/domain/criterios";
 import {
   CriteriosRow, MetaRow, ProximaRow,
 } from "@/features/crm/components/kanban/OportunidadCard.parts";
@@ -49,7 +49,7 @@ function derivarDatosTarjeta(
   const vencida = Boolean(
     proxima?.fecha_programada && new Date(proxima.fecha_programada) < new Date(),
   );
-  const montoEstimado = Number(op.monto_estimado ?? 0);
+  const montoEstimado = montoVisibleOportunidad(op);
   const meta = estadoMeta(
     {
       montoEstimado,

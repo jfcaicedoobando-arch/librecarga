@@ -80,22 +80,32 @@ export interface TotalesEtapa {
 
 interface OportunidadParaTotales {
   monto_estimado?: number | null;
+  valor_real?: number | null;
   monto_meta?: number | null;
   probabilidad?: number | null;
   moneda?: string | null;
 }
 
+/** Monto a mostrar: valor real de la cotización ganadora si existe (>0); si no, el estimado. */
+export function montoVisibleOportunidad(o: {
+  monto_estimado?: number | string | null;
+  valor_real?: number | string | null;
+}): number {
+  const real = Number(o.valor_real ?? 0);
+  return real > 0 ? real : Number(o.monto_estimado ?? 0);
+}
+
 /** Suma estimado, meta y ponderado por probabilidad, agrupado por moneda. */
 export function totalesEtapa(ops: OportunidadParaTotales[]): TotalesEtapa {
   const estimadoPorMoneda = agruparMontosPorMoneda(
-    ops.map((o) => ({ monto: o.monto_estimado, moneda: o.moneda })),
+    ops.map((o) => ({ monto: montoVisibleOportunidad(o), moneda: o.moneda })),
   );
   const metaPorMoneda = agruparMontosPorMoneda(
     ops.map((o) => ({ monto: o.monto_meta, moneda: o.moneda })),
   );
   const ponderadoPorMoneda = agruparMontosPorMoneda(
     ops.map((o) => ({
-      monto: (Number(o.monto_estimado ?? 0) * Number(o.probabilidad ?? 0)) / 100,
+      monto: (montoVisibleOportunidad(o) * Number(o.probabilidad ?? 0)) / 100,
       moneda: o.moneda,
     })),
   );
