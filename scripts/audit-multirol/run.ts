@@ -60,6 +60,12 @@ function buildMarkdownReport(
       }
       appendRoleDetails(lines, r);
     }
+    if (r.assertions.length > 0) {
+      lines.push("", "| Check | Estado | Detalle |", "| :--- | :---: | :--- |");
+      for (const a of r.assertions) {
+        lines.push(`| \`${a.name}\` | ${a.pass ? "PASS" : "FAIL"} | ${a.detail} |`);
+      }
+    }
     lines.push("");
   }
   return lines.join("\n");
@@ -91,8 +97,9 @@ async function main() {
     const results = settled.map((s) => s.result);
     for (const r of results) {
       const httpTotal = r.routes.reduce((acc, x) => acc + x.httpErrors.length, 0);
+      const passed = r.assertions.filter((a) => a.pass).length;
       console.log(
-        `  • [${r.role}] login=${r.loginOk ? "OK" : "FAIL"} org=${r.orgVerified ? "OK" : "?"} rutas=${r.routes.length} http>=400=${httpTotal}`,
+        `  • [${r.role}] login=${r.loginOk ? "OK" : "FAIL"} org=${r.orgVerified ? "OK" : "?"} rutas=${r.routes.length} http>=400=${httpTotal} checks=${passed}/${r.assertions.length}`,
       );
     }
 

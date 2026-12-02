@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { runRoleAssertions, type AssertionResult } from "./assertions";
 import type { RoleUserConfig } from "./config";
 
 export interface RouteAuditResult {
@@ -22,6 +23,7 @@ export interface RoleSessionResult {
   orgVerified: boolean;
   loginError?: string;
   routes: RouteAuditResult[];
+  assertions: AssertionResult[];
 }
 
 function slugifyRoute(route: string): string {
@@ -118,9 +120,13 @@ export async function runRoleSession(params: {
   try {
     const login = await loginRole(page, baseUrl, user, orgName);
     const routes: RouteAuditResult[] = [];
+    let assertions: AssertionResult[] = [];
     if (!keepOpen) {
       for (const route of user.routes) {
         routes.push(await auditRoute(page, baseUrl, user.role, route, outDir));
+      }
+      if (login.ok) {
+        assertions = await runRoleAssertions(page, baseUrl, user.role, routes);
       }
     }
     return {
@@ -132,6 +138,7 @@ export async function runRoleSession(params: {
         orgVerified: login.orgVerified,
         loginError: login.error,
         routes,
+        assertions,
       },
       context,
     };
@@ -145,6 +152,7 @@ export async function runRoleSession(params: {
         orgVerified: false,
         loginError: err instanceof Error ? err.message : String(err),
         routes: [],
+        assertions: [],
       },
       context,
     };
