@@ -18,7 +18,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { resolveFacturapiKey, facturapiResolverClient, FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
-import { authorizeOrgRole, authorizePortalCliente, ROLES_DESCARGA_CFDI } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, authorizePortalCliente, ROLES_DESCARGA_CFDI } from "../_shared/auth.ts";
 import { extractFacturapiMessage } from "../_shared/facturapiClient.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
 import { buildFilename, type CfdiTipoDoc } from "../_shared/facturaFilename.ts";
@@ -200,15 +200,13 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
+    global: { headers: { Authorization: auth.authHeader } },
     auth: { persistSession: false },
   });
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
-  if (userErr || !userData.user) return json({ error: "unauthorized" }, 401);
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   const tipo = body.tipo;
@@ -221,9 +219,9 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
   const target = await resolveTarget(supabase as Parameters<typeof resolveTarget>[0], body);
   if (!target.ok) return json(target.body, target.status);
   const autorizado =
-    (await authorizeOrgRole(supabase, userData.user.id, target.data.organizationId, ROLES_DESCARGA_CFDI)) ||
+    (await authorizeOrgRole(auth.adminClient, auth.userId, target.data.organizationId, ROLES_DESCARGA_CFDI)) ||
     // El cliente del portal ve sus propios CFDI (no es miembro de la org).
-    (await authorizePortalCliente(supabase, userData.user.id, target.data.clienteId, target.data.organizationId));
+    (await authorizePortalCliente(auth.adminClient, auth.userId, target.data.clienteId, target.data.organizationId));
   if (!autorizado) {
     return json({ error: "forbidden" }, 403);
   }

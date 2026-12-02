@@ -22,7 +22,7 @@ import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2.119.2";
 export async function ejecutarCancelacionFactura(
   rawBody: CancelacionInput & { sustituida_por_factura_id?: string },
   supabase: SupabaseClient,
-  usuario: User,
+  usuario: Pick<User, "id" | "email">,
   json: (body: unknown, status?: number) => Response,
 ): Promise<Response> {
   // Si viene `sustituida_por_factura_id`, resolver su UUID SAT y su facturapi_id.
@@ -118,7 +118,7 @@ async function cargarFactura(
 
 async function solicitarCancelacion(params: {
   supabase: SupabaseClient;
-  usuario: User;
+  usuario: Pick<User, "id" | "email">;
   json: Json;
   facturapi: FacturapiClient;
   apiKey: string;

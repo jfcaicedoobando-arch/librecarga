@@ -8,10 +8,12 @@ export const costeo = {
     tarifasRoot: ["tarifario", "tarifas"] as const,
     entidades: (tipo: string) => ["tarifario", "entidades", tipo] as const,
     cargos: (tipo: string) => ["tarifario", "cargos", tipo] as const,
-    tarifas: (filtro: string, hoy?: string) =>
-      hoy
-        ? (["tarifario", "tarifas", filtro, hoy] as const)
-        : (["tarifario", "tarifas", filtro] as const),
+    tarifas: (filtro: string, hoy?: string, organizationId?: string | null) =>
+      organizationId !== undefined
+        ? (["tarifario", "tarifas", filtro, hoy ?? null, organizationId] as const)
+        : hoy
+          ? (["tarifario", "tarifas", filtro, hoy] as const)
+          : (["tarifario", "tarifas", filtro] as const),
   },
 
   tarifas: {

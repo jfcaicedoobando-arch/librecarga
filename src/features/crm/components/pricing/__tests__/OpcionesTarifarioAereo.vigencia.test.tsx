@@ -5,7 +5,7 @@ import type { SolicitudPricingRow } from "@/features/crm/services/pricing/tiposP
 import { crm } from "@/features/crm/queryKeys";
 import { OpcionesTarifarioAereo } from "../OpcionesTarifarioAereo";
 
-const m = vi.hoisted(() => ({ from: vi.fn(), lte: vi.fn(), gte: vi.fn(), eq: vi.fn() }));
+const m = vi.hoisted(() => ({ from: vi.fn(), lte: vi.fn(), or: vi.fn(), eq: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: m.from } }));
 vi.mock("react-router", async (original) => ({
   ...(await original<typeof import("react-router")>()), useNavigate: () => vi.fn(),
@@ -41,7 +41,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   const query = {
     select: vi.fn().mockReturnThis(), eq: m.eq.mockReturnThis(), lte: m.lte.mockReturnThis(),
-    gte: m.gte.mockReturnThis(), order: vi.fn().mockReturnThis(),
+    or: m.or.mockReturnThis(), order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockResolvedValue({ data: [], error: null }),
   };
   m.from.mockReturnValue(query);
@@ -51,9 +51,9 @@ afterEach(() => { cleanup(); client.clear(); vi.useRealTimers(); });
 describe("vigencia aérea desde la fecha tentativa de la solicitud", () => {
   it("consulta ambos límites contra el día de carga, no contra hoy, manteniendo ruta y organización", async () => {
     render(vista("2026-12-10"));
-    await waitFor(() => expect(m.gte).toHaveBeenCalledWith("vigente_hasta", "2026-12-10"));
+    await waitFor(() => expect(m.or).toHaveBeenCalledWith("vigente_hasta.is.null,vigente_hasta.gte.2026-12-10"));
     expect(m.lte).toHaveBeenCalledWith("vigente_desde", "2026-12-10");
-    expect(m.gte).not.toHaveBeenCalledWith("vigente_hasta", "2026-11-23");
+    expect(m.or).not.toHaveBeenCalledWith("vigente_hasta.is.null,vigente_hasta.gte.2026-11-23");
     expect(m.eq).toHaveBeenCalledWith("organization_id", "org");
     expect(m.eq).toHaveBeenCalledWith("aeropuerto_origen", "PVG");
     expect(m.eq).toHaveBeenCalledWith("aeropuerto_destino", "MEX");
@@ -67,7 +67,7 @@ describe("vigencia aérea desde la fecha tentativa de la solicitud", () => {
     rerender(vista("2026-12-20"));
     const segunda = crm.tarifasAereasSugeridas("org", "PVG", "MEX", "2026-12-20");
     await waitFor(() => expect(client.getQueryData(segunda)).toEqual([]));
-    expect(m.gte).toHaveBeenLastCalledWith("vigente_hasta", "2026-12-20");
+    expect(m.or).toHaveBeenLastCalledWith("vigente_hasta.is.null,vigente_hasta.gte.2026-12-20");
     expect(m.lte).toHaveBeenLastCalledWith("vigente_desde", "2026-12-20");
     expect(m.from).toHaveBeenCalledTimes(2);
     expect(client.getQueryData(primera)).toEqual([]);
@@ -76,7 +76,7 @@ describe("vigencia aérea desde la fecha tentativa de la solicitud", () => {
   it.each([null, "2026-11-22", "2026-11-23", "sin fecha"])(
     "conserva el respaldo al día de México si la fecha es %s", async (fecha) => {
       render(vista(fecha));
-      await waitFor(() => expect(m.gte).toHaveBeenCalledWith("vigente_hasta", "2026-11-23"));
+      await waitFor(() => expect(m.or).toHaveBeenCalledWith("vigente_hasta.is.null,vigente_hasta.gte.2026-11-23"));
       expect(m.lte).toHaveBeenCalledWith("vigente_desde", "2026-11-23");
     },
   );

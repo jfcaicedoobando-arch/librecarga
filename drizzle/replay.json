@@ -984,5 +984,13 @@
       "0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0125_conciliar_movimiento_pago_auth_error.sql",
+    "sha256": "0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4",
+    "replays": [
+      "0125_conciliar_movimiento_pago_auth_error.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

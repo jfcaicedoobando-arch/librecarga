@@ -4,7 +4,7 @@
  */
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
-import { validarReinvitacionPortal } from "./reinvitacion.ts";
+import { escapeLikeLiteral, validarReinvitacionPortal } from "./reinvitacion.ts";
 import type { HandlerCtx, AdminAccess } from "./handlers.ts";
 // Ola 14 · R5EF-01: mensaje seguro LC_* al cliente; crudo sólo al log.
 import { mensajeSeguro } from "./errores.ts";
@@ -65,7 +65,7 @@ async function inviteOrLinkUser(
     .schema("auth")
     .from("users")
     .select("id, email")
-    .ilike("email", email)
+    .ilike("email", escapeLikeLiteral(email))
     .maybeSingle();
 
   if (existing) {

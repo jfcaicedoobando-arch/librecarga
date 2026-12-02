@@ -21,7 +21,7 @@ describe("Finance dashboard query ownership", () => {
     expect(state.ejecutivo).not.toHaveBeenCalled();
     expect(result.current.isLoading).toBe(false);
   });
-  it("keeps critical pending and error states, and retries each source through Treasury", () => {
+  it("keeps critical pending and error states, and retries all dashboard sources", () => {
     state.cobranza.isLoading = true;
     const { result, rerender } = renderHook(() => useFinanceDashboard());
     expect(result.current.isLoading).toBe(true);
@@ -30,7 +30,7 @@ describe("Finance dashboard query ownership", () => {
     expect(result.current.error).toBe(state.cobranza.error);
     result.current.refetch();
     expect(state.tesoreria.refetch).toHaveBeenCalledTimes(1);
-    expect(state.cobranza.refetch).not.toHaveBeenCalled();
-    expect(state.cxp.refetch).not.toHaveBeenCalled();
+    expect(state.cobranza.refetch).toHaveBeenCalledTimes(1);
+    expect(state.cxp.refetch).toHaveBeenCalledTimes(1);
   });
 });

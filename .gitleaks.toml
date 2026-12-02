@@ -59,6 +59,13 @@ regexTarget = "line"
 regexes = ['''^(?:\n)?su SHA256 coincide con el digest publicado por la AP[I] oficial de GitHub:\n`a0c3101b4158d1dfb7d6a78a7bf0f3de80c96bb423c152beec8beb22786f2238`\.[ \t]*(?:\n)?$''']
 
 [[rules.allowlists]]
+description = "Verified Drizzle 0125 SHA256 digest in replayMirrorDrizzle0035; exact line only"
+condition = "AND"
+paths = ['''^scripts/lib/replayMirrorDrizzle0035\.ts$''']
+regexTarget = "line"
+regexes = ['''^(?:\r?\n)?[ \t]*\["0125_conciliar_movimiento_pago_auth_error\.sql", "0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4"\],[ \t]*(?:\r?\n)?$''']
+
+[[rules.allowlists]]
 description = "Verified H14 authorization fixture SHA256; exact frozen-contract JSON line only"
 condition = "AND"
 paths = ['''^scripts/ci/h14-integrity/runtime-contract\.json$''']

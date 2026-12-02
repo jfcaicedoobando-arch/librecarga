@@ -73,10 +73,10 @@ describe("Oleada 4 — regresión comercial, costeo y operaciones", () => {
       .toEqual({ usd: 0.3, mxn: 0.3 });
   });
 
-  it("fechas UTC en salidaPendiente, sugerirETA, expediente CDMX, bandejas Decimal y eurEsFallback", () => {
-    // esSalidaPendienteDeConfirmar conserva día UTC (salidaConfirmada.test.ts)
-    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-01T23:00:00Z"))).toBe(false);
-    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-02T01:00:00Z"))).toBe(true);
+  it("fechas CDMX en salidaPendiente, sugerirETA, expediente CDMX, bandejas Decimal y eurEsFallback", () => {
+    // esSalidaPendienteDeConfirmar usa día de negocio México (CDMX, UTC-6)
+    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-02T01:00:00Z"))).toBe(false);
+    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-01", new Date("2026-10-02T07:00:00Z"))).toBe(true);
     expect(sugerirETA("2026-10-01", 5)).toBe("2026-10-06");
     expect(EXCHANGE_RATES_FALLBACK.eurEsFallback).toBe(true);
 

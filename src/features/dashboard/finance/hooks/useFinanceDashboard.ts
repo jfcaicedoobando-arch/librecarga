@@ -57,7 +57,13 @@ export function useFinanceDashboard() {
   const error = (cobranzaQ.error ?? cxpQ.error ?? tesoreriaQ.error ?? null) as Error | null;
 
   const refetch = () => {
-    tesoreriaQ.refetch();
+    void Promise.all([
+      cobranzaQ.refetch(),
+      cxpQ.refetch(),
+      tesoreriaQ.refetch(),
+      huecoQ.refetch?.(),
+      pendientesAdminQ.refetch?.(),
+    ]);
   };
 
   return {

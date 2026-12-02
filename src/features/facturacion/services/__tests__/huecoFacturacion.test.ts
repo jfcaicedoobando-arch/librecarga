@@ -197,5 +197,13 @@ describe("fetchHuecoFacturacion", () => {
     const r = await fetchHuecoFacturacion({ organizationId: "org-1", hoy: HOY });
     expect(r.totalEmbarques).toBe(0);
   });
+
+  it("excluye estados no contables (Cotización, Borrador, Cancelado) en embarques", async () => {
+    mock.setTableResult("embarques", { data: [], error: null });
+    await fetchHuecoFacturacion({ organizationId: "org-1", hoy: HOY });
+    const embCall = mock.tableCalls.find((c) => c.table === "embarques");
+    expect(embCall?.ops).toContain("not");
+    expect(embCall?.opArgs).toContainEqual(["estado", "in", "(Cotización,Borrador,Cancelado)"]);
+  });
 });
 

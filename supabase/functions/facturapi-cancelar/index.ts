@@ -10,6 +10,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
+import { authenticateOrRespond } from "../_shared/auth.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 import type { CancelacionInput } from "./helpers.ts";
@@ -27,15 +28,14 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
+    global: { headers: { Authorization: auth.authHeader } },
     auth: { persistSession: false },
   });
-  const { data: userData, error: uErr } = await supabase.auth.getUser();
-  if (uErr || !userData.user) return json({ error: "unauthorized" }, 401);
+  const user = { id: auth.userId, email: auth.email ?? "" };
 
   const rawBody = (await req.json().catch(() => ({}))) as CancelacionInput & {
     sustituida_por_factura_id?: string;
@@ -49,7 +49,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   const cors = buildCors(req);
   if (rawBody.solo_descargar_acuse_pdf === true) {
     if (!rawBody.factura_id) return json({ error: "factura_id_required" }, 400);
-    return await handleDescargarAcusePdf(supabase, userData.user.id, rawBody.factura_id, cors);
+    return await handleDescargarAcusePdf(supabase, user.id, rawBody.factura_id, cors);
   }
 
   // Modo "solo descargar acuse": la factura ya se canceló antes y sólo
@@ -57,8 +57,8 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   // primera cancelación quedó con `acuse_cancelacion_status = 'pending'`).
   if (rawBody.solo_descargar_acuse === true) {
     if (!rawBody.factura_id) return json({ error: "factura_id_required" }, 400);
-    return await handleDescargarAcuseXml(supabase, userData.user.id, rawBody.factura_id, cors);
+    return await handleDescargarAcuseXml(supabase, user.id, rawBody.factura_id, cors);
   }
 
-  return await ejecutarCancelacionFactura(rawBody, supabase, userData.user, json);
+  return await ejecutarCancelacionFactura(rawBody, supabase, user, json);
 }));

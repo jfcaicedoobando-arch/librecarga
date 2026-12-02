@@ -118,6 +118,7 @@ export const HISTORY = [
   { file: '0122_arquitectura_captura_conciliacion_portal.sql', sha256: '38d4de2834de77503813f6adfdf957e59bfa671007f5d0e045fd0426c038a611', eligibleName: '20261128030000_replay_arquitectura_captura_conciliacion_portal.sql' },
   { file: '0123_correcciones_auditoria_integral.sql', sha256: '93625e7ae03d6eb7bbbf804311037439fe04ccd16a269bda40751255b03c78bb', eligibleName: '20261128040000_replay_correcciones_auditoria_integral.sql' },
   { file: '0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql', sha256: '84e652a4f72992e4e9017bb5470449a0eb87531ce16ff0935f3e0e3052aa5a37', eligibleName: '20261130223925_replay_crm_vincular_adopta_moneda_oportunidad_vacia.sql' },
+  { file: '0125_conciliar_movimiento_pago_auth_error.sql', sha256: '0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4', eligibleName: '20261202020000_replay_conciliar_movimiento_pago_auth_error.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

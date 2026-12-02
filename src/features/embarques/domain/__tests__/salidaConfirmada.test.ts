@@ -37,7 +37,8 @@ describe("alerta ETD vencida separada del estado", () => {
   it.each(["Borrador", "En Tránsito", "Arribo", "Cancelado", "Cerrado"])("no acusa salida pendiente en %s", (estado) => {
     expect(esSalidaPendienteDeConfirmar(estado, "2026-09-15")).toBe(false);
   });
-  it("usa día UTC, independiente del desfase del navegador", () => {
-    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-12", new Date("2026-10-12T20:00:00-06:00"))).toBe(true);
+  it("usa día de negocio México, no UTC, evitando alertas prematuras después de las 18:00 CDMX", () => {
+    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-12", new Date("2026-10-12T20:00:00-06:00"))).toBe(false);
+    expect(esSalidaPendienteDeConfirmar("Confirmado", "2026-10-12", new Date("2026-10-13T00:01:00-06:00"))).toBe(true);
   });
 });

@@ -51,7 +51,7 @@ export interface CfdiParsed {
   relacionados?: string[];
 }
 
-const ATTR = (name: string) => new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, "i");
+const ATTR = (name: string) => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
 
 function decodeCodePoint(rawMatch: string, cp: number): string {
   if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
@@ -82,7 +82,7 @@ export function decodeXmlEntities(raw: string): string {
 
 function attr(tag: string, name: string): string {
   const m = tag.match(ATTR(name));
-  return m ? decodeXmlEntities(m[1]).trim() : "";
+  return m ? decodeXmlEntities(m[1] ?? m[2] ?? "").trim() : "";
 }
 
 /**

@@ -46,7 +46,7 @@ Deno.test("contexto: el cuadre se evalúa ANTES de armar/enviar el payload al SA
 
 Deno.test("contexto: auth, organización y contexto válido preceden la delegación al SDK", () => {
   const pasos = [
-    "supabase.auth.getUser()",
+    "authenticateOrRespond(req,",
     "prepararEmision(supabase,",
     "getFacturapiClient(supabase, facturaVigente.organization_id)",
     "cargarContexto(supabase,",

@@ -7,6 +7,7 @@ import { useInvalidarSolicitud } from "./useInvalidarSolicitud";
  * Hooks de la Solicitud a Pricing (CRM Fase 5). Llaves bajo ['crm','pricing'].
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type MutateOptions } from "@tanstack/react-query";
+import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { AuthOperationChangedError, captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { listarTarifasParaPricing } from "@/features/crm/services/pricing/tarifasParaPricing";
@@ -29,7 +30,12 @@ const onError = (error: unknown, variables: unknown) => notifyError(undefined, {
   description: mensajeErrorPricing(error), error, method: "CRM_PRICING_MUTACION", context: { variables } });
 
 export function useTarifasPricing(enabled: boolean) {
-  return useQuery({ queryKey: crmPricingKeys.tarifas, queryFn: listarTarifasParaPricing, enabled });
+  const { organizationId } = useOrgFilter();
+  return useQuery({
+    queryKey: crmPricingKeys.tarifas(organizationId),
+    queryFn: () => listarTarifasParaPricing(organizationId),
+    enabled: enabled && Boolean(organizationId),
+  });
 }
 
 export function useSolicitudesOportunidad(oportunidadId: string) {
