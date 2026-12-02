@@ -168,10 +168,7 @@ export function AgenteTarifaAcciones({
   if (tarifaEnCarga === t.id) return <span role="status" className="text-body-sm text-muted-foreground">Cargando recargos…</span>;
   const editable = t.estado_aprobacion === "borrador" || t.estado_aprobacion === "rechazada";
   const { vencida } = resolverEstadoVigenciaTarifa({
-    estadoAprobacion: t.estado_aprobacion,
-    estado: t.estado,
-    vigenteHasta: t.vigente_hasta,
-    hoy: todayLocalISO(),
+    estadoAprobacion: t.estado_aprobacion, estado: t.estado, vigenteHasta: t.vigente_hasta, hoy: todayLocalISO(),
   });
   const etiquetaEditar = t.estado_aprobacion === "rechazada"
     ? "Corregir y reenviar"
@@ -187,12 +184,8 @@ export function AgenteTarifaAcciones({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={!editable} onClick={() => onEditar(t)}>
-            {etiquetaEditar}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onDuplicar(t)}>
-            Duplicar como nueva
-          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!editable} onClick={() => onEditar(t)}>{etiquetaEditar}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onDuplicar(t)}>Duplicar como nueva</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

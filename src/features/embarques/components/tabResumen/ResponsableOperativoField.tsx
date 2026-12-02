@@ -9,7 +9,7 @@ import { hasRole } from "@/lib/access/permissionMatrix";
 import { queryKeys } from "@/lib/query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
-import { useOperadoresDistintos } from "@/features/embarques/hooks/useEmbarques";
+import { useOperadoresDistintos } from "@/features/catalogos/hooks/useOperadoresDistintos";
 import type { EmbarqueRow } from "@/features/embarques/hooks";
 import {
   actualizarResponsableOperativoEmbarque,

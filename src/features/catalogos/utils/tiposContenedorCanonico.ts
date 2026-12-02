@@ -168,10 +168,23 @@ export function agruparTiposParaSelector<
   selectedId?: string | null,
 ): T[] {
   if (catalogo.some((t) => !t.name && !t.code)) return [...catalogo];
-  const agrupados = agruparTiposContenedorComerciales(catalogo as ReadonlyArray<TipoContenedorCanonico>);
+  const aCanonico = (t: T): TipoContenedorCanonico => ({
+    id: t.id, code: t.code ?? "", name: t.name ?? t.nombre ?? "", created_at: t.created_at ?? null, idsEquivalentes: t.idsEquivalentes,
+  });
+  const grupos = new Map<string, T[]>();
+  for (const tipo of catalogo) {
+    const clave = claveCanonicaTipoContenedor(aCanonico(tipo));
+    const grupo = grupos.get(clave) ?? [];
+    grupo.push(tipo);
+    grupos.set(clave, grupo);
+  }
   const id = (selectedId ?? "").trim();
-  const mapped = id
-    ? agrupados.map((t) => (coincideId(t, id) && t.id !== id ? { ...t, id } : t))
-    : agrupados;
-  return mapped.sort((a, b) => a.name.localeCompare(b.name, "es-MX")) as unknown as T[];
+  return [...grupos.values()]
+    .map((grupo) => {
+      const canonico = grupo.reduce((mejor, t) => (esMasCanonico(aCanonico(t), aCanonico(mejor)) ? t : mejor));
+      const idsEquivalentes = [...new Set(grupo.flatMap((t) => t.idsEquivalentes ?? [t.id]))].sort();
+      const conservaId = id !== "" && idsEquivalentes.includes(id) ? id : canonico.id;
+      return { ...canonico, id: conservaId, idsEquivalentes };
+    })
+    .sort((a, b) => (a.name ?? a.nombre ?? "").localeCompare(b.name ?? b.nombre ?? "", "es-MX"));
 }
