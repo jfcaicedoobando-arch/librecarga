@@ -118,7 +118,7 @@ async function cargarFactura(
 
 async function solicitarCancelacion(params: {
   supabase: SupabaseClient;
-  usuario: User;
+  usuario: Pick<User, "id" | "email">;
   json: Json;
   facturapi: FacturapiClient;
   apiKey: string;
