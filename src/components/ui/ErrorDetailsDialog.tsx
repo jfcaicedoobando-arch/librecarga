@@ -57,7 +57,7 @@ export function ErrorDetailsDialog() {
   return (
     <>
       {!report && recoverable && (
-        <Button size="sm" variant="outline" className="fixed bottom-4 right-4 z-40 rounded-full shadow-raised focus-visible:ring-2 focus-visible:ring-ring"
+        <Button size="sm" variant="outline" className="fixed top-3 left-1/2 -translate-x-1/2 z-40 rounded-full bg-background shadow-raised focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => openErrorReport(recoverable)}><FileJson className="h-4 w-4 mr-2" aria-hidden="true" />Ver último diagnóstico</Button>
       )}
       <Dialog open={report !== null} onOpenChange={(open) => { if (!open) closeErrorReport(); }}>

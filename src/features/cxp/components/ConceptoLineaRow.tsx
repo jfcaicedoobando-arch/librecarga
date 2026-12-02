@@ -70,7 +70,7 @@ export function ConceptoLineaRow({
     >
       <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
         <Input
-          className="h-9 w-full min-w-0 md:flex-1"
+          className="h-9 w-full min-w-[12rem] md:min-w-[14rem] md:flex-1"
           placeholder="Descripción del servicio"
           value={c.descripcion}
           onChange={(e) => onActualizar(c.key, "descripcion", e.target.value)}

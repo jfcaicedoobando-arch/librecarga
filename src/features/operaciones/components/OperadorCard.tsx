@@ -41,7 +41,7 @@ export const OperadorCard = memo(function OperadorCard({ operador }: { operador:
               <p className="text-sm font-semibold truncate">{nombreDesdeEmail(operador.nombre)}</p>
             </Hint>
             <p className="text-label text-muted-foreground">
-              {operador.cargasActivas} embarques activos
+              {operador.cargasActivas} {operador.cargasActivas === 1 ? "embarque activo" : "embarques activos"}
             </p>
           </div>
         </div>

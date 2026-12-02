@@ -23,13 +23,14 @@ describe("BitacoraActividad", () => {
     expect(screen.getByText("Sin actividad registrada")).toBeInTheDocument();
   });
 
-  it("renderiza entradas con acción y módulo", () => {
-    render(
+  it("renderiza entradas con acción y módulo con espacio entre preposición y módulo", () => {
+    const { container } = render(
       <MemoryRouter>
         <BitacoraActividad actividades={[entrada()]} />
       </MemoryRouter>
     );
     expect(screen.getByText("embarques")).toBeInTheDocument();
+    expect(container.textContent).toContain("en embarques");
   });
 
   it("oculta usuario cuando mostrarUsuario=false", () => {

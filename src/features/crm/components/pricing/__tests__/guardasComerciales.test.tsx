@@ -68,7 +68,7 @@ describe("Guardas comerciales", () => {
     mocks.permiso.mockReturnValue({ estado: "denegado", motivo: "Sin permiso vigente" });
     vista.rerender(<PasarEmpresaAProspectoBoton empresa={empresa} />);
     expect(within(dialogo).getByRole("button", { name: "Pasar a prospecto" })).toBeDisabled();
-    fireEvent.click(within(dialogo).getByRole("button", { name: "Conservar empresa" }));
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Mantener como Lead" }));
     expect(mocks.pasar).not.toHaveBeenCalled();
 
     mocks.permiso.mockReturnValue({ estado: "permitido" });

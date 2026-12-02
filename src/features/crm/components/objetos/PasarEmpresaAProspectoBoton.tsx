@@ -28,7 +28,7 @@ export function PasarEmpresaAProspectoBoton({ empresa }: { empresa: EmpresaProsp
         title={`¿Pasar a prospecto a ${empresa.nombre}?`}
         description="La empresa pasará a Prospecto y se abrirá o recuperará su oportunidad."
         confirmLabel="Pasar a prospecto"
-        cancelLabel="Conservar empresa"
+        cancelLabel="Mantener como Lead"
         isPending={pasar.isPending}
         confirmDisabled={permiso.estado !== "permitido"}
         onConfirm={() => {

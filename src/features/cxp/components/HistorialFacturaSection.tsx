@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 
 import { formatCurrency } from "@/lib/formatters";
+import { humanizarEnum } from "@/lib/ui/enumLabels";
 import { FechaEventoFactura } from "./FechaEventoFactura";
 import { DatosDeclaradosBitacora } from "./HistorialDatosBitacora";
 import { getErrorMessage } from "@/lib/errors";
@@ -28,6 +29,33 @@ import {
   useHistorialFactura,
   type EventoHistorialFactura,
 } from "@/features/cxp/hooks/useHistorialFactura";
+
+const ACCIONES_HISTORIAL_CXP: Record<string, string> = {
+  insertar_conceptos_cfdi: "Conceptos CFDI insertados",
+  vincular_embarque_sugerido: "Embarque sugerido vinculado",
+  pagar: "Pago registrado en bitácora",
+};
+
+const PREFIJO_ACTIVIDAD = "Actividad registrada: ";
+const SNAKE_CASE_REGEX = /^[a-z0-9]+(_[a-z0-9]+)+$/;
+
+function humanizarDescripcionHistorial(descripcion: string): string {
+  const sinPrefijo = descripcion.startsWith(PREFIJO_ACTIVIDAD)
+    ? descripcion.slice(PREFIJO_ACTIVIDAD.length).trim()
+    : descripcion.trim();
+  if (ACCIONES_HISTORIAL_CXP[sinPrefijo]) return ACCIONES_HISTORIAL_CXP[sinPrefijo];
+  if (SNAKE_CASE_REGEX.test(sinPrefijo)) return humanizarEnum(sinPrefijo);
+  return descripcion;
+}
+
+function filtrarEventosHistorial(eventos: EventoHistorialFactura[]): EventoHistorialFactura[] {
+  const tienePagoReal = eventos.some((ev) => ev.tipo === "pago");
+  if (!tienePagoReal) return eventos;
+  return eventos.filter((ev) => {
+    if (ev.tipo !== "actividad") return true;
+    return ev.detalles?.accion_registrada !== "pagar" && ev.descripcion !== `${PREFIJO_ACTIVIDAD}pagar`;
+  });
+}
 
 interface Props {
   facturaId: string;
@@ -70,7 +98,7 @@ function FilaEvento({ ev }: { ev: EventoHistorialFactura }) {
         <Icon className={cn("h-3.5 w-3.5", color)} />
       </span>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="text-body font-medium">{ev.descripcion}</span>
+        <span className="text-body font-medium">{humanizarDescripcionHistorial(ev.descripcion)}</span>
         {ev.monto != null && ev.moneda && (
           <span className="text-body tabular-nums font-semibold">
             {formatCurrency(Number(ev.monto), ev.moneda)}
@@ -117,9 +145,10 @@ export function HistorialFacturaSection({ facturaId }: Props) {
     error,
     refetch,
   } = useHistorialFactura(facturaId, true);
+  const eventosVisibles = filtrarEventosHistorial(eventos);
 
   return (
-    <DocumentoRailCard count={eventos.length}>
+    <DocumentoRailCard count={eventosVisibles.length}>
       {isLoading ? (
         <ListSkeleton rows={3} />
       ) : isError ? (
@@ -137,7 +166,7 @@ export function HistorialFacturaSection({ facturaId }: Props) {
             Reintentar
           </Button>
         </div>
-      ) : eventos.length === 0 ? (
+      ) : eventosVisibles.length === 0 ? (
         <EmptyStateInline icon={Circle} message="Sin eventos registrados aún." className="py-4" />
       ) : (
         <>
@@ -148,7 +177,7 @@ export function HistorialFacturaSection({ facturaId }: Props) {
             </div>
           )}
           <ol className="relative ml-3 space-y-4 border-l-2 border-border pl-1">
-            {eventos.map((ev, i) => (
+            {eventosVisibles.map((ev, i) => (
               <FilaEvento key={`${ev.tipo}-${ev.ts}-${i}`} ev={ev} />
             ))}
           </ol>

@@ -63,7 +63,7 @@ function OperationalDashboard() {
         description={hoyStr}
         actions={
           <Badge variant="secondary" className="text-body-sm w-fit tabular-nums">
-            {scoped.totalActivos} embarques activos
+            {scoped.totalActivos} {scoped.totalActivos === 1 ? "embarque activo" : "embarques activos"}
           </Badge>
         }
       />

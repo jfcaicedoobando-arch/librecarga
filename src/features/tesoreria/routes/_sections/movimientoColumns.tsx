@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Hint } from "@/components/shared/Hint";
 import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
+import { limpiarConceptoBancario } from "@/features/tesoreria/domain/conceptoBancario";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
@@ -30,14 +31,17 @@ export function crearMovimientoColumns(
   {
     id: "concepto",
     header: "Concepto",
-    accessorFn: (m) => m.concepto,
-    cell: ({ row }) => (
-      <Hint label={row.original.concepto}>
-        <span className="block max-w-[280px] truncate">
-          {row.original.concepto}
-        </span>
-      </Hint>
-    ),
+    accessorFn: (m) => limpiarConceptoBancario(m.concepto),
+    cell: ({ row }) => {
+      const concepto = limpiarConceptoBancario(row.original.concepto);
+      return (
+        <Hint label={concepto}>
+          <span className="block max-w-[280px] truncate">
+            {concepto}
+          </span>
+        </Hint>
+      );
+    },
   },
   {
     id: "cargo",

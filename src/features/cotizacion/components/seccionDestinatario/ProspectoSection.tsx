@@ -46,7 +46,7 @@ export function ProspectoSection({
           Vincula la cotización a un prospecto calificado o a una oportunidad abierta del CRM.
         </p>
         <Button type="button" variant="outline" size="sm" asChild>
-          <a href="/crm/leads" target="_blank" rel="noopener noreferrer">
+          <a href="/crm/empresas" target="_blank" rel="noopener noreferrer">
             <ExternalLink className="mr-2 h-4 w-4" />
             Abrir CRM
           </a>

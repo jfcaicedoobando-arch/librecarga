@@ -61,7 +61,7 @@ export function ConceptoRowUSD({ concepto: c, index: i, total, actualizar, elimi
   return (
     <div className={cn("rounded-md px-1 py-1", aplicaIva && "bg-warning/5")}>
       <div className={CONCEPTO_GRID_USD}>
-        <div className="min-w-0">
+        <div className="min-w-0 col-span-2 sm:col-span-3 lg:col-span-1">
           {i === 0 && <Label size="sm">Concepto</Label>}
           <ConceptoDescripcionSelector descripcion={c.descripcion} index={i} actualizar={actualizar} />
         </div>

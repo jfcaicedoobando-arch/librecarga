@@ -178,4 +178,19 @@ describe("HistorialFacturaSection: snapshots históricos", () => {
     expect(screen.getByText("Datos de bitácora; procedencia no verificable.")).toBeVisible();
     expect(screen.queryByText(/Importe declarado en bitácora:/)).not.toBeInTheDocument();
   });
+
+  it("humaniza claves snake_case y omite el duplicado 'Actividad registrada: pagar' cuando existe pago", () => {
+    state.eventos = [
+      evento({ tipo: "actividad", descripcion: "Actividad registrada: insertar_conceptos_cfdi", monto: null, moneda: null }),
+      evento({ tipo: "actividad", descripcion: "Actividad registrada: vincular_embarque_sugerido", monto: null, moneda: null }),
+      evento({ tipo: "pago", descripcion: "Pago registrado", monto: 500, moneda: "MXN" }),
+      evento({ tipo: "actividad", descripcion: "Actividad registrada: pagar", monto: null, moneda: null, detalles: { accion_registrada: "pagar" } }),
+    ];
+    render(<HistorialFacturaSection facturaId="fixture" />);
+    expect(screen.getByText("Conceptos CFDI insertados")).toBeVisible();
+    expect(screen.getByText("Embarque sugerido vinculado")).toBeVisible();
+    expect(screen.getByText("Pago registrado")).toBeVisible();
+    expect(screen.queryByText("Actividad registrada: pagar")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pago registrado en bitácora")).not.toBeInTheDocument();
+  });
 });
