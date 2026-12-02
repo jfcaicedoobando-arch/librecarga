@@ -56,7 +56,7 @@ export default function SinAcceso() {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-6 py-8">
+    <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-8">
       <Seo
         title={`${titulo} · Libre Carga`}
         description="Tu cuenta aún no tiene permisos asignados en Libre Carga."
@@ -86,6 +86,6 @@ export default function SinAcceso() {
           retrying={retrying}
         />
       </div>
-    </div>
+    </main>
   );
 }

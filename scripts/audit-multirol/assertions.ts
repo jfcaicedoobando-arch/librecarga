@@ -25,9 +25,14 @@ async function gotoAndRead(page: Page, url: string): Promise<PageSnapshot> {
 }
 
 function checkDynamicTitles(routes: RouteAuditResult[]): AssertionResult {
-  const stale = routes.filter(
-    (r) => !r.title || r.title.trim() === "Iniciar sesión · Libre Carga",
-  );
+  const stale = routes.filter((r) => {
+    const t = r.title.trim();
+    return (
+      !t ||
+      t === "Iniciar sesión · Libre Carga" ||
+      t === "Software para agencias de carga en México | Libre Carga"
+    );
+  });
   return {
     name: "titulos-dinamicos",
     pass: stale.length === 0,
