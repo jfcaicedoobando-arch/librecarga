@@ -22,5 +22,5 @@ export const clientes = {
 } as const;
 
 export const clienteFinancials = {
-  byCliente: (clienteId?: string) => ['cliente-financials', clienteId] as const,
+  byCliente: (clienteId?: string, includeProfit = true) => ['cliente-financials', clienteId, includeProfit] as const,
 } as const;

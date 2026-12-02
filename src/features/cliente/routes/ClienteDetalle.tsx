@@ -15,66 +15,13 @@ import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { formatNombreEntidad } from "@/lib/formatNombreEntidad";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ClienteDetalleTabs } from "./_sections/ClienteDetalleTabs";
-import { leerFlagAutorizacion } from "@/features/cliente/domain/autorizacionCliente";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
-function contarContactos(secundarios: number, principal?: string | null): number {
-  return secundarios + (principal && principal.trim() ? 1 : 0);
-}
-
-type ClienteRow = NonNullable<ReturnType<typeof useClienteDetalleController>["cliente"]>;
-
-/** Datos fiscales/crédito que consume el header. */
-function mapHeader(cliente: ClienteRow) {
-  return {
-    id: cliente.id,
-    nombre: cliente.nombre,
-    rfc: cliente.rfc,
-    direccion: cliente.direccion,
-    ciudad: cliente.ciudad,
-    estado: cliente.estado,
-    regimen_fiscal: cliente.regimen_fiscal,
-    dias_credito: cliente.dias_credito,
-    limite_credito_mxn: cliente.limite_credito_mxn,
-    requiere_autorizacion_cotizacion: leerFlagAutorizacion(cliente, "requiere_autorizacion_cotizacion"),
-    requiere_autorizacion_proforma: leerFlagAutorizacion(cliente, "requiere_autorizacion_proforma"),
-  };
-}
-
-/** Valores del formulario de edición (sin nulos para los inputs). */
-function mapFormulario(cliente: ClienteRow) {
-  return {
-    nombre: cliente.nombre,
-    rfc: cliente.rfc,
-    direccion: cliente.direccion,
-    ciudad: cliente.ciudad,
-    estado: cliente.estado,
-    cp: cliente.cp,
-    contacto: cliente.contacto,
-    email: cliente.email,
-    telefono: cliente.telefono,
-    regimen_fiscal: cliente.regimen_fiscal ?? "",
-    uso_cfdi_default: cliente.uso_cfdi_default ?? "",
-    dias_credito: cliente.dias_credito ?? null,
-    limite_credito_mxn: cliente.limite_credito_mxn ?? null,
-    sin_comision: Boolean(cliente.sin_comision),
-    tipo_cliente: normalizarTipoCliente(cliente.tipo_cliente),
-    requiere_autorizacion_cotizacion: leerFlagAutorizacion(cliente, "requiere_autorizacion_cotizacion"),
-    requiere_autorizacion_proforma: leerFlagAutorizacion(cliente, "requiere_autorizacion_proforma"),
-  };
-}
-
-/** Sin datos confirmados nunca se muestra deuda cero, tampoco durante un reintento. */
-function mapFinancialSummary(
-  financials: ReturnType<typeof useClienteDetalleController>["financials"],
-) {
-  return {
-    facturadoMXN: financials?.facturadoMXN ?? null,
-    pendienteMXN: financials?.pendienteMXN ?? null,
-    profitMXN: financials?.profitMXN ?? null,
-    facturasSinTc: financials?.facturasSinTc ?? 0,
-    embarquesSinTc: financials?.embarquesSinTc ?? 0,
-  };
-}
+import {
+  contarContactos,
+  mapClienteFormulario,
+  mapClienteHeader,
+  mapFinancialSummary,
+} from "./clienteDetalleMappers";
 
 export default function ClienteDetalle() {
   const { id } = useParams<{ id: string }>();
@@ -96,6 +43,7 @@ export default function ClienteDetalle() {
     financials,
     errorFinancials, refetchFinancials, fetchingFinancials,
     canEdit,
+    canViewFinancials = true,
     isContactSaving,
     isClientSaving,
     isContactDeleting,
@@ -130,7 +78,7 @@ export default function ClienteDetalle() {
   return (
     <PageContainer>
       <ClienteDetalleHeader
-        cliente={mapHeader(cliente)}
+        cliente={mapClienteHeader(cliente)}
         canEdit={canEdit}
         onBack={() => navigate("/clientes")}
         onEdit={() => setEditClienteOpen(true)}
@@ -148,6 +96,7 @@ export default function ClienteDetalle() {
         embarques={embarquesCliente.length}
         cotizaciones={cotizacionesCliente.length}
         contactos={loadingContactos || errorContactos ? null : contarContactos(contactos.length, cliente.contacto)}
+        showProfit={canViewFinancials}
         {...mapFinancialSummary(financials)}
       />
 
@@ -179,7 +128,7 @@ export default function ClienteDetalle() {
       />
 
       <ClienteDetalleDialogs key={cliente.id}
-        cliente={mapFormulario(cliente)}
+        cliente={mapClienteFormulario(cliente)}
         contactDialogOpen={contactDialogOpen}
         setContactDialogOpen={setContactDialogOpen}
         editingContacto={editingContacto}

@@ -35,18 +35,18 @@ export function useClienteDetalleController() {
     refetch: refetchEmbarques, isFetching: fetchingEmbarques } = useEmbarquesCliente(id);
   const { data: cotizacionesCliente = [], isLoading: loadingCotizaciones, error: errorCotizaciones,
     refetch: refetchCotizaciones, isFetching: fetchingCotizaciones } = useCotizacionesCliente(id);
+  // Permisos / bitácora
+  const { canEdit, canViewFinancials } = usePermissions();
+  const registrarActividad = useRegistrarActividad();
+
   const { data: financials, error: errorFinancials, refetch: refetchFinancials,
-    isFetching: fetchingFinancials } = useClienteFinancials(id);
+    isFetching: fetchingFinancials } = useClienteFinancials(id, { includeProfit: canViewFinancials });
 
   // Mutations
   const createContacto = useCreateContacto();
   const updateContacto = useUpdateContacto();
   const deleteContacto = useDeleteContacto();
   const updateCliente = useUpdateCliente();
-
-  // Permisos / bitácora
-  const { canEdit } = usePermissions();
-  const registrarActividad = useRegistrarActividad();
 
   // Handlers + estado de diálogos (sub-hook)
   const handlers = useClienteDetalleHandlers({
@@ -76,6 +76,7 @@ export function useClienteDetalleController() {
     financials,
     errorFinancials, refetchFinancials, fetchingFinancials,
     canEdit,
+    canViewFinancials,
     isContactSaving: createContacto.isPending || updateContacto.isPending,
     isClientSaving: updateCliente.isPending,
     isContactDeleting: deleteContacto.isPending,

@@ -100,7 +100,7 @@ export function KpiBodyInline({
           {loading ? (
             <Skeleton className="h-7 w-20" />
           ) : (
-            <p className={cn(kpiValueSize(valueStr, "inline"), "font-semibold tabular-nums leading-tight whitespace-nowrap")}>
+            <p className={cn(kpiValueSize(valueStr, "inline"), "font-semibold tabular-nums leading-tight whitespace-normal break-words")}>
               {value}
               {valueTooltip && valueTooltip !== valueStr && (
                 <span className="sr-only"> ({valueTooltip})</span>

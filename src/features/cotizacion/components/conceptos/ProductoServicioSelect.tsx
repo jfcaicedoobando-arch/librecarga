@@ -149,7 +149,7 @@ export function ProductoServicioSelect({ value, onSelect, placeholder = "Selecci
           {...accesibilidad}
           disabled={disabled || isLoading}
             className={cn(
-              "w-full justify-between font-normal",
+              "w-full min-w-0 justify-between overflow-hidden font-normal",
               // VIS-CE-251-02: `text-warning-foreground` era casi invisible en
               // tema oscuro sobre fondo normal; `text-warning` (ámbar) se lee
               // en claro y oscuro y mantiene la señal de "valor legacy".

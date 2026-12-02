@@ -24,7 +24,7 @@ import { usePermissions } from "@/hooks/shared";
 import { CotizacionHandover } from "./CotizacionHandover";
 import { CotizacionDetalleResumen } from "./CotizacionDetalleResumen";
 import { fiscalDetalleCotizacion } from "../../domain/fiscalDetalleCotizacion";
-import type { CotizacionDetalleContenidoProps as Props } from "./cotizacionDetalleContenido.types";
+import { faltaTarifaMaritimaFcl, type CotizacionDetalleContenidoProps as Props } from "./cotizacionDetalleContenido.types";
 
 function datosAutorizacion(cotizacion: Props["cotizacion"], clienteEspecial: boolean) {
   return {
@@ -96,6 +96,7 @@ export function CotizacionDetalleContenido({
           onAbrirConvertir={abrirDialogConvertir}
           total={Math.max(totalUSD, totalMXN)}
           fiscalPendiente={fiscalPendiente}
+          faltaTarifaMaritima={faltaTarifaMaritimaFcl(cotizacion)}
           rol={effectiveRole}
           usuarioActual={user?.id ?? null}
           requiereAutorizacionCliente={autorizacion.requiereAutorizacionCotizacion}

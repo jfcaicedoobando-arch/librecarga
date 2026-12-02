@@ -32,4 +32,13 @@ describe("puedeEnviarRecordatorio", () => {
   it("true con saldo y vigente", () => {
     expect(puedeEnviarRecordatorio({ saldo: 100, estaCancelada: false })).toBe(true);
   });
+  it("false si es borrador", () => {
+    expect(puedeEnviarRecordatorio({ saldo: 100, estaCancelada: false, esBorrador: true, uuidFiscal: "uuid-1" })).toBe(false);
+  });
+  it("false si no tiene uuid_fiscal timbrado", () => {
+    expect(puedeEnviarRecordatorio({ saldo: 100, estaCancelada: false, esBorrador: false, uuidFiscal: null })).toBe(false);
+  });
+  it("true con uuid_fiscal timbrado y vigente", () => {
+    expect(puedeEnviarRecordatorio({ saldo: 100, estaCancelada: false, esBorrador: false, uuidFiscal: "uuid-1" })).toBe(true);
+  });
 });

@@ -12,7 +12,8 @@ import { KpiCard } from "@/components/shared/KpiCard";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { formatCurrency, formatCurrencyCompact, formatFechaEs } from "@/lib/formatters";
 import { useDashboardEjecutivoFacturacion } from "@/features/facturacion/hooks/useDashboardEjecutivoFacturacion";
-import { useCobranzaKpis } from "@/features/facturacion/hooks/useCobranza";
+import { useCobranzaFilas, useCobranzaKpis } from "@/features/facturacion/hooks/useCobranza";
+import { calcularSaldosEur } from "@/features/facturacion/services/cobranzaAggregates";
 import type { KpisCobranzaRemotos } from "@/features/facturacion/services";
 
 import { useProformasListasCount } from "@/features/facturacion/hooks/useProformasListas";
@@ -29,9 +30,12 @@ function mesEnCurso(): string {
   return formatFechaEs(new Date().toISOString(), { month: "long" });
 }
 
-/** UIA-03: sublabel con la porción en USD (excluida del total MXN sin TC). */
-function sublabelUsd(montoUsd: number): string | undefined {
-  return montoUsd > 0 ? `+ ${formatCurrencyCompact(montoUsd, "USD")} en USD` : undefined;
+/** UIA-03: sublabel con las porciones en USD y EUR (excluidas del total MXN sin TC). */
+function sublabelDivisas(montoUsd: number, montoEur: number): string | undefined {
+  const partes: string[] = [];
+  if (montoUsd > 0) partes.push(`+ ${formatCurrencyCompact(montoUsd, "USD")} en USD`);
+  if (montoEur > 0) partes.push(`+ ${formatCurrencyCompact(montoEur, "EUR")} en EUR`);
+  return partes.length > 0 ? partes.join(" · ") : undefined;
 }
 
 function buildFacturadoUi(facturasSinTc: number, mes: string): FacturadoUi {
@@ -53,13 +57,13 @@ function montoMxn(monto: number, hayError: boolean): string {
   return hayError ? "—" : formatCurrency(monto, "MXN");
 }
 
-function buildCobranzaUi(kpis: KpisCobranzaRemotos | undefined) {
+function buildCobranzaUi(kpis: KpisCobranzaRemotos | undefined, eur: { total_eur: number; vencido_eur: number }) {
   if (!kpis) return { porCobrar: "—", vencido: "—", labelVencido: "Vencido" };
   return {
     porCobrar: formatCurrency(kpis.total_mxn, "MXN"),
     vencido: formatCurrency(kpis.vencido_mxn, "MXN"),
-    subUsdPorCobrar: sublabelUsd(kpis.total_usd),
-    subUsdVencido: sublabelUsd(kpis.vencido_usd),
+    subDivisasPorCobrar: sublabelDivisas(kpis.total_usd, eur.total_eur),
+    subDivisasVencido: sublabelDivisas(kpis.vencido_usd, eur.vencido_eur),
     labelVencido: `Vencido (${kpis.facturas_vencidas})`,
   };
 }
@@ -113,19 +117,17 @@ function ListasProformasKpi() {
 export function DashboardEjecutivoFacturacion() {
   const dash = useDashboardEjecutivoFacturacion();
   const cobranza = useCobranzaKpis();
+  const cobranzaFilas = useCobranzaFilas();
+  const eur = calcularSaldosEur(cobranzaFilas.data ?? []);
 
-  /**
-   * Fail-closed: un error de carga NO se pinta como "MXN 0". Se suprime el
-   * valor con "—" y se ofrece reintentar arriba de la fila de KPIs.
-   */
+  // Fail-closed: un error de carga NO se pinta como "MXN 0".
   const dashError = dash.isError;
   const cobError = cobranza.isError;
 
   const dashSinMonto = dashError || !dash.data;
   const facturadoMes = montoMxn(dash.data?.facturado_mes_mxn ?? 0, dashSinMonto);
   const cobradoMes = montoMxn(dash.data?.cobrado_mes_mxn ?? 0, dashSinMonto);
-  const { porCobrar, vencido, subUsdPorCobrar, subUsdVencido, labelVencido } =
-    buildCobranzaUi(cobError ? undefined : cobranza.data);
+  const { porCobrar, vencido, subDivisasPorCobrar, subDivisasVencido, labelVencido } = buildCobranzaUi(cobError ? undefined : cobranza.data, eur);
 
   const tendencia = dash.data?.tendencia ?? [];
   const facturadoArr = tendencia.map((t) => t.facturado_mxn);
@@ -149,15 +151,7 @@ export function DashboardEjecutivoFacturacion() {
       {/* 5 KPIs ejecutivos con la card canónica del UI kit. */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <ListasProformasKpi />
-        {/* VF-05: montos completos con moneda en KPIs financieros; la
-            abreviatura "MXN 48.7K" convivía con montos completos en la misma
-            pantalla y se leía como inconsistencia de formato. */}
-        <KpiCard
-          label={facturado.label}
-          value={facturadoMes}
-          variant={facturadoVariant}
-          valueTooltip={facturado.hint}
-        />
+        <KpiCard label={facturado.label} value={facturadoMes} variant={facturadoVariant} valueTooltip={facturado.hint} />
         <KpiCard
           label={`Cobrado en ${mes}`}
           value={cobradoMes}
@@ -167,16 +161,10 @@ export function DashboardEjecutivoFacturacion() {
         <KpiCard
           label="Saldo por cobrar"
           value={porCobrar}
-          sublabel={subUsdPorCobrar}
-          valueTooltip="Saldo total pendiente de cobro de todas las facturas vivas (no sólo del mes en curso). Las facturas en USD se muestran aparte para no mezclar monedas sin tipo de cambio."
+          sublabel={subDivisasPorCobrar}
+          valueTooltip="Saldo total pendiente de cobro de todas las facturas vivas (no sólo del mes en curso). Las facturas en USD y EUR se muestran aparte para no mezclar monedas sin tipo de cambio."
         />
-
-        <KpiCard
-          label={labelVencido}
-          value={vencido}
-          sublabel={subUsdVencido}
-          variant="destructive"
-        />
+        <KpiCard label={labelVencido} value={vencido} sublabel={subDivisasVencido} variant="destructive" />
       </div>
 
       {tendencia.some((t) => t.facturado_mxn !== 0 || t.cobrado_mxn !== 0) && (

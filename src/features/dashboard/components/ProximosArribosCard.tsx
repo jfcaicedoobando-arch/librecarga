@@ -29,7 +29,11 @@ function formatDiasRestantes(dias: number): string {
  * Chevron `ArrowRight` a la derecha (misma affordance que `AlertasDemoraCard`).
  * `ModoIcon` movido al subtítulo como identificador informativo, no como CTA.
  */
-export const ProximosArribosCard = memo(function ProximosArribosCard({ arribos, isLoading }: Props) {
+export const ProximosArribosCard = memo(function ProximosArribosCard({
+  arribos,
+  isLoading,
+  rutaVerMas = "/embarques",
+}: Props & { rutaVerMas?: string }) {
   const navigate = useNavigate();
 
   function renderBody() {
@@ -82,7 +86,13 @@ export const ProximosArribosCard = memo(function ProximosArribosCard({ arribos, 
       </CardHeader>
       <CardContent className="space-y-2">
         {renderBody()}
-        {!isLoading && <DashboardListaVerMas total={arribos.length} ruta="/embarques" etiqueta="Abrir todos los embarques" />}
+        {!isLoading && (
+          <DashboardListaVerMas
+            total={arribos.length}
+            ruta={rutaVerMas}
+            etiqueta={rutaVerMas === "/operaciones" ? "Ver en Operaciones" : "Abrir todos los embarques"}
+          />
+        )}
       </CardContent>
     </Card>
   );

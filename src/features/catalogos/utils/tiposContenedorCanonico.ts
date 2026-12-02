@@ -155,3 +155,36 @@ export function agruparTiposContenedorComerciales(
     };
   });
 }
+
+/**
+ * Colapsa variantes equivalentes (p. ej. `20' Dry (Standard)` y `20' GP`) para
+ * selectores visuales sin alterar IDs en BD: si `selectedId` pertenece a un
+ * grupo equivalente, conserva ese ID como `id` de la opción visible.
+ */
+export function agruparTiposParaSelector<
+  T extends { id: string; code?: string | null; name?: string; nombre?: string; created_at?: string | null; idsEquivalentes?: string[] },
+>(
+  catalogo: ReadonlyArray<T>,
+  selectedId?: string | null,
+): T[] {
+  if (catalogo.some((t) => !t.name && !t.code)) return [...catalogo];
+  const aCanonico = (t: T): TipoContenedorCanonico => ({
+    id: t.id, code: t.code ?? "", name: t.name ?? t.nombre ?? "", created_at: t.created_at ?? "", activo: true, idsEquivalentes: t.idsEquivalentes ?? [t.id],
+  });
+  const grupos = new Map<string, T[]>();
+  for (const tipo of catalogo) {
+    const clave = claveCanonicaTipoContenedor(aCanonico(tipo));
+    const grupo = grupos.get(clave) ?? [];
+    grupo.push(tipo);
+    grupos.set(clave, grupo);
+  }
+  const id = (selectedId ?? "").trim();
+  return [...grupos.values()]
+    .map((grupo) => {
+      const canonico = grupo.reduce((mejor, t) => (esMasCanonico(aCanonico(t), aCanonico(mejor)) ? t : mejor));
+      const idsEquivalentes = [...new Set(grupo.flatMap((t) => t.idsEquivalentes ?? [t.id]))].sort();
+      const conservaId = id !== "" && idsEquivalentes.includes(id) ? id : canonico.id;
+      return { ...canonico, id: conservaId, idsEquivalentes };
+    })
+    .sort((a, b) => (a.name ?? a.nombre ?? "").localeCompare(b.name ?? b.nombre ?? "", "es-MX"));
+}

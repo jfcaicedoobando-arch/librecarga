@@ -51,11 +51,23 @@ function totalizarFacturas(filas: readonly FacturaEstadoCuenta[]) {
   };
 }
 
-export async function fetchClienteFinancials(clienteId: string): Promise<ClienteFinancials> {
+export interface FetchClienteFinancialsOptions {
+  /** Si es `false`, omite `profit_por_cliente` para evitar 403 en roles sin permiso financiero. */
+  includeProfit?: boolean;
+}
+
+export async function fetchClienteFinancials(
+  clienteId: string,
+  options?: FetchClienteFinancialsOptions,
+): Promise<ClienteFinancials> {
   // Una sola lectura con pagos/NC: comparte estados vivos, saldo neto y guarda
   // anti-truncamiento con el estado de cuenta en pantalla y sus exportaciones.
   const facturas = await fetchEstadoCuenta({ clienteIds: [clienteId] });
   const { facturadoMXN, pendienteMXN, facturasSinTc } = totalizarFacturas(facturas);
+
+  if (options?.includeProfit === false) {
+    return { facturadoMXN, pendienteMXN, profitMXN: null, facturasSinTc, embarquesSinTc: 0 };
+  }
 
   // Perf: la RPC se filtra por cliente para no recalcular toda la organización
   // (antes provocaba statement timeout 57014 en la ficha del cliente).

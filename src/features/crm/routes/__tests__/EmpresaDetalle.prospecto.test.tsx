@@ -57,7 +57,7 @@ describe("EmpresaDetalle: capacidad específica de pasar a prospecto", () => {
     fireEvent.click(boton());
     const dialogo = () => within(screen.getByRole("alertdialog", { name: "¿Pasar a prospecto a Empresa KAM?" }));
     expect(state.mutate).not.toHaveBeenCalled();
-    fireEvent.click(dialogo().getByRole("button", { name: "Conservar empresa" }));
+    fireEvent.click(dialogo().getByRole("button", { name: "Mantener como Lead" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(state.mutate).not.toHaveBeenCalled();
 

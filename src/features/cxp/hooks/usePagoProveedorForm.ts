@@ -22,6 +22,7 @@ import { usePagoTcDof } from "./usePagoProveedorForm.tcDof";
 import {
   useCuentaPagoSeleccionada,
   usePrefillMontoPago,
+  useSobregiroCuentaPago,
 } from "./usePagoProveedorForm.cuentas";
 import {
   montoOriginalEnMonedaFactura as calcMontoOriginal,
@@ -48,12 +49,15 @@ export function usePagoProveedorForm(
   const consultaCuentas = useCuentasBancarias(true);
   const cuentas = consultaCuentas.data ?? [];
 
+  // MNY: qué campos con precarga automática tocó el usuario (aviso de descarte).
+  const { tocados, marcar } = useCamposTocadosPago(open, pagoEditarId);
 
   // MNY: en efectivo NO se usa cuenta bancaria (no hay salida de banco).
   const requiereCuenta = metodo !== "Efectivo";
 
   const { cuentasDeMoneda, cuentaSeleccionada } = useCuentaPagoSeleccionada({
     cuentas, moneda, open, cuentaId, setCuentaId, pagoEditarId, requiereCuenta,
+    cuentaTocada: tocados.cuentaId,
   });
 
 
@@ -145,13 +149,18 @@ export function usePagoProveedorForm(
     esUsdPagadoEnMxn, modo, montoOriginalEnMonedaFactura,
   });
 
-  // MNY: qué campos con precarga automática tocó el usuario (aviso de descarte).
-  const { tocados, marcar } = useCamposTocadosPago(open, pagoEditarId);
+  const { saldoCuentaSeleccionada, montoEnMonedaCuenta, sobregiro } = useSobregiroCuentaPago({
+    requiereCuenta,
+    cuentaId,
+    cuentaSeleccionada,
+    montoNum,
+    monedaPago: moneda,
+    tcNum,
+  });
+
   const setTcUi = useCallback((v: string) => { marcar("tc"); setTcManual(v); }, [marcar, setTcManual]);
   const setDiffUi = useCallback((v: string) => { marcar("diffMxn"); setDiffManual(v); }, [marcar, setDiffManual]);
   const setCuentaIdUi = useCallback((v: string) => { marcar("cuentaId"); setCuentaId(v); }, [marcar, setCuentaId]);
-
-
 
   return {
     fecha, setFecha, monto, setMonto: setMontoManual, moneda, setMoneda,
@@ -161,6 +170,7 @@ export function usePagoProveedorForm(
     esUsdPagadoEnMxn, showTc, excede, cruceNoSoportado, monedaDelPar,
     montoEnMonedaFactura, bloqueadoPorTc, tcNum,
     cuentas, cuentasDeMoneda, cuentaId, setCuentaId: setCuentaIdUi, requiereCuenta,
+    saldoCuentaSeleccionada, montoEnMonedaCuenta, sobregiro,
     cuentasCargando: consultaCuentas.isLoading, cuentasError: consultaCuentas.isError,
     reintentarCuentas: () => void consultaCuentas.refetch(),
     /** MNY: campos con precarga automática que el usuario ya tocó a mano. */

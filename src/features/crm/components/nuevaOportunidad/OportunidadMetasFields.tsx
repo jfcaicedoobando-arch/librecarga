@@ -12,9 +12,10 @@ import type { OportunidadFormState } from "@/features/crm/hooks";
 interface Props {
   form: OportunidadFormState;
   set: <K extends keyof OportunidadFormState>(k: K, v: OportunidadFormState[K]) => void;
+  margenBloqueado?: boolean;
 }
 
-export default function OportunidadMetasFields({ form, set }: Props) {
+export default function OportunidadMetasFields({ form, set, margenBloqueado = false }: Props) {
   return (
     <>
       <div className="space-y-1">
@@ -35,10 +36,17 @@ export default function OportunidadMetasFields({ form, set }: Props) {
           max={100}
           step="0.1"
           value={form.margen_pct}
+          disabled={margenBloqueado}
+          readOnly={margenBloqueado}
           onChange={(e) =>
             set("margen_pct", e.target.value === "" ? "" : Math.max(0, Math.min(100, Number(e.target.value) || 0)))
           }
         />
+        {margenBloqueado && (
+          <p className="text-caption text-muted-foreground">
+            Sólo gerencia comercial o administración puede editar el margen.
+          </p>
+        )}
       </div>
       <div className="sm:col-span-2 space-y-1">
         <Label>Compromiso con el cliente</Label>

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   agruparSaldosPorMoneda,
   calcularKPIs,
+  calcularSaldosEur,
 } from "@/features/facturacion/services/cobranzaAggregates";
 import type { FacturaCobranza } from "@/features/facturacion/services/cobranza";
 
@@ -151,5 +152,13 @@ describe("calcularKPIs", () => {
       f({ moneda: "MXN", saldo: 100, dias_vencido: 3 }),
     ]);
     expect(r.por_vencer_7d_mxn).toBe(0);
+  });
+
+  it("calcularSaldosEur suma pendiente y vencido en EUR sin mezclar monedas", () => {
+    expect(calcularSaldosEur([
+      f({ moneda: "EUR", saldo: 120, estatus_cobranza: "Vigente", dias_vencido: 0 }),
+      f({ moneda: "EUR", saldo: 80, estatus_cobranza: "Vencida", dias_vencido: 5 }),
+      f({ moneda: "USD", saldo: 500, estatus_cobranza: "Vencida", dias_vencido: 5 }),
+    ])).toEqual({ total_eur: 200, vencido_eur: 80 });
   });
 });

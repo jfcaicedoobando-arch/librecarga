@@ -241,8 +241,8 @@ BEGIN
  INSERT INTO embarques(id,organization_id,cliente_id,expediente,modo,tipo,tipo_cambio_usd)
  VALUES(e,fx.org_a,cli,'DEMO-2026-148904','Marítimo','Importación',20);
  pf:=pg_temp.invoice(e,fx.org_a,prov,cat,100);
- INSERT INTO cuentas_bancarias(id,organization_id,alias,moneda,activa)
- VALUES(bank,fx.org_a,'Synthetic coverage bank','MXN',true);
+ INSERT INTO cuentas_bancarias(id,organization_id,alias,moneda,activa,saldo_inicial)
+ VALUES(bank,fx.org_a,'Synthetic coverage bank','MXN',true,1000);
  INSERT INTO proveedor_facturas_conceptos(organization_id,proveedor_factura_id,descripcion,cantidad,monto,iva)
  VALUES(fx.org_a,pf,'Synthetic fiscal premium',1,100,16);
  PERFORM aprobar_factura_proveedor(pf,true,'Synthetic coverage fixture invoice',(SELECT updated_at FROM proveedor_facturas WHERE id=pf));

@@ -9,13 +9,14 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { queryKeys } from "@/lib/query";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
-import { mapModoCrmACotizacion } from "@/features/crm/domain/modoCotizacion";
+import { mapModoCrmACotizacion, type ModoCotizacion } from "@/features/crm/domain/modoCotizacion";
 
 interface UseCrearCotizacionDesdeOpInput {
   oportunidad: CrearCotizacionDesdeOpInput["oportunidad"] & {
     etapa_id: string;
     modo: string;
   };
+  modo?: ModoCotizacion;
   etapaCotizandoId?: string;
   etapaCotizandoProbabilidad?: number;
 }
@@ -29,7 +30,7 @@ export function useCrearCotizacionDesdeOportunidad() {
       // CRM-P1.3: nunca asumir "Marítimo". Si el CRM trae un valor que no es
       // un modo reconocible (p. ej. "FCL"), se pide selección explícita en el
       // cotizador en vez de clasificar mal la operación.
-      const modo = mapModoCrmACotizacion(input.oportunidad.modo);
+      const modo = input.modo ?? mapModoCrmACotizacion(input.oportunidad.modo);
       if (!modo) {
         throw new Error(
           `El modo de transporte de la oportunidad ("${input.oportunidad.modo || "sin capturar"}") no corresponde a Marítimo, Aéreo, Terrestre ni Multimodal. Corrígelo en la oportunidad o crea la cotización eligiendo el modo.`,

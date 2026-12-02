@@ -53,32 +53,37 @@ const SelectScrollDownButton = ({ ref, className, ...props }: React.ComponentPro
 );
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
 
-const SelectContent = ({ ref, className, children, position = "popper", ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & { ref?: React.Ref<React.ElementRef<typeof SelectPrimitive.Content>> }) => (
+const SelectContent = ({ ref, className, children, position = "popper", onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & { ref?: React.Ref<React.ElementRef<typeof SelectPrimitive.Content>> }) => (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] max-w-[min(90vw,32rem)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        "relative z-50 max-h-96 min-w-[8rem] max-w-[min(90vw,32rem)] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-overlay ring-1 ring-foreground/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         position === "popper" &&
           "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
         className,
       )}
       position={position}
+      onEscapeKeyDown={(event) => {
+        // Evita que Esc cierre un modal padre (p. ej. Nueva tarifa) al cerrar el Select.
+        event.stopPropagation();
+        onEscapeKeyDown?.(event);
+      }}
       {...props}
     >
-      <SelectScrollUpButton />
       <SelectPrimitive.Viewport
+        onWheel={(e) => e.stopPropagation()}
         className={cn(
-          "p-1",
+          "p-1 max-h-[min(20rem,var(--radix-select-content-available-height,20rem))] overflow-y-auto overscroll-contain",
           position === "popper" &&
             // El trigger puede ser más ancho que el popup (máx. 32rem).
-            // Limitar el mínimo evita que el viewport recorte avisos largos.
-            "h-[var(--radix-select-trigger-height)] min-w-[min(var(--radix-select-trigger-width),90vw,32rem)] max-w-full",
+            // Evitamos h-[var(--radix-select-trigger-height)] y los botones
+            // dinámicos de scroll que desplazaban los ítems bajo el cursor.
+            "min-w-[min(var(--radix-select-trigger-width),90vw,32rem)] max-w-full",
         )}
       >
         {children}
       </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 );

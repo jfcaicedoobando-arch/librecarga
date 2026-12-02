@@ -2,8 +2,9 @@ import { useNavigate } from "react-router";
 import { Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatDate, nombreDesdeEmail, formatNumber } from "@/lib/formatters";
+import { formatDate, formatNumber } from "@/lib/formatters";
 import { DetailRow } from "../DetailRow";
+import { ResponsableOperativoField } from "./ResponsableOperativoField";
 import { FechaConOriginal } from "./FechaConOriginal";
 import { RutaMaritimo, RutaAereo, RutaTerrestre } from "./RutaPorModo";
 import type { EmbarqueRow } from "@/features/embarques/hooks";
@@ -51,7 +52,7 @@ export function DatosGeneralesCard({ embarque }: { embarque: EmbarqueRow }) {
         <DetailRow label="Peso" value={formatNumber(Number(embarque.peso_kg), { suffix: "kg" })} />
         <DetailRow label="Volumen" value={formatNumber(Number(embarque.volumen_m3), { decimals: 2, suffix: "m³" })} />
         <DetailRow label="Piezas" value={formatNumber(embarque.piezas)} />
-        <DetailRow label="Responsable operativo" value={nombreDesdeEmail(embarque.operador) || PLACEHOLDER} />
+        <ResponsableOperativoField embarque={embarque} />
       </CardContent>
     </Card>
   );

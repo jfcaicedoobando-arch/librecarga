@@ -10,4 +10,9 @@ export type { PuertoOption } from "./components/PortIdSelect.helpers";
 export { NavieraSelect } from "./components/NavieraSelect";
 export { NavieraFormDialog } from "./components/NavieraFormDialog";
 export { TipoCambioFallbackBanner } from "./components/TipoCambioFallbackBanner";
-export { claveCanonicaTipoContenedor, claveIdentidadCatalogo } from "./utils/tiposContenedorCanonico";
+export {
+  agruparTiposParaSelector,
+  claveCanonicaTipoContenedor,
+  claveIdentidadCatalogo,
+  type TipoContenedorCanonico,
+} from "./utils/tiposContenedorCanonico";

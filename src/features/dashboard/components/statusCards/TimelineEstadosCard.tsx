@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 interface Props {
   conteoPorEstado: Record<EstadoFiltro, number>;
   isLoading: boolean;
+  rutaEmbarques?: string;
 }
 
-export function TimelineEstadosCard({ conteoPorEstado, isLoading }: Props) {
+export function TimelineEstadosCard({ conteoPorEstado, isLoading, rutaEmbarques = "/embarques" }: Props) {
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const estadosId = useId();
 
@@ -36,7 +37,7 @@ export function TimelineEstadosCard({ conteoPorEstado, isLoading }: Props) {
                 )}
               >
                 <Link
-                  to={`/embarques?estado=${encodeURIComponent(estado)}`}
+                  to={rutaEmbarques === "/embarques" ? `/embarques?estado=${encodeURIComponent(estado)}` : rutaEmbarques}
                   aria-label={`Ver embarques en estado ${estado}${isLoading ? "" : ` (${count})`}`}
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground sm:h-11 sm:w-11">

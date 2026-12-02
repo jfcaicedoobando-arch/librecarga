@@ -31,6 +31,22 @@ interface Props {
   onEliminarPago: (id: string) => void;
 }
 
+function edicionConceptos(f: Props["factura"], canEdit: boolean) {
+  if (!canEdit) return undefined;
+  return {
+    folio: f.folio_proveedor || f.folio_interno,
+    subtotal: f.subtotal,
+    uuidFiscal: f.uuid_fiscal,
+    archivoXmlUrl: f.archivo_xml_url,
+    estado: f.estado,
+    pagado: f.pagado,
+  };
+}
+
+function countIfReady(loading: boolean, error: boolean, len: number) {
+  return loading || error ? undefined : len;
+}
+
 export function FacturaProveedorTabs({
   factura: f, consultaPagos, canEdit, onEliminarPago,
 }: Props) {
@@ -43,7 +59,7 @@ export function FacturaProveedorTabs({
     {
       id: "conceptos",
       label: "Conceptos",
-      count: cargandoConceptos || errorConceptos ? undefined : conceptos.length,
+      count: countIfReady(cargandoConceptos, errorConceptos, conceptos.length),
       content: (
         <ConceptosFacturaSection
           facturaId={f.id}
@@ -52,14 +68,7 @@ export function FacturaProveedorTabs({
           ieps={f.ieps}
           retenciones={f.retenciones}
           total={f.total}
-          edicion={canEdit ? {
-            folio: f.folio_proveedor || f.folio_interno,
-            subtotal: f.subtotal,
-            uuidFiscal: f.uuid_fiscal,
-            archivoXmlUrl: f.archivo_xml_url,
-            estado: f.estado,
-            pagado: f.pagado,
-          } : undefined}
+          edicion={edicionConceptos(f, canEdit)}
         />
       ),
     },
@@ -71,7 +80,7 @@ export function FacturaProveedorTabs({
     {
       id: "pagos",
       label: "Pagos",
-      count: isLoading || isError ? undefined : pagos.length,
+      count: countIfReady(isLoading, isError, pagos.length),
       content: (
         <>
           <PagosTable
@@ -130,11 +139,13 @@ export function FacturaProveedorTabs({
         />
       ),
     },
-    {
-      id: "documentos",
-      label: "Documentos",
-      content: <DocumentosProveedorSection factura={f} canEdit={canEdit} />,
-    },
+    ...(f.proveedor_origen === "Extranjero" && !f.uuid_fiscal
+      ? []
+      : [{
+          id: "documentos",
+          label: "Documentos",
+          content: <DocumentosProveedorSection factura={f} canEdit={canEdit} />,
+        }]),
   ];
 
   return (

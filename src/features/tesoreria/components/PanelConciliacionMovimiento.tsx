@@ -15,6 +15,7 @@ import type { SugerenciasResultado } from "@/features/tesoreria/services/sugerir
 import { notifyError } from "@/lib/ui/appFeedback";
 import { DetallePagoSheet } from "@/features/tesoreria/components/DetallePagoSheet";
 import { refPagoDeMovimiento } from "@/features/tesoreria/domain/pagoDetalle";
+import { limpiarConceptoBancario } from "@/features/tesoreria/domain/conceptoBancario";
 import { EstadoPanelConciliacion } from "@/features/tesoreria/components/PanelConciliacionEstados";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 interface Props {
@@ -96,7 +97,7 @@ export function PanelConciliacionMovimiento({ movimiento, onClose, moneda = "MXN
           label={`${formatDate(movimiento.fecha)} · ${esCargo ? "Cargo" : "Abono"}`}
           value={`${esCargo ? "−" : "+"} ${formatCurrency(monto, moneda)}`}
           variant={esCargo ? "destructive" : "success"}
-          sublabel={movimiento.concepto}
+          sublabel={limpiarConceptoBancario(movimiento.concepto)}
           className="border-none shadow-none"
         >
           {movimiento.referencia && (

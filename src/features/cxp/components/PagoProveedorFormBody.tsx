@@ -11,9 +11,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { FormSection } from "./facturaFormPrimitives";
-import { PagoSaldoRestante } from "./PagoProveedorBits";
+import { CampoMontoPago, PagoSaldoRestante } from "./PagoProveedorBits";
 import { referenciaHint } from "./pagoProveedorHelpers";
-import { formatNumber } from "@/lib/formatters";
+import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { PagoImpactoPreview } from "./PagoImpactoPreview";
 import { TcPagoField } from "./TcPagoField";
 import { PagoProveedorCuentaField } from "./PagoProveedorCuentaField";
@@ -23,22 +23,37 @@ import type {
   PagoProveedorFormBodyProps as Props,
 } from "./PagoProveedorFormBody.types";
 
+function AvisosValidacion({ avisos }: { avisos: string[] }) {
+  if (avisos.length === 0) return null;
+  return (
+    <div role="status" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 space-y-1">
+      <p className="text-body-sm font-semibold [color:hsl(var(--warning))]">Revisa la factura</p>
+      <ul className="list-disc pl-4 space-y-0.5">
+        {avisos.map((a) => (
+          <li key={a} className="text-body-sm [color:hsl(var(--warning))]">{a}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AlertaSobregiro({ p }: { p: Props }) {
+  if (!p.sobregiro || !p.cuentaSeleccionada || p.saldoCuentaSeleccionada == null) return null;
+  return (
+    <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body-sm text-destructive">
+      Saldo insuficiente en la cuenta bancaria ({p.cuentaSeleccionada.banco} · {p.cuentaSeleccionada.alias ?? "Cuenta"}). Saldo disponible:{" "}
+      <strong className="tabular-nums">{formatCurrency(p.saldoCuentaSeleccionada, p.cuentaSeleccionada.moneda)}</strong>.
+    </div>
+  );
+}
+
 export function PagoProveedorFormBody(p: Props) {
   const errorVisible = p.monto === "" ? null : p.validacion.error;
   const campoError = p.validacion.campoError;
   const errorMonto = campoError === "monto" ? errorVisible : null;
   return (
     <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-      {p.validacion.avisos.length > 0 && (
-        <div role="status" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 space-y-1">
-          <p className="text-body-sm font-semibold [color:hsl(var(--warning))]">Revisa la factura</p>
-          <ul className="list-disc pl-4 space-y-0.5">
-            {p.validacion.avisos.map((a) => (
-              <li key={a} className="text-body-sm [color:hsl(var(--warning))]">{a}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <AvisosValidacion avisos={p.validacion.avisos} />
 
       <FormSection title="Fecha y método">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -72,11 +87,12 @@ export function PagoProveedorFormBody(p: Props) {
           requiereCuenta={p.requiereCuenta}
           fecha={p.fecha}
         />
+        <AlertaSobregiro p={p} />
       </FormSection>
 
       <FormSection title="Monto">
         <div className={cn("grid grid-cols-1 gap-3", p.showTc ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-          <CampoMontoPago monto={p.monto} moneda={p.moneda} onChange={p.setMonto} error={errorMonto} />
+          <CampoMontoPago monto={p.monto} moneda={p.moneda} onChange={p.setMonto} error={errorMonto} autoFocus />
 
           <div className="space-y-1">
             <Label htmlFor="pago-prov-moneda">Moneda de pago</Label>
@@ -160,37 +176,6 @@ export function PagoProveedorFormBody(p: Props) {
           />
         </div>
       </FormSection>
-    </div>
-  );
-}
-
-function CampoMontoPago({ monto, moneda, onChange, error }: {
-  monto: string;
-  moneda: Moneda;
-  onChange: (value: string) => void;
-  error: string | null;
-}) {
-  return (
-    <div className="space-y-1">
-      <Label htmlFor="pago-prov-monto">Monto ({moneda})</Label>
-      <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-label font-medium text-muted-foreground">
-          {moneda}
-        </span>
-        <Input
-          id="pago-prov-monto"
-          type="number"
-          step="0.01"
-          inputMode="decimal"
-          placeholder="0.00"
-          className="pl-12 text-right tabular-nums"
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? "pago-prov-monto-error" : undefined}
-          value={monto}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </div>
-      {error && <p id="pago-prov-monto-error" className="text-body-sm text-destructive">{error}</p>}
     </div>
   );
 }

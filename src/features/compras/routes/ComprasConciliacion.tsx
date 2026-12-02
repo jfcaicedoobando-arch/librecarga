@@ -28,6 +28,7 @@ import { ErrorState } from "@/components/shared/states/ErrorState";
 import { FilteredListEmptyState } from "@/components/empty/FilteredListEmptyState";
 import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
 import { ROUTES } from "@/constants/routes";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import {
   useComprasConciliacionController,
   type EstadoFiltro,
@@ -35,6 +36,7 @@ import {
 } from "../hooks/useComprasConciliacionController";
 
 export default function ComprasConciliacion() {
+  useDocumentTitle("Conciliación de compras");
   const {
     estado, setEstado, moneda, setMoneda, search, setSearch,
     detalle, setDetalle,

@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import { notifyInfo } from "@/lib/ui/appFeedback";
 import { crmToast } from "@/features/crm/lib/crmToast";
+import { mapModoCrmACotizacion } from "@/features/crm/domain/modoCotizacion";
 import { useEliminarOportunidad } from "./useOportunidades";
 import { useCrearCotizacionDesdeOportunidad } from "./useCrearCotizacionDesdeOportunidad";
 // Import directo (no por el barrel) para no acoplar los tests del hook.
@@ -75,6 +76,14 @@ export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
     if (!tieneCliente) {
       if (!puedeCotizarProspecto) return;
       // Se abre el wizard existente con el prospecto/oportunidad precargados.
+      navigate(`/cotizaciones/nueva?oportunidad=${op.id}`);
+      return;
+    }
+    if (!mapModoCrmACotizacion(op.modo)) {
+      notifyInfo(undefined, {
+        title: "Selecciona el modo de transporte",
+        description: "La oportunidad no tiene un modo válido; elígelo en el Paso 1 para continuar con la cotización.",
+      });
       navigate(`/cotizaciones/nueva?oportunidad=${op.id}`);
       return;
     }

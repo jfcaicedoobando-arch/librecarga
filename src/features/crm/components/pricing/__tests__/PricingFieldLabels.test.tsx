@@ -13,6 +13,7 @@ const catalog = [
 ];
 vi.mock("@/features/catalogos/hooks", () => ({ usePuertos: () => ({ data: [] }), useTiposContenedor: () => ({ data: catalog }) }));
 vi.mock("@/features/catalogos", () => ({
+  agruparTiposParaSelector: <T,>(x: T) => x,
   etiquetaPuerto: () => "",
   PortIdSelect: ({ id, disabled }: { id: string; disabled?: boolean }) => <button id={id} role="combobox" disabled={disabled} />,
 }));

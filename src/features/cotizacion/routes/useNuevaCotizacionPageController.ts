@@ -28,6 +28,7 @@ import {
   clearDraft,
 } from "@/features/cotizacion/hooks/wizard/useCotizacionDraftAutosave";
 import { usePrefillProspectoOportunidad } from "@/features/cotizacion/hooks/wizard/usePrefillProspectoOportunidad";
+import { usePrefillOportunidadCliente } from "@/features/cotizacion/hooks/wizard/usePrefillOportunidadCliente";
 import { usePrefillContextoPricing } from "@/features/cotizacion/hooks/wizard/usePrefillContextoPricing";
 import { useDraftRestore } from "./useDraftRestore";
 import { permitePrecargarClienteDeFicha, usePrefillClienteTarifa } from "@/features/cotizacion/hooks/wizard/usePrefillClienteTarifa";
@@ -106,6 +107,11 @@ export function useNuevaCotizacionPageController() {
     oportunidadId: oportunidadPrefill,
     enabled: !tarifaPrefill && permitePrefill(oportunidadPrefill, permitePrefillProspecto, w.cotizacionId),
   });
+  usePrefillOportunidadCliente({
+    form: w.form,
+    oportunidadId: oportunidadPrefill,
+    enabled: !tarifaPrefill && permitePrefill(oportunidadPrefill, permitePrefillProspecto, w.cotizacionId),
+  });
   const prefillPricing = usePrefillContextoPricing({
     form: w.form,
     tarifaId: tarifaPrefill,
@@ -116,8 +122,9 @@ export function useNuevaCotizacionPageController() {
   });
   // Pricing aéreo: tarifa sugerida + peso real y volumen de la solicitud.
   const tarifaAerea = searchParams.get("tarifaAerea");
+  const habilitarTarifaAerea = Boolean(tarifaAerea) && !w.cotizacionId && !borradorBloqueaEdicion;
   const prefillTarifa = usePrefillTarifaAerea(w.form, organizationId, tarifaAerea, searchParams.get("solicitud"),
-    Boolean(tarifaAerea) && !w.cotizacionId && !restaurando && !pendienteBorrador);
+    habilitarTarifaAerea);
   // Clientes especiales: el tarifario manda el cliente junto con la tarifa nueva.
   const clientePrefill = searchParams.get("cliente");
   const clienteDisponible = permitePrecargarClienteDeFicha({
@@ -126,14 +133,12 @@ export function useNuevaCotizacionPageController() {
   });
   usePrefillClienteTarifa(w.form, clientePrefill, prefillPricing.estado === "aplicado" || clienteDisponible);
 
-  // B-003 (v13.320.32) — Autoguardado persiste `cotizacionId` en el draft para
-  // que recargar el wizard NO duplique la cotización. Sólo se apaga en modo
-  // edición (initialData) — aquí siempre es alta, así que enabled=true.
+  const autosaveEnabled = Boolean(userId && organizationId) && !draftFinalizado;
   const { flush: flushDraft, lastSavedAt, conflictoExterno, descartarConflicto } = useCotizacionDraftAutosave({
     form: w.form,
     userId,
     organizationId,
-    enabled: Boolean(userId && organizationId) && !draftFinalizado,
+    enabled: autosaveEnabled,
     cotizacionId: w.cotizacionId,
     currentStep: w.currentStep,
     costosInternos: w.costosInternos,

@@ -14,18 +14,35 @@ export const aprobacionMargenSchema = z.object({
 });
 export type AprobacionMargen = z.infer<typeof aprobacionMargenSchema>;
 type NombreRpc = 'consultar_aprobacion_margen_embarque' | 'solicitar_aprobacion_margen_embarque' | 'aprobar_margen_embarque';
+type RpcError = { code?: string; status?: number; message: string } | null;
 type RpcPreparada = (nombre: NombreRpc, args: Record<string, unknown>) => Promise<{
-  data: unknown; error: { code?: string; message: string } | null;
+  data: unknown; error: RpcError; status?: number;
 }>;
 
+let consultaAusente = false;
+
+export function resetAprobacionMargenCache(): void {
+  consultaAusente = false;
+}
+
+function esRpcAusente(nombre: NombreRpc, error: RpcError, status?: number): boolean {
+  if (!error && status !== 404) return false;
+  if (error?.code === 'PGRST202') return error.message.includes(nombre);
+  return status === 404 || error?.status === 404 || error?.code === '404';
+}
+
 async function llamar(nombre: NombreRpc, args: Record<string, unknown>, tolerarAusencia = false) {
+  if (tolerarAusencia && consultaAusente) return null;
   const scope = captureAuthDataScope();
   // SAFE-CAST: contrato candidato sin desplegar; no modificar los tipos generados de la base activa.
   const client = supabase as unknown as { rpc: RpcPreparada };
-  const { data, error } = await client.rpc.call(supabase, nombre, args);
+  const { data, error, status } = await client.rpc.call(supabase, nombre, args);
   scope.assertCurrent();
   // Sólo ausencia exacta de esta RPC permite conservar el flujo previo. Otros errores no se ocultan.
-  if (tolerarAusencia && error?.code === 'PGRST202' && error.message.includes(nombre)) return null;
+  if (tolerarAusencia && esRpcAusente(nombre, error, status)) {
+    consultaAusente = true;
+    return null;
+  }
   if (error) throw error;
   return aprobacionMargenSchema.parse(data);
 }

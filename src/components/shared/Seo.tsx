@@ -58,6 +58,7 @@ export function Seo({
   jsonLd,
 }: SeoProps) {
   useEffect(() => {
+    const previousTitle = document.title;
     if (title) document.title = title;
     if (description) upsertMeta("name", "description", description);
     if (canonical) upsertLink("canonical", canonical);
@@ -82,6 +83,9 @@ export function Seo({
       document.head.appendChild(script);
     }
     return () => {
+      if (title && document.title === title) {
+        document.title = previousTitle;
+      }
       if (script && script.parentNode) script.parentNode.removeChild(script);
       // Restaurar el tipo por defecto del sitio al salir de una página "article".
       if (ogType !== "website") upsertMeta("property", "og:type", "website");

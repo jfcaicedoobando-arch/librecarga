@@ -212,6 +212,17 @@ describe("useNuevaFacturaProveedorForm.helpers", () => {
       });
       expect(payload.embarque_id).toBe("E-1");
     });
+    it("setea embarque_id desde embarqueAdHoc cuando no hay vínculos previos", () => {
+      const payload = buildPayload({
+        values: initialValues(),
+        total: 0,
+        userId: "u",
+        pendingCfdi: null,
+        vinculos: {},
+        embarqueAdHoc: { embarqueId: "E-SUG", expediente: "EXP-1", concepto: "Flete" },
+      });
+      expect(payload.embarque_id).toBe("E-SUG");
+    });
   });
 
   describe("mapCfdiToValues", () => {

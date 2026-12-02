@@ -1,5 +1,7 @@
 export const embarques = {
   etiquetasMargenRoot: ['embarques', 'etiquetas-margen'] as const,
+  responsablesOrg: (organizationId: string | null | undefined) =>
+    ['embarques', 'responsables-org', organizationId ?? null] as const,
   etiquetasMargen: (org: string | null, user: string | undefined, role: string | null | undefined, ids: string[]) =>
     ['embarques', 'etiquetas-margen', org, user, role, ids] as const,
   fiscalGuardado: (id: string, org: string | null, user: string | undefined, revision: string) =>

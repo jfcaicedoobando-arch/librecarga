@@ -74,9 +74,9 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       accessorFn: (t) => etiquetaRutaTarifa(t),
       sortFn: sortByString((t) => etiquetaRutaTarifa(t)),
       enableSorting: true,
-      meta: { sticky: true, className: "text-sm" },
+      meta: { className: "text-sm max-w-[220px] xl:max-w-[260px]" },
       cell: ({ row }) => (
-        <div>
+        <div className="min-w-0">
           <div className="break-words">{etiquetaRutaTarifa(row.original)}</div>
           <span className="block text-xs text-muted-foreground 2xl:hidden">{row.original.naviera_nombre}</span>
           {row.original.estado_aprobacion === "rechazada" && row.original.motivo_rechazo && (
@@ -108,6 +108,7 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       header: "Contenedor",
       accessorFn: (t) => t.tipo_contenedor_nombre,
       enableSorting: true,
+      meta: { className: "max-w-[150px]" },
       cell: ({ row }) => row.original.tipo_contenedor_nombre,
     },
     {
@@ -134,7 +135,7 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       accessorFn: (t) => Number(t.flete_base),
       sortFn: sortByNumber((t) => Number(t.flete_base)),
       enableSorting: true,
-      meta: { align: "right", className: "tabular-nums" },
+      meta: { align: "right", className: "tabular-nums whitespace-nowrap" },
       cell: ({ row }) =>
         `${row.original.moneda} ${formatNumber(Number(row.original.flete_base), { decimals: 2 })}`,
     },
@@ -144,7 +145,7 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       accessorFn: (t) => t.vigente_desde,
       sortFn: sortByDate((t) => t.vigente_desde),
       enableSorting: true,
-      meta: { className: "text-xs text-muted-foreground" },
+      meta: { className: "text-xs text-muted-foreground whitespace-nowrap" },
       // UIB-14: mismo formato corto que el resto de la app (dd/MM/yy), no ISO crudo.
       cell: ({ row }) =>
         `${formatDate(row.original.vigente_desde, "dd/MM/yy")} → ${formatDate(row.original.vigente_hasta, "dd/MM/yy")}`,
@@ -167,10 +168,7 @@ export function AgenteTarifaAcciones({
   if (tarifaEnCarga === t.id) return <span role="status" className="text-body-sm text-muted-foreground">Cargando recargos…</span>;
   const editable = t.estado_aprobacion === "borrador" || t.estado_aprobacion === "rechazada";
   const { vencida } = resolverEstadoVigenciaTarifa({
-    estadoAprobacion: t.estado_aprobacion,
-    estado: t.estado,
-    vigenteHasta: t.vigente_hasta,
-    hoy: todayLocalISO(),
+    estadoAprobacion: t.estado_aprobacion, estado: t.estado, vigenteHasta: t.vigente_hasta, hoy: todayLocalISO(),
   });
   const etiquetaEditar = t.estado_aprobacion === "rechazada"
     ? "Corregir y reenviar"
@@ -186,12 +184,8 @@ export function AgenteTarifaAcciones({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={!editable} onClick={() => onEditar(t)}>
-            {etiquetaEditar}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onDuplicar(t)}>
-            Duplicar como nueva
-          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!editable} onClick={() => onEditar(t)}>{etiquetaEditar}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onDuplicar(t)}>Duplicar como nueva</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

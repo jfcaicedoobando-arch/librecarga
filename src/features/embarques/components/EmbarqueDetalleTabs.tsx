@@ -75,6 +75,11 @@ export function EmbarqueDetalleTabs({
   // B1 (v13.823.395): «Cargar costos» exige la capacidad estrecha, no el
   // `canEdit` genérico que también cubre documentos y tracking.
   const { canEditCostosEmbarque, role } = usePermissions();
+  const mostrarTabsFinancieras = role !== "coordinador_logistico";
+  const tabEfectivo =
+    !mostrarTabsFinancieras && (activeTab === "facturacion" || activeTab === "conciliacion" || activeTab === "pnl")
+      ? "resumen"
+      : activeTab;
   const canEditDocumentos = canEdit && hasRole(EDITAR_DOCUMENTOS_EMBARQUE, role ?? null);
   const esMaritimo = embarque.modo === "Marítimo";
   const { conceptosVenta, conceptosCosto, documentos, facturas, financials, query } =
@@ -92,9 +97,10 @@ export function EmbarqueDetalleTabs({
     [conceptosVenta, conceptosCosto],
   );
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab}>
+    <Tabs value={tabEfectivo} onValueChange={setActiveTab}>
       <EmbarqueDetalleTabsBar
         mostrarGarantias={mostrarGarantias}
+        mostrarTabsFinancieras={mostrarTabsFinancieras}
         soloHistorico={!esMaritimo}
         folio={folio}
         estadoVisual={estadoVisual}
@@ -147,25 +153,29 @@ export function EmbarqueDetalleTabs({
             tipoCambioUsd={embarque.tipo_cambio_usd} tipoCambioEur={embarque.tipo_cambio_eur} />
         </TabsContent>
 
-        <TabsContent value="facturacion">
-          <TabFacturacionEmbarque facturas={facturas} canEdit={canEdit} embarque={embarque} />
-        </TabsContent>
+        {mostrarTabsFinancieras && (
+          <>
+            <TabsContent value="facturacion">
+              <TabFacturacionEmbarque facturas={facturas} canEdit={canEdit} embarque={embarque} />
+            </TabsContent>
 
-        <TabsContent value="conciliacion" className="space-y-6">
-          <TabConciliacion embarqueId={embarqueId} />
-        </TabsContent>
+            <TabsContent value="conciliacion" className="space-y-6">
+              <TabConciliacion embarqueId={embarqueId} />
+            </TabsContent>
 
-        {/* P&L unificada (v13.66.15): toggle Global / Por contenedor. */}
-        <TabsContent value="pnl" className="space-y-4">
-          <PnlViewSelector
-            visible={permitePnlContenedor}
-            value={pnlView}
-            onChange={setPnlView}
-          />
-          {pnlView === "global" || !permitePnlContenedor
-            ? <TabPnl embarqueId={embarqueId} estadoEmbarque={embarque.estado} monedasExtranjeras={monedasExtranjeras} />
-            : <TabPnlContenedor embarqueId={embarqueId} expediente={embarque.expediente ?? ""} conceptosVenta={conceptosVenta} conceptosCosto={conceptosCosto} />}
-        </TabsContent>
+            {/* P&L unificada (v13.66.15): toggle Global / Por contenedor. */}
+            <TabsContent value="pnl" className="space-y-4">
+              <PnlViewSelector
+                visible={permitePnlContenedor}
+                value={pnlView}
+                onChange={setPnlView}
+              />
+              {pnlView === "global" || !permitePnlContenedor
+                ? <TabPnl embarqueId={embarqueId} estadoEmbarque={embarque.estado} monedasExtranjeras={monedasExtranjeras} />
+                : <TabPnlContenedor embarqueId={embarqueId} expediente={embarque.expediente ?? ""} conceptosVenta={conceptosVenta} conceptosCosto={conceptosCosto} />}
+            </TabsContent>
+          </>
+        )}
 
         <TabsContent value="cierre" className="space-y-6">
           <TabCierre

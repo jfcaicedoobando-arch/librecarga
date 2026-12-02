@@ -46,10 +46,10 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   -- Cuenta propia activa, cuenta propia inactiva y cuenta de otra org.
-  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda, activa) VALUES
-    ('c7777777-7777-7777-7777-77777777000a', v_org, 'MXN C ACTIVA', 'MXN'::public.moneda, true),
-    ('c7777777-7777-7777-7777-77777777000b', v_org, 'MXN C INACTIVA', 'MXN'::public.moneda, false),
-    ('c7777777-7777-7777-7777-77777777000c', v_org2, 'MXN C AJENA', 'MXN'::public.moneda, true)
+  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda, activa, saldo_inicial) VALUES
+    ('c7777777-7777-7777-7777-77777777000a', v_org, 'MXN C ACTIVA', 'MXN'::public.moneda, true, 1000),
+    ('c7777777-7777-7777-7777-77777777000b', v_org, 'MXN C INACTIVA', 'MXN'::public.moneda, false, 1000),
+    ('c7777777-7777-7777-7777-77777777000c', v_org2, 'MXN C AJENA', 'MXN'::public.moneda, true, 1000)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.proveedor_facturas (

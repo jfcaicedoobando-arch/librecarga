@@ -60,8 +60,8 @@ export function LibroPagosToolbar({
   );
   return (
     <Card>
-      <CardContent density="compact" className="grid grid-cols-2 items-end gap-3 short:gap-2 md:grid-cols-12">
-        <div className="md:col-span-2">
+      <CardContent density="compact" className="grid grid-cols-2 items-end gap-3 short:gap-2 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-2">
           <label htmlFor={`${idRango}-desde`} className="mb-1 block text-body-sm text-muted-foreground">Desde</label>
           <DatePickerMx
             id={`${idRango}-desde`}
@@ -70,7 +70,7 @@ export function LibroPagosToolbar({
             max={rango.hasta}
           />
         </div>
-        <div className="md:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           <label htmlFor={`${idRango}-hasta`} className="mb-1 block text-body-sm text-muted-foreground">Hasta</label>
           <DatePickerMx
             id={`${idRango}-hasta`}
@@ -80,7 +80,7 @@ export function LibroPagosToolbar({
           />
         </div>
 
-        <div className="flex items-center gap-1 md:col-span-3">
+        <div className="col-span-2 flex flex-wrap items-center gap-1 lg:col-span-3">
           <Button type="button" variant="outline" size="sm" onClick={() => onRangoChange(rangoMesPagos())}>
             Mes
           </Button>
@@ -92,7 +92,7 @@ export function LibroPagosToolbar({
           </Button>
         </div>
 
-        <details className="col-span-2 md:hidden">
+        <details className="col-span-2 lg:hidden">
           <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border px-3 text-body-sm font-medium">
             <SlidersHorizontal className="size-4" aria-hidden />
             <span>Más filtros</span>
@@ -105,9 +105,9 @@ export function LibroPagosToolbar({
           </summary>
           <div className="mt-3 grid grid-cols-2 gap-3">{filtrosSecundarios}</div>
         </details>
-        <div className="hidden md:contents">{filtrosSecundarios}</div>
+        <div className="hidden lg:contents">{filtrosSecundarios}</div>
 
-        <div className="col-span-2 md:col-span-5 md:row-start-1 md:col-start-8">
+        <div className="col-span-2 min-w-0 lg:col-span-5 lg:row-start-1 lg:col-start-8">
           <p className="text-body-sm text-muted-foreground mb-1">Buscar</p>
           <SearchInput
             value={filtros.texto}
@@ -139,7 +139,7 @@ function FiltroCuenta({ cuentas, consulta, value, onChange }: {
   cuentas: CuentaOption[]; consulta?: ConsultaCuentas; value: string; onChange: (value: string) => void;
 }) {
   return (
-    <div className="col-span-2 md:col-span-3">
+    <div className="col-span-2 min-w-0 lg:col-span-3">
       <p className="mb-1 text-body-sm text-muted-foreground">Cuenta bancaria</p>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger aria-label="Cuenta bancaria"><SelectValue /></SelectTrigger>

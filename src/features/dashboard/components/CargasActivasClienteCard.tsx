@@ -47,8 +47,9 @@ function FilaCliente({ cliente: c, totalActivosGlobal, onClick }: FilaProps) {
   const hasGlobal = totalActivosGlobal > 0;
   const pct = hasGlobal ? (c.totalVisible / totalActivosGlobal) * 100 : 0;
   const pctRedondeado = Math.round(pct);
+  const etiquetaGlobal = totalActivosGlobal === 1 ? "embarque activo" : "embarques activos";
   const resumen = hasGlobal
-    ? `${c.totalVisible} de ${totalActivosGlobal} embarques activos, ${pctRedondeado} por ciento del total`
+    ? `${c.totalVisible} de ${totalActivosGlobal} ${etiquetaGlobal}, ${pctRedondeado} por ciento del total`
     : `${c.totalVisible} ${c.totalVisible === 1 ? "embarque activo" : "embarques activos"}`;
 
   return (
@@ -114,7 +115,7 @@ function FilaCliente({ cliente: c, totalActivosGlobal, onClick }: FilaProps) {
         {hasGlobal ? (
           <p className="text-body-sm">
             <span className="font-medium">{c.totalVisible}</span> de{" "}
-            <span className="font-medium">{totalActivosGlobal}</span> embarques activos{" "}
+            <span className="font-medium">{totalActivosGlobal}</span> {etiquetaGlobal}{" "}
             <span className="text-muted-foreground">({pctRedondeado}% del total de tu organización)</span>
           </p>
         ) : (

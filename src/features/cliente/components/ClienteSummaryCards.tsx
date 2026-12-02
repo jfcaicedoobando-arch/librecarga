@@ -13,6 +13,8 @@ interface Props {
   /** Facturas/embarques excluidos por falta de tipo de cambio confiable (Ola 6 · M1). */
   facturasSinTc?: number;
   embarquesSinTc?: number;
+  /** Oculta la tarjeta Utilidad cuando el rol no tiene permiso financiero. */
+  showProfit?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export default function ClienteSummaryCards({
   profitMXN,
   facturasSinTc = 0,
   embarquesSinTc = 0,
+  showProfit = true,
 }: Props) {
   const avisoFacturas = facturasSinTc > 0
     ? ` · ${facturasSinTc} sin tipo de cambio (excluida${facturasSinTc === 1 ? "" : "s"})`
@@ -75,13 +78,17 @@ export default function ClienteSummaryCards({
     { label: "Contactos", value: contactos === null ? "—" : String(contactos), sublabel: "Exportadores / importadores", icon: Users, variant: "success" },
     buildMontoCard("Facturado", facturadoMXN, `Total emitido (MXN)${avisoFacturas}`, DollarSign, "secondary"),
     buildMontoCard("Por cobrar", pendienteMXN, `Saldo pendiente (MXN)${avisoFacturas}`, AlertCircle, "warning"),
-    buildMontoCard(
-      "Utilidad",
-      profitMXN,
-      `Utilidad acumulada (MXN)${avisoEmbarques}`,
-      profitNegativo ? TrendingDown : TrendingUp,
-      profitNegativo ? "destructive" : "success",
-    ),
+    ...(showProfit
+      ? [
+          buildMontoCard(
+            "Utilidad",
+            profitMXN,
+            `Utilidad acumulada (MXN)${avisoEmbarques}`,
+            profitNegativo ? TrendingDown : TrendingUp,
+            profitNegativo ? "destructive" : "success",
+          ),
+        ]
+      : []),
   ];
 
   return (

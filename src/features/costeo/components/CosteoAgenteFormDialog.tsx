@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
+import { AltaRapidaProveedorAgente } from "./AltaRapidaProveedorAgente";
 import type { CosteoAgenteInput } from "@/features/costeo/services/agentes";
 
 interface ProveedorAgente {
@@ -34,6 +35,7 @@ interface Props {
 }
 
 interface IdentidadProps {
+  editando: boolean;
   form: CosteoAgenteInput;
   setForm: (f: CosteoAgenteInput) => void;
   proveedores: ProveedorAgente[];
@@ -41,11 +43,25 @@ interface IdentidadProps {
   nombreInvalido: boolean;
 }
 
-function AgenteIdentidadFields({ form, setForm, proveedores, proveedorInvalido, nombreInvalido }: IdentidadProps) {
+function AgenteIdentidadFields({ editando, form, setForm, proveedores, proveedorInvalido, nombreInvalido }: IdentidadProps) {
   return (
     <FormDialogSection cols={1} flat>
       <div>
-        <Label htmlFor="agente-proveedor">Proveedor (Agente de Carga) *</Label>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <Label htmlFor="agente-proveedor">Proveedor (Agente de Carga) *</Label>
+          {!editando && (
+            <AltaRapidaProveedorAgente
+              onCreado={(p) =>
+                setForm({
+                  ...form,
+                  proveedor_id: p.id,
+                  nombre: form.nombre || p.nombre,
+                  pais: p.pais || form.pais,
+                })
+              }
+            />
+          )}
+        </div>
         <Select
           value={form.proveedor_id}
           onValueChange={(v) => {
@@ -138,6 +154,7 @@ export function CosteoAgenteFormDialog({
     >
       <form id="agente-form" noValidate onSubmit={onSubmit} className="space-y-4">
         <AgenteIdentidadFields
+          editando={editando}
           form={form}
           setForm={setForm}
           proveedores={proveedores}
@@ -149,21 +166,11 @@ export function CosteoAgenteFormDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label htmlFor="agente-pais">País</Label>
-              <Input
-                id="agente-pais"
-                value={form.pais ?? ""}
-                onChange={(e) => setForm({ ...form, pais: e.target.value })}
-              />
+              <Input id="agente-pais" value={form.pais ?? ""} onChange={(e) => setForm({ ...form, pais: e.target.value })} />
             </div>
             <div>
               <Label htmlFor="agente-dias">Días de crédito</Label>
-              <Input
-                id="agente-dias"
-                type="number"
-                min={0}
-                value={form.dias_credito}
-                onChange={(e) => setForm({ ...form, dias_credito: Number(e.target.value) || 0 })}
-              />
+              <Input id="agente-dias" type="number" min={0} value={form.dias_credito} onChange={(e) => setForm({ ...form, dias_credito: Number(e.target.value) || 0 })} />
             </div>
           </div>
         </FormDialogSection>

@@ -26,12 +26,13 @@ export const ESTADO_ICON: Record<keyof DesgloseEstados, typeof Anchor> = {
 export const ESTADO_LABEL: Record<keyof DesgloseEstados, string> = {
   Confirmado: "Confirmado",
   "En Tránsito": "En Tránsito",
-  Llegada: "Llegada",
-  "En Proceso": "En Proceso",
+  Llegada: "Arribo",
+  "En Proceso": "En Aduana / Entregado",
   Cerrado: "Finalizado",
 };
 
 /** Detalle de qué estados reales agrupa cada bucket (para tooltips). */
 export const ESTADO_TOOLTIP: Partial<Record<keyof DesgloseEstados, string>> = {
+  "En Proceso": "Incluye En Aduana y Entregado",
   Cerrado: "Incluye EIR, Por liquidar y Cerrado",
 };

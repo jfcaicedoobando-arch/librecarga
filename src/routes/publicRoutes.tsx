@@ -4,6 +4,7 @@
  */
 import { lazy } from "react";
 import { Route, Navigate } from "react-router";
+import SinAcceso from "@/features/auth/routes/SinAcceso";
 
 const AyudaPublicShell = lazy(() => import("@/features/dashboard/components/AyudaPublicShell").then(
   ({ AyudaPublicShell }) => ({ default: AyudaPublicShell }),
@@ -11,7 +12,6 @@ const AyudaPublicShell = lazy(() => import("@/features/dashboard/components/Ayud
 const Login = lazy(() => import("@/features/auth/routes/Login"));
 const ResetPassword = lazy(() => import("@/features/auth/routes/ResetPassword"));
 const NotFound = lazy(() => import("@/features/auth/routes/NotFound"));
-const SinAcceso = lazy(() => import("@/features/auth/routes/SinAcceso"));
 const TrackingPublico = lazy(() => import("@/features/embarques/routes/TrackingPublico"));
 const HomeRoute = lazy(() => import("@/features/marketing/routes/HomeRoute"));
 const LogoPreview = lazy(() => import("@/features/marketing/routes/LogoPreview"));

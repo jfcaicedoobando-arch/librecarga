@@ -56,12 +56,12 @@ BEGIN
      'Vigente'::public.estado_proveedor_factura, 'aprobada')
   RETURNING id INTO v_pf;
 
-  INSERT INTO public.cuentas_bancarias (organization_id, alias, moneda, activa)
-  VALUES (v_org, 'N8 PROPIA ACTIVA', 'MXN'::public.moneda, true) RETURNING id INTO v_cta_ok;
-  INSERT INTO public.cuentas_bancarias (organization_id, alias, moneda, activa)
-  VALUES (v_org, 'N8 PROPIA INACTIVA', 'MXN'::public.moneda, false) RETURNING id INTO v_cta_off;
-  INSERT INTO public.cuentas_bancarias (organization_id, alias, moneda, activa)
-  VALUES (v_org2, 'N8 OTRA ORG', 'MXN'::public.moneda, true) RETURNING id INTO v_cta_otra;
+  INSERT INTO public.cuentas_bancarias (organization_id, alias, moneda, activa, saldo_inicial)
+  VALUES (v_org, 'N8 PROPIA ACTIVA', 'MXN'::public.moneda, true, 1000) RETURNING id INTO v_cta_ok;
+  INSERT INTO public.cuentas_bancarias (organization_id, alias, moneda, activa, saldo_inicial)
+  VALUES (v_org, 'N8 PROPIA INACTIVA', 'MXN'::public.moneda, false, 1000) RETURNING id INTO v_cta_off;
+  INSERT INTO public.cuentas_bancarias (organization_id, alias, moneda, activa, saldo_inicial)
+  VALUES (v_org2, 'N8 OTRA ORG', 'MXN'::public.moneda, true, 1000) RETURNING id INTO v_cta_otra;
 
   -- El servicio sí puede ver ambas cuentas. La RPC debe validar la empresa
   -- de la factura incluso cuando ambas cuentas son visibles para el llamador.

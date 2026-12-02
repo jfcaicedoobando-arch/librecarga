@@ -14,9 +14,9 @@ export function RutaAerea({ datos, set, disabled }: Props) {
   const repetido = Boolean(datos.pol && datos.pol === datos.pod);
   return (
     <>
-      <CampoAeropuerto id="pr-aol" label="Aeropuerto de origen" value={datos.pol} disabled={disabled}
+      <CampoAeropuerto id="pr-aol" label="Aeropuerto de origen" required value={datos.pol} disabled={disabled}
         onChange={(et, a) => { set("pol", et); set("origen", a?.pais ?? null); }} />
-      <CampoAeropuerto id="pr-aod" label="Aeropuerto de destino" value={datos.pod} disabled={disabled}
+      <CampoAeropuerto id="pr-aod" label="Aeropuerto de destino" required value={datos.pod} disabled={disabled}
         descripcionId={repetido ? errorRutaId : undefined} invalido={repetido || undefined}
         onChange={(et, a) => { set("pod", et); set("destino", a?.pais ?? null); }} />
       {repetido && (

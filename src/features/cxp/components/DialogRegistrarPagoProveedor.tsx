@@ -55,7 +55,9 @@ export function DialogRegistrarPagoProveedor({ open, onOpenChange, factura: fact
 
   const submit = async () => {
     if (!factura) return;
-    const errorMsg = intento ? null : f.validacion.error;
+    const errorMsg = intento
+      ? null
+      : f.validacion.error ?? (f.sobregiro ? "El monto excede el saldo disponible en la cuenta bancaria." : null);
     if (errorMsg) {
       notifyError(undefined, { title: errorMsg, method: "FEATURES_CXP_COMPONENTS_DIALOGREGISTRARPAGOPROVEEDOR_VALIDAR" });
       return;
@@ -166,6 +168,7 @@ function estadoBotonRegistro(
   const title = noAprobada ? "Requiere aprobación"
     : form.bloqueadoPorTc ? "Captura el TC"
     : form.requiereCuenta && !form.cuentaId ? "Selecciona la cuenta bancaria"
+    : form.sobregiro ? "Saldo insuficiente en la cuenta bancaria"
     : undefined;
-  return { label: "Registrar pago", disabled: form.validacion.error !== null, title };
+  return { label: "Registrar pago", disabled: form.validacion.error !== null || form.sobregiro, title };
 }

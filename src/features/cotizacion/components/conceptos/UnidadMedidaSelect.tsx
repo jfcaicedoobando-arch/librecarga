@@ -13,7 +13,7 @@ export function UnidadMedidaSelect({ value, onChange }: Props) {
   const esLegacy = value !== '' && !UNIDADES_MEDIDA.includes(value as typeof UNIDADES_MEDIDA[number]);
   return (
     <Select value={value || 'sin_unidad'} onValueChange={(v) => onChange(v === 'sin_unidad' ? '' : v)}>
-      <SelectTrigger aria-label="Unidad de medida"><SelectValue placeholder="Unidad" /></SelectTrigger>
+      <SelectTrigger aria-label="Unidad de medida" className="w-full min-w-0"><SelectValue placeholder="Unidad" /></SelectTrigger>
       <SelectContent>
         <SelectItem value="sin_unidad">—</SelectItem>
         {esLegacy && <SelectItem value={value}>{value}</SelectItem>}

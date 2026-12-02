@@ -76,7 +76,7 @@ export function FilaEntrada({
         )}
 
         <div className="flex items-baseline gap-1.5 flex-wrap text-body-sm text-muted-foreground">
-          <span>en</span>
+          <span>en </span>
           <span className="capitalize">{entrada.modulo}</span>
           {entrada.entidad_nombre && (
             <>

@@ -29,7 +29,7 @@ const isEventInsideSonnerToaster = (event: { target: EventTarget | null }): bool
   return !!target?.closest?.("[data-sonner-toaster]");
 };
 
-const DialogContent = ({ ref, className, overlayClassName, children, onPointerDownOutside, onInteractOutside, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+const DialogContent = ({ ref, className, overlayClassName, children, onPointerDownOutside, onInteractOutside, onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   ref?: React.Ref<React.ElementRef<typeof DialogPrimitive.Content>>;
   /** VT-02: permite elevar el overlay junto con el contenido (p. ej. por encima del viewport de toasts en `z-[60]`). */
   overlayClassName?: string;
@@ -40,7 +40,7 @@ const DialogContent = ({ ref, className, overlayClassName, children, onPointerDo
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-[calc(100vw-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-overlay rounded-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
+        "fixed left-[50%] top-[50%] z-50 grid w-[calc(100vw-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-background p-6 shadow-overlay ring-1 ring-foreground/10 rounded-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
         className,
       )}
       onPointerDownOutside={(event) => {
@@ -50,6 +50,17 @@ const DialogContent = ({ ref, className, overlayClassName, children, onPointerDo
       onInteractOutside={(event) => {
         if (isEventInsideSonnerToaster(event.detail.originalEvent)) event.preventDefault();
         onInteractOutside?.(event);
+      }}
+      onEscapeKeyDown={(event) => {
+        // Si hay un Select/Popover abierto encima del modal, Esc cierra sólo ese popover.
+        if (
+          typeof document !== "undefined" &&
+          document.querySelector('[data-radix-popper-content-wrapper], [role="listbox"][data-state="open"]')
+        ) {
+          event.preventDefault();
+          return;
+        }
+        onEscapeKeyDown?.(event);
       }}
       {...props}
 

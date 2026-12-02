@@ -20,7 +20,6 @@ export const ALTA_CLIENTES: readonly AppRole[] = [
   "admin_org",
   "admin",
   "gerente_operaciones",
-  "coordinador_logistico",
   "operador",
   "contador",
   "auxiliar_contable",

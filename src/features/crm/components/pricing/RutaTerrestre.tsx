@@ -21,7 +21,7 @@ export function RutaTerrestre({ datos, set, paises, disabled }: Props) {
     <>
       <fieldset className="col-span-full grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-3">
         <legend className="px-1 text-body-sm font-medium">Origen</legend>
-        <CampoLista id="pr-t-origen" label="País de origen" {...d} value={datos.origen ?? null}
+        <CampoLista id="pr-t-origen" label="País de origen" required {...d} value={datos.origen ?? null}
           opciones={paises} onChange={(v) => set("origen", v)} />
         <CampoTexto id="pr-t-pol" label="Ciudad de origen" required {...d} value={datos.pol}
           onChange={(v) => set("pol", v || null)} />
@@ -30,7 +30,7 @@ export function RutaTerrestre({ datos, set, paises, disabled }: Props) {
       </fieldset>
       <fieldset className="col-span-full grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-3">
         <legend className="px-1 text-body-sm font-medium">Destino</legend>
-        <CampoLista id="pr-t-destino" label="País de destino" {...d} value={datos.destino ?? null}
+        <CampoLista id="pr-t-destino" label="País de destino" required {...d} value={datos.destino ?? null}
           opciones={paises} onChange={(v) => set("destino", v)} />
         <CampoTexto id="pr-t-pod" label="Ciudad de destino" required {...d} value={datos.pod}
           onChange={(v) => set("pod", v || null)} />

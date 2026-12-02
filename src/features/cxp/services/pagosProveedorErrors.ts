@@ -72,6 +72,10 @@ const REGLAS: Regla[] = [
       : null,
   (e) => (e.code === "23505" ? "Ya existe un pago duplicado con esta referencia." : null),
   (e) =>
+    e.message && e.message.includes("LC_CUENTA_SALDO_INSUFICIENTE")
+      ? "El saldo disponible en la cuenta bancaria no alcanza para cubrir el pago."
+      : null,
+  (e) =>
     e.message && (/SOBREPAGO_PROVEEDOR/i.test(e.message) || /excede el saldo pendiente/i.test(e.message))
       ? "El pago excede el saldo pendiente de la factura. Revisa los pagos previos y las notas de crédito aplicadas."
       : null,

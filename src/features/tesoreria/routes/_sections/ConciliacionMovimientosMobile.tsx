@@ -9,6 +9,7 @@ import { PanelConciliacionMovimiento } from "@/features/tesoreria/components/Pan
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
+import { limpiarConceptoBancario } from "@/features/tesoreria/domain/conceptoBancario";
 import type { crearMovimientoColumns } from "./movimientoColumns";
 
 interface Props {
@@ -43,7 +44,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
               <span className="text-body-sm text-muted-foreground">{formatDate(m.fecha)}</span>
               <StatusBadge domain="conciliacion" status={m.estado_conciliacion} />
             </div>
-            <p className="break-words font-medium">{m.concepto}</p>
+            <p className="break-words font-medium">{limpiarConceptoBancario(m.concepto)}</p>
             {m.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. {m.referencia}</p>}
             <MoneyCell label={Number(m.cargo) > 0 ? "Cargo" : "Abono"}
               value={formatCurrency(Number(m.cargo) || Number(m.abono), moneda)} />

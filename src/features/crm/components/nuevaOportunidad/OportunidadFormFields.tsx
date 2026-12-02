@@ -38,6 +38,7 @@ interface Props {
   etapas: Etapa[];
   clientes: ClienteOption[];
   isEdit: boolean;
+  margenBloqueado?: boolean;
   origenEmpresa?: OrigenClienteForzado;
   autoActividad: boolean;
   setAutoActividad: (v: boolean) => void;
@@ -48,7 +49,7 @@ function origenBloqueado(isEdit: boolean, origenEmpresa?: OrigenClienteForzado) 
 }
 
 export default function OportunidadFormFields({
-  form, setForm, set, etapas, clientes, isEdit, origenEmpresa, autoActividad, setAutoActividad,
+  form, setForm, set, etapas, clientes, isEdit, margenBloqueado = false, origenEmpresa, autoActividad, setAutoActividad,
 }: Props) {
   const etapaSel = etapas.find((e) => e.id === form.etapa_id);
   const esGanada = etapaSel?.tipo === "ganada";
@@ -132,6 +133,11 @@ export default function OportunidadFormFields({
           readOnly
           disabled
         />
+        {isEdit && (
+          <p className="text-caption text-muted-foreground">
+            La etapa se cambia desde el tablero o detalle del pipeline.
+          </p>
+        )}
         {/* v13.823.53 — sin etapas abiertas no se puede crear ni mostrar etapa. */}
         {!form.etapa_id && (
           <p role="alert" className="text-body-sm text-destructive">{MSG_SIN_ETAPA_ABIERTA}</p>
@@ -140,7 +146,7 @@ export default function OportunidadFormFields({
 
       <OportunidadMontosFields form={form} set={set} esGanada={esGanada} />
       <OportunidadRutaFields form={form} set={set} setForm={setForm} />
-      <OportunidadMetasFields form={form} set={set} />
+      <OportunidadMetasFields form={form} set={set} margenBloqueado={margenBloqueado} />
       <div className="sm:col-span-2">
         <VendedorSelect
           value={form.vendedor_id}

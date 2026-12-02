@@ -4,7 +4,7 @@
  * Sin React, sin Supabase: testeables en aislamiento.
  */
 import type { Database } from "@/integrations/supabase/types";
-import type { FacturaFormValues } from "@/features/cxp/types";
+import type { FacturaFormValues, EmbarqueSeleccionado } from "@/features/cxp/types";
 import { todayLocalISO } from "@/lib/date/today";
 import { isoUtcDay } from "@/lib/date/mx";
 import { facturaFormErrorsFromZod } from "./useNuevaFacturaProveedorForm.schema";
@@ -90,24 +90,30 @@ interface BuildPayloadParams {
   userId: string | undefined;
   pendingCfdi: PendingCfdi | null;
   vinculos: Record<string, VinculoLinea>;
+  /** Embarque sugerido/ad-hoc elegido cuando no hay conceptos previos. */
+  embarqueAdHoc?: EmbarqueSeleccionado | null;
   /** v13.820.5 — Embarque de origen (buzón CxP) cuando la captura no marcó vínculos. */
   embarqueOrigenId?: string | null;
 }
 
-export function buildPayload({ values, total, userId, pendingCfdi, vinculos, embarqueOrigenId }: BuildPayloadParams) {
+function n(v: string | number | null | undefined) {
+  return Number(v) || 0;
+}
+
+export function buildPayload({ values, total, userId, pendingCfdi, vinculos, embarqueAdHoc, embarqueOrigenId }: BuildPayloadParams) {
   return {
     proveedor_id: values.provId,
     proveedor_nombre: values.provNombre,
     folio_proveedor: values.folio.trim(),
     fecha_emision: values.emision,
     fecha_vencimiento: values.vencimiento,
-    dias_credito: Number(values.diasCredito) || 0,
+    dias_credito: n(values.diasCredito),
     moneda: values.moneda,
-    tipo_cambio_usd: Number(values.tc) || 0,
-    subtotal: Number(values.subtotal) || 0,
-    iva: Number(values.iva) || 0,
-    ieps: Number(values.ieps) || 0,
-    retenciones: Number(values.retenciones) || 0,
+    tipo_cambio_usd: n(values.tc),
+    subtotal: n(values.subtotal),
+    iva: n(values.iva),
+    ieps: n(values.ieps),
+    retenciones: n(values.retenciones),
     total,
     estado: "Vigente" as const,
     notas: values.notas,
@@ -115,7 +121,7 @@ export function buildPayload({ values, total, userId, pendingCfdi, vinculos, emb
     created_by: userId,
     uuid_fiscal: pendingCfdi?.uuid ?? null,
     rfc_proveedor: pendingCfdi?.rfcEmisor ?? null,
-    embarque_id: embarqueIdUnico(vinculos) ?? embarqueOrigenId ?? null,
+    embarque_id: embarqueIdUnico(vinculos) ?? embarqueAdHoc?.embarqueId ?? embarqueOrigenId ?? null,
     origen_carga: (pendingCfdi?.origen ?? "manual") as OrigenCarga,
   };
 }

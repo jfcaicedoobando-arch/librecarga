@@ -9,6 +9,7 @@ import { vi } from "vitest";
 // R6-N1: el hook ahora consulta cuentas bancarias; se aísla el acceso a red.
 vi.mock("@/features/tesoreria/hooks/useTesoreriaCuentas", () => ({
   useCuentasBancarias: () => ({ data: [] }),
+  useSaldosCuentas: () => ({ data: [] }),
 }));
 import { usePagoProveedorForm } from "../usePagoProveedorForm";
 import type { FacturaCxP } from "@/features/cxp/services";

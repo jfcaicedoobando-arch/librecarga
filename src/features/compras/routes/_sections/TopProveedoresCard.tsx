@@ -20,8 +20,8 @@ export function TopProveedoresCard({ isLoading, rows, facturasSinTipoCambio }: P
   // EC-10: el ranking ordena por equivalente en MXN; si el T/C es de respaldo
   // (17.25 operativo, no fiscal) el orden es estimado y hay que decirlo.
   const { data: rates } = useExchangeRates();
-  const hayUsd = rows.some((r) => r.usd > 0);
-  const tcEstimado = rates?.esFallback === true && hayUsd;
+  const hayDivisa = rows.some((r) => r.usd > 0 || r.eur > 0);
+  const tcEstimado = rates?.esFallback === true && hayDivisa;
   return (
     <Card>
       <CardHeader>

@@ -5,6 +5,21 @@
 import type { AppRole } from "@/types/appRole";
 import type { HistorialEnviosProps } from "./HistorialEnviosCard";
 import type { useCotizacionDetalleState } from "@/features/cotizacion/hooks";
+import { esIncotermSinFleteVenta } from "@/features/cotizacion/utils/incotermRules";
+
+export function faltaTarifaMaritimaFcl(cotizacion: {
+  modo?: string | null;
+  tipo_embarque?: string | null;
+  tarifa_id?: string | null;
+  incoterm?: string | null;
+}) {
+  return (
+    cotizacion.modo === "Marítimo" &&
+    cotizacion.tipo_embarque !== "LCL" &&
+    !cotizacion.tarifa_id &&
+    !esIncotermSinFleteVenta(cotizacion.incoterm, cotizacion.modo)
+  );
+}
 
 export type DetalleState = ReturnType<typeof useCotizacionDetalleState>;
 

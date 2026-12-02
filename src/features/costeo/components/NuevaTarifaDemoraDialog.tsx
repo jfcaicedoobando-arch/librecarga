@@ -10,6 +10,7 @@ import { Timer } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import type { DemoraVentaTarifaInput } from "@/features/costeo/services/demorasVenta";
 import { rangoLabel } from "@/lib/ui/rangoFechasCopy";
+import { agruparTiposParaSelector } from "@/features/catalogos";
 
 type Tipo = { id: string; code?: string | null; name: string };
 
@@ -65,7 +66,7 @@ export function NuevaTarifaDemoraDialog({
               <SelectValue placeholder="Selecciona…" />
             </SelectTrigger>
             <SelectContent>
-              {tipos.map((t) => (
+              {agruparTiposParaSelector(tipos, form.tipo_contenedor_id).map((t) => (
                 <SelectItem key={t.id} value={t.id}>
                   {t.code || t.name}
                 </SelectItem>

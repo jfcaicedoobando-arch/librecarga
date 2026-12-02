@@ -14,12 +14,13 @@ import { etiquetaAeropuerto, type Aeropuerto } from "@/features/crm/services/pri
 
 interface Props {
   id: string; label: string; value: string | null | undefined; disabled?: boolean;
+  required?: boolean;
   descripcionId?: string;
   invalido?: boolean;
   onChange: (etiqueta: string | null, aeropuerto: Aeropuerto | null) => void;
 }
 
-export function CampoAeropuerto({ id, label, value, disabled, descripcionId, invalido, onChange }: Props) {
+export function CampoAeropuerto({ id, label, value, disabled, required, descripcionId, invalido, onChange }: Props) {
   const control = useRef<HTMLButtonElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
@@ -37,7 +38,10 @@ export function CampoAeropuerto({ id, label, value, disabled, descripcionId, inv
     : esperandoBusqueda || isFetching ? "Buscando aeropuertos…" : "Sin resultados";
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {required && <span aria-hidden="true" className="text-destructive ml-0.5">*</span>}
+      </Label>
       <div className="flex items-center gap-1">
         <Popover open={abierto} onOpenChange={setAbierto}>
           <PopoverTrigger asChild>

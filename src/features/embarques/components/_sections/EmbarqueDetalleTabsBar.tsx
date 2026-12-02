@@ -27,6 +27,7 @@ export type EmbarqueTabValue = (typeof TABS)[number]["value"];
 
 interface Props {
   mostrarGarantias?: boolean;
+  mostrarTabsFinancieras?: boolean;
   soloHistorico?: boolean;
   folio?: string;
   estadoVisual?: string;
@@ -47,18 +48,17 @@ function ScrollArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => v
       size="icon"
       aria-label={dir === "left" ? "Desplazar pestañas hacia la izquierda" : "Desplazar pestañas hacia la derecha"}
       onClick={onClick}
-      className={cn(
-        "absolute top-1/2 z-10 h-7 w-7 -translate-y-1/2 rounded-full shadow-raised",
-        dir === "left" ? "left-0" : "right-0",
-      )}
+      className="h-7 w-7 shrink-0 rounded-full shadow-raised lg:hidden"
     >
       <Icon className="size-4" />
     </Button>
   );
 }
 
+const TABS_FINANCIERAS_OCULTAS: ReadonlySet<EmbarqueTabValue> = new Set(["facturacion", "conciliacion", "pnl"]);
+
 export function EmbarqueDetalleTabsBar({
-  mostrarGarantias = true, soloHistorico = false, folio, estadoVisual, pendientes,
+  mostrarGarantias = true, mostrarTabsFinancieras = true, soloHistorico = false, folio, estadoVisual, pendientes,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -118,7 +118,10 @@ export function EmbarqueDetalleTabsBar({
   const scrollBy = (delta: number) => scrollRef.current?.scrollBy({ left: delta, behavior: "smooth" });
 
 
-  const visibleTabs = TABS.filter((tab) => tab.value !== "garantias" || mostrarGarantias);
+  const visibleTabs = TABS.filter((tab) =>
+    (tab.value !== "garantias" || mostrarGarantias) &&
+    (mostrarTabsFinancieras || !TABS_FINANCIERAS_OCULTAS.has(tab.value)),
+  );
   const maskClass = canScrollLeft && canScrollRight
     ? "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_calc(100%_-_24px),transparent_100%)]"
     : canScrollLeft
@@ -147,13 +150,13 @@ export function EmbarqueDetalleTabsBar({
             )}
           </div>
         )}
-        <div className={cn("relative min-w-0 flex-1", canScrollLeft && "pl-8", canScrollRight && "pr-8")}>
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           {canScrollLeft && <ScrollArrow dir="left" onClick={() => scrollBy(-160)} />}
           <div
             ref={scrollRef}
-            className={cn("w-full overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden", maskClass)}
+            className={cn("min-w-0 flex-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:overflow-visible", maskClass, "lg:[mask-image:none]")}
           >
-            <TabsList className="inline-flex w-max flex-nowrap gap-1" data-testid="embarque-detalle-tabs">
+            <TabsList className="inline-flex w-max flex-nowrap gap-1 lg:flex lg:h-auto lg:w-full lg:flex-wrap lg:justify-start" data-testid="embarque-detalle-tabs">
               {visibleTabs.map((tab, idx) => {
                 const showDivider = idx > 0 && visibleTabs[idx - 1].group !== tab.group;
                 const label = tab.value === "garantias" && soloHistorico ? "Histórico marítimo" : tab.label;

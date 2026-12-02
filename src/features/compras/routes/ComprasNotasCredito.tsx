@@ -23,6 +23,7 @@ import { RANGO_DESDE_LABEL, RANGO_HASTA_LABEL } from "@/lib/ui/rangoFechasCopy";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import {
   useComprasNotasCreditoController,
   ESTADOS_FILTRO,
@@ -32,6 +33,7 @@ import {
 } from "../hooks/useComprasNotasCreditoController";
 
 export default function ComprasNotasCredito() {
+  useDocumentTitle("Notas de crédito de proveedor");
   const {
     desde, setDesde, hasta, setHasta, errorRango,
     moneda, setMoneda, estado, setEstado, search, setSearch,

@@ -51,7 +51,7 @@ export function EmbarquesEstadoDialog({ open, onOpenChange, onCloseAutoFocus, op
   const irAEmbarques = () => {
     const params = new URLSearchParams();
     params.set("operador", operador);
-    if (!esFinalizado) params.set("estado", estado);
+    if (!esFinalizado) params.set("estado", estado === "Llegada" ? "Arribo" : estado);
     navigate(`/embarques?${params.toString()}`);
     onOpenChange(false);
   };

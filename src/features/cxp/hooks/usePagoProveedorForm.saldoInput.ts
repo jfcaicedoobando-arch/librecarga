@@ -67,4 +67,39 @@ function monedaDelParContraMxn(
   return monedaFactura ?? null;
 }
 
+/** Convierte el monto del pago a la moneda de la cuenta bancaria seleccionada. */
+export function calcularMontoEnMonedaCuenta(args: {
+  requiereCuenta: boolean;
+  monedaCuenta: string | null | undefined;
+  montoNum: number;
+  monedaPago: string;
+  tcNum: number | null;
+}): number | null {
+  const { requiereCuenta, monedaCuenta, montoNum, monedaPago, tcNum } = args;
+  if (!requiereCuenta || !monedaCuenta || !Number.isFinite(montoNum) || montoNum <= 0) {
+    return null;
+  }
+  if (monedaPago === monedaCuenta) return montoNum;
+  if (monedaPago === "USD" && monedaCuenta === "MXN" && tcNum) return montoNum * tcNum;
+  if (monedaPago === "MXN" && monedaCuenta === "USD" && tcNum) return montoNum / tcNum;
+  return null;
+}
+
+/** Indica si el monto convertido excede el saldo disponible de la cuenta bancaria. */
+export function esSobregiroCuenta(args: {
+  requiereCuenta: boolean;
+  tieneCuenta: boolean;
+  saldoCuenta: number | null;
+  montoEnMonedaCuenta: number | null;
+}): boolean {
+  const { requiereCuenta, tieneCuenta, saldoCuenta, montoEnMonedaCuenta } = args;
+  return Boolean(
+    requiereCuenta &&
+      tieneCuenta &&
+      saldoCuenta !== null &&
+      montoEnMonedaCuenta !== null &&
+      montoEnMonedaCuenta > saldoCuenta + 0.005,
+  );
+}
+
 

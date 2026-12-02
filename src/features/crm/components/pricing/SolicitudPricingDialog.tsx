@@ -2,16 +2,19 @@
  * Alta/edición de una Solicitud a Pricing desde la oportunidad.
  * "Guardar borrador" o "Enviar a Pricing" (arranca el reloj y avisa a Pricing).
  */
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { usePuertos } from "@/features/catalogos/hooks";
+import type { PuertoOption } from "@/features/catalogos";
 import { hoyMx } from "@/lib/date/mx";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { ErrorEnvioSolicitudPricing, useGuardarSolicitud } from "@/features/crm/hooks/usePricingCrm";
+import { prefillRutaDesdeOportunidad, type OportunidadPricingPrefill } from "@/features/crm/services/pricing/puertosPorPais";
 import { camposFaltantesSolicitud, type SolicitudPricingRow } from "@/features/crm/services/pricing/tiposPricing";
 import { subirAdjunto } from "@/features/crm/services/pricing/adjuntosPricing";
 import { notifyError } from "@/lib/ui/appFeedback";
@@ -24,18 +27,31 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   oportunidadId: string;
   clienteNombre?: string | null;
+  oportunidadPrefill?: OportunidadPricingPrefill | null;
   solicitud?: SolicitudPricingRow | null;
   onRevisarTarifario?: (solicitudId: string) => void;
 }
 
 const FORM_ID = "solicitud-pricing";
 
-function inicial(userId: string, cliente: string | null | undefined, s?: SolicitudPricingRow | null): DatosSolicitud {
+function inicial(
+  userId: string,
+  cliente: string | null | undefined,
+  s: SolicitudPricingRow | null | undefined,
+  rutaInicial: ReturnType<typeof prefillRutaDesdeOportunidad>,
+): DatosSolicitud {
   if (s) {
     const { folio: _f, organization_id: _o, oportunidad_id: _p, ...resto } = s;
     return resto;
   }
-  return { solicitante_id: userId, fecha: hoyMx(), cliente: cliente ?? null, complejidad: "media" };
+  return {
+    solicitante_id: userId, fecha: hoyMx(), cliente: cliente ?? null, complejidad: "media",
+    ...(rutaInicial.servicio ? { servicio: rutaInicial.servicio } : {}),
+    ...(rutaInicial.origen ? { origen: rutaInicial.origen } : {}),
+    ...(rutaInicial.pol ? { pol: rutaInicial.pol } : {}),
+    ...(rutaInicial.destino ? { destino: rutaInicial.destino } : {}),
+    ...(rutaInicial.pod ? { pod: rutaInicial.pod } : {}),
+  };
 }
 
 export function SolicitudPricingDialog(props: Props) {
@@ -50,11 +66,20 @@ export function SolicitudPricingDialog(props: Props) {
     organizationId={organizationId} userId={user?.id} /> : null;
 }
 
-function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNombre, solicitud, organizationId, userId, onRevisarTarifario }:
+function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNombre, oportunidadPrefill, solicitud, organizationId, userId, onRevisarTarifario }:
   Props & { organizationId?: string | null; userId?: string }) {
   const guardar = useGuardarSolicitud();
-  const [datos, setDatos] = useState<DatosSolicitud>(() => inicial(userId ?? "", clienteNombre, solicitud));
+  const { data: catalogo = [] } = usePuertos();
+  const puertos = catalogo as PuertoOption[];
+  const [datos, setDatos] = useState<DatosSolicitud>(() => inicial(userId ?? "", clienteNombre, solicitud, prefillRutaDesdeOportunidad(puertos, oportunidadPrefill)));
   const [sucio, setSucio] = useState(false);
+  const prefillPuertosAplicado = useRef(Boolean(solicitud) || puertos.length > 0);
+  useEffect(() => {
+    if (prefillPuertosAplicado.current || solicitud || !oportunidadPrefill || puertos.length === 0 || sucio) return;
+    prefillPuertosAplicado.current = true;
+    const r = prefillRutaDesdeOportunidad(puertos, oportunidadPrefill);
+    setDatos((p) => ({ ...p, servicio: p.servicio ?? r.servicio ?? undefined, origen: p.origen ?? r.origen, pol: p.pol ?? r.pol, destino: p.destino ?? r.destino, pod: p.pod ?? r.pod }));
+  }, [puertos, oportunidadPrefill, solicitud, sucio]);
   const [pendientes, setPendientes] = useState<File[]>([]);
   const idGuardado = useRef(solicitud?.id);
   const generacion = useRef<object | null>(null);

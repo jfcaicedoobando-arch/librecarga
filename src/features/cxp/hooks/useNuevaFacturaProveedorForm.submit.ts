@@ -167,7 +167,7 @@ export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
       concepto_costo_id, descripcion: v.descripcion, monto: v.monto,
     }));
     const created = await p.crearMutateAsync({
-      ...buildPayload({ values: p.values, total: p.total, userId: p.userId, pendingCfdi: p.pendingCfdi, vinculos: p.vinculos, embarqueOrigenId: p.embarqueOrigenId }),
+      ...buildPayload({ values: p.values, total: p.total, userId: p.userId, pendingCfdi: p.pendingCfdi, vinculos: p.vinculos, embarqueAdHoc: p.embarqueAdHoc, embarqueOrigenId: p.embarqueOrigenId }),
       vinculosAtomicos,
     });
     return await concluirCaptura(p, { created, conceptos, scope, yaVinculado: vinculosAtomicos.length > 0 });

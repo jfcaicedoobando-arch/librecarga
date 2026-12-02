@@ -105,8 +105,10 @@ export function buildCarteraColumns(onRecordatorio?: (row: CarteraRow) => void):
       header: "",
       enableSorting: false,
       meta: { width: COL_W.tiny, align: "right" },
-      cell: ({ row }) =>
-        onRecordatorio ? (
+      cell: ({ row }) => {
+        const sinTimbrar = row.original.estado === "Borrador" || !row.original.uuid_fiscal;
+        if (!onRecordatorio || sinTimbrar) return null;
+        return (
           <Button
             variant="ghost"
             size="icon"
@@ -118,7 +120,8 @@ export function buildCarteraColumns(onRecordatorio?: (row: CarteraRow) => void):
           >
             <Mail className="h-4 w-4" />
           </Button>
-        ) : null,
+        );
+      },
     },
   ]);
 }

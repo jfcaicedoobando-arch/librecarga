@@ -16,8 +16,8 @@ import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/
 import type { CreateCotizacionInput, CotizacionRow } from "@/features/cotizacion/hooks/useCotizaciones";
 import { savePaso1 } from "@/features/cotizacion/services";
 import { getErrorMessage } from "@/lib/errors";
-import { notifyError } from "@/lib/ui/appFeedback";
-import { validatePaso1, campoParaPathSchemaPaso1 } from "./handlePaso1Crm";
+import { notifyError, notifyInfo } from "@/lib/ui/appFeedback";
+import { validatePaso1, campoParaPathSchemaPaso1, esBorradorMaritimoSinTarifa } from "./handlePaso1Crm";
 import { scrollAndFocusSection, seccionParaErrorPaso1, campoParaErrorPaso1 } from "./scrollToErrorSection";
 
 /**
@@ -74,8 +74,8 @@ export function usePaso1Handlers({
   }, [form]);
   // P1-1: la tarifa ya cargada (panel) permite validar IDs de puerto vs tarifa.
   // En cache miss se consulta; si no se puede verificar, se bloquea (fail-closed).
-  const validar = useCallback(async (v: CotizacionFormValues) =>
-    validatePaso1(v) ?? (await errorCoherenciaEstricta(queryClient, v)), []);
+  const validar = useCallback(async (v: CotizacionFormValues, allowDraftSinTarifa = false) =>
+    validatePaso1(v, undefined, { allowDraftSinTarifa }) ?? (await errorCoherenciaEstricta(queryClient, v)), []);
   const { vincularCrm, vinculoCrmError, vinculoCrmConfirmado, limpiarVinculoCrmError } = useVinculoCrmPaso1(form, updateCotizacion, cotizacionId);
 
   /**
@@ -100,7 +100,7 @@ export function usePaso1Handlers({
     enCurso.current = true;
     try {
     const v = form.getValues();
-    const err = await validar(v);
+    const err = await validar(v, true);
     if (err) { marcarErrorPaso1(err); return; }
 
     try {
@@ -108,6 +108,12 @@ export function usePaso1Handlers({
       if (!cotizacionId) setCotizacionId(id);
       // Idempotente: se reintenta también en edición (no sólo al crear).
       if (!(await vincularCrm(id, v))) return;
+      if (esBorradorMaritimoSinTarifa(v)) {
+        notifyInfo(undefined, {
+          title: "Borrador guardado sin tarifa marítima",
+          description: "Puedes avanzar mientras Pricing responde, pero necesitarás vincular una tarifa vigente para emitir o autorizar.",
+        });
+      }
       setCurrentStep(2);
     } catch (e: unknown) {
       marcarErroresGuardadoPaso1(form, e);
@@ -132,7 +138,7 @@ export function usePaso1Handlers({
     enCurso.current = true;
     try {
     const v = form.getValues();
-    const err = await validar(v);
+    const err = await validar(v, true);
     if (err) { marcarErrorPaso1(err); return; }
     form.setValue("sinDesgloseCostos", true, { shouldDirty: true });
     try {
@@ -163,7 +169,7 @@ export function usePaso1Handlers({
   const validarParaFinalizar = useCallback(async () => {
     const v = form.getValues();
     const pendiente = v.pricingVinculoPendienteId || (!v.esProspecto && v.pricingSolicitudId && !vinculoCrmConfirmado);
-    const error = vinculoCrmError ?? (pendiente ? "Confirma el vínculo Pricing antes de finalizar." : await validar(v));
+    const error = vinculoCrmError ?? (pendiente ? "Confirma el vínculo Pricing antes de finalizar." : await validar(v, true));
     if (!error) return true;
     marcarErrorPaso1(error);
     return false;

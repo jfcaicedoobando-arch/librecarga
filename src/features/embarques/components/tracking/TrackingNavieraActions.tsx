@@ -166,7 +166,7 @@ export function TrackingNavieraActions(props: Props) {
           <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             Pega el {refLabel} en la página de {esMaritimo ? "la naviera" : "la aerolínea"}, copia el último evento, regresa y regístralo
-            con el botón "Registrar Evento". Actualiza el tracking al menos cada 7 días y siempre
+            con el botón "Registrar Evento" (permite Actualizar ETA o Registrar llegada real). Actualiza el tracking al menos cada 7 días y siempre
             48&nbsp;h antes del arribo.
           </span>
         </p>

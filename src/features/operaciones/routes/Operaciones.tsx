@@ -17,6 +17,9 @@ import { useTarifasPendientesAprobacion } from "@/features/costeo/hooks/useTarif
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
+import { usePermissions } from "@/hooks/shared";
+import { PROFIT_READ_ROLES } from "@/lib/access/roleRouteSets";
+import { hasRole } from "@/lib/access/permissionMatrix";
 
 // Lazy: difiere recharts (~95 KB gzip) fuera del TTI.
 const OperacionesTendenciaChart = lazy(
@@ -25,6 +28,8 @@ const OperacionesTendenciaChart = lazy(
 
 export default function Operaciones() {
   useDocumentTitle("Operaciones");
+  const { role } = usePermissions();
+  const puedeVerUtilidad = hasRole(PROFIT_READ_ROLES, role);
   const {
     operadorChart, setOperadorChart,
     isLoading, isError, refetch, operadores, global,
@@ -90,7 +95,9 @@ export default function Operaciones() {
           />}
         </KpiCard>
         {/* VB-28: la moneda ya la muestra el valor ("USD …"); no duplicarla en el label. */}
-        <KpiCard label="Utilidad" value={formatCurrencyCompact(global.totalProfit, "USD")} valueTooltip={formatCurrency(global.totalProfit, "USD")} icon={TrendingUp} variant="success" iconVariant="chip" loading={isLoading} />
+        {puedeVerUtilidad && (
+          <KpiCard label="Utilidad" value={formatCurrencyCompact(global.totalProfit, "USD")} valueTooltip={formatCurrency(global.totalProfit, "USD")} icon={TrendingUp} variant="success" iconVariant="chip" loading={isLoading} />
+        )}
         <KpiCard label="Alertas" value={totalAlertas} sublabel={totalAlertas > 0 ? `${global.totalCriticos} críticos · ${global.totalEnPuerto} en puerto` : "Sin alertas"} icon={AlertTriangle} variant={totalAlertas > 0 ? "destructive" : "default"} iconVariant="chip" loading={isLoading} />
         {isErrorTarifasPendientes ? (
           <KpiErrorCard onRetry={() => refetchTarifasPendientes()} />

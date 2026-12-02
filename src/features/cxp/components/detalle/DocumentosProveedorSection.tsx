@@ -27,11 +27,14 @@ export function DocumentosProveedorSection({ factura: f, canEdit = false }: Prop
   const { organizationId } = useOrgActiva();
   const adjuntar = useAdjuntarArchivoCfdiFactura();
   const quitar = useQuitarArchivoCfdiFactura();
+  const ocultarCfdi = f.proveedor_origen === "Extranjero" && !f.uuid_fiscal;
   const puedeEditarAdjuntos = canEdit && f.estado !== "Cancelada";
   const faltaPdf = !f.archivo_pdf_url;
   const faltaXml = !f.archivo_xml_url;
-  const buscarRespaldo = faltaPdf || faltaXml;
+  const buscarRespaldo = !ocultarCfdi && (faltaPdf || faltaXml);
   const { data: entrante, isLoading, isError, isFetching, refetch } = useEntranteDeFactura(f.id, buscarRespaldo);
+
+  if (ocultarCfdi) return null;
 
   const handleUpload = (file: File, tipo: TipoAdjuntoCfdi) =>
     adjuntar.mutate({ facturaId: f.id, organizationId, tipo, file });

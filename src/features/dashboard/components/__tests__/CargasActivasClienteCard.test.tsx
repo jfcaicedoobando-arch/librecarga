@@ -39,4 +39,27 @@ describe("CargasActivasClienteCard", () => {
 
     expect(screen.getByRole("heading", { name: "Ficha de Cliente Demo" })).toBeInTheDocument();
   });
+
+  it("pluraliza correctamente cuando hay 1 embarque activo global", () => {
+    render(
+      <MemoryRouter>
+        <CargasActivasClienteCard
+          data={[{
+            clienteId: "cliente-1",
+            clienteNombre: "Cliente Único",
+            total: 1,
+            desglose: { Confirmado: 1 },
+          }]}
+          isLoading={false}
+          totalActivosGlobal={1}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Abrir ficha del cliente: Cliente Único. 1 de 1 embarque activo, 100 por ciento del total",
+      }),
+    ).toBeInTheDocument();
+  });
 });

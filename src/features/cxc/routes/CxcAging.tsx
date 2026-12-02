@@ -16,6 +16,7 @@ import { CxcAgingDrillDownDialog } from "@/features/cxc/components/CxcAgingDrill
 import { useCxcAging } from "@/features/cxc/hooks/useCxcAging";
 import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar";
 import { useClientPagedList } from "@/hooks/shared/useClientPagedList";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import type { CxcAgingRow } from "@/features/cxc/services/cxcAging";
 import { todayLocalISO } from "@/lib/date/today";
 import { exportarCxcAgingCsv } from "@/features/cxc/services/cxcAgingExport";
@@ -29,10 +30,15 @@ import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { Link } from "react-router";
 import { CXC_AGING_ALCANCE, CXC_AGING_DESCRIPCION, CXC_AGING_FECHA_LABEL } from "../domain/agingScope";
 import { cubetaDesdeFiltro } from "@/lib/aging/reportScope";
+import {
+  CXC_AGING_DEFAULT_FILTERS,
+  CXC_AGING_SORTERS,
+  cxcAgingFilterPredicate,
+  type CxcAgingFilters,
+} from "./cxcAgingListConfig";
 
-interface Filters extends Record<string, string> { cubeta: string }
-const DEFAULTS: Filters = { cubeta: "todas" };
 export default function CxcAging() {
+  useDocumentTitle("Antigüedad de cobranza");
   const [fecha, setFecha] = useState<string>(() => todayLocalISO());
   const aging = useCxcAging(fecha);
   const {
@@ -41,33 +47,15 @@ export default function CxcAging() {
   const columns = useMemo(() => buildCxcAgingColumns(monedaActiva), [monedaActiva]);
   const [drilldown, setDrilldown] = useState<{ cli: CxcAgingRow; cubeta: CubetaAging | "todas" } | null>(null);
 
-  const paged = useClientPagedList<CxcAgingRow, Filters>({
+  const paged = useClientPagedList<CxcAgingRow, CxcAgingFilters>({
     data: rowsFiltradas,
     isLoading,
-    defaultFilters: DEFAULTS,
+    defaultFilters: CXC_AGING_DEFAULT_FILTERS,
     filterLabels: { cubeta: "Con saldo en" },
     defaultSort: { key: "saldo", dir: "desc" },
     searchAccessor: (r) => r.cliente_nombre,
-    filterPredicate: (r, ff) => {
-      switch (ff.cubeta) {
-        case "vigente": return r.vigente > 0;
-        case "1_30":    return r.d_1_30 > 0;
-        case "31_60":   return r.d_31_60 > 0;
-        case "61_90":   return r.d_61_90 > 0;
-        case "mas_90":  return r.mas_90 > 0;
-        default: return true;
-      }
-    },
-    sorters: {
-      cliente: (a, b) => a.cliente_nombre.localeCompare(b.cliente_nombre),
-      facturas: (a, b) => a.num_facturas - b.num_facturas,
-      vigente: (a, b) => a.vigente - b.vigente,
-      d_1_30: (a, b) => a.d_1_30 - b.d_1_30,
-      d_31_60: (a, b) => a.d_31_60 - b.d_31_60,
-      d_61_90: (a, b) => a.d_61_90 - b.d_61_90,
-      mas_90: (a, b) => a.mas_90 - b.mas_90,
-      saldo: (a, b) => a.saldo_total - b.saldo_total,
-    },
+    filterPredicate: cxcAgingFilterPredicate,
+    sorters: CXC_AGING_SORTERS,
   });
 
   const exportacionBloqueada = paged.filteredCount === 0 || isLoading || isFetching || isError;
@@ -120,7 +108,7 @@ export default function CxcAging() {
         errorDescription="Ocurrió un error al obtener los saldos de clientes. Intenta de nuevo."
       >
       <p className="text-body-sm text-muted-foreground">Totales de {monedaActiva}, antes de filtros de clientes.</p>
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {CUBETAS_AGING.map((b) => (
           <AgingKpiBucket
             key={b}

@@ -102,3 +102,15 @@ export function calcularKPIs(filas: FacturaCobranza[]): KPIsCobranza {
     facturas_vencidas,
   };
 }
+
+/** Calcula los saldos pendiente y vencido en EUR a partir de las filas de cobranza. */
+export function calcularSaldosEur(filas: FacturaCobranza[]): { total_eur: number; vencido_eur: number } {
+  const total: number[] = [];
+  const vencido: number[] = [];
+  for (const f of filas) {
+    if (f.moneda !== "EUR" || !tieneSaldoMonetario(f.saldo)) continue;
+    total.push(f.saldo);
+    if (esCxcVencida(f)) vencido.push(f.saldo);
+  }
+  return { total_eur: sumarMontos(total), vencido_eur: sumarMontos(vencido) };
+}

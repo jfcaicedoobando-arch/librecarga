@@ -28,6 +28,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { FILTROS_TARIFAS_AGENTE, filtroDeTarifaAgente, type FiltroTarifasAgente } from "./_sections/agenteTarifasFiltros";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
+import { useDocumentTitle } from "@/hooks/shared";
 
 interface EditorState {
   open: boolean;
@@ -52,6 +53,7 @@ function recargosIniciales(
 }
 
 export default function AgenteTarifas() {
+  useDocumentTitle("Mis Tarifas");
   const { data: tarifas = [], isLoading, isError, refetch } = useAgenteTarifas();
   const [searchParams, setSearchParams] = useSearchParams();
   const estado = searchParams.get("estado");

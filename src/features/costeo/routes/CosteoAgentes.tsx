@@ -20,6 +20,7 @@ import { CosteoAgentesTable, type AgenteRow } from "@/features/costeo/components
 import { CosteoAgenteFormDialog } from "@/features/costeo/components/CosteoAgenteFormDialog";
 import { InvitarAgentePortalDialog } from "@/features/costeo/components/InvitarAgentePortalDialog";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 
 const EMPTY: CosteoAgenteInput = {
   nombre: "",
@@ -32,6 +33,7 @@ const EMPTY: CosteoAgenteInput = {
 };
 
 export default function CosteoAgentes() {
+  useDocumentTitle("Agentes de carga");
   const { data: agentes = [], isLoading, isError, refetch } = useCosteoAgentes();
   const { crear, actualizar, eliminar } = useCosteoAgenteMutations();
   const { data: proveedores = [] } = useProveedoresAgente();

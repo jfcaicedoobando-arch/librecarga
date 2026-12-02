@@ -14,6 +14,7 @@ vi.mock("@/features/tesoreria/hooks/useTesoreriaCuentas", () => ({
     { id: "banco-1", moneda: "MXN", banco: "Banorte", alias: "Prueba" },
     { id: "banco-2", moneda: "MXN", banco: "Banorte", alias: "Otra cuenta" },
   ] }),
+  useSaldosCuentas: () => ({ data: [] }),
 }));
 vi.mock("../useSaldoProveedorCxp", () => ({
   useSaldoProveedorCxp: () => ({ data: null, isLoading: false }),
