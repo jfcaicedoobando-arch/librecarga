@@ -21,7 +21,12 @@ export const TIPOS_PROVEEDOR: TipoProveedor[] = [
  * Tipos permitidos para proveedores con `origen_proveedor = 'Extranjero'`.
  * Los demás tipos sólo aplican a proveedores nacionales.
  */
-export const TIPOS_PROVEEDOR_EXTRANJERO: TipoProveedor[] = ["Naviera", "Aerolínea", "Agente de Carga"];
+export const TIPOS_PROVEEDOR_EXTRANJERO: TipoProveedor[] = [
+  "Naviera",
+  "Aerolínea",
+  "Agente de Carga",
+  "Administrativo",
+];
 
 /**
  * Devuelve la lista de tipos disponible según el origen del proveedor.
