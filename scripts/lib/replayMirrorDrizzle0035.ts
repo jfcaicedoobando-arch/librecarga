@@ -151,6 +151,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0123_correcciones_auditoria_integral.sql", "93625e7ae03d6eb7bbbf804311037439fe04ccd16a269bda40751255b03c78bb"],
   ["0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql", "84e652a4f72992e4e9017bb5470449a0eb87531ce16ff0935f3e0e3052aa5a37"],
   ["0125_conciliar_movimiento_pago_auth_error.sql", "0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4"],
+  ["0126_conciliar_movimiento_pago_auth_error.sql", "0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {
