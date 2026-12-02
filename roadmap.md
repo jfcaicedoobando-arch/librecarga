@@ -1,4 +1,9 @@
 # Roadmap — Pricing por modo
+## Activación autorizada del PR #568
+- [x] Aplicar el SQL idéntico de 0125 (registrado automáticamente como 0126); verificados ERRCODE 42501 antes del UPDATE y permisos de ejecución.
+- [x] Desplegar las ocho Edge Functions solicitadas; despliegue exitoso y OPTIONS 200 en las ocho, sin timbrar ni enviar correos.
+
+## Pricing
 - [x] Mover «Tipo de avión» de la captura de solicitud a la nueva tarifa aérea; guardar en notas existentes y copiar a la cotización, preservando solicitudes históricas.
 - [x] Renombrar en el catálogo «Pick UP» (INL-PUP) y «Delivery» (INL-DLV) para que aparezcan con ese nombre en el selector de recargos; 1114 pruebas focalizadas y lint aprobados.
 - [x] Agregar cuatro conceptos de cargos agrupados origen/destino por Naviera/Agente al selector de recargos, sin desglose automático.
