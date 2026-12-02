@@ -17,6 +17,11 @@ describe("camposFaltantesSolicitud", () => {
   });
   it("lista los obligatorios vacíos", () => {
     expect(camposFaltantesSolicitud({ ...completa, sector_economico: null, commodity: " " }))
-      .toEqual(["Sector económico", "Commodity"]);
+      .toEqual(["Sector económico", "Mercancía"]);
+  });
+  it("hace opcionales Estibable y Dimensiones en FCL", () => {
+    expect(camposFaltantesSolicitud({ ...completa, submodalidad: "FCL", estibable: null, dimensiones: null })).toEqual([]);
+    expect(camposFaltantesSolicitud({ ...completa, submodalidad: "LCL", tipo_carga: null, volumen_cbm: 2, estibable: null, dimensiones: null }))
+      .toEqual(["Estibable", "Dimensiones"]);
   });
 });

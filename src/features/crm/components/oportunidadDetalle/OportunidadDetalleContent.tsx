@@ -140,7 +140,18 @@ export function OportunidadDetalleContent({ op, etapas }: Props) {
         </TabsContent>
 
         <TabsContent value="pricing" className="mt-4">
-          <PricingOportunidadTab oportunidadId={op.id} clienteNombre={op.cliente_nombre} canEdit={canEdit} />
+          <PricingOportunidadTab
+            oportunidadId={op.id}
+            clienteNombre={op.cliente_nombre}
+            oportunidadPrefill={{
+              modo: op.modo,
+              origen: op.origen,
+              destino: op.destino,
+              puerto_origen_id: op.puerto_origen_id,
+              puerto_destino_id: op.puerto_destino_id,
+            }}
+            canEdit={canEdit}
+          />
         </TabsContent>
 
         <TabsContent value="trazabilidad" className="mt-4">

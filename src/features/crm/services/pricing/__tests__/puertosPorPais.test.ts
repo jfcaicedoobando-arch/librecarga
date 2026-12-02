@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  paisesDePuertos, puertosDePais, puertoTrasCambioPais, idDeEtiqueta,
+  paisesDePuertos, puertosDePais, puertoTrasCambioPais, idDeEtiqueta, prefillRutaDesdeOportunidad,
 } from "../puertosPorPais";
 import type { PuertoOption } from "@/features/catalogos";
 
@@ -22,6 +22,30 @@ describe("paisesDePuertos", () => {
   });
   it("ignora puertos sin país", () => {
     expect(paisesDePuertos([P("1", "X", "Sin país", "")])).toEqual([]);
+  });
+  it("depura países duplicados sin distinguir mayúsculas o acentos", () => {
+    expect(paisesDePuertos([
+      P("1", "MXZLO", "Manzanillo", "Mexico"),
+      P("2", "MXVER", "Veracruz", "México"),
+      P("3", "CNSHA", "Shanghai", "china"),
+      P("4", "CNNGB", "Ningbo", "China"),
+    ])).toEqual(["china", "México"]);
+  });
+});
+
+describe("prefillRutaDesdeOportunidad", () => {
+  it("pre-llena modo, país y puerto por id de puerto de la oportunidad", () => {
+    expect(prefillRutaDesdeOportunidad(CATALOG, {
+      modo: "Marítimo FCL",
+      puerto_origen_id: "1",
+      puerto_destino_id: "3",
+    })).toEqual({
+      servicio: "Marítimo",
+      origen: "China",
+      pol: "Shanghai, China (CNSHA)",
+      destino: "México",
+      pod: "Manzanillo, México (MXZLO)",
+    });
   });
 });
 

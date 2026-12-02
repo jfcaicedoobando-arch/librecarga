@@ -14,7 +14,7 @@ type Datos = Partial<Pick<SolicitudPricingRow,
 const OBLIGATORIOS: Array<[keyof Datos, string]> = [
   ["solicitante_id", "Solicitante"], ["fecha", "Fecha"], ["cliente", "Cliente"], ["servicio", "Modo de transporte"],
   ["tipo_operacion", "Tipo de operación"], ["incoterm", "Incoterm"], ["sector_economico", "Sector económico"],
-  ["imo", "IMO"], ["commodity", "Commodity"], ["tipo_carga", "Tipo de contenedor"], ["cantidad", "Cantidad"],
+  ["imo", "IMO"], ["commodity", "Mercancía"], ["tipo_carga", "Tipo de contenedor"], ["cantidad", "Cantidad"],
   ["estibable", "Estibable"], ["peso", "Peso"], ["unidad_medida", "Unidad de medida"], ["dimensiones", "Dimensiones"],
   ["origen", "País de origen"], ["pol", "Puerto de origen"], ["destino", "País de destino"], ["pod", "Puerto de destino"],
 ];
@@ -22,6 +22,7 @@ const OBLIGATORIOS: Array<[keyof Datos, string]> = [
 export function camposFaltantesSolicitud(d: Datos): string[] {
   return OBLIGATORIOS.filter(([k]) => {
     if (k === "tipo_carga" && d.submodalidad !== "FCL" && d.submodalidad !== "Arrastre") return false;
+    if ((k === "estibable" || k === "dimensiones") && d.submodalidad === "FCL") return false;
     const v = d[k];
     return v == null || (typeof v === "string" && v.trim() === "");
   }).map(([k, etiqueta]) => (d.servicio === "Terrestre" && (k === "pol" || k === "pod")

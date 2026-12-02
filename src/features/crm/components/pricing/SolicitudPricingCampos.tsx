@@ -61,14 +61,16 @@ export function SolicitudPricingCampos({ datos, set, disabled }: Props) {
   };
   const aereo = datos.servicio === "Aéreo";
   const terrestre = datos.servicio === "Terrestre";
+  const esFcl = datos.submodalidad === "FCL";
+  const requiereContenedor = esFcl || datos.submodalidad === "Arrastre";
   return (
     <>
       <FormDialogSection title="Datos generales">
         <CampoLista id="pr-solicitante" label="Solicitante" required {...d} value={datos.solicitante_id}
           opciones={usuarios.map((u) => ({ value: u.user_id, label: u.nombre }))}
           onChange={(v) => v && set("solicitante_id", v)} />
-        <CampoTexto id="pr-fecha" label="Fecha" type="date" {...d} value={datos.fecha} onChange={txt("fecha")} />
-        <CampoTexto id="pr-cliente" label="Cliente" {...d} value={datos.cliente} onChange={txt("cliente")} />
+        <CampoTexto id="pr-fecha" label="Fecha" type="date" required {...d} value={datos.fecha} onChange={txt("fecha")} />
+        <CampoTexto id="pr-cliente" label="Cliente" required {...d} value={datos.cliente} onChange={txt("cliente")} />
         <CampoLista id="pr-servicio" label="Modo de transporte" required {...d} value={datos.servicio}
           opciones={SERVICIOS_PRICING} onChange={cambiarModo} />
         {submodalidadesDe(datos.servicio).length > 0 && (
@@ -77,28 +79,28 @@ export function SolicitudPricingCampos({ datos, set, disabled }: Props) {
         )}
         <CampoLista id="pr-modalidad-negocio" label="Tipo de negocio" {...d} value={datos.modalidad_negocio ?? null}
           opciones={MODALIDADES_NEGOCIO} onChange={(v) => set("modalidad_negocio", v)} />
-        <CampoLista id="pr-incoterm" label="Incoterm" {...d} value={datos.incoterm}
+        <CampoLista id="pr-incoterm" label="Incoterm" required {...d} value={datos.incoterm}
           opciones={incotermsDe(datos.servicio)} onChange={(v) => set("incoterm", v)} />
-        <CampoLista id="pr-tipo-operacion" label="Tipo de operación" {...d} value={datos.tipo_operacion ?? null}
+        <CampoLista id="pr-tipo-operacion" label="Tipo de operación" required {...d} value={datos.tipo_operacion ?? null}
           opciones={TIPOS} onChange={(v) => set("tipo_operacion", v)} />
-        <CampoLista id="pr-sector" label="Sector económico" {...d} value={datos.sector_economico ?? null}
+        <CampoLista id="pr-sector" label="Sector económico" required {...d} value={datos.sector_economico ?? null}
           opciones={SECTORES} onChange={(v) => set("sector_economico", v)} />
       </FormDialogSection>
       <FormDialogSection title="Carga">
-        <CampoSiNo id="pr-imo" label="IMO" {...d} value={datos.imo} onChange={(v) => set("imo", v)} />
-        <CampoTexto id="pr-commodity" label="Commodity" {...d} value={datos.commodity} onChange={txt("commodity")} />
-        <CampoLista id="pr-type" label="Tipo de contenedor" {...d} value={datos.tipo_carga}
+        <CampoSiNo id="pr-imo" label="IMO" required {...d} value={datos.imo} onChange={(v) => set("imo", v)} />
+        <CampoTexto id="pr-commodity" label="Mercancía" required {...d} value={datos.commodity} onChange={txt("commodity")} />
+        <CampoLista id="pr-type" label="Tipo de contenedor" required={requiereContenedor} {...d} value={datos.tipo_carga}
           opciones={opcionesContenedor} onChange={(v) => set("tipo_carga", v)} />
         {!aereo && (
-          <CampoTexto id="pr-qty" label="Quantity" type="number" {...d} value={datos.cantidad}
+          <CampoTexto id="pr-qty" label="Cantidad" type="number" required {...d} value={datos.cantidad}
             onChange={(v) => { const n = aNumero(v); set("cantidad", n != null && n > 0 ? Math.trunc(n) : null); }} />
         )}
-        <CampoSiNo id="pr-estibable" label="Estibable" {...d} value={datos.estibable} onChange={(v) => set("estibable", v)} />
-        <CampoTexto id="pr-peso" label="Weight" {...d} value={datos.peso} onChange={txt("peso")} />
-        <CampoLista id="pr-unidad-medida" label="Units of measurement" {...d} value={datos.unidad_medida}
+        <CampoSiNo id="pr-estibable" label="Estibable" required={!esFcl} {...d} value={datos.estibable} onChange={(v) => set("estibable", v)} />
+        <CampoTexto id="pr-peso" label="Peso" required {...d} value={datos.peso} onChange={txt("peso")} />
+        <CampoLista id="pr-unidad-medida" label="Unidad de medida" required {...d} value={datos.unidad_medida}
           opciones={unidadesMedidaCaptura(datos.unidad_medida)} onChange={(v) => set("unidad_medida", v)} />
         {aereo ? <CamposMedidasAereo datos={datos} set={set} disabled={disabled} />
-          : <CampoTexto id="pr-dim" label="Dimensions" {...d} value={datos.dimensiones} onChange={txt("dimensiones")} />}
+          : <CampoTexto id="pr-dim" label="Dimensiones" required={!esFcl} {...d} value={datos.dimensiones} onChange={txt("dimensiones")} />}
         {aereo && <CamposBanderasAereo datos={datos} set={set} disabled={disabled} />}
         {terrestre && <CamposTerrestre datos={datos} set={set} disabled={disabled} />}
         <CamposCargaDetalle datos={datos} set={set} disabled={disabled} />
@@ -108,22 +110,22 @@ export function SolicitudPricingCampos({ datos, set, disabled }: Props) {
           : terrestre ? <RutaTerrestre datos={datos} set={set} paises={paises} disabled={disabled} /> : (<>
         <fieldset className="col-span-full grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-2">
           <legend className="px-1 text-body-sm font-medium">Origen (país o puerto)</legend>
-          <CampoLista id="pr-origen" label="País de origen" {...d} value={datos.origen}
+          <CampoLista id="pr-origen" label="País de origen" required {...d} value={datos.origen}
             opciones={paises} onChange={cambiarPais("origen", "pol")} />
-          <CampoPuerto id="pr-pol" label="Puerto de origen" {...d} pais={datos.origen} value={datos.pol}
+          <CampoPuerto id="pr-pol" label="Puerto de origen" required {...d} pais={datos.origen} value={datos.pol}
             puertos={puertos} excluirEtiqueta={datos.pod} onChange={(v) => set("pol", v)} />
         </fieldset>
         <fieldset className="col-span-full grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-2">
           <legend className="px-1 text-body-sm font-medium">Destino (país o puerto)</legend>
-          <CampoLista id="pr-destino" label="País de destino" {...d} value={datos.destino}
+          <CampoLista id="pr-destino" label="País de destino" required {...d} value={datos.destino}
             opciones={paises} onChange={cambiarPais("destino", "pod")} />
-          <CampoPuerto id="pr-pod" label="Puerto de destino" {...d} pais={datos.destino} value={datos.pod}
+          <CampoPuerto id="pr-pod" label="Puerto de destino" required {...d} pais={datos.destino} value={datos.pod}
             puertos={puertos} excluirEtiqueta={datos.pol} onChange={(v) => set("pod", v)} />
         </fieldset>
         </>)}
         <CampoTexto id="pr-carga" label="Fecha tentativa de carga" type="date" {...d} value={datos.fecha_tentativa_carga}
           onChange={txt("fecha_tentativa_carga")} />
-        <CampoTexto id="pr-delivery" label="Delivery" {...d} value={datos.delivery} onChange={txt("delivery")} />
+        <CampoTexto id="pr-delivery" label="Entrega" {...d} value={datos.delivery} onChange={txt("delivery")} />
       </FormDialogSection>
       <FormDialogSection cols={1}>
         <CampoTexto id="pr-notas" label="Notas importantes" {...d} value={datos.notas} onChange={txt("notas")} />

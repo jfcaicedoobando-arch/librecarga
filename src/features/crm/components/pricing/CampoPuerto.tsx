@@ -15,16 +15,20 @@ interface Props {
   onChange: (etiqueta: string | null) => void;
   puertos: readonly PuertoOption[];
   disabled?: boolean;
+  required?: boolean;
   /** Etiqueta del otro extremo, para no permitir el mismo puerto dos veces. */
   excluirEtiqueta?: string | null;
 }
 
-export function CampoPuerto({ id, label, pais, value, onChange, puertos, disabled, excluirEtiqueta }: Props) {
+export function CampoPuerto({ id, label, pais, value, onChange, puertos, disabled, required, excluirEtiqueta }: Props) {
   const lista = useMemo(() => puertosDePais(puertos, pais), [puertos, pais]);
   const excluirId = idDeEtiqueta(lista, excluirEtiqueta);
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {required && <span aria-hidden="true" className="text-destructive ml-0.5">*</span>}
+      </Label>
       <PortIdSelect
         id={id}
         value={idDeEtiqueta(lista, value)}

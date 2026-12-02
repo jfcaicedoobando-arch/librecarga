@@ -108,7 +108,12 @@ export default function CotizacionDetalle() {
               // v13.823.355 (YAGNI r2 · P1): el botón se alinea con la función de
               // correo: prospecto sin oportunidad y estados terminales no envían.
               onEnviarEmail={
-                puedeEnviarEmail && cotizacionEnviablePorCorreo(cotizacion)
+                puedeEnviarEmail && cotizacionEnviablePorCorreo(cotizacion) && !(
+                  cotizacion.modo === "Marítimo" &&
+                  cotizacion.tipo_embarque !== "LCL" &&
+                  !cotizacion.tarifa_id &&
+                  !["CIF", "CFR", "CIP", "CPT", "DAP", "DDP", "DAT"].includes((cotizacion.incoterm ?? "").toUpperCase())
+                )
                   ? () => setEnviarOpen(true)
                   : undefined
               }

@@ -13,9 +13,16 @@ import { RelojPricing } from "./RelojPricing";
 import { SolicitudPricingDetalle } from "./SolicitudPricingDetalle";
 import { SolicitudPricingDialog } from "./SolicitudPricingDialog";
 
-interface Props { oportunidadId: string; clienteNombre?: string | null; canEdit: boolean }
+import type { OportunidadPricingPrefill } from "@/features/crm/services/pricing/puertosPorPais";
 
-export function PricingOportunidadTab({ oportunidadId, clienteNombre, canEdit }: Props) {
+interface Props {
+  oportunidadId: string;
+  clienteNombre?: string | null;
+  oportunidadPrefill?: OportunidadPricingPrefill | null;
+  canEdit: boolean;
+}
+
+export function PricingOportunidadTab({ oportunidadId, clienteNombre, oportunidadPrefill, canEdit }: Props) {
   const { data: solicitudes = [], isLoading, isFetching, refetch, error } = useSolicitudesOportunidad(oportunidadId);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [dialogo, setDialogo] = useState<{ open: boolean; solicitud: SolicitudPricingRow | null }>({ open: false, solicitud: null });
@@ -78,8 +85,8 @@ export function PricingOportunidadTab({ oportunidadId, clienteNombre, canEdit }:
         </section>
       )}
       <SolicitudPricingDialog open={dialogo.open} onOpenChange={(o) => setDialogo((p) => ({ ...p, open: o }))}
-        oportunidadId={oportunidadId} clienteNombre={clienteNombre} solicitud={dialogo.solicitud}
-        onRevisarTarifario={setAbierta} />
+        oportunidadId={oportunidadId} clienteNombre={clienteNombre} oportunidadPrefill={oportunidadPrefill}
+        solicitud={dialogo.solicitud} onRevisarTarifario={setAbierta} />
     </div>
   );
 }

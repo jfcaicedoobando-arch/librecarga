@@ -8,6 +8,7 @@ import type { TablesInsert } from '@/integrations/supabase/types';
 import { notaSchema, parseOrThrow } from "@/lib/validation/mutationSchemas";
 import { run } from "@/lib/supabase/response";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
+import { nombreDesdeEmail } from "@/lib/formatters";
 import { registrarBitacoraEmbarque } from "./bitacoraEmbarques";
 
 type EmbarqueInsert = TablesInsert<'embarques'>;
@@ -93,4 +94,38 @@ export async function actualizarTipoCambioUsdEmbarque(
     entidadId: embarqueId,
     detalles: { tipoCambioUsd },
   });
+}
+
+/**
+ * Reasigna el responsable operativo (`embarques.operador`) desde el detalle del
+ * embarque (exclusivo Admin / Gerente de Operaciones) con bitácora y nota.
+ */
+export async function actualizarResponsableOperativoEmbarque(
+  embarqueId: string,
+  nuevoOperador: string,
+  operadorAnterior: string | null | undefined,
+  organizationId: string | null | undefined,
+  actorUsuario: string,
+): Promise<void> {
+  const limpio = nuevoOperador.trim();
+  if (!limpio) throw new Error("Selecciona un responsable operativo válido.");
+  await actualizarEmbarqueVerificado(embarqueId, { operador: limpio }, organizationId);
+  const etiquetaAnt = nombreDesdeEmail(operadorAnterior) || "Sin asignar";
+  const etiquetaNvo = nombreDesdeEmail(limpio) || limpio;
+  await registrarBitacoraEmbarque({
+    accion: "Reasignó responsable operativo",
+    entidadId: embarqueId,
+    detalles: { operadorAnterior: operadorAnterior ?? null, operadorNuevo: limpio },
+  });
+  await insertarNotaEmbarque(
+    embarqueId,
+    `Responsable operativo actualizado: ${etiquetaAnt} → ${etiquetaNvo}`,
+    actorUsuario || "sistema",
+  );
+}
+
+export async function listarUsuariosOrgEmbarque(): Promise<Array<{ user_id: string; nombre: string; role: string }>> {
+  const { data, error } = await supabase.rpc("crm_usuarios_org");
+  if (error) return [];
+  return (data ?? []) as Array<{ user_id: string; nombre: string; role: string }>;
 }

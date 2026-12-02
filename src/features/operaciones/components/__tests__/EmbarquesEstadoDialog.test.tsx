@@ -83,6 +83,6 @@ describe("EmbarquesEstadoDialog", () => {
     abrir("Llegada");
     fireEvent.click(screen.getByRole("button", { name: "Ver todos en Embarques" }));
     expect(screen.getByLabelText("Filtros destino"))
-      .toHaveTextContent(JSON.stringify({ operador, estado: "Llegada" }));
+      .toHaveTextContent(JSON.stringify({ operador, estado: "Arribo" }));
   });
 });

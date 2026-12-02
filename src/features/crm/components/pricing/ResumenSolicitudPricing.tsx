@@ -37,15 +37,16 @@ export function ResumenSolicitudPricing({ solicitud: s }: { solicitud: Solicitud
     ["Modo de transporte", s.servicio], ["Submodalidad", s.submodalidad], ["Tipo de negocio", s.modalidad_negocio], ["Volumen (CBM)", s.volumen_cbm], ["Clase IMO", s.imo_clase], ["Número UN", s.imo_un], ["Complejidad", etiquetaPlazo(s)],
     ["Tipo de solicitud", s.tipo_solicitud ? ETIQUETA_TIPO_SOLICITUD[s.tipo_solicitud] ?? s.tipo_solicitud : null],
     ["Tipo de operación", s.tipo_operacion], ["Sector económico", s.sector_economico],
-    ["Incoterm", s.incoterm], ["IMO", siNo(s.imo)], ...(s.servicio === "Aéreo" ? itemsAereo(s) : []), ["Commodity", s.commodity],
-    ["Container Size", s.container_size], ["Tipo de contenedor", s.tipo_carga], ["Quantity", s.cantidad],
-    ["Estibable", siNo(s.estibable)], ["Weight", s.peso],
-    ["Units of measurement", UNIDADES_MEDIDA_PRICING.find((u) => u.value === s.unidad_medida)?.label ?? s.unidad_medida ?? null],
-    ["Dimensions", s.dimensiones],
+    ["Incoterm", s.incoterm], ["IMO", siNo(s.imo)], ...(s.servicio === "Aéreo" ? itemsAereo(s) : []), ["Mercancía", s.commodity],
+    ...(s.container_size && s.container_size !== s.tipo_carga ? [["Tamaño de contenedor", s.container_size] as [string, string | null]] : []),
+    ["Tipo de contenedor", s.tipo_carga], ["Cantidad", s.cantidad],
+    ["Estibable", siNo(s.estibable)], ["Peso", s.peso],
+    ["Unidad de medida", UNIDADES_MEDIDA_PRICING.find((u) => u.value === s.unidad_medida)?.label ?? s.unidad_medida ?? null],
+    ["Dimensiones", s.dimensiones],
     ["País de origen", s.origen], [`${extremo} de origen`, s.pol],
     ["País de destino", s.destino], [`${extremo} de destino`, s.pod],
     ...(s.servicio === "Terrestre" ? itemsTerrestre(s) : []),
-    ["Fecha tentativa de carga", formatFechaDia(s.fecha_tentativa_carga)], ["Delivery", s.delivery],
+    ["Fecha tentativa de carga", formatFechaDia(s.fecha_tentativa_carga)], ["Entrega", s.delivery],
   ];
   return (
     <Card>

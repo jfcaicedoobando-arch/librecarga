@@ -115,7 +115,20 @@ export function validateContenedores(v: CotizacionFormValues): string | null {
   });
 }
 
-export function validatePaso1(v: CotizacionFormValues, tarifa?: PuertosDeTarifa | null): string | null {
+export interface ValidatePaso1Options {
+  /** Permite guardar borrador marítimo FCL sin tarifa mientras Pricing responde. */
+  allowDraftSinTarifa?: boolean;
+}
+
+export function esBorradorMaritimoSinTarifa(v: Pick<CotizacionFormValues, "modo" | "tarifaId" | "incoterm" | "tipoEmbarque">): boolean {
+  return v.modo === "Marítimo" && !v.tarifaId && v.tipoEmbarque !== "LCL" && !esIncotermSinFleteVenta(v.incoterm, v.modo);
+}
+
+export function validatePaso1(
+  v: CotizacionFormValues,
+  tarifa?: PuertosDeTarifa | null,
+  options?: ValidatePaso1Options,
+): string | null {
   return (
     validateCliente(v) ??
     validateDatosGenerales(v) ??
@@ -123,7 +136,7 @@ export function validatePaso1(v: CotizacionFormValues, tarifa?: PuertosDeTarifa 
     validateProspecto(v) ??
     validateTerrestre(v) ??
     validateContenedores(v) ??
-    validateMaritimo(v)
+    (options?.allowDraftSinTarifa && esBorradorMaritimoSinTarifa(v) ? null : validateMaritimo(v))
   );
 }
 

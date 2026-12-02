@@ -93,6 +93,10 @@ describe("validatePaso1 — política tarifa-first (Marítimo)", () => {
     }
   });
 
+  it("PERMITE guardar borrador en Marítimo FCL sin tarifa cuando allowDraftSinTarifa=true", () => {
+    expect(validatePaso1(base({ tarifaId: "" }), undefined, { allowDraftSinTarifa: true })).toBeNull();
+  });
+
   it("SIGUE bloqueando en Marítimo + FOB/EXW/FCA sin tarifa", () => {
     for (const inco of ["FOB", "EXW", "FCA"]) {
       expect(

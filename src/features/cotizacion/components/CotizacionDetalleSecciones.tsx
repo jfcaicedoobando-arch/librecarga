@@ -46,12 +46,13 @@ interface AccionesProps {
   tieneOportunidad?: boolean;
   autorizacionInterna?: AutorizacionInterna;
   fiscalPendiente?: boolean;
-
+  /** Cotización marítima FCL en borrador sin tarifa vigente: impide emitir/autorizar. */
+  faltaTarifaMaritima?: boolean;
 }
 
 export function CotizacionDetalleAcciones(props: AccionesProps) {
   const { estado, numContenedores, cotizacionId, version, onCambiarEstado, onAbrirConvertir, total, rol,
-    requiereAutorizacionCliente = true, autorizacionInterna } = props;
+    requiereAutorizacionCliente = true, autorizacionInterna, faltaTarifaMaritima = false } = props;
   const [recotizarOpen, setRecotizarOpen] = useState(false);
   const { acciones, visibilidad } = resolverAcciones(props);
   const {
@@ -62,8 +63,13 @@ export function CotizacionDetalleAcciones(props: AccionesProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!requiereAutorizacionCliente && <BadgeClienteDeCasa tipo="cotizacion" />}
-      {esEnCaptura && <AutorizacionEnCaptura cotizacionId={cotizacionId} estado={estado} rol={rol}
+      {esEnCaptura && !faltaTarifaMaritima && <AutorizacionEnCaptura cotizacionId={cotizacionId} estado={estado} rol={rol}
         total={total} autorizacionInterna={autorizacionInterna} />}
+      {esEnCaptura && faltaTarifaMaritima && (
+        <span role="status" className="text-body-sm text-warning">
+          Sin tarifa marítima vigente: edita la cotización para vincular una tarifa antes de autorizar o emitir.
+        </span>
+      )}
       {esEnCaptura && (
         <AccionesCaptura
           cotizacionId={cotizacionId}
@@ -103,13 +109,14 @@ export function CotizacionDetalleAcciones(props: AccionesProps) {
 function resolverAcciones({ estado, total, rol, creadaPor, usuarioActual, esProspecto,
   requiereAutorizacionCliente = true, tieneEmbarquesVinculados = false,
   puedeAltaCliente = false, tieneOportunidad = false, autorizacionInterna = {}, fiscalPendiente = false,
+  faltaTarifaMaritima = false,
 }: AccionesProps) {
   const { clienteEspecial = false, autorizadaAt = null } = autorizacionInterna;
   const base = accionesCotizacionPermitidas(estado, total, rol, { creadaPor, usuarioActual }, requiereAutorizacionCliente);
   // Sin autorización interna no se envía ni se acepta desde captura (la base también lo bloquea).
   const bloqueada = !clienteEspecial && requiereAutorizacionParaAvanzar(estado, autorizadaAt);
   // Fase 3b: un prospecto no sale de borrador; primero se da de alta como cliente.
-  const frenada = bloqueada || esProspecto || fiscalPendiente;
+  const frenada = bloqueada || esProspecto || fiscalPendiente || faltaTarifaMaritima;
   const acciones = { ...base, enviar: base.enviar && !frenada, aceptar: base.aceptar && !frenada };
   const visibilidad = visibilidadAcciones({
     estado,

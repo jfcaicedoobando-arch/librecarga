@@ -39,12 +39,12 @@ export function CampoLista({ id, label, value, onChange, opciones, disabled, req
   );
 }
 
-export function CampoSiNo({ id, label, value, onChange, disabled }: Base & {
-  value: boolean | null | undefined; onChange: (v: boolean | null) => void;
+export function CampoSiNo({ id, label, value, onChange, disabled, required }: Base & {
+  value: boolean | null | undefined; onChange: (v: boolean | null) => void; required?: boolean;
 }) {
   const actual = value == null ? null : value ? "si" : "no";
   return (
-    <CampoLista id={id} label={label} disabled={disabled} value={actual}
+    <CampoLista id={id} label={label} disabled={disabled} required={required} value={actual}
       opciones={[{ value: "si", label: "Sí" }, { value: "no", label: "No" }]}
       onChange={(v) => onChange(v == null ? null : v === "si")} />
   );

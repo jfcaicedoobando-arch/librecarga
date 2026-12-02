@@ -28,6 +28,7 @@ import {
   clearDraft,
 } from "@/features/cotizacion/hooks/wizard/useCotizacionDraftAutosave";
 import { usePrefillProspectoOportunidad } from "@/features/cotizacion/hooks/wizard/usePrefillProspectoOportunidad";
+import { usePrefillOportunidadCliente } from "@/features/cotizacion/hooks/wizard/usePrefillOportunidadCliente";
 import { usePrefillContextoPricing } from "@/features/cotizacion/hooks/wizard/usePrefillContextoPricing";
 import { useDraftRestore } from "./useDraftRestore";
 import { permitePrecargarClienteDeFicha, usePrefillClienteTarifa } from "@/features/cotizacion/hooks/wizard/usePrefillClienteTarifa";
@@ -102,6 +103,11 @@ export function useNuevaCotizacionPageController() {
   // CRM-COT-01: sólo se precarga si no hay borrador vivo ni cotización creada,
   // para no reemplazar en silencio lo que el usuario ya tenía capturado.
   usePrefillProspectoOportunidad({
+    form: w.form,
+    oportunidadId: oportunidadPrefill,
+    enabled: !tarifaPrefill && permitePrefill(oportunidadPrefill, permitePrefillProspecto, w.cotizacionId),
+  });
+  usePrefillOportunidadCliente({
     form: w.form,
     oportunidadId: oportunidadPrefill,
     enabled: !tarifaPrefill && permitePrefill(oportunidadPrefill, permitePrefillProspecto, w.cotizacionId),

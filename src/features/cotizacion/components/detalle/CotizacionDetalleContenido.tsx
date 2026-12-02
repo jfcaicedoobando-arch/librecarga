@@ -8,6 +8,7 @@ import { HistorialEnviosCard } from "@/features/cotizacion/components/detalle/Hi
 import SeccionCostosInternosPLUnificado from "@/features/cotizacion/components/SeccionCostosInternosPLUnificado";
 import DialogConvertirProspecto from "@/features/cotizacion/components/DialogConvertirProspecto";
 import SeccionMercanciaCotizacionDetalle from "@/features/cotizacion/components/SeccionMercanciaCotizacionDetalle";
+import { esIncotermSinFleteVenta } from "@/features/cotizacion/utils/incotermRules";
 import { CotizacionDetalleEmbarques, CotizacionDetalleAcciones } from "@/features/cotizacion/components/CotizacionDetalleSecciones";
 import { CotizacionDatosGeneralesCard } from "@/features/cotizacion/components/detalle/CotizacionDatosGeneralesCard";
 import { VersionesCotizacionCard } from "@/features/cotizacion/components/detalle/VersionesCotizacionCard";
@@ -96,6 +97,7 @@ export function CotizacionDetalleContenido({
           onAbrirConvertir={abrirDialogConvertir}
           total={Math.max(totalUSD, totalMXN)}
           fiscalPendiente={fiscalPendiente}
+          faltaTarifaMaritima={cotizacion.modo === "Marítimo" && cotizacion.tipo_embarque !== "LCL" && !cotizacion.tarifa_id && !esIncotermSinFleteVenta(cotizacion.incoterm, cotizacion.modo)}
           rol={effectiveRole}
           usuarioActual={user?.id ?? null}
           requiereAutorizacionCliente={autorizacion.requiereAutorizacionCotizacion}
