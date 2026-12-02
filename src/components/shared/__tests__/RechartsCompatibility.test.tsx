@@ -75,7 +75,7 @@ describe("Compatibilidad con Recharts 3 real", () => {
     ]} />);
     await waitFor(() => {
       expect(Array.from(container.querySelectorAll(".recharts-legend-item-text"), (item) => item.textContent))
-        .toEqual(["Confirmado", "En Tránsito", "Arribo", "En Proceso", "Finalizado"]);
+        .toEqual(["Confirmado", "En Tránsito", "Arribo", "En Aduana / Entregado", "Finalizado"]);
     }, { timeout: 3000 });
   });
 

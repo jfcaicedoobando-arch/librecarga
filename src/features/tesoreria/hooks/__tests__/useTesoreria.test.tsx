@@ -15,8 +15,19 @@ vi.mock("@/hooks/shared", async () => {
 });
 vi.mock('@/features/tesoreria/services', () => ({
   fetchFlujoProyectado: mockFetchFlujo,
+  fetchLiquidacionesPendientes: async () => {
+    await mockFetchFlujo();
+    return [];
+  },
   fetchSaldosCuentas: mockFetchSaldos,
 }));
+vi.mock('@/features/tesoreria/domain', async () => {
+  const actual = await vi.importActual<typeof import('@/features/tesoreria/domain')>('@/features/tesoreria/domain');
+  return {
+    ...actual,
+    calcularFlujoProyectado: () => ({ semanas: [{ semana_iso: '2026-W01' }] }),
+  };
+});
 vi.mock('@/features/facturacion/hooks', () => ({ useCobranza: mockCobranza }));
 vi.mock('@/features/cxp/hooks', () => ({ useFacturasCxP: mockCxp }));
 // MNY-NEW-05: el flujo espera también las tasas de cambio antes de consultar.

@@ -27,6 +27,7 @@ vi.mock("@/features/costeo/hooks/useTarifaSubmit", () => ({
   useTarifaSubmit: () => mocks.guardarTarifa,
 }));
 vi.mock("@/features/catalogos", () => ({
+  agruparTiposParaSelector: <T,>(x: T) => x,
   PortIdSelect: ({ id, value, onChange }: { id: string; value: string; onChange: (id: string) => void }) => (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Seleccionar</option><option value="p1">Puerto 1</option><option value="p2">Puerto 2</option>

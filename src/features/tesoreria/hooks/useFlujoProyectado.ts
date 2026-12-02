@@ -67,7 +67,13 @@ export function useFlujoProyectado(dias = 90) {
       claveTc,
     ),
     queryFn: () => fetchLiquidacionesPendientes(organizationId ?? null),
-    enabled: orgListo && !!organizationId && claveTc !== null,
+    enabled:
+      orgListo !== false &&
+      !!organizationId &&
+      claveTc !== null &&
+      !cobranzaQ.isLoading &&
+      !cxpQ.isLoading &&
+      !cuentasQ.isLoading,
     staleTime: 60_000,
   });
 

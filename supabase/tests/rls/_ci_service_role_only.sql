@@ -221,5 +221,7 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.assert_movimiento_pago_consistente()'),
   ('public._crm_sol_pricing_before_upd()'),
   ('public._costeo_cargo_fob_agente_misma_org()'),
-  ('public._cxc_reabrir_cortes()');
+  ('public._cxc_reabrir_cortes()'),
+  -- 0128: trigger interno de conciliación proveedor_facturas ↔ costos.
+  ('public._trg_pfc_sync_factura_embarque()');
 
