@@ -169,7 +169,7 @@ export function agruparTiposParaSelector<
 ): T[] {
   if (catalogo.some((t) => !t.name && !t.code)) return [...catalogo];
   const aCanonico = (t: T): TipoContenedorCanonico => ({
-    id: t.id, code: t.code ?? "", name: t.name ?? t.nombre ?? "", created_at: t.created_at ?? null, idsEquivalentes: t.idsEquivalentes,
+    id: t.id, code: t.code ?? "", name: t.name ?? t.nombre ?? "", created_at: t.created_at ?? "", activo: true, idsEquivalentes: t.idsEquivalentes ?? [t.id],
   });
   const grupos = new Map<string, T[]>();
   for (const tipo of catalogo) {

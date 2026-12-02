@@ -10,7 +10,7 @@ import { Timer } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import type { DemoraVentaTarifaInput } from "@/features/costeo/services/demorasVenta";
 import { rangoLabel } from "@/lib/ui/rangoFechasCopy";
-import { agruparTiposParaSelector } from "@/features/catalogos/utils/tiposContenedorCanonico";
+import { agruparTiposParaSelector } from "@/features/catalogos";
 
 type Tipo = { id: string; code?: string | null; name: string };
 

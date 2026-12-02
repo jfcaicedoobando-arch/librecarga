@@ -29,6 +29,7 @@ vi.mock("@/hooks/shared", async () => ({
   ...(await import("@/hooks/shared/useCargaExpirada")),
   ...(await import("@/hooks/shared/useFiltroUrl")),
   usePermissions: () => ({ canEdit: true }),
+  useDocumentTitle: () => {},
 }));
 
 import ComprasPorAprobar from "../ComprasPorAprobar";

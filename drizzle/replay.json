@@ -1003,7 +1003,7 @@
   },
   {
     "file": "0127_cxp_pago_bloqueo_sobregiro.sql",
-    "sha256": "9c33a1168cae66befe3539455bcc71c028892dc5d1ddd9fcc5e4f24370989cf7",
+    "sha256": "7ca49552c01e44d9ac2ca35e37016f2477a0bfaa942d797f57e5ef82fcb76bc9",
     "replays": [
       "0127_cxp_pago_bloqueo_sobregiro.sql"
     ],

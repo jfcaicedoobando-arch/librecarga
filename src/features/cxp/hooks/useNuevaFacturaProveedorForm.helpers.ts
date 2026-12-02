@@ -96,6 +96,10 @@ interface BuildPayloadParams {
   embarqueOrigenId?: string | null;
 }
 
+function n(v: string | number | null | undefined) {
+  return Number(v) || 0;
+}
+
 export function buildPayload({ values, total, userId, pendingCfdi, vinculos, embarqueAdHoc, embarqueOrigenId }: BuildPayloadParams) {
   return {
     proveedor_id: values.provId,
@@ -103,13 +107,13 @@ export function buildPayload({ values, total, userId, pendingCfdi, vinculos, emb
     folio_proveedor: values.folio.trim(),
     fecha_emision: values.emision,
     fecha_vencimiento: values.vencimiento,
-    dias_credito: Number(values.diasCredito) || 0,
+    dias_credito: n(values.diasCredito),
     moneda: values.moneda,
-    tipo_cambio_usd: Number(values.tc) || 0,
-    subtotal: Number(values.subtotal) || 0,
-    iva: Number(values.iva) || 0,
-    ieps: Number(values.ieps) || 0,
-    retenciones: Number(values.retenciones) || 0,
+    tipo_cambio_usd: n(values.tc),
+    subtotal: n(values.subtotal),
+    iva: n(values.iva),
+    ieps: n(values.ieps),
+    retenciones: n(values.retenciones),
     total,
     estado: "Vigente" as const,
     notas: values.notas,

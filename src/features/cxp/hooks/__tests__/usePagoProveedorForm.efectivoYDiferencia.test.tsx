@@ -14,6 +14,7 @@ vi.mock("@/features/tesoreria/hooks/useTesoreriaCuentas", () => ({
       { id: "c1", moneda: "MXN", banco: "BBVA", alias: "Principal" },
     ],
   }),
+  useSaldosCuentas: () => ({ data: [] }),
 }));
 import { usePagoProveedorForm } from "../usePagoProveedorForm";
 import type { FacturaCxP } from "@/features/cxp/services";

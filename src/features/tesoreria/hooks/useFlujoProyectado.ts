@@ -36,19 +36,11 @@ export function claveTasasFlujo(estado: EstadoTasasFlujo): string | null {
   return `usd:${usd}|eur:${eur}|f:${fecha}`;
 }
 
-export function useFlujoProyectado(dias = 90) {
-  const { organizationId, orgListo } = useOrgFilter();
-  const cobranzaQ = useCobranza({});
-  const cxpQ = useFacturasCxP({});
-  const cuentasQ = useSaldosCuentas();
-  const tcQ = useExchangeRates();
-  const diaNegocio = useDiaNegocio();
-  const usdReal = tcQ.data && !tcQ.data.esFallback ? tcQ.data.usdMxn : undefined;
-  const eurReal = tcQ.data && !tcQ.data.esFallback && !tcQ.data.eurEsFallback ? tcQ.data.eurMxn : undefined;
+function resolverTasas(tcQ: ReturnType<typeof useExchangeRates>) {
+  const esReal = tcQ.data && !tcQ.data.esFallback;
+  const usdReal = esReal ? tcQ.data.usdMxn : undefined;
+  const eurReal = esReal && !tcQ.data.eurEsFallback ? tcQ.data.eurMxn : undefined;
   const fechaAplicada = tcQ.data?.fechaAplicada ?? null;
-
-  // La respuesta del TC es "estable" cuando la consulta terminó (éxito o
-  // error): con error o fallback operativo las divisas quedan excluidas.
   const claveTc = claveTasasFlujo({
     cargado: tcQ.isSuccess || tcQ.isError,
     error: tcQ.isError,
@@ -56,6 +48,17 @@ export function useFlujoProyectado(dias = 90) {
     eurMxn: eurReal,
     fecha: fechaAplicada,
   });
+  return { usdReal, eurReal, fechaAplicada, claveTc };
+}
+
+export function useFlujoProyectado(dias = 90) {
+  const { organizationId, orgListo } = useOrgFilter();
+  const cobranzaQ = useCobranza({});
+  const cxpQ = useFacturasCxP({});
+  const cuentasQ = useSaldosCuentas();
+  const tcQ = useExchangeRates();
+  const diaNegocio = useDiaNegocio();
+  const { usdReal, eurReal, fechaAplicada, claveTc } = resolverTasas(tcQ);
 
   const liquidacionesQ = useQuery({
     queryKey: queryKeys.tesoreria.flujoProyectadoPorOrg(
@@ -69,20 +72,14 @@ export function useFlujoProyectado(dias = 90) {
   });
 
   const data = useMemo(() => {
-    if (
-      claveTc === null ||
-      !Array.isArray(cobranzaQ.data) ||
-      !Array.isArray(cxpQ.data) ||
-      !Array.isArray(cuentasQ.data) ||
-      !Array.isArray(liquidacionesQ.data)
-    ) {
+    if (claveTc === null || ![cobranzaQ.data, cxpQ.data, cuentasQ.data, liquidacionesQ.data].every(Array.isArray)) {
       return undefined;
     }
     return calcularFlujoProyectado({
-      cuentas: cuentasQ.data,
-      cobranza: cobranzaQ.data,
-      cxp: cxpQ.data,
-      liquidaciones: liquidacionesQ.data,
+      cuentas: cuentasQ.data!,
+      cobranza: cobranzaQ.data!,
+      cxp: cxpQ.data!,
+      liquidaciones: liquidacionesQ.data!,
       dias,
       hoy: new Date(`${diaNegocio}T00:00:00`),
       tipoCambioUsd: usdReal,
@@ -102,20 +99,14 @@ export function useFlujoProyectado(dias = 90) {
     fechaAplicada,
   ]);
 
-  const isLoading =
-    cobranzaQ.isLoading ||
-    cxpQ.isLoading ||
-    cuentasQ.isLoading ||
-    liquidacionesQ.isLoading ||
-    claveTc === null;
+  const isLoading = [cobranzaQ, cxpQ, cuentasQ, liquidacionesQ].some((q) => q.isLoading) || claveTc === null;
   const error = cobranzaQ.error ?? cxpQ.error ?? cuentasQ.error ?? liquidacionesQ.error;
   const isError = Boolean(error);
+  const isSuccess = data !== undefined && !isError;
+  const fetchStatus = liquidacionesQ.fetchStatus;
   const refetch = () => {
-    void cobranzaQ.refetch();
-    void cxpQ.refetch();
-    void cuentasQ.refetch();
-    void liquidacionesQ.refetch();
+    [cobranzaQ, cxpQ, cuentasQ, liquidacionesQ].forEach((q) => void q.refetch());
   };
 
-  return { data, isLoading, isError, error, refetch };
+  return { data, isLoading, isError, isSuccess, fetchStatus, error, refetch };
 }

@@ -13,6 +13,7 @@ import { notifyError } from "@/lib/ui/appFeedback";
 import { obtenerEtiquetaRol } from "@/features/admin/domain";
 import type { AppRole } from "@/types/appRole";
 import type { SinAccesoVariant } from "@/features/auth/utils/resolveSinAccesoVariant";
+import { getInicioPorRol } from "@/features/auth/utils/getInicioPorRol";
 
 interface SinAccesoContentProps {
   variant: SinAccesoVariant;
@@ -45,21 +46,6 @@ function useMensaje({ variant, effectiveRole, esAdministrador, from }: Omit<SinA
     );
   }
   return "Tu cuenta está activa, pero todavía no tiene un rol ni una organización asignada. Pide a un administrador de tu empresa que te dé de alta para poder entrar.";
-}
-
-export function getInicioPorRol(role: AppRole | null | undefined): string {
-  switch (role) {
-    case "cliente":
-      return "/portal";
-    case "agente_carga":
-      return "/agente";
-    case "broker":
-      return "/broker";
-    case "super_admin":
-      return "/admin";
-    default:
-      return "/inicio";
-  }
 }
 
 export function SinAccesoMensaje(props: Omit<SinAccesoContentProps, "onRetry" | "retrying">) {

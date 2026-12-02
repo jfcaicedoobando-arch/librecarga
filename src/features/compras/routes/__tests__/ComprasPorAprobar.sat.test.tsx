@@ -55,6 +55,7 @@ vi.mock("@/hooks/shared", async () => ({
   useFiltroUrl: <T,>(_c: string, _v: readonly T[], def: T) => [def, vi.fn()],
   useTextoUrl: (_c: string, def = "") => [def, vi.fn()],
   useIsMobile: () => false,
+  useDocumentTitle: () => {},
 }));
 
 import ComprasPorAprobar from "../ComprasPorAprobar";

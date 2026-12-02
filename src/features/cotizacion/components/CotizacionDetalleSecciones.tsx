@@ -106,17 +106,26 @@ export function CotizacionDetalleAcciones(props: AccionesProps) {
   );
 }
 
+function estaFrenada(
+  estado: AccionesProps["estado"],
+  autorizacionInterna: AccionesProps["autorizacionInterna"],
+  esProspecto: boolean,
+  fiscalPendiente: boolean,
+  faltaTarifaMaritima: boolean,
+) {
+  const { clienteEspecial = false, autorizadaAt = null } = autorizacionInterna ?? {};
+  const bloqueada = !clienteEspecial && requiereAutorizacionParaAvanzar(estado, autorizadaAt);
+  return bloqueada || esProspecto || fiscalPendiente || faltaTarifaMaritima;
+}
+
 function resolverAcciones({ estado, total, rol, creadaPor, usuarioActual, esProspecto,
   requiereAutorizacionCliente = true, tieneEmbarquesVinculados = false,
   puedeAltaCliente = false, tieneOportunidad = false, autorizacionInterna = {}, fiscalPendiente = false,
   faltaTarifaMaritima = false,
 }: AccionesProps) {
-  const { clienteEspecial = false, autorizadaAt = null } = autorizacionInterna;
   const base = accionesCotizacionPermitidas(estado, total, rol, { creadaPor, usuarioActual }, requiereAutorizacionCliente);
-  // Sin autorización interna no se envía ni se acepta desde captura (la base también lo bloquea).
-  const bloqueada = !clienteEspecial && requiereAutorizacionParaAvanzar(estado, autorizadaAt);
   // Fase 3b: un prospecto no sale de borrador; primero se da de alta como cliente.
-  const frenada = bloqueada || esProspecto || fiscalPendiente || faltaTarifaMaritima;
+  const frenada = estaFrenada(estado, autorizacionInterna, esProspecto, fiscalPendiente, faltaTarifaMaritima);
   const acciones = { ...base, enviar: base.enviar && !frenada, aceptar: base.aceptar && !frenada };
   const visibilidad = visibilidadAcciones({
     estado,

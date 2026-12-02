@@ -44,11 +44,7 @@ export const AlertasDemoraCard = memo(function AlertasDemoraCard({
   alertas,
   isLoading,
   rutaVerMas = "/embarques",
-}: {
-  alertas: EmbarqueDashboard[];
-  isLoading: boolean;
-  rutaVerMas?: string;
-}) {
+}: Props & { rutaVerMas?: string }) {
   const navigate = useNavigate();
 
   function renderBody() {

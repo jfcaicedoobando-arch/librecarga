@@ -25,6 +25,7 @@ vi.mock("@/features/cotizacion/services", async () => ({
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: (...a: unknown[]) => notifyError(...a),
   notifySuccess: (...a: unknown[]) => notifySuccess(...a),
+  notifyInfo: vi.fn(),
 }));
 vi.mock("@/lib/supabase/cast", () => ({ fromDb: <T,>(x: T) => x }));
 vi.mock("../handlePaso1Crm", () => ({
@@ -33,6 +34,7 @@ vi.mock("../handlePaso1Crm", () => ({
   campoParaErrorPaso1: (mensaje: string) =>
     mensaje.toLowerCase().includes("cliente") ? "clienteId" : null,
   campoParaPathSchemaPaso1: () => null,
+  esBorradorMaritimoSinTarifa: () => false,
 }));
 
 import { useCotizacionWizardSteps } from "../useCotizacionWizardSteps";

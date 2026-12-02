@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { agruparTiposParaSelector } from "@/features/catalogos/utils/tiposContenedorCanonico";
-import type { TipoContenedorCanonico } from "@/features/catalogos/utils/tiposContenedorCanonico";
+import { agruparTiposParaSelector, type TipoContenedorCanonico } from "@/features/catalogos";
 
 const MOCK_TIPOS: TipoContenedorCanonico[] = [
   {
@@ -11,6 +10,7 @@ const MOCK_TIPOS: TipoContenedorCanonico[] = [
     code: "20DV",
     name: "20' Dry (Standard)",
     created_at: "2026-01-01T00:00:00Z",
+    activo: true,
     idsEquivalentes: ["id-dry-20"],
   },
   {
@@ -18,6 +18,7 @@ const MOCK_TIPOS: TipoContenedorCanonico[] = [
     code: "20GP",
     name: "20' GP",
     created_at: "2026-02-01T00:00:00Z",
+    activo: true,
     idsEquivalentes: ["id-gp-20"],
   },
   {
@@ -25,6 +26,7 @@ const MOCK_TIPOS: TipoContenedorCanonico[] = [
     code: "40HC",
     name: "40' High Cube",
     created_at: "2026-01-01T00:00:00Z",
+    activo: true,
     idsEquivalentes: ["id-hc-40"],
   },
 ];

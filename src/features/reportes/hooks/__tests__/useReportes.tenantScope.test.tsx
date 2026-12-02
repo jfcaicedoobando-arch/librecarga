@@ -15,7 +15,10 @@ vi.mock('@/features/reportes/services', () => ({ fetchReportesResumen: mocks.rep
 vi.mock('@/generators/rentabilidadPdf', () => ({ generarRentabilidadPdf: mocks.pdf }));
 vi.mock('@/generators/exportCsv', () => ({ exportToCsv: mocks.csv }));
 vi.mock('@/lib/ui/appFeedback', () => ({ notifyWarning:vi.fn(),notifySuccess:vi.fn(),notifyError:vi.fn() }));
-vi.mock('@/hooks/shared', async () => ({ usePdfExport: (await import('@/hooks/shared/usePdfExport')).usePdfExport }));
+vi.mock('@/hooks/shared', async () => ({
+  usePdfExport: (await import('@/hooks/shared/usePdfExport')).usePdfExport,
+  usePermissions: () => ({ canViewFinancials: true, role: 'admin' }),
+}));
 import { OrganizationProvider, useOrganization } from '@/lib/contexts/OrganizationContext';
 import { useReportesPageController } from '@/features/reportes/hooks/useReportesPageController';
 import { setAuthSnapshot } from '@/lib/auth/authSnapshot';

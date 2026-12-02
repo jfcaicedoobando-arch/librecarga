@@ -60,7 +60,6 @@ function FreshnessHeader({
       </div>
       {canEdit && (
         <Button size="sm" onClick={onToggleForm} ref={disclosure.trigger}
-          title="Registra Actualizar ETA o Registrar llegada real"
           aria-expanded={disclosure.open} aria-controls={disclosure.id}>
           <Plus className="h-4 w-4 mr-1" aria-hidden /> {disclosure.open ? "Ocultar opciones de registro" : "Registrar Evento"}
         </Button>

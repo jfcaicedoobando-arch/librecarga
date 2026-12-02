@@ -29,6 +29,15 @@ const handleExportarPdf = async (cotizacion: Parameters<typeof import("@/generat
   await generarPdfCotizacion(cotizacion, tasaIva);
 };
 
+function faltaTarifaParaEmail(cotizacion: NonNullable<ReturnType<typeof useCotizacionDetalleState>["cotizacion"]>) {
+  return (
+    cotizacion.modo === "Marítimo" &&
+    cotizacion.tipo_embarque !== "LCL" &&
+    !cotizacion.tarifa_id &&
+    !["CIF", "CFR", "CIP", "CPT", "DAP", "DDP", "DAT"].includes((cotizacion.incoterm ?? "").toUpperCase())
+  );
+}
+
 export default function CotizacionDetalle() {
   const { id } = useParams<{ id: string }>();
   const { effectiveRole } = useAuth();
@@ -108,12 +117,7 @@ export default function CotizacionDetalle() {
               // v13.823.355 (YAGNI r2 · P1): el botón se alinea con la función de
               // correo: prospecto sin oportunidad y estados terminales no envían.
               onEnviarEmail={
-                puedeEnviarEmail && cotizacionEnviablePorCorreo(cotizacion) && !(
-                  cotizacion.modo === "Marítimo" &&
-                  cotizacion.tipo_embarque !== "LCL" &&
-                  !cotizacion.tarifa_id &&
-                  !["CIF", "CFR", "CIP", "CPT", "DAP", "DDP", "DAT"].includes((cotizacion.incoterm ?? "").toUpperCase())
-                )
+                puedeEnviarEmail && cotizacionEnviablePorCorreo(cotizacion) && !faltaTarifaParaEmail(cotizacion)
                   ? () => setEnviarOpen(true)
                   : undefined
               }

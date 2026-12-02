@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
+import type { ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import { buildCarteraColumns, type CarteraRow } from "../carteraColumns";
 
 function renderAccionesCell(row: CarteraRow) {
   const cols = buildCarteraColumns(vi.fn());
   const acciones = cols.find((c) => c.id === "acciones");
-  const Cell = acciones?.cell as (ctx: { row: { original: CarteraRow } }) => JSX.Element | null;
+  const Cell = acciones?.cell as (ctx: { row: { original: CarteraRow } }) => ReactElement | null;
   return render(<>{Cell({ row: { original: row } })}</>);
 }
 

@@ -4,18 +4,13 @@
  */
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { insertProveedor } from "@/features/proveedor/services/proveedoresCrud";
-import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
-import { queryKeys } from "@/lib/query";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
-import { getErrorMessage } from "@/lib/errors";
+import { useAltaRapidaProveedorAgente } from "@/features/costeo/hooks/useAltaRapidaProveedorAgente";
 
 interface Props {
   onCreado: (proveedor: { id: string; nombre: string; pais: string | null }) => void;
@@ -26,37 +21,14 @@ export function AltaRapidaProveedorAgente({ onCreado }: Props) {
   const [nombre, setNombre] = useState("");
   const [pais, setPais] = useState("");
   const [origen, setOrigen] = useState<"Extranjero" | "Nacional">("Extranjero");
-  const { organizationId } = useOrgActiva();
-  const qc = useQueryClient();
 
-  const crear = useMutation({
-    mutationFn: async () => {
-      if (!organizationId) throw new Error("Sin organización activa.");
-      return insertProveedor({
-        nombre: nombre.trim(),
-        tipo: "Agente de Carga",
-        pais: pais.trim() || null,
-        origen_proveedor: origen,
-        organization_id: organizationId,
-      });
-    },
+  const crear = useAltaRapidaProveedorAgente({
     onSuccess: (prov) => {
-      qc.invalidateQueries({ queryKey: queryKeys.costeo.proveedores.porTipo("Agente de Carga") });
-      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
-      notifySuccess(undefined, { title: `Proveedor "${prov.nombre}" creado` });
-      onCreado({ id: prov.id, nombre: prov.nombre, pais: prov.pais ?? null });
+      onCreado(prov);
       setNombre("");
       setPais("");
       setOrigen("Extranjero");
       setAbierto(false);
-    },
-    onError: (e: unknown) => {
-      notifyError(undefined, {
-        title: "No se pudo crear el proveedor",
-        description: getErrorMessage(e),
-        error: e,
-        method: "COSTEO_AGENTE_ALTA_RAPIDA_PROVEEDOR",
-      });
     },
   });
 
@@ -121,7 +93,7 @@ export function AltaRapidaProveedorAgente({ onCreado }: Props) {
           size="sm"
           disabled={nombre.trim().length < 2 || crear.isPending}
           loading={crear.isPending}
-          onClick={() => crear.mutate()}
+          onClick={() => crear.mutate({ nombre, pais, origen })}
         >
           Crear proveedor
         </Button>

@@ -33,11 +33,7 @@ export const ProximosArribosCard = memo(function ProximosArribosCard({
   arribos,
   isLoading,
   rutaVerMas = "/embarques",
-}: {
-  arribos: EmbarqueDashboard[];
-  isLoading: boolean;
-  rutaVerMas?: string;
-}) {
+}: Props & { rutaVerMas?: string }) {
   const navigate = useNavigate();
 
   function renderBody() {

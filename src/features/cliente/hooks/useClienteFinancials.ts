@@ -8,7 +8,7 @@ export function useClienteFinancials(
 ) {
   const includeProfit = options?.includeProfit ?? true;
   return useQuery({
-    queryKey: [...queryKeys.clienteFinancials.byCliente(clienteId), includeProfit],
+    queryKey: queryKeys.clienteFinancials.byCliente(clienteId, includeProfit),
     queryFn: () => fetchClienteFinancials(clienteId!, { includeProfit }),
     enabled: !!clienteId,
   });

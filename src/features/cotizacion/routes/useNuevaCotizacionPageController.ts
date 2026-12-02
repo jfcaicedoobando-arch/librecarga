@@ -122,8 +122,9 @@ export function useNuevaCotizacionPageController() {
   });
   // Pricing aéreo: tarifa sugerida + peso real y volumen de la solicitud.
   const tarifaAerea = searchParams.get("tarifaAerea");
+  const habilitarTarifaAerea = Boolean(tarifaAerea) && !w.cotizacionId && !borradorBloqueaEdicion;
   const prefillTarifa = usePrefillTarifaAerea(w.form, organizationId, tarifaAerea, searchParams.get("solicitud"),
-    Boolean(tarifaAerea) && !w.cotizacionId && !restaurando && !pendienteBorrador);
+    habilitarTarifaAerea);
   // Clientes especiales: el tarifario manda el cliente junto con la tarifa nueva.
   const clientePrefill = searchParams.get("cliente");
   const clienteDisponible = permitePrecargarClienteDeFicha({
@@ -132,14 +133,12 @@ export function useNuevaCotizacionPageController() {
   });
   usePrefillClienteTarifa(w.form, clientePrefill, prefillPricing.estado === "aplicado" || clienteDisponible);
 
-  // B-003 (v13.320.32) — Autoguardado persiste `cotizacionId` en el draft para
-  // que recargar el wizard NO duplique la cotización. Sólo se apaga en modo
-  // edición (initialData) — aquí siempre es alta, así que enabled=true.
+  const autosaveEnabled = Boolean(userId && organizationId) && !draftFinalizado;
   const { flush: flushDraft, lastSavedAt, conflictoExterno, descartarConflicto } = useCotizacionDraftAutosave({
     form: w.form,
     userId,
     organizationId,
-    enabled: Boolean(userId && organizationId) && !draftFinalizado,
+    enabled: autosaveEnabled,
     cotizacionId: w.cotizacionId,
     currentStep: w.currentStep,
     costosInternos: w.costosInternos,

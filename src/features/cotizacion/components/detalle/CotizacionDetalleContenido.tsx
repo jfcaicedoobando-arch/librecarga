@@ -8,7 +8,6 @@ import { HistorialEnviosCard } from "@/features/cotizacion/components/detalle/Hi
 import SeccionCostosInternosPLUnificado from "@/features/cotizacion/components/SeccionCostosInternosPLUnificado";
 import DialogConvertirProspecto from "@/features/cotizacion/components/DialogConvertirProspecto";
 import SeccionMercanciaCotizacionDetalle from "@/features/cotizacion/components/SeccionMercanciaCotizacionDetalle";
-import { esIncotermSinFleteVenta } from "@/features/cotizacion/utils/incotermRules";
 import { CotizacionDetalleEmbarques, CotizacionDetalleAcciones } from "@/features/cotizacion/components/CotizacionDetalleSecciones";
 import { CotizacionDatosGeneralesCard } from "@/features/cotizacion/components/detalle/CotizacionDatosGeneralesCard";
 import { VersionesCotizacionCard } from "@/features/cotizacion/components/detalle/VersionesCotizacionCard";
@@ -25,7 +24,7 @@ import { usePermissions } from "@/hooks/shared";
 import { CotizacionHandover } from "./CotizacionHandover";
 import { CotizacionDetalleResumen } from "./CotizacionDetalleResumen";
 import { fiscalDetalleCotizacion } from "../../domain/fiscalDetalleCotizacion";
-import type { CotizacionDetalleContenidoProps as Props } from "./cotizacionDetalleContenido.types";
+import { faltaTarifaMaritimaFcl, type CotizacionDetalleContenidoProps as Props } from "./cotizacionDetalleContenido.types";
 
 function datosAutorizacion(cotizacion: Props["cotizacion"], clienteEspecial: boolean) {
   return {
@@ -97,7 +96,7 @@ export function CotizacionDetalleContenido({
           onAbrirConvertir={abrirDialogConvertir}
           total={Math.max(totalUSD, totalMXN)}
           fiscalPendiente={fiscalPendiente}
-          faltaTarifaMaritima={cotizacion.modo === "Marítimo" && cotizacion.tipo_embarque !== "LCL" && !cotizacion.tarifa_id && !esIncotermSinFleteVenta(cotizacion.incoterm, cotizacion.modo)}
+          faltaTarifaMaritima={faltaTarifaMaritimaFcl(cotizacion)}
           rol={effectiveRole}
           usuarioActual={user?.id ?? null}
           requiereAutorizacionCliente={autorizacion.requiereAutorizacionCotizacion}

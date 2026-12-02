@@ -32,7 +32,10 @@ DECLARE
   v_mov_id   uuid;
   v_reintento boolean := false;
   v_cta_org  uuid;
+  v_cta_mon  text;
   v_cta_activa boolean;
+  v_cargo    numeric;
+  v_saldo_cta numeric;
 BEGIN
   IF lower(btrim(p_metodo_pago)) IN ('efectivo','01') THEN
     p_cuenta_bancaria_id := NULL;
@@ -64,7 +67,8 @@ BEGIN
   -- rol de sólo lectura sobre cuentas (contador) no veía la fila y el pago
   -- fallaba con LC_PAGO_CUENTA_INEXISTENTE.
   IF p_cuenta_bancaria_id IS NOT NULL THEN
-    SELECT c.org_id, c.esta_activa INTO v_cta_org, v_cta_activa
+    SELECT c.org_id, c.moneda_txt, c.esta_activa
+      INTO v_cta_org, v_cta_mon, v_cta_activa
       FROM public._lock_cuenta_bancaria(p_cuenta_bancaria_id) c;
     IF v_cta_org IS NULL THEN
       RAISE EXCEPTION 'LC_PAGO_CUENTA_INEXISTENTE: la cuenta bancaria no existe o está dada de baja' USING ERRCODE = 'P0001';
@@ -74,6 +78,25 @@ BEGIN
     END IF;
     IF NOT v_cta_activa THEN
       RAISE EXCEPTION 'LC_PAGO_CUENTA_INACTIVA: la cuenta bancaria está inactiva y no admite pagos' USING ERRCODE = 'P0001';
+    END IF;
+
+    v_cargo := p_monto;
+    IF v_cta_mon IS DISTINCT FROM p_moneda THEN
+      IF COALESCE(p_tipo_cambio_usd, 0) <= 0 THEN
+        RAISE EXCEPTION 'LC_PAGO_TC_REQUERIDO: el pago es en % y la cuenta en %, pero el pago no tiene tipo de cambio registrado',
+          p_moneda, v_cta_mon USING ERRCODE = 'P0001';
+      END IF;
+      IF p_moneda = 'USD' AND v_cta_mon = 'MXN' THEN
+        v_cargo := p_monto * p_tipo_cambio_usd;
+      ELSIF p_moneda = 'MXN' AND v_cta_mon = 'USD' THEN
+        v_cargo := p_monto / p_tipo_cambio_usd;
+      END IF;
+    END IF;
+
+    v_saldo_cta := COALESCE(public.saldo_cuenta_bancaria(p_cuenta_bancaria_id), 0);
+    IF ROUND(v_cargo, 2) > ROUND(v_saldo_cta, 2) + 0.005 THEN
+      RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: El saldo disponible de la cuenta (%) es insuficiente para cubrir el pago (%).',
+        ROUND(v_saldo_cta, 2), ROUND(v_cargo, 2) USING ERRCODE = '22023';
     END IF;
   END IF;
 

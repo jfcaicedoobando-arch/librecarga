@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SIDEBAR_CRM_ITEMS, SIDEBAR_SISTEMA_ITEMS } from "@/components/layout/sidebarItems";
-import { ROLE_BUILDERS } from "@/hooks/layout/sidebarRoleBuilders";
+import { ROLE_BUILDERS } from "@/hooks/layout";
 import { ALTA_CLIENTES } from "@/lib/access/permissionMatrix";
 import {
   PROFIT_READ_ROLES,

@@ -11,7 +11,7 @@ import { LayoutList, Rows3, X } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { EstadoFiltro, AprobacionFiltro } from "../routes/CosteoTarifas.helpers";
 import type { ViewMode } from "../routes/useCosteoTarifasPageState";
-import { agruparTiposParaSelector } from "@/features/catalogos/utils/tiposContenedorCanonico";
+import { agruparTiposParaSelector } from "@/features/catalogos";
 
 interface OpcionId { id: string; nombre?: string; name?: string }
 
