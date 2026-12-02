@@ -92,7 +92,7 @@ describe("Moneda original del tarifario", () => {
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Filtrar por vigencia" }), { key: "ArrowDown" });
     fireEvent.keyDown(await screen.findByRole("option", { name: "Vencidas" }), { key: "Enter" });
     expect(await screen.findByText("Sin tarifas vencidas.")).toBeVisible();
-    expect(listarTarifasTarifario).toHaveBeenLastCalledWith("vencidas", expect.any(String));
+    expect(listarTarifasTarifario).toHaveBeenLastCalledWith("vencidas", expect.any(String), null);
   });
 
   it("conserva un grupo y muestra sus rutas aéreas y terrestres con unidad de flete", async () => {

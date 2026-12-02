@@ -27,14 +27,14 @@ describe("P2-A6 · KPI de Operaciones = borradores aprobables", () => {
 });
 
 describe("P2-A1 · filtro 'Vigentes hoy' en servidor", () => {
-  it("exige aprobada y desde <= hoy <= hasta (excluye futuras y pendientes)", async () => {
+  it("exige aprobada y desde <= hoy <= hasta (incluyendo vigente_hasta IS NULL, excluye futuras y pendientes)", async () => {
     mock.setTableResult("costeo_tarifas", { data: [], error: null });
     await fetchCosteoTarifas("org", { estado: "vigente" });
     expect(ops()).toEqual(expect.arrayContaining([
       ["eq", "estado", "vigente"],
       ["eq", "estado_aprobacion", "vigente"],
       ["lte", "vigente_desde", "2026-09-24"],
-      ["gte", "vigente_hasta", "2026-09-24"],
+      ["or", "vigente_hasta.is.null,vigente_hasta.gte.2026-09-24"],
     ]));
   });
   it("'Todas' no filtra por vigencia (programadas siguen visibles)", async () => {

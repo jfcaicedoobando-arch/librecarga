@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    let query = auth.adminClient
+    const query = auth.adminClient
       .from("facturas")
       .select(`
         id, numero, cliente_id, cliente_nombre, total, moneda, fecha_vencimiento,

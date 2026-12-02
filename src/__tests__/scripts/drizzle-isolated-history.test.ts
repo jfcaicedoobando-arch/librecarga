@@ -147,6 +147,7 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0122_arquitectura_captura_conciliacion_portal.sql",
       "0123_correcciones_auditoria_integral.sql",
       "0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql",
+      "0125_conciliar_movimiento_pago_auth_error.sql",
     ]);
     expect(readIsolatedDrizzleReplay().size).toBe(102);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
