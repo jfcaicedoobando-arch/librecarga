@@ -8,7 +8,7 @@ import { useContenedoresEmbarque } from "@/features/embarques/hooks/useContenedo
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useStableRequestId } from "@/lib/idempotency";
 import {
   getSiguienteEstado,
@@ -68,6 +68,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
 
   const [warnCierreOpen, setWarnCierreOpen] = useState(false);
   const [warnDocsOpen, setWarnDocsOpen] = useState(false);
+  const fechaPendiente = useRef<string | undefined>(undefined);
   const [blockDocsOpen, setBlockDocsOpen] = useState(false);
   const [blockFechaLlegadaOpen, setBlockFechaLlegadaOpen] = useState(false);
 
@@ -150,7 +151,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
     });
     if (bloqueo === "block_docs") { setBlockDocsOpen(true); return false; }
     if (bloqueo === "block_fecha_llegada") { setBlockFechaLlegadaOpen(true); return false; }
-    if (bloqueo === "warn_docs") { setWarnDocsOpen(true); return false; }
+    if (bloqueo === "warn_docs") { fechaPendiente.current = fechaEntrega; setWarnDocsOpen(true); return false; }
     if (bloqueo === "gate_cierre") {
       notifyError(undefined, {
         title: cierre.motivo === "rol"
@@ -173,7 +174,9 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
     if (!embarque) return;
     const siguiente = getSiguienteEstado(embarque.estado);
     if (!siguiente) return;
-    await ejecutarAvance(siguiente);
+    const fecha = fechaPendiente.current;
+    fechaPendiente.current = undefined;
+    await ejecutarAvance(siguiente, fecha);
   }, [embarque, ejecutarAvance]);
 
   return {

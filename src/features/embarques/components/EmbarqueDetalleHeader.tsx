@@ -168,8 +168,8 @@ export function EmbarqueDetalleHeader({
         isPending={avanzarEstado.isPending}
         cerrar={() => setCapturaEntrega(false)}
         confirmar={async (fecha) => {
-          const ok = await handleAvanzarEstado(fecha);
-          if (ok) setCapturaEntrega(false);
+          await handleAvanzarEstado(fecha);
+          setCapturaEntrega(false);
         }}
       />}
 
