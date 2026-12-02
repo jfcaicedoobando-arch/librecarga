@@ -17,15 +17,17 @@ export interface TarifaParaPricing {
   naviera: string | null;
 }
 
-export async function listarTarifasParaPricing(): Promise<TarifaParaPricing[]> {
+export async function listarTarifasParaPricing(organizationId: string | null): Promise<TarifaParaPricing[]> {
+  if (!organizationId) return [];
   const hoy = hoyMx();
   const { data, error } = await supabase
     .from("costeo_tarifas")
     .select("id, naviera_id, moneda, flete_base, transit_time_dias, costeo_agentes(nombre), navieras(name)")
+    .eq("organization_id", organizationId)
     .eq("estado", "vigente")
     .eq("estado_aprobacion", "vigente")
     .lte("vigente_desde", hoy)
-    .gte("vigente_hasta", hoy)
+    .or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`)
     .order("flete_base", { ascending: true })
     .limit(100);
   if (error) throw error;

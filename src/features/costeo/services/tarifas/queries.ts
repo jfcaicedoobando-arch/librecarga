@@ -59,7 +59,8 @@ export async function fetchCosteoTarifas(
     // siguen visibles en "Todas".
     const hoy = todayLocalISO();
     q = q.eq("estado", "vigente").eq("estado_aprobacion", "vigente")
-      .lte("vigente_desde", hoy).gte("vigente_hasta", hoy);
+      .lte("vigente_desde", hoy)
+      .or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`);
   } else if (filters.estado && filters.estado !== "todas") {
     q = q.eq("estado", filters.estado);
   }

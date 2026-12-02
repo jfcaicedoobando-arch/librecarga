@@ -41,7 +41,7 @@ export async function listarTarifasTerrestresSugeridas(
       .select("id, submodalidad, tipo_unidad, origen_cp, origen_ciudad, destino_cp, destino_ciudad, flete_base, minimo, moneda, vigente_hasta, transit_time_dias")
       .eq("organization_id", organizationId).eq("modo", "Terrestre").eq("submodalidad", c.submodalidad)
       .eq("estado", "vigente").eq("estado_aprobacion", "vigente")
-      .lte("vigente_desde", fecha).gte("vigente_hasta", fecha)
+      .lte("vigente_desde", fecha).or(`vigente_hasta.is.null,vigente_hasta.gte.${fecha}`)
       .order("flete_base").order("id").range(desde, hasta),
   );
   return (data ?? []).filter((t) => coincideTerrestre(t, c)).slice(0, 20).map((t) => ({

@@ -9,7 +9,7 @@ export const crmReportesKeys = {
 
 export const crmPricingKeys = {
   all: ["crm", "pricing"] as const,
-  tarifas: ["crm", "pricing", "tarifas"] as const,
+  tarifas: (organizationId: string | null | undefined) => ["crm", "pricing", "tarifas", organizationId ?? null] as const,
   usuarios: ["crm", "pricing", "usuarios"] as const,
   bandejas: ["crm", "pricing", "bandeja"] as const,
   bandeja: (estado: string, pagina: number) => ["crm", "pricing", "bandeja", estado, pagina] as const,

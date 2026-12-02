@@ -8,6 +8,9 @@
  * ocultar al embarque del hueco (antes bastaba con `factura_pdf_url`).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { ESTADOS_EMBARQUE_NO_CONTABLES } from "@/features/embarques/domain/estadosContables";
+import { fetchInChunks } from "@/lib/supabase/chunkedIn";
+import { aplicarCursor, leerPaginasPorClave } from "@/lib/supabase/paginadoPorClave";
 import { FACTURA_ESTADOS_VIVOS_HUECO, HUECO_ETA_CORTE_ISO } from "./constants";
 
 export interface EmbarqueHuecoRow {
@@ -45,22 +48,32 @@ export async function fetchEmbarquesParaHueco(
   organizationId: string | null,
   limiteEtaIso: string,
 ): Promise<EmbarqueHuecoRow[]> {
-  let q = supabase
-    .from("embarques")
-    .select(
-      "id, expediente, cliente_nombre, operador, etd, eta, bl_master, bl_house, tipo_cambio_usd, tipo_cambio_eur",
-    )
-    .is("deleted_at", null)
-    .not("eta", "is", null)
-    .gte("eta", HUECO_ETA_CORTE_ISO)
-    .lte("eta", limiteEtaIso)
-    .eq("facturado_historico", false)
-    .order("eta", { ascending: true });
+  const filas = await leerPaginasPorClave(
+    "hueco.embarques",
+    (despues, lote) => {
+      let q = supabase
+        .from("embarques")
+        .select(
+          "id, expediente, cliente_nombre, operador, etd, eta, bl_master, bl_house, tipo_cambio_usd, tipo_cambio_eur",
+        )
+        .is("deleted_at", null)
+        .not("eta", "is", null)
+        .gte("eta", HUECO_ETA_CORTE_ISO)
+        .lte("eta", limiteEtaIso)
+        .eq("facturado_historico", false)
+        .not("estado", "in", `(${ESTADOS_EMBARQUE_NO_CONTABLES.join(",")})`)
+        .order("id", { ascending: true })
+        .limit(lote);
 
-  if (organizationId) q = q.eq("organization_id", organizationId);
-  const { data, error } = await q;
-  if (error) throw error;
-  return data ?? [];
+      if (organizationId) q = q.eq("organization_id", organizationId);
+      return aplicarCursor(q, ["id"], despues);
+    },
+    (fila) => [fila.id],
+  );
+
+  return filas.sort(
+    (a, b) => (a.eta ?? "\uffff").localeCompare(b.eta ?? "\uffff") || a.id.localeCompare(b.id),
+  );
 }
 
 /**
@@ -72,12 +85,6 @@ export async function fetchConceptosVentaDeEmbarques(
   ids: string[],
 ): Promise<ConceptoVentaConMonto[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await supabase
-    .from("conceptos_venta")
-    .select("embarque_id, total, moneda, estado_facturacion, proforma_id, proformas(estado_proforma, deleted_at)")
-    .in("embarque_id", ids)
-    .is("deleted_at", null);
-  if (error) throw error;
   type Row = {
     embarque_id: string;
     total: number | null;
@@ -86,9 +93,17 @@ export async function fetchConceptosVentaDeEmbarques(
     proforma_id: string | null;
     proformas: { estado_proforma: string | null; deleted_at: string | null } | null;
   };
-  // SAFE-CAST: Supabase infiere `proformas` como Json | null en el inner select;
-  // el tipo `Row` describe la forma real de la respuesta y se valida por acceso a campos.
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = await fetchInChunks(ids, async (lote) => {
+    const { data, error } = await supabase
+      .from("conceptos_venta")
+      .select("embarque_id, total, moneda, estado_facturacion, proforma_id, proformas(estado_proforma, deleted_at)")
+      .in("embarque_id", lote)
+      .is("deleted_at", null);
+    if (error) throw error;
+    // SAFE-CAST: Supabase infiere `proformas` como Json | null en el inner select;
+    // el tipo `Row` describe la forma real de la respuesta y se valida por acceso a campos.
+    return (data ?? []) as unknown as Row[];
+  });
   return rows.map((r) => ({
     embarque_id: r.embarque_id,
     total: r.total,

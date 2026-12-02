@@ -79,7 +79,13 @@ const columns = defineColumns<FilaTarifario>([
   { id: "otros", header: "Otras tarifas", cell: ({ row }) => <OtrasTarifas fila={row.original} /> },
 ]);
 
-export function TarifasBaseTab({ puedeEditar }: { puedeEditar: boolean }) {
+export function TarifasBaseTab({
+  puedeEditar,
+  organizationId = null,
+}: {
+  puedeEditar: boolean;
+  organizationId?: string | null;
+}) {
   const [filtro, setFiltro] = useState<FiltroVigencia>("vigentes");
   const [texto, setTexto] = useState("");
   const [nueva, setNueva] = useState(false);
@@ -87,8 +93,8 @@ export function TarifasBaseTab({ puedeEditar }: { puedeEditar: boolean }) {
   const [extraer, setExtraer] = useState(false);
   const hoy = hoyMx();
   const q = useQuery({
-    queryKey: costeo.tarifario.tarifas(filtro, hoy),
-    queryFn: () => listarTarifasTarifario(filtro, hoy),
+    queryKey: costeo.tarifario.tarifas(filtro, hoy, organizationId),
+    queryFn: () => listarTarifasTarifario(filtro, hoy, organizationId),
   });
   const etiquetaFiltro = FILTROS_VIGENCIA.find((f) => f.valor === filtro)?.etiqueta ?? "";
   const filas = useMemo(() => {

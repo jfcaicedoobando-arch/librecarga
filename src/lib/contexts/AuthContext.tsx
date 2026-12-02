@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQueryClient } from "@tanstack/react-query";
 import { notifyWarning } from "@/lib/ui/appFeedback";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
+import { resolveEffectiveRole } from "@/lib/auth/effectiveRole";
 import type { User } from "@supabase/supabase-js";
 
 import type { AppRole } from "@/types/appRole";
@@ -70,10 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // effectiveRole: orgRole para usuarios regulares, rol global para super_admin.
   // M1 — `super_admin` es un rol de plataforma: nunca puede otorgarse desde
   // `organization_members`, así que se ignora si aparece como orgRole.
-  const orgRoleSeguro: AppRole | null =
-    profile.orgRole === "super_admin" ? null : profile.orgRole ?? null;
-  const effectiveRole: AppRole | null =
-    profile.role === "super_admin" ? profile.role : orgRoleSeguro ?? profile.role;
+  const effectiveRole: AppRole | null = resolveEffectiveRole(profile.role, profile.orgRole);
 
   // Snapshot global de la sesión para consumirla fuera del árbol React (errorReport).
   setAuthSnapshot(buildAuthSnapshot(user, profile, loading ? null : effectiveRole));

@@ -3,7 +3,7 @@
  * Extraído de `index.ts` para mantener ambos archivos bajo 200 líneas.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrapOr } from "@/lib/supabase/response";
+import { unwrap } from "@/lib/supabase/response";
 import { CAP_LISTA } from "@/constants/queryCaps";
 
 export interface AgenteTarifaRow {
@@ -72,7 +72,7 @@ function nombresRelacionesTarifa(r: RawTarifaAgente) {
 
 /** Lista todas las tarifas del agente autenticado (cualquier estado_aprobacion). */
 export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
-  const data = await unwrapOr(
+  const data = await unwrap(
     supabase
       .from("costeo_tarifas")
       .select(`
@@ -90,10 +90,9 @@ export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
     `)
       .order("vigente_desde", { ascending: false })
       .limit(CAP_LISTA),
-    [],
   );
   // SAFE-CAST: alias de relaciones — el cliente generado infiere never en joins anidados.
-  return (data as unknown as RawTarifaAgente[]).map((r) => ({
+  return ((data ?? []) as unknown as RawTarifaAgente[]).map((r) => ({
     id: r.id,
     ruta_id: r.ruta_id,
     naviera_id: r.naviera_id,

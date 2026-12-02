@@ -45,7 +45,7 @@ function activeQueries() {
     opciones: observe(keys.opciones("s1")), respuestas: observe(keys.tarifasRespuesta("s1")),
     otraSolicitud: observe(keys.solicitud("s2")), otraOportunidad: observe(keys.oportunidad("o2")),
     otrasOpciones: observe(keys.opciones("s2")), otrasRespuestas: observe(keys.tarifasRespuesta("s2")),
-    usuarios: observe(keys.usuarios), tarifas: observe(keys.tarifas),
+    usuarios: observe(keys.usuarios), tarifas: observe(keys.tarifas("org1")),
     adjuntos: observe(["crm", "pricing", "adjuntos", "s2"]),
     respondidas: observe(LLAVE_SOLICITUD_RESPONDIDA),
   };

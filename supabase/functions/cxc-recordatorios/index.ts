@@ -68,7 +68,21 @@ Deno.serve(async (req) => {
     const { auth, isGlobalAdmin, callerOrgId } = authResult;
 
     const body = (await req.json().catch(() => ({}))) as Body;
-    const effectiveOrgId = isGlobalAdmin ? body.organization_id : callerOrgId;
+    let effectiveOrgId = isGlobalAdmin ? body.organization_id : callerOrgId;
+    if (isGlobalAdmin && !effectiveOrgId) {
+      const { data: activa } = await auth.adminClient
+        .from("super_admin_org_activa")
+        .select("organization_id")
+        .eq("user_id", auth.userId)
+        .maybeSingle();
+      effectiveOrgId = (activa as { organization_id?: string } | null)?.organization_id ?? undefined;
+    }
+    if (!effectiveOrgId) {
+      return new Response(
+        JSON.stringify({ error: "Se requiere organization_id o una organización activa seleccionada" }),
+        { status: 400, headers: { ...cors, "Content-Type": "application/json" } },
+      );
+    }
 
     let query = auth.adminClient
       .from("facturas")
@@ -77,11 +91,10 @@ Deno.serve(async (req) => {
         pagos_factura(monto_aplicado_factura, deleted_at),
         factura_notas_credito(monto, estado, deleted_at)
       `)
+      .eq("organization_id", effectiveOrgId)
       .in("estado", ["Emitida", "Parcialmente pagada", "Vencida"])
       .is("deleted_at", null)
       .limit(5000);
-
-    if (effectiveOrgId) query = query.eq("organization_id", effectiveOrgId);
 
     const { data, error } = await query;
     if (error) throw error;

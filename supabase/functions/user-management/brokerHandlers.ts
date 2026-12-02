@@ -9,6 +9,7 @@ import type { HandlerCtx, AdminAccess } from "./handlers.ts";
 import { resolveRedirectTo } from "./clientHandlers.ts";
 import { mensajeSeguro } from "./errores.ts";
 import { validarAltaBroker } from "./brokerValidacion.ts";
+import { escapeLikeLiteral } from "./reinvitacion.ts";
 
 const LC_BROKER_CUENTA_NO_REINVITABLE =
   "LC_BROKER_CUENTA_NO_REINVITABLE: Ese correo ya tiene una cuenta que no es de broker. Usa otro correo.";
@@ -19,7 +20,7 @@ async function cuentaExistente(
   email: string,
 ): Promise<{ userId: string | null; bloqueada: boolean }> {
   const { data: u } = await adminClient
-    .schema("auth").from("users").select("id").ilike("email", email).maybeSingle();
+    .schema("auth").from("users").select("id").ilike("email", escapeLikeLiteral(email)).maybeSingle();
   const userId = (u as { id?: string } | null)?.id ?? null;
   if (!userId) return { userId: null, bloqueada: false };
   const { data: roles } = await adminClient.from("user_roles").select("role").eq("user_id", userId);
@@ -69,7 +70,7 @@ export async function handleInviteBroker(ctx: HandlerCtx, admin: AdminAccess): P
   }
 
   const { data: dup } = await adminClient
-    .from("crm_brokers").select("id").eq("organization_id", organization_id).ilike("email", email).maybeSingle();
+    .from("crm_brokers").select("id").eq("organization_id", organization_id).ilike("email", escapeLikeLiteral(email)).maybeSingle();
   if (dup) {
     log.finish(409, "broker_duplicado", { organization_id });
     return errorResponse("LC_BROKER_DUPLICADO: Ese correo ya está dado de alta como broker.", 409, cors);

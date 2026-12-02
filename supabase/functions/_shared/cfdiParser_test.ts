@@ -231,3 +231,11 @@ Deno.test("decodeXmlEntities no re-decodifica secuencias generadas", async () =>
   assertEquals(decodeXmlEntities("&#38;"), "&");
   assertEquals(decodeXmlEntities("sin entidades"), "sin entidades");
 });
+
+Deno.test("parseCfdi soporta atributos XML con comillas simples", () => {
+  const x = SAMPLE_ENTIDADES.replace(/"([^"]*)"/g, "'$1'");
+  const r = parseCfdi(x);
+  assertEquals(r.uuid, "11111111-2222-3333-4444-555555555555");
+  assertEquals(r.emisor.rfc, "AL&0807074L5");
+  assertEquals(r.total, 116);
+});

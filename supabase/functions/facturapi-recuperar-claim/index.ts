@@ -9,7 +9,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { getFacturapiClient } from "../_shared/facturapiClient.ts";
-import { authorizeOrgRole, ROLES_COBRANZA_FISCAL, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
 import { recuperarFacturaIsr } from "./recuperarIsr.ts";
 import { recuperarNotaIsr } from "./recuperarNotaIsr.ts";
@@ -188,17 +188,14 @@ Deno.serve(wrapEdgeHandler("facturapi-recuperar-claim", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
+    global: { headers: { Authorization: auth.authHeader } },
     auth: { persistSession: false },
   });
-
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
-  if (userErr || !userData.user) return json({ error: "unauthorized" }, 401);
-  const user = { id: userData.user.id, email: userData.user.email };
+  const user = { id: auth.userId, email: auth.email };
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
 

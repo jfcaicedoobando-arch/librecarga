@@ -24,7 +24,7 @@ export default function CosteoTarifario() {
             Cargos locales en México (revalidación)
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="tarifas"><TarifasBaseTab puedeEditar={puedeEditar} /></TabsContent>
+        <TabsContent value="tarifas"><TarifasBaseTab puedeEditar={puedeEditar} organizationId={organizationId} /></TabsContent>
         <TabsContent value="fob"><CargosTab tipo="fob" orgId={organizationId} puedeEditar={puedeEditar} /></TabsContent>
         <TabsContent value="locales"><CargosTab tipo="locales" orgId={organizationId} puedeEditar={puedeEditar} /></TabsContent>
       </Tabs>

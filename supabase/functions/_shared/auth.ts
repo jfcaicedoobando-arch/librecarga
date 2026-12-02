@@ -5,6 +5,7 @@ declare const Deno: { env: { get(key: string): string | undefined } };
 
 export interface AuthContext {
   userId: string;
+  email?: string;
   authHeader: string;
   anonClient: SupabaseClient;
   adminClient: SupabaseClient;
@@ -32,13 +33,15 @@ async function verificarUsuario(
   anonClient: SupabaseClient,
   token: string,
   log?: Logger,
-): Promise<string> {
+): Promise<{ userId: string; email?: string }> {
   let userId: string | undefined;
+  let email: string | undefined;
   let ultimoError: unknown = null;
   for (let intento = 1; intento <= 2; intento++) {
     const { data, error } = await anonClient.auth.getUser(token);
     if (!error && data?.user?.id) {
       userId = data.user.id;
+      email = data.user.email ?? undefined;
       break;
     }
     ultimoError = error;
@@ -60,7 +63,7 @@ async function verificarUsuario(
       "503:No pudimos validar tu sesión en este momento. Intenta de nuevo en unos segundos.",
     );
   }
-  return userId;
+  return { userId, email };
 }
 
 /**
@@ -83,12 +86,35 @@ export async function authenticate(req: Request, log?: Logger): Promise<AuthCont
   });
 
   const token = authHeader.replace("Bearer ", "");
-  const userId = await verificarUsuario(anonClient, token, log);
+  const { userId, email } = await verificarUsuario(anonClient, token, log);
 
   log?.setUserId(userId);
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
-  return { userId, authHeader, anonClient, adminClient };
+  return { userId, email, authHeader, anonClient, adminClient };
+}
+
+/**
+ * Envuelve `authenticate(req)` devolviendo directamente una `Response` 401/503
+ * para endpoints que usan `makeJson(req)` y propagan errores inesperados a `wrapEdgeHandler`.
+ */
+export async function authenticateOrRespond(
+  req: Request,
+  respond: (body: Record<string, unknown>, status: number) => Response,
+  unauthorizedMessage = "No autorizado",
+): Promise<AuthContext | Response> {
+  try {
+    return await authenticate(req);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.startsWith("503:")) {
+      return respond({ error: "auth_unavailable", message: msg.slice(4) }, 503);
+    }
+    if (msg.startsWith("401:")) {
+      return respond({ error: "unauthorized", message: unauthorizedMessage }, 401);
+    }
+    throw err;
+  }
 }
 
 /**

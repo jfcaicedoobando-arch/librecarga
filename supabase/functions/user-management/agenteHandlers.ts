@@ -5,7 +5,7 @@
  */
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
-import { validarReinvitacionPortal } from "./reinvitacion.ts";
+import { escapeLikeLiteral, validarReinvitacionPortal } from "./reinvitacion.ts";
 import type { HandlerCtx, AdminAccess } from "./handlers.ts";
 import { resolveRedirectTo } from "./clientHandlers.ts";
 // Ola 14 · R5EF-01: mismo catálogo LC_* que inviteHandler.ts (R4EF-01); el
@@ -58,7 +58,7 @@ async function inviteOrLinkUser(
     .schema("auth")
     .from("users")
     .select("id, email")
-    .ilike("email", email)
+    .ilike("email", escapeLikeLiteral(email))
     .maybeSingle();
 
   if (existing) {
@@ -96,7 +96,7 @@ async function createOrResetUserWithPassword(
     .schema("auth")
     .from("users")
     .select("id")
-    .ilike("email", email)
+    .ilike("email", escapeLikeLiteral(email))
     .maybeSingle();
 
   if (existing) {

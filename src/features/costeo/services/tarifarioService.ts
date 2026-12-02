@@ -70,11 +70,16 @@ export function estadoVigencia(
   return "vigente";
 }
 
-export async function listarTarifasTarifario(filtro: FiltroVigencia, hoy: string): Promise<TarifaTarifario[]> {
+export async function listarTarifasTarifario(
+  filtro: FiltroVigencia,
+  hoy: string,
+  organizationId?: string | null,
+): Promise<TarifaTarifario[]> {
   const data = await leerTodasLasPaginas("costeo.tarifario", (desde, hasta) => {
     let q = supabase.from("costeo_tarifas").select(COLS).eq("estado", "vigente")
       .eq("estado_aprobacion", "vigente")
       .order("vigente_hasta", { ascending: false }).order("id");
+    if (organizationId) q = q.eq("organization_id", organizationId);
     if (filtro === "vigentes") {
       q = q.or(`vigente_desde.is.null,vigente_desde.lte.${hoy}`).or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`);
     } else if (filtro === "proximas") {

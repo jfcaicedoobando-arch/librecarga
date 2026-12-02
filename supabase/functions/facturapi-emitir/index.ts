@@ -15,7 +15,7 @@ import { wrapEdgeHandler } from "../_shared/sentry.ts";
 // el test arquitectónico lo detecte; la API key real se inyecta al SDK vía
 // `getFacturapiClient`.
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
-import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient } from "../_shared/facturapiClient.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
 import { loadFactura, validarFacturaTimbrable, claimFactura, resolverSustitucion, emitirYActualizar, ESTADOS_FACTURA_TIMBRABLES } from "./emitir.ts";
@@ -92,17 +92,14 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed", message: "Método no permitido." }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized", message: "Tu sesión expiró. Vuelve a iniciar sesión e intenta de nuevo." }, 401);
+  const auth = await authenticateOrRespond(req, json, "Tu sesión expiró. Vuelve a iniciar sesión e intenta de nuevo.");
+  if (auth instanceof Response) return auth;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
+    global: { headers: { Authorization: auth.authHeader } },
     auth: { persistSession: false },
   });
-
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
-  if (userErr || !userData.user) return json({ error: "unauthorized", message: "Tu sesión expiró. Vuelve a iniciar sesión e intenta de nuevo." }, 401);
-  const user = { id: userData.user.id, email: userData.user.email ?? "" };
+  const user = { id: auth.userId, email: auth.email ?? "" };
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   if (!body.factura_id) return json({ error: "factura_id_required", message: "No se recibió la factura a timbrar. Recarga la página e intenta de nuevo." }, 400);

@@ -27,7 +27,7 @@ export const LC_CUENTA_NO_REINVITABLE =
   "de esta organización. Pide a la persona que inicie sesión con su cuenta " +
   "actual o usa otro correo.";
 
-function escapeLikeLiteral(val: string): string {
+export function escapeLikeLiteral(val: string): string {
   return val.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
