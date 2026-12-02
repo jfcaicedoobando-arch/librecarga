@@ -17,14 +17,13 @@ Deno.test("helpers exporta la API consumida por index.ts", () => {
 });
 
 Deno.test("facturapi-cancelar: requiere Authorization header (401 si falta)", () => {
-  // Sin esto cualquiera podría cancelar CFDIs ajenos.
-  assertStringIncludes(indexSource, 'req.headers.get("Authorization")');
-  assertStringIncludes(indexSource, '"unauthorized"');
+  // Sin esto cualquiera podría cancelar CFDIs ajenos (delegado a authenticateOrRespond).
+  assertStringIncludes(indexSource, "authenticateOrRespond(req, json)");
 });
 
-Deno.test("facturapi-cancelar: usa supabase.auth.getUser para validar JWT", () => {
+Deno.test("facturapi-cancelar: usa authenticateOrRespond (getUser + reintento 503) para validar JWT", () => {
   // Defensa en profundidad además del header presence.
-  assertStringIncludes(indexSource, "supabase.auth.getUser()");
+  assertStringIncludes(indexSource, "authenticateOrRespond");
 });
 
 Deno.test("facturapi-cancelar: registra fallo en bitacora_actividad si Facturapi rechaza", () => {

@@ -20,14 +20,13 @@ Deno.test("facturapi-emitir: rechaza método != POST (405)", () => {
 });
 
 Deno.test("facturapi-emitir: requiere Authorization header (401 si falta)", () => {
-  // Sin esto cualquiera podría timbrar facturas ajenas.
-  assertStringIncludes(indexSource, 'req.headers.get("Authorization")');
-  assertStringIncludes(indexSource, '"unauthorized"');
+  // Sin esto cualquiera podría timbrar facturas ajenas (delegado a authenticateOrRespond).
+  assertStringIncludes(indexSource, "authenticateOrRespond(req, json");
 });
 
-Deno.test("facturapi-emitir: valida JWT con supabase.auth.getUser (no sólo header presence)", () => {
+Deno.test("facturapi-emitir: valida JWT con authenticateOrRespond (getUser + reintento 503)", () => {
   // Defensa en profundidad: header puede estar pero ser inválido.
-  assertStringIncludes(indexSource, "supabase.auth.getUser()");
+  assertStringIncludes(indexSource, "authenticateOrRespond");
 });
 
 Deno.test("facturapi-emitir: rechaza factura_id ausente (400)", () => {
@@ -51,7 +50,7 @@ Deno.test("facturapi-emitir: orden estricto auth → load → resolve key → em
   // `emitir.ts`; el handler debe orquestar en este orden exacto. Tras la
   // extracción de `prepararEmision` (lint de complejidad), el orden se verifica
   // por las LLAMADAS del handler, no por la posición de las definiciones.
-  const authIdx = indexSource.indexOf("supabase.auth.getUser");
+  const authIdx = indexSource.indexOf("authenticateOrRespond(");
   const preparaIdx = indexSource.indexOf("prepararEmision(supabase,");
   const resolveIdx = indexSource.indexOf("getFacturapiClient(");
   const emitirIdx = indexSource.indexOf("emitirYActualizar(");
