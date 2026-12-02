@@ -120,6 +120,7 @@ export const HISTORY = [
   { file: '0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql', sha256: '84e652a4f72992e4e9017bb5470449a0eb87531ce16ff0935f3e0e3052aa5a37', eligibleName: '20261130223925_replay_crm_vincular_adopta_moneda_oportunidad_vacia.sql' },
   { file: '0125_conciliar_movimiento_pago_auth_error.sql', sha256: '0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4', eligibleName: '20261202020000_replay_conciliar_movimiento_pago_auth_error.sql' },
   { file: '0126_conciliar_movimiento_pago_auth_error.sql', sha256: '0df7f335770c97c9532b81abb6cb82453ce844213ad628125c3094fb45848ae4', eligibleName: '20261202032312_replay_conciliar_movimiento_pago_auth_error_0126.sql' },
+  { file: '0127_cxp_pago_bloqueo_sobregiro.sql', sha256: '9c33a1168cae66befe3539455bcc71c028892dc5d1ddd9fcc5e4f24370989cf7', eligibleName: '20261202040000_replay_cxp_pago_bloqueo_sobregiro.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

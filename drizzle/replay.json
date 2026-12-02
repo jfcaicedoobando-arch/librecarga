@@ -1000,5 +1000,13 @@
       "0126_conciliar_movimiento_pago_auth_error.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0127_cxp_pago_bloqueo_sobregiro.sql",
+    "sha256": "9c33a1168cae66befe3539455bcc71c028892dc5d1ddd9fcc5e4f24370989cf7",
+    "replays": [
+      "0127_cxp_pago_bloqueo_sobregiro.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
