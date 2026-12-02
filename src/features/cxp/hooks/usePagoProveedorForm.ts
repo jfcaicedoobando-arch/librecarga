@@ -13,7 +13,7 @@ import type { FacturaCxP } from "@/features/cxp/services";
 import { metodosFor } from "@/features/cxp/components/pagoProveedorHelpers";
 import { todayLocalISO } from "@/lib/date/today";
 import { tcValido } from "@/lib/financial/tcValido";
-import { useCuentasBancarias } from "@/features/tesoreria";
+import { useCuentasBancarias, useSaldosCuentas } from "@/features/tesoreria";
 import { saldoDisponiblePago } from "@/features/cxp/services/pagoProveedorValidaciones";
 import { banderasMonedaPago, facturaSaldoInput } from "./usePagoProveedorForm.saldoInput";
 import { usePagoProveedorDerivados } from "./usePagoProveedorForm.derivados";
@@ -47,13 +47,17 @@ export function usePagoProveedorForm(
   // R6-N1: cuenta bancaria de donde sale el pago (genera el movimiento bancario).
   const consultaCuentas = useCuentasBancarias(true);
   const cuentas = consultaCuentas.data ?? [];
+  const consultaSaldosCuentas = useSaldosCuentas();
 
+  // MNY: qué campos con precarga automática tocó el usuario (aviso de descarte).
+  const { tocados, marcar } = useCamposTocadosPago(open, pagoEditarId);
 
   // MNY: en efectivo NO se usa cuenta bancaria (no hay salida de banco).
   const requiereCuenta = metodo !== "Efectivo";
 
   const { cuentasDeMoneda, cuentaSeleccionada } = useCuentaPagoSeleccionada({
     cuentas, moneda, open, cuentaId, setCuentaId, pagoEditarId, requiereCuenta,
+    cuentaTocada: tocados.cuentaId,
   });
 
 
@@ -145,8 +149,28 @@ export function usePagoProveedorForm(
     esUsdPagadoEnMxn, modo, montoOriginalEnMonedaFactura,
   });
 
-  // MNY: qué campos con precarga automática tocó el usuario (aviso de descarte).
-  const { tocados, marcar } = useCamposTocadosPago(open, pagoEditarId);
+  const saldoCuentaSeleccionada = useMemo(() => {
+    if (!requiereCuenta || !cuentaId) return null;
+    const match = (consultaSaldosCuentas.data ?? []).find((c) => c.id === cuentaId);
+    return match ? match.saldo : null;
+  }, [requiereCuenta, cuentaId, consultaSaldosCuentas.data]);
+
+  const montoEnMonedaCuenta = useMemo(() => {
+    if (!requiereCuenta || !cuentaSeleccionada || !Number.isFinite(montoNum) || montoNum <= 0) return null;
+    if (moneda === cuentaSeleccionada.moneda) return montoNum;
+    if (moneda === "USD" && cuentaSeleccionada.moneda === "MXN" && tcNum) return montoNum * tcNum;
+    if (moneda === "MXN" && cuentaSeleccionada.moneda === "USD" && tcNum) return montoNum / tcNum;
+    return null;
+  }, [requiereCuenta, cuentaSeleccionada, montoNum, moneda, tcNum]);
+
+  const sobregiro = Boolean(
+    requiereCuenta &&
+      cuentaSeleccionada &&
+      saldoCuentaSeleccionada !== null &&
+      montoEnMonedaCuenta !== null &&
+      montoEnMonedaCuenta > saldoCuentaSeleccionada + 0.005,
+  );
+
   const setTcUi = useCallback((v: string) => { marcar("tc"); setTcManual(v); }, [marcar, setTcManual]);
   const setDiffUi = useCallback((v: string) => { marcar("diffMxn"); setDiffManual(v); }, [marcar, setDiffManual]);
   const setCuentaIdUi = useCallback((v: string) => { marcar("cuentaId"); setCuentaId(v); }, [marcar, setCuentaId]);
@@ -161,6 +185,7 @@ export function usePagoProveedorForm(
     esUsdPagadoEnMxn, showTc, excede, cruceNoSoportado, monedaDelPar,
     montoEnMonedaFactura, bloqueadoPorTc, tcNum,
     cuentas, cuentasDeMoneda, cuentaId, setCuentaId: setCuentaIdUi, requiereCuenta,
+    saldoCuentaSeleccionada, montoEnMonedaCuenta, sobregiro,
     cuentasCargando: consultaCuentas.isLoading, cuentasError: consultaCuentas.isError,
     reintentarCuentas: () => void consultaCuentas.refetch(),
     /** MNY: campos con precarga automática que el usuario ya tocó a mano. */

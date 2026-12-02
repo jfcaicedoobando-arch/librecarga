@@ -23,9 +23,11 @@ export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
    * pago hecho en efectivo (bajaba el saldo del banco indebidamente).
    */
   requiereCuenta: boolean;
+  /** Si el usuario ya eligió una cuenta manualmente, no sobreescribirla al cambiar moneda. */
+  cuentaTocada?: boolean;
 }) {
   const {
-    cuentas, moneda, open, cuentaId, setCuentaId, pagoEditarId, requiereCuenta,
+    cuentas, moneda, open, cuentaId, setCuentaId, pagoEditarId, requiereCuenta, cuentaTocada = false,
   } = args;
 
   const cuentasDeMoneda = useMemo(
@@ -33,10 +35,26 @@ export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
     [cuentas, moneda],
   );
 
+  const cuentaSeleccionada = useMemo(
+    () => cuentas.find((c) => c.id === cuentaId) ?? null,
+    [cuentas, cuentaId],
+  );
+
   useEffect(() => {
-    if (!open || !requiereCuenta || cuentaId || cuentas.length === 0 || pagoEditarId) return;
-    setCuentaId((cuentasDeMoneda[0] ?? cuentas[0]).id);
-  }, [open, cuentaId, cuentas, cuentasDeMoneda, pagoEditarId, setCuentaId, requiereCuenta]);
+    if (!open || !requiereCuenta || cuentas.length === 0 || pagoEditarId) return;
+    if (!cuentaId) {
+      setCuentaId((cuentasDeMoneda[0] ?? cuentas[0]).id);
+      return;
+    }
+    // Al abrir (o al cambiar la moneda del pago antes de que el usuario elija
+    // cuenta manualmente), realinear a una cuenta activa de la misma moneda.
+    if (!cuentaTocada && cuentaSeleccionada && cuentaSeleccionada.moneda !== moneda && cuentasDeMoneda.length > 0) {
+      setCuentaId(cuentasDeMoneda[0].id);
+    }
+  }, [
+    open, cuentaId, cuentas, cuentasDeMoneda, cuentaSeleccionada, moneda,
+    pagoEditarId, setCuentaId, requiereCuenta, cuentaTocada,
+  ]);
 
   // Efectivo: se limpia la cuenta para que el pago se envíe sin cuenta bancaria.
   useEffect(() => {
@@ -46,11 +64,6 @@ export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
   useEffect(() => {
     if (!open) setCuentaId("");
   }, [open, setCuentaId]);
-
-  const cuentaSeleccionada = useMemo(
-    () => cuentas.find((c) => c.id === cuentaId) ?? null,
-    [cuentas, cuentaId],
-  );
 
   return { cuentasDeMoneda, cuentaSeleccionada };
 }

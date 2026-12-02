@@ -13,7 +13,7 @@ import {
 import { FormSection } from "./facturaFormPrimitives";
 import { PagoSaldoRestante } from "./PagoProveedorBits";
 import { referenciaHint } from "./pagoProveedorHelpers";
-import { formatNumber } from "@/lib/formatters";
+import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { PagoImpactoPreview } from "./PagoImpactoPreview";
 import { TcPagoField } from "./TcPagoField";
 import { PagoProveedorCuentaField } from "./PagoProveedorCuentaField";
@@ -72,11 +72,17 @@ export function PagoProveedorFormBody(p: Props) {
           requiereCuenta={p.requiereCuenta}
           fecha={p.fecha}
         />
+        {p.sobregiro && p.cuentaSeleccionada && p.saldoCuentaSeleccionada != null && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body-sm text-destructive">
+            Saldo insuficiente en la cuenta bancaria ({p.cuentaSeleccionada.banco} · {p.cuentaSeleccionada.alias ?? "Cuenta"}). Saldo disponible:{" "}
+            <strong className="tabular-nums">{formatCurrency(p.saldoCuentaSeleccionada, p.cuentaSeleccionada.moneda)}</strong>.
+          </div>
+        )}
       </FormSection>
 
       <FormSection title="Monto">
         <div className={cn("grid grid-cols-1 gap-3", p.showTc ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-          <CampoMontoPago monto={p.monto} moneda={p.moneda} onChange={p.setMonto} error={errorMonto} />
+          <CampoMontoPago monto={p.monto} moneda={p.moneda} onChange={p.setMonto} error={errorMonto} autoFocus />
 
           <div className="space-y-1">
             <Label htmlFor="pago-prov-moneda">Moneda de pago</Label>
@@ -164,11 +170,12 @@ export function PagoProveedorFormBody(p: Props) {
   );
 }
 
-function CampoMontoPago({ monto, moneda, onChange, error }: {
+function CampoMontoPago({ monto, moneda, onChange, error, autoFocus = false }: {
   monto: string;
   moneda: Moneda;
   onChange: (value: string) => void;
   error: string | null;
+  autoFocus?: boolean;
 }) {
   return (
     <div className="space-y-1">
@@ -183,6 +190,7 @@ function CampoMontoPago({ monto, moneda, onChange, error }: {
           step="0.01"
           inputMode="decimal"
           placeholder="0.00"
+          autoFocus={autoFocus}
           className="pl-12 text-right tabular-nums"
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error ? "pago-prov-monto-error" : undefined}

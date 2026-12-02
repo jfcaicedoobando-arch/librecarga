@@ -82,7 +82,7 @@ export function UnifiedFiltersBar({
             "Buscar por expediente, cliente o mercancía…" no se trunquen.
             v13.823.25 (fold 692px): en móvil el buscador ocupa el renglón
             completo y los selects `primary` se mueven al panel de filtros. */}
-        <div className="w-full min-w-0 flex-1 md:w-auto md:max-w-sm">
+        <div className="w-full min-w-[200px] flex-1 md:w-auto md:max-w-sm">
           <SearchInput
             ref={searchRef}
             value={search}

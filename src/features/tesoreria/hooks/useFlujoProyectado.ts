@@ -1,9 +1,12 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
-import { fetchFlujoProyectado } from "@/features/tesoreria/services";
+import { calcularFlujoProyectado } from "@/features/tesoreria/domain";
+import { fetchLiquidacionesPendientes } from "@/features/tesoreria/services";
 import { useCobranza } from "@/features/facturacion/hooks";
 import { useFacturasCxP } from "@/features/cxp/hooks";
 import { useOrgFilter } from "@/hooks/shared";
+import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { useSaldosCuentas } from "./useTesoreriaCuentas";
 import { useExchangeRates } from "@/features/catalogos/hooks/useExchangeRates";
 
@@ -39,8 +42,10 @@ export function useFlujoProyectado(dias = 90) {
   const cxpQ = useFacturasCxP({});
   const cuentasQ = useSaldosCuentas();
   const tcQ = useExchangeRates();
+  const diaNegocio = useDiaNegocio();
   const usdReal = tcQ.data && !tcQ.data.esFallback ? tcQ.data.usdMxn : undefined;
   const eurReal = tcQ.data && !tcQ.data.esFallback && !tcQ.data.eurEsFallback ? tcQ.data.eurMxn : undefined;
+  const fechaAplicada = tcQ.data?.fechaAplicada ?? null;
 
   // La respuesta del TC es "estable" cuando la consulta terminó (éxito o
   // error): con error o fallback operativo las divisas quedan excluidas.
@@ -49,33 +54,68 @@ export function useFlujoProyectado(dias = 90) {
     error: tcQ.isError,
     usdMxn: usdReal,
     eurMxn: eurReal,
-    fecha: tcQ.data?.fechaAplicada ?? null,
+    fecha: fechaAplicada,
   });
 
-  const ready =
-    Array.isArray(cobranzaQ.data) &&
-    Array.isArray(cxpQ.data) &&
-    Array.isArray(cuentasQ.data) &&
-    claveTc !== null;
-
-  return useQuery({
+  const liquidacionesQ = useQuery({
     queryKey: queryKeys.tesoreria.flujoProyectadoPorOrg(
       dias,
       organizationId ?? null,
       claveTc,
     ),
-    queryFn: () =>
-      fetchFlujoProyectado({
-        cuentas: cuentasQ.data!,
-        cobranza: cobranzaQ.data!,
-        cxp: cxpQ.data!,
-        dias,
-        organizationId: organizationId ?? null,
-        tipoCambioUsd: usdReal,
-        tipoCambioEur: eurReal,
-        tipoCambioFecha: tcQ.data?.fechaAplicada ?? null,
-      }),
-    enabled: ready && orgListo && !!organizationId,
+    queryFn: () => fetchLiquidacionesPendientes(organizationId ?? null),
+    enabled: orgListo && !!organizationId && claveTc !== null,
     staleTime: 60_000,
   });
+
+  const data = useMemo(() => {
+    if (
+      claveTc === null ||
+      !Array.isArray(cobranzaQ.data) ||
+      !Array.isArray(cxpQ.data) ||
+      !Array.isArray(cuentasQ.data) ||
+      !Array.isArray(liquidacionesQ.data)
+    ) {
+      return undefined;
+    }
+    return calcularFlujoProyectado({
+      cuentas: cuentasQ.data,
+      cobranza: cobranzaQ.data,
+      cxp: cxpQ.data,
+      liquidaciones: liquidacionesQ.data,
+      dias,
+      hoy: new Date(`${diaNegocio}T00:00:00`),
+      tipoCambioUsd: usdReal,
+      tipoCambioEur: eurReal,
+      tipoCambioFecha: fechaAplicada,
+    });
+  }, [
+    claveTc,
+    cobranzaQ.data,
+    cxpQ.data,
+    cuentasQ.data,
+    liquidacionesQ.data,
+    dias,
+    diaNegocio,
+    usdReal,
+    eurReal,
+    fechaAplicada,
+  ]);
+
+  const isLoading =
+    cobranzaQ.isLoading ||
+    cxpQ.isLoading ||
+    cuentasQ.isLoading ||
+    liquidacionesQ.isLoading ||
+    claveTc === null;
+  const error = cobranzaQ.error ?? cxpQ.error ?? cuentasQ.error ?? liquidacionesQ.error;
+  const isError = Boolean(error);
+  const refetch = () => {
+    void cobranzaQ.refetch();
+    void cxpQ.refetch();
+    void cuentasQ.refetch();
+    void liquidacionesQ.refetch();
+  };
+
+  return { data, isLoading, isError, error, refetch };
 }

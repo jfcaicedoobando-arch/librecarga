@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, Clock, TrendingUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { claseTonoMargen, UMBRAL_MARGEN_OPERATIVO } from "@/lib/ui/margen";
 import { CierreCard } from "../CierreCard";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -54,8 +54,8 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
             titulo="Facturado"
             embarques={k.facturados}
             lineas={[
-              { label: "USD", value: formatCurrency(k.ventaFacturadaUsd, "USD"), emphasis: true },
-              { label: "MXN", value: formatCurrency(k.ventaFacturadaMxn, "MXN"), emphasis: true },
+              { label: "USD", value: formatNumber(k.ventaFacturadaUsd, { decimals: 2 }), emphasis: true },
+              { label: "MXN", value: formatNumber(k.ventaFacturadaMxn, { decimals: 2 }), emphasis: true },
             ]}
           />
           <CierreCard
@@ -64,8 +64,8 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
             titulo="Pendiente de facturar"
             embarques={k.pendientes}
             lineas={[
-              { label: "USD", value: formatCurrency(k.ventaPendienteUsd, "USD"), emphasis: true },
-              { label: "MXN", value: formatCurrency(k.ventaPendienteMxn, "MXN"), emphasis: true },
+              { label: "USD", value: formatNumber(k.ventaPendienteUsd, { decimals: 2 }), emphasis: true },
+              { label: "MXN", value: formatNumber(k.ventaPendienteMxn, { decimals: 2 }), emphasis: true },
             ]}
           />
           <CierreCard
@@ -74,9 +74,9 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
             titulo={filtrado ? "Proyectado (resultados filtrados)" : "Proyectado (total del mes)"}
             embarques={k.totalExpedientes}
             lineas={[
-              { label: "Venta USD", value: formatCurrency(k.ventaProyUsd, "USD") },
-              { label: "Venta MXN", value: formatCurrency(k.ventaProyMxn, "MXN") },
-              { label: "Costo MXN", value: formatCurrency(k.costoTotalMxn, "MXN"), className: "text-muted-foreground" },
+              { label: "Venta USD", value: formatNumber(k.ventaProyUsd, { decimals: 2 }) },
+              { label: "Venta MXN", value: formatNumber(k.ventaProyMxn, { decimals: 2 }) },
+              { label: "Costo MXN", value: formatNumber(k.costoTotalMxn, { decimals: 2 }), className: "text-muted-foreground" },
               {
                 label: `Profit (${k.margenProyPct.toFixed(1)}%)`,
                 value: formatCurrency(k.profitProyMxn, "MXN"),

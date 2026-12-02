@@ -27,7 +27,14 @@ export function FacturaResumenCard({
   factura, saldo = 0, estaCancelada = false, canEnviarRecordatorio = false, onEnviarRecordatorio,
 }: Props) {
   const mostrarRecordatorio =
-    canEnviarRecordatorio && !!onEnviarRecordatorio && puedeEnviarRecordatorio({ saldo, estaCancelada });
+    canEnviarRecordatorio &&
+    !!onEnviarRecordatorio &&
+    puedeEnviarRecordatorio({
+      saldo,
+      estaCancelada,
+      esBorrador: factura.estado === "Borrador",
+      uuidFiscal: factura.uuid_fiscal,
+    });
 
   return (
     <Card>

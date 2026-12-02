@@ -46,6 +46,9 @@ export interface PagoProveedorFormBodyProps {
   cuentaId: string;
   setCuentaId: (v: string) => void;
   requiereCuenta: boolean;
+  cuentaSeleccionada?: CuentaBancaria | null;
+  saldoCuentaSeleccionada?: number | null;
+  sobregiro?: boolean;
   /** Resultado de las validaciones y avisos del pago. */
   validacion: ResultadoValidacionPago;
   /** Vista previa del impacto del pago (factura, proveedor y banco). */
