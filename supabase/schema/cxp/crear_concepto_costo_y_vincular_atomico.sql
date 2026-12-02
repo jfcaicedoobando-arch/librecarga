@@ -38,6 +38,11 @@ DECLARE
   v_rol          public.app_role;
   v_concepto_id  uuid;
   v_pfc_id       uuid;
+  v_cur_pfc_id   uuid;
+  v_est          RECORD;
+  v_restante     numeric := COALESCE(p_monto, 0);
+  v_aplicar      numeric;
+  v_origen_nuevo text := 'manual';
   c_permitidos   public.app_role[] := ARRAY[
     'admin', 'super_admin', 'admin_org', 'contador', 'auxiliar_contable', 'tesorero'
   ]::public.app_role[];
@@ -100,39 +105,117 @@ BEGIN
     END IF;
   END IF;
 
-  BEGIN
-    INSERT INTO public.conceptos_costo (
-      embarque_id, organization_id, proveedor_id, proveedor_nombre, concepto,
-      monto, moneda, estado_liquidacion, fecha_pago, referencia_pago,
-      client_request_id
-    ) VALUES (
-      p_embarque_id, v_org_factura, p_proveedor_id, p_proveedor_nombre, p_concepto,
-      p_monto, p_moneda::moneda, 'Pagado'::estado_liquidacion, p_fecha_emision, p_folio,
-      p_client_request_id
-    )
-    RETURNING id INTO v_concepto_id;
-  EXCEPTION WHEN unique_violation THEN
-    -- Carrera con otro submit de la misma llave: reutiliza lo ya creado.
-    SELECT id INTO v_concepto_id
-      FROM public.conceptos_costo
-     WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
-    IF v_concepto_id IS NULL THEN RAISE; END IF;
-    SELECT id INTO v_pfc_id
-      FROM public.proveedor_facturas_conceptos
-     WHERE concepto_costo_id = v_concepto_id
-     LIMIT 1;
-    RETURN jsonb_build_object(
-      'concepto_id', v_concepto_id, 'pfc_id', v_pfc_id, 'reintento', true
-    );
-  END;
+  -- F2: Reconcilia contra costos estimados pendientes del mismo proveedor y
+  -- moneda en el embarque antes de crear un renglón nuevo (evita duplicar en P&L).
+  IF v_restante > 0 AND p_proveedor_id IS NOT NULL THEN
+    FOR v_est IN
+      SELECT cc.id, cc.concepto, cc.monto
+        FROM public.conceptos_costo cc
+       WHERE cc.embarque_id = p_embarque_id
+         AND cc.organization_id = v_org_factura
+         AND cc.deleted_at IS NULL
+         AND cc.proveedor_id = p_proveedor_id
+         AND cc.moneda = p_moneda::moneda
+         AND cc.estado_liquidacion = 'Pendiente'::estado_liquidacion
+         AND COALESCE(cc.origen, '') <> 'ajuste_factura_proveedor'
+         AND cc.monto > 0
+         AND NOT EXISTS (
+           SELECT 1
+             FROM public.proveedor_facturas_conceptos pfc
+             JOIN public.proveedor_facturas pf ON pf.id = pfc.proveedor_factura_id
+            WHERE pfc.concepto_costo_id = cc.id
+              AND pf.deleted_at IS NULL
+              AND pf.estado::text <> 'Cancelada'
+              AND pfc.monto > 0
+         )
+       ORDER BY cc.created_at ASC, cc.id ASC
+       FOR UPDATE OF cc
+    LOOP
+      EXIT WHEN v_restante <= 0;
+      v_aplicar := LEAST(v_restante, v_est.monto);
+      INSERT INTO public.proveedor_facturas_conceptos (
+        proveedor_factura_id, organization_id, concepto_costo_id, descripcion,
+        cantidad, monto
+      ) VALUES (
+        p_factura_id, v_org_factura, v_est.id,
+        COALESCE(NULLIF(btrim(v_est.concepto), ''), p_concepto),
+        1, v_aplicar
+      )
+      RETURNING id INTO v_cur_pfc_id;
+      IF v_concepto_id IS NULL THEN
+        v_concepto_id := v_est.id;
+        v_pfc_id := v_cur_pfc_id;
+      END IF;
+      v_restante := round(v_restante - v_aplicar, 2);
+    END LOOP;
+  END IF;
 
-  INSERT INTO public.proveedor_facturas_conceptos (
-    proveedor_factura_id, organization_id, concepto_costo_id, descripcion,
-    cantidad, monto
-  ) VALUES (
-    p_factura_id, v_org_factura, v_concepto_id, p_concepto, 1, p_monto
-  )
-  RETURNING id INTO v_pfc_id;
+  IF v_concepto_id IS NOT NULL AND v_restante <= 0 THEN
+    IF p_client_request_id IS NOT NULL THEN
+      BEGIN
+        UPDATE public.conceptos_costo
+           SET client_request_id = p_client_request_id
+         WHERE id = v_concepto_id
+           AND client_request_id IS NULL;
+      EXCEPTION WHEN unique_violation THEN
+        NULL;
+      END;
+    END IF;
+  ELSE
+    IF v_concepto_id IS NOT NULL THEN
+      v_origen_nuevo := 'ajuste_factura_proveedor';
+    END IF;
+    BEGIN
+      INSERT INTO public.conceptos_costo (
+        embarque_id, organization_id, proveedor_id, proveedor_nombre, concepto,
+        monto, moneda, estado_liquidacion, fecha_pago, referencia_pago,
+        origen, client_request_id
+      ) VALUES (
+        p_embarque_id, v_org_factura, p_proveedor_id, p_proveedor_nombre, p_concepto,
+        v_restante, p_moneda::moneda, 'Pagado'::estado_liquidacion, p_fecha_emision, p_folio,
+        v_origen_nuevo, p_client_request_id
+      )
+      RETURNING id INTO v_cur_pfc_id;
+    EXCEPTION WHEN unique_violation THEN
+      -- Carrera con otro submit de la misma llave: reutiliza lo ya creado.
+      SELECT id INTO v_concepto_id
+        FROM public.conceptos_costo
+       WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
+      IF v_concepto_id IS NULL THEN RAISE; END IF;
+      SELECT id INTO v_pfc_id
+        FROM public.proveedor_facturas_conceptos
+       WHERE concepto_costo_id = v_concepto_id
+       LIMIT 1;
+      RETURN jsonb_build_object(
+        'concepto_id', v_concepto_id, 'pfc_id', v_pfc_id, 'reintento', true
+      );
+    END;
+
+    INSERT INTO public.proveedor_facturas_conceptos (
+      proveedor_factura_id, organization_id, concepto_costo_id, descripcion,
+      cantidad, monto
+    ) VALUES (
+      p_factura_id, v_org_factura, v_cur_pfc_id, p_concepto, 1, v_restante
+    )
+    RETURNING id INTO v_pfc_id;
+
+    IF v_concepto_id IS NULL THEN
+      v_concepto_id := v_cur_pfc_id;
+    END IF;
+  END IF;
+
+  UPDATE public.proveedor_facturas pf
+     SET embarque_id = p_embarque_id
+   WHERE pf.id = p_factura_id
+     AND pf.embarque_id IS NULL
+     AND NOT EXISTS (
+       SELECT 1
+         FROM public.proveedor_facturas_conceptos pfc
+         JOIN public.conceptos_costo cc ON cc.id = pfc.concepto_costo_id AND cc.deleted_at IS NULL
+        WHERE pfc.proveedor_factura_id = pf.id
+          AND pfc.monto > 0
+          AND cc.embarque_id IS DISTINCT FROM p_embarque_id
+     );
 
   RETURN jsonb_build_object(
     'concepto_id', v_concepto_id, 'pfc_id', v_pfc_id, 'reintento', false

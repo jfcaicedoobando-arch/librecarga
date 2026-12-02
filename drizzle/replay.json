@@ -1008,5 +1008,13 @@
       "0127_cxp_pago_bloqueo_sobregiro.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0128_tarifa_cxp_reconciliacion.sql",
+    "sha256": "799900eb890c0e8c58a07fa334986c0d84732548816c7b2f018e674a988ea347",
+    "replays": [
+      "0128_tarifa_cxp_reconciliacion.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

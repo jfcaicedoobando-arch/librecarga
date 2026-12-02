@@ -130,11 +130,13 @@ export function FacturaProveedorTabs({
         />
       ),
     },
-    {
-      id: "documentos",
-      label: "Documentos",
-      content: <DocumentosProveedorSection factura={f} canEdit={canEdit} />,
-    },
+    ...(f.proveedor_origen === "Extranjero" && !f.uuid_fiscal
+      ? []
+      : [{
+          id: "documentos",
+          label: "Documentos",
+          content: <DocumentosProveedorSection factura={f} canEdit={canEdit} />,
+        }]),
   ];
 
   return (

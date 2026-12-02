@@ -40,6 +40,8 @@ DECLARE
   v_i     integer;
   v_prov_nombre text;
   v_prov_id uuid;
+  v_cot_tarifa_id uuid;
+  v_tarifa_prov_nombre text;
   v_moneda text;
   v_tiene_costos boolean;
   v_tiene_ventas boolean;
@@ -59,6 +61,9 @@ BEGIN
   END IF;
 
   v_n := COALESCE(array_length(p_target_ids, 1), 0);
+  SELECT c.tarifa_id INTO v_cot_tarifa_id
+    FROM public.cotizaciones c
+   WHERE c.id = p_cotizacion_id;
 
   IF NOT v_tiene_costos THEN
   FOR v_costo IN
@@ -79,6 +84,25 @@ BEGIN
        WHERE a.organization_id = p_org
          AND upper(btrim(a.alias_normalizado)) = upper(v_prov_nombre)
        LIMIT 1;
+    END IF;
+    IF v_prov_id IS NULL
+       AND (v_costo.costeo_tarifa_id IS NOT NULL OR (v_prov_nombre = '' AND v_cot_tarifa_id IS NOT NULL)) THEN
+      SELECT p.id, p.nombre
+        INTO v_prov_id, v_tarifa_prov_nombre
+        FROM public.costeo_tarifas t
+        JOIN public.costeo_agentes ag
+          ON ag.id = t.agente_id
+         AND ag.organization_id = p_org
+        JOIN public.proveedores p
+          ON p.id = ag.proveedor_id
+         AND p.organization_id = p_org
+         AND p.deleted_at IS NULL
+       WHERE t.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+         AND t.organization_id = p_org
+       LIMIT 1;
+      IF v_prov_id IS NOT NULL AND v_prov_nombre = '' THEN
+        v_prov_nombre := COALESCE(btrim(v_tarifa_prov_nombre), '');
+      END IF;
     END IF;
 
     IF COALESCE(v_costo.unidad_medida, 'Contenedor') = 'BL' OR v_n = 0 THEN

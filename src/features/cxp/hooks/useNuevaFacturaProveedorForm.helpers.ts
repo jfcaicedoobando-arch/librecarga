@@ -4,7 +4,7 @@
  * Sin React, sin Supabase: testeables en aislamiento.
  */
 import type { Database } from "@/integrations/supabase/types";
-import type { FacturaFormValues } from "@/features/cxp/types";
+import type { FacturaFormValues, EmbarqueSeleccionado } from "@/features/cxp/types";
 import { todayLocalISO } from "@/lib/date/today";
 import { isoUtcDay } from "@/lib/date/mx";
 import { facturaFormErrorsFromZod } from "./useNuevaFacturaProveedorForm.schema";
@@ -90,11 +90,13 @@ interface BuildPayloadParams {
   userId: string | undefined;
   pendingCfdi: PendingCfdi | null;
   vinculos: Record<string, VinculoLinea>;
+  /** Embarque sugerido/ad-hoc elegido cuando no hay conceptos previos. */
+  embarqueAdHoc?: EmbarqueSeleccionado | null;
   /** v13.820.5 — Embarque de origen (buzón CxP) cuando la captura no marcó vínculos. */
   embarqueOrigenId?: string | null;
 }
 
-export function buildPayload({ values, total, userId, pendingCfdi, vinculos, embarqueOrigenId }: BuildPayloadParams) {
+export function buildPayload({ values, total, userId, pendingCfdi, vinculos, embarqueAdHoc, embarqueOrigenId }: BuildPayloadParams) {
   return {
     proveedor_id: values.provId,
     proveedor_nombre: values.provNombre,
@@ -115,7 +117,7 @@ export function buildPayload({ values, total, userId, pendingCfdi, vinculos, emb
     created_by: userId,
     uuid_fiscal: pendingCfdi?.uuid ?? null,
     rfc_proveedor: pendingCfdi?.rfcEmisor ?? null,
-    embarque_id: embarqueIdUnico(vinculos) ?? embarqueOrigenId ?? null,
+    embarque_id: embarqueIdUnico(vinculos) ?? embarqueAdHoc?.embarqueId ?? embarqueOrigenId ?? null,
     origen_carga: (pendingCfdi?.origen ?? "manual") as OrigenCarga,
   };
 }
