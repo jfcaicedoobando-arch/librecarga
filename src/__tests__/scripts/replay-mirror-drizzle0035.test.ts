@@ -118,6 +118,7 @@ describe("bounded Drizzle0035 dynamic replay model", () => {
     "0115_correcciones_auditoria_negocio.sql",
     "0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql",
     "0125_conciliar_movimiento_pago_auth_error.sql",
+    "0126_conciliar_movimiento_pago_auth_error.sql",
   ])("rejects a changed newly reviewed source %s", key => {
     const changed = new Map(sources);
     changed.set(key, sources.get(key)! + "\n-- altered bytes");
