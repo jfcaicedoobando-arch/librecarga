@@ -30,7 +30,7 @@ describe("useHandoverProveedores", () => {
   it("consulta proveedores en empresa activa y refresca cuando cambia agente", async () => {
     const { result, rerender } = setup();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mocks.fetchHandoverProveedores).toHaveBeenCalledWith("org1", "a1", "n1");
+    expect(mocks.fetchHandoverProveedores).toHaveBeenCalledWith("org1", "a1", "n1", undefined);
     rerender({ ...cotizacion, agente_id: "a2" });
     await waitFor(() => expect(mocks.fetchHandoverProveedores).toHaveBeenCalledTimes(2));
   });
@@ -52,7 +52,7 @@ describe("useHandoverProveedores", () => {
     expect(mocks.fetchHandoverProveedores).toHaveBeenCalledTimes(1);
     rerender({ ...cotizacion, organization_id: "org2" });
     await waitFor(() => expect(result.current.data).toEqual({ agente: "org2-a1", naviera: "Naviera QA" }));
-    expect(mocks.fetchHandoverProveedores).toHaveBeenLastCalledWith("org2", "a1", "n1");
+    expect(mocks.fetchHandoverProveedores).toHaveBeenLastCalledWith("org2", "a1", "n1", undefined);
   });
   it("no consulta ni permite refetch sin handover existente", async () => {
     const { result, rerender } = setup();

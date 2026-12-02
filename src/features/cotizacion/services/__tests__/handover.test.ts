@@ -29,14 +29,14 @@ describe("proveedores del handover", () => {
   it("acota el agente por empresa y consulta la naviera global por id", async () => {
     mock.setTableResult("costeo_agentes", { data: { nombre: "Agente QA" }, error: null });
     mock.setTableResult("navieras", { data: { name: "Naviera QA" }, error: null });
-    expect(await fetchHandoverProveedores("org1", "a1", "n1")).toEqual({ agente: "Agente QA", naviera: "Naviera QA" });
+    expect(await fetchHandoverProveedores("org1", "a1", "n1")).toEqual({ agente: "Agente QA", naviera: "Naviera QA", transportista: null });
     const [agente, naviera] = mock.tableCalls;
     const filtros = (call: typeof agente) => call.ops.flatMap((op, i) => op === "eq" ? [call.opArgs[i]] : []);
     expect(filtros(agente)).toEqual([["id", "a1"], ["organization_id", "org1"]]);
     expect(filtros(naviera)).toEqual([["id", "n1"]]);
   });
   it("no consulta proveedores sin identificadores", async () => {
-    expect(await fetchHandoverProveedores("org1", null, undefined)).toEqual({ agente: null, naviera: null });
+    expect(await fetchHandoverProveedores("org1", null, undefined)).toEqual({ agente: null, naviera: null, transportista: null });
     expect(mock.tableCalls).toHaveLength(0);
   });
   it("propaga errores sin convertirlos en ausencia", async () => {
