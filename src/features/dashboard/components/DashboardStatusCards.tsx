@@ -8,6 +8,7 @@ interface Props {
   isLoading: boolean;
   arribosEsteMes: ArribosEsteMes;
   hideFinancials?: boolean;
+  rutaEmbarques?: string;
 }
 
 export function DashboardStatusCards({
@@ -15,10 +16,11 @@ export function DashboardStatusCards({
   isLoading,
   arribosEsteMes,
   hideFinancials = false,
+  rutaEmbarques = "/embarques",
 }: Props) {
   return (
     <div className="space-y-4">
-      <TimelineEstadosCard conteoPorEstado={conteoPorEstado} isLoading={isLoading} />
+      <TimelineEstadosCard conteoPorEstado={conteoPorEstado} isLoading={isLoading} rutaEmbarques={rutaEmbarques} />
       <ArribosCard arribosEsteMes={arribosEsteMes} isLoading={isLoading} hideFinancials={hideFinancials} />
     </div>
   );

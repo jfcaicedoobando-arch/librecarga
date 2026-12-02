@@ -12,7 +12,7 @@ export const FINANCE_READ_ROLES: AppRole[] = [
   ...ADMINS, "contador", "tesorero", "auxiliar_contable", "ejecutivo_cobranza",
   "gerente_operaciones", "gerente_visor",
 ];
-export const TESORERIA_READ_ROLES: AppRole[] = [...TESORERIA_ROLES, "admin_org", "gerente_operaciones", "gerente_visor"];
+export const TESORERIA_READ_ROLES: AppRole[] = [...TESORERIA_ROLES, "admin_org", "gerente_visor"];
 export const PROFIT_READ_ROLES: AppRole[] = [...TESORERIA_ROLES, "admin_org", "gerente_operaciones", "gerente_visor", "gerente_comercial"];
 export const COMPRAS_READ_ROLES: AppRole[] = [
   ...TESORERIA_ROLES, "auxiliar_contable", "admin_org", "gerente_operaciones", "gerente_visor",
@@ -34,8 +34,8 @@ export const COTIZACIONES_ROLES: AppRole[] = [
   "gerente_visor",
 ];
 export const FACTURACION_ROLES: AppRole[] = [
-  ...ADMINS, "contador", "tesorero", "ejecutivo_cobranza", "operador",
-  "coordinador_logistico", "gerente_operaciones", "gerente_visor",
+  ...ADMINS, "contador", "tesorero", "ejecutivo_cobranza",
+  "gerente_operaciones", "gerente_visor",
 ];
 /**
  * VF-20 — El vendedor consulta `/proformas` en SÓLO LECTURA (da seguimiento
@@ -43,7 +43,9 @@ export const FACTURACION_ROLES: AppRole[] = [
  * las policies RLS de `proformas` (write/update/delete) no incluyen `vendedor`
  * y los controles de edición de la UI se ocultan vía `usePermissions`.
  */
-export const PROFORMAS_READ_ROLES: AppRole[] = [...FACTURACION_ROLES, "vendedor"];
+export const PROFORMAS_READ_ROLES: AppRole[] = [
+  ...FACTURACION_ROLES, "operador", "coordinador_logistico", "vendedor",
+];
 export const CLIENTES_ROLES: AppRole[] = [
   ...ADMINS, "vendedor", "customer_service", "viewer", "operador", "coordinador_logistico",
   "ejecutivo_pricing", "contador", "ejecutivo_cobranza", ...GERENTES,

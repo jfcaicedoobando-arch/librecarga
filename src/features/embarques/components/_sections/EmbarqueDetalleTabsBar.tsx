@@ -27,6 +27,7 @@ export type EmbarqueTabValue = (typeof TABS)[number]["value"];
 
 interface Props {
   mostrarGarantias?: boolean;
+  mostrarTabsFinancieras?: boolean;
   soloHistorico?: boolean;
   folio?: string;
   estadoVisual?: string;
@@ -57,8 +58,10 @@ function ScrollArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => v
   );
 }
 
+const TABS_FINANCIERAS_OCULTAS: ReadonlySet<EmbarqueTabValue> = new Set(["facturacion", "conciliacion", "pnl"]);
+
 export function EmbarqueDetalleTabsBar({
-  mostrarGarantias = true, soloHistorico = false, folio, estadoVisual, pendientes,
+  mostrarGarantias = true, mostrarTabsFinancieras = true, soloHistorico = false, folio, estadoVisual, pendientes,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -118,7 +121,10 @@ export function EmbarqueDetalleTabsBar({
   const scrollBy = (delta: number) => scrollRef.current?.scrollBy({ left: delta, behavior: "smooth" });
 
 
-  const visibleTabs = TABS.filter((tab) => tab.value !== "garantias" || mostrarGarantias);
+  const visibleTabs = TABS.filter((tab) =>
+    (tab.value !== "garantias" || mostrarGarantias) &&
+    (mostrarTabsFinancieras || !TABS_FINANCIERAS_OCULTAS.has(tab.value)),
+  );
   const maskClass = canScrollLeft && canScrollRight
     ? "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_calc(100%_-_24px),transparent_100%)]"
     : canScrollLeft

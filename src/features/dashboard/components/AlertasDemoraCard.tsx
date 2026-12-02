@@ -40,7 +40,15 @@ function detalleBase(e: AlertaDemora): string {
 }
 
 
-export const AlertasDemoraCard = memo(function AlertasDemoraCard({ alertas, isLoading }: Props) {
+export const AlertasDemoraCard = memo(function AlertasDemoraCard({
+  alertas,
+  isLoading,
+  rutaVerMas = "/embarques",
+}: {
+  alertas: EmbarqueDashboard[];
+  isLoading: boolean;
+  rutaVerMas?: string;
+}) {
   const navigate = useNavigate();
 
   function renderBody() {
@@ -97,7 +105,13 @@ export const AlertasDemoraCard = memo(function AlertasDemoraCard({ alertas, isLo
       </CardHeader>
       <CardContent className="space-y-2">
         {renderBody()}
-        {!isLoading && <DashboardListaVerMas total={alertas.length} ruta="/embarques" etiqueta="Abrir todos los embarques" />}
+        {!isLoading && (
+          <DashboardListaVerMas
+            total={alertas.length}
+            ruta={rutaVerMas}
+            etiqueta={rutaVerMas === "/operaciones" ? "Ver en Operaciones" : "Abrir todos los embarques"}
+          />
+        )}
       </CardContent>
     </Card>
   );

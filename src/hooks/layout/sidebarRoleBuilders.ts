@@ -51,10 +51,14 @@ const COMPRAS_TESORERO = ["/compras", "/compras/por-pagar", "/compras/facturas",
 
 const DINERO_FULL = SIDEBAR_DINERO_ITEMS.map((it) => it.url);
 
+const COSTEO_KAM_ITEMS = SIDEBAR_COSTEO_ITEMS.map((it) =>
+  it.url === "/costeo/tarifas" ? { ...it, url: "/costeo/tarifas?tab=bandeja" } : it,
+);
+
 const buildVendedor: Builder = ({ crmItems, sistemaItems }) => [
   { label: "Inicio", items: SIDEBAR_DASHBOARD_ITEMS },
   { label: "Operación", items: [...filterOperacion(["/cotizaciones"]), ...crmItems] },
-  { label: "Costeo", items: SIDEBAR_COSTEO_ITEMS },
+  { label: "Costeo", items: COSTEO_KAM_ITEMS },
   { label: "Ventas (CxC)", items: filterVentas(["/clientes"]) },
   // v13.343.1 — El vendedor NO ve Profit: `PROFIT_READ_ROLES` no lo incluye y
   // el ítem quedaba muerto (clic → pantalla sin permiso).
@@ -71,8 +75,7 @@ const buildCustomerService: Builder = ({ sistemaItems }) => [
 
 const buildCoordinador: Builder = ({ sistemaItems }) => [
   { label: "Inicio", items: SIDEBAR_DASHBOARD_ITEMS },
-  { label: "Operación", items: filterOperacion(["/cotizaciones", "/embarques"]) },
-  { label: "Ventas (CxC)", items: filterVentas(["/facturacion", "/proformas?estado=aceptada", "/proformas", "/clientes"]) },
+  { label: "Operación", items: [...filterOperacion(["/cotizaciones", "/embarques"]), ...filterVentas(["/proformas?estado=aceptada", "/proformas", "/clientes"])] },
   { label: "Costeo", items: SIDEBAR_COSTEO_ITEMS },
   { label: "Sistema", items: filterSistema(sistemaItems, ["/ayuda"]) },
 ];
@@ -133,7 +136,6 @@ const buildGerenteOperaciones: Builder = ({ crmItems, sistemaItems }) => [
   { label: "Ventas (CxC)", items: filterVentas(["/facturacion", "/proformas?estado=aceptada", "/proformas", "/cobranza", "/comisiones", "/cobranza/aging", "/clientes"]) },
   { label: "Costeo", items: SIDEBAR_COSTEO_ITEMS },
   { label: "Compras (CxP)", items: filterCompras(COMPRAS_READ_ONLY) },
-  { label: "Dinero", items: SIDEBAR_DINERO_ITEMS },
   { label: "Análisis", items: SIDEBAR_ANALISIS_ITEMS },
   { label: "Sistema", items: filterSistema(sistemaItems, ["/ayuda", "/bitacora"]) },
 ];

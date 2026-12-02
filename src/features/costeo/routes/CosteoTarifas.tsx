@@ -14,7 +14,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { CosteoTarifasFiltros } from "@/features/costeo/components/CosteoTarifasFiltros";
 import { TarifasKpis } from "@/features/costeo/components/TarifasKpis";
 import { TarifasFilterChips } from "@/features/costeo/components/TarifasFilterChips";
-import { useDocumentTitle } from "@/hooks/shared";
+import { useDocumentTitle, usePermissions } from "@/hooks/shared";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { BandejaPricingPanel, CostoVsRealPanel } from "@/features/crm";
@@ -36,6 +36,8 @@ export default function CosteoTarifas() {
     n.set("tab", v);
     setParams(n, { replace: true });
   };
+  const { role } = usePermissions();
+  const puedeAltaTarifas = role !== "vendedor";
   const s = useCosteoTarifasPageState();
   const [multimodo, setMultimodo] = useState(false);
   const [importarMm, setImportarMm] = useState(false);
@@ -62,22 +64,24 @@ export default function CosteoTarifas() {
               title="Tarifas de costeo"
               description="Consulta tarifas marítimas, aéreas y terrestres por agente y ruta."
               actions={
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setImportarMm(true)}>
-                    <Upload className="size-4 mr-1.5" aria-hidden />
-                    Importar aéreas/terrestres
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => setMultimodo(true)}>
-                    <Plane className="size-4 mr-1.5" aria-hidden />
-                    Nueva aérea/terrestre
-                  </Button>
-                  <Hint label="Puedes capturar una tarifa o seleccionar varias rutas para crearlas en lote.">
-                    <Button size="sm" onClick={s.nuevo}>
-                      <Plus className="size-4 mr-1.5" aria-hidden />
-                      Nueva tarifa marítima
+                puedeAltaTarifas ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setImportarMm(true)}>
+                      <Upload className="size-4 mr-1.5" aria-hidden />
+                      Importar aéreas/terrestres
                     </Button>
-                  </Hint>
-                </div>
+                    <Button variant="outline" size="sm" onClick={() => setMultimodo(true)}>
+                      <Plane className="size-4 mr-1.5" aria-hidden />
+                      Nueva aérea/terrestre
+                    </Button>
+                    <Hint label="Puedes capturar una tarifa o seleccionar varias rutas para crearlas en lote.">
+                      <Button size="sm" onClick={s.nuevo}>
+                        <Plus className="size-4 mr-1.5" aria-hidden />
+                        Nueva tarifa marítima
+                      </Button>
+                    </Hint>
+                  </div>
+                ) : undefined
               }
             />
 

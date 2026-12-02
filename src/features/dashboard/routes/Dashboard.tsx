@@ -39,6 +39,8 @@ export default function Dashboard() {
 }
 
 function OperationalDashboard() {
+  const { effectiveRole } = useAuth();
+  const rutaResumenEmbarques = effectiveRole === "vendedor" ? "/operaciones" : "/embarques";
   const {
     scope, setScope, showScopeToggle, operadorEmail,
     isOperador, canViewFinancials, hideFinancials, isLoading, isError, refetch,
@@ -114,11 +116,12 @@ function OperationalDashboard() {
         isLoading={isLoading}
         arribosEsteMes={scoped.arribosEsteMes}
         hideFinancials={hideFinancials}
+        rutaEmbarques={rutaResumenEmbarques}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
-        <AlertasDemoraCard alertas={scoped.alertasDemora} isLoading={isLoading} />
-        <ProximosArribosCard arribos={scoped.proximosArribos} isLoading={isLoading} />
+        <AlertasDemoraCard alertas={scoped.alertasDemora} isLoading={isLoading} rutaVerMas={rutaResumenEmbarques} />
+        <ProximosArribosCard arribos={scoped.proximosArribos} isLoading={isLoading} rutaVerMas={rutaResumenEmbarques} />
       </div>
 
       {scope === "todos" && (

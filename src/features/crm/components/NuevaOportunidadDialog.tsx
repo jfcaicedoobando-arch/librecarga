@@ -52,7 +52,8 @@ export default function NuevaOportunidadDialog({
   etapaInicialId,
 }: Props) {
   const isEdit = !!oportunidad;
-  const { user } = useAuth();
+  const { user, effectiveRole } = useAuth();
+  const margenBloqueado = isEdit && !["super_admin", "admin_org", "admin", "gerente_comercial"].includes(String(effectiveRole ?? ""));
   const { data: etapas = [] } = useEtapasPipeline();
   const { data: clientes = [] } = useClientesForSelect() as { data: { id: string; nombre: string }[] | undefined };
 
@@ -106,7 +107,7 @@ export default function NuevaOportunidadDialog({
       onOpenChange={onOpenChange}
       icon={Briefcase}
       title={isEdit ? "Editar oportunidad" : "Nueva oportunidad"}
-      description="Captura los datos comerciales y la etapa del pipeline."
+      description={isEdit ? "Actualiza los datos comerciales de la oportunidad." : "Captura los datos comerciales iniciales de la oportunidad."}
       size="2xl"
       isDirty={dirtyTotal}
       busy={pendingTotal}
@@ -128,6 +129,7 @@ export default function NuevaOportunidadDialog({
         etapas={etapas}
         clientes={clientes}
         isEdit={isEdit}
+        margenBloqueado={margenBloqueado}
         origenEmpresa={origenEmpresa}
         autoActividad={autoActividad}
         setAutoActividad={setAutoActividad}
