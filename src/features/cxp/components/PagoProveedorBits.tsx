@@ -3,11 +3,14 @@
  * v13.303.95 · Rediseño alineado al design language del detalle CxP:
  * chip-folio inline + dot de estado + KPI grid con énfasis en Saldo.
  */
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatTipoCambio } from "@/lib/formatters";
 import type { FacturaCxP } from "@/features/cxp/services";
 import { Kpi } from "./DialogDetallePagosProveedor.parts";
 import { EstadoAprobacionDot } from "./EstadoAprobacionDot";
+import type { Moneda } from "./PagoProveedorFormBody.types";
 
 export function PagoFacturaHeaderInfo({ factura }: { factura: FacturaCxP }) {
   const conSaldo = factura.saldo > 0.01;
@@ -73,5 +76,39 @@ export function PagoSaldoRestante({
       </div>
       {excede && <p className="text-body-sm text-destructive">El monto excede el saldo pendiente.</p>}
     </>
+  );
+}
+
+/** Campo numérico para capturar el monto del pago en la moneda seleccionada. */
+export function CampoMontoPago({ monto, moneda, onChange, error, autoFocus = false }: {
+  monto: string;
+  moneda: Moneda;
+  onChange: (value: string) => void;
+  error: string | null;
+  autoFocus?: boolean;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="pago-prov-monto">Monto ({moneda})</Label>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-label font-medium text-muted-foreground">
+          {moneda}
+        </span>
+        <Input
+          id="pago-prov-monto"
+          type="number"
+          step="0.01"
+          inputMode="decimal"
+          placeholder="0.00"
+          autoFocus={autoFocus}
+          className="pl-12 text-right tabular-nums"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? "pago-prov-monto-error" : undefined}
+          value={monto}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+      {error && <p id="pago-prov-monto-error" className="text-body-sm text-destructive">{error}</p>}
+    </div>
   );
 }

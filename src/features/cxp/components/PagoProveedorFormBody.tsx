@@ -11,7 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { FormSection } from "./facturaFormPrimitives";
-import { PagoSaldoRestante } from "./PagoProveedorBits";
+import { CampoMontoPago, PagoSaldoRestante } from "./PagoProveedorBits";
 import { referenciaHint } from "./pagoProveedorHelpers";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { PagoImpactoPreview } from "./PagoImpactoPreview";
@@ -166,39 +166,6 @@ export function PagoProveedorFormBody(p: Props) {
           />
         </div>
       </FormSection>
-    </div>
-  );
-}
-
-function CampoMontoPago({ monto, moneda, onChange, error, autoFocus = false }: {
-  monto: string;
-  moneda: Moneda;
-  onChange: (value: string) => void;
-  error: string | null;
-  autoFocus?: boolean;
-}) {
-  return (
-    <div className="space-y-1">
-      <Label htmlFor="pago-prov-monto">Monto ({moneda})</Label>
-      <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-label font-medium text-muted-foreground">
-          {moneda}
-        </span>
-        <Input
-          id="pago-prov-monto"
-          type="number"
-          step="0.01"
-          inputMode="decimal"
-          placeholder="0.00"
-          autoFocus={autoFocus}
-          className="pl-12 text-right tabular-nums"
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? "pago-prov-monto-error" : undefined}
-          value={monto}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </div>
-      {error && <p id="pago-prov-monto-error" className="text-body-sm text-destructive">{error}</p>}
     </div>
   );
 }

@@ -3,6 +3,8 @@
  * Extraído v13.450.2 para mantener `usePagoProveedorForm` bajo el límite de complejidad.
  */
 import { useEffect, useMemo } from "react";
+import { useSaldosCuentas } from "@/features/tesoreria";
+import { calcularMontoEnMonedaCuenta, esSobregiroCuenta } from "./usePagoProveedorForm.saldoInput";
 
 interface CuentaLike {
   id: string;
@@ -108,4 +110,44 @@ export function usePrefillMontoPago(args: {
     esUsdPagadoEnMxn, moneda, facturaId, facturaSaldo, facturaMoneda, tcNum, open,
     pagoEditarId, montoCapturado, setMonto,
   ]);
+}
+
+/** Saldo de la cuenta bancaria seleccionada, monto convertido y bandera de sobregiro. */
+export function useSobregiroCuentaPago(args: {
+  requiereCuenta: boolean;
+  cuentaId: string;
+  cuentaSeleccionada: CuentaLike | null;
+  montoNum: number;
+  monedaPago: string;
+  tcNum: number | null;
+}) {
+  const { requiereCuenta, cuentaId, cuentaSeleccionada, montoNum, monedaPago, tcNum } = args;
+  const consultaSaldosCuentas = useSaldosCuentas();
+
+  const saldoCuentaSeleccionada = useMemo(() => {
+    if (!requiereCuenta || !cuentaId) return null;
+    const match = (consultaSaldosCuentas.data ?? []).find((c) => c.id === cuentaId);
+    return match ? match.saldo : null;
+  }, [requiereCuenta, cuentaId, consultaSaldosCuentas.data]);
+
+  const montoEnMonedaCuenta = useMemo(
+    () =>
+      calcularMontoEnMonedaCuenta({
+        requiereCuenta,
+        monedaCuenta: cuentaSeleccionada?.moneda,
+        montoNum,
+        monedaPago,
+        tcNum,
+      }),
+    [requiereCuenta, cuentaSeleccionada?.moneda, montoNum, monedaPago, tcNum],
+  );
+
+  const sobregiro = esSobregiroCuenta({
+    requiereCuenta,
+    tieneCuenta: Boolean(cuentaSeleccionada),
+    saldoCuenta: saldoCuentaSeleccionada,
+    montoEnMonedaCuenta,
+  });
+
+  return { saldoCuentaSeleccionada, montoEnMonedaCuenta, sobregiro };
 }
