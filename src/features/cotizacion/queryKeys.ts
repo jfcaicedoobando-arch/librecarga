@@ -8,8 +8,8 @@ export const cotizaciones = {
   handover: (id: string, organizationId: string | null, updatedAt: string) =>
     ['cotizaciones', 'handover', organizationId, id, updatedAt] as const,
   coordinadores: (organizationId: string | null) => ['cotizaciones', 'coordinadores', organizationId] as const,
-  handoverProveedores: (organizationId: string | null, agenteId: string | null, navieraId: string | null) =>
-    ['cotizaciones', 'handover-proveedores', organizationId, agenteId, navieraId] as const,
+  handoverProveedores: (organizationId: string | null, agenteId: string | null, navieraId: string | null, costosId: string | null = null) =>
+    ['cotizaciones', 'handover-proveedores', organizationId, agenteId, navieraId, costosId] as const,
   pdfPreview: (id: string, organizationId: string | null) => [...pdfPreviewCotizacion(id), organizationId] as const,
   vistaFiscal: (scope: PricingScopeKey, clienteId: string | null, cotizacionId: string | null, firma: string) =>
     ['cotizaciones', 'vista-fiscal', scope.organizationId, scope.userId, scope.generation, clienteId, cotizacionId, firma] as const,

@@ -63,6 +63,8 @@ export function ReporteEjecutivoDocument({ snapshot, emisor }: Props) {
           <Text style={styles.contextText}>{criterio}</Text>
           <Text style={styles.contextText}>
             EERR en MXN con el tipo de cambio fiscal/operativo disponible y respaldo DOF cuando corresponde.
+          </Text>
+          <Text style={styles.contextText}>
             Bancos y cartera al {snapshot.vencimientos.fechaReferencia}; listas en moneda original.
             TC de saldos USD: {snapshot.tipoCambioUsd.toFixed(4)} MXN/USD
             {snapshot.tesoreria.tipo_cambio_fecha ? ` (${snapshot.tesoreria.tipo_cambio_fecha})` : ""}

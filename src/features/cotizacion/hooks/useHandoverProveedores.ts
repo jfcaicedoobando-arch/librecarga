@@ -16,7 +16,7 @@ export function useHandoverProveedores(
   const enabled = tieneHandover && puedeVerHandover(effectiveRole, organizationId, cotizacion.organization_id);
   const costosId = cotizacion.modo && cotizacion.modo !== "Marítimo" ? cotizacion.id : undefined;
   return useQuery({
-    queryKey: [...cotizaciones.handoverProveedores(organizationId, cotizacion.agente_id ?? null, cotizacion.naviera_id ?? null), costosId ?? null],
+    queryKey: cotizaciones.handoverProveedores(organizationId, cotizacion.agente_id ?? null, cotizacion.naviera_id ?? null, costosId ?? null),
     enabled,
     queryFn: () => enabled && organizationId
       ? fetchHandoverProveedores(organizationId, cotizacion.agente_id, cotizacion.naviera_id, costosId)
