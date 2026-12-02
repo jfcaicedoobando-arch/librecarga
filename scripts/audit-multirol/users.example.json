@@ -1,0 +1,48 @@
+{
+  "baseUrl": "https://librecarga.com",
+  "orgName": "Chino Cochino",
+  "users": [
+    {
+      "role": "admin",
+      "label": "Administrador",
+      "email": "admin@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/inicio", "/crm", "/cotizaciones", "/embarques", "/compras/facturas"]
+    },
+    {
+      "role": "agente",
+      "label": "Agente de Carga",
+      "email": "agente@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/agente", "/agente/tarifas", "/agente/garantias", "/agente/embarques"]
+    },
+    {
+      "role": "kam",
+      "label": "KAM",
+      "email": "kam@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/inicio", "/crm/oportunidades", "/costeo/tarifas?tab=bandeja", "/cotizaciones"]
+    },
+    {
+      "role": "gerente_ops",
+      "label": "Gerente de Operaciones",
+      "email": "gerenteops@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/inicio", "/operaciones", "/costeo/tarifas", "/embarques"]
+    },
+    {
+      "role": "coordinador",
+      "label": "Coordinador Logístico",
+      "email": "coordinador@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/inicio", "/operaciones", "/embarques", "/proformas", "/clientes"]
+    },
+    {
+      "role": "contador",
+      "label": "Contador",
+      "email": "contador@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/inicio", "/facturacion", "/compras/facturas", "/tesoreria/flujo", "/reportes/cierre-mensual"]
+    }
+  ]
+}
