@@ -32,6 +32,7 @@ export default function Dashboard() {
   const { effectiveRole } = useAuth();
   return (
     <PageContainer>
+      <Seo title="Inicio · Libre Carga" description="Resumen operativo y comercial de tus embarques." />
       <GuiaPrimerosPasos recordarApertura />
       {effectiveRole && ROLES_FINANCIEROS.has(effectiveRole) ? <FinanceDashboard /> : <OperationalDashboard />}
     </PageContainer>
@@ -52,7 +53,6 @@ function OperationalDashboard() {
 
   return (
     <div className="space-y-6 short:space-y-4">
-      <Seo title="Inicio · Libre Carga" description="Resumen operativo y comercial de tus embarques." />
       <PageHeader
 
         title={
