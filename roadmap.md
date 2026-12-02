@@ -1,5 +1,6 @@
 # Roadmap — Pricing por modo
 ## Activación autorizada del PR #568
+- [x] Corregir incompatibilidades de tipos JSON/campos calculados sin tocar archivos generados; vista previa build OK, 43 pruebas focalizadas y lint de los cuatro archivos aprobados.
 - [x] Aplicar el SQL idéntico de 0125 (registrado automáticamente como 0126); verificados ERRCODE 42501 antes del UPDATE y permisos de ejecución.
 - [x] Desplegar las ocho Edge Functions solicitadas; despliegue exitoso y OPTIONS 200 en las ocho, sin timbrar ni enviar correos.
 

@@ -27,7 +27,7 @@ export function fetchEmbarqueNotasDetalle(id: string) {
 }
 
 export function fetchEmbarqueFacturasDetalle(id: string) {
-  return leerTodasLasPaginas<Tables<"facturas">>("embarque.detalle.facturas", (from, to) =>
+  return leerTodasLasPaginas("embarque.detalle.facturas", (from, to) =>
     supabase.from("facturas").select("*").eq("embarque_id", id).is("deleted_at", null)
       .order("created_at").order("id").range(from, to));
 }

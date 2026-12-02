@@ -1,4 +1,5 @@
 # Decisiones técnicas
+- JSON boundary casts preserve non-null input types in `toDbJson`; configuration uses generated column types and paginated invoice reads infer their SELECT shape. Why: remain compatible with generated NOT NULL JSON and computed-field metadata without rewriting generated files or persisted values.
 - Aircraft selection is captured on air tariff responses and stored as an exact optional line in existing tariff notes; quotation prefill reads it before legacy request values. Why: relocate capture without SQL changes, overwriting history or changing pricing amounts.
 - Grouped surcharge totals use the shared charge catalog and existing per-shipment surcharge rows, without expanding or aggregating other rows. Why: offer lump-sum charges without changing existing tariff calculations or persistence.
 - Pricing loading-date checks share `fechaVigenciaCarga` and inclusive `tarifaCubreCarga`; suggestions and new quotation selection use the request date, while historical reads remain untouched. Why: one future-loading-day rule with the existing Mexico-business-day fallback, independent of monetary calculations and database permissions.

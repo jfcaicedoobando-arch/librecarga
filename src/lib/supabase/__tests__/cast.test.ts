@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, expectTypeOf } from "vitest";
+import type { Json } from "@/integrations/supabase/types";
 import { z, ZodError } from "zod";
 import { fromDb, toDbJson } from "../cast";
 
@@ -34,6 +35,19 @@ describe("fromDb", () => {
 });
 
 describe("toDbJson", () => {
+  it("preserves non-null array payloads and their generated-column type", () => {
+    const value = [{ monto: 42900, moneda: "MXN", nota: null }];
+    const result = toDbJson(value);
+    expectTypeOf(result).toEqualTypeOf<NonNullable<Json>>();
+    expect(result).toBe(value);
+  });
+
+  it("preserves null for nullable JSON inputs", () => {
+    const result = toDbJson(null);
+    expectTypeOf(result).toEqualTypeOf<Json>();
+    expect(result).toBeNull();
+  });
+
   it("returns value typed as Json", () => {
     const value = { conceptos: [{ tipo: "flete", monto: 100 }] };
     expect(toDbJson(value)).toEqual(value);

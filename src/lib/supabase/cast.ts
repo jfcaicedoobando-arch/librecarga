@@ -92,6 +92,9 @@ export function fromDbChecked<T>(data: unknown, guard: ZodType<unknown>): T {
  *   conceptos_venta: toDbJson(input.conceptos_venta),
  * });
  */
+// Conserva la ausencia de null en arrays/objetos sin cambiar el valor enviado.
+export function toDbJson<T extends NonNullable<unknown>>(value: T): NonNullable<Json>;
+export function toDbJson<T>(value: T): Json;
 export function toDbJson<T>(value: T): Json {
   return value as Json;
 }

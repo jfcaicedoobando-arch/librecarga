@@ -3,7 +3,7 @@
  * `configuracion_global` (sistema). Las claves guardan JSON arbitrario.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { fromDb } from "@/lib/supabase/cast";
 import { unwrapOr } from "@/lib/supabase/response";
 import { registrarActividad } from "@/services/bitacora/registrar";
@@ -77,7 +77,7 @@ async function updateConfigItems(
               organization_id: orgId as string,
               categoria: item.categoria,
               clave: item.clave,
-              valor: item.valor as Json,
+              valor: item.valor as TablesUpdate<"configuracion">["valor"],
             },
             { onConflict: "organization_id,categoria,clave" },
           )
@@ -85,7 +85,7 @@ async function updateConfigItems(
       }
       return supabase
         .from("configuracion_global")
-        .update({ valor: item.valor as Json })
+        .update({ valor: item.valor as TablesUpdate<"configuracion_global">["valor"] })
         .eq("categoria", item.categoria)
         .eq("clave", item.clave)
         .select("id");
