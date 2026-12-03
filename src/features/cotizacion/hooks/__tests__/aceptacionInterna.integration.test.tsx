@@ -27,6 +27,9 @@ vi.mock("@/features/cotizacion/hooks/useCotizaciones", async () => ({
   useConvertirProspectoACliente: (await import("@/features/cotizacion/hooks/useCotizacionConversions")).useConvertirProspectoACliente,
 }));
 vi.mock("@/features/cotizacion/services/datosFiscalesProspecto", () => ({ fetchDatosFiscalesProspecto: crm.fiscales }));
+vi.mock("@/features/cotizacion/services/contactoProspecto", () => ({
+  fetchContactoProspecto: vi.fn().mockResolvedValue({ contacto: "", email: "", telefono: "" }),
+}));
 vi.mock("@/features/cotizacion/hooks/useCrearEmbarqueBorradorHandlers", () => ({ useCrearEmbarqueBorradorHandlers: () => ({}) }));
 vi.mock("@/features/crm/services/monedaOportunidad", () => ({
   fetchMonedaOportunidad: crm.moneda, alinearMonedaOportunidad: crm.alinear,
