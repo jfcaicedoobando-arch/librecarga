@@ -21,6 +21,8 @@ const KNOWN_MESSAGES = [
   "faltan campos obligatorios", "pendiente de aprobación por contabilidad",
   // Sentry 9A: uso CFDI incompatible con el régimen; la UI pide corregir la ficha.
   "configura un uso cfdi compatible con el régimen del receptor",
+  // Sentry 9Q: concepto repetido en catálogo SAT; la UI muestra el aviso de pgConstraintMessages.
+  "unique constraint \"uniq_catalogo_claves_sat_org_patron\"",
 ];
 
 export function isExpectedTelemetryError(error: unknown): boolean {

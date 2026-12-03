@@ -48,6 +48,11 @@ export const UNIQUE_CONSTRAINT_MESSAGES: readonly ConstraintMessage[] = [
       "Ya existe un proveedor con ese RFC. Búscalo en el listado en lugar de crearlo de nuevo.",
   },
   {
+    match: /uniq_catalogo_claves_sat_org_patron/i,
+    message:
+      "Ya existe un concepto con ese nombre en el catálogo de tu organización. Búscalo en el selector o usa un nombre distinto.",
+  },
+  {
     match: /refacturaciones?_.*abierta|refacturaciones_una_abierta/i,
     message:
       "Esta factura ya tiene un caso de refacturación abierto. Ciérralo o cancélalo antes de abrir otro.",

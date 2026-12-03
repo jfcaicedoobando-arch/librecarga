@@ -25,3 +25,15 @@ describe("correo repetido (8G)", () => {
     expect(isExpectedTelemetryError(new ReglaNegocioError("Ya existe un usuario con el correo a@b.mx en esta organización."))).toBe(true);
   });
 });
+
+describe("concepto repetido en catálogo SAT (9Q)", () => {
+  const CAT_DUP = 'duplicate key value violates unique constraint "uniq_catalogo_claves_sat_org_patron"';
+  it("muestra el aviso de negocio", () => {
+    expect(mensajeConstraintUnico(CAT_DUP)).toBe(
+      "Ya existe un concepto con ese nombre en el catálogo de tu organización. Búscalo en el selector o usa un nombre distinto.",
+    );
+  });
+  it("no llega a Sentry", () => {
+    expect(isExpectedTelemetryError({ code: "23505", message: CAT_DUP })).toBe(true);
+  });
+});

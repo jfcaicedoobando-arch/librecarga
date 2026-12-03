@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { crearProductoCatalogo, type ProductoCatalogo } from "@/features/cotizacion/services/productosCatalogoService";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
+import { isExpectedTelemetryError } from "@/lib/observability/expectedTelemetryError";
+import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
 import { useIvaFronteraHabilitada } from "@/features/configuracion";
 import { AVISO_IVA_FRONTERA_DESHABILITADO, tipoIvaSeleccionable } from "@/lib/financial/ivaFrontera";
 import { SelectTratamientoIvaFila } from "./SelectTratamientoIvaFila";
@@ -52,11 +54,18 @@ export function CrearConceptoInlineForm({ organizationId, nombreInicial, onCread
       void queryClient.invalidateQueries({ queryKey: key });
       onCreado(producto);
     } catch (e) {
-      notifyError(undefined, {
-        title: "No se pudo crear el concepto",
-        error: e,
-        method: "CREAR_CONCEPTO_INLINE_FORM",
-      });
+      if (isExpectedTelemetryError(e)) {
+        notifyWarning(undefined, {
+          title: "No se pudo crear el concepto",
+          description: getErrorMessage(e),
+        });
+      } else {
+        notifyError(undefined, {
+          title: "No se pudo crear el concepto",
+          error: e,
+          method: "CREAR_CONCEPTO_INLINE_FORM",
+        });
+      }
     } finally {
       setSaving(false);
     }
