@@ -5,8 +5,7 @@
  * Toma la primera serie activa, PPD, forma 99 y un uso compatible con el receptor.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/hooks/shared/useToast";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import {
   convertirProformaAFactura,
   fetchPrimeraSerieActiva,
@@ -62,18 +61,18 @@ export function useConvertirProformaDirecto() {
       solicitud.reset();
       const monedas = res.map((r) => r.moneda).join(" y ");
       if (input.fiscal) {
-        toast({
+        notifySuccess(undefined, {
           title: res.length === 1 ? "Borrador fiscal generado" : `Se generaron ${res.length} borradores fiscales`,
           description: `Consulta los borradores en Facturación (${monedas}).`,
         });
       } else if (res.length > 1) {
-        toast({
+        notifySuccess(undefined, {
           title: `Se generaron ${res.length} borradores`,
           description: `Uno por cada moneda (${monedas}). El SAT no permite CFDI multi-moneda; revisa y timbra cada borrador en Facturación.`,
         });
       } else {
         const r = res[0];
-        toast({
+        notifySuccess(undefined, {
           title: "Borrador de factura generado",
           description: `Borrador ${r.facturaNumero.startsWith("BORRADOR-") ? "sin folio" : r.facturaNumero} (${r.moneda}) listo. El folio interno se asignará al timbrar.`,
         });

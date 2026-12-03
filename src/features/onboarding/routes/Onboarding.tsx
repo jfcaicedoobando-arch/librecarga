@@ -15,8 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Building2 } from "lucide-react";
 import { PageSkeleton } from "@/components/shared/skeletons/PageSkeleton";
-import { useToast } from "@/hooks/shared";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { ROUTES } from "@/constants/routes";
 import { validateOnboarding, resolveOnboardingRedirect } from "@/features/onboarding/lib/onboardingValidation";
 import { getErrorMessage } from "@/lib/errors";
@@ -27,7 +26,6 @@ export default function Onboarding() {
   // A2: la organización activa (soporta super admin con tenant seleccionado).
   const { organizationId } = useOrgActiva();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const [rfc, setRfc] = useState(organization?.rfc ?? "");
   const [direccion, setDireccion] = useState(organization?.direccion ?? "");
@@ -88,7 +86,7 @@ export default function Onboarding() {
     try {
       await completeOnboarding({ organizationId, rfc: v.rfc, direccion: v.direccion, moneda: v.moneda });
       await refreshProfile();
-      toast({
+      notifySuccess(undefined, {
         title: opts.skipFiscal ? "¡Bienvenido!" : "¡Listo!",
         description: opts.skipFiscal
           ? "Puedes completar tus datos fiscales después en Configuración."

@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
-import { useToast } from "@/hooks/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { enviarCfdiFactura, enviarCfdiRep, enviarCfdiNotaCredito } from "@/features/facturacion/services/enviarCfdiEmail";
 import { facturas as facturasKeys } from "@/features/facturacion/queryKeys";
 import { useContactosClienteParaEnvio } from "@/features/facturacion/hooks/useContactosClienteParaEnvio";
 import { ContactosClienteList } from "@/features/facturacion/components/ContactosClienteList";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors/index";
 
 interface Props {
@@ -48,7 +47,6 @@ async function enviarCfdiPor(args: {
 export function DialogEnviarCfdi({
   open, onOpenChange, facturaId, pagoId, notaCreditoId, clienteId, emailDefault, titulo, descripcion,
 }: Props) {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [email, setEmail] = useState(emailDefault ?? "");
   const [tocado, setTocado] = useState(Boolean(emailDefault));
@@ -81,7 +79,7 @@ export function DialogEnviarCfdi({
     setEnviando(true);
     try {
       const res = await enviarCfdiPor({ facturaId, pagoId, notaCreditoId, email: email.trim() });
-      toast({ title: "CFDI enviado", description: `Se envió a ${res.enviado_a}.` });
+      notifySuccess(undefined, { title: "CFDI enviado", description: `Se envió a ${res.enviado_a}.` });
       qc.invalidateQueries({ queryKey: facturasKeys.all });
       onOpenChange(false);
     } catch (err) {

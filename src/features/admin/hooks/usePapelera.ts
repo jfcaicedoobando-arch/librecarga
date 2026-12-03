@@ -6,7 +6,6 @@
 import { useState } from "react";
 import { getErrorMessage } from "@/lib/errors";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/shared";
 import {
   listTrash, listTrashCounts, restoreRecord, purgeRecord,
   type SoftTable, type TrashRow, } from "@/features/admin/services";
@@ -14,11 +13,10 @@ import { queryKeys } from "@/lib/query";
 import { contactosClienteKeys } from "@/lib/query/contactoClienteKeys";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
 
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 export type { SoftTable, TrashRow,  };
 
 export function usePapelera(enabled: boolean) {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [tabla, setTabla] = useState<SoftTable>("embarques");
 
@@ -43,7 +41,7 @@ export function usePapelera(enabled: boolean) {
     mutationFn: (id: string) => restoreRecord(tabla, id),
     onMutate: () => tabla,
     onSuccess: (_data, id, tablaRestaurada) => {
-      toast({ title: "Registro restaurado" });
+      notifySuccess(undefined, { title: "Registro restaurado" });
       if (["embarques", "seguros_embarque", "proveedor_facturas", "conceptos_costo",
         "proveedor_notas_credito", "pagos_proveedor"].includes(tablaRestaurada ?? "")) {
         void invalidateSeguroFacturaDependencies(qc);
@@ -63,7 +61,7 @@ export function usePapelera(enabled: boolean) {
   const purge = useMutation({
     mutationFn: (id: string) => purgeRecord(tabla, id),
     onSuccess: () => {
-      toast({ title: "Registro eliminado definitivamente" });
+      notifySuccess(undefined, { title: "Registro eliminado definitivamente" });
       invalidateAll();
     },
     onError: (e: Error) =>

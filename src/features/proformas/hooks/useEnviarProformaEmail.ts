@@ -3,9 +3,8 @@
  * edge function, invalidando la lista de proformas al terminar.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/shared";
 import { enviarProformaPorEmail, type EnviarProformaEmailResult } from "@/features/proformas/services/enviarEmail";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 
 export interface EnviarProformaVars {
@@ -19,7 +18,6 @@ export function useEnviarProformaEmail(
   proformaId: string,
   onResultado: (res: EnviarProformaEmailResult, vars: EnviarProformaVars) => void,
 ) {
-  const { toast } = useToast();
   const qc = useQueryClient();
 
   return useMutation({
@@ -36,7 +34,7 @@ export function useEnviarProformaEmail(
     onSuccess: async (res, vars) => {
       onResultado(res, vars);
       if (res.estado === "pendiente") return;
-      if (res.estado === "enviado") toast({ title: "Correo enviado" });
+      if (res.estado === "enviado") notifySuccess(undefined, { title: "Correo enviado" });
       await qc.invalidateQueries({ queryKey: queryKeys.proformas.all });
     },
     onError: (e: Error) => {

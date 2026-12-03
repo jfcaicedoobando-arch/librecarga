@@ -14,9 +14,8 @@ import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDi
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
-import { useToast } from "@/hooks/shared";
 import { invalidateTarifasGraph } from "@/features/costeo/hooks/invalidateTarifasGraph";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { useCosteoAgentes } from "@/features/costeo/hooks/useCosteoAgentes";
 import { crearTarifaMultimodo } from "@/features/costeo/services/tarifas/crearMultimodo";
 import { MONEDAS_TARIFA_MULTIMODO, faltantesTarifaMultimodo, usaTramos, type TarifaMultimodoForm } from "@/features/costeo/domain/tarifaMultimodo";
@@ -69,7 +68,6 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
   const { organizationId } = useOrganization();
   const consultaAgentes = useCosteoAgentes();
   const agentes = consultaAgentes.data ?? [];
-  const { toast } = useToast();
   const qc = useQueryClient();
   const faltan = faltantesTarifaMultimodo(f);
   const m = useMutation({
@@ -79,7 +77,7 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
     },
     onSuccess: () => {
       void invalidateTarifasGraph(qc);
-      toast({ title: "Tarifa guardada" });
+      notifySuccess(undefined, { title: "Tarifa guardada" });
       onSaved?.(); setF(base); setRecargos([]); onOpenChange(false);
     },
     onError: (error: Error) => notifyError(undefined, {

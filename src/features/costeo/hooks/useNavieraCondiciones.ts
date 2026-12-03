@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
-import { useToast } from "@/hooks/shared";
 import {
   fetchCondicionesNaviera,
   upsertCondicionNaviera,
@@ -14,7 +13,7 @@ import {
 import { fetchProveedoresPorTipo } from "@/features/costeo/services/agentes";
 import type { NavieraCondicionInput, DemorasTramoInput } from "@/features/costeo/types/navieraCondicion";
 
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { mensajeErrorCosteo } from "@/features/costeo/utils/mensajeErrorCosteo";
 
 
@@ -31,7 +30,6 @@ export function useCondicionesNaviera() {
 export function useCondicionNavieraMutations() {
   const queryClient = useQueryClient();
   const { organizationId } = useOrganization();
-  const { toast } = useToast();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.costeo.navieras.condiciones.all });
 
   const guardar = useMutation({
@@ -39,7 +37,7 @@ export function useCondicionNavieraMutations() {
       upsertCondicionNaviera(organizationId!, params.input, params.id),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Condiciones guardadas" });
+      notifySuccess(undefined, { title: "Condiciones guardadas" });
     },
     onError: (e: Error) =>
       notifyError(undefined, { title: "Error al guardar", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USENAVIERACONDICIONES_1" }),
@@ -49,7 +47,7 @@ export function useCondicionNavieraMutations() {
     mutationFn: (id: string) => deleteCondicionNaviera(id),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Condiciones eliminadas" });
+      notifySuccess(undefined, { title: "Condiciones eliminadas" });
     },
     onError: (e: Error) =>
       notifyError(undefined, { title: "Error al eliminar", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USENAVIERACONDICIONES_2" }),
@@ -69,7 +67,6 @@ export function useDemorasTramos(navieraCondicionId: string | null) {
 
 export function useReemplazarTramos() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
   return useMutation({
     mutationFn: (params: {
       navieraCondicionId: string;
@@ -81,7 +78,7 @@ export function useReemplazarTramos() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.costeo.navieras.demorasTramos.list(vars.navieraCondicionId),
       });
-      toast({ title: "Tabulador actualizado" });
+      notifySuccess(undefined, { title: "Tabulador actualizado" });
     },
     onError: (e: Error) =>
       notifyError(undefined, { title: "Error al guardar tabulador", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USENAVIERACONDICIONES_3" }),

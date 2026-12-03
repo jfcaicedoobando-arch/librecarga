@@ -1,7 +1,7 @@
 import { useParams, useNavigate, Navigate } from "react-router";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { useToast } from "@/hooks/shared";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { useClientesForSelect } from "@/features/cliente/hooks";
 import { useCotizacion, useUpdateCotizacion, useCreateCotizacion } from "@/features/cotizacion/hooks";
 import { useCotizacionCostos, useUpsertCotizacionCostos } from "@/features/cotizacion/hooks";
@@ -25,7 +25,6 @@ import { Lock } from "lucide-react";
 export default function EditarCotizacion() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { user } = useAuth();
   // v13.823.355 (YAGNI r2 · P1): la edición general es de ventas/operación
   // (`puede_escribir_cotizaciones` en RLS). Con `canEdit` (que incluye
@@ -99,11 +98,26 @@ export default function EditarCotizacion() {
         clientes={catalogoClientes.data ?? []}
         catalogoClientes={catalogoClientes}
         navigate={navigate}
-        toast={toast}
         userEmail={user?.email ?? ""}
       />
     </>
   );
+}
+
+function toastCotizacion({
+  title,
+  description,
+  variant,
+}: {
+  title: string;
+  description?: string;
+  variant?: "destructive" | "default";
+}) {
+  if (variant === "destructive") {
+    notifyError(undefined, { title, description, method: "EDITAR_COTIZACION_WIZARD" });
+  } else {
+    notifySuccess(undefined, { title, description });
+  }
 }
 
 function EditarCotizacionForm({
@@ -112,7 +126,6 @@ function EditarCotizacionForm({
   clientes,
   catalogoClientes,
   navigate,
-  toast,
   userEmail,
 }: {
   cotizacion: CotizacionRow;
@@ -120,12 +133,11 @@ function EditarCotizacionForm({
   clientes: { id: string; nombre: string }[];
   catalogoClientes: EstadoCatalogoClientes;
   navigate: NavigateFunction;
-  toast: ReturnType<typeof import("@/hooks/shared").useToast>["toast"];
   userEmail: string;
 }) {
   const w = useCotizacionWizardForm({
     navigate,
-    toast,
+    toast: toastCotizacion,
     userEmail,
     clientes,
     mutations: {

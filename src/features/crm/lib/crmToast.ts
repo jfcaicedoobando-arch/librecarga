@@ -14,9 +14,12 @@
 
 import {
   notifyError,
+  notifyWarning,
   notifySuccess,
   notifyInfo,
 } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
+import { isExpectedTelemetryError } from "@/lib/observability/expectedTelemetryError";
 
 interface DebugOpts {
   error?: unknown;
@@ -39,8 +42,15 @@ function success(message: string, opts?: DebugOpts): void {
 }
 
 function error(message: string, err?: unknown): void {
-  const description =
-    err instanceof Error ? err.message : typeof err === "string" ? err : undefined;
+  const description = err !== undefined && err !== null ? getErrorMessage(err) : undefined;
+  if (isExpectedTelemetryError(err)) {
+    notifyWarning(undefined, {
+      title: message,
+      description: getErrorMessage(err),
+      method: "CRM_TOAST",
+    });
+    return;
+  }
   notifyError(undefined, { title: message, description, error: err, method: "CRM_TOAST" });
 }
 

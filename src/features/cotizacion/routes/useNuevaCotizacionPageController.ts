@@ -12,7 +12,7 @@
  */
 import { useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { useToast, usePermissions, useDocumentTitle } from "@/hooks/shared";
+import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { useRegistrarActividad } from "@/features/auditoria";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -34,6 +34,8 @@ import { useDraftRestore } from "./useDraftRestore";
 import { permitePrecargarClienteDeFicha, usePrefillClienteTarifa } from "@/features/cotizacion/hooks/wizard/usePrefillClienteTarifa";
 import { usePrefillTarifaAerea } from "@/features/cotizacion/hooks/wizard/usePrefillTarifaAerea";
 
+const noopToast = () => {};
+
 function permitePrefill(id: string | null, permitePrefillProspecto: boolean, cotizacionId: string | null) {
   return Boolean(id) && permitePrefillProspecto && !cotizacionId;
 }
@@ -46,7 +48,6 @@ export function useNuevaCotizacionPageController() {
   const oportunidadPrefill = searchParams.get("oportunidad");
   // Llegada desde una opción de Pricing ("Cotizar con esta opción").
   const tarifaPrefill = searchParams.get("tarifa");
-  const { toast } = useToast();
   const { user } = useAuth();
   const { organizationId } = useOrgActiva();
   const { canCrearEmbarqueDesdeCotizacion } = usePermissions();
@@ -74,7 +75,7 @@ export function useNuevaCotizacionPageController() {
 
   const w = useCotizacionWizardForm({
     navigate,
-    toast,
+    toast: noopToast,
     userEmail: user?.email ?? "",
     clientes,
     mutations: { crearCotizacion, updateCotizacion, upsertCostos, registrarActividad },

@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
-import { useToast } from "@/hooks/shared";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 import {
   fetchCosteoAgentes,
@@ -26,14 +25,13 @@ export function useCosteoAgentes() {
 export function useCosteoAgenteMutations() {
   const queryClient = useQueryClient();
   const { organizationId } = useOrganization();
-  const { toast } = useToast();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.costeo.agentes.all });
 
   const crear = useMutation({
     mutationFn: (input: CosteoAgenteInput) => insertCosteoAgente(organizationId!, input),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Agente agregado" });
+      notifySuccess(undefined, { title: "Agente agregado" });
     },
     onError: (e: Error) =>
       notifyError(undefined, { title: "Error al agregar", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USECOSTEOAGENTES_1" }),
@@ -44,7 +42,7 @@ export function useCosteoAgenteMutations() {
       updateCosteoAgente(id, patch),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Agente actualizado" });
+      notifySuccess(undefined, { title: "Agente actualizado" });
     },
     onError: (e: Error) =>
       notifyError(undefined, { title: "Error al actualizar", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USECOSTEOAGENTES_2" }),
@@ -54,7 +52,7 @@ export function useCosteoAgenteMutations() {
     mutationFn: (id: string) => deleteCosteoAgente(id),
     onSuccess: () => {
       invalidate();
-      toast({ title: "Agente eliminado" });
+      notifySuccess(undefined, { title: "Agente eliminado" });
     },
     onError: (e: Error) =>
       notifyError(undefined, { title: "Error al eliminar", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USECOSTEOAGENTES_3" }),

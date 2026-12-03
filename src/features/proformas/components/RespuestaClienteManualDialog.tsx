@@ -11,9 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
-import { useToast } from "@/hooks/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import {
   actualizarEstadoClienteProforma,
   type RespuestaCliente,
@@ -35,7 +34,6 @@ export function RespuestaClienteManualDialog({
   numero,
   modo,
 }: Props) {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [motivo, setMotivo] = useState("");
   const [loading, setLoading] = useState(false);
@@ -54,7 +52,7 @@ export function RespuestaClienteManualDialog({
     setLoading(true);
     try {
       await actualizarEstadoClienteProforma(proformaId, modo, motivo);
-      toast({
+      notifySuccess(undefined, {
         title: esAceptar
           ? `Proforma ${numero} marcada como aceptada`
           : `Proforma ${numero} marcada como rechazada`,

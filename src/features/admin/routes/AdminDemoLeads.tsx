@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { formatPhoneMx } from "@/lib/formatters/phone";
 import { formatFechaHora } from "@/lib/formatters";
 
-import { useToast, useDocumentTitle } from "@/hooks/shared";
+import { useDocumentTitle } from "@/hooks/shared";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 import { todayLocalISO } from "@/lib/date/today";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -25,7 +26,6 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components
 import { DetailTableHead } from "@/components/shared/DetailTable";
 export default function AdminDemoLeads() {
   useDocumentTitle('Leads de la demo');
-  const { toast } = useToast();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: queryKeys.demoLeads.all, queryFn: fetchDemoLeads });
   const rows = data ?? [];
 
@@ -38,7 +38,7 @@ export default function AdminDemoLeads() {
 
   const copy = (text: string) => {
     void navigator.clipboard.writeText(text);
-    toast({ title: "Copiado", description: text });
+    notifySuccess(undefined, { title: "Copiado", description: text });
   };
 
   return (
