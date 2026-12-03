@@ -54,7 +54,12 @@ BEGIN
   WHERE id = v_costo;
   PERFORM pg_temp.as_user(v_orgs.admin_a);
   PERFORM public.recalcular_estado_liquidacion_concepto(v_costo);
-  PERFORM public.recalcular_estado_liquidacion_factura(v_factura);
+  BEGIN
+    PERFORM public.recalcular_estado_liquidacion_factura(v_factura);
+    RAISE EXCEPTION 'AUD02: recalcular_estado_liquidacion_factura debe estar revocada para authenticated (0133)';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
   PERFORM pg_temp.assert_insert_blocked(format(
     'INSERT INTO public.pagos_proveedor(organization_id, proveedor_factura_id, fecha_pago, monto, moneda, tipo_cambio_usd) VALUES (%L,%L,public.fecha_negocio_mx(),100,''MXN'',20)',
     v_orgs.org_a, v_factura), 'AUD02: no registrar pago en factura de otra organización');
