@@ -101,7 +101,7 @@ class ProtocolTests(unittest.TestCase):
 class CiBoundaryTests(unittest.TestCase):
     def environment(self):
         return dict(GITHUB_ACTIONS="true", ISOLATED_QA_DB="1", H14_INTEGRITY_DISPOSABLE="1",
-                    GITHUB_REPOSITORY="jfcaicedoobando-arch/elogistix", GITHUB_JOB="rls-tests-result",
+                    GITHUB_REPOSITORY="jfcaicedoobando-arch/librecarga", GITHUB_JOB="rls-tests-result",
                     GITHUB_RUN_ID="123", H14_POSTGRES_SERVICE_ID="a" * 64, POSTGRES_IMAGE=ci.PIN)
 
     def test_ambient_routing_is_refused_even_with_a_valid_owned_job(self):
