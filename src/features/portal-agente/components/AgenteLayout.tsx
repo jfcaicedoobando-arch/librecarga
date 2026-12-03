@@ -18,6 +18,7 @@ import { PortalBreadcrumbsBar, type PortalCrumb } from "@/components/layout/port
 import { useBreadcrumbLabels } from "@/lib/contexts/BreadcrumbContext";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Hint } from "@/components/shared/Hint";
+import { useDocumentTitle } from "@/hooks/shared";
 import { ROUTES } from "@/constants/routes";
 
 const NAV = [
@@ -65,6 +66,7 @@ function useAgenteBreadcrumbs(pathname: string, labels: Record<string, string>):
 }
 
 export default function AgenteLayout() {
+  useDocumentTitle("Portal agente");
   const { signOut, user } = useAuth();
   const { data: ctx } = useAgenteContext();
   const location = useLocation();

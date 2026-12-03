@@ -9,7 +9,7 @@ const corsHeaders = {
   "Access-Control-Expose-Headers": "Retry-After, X-Sentry-Rate-Limits",
 };
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 60;
+const RATE_LIMIT_MAX = 180;
 const rateBuckets = new Map<string, number[]>();
 
 function getClientIp(req: Request): string {

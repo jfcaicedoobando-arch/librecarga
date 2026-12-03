@@ -60,6 +60,7 @@ export function initSentry(): void {
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(display-mode: standalone)").matches;
+  const profileSessionSampleRate = readRate("VITE_SENTRY_PROFILES_SAMPLE_RATE", 0);
   Sentry.init({
     dsn: DSN,
     release: `libre-carga@${APP_VERSION}`,
@@ -69,8 +70,9 @@ export function initSentry(): void {
     tracesSampler: sampleByRoute,
     tracePropagationTargets: TRACE_PROPAGATION_TARGETS,
     // SDK 11: `profilesSampleRate` se retiró; equivalente oficial por sesión
-    // con ciclo "trace" (perfila mientras hay spans activos, como antes).
-    profileSessionSampleRate: readRate("VITE_SENTRY_PROFILES_SAMPLE_RATE", 0.1),
+    // con ciclo "trace" (opt-in vía VITE_SENTRY_PROFILES_SAMPLE_RATE para no
+    // disparar `js-profiling` Document-Policy cuando el host no la envía).
+    profileSessionSampleRate,
     profileLifecycle: "trace",
     // 13.320.1 (audit Sentry Batch 3): default 0 → 0.02 (2% de sesiones).
     // Replays con PII enmascarada nos dan reproducción visual sin explotar cuota.
@@ -110,7 +112,7 @@ export function initSentry(): void {
     beforeBreadcrumb: scrubBreadcrumb,
     integrations: [
       reactRouterBrowserTracingIntegration(),
-      Sentry.browserProfilingIntegration(),
+      ...(profileSessionSampleRate > 0 ? [Sentry.browserProfilingIntegration()] : []),
       // Query/UI owns REST/Edge errors after retries; automatic capture remains
       // for other HTTP failures. Breadcrumbs/tracing still cover all requests.
       Sentry.httpClientIntegration({
