@@ -25,7 +25,7 @@ vi.mock("@/features/facturacion/hooks/useNotaCreditoFacturapi", () => ({
   useTimbrarNotaCredito: () => ({ mutateAsync: mocks.timbrarMutate }),
 }));
 vi.mock("@/hooks/shared", () => ({ useToast: () => ({ toast: mocks.toast }) }));
-vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.notifyError }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.notifyError, notifySuccess: vi.fn() }));
 
 import { useNotaCreditoDraft } from "../useNotaCreditoDraft";
 

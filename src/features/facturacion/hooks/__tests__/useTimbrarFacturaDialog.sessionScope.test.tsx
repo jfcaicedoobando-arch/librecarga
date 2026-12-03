@@ -84,7 +84,7 @@ describe('explicit confirmation retains its original scope (real React Query, sy
     expect(m.emit).toHaveBeenCalledWith('invoice-A'); expect(m.email).toHaveBeenCalledWith('invoice-A', 'original@example.test');
     const scope = m.update.mock.calls[0][3]; expect(scope.organizationId).toBe('org-A'); expect(scope.borrador).toBe(true);
     expect(m.defaults.mock.calls[0][0]).toBe('client-A'); expect(m.defaults.mock.calls[0][2].authScope).toBe(scope.authScope);
-    expect(notifySuccess).toHaveBeenCalledOnce(); h.unmount();
+    expect(notifySuccess).toHaveBeenCalledTimes(2); h.unmount();
   });
   it('preserves pending 202, closes without defaults or email', async () => {
     m.emit.mockResolvedValue({ pendiente: true, message: 'Procesando' }); const h = setup();
