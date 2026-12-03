@@ -2,7 +2,7 @@
  * Flujo 24 — Auditoría: la caché se invalida tras cambios (13.300.20).
  * v13.300.23 — usa PO + testid del botón Recalcular (evita match con sidebar).
  */
-import { test, expect } from "../fixtures/pageErrors";
+import { test, expect } from "../fixtures/testBase";
 import { internalCreds, loginAs } from "../fixtures/auth";
 import { AuditoriaPO } from "../pageObjects/auditoria";
 

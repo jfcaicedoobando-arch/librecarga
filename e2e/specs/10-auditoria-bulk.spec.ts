@@ -59,7 +59,7 @@ test.describe("Flujo 10 — Auditoría operativa (bulk + snooze)", () => {
     const rows = page.locator("table tbody tr");
     await expect(rows.first()).toBeVisible({ timeout: 15_000 });
     const total = await rows.count();
-    test.skip(total < 3, "Se requieren ≥3 hallazgos para el bulk");
+    requireFixture(total >= 3, "Se requieren ≥3 hallazgos para el bulk");
 
     // Marcar 3 checkboxes de fila.
     for (let i = 0; i < 3; i++) {

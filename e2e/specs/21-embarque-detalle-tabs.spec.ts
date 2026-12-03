@@ -2,8 +2,9 @@
  * Flujo 21 — Detalle de embarque: tabs Resumen, Tracking y Documentos.
  * v13.300.23 — usa POs + testids + fixture pageErrors.
  */
-import { test, expect } from "../fixtures/pageErrors";
+import { test, expect } from "../fixtures/testBase";
 import { internalCreds, loginAs } from "../fixtures/auth";
+import { requireFixture } from "../fixtures/requireFixture";
 import { EmbarqueDetallePO, EmbarquesListPO } from "../pageObjects/embarques";
 
 test.describe("Flujo 21 — Detalle de embarque · tabs", () => {
@@ -14,7 +15,7 @@ test.describe("Flujo 21 — Detalle de embarque · tabs", () => {
     await list.goto();
     const rows = list.rows();
     await rows.first().waitFor({ state: "visible", timeout: 20_000 }).catch(() => null);
-    test.skip((await rows.count()) === 0, "Sin embarques sembrados en el tenant");
+    requireFixture((await rows.count()) > 0, "Sin embarques sembrados en el tenant");
 
     await list.openFirstRow();
 

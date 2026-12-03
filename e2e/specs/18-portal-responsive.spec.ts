@@ -100,7 +100,7 @@ for (const vp of VIEWPORTS) {
 
       const filas = page.locator("table tbody tr");
       const hayFilas = (await filas.count()) > 0;
-      test.skip(!hayFilas, "Sin embarques visibles en el portal para este usuario");
+      requireFixture(hayFilas, "Sin embarques visibles en el portal para este usuario");
 
       await filas.first().click();
       await page.waitForURL(/\/portal\/embarques\/[^/]+/i, { timeout: 15_000 });

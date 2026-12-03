@@ -30,6 +30,29 @@ function slugifyRoute(route: string): string {
   return route.replace(/^\//, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "") || "root";
 }
 
+export async function waitForPageReady(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle", { timeout: 12_000 }).catch(() => {});
+  await page
+    .waitForFunction(
+      () => {
+        if (document.readyState !== "complete") return false;
+        const mainText = document.querySelector("main")?.textContent?.trim() ?? "";
+        const bodyText = document.body?.innerText?.trim() ?? "";
+        return mainText.length > 0 || bodyText.length > 20;
+      },
+      { timeout: 8_000 },
+    )
+    .catch(() => {});
+  await page
+    .evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    )
+    .catch(() => {});
+}
+
 async function loginRole(
   page: Page,
   baseUrl: string,
@@ -79,8 +102,7 @@ async function auditRoute(
 
   try {
     await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
-    await page.waitForLoadState("networkidle", { timeout: 12_000 }).catch(() => {});
-    await page.waitForTimeout(800);
+    await waitForPageReady(page);
     const title = await page.title();
     const overflowX = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

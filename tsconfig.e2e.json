@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "types": ["node"]
+  },
+  "include": [
+    "e2e/**/*.ts",
+    "scripts/audit-multirol/**/*.ts",
+    "src/vite-env.d.ts"
+  ],
+  "exclude": [
+    "e2e/.auth",
+    "e2e/.tmp"
+  ]
+}

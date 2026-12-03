@@ -7,7 +7,7 @@
       "label": "Administrador",
       "email": "admin@example.test",
       "password": "CHANGE_ME",
-      "routes": ["/inicio", "/crm", "/cotizaciones", "/embarques", "/compras/facturas"]
+      "routes": ["/inicio", "/crm", "/cotizaciones", "/embarques", "/embarques/demoras", "/compras/facturas"]
     },
     {
       "role": "agente",
@@ -43,6 +43,13 @@
       "email": "contador@example.test",
       "password": "CHANGE_ME",
       "routes": ["/inicio", "/facturacion", "/compras/facturas", "/tesoreria/flujo", "/reportes/cierre-mensual"]
+    },
+    {
+      "role": "broker",
+      "label": "Broker Externo",
+      "email": "broker@example.test",
+      "password": "CHANGE_ME",
+      "routes": ["/broker", "/broker/consultar", "/broker/comisiones"]
     }
   ]
 }
