@@ -10,11 +10,11 @@ export async function fetchDemorasBandeja(organizationId: string): Promise<Demor
   const [costo, venta] = await Promise.all([
     supabase.from("conceptos_costo")
       .select(`${BASE}, concepto, monto, embarques!conceptos_costo_embarque_id_fkey(expediente, cliente_nombre)`)
-      .eq("organization_id", organizationId).in("autorizacion_estado", ESTADOS)
+      .eq("organization_id", organizationId).is("deleted_at", null).in("autorizacion_estado", ESTADOS)
       .order("created_at", { ascending: false }).limit(LIMITE),
     supabase.from("conceptos_venta")
       .select(`${BASE}, descripcion, total, embarques!conceptos_venta_embarque_id_fkey(expediente, cliente_nombre)`)
-      .eq("organization_id", organizationId).in("autorizacion_estado", ESTADOS)
+      .eq("organization_id", organizationId).is("deleted_at", null).in("autorizacion_estado", ESTADOS)
       .order("created_at", { ascending: false }).limit(LIMITE),
   ]);
   if (costo.error) throw costo.error;
