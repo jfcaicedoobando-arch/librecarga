@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   crearNotaCredito: vi.fn(),
   timbrarMutate: vi.fn(),
   notifyError: vi.fn(),
+  notifySuccess: vi.fn(),
   toast: vi.fn(),
 }));
 
@@ -25,7 +26,7 @@ vi.mock("@/features/facturacion/hooks/useNotaCreditoFacturapi", () => ({
   useTimbrarNotaCredito: () => ({ mutateAsync: mocks.timbrarMutate }),
 }));
 vi.mock("@/hooks/shared", () => ({ useToast: () => ({ toast: mocks.toast }) }));
-vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.notifyError }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.notifyError, notifySuccess: mocks.notifySuccess }));
 
 import { useNotaCreditoDraft } from "../useNotaCreditoDraft";
 
@@ -154,7 +155,7 @@ describe("useNotaCreditoDraft · guard de timbrado", () => {
     await waitFor(() => expect(mocks.crearNotaCredito).toHaveBeenCalledTimes(1));
 
     expect(mocks.timbrarMutate).not.toHaveBeenCalled();
-    expect(mocks.toast).toHaveBeenCalled();
+    expect(mocks.notifySuccess).toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

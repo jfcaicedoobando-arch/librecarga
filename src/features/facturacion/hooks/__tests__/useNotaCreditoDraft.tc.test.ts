@@ -38,6 +38,7 @@ vi.mock("@/hooks/shared", () => ({
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: mocks.notifyError,
+  notifySuccess: vi.fn(),
 }));
 
 import { useNotaCreditoDraft } from "../useNotaCreditoDraft";

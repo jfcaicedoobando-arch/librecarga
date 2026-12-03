@@ -10,7 +10,6 @@
  */
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
-import { useToast } from "@/hooks/shared";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useRegistrarActividad } from "@/features/auditoria";
@@ -70,7 +69,6 @@ export interface SubmitOrchestratorParams {
 export function useEmbarqueSubmitOrchestrator() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { toast } = useToast();
 
   const createEmbarque = useCreateEmbarque();
   const updateEstadoCotizacion = useUpdateEstadoCotizacion();
@@ -85,7 +83,7 @@ export function useEmbarqueSubmitOrchestrator() {
       try {
         expediente = expedienteBorrador(p);
       } catch (err) {
-        return reportPhaseError(toast, "Selecciona el expediente existente", err);
+        return reportPhaseError(undefined, "Selecciona el expediente existente", err);
       }
       const carpetaDocumentos = expediente || `borrador-${reqId.get()}`;
 
@@ -98,7 +96,7 @@ export function useEmbarqueSubmitOrchestrator() {
           p.documentosArchivos,
         );
       } catch (err: unknown) {
-        return reportPhaseError(toast, "Error: subida de documentos", err);
+        return reportPhaseError(undefined, "Error: subida de documentos", err);
       }
 
       // Fase 3: crear embarque
@@ -172,7 +170,7 @@ export function useEmbarqueSubmitOrchestrator() {
       navigate("/embarques");
       return true;
     },
-    [createEmbarque, updateEstadoCotizacion, registrarActividad, toast, navigate, user?.email, reqId],
+    [createEmbarque, updateEstadoCotizacion, registrarActividad, navigate, user?.email, reqId],
   );
 
   return {

@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
-import { usePermissions, useToast, useDocumentTitle } from "@/hooks/shared";
+import { usePermissions, useDocumentTitle } from "@/hooks/shared";
 import { useIdempotenciaLog, type FnFilter } from "@/features/admin/hooks";
 import type { IdempotenciaRow } from "@/features/admin/services";
 
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 const FN_LABEL: Record<string, string> = {
   crear_embarque_completo: "Crear embarque",
   duplicar_embarque_completo: "Duplicar embarque",
@@ -45,7 +45,6 @@ import { Hint } from "@/components/shared/Hint";
 export default function Idempotencia() {
   useDocumentTitle('Idempotencia');
   const { isAdmin } = usePermissions();
-  const { toast } = useToast();
   const { filtroFn, setFiltroFn, rows, isLoading, isFetching, isError, refetch, totales } =
     useIdempotenciaLog(isAdmin);
 
@@ -54,7 +53,7 @@ export default function Idempotencia() {
   const copyKey = async (k: string) => {
     try {
       await navigator.clipboard.writeText(k);
-      toast({ title: "requestId copiado" });
+      notifySuccess(undefined, { title: "requestId copiado" });
     } catch (error) {
       notifyError(undefined, { title: "No se pudo copiar", error,
         method: "COPY_IDEMPOTENCY_REQUEST_ID", context: { idempotencyKey: k } });

@@ -3,9 +3,8 @@ import type { TimbradoScope } from "./useTimbradoScope";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { actualizarDatosTimbradoFactura, guardarDefaultsTimbradoCliente, type ClienteFiscalRow } from "@/features/facturacion/services";
 import { enviarCfdiFactura } from "@/features/facturacion/services/enviarCfdiEmail";
-import { useToast } from "@/hooks/shared";
 import { getErrorMessage } from "@/lib/errors/index";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 import { logger } from "@/lib/observability/logger";
 
@@ -27,7 +26,6 @@ interface GuardarDefaultsVars {
 
 export function useTimbrarFacturaDialogMutations() {
   const qc = useQueryClient();
-  const { toast } = useToast();
   // Mutación 1 — persiste los datos fiscales elegidos antes del timbrado.
   const actualizarDatos = useMutation({
     mutationKey: queryKeys.facturacion.actualizarDatosTimbrado,
@@ -81,7 +79,7 @@ export function useTimbrarFacturaDialogMutations() {
     },
     onSuccess: (r, v) => {
       if (!v.scope.authScope.isCurrent()) return;
-      toast({ title: "CFDI enviado", description: `Enviado a ${r.enviado_a}.` });
+      notifySuccess(undefined, { title: "CFDI enviado", description: `Enviado a ${r.enviado_a}.` });
     },
     onError: (err, vars) => {
       if (!vars.scope.authScope.isCurrent()) return;

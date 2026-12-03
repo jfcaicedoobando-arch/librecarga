@@ -7,7 +7,7 @@ import { crearCacheSeguroFactura } from "@/test/helpers/seguroFacturaCache";
 const svc = vi.hoisted(() => ({ restore: vi.fn(), purge: vi.fn(), toast: vi.fn() }));
 vi.mock("@/features/admin/services", () => ({ listTrash: vi.fn(), listTrashCounts: vi.fn(), restoreRecord: svc.restore, purgeRecord: svc.purge }));
 vi.mock("@/hooks/shared", () => ({ useToast: () => ({ toast: svc.toast }) }));
-vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
 import { usePapelera } from "../usePapelera";
 
 let cache = crearCacheSeguroFactura();

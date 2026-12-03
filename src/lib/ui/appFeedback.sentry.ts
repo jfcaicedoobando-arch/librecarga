@@ -12,21 +12,17 @@ export function shouldReportToSentry(error: unknown): boolean {
   if (isWeakPasswordNotice(error)) return false;
   if (isExpectedFacturapiValidation(error)) return false;
   if (isTransientFacturapiNetwork(error)) return false;
-  if (isExpectedBusinessRule(error)) return false;
   if (isTransientCfdiUploadNetwork(error)) return false;
   return true;
 }
 
 /**
  * Reglas de negocio esperadas que ya se muestran al usuario en el toast
- * (JAVASCRIPT-REACT-5Y, 5S): transición de estado inválida en cotizaciones,
- * conflicto de concurrencia optimista y choque de monedas cotización/
- * oportunidad al aceptar. Son avisos correctos, no bugs.
+ * (JAVASCRIPT-REACT-5Y, 5S): delega en `isExpectedTelemetryError` para no
+ * duplicar el catálogo de códigos `LC_*`.
  */
 export function isExpectedBusinessRule(err: unknown): boolean {
-  const msg =
-    err instanceof Error ? err.message : typeof err === "string" ? err : "";
-  return /LC_COT_TRANSICION_INVALIDA|LC_CONFLICTO_CONCURRENCIA|LC_MONEDA_INCOMPATIBLE/.test(msg);
+  return isExpectedTelemetryError(err);
 }
 
 /**

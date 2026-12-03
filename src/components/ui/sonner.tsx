@@ -20,6 +20,7 @@ export function Toaster() {
       customAriaLabel="Notificaciones de LibreCarga"
       closeButton
       expand
+      visibleToasts={3}
       duration={4000}
       swipeDirections={["right"]}
       toastOptions={{

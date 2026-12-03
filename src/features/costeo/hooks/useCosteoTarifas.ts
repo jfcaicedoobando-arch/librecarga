@@ -1,8 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
-import { useToast, useMutationWithFeedback } from "@/hooks/shared";
-import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
+import { useMutationWithFeedback } from "@/hooks/shared";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { getErrorMessage } from "@/lib/errors";
 import {
@@ -48,7 +48,6 @@ export function useCosteoTarifaMutations(organizationIdOverride?: string | null)
   const queryClient = useQueryClient();
   const { organizationId: organizationIdCtx } = useOrganization();
   const organizationId = organizationIdOverride ?? organizationIdCtx;
-  const { toast } = useToast();
 
   const orgRequerida = (): string => {
     if (!organizationId) {
@@ -99,7 +98,7 @@ export function useCosteoTarifaMutations(organizationIdOverride?: string | null)
     onSuccess: ({ exitos, fallos }) => {
       for (const key of TARIFAS_INVALIDATE) queryClient.invalidateQueries({ queryKey: key });
       if (fallos.length === 0) {
-        toast({ title: `Se crearon ${exitos.length} tarifa${exitos.length === 1 ? "" : "s"}` });
+        notifySuccess(undefined, { title: `Se crearon ${exitos.length} tarifa${exitos.length === 1 ? "" : "s"}` });
       } else if (exitos.length === 0) {
         notifyError(undefined, {
           title: "No se pudo crear ninguna tarifa",

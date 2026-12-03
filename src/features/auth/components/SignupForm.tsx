@@ -8,8 +8,7 @@ import { FormField } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
-import { useToast } from "@/hooks/shared";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { translateAuthError } from "@/lib/auth/translateAuthError";
 import { getFirstFieldError } from "./SignupForm.helpers";
 import { PASSWORD_MIN, PASSWORD_MAX } from "@/lib/passwords/policy";
@@ -18,7 +17,6 @@ import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter
 
 
 export function SignupForm() {
-  const { toast } = useToast();
   const [signupDone, setSignupDone] = useState(false);
   const [signupError, setSignupError] = useState<string | null>(null);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
@@ -50,7 +48,7 @@ export function SignupForm() {
         redirectTo: `${window.location.origin}/onboarding`,
       });
       setSignupDone(true);
-      toast({ title: "Cuenta creada", description: "Revisa tu correo para confirmar tu cuenta." });
+      notifySuccess(undefined, { title: "Cuenta creada", description: "Revisa tu correo para confirmar tu cuenta." });
     } catch (err) {
       const friendly = translateAuthError(err instanceof Error ? err.message : null);
       setSignupError(friendly);

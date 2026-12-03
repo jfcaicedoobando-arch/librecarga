@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
-import { useToast } from "@/hooks/shared";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import {
   fetchCosteoRutas,
   insertCosteoRuta,
@@ -27,7 +26,6 @@ export function useCosteoRutas() {
 export function useCosteoRutaMutations() {
   const queryClient = useQueryClient();
   const { organizationId } = useOrganization();
-  const { toast } = useToast();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.costeo.rutas.all });
 
   const crear = useMutation({
@@ -39,13 +37,13 @@ export function useCosteoRutaMutations() {
       }
       return insertCosteoRuta(organizationId, input);
     },
-    onSuccess: () => { invalidate(); toast({ title: "Ruta agregada" }); },
+    onSuccess: () => { invalidate(); notifySuccess(undefined, { title: "Ruta agregada" }); },
     onError: (e: Error) => notifyError(undefined, { title: e instanceof CosteoRutaDuplicadaError ? "Ruta duplicada" : "Error al agregar",
       description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USECOSTEORUTAS_1" }),
   });
   const eliminar = useMutation({
     mutationFn: (id: string) => deleteCosteoRuta(id),
-    onSuccess: () => { invalidate(); toast({ title: "Ruta eliminada" }); },
+    onSuccess: () => { invalidate(); notifySuccess(undefined, { title: "Ruta eliminada" }); },
     onError: (e: Error) => notifyError(undefined, { title: "Error al eliminar", description: mensajeErrorCosteo(e), error: e, method: "FEATURES_COSTEO_HOOKS_USECOSTEORUTAS_2" }),
   });
   return { crear, eliminar };

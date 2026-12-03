@@ -8,7 +8,6 @@
  */
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { useToast } from "@/hooks/shared";
 import { useCotizacion, type CotizacionRow } from "@/features/cotizacion/hooks";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { ERROR_CODES } from "@/lib/domain/errorCatalog";
@@ -27,7 +26,6 @@ export function useCotizacionHydration({ onPrevincular }: UseCotizacionHydration
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   // B-013 (v13.320.34): honrar ambos vehículos — `location.state` (navegación
   // programática) y `?fromCotizacion=` en la URL (redirect post-guardado del
@@ -66,5 +64,5 @@ export function useCotizacionHydration({ onPrevincular }: UseCotizacionHydration
       title: "Datos pre-rellenados",
       description: `Cotización ${cotizacionPrevinculada.folio} vinculada automáticamente.`});
     window.history.replaceState({}, "");
-  }, [cotizacionPrevinculada, onPrevincular, toast, navigate]);
+  }, [cotizacionPrevinculada, onPrevincular, navigate]);
 }

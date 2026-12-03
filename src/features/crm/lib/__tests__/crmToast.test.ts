@@ -1,96 +1,89 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("sonner", () => {
-  const fn = vi.fn() as unknown as ((msg: string, opts?: unknown) => void) & {
-    success: ReturnType<typeof vi.fn>;
-    error: ReturnType<typeof vi.fn>;
-    info: ReturnType<typeof vi.fn>;
-  };
-  fn.success = vi.fn();
-  fn.error = vi.fn();
-  fn.info = vi.fn();
-  return { toast: fn };
-});
+const mocks = vi.hoisted(() => ({
+  notifyError: vi.fn(),
+  notifyWarning: vi.fn(),
+  notifySuccess: vi.fn(),
+  notifyInfo: vi.fn(),
+}));
 
-import { toast } from "sonner";
+vi.mock("@/lib/ui/appFeedback", () => ({
+  notifyError: mocks.notifyError,
+  notifyWarning: mocks.notifyWarning,
+  notifySuccess: mocks.notifySuccess,
+  notifyInfo: mocks.notifyInfo,
+}));
+
+import { getErrorMessage } from "@/lib/errors";
 import { crmToast } from "../crmToast";
-import { resetToastDedupeState } from "@/lib/ui/appFeedback.dedupe";
 
-const toastFn = toast as unknown as ReturnType<typeof vi.fn> & {
-  success: ReturnType<typeof vi.fn>;
-  error: ReturnType<typeof vi.fn>;
-  info: ReturnType<typeof vi.fn>;
-};
+describe("crmToast.error", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-beforeEach(() => {
-  resetToastDedupeState();
-  toastFn.mockClear();
-  toastFn.success.mockClear();
-  toastFn.error.mockClear();
-  toastFn.info.mockClear();
-});
+  it("traduce errores no esperados con getErrorMessage y llama notifyError", () => {
+    const err = {
+      message: "LC_CONCEPTO_DUPLICADO: Ya existe un concepto con ese nombre",
+    };
 
-describe("crmToast", () => {
-  it("success usa duración 2s", () => {
-    crmToast.success("Creado");
-    expect(toastFn.success).toHaveBeenCalledWith(
-      "Creado",
-      expect.objectContaining({ duration: 2000, id: "ok-Creado" }),
+    crmToast.error("No se pudo guardar", err);
+
+    expect(mocks.notifyWarning).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyError).toHaveBeenCalledWith(undefined, {
+      title: "No se pudo guardar",
+      description: getErrorMessage(err),
+      error: err,
+      method: "CRM_TOAST",
+    });
+    expect(mocks.notifyError.mock.calls[0][1].description).toBe(
+      "Ya existe un concepto con ese nombre",
     );
   });
 
-  it("error con Error usa message como descripción", () => {
-    crmToast.error("Falló", new Error("boom"));
-    expect(toastFn.error).toHaveBeenCalledWith("Falló", expect.objectContaining({
-      description: "boom",
-      duration: 8000,
-      action: expect.objectContaining({ label: "Ver detalles" }),
-    }));
-  });
+  it("omite description cuando no se pasa error", () => {
+    crmToast.error("Error genérico");
 
-  it("error con string usa el string como descripción", () => {
-    crmToast.error("Falló", "detalle");
-    expect(toastFn.error).toHaveBeenCalledWith("Falló", expect.objectContaining({
-      description: "detalle",
-      duration: 8000,
-    }));
-  });
-
-  it("error sin err deja description undefined", () => {
-    crmToast.error("Falló");
-    expect(toastFn.error).toHaveBeenCalledWith("Falló", expect.objectContaining({
+    expect(mocks.notifyWarning).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledWith(undefined, {
+      title: "Error genérico",
       description: undefined,
-      duration: 8000,
-    }));
+      error: undefined,
+      method: "CRM_TOAST",
+    });
   });
 
-  it("info dispara toast informativo 2s", () => {
-    crmToast.info("hola");
-    expect(toastFn.info).toHaveBeenCalledWith(
-      "hola",
-      expect.objectContaining({ duration: 2000, id: "info-hola" }),
+  it("degrada a notifyWarning con descripción traducida cuando isExpectedTelemetryError es true", () => {
+    const err = new Error("LC_CONFLICTO_CONCURRENCIA: Otro usuario modificó este registro");
+
+    crmToast.error("No se pudo actualizar", err);
+
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+    expect(mocks.notifyWarning).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyWarning).toHaveBeenCalledWith(undefined, {
+      title: "No se pudo actualizar",
+      description: getErrorMessage(err),
+      method: "CRM_TOAST",
+    });
+    expect(mocks.notifyWarning.mock.calls[0][1].description).not.toContain(
+      "LC_CONFLICTO_CONCURRENCIA",
     );
   });
 
-  it("undo invoca el callback al hacer click", () => {
-    const cb = vi.fn();
-    crmToast.undo("Eliminado", cb);
-    const [, opts] = toastFn.info.mock.calls.at(-1) as [string, { duration: number; action: { label: string; onClick: () => void } }];
-    expect(opts.duration).toBe(5000);
-    expect(opts.action.label).toBe("Deshacer");
-    opts.action.onClick();
-    expect(cb).toHaveBeenCalled();
-  });
+  it("degrada a notifyWarning para errores marcados con expected: true", () => {
+    const err = Object.assign(new Error("El cliente ya tiene una oportunidad abierta"), {
+      expected: true,
+    });
 
-  it("undo con el mismo título reemplaza la acción y no conserva la anterior", () => {
-    const anterior = vi.fn();
-    const actual = vi.fn();
-    crmToast.undo("Eliminado", anterior);
-    crmToast.undo("Eliminado", actual);
-    expect(toastFn.info).toHaveBeenCalledTimes(2);
-    const opciones = toastFn.info.mock.calls.at(-1)![1];
-    opciones.action.onClick();
-    expect(actual).toHaveBeenCalledTimes(1);
-    expect(anterior).not.toHaveBeenCalled();
+    crmToast.error("Validación de negocio", err);
+
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+    expect(mocks.notifyWarning).toHaveBeenCalledWith(undefined, {
+      title: "Validación de negocio",
+      description: "El cliente ya tiene una oportunidad abierta",
+      method: "CRM_TOAST",
+    });
   });
 });

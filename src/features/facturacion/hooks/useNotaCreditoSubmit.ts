@@ -8,14 +8,13 @@
 import { useState } from "react";
 import { useFacturaAsyncScope } from "./useFacturaAsyncScope";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/shared";
 import {
   crearNotaCredito,
   type CrearNotaCreditoInput,
 } from "@/features/facturacion/services/notasCredito";
 import { useTimbrarNotaCredito } from "@/features/facturacion/hooks/useNotaCreditoFacturapi";
 import { facturas as facturasKeys } from "@/features/facturacion/queryKeys";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors/index";
 import { logger } from "@/lib/observability/logger";
 
@@ -35,7 +34,6 @@ export interface NotaCreditoSubmit {
 }
 
 export function useNotaCreditoSubmit(p: Params): NotaCreditoSubmit {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const timbrar = useTimbrarNotaCredito(p.facturaId);
   const { scope, capturar } = useFacturaAsyncScope(p.facturaId, p.open);
@@ -82,7 +80,7 @@ export function useNotaCreditoSubmit(p: Params): NotaCreditoSubmit {
         return;
       }
       if (!vigente()) return;
-      toast({
+      notifySuccess(undefined, {
         title: "Borrador de nota de crédito creado",
         description: timbrarAhora
           ? "Se timbrará ahora y FacturAPI asignará el folio fiscal."

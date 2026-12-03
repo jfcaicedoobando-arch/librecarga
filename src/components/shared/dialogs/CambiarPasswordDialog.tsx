@@ -5,8 +5,7 @@ import { Label } from "@/components/ui/label";
 import { KeyRound } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { updateOwnPassword } from "@/lib/auth/changePassword";
-import { useToast } from "@/hooks/shared";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { validarPassword, PASSWORD_MIN, PASSWORD_MAX } from "@/lib/passwords/policy";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 
@@ -78,7 +77,6 @@ export function CambiarPasswordDialog({
   onOpenChange,
   method = "CAMBIAR_PASSWORD",
 }: Props) {
-  const { toast } = useToast();
   const [nueva, setNueva] = useState("");
   const [confirma, setConfirma] = useState("");
   const [isPending, setIsPending] = useState(false);
@@ -113,7 +111,7 @@ export function CambiarPasswordDialog({
     setIsPending(true);
     try {
       await updateOwnPassword(nueva);
-      toast({ title: "Contraseña actualizada" });
+      notifySuccess(undefined, { title: "Contraseña actualizada" });
       onOpenChange(false);
     } catch (err) {
       notifyError(undefined, {

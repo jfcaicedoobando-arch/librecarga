@@ -8,7 +8,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/shared";
 import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useClientesForSelect } from "@/features/cliente/hooks";
@@ -18,7 +17,7 @@ import {
   DatosGeneralesInformativaCard,
   type ErroresGeneralesInformativa,
 } from "./DatosGeneralesInformativaCard";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import {
   nuevaTarifaInformativa,
   validateCotizacionInformativa,
@@ -56,7 +55,6 @@ function tieneCambiosBorrador(
 
 export default function WizardInformativa() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { user } = useAuth();
   const {
     data: clientes = [],
@@ -103,7 +101,7 @@ export default function WizardInformativa() {
     }
     try {
       const cot = await createMut.mutateAsync(input);
-      toast({ title: "Tarifario creado", description: `Folio ${cot.folio}` });
+      notifySuccess(undefined, { title: "Tarifario creado", description: `Folio ${cot.folio}` });
       navigate(`/cotizaciones/${cot.id}`);
     } catch (e) {
       const msg = getErrorMessage(e);

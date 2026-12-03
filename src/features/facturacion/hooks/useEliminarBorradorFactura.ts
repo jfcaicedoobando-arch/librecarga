@@ -5,8 +5,7 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { toast } from "@/hooks/shared/useToast";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { eliminarFacturaBorrador } from "@/features/facturacion/services/eliminarBorrador";
 import { queryKeys } from "@/lib/query";
 import { invalidateHuecoFacturacion } from "@/features/facturacion/hooks/invalidateHuecoFacturacion";
@@ -19,7 +18,7 @@ export function useEliminarBorradorFactura() {
     mutationKey: queryKeys.facturacion.eliminarBorrador,
     mutationFn: (facturaId: string) => eliminarFacturaBorrador(facturaId),
     onSuccess: () => {
-      toast({
+      notifySuccess(undefined, {
         title: "Borrador eliminado",
         description: "Se dio de baja el borrador. Las proformas sin otra factura activa quedaron disponibles para convertir.",
       });

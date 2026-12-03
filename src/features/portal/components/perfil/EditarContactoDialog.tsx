@@ -5,8 +5,7 @@ import { Label } from "@/components/ui/label";
 import { UserCog } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useActualizarContactoPortal } from "@/features/portal/hooks";
-import { useToast } from "@/hooks/shared";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 
 interface Props {
@@ -22,7 +21,6 @@ export function EditarContactoDialog({
   contactoActual,
   telefonoActual,
 }: Props) {
-  const { toast } = useToast();
   const { mutateAsync, isPending } = useActualizarContactoPortal();
   const [nombre, setNombre] = useState(contactoActual);
   const [telefono, setTelefono] = useState(telefonoActual);
@@ -46,7 +44,7 @@ export function EditarContactoDialog({
     }
     try {
       await mutateAsync({ nombre: trimmed, telefono: telefono.trim() });
-      toast({ title: "Contacto actualizado" });
+      notifySuccess(undefined, { title: "Contacto actualizado" });
       onOpenChange(false);
     } catch (err) {
       notifyError(undefined, {
