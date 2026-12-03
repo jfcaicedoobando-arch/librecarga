@@ -93,9 +93,17 @@ BEGIN
   EXCEPTION
     WHEN undefined_function THEN
       RAISE EXCEPTION 'CASO 2 FALLÓ: sigue llamando _assert_writer sin argumentos (42883): %', SQLERRM;
-    WHEN OTHERS THEN
-      -- Cualquier otro error (permisos del rol de prueba, org distinta) es
-      -- aceptable: lo que se vigila es que la función exista y resuelva.
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'CASO 2 OK: la RPC resolvió con error de permiso esperado (%)', SQLSTATE;
+    WHEN no_data_found THEN
+      IF SQLERRM NOT LIKE 'LC_DOC_INEXISTENTE:%' THEN
+        RAISE;
+      END IF;
+      RAISE NOTICE 'CASO 2 OK: la RPC resolvió con error esperado (%)', SQLSTATE;
+    WHEN raise_exception THEN
+      IF SQLERRM !~* '(autoriz|permiso|sesi[oó]n|autentic|organiza|rol|escritura|writer)' THEN
+        RAISE;
+      END IF;
       RAISE NOTICE 'CASO 2 OK: la RPC resolvió con error de negocio/permiso esperado (%)', SQLSTATE;
   END;
 END

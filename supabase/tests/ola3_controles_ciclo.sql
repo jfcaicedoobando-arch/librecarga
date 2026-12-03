@@ -7,6 +7,8 @@
 --   5) uuid_fiscal: una vez asignado no puede sobrescribirse.
 -- Todo corre como owner (bypass RLS) para probar que los candados son de base
 -- de datos y aplican también a procesos internos.
+BEGIN;
+
 DO $$
 DECLARE
   v_org      uuid;
@@ -26,7 +28,7 @@ BEGIN
   BEGIN
     INSERT INTO auth.users (id, email) VALUES (v_uid, 'ola3-ciclo@test.mx')
     ON CONFLICT (id) DO NOTHING;
-  EXCEPTION WHEN OTHERS THEN NULL; END;
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
   INSERT INTO public.organization_members (organization_id, user_id, role)
   VALUES (v_org, v_uid, 'admin_org'::public.app_role) ON CONFLICT DO NOTHING;
@@ -138,12 +140,8 @@ BEGIN
   END;
 
   RAISE NOTICE 'OLA3 OK: cierre de periodo, cotización aceptada, concepto proformado y uuid_fiscal blindados';
-  RAISE EXCEPTION 'ROLLBACK_OLA3_OK';
-EXCEPTION WHEN OTHERS THEN
-  IF SQLERRM = 'ROLLBACK_OLA3_OK' THEN
-    RAISE NOTICE 'Suite ola3_controles_ciclo: PASÓ (rollback de datos de prueba)';
-  ELSE
-    RAISE;
-  END IF;
+  RAISE NOTICE 'Suite ola3_controles_ciclo: PASÓ (rollback de datos de prueba)';
 END;
 $$;
+
+ROLLBACK;

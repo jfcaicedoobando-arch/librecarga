@@ -57,7 +57,10 @@ BEGIN
     PERFORM public.assert_transicion_embarque('Cerrado'::public.estado_embarque,
                                               'Cancelado'::public.estado_embarque,
                                               'ELTEST00001');
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'LC_TRANSICION_INVALIDA:%' THEN
+      RAISE;
+    END IF;
     v_assert_falla := true;
   END;
   IF NOT v_assert_falla THEN

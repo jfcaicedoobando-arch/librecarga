@@ -127,6 +127,7 @@ export const HISTORY = [
   { file: '0131_pago_proveedor_tc_finito.sql', sha256: '4caa28c39cb94f1d4e32a9f6a28b4662a7fce071dba36a76cbee3429611fdef6', eligibleName: '20261203150000_replay_pago_proveedor_tc_finito.sql' },
   { file: '0132_broker_helpers_service_role_only.sql', sha256: 'ff3c77fbf096c0d79c3c58675fc9e6ed71156a2bab233cbeba35bf7c5147acd5', eligibleName: '20261203160000_replay_broker_helpers_service_role_only.sql' },
   { file: '0133_close_exposed_secdef_rpcs.sql', sha256: '0f1b76a8c31576177a8875d5b748a683f1369dab7d6caa947c80918af1e7585b', eligibleName: '20261203170000_replay_close_exposed_secdef_rpcs.sql' },
+  { file: '0134_close_remaining_secdef_rpcs.sql', sha256: 'bcc56d4893c63b55af329241e4ffbeafd80d6e3a450027a46e2a13598d83798c', eligibleName: '20261203180000_replay_close_remaining_secdef_rpcs.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],
