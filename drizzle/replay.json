@@ -1048,5 +1048,13 @@
       "0132_broker_helpers_service_role_only.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0133_close_exposed_secdef_rpcs.sql",
+    "sha256": "0f1b76a8c31576177a8875d5b748a683f1369dab7d6caa947c80918af1e7585b",
+    "replays": [
+      "0133_close_exposed_secdef_rpcs.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

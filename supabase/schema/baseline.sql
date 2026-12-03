@@ -39442,8 +39442,21 @@ CREATE FUNCTION public.saldo_cuenta_bancaria(p_cuenta_id uuid) RETURNS numeric
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_org uuid;
   v_saldo numeric;
 BEGIN
+  SELECT cb.organization_id INTO v_org
+  FROM public.cuentas_bancarias cb
+  WHERE cb.id = p_cuenta_id;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+  IF auth.uid() IS NOT NULL
+     AND COALESCE(NULLIF(NULLIF(current_setting('role', true), 'none'), ''), session_user::text)
+           NOT IN ('postgres', 'service_role', 'supabase_admin')
+     AND (NOT public.rls_tenant_scope_ok(v_org) OR v_org IS DISTINCT FROM public.org_scope()) THEN
+    RETURN NULL;
+  END IF;
   -- Canon de estado_cuenta_bancario: saldo_inicial corresponde a
   -- fecha_saldo_inicial; los movimientos previos a ese corte NO se suman
   -- (ya están dentro del saldo inicial) y los borrados nunca cuentan.
@@ -49721,7 +49734,6 @@ REVOKE ALL ON FUNCTION public.default_user_org_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.default_user_org_id() TO authenticated;
 GRANT ALL ON FUNCTION public.default_user_org_id() TO service_role;
 REVOKE ALL ON FUNCTION public.detectar_alertas_app_logs() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.detectar_alertas_app_logs() TO authenticated;
 GRANT ALL ON FUNCTION public.detectar_alertas_app_logs() TO service_role;
 REVOKE ALL ON FUNCTION public.devolver_anticipo_proveedor(p_id uuid, p_monto numeric, p_fecha date, p_cuenta_bancaria_id uuid, p_referencia text, p_motivo text, p_medio text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.devolver_anticipo_proveedor(p_id uuid, p_monto numeric, p_fecha date, p_cuenta_bancaria_id uuid, p_referencia text, p_motivo text, p_medio text) TO authenticated;
@@ -49855,7 +49867,6 @@ GRANT ALL ON FUNCTION public.evaluar_documento_isr_resico(p_org_id uuid, p_clien
 REVOKE ALL ON FUNCTION public.evaluar_isr_resico(p_org_id uuid, p_cliente_id uuid, p_ambiente text, p_cantidad numeric, p_precio_unitario numeric, p_tipo_iva text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.evaluar_isr_resico(p_org_id uuid, p_cliente_id uuid, p_ambiente text, p_cantidad numeric, p_precio_unitario numeric, p_tipo_iva text) TO authenticated;
 REVOKE ALL ON FUNCTION public.expirar_cotizaciones_job() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.expirar_cotizaciones_job() TO authenticated;
 GRANT ALL ON FUNCTION public.expirar_cotizaciones_job() TO service_role;
 GRANT ALL ON FUNCTION public.facturacion_por_emitir() TO authenticated;
 GRANT ALL ON FUNCTION public.facturacion_por_emitir() TO service_role;
@@ -50084,7 +50095,6 @@ REVOKE ALL ON FUNCTION public.liberar_claim_rep_huerfano(p_pago_id uuid, p_min_e
 GRANT ALL ON FUNCTION public.liberar_claim_rep_huerfano(p_pago_id uuid, p_min_edad_minutos integer) TO authenticated;
 GRANT ALL ON FUNCTION public.liberar_claim_rep_huerfano(p_pago_id uuid, p_min_edad_minutos integer) TO service_role;
 REVOKE ALL ON FUNCTION public.liberar_conceptos_de_proforma(p_proforma_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.liberar_conceptos_de_proforma(p_proforma_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.liberar_conceptos_de_proforma(p_proforma_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.libro_pagos(p_desde date, p_hasta date, p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.libro_pagos(p_desde date, p_hasta date, p_org uuid) TO authenticated;
@@ -50306,7 +50316,6 @@ REVOKE ALL ON FUNCTION public.recalc_factura_totales(p_factura_id uuid) FROM PUB
 GRANT ALL ON FUNCTION public.recalc_factura_totales(p_factura_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.recalc_factura_totales(p_factura_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.recalcular_cobro_embarques(p_embarque_ids uuid[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.recalcular_cobro_embarques(p_embarque_ids uuid[]) TO authenticated;
 GRANT ALL ON FUNCTION public.recalcular_cobro_embarques(p_embarque_ids uuid[]) TO service_role;
 REVOKE ALL ON FUNCTION public.recalcular_estado_factura() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.recalcular_estado_factura() TO authenticated;
@@ -50315,7 +50324,6 @@ REVOKE ALL ON FUNCTION public.recalcular_estado_liquidacion_concepto(p_concepto_
 GRANT ALL ON FUNCTION public.recalcular_estado_liquidacion_concepto(p_concepto_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.recalcular_estado_liquidacion_concepto(p_concepto_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.recalcular_estado_liquidacion_factura(p_factura_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.recalcular_estado_liquidacion_factura(p_factura_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.recalcular_estado_liquidacion_factura(p_factura_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.recalcular_subtotal_cotizacion(p_cotizacion_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.recalcular_subtotal_cotizacion(p_cotizacion_id uuid) TO authenticated;
@@ -50327,7 +50335,6 @@ REVOKE ALL ON FUNCTION public.rechazar_factura_entrante(p_documento_id uuid, p_m
 GRANT ALL ON FUNCTION public.rechazar_factura_entrante(p_documento_id uuid, p_motivo text) TO authenticated;
 GRANT ALL ON FUNCTION public.rechazar_factura_entrante(p_documento_id uuid, p_motivo text) TO service_role;
 REVOKE ALL ON FUNCTION public.recompute_embarque_tiene_proforma(p_embarque_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.recompute_embarque_tiene_proforma(p_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.recompute_embarque_tiene_proforma(p_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.recotizar_cotizacion(p_cotizacion_id uuid, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.recotizar_cotizacion(p_cotizacion_id uuid, p_motivo text) TO service_role;

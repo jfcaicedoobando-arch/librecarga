@@ -76,10 +76,8 @@ DECLARE
     -- ── C. Colas y jobs internos (cron/edge/service): operan tablas de
     --    infraestructura global (email, logs, webhooks), no documentos tenant.
     'email_queue_dispatch',
-    'detectar_alertas_app_logs',
     -- Drizzle 0051 closed this job to service_role; the CI ACL catalog
     -- preserves that boundary, so purgar_facturapi_webhook_eventos is no debt.
-    'expirar_cotizaciones_job',
     'seed_demo_organization',
     -- ── D. Cálculo puro / conversión / estado derivado: reciben IDs o
     --    importes, no leen tablas tenant directamente o son helpers de
@@ -92,7 +90,6 @@ DECLARE
     -- global de tipos de cambio (tabla no-tenant) y reciben importes/fechas.
     'tc_dof_moneda',
     'convertir_monto_dof',
-    'saldo_cuenta_bancaria',
     -- v13.821.3: idempotency_store salió de la whitelist — desde la Ola P1
     -- ancla por organización (PK compuesta), así que ya no es deuda.
 
@@ -106,16 +103,12 @@ DECLARE
     'embarque_admin_pendientes_resumen',
     'embarque_operativo_completo',
     'enforce_revalidacion_sin_cambios',
-    'liberar_conceptos_de_proforma',
     -- v13.777.10: `nc_aplicadas_en_moneda_factura` salió de la whitelist:
     -- ya no es ejecutable por `authenticated` (service_role-only), así que
     -- el linter dejó de considerarla candidata.
 
-    'recalcular_cobro_embarques',
     -- Auditoría 02: recalcular_estado_liquidacion_concepto valida el tenant;
     -- esa deuda por-ID ya no requiere excepción.
-    'recalcular_estado_liquidacion_factura',
-    'recompute_embarque_tiene_proforma',
     'resolver_sin_comision',
     -- ── F. Helpers de visibilidad por rol efectivo (v13.773.0, enmascarado
     --    de costos) y los wrappers de tablero que los usan. Los helpers
