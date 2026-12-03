@@ -11,8 +11,8 @@
 - Hoy las demoras viven como renglones normales de costo y venta: 61 de costo (8 automáticas `demoras_auto`, 53 manuales) y 56 de venta, identificadas por el texto "demora". No hay campo de autorización.
 - Ya existe la tabla de notificaciones internas, así que se reutiliza.
 
-## Preguntas abiertas (decisión del usuario)
-- Qué hacer con las demoras ya existentes: marcarlas como autorizadas (recomendado) o dejarlas pendientes.
+## Demoras existentes
+- Las demoras ya capturadas quedan como autorizadas; solo las nuevas piden autorización.
 
 ## Detalles técnicos
 - Migración: columnas `autorizacion_estado` (`no_aplica` | `pendiente` | `autorizada` | `rechazada`, default `no_aplica`), `autorizada_por`, `autorizada_at`, `motivo_rechazo` en `conceptos_costo` y `conceptos_venta`; backfill de las existentes a `autorizada`.
