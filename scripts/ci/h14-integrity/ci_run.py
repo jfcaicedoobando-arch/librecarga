@@ -70,7 +70,7 @@ def validate_ci_environment(env):
     require(env.get('GITHUB_ACTIONS') == 'true' and env.get('ISOLATED_QA_DB') == '1'
             and env.get('H14_INTEGRITY_DISPOSABLE') == '1', 'Explicit isolated Actions lane required')
     require(env.get('GITHUB_REPOSITORY') == 'jfcaicedoobando-arch/elogistix'
-            and env.get('GITHUB_JOB') == 'rls-tests-result'
+            and env.get('GITHUB_JOB') in ('rls-tests-result', 'database-full')
             and re.fullmatch(r'[0-9]+', env.get('GITHUB_RUN_ID', '')) is not None, 'Unexpected Actions job')
     require(re.fullmatch(r'[a-f0-9]{64}', env.get('H14_POSTGRES_SERVICE_ID', '')) is not None,
             'Exact job.services.postgres.id required')

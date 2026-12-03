@@ -106,11 +106,13 @@ class CiBoundaryTests(unittest.TestCase):
 
     def test_ambient_routing_is_refused_even_with_a_valid_owned_job(self):
         ci.validate_ci_environment(self.environment())
+        ci.validate_ci_environment(self.environment() | {"GITHUB_JOB": "database-full"})
         for name in ("DATABASE_URL", "SUPABASE_DB_URL", "PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE", "PGOPTIONS", "PGPASSFILE"):
             with self.subTest(name=name), self.assertRaises(RuntimeError):
                 ci.validate_ci_environment(self.environment() | {name: "synthetic-unapproved-route"})
         for fields in ({"DOCKER_HOST": "tcp://127.0.0.1:2375"}, {"DOCKER_CONTEXT": "unapproved-context"},
-                       {"H14_POSTGRES_SERVICE_ID": "a" * 63}, {"GITHUB_REPOSITORY": "other/repository"}):
+                       {"H14_POSTGRES_SERVICE_ID": "a" * 63}, {"GITHUB_REPOSITORY": "other/repository"},
+                       {"GITHUB_JOB": "other-job"}):
             with self.subTest(fields=fields), self.assertRaises(RuntimeError):
                 ci.validate_ci_environment(self.environment() | fields)
 
@@ -183,7 +185,7 @@ class PostMigrateCompanionTests(unittest.TestCase):
                b"\\ir _ci_check_cotizacion_margen_acl.sql\n")
         self.assertEqual(source.count(delta),1)
         self.assertEqual(hashlib.sha256(source.replace(delta,b'',1)).hexdigest(),
-                         '13d2fb58654d82572996565b74fdb57245d43d22676b5838c92f918f3bedac18')
+                         'b0f25c1df6be1b71984433718d35cf18191ad5d719aa00f97ba47d773fe66946')
         self.assertLess(source.index(b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public'),source.index(delta))
     def test_contract_includes_exact_transitive_support_and_rejects_mutation(self):
         contract,_=ci.load_contract()
