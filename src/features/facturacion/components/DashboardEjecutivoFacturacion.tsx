@@ -33,8 +33,8 @@ function mesEnCurso(): string {
 /** UIA-03: sublabel con las porciones en USD y EUR (excluidas del total MXN sin TC). */
 function sublabelDivisas(montoUsd: number, montoEur: number): string | undefined {
   const partes: string[] = [];
-  if (montoUsd > 0) partes.push(`+ ${formatCurrencyCompact(montoUsd, "USD")} en USD`);
-  if (montoEur > 0) partes.push(`+ ${formatCurrencyCompact(montoEur, "EUR")} en EUR`);
+  if (montoUsd > 0) partes.push(`+ ${formatCurrencyCompact(montoUsd, "USD")}`);
+  if (montoEur > 0) partes.push(`+ ${formatCurrencyCompact(montoEur, "EUR")}`);
   return partes.length > 0 ? partes.join(" · ") : undefined;
 }
 

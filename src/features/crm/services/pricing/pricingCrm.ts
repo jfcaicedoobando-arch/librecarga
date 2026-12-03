@@ -22,21 +22,40 @@ export async function listarSolicitudesOportunidad(oportunidadId: string): Promi
 }
 
 export async function listarBandejaPricing(
-  estado: string, pagina: number, modo = "todos",
+  estado: string, pagina: number, modo = "todos", solicitanteId?: string | null,
 ): Promise<{ filas: SolicitudPricingRow[]; total: number }> {
+  if (estado === "borrador" && !solicitanteId) return { filas: [], total: 0 };
   const desde = pagina * PAGINA_PRICING;
   let q = supabase.from("crm_solicitudes_pricing").select(COLS_SOL, { count: "exact" }).is("deleted_at", null);
   if (estado === "todos") q = q.neq("estado", "borrador");
   else if (estado === "abiertas") q = q.in("estado", [...ESTADOS_EN_TRABAJO]);
+  else if (estado === "borrador") q = q.eq("estado", "borrador").eq("solicitante_id", solicitanteId!);
   else q = q.eq("estado", estado);
   if (modo !== "todos") q = q.eq("servicio", modo);
   const { data, error, count } = await q
     .order("vence_at", { ascending: true, nullsFirst: false })
     .range(desde, desde + PAGINA_PRICING - 1);
   // PostgREST puede rechazar un offset fuera del total; la portada informa el conteo vigente para corregir la URL.
-  if (error?.code === "PGRST103" && pagina > 0) return listarBandejaPricing(estado, 0, modo);
+  if (error?.code === "PGRST103" && pagina > 0) return listarBandejaPricing(estado, 0, modo, solicitanteId);
   if (error) throw error;
   return { filas: data ?? [], total: count ?? 0 };
+}
+
+export async function resolverClienteOportunidad(op: { id: string; nombre: string; cliente_nombre?: string | null }): Promise<string> {
+  if (op.cliente_nombre?.trim()) return op.cliente_nombre.trim();
+  try {
+    const { data } = await supabase
+      .from("crm_oportunidad_empresa")
+      .select("empresa:crm_empresas(nombre, deleted_at)")
+      .eq("oportunidad_id", op.id)
+      .limit(1)
+      .maybeSingle();
+    const empresa = (data as { empresa?: { nombre?: string | null; deleted_at?: string | null } | null } | null)?.empresa;
+    if (empresa && !empresa.deleted_at && empresa.nombre?.trim()) return empresa.nombre.trim();
+  } catch {
+    // Falla suave: usa el nombre de la oportunidad como respaldo.
+  }
+  return op.nombre;
 }
 
 export async function obtenerSolicitud(id: string): Promise<SolicitudPricingRow | null> {

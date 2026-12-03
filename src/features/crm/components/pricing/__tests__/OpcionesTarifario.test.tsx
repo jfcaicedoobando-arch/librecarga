@@ -78,12 +78,14 @@ describe("OpcionesTarifario", () => {
     montar({ incoterm: "FOB" });
     expect(await screen.findByText(/Cargo FOB/)).toBeInTheDocument();
     expect(await screen.findByText(/Revalidación/)).toBeInTheDocument();
+    expect(screen.getByText(/Total estimado con cargos:/)).toBeInTheDocument();
     expect(screen.queryByText(/Ajeno/)).toBeNull();
   });
   it("informa éxito e invalida los datos tras aplicar la opción", async () => {
     const invalidar = vi.spyOn(client, "invalidateQueries");
     montar();
     fireEvent.click(await screen.findByRole("button", { name: "Usar esta opción" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar opción" }));
     await waitFor(() => expect(mocks.success).toHaveBeenCalled());
     expect(mocks.aplicar).toHaveBeenCalledWith("s1", "t1");
     expect(invalidar).toHaveBeenCalled();
@@ -92,12 +94,13 @@ describe("OpcionesTarifario", () => {
     const error = new Error("tarifa vencida");
     mocks.aplicar.mockRejectedValueOnce(error);
     montar();
-    const boton = await screen.findByRole("button", { name: "Usar esta opción" });
-    await act(async () => { fireEvent.click(boton); });
+    fireEvent.click(await screen.findByRole("button", { name: "Usar esta opción" }));
+    const confirmar = await screen.findByRole("button", { name: "Confirmar opción" });
+    await act(async () => { fireEvent.click(confirmar); });
     expect(mocks.error).toHaveBeenCalledWith(undefined, expect.objectContaining({ error, method: "CRM_APLICAR_TARIFA_TARIFARIO" }));
     expect(mocks.success).not.toHaveBeenCalled();
-    expect(boton).toBeEnabled();
-    fireEvent.click(boton);
+    fireEvent.click(await screen.findByRole("button", { name: "Usar esta opción" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar opción" }));
     await waitFor(() => expect(mocks.success).toHaveBeenCalled());
   });
   it("mantiene la elegida visible sin ofrecer otra selección", async () => {

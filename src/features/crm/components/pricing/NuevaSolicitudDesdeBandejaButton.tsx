@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOportunidades, type CrmOportunidadRow } from "@/features/crm/hooks/useOportunidades";
+import { resolverClienteOportunidad } from "@/features/crm/services/pricing/pricingCrm";
 import { SolicitudPricingDialog } from "./SolicitudPricingDialog";
 
 const ROLES_SOLICITUD_PRICING = new Set([
@@ -71,12 +72,29 @@ function SelectorOportunidadBody({ onSelect }: { onSelect: (op: CrmOportunidadRo
   );
 }
 
-export function NuevaSolicitudDesdeBandejaButton() {
+export function NuevaSolicitudDesdeBandejaButton({
+  onRevisarTarifario,
+}: {
+  onRevisarTarifario?: (solicitudId: string) => void;
+}) {
   const { effectiveRole } = useAuth();
   const [selectorOpen, setSelectorOpen] = useState(false);
-  const [seleccionada, setSeleccionada] = useState<CrmOportunidadRow | null>(null);
+  const [resolviendo, setResolviendo] = useState(false);
+  const [seleccionada, setSeleccionada] = useState<{ op: CrmOportunidadRow; clienteNombre: string } | null>(null);
 
   if (!effectiveRole || !ROLES_SOLICITUD_PRICING.has(effectiveRole)) return null;
+
+  const handleSelectOportunidad = async (op: CrmOportunidadRow) => {
+    if (resolviendo) return;
+    setResolviendo(true);
+    try {
+      const clienteNombre = await resolverClienteOportunidad(op);
+      setSelectorOpen(false);
+      setSeleccionada({ op, clienteNombre });
+    } finally {
+      setResolviendo(false);
+    }
+  };
 
   return (
     <>
@@ -91,23 +109,17 @@ export function NuevaSolicitudDesdeBandejaButton() {
               Elige la oportunidad comercial a la que se vinculará la solicitud de Pricing.
             </DialogDescription>
           </DialogHeader>
-          {selectorOpen && (
-            <SelectorOportunidadBody
-              onSelect={(op) => {
-                setSelectorOpen(false);
-                setSeleccionada(op);
-              }}
-            />
-          )}
+          {selectorOpen && <SelectorOportunidadBody onSelect={(op) => void handleSelectOportunidad(op)} />}
         </DialogContent>
       </Dialog>
       {seleccionada && (
         <SolicitudPricingDialog
           open
           onOpenChange={(open) => { if (!open) setSeleccionada(null); }}
-          oportunidadId={seleccionada.id}
-          clienteNombre={seleccionada.cliente_nombre}
-          oportunidadPrefill={seleccionada}
+          oportunidadId={seleccionada.op.id}
+          clienteNombre={seleccionada.clienteNombre}
+          oportunidadPrefill={seleccionada.op}
+          onRevisarTarifario={onRevisarTarifario}
         />
       )}
     </>

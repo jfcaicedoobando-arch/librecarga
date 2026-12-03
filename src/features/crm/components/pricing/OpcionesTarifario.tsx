@@ -2,6 +2,7 @@
  * Opciones del tarifario que coinciden con la solicitud. Elegir una la guarda
  * en la solicitud y la marca respondida sin esperar a Pricing.
  */
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -85,11 +86,23 @@ interface CardProps {
   cotizar: (id: string) => Promise<void>;
 }
 
+function totalesConCargos(tarifa: TarifaTarifario, cargos: CargoTarifario[]): string[] {
+  const monedaBase = tarifa.moneda || "USD";
+  const acum = new Map<string, number>([[monedaBase, tarifa.flete_base]]);
+  for (const c of cargos) {
+    const moneda = c.moneda || monedaBase;
+    acum.set(moneda, (acum.get(moneda) ?? 0) + c.monto);
+  }
+  return Array.from(acum.entries()).map(([moneda, total]) => formatCurrency(total, moneda));
+}
+
 function OpcionTarifarioCard({ tarifa: t, cargosFob, cargosLocales, puedeElegir, busy, elegir, puedeCotizar, cotizar }: CardProps) {
+  const [confirmando, setConfirmando] = useState(false);
   const cargos = [
     ...cargosFob.filter((c) => c.entidad_id === t.agente?.id),
     ...cargosLocales.filter((c) => c.entidad_id === t.naviera?.id),
   ];
+  const totales = cargos.length > 0 ? totalesConCargos(t, cargos) : null;
   return (
     <Card>
       <CardContent className="grid gap-2 p-4 text-body-sm md:grid-cols-4">
@@ -99,10 +112,31 @@ function OpcionTarifarioCard({ tarifa: t, cargosFob, cargosLocales, puedeElegir,
             + {c.concepto}: {formatCurrency(c.monto, c.moneda)} {c.unidad ?? ""}
           </div>
         ))}
+        {totales && (
+          <div className="md:col-span-4 font-medium text-foreground">
+            <span className="font-normal text-muted-foreground">Total estimado con cargos: </span>
+            {totales.join(" + ")}
+          </div>
+        )}
         {(puedeElegir || puedeCotizar) && (
-          <div className="flex flex-wrap gap-2 md:col-span-4">
-            {puedeElegir && (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => void elegir(t.id)}>Usar esta opción</Button>
+          <div className="flex flex-wrap items-center gap-2 md:col-span-4">
+            {puedeElegir && !confirmando && (
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmando(true)}>Usar esta opción</Button>
+            )}
+            {puedeElegir && confirmando && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5">
+                <span className="text-label text-muted-foreground">Marcará la solicitud como respondida con esta tarifa.</span>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    void elegir(t.id).finally(() => setConfirmando(false));
+                  }}
+                >
+                  Confirmar opción
+                </Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmando(false)}>Cancelar</Button>
+              </div>
             )}
             {puedeCotizar && (
               <Button size="sm" disabled={busy} onClick={() => void cotizar(t.id)}>Cotizar con esta opción</Button>

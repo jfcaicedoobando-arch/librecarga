@@ -24,6 +24,7 @@ import { NuevaSolicitudDesdeBandejaButton } from "./NuevaSolicitudDesdeBandejaBu
 
 const ESTADOS = [
   { value: "abiertas", label: "Por responder" },
+  { value: "borrador", label: "Mis borradores" },
   { value: "info_requerida", label: "Información requerida" },
   { value: "respondida", label: "Respondidas" },
   { value: "sin_opcion", label: "Sin opción" },
@@ -33,6 +34,7 @@ const ESTADOS = [
 
 const MENSAJES_VACIOS: Record<string, string> = {
   abiertas: "No hay solicitudes por responder.",
+  borrador: "No tienes solicitudes en borrador.",
   info_requerida: "No hay solicitudes esperando información.",
   sin_opcion: "No hay solicitudes cerradas sin opción.",
   respondida: "No hay solicitudes respondidas.",
@@ -133,7 +135,7 @@ export function BandejaPricingPanel() {
       <PageHeader
         title="Bandeja de pricing"
         description={DESCRIPCION_PLAZOS_MODO}
-        actions={<NuevaSolicitudDesdeBandejaButton />}
+        actions={<NuevaSolicitudDesdeBandejaButton onRevisarTarifario={(solicitudId) => cambiar("id", solicitudId)} />}
       />
       {puedeConfigurar && <ModosEjecutivoPanel />}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

@@ -41,6 +41,8 @@ export default function SeccionDestinatario({
   const oportunidadId = watch("oportunidadId");
   const leadId = watch("leadId");
   const prospectoEmpresa = watch("prospectoEmpresa");
+  const tarifaId = watch("tarifaId");
+  const monedaTarifa = tarifaId ? watch("monedaTarifa") : null;
 
   const tieneVinculo = Boolean(oportunidadId || leadId);
   // Bug 1: la moneda de la oportunidad se muestra en cuanto se vincula, para
@@ -142,6 +144,7 @@ export default function SeccionDestinatario({
           monedaOportunidad={monedaMostrada}
           monedaCotizacion={monedaOportunidad}
           monedaDiscrepante={monedaDiscrepante}
+          monedaTarifa={monedaTarifa}
         />
       )}
       {esProspecto && (errors.oportunidadId?.message || errors.leadId?.message) && (

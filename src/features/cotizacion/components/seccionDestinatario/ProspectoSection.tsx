@@ -25,6 +25,8 @@ interface Props {
   monedaCotizacion?: string | null;
   /** A1/A7: la divisa real de la oportunidad no coincide con la cotización. */
   monedaDiscrepante?: boolean;
+  /** Moneda de la tarifa vinculada en la cotización (si aplica). */
+  monedaTarifa?: string | null;
 }
 
 export function ProspectoSection({
@@ -38,6 +40,7 @@ export function ProspectoSection({
   monedaOportunidad,
   monedaCotizacion,
   monedaDiscrepante = false,
+  monedaTarifa = null,
 }: Props) {
   return (
     <div className="space-y-4 rounded-md border border-border bg-muted/30 p-4">
@@ -72,9 +75,9 @@ export function ProspectoSection({
         )}
         {monedaOportunidad && !monedaDiscrepante && (
           <p className="text-body-sm text-muted-foreground">
-            Captura los costos y conceptos de venta en {monedaOportunidad}: la oportunidad
-            del CRM está registrada en esa moneda y no se puede vincular una cotización
-            en otra.
+            {monedaTarifa && monedaTarifa !== monedaOportunidad
+              ? `La tarifa seleccionada está en ${monedaTarifa}. Si la oportunidad del CRM aún no tiene montos ni cotizaciones previas, adoptará ${monedaTarifa} al vincularse; si ya tiene valor en ${monedaOportunidad}, captura en ${monedaOportunidad}.`
+              : `Captura los costos y conceptos de venta en ${monedaOportunidad}: la oportunidad del CRM está registrada en esa moneda y no se puede vincular una cotización en otra.`}
           </p>
         )}
         </>
