@@ -53,8 +53,8 @@ for (const vp of VIEWPORTS) {
         expect(overflow.doc, `overflow document en ${step.path} @ ${vp.name}`).toBeLessThanOrEqual(1);
       }
 
-      // Tabs actuales del módulo de facturación: Emitidas + Notas de crédito
-      // (Por timbrar migró a KPI en el header).
+      // Tabs del módulo de facturación bajo el grupo Histórico: Emitidas + Notas de crédito.
+      await page.getByRole("button", { name: /^hist[óo]rico$/i }).click();
       await expect(page.getByRole("tab", { name: /emitidas/i }).first()).toBeVisible();
       await expect(page.getByRole("tab", { name: /notas de cr/i }).first()).toBeVisible();
 

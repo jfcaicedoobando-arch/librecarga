@@ -12,7 +12,7 @@ export class AuditoriaPO {
   waitForRpc(timeout = 20_000): Promise<Response | null> {
     return this.page
       .waitForResponse(
-        (r) => RPC_RE.test(r.url()) && r.request().method() === "POST",
+        (r) => RPC_RE.test(r.url()) && r.request().method() === "POST" && r.ok(),
         { timeout },
       )
       .catch(() => null);

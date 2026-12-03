@@ -36,9 +36,9 @@ test.describe("Flujo 23 — Por cobrar · aging", () => {
       const todasHoy = textos.every((t) => /^hoy$|vence hoy/.test(t));
       expect(todasHoy, `todas las celdas dicen "hoy": ${JSON.stringify(textos)}`).toBe(false);
 
-      // Además, si alguna fila tiene fecha futura (data-dias < 0), no debe
-      // mostrarse como "hoy".
-      const clampadas = dias.filter((d) => d < 0).length > 0 && textos.every((t) => /^hoy$/.test(t));
+      // Además, si alguna fila tiene fecha futura (data-dias < 0), esa misma fila
+      // no debe mostrarse como "hoy".
+      const clampadas = dias.some((d, idx) => d < 0 && /^hoy$/.test(textos[idx] ?? ""));
       expect(clampadas).toBe(false);
     }
 

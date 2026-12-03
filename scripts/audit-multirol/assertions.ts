@@ -43,6 +43,24 @@ function checkDynamicTitles(routes: RouteAuditResult[]): AssertionResult {
   };
 }
 
+function rutaValida(snap: { finalUrl: string; bodyText: string }) {
+  return !snap.finalUrl.includes("/login") && !snap.finalUrl.includes("/sin-acceso") && snap.bodyText.trim().length > 20;
+}
+
+async function checkNegativo(
+  page: Page,
+  cfg: { url: string; name: string; patron: RegExp; okDetail: string; failLabel: (match: string) => string },
+): Promise<AssertionResult> {
+  const snap = await gotoAndRead(page, cfg.url);
+  const valida = rutaValida(snap);
+  const match = snap.bodyText.match(cfg.patron);
+  return {
+    name: cfg.name,
+    pass: valida && match === null,
+    detail: !valida ? `Ruta inválida o vacía (${snap.finalUrl})` : match ? cfg.failLabel(match[0]) : cfg.okDetail,
+  };
+}
+
 export async function runRoleAssertions(
   page: Page,
   baseUrl: string,
@@ -52,30 +70,23 @@ export async function runRoleAssertions(
   const results: AssertionResult[] = [checkDynamicTitles(routes)];
 
   if (role === "contador") {
-    const cierre = await gotoAndRead(page, `${baseUrl}/reportes/cierre-mensual`);
-    const dupMatch = cierre.bodyText.match(/\b(USDUSD|MXNMXN|EUREUR)\b/);
-    results.push({
-      name: "cierre-mensual-sin-prefijo-duplicado",
-      pass: dupMatch === null,
-      detail: dupMatch ? `Prefijo duplicado: ${dupMatch[0]}` : "Sin prefijos duplicados",
-    });
-
-    const flujo = await gotoAndRead(page, `${baseUrl}/tesoreria/flujo`);
-    const nanMatch = flujo.bodyText.match(/\b(NaN|undefined)\b/);
-    results.push({
-      name: "flujo-proyectado-sin-nan",
-      pass: nanMatch === null,
-      detail: nanMatch ? `Texto inválido: ${nanMatch[0]}` : "Sin NaN/undefined",
-    });
+    results.push(await checkNegativo(page, {
+      url: `${baseUrl}/reportes/cierre-mensual`, name: "cierre-mensual-sin-prefijo-duplicado",
+      patron: /\b(USDUSD|MXNMXN|EUREUR)\b/, okDetail: "Sin prefijos duplicados", failLabel: (m) => `Prefijo duplicado: ${m}`,
+    }));
+    results.push(await checkNegativo(page, {
+      url: `${baseUrl}/tesoreria/flujo`, name: "flujo-proyectado-sin-nan",
+      patron: /\b(NaN|undefined)\b/, okDetail: "Sin NaN/undefined", failLabel: (m) => `Texto inválido: ${m}`,
+    }));
   } else if (role === "coordinador") {
     const prov = await gotoAndRead(page, `${baseUrl}/proveedores`);
     const denied = prov.finalUrl.includes("/sin-acceso") || /sin acceso|no tienes acceso/i.test(prov.bodyText);
-    const contentLen = Math.max(prov.mainText.trim().length, prov.bodyText.trim().length);
+    const contentLen = prov.mainText.trim().length;
     const hasHeading = /sin acceso/i.test(prov.bodyText);
     results.push({
       name: "sin-acceso-estado-vacio",
       pass: denied && hasHeading && contentLen > 20,
-      detail: `url=${prov.finalUrl}, textLen=${contentLen}, hasHeading=${hasHeading}`,
+      detail: `url=${prov.finalUrl}, mainLen=${contentLen}, hasHeading=${hasHeading}`,
     });
   } else if (role === "kam") {
     const pricing = await gotoAndRead(page, `${baseUrl}/costeo/tarifas?tab=bandeja`);
@@ -94,21 +105,15 @@ export async function runRoleAssertions(
       detail: `title="${tarifas.title}"`,
     });
   } else if (role === "gerente_ops") {
-    const ops = await gotoAndRead(page, `${baseUrl}/operaciones`);
-    const brokenPlural = /\b1 embarques activos\b/i.test(ops.bodyText);
-    results.push({
-      name: "operaciones-sin-plural-roto",
-      pass: !brokenPlural,
-      detail: brokenPlural ? "Apareció '1 embarques activos'" : "Pluralización correcta",
-    });
+    results.push(await checkNegativo(page, {
+      url: `${baseUrl}/operaciones`, name: "operaciones-sin-plural-roto",
+      patron: /\b1 embarques activos\b/i, okDetail: "Pluralización correcta", failLabel: () => "Apareció '1 embarques activos'",
+    }));
   } else if (role === "admin") {
-    const cxp = await gotoAndRead(page, `${baseUrl}/compras/facturas`);
-    const nanMatch = cxp.bodyText.match(/\b(NaN|undefined)\b/);
-    results.push({
-      name: "facturas-cxp-sin-nan",
-      pass: nanMatch === null,
-      detail: nanMatch ? `Texto inválido: ${nanMatch[0]}` : "Sin NaN/undefined",
-    });
+    results.push(await checkNegativo(page, {
+      url: `${baseUrl}/compras/facturas`, name: "facturas-cxp-sin-nan",
+      patron: /\b(NaN|undefined)\b/, okDetail: "Sin NaN/undefined", failLabel: (m) => `Texto inválido: ${m}`,
+    }));
   }
 
   return results;

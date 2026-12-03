@@ -72,16 +72,17 @@ test.describe("Flujo 09 — Cierre de embarque", () => {
       .first();
     await expect(btnBypass).toBeVisible({ timeout: 10_000 });
     await btnBypass.click();
+    const rpcPromise = page.waitForResponse(
+      (r) => /\/rpc\/cerrar_embarque/i.test(r.url()) && r.request().method() === "POST",
+      { timeout: 20_000 },
+    );
     await page.getByRole("button", { name: /^confirmar$/i }).click();
 
-    const rpc = await page
-      .waitForResponse((r) => /\/rpc\/cerrar_embarque/i.test(r.url()) && r.ok(), {
-        timeout: 20_000,
-      })
-      .catch(() => null);
+    const rpc = await rpcPromise;
+    expect(rpc.ok()).toBe(true);
     // Marcar wasClosed apenas la RPC responde OK — antes de cualquier assert
     // que pueda fallar y bloquear el cleanup.
-    if (rpc) wasClosed = true;
+    wasClosed = true;
 
     await expect(page.getByText(/cerrado/i).first()).toBeVisible({ timeout: 15_000 });
   });

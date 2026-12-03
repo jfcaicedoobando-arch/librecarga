@@ -10,8 +10,8 @@ test.describe("Flujo 03 — Facturación", () => {
       timeout: 15_000,
     });
 
-    // v13.92.0: rediseño a 3 tabs (Por timbrar / Emitidas / Notas de crédito).
     await expect(page.getByRole("tab", { name: /por timbrar/i }).first()).toBeVisible();
+    await page.getByRole("button", { name: /^hist[óo]rico$/i }).click();
     await expect(page.getByRole("tab", { name: /emitidas/i }).first()).toBeVisible();
     await expect(page.getByRole("tab", { name: /notas de cr/i }).first()).toBeVisible();
   });
