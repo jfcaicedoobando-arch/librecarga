@@ -1016,5 +1016,13 @@
       "0128_tarifa_cxp_reconciliacion.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0129_demoras_autorizacion_admin.sql",
+    "sha256": "8e90497b267968833b5d3ca1fb458a8ce4db2484fc20295af12660dce126ce70",
+    "replays": [
+      "0129_demoras_autorizacion_admin.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

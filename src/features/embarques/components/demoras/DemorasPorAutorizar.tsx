@@ -29,10 +29,10 @@ export function DemorasPorAutorizar({ embarqueId }: { embarqueId: string }) {
           {isAdmin && <span className="ml-auto flex gap-2">
             <Button size="sm" variant="outline" disabled={mutation.isPending}
               onClick={() => mutation.mutate({ id: d.id, tipo: d.tipo, decision: "autorizar" })}>
-              <ShieldCheck className="mr-2 h-4 w-4" /> Autorizar
+              <ShieldCheck className="mr-2 size-4" /> Autorizar
             </Button>
             <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => setRechazo(d)}>
-              <XCircle className="mr-2 h-4 w-4" /> Rechazar
+              <XCircle className="mr-2 size-4" /> Rechazar
             </Button>
           </span>}
         </li>)}

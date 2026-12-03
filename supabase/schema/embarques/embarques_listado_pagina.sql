@@ -1,24 +1,8 @@
-CREATE OR REPLACE FUNCTION public.embarques_listado_pagina(
-  p_organization_id uuid DEFAULT NULL,
-  p_search text DEFAULT NULL,
-  p_modo text DEFAULT NULL,
-  p_cliente_id uuid DEFAULT NULL,
-  p_operador text DEFAULT NULL,
-  p_proforma text DEFAULT NULL,
-  p_fecha_desde date DEFAULT NULL,
-  p_fecha_hasta date DEFAULT NULL,
-  p_sort_by text DEFAULT 'expediente_num',
-  p_sort_dir text DEFAULT 'desc',
-  p_offset integer DEFAULT 0,
-  p_limit integer DEFAULT 50,
-  p_estado text DEFAULT NULL,
-  p_alerta text DEFAULT NULL,
-  p_agrupar boolean DEFAULT true
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-STABLE SECURITY INVOKER
-SET search_path TO 'public'
+CREATE OR REPLACE FUNCTION public.embarques_listado_pagina(p_organization_id uuid DEFAULT NULL::uuid, p_search text DEFAULT NULL::text, p_modo text DEFAULT NULL::text, p_cliente_id uuid DEFAULT NULL::uuid, p_operador text DEFAULT NULL::text, p_proforma text DEFAULT NULL::text, p_fecha_desde date DEFAULT NULL::date, p_fecha_hasta date DEFAULT NULL::date, p_sort_by text DEFAULT 'expediente_num'::text, p_sort_dir text DEFAULT 'desc'::text, p_offset integer DEFAULT 0, p_limit integer DEFAULT 50, p_estado text DEFAULT NULL::text, p_alerta text DEFAULT NULL::text, p_agrupar boolean DEFAULT true)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'public'
 AS $function$
 DECLARE
   v_org uuid := public.org_requerida(p_organization_id);
@@ -44,7 +28,17 @@ BEGIN
     WITH alertas AS MATERIALIZED (
       SELECT a.embarque_id
       FROM public.embarques_alertas_ids() a
-      WHERE $10 IS NOT NULL AND a.tipo = $10
+      WHERE $10 IS NOT NULL AND $10 NOT IN ('con_demoras', 'demoras_sin_autorizar') AND a.tipo = $10
+      UNION
+      SELECT c.embarque_id FROM public.conceptos_costo c
+      WHERE $10 IN ('con_demoras', 'demoras_sin_autorizar') AND c.organization_id = $1
+        AND c.deleted_at IS NULL AND c.autorizacion_estado <> 'no_aplica'
+        AND ($10 = 'con_demoras' OR c.autorizacion_estado = 'pendiente')
+      UNION
+      SELECT v.embarque_id FROM public.conceptos_venta v
+      WHERE $10 IN ('con_demoras', 'demoras_sin_autorizar') AND v.organization_id = $1
+        AND v.deleted_at IS NULL AND v.autorizacion_estado <> 'no_aplica'
+        AND ($10 = 'con_demoras' OR v.autorizacion_estado = 'pendiente')
     ),
     base AS (
       -- El invocador sólo tiene SELECT de columnas públicas.
