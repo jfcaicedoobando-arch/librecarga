@@ -145,6 +145,16 @@ jobs:
           exit 1
       - name: Run full database verification suite
         run: bash scripts/ci/database-full.sh
+      - name: Upload actual schema snapshot on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nightly-schema-actual
+          path: |
+            /tmp/schema.actual.sql
+            /tmp/schema.diff
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Stop disposable PostgreSQL container
         if: always()
         run: docker rm -f nightly-postgres >/dev/null 2>&1 || true
