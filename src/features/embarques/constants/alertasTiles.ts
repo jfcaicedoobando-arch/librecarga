@@ -6,10 +6,10 @@
  * Tailwind hardcodeadas.
  */
 import { Clock, ShieldAlert, FileWarning, PackageCheck, type LucideIcon } from "lucide-react";
-import type { EmbarqueAlertaFiltro } from "@/features/embarques/hooks/useEmbarquesFilters";
+import type { AlertaEmbarqueTipo } from "@/features/embarques/services/alertas";
 
 export interface AlertaTileDef {
-  key: Exclude<EmbarqueAlertaFiltro, "todos">;
+  key: AlertaEmbarqueTipo;
   titulo: string;
   descripcion: string;
   Icon: LucideIcon;

@@ -1529,6 +1529,9 @@ export type Database = {
       }
       conceptos_costo: {
         Row: {
+          autorizacion_estado: string
+          autorizada_at: string | null
+          autorizada_por: string | null
           client_request_id: string | null
           concepto: string
           contenedor_id: string | null
@@ -1543,6 +1546,7 @@ export type Database = {
           id: string
           moneda: Database["public"]["Enums"]["moneda"]
           monto: number
+          motivo_rechazo: string | null
           organization_id: string
           origen: string
           proveedor_id: string | null
@@ -1553,6 +1557,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          autorizacion_estado?: string
+          autorizada_at?: string | null
+          autorizada_por?: string | null
           client_request_id?: string | null
           concepto: string
           contenedor_id?: string | null
@@ -1567,6 +1574,7 @@ export type Database = {
           id?: string
           moneda?: Database["public"]["Enums"]["moneda"]
           monto?: number
+          motivo_rechazo?: string | null
           organization_id?: string
           origen?: string
           proveedor_id?: string | null
@@ -1576,6 +1584,9 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          autorizacion_estado?: string
+          autorizada_at?: string | null
+          autorizada_por?: string | null
           client_request_id?: string | null
           concepto?: string
           contenedor_id?: string | null
@@ -1590,6 +1601,7 @@ export type Database = {
           id?: string
           moneda?: Database["public"]["Enums"]["moneda"]
           monto?: number
+          motivo_rechazo?: string | null
           organization_id?: string
           origen?: string
           proveedor_id?: string | null
@@ -1761,6 +1773,9 @@ export type Database = {
       conceptos_venta: {
         Row: {
           aplica_iva: boolean
+          autorizacion_estado: string
+          autorizada_at: string | null
+          autorizada_por: string | null
           cantidad: number
           contenedor_id: string | null
           cotizacion_concepto_origen_id: string | null
@@ -1774,6 +1789,7 @@ export type Database = {
           id: string
           moneda: Database["public"]["Enums"]["moneda"]
           monto_ret_isr: number | null
+          motivo_rechazo: string | null
           organization_id: string
           origen: string
           precio_unitario: number
@@ -1787,6 +1803,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aplica_iva?: boolean
+          autorizacion_estado?: string
+          autorizada_at?: string | null
+          autorizada_por?: string | null
           cantidad?: number
           contenedor_id?: string | null
           cotizacion_concepto_origen_id?: string | null
@@ -1800,6 +1819,7 @@ export type Database = {
           id?: string
           moneda?: Database["public"]["Enums"]["moneda"]
           monto_ret_isr?: number | null
+          motivo_rechazo?: string | null
           organization_id?: string
           origen?: string
           precio_unitario?: number
@@ -1812,6 +1832,9 @@ export type Database = {
         }
         Update: {
           aplica_iva?: boolean
+          autorizacion_estado?: string
+          autorizada_at?: string | null
+          autorizada_por?: string | null
           cantidad?: number
           contenedor_id?: string | null
           cotizacion_concepto_origen_id?: string | null
@@ -1825,6 +1848,7 @@ export type Database = {
           id?: string
           moneda?: Database["public"]["Enums"]["moneda"]
           monto_ret_isr?: number | null
+          motivo_rechazo?: string | null
           organization_id?: string
           origen?: string
           precio_unitario?: number
@@ -11786,6 +11810,10 @@ export type Database = {
         Args: { p_cotizacion_id: string; p_tarifa_id_aplicada: string }
         Returns: Json
       }
+      _es_concepto_demora: {
+        Args: { p_origen: string; p_texto: string }
+        Returns: boolean
+      }
       _es_rol_interno: { Args: Record<PropertyKey, never>; Returns: boolean }
       _evaluar_documento_isr_resico: {
         Args: { p_cliente_id: string; p_conceptos: Json; p_org_id: string }
@@ -12064,6 +12092,10 @@ export type Database = {
           p_nc_tc: number
         }
         Returns: number
+      }
+      _notificar_demora_por_autorizar: {
+        Args: { p_embarque: string; p_org: string; p_texto: string }
+        Returns: undefined
       }
       _perfil_fiscal_emisor_resultado: {
         Args: {
@@ -12581,6 +12613,15 @@ export type Database = {
       }
       autorizar_cotizacion: {
         Args: { p_id: string; p_motivo?: string }
+        Returns: Json
+      }
+      autorizar_demora: {
+        Args: {
+          p_concepto_id: string
+          p_decision: string
+          p_motivo?: string
+          p_tipo: string
+        }
         Returns: Json
       }
       avanzar_estado_embarque: {

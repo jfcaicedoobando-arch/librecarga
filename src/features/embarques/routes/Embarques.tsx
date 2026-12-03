@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 
 import EmbarquesFiltros from "@/features/embarques/components/EmbarquesFiltros";
+import { FiltroDemorasEmbarques } from "../components/demoras/FiltroDemorasEmbarques";
 import { EmbarquesAlertasPanel } from "@/features/embarques/components/EmbarquesAlertasPanel";
 import { EmbarquesAlertasError } from "@/features/embarques/components/EmbarquesAlertasError";
 import { EmbarquesEmptyState } from "@/features/embarques/components/EmbarquesEmptyState";
@@ -38,8 +39,6 @@ export default function Embarques() {
   const canCrear = false;
   const { role } = usePermissions();
   const puedeVerCotizaciones = hasRouteAccess(role, "/cotizaciones");
-
-
 
   const {
     search, filterModo, filterEstado, filterCliente, filterOperador, filterAlerta,
@@ -137,6 +136,7 @@ export default function Embarques() {
                 clientes={clientes}
                 operadores={operadoresUnicos}
               />
+              <FiltroDemorasEmbarques value={filterAlerta} onChange={(a) => { setFilterAlerta(a); setPage(0); }} />
             </CardContent>
           </Card>
 

@@ -24,6 +24,8 @@ const ALERTA_PARSER = parseAsStringLiteral([
   "garantia",
   "cierre_operativo",
   "admin_pendiente",
+  "con_demoras",
+  "demoras_sin_autorizar",
 ] as const).withDefault("todos");
 
 export type EmbarqueAlertaFiltro =
@@ -31,7 +33,9 @@ export type EmbarqueAlertaFiltro =
   | "demora"
   | "garantia"
   | "cierre_operativo"
-  | "admin_pendiente";
+  | "admin_pendiente"
+  | "con_demoras"
+  | "demoras_sin_autorizar";
 
 export const EMBARQUES_SECONDARY_FILTER_DEFAULTS = {
   modo: "todos", operador: "todos", fechaDesde: "", fechaHasta: "",

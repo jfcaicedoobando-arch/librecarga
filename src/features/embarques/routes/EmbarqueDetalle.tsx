@@ -21,6 +21,7 @@ import { EmbarqueDetalleTabs } from "@/features/embarques/components/EmbarqueDet
 import { EnlaceTrackingCopiadoDialog } from "@/features/embarques/components/tracking/EnlaceTrackingCopiadoDialog";
 import { LoadingState, NotFoundState } from "./EmbarqueDetalleStates";
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
+import { DemorasPorAutorizar } from '../components/demoras/DemorasPorAutorizar';
 import { AprobacionMargenBorrador } from '../components/AprobacionMargenBorrador';
 import { useEtiquetasMargen } from '../hooks/useEtiquetasMargen';
 import { EtiquetaMargenBajo } from '../components/EtiquetaMargenBajo';
@@ -121,6 +122,7 @@ export default function EmbarqueDetalle() {
             />
 
             <AprobacionMargenBorrador id={embarque.id} estado={embarque.estado} canEdit={canEdit} />
+            <DemorasPorAutorizar embarqueId={embarque.id} />
             <EtiquetaMargenBajo data={etiquetas.data?.[embarque.id]} detalle />
             {etiquetas.isError && (
               <Alert variant="warning">
