@@ -37324,7 +37324,7 @@ BEGIN
     END IF;
     v_cargo := p_monto;
     IF v_cta_mon IS DISTINCT FROM p_moneda THEN
-      IF COALESCE(p_tipo_cambio_usd, 0) <= 0 THEN
+      IF COALESCE(p_tipo_cambio_usd, 0) <= 0 OR p_tipo_cambio_usd::text IN ('NaN','Infinity','-Infinity') THEN
         RAISE EXCEPTION 'LC_PAGO_TC_REQUERIDO: el pago es en % y la cuenta en %, pero el pago no tiene tipo de cambio registrado',
           p_moneda, v_cta_mon USING ERRCODE = 'P0001';
       END IF;

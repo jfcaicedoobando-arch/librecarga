@@ -133,7 +133,10 @@ BEGIN
   PERFORM pg_temp.expect_noncash_error(format('UPDATE public.pagos_proveedor SET es_ajuste = false WHERE id = %L', ajuste),
     'LC_PAGO_CLASIFICACION_INMUTABLE:');
   PERFORM pg_temp.as_postgres();
-  FOREACH r IN ARRAY ARRAY['assert_movimiento_pago_consistente()', '_asegurar_movimiento_pago_proveedor(uuid)',
+  PERFORM pg_temp.assert(NOT has_function_privilege('anon', 'public.assert_movimiento_pago_consistente()', 'EXECUTE')
+    AND NOT has_function_privilege('authenticated', 'public.assert_movimiento_pago_consistente()', 'EXECUTE')
+    AND has_function_privilege('service_role', 'public.assert_movimiento_pago_consistente()', 'EXECUTE'), 'AUD99121B: ACL assert_movimiento_pago_consistente()');
+  FOREACH r IN ARRAY ARRAY['_asegurar_movimiento_pago_proveedor(uuid)',
     'regenerar_movimiento_pago_proveedor(uuid)', '_guard_pago_clasificacion()', '_guard_movimiento_ajuste_activacion()'] LOOP
     PERFORM pg_temp.assert(NOT has_function_privilege('anon', 'public.' || r, 'EXECUTE')
       AND has_function_privilege('authenticated', 'public.' || r, 'EXECUTE')

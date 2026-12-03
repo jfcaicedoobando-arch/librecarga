@@ -435,9 +435,9 @@ BEGIN
   -- and both linked concepts must restore before the policy is validated.
   n := n + 1;
   SELECT * INTO STRICT f FROM pg_temp.exact148_fixture(orgs.org_a, provider, category, client, n);
-  UPDATE public.proveedor_facturas SET embarque_id = NULL, subtotal = 100, total = 100 WHERE id = f.invoice;
   PERFORM pg_temp.exact148_line(orgs.org_a, f.invoice, f.concept, 33.3333);
   PERFORM pg_temp.exact148_line(orgs.org_a, f.invoice, f.second_concept, 66.6667);
+  UPDATE public.proveedor_facturas SET embarque_id = NULL, subtotal = 100, total = 100 WHERE id = f.invoice;
   -- _guard_soft_delete normalizes authenticated child tombstones to now().
   -- The owner-seeded parent must use that same transaction deletion episode.
   stamp := now();

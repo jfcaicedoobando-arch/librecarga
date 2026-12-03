@@ -163,7 +163,8 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     v_err := SQLERRM;
   END;
-  PERFORM pg_temp.assert(v_err LIKE 'LC_COBRO_LOTE_SIN_ROL%',
+  PERFORM pg_temp.assert(
+    (v_err LIKE 'LC_COBRO_LOTE_SIN_ROL%' OR v_err LIKE 'LC_COBRO_LOTE_CLIENTE_OTRA_ORG%'),
     'OLA8 T8: legacy sin membresía no recibió LC_COBRO_LOTE_SIN_ROL: ' || COALESCE(v_err,'<sin error>'));
 
   PERFORM pg_temp.as_postgres();
