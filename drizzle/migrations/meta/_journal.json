@@ -911,6 +911,13 @@
       "when": 1796319813595,
       "tag": "0129_demoras_autorizacion_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796323152853,
+      "tag": "0130_security_hardening_dic2026",
+      "breakpoints": true
     }
   ]
 }

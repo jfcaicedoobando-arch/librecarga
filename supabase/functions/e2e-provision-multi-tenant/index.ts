@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, ...result });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error("[e2e-provision-multi-tenant]", message);
+    console.error("[e2e-provision-multi-tenant]", message.replace(/[^\s@:]+@[^\s@]+/g, "<email>"));
     // Sin detalle interno: sólo el código de dominio hacia el caller.
     const noPermitido = message.startsWith("org_name_not_allowed");
     return json(

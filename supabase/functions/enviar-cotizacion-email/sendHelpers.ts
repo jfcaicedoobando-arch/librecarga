@@ -105,7 +105,13 @@ export async function resolverPdfPath(
     .storage.from(BUCKET_PDF)
     .list(prefijo, { limit: 20, sortBy: { column: 'created_at', order: 'desc' } });
   if (error || !archivos || archivos.length === 0) return null;
-  const pdf = archivos.find((a) => a.name.toLowerCase().endsWith('.pdf')
+  // Seguridad: sólo se adjunta un objeto que storage reporta como PDF y ≤ 10 MB.
+  const esPdfValido = (a: { metadata?: Record<string, unknown> | null }) => {
+    const meta = a.metadata ?? {};
+    const size = typeof meta.size === 'number' ? meta.size : Number.POSITIVE_INFINITY;
+    return meta.mimetype === 'application/pdf' && size > 0 && size <= 10 * 1024 * 1024;
+  };
+  const pdf = archivos.find((a) => a.name.toLowerCase().endsWith('.pdf') && esPdfValido(a)
     && (fingerprint ? a.name.startsWith(`fiscal-${fingerprint}-`) : !a.name.startsWith("fiscal-")));
   return pdf ? `${prefijo}/${pdf.name}` : null;
 }
