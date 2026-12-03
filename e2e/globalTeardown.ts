@@ -113,8 +113,10 @@ export default async function globalTeardown() {
     const ctx = await browser.newContext({ storageState: "e2e/.auth/internal.json" });
     const page = await ctx.newPage();
     await page.goto(baseUrl).catch(() => undefined);
+    const supaUrl = process.env.VITE_SUPABASE_URL ?? "";
+    const supaAnonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "";
     const handle = await page
-      .evaluate(() => {
+      .evaluate(({ url, anonKey }) => {
         const keys = Object.keys(window.localStorage).filter((k) =>
           /^sb-[^-]+-auth-token$/.test(k),
         );
@@ -128,14 +130,12 @@ export default async function globalTeardown() {
           return null;
         }
         if (!parsed?.access_token) return null;
-        const env =
-          (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
         return {
-          url: env.VITE_SUPABASE_URL ?? "",
-          anonKey: env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+          url,
+          anonKey,
           accessToken: parsed.access_token,
         };
-      })
+      }, { url: supaUrl, anonKey: supaAnonKey })
       .catch(() => null);
 
     if (!handle || !handle.url || !handle.anonKey || !handle.accessToken) {

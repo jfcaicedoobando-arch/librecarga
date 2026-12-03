@@ -65,8 +65,12 @@ test.describe("Flujo 06 — Seguridad cross-org", () => {
         if (!url.includes(`/rest/v1/${t.restTable}`)) return;
         if (!url.includes(`id=eq.${id}`)) return;
         try {
-          const body = await resp.json();
-          if (Array.isArray(body) && body.length > 0) leakedRows.push(url);
+          const body = (await resp.json()) as unknown;
+          const esArrayConDatos = Array.isArray(body) && body.length > 0;
+          const esObjetoConDatos = Boolean(
+            body && typeof body === "object" && !Array.isArray(body) && "id" in body,
+          );
+          if (esArrayConDatos || esObjetoConDatos) leakedRows.push(url);
         } catch {
           // body no-JSON: ignorar
         }
@@ -97,7 +101,7 @@ test.describe("Flujo 06 — Seguridad cross-org", () => {
 
       // Assert #2: la UI debe haber bloqueado el acceso (guard copy o redirect).
       const guardCopy = page.getByText(
-        /no encontrad|sin acceso|no autoriz|no existe|404|volver/i,
+        /no encontrad|sin acceso|no autoriz|no existe|404/i,
       );
       const redirected = !page.url().includes(id);
       const hasGuardCopy = await guardCopy.first().isVisible().catch(() => false);

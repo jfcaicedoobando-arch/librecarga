@@ -117,31 +117,9 @@ export async function runRoleSession(params: {
   const page = await context.newPage();
   fs.mkdirSync(outDir, { recursive: true });
 
+  let login: { ok: boolean; orgVerified: boolean; error?: string };
   try {
-    const login = await loginRole(page, baseUrl, user, orgName);
-    const routes: RouteAuditResult[] = [];
-    let assertions: AssertionResult[] = [];
-    if (!keepOpen) {
-      for (const route of user.routes) {
-        routes.push(await auditRoute(page, baseUrl, user.role, route, outDir));
-      }
-      if (login.ok) {
-        assertions = await runRoleAssertions(page, baseUrl, user.role, routes);
-      }
-    }
-    return {
-      result: {
-        role: user.role,
-        label: user.label,
-        email: user.email,
-        loginOk: login.ok,
-        orgVerified: login.orgVerified,
-        loginError: login.error,
-        routes,
-        assertions,
-      },
-      context,
-    };
+    login = await loginRole(page, baseUrl, user, orgName);
   } catch (err) {
     return {
       result: {
@@ -157,4 +135,36 @@ export async function runRoleSession(params: {
       context,
     };
   }
+
+  const routes: RouteAuditResult[] = [];
+  let assertions: AssertionResult[] = [];
+  if (!keepOpen) {
+    for (const route of user.routes) {
+      routes.push(await auditRoute(page, baseUrl, user.role, route, outDir));
+    }
+    if (login.ok) {
+      try {
+        assertions = await runRoleAssertions(page, baseUrl, user.role, routes);
+      } catch (err) {
+        assertions = [{
+          name: "assertions-runner",
+          pass: false,
+          detail: err instanceof Error ? err.message : String(err),
+        }];
+      }
+    }
+  }
+  return {
+    result: {
+      role: user.role,
+      label: user.label,
+      email: user.email,
+      loginOk: login.ok,
+      orgVerified: login.orgVerified,
+      loginError: login.error,
+      routes,
+      assertions,
+    },
+    context,
+  };
 }

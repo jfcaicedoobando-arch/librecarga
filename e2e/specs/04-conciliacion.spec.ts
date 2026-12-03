@@ -13,6 +13,7 @@ test.describe("Flujo 04 — Por timbrar (proformas)", () => {
     await loginAs(page, internalCreds());
     await page.goto("/facturacion");
 
+    await page.getByRole("button", { name: /^preparar$/i }).click();
     const tab = page.getByRole("tab", { name: /por timbrar/i }).first();
     await expect(tab).toBeVisible({ timeout: 15_000 });
     await tab.click();

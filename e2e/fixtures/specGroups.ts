@@ -7,5 +7,5 @@ export function mutatorPattern(required?: string) {
   return new RegExp("(?:^|[\\\\/])(?:" + ids.map(id => id + "-").join("|") + ")");
 }
 export const MUTATOR_SPECS = mutatorPattern();
-export const PORTAL_SPEC = /05-portal\.spec\.ts$/;
+export const PORTAL_SPEC = /(?:05-portal|18-portal-responsive)\.spec\.ts$/;
 export const MULTI_TENANT_SPEC = /26-multi-tenant-isolation\.spec\.ts$/;

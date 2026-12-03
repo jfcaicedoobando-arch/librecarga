@@ -78,7 +78,11 @@ async function assertNoCrossAccess(page: Page, _own: OrgFixture, other: OrgFixtu
       if (!url.includes(`/rest/v1/${t.restTable}`) || !url.includes(`id=eq.${id}`)) return;
       try {
         const body = (await resp.json()) as unknown;
-        if (Array.isArray(body) && body.length > 0) leaked.push(url);
+        const esArrayConDatos = Array.isArray(body) && body.length > 0;
+        const esObjetoConDatos = Boolean(
+          body && typeof body === "object" && !Array.isArray(body) && "id" in body,
+        );
+        if (esArrayConDatos || esObjetoConDatos) leaked.push(url);
       } catch {
         /* body no-JSON */
       }

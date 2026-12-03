@@ -95,11 +95,17 @@ async function main() {
     );
 
     const results = settled.map((s) => s.result);
+    let hasFailures = false;
     for (const r of results) {
-      const httpTotal = r.routes.reduce((acc, x) => acc + x.httpErrors.length, 0);
-      const passed = r.assertions.filter((a) => a.pass).length;
+      const httpErrors = r.routes.flatMap((x) => x.httpErrors.filter((e) => !(e.status === 429 && e.url.includes("sentry-tunnel"))));
+      const pageErrCount = r.routes.reduce((acc, x) => acc + x.pageErrors.length, 0);
+      const failedAssertions = r.assertions.filter((a) => !a.pass);
+      if (!r.loginOk || httpErrors.length > 0 || pageErrCount > 0 || failedAssertions.length > 0) {
+        hasFailures = true;
+      }
+      const passed = r.assertions.length - failedAssertions.length;
       console.log(
-        `  • [${r.role}] login=${r.loginOk ? "OK" : "FAIL"} org=${r.orgVerified ? "OK" : "?"} rutas=${r.routes.length} http>=400=${httpTotal} checks=${passed}/${r.assertions.length}`,
+        `  • [${r.role}] login=${r.loginOk ? "OK" : "FAIL"} org=${r.orgVerified ? "OK" : "?"} rutas=${r.routes.length} http>=400=${httpErrors.length} pageErr=${pageErrCount} checks=${passed}/${r.assertions.length}`,
       );
     }
 
@@ -114,6 +120,7 @@ async function main() {
       const reportPath = path.join(outDir, "REPORT.md");
       fs.writeFileSync(reportPath, buildMarkdownReport(baseUrl, orgName, results), "utf8");
       console.log(`\n📄 Reporte guardado en: ${reportPath}`);
+      if (hasFailures) process.exitCode = 1;
     }
   } finally {
     await browser.close();

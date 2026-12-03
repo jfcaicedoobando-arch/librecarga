@@ -19,7 +19,8 @@ test.describe("Flujo 08 — Fiscal sandbox", () => {
     const proforma = proformas[0];
     await requireSandbox(page, String(proforma.organization_id));
     await page.goto("/facturacion");
-    await page.getByRole("tab", { name: /por timbrar/i }).click();
+    await page.getByRole("button", { name: /^preparar$/i }).click();
+    await page.getByRole("tab", { name: /proformas listas/i }).click();
     const row = page.getByRole("row").filter({ has: page.getByText(PROFORMA, { exact: true }) });
     await expect(row).toHaveCount(1);
     await row.getByRole("checkbox").check();
