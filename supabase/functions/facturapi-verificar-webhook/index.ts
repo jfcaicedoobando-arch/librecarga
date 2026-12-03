@@ -162,7 +162,9 @@ Deno.serve(wrapEdgeHandler("facturapi-verificar-webhook", async (req) => {
   }
   const ambiente = body.ambiente as FacturapiAmbiente;
 
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   const noAutorizado = await autorizar(req, orgId, admin, json);
   if (noAutorizado) return noAutorizado;
 

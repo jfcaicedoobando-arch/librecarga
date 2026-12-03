@@ -26,10 +26,9 @@ DECLARE
   path_b text;
   visible int;
 BEGIN
-  -- Bootstrap: si no existe policy en storage.objects, saltar suite (stub sin migraciones).
+  -- Fail-closed: storage.objects debe tener policies cargadas en el entorno de pruebas.
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects') THEN
-    RAISE NOTICE '⚠ storage.objects sin policies en este entorno CI — suite saltada';
-    RETURN;
+    RAISE EXCEPTION 'RLS FAIL: storage.objects no tiene policies cargadas — posible regresión de bootstrap/schema';
   END IF;
 
   INSERT INTO public.organizations(id, nombre) VALUES (org_a, 'STG A'), (org_b, 'STG B');

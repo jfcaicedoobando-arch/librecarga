@@ -2,6 +2,8 @@
 -- Verifica que `cancelar_factura_proveedor` haga lo mismo que el rechazo:
 -- borra los vínculos con conceptos_costo, suelta el embarque y libera el
 -- documento del buzón (antes la factura cancelada quedaba pegada al expediente).
+BEGIN;
+
 DO $$
 DECLARE
   v_org uuid;
@@ -112,3 +114,5 @@ BEGIN
 
   RAISE NOTICE 'OK: cancelar factura de proveedor libera embarque y conceptos.';
 END $$;
+
+ROLLBACK;

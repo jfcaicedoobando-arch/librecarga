@@ -1,0 +1,114 @@
+// @ts-nocheck — Deno runtime.
+import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { destinatariosAjenos } from "./destinatarios.ts";
+
+async function loadHandler(): Promise<(req: Request) => Promise<Response>> {
+  const originalServe = Deno.serve;
+  let captured: ((req: Request) => Promise<Response>) | null = null;
+  (Deno as { serve: unknown }).serve = (handler: (req: Request) => Promise<Response>) => {
+    captured = handler;
+    return {} as Deno.HttpServer<Deno.NetAddr>;
+  };
+  try {
+    await import(`./index.ts?test=${crypto.randomUUID()}`);
+  } finally {
+    (Deno as { serve: unknown }).serve = originalServe;
+  }
+  if (!captured) throw new Error("No se capturó handler de Deno.serve");
+  return captured;
+}
+
+function withEnv(vars: Record<string, string | undefined>, fn: () => Promise<void>) {
+  return async () => {
+    const prev = new Map<string, string | undefined>();
+    for (const [k, v] of Object.entries(vars)) {
+      prev.set(k, Deno.env.get(k));
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+    try {
+      await fn();
+    } finally {
+      for (const [k, v] of prev.entries()) {
+        if (v === undefined) Deno.env.delete(k);
+        else Deno.env.set(k, v);
+      }
+    }
+  };
+}
+
+Deno.test("enviar-proforma-email: OPTIONS preflight responde strict CORS", withEnv({}, async () => {
+  const handler = await loadHandler();
+  const res = await handler(new Request("https://mock.invalid/", {
+    method: "OPTIONS",
+    headers: { Origin: "https://evil.example" },
+  }));
+  assertEquals(res.status, 200);
+  assertEquals(res.headers.get("Access-Control-Allow-Origin"), "null");
+}));
+
+Deno.test("enviar-proforma-email: método GET responde 405", withEnv({}, async () => {
+  const handler = await loadHandler();
+  const res = await handler(new Request("https://mock.invalid/", { method: "GET" }));
+  assertEquals(res.status, 405);
+  assertEquals((await res.json()).error, "Method not allowed");
+}));
+
+Deno.test("enviar-proforma-email: sin env de Supabase responde 500", withEnv({
+  SUPABASE_URL: undefined,
+  SUPABASE_ANON_KEY: undefined,
+  SUPABASE_SERVICE_ROLE_KEY: undefined,
+}, async () => {
+  const handler = await loadHandler();
+  const res = await handler(new Request("https://mock.invalid/", { method: "POST" }));
+  assertEquals(res.status, 500);
+}));
+
+Deno.test("enviar-proforma-email: sin Bearer token responde 401", withEnv({
+  SUPABASE_URL: "https://mock.supabase.co",
+  SUPABASE_ANON_KEY: "anon-key",
+  SUPABASE_SERVICE_ROLE_KEY: "service-key",
+}, async () => {
+  const handler = await loadHandler();
+  const res = await handler(new Request("https://mock.invalid/", { method: "POST" }));
+  assertEquals(res.status, 401);
+  assertEquals((await res.json()).error, "Missing authorization");
+}));
+
+Deno.test("enviar-proforma-email: destinatariosAjenos rechaza correos fuera del cliente", async () => {
+  const fakeAdmin = {
+    from(table: string) {
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        eq: () => chain,
+        is: () => chain,
+        not: () => chain,
+        maybeSingle: () => {
+          if (table === "proformas") {
+            return Promise.resolve({ data: { organization_id: "org-1", cliente_id: "cli-1" }, error: null });
+          }
+          if (table === "organization_members") {
+            return Promise.resolve({ data: { user_id: "u-1" }, error: null });
+          }
+          if (table === "clientes") {
+            return Promise.resolve({ data: { email: "cliente@empresa.com" }, error: null });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
+        then: (resolve: (v: unknown) => void) => {
+          if (table === "cliente_contactos") {
+            return Promise.resolve({ data: [{ email: "contacto@empresa.com" }], error: null }).then(resolve);
+          }
+          return Promise.resolve({ data: [], error: null }).then(resolve);
+        },
+      };
+      return chain;
+    },
+  };
+
+  const ok = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-1", ["cliente@empresa.com"]);
+  assertEquals(ok, null);
+
+  const ajeno = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-1", ["externo@otro.com"]);
+  assertEquals(ajeno?.code, "DESTINATARIO_NO_PERMITIDO");
+});
