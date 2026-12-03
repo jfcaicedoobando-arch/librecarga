@@ -43,7 +43,7 @@ BEGIN
   v_hash := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_proc.prosrc,'UTF8')),'hex');
   IF v_hash IS DISTINCT FROM (
     CASE WHEN current_setting('lc.ci_pricing_container_fase5', true) = 'true'
-      THEN '15d2c098be9c57c2a8062e3cfbea8cdad29a7afbef6f171c86cba2babc31380b'
+      THEN '4b2e920dddb02ae7d924be56d78875de6350311910d202d0c2fd9a8cf7c55bc1'
       ELSE '30f6bf09d3098b3494ca1655b3dac6cfa1f71e185d5fbff1fa4117735a77b97e'
     END
   ) THEN

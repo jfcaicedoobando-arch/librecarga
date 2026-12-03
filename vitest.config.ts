@@ -1,18 +1,18 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
-import { splitTestsByEnvironment } from "./scripts/lib/testEnvSplit";
+import { splitTestsByEnvironment } from "./scripts/lib/testEnvSplit.ts";
 import {
   aliasVitest,
   commonTest,
   MAX_WORKERS,
   NORMAL_EXCLUDE,
-} from "./vitest.shared";
+} from "./vitest.shared.ts";
 
 // v13.344.0 — Reparto por entorno. Medido en el sandbox: un archivo de
 // guardrail en jsdom tarda ~25 s (13.8 s sólo en levantar el entorno + 3.1 s
 // de `setup.ts`); los mismos tests en `node` bajan a ~3 s. ~580 de los ~850
 // archivos nunca tocan el DOM, así que se les quita jsdom encima.
-const ROOT = __dirname;
+const ROOT = import.meta.dirname;
 const SPLIT = splitTestsByEnvironment(ROOT);
 
 // Alias compartido por ambos proyectos (los proyectos NO heredan el `resolve`
@@ -156,16 +156,19 @@ export default defineConfig({
       //   • Meta Q1 2027: functions 55 / branches 60.
       // Cada PR significativo en módulos core (CXP, facturación, embarques,
       // cotización) DEBE agregar tests dirigidos hasta llegar a la meta.
+      // 2026-12-03 — Recalibración ratchet (política real - 2 pts sobre
+      // Nightly 2026-12-03: 76.31 / 74.47 / 67.89 / 67.16):
+      // lines 38→74, statements 38→72, functions 30→65, branches 34→65.
       // En local se puede activar `coverage.thresholds.autoUpdate=true` para
       // que Vitest proponga subir el piso cuando el real supere por 2 pts.
       // NO activar autoUpdate en CI (debe ser decisión humana documentada).
       thresholds: process.argv.some((a) => a.startsWith("--shard"))
         ? undefined
         : {
-            lines: 38,
-            statements: 38,
-            functions: 30,
-            branches: 34,
+            lines: 74,
+            statements: 72,
+            functions: 65,
+            branches: 65,
           },
 
 
