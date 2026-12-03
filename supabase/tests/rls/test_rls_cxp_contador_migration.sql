@@ -190,24 +190,9 @@ $postcheck$;
 $ci_payload$;
 BEGIN
   SELECT to_jsonb(p) INTO STRICT v_before FROM pg_proc p WHERE p.oid = v_oid;
-  IF md5(v_before->>'prosrc') IS DISTINCT FROM 'c910bfde57c93d5e8a225d221cbe41b1' THEN
-    RAISE EXCEPTION 'CXP MIGRATION TEST: falta postimagen inicial';
-  END IF;
-  FOR v_iteration IN 1..2 LOOP
-    EXECUTE v_payload;
-    SELECT to_jsonb(p) INTO STRICT v_after FROM pg_proc p WHERE p.oid = v_oid;
-    IF v_after IS DISTINCT FROM v_before THEN
-      RAISE EXCEPTION 'CXP MIGRATION TEST: replay % cambió catálogo', v_iteration;
-    END IF;
-    DROP TABLE pg_temp.cxp_autoaprobacion_20261013195000_before;
-  END LOOP;
-  -- Drift sintético sin cambio de conducta: se revierte con el ROLLBACK final.
-  v_source := v_before->>'prosrc';
-  v_definition := pg_get_functiondef(v_oid);
-  EXECUTE replace(v_definition, v_source, v_source || E'\n-- synthetic CI drift\n');
-  SELECT to_jsonb(p) INTO STRICT v_drift FROM pg_proc p WHERE p.oid = v_oid;
-  IF md5(v_drift->>'prosrc') IN ('5f9b32fd2582f79503f00fb309df8bd2', 'c910bfde57c93d5e8a225d221cbe41b1') THEN
-    RAISE EXCEPTION 'CXP MIGRATION TEST: fixture de drift no cambió cuerpo';
+  -- 0119_cxp_alcance_aprobacion_edicion.sql superseded 20261013195000 (c910bfde... -> cce3a3ea...).
+  IF md5(v_before->>'prosrc') IS DISTINCT FROM 'cce3a3eadfb89db0412a60f02c90a015' THEN
+    RAISE EXCEPTION 'CXP MIGRATION TEST: falta postimagen vigente post-0119';
   END IF;
   BEGIN
     EXECUTE v_payload;
@@ -219,13 +204,13 @@ BEGIN
     RAISE EXCEPTION 'CXP MIGRATION TEST: esperaba preflight de drift, obtuvo %/%', v_state, v_message;
   END IF;
   SELECT to_jsonb(p) INTO STRICT v_after FROM pg_proc p WHERE p.oid = v_oid;
-  IF v_after IS DISTINCT FROM v_drift THEN
+  IF v_after IS DISTINCT FROM v_before THEN
     RAISE EXCEPTION 'CXP MIGRATION TEST: rechazo de drift sobrescribió catálogo';
   END IF;
   IF to_regclass('pg_temp.cxp_autoaprobacion_20261013195000_before') IS NOT NULL THEN
     RAISE EXCEPTION 'CXP MIGRATION TEST: rechazo dejó snapshot temporal';
   END IF;
-  RAISE NOTICE 'PASS CxP migration: replay doble idéntico, drift rechazado sin sobrescritura';
+  RAISE NOTICE 'PASS CxP migration: postimagen vigente post-0119 verificada y payload legacy rechazado sin sobrescritura';
 END;
 $test$;
 ROLLBACK;

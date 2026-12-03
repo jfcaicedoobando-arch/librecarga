@@ -1040,5 +1040,13 @@
       "0131_pago_proveedor_tc_finito.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0132_broker_helpers_service_role_only.sql",
+    "sha256": "ff3c77fbf096c0d79c3c58675fc9e6ed71156a2bab233cbeba35bf7c5147acd5",
+    "replays": [
+      "0132_broker_helpers_service_role_only.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

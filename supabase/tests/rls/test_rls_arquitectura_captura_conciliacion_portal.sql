@@ -74,8 +74,7 @@ BEGIN
   BEGIN
     PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago);
     RAISE EXCEPTION 'Coordinación carece de permiso financiero para conciliar';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'LC_CONCILIACION_CONCURRENTE' THEN RAISE; END IF;
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
   PERFORM pg_temp.as_user(fx.admin_a);
