@@ -47,4 +47,6 @@ export const LC_CODE_MESSAGES_OPERATIVO_GARANTIAS: Record<string, string> = {
   LC_DEMORA_NO_PENDIENTE: "La demora ya fue atendida. Recarga para ver su estado actual.",
   LC_DEMORA_MOTIVO: "Escribe un motivo de rechazo de 5 a 500 caracteres.",
   LC_DEMORA_PARAMETROS: "Parámetros inválidos para registrar la decisión de la demora.",
+  LC_CLIENTE_AUTORIZACION_SIN_PERMISO: "Sólo un administrador puede cambiar los permisos de autorización del cliente.",
+  LC_COMISION_EXCEPCION_PROPIA: "No puedes aprobar una excepción sobre tu propia comisión.",
 };
