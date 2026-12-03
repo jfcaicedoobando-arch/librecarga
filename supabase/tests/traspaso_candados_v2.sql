@@ -61,11 +61,11 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organization_members (organization_id, user_id, role)
-  VALUES (v_org, v_uid, 'admin')
+  VALUES (v_org, v_uid, 'admin_org')
   ON CONFLICT DO NOTHING;
 
   INSERT INTO public.user_roles (user_id, role)
-  VALUES (v_uid, 'admin')
+  VALUES (v_uid, 'admin_org')
   ON CONFLICT DO NOTHING;
 
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
