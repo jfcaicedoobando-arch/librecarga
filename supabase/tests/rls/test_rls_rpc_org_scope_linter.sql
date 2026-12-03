@@ -92,7 +92,6 @@ DECLARE
     -- global de tipos de cambio (tabla no-tenant) y reciben importes/fechas.
     'tc_dof_moneda',
     'convertir_monto_dof',
-    'calcular_costo_demoras',
     'saldo_cuenta_bancaria',
     -- v13.821.3: idempotency_store salió de la whitelist — desde la Ola P1
     -- ancla por organización (PK compuesta), así que ya no es deuda.
@@ -100,10 +99,6 @@ DECLARE
     -- ── E. Deuda real por-ID: reciben el ID de un documento que el caller
     --    obtuvo vía RLS y operan sobre él sin re-validar la org. Es la clase
     --    que este linter congela; migrar a ancla tenant explícita una por una.
-    '_assert_receptor_fiscal_valido',
-    '_cxp_desvincular_por_rechazo',
-    '_recalc_anticipo_saldo',
-    '_refact_reps_bloqueantes',
     'assert_transicion_embarque',
     'cliente_requiere_autorizacion',
     
@@ -131,7 +126,12 @@ DECLARE
     'puede_ver_costos_dashboard',
     'puede_ver_dashboard_direccion',
     'dashboard_summary',
-    'dashboard_details'
+    'dashboard_details',
+    -- Wrappers delgados que delegan de inmediato a helpers anclados al tenant
+    -- (`_cerrar_embarque_confirmado`, `_cxc_org_contador` + `_cxc_calcular_corte`).
+    'cerrar_embarque',
+    'forzar_cierre_embarque',
+    'previsualizar_corte_cxc'
   ];
 BEGIN
   -- Regresión: reconocer el helper oficial, no un nombre parecido ni una RPC sin ancla.

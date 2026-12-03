@@ -227,5 +227,8 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   -- 0130: helpers internos cerrados a service_role.
   ('public._recalc_anticipo_saldo(uuid)'),
   ('public._assert_cotizacion_convertible(uuid, uuid)'),
-  ('public._convertir_proformas_insertar_conceptos(uuid, uuid[], uuid, boolean, moneda)');
+  ('public._convertir_proformas_insertar_conceptos(uuid, uuid[], uuid, boolean, moneda)'),
+  -- 0132: helpers internos de comisión broker cerrados a service_role.
+  ('public._broker_comision_embarque(uuid)'),
+  ('public._broker_monto_renglon(uuid, numeric)');
 
