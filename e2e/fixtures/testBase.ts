@@ -32,7 +32,6 @@ const DEFAULT_ALLOWLIST: RegExp[] = [
   /ResizeObserver loop/i,
   /Non-Error promise rejection captured/i,
   /Failed to load resource.*sentry/i,
-  /circular structure/i,
 ];
 
 interface Fixtures {

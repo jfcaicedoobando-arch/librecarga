@@ -14,9 +14,11 @@
  *
  * Si no existe `e2e/.tmp/multi-tenant.json` el spec se skipea con warning.
  */
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures/testBase";
 import { loginAs, switchUser } from "../fixtures/auth";
 import { loadMultiTenantFixture, multiTenantFixturePath, type OrgFixture } from "../fixtures/multiTenant";
+import { requireFixture } from "../fixtures/requireFixture";
 
 const fixture = loadMultiTenantFixture();
 
@@ -30,7 +32,12 @@ test.describe("Flujo 26 — Aislamiento multi-tenant", () => {
     }
   });
 
-  test.skip(!fixture, "Falta e2e/.tmp/multi-tenant.json — corre e2e:provision-multi-tenant");
+  test.beforeEach(() => {
+    requireFixture(
+      Boolean(fixture),
+      "Falta e2e/.tmp/multi-tenant.json — corre e2e:provision-multi-tenant",
+    );
+  });
 
   test("Org A NO ve datos de Org B", async ({ page }) => {
     if (!fixture) return;
@@ -99,14 +106,13 @@ async function assertNoCrossAccess(page: Page, _own: OrgFixture, other: OrgFixtu
 
   // Ctrl+K global search no debe listar el marker de la otra org.
   await page.goto("/");
-  await page.keyboard.press("Control+K").catch(() => undefined);
+  await page.keyboard.press("Control+K");
   const cmd = page.getByRole("dialog").getByRole("textbox").first();
-  if (await cmd.isVisible().catch(() => false)) {
-    await cmd.fill(other.marker);
-    await page.waitForLoadState("networkidle").catch(() => {});
-    await expect(page.getByRole("dialog").getByText(other.marker)).toHaveCount(0);
-    await page.keyboard.press("Escape");
-  }
+  await expect(cmd).toBeVisible({ timeout: 5_000 });
+  await cmd.fill(other.marker);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await expect(page.getByRole("dialog").getByText(other.marker)).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
   // Storage: descargar el marker de la otra org vía signed URL debe fallar.
   const headers = await authHeadersFromPage(page);
