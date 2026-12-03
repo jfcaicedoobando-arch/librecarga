@@ -52,7 +52,7 @@ describe("evaluarIsrResico", () => {
     });
   });
 
-  it("propaga errores de la RPC", async () => {
+  it("propaga errores de evaluar_isr_resico", async () => {
     fetchAmbienteMock.mockResolvedValueOnce("sandbox");
     rpcMock.mockResolvedValueOnce({ data: null, error: new Error("RPC_FAIL") });
     await expect(evaluarIsrResico(baseInput)).rejects.toThrow("RPC_FAIL");

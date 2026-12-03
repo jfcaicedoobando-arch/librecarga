@@ -32,7 +32,7 @@ BEGIN
   INSERT INTO public.clientes(id, organization_id, nombre, email)
   VALUES (v_cli, fx.org_a, 'Cliente Demoras', 'demoras@test.local');
   INSERT INTO public.embarques(id, organization_id, cliente_id, expediente, modo, tipo, tipo_cambio_usd)
-  VALUES (v_emb, fx.org_a, v_cli, 'DEMO-DEM-001', 'Marítimo', 'Importación', 20);
+  VALUES (v_emb, fx.org_a, v_cli, 'DEMO-2026-001', 'Marítimo', 'Importación', 20);
 
   INSERT INTO public.conceptos_costo(id, organization_id, embarque_id, concepto, monto, moneda, origen)
   VALUES
