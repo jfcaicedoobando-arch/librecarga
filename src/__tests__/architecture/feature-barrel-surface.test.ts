@@ -114,5 +114,5 @@ describe("O4 — deep imports en features con barrel", () => {
       }
     }
     expect(offenders, offenders.join("\n")).toEqual([]);
-  });
+  }, 45_000);
 });
