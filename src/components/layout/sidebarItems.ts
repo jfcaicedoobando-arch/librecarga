@@ -41,6 +41,7 @@ import {
   Wallet,
   FileText,
   BookOpen,
+  Clock,
 } from "lucide-react";
 import type { SidebarItem } from "@/components/layout/SidebarGroupBlock";
 
@@ -67,6 +68,7 @@ export const SIDEBAR_VENTAS_ITEMS: SidebarItem[] = [
 export const SIDEBAR_OPERACION_ITEMS: SidebarItem[] = [
   { title: "Cotizaciones", url: "/cotizaciones", icon: ClipboardList },
   { title: "Embarques", url: "/embarques", icon: Ship },
+  { title: "Demoras por autorizar", url: "/embarques/demoras", icon: Clock },
 ];
 
 export const SIDEBAR_DINERO_ITEMS: SidebarItem[] = [

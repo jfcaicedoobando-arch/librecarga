@@ -36,6 +36,7 @@ const MATRIX = {
   "/dashboard": DASHBOARD_DIRECCION_ROLES,
   "/embarques": EMBARQUES_ROLES,
   "/embarques/nuevo": EMBARQUES_ROLES,
+  "/embarques/demoras": USUARIOS_ROLES,
   "/facturacion": FACTURACION_ROLES,
   "/facturacion/por-emitir": FACTURACION_ROLES,
   "/proformas": PROFORMAS_READ_ROLES,

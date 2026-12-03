@@ -31,6 +31,7 @@ export const SentryDiagnostico = lazy(() => import("@/features/admin/routes/Sent
 
 export const Embarques = lazy(rutasFrecuentes.Embarques);
 export const EmbarqueDetalle = lazy(() => import("@/features/embarques/routes/EmbarqueDetalle"));
+export const DemorasPendientes = lazy(() => import("@/features/embarques/routes/DemorasPendientes"));
 export const NuevoEmbarque = lazy(() => import("@/features/embarques/routes/NuevoEmbarque"));
 export const EditarEmbarque = lazy(() => import("@/features/embarques/routes/EditarEmbarque"));
 

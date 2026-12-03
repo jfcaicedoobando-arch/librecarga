@@ -17,7 +17,7 @@ import { RedirectPreserveSearch } from "@/routes/RedirectPreserveSearch";
 import {
   Dashboard, Operaciones, Reportes, ReportesCartera, CierreMensual, Bitacora,
   Papelera, Idempotencia, Auditoria, SentryDiagnostico,
-  Embarques, EmbarqueDetalle, NuevoEmbarque, EditarEmbarque,
+  Embarques, EmbarqueDetalle, DemorasPendientes, NuevoEmbarque, EditarEmbarque,
   Cotizaciones, NuevaCotizacion, NuevaCotizacionInformativa, CotizacionDetalle, EditarCotizacion, CotizacionPlantillas, PdfPreviewCotizacion,
   Clientes, ClienteDetalle, Proveedores, ProveedorDetalle,
   Facturacion, FacturaDetalle, EstadoCuentaInterno, ProformaDetalle, ProformasListado,
@@ -57,6 +57,7 @@ export const appRoutes = (
     <Route path="/dashboard" element={guarded("/dashboard", <DireccionDashboard />)} />
     <Route path="/operaciones" element={guarded("/operaciones", <Operaciones />)} />
     <Route path="/embarques" element={guarded("/embarques", <Embarques />)} />
+    <Route path="/embarques/demoras" element={guarded("/embarques/demoras", <DemorasPendientes />)} />
     <Route path="/embarques/nuevo" element={guarded("/embarques/nuevo", <NuevoEmbarque />)} />
     <Route path="/embarques/:id" element={guarded("/embarques/:id", <EmbarqueDetalle />)} />
     <Route path="/embarques/:id/editar" element={guarded("/embarques/:id/editar", <EditarEmbarque />)} />
