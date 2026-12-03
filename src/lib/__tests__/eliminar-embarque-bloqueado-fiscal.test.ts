@@ -11,66 +11,12 @@
  *  - Mantiene la reversión de `cotizaciones.estado = 'Aceptada'`.
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-const MIGRATIONS_DIR = path.resolve(__dirname, "../../../supabase/migrations");
-const FN = "public.eliminar_embarque_completo";
-
-function migracionesOrdenadas(): string[] {
-  return fs
-    .readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-}
-
-/**
- * Extrae los bloques `CREATE OR REPLACE FUNCTION public.eliminar_embarque_completo`
- * de un SQL, respetando la etiqueta de dollar-quoting con la que abre el cuerpo
- * (`$$` o `$function$`) para no derramarse hacia funciones vecinas.
- */
-function extraerDefiniciones(sql: string, fn: string): string[] {
-  const out: string[] = [];
-  const inicio = new RegExp(`CREATE OR REPLACE FUNCTION ${fn.replaceAll(".", "\\.")}\\s*\\(`, "g");
-  for (const m of sql.matchAll(inicio)) {
-    const desde = m.index ?? 0;
-    const tag = /AS\s+(\$[A-Za-z_]*\$)/.exec(sql.slice(desde));
-    if (!tag) continue;
-    const abre = desde + (tag.index ?? 0) + tag[0].length;
-    const cierra = sql.indexOf(tag[1], abre);
-    if (cierra === -1) continue;
-    out.push(sql.slice(desde, cierra + tag[1].length));
-  }
-  return out;
-}
-
-/**
- * Auditoría de tests (v13.741.0): antes se concatenaban TODAS las definiciones
- * históricas, así que el guardrail pasaba aunque la versión vigente hubiera
- * perdido una guarda (bastaba con que una migración antigua la tuviera). Ahora
- * se lee sólo la ÚLTIMA definición — la vigente en la base de datos.
- */
-function readDefinicionVigente(fn: string): string {
-  for (const f of migracionesOrdenadas().reverse()) {
-    const defs = extraerDefiniciones(fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"), fn);
-    if (defs.length > 0) return defs[defs.length - 1];
-  }
-  throw new Error(`No se encontró FUNCTION ${fn}`);
-}
-
-/** Los GRANT sobreviven a `CREATE OR REPLACE`, así que se buscan en todo el historial. */
-function readGrants(): string {
-  const re = new RegExp(`GRANT EXECUTE ON FUNCTION ${FN.replace(".", "\\.")}[^;]*;`, "g");
-  return migracionesOrdenadas()
-    .flatMap((f) => [...fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf8").matchAll(re)])
-    .map((m) => m[0])
-    .join("\n");
-}
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("Fase E — eliminar_embarque_completo bloquea por dependencias fiscales", () => {
-  const sql = readDefinicionVigente(FN);
-  const collector = readDefinicionVigente("public._h14_dependencias_baja_embarque");
-  const grants = readGrants();
+  const { full: sql } = extractBaselineFunction("eliminar_embarque_completo");
+  const { full: collector } = extractBaselineFunction("_h14_dependencias_baja_embarque");
+  const grants = extractBaselineAclLines("eliminar_embarque_completo").join("\n");
 
   it("delega los ocho motivos al recolector vigente antes de decidir o modificar hijos", () => {
     expect(sql).toMatch(
@@ -171,7 +117,14 @@ describe("Fase E — eliminar_embarque_completo bloquea por dependencias fiscale
 
   it("otorga EXECUTE sólo a authenticated y service_role", () => {
     expect(grants).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\.eliminar_embarque_completo\(uuid\) TO authenticated, service_role/,
+      /REVOKE ALL ON FUNCTION public\.eliminar_embarque_completo\([^)]*\) FROM PUBLIC;/,
     );
+    expect(grants).toMatch(
+      /GRANT ALL ON FUNCTION public\.eliminar_embarque_completo\([^)]*\) TO authenticated;/,
+    );
+    expect(grants).toMatch(
+      /GRANT ALL ON FUNCTION public\.eliminar_embarque_completo\([^)]*\) TO service_role;/,
+    );
+    expect(grants).not.toMatch(/TO anon;/);
   });
 });

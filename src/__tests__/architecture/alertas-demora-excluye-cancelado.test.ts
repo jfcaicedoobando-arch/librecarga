@@ -11,31 +11,20 @@
  *    excluyan Cancelado/Borrador en la rama de demora, y
  *  - las funciones con `estado_real` materializado preserven 'Cancelado'.
  */
-import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-
-const DIR = "supabase/migrations";
-
-function migracionesConcatenadas(): string {
-  return readdirSync(DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .map((f) => readFileSync(`${DIR}/${f}`, "utf8"))
-    .join("\n");
-}
+import { extractBaselineFunction, readBaselineSql } from "@/test/helpers/baselineSql";
 
 describe("alertas de demora: Cancelado nunca deriva a Arribo", () => {
-  const sql = migracionesConcatenadas();
-
   it("las funciones de alerta excluyen Cancelado y Borrador", () => {
-    const guards = sql.match(
-      /AND e\.estado::text NOT IN \('Cancelado','Borrador'\)/g,
-    );
-    // Una por función de alerta: sidebar_alert_counts y embarques_alertas_ids.
-    expect(guards?.length ?? 0).toBeGreaterThanOrEqual(2);
+    for (const fn of ["sidebar_alert_counts", "embarques_alertas_ids"]) {
+      const { body } = extractBaselineFunction(fn);
+      expect(body).toMatch(/AND e\.estado::text NOT IN \('Cancelado','Borrador'\)/);
+    }
   });
 
-  it("estado_real preserva Cancelado antes de derivar por ETD/ETA", () => {
-    expect(sql).toContain("WHEN e.estado::text = ''Cancelado'' THEN ''Cancelado''");
+  it("estado_real preserva Cancelado sin derivar a Arribo por ETD/ETA", () => {
+    const sql = readBaselineSql();
+    expect(sql).toContain("e.estado::text AS estado_real");
+    expect(sql).not.toMatch(/THEN\s+'Arribo'[\s\S]{0,120}AS\s+estado_real/);
   });
 });

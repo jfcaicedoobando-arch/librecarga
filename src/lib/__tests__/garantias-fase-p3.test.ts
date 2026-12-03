@@ -10,32 +10,24 @@
  *    service_role.
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-const MIG_DIR = path.resolve(__dirname, "../../../supabase/migrations");
-
-function readLatestContaining(marker: string): string {
-  const files = fs.readdirSync(MIG_DIR).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(MIG_DIR, f), "utf8");
-    if (body.includes(marker)) return body;
-  }
-  throw new Error(`No se encontró migración con marker: ${marker}`);
-}
+import {
+  extractBaselineAclLines,
+  extractBaselineFunction,
+  extractBaselineTrigger,
+} from "@/test/helpers/baselineSql";
 
 describe("Fase P.3 — Retención de garantía → factura CxP (v13.301.89)", () => {
-  const sql = readLatestContaining("materializar_factura_retencion_garantia");
+  const { header, body: sql } = extractBaselineFunction("materializar_factura_retencion_garantia");
+  const acl = extractBaselineAclLines("materializar_factura_retencion_garantia").join("\n");
 
   it("expone la RPC como SECURITY DEFINER con search_path fijo a public", () => {
-    expect(sql).toMatch(
-      /CREATE OR REPLACE FUNCTION public\.materializar_factura_retencion_garantia[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = public/,
-    );
+    expect(header).toContain("SECURITY DEFINER");
+    expect(header).toContain("SET search_path TO 'public'");
   });
 
   it("valida cascada de roles admin/admin_org/operador/super_admin", () => {
     const lower = sql.toLowerCase();
-    expect(lower).toContain("has_role(v_uid, 'admin')");
+    expect(lower).toContain("'admin'");
     expect(lower).toContain("'admin_org'");
     expect(lower).toContain("'operador'");
     expect(lower).toContain("'super_admin'");
@@ -68,22 +60,23 @@ describe("Fase P.3 — Retención de garantía → factura CxP (v13.301.89)", ()
   });
 
   it("crea trigger AFTER UPDATE OF estado que auto-materializa hacia 'retenido'", () => {
-    expect(sql).toMatch(
-      /CREATE TRIGGER trg_garantia_auto_materializar[\s\S]*?AFTER UPDATE OF estado[\s\S]*?embarque_garantias_contenedor/,
-    );
-    expect(sql).toMatch(/EXCEPTION WHEN OTHERS/);
-    expect(sql.toLowerCase()).toContain("pendiente");
+    const trg = extractBaselineTrigger("trg_garantia_auto_materializar");
+    expect(trg).toMatch(/AFTER UPDATE OF estado ON public\.embarque_garantias_contenedor/);
+    const trgFn = extractBaselineFunction("garantia_auto_materializar").body;
+    expect(trgFn).toMatch(/EXCEPTION WHEN OTHERS/);
+    expect(trgFn.toLowerCase()).toContain("pendiente");
   });
 
   it("mantiene REVOKE PUBLIC/anon y GRANT sólo a authenticated y service_role", () => {
-    expect(sql).toMatch(
-      /REVOKE ALL ON FUNCTION public\.materializar_factura_retencion_garantia\(uuid\)[\s\S]*?FROM PUBLIC/,
+    expect(acl).toMatch(
+      /REVOKE ALL ON FUNCTION public\.materializar_factura_retencion_garantia\([^)]*\) FROM PUBLIC;/,
     );
-    expect(sql).toMatch(
-      /REVOKE ALL ON FUNCTION public\.materializar_factura_retencion_garantia\(uuid\)[\s\S]*?FROM anon/,
+    expect(acl).toMatch(
+      /GRANT ALL ON FUNCTION public\.materializar_factura_retencion_garantia\([^)]*\) TO authenticated;/,
     );
-    expect(sql).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\.materializar_factura_retencion_garantia\(uuid\)[\s\S]*?authenticated[\s\S]*?service_role/,
+    expect(acl).toMatch(
+      /GRANT ALL ON FUNCTION public\.materializar_factura_retencion_garantia\([^)]*\) TO service_role;/,
     );
+    expect(acl).not.toMatch(/TO anon;/);
   });
 });

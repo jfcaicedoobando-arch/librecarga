@@ -6,8 +6,7 @@
  *      reapertura y no el genérico "cambió en otra sesión".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 const rpcMock = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
@@ -16,23 +15,13 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import { reabrirEmbarqueRpc } from "../embarqueEstadoRpc";
 
-function readMigrationContaining(needle: string): string {
-  const dir = path.resolve(__dirname, "../../../../../supabase/migrations");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const sql = fs.readFileSync(path.join(dir, f), "utf8");
-    if (sql.includes(needle)) return sql;
-  }
-  throw new Error(`No se encontró migración con "${needle}"`);
-}
-
 describe("reabrir_embarque — contrato SQL", () => {
-  const sql = readMigrationContaining("app.bypass_transicion','on'");
+  const { full: sql } = extractBaselineFunction("reabrir_embarque");
 
   it("activa y desactiva el bypass del validador de transiciones", () => {
     expect(sql).toMatch(/FUNCTION public\.reabrir_embarque/);
-    expect(sql).toMatch(/set_config\('app\.bypass_transicion','on', true\)/);
-    expect(sql).toMatch(/set_config\('app\.bypass_transicion','off', true\)/);
+    expect(sql).toMatch(/set_config\('app\.bypass_transicion',\s*'on',\s*true\)/);
+    expect(sql).toMatch(/set_config\('app\.bypass_transicion',\s*'off',\s*true\)/);
   });
 
   it("conserva las validaciones de rol, motivo y estado", () => {
@@ -43,11 +32,11 @@ describe("reabrir_embarque — contrato SQL", () => {
   });
 
   it("mantiene REVOKE + GRANT EXECUTE explícitos (H6)", () => {
-    // v13.380.3 — los grants pueden vivir en una migración correctiva posterior
-    // (FIX-H6-05), por eso se busca el archivo que los contiene.
-    const grants = readMigrationContaining("REVOKE ALL ON FUNCTION public.reabrir_embarque");
-    expect(grants).toMatch(/REVOKE ALL ON FUNCTION public\.reabrir_embarque/);
-    expect(grants).toMatch(/GRANT EXECUTE ON FUNCTION public\.reabrir_embarque\(uuid, text, text, uuid\) TO authenticated/);
+    const acl = extractBaselineAclLines("reabrir_embarque").join("\n");
+    expect(acl).toMatch(/REVOKE ALL ON FUNCTION public\.reabrir_embarque\([^)]*\) FROM PUBLIC;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.reabrir_embarque\([^)]*\) TO authenticated;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.reabrir_embarque\([^)]*\) TO service_role;/);
+    expect(acl).not.toMatch(/TO anon;/);
   });
 
 });

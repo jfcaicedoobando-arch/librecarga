@@ -7,27 +7,17 @@
  * SÓLO cuando no queden folios activos mayores (reusar sólo si borraste la última).
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-const MIG_DIR = path.resolve(__dirname, "../../../supabase/migrations");
-
-function readLatestContaining(marker: string): string {
-  const files = fs.readdirSync(MIG_DIR).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(MIG_DIR, f), "utf8");
-    if (body.includes(marker)) return body;
-  }
-  throw new Error(`No se encontró migración con marker: ${marker}`);
-}
+import {
+  extractBaselineFunction,
+  extractBaselineTrigger,
+} from "@/test/helpers/baselineSql";
 
 describe("Folio interno CxP — liberación al soft-delete (v13.307.14)", () => {
-  // Buscar la migración que define la función (no meras referencias en comentarios/GRANTs).
-  const sql = readLatestContaining("CREATE OR REPLACE FUNCTION public.tg_liberar_folio_proveedor_factura");
+  const { full: sql } = extractBaselineFunction("tg_liberar_folio_proveedor_factura");
 
   it("define la función como SECURITY DEFINER con search_path fijo", () => {
     expect(sql).toMatch(
-      /CREATE OR REPLACE FUNCTION public\.tg_liberar_folio_proveedor_factura[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path TO 'public'/,
+      /CREATE FUNCTION public\.tg_liberar_folio_proveedor_factura[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path TO 'public'/,
     );
   });
 
@@ -44,8 +34,9 @@ describe("Folio interno CxP — liberación al soft-delete (v13.307.14)", () => 
   });
 
   it("registra el trigger AFTER UPDATE OF deleted_at con guard DISTINCT FROM", () => {
-    expect(sql).toMatch(
-      /CREATE TRIGGER trg_liberar_folio_proveedor_factura[\s\S]*?AFTER UPDATE OF deleted_at[\s\S]*?OLD\.deleted_at IS DISTINCT FROM NEW\.deleted_at/,
+    const trg = extractBaselineTrigger("trg_liberar_folio_proveedor_factura");
+    expect(trg).toMatch(
+      /AFTER UPDATE OF deleted_at ON public\.proveedor_facturas[\s\S]*?old\.deleted_at IS DISTINCT FROM new\.deleted_at/i,
     );
   });
 });

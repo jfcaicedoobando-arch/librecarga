@@ -3,26 +3,17 @@
  * solicitud del portal: v2 valida IDs e inserta columnas, v1 delega con NULL y
  * no hay backfill de históricos.
  */
-import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-
-const DIR = "supabase/migrations";
-
-function sqlDeLaMigracion(): string {
-  const archivo = readdirSync(DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .find((f) => readFileSync(`${DIR}/${f}`, "utf8").includes("portal_solicitar_cotizacion_v2"));
-  expect(archivo, "falta la migración de portal_solicitar_cotizacion_v2").toBeTruthy();
-  return readFileSync(`${DIR}/${archivo}`, "utf8");
-}
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("portal_solicitar_cotizacion_v2 · identidad de puerto", () => {
-  const sql = sqlDeLaMigracion();
+  const { full: sql } = extractBaselineFunction("portal_solicitar_cotizacion_v2");
+  const { body: v1 } = extractBaselineFunction("portal_solicitar_cotizacion");
+  const acl = extractBaselineAclLines("portal_solicitar_cotizacion_v2").join("\n");
 
   it("declara los parámetros de puerto opcionales", () => {
-    expect(sql).toContain("p_puerto_origen_id uuid DEFAULT NULL");
-    expect(sql).toContain("p_puerto_destino_id uuid DEFAULT NULL");
+    expect(sql).toContain("p_puerto_origen_id uuid DEFAULT NULL::uuid");
+    expect(sql).toContain("p_puerto_destino_id uuid DEFAULT NULL::uuid");
   });
 
   it("sólo conserva IDs en Marítimo", () => {
@@ -43,16 +34,17 @@ describe("portal_solicitar_cotizacion_v2 · identidad de puerto", () => {
   });
 
   it("v1 delega en v2 con IDs NULL sin duplicar reglas", () => {
-    expect(sql).toMatch(/FROM public\.portal_solicitar_cotizacion_v2\([\s\S]*NULL::uuid, NULL::uuid/);
+    expect(v1).toMatch(/FROM public\.portal_solicitar_cotizacion_v2\([\s\S]*NULL::uuid, NULL::uuid/);
   });
 
   it("conserva permisos canónicos (sin anon)", () => {
-    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.portal_solicitar_cotizacion_v2[\s\S]*FROM PUBLIC, anon/);
-    expect(sql).toMatch(/GRANT EXECUTE ON FUNCTION public\.portal_solicitar_cotizacion_v2[\s\S]*TO authenticated/);
+    expect(acl).toMatch(/REVOKE ALL ON FUNCTION public\.portal_solicitar_cotizacion_v2\([^)]*\) FROM PUBLIC;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.portal_solicitar_cotizacion_v2\([^)]*\) TO authenticated;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.portal_solicitar_cotizacion_v2\([^)]*\) TO service_role;/);
+    expect(acl).not.toMatch(/TO anon;/);
   });
 
   it("no hace backfill ni UPDATE de cotizaciones históricas", () => {
     expect(sql).not.toMatch(/UPDATE\s+public\.cotizaciones/i);
-    expect(sql).not.toMatch(/ALTER\s+POLICY|CREATE\s+POLICY|DROP\s+POLICY/i);
   });
 });

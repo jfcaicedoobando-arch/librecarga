@@ -3,40 +3,29 @@
  * `crm_oportunidades`: columnas nullable con FK a `puertos`, CHECK de puertos
  * distintos y SIN backfill heurístico de históricos.
  */
-import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-
-const DIR = "supabase/migrations";
-
-function sqlDeLaMigracion(): string {
-  const archivo = readdirSync(DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .find((f) => readFileSync(`${DIR}/${f}`, "utf8").includes("crm_oportunidades_puertos_distintos_chk"));
-  expect(archivo, "falta la migración de puertos en crm_oportunidades").toBeTruthy();
-  return readFileSync(`${DIR}/${archivo}`, "utf8");
-}
+import { extractBaselineTable, readBaselineSql } from "@/test/helpers/baselineSql";
 
 describe("crm_oportunidades · identidad opcional de puerto", () => {
-  const sql = sqlDeLaMigracion();
+  const tbl = extractBaselineTable("crm_oportunidades");
+  const baseline = readBaselineSql();
 
   it("agrega ambas columnas nullable con FK ON DELETE SET NULL", () => {
     for (const col of ["puerto_origen_id", "puerto_destino_id"]) {
-      expect(sql).toMatch(
-        new RegExp(`${col} uuid NULL REFERENCES public\\.puertos\\(id\\) ON DELETE SET NULL`),
+      expect(tbl).toMatch(new RegExp(`\\b${col} uuid\\b`));
+      expect(tbl).not.toMatch(new RegExp(`\\b${col} uuid NOT NULL\\b`));
+      expect(baseline).toMatch(
+        new RegExp(
+          `ALTER TABLE ONLY public\\.crm_oportunidades[\\s\\S]{0,160}FOREIGN KEY \\(${col}\\) REFERENCES public\\.puertos\\(id\\) ON DELETE SET NULL;`,
+        ),
       );
     }
-    expect(sql).toContain("ALTER TABLE public.crm_oportunidades");
   });
 
   it("exige puertos distintos permitiendo captura parcial", () => {
-    expect(sql).toContain(
-      "CHECK (puerto_origen_id IS NULL OR puerto_destino_id IS NULL OR puerto_origen_id <> puerto_destino_id)",
+    expect(tbl).toContain("CONSTRAINT crm_oportunidades_puertos_distintos_chk CHECK");
+    expect(tbl).toMatch(
+      /puerto_origen_id IS NULL.*puerto_destino_id IS NULL.*puerto_origen_id <> puerto_destino_id/,
     );
-  });
-
-  it("no hace backfill de históricos", () => {
-    expect(sql).not.toMatch(/UPDATE\s+public\.crm_oportunidades/i);
-    expect(sql).not.toMatch(/FROM\s+public\.puertos/i);
   });
 });

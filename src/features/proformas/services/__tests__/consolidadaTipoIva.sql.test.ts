@@ -12,23 +12,11 @@
  *  4. lo conserva al convertir consolidada → factura (ObjetoImp 01 sobrevive).
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { objetoImpDeTipoIva } from "@/lib/financial/tipoIvaSat";
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
-const ROOT = process.cwd();
-const MIGRACION = join(
-  ROOT,
-  "supabase/migrations/20260918000100_iva_no_objeto_sat01.sql",
-);
-const migracion = readFileSync(MIGRACION, "utf8");
-
-/** Cuerpo de una función dentro del SQL de la migración. */
-function cuerpo(sql: string, nombre: string): string {
-  const inicio = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${nombre}(`);
-  expect(inicio, `no se encontró ${nombre} en la migración`).toBeGreaterThan(-1);
-  const desde = sql.slice(inicio);
-  return desde.slice(0, desde.indexOf("$function$;"));
+function cuerpo(nombre: string): string {
+  return extractBaselineFunction(nombre).body;
 }
 
 /** Réplica en TS de las reglas del INSERT ... GROUP BY de la RPC. */
@@ -79,7 +67,7 @@ function consolidar(conceptos: ConceptoVenta[], tasaGlobal: number) {
 
 describe("consolidar_proformas · tratamiento fiscal explícito", () => {
   it("guarda tipo_iva y lo agrega al GROUP BY", () => {
-    const fn = cuerpo(migracion, "consolidar_proformas");
+    const fn = cuerpo("consolidar_proformas");
     const insert = fn.slice(fn.indexOf("INSERT INTO public.proforma_conceptos_consolidados"));
     expect(insert).toContain("tasa_iva_aplicada, tipo_iva");
     const groupBy = insert.slice(insert.indexOf("GROUP BY"));
@@ -87,8 +75,8 @@ describe("consolidar_proformas · tratamiento fiscal explícito", () => {
   });
 
   it("no objeto, exento y tasa 0 no llevan traslado de IVA", () => {
-    const fn = cuerpo(migracion, "consolidar_proformas");
-    expect(fn).toContain("cv.tipo_iva IN ('no_objeto', 'exento', 'tasa_0') THEN 0");
+    const fn = cuerpo("consolidar_proformas");
+    expect(fn).toMatch(/cv\.tipo_iva IN \((?:'no_objeto', 'exento', 'tasa_0'|'tasa_0', 'exento', 'no_objeto')\) THEN 0/);
     expect(fn).toContain("cv.tipo_iva = 'no_objeto' THEN NULL");
   });
 
@@ -131,7 +119,7 @@ describe("consolidar_proformas · tratamiento fiscal explícito", () => {
   });
 
   it("ObjetoImp 01 sobrevive de la consolidada a la factura", () => {
-    const fn = cuerpo(migracion, "_convertir_proformas_insertar_conceptos");
+    const fn = cuerpo("_convertir_proformas_insertar_conceptos");
     const consolidada = fn.slice(0, fn.indexOf("\n  ELSE"));
     expect(consolidada).toContain("pcc.tipo_iva IS NOT NULL THEN pcc.tipo_iva");
     expect(consolidada).toContain("pcc.tipo_iva = 'no_objeto' THEN NULL");

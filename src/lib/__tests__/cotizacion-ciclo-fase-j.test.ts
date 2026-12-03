@@ -14,22 +14,11 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-
-function readLatestMigrationWith(marker: string): string {
-  const dir = path.resolve(__dirname, "../../../supabase/migrations");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(dir, f), "utf8");
-    if (body.includes(marker)) return body;
-  }
-  throw new Error(`No se encontró migración con marcador: ${marker}`);
-}
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("Fase J — ciclo de cotización", () => {
-  const sqlAceptar = readLatestMigrationWith("CREATE OR REPLACE FUNCTION public.aceptar_cotizacion_version");
-  const sqlCrm = readLatestMigrationWith(
-    "CREATE OR REPLACE FUNCTION public.crm_cerrar_oportunidad_desde_cotizacion",
-  );
+  const { body: sqlAceptar } = extractBaselineFunction("aceptar_cotizacion_version");
+  const { body: sqlCrm } = extractBaselineFunction("crm_cerrar_oportunidad_desde_cotizacion");
 
   it("aceptar_cotizacion_version valida estado y levanta LC_COTIZACION_ESTADO_INVALIDO", () => {
     expect(sqlAceptar).toMatch(/v_estado_actual\s+NOT IN\s*\(\s*'Borrador'\s*,\s*'Enviada'\s*\)/);

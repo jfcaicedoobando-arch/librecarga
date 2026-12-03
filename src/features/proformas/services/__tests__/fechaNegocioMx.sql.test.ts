@@ -15,15 +15,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 const ROOT = process.cwd();
-const MIGRACION = join(
-  ROOT,
-  "supabase/migrations/20260913000400_r170_02_fecha_negocio_mx.sql",
-);
 const ESPEJO = join(ROOT, "supabase/schema/proformas/convertir_proformas_a_factura.sql");
 
-const migracion = readFileSync(MIGRACION, "utf8");
 const espejo = readFileSync(ESPEJO, "utf8");
 const crud = readFileSync(join(ROOT, "src/features/proformas/services/crud.ts"), "utf8");
 const convertir = readFileSync(
@@ -31,18 +27,13 @@ const convertir = readFileSync(
   "utf8",
 );
 
-/** Cuerpo de una función dentro del SQL de la migración. */
-function cuerpo(sql: string, nombre: string): string {
-  const inicio = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${nombre}(`);
-  expect(inicio, `no se encontró ${nombre} en la migración`).toBeGreaterThan(-1);
-  const desde = sql.slice(inicio);
-  const fin = desde.indexOf("$function$;");
-  return desde.slice(0, fin);
+function cuerpo(nombre: string): string {
+  return extractBaselineFunction(nombre).body;
 }
 
 describe("R170-02 · fecha de negocio persistida en hora México", () => {
   it("crear_proforma_atomica fecha la proforma con la hora de México en su transacción", () => {
-    const fn = cuerpo(migracion, "crear_proforma_atomica");
+    const fn = cuerpo("crear_proforma_atomica");
     expect(fn).toContain("(now() AT TIME ZONE 'America/Mexico_City')::date");
     expect(fn).toMatch(/fecha_emision/);
     // Sin CURRENT_DATE: el DEFAULT en UTC ya no decide la fecha.
@@ -50,7 +41,7 @@ describe("R170-02 · fecha de negocio persistida en hora México", () => {
   });
 
   it("convertir_proformas_a_factura usa la misma fecha MX para emisión y vencimiento", () => {
-    const fn = cuerpo(migracion, "convertir_proformas_a_factura");
+    const fn = cuerpo("convertir_proformas_a_factura");
     expect(fn).toContain("(now() AT TIME ZONE 'America/Mexico_City')::date");
     // El vencimiento se deriva de la fecha de emisión MX → conserva el plazo,
     // incluido crédito 0 (mismo día) y crédito > 0.
@@ -59,9 +50,11 @@ describe("R170-02 · fecha de negocio persistida en hora México", () => {
   });
 
   it("la rama idempotente devuelve las facturas existentes sin redatarlas", () => {
-    const fn = cuerpo(migracion, "convertir_proformas_a_factura");
-    const idem = fn.slice(fn.indexOf("idempotency_claim"), fn.indexOf("IF p_proforma_ids IS NULL"));
-    expect(idem).toContain("RETURN QUERY SELECT * FROM public.facturas");
+    const fn = cuerpo("convertir_proformas_a_factura");
+    const claimIdx = fn.indexOf("idempotency_claim");
+    const endIdx = fn.indexOf("END IF;", fn.indexOf("RETURN;", claimIdx));
+    const idem = fn.slice(claimIdx, endIdx);
+    expect(idem).toMatch(/RETURN QUERY SELECT (?:f\.)?\* FROM public\.facturas/);
     expect(idem).not.toContain("UPDATE");
     expect(idem).not.toContain("v_hoy_mx");
   });

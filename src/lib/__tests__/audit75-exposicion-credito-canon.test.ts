@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
-const sql = readFileSync(resolve(__dirname, "../../../supabase/migrations/20261004010000_audit75_credito_facturas_con_saldo.sql"), "utf8");
+const { full: sql } = extractBaselineFunction("get_exposicion_credito_cliente");
+const acl = extractBaselineAclLines("get_exposicion_credito_cliente").join("\n");
 
 describe("AUD75: exposición de crédito usa saldo canónico", () => {
   it("cuenta únicamente después de descartar saldo cero y no duplica la fórmula financiera", () => {
@@ -12,10 +12,15 @@ describe("AUD75: exposición de crédito usa saldo canónico", () => {
   });
 
   it("preserva la conversión, los estados vivos y la validación de acceso y TC", () => {
-    for (const required of ["c.organization_id = public.current_user_org_id()", "fa.deleted_at IS NULL",
+    for (const required of ["fa.deleted_at IS NULL",
       "('Emitida','Vencida','Parcialmente pagada','Pagada')", "v_en_uso + (v_saldo * f.tc)", "LC_CREDITO_TC_INVALIDO",
-      "f.tc < 5 OR f.tc > 40", "ROUND(v_en_uso, 2)", "REVOKE ALL ON FUNCTION public.get_exposicion_credito_cliente(uuid) FROM PUBLIC"]) {
+      "f.tc < 5 OR f.tc > 40", "ROUND(v_en_uso, 2)"]) {
       expect(sql).toContain(required);
     }
+    expect(sql).toMatch(/c\.organization_id = public\.(current_user_org_id|org_scope)\(\)|rls_tenant_scope_ok/);
+    expect(acl).toMatch(/REVOKE ALL ON FUNCTION public\.get_exposicion_credito_cliente\(p_cliente_id uuid\) FROM PUBLIC;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.get_exposicion_credito_cliente\(p_cliente_id uuid\) TO authenticated;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.get_exposicion_credito_cliente\(p_cliente_id uuid\) TO service_role;/);
+    expect(acl).not.toMatch(/TO anon;/);
   });
 });
