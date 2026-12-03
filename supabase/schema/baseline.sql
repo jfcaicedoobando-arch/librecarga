@@ -25927,12 +25927,32 @@ CREATE FUNCTION public.embarque_admin_pendientes_resumen(p_embarque_id uuid) RET
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_org uuid;
   v_cxc_pendiente numeric := 0;
   v_cxp_pendiente numeric := 0;
   v_docs_faltantes int := 0;
   v_venta_no_facturada numeric := 0;
   v_pendientes int := 0;
 BEGIN
+  SELECT e.organization_id INTO v_org
+  FROM public.embarques e
+  WHERE e.id = p_embarque_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object(
+      'pendientes', 0,
+      'cxc_pendiente', 0,
+      'cxp_pendiente', 0,
+      'docs_faltantes', 0,
+      'venta_no_facturada', 0
+    );
+  END IF;
+  IF COALESCE(NULLIF(NULLIF(current_setting('role', true), 'none'), ''), session_user::text)
+        NOT IN ('postgres', 'service_role', 'supabase_admin')
+     AND (auth.uid() IS NULL
+          OR NOT public.rls_tenant_scope_ok(v_org)
+          OR v_org IS DISTINCT FROM public.org_scope()) THEN
+    RAISE EXCEPTION 'LC_NO_AUTORIZADO: embarque fuera del alcance de tu organización' USING ERRCODE = '42501';
+  END IF;
   SELECT COALESCE(SUM(f.total),0) - COALESCE((
     SELECT SUM(pf.monto)
     FROM pagos_factura pf
@@ -38790,13 +38810,30 @@ BEGIN
 END;
 $$;
 CREATE FUNCTION public.resolver_sin_comision(p_embarque_id uuid) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-  SELECT COALESCE(e.sin_comision, c.sin_comision, false)
-    FROM public.embarques e
-    LEFT JOIN public.clientes c ON c.id = e.cliente_id
-   WHERE e.id = p_embarque_id
+DECLARE
+  v_org uuid;
+  v_res boolean;
+BEGIN
+  SELECT e.organization_id, COALESCE(e.sin_comision, c.sin_comision, false)
+    INTO v_org, v_res
+  FROM public.embarques e
+  LEFT JOIN public.clientes c ON c.id = e.cliente_id
+  WHERE e.id = p_embarque_id;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+  IF COALESCE(NULLIF(NULLIF(current_setting('role', true), 'none'), ''), session_user::text)
+        NOT IN ('postgres', 'service_role', 'supabase_admin')
+     AND (auth.uid() IS NULL
+          OR NOT public.rls_tenant_scope_ok(v_org)
+          OR v_org IS DISTINCT FROM public.org_scope()) THEN
+    RETURN NULL;
+  END IF;
+  RETURN v_res;
+END;
 $$;
 CREATE FUNCTION public.resolver_tipo_contenedor_id(p_valor text) RETURNS uuid
     LANGUAGE sql STABLE
@@ -49246,7 +49283,6 @@ GRANT ALL ON FUNCTION public.assert_proformas_moneda_soportada(p_proforma_ids uu
 GRANT ALL ON FUNCTION public.assert_proveedor_factura_viva_para_pago() TO authenticated;
 GRANT ALL ON FUNCTION public.assert_proveedor_factura_viva_para_pago() TO service_role;
 REVOKE ALL ON FUNCTION public.assert_transicion_embarque(p_actual public.estado_embarque, p_nuevo public.estado_embarque, p_expediente text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.assert_transicion_embarque(p_actual public.estado_embarque, p_nuevo public.estado_embarque, p_expediente text) TO authenticated;
 GRANT ALL ON FUNCTION public.assert_transicion_embarque(p_actual public.estado_embarque, p_nuevo public.estado_embarque, p_expediente text) TO service_role;
 REVOKE ALL ON FUNCTION public.auditar_consistencia_cobranza() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.auditar_consistencia_cobranza() TO service_role;
@@ -49397,7 +49433,6 @@ REVOKE ALL ON FUNCTION public.clear_facturapi_api_key(p_org_id uuid, p_ambiente 
 GRANT ALL ON FUNCTION public.clear_facturapi_api_key(p_org_id uuid, p_ambiente text) TO authenticated;
 GRANT ALL ON FUNCTION public.clear_facturapi_api_key(p_org_id uuid, p_ambiente text) TO service_role;
 REVOKE ALL ON FUNCTION public.cliente_requiere_autorizacion(p_cliente_id uuid, p_tipo text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.cliente_requiere_autorizacion(p_cliente_id uuid, p_tipo text) TO authenticated;
 GRANT ALL ON FUNCTION public.cliente_requiere_autorizacion(p_cliente_id uuid, p_tipo text) TO service_role;
 GRANT ALL ON FUNCTION public.clientes_listado(p_organization_id uuid, p_search text, p_offset integer, p_limit integer) TO authenticated;
 GRANT ALL ON FUNCTION public.clientes_listado(p_organization_id uuid, p_search text, p_offset integer, p_limit integer) TO service_role;
@@ -49470,7 +49505,6 @@ REVOKE ALL ON FUNCTION public.convertir_proformas_a_factura(p_proforma_ids uuid[
 GRANT ALL ON FUNCTION public.convertir_proformas_a_factura(p_proforma_ids uuid[], p_serie_id uuid, p_metodo_pago text, p_forma_pago text, p_uso_cfdi text, p_dias_credito integer, p_notas text, p_request_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.convertir_proformas_a_factura(p_proforma_ids uuid[], p_serie_id uuid, p_metodo_pago text, p_forma_pago text, p_uso_cfdi text, p_dias_credito integer, p_notas text, p_request_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.convertir_proformas_a_factura_check_embarque_vivo(p_proforma_ids uuid[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.convertir_proformas_a_factura_check_embarque_vivo(p_proforma_ids uuid[]) TO authenticated;
 GRANT ALL ON FUNCTION public.convertir_proformas_a_factura_check_embarque_vivo(p_proforma_ids uuid[]) TO service_role;
 REVOKE ALL ON FUNCTION public.convertir_prospecto_a_cliente_rpc(p_cotizacion_id uuid, p_cliente jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.convertir_prospecto_a_cliente_rpc(p_cotizacion_id uuid, p_cliente jsonb) TO authenticated;
@@ -49784,7 +49818,6 @@ REVOKE ALL ON FUNCTION public.eliminar_proforma_rpc(p_proforma_id uuid) FROM PUB
 GRANT ALL ON FUNCTION public.eliminar_proforma_rpc(p_proforma_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.eliminar_proforma_rpc(p_proforma_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.email_queue_dispatch() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.email_queue_dispatch() TO authenticated;
 GRANT ALL ON FUNCTION public.email_queue_dispatch() TO service_role;
 REVOKE ALL ON FUNCTION public.email_send_log_touch(p_message_id text, p_template text, p_recipient text, p_status text, p_error text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.email_send_log_touch(p_message_id text, p_template text, p_recipient text, p_status text, p_error text) TO service_role;
@@ -49797,7 +49830,6 @@ GRANT ALL ON FUNCTION public.embarque_docs_faltantes(p_embarque_id uuid, p_estad
 GRANT ALL ON FUNCTION public.embarque_estado_financiero(_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.embarque_estado_financiero(_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.embarque_operativo_completo(p_embarque_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.embarque_operativo_completo(p_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.embarque_operativo_completo(p_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.embarques_admin_pendientes_count() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.embarques_admin_pendientes_count() TO authenticated;
@@ -49840,7 +49872,6 @@ REVOKE ALL ON FUNCTION public.enforce_proforma_no_soft_delete_facturada() FROM P
 GRANT ALL ON FUNCTION public.enforce_proforma_no_soft_delete_facturada() TO authenticated;
 GRANT ALL ON FUNCTION public.enforce_proforma_no_soft_delete_facturada() TO service_role;
 REVOKE ALL ON FUNCTION public.enforce_revalidacion_sin_cambios(p_cotizacion_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.enforce_revalidacion_sin_cambios(p_cotizacion_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.enforce_revalidacion_sin_cambios(p_cotizacion_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.enmascarar_costos_jsonb(p_in jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.enmascarar_costos_jsonb(p_in jsonb) TO authenticated;

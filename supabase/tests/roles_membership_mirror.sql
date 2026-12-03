@@ -84,8 +84,10 @@ BEGIN
   BEGIN
     INSERT INTO public.organization_members (organization_id, user_id, role)
     VALUES (v_org, v_user, 'super_admin');
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
+  EXCEPTION WHEN insufficient_privilege OR check_violation OR raise_exception THEN
+    IF SQLERRM !~* '(LC_ROL_PLATAFORMA_NO_PERMITIDO|super_admin|plataforma)' THEN
+      RAISE;
+    END IF;
   END;
 
   SELECT count(*) INTO v_n

@@ -75,7 +75,7 @@ DECLARE
     'check_ratelimit',
     -- ── C. Colas y jobs internos (cron/edge/service): operan tablas de
     --    infraestructura global (email, logs, webhooks), no documentos tenant.
-    'email_queue_dispatch',
+    -- Drizzle 0134 closed email_queue_dispatch to service_role.
     -- Drizzle 0051 closed this job to service_role; the CI ACL catalog
     -- preserves that boundary, so purgar_facturapi_webhook_eventos is no debt.
     'seed_demo_organization',
@@ -93,23 +93,8 @@ DECLARE
     -- v13.821.3: idempotency_store salió de la whitelist — desde la Ola P1
     -- ancla por organización (PK compuesta), así que ya no es deuda.
 
-    -- ── E. Deuda real por-ID: reciben el ID de un documento que el caller
-    --    obtuvo vía RLS y operan sobre él sin re-validar la org. Es la clase
-    --    que este linter congela; migrar a ancla tenant explícita una por una.
-    'assert_transicion_embarque',
-    'cliente_requiere_autorizacion',
-    
-    'convertir_proformas_a_factura_check_embarque_vivo',
-    'embarque_admin_pendientes_resumen',
-    'embarque_operativo_completo',
-    'enforce_revalidacion_sin_cambios',
-    -- v13.777.10: `nc_aplicadas_en_moneda_factura` salió de la whitelist:
-    -- ya no es ejecutable por `authenticated` (service_role-only), así que
-    -- el linter dejó de considerarla candidata.
-
-    -- Auditoría 02: recalcular_estado_liquidacion_concepto valida el tenant;
-    -- esa deuda por-ID ya no requiere excepción.
-    'resolver_sin_comision',
+    -- ── E. Deuda real por-ID: saldada en Drizzle 0133 y 0134 (cerradas a
+    --    service_role o ancladas a org_scope/rls_tenant_scope_ok).
     -- ── F. Helpers de visibilidad por rol efectivo (v13.773.0, enmascarado
     --    de costos) y los wrappers de tablero que los usan. Los helpers
     --    delegan en `has_any_role_efectivo`, que SÍ resuelve membresía por

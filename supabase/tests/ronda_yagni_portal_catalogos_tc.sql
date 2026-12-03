@@ -31,7 +31,7 @@ BEGIN
   BEGIN
     INSERT INTO auth.users (id, email) VALUES (v_uid, 'yagni-portal@test.mx')
     ON CONFLICT (id) DO NOTHING;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'CASO 1 OMITIDO — sin permisos sobre auth.users en este entorno';
     RETURN;
   END;
@@ -199,7 +199,7 @@ BEGIN
   IF NOT has_function_privilege(current_user, 'public.tc_dof_vigente(date)', 'EXECUTE') THEN
     BEGIN
       EXECUTE format('GRANT EXECUTE ON FUNCTION public.tc_dof_vigente(date) TO %I', current_user);
-    EXCEPTION WHEN OTHERS THEN
+    EXCEPTION WHEN insufficient_privilege THEN
       RAISE NOTICE 'CASO 4 OMITIDO — el rol % no puede ejecutar tc_dof_vigente', current_user;
       RETURN;
     END;

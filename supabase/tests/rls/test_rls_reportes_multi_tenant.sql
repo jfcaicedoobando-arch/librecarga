@@ -63,7 +63,12 @@ BEGIN
   BEGIN
     v_count := pg_temp.contar_sql(_sql);
   EXCEPTION
-    WHEN insufficient_privilege OR raise_exception THEN
+    WHEN insufficient_privilege THEN
+      RETURN;
+    WHEN raise_exception THEN
+      IF SQLERRM !~* '(no autorizado|sin permiso|acceso denegado|organiza|autenticado|sesi[oó]n|rol|tenant|LC_NO_AUTORIZADO|LC_.*PERMISO)' THEN
+        RAISE;
+      END IF;
       RETURN;
   END;
   IF v_count <> _expected THEN

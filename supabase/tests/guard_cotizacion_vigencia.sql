@@ -2,6 +2,8 @@
 -- Bug de origen: al crear la cotización sin validez propuesta se guardaba
 -- emisión + 15 días; al capturar después la validez (p. ej. 21/08) el UPDATE
 -- no recalculaba `fecha_vigencia` y el detalle/PDF seguían mostrando 29/08.
+BEGIN;
+
 DO $$
 DECLARE
   v_org uuid;
@@ -63,12 +65,7 @@ BEGIN
   END IF;
 
   RAISE NOTICE 'OLA18 OK: vigencia de cotización sincronizada con validez propuesta';
-  RAISE EXCEPTION 'ROLLBACK_TEST_OK';
-EXCEPTION
-  WHEN OTHERS THEN
-    IF SQLERRM = 'ROLLBACK_TEST_OK' THEN
-      RAISE NOTICE 'guard_cotizacion_vigencia: PASS';
-    ELSE
-      RAISE;
-    END IF;
+  RAISE NOTICE 'guard_cotizacion_vigencia: PASS';
 END $$;
+
+ROLLBACK;

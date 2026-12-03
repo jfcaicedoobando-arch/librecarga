@@ -22,8 +22,13 @@ BEGIN
   BEGIN
     EXECUTE 'SELECT count(*) FROM (' || _sql || ') _t' INTO v_count;
   EXCEPTION
-    WHEN insufficient_privilege OR raise_exception THEN
-      -- 42501 / usuario_message: también es "seguro" (no fugó nada)
+    WHEN insufficient_privilege THEN
+      -- 42501: también es "seguro" (no fugó nada)
+      RETURN;
+    WHEN raise_exception THEN
+      IF SQLERRM !~* '(no autorizado|sin permiso|acceso denegado|organiza|autenticado|sesi[oó]n|rol|tenant|LC_NO_AUTORIZADO|LC_.*PERMISO)' THEN
+        RAISE;
+      END IF;
       RETURN;
   END;
   IF v_count <> _expected THEN

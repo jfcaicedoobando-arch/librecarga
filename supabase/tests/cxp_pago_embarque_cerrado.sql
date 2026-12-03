@@ -108,7 +108,10 @@ BEGIN
   ----------------------------------------------------------------------------
   BEGIN
     UPDATE public.conceptos_costo SET monto = 2000 WHERE id = v_cc;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN check_violation OR raise_exception THEN
+    IF SQLERRM NOT LIKE '%LC_EMBARQUE_BLOQUEADO%' AND SQLERRM !~* 'cerrado' THEN
+      RAISE;
+    END IF;
     v_bloqueado := true;
   END;
 

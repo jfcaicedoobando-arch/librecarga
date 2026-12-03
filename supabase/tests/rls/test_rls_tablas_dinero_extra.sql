@@ -106,35 +106,13 @@ BEGIN
   PERFORM pg_temp.as_postgres();
 
   -- ── TEST 3: facturapi_credenciales (contiene API keys) ──
-  -- Fixture defensivo: sólo probar si la tabla tiene las columnas esperadas.
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-     WHERE table_schema='public' AND table_name='facturapi_credenciales'
-       AND column_name='organization_id'
-  ) THEN
-    BEGIN
-      EXECUTE format(
-        'INSERT INTO public.facturapi_credenciales(id, organization_id, ambiente) VALUES (%L, %L, %L)',
-        cred_a, org_a, 'sandbox'
-      );
-      EXECUTE format(
-        'INSERT INTO public.facturapi_credenciales(id, organization_id, ambiente) VALUES (%L, %L, %L)',
-        cred_b, org_b, 'sandbox'
-      );
-    EXCEPTION WHEN OTHERS THEN
-      -- Otras columnas NOT NULL nos frustran; abortamos este sub-test
-      -- pero registramos que corrió para no dar falso verde.
-      RAISE NOTICE 'facturapi_credenciales: seed fallido (%). Saltando sub-test — NO es falso verde: revisar columnas.', SQLERRM;
-      cred_a := NULL;
-    END;
+  INSERT INTO public.facturapi_credenciales(organization_id, ambiente)
+  VALUES (org_a, 'sandbox'), (org_b, 'sandbox');
 
-    IF cred_a IS NOT NULL THEN
-      PERFORM pg_temp.as_user(user_b);
-      SELECT count(*) INTO visible FROM public.facturapi_credenciales WHERE id = cred_a;
-      PERFORM pg_temp.assert(visible = 0, 'user_b NO debe ver facturapi_credenciales de org_a (fuga de API keys)');
-      PERFORM pg_temp.as_postgres();
-    END IF;
-  END IF;
+  PERFORM pg_temp.as_user(user_b);
+  SELECT count(*) INTO visible FROM public.facturapi_credenciales WHERE organization_id = org_a;
+  PERFORM pg_temp.assert(visible = 0, 'user_b NO debe ver facturapi_credenciales de org_a (fuga de API keys)');
+  PERFORM pg_temp.as_postgres();
 
   -- ── TEST 4: embarque_garantias_contenedor ──
   -- Necesita fila en embarque_contenedores primero (FK).
@@ -145,65 +123,53 @@ BEGIN
     (cont_a, emb_a, org_a, 'DNXU1234567', '40HC', 'BL-A-DNX', 18000, 60, 100, 1),
     (cont_b, emb_b, org_b, 'DNXU7654321', '20GP', 'BL-B-DNX', 12000, 28, 50, 1);
 
-  BEGIN
-    INSERT INTO public.embarque_garantias_contenedor(
-      id, embarque_id, organization_id, contenedor_id
-    ) VALUES
-      (gar_a, emb_a, org_a, cont_a),
-      (gar_b, emb_b, org_b, cont_b);
+  INSERT INTO public.embarque_garantias_contenedor(
+    id, embarque_id, organization_id, embarque_contenedor_id
+  ) VALUES
+    (gar_a, emb_a, org_a, cont_a),
+    (gar_b, emb_b, org_b, cont_b);
 
-    PERFORM pg_temp.as_user(user_b);
-    SELECT count(*) INTO visible FROM public.embarque_garantias_contenedor WHERE id = gar_a;
-    PERFORM pg_temp.assert(visible = 0, 'user_b NO debe ver embarque_garantias_contenedor de org_a');
-    PERFORM pg_temp.as_postgres();
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'embarque_garantias_contenedor: seed fallido (%). Saltando sub-test — revisar NOT NULLs.', SQLERRM;
-  END;
+  PERFORM pg_temp.as_user(user_b);
+  SELECT count(*) INTO visible FROM public.embarque_garantias_contenedor WHERE id = gar_a;
+  PERFORM pg_temp.assert(visible = 0, 'user_b NO debe ver embarque_garantias_contenedor de org_a');
+  PERFORM pg_temp.as_postgres();
 
   -- ── TEST 5: cotizacion_costos_historico ──
   INSERT INTO public.cotizaciones(id, organization_id, cliente_id, cliente_nombre, folio, modo, tipo, incoterm, estado)
     VALUES (cot_a, org_a, cli_a, 'Cli DINX A', 'COT-DNX-A', 'Marítimo', 'Importación', 'FOB', 'Enviada');
 
-  BEGIN
-    INSERT INTO public.cotizacion_costos_historico(
-      id, cotizacion_id, version, organization_id, origen_costo_id,
-      concepto, proveedor, cantidad, unidad_medida, costo_unitario, precio_venta, moneda, notas
-    ) VALUES
-      (hist_a, cot_a, 1, org_a, gen_random_uuid(),
-       'Flete snap', 'Prov DINX A', 1, 'BL', 500, 800, 'USD', '');
+  INSERT INTO public.cotizacion_costos_historico(
+    id, cotizacion_id, version, organization_id, origen_costo_id,
+    concepto, proveedor, cantidad, unidad_medida, costo_unitario, precio_venta, moneda, notas
+  ) VALUES
+    (hist_a, cot_a, 1, org_a, gen_random_uuid(),
+     'Flete snap', 'Prov DINX A', 1, 'BL', 500, 800, 'USD', '');
 
-    PERFORM pg_temp.as_user(user_b);
-    SELECT count(*) INTO visible FROM public.cotizacion_costos_historico WHERE id = hist_a;
-    PERFORM pg_temp.assert(visible = 0, 'user_b NO debe ver cotizacion_costos_historico de org_a (fuga de markups)');
-    -- Precio de venta jamás visible directamente
-    SELECT count(*) INTO visible FROM public.cotizacion_costos_historico WHERE precio_venta = 800;
-    PERFORM pg_temp.assert(visible = 0, 'user_b vio precio_venta de snapshot histórico de org_a');
-    PERFORM pg_temp.as_postgres();
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'cotizacion_costos_historico: seed fallido (%). Revisar NOT NULLs.', SQLERRM;
-  END;
+  PERFORM pg_temp.as_user(user_b);
+  SELECT count(*) INTO visible FROM public.cotizacion_costos_historico WHERE id = hist_a;
+  PERFORM pg_temp.assert(visible = 0, 'user_b NO debe ver cotizacion_costos_historico de org_a (fuga de markups)');
+  -- Precio de venta jamás visible directamente
+  SELECT count(*) INTO visible FROM public.cotizacion_costos_historico WHERE precio_venta = 800;
+  PERFORM pg_temp.assert(visible = 0, 'user_b vio precio_venta de snapshot histórico de org_a');
+  PERFORM pg_temp.as_postgres();
 
   -- ── TEST 6: costeo_navieras_condiciones ──
-  BEGIN
-    INSERT INTO public.costeo_navieras_condiciones(
-      id, organization_id, naviera_id, proveedor_id,
-      tiene_carta_garantia, dias_libres_demoras_default, moneda_demoras, deposito_contenedor_usd
-    ) VALUES
-      (cn_a, org_a, naviera_x, prov_a, true,  14, 'USD', 500),
-      (cn_b, org_b, naviera_x, prov_b, false, 21, 'USD', 1000);
+  INSERT INTO public.costeo_navieras_condiciones(
+    id, organization_id, naviera_id, proveedor_id,
+    tiene_carta_garantia, carta_garantia_vigente_hasta, dias_libres_demoras_default, moneda_demoras, deposito_contenedor_usd
+  ) VALUES
+    (cn_a, org_a, naviera_x, prov_a, true,  current_date + 30, 14, 'USD', 500),
+    (cn_b, org_b, naviera_x, prov_b, false, NULL,              21, 'USD', 1000);
 
-    PERFORM pg_temp.as_user(user_a);
-    SELECT count(*) INTO visible FROM public.costeo_navieras_condiciones WHERE id IN (cn_a, cn_b);
-    PERFORM pg_temp.assert(visible = 1, format('user_a vio %s costeo_navieras_condiciones, esperaba 1', visible));
-    -- Depósito de la competencia (1000 USD) NUNCA visible
-    SELECT count(*) INTO visible FROM public.costeo_navieras_condiciones WHERE deposito_contenedor_usd = 1000;
-    PERFORM pg_temp.assert(visible = 0, 'user_a vio depósito de naviera de org_b (fuga de negociación)');
-    PERFORM pg_temp.as_postgres();
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'costeo_navieras_condiciones: seed fallido (%). Revisar NOT NULLs.', SQLERRM;
-  END;
+  PERFORM pg_temp.as_user(user_a);
+  SELECT count(*) INTO visible FROM public.costeo_navieras_condiciones WHERE id IN (cn_a, cn_b);
+  PERFORM pg_temp.assert(visible = 1, format('user_a vio %s costeo_navieras_condiciones, esperaba 1', visible));
+  -- Depósito de la competencia (1000 USD) NUNCA visible
+  SELECT count(*) INTO visible FROM public.costeo_navieras_condiciones WHERE deposito_contenedor_usd = 1000;
+  PERFORM pg_temp.assert(visible = 0, 'user_a vio depósito de naviera de org_b (fuga de negociación)');
+  PERFORM pg_temp.as_postgres();
 
-  RAISE NOTICE '✓ test_rls_tablas_dinero_extra: aserciones ejecutadas (revisar NOTICEs por sub-tests saltados)';
+  RAISE NOTICE '✓ test_rls_tablas_dinero_extra: todas las aserciones ejecutadas y aprobadas';
 END;
 $$;
 

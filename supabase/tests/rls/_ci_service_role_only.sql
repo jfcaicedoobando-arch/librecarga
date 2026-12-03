@@ -237,5 +237,12 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.liberar_conceptos_de_proforma(uuid)'),
   ('public.recalcular_cobro_embarques(uuid[])'),
   ('public.recalcular_estado_liquidacion_factura(uuid)'),
-  ('public.recompute_embarque_tiene_proforma(uuid)');
+  ('public.recompute_embarque_tiene_proforma(uuid)'),
+  -- 0134: dispatch interno de email y helpers por-ID sin callers cliente.
+  ('public.email_queue_dispatch()'),
+  ('public.assert_transicion_embarque(public.estado_embarque, public.estado_embarque, text)'),
+  ('public.cliente_requiere_autorizacion(uuid, text)'),
+  ('public.convertir_proformas_a_factura_check_embarque_vivo(uuid[])'),
+  ('public.embarque_operativo_completo(uuid)'),
+  ('public.enforce_revalidacion_sin_cambios(uuid)');
 

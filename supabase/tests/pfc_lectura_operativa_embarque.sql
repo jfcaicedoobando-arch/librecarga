@@ -155,7 +155,7 @@ BEGIN
   RAISE NOTICE 'CASO 2 OK: los vínculos de otra organización siguen ocultos';
 
   -- CASO 3 · sigue siendo SÓLO LECTURA
-  -- Intentamos INSERT; cualquier rechazo (RLS o guard de negocio) es resultado válido.
+  -- Intentamos INSERT; debe fallar por RLS (42501).
   v_ok := false;
   BEGIN
     INSERT INTO public.proveedor_facturas_conceptos
@@ -163,33 +163,33 @@ BEGIN
     VALUES (v_org, v_pf, v_cc, 'Alta indebida', 1, 1);
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows > 0 THEN v_ok := true; END IF;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN insufficient_privilege THEN
     v_ok := false;
   END;
   IF v_ok THEN
     RAISE EXCEPTION 'CASO 3 FALLÓ: el coordinador pudo INSERTAR un vínculo';
   END IF;
 
-  -- Intentamos UPDATE.
+  -- Intentamos UPDATE; debe afectar 0 filas o fallar por RLS (42501).
   v_ok := false;
   BEGIN
     UPDATE public.proveedor_facturas_conceptos SET monto = 2 WHERE id = v_pfc;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows > 0 THEN v_ok := true; END IF;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN insufficient_privilege THEN
     v_ok := false;
   END;
   IF v_ok THEN
     RAISE EXCEPTION 'CASO 3 FALLÓ: el coordinador pudo ACTUALIZAR un vínculo';
   END IF;
 
-  -- Intentamos DELETE.
+  -- Intentamos DELETE; debe afectar 0 filas o fallar por RLS (42501).
   v_ok := false;
   BEGIN
     DELETE FROM public.proveedor_facturas_conceptos WHERE id = v_pfc;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows > 0 THEN v_ok := true; END IF;
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN insufficient_privilege THEN
     v_ok := false;
   END;
   IF v_ok THEN
@@ -198,16 +198,19 @@ BEGIN
   RAISE NOTICE 'CASO 3 OK: sin escritura sobre los vínculos';
 
   -- CASO 4 · sin aprobación ni pago
-  -- La aprobación y el pago pueden fallar por permiso (RLS) o por un guard
-  -- de negocio anterior; ambos son aceptables. Sólo falla la prueba si
-  -- la operación llega a ejecutarse con éxito.
   v_ok := false;
   BEGIN
     PERFORM public.aprobar_factura_proveedor(v_pf, true, NULL,
       (SELECT updated_at FROM public.proveedor_facturas WHERE id = v_pf));
     v_ok := true;
-  EXCEPTION WHEN OTHERS THEN
-    v_ok := false;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_ok := false;
+    WHEN raise_exception THEN
+      IF SQLERRM !~* '(permiso|autoriz|rol|denegad|acceso|policy|aprobar)' THEN
+        RAISE;
+      END IF;
+      v_ok := false;
   END;
   IF v_ok THEN
     RAISE EXCEPTION 'CASO 4 FALLÓ: el coordinador pudo APROBAR la factura';
@@ -220,8 +223,14 @@ BEGIN
     VALUES (v_org, v_pf, current_date, 100, 'USD'::public.moneda);
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows > 0 THEN v_ok := true; END IF;
-  EXCEPTION WHEN OTHERS THEN
-    v_ok := false;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_ok := false;
+    WHEN check_violation OR raise_exception THEN
+      IF SQLERRM !~* '(debe estar aprobada|permiso|autoriz|rol)' THEN
+        RAISE;
+      END IF;
+      v_ok := false;
   END;
   IF v_ok THEN
     RAISE EXCEPTION 'CASO 4 FALLÓ: el coordinador pudo registrar un PAGO';
