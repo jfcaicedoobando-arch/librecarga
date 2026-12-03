@@ -163,8 +163,8 @@ BEGIN
  -- Privileged service calls keep the existing path without active user tenant.
  PERFORM pg_temp.as_postgres();
  PERFORM set_config('role','service_role',true);
- INSERT INTO public.bbva_movimientos(organization_id,cuenta_bancaria_id,fecha,concepto,cargo,abono,hash_dedupe,pago_proveedor_id)
- VALUES(fx.org_b,foreign_account,today,'NONCASH P2 service ordinary',1,0,gen_random_uuid()::text,foreign_normal);
+ INSERT INTO public.bbva_movimientos(organization_id,cuenta_bancaria_id,fecha,concepto,cargo,abono,hash_dedupe,pago_proveedor_lote_id)
+ VALUES(fx.org_b,foreign_account,today,'NONCASH P2 service ordinary',1,0,gen_random_uuid()::text,foreign_lote_normal);
  PERFORM pg_temp.expect_error(format($q$INSERT INTO public.bbva_movimientos
   (organization_id,cuenta_bancaria_id,fecha,concepto,cargo,abono,hash_dedupe,pago_proveedor_id)
   VALUES(%L,%L,%L,'NONCASH P2 service adjustment',1,0,%L,%L)$q$,

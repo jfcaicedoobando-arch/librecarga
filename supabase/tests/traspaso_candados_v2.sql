@@ -50,10 +50,25 @@ DECLARE
   v_org uuid := '2a2a2a2a-2a2a-2a2a-2a2a-2a2a2a2a2a2a';
   v_c1 uuid := '2b2b2b2b-2b2b-2b2b-2b2b-2b2b2b2b2b2b';
   v_c2 uuid := '2c2c2c2c-2c2c-2c2c-2c2c-2c2c2c2c2c2c';
+  v_uid uuid := '2d2d2d2d-2d2d-2d2d-2d2d-2d2d2d2d2d2d';
 BEGIN
   INSERT INTO public.organizations (id, nombre)
   VALUES (v_org, 'Test Org Traspaso Candados')
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO auth.users (id, email)
+  VALUES (v_uid, 'traspaso.candados@test.mx')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.organization_members (organization_id, user_id, role)
+  VALUES (v_org, v_uid, 'admin')
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.user_roles (user_id, role)
+  VALUES (v_uid, 'admin')
+  ON CONFLICT DO NOTHING;
+
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
 
   INSERT INTO public.cuentas_bancarias
     (id, organization_id, banco, alias, numero_cuenta, clabe, moneda,

@@ -30,7 +30,9 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES (v_uid, 'pnl.tc@test.mx')
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.organization_members (organization_id, user_id, role)
-  VALUES (v_org, v_uid, 'customer_service') ON CONFLICT DO NOTHING;
+  VALUES (v_org, v_uid, 'admin') ON CONFLICT DO NOTHING;
+  INSERT INTO public.user_roles (user_id, role)
+  VALUES (v_uid, 'admin') ON CONFLICT DO NOTHING;
 
   INSERT INTO public.clientes (id, organization_id, nombre, email)
   VALUES (v_cli, v_org, 'Cliente PnL TC', 'cliente.pnl.tc@test.mx')

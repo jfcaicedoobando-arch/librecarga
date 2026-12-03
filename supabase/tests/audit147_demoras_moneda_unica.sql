@@ -55,7 +55,9 @@ BEGIN
       jsonb_build_object('desde_dia',2,'hasta_dia',2,'monto_por_dia',0.20,'moneda',v_moneda),
       jsonb_build_object('desde_dia',3,'hasta_dia',NULL,'monto_por_dia',0.33,'moneda',v_moneda)));
     FOR v_n IN 0..4 LOOP
+      PERFORM pg_temp.as_postgres();
       SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo,v_n,'USD');
+      PERFORM pg_temp.as_user(v_user);
       PERFORM pg_temp.assert147(v_r.monto_costo = CASE v_n WHEN 0 THEN 0 WHEN 1 THEN .1 WHEN 2 THEN .3 WHEN 3 THEN .63 ELSE .96 END,'helper días/centavos');
       IF v_n > 0 THEN PERFORM pg_temp.assert147(v_r.moneda_costo=v_moneda,'helper conserva moneda'); END IF;
       SELECT * INTO v_r FROM public.calcular_costo_demoras(v_cond,v_tipo,v_n);
@@ -93,12 +95,14 @@ BEGIN
   UPDATE public.costeo_naviera_demoras_tarifa SET moneda='MXN',monto_por_dia=20 WHERE naviera_condicion_id=v_cond AND desde_dia=2;
   FOR v_n IN 1..2 LOOP
     v_failed:=false;
+    PERFORM pg_temp.as_postgres();
     BEGIN
       PERFORM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo,v_n,'USD');
     EXCEPTION WHEN raise_exception THEN
       IF SQLERRM NOT LIKE 'LC_DEMORAS_MONEDAS_MIXTAS:%' THEN RAISE; END IF;
       v_failed:=true;
     END;
+    PERFORM pg_temp.as_user(v_user);
     PERFORM pg_temp.assert147(v_failed,'helper rechaza todos los tramos, incluso futuros');
     v_failed:=false;
     BEGIN
@@ -109,7 +113,9 @@ BEGIN
     END;
     PERFORM pg_temp.assert147(v_failed,'RPC rechaza mezcla');
   END LOOP;
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo,0,'USD');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=0,'cero días no crea cargos');
 
   -- Una primera unidad válida y luego la unidad mixta: todo se revierte.
@@ -161,14 +167,22 @@ BEGIN
   UPDATE public.embarque_contenedores SET fecha_devolucion=NULL WHERE id=v_cont;
   PERFORM pg_temp.assert147(NOT EXISTS(SELECT 1 FROM public.conceptos_costo WHERE contenedor_id=v_cont AND deleted_at IS NULL),'fecha ausente no cargo');
   -- Sin tarifas, sin tipo o días nulos: cero y ningún TC inventado.
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(NULL,v_org,v_tipo,10,'MXN');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=0 AND v_r.moneda_costo='MXN','sin condición conserva default');
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,NULL,10,'MXN');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=0,'sin tipo');
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo,NULL,'MXN');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=0,'días nulos');
   PERFORM public.reemplazar_demoras_tramos_rpc(v_cond,v_tipo,'[]');
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo,3,'MXN');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=0 AND v_r.moneda_costo='MXN','tabulador vacío');
 
   -- EUR + USD + MXN simultáneos, con dos contenedores USD que se acumulan.
@@ -188,17 +202,21 @@ BEGIN
   INSERT INTO public.costeo_naviera_demoras_tarifa(naviera_condicion_id,organization_id,tipo_contenedor_id,desde_dia,monto_por_dia,moneda)
   VALUES(v_cond,v_org,v_tipo3,99,0,'USD');
   v_failed:=false;
+  PERFORM pg_temp.as_postgres();
   BEGIN
     PERFORM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo3,1,'USD');
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM NOT LIKE 'LC_DEMORAS_MONEDAS_MIXTAS:%' THEN RAISE; END IF;
     v_failed:=true;
   END;
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_failed,'tramo futuro mixto de importe cero rechazado');
 
   -- Límites propios de numeric(12,2): centavo, máximo y errores atómicos.
   PERFORM public.reemplazar_demoras_tramos_rpc(v_cond,v_tipo3,'[{"desde_dia":1,"monto_por_dia":9999999999.99,"moneda":"MXN"}]');
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo3,2,'USD');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=19999999999.98 AND v_r.moneda_costo='MXN','máximo tarifario sin pérdida ni conversión');
   SELECT * INTO v_r FROM public.calcular_costo_demoras(v_cond,v_tipo3,2);
   PERFORM pg_temp.assert147(v_r.total=19999999999.98 AND v_r.moneda='MXN','máximo RPC exacto');
@@ -226,7 +244,9 @@ BEGIN
   -- Una moneda legacy desconocida nunca se interpreta como USD.
   -- La tarifa conserva el contrato text existente; el enum de cargos rechaza ZZZ.
   PERFORM public.reemplazar_demoras_tramos_rpc(v_cond,v_tipo3,'[{"desde_dia":1,"monto_por_dia":20,"moneda":"ZZZ"}]');
+  PERFORM pg_temp.as_postgres();
   SELECT * INTO v_r FROM public._calcular_demoras_montos_contenedor(v_cond,v_org,v_tipo3,2,'USD');
+  PERFORM pg_temp.as_user(v_user);
   PERFORM pg_temp.assert147(v_r.monto_costo=40 AND v_r.moneda_costo='ZZZ','helper no inventa moneda conocida');
   SELECT array_agg(id ORDER BY id) INTO v_ids FROM public.conceptos_costo WHERE embarque_id=v_emb AND deleted_at IS NULL;
   SELECT array_agg(id ORDER BY id) INTO v_ventas_ids FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL;

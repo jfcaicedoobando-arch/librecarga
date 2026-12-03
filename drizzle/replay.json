@@ -1032,5 +1032,13 @@
       "0130_security_hardening_dic2026.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0131_pago_proveedor_tc_finito.sql",
+    "sha256": "4caa28c39cb94f1d4e32a9f6a28b4662a7fce071dba36a76cbee3429611fdef6",
+    "replays": [
+      "0131_pago_proveedor_tc_finito.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
