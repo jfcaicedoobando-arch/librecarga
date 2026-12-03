@@ -33,7 +33,7 @@ function SelectorOportunidadBody({ onSelect }: { onSelect: (op: CrmOportunidadRo
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar oportunidad o cliente..."
+          placeholder="Buscar oportunidad o cliente…"
           className="pl-8"
           aria-label="Buscar oportunidad o cliente"
         />
