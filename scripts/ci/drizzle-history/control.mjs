@@ -123,6 +123,7 @@ export const HISTORY = [
   { file: '0127_cxp_pago_bloqueo_sobregiro.sql', sha256: '7ca49552c01e44d9ac2ca35e37016f2477a0bfaa942d797f57e5ef82fcb76bc9', eligibleName: '20261202040000_replay_cxp_pago_bloqueo_sobregiro.sql' },
   { file: '0128_tarifa_cxp_reconciliacion.sql', sha256: '799900eb890c0e8c58a07fa334986c0d84732548816c7b2f018e674a988ea347', eligibleName: '20261202100000_replay_tarifa_cxp_reconciliacion.sql' },
   { file: '0129_demoras_autorizacion_admin.sql', sha256: '8e90497b267968833b5d3ca1fb458a8ce4db2484fc20295af12660dce126ce70', eligibleName: '20261203100000_replay_demoras_autorizacion_admin.sql' },
+  { file: '0130_security_hardening_dic2026.sql', sha256: '0af47426baf21c4a5adb2de1ffe420f3398e3651312ab43a49c2c678a4ba150c', eligibleName: '20261203120000_replay_security_hardening_dic2026.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

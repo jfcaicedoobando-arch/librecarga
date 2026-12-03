@@ -1024,5 +1024,13 @@
       "0129_demoras_autorizacion_admin.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0130_security_hardening_dic2026.sql",
+    "sha256": "0af47426baf21c4a5adb2de1ffe420f3398e3651312ab43a49c2c678a4ba150c",
+    "replays": [
+      "0130_security_hardening_dic2026.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
