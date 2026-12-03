@@ -178,7 +178,7 @@ describe("useCotizacionDetalleHandlers", () => {
 
   it("falla CRM: conserva el estado guardado y advierte sincronización parcial", async () => {
     actualizarEstadoMutateAsync.mockResolvedValue(undefined);
-    sincronizarEtapaMock.mockRejectedValue(new Error("crm down"));
+    sincronizarEtapaMock.mockRejectedValueOnce(new Error("crm down"));
     const { result } = renderHook(() => useCotizacionDetalleHandlers(cot()), { wrapper: createWrapper() });
     await act(async () => { await result.current.handleCambiarEstado("Enviada"); });
     expect(actualizarEstadoMutateAsync).toHaveBeenCalledTimes(1);
@@ -245,7 +245,7 @@ describe("useCotizacionDetalleHandlers", () => {
   });
 
   it("handleConvertir NO cierra el diálogo si la RPC falla", async () => {
-    convertirProspectoMutateAsync.mockRejectedValue(new Error("LC_CLIENTE_SIN_PERMISO"));
+    convertirProspectoMutateAsync.mockRejectedValueOnce(new Error("LC_CLIENTE_SIN_PERMISO"));
     const { result } = renderHook(() => useCotizacionDetalleHandlers(cot()), { wrapper: createWrapper() });
     await act(async () => { await result.current.abrirDialogConvertir(); });
     act(() => result.current.setClienteForm({ ...FISCALES_OK }));
@@ -266,7 +266,7 @@ describe("useCotizacionDetalleHandlers", () => {
   });
 
   it("handleCrearBorrador NO navega si falla (el toast lo emite el hook)", async () => {
-    crearBorradorMutateAsync.mockRejectedValue(new Error("boom"));
+    crearBorradorMutateAsync.mockRejectedValueOnce(new Error("boom"));
     const { result } = renderHook(() => useCotizacionDetalleHandlers(cot()), { wrapper: createWrapper() });
     await act(async () => { await result.current.handleCrearBorrador(); });
     expect(notifyErrorMock).not.toHaveBeenCalled();

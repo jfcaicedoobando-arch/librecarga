@@ -57,7 +57,8 @@ describe("LeadIcpCard", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Guardar perfil ICP/i }));
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(notifyError).not.toHaveBeenCalled());
+    await Promise.resolve();
+    expect(notifyError).not.toHaveBeenCalled();
     expect(successToast).not.toHaveBeenCalled();
   });
 });

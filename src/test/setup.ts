@@ -103,15 +103,24 @@ function resetGlobalErrorHandlers(): void {
 function cleanupGlobalQueryClient(): void {
   const g = globalThis as unknown as {
     __TEST_QUERY_CLIENT__?: {
-      cancelQueries?: () => void;
+      cancelQueries?: () => unknown;
       clear?: () => void;
       unmount?: () => void;
     };
+    __TEST_QUERY_CLIENTS__?: Set<{
+      cancelQueries?: () => unknown;
+      clear?: () => void;
+      unmount?: () => void;
+    }>;
   };
-  if (!g.__TEST_QUERY_CLIENT__) return;
-  try { g.__TEST_QUERY_CLIENT__.cancelQueries?.(); } catch { /* noop */ }
-  try { g.__TEST_QUERY_CLIENT__.clear?.(); } catch { /* noop */ }
-  try { g.__TEST_QUERY_CLIENT__.unmount?.(); } catch { /* noop */ }
+  const clients = new Set(g.__TEST_QUERY_CLIENTS__ ?? []);
+  if (g.__TEST_QUERY_CLIENT__) clients.add(g.__TEST_QUERY_CLIENT__);
+  for (const client of clients) {
+    try { Promise.resolve(client.cancelQueries?.()).catch(() => {}); } catch { /* noop */ }
+    try { client.clear?.(); } catch { /* noop */ }
+    try { client.unmount?.(); } catch { /* noop */ }
+  }
+  g.__TEST_QUERY_CLIENTS__?.clear();
   g.__TEST_QUERY_CLIENT__ = undefined;
 }
 
@@ -133,11 +142,12 @@ function cleanupPdfFontCache(): void {
  * cambian el resultado de un test, así que viven en el `afterAll` por archivo.
  */
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   resetDom();
   cancelPendingFrames();
-  vi.useRealTimers();
   resetGlobalErrorHandlers();
+  try { globalThis.localStorage?.clear(); globalThis.sessionStorage?.clear(); } catch { /* noop */ }
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   cleanupGlobalQueryClient();

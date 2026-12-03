@@ -172,11 +172,11 @@ if [ "$filas" != "0" ]; then
     echo '```'
     cat /tmp/integrity.txt
     echo '```'
-  } >> "$GITHUB_STEP_SUMMARY"
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   cat /tmp/integrity.txt
   exit 1
 fi
-echo "## ✅ Guardia de integridad de esquema" >> "$GITHUB_STEP_SUMMARY"
+echo "## ✅ Guardia de integridad de esquema" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 )
 
 # Baseline de esquema (estado final esperado)
@@ -199,7 +199,7 @@ if [ ! -f "$BASELINE" ]; then
 fi
 if diff -u "$BASELINE" /tmp/schema.actual.sql > /tmp/schema.diff; then
   echo "✓ El estado final del esquema coincide con la baseline"
-  echo "## ✅ Baseline de esquema sin cambios" >> "$GITHUB_STEP_SUMMARY"
+  echo "## ✅ Baseline de esquema sin cambios" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   exit 0
 fi
 echo "::error::El esquema resultante NO coincide con $BASELINE"
@@ -212,7 +212,7 @@ head -200 /tmp/schema.diff
   echo '```diff'
   head -300 /tmp/schema.diff
   echo '```'
-} >> "$GITHUB_STEP_SUMMARY"
+} >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 exit 1
 )
 

@@ -49,6 +49,8 @@ export function createSupabaseMock() {
     tableResults.clear();
     rpcResults.clear();
     tableQueues.clear();
+    tableCalls.length = 0;
+    rpcCalls.length = 0;
   }
 
   function makeChain(table: string, ops: string[], opArgs: unknown[][]) {

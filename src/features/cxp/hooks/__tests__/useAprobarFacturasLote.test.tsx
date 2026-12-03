@@ -75,7 +75,7 @@ describe("useAprobarFacturasLote", () => {
   });
 
   it("notifica error cuando todo falla", async () => {
-    aprobarSvc.mockRejectedValue(new Error("nope"));
+    aprobarSvc.mockRejectedValueOnce(new Error("nope")).mockRejectedValueOnce(new Error("nope"));
     const { result } = renderHook(() => useAprobarFacturasLote(), { wrapper: createWrapper() });
 
     let resumen!: Awaited<ReturnType<typeof result.current.aprobar>>;

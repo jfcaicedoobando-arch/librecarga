@@ -49,7 +49,8 @@ describe("ComentariosOportunidad", () => {
     render(<ComentariosOportunidad oportunidadId="op1" canEdit />);
     publicar();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(notifyError).not.toHaveBeenCalled());
+    await Promise.resolve();
+    expect(notifyError).not.toHaveBeenCalled();
     expect(successToast).not.toHaveBeenCalled();
   });
 });

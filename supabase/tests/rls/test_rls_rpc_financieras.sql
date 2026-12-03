@@ -127,24 +127,31 @@ BEGIN
   END;
 
   -- portal_obtener_proforma_por_token con token inexistente/otro tenant
+  DECLARE
+    v_proforma jsonb;
+    v_bloqueado boolean := false;
   BEGIN
-    PERFORM public.portal_obtener_proforma_por_token(prof_a_token);
-    -- token inexistente → debe ser NULL/error; si retorna algo, no debe incluir
-    -- data de otra org (defensivo)
-  EXCEPTION
-    WHEN OTHERS THEN NULL;  -- tolerado (raise/permiso)
-  END;
+    BEGIN
+      v_proforma := public.portal_obtener_proforma_por_token(prof_a_token);
+      PERFORM pg_temp.assert(
+        v_proforma IS NULL OR (v_proforma->>'organization_id') IS DISTINCT FROM org_a::text,
+        'portal_obtener_proforma_por_token fugó datos de org_a'
+      );
+    EXCEPTION
+      WHEN insufficient_privilege OR raise_exception THEN
+        NULL;
+    END;
 
-  -- aplicar_anticipo_a_factura: user_b intenta aplicar a factura de org_a → debe fallar
-  BEGIN
-    PERFORM public.aplicar_anticipo_a_factura(
-      gen_random_uuid(), fac_a, 100, CURRENT_DATE
-    );
-    RAISE EXCEPTION 'RLS RPC FAIL: aplicar_anticipo_a_factura debió bloquear pago cruzado a factura de org_a';
-  EXCEPTION
-    WHEN insufficient_privilege OR raise_exception OR foreign_key_violation OR check_violation OR others THEN
-      -- Cualquier error es aceptable: significa que la RPC se defendió.
-      NULL;
+    -- aplicar_anticipo_a_factura: user_b intenta aplicar a factura de org_a → debe fallar
+    BEGIN
+      PERFORM public.aplicar_anticipo_a_factura(
+        gen_random_uuid(), fac_a, 100, CURRENT_DATE
+      );
+    EXCEPTION
+      WHEN insufficient_privilege OR raise_exception OR foreign_key_violation OR check_violation THEN
+        v_bloqueado := true;
+    END;
+    PERFORM pg_temp.assert(v_bloqueado, 'aplicar_anticipo_a_factura debió bloquear pago cruzado a factura de org_a');
   END;
 
   PERFORM pg_temp.as_postgres();
