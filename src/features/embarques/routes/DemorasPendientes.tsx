@@ -26,7 +26,7 @@ export default function DemorasPendientes() {
   const fila = (d: DemoraBandeja, mostrarEmbarque: boolean) => <DemoraFila key={`${d.tipo}-${d.id}`} demora={d}
     mostrarEmbarque={mostrarEmbarque} puedeDecidir={isAdmin} busy={mutation.isPending}
     onAutorizar={(x) => mutation.mutate({ id: x.id, tipo: x.tipo, decision: "autorizar" })} onRechazar={setRechazo} />;
-  const vacio = <p className="py-6 text-center text-sm text-muted-foreground">
+  const vacio = <p className="py-6 text-center text-body-sm text-muted-foreground">
     {query.isLoading ? "Cargando demoras…" : query.isError ? "No se pudieron cargar las demoras." : "No hay demoras con este filtro."}
   </p>;
 
@@ -58,7 +58,7 @@ export default function DemorasPendientes() {
         {grupos.length === 0 ? <Card><CardContent>{vacio}</CardContent></Card> : grupos.map((g) => <Card key={g.embarqueId}>
           <CardHeader className="flex flex-row items-center gap-2 space-y-0 pb-2">
             <CardTitle className="text-base"><Link to={`/embarques/${g.embarqueId}`} className="text-primary hover:underline">{g.expediente}</Link></CardTitle>
-            {g.cliente && <span className="text-sm text-muted-foreground">{g.cliente}</span>}
+            {g.cliente && <span className="text-body-sm text-muted-foreground">{g.cliente}</span>}
             {g.pendientes > 0 && <Badge variant="warning" size="xs" className="ml-auto">{g.pendientes} pendiente(s)</Badge>}
           </CardHeader>
           <CardContent className="pt-0"><ul>{g.demoras.map((d) => fila(d, false))}</ul></CardContent>

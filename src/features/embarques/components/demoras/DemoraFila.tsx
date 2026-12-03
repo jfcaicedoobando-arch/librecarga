@@ -24,13 +24,13 @@ export function DemoraFila({ demora: d, mostrarEmbarque, puedeDecidir, busy, onA
     {mostrarEmbarque && <Link to={`/embarques/${d.embarqueId}`} className="font-medium text-primary hover:underline">{d.expediente}</Link>}
     <span>{d.descripcion}</span>
     <span className="tabular-nums font-medium">{formatCurrency(d.monto, d.moneda)}</span>
-    {d.fecha && <span className="text-xs text-muted-foreground">{formatDate(d.fecha)}</span>}
+    {d.fecha && <span className="text-label text-muted-foreground">{formatDate(d.fecha)}</span>}
     {puedeDecidir && d.estado === "pendiente" && <span className="ml-auto flex gap-2">
       <Button size="sm" variant="outline" disabled={busy} onClick={() => onAutorizar(d)}>
-        <ShieldCheck className="mr-2 h-4 w-4" /> Autorizar
+        <ShieldCheck className="mr-2 size-4" /> Autorizar
       </Button>
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => onRechazar(d)}>
-        <XCircle className="mr-2 h-4 w-4" /> Rechazar
+        <XCircle className="mr-2 size-4" /> Rechazar
       </Button>
     </span>}
   </li>;
