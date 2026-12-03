@@ -20,6 +20,7 @@ import { ModosEjecutivoPanel } from "@/features/crm/components/pricing/ModosEjec
 import { TabsModoPricing } from "@/features/crm/components/pricing/TabsModoPricing";
 import { useModoPropioPricing } from "@/features/crm/hooks/useFlujoPricing";
 import { DetalleDeSolicitud, FilaSolicitudPricing } from "./BandejaPricingPanel.parts";
+import { NuevaSolicitudDesdeBandejaButton } from "./NuevaSolicitudDesdeBandejaButton";
 
 const ESTADOS = [
   { value: "abiertas", label: "Por responder" },
@@ -129,7 +130,11 @@ export function BandejaPricingPanel() {
 
   return (
     <>
-      <PageHeader title="Bandeja de pricing" description={DESCRIPCION_PLAZOS_MODO} />
+      <PageHeader
+        title="Bandeja de pricing"
+        description={DESCRIPCION_PLAZOS_MODO}
+        actions={<NuevaSolicitudDesdeBandejaButton />}
+      />
       {puedeConfigurar && <ModosEjecutivoPanel />}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <TabsModoPricing valor={modo} onCambiar={(v) => cambiar("modo", v)} />

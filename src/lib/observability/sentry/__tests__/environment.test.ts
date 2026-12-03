@@ -35,7 +35,7 @@ async function freshInit() {
   mod.initSentry();
   // initSentry() es sincrónico — la llamada a Sentry.init ya ocurrió.
   return sentryMock.init.mock.calls.at(-1)?.[0] as
-    | { environment?: string; tracePropagationTargets?: Array<string | RegExp> }
+    | { environment?: string; tracePropagationTargets?: Array<string | RegExp>; profileSessionSampleRate?: number }
     | undefined;
 }
 
@@ -54,6 +54,7 @@ function setHostname(host: string) {
 beforeEach(() => {
   originalLocation = window.location;
   sentryMock.init.mockClear();
+  sentryMock.browserProfilingIntegration.mockClear();
   // Forzar MODE != development para que initSentry no se salga temprano.
   vi.stubEnv("MODE", "production");
   vi.unstubAllEnvs();
@@ -141,5 +142,22 @@ describe("SDK 11 initialization", () => {
     const options = sentryMock.init.mock.calls.at(-1)?.[0];
     expect(options.beforeSendSpan).toBeTypeOf("function");
     expect(options).not.toHaveProperty("beforeSendTransaction");
+  });
+});
+
+describe("browserProfilingIntegration opt-in", () => {
+  it("desactiva browserProfilingIntegration por defecto (rate 0)", async () => {
+    setHostname("librecarga.com");
+    const cfg = await freshInit();
+    expect(cfg?.profileSessionSampleRate).toBe(0);
+    expect(sentryMock.browserProfilingIntegration).not.toHaveBeenCalled();
+  });
+
+  it("activa browserProfilingIntegration cuando VITE_SENTRY_PROFILES_SAMPLE_RATE > 0", async () => {
+    vi.stubEnv("VITE_SENTRY_PROFILES_SAMPLE_RATE", "0.2");
+    setHostname("librecarga.com");
+    const cfg = await freshInit();
+    expect(cfg?.profileSessionSampleRate).toBe(0.2);
+    expect(sentryMock.browserProfilingIntegration).toHaveBeenCalledTimes(1);
   });
 });
