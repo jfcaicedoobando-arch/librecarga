@@ -9,12 +9,14 @@ const LIMITE = 500;
 export async function fetchDemorasBandeja(organizationId: string): Promise<DemoraBandeja[]> {
   const [costo, venta] = await Promise.all([
     supabase.from("conceptos_costo")
+      /* SOFT-DELETE-OK: rechazar demora la envía a papelera; aDemoraBandeja filtra las demás borradas */
       .select(`${BASE}, concepto, monto, embarques!conceptos_costo_embarque_id_fkey(expediente, cliente_nombre)`)
-      .eq("organization_id", organizationId).is("deleted_at", null).in("autorizacion_estado", ESTADOS)
+      .eq("organization_id", organizationId).in("autorizacion_estado", ESTADOS)
       .order("created_at", { ascending: false }).limit(LIMITE),
     supabase.from("conceptos_venta")
+      /* SOFT-DELETE-OK: rechazar demora la envía a papelera; aDemoraBandeja filtra las demás borradas */
       .select(`${BASE}, descripcion, total, embarques!conceptos_venta_embarque_id_fkey(expediente, cliente_nombre)`)
-      .eq("organization_id", organizationId).is("deleted_at", null).in("autorizacion_estado", ESTADOS)
+      .eq("organization_id", organizationId).in("autorizacion_estado", ESTADOS)
       .order("created_at", { ascending: false }).limit(LIMITE),
   ]);
   if (costo.error) throw costo.error;

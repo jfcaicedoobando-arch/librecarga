@@ -230,5 +230,12 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public._convertir_proformas_insertar_conceptos(uuid, uuid[], uuid, boolean, moneda)'),
   -- 0132: helpers internos de comisión broker cerrados a service_role.
   ('public._broker_comision_embarque(uuid)'),
-  ('public._broker_monto_renglon(uuid, numeric)');
+  ('public._broker_monto_renglon(uuid, numeric)'),
+  -- 0133: jobs globales y recálculos internos cerrados a service_role.
+  ('public.detectar_alertas_app_logs()'),
+  ('public.expirar_cotizaciones_job()'),
+  ('public.liberar_conceptos_de_proforma(uuid)'),
+  ('public.recalcular_cobro_embarques(uuid[])'),
+  ('public.recalcular_estado_liquidacion_factura(uuid)'),
+  ('public.recompute_embarque_tiene_proforma(uuid)');
 
