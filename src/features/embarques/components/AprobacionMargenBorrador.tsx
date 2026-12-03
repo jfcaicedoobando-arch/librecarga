@@ -7,9 +7,17 @@ import { MargenBorradorResumen } from './MargenBorradorResumen';
 import { usePermissions } from '@/hooks/shared/usePermissions';
 import type { AprobacionMargen } from '../services/aprobacionMargen';
 
+/**
+ * La RPC candidata `consultar_aprobacion_margen_embarque` aún no está desplegada
+ * en producción (ver AGENTS.md); se mantiene desactivada para evitar 404 en consola.
+ */
+const APROBACION_MARGEN_RPC_ACTIVA = false;
+
 export function AprobacionMargenBorrador({ id, estado, canEdit }: { id: string; estado: string; canEdit: boolean }) {
   const { canViewCosts, isOperador } = usePermissions();
-  const enabled = (estado === 'Borrador' || estado === 'Cotización') && (canViewCosts || isOperador);
+  const enabled = APROBACION_MARGEN_RPC_ACTIVA
+    && (estado === 'Borrador' || estado === 'Cotización')
+    && (canViewCosts || isOperador);
   const { query, mutation } = useAprobacionMargen(id, enabled);
   const [revision, setRevision] = useState<AprobacionMargen | null>(null);
   if (!enabled) return null;

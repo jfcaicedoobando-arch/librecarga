@@ -7,6 +7,7 @@ import { useInvalidarSolicitud } from "./useInvalidarSolicitud";
  * Hooks de la Solicitud a Pricing (CRM Fase 5). Llaves bajo ['crm','pricing'].
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type MutateOptions } from "@tanstack/react-query";
+import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { AuthOperationChangedError, captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
@@ -51,14 +52,15 @@ export function useSolicitudesOportunidad(oportunidadId: string) {
 }
 
 export function useBandejaPricing(estado: string, pagina: number, modo = "todos") {
+  const { user } = useAuth();
+  const solicitanteId = estado === "borrador" ? (user?.id ?? null) : null;
   return useQuery({
-    queryKey: crmPricingKeys.bandejaModo(estado, pagina, modo),
+    queryKey: crmPricingKeys.bandejaModo(estado, pagina, modo, solicitanteId),
     queryFn: async () => {
-      const resultado = await listarBandejaPricing(estado, pagina, modo);
-      return { ...resultado, filas: await conectarCotizadas(resultado.filas) };
+      const r = await listarBandejaPricing(estado, pagina, modo, solicitanteId);
+      return { ...r, filas: await conectarCotizadas(r.filas) };
     },
-    refetchOnMount: "always",
-    placeholderData: keepPreviousData,
+    refetchOnMount: "always", placeholderData: keepPreviousData,
   });
 }
 

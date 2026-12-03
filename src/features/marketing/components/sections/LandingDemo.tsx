@@ -1,14 +1,12 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PlayCircle, Calendar } from "lucide-react";
 import { FOOTER } from "../../routes/landingCopy";
 
 /**
- * Demo de 60 segundos. Slot listo para video real en /demo-libre-carga.mp4.
- * Si el archivo no existe, muestra placeholder "Próximamente" con CTA mailto.
+ * Demo de 60 segundos. Muestra el placeholder de demo guiada directamente
+ * para evitar peticiones 404 a `/demo-libre-carga.mp4` mientras se graba el video oficial.
  */
 export function LandingDemo() {
-  const [videoError, setVideoError] = useState(false);
   const mailto = `mailto:${FOOTER.contact}?subject=${encodeURIComponent("Quiero una demo guiada de Libre Carga")}`;
 
   return (
@@ -34,30 +32,18 @@ export function LandingDemo() {
         </div>
 
         <div className="relative mx-auto mt-10 aspect-video w-full max-w-4xl overflow-hidden rounded-2xl border border-border bg-primary shadow-overlay">
-          {!videoError ? (
-            <video
-              className="h-full w-full object-cover"
-              controls
-              preload="metadata"
-              poster="/og-image.jpg"
-              onError={() => setVideoError(true)}
-            >
-              <source src="/demo-libre-carga.mp4" type="video/mp4" />
-            </video>
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-primary text-primary-foreground">
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent/20 ring-1 ring-accent/40">
-                <PlayCircle className="h-10 w-10 text-accent" />
-              </span>
-              <p className="text-lg font-semibold">Conoce Libre Carga</p>
-              <p className="max-w-md text-center text-sm text-primary-foreground/75">
-                Estamos grabando el recorrido oficial. Mientras tanto, podemos darte una demo guiada en vivo.
-              </p>
-              <span className="rounded-full bg-primary-foreground/10 px-3 py-1 text-xs font-semibold text-primary-foreground/85">
-                1:00
-              </span>
-            </div>
-          )}
+          <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-primary text-primary-foreground">
+            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent/20 ring-1 ring-accent/40">
+              <PlayCircle className="h-10 w-10 text-accent" />
+            </span>
+            <p className="text-lg font-semibold">Conoce Libre Carga</p>
+            <p className="max-w-md text-center text-sm text-primary-foreground/75">
+              Estamos grabando el recorrido oficial. Mientras tanto, podemos darte una demo guiada en vivo.
+            </p>
+            <span className="rounded-full bg-primary-foreground/10 px-3 py-1 text-xs font-semibold text-primary-foreground/85">
+              1:00
+            </span>
+          </div>
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

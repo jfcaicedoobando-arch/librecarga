@@ -11,26 +11,8 @@ import { LandingNav } from "../LandingNav";
 
 // DOM/state regression only; this does not assert browser layout or mobile GUI coverage.
 describe("landing con demo no disponible", () => {
-  it("conserva el video y el contacto por correo antes de un error de carga", () => {
+  it("muestra directamente el placeholder de demo guiada sin pedir video inexistente", () => {
     const { container } = render(<LandingDemo />);
-    const video = container.querySelector("video");
-
-    expect(video).not.toBeNull();
-    expect(video).toHaveAttribute("controls");
-    expect(video?.querySelector("source")).toHaveAttribute("src", "/demo-libre-carga.mp4");
-    expect(screen.queryByText("Conoce Libre Carga")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Agendar demo guiada" })).toHaveAttribute(
-      "href",
-      `mailto:${FOOTER.contact}?subject=${encodeURIComponent("Quiero una demo guiada de Libre Carga")}`,
-    );
-  });
-
-  it("describe honestamente el recorrido pendiente cuando falla el video", () => {
-    const { container, rerender } = render(<LandingDemo />);
-    const video = container.querySelector("video");
-    expect(video).not.toBeNull();
-    fireEvent.error(video!);
-    rerender(<LandingDemo />);
 
     expect(screen.getByText("Conoce Libre Carga")).toBeInTheDocument();
     expect(screen.queryByText("Demo en producción")).not.toBeInTheDocument();

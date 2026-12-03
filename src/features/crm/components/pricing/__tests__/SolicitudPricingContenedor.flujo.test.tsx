@@ -92,6 +92,7 @@ describe("formulario → persistencia → coincidencias → selección", () => {
     expect(screen.queryByText(/\b40GP\b/)).toBeNull();
     expect(screen.getAllByRole("button", { name: "Usar esta opción" })).toHaveLength(1);
     fireEvent.click(elegir);
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar opción" }));
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("crm_aplicar_tarifa_tarifario", { p_solicitud_id: "s1", p_tarifa_id: "40HC" }));
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });

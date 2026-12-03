@@ -10,6 +10,7 @@ import {
   type CotizacionRow,
 } from "@/features/cotizacion/hooks/useCotizaciones";
 import { fetchDatosFiscalesProspecto } from "@/features/cotizacion/services/datosFiscalesProspecto";
+import { fetchContactoProspecto } from "@/features/cotizacion/services/contactoProspecto";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { EMPTY_CLIENTE_FORM, type ClienteFormData } from "@/features/cliente/types/clienteForm";
 import { validarClienteConversion } from "@/features/cliente/domain/validarClienteConversion";
@@ -28,23 +29,29 @@ export function useConvertirProspectoHandlers(cotizacion: CotizacionRow | undefi
     // los datos fiscales a mano; antes la promesa rechazada dejaba al usuario
     // sin modal y sin mensaje.
     let fiscales = {};
-    try {
-      fiscales = await fetchDatosFiscalesProspecto(cotizacion.oportunidad_id ?? null);
-    } catch (err) {
-      notifyError(undefined, {
-        error: err,
-        title: "No se pudieron traer los datos fiscales del prospecto",
-        description: "Puedes capturarlos manualmente para completar el alta.",
-        method: "ABRIR_DIALOG_CONVERTIR",
-        errorCode: ERROR_CODES.DB_ERROR,
-      });
-    }
+    const faltaContacto = !cotizacion.prospecto_contacto || !cotizacion.prospecto_email || !cotizacion.prospecto_telefono;
+    const [fiscalesRes, contactoRes] = await Promise.all([
+      fetchDatosFiscalesProspecto(cotizacion.oportunidad_id ?? null).catch((err) => {
+        notifyError(undefined, {
+          error: err,
+          title: "No se pudieron traer los datos fiscales del prospecto",
+          description: "Puedes capturarlos manualmente para completar el alta.",
+          method: "ABRIR_DIALOG_CONVERTIR",
+          errorCode: ERROR_CODES.DB_ERROR,
+        });
+        return {};
+      }),
+      faltaContacto
+        ? fetchContactoProspecto(cotizacion.oportunidad_id ?? null).catch(() => ({ contacto: "", email: "", telefono: "" }))
+        : Promise.resolve({ contacto: "", email: "", telefono: "" }),
+    ]);
+    fiscales = fiscalesRes;
     setClienteForm({
       ...EMPTY_CLIENTE_FORM,
       nombre: cotizacion.prospecto_empresa || '',
-      contacto: cotizacion.prospecto_contacto || '',
-      email: cotizacion.prospecto_email || '',
-      telefono: cotizacion.prospecto_telefono || '',
+      contacto: cotizacion.prospecto_contacto || contactoRes.contacto || '',
+      email: cotizacion.prospecto_email || contactoRes.email || '',
+      telefono: cotizacion.prospecto_telefono || contactoRes.telefono || '',
       ...fiscales,
     });
     setShowConvertir(true);
