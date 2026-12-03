@@ -10,6 +10,7 @@ import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { basicAuthHeader, FACTURAPI_BASE, resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
 import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
+import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 interface Body {
   organization_id: string;
@@ -197,11 +198,12 @@ async function runTest(body: Body, sbAdmin: SupabaseClient) {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("facturapi-test-conexion", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
   const json = makeJson(req);
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -218,5 +220,5 @@ Deno.serve(async (req) => {
 
   const sbAdmin = createClient(url, service);
   return await runTest(body, sbAdmin);
-});
+}));
 

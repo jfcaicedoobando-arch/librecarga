@@ -7,6 +7,8 @@
 --
 -- Ejecutar con:
 --   psql "$SUPABASE_DB_URL" -f supabase/tests/ola6_convertir_propaga.sql
+BEGIN;
+
 DO $$
 DECLARE
   v_org uuid;
@@ -134,3 +136,5 @@ BEGIN
 
   RAISE NOTICE 'OK ola6_convertir_propaga (alta de clientes prohibida en la conversión; herencia y ligado intactos)';
 END$$;
+
+ROLLBACK;

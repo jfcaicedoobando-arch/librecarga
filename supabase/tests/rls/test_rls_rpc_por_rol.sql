@@ -22,14 +22,26 @@ BEGIN;
 
 \i supabase/tests/rls/_helpers.sql
 
--- Helper local: espera que el SQL falle (cualquier excepción).
-CREATE OR REPLACE FUNCTION pg_temp.assert_raises(_sql text, _msg text)
+-- Helper local: espera que el SQL falle con un SQLSTATE esperado (evita falsos
+-- positivos por errores de sintaxis, firma o columna inexistente).
+CREATE OR REPLACE FUNCTION pg_temp.assert_raises(
+  _sql text,
+  _msg text,
+  _expected_states text[] DEFAULT ARRAY['42501', 'P0001']
+)
 RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_state text;
+  v_err text;
 BEGIN
   BEGIN
     EXECUTE _sql;
   EXCEPTION WHEN OTHERS THEN
-    RETURN;
+    GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_err = MESSAGE_TEXT;
+    IF v_state = ANY(_expected_states) THEN
+      RETURN;
+    END IF;
+    RAISE EXCEPTION 'RLS ROL FAIL: % — SQLSTATE inesperado % (%)', _msg, v_state, v_err;
   END;
   RAISE EXCEPTION 'RLS ROL FAIL: % — se esperaba excepción y no ocurrió', _msg;
 END;

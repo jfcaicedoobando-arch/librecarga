@@ -1,6 +1,8 @@
 -- v13.493.0 · Rechazo de factura de proveedor: libera embarque y conceptos.
 -- Verifica: (1) el rechazo borra vínculos, suelta el embarque, cancela la factura
 -- y marca el archivo entrante como rechazado; (2) con pagos vivos se bloquea.
+BEGIN;
+
 DO $$
 DECLARE
   v_org uuid;
@@ -127,3 +129,5 @@ BEGIN
 
   RAISE NOTICE 'OK: rechazo de factura de proveedor libera embarque y conceptos.';
 END $$;
+
+ROLLBACK;

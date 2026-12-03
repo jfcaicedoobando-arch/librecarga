@@ -2,6 +2,8 @@
 -- Antes no existía ninguna transición hacia 'Archivada' ni salida de
 -- 'Vencida'/'Archivada': el cron de housekeeping hacía rollback completo y el
 -- botón "Reactivar" fallaba siempre.
+BEGIN;
+
 DO $$
 DECLARE
   v_org uuid;
@@ -63,3 +65,5 @@ BEGIN
 
   RAISE NOTICE 'OK guard_estado_cotizacion (C5 + A3)';
 END$$;
+
+ROLLBACK;
