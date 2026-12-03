@@ -5,7 +5,7 @@ import { signOutWithFeedback } from "@/lib/auth/signOutWithFeedback";
  * dropdown de usuario con avatar, `FeedbackButton` y footer con org dinámico.
  */
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Ship, FileSpreadsheet, ShieldCheck, LayoutDashboard, User, Building2 } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -18,7 +18,7 @@ import { PortalBreadcrumbsBar, type PortalCrumb } from "@/components/layout/port
 import { useBreadcrumbLabels } from "@/lib/contexts/BreadcrumbContext";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Hint } from "@/components/shared/Hint";
-import { useDocumentTitle } from "@/hooks/shared";
+import { buildDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { ROUTES } from "@/constants/routes";
 
 const NAV = [
@@ -66,10 +66,12 @@ function useAgenteBreadcrumbs(pathname: string, labels: Record<string, string>):
 }
 
 export default function AgenteLayout() {
-  useDocumentTitle("Portal agente");
   const { signOut, user } = useAuth();
   const { data: ctx } = useAgenteContext();
   const location = useLocation();
+  useEffect(() => {
+    if (location.pathname === "/agente" || document.title === buildDocumentTitle("Iniciar sesión")) document.title = buildDocumentTitle("Portal agente");
+  }, [location.pathname]);
   const navigate = useNavigate();
   const labels = useBreadcrumbLabels();
   const breadcrumbs = useAgenteBreadcrumbs(location.pathname, labels);
