@@ -135,7 +135,7 @@ export function classifyFiles(files, guards, sqlSupport) {
     if (lane) entries.push({ path: file, lane, mode, ...(reason ? { reason } : {}),
       ...(Object.hasOwn(DEMO_PREFREEZE_SOURCES, file) ? { verificationEvidence: DEMO_PREFREEZE_EVIDENCE } : {}) });
   }
-  for (const lane of ['vitest-normal', 'vitest-perf', 'sql-guards', 'sql-rls', 'sql-support', 'deno', 'deno-smoke', 'pdf-real', 'playwright-staging', 'playwright-isolated', 'playwright-visual']) {
+  for (const lane of ['vitest-normal', 'vitest-perf', 'sql-guards', 'sql-rls', 'sql-support', 'deno', 'pdf-real', 'playwright-staging', 'playwright-isolated', 'playwright-visual']) {
     if (!entries.some(entry => entry.lane === lane)) throw new Error(`Empty execution lane: ${lane}`);
   }
   return entries.sort((a, b) => a.path.localeCompare(b.path, 'en'));
