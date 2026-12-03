@@ -3,7 +3,7 @@
  * y el botón "Crear" debe bloquearse (con mensaje accesible) mientras esté vacío.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import QuickCreateLeadDialog from "@/features/crm/components/quickCreate/QuickCreateLeadDialog";
 
 const mutateAsync = vi.fn(async (_input: Record<string, unknown>) => ({ id: "lead-1" }));
@@ -50,7 +50,8 @@ describe("QuickCreateLeadDialog", () => {
     expect(empresaInput).toHaveAttribute("aria-invalid", "true");
 
     fireEvent.click(crearBtn);
-    await waitFor(() => expect(mutateAsync).not.toHaveBeenCalled());
+    await act(async () => { await Promise.resolve(); });
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   it("permite crear cuando Empresa tiene valor", async () => {

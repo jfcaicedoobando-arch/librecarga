@@ -55,5 +55,11 @@ export function makeCotizacionRow(overrides: Partial<CotizacionRow> = {}): Cotiz
   // SAFE-CAST: factory de testing; el base parcial cubre los campos accedidos por las
   // secciones de PDF y los overrides añaden lo específico de cada test. Centralizar
   // el cast aquí evita esparcir `as any` por 8 archivos de test.
-  return { ...BASE_COTIZACION_ROW, ...overrides } as unknown as CotizacionRow;
+  return {
+    ...BASE_COTIZACION_ROW,
+    conceptos_venta: [],
+    dimensiones_lcl: [],
+    dimensiones_aereas: [],
+    ...overrides,
+  } as unknown as CotizacionRow;
 }

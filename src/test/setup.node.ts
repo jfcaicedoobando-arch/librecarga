@@ -26,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
+  try { globalThis.localStorage?.clear(); globalThis.sessionStorage?.clear(); } catch { /* noop */ }
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });

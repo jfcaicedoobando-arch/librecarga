@@ -223,5 +223,9 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public._costeo_cargo_fob_agente_misma_org()'),
   ('public._cxc_reabrir_cortes()'),
   -- 0128: trigger interno de conciliación proveedor_facturas ↔ costos.
-  ('public._trg_pfc_sync_factura_embarque()');
+  ('public._trg_pfc_sync_factura_embarque()'),
+  -- 0130: helpers internos cerrados a service_role.
+  ('public._recalc_anticipo_saldo(uuid)'),
+  ('public._assert_cotizacion_convertible(uuid, uuid)'),
+  ('public._convertir_proformas_insertar_conceptos(uuid, uuid[], uuid, boolean, moneda)');
 

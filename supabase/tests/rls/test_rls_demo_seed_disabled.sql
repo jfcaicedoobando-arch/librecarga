@@ -118,8 +118,13 @@ BEGIN
   JOIN pg_namespace n ON n.oid=c.relnamespace
   WHERE n.nspname IN ('public','auth','demo_fixture_identity') AND c.relkind IN ('r','S')
   ORDER BY n.nspname,c.relname LOOP
-  EXECUTE format('SELECT encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),''[]''::jsonb)::text,''UTF8'')),''hex'') FROM %I.%I t',r.nspname,r.relname)
-   INTO digest;
+  IF r.relkind = 'S' THEN
+   EXECUTE format('SELECT encode(sha256(convert_to(jsonb_build_object(''last_value'',last_value,''log_cnt'',log_cnt,''is_called'',is_called)::text,''UTF8'')),''hex'') FROM %I.%I',r.nspname,r.relname)
+    INTO digest;
+  ELSE
+   EXECUTE format('SELECT encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),''[]''::jsonb)::text,''UTF8'')),''hex'') FROM %I.%I t',r.nspname,r.relname)
+    INTO digest;
+  END IF;
   result:=result||jsonb_build_object(r.nspname||'.'||r.relname,digest);
  END LOOP;
  RETURN result;

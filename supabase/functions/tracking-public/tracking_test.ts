@@ -74,15 +74,18 @@ Deno.test("classifyTrackingResult: missing organizacion → defaults to null", (
 
 Deno.test("classifyTrackingResult: expone code estable por cada fallo", () => {
   const sinToken = classifyTrackingResult(null, null);
+  assertEquals(sinToken.ok, false);
   if (!sinToken.ok) assertEquals(sinToken.code, "token_required");
 
   const noExiste = classifyTrackingResult("tok123", { error: "not_found" });
+  assertEquals(noExiste.ok, false);
   if (!noExiste.ok) {
     assertEquals(noExiste.code, "not_found");
     assertEquals(noExiste.status, 404);
   }
 
   const vencido = classifyTrackingResult("tok123", { error: "expired" });
+  assertEquals(vencido.ok, false);
   if (!vencido.ok) {
     assertEquals(vencido.code, "expired");
     assertEquals(vencido.status, 410);

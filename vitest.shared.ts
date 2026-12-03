@@ -51,7 +51,7 @@ export function aliasVitest(root: string): AliasEntry[] {
 }
 
 /** Globs de los benchmarks. Únicos que debe ejecutar `bun run test:perf`. */
-export const PERF_GLOBS_NODE = ["src/**/*.perf.ts"] as const;
+export const PERF_GLOBS_NODE = ["src/**/*.perf.ts", "src/**/*.perf.test.ts"] as const;
 export const PERF_GLOBS_JSDOM = [
   "src/**/*.perf.tsx",
   "src/**/*.perf.test.tsx",
@@ -63,6 +63,7 @@ export const NORMAL_EXCLUDE = [
   "dist/**",
   "src/**/*.perf.test.tsx",
   "src/**/*.perf.tsx",
+  "src/**/*.perf.test.ts",
   "src/**/*.perf.ts",
 ];
 

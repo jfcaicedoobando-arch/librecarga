@@ -58,7 +58,7 @@ describe("useVerificarSatLote", () => {
   });
 
   it("todas fallan → error", async () => {
-    verificarSvc.mockRejectedValue(new Error("boom"));
+    verificarSvc.mockRejectedValueOnce(new Error("boom"));
     const { result } = renderHook(() => useVerificarSatLote(), { wrapper: createWrapper() });
 
     let resumen!: Awaited<ReturnType<typeof result.current.verificar>>;

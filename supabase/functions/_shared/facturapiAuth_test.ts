@@ -35,12 +35,29 @@ function makeSupabase(row: Row | null, rpcImpl?: (fn: string, args: Record<strin
   };
 }
 
-function cleanupEnv() {
-  Deno.env.delete("FACTURAPI_KEY");
-  Deno.env.delete("FACTURAPI_KEY_ORG1_SANDBOX");
-  Deno.env.delete("FACTURAPI_KEY_ORG1_LIVE");
-  Deno.env.delete("LEGACY_FACTURAPI_ORG_ID");
-  Deno.env.delete("LEGACY_FACTURAPI_AMBIENTE");
+const ENV_KEYS = [
+  "FACTURAPI_KEY",
+  "FACTURAPI_KEY_ORG1_SANDBOX",
+  "FACTURAPI_KEY_ORG1_LIVE",
+  "LEGACY_FACTURAPI_ORG_ID",
+  "LEGACY_FACTURAPI_AMBIENTE",
+] as const;
+
+async function withCleanEnv(fn: () => Promise<void> | void): Promise<void> {
+  const prev = new Map<string, string | undefined>();
+  for (const k of ENV_KEYS) {
+    prev.set(k, Deno.env.get(k));
+    Deno.env.delete(k);
+  }
+  try {
+    await fn();
+  } finally {
+    for (const k of ENV_KEYS) {
+      const v = prev.get(k);
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
 }
 
 Deno.test("resolveFacturapiKey: recupera un intento sandbox con su llave aunque el ambiente activo sea live", async () => {
@@ -67,8 +84,7 @@ Deno.test("resolveFacturapiKey: recupera un intento sandbox con su llave aunque 
 });
 
 
-Deno.test("resolveFacturapiKey: usa secret sandbox cuando ambiente=sandbox", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: usa secret sandbox cuando ambiente=sandbox", () => withCleanEnv(async () => {
   Deno.env.set("FACTURAPI_KEY_ORG1_SANDBOX", "sk_test_abc");
   const sb = makeSupabase({
     ambiente: "sandbox",
@@ -82,11 +98,9 @@ Deno.test("resolveFacturapiKey: usa secret sandbox cuando ambiente=sandbox", asy
   if (!res.ok) throw new Error("esperaba ok");
   assertEquals(res.data.apiKey, "sk_test_abc");
   assertEquals(res.data.ambiente, "sandbox");
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: usa secret live cuando ambiente=live", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: usa secret live cuando ambiente=live", () => withCleanEnv(async () => {
   Deno.env.set("FACTURAPI_KEY_ORG1_LIVE", "sk_live_xyz");
   const sb = makeSupabase({
     ambiente: "live",
@@ -100,31 +114,26 @@ Deno.test("resolveFacturapiKey: usa secret live cuando ambiente=live", async () 
   if (!res.ok) throw new Error("esperaba ok");
   assertEquals(res.data.apiKey, "sk_live_xyz");
   assertEquals(res.data.ambiente, "live");
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: 412 si la org no tiene fila en facturapi_credenciales", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: 412 si la org no tiene fila en facturapi_credenciales", () => withCleanEnv(async () => {
   const sb = makeSupabase(null);
   const res = await resolveFacturapiKey(sb, "org-sin-config");
   if (res.ok) throw new Error("esperaba error");
   assertEquals(res.data.error, "org_facturapi_not_configured");
   assertEquals(res.data.status, 412);
-});
+}));
 
-Deno.test("resolveFacturapiKey: ninguna org usa FACTURAPI_KEY global (fail-closed)", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: ninguna org usa FACTURAPI_KEY global (fail-closed)", () => withCleanEnv(async () => {
   Deno.env.set("FACTURAPI_KEY", "sk_legacy_999");
   const sb = makeSupabase(null);
   const res = await resolveFacturapiKey(sb, "org-1");
   if (res.ok) throw new Error("esperaba error (fail-closed)");
   assertEquals(res.data.error, "org_facturapi_not_configured");
   assertEquals(res.data.status, 412);
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: con FACTURAPI_KEY y LEGACY_* presentes, la org sin fila sigue fail-closed (fallback retirado)", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: con FACTURAPI_KEY y LEGACY_* presentes, la org sin fila sigue fail-closed (fallback retirado)", () => withCleanEnv(async () => {
   // Escenario de regresión: alguien vuelve a poner los tres secrets del
   // fallback retirado. El resolver debe ignorarlos por completo.
   Deno.env.set("FACTURAPI_KEY", "sk_legacy_999");
@@ -138,11 +147,9 @@ Deno.test("resolveFacturapiKey: con FACTURAPI_KEY y LEGACY_* presentes, la org s
     assertEquals(res.data.error, "org_facturapi_not_configured");
     assertEquals(res.data.status, 412);
   }
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: dos orgs — la configurada usa su key propia, la otra jamás toca la global", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: dos orgs — la configurada usa su key propia, la otra jamás toca la global", () => withCleanEnv(async () => {
   Deno.env.set("FACTURAPI_KEY", "sk_global_never_used");
   Deno.env.set("FACTURAPI_KEY_ORG1_SANDBOX", "sk_org1_own_key");
   const sbOrg1 = makeSupabase({
@@ -161,11 +168,9 @@ Deno.test("resolveFacturapiKey: dos orgs — la configurada usa su key propia, l
   const resOrg2 = await resolveFacturapiKey(sbOrgSinConfig, "org-2-sin-config");
   if (resOrg2.ok) throw new Error("esperaba error (fail-closed: sin credencial propia no hay key)");
   assertEquals(resOrg2.data.error, "org_facturapi_not_configured");
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: mensaje al cliente es genérico y no expone nombres de secrets", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: mensaje al cliente es genérico y no expone nombres de secrets", () => withCleanEnv(async () => {
   const sb = makeSupabase({
     ambiente: "sandbox",
     api_key_sandbox_secret_name: "FACTURAPI_KEY_ORG1_SANDBOX",
@@ -180,11 +185,9 @@ Deno.test("resolveFacturapiKey: mensaje al cliente es genérico y no expone nomb
   if (res.data.message.includes("FACTURAPI_KEY_ORG1_SANDBOX")) {
     throw new Error("el mensaje al cliente no debe exponer el nombre del secret");
   }
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: 500 si el secret name existe en la tabla pero el env var falta", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: 500 si el secret name existe en la tabla pero el env var falta", () => withCleanEnv(async () => {
   const sb = makeSupabase({
     ambiente: "sandbox",
     api_key_sandbox_secret_name: "FACTURAPI_KEY_ORG1_SANDBOX",
@@ -197,11 +200,9 @@ Deno.test("resolveFacturapiKey: 500 si el secret name existe en la tabla pero el
   if (res.ok) throw new Error("esperaba error");
   assertEquals(res.data.error, "missing_facturapi_key");
   assertEquals(res.data.status, 500);
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: 412 cuando el ambiente activo no tiene secret_name asignado", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: 412 cuando el ambiente activo no tiene secret_name asignado", () => withCleanEnv(async () => {
   const sb = makeSupabase({
     ambiente: "live",
     api_key_sandbox_secret_name: "FACTURAPI_KEY_ORG1_SANDBOX",
@@ -214,11 +215,9 @@ Deno.test("resolveFacturapiKey: 412 cuando el ambiente activo no tiene secret_na
   if (res.ok) throw new Error("esperaba error");
   assertEquals(res.data.error, "org_facturapi_not_configured");
   assertEquals(res.data.status, 412);
-  cleanupEnv();
-});
+}));
 
-Deno.test("resolveFacturapiKey: usa RPC vault cuando vault_id está presente", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: usa RPC vault cuando vault_id está presente", () => withCleanEnv(async () => {
   const sb = makeSupabase(
     {
       ambiente: "sandbox",
@@ -239,10 +238,9 @@ Deno.test("resolveFacturapiKey: usa RPC vault cuando vault_id está presente", a
   if (!res.ok) throw new Error("esperaba ok");
   assertEquals(res.data.apiKey, "sk_test_from_vault");
   assertEquals(res.data.ambiente, "sandbox");
-});
+}));
 
-Deno.test("resolveFacturapiKey: si el RPC vault falla, cae al fallback env", async () => {
-  cleanupEnv();
+Deno.test("resolveFacturapiKey: si el RPC vault falla, cae al fallback env", () => withCleanEnv(async () => {
   Deno.env.set("FACTURAPI_KEY_ORG1_SANDBOX", "sk_test_env_fallback");
   const sb = makeSupabase(
     {
@@ -258,5 +256,4 @@ Deno.test("resolveFacturapiKey: si el RPC vault falla, cae al fallback env", asy
   const res = await resolveFacturapiKey(sb, "org-1");
   if (!res.ok) throw new Error("esperaba ok (fallback env)");
   assertEquals(res.data.apiKey, "sk_test_env_fallback");
-  cleanupEnv();
-});
+}));

@@ -20,9 +20,13 @@ export function createWrapper() {
     },
   });
 
-  (globalThis as unknown as {
+  const g = globalThis as unknown as {
     __TEST_QUERY_CLIENT__?: QueryClient;
-  }).__TEST_QUERY_CLIENT__ = client;
+    __TEST_QUERY_CLIENTS__?: Set<QueryClient>;
+  };
+  g.__TEST_QUERY_CLIENT__ = client;
+  g.__TEST_QUERY_CLIENTS__ ??= new Set();
+  g.__TEST_QUERY_CLIENTS__.add(client);
 
   // M10: los hooks de filtros usan nuqs (URL state); el adapter de testing
   // provee el contexto sin necesitar un Router real.

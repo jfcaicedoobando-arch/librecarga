@@ -25,7 +25,7 @@ describe("calcularScore", () => {
 
   it("asigna estados según los thresholds", () => {
     expect(calcularScore(0, 1, 0).scoreEstado).toBe("excelente");
-    expect(calcularScore(10, 5, 0).scoreEstado).toMatch(/bueno|regular|malo|excelente/);
+    expect(calcularScore(10, 5, 0).scoreEstado).toBe("bueno");
   });
 });
 

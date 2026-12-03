@@ -42,7 +42,12 @@ SELECT format($q$SELECT jsonb_build_object('table',%L,'rows',count(*),'digest',
  md5(coalesce(string_agg(to_jsonb(t)::text,E'\n' ORDER BY to_jsonb(t)::text),'')))
  FROM %I.%I t;$q$,n.nspname||'.'||c.relname,n.nspname,c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-WHERE n.nspname IN ('public','auth') AND c.relkind IN ('r','p','S') ORDER BY n.nspname,c.relname
+WHERE n.nspname IN ('public','auth') AND c.relkind IN ('r','p') ORDER BY n.nspname,c.relname
+\gexec
+SELECT format($q$SELECT jsonb_build_object('sequence',%L,'last_value',last_value,'log_cnt',log_cnt,'is_called',is_called)
+ FROM %I.%I;$q$,n.nspname||'.'||c.relname,n.nspname,c.relname)
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname IN ('public','auth') AND c.relkind = 'S' ORDER BY n.nspname,c.relname
 \gexec
 SELECT jsonb_build_object('catalog',kind,'digest',md5(coalesce(string_agg(row_text,E'\n' ORDER BY row_text),'')))
 FROM (

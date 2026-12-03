@@ -61,7 +61,8 @@ describe("ActividadNotasSheet", () => {
     mutateAsync.mockRejectedValueOnce(new Error("RLS denegado"));
     const onOpenChange = guardar();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(errorToast).not.toHaveBeenCalled());
+    await Promise.resolve();
+    expect(errorToast).not.toHaveBeenCalled();
     expect(successToast).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
   });

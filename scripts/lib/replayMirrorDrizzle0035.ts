@@ -155,6 +155,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0127_cxp_pago_bloqueo_sobregiro.sql", "7ca49552c01e44d9ac2ca35e37016f2477a0bfaa942d797f57e5ef82fcb76bc9"],
   ["0128_tarifa_cxp_reconciliacion.sql", "799900eb890c0e8c58a07fa334986c0d84732548816c7b2f018e674a988ea347"],
   ["0129_demoras_autorizacion_admin.sql", "8e90497b267968833b5d3ca1fb458a8ce4db2484fc20295af12660dce126ce70"],
+  ["0130_security_hardening_dic2026.sql", "0af47426baf21c4a5adb2de1ffe420f3398e3651312ab43a49c2c678a4ba150c"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {
