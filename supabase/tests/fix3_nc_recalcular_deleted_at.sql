@@ -49,18 +49,18 @@ VALUES ('dd4dd4dd-0000-4000-8000-000000000020', 'dd4dd4dd-0000-4000-8000-0000000
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('dd4dd4dd-0000-4000-8000-000000000030', 'dd4dd4dd-0000-4000-8000-000000000010', 'FIX3-F1',
         'dd4dd4dd-0000-4000-8000-000000000011', 'dd4dd4dd-0000-4000-8000-000000000020',
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('dd4dd4dd-0000-4000-8000-000000000031', 'dd4dd4dd-0000-4000-8000-000000000030',
-        'dd4dd4dd-0000-4000-8000-000000000010', CURRENT_DATE, 1000, 'MXN', 1, 1000);
+        'dd4dd4dd-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000);
 
 -- NC 200 'Aplicada' sembrada como dato legado (sin guards) + recálculo manual
 -- → comisión baja a 32.00 (comportamiento FIX B-4 ya cubierto).
 SET LOCAL session_replication_role = replica;
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision, uuid_fiscal)
 VALUES ('dd4dd4dd-0000-4000-8000-000000000032', 'dd4dd4dd-0000-4000-8000-000000000010',
-        'dd4dd4dd-0000-4000-8000-000000000030', 'FIX3-NC1', 'Descuento', 200, 'MXN', 1, 'Aplicada', CURRENT_DATE,
+        'dd4dd4dd-0000-4000-8000-000000000030', 'FIX3-NC1', 'Descuento', 200, 'MXN', 1, 'Aplicada', public.fecha_negocio_mx(),
         'dd4dd4dd-0000-4000-8000-000000000032');
 SET LOCAL session_replication_role = origin;
 
@@ -103,7 +103,7 @@ END $$;
 SET LOCAL session_replication_role = replica;
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision, uuid_fiscal)
 VALUES ('dd4dd4dd-0000-4000-8000-000000000042', 'dd4dd4dd-0000-4000-8000-000000000010',
-        'dd4dd4dd-0000-4000-8000-000000000030', 'FIX3-NC2', 'Descuento', 200, 'MXN', 1, 'Aplicada', CURRENT_DATE,
+        'dd4dd4dd-0000-4000-8000-000000000030', 'FIX3-NC2', 'Descuento', 200, 'MXN', 1, 'Aplicada', public.fecha_negocio_mx(),
         'dd4dd4dd-0000-4000-8000-000000000042');
 SET LOCAL session_replication_role = origin;
 
@@ -130,7 +130,7 @@ END $$;
 -- -------------------------------------------------------------
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('dd4dd4dd-0000-4000-8000-000000000052', 'dd4dd4dd-0000-4000-8000-000000000010',
-        'dd4dd4dd-0000-4000-8000-000000000030', 'FIX3-NC3', 'Descuento', 100, 'MXN', 1, 'Borrador', CURRENT_DATE);
+        'dd4dd4dd-0000-4000-8000-000000000030', 'FIX3-NC3', 'Descuento', 100, 'MXN', 1, 'Borrador', public.fecha_negocio_mx());
 
 UPDATE public.factura_notas_credito
    SET folio = 'FIX3-NC3b'

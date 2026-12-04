@@ -67,15 +67,15 @@ INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_i
                              subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('c1c1c1c1-0000-4000-8000-000000000030', 'c1c1c1c1-0000-4000-8000-000000000010', 'OLA1-F1',
         'c1c1c1c1-0000-4000-8000-000000000011', 'c1c1c1c1-0000-4000-8000-000000000020',
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 -- Dos pagos ⇒ dos comisiones devengadas de 20.00 c/u (10% de 400 de utilidad
 -- prorrateada por cobro).
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('c1c1c1c1-0000-4000-8000-000000000031', 'c1c1c1c1-0000-4000-8000-000000000030',
-        'c1c1c1c1-0000-4000-8000-000000000010', CURRENT_DATE, 500, 'MXN', 1, 500),
+        'c1c1c1c1-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 500, 'MXN', 1, 500),
        ('c1c1c1c1-0000-4000-8000-000000000032', 'c1c1c1c1-0000-4000-8000-000000000030',
-        'c1c1c1c1-0000-4000-8000-000000000010', CURRENT_DATE, 500, 'MXN', 1, 500);
+        'c1c1c1c1-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 500, 'MXN', 1, 500);
 
 -- Comisión ORDINARIA del periodo 2026-08.
 UPDATE public.comisiones_devengadas

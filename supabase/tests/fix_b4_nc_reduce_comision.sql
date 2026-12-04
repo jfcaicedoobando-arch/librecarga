@@ -56,15 +56,15 @@ VALUES ('bb4b4b4b-0000-4000-8000-000000000020', 'bb4b4b4b-0000-4000-8000-0000000
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000030', 'bb4b4b4b-0000-4000-8000-000000000010', 'B4-F1',
         'bb4b4b4b-0000-4000-8000-000000000011', 'bb4b4b4b-0000-4000-8000-000000000020',
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000031', 'bb4b4b4b-0000-4000-8000-000000000030',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 800, 'MXN', 1, 800);
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 800, 'MXN', 1, 800);
 
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000032', 'bb4b4b4b-0000-4000-8000-000000000010',
-        'bb4b4b4b-0000-4000-8000-000000000030', 'B4-NC1', 'Descuento', 200, 'MXN', 1, 'Borrador', CURRENT_DATE);
+        'bb4b4b4b-0000-4000-8000-000000000030', 'B4-NC1', 'Descuento', 200, 'MXN', 1, 'Borrador', public.fecha_negocio_mx());
 UPDATE public.factura_notas_credito SET estado = 'Timbrada', uuid_fiscal = 'bb4b4b4b-0000-4000-8000-000000000032' WHERE id = 'bb4b4b4b-0000-4000-8000-000000000032';
 UPDATE public.factura_notas_credito SET estado = 'Aplicada' WHERE id = 'bb4b4b4b-0000-4000-8000-000000000032';
 
@@ -96,15 +96,15 @@ $caso1$ LANGUAGE plpgsql;
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000040', 'bb4b4b4b-0000-4000-8000-000000000010', 'B4-F2',
         'bb4b4b4b-0000-4000-8000-000000000011', 'bb4b4b4b-0000-4000-8000-000000000020',
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000041', 'bb4b4b4b-0000-4000-8000-000000000040',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 500, 'MXN', 1, 500);
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 500, 'MXN', 1, 500);
 
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000042', 'bb4b4b4b-0000-4000-8000-000000000010',
-        'bb4b4b4b-0000-4000-8000-000000000040', 'B4-NC2', 'Descuento', 200, 'MXN', 1, 'Borrador', CURRENT_DATE);
+        'bb4b4b4b-0000-4000-8000-000000000040', 'B4-NC2', 'Descuento', 200, 'MXN', 1, 'Borrador', public.fecha_negocio_mx());
 UPDATE public.factura_notas_credito SET estado = 'Timbrada', uuid_fiscal = 'bb4b4b4b-0000-4000-8000-000000000042' WHERE id = 'bb4b4b4b-0000-4000-8000-000000000042';
 UPDATE public.factura_notas_credito SET estado = 'Aplicada' WHERE id = 'bb4b4b4b-0000-4000-8000-000000000042';
 
@@ -155,11 +155,11 @@ VALUES ('bb4b4b4b-0000-4000-8000-000000000053', 'bb4b4b4b-0000-4000-8000-0000000
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000050', 'bb4b4b4b-0000-4000-8000-000000000010', 'B4-F3',
         'bb4b4b4b-0000-4000-8000-000000000011', 'bb4b4b4b-0000-4000-8000-000000000053',
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000051', 'bb4b4b4b-0000-4000-8000-000000000050',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 1000, 'MXN', 1, 1000);
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000);
 
 DO $caso3$
 DECLARE
@@ -178,7 +178,7 @@ $caso3$ LANGUAGE plpgsql;
 SET LOCAL session_replication_role = replica;
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000052', 'bb4b4b4b-0000-4000-8000-000000000010',
-        'bb4b4b4b-0000-4000-8000-000000000050', 'B4-NC3', 'Descuento', 200, 'MXN', 1, 'Aplicada', CURRENT_DATE);
+        'bb4b4b4b-0000-4000-8000-000000000050', 'B4-NC3', 'Descuento', 200, 'MXN', 1, 'Aplicada', public.fecha_negocio_mx());
 SET LOCAL session_replication_role = origin;
 
 -- Recálculo explícito (lo que haría el reproceso nocturno).
@@ -225,7 +225,7 @@ VALUES ('bb4b4b4b-0000-4000-8000-000000000060', 'bb4b4b4b-0000-4000-8000-0000000
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000070', 'bb4b4b4b-0000-4000-8000-000000000010', 'B4-FC',
         'bb4b4b4b-0000-4000-8000-000000000011', NULL,
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 INSERT INTO public.factura_embarques (factura_id, embarque_id, organization_id, activa)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000070', 'bb4b4b4b-0000-4000-8000-000000000060', 'bb4b4b4b-0000-4000-8000-000000000010', true),
@@ -233,11 +233,11 @@ VALUES ('bb4b4b4b-0000-4000-8000-000000000070', 'bb4b4b4b-0000-4000-8000-0000000
 
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000071', 'bb4b4b4b-0000-4000-8000-000000000070',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 800, 'MXN', 1, 800);
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 800, 'MXN', 1, 800);
 
 INSERT INTO public.factura_notas_credito (id, organization_id, factura_id, folio, motivo, monto, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000072', 'bb4b4b4b-0000-4000-8000-000000000010',
-        'bb4b4b4b-0000-4000-8000-000000000070', 'B4-NCC', 'Descuento', 200, 'MXN', 1, 'Borrador', CURRENT_DATE);
+        'bb4b4b4b-0000-4000-8000-000000000070', 'B4-NCC', 'Descuento', 200, 'MXN', 1, 'Borrador', public.fecha_negocio_mx());
 UPDATE public.factura_notas_credito SET estado = 'Timbrada', uuid_fiscal = 'bb4b4b4b-0000-4000-8000-000000000072' WHERE id = 'bb4b4b4b-0000-4000-8000-000000000072';
 UPDATE public.factura_notas_credito SET estado = 'Aplicada' WHERE id = 'bb4b4b4b-0000-4000-8000-000000000072';
 
@@ -335,17 +335,17 @@ VALUES ('bb4b4b4b-0000-4000-8000-000000000080', 'bb4b4b4b-0000-4000-8000-0000000
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000082', 'bb4b4b4b-0000-4000-8000-000000000010', 'B4-IVA-1',
         'bb4b4b4b-0000-4000-8000-000000000011', 'bb4b4b4b-0000-4000-8000-000000000080',
-        1000, 160, 1160, 'MXN', 1, 'Emitida', CURRENT_DATE),
+        1000, 160, 1160, 'MXN', 1, 'Emitida', public.fecha_negocio_mx()),
        ('bb4b4b4b-0000-4000-8000-000000000083', 'bb4b4b4b-0000-4000-8000-000000000010', 'B4-IVA-2',
         'bb4b4b4b-0000-4000-8000-000000000011', 'bb4b4b4b-0000-4000-8000-000000000081',
-        1000, 160, 1160, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 160, 1160, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('bb4b4b4b-0000-4000-8000-000000000084', 'bb4b4b4b-0000-4000-8000-000000000082',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 1160, 'MXN', 1, 1160),
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 1160, 'MXN', 1, 1160),
        ('bb4b4b4b-0000-4000-8000-000000000085', 'bb4b4b4b-0000-4000-8000-000000000083',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 580, 'MXN', 1, 580),
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 580, 'MXN', 1, 580),
        ('bb4b4b4b-0000-4000-8000-000000000086', 'bb4b4b4b-0000-4000-8000-000000000083',
-        'bb4b4b4b-0000-4000-8000-000000000010', CURRENT_DATE, 580, 'MXN', 1, 580);
+        'bb4b4b4b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 580, 'MXN', 1, 580);
 
 DO $caso6$
 DECLARE v_unico numeric; v_parciales numeric;

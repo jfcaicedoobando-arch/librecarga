@@ -46,11 +46,11 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     (v_fac, v_org, v_cli, 'Test Cli', 'F-LEGACY-PAGADA-01',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 5000, 0, 5000, 'Pagada'),
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 5000, 0, 5000, 'Pagada'),
     (v_fac_can, v_org, v_cli, 'Test Cli', 'F-LEGACY-CANCELADA-01',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 7000, 0, 7000, 'Cancelada'),
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 7000, 0, 7000, 'Cancelada'),
     (v_fac_rep, v_org, v_cli, 'Test Cli', 'F-REP-CANCELADO-01',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 3000, 0, 3000, 'Pagada');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 3000, 0, 3000, 'Pagada');
 END
 $fixture$ LANGUAGE plpgsql;
 
@@ -80,7 +80,7 @@ BEGIN
     ('44444444-4444-4444-4444-4444444444a5',
      '33333333-3333-3333-3333-3333333333a5',
      '11111111-1111-1111-1111-1111111111a5',
-     CURRENT_DATE, 5000, 'MXN', 1, 5000, 'Transferencia', 'AJUSTE-LEGACY', '', 0);
+     public.fecha_negocio_mx(), 5000, 'MXN', 1, 5000, 'Transferencia', 'AJUSTE-LEGACY', '', 0);
 
   SELECT monto_aplicado_factura INTO v_aplicado
     FROM public.pagos_factura WHERE id = '44444444-4444-4444-4444-4444444444a5';
@@ -124,7 +124,7 @@ BEGIN
     ('44444444-4444-4444-4444-4444444444a7',
      '33333333-3333-3333-3333-3333333333a7',
      '11111111-1111-1111-1111-1111111111a5',
-     CURRENT_DATE, 3000, 'MXN', 1, 3000, 'Transferencia', 'REP-CANCELADO', '', 0);
+     public.fecha_negocio_mx(), 3000, 'MXN', 1, 3000, 'Transferencia', 'REP-CANCELADO', '', 0);
 
   -- El estado del REP lo define el sistema al timbrar/cancelar (un trigger
   -- normaliza el valor en el INSERT), así que se marca la cancelación después,

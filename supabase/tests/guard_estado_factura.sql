@@ -35,14 +35,14 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-333333333331', v_org, v_cli, 'Test Cli', 'F-EST-A',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 2000, 0, 2000, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 2000, 0, 2000, 'Emitida');
   INSERT INTO public.pagos_factura
     (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio,
      monto_aplicado_factura, forma_pago, referencia, notas, diferencia_cambiaria_mxn)
   VALUES
     ('44444444-4444-4444-4444-444444444411',
      '33333333-3333-3333-3333-333333333331', v_org,
-     CURRENT_DATE, 500, 'MXN', 1, 500, 'Transferencia', 'EST-A', '', 0);
+     public.fecha_negocio_mx(), 500, 'MXN', 1, 500, 'Transferencia', 'EST-A', '', 0);
 
   -- Factura B: sin pagos (para cancelación limpia y reapertura).
   INSERT INTO public.facturas
@@ -50,7 +50,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-333333333332', v_org, v_cli, 'Test Cli', 'F-EST-B',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 1500, 0, 1500, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 1500, 0, 1500, 'Emitida');
 END
 $fixture$ LANGUAGE plpgsql;
 

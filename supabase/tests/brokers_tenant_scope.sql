@@ -49,11 +49,11 @@ BEGIN
       VALUES(tenant,'Scope cliente','scope@test.local') RETURNING id INTO cliente_id;
     INSERT INTO public.facturas(organization_id,cliente_id,cliente_nombre,numero,fecha_emision,
       fecha_vencimiento,moneda,tipo_cambio,subtotal,iva,total,estado)
-      VALUES(tenant,cliente_id,'Scope cliente','SCOPE-1',CURRENT_DATE,CURRENT_DATE+30,'MXN',1,100,0,100,'Emitida')
+      VALUES(tenant,cliente_id,'Scope cliente','SCOPE-1',public.fecha_negocio_mx(),public.fecha_negocio_mx()+30,'MXN',1,100,0,100,'Emitida')
       RETURNING id INTO factura_id;
     INSERT INTO public.pagos_factura(organization_id,factura_id,fecha_pago,monto,moneda,tipo_cambio,
       monto_aplicado_factura,forma_pago,referencia)
-      VALUES(tenant,factura_id,CURRENT_DATE,10,'MXN',1,10,'Transferencia','SCOPE') RETURNING id INTO pago_id;
+      VALUES(tenant,factura_id,public.fecha_negocio_mx(),10,'MXN',1,10,'Transferencia','SCOPE') RETURNING id INTO pago_id;
     -- Keep any commission created by the payment trigger; otherwise create a
     -- cancelled row with no seller. Do not disable triggers or foreign keys.
     SELECT id INTO comision_id FROM public.comisiones_devengadas WHERE pago_factura_id=pago_id;

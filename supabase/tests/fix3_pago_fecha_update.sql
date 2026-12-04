@@ -28,9 +28,9 @@ VALUES ('ee5ee5ee-0000-4000-8000-000000000011', 'ee5ee5ee-0000-4000-8000-0000000
 -- Factura emitida HOY (para CASO 1/2/3) y factura emitida hace 10 días (CASO 4).
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('ee5ee5ee-0000-4000-8000-000000000030', 'ee5ee5ee-0000-4000-8000-000000000010', 'FIX3-F1',
-        'ee5ee5ee-0000-4000-8000-000000000011', 1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE),
+        'ee5ee5ee-0000-4000-8000-000000000011', 1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx()),
        ('ee5ee5ee-0000-4000-8000-000000000040', 'ee5ee5ee-0000-4000-8000-000000000010', 'FIX3-F2',
-        'ee5ee5ee-0000-4000-8000-000000000011', 500, 0, 500, 'MXN', 1, 'Emitida', CURRENT_DATE - 10);
+        'ee5ee5ee-0000-4000-8000-000000000011', 500, 0, 500, 'MXN', 1, 'Emitida', public.fecha_negocio_mx() - 10);
 
 DO $$
 BEGIN
@@ -38,7 +38,7 @@ BEGIN
   BEGIN
     INSERT INTO public.pagos_factura (factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
     VALUES ('ee5ee5ee-0000-4000-8000-000000000030', 'ee5ee5ee-0000-4000-8000-000000000010',
-            CURRENT_DATE + 1, 100, 'MXN', 1, 100);
+            public.fecha_negocio_mx() + 1, 100, 'MXN', 1, 100);
     RAISE EXCEPTION 'CASO 1 FAIL: INSERT con fecha futura NO fue rechazado';
   EXCEPTION
     WHEN check_violation THEN
@@ -52,7 +52,7 @@ BEGIN
   BEGIN
     INSERT INTO public.pagos_factura (factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
     VALUES ('ee5ee5ee-0000-4000-8000-000000000030', 'ee5ee5ee-0000-4000-8000-000000000010',
-            CURRENT_DATE - 1, 100, 'MXN', 1, 100);
+            public.fecha_negocio_mx() - 1, 100, 'MXN', 1, 100);
     RAISE EXCEPTION 'CASO 3 FAIL: INSERT con fecha previa a la emisión NO fue rechazado';
   EXCEPTION
     WHEN check_violation THEN
@@ -66,14 +66,14 @@ END $$;
 -- Pago válido base para los CASO 2 y 5 (hoy == emisión).
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('ee5ee5ee-0000-4000-8000-000000000031', 'ee5ee5ee-0000-4000-8000-000000000030',
-        'ee5ee5ee-0000-4000-8000-000000000010', CURRENT_DATE, 100, 'MXN', 1, 100);
+        'ee5ee5ee-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 100, 'MXN', 1, 100);
 
 DO $$
 BEGIN
   -- CASO 2: UPDATE de fecha_pago a futura → RECHAZADO (era el bypass B3).
   BEGIN
     UPDATE public.pagos_factura
-       SET fecha_pago = CURRENT_DATE + 5
+       SET fecha_pago = public.fecha_negocio_mx() + 5
      WHERE id = 'ee5ee5ee-0000-4000-8000-000000000031';
     RAISE EXCEPTION 'CASO 2 FAIL: UPDATE de fecha_pago a futura NO fue rechazado (bypass vigente)';
   EXCEPTION
@@ -87,7 +87,7 @@ BEGIN
   -- UPDATE de fecha_pago a previa-emisión también queda cubierto.
   BEGIN
     UPDATE public.pagos_factura
-       SET fecha_pago = CURRENT_DATE - 30
+       SET fecha_pago = public.fecha_negocio_mx() - 30
      WHERE id = 'ee5ee5ee-0000-4000-8000-000000000031';
     RAISE EXCEPTION 'CASO 2b FAIL: UPDATE de fecha_pago previa a la emisión NO fue rechazado';
   EXCEPTION
@@ -104,7 +104,7 @@ BEGIN
   -- CASO 4: cobro entre emisión (hace 10 días) y hoy → permitido.
   INSERT INTO public.pagos_factura (factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
   VALUES ('ee5ee5ee-0000-4000-8000-000000000040', 'ee5ee5ee-0000-4000-8000-000000000010',
-          CURRENT_DATE - 5, 200, 'MXN', 1, 200);
+          public.fecha_negocio_mx() - 5, 200, 'MXN', 1, 200);
   RAISE NOTICE 'CASO 4 OK · cobro con fecha entre emisión y hoy permitido.';
 END $$;
 
