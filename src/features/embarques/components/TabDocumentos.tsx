@@ -10,12 +10,16 @@ import { useFocusSection } from "@/features/embarques/hooks/useFocusSection";
 import { AgregarDocumentoDialog } from "./tabDocumentos/AgregarDocumentoDialog";
 import { RechazarDocumentoDialog } from "./tabDocumentos/RechazarDocumentoDialog";
 import { DocumentoMobileCard } from "./tabDocumentos/DocumentoMobileCard";
+import { DocumentosFaltantesChecklist, DocumentosProgresoBadges } from "./tabDocumentos/DocumentosFaltantesChecklist";
+import { mensajeVacioDocumentos } from "./tabDocumentos/documentosEmptyCopy";
 import { useDocumentoColumns } from "@/features/embarques/hooks/useDocumentoColumns";
 
 interface Props {
   embarqueId: string;
   modo?: string;
   documentos: DocumentoEmbarqueRow[];
+  docsFaltantes?: string[];
+  siguienteEstado?: string | null;
   canEdit: boolean;
   uploadingDocId: string | null;
   downloadingDocId: string | null;
@@ -37,21 +41,8 @@ function nombreDelAdjunto(ruta?: string | null) {
     : nombre;
 }
 
-function DocumentosProgresoBadges({ documentos }: { documentos: DocumentoEmbarqueRow[] }) {
-  if (documentos.length === 0) return null;
-  const aplicables = documentos.filter((d) => d.estado !== "No aplica");
-  const cargados = aplicables.filter((d) => !!d.archivo).length;
-  const pendientes = aplicables.length - cargados;
-  return (
-    <>
-      <Badge variant="secondary" className="tabular-nums">{cargados}/{aplicables.length} cargados</Badge>
-      {pendientes > 0 && <Badge variant="warning" className="tabular-nums">{pendientes} pendiente(s)</Badge>}
-    </>
-  );
-}
-
 export function TabDocumentos({
-  embarqueId, modo, documentos, canEdit, uploadingDocId, downloadingDocId, deletingDocId, togglingNoAplicaDocId,
+  embarqueId, modo, documentos, docsFaltantes = [], siguienteEstado, canEdit, uploadingDocId, downloadingDocId, deletingDocId, togglingNoAplicaDocId,
   onUpload, onDownload, onDelete, onToggleNoAplica, rechazandoDocId, onRechazar,
 }: Props) {
   const [docToDelete, setDocToDelete] = useState<DocumentoEmbarqueRow | null>(null);
@@ -92,7 +83,7 @@ export function TabDocumentos({
         <CardHeader className="flex flex-col items-start gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <CardTitle ref={tituloDocumentos} tabIndex={-1}>Documentos del embarque</CardTitle>
-            <DocumentosProgresoBadges documentos={documentos} />
+            <DocumentosProgresoBadges documentos={documentos} faltantesCount={docsFaltantes.length} />
             {filtrarFaltantes && (
               <>
                 <Badge variant="outline" className="max-w-full whitespace-normal border-primary text-primary">
@@ -114,6 +105,7 @@ export function TabDocumentos({
           )}
         </CardHeader>
         <CardContent className="p-0">
+          <DocumentosFaltantesChecklist docsFaltantes={docsFaltantes} siguienteEstado={siguienteEstado} />
           <ResponsiveDataTable
             columns={columns}
             data={documentosVisibles}
@@ -127,9 +119,7 @@ export function TabDocumentos({
                 onRequestRechazo={onRechazar ? setDocToReject : undefined}
               />
             )}
-            emptyMessage={filtrarFaltantes
-              ? (documentos.length ? 'Sin documentos pendientes.' : 'Aún no hay documentos registrados.')
-              : (canEdit ? 'Sin documentos registrados. Usa "Agregar documento" para crear el primero.' : 'Sin documentos registrados')}
+            emptyMessage={mensajeVacioDocumentos(filtrarFaltantes, documentos.length, docsFaltantes.length, canEdit)}
           />
         </CardContent>
       </Card>

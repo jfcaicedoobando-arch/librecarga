@@ -21,16 +21,19 @@ const TONE_CLASSES = {
 export function DetailTabLabel({ children, count, tone = "neutral" }: Props) {
   return (
     <span className="flex items-center gap-1.5">
-      {children}
+      <span>{children}</span>
       {typeof count === "number" && count > 0 ? (
-        <span
-          className={cn(
-            "rounded-full px-1.5 text-2xs font-medium tabular-nums",
-            TONE_CLASSES[tone],
-          )}
-        >
-          {count}
-        </span>
+        <>
+          {" "}
+          <span
+            className={cn(
+              "rounded-full px-1.5 text-2xs font-medium tabular-nums",
+              TONE_CLASSES[tone],
+            )}
+          >
+            {count}
+          </span>
+        </>
       ) : null}
     </span>
   );

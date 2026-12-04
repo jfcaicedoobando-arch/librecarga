@@ -42,7 +42,7 @@ export interface CierreCheckMeta {
 }
 
 
-const cxc: CierreCheckMeta = { label: "Cuentas por cobrar al día", descripcion: "Verifica que las facturas de venta del embarque no tengan saldo pendiente. No implica un cobro si no hay facturas aplicables.", responsable: "Cobranza", ruta: buildRuta("facturacion", "cxc"), ctaLabel: "Ir a Facturación", formatDetalle: fmtCxc, fase: "cobranza", orden: 1 };
+const cxc: CierreCheckMeta = { label: "Cuentas por cobrar al día", descripcion: "Verifica que las facturas de venta del embarque no tengan saldo pendiente. No implica un cobro si no hay facturas aplicables.", responsable: "Cobranza", ruta: buildRuta("facturacion", "cxc"), ctaLabel: "Ir a Proforma", formatDetalle: fmtCxc, fase: "cobranza", orden: 1 };
 const cxp: CierreCheckMeta = { label: "Cuentas por pagar al día", descripcion: "Verifica que las facturas de proveedor del embarque no tengan saldo pendiente. No implica un pago si no hay facturas aplicables.", responsable: "Tesorero", ruta: buildRuta("costos", "cxp"), ctaLabel: "Ir a Costos", formatDetalle: fmtCxp, fase: "cobranza", orden: 3 };
 
 const docs: CierreCheckMeta = { label: "Documentos requeridos completos", responsable: "Coordinador logístico", ruta: buildRuta("documentos", "faltantes"), ctaLabel: "Ir a Documentos", formatDetalle: fmtDocs, fase: "documentos", orden: 1 };
@@ -95,7 +95,7 @@ const META: Record<string, CierreCheckMeta> = {
   },
   venta_conceptos_facturados: {
     label: "Todos los conceptos de venta facturados", responsable: "Contador",
-    ruta: buildRuta("facturacion", "venta-pendientes"), ctaLabel: "Ir a Facturación",
+    ruta: buildRuta("facturacion", "venta-pendientes"), ctaLabel: "Ir a Proforma",
     formatDetalle: fmtVentaPendientes, fase: "facturacion", orden: 1,
   },
   costo_conceptos_con_factura: {
@@ -116,8 +116,8 @@ const META: Record<string, CierreCheckMeta> = {
     descripcion:
       "Por cada pago recibido del cliente sobre una factura a crédito (PPD) el SAT exige un Complemento de Pago. Se timbra después de registrar el cobro.",
     responsable: "Contador",
-    ruta: buildRuta("facturacion", "rep-pendientes"),
-    ctaLabel: "Ir a Facturación",
+    ruta: buildRuta("facturacion", "cxc"),
+    ctaLabel: "Ir a Proforma",
     formatDetalle: fmtRepPendientes,
     fase: "cobranza",
     orden: 2,
@@ -129,8 +129,8 @@ const META: Record<string, CierreCheckMeta> = {
     descripcion:
       "Por cada pago recibido del cliente sobre una factura a crédito (PPD) el SAT exige un Complemento de Pago. Se timbra después de registrar el cobro.",
     responsable: "Contador",
-    ruta: buildRuta("facturacion", "rep-pendientes"),
-    ctaLabel: "Ir a Facturación",
+    ruta: buildRuta("facturacion", "cxc"),
+    ctaLabel: "Ir a Proforma",
     formatDetalle: fmtRepPendientes,
     fase: "cobranza",
     orden: 2,

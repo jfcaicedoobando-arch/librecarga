@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { useDocumentTitle } from "@/hooks/shared";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useDemorasBandeja } from "../hooks/useDemorasBandeja";
 import { agruparPorEmbarque, avanceDemoras, type DemoraBandeja } from "../domain/demorasBandeja";
@@ -16,6 +17,7 @@ import { RechazarDemoraDialog } from "../components/demoras/RechazarDemoraDialog
 type Filtro = "pendiente" | "autorizada" | "rechazada" | "todos";
 
 export default function DemorasPendientes() {
+  useDocumentTitle("Demoras por autorizar");
   const { isAdmin } = usePermissions();
   const { query, mutation } = useDemorasBandeja();
   const [filtro, setFiltro] = useState<Filtro>("pendiente");
@@ -58,7 +60,7 @@ export default function DemorasPendientes() {
         {grupos.length === 0 ? <Card><CardContent>{vacio}</CardContent></Card> : grupos.map((g) => <Card key={g.embarqueId}>
           <CardHeader className="flex flex-row items-center gap-2 space-y-0 pb-2">
             <CardTitle className="text-base"><Link to={`/embarques/${g.embarqueId}`} className="text-primary hover:underline">{g.expediente}</Link></CardTitle>
-            {g.cliente && <span className="text-body-sm text-muted-foreground">{g.cliente}</span>}
+            {g.cliente && !g.expediente.includes(g.cliente) && <span className="text-body-sm text-muted-foreground">{g.cliente}</span>}
             {g.pendientes > 0 && <Badge variant="warning" size="xs" className="ml-auto">{g.pendientes} pendiente(s)</Badge>}
           </CardHeader>
           <CardContent className="pt-0"><ul>{g.demoras.map((d) => fila(d, false))}</ul></CardContent>

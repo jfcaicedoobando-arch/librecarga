@@ -52,4 +52,35 @@ describe("NotificacionesPopover", () => {
     expect(screen.getByText("Sin notificaciones")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("formatea avisos de Handover sin cadenas crudas de Cliente FK ni recorte inferior", () => {
+    useNotificacionesInternas.mockReturnValue({
+      notificaciones: [
+        {
+          id: "n-1",
+          titulo: "Nuevo Handover COT-001",
+          mensaje: "Cliente: ACME | Cliente FK: No | Terrestre N/A | Laredo → Monterrey | EXW | Contenedor: N/A x1 | Peso: 0 kg | Vol: 0 m3 | Seguro: No",
+          leida: false,
+          enlace: "/cotizaciones/1",
+          created_at: "2026-12-04T06:00:00Z",
+        },
+      ],
+      noLeidas: 1,
+      isSuccess: true,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+      marcarLeida: vi.fn(),
+      marcarTodasLeidas: vi.fn(),
+      marcandoTodasLeidas: false,
+    });
+    render(
+      <MemoryRouter>
+        <TooltipProvider><NotificacionesPopover /></TooltipProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Notificaciones, 1 sin leer" }));
+    expect(screen.getByText("ACME (prospecto) · Terrestre · Laredo → Monterrey · EXW")).toBeVisible();
+    expect(screen.queryByText(/Cliente FK/i)).toBeNull();
+  });
 });

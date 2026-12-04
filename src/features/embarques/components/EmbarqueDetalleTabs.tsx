@@ -8,14 +8,8 @@ import { AlertaBorrador } from "@/features/embarques/components/_sections/Alerta
 
 import { useEmbarqueDetalleTabsData } from "@/features/embarques/hooks/useEmbarqueDetalleTabsData";
 import { useContenedoresEmbarque } from "@/features/embarques/hooks/useContenedoresEmbarque";
-import {
-  monedasExtranjerasActivas,
-  tieneContenedorOperativo,
-} from "@/features/embarques/domain/pnlPresentacion";
-import type {
-  EmbarqueDetalleTabsProps,
-  PnlView,
-} from "./_sections/embarqueDetalleTabsTypes";
+import { monedasExtranjerasActivas, tieneContenedorOperativo } from "@/features/embarques/domain/pnlPresentacion";
+import type { EmbarqueDetalleTabsProps, PnlView } from "./_sections/embarqueDetalleTabsTypes";
 import { PnlViewSelector } from "./_sections/PnlViewSelector";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { EDITAR_DOCUMENTOS_EMBARQUE } from "@/lib/access/permissionMatrix.operaciones";
@@ -25,6 +19,7 @@ import { useGarantiasContenedor } from "@/features/embarques/hooks/useGarantiasC
 import { useDocsFaltantesParaEstado } from "@/features/embarques/hooks/useDocsFaltantesParaEstado";
 import { getSiguienteEstado } from "@/features/embarques/hooks/useEmbarqueEstadoActions.helpers";
 import { useValidacionCierre } from "@/features/embarques/hooks/useCierreEmbarque";
+import { sincronizarCheckDocumentosCierre } from "@/features/embarques/utils/cierreDocsSync";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
 
 const TabResumen = lazy(() => import("./TabResumen").then((m) => ({ default: m.TabResumen })));
@@ -86,12 +81,13 @@ export function EmbarqueDetalleTabs({
   const { conceptosVenta, conceptosCosto, documentos, facturas, financials, query } =
     useEmbarqueDetalleTabsData(embarque, activeTab);
   const { mostrarGarantias, permitePnlContenedor } = useOpcionesContenedor(embarqueId, esMaritimo, activeTab);
-  const { faltantes: docsFaltantes } = useDocsFaltantesParaEstado(embarqueId, getSiguienteEstado(estadoVisual));
+  const siguienteEstado = getSiguienteEstado(estadoVisual);
+  const { faltantes: docsFaltantes } = useDocsFaltantesParaEstado(embarqueId, siguienteEstado);
   const { data: cierreCheck } = useValidacionCierre(embarqueId);
   const pendientes = useMemo(() => ({
     documentos: docsFaltantes.length,
-    cierre: cierreCheck?.cerrado ? 0 : (cierreCheck?.checks ?? []).filter((c) => !c.ok).length,
-  }), [docsFaltantes.length, cierreCheck]);
+    cierre: cierreCheck?.cerrado ? 0 : sincronizarCheckDocumentosCierre(cierreCheck?.checks ?? [], docsFaltantes).filter((c) => !c.ok).length,
+  }), [docsFaltantes, cierreCheck]);
   const folio = labelExpediente(embarque.expediente, embarque.id, embarque.estado);
   const monedasExtranjeras = useMemo(
     () => monedasExtranjerasActivas(conceptosVenta, conceptosCosto),
@@ -120,7 +116,7 @@ export function EmbarqueDetalleTabs({
         </TabsContent>
 
         <TabsContent value="documentos">
-          <TabDocumentos embarque={embarque} documentos={documentos} canEdit={canEditDocumentos} />
+          <TabDocumentos embarque={embarque} documentos={documentos} docsFaltantes={docsFaltantes} siguienteEstado={siguienteEstado} canEdit={canEditDocumentos} />
         </TabsContent>
         {/* v13.347.0 — Costos y facturas de proveedor fusionados: el buzón CxP vive
             junto a los conceptos de costo que documenta. */}
@@ -185,6 +181,7 @@ export function EmbarqueDetalleTabs({
             modo={embarque.modo}
             expediente={embarque.expediente || ""}
             docsRequeridos={documentos.filter((d) => d.estado !== "No aplica").length}
+            docsFaltantes={docsFaltantes}
           />
         </TabsContent>
 

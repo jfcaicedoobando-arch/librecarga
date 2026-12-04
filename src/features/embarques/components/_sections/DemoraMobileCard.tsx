@@ -23,6 +23,16 @@ interface Props {
   tiposContenedor: TipoContenedorCatalogo[];
 }
 
+function DemoraContenedorTitulo({ label, tipo }: { label: string; tipo: string }) {
+  const mostrarTipo = tipo && tipo !== "—";
+  return (
+    <div className="flex flex-wrap items-baseline">
+      <span className="font-mono font-medium text-body">{label}</span>
+      {mostrarTipo && <span className="text-body-sm text-muted-foreground">{" · "}{tipo}</span>}
+    </div>
+  );
+}
+
 export function DemoraMobileCard({
   row, canEdit, hasDraft, savingId, valorActual, setDraft, guardar, tiposContenedor,
 }: Props) {
@@ -31,16 +41,12 @@ export function DemoraMobileCard({
   const diasLibres = (valorActual(row, "dias_libres_override") as number | null) ?? null;
   const isSavingThis = savingId === row.id;
   const labelCont = etiquetaContenedor(row);
+  const tipoNombre = resolveTipoContenedorNombre(row.tipo_contenedor, tiposContenedor);
 
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="font-mono font-medium text-body">{labelCont}</p>
-          <p className="text-body-sm text-muted-foreground">
-            {resolveTipoContenedorNombre(row.tipo_contenedor, tiposContenedor)}
-          </p>
-        </div>
+        <DemoraContenedorTitulo label={labelCont} tipo={tipoNombre} />
         <EstadoDemoraCell descarga={descarga} devolucion={devolucion} diasLibres={diasLibres} />
       </div>
 
