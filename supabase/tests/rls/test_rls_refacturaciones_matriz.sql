@@ -81,10 +81,10 @@ BEGIN
 
   -- fac_a lleva UUID fiscal: T10-T12 le registran un REP y el guard
   -- `LC_REP_FACTURA_SIN_TIMBRAR` exige factura timbrada.
-  INSERT INTO public.facturas(id, organization_id, cliente_id, numero, moneda, subtotal, iva, total, estado, uuid_fiscal) VALUES
-    (fac_a, org_a, cli_a, 'S05-A-1', 'MXN', 1000, 160, 1160, 'Emitida', gen_random_uuid()::text),
-    (fac_a2, org_a, cli_a, 'S05-A-2', 'MXN', 1000, 160, 1160, 'Emitida', NULL),
-    (fac_b, org_b, cli_b, 'S05-B-1', 'MXN', 1000, 160, 1160, 'Emitida', NULL);
+  INSERT INTO public.facturas(id, organization_id, cliente_id, numero, moneda, subtotal, iva, total, estado, uuid_fiscal, fecha_emision, fecha_vencimiento) VALUES
+    (fac_a, org_a, cli_a, 'S05-A-1', 'MXN', 1000, 160, 1160, 'Emitida', gen_random_uuid()::text, public.fecha_negocio_mx(), public.fecha_negocio_mx()),
+    (fac_a2, org_a, cli_a, 'S05-A-2', 'MXN', 1000, 160, 1160, 'Emitida', NULL, public.fecha_negocio_mx(), public.fecha_negocio_mx()),
+    (fac_b, org_b, cli_b, 'S05-B-1', 'MXN', 1000, 160, 1160, 'Emitida', NULL, public.fecha_negocio_mx(), public.fecha_negocio_mx());
 
 
   -- Caso existente de org A, creado como postgres para probar UPDATE/SELECT.
