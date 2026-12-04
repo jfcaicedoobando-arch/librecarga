@@ -1,4 +1,4 @@
-import { calcularUtilidad, roundMoney } from "@/lib/financial/financialUtils";
+import { calcularMargen, calcularUtilidad, roundMoney } from "@/lib/financial/financialUtils";
 import { calcularAlertasPnl } from "./pnlAlertas";
 import type { PnlEmbarque } from "./pnlTipos";
 
@@ -15,7 +15,7 @@ export function proyectarPnl(data: PnlEmbarque, estadoEmbarque?: string | null) 
   const ventaPresup = roundMoney(data.venta.presupuestada_mxn);
   const costoPresup = roundMoney(data.costo.presupuestado_mxn);
   const utilidadPresup = calcularUtilidad(ventaPresup, costoPresup);
-  const margenPresup = ventaPresup > 0 ? (utilidadPresup / ventaPresup) * 100 : 0;
+  const margenPresup = ventaPresup > 0 ? calcularMargen(ventaPresup, costoPresup) : 0;
 
 
   const costos = evaluarCostos(data, costoReal !== null);

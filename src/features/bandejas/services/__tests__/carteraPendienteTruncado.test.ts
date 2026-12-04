@@ -69,4 +69,27 @@ describe("fetchCarteraPendiente — señal de truncamiento", () => {
     await expect(fetchCarteraPendiente()).rejects.toMatchObject({ message: "fiscal offline" });
   });
 
+  it("excluye facturas PUE que ya tienen un pago activo registrado y conserva PUE sin pago y PPD parcial", async () => {
+    mock.setRpcResult("cartera_pendiente", {
+      data: [
+        { ...fila(1), pagado: 100, saldo: 0.01 },
+        { ...fila(2), pagado: 0, saldo: 100 },
+        { ...fila(3), pagado: 50, saldo: 50 },
+      ],
+      error: null,
+    });
+    mock.setRpcResult("cartera_pendiente_total", { data: 3, error: null });
+    mock.setTableResult("facturas", {
+      data: [
+        { id: "f-1", metodo_pago: "PUE", uuid_fiscal: "u1" },
+        { id: "f-2", metodo_pago: "PUE", uuid_fiscal: "u2" },
+        { id: "f-3", metodo_pago: "PPD", uuid_fiscal: "u3" },
+      ],
+      error: null,
+    });
+    const r = await fetchCarteraPendiente();
+    expect(r.rows.map((row) => row.factura_id)).toEqual(["f-2", "f-3"]);
+    expect(r.total).toBe(2);
+  });
+
 });

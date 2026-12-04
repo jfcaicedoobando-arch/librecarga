@@ -16,7 +16,7 @@ export function textoConteoAprobacion(consulta: ConsultaAprobacion) {
 export function sumarFacturasPorMoneda(rows: readonly FacturaCxP[]) {
   const totales = { MXN: 0, USD: 0, EUR: 0 };
   for (const factura of rows) {
-    totales[factura.moneda] += Number(factura.total ?? 0);
+    totales[factura.moneda] += Number(factura.saldo ?? factura.total ?? 0);
   }
   return totales;
 }

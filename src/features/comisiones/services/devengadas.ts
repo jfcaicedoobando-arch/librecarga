@@ -111,7 +111,7 @@ export async function fetchComisionesDevengadas(
     vendedora_nombre: r.vendedora_id ? (nombres[r.vendedora_id] ?? null) : null,
     factura_numero: r.facturas?.numero ?? null,
     cliente_nombre: r.facturas?.cliente_nombre ?? null,
-    expediente: r.facturas?.expediente ?? null,
+    expediente: r.facturas?.expediente?.trim() || null,
     monto_cobrado_mxn: comisionSinEmbarque(r)
       ? cobroSinEmbarqueMxn(r.pago, r.facturas?.moneda)
       : Number(r.monto_cobrado_mxn),
@@ -124,12 +124,26 @@ export async function fetchComisionesDevengadas(
     created_at: r.created_at,
   }));
 
-  if (filtros.periodo) {
+  const filtradas = filtros.periodo
     // A11: el periodo se compara en zona CDMX; `.slice(0,7)` usaba el mes UTC
     // y entre 18:00–23:59 CDMX clasificaba la comisión en el mes equivocado.
-    return rows.filter((r) => ymMx(new Date(r.created_at)) === filtros.periodo);
-  }
-  return rows;
+    ? rows.filter((r) => ymMx(new Date(r.created_at)) === filtros.periodo)
+    : rows;
+
+  const canceladasVistas = new Set<string>();
+  return filtradas.filter((r) => {
+    if (r.estado !== "Cancelada") return true;
+    const key = [
+      r.factura_id,
+      r.vendedora_id ?? "",
+      r.monto_cobrado_mxn ?? "null",
+      r.comision_mxn,
+      r.nota ?? "",
+    ].join("|");
+    if (canceladasVistas.has(key)) return false;
+    canceladasVistas.add(key);
+    return true;
+  });
 }
 
 export interface KPIsComisiones {

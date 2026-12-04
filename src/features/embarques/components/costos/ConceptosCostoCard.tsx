@@ -81,7 +81,7 @@ export function ConceptosCostoCard({
       .map(([nombre, filas]) => ({
         nombre,
         filas,
-        vinculado: filas.every((f) => Boolean(rawById.get(f.concepto_costo_id)?.proveedor_id)),
+        vinculado: filas.every((f) => Boolean(rawById.get(f.concepto_costo_id)?.proveedor_id ?? f.proveedor_id)),
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   }, [filasFiltradas, rawById]);

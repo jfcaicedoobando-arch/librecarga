@@ -3,6 +3,7 @@ import { useState } from "react";
 import { HandCoins, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/shared/Hint";
 import { formatCurrency } from "@/lib/formatters";
 import { formatDate } from "@/lib/formatters/dates";
 import { useAnticiposDisponibles } from "@/features/anticipos-proveedor/hooks/useAnticiposDisponibles";
@@ -14,11 +15,24 @@ interface Props {
   proveedorId: string;
   proveedorNombre: string;
   canEdit: boolean;
+  deshabilitarRegistro?: boolean;
+  motivoDeshabilitado?: string;
 }
 
-export function ProveedorAnticiposCard({ proveedorId, proveedorNombre, canEdit }: Props) {
+export function ProveedorAnticiposCard({
+  proveedorId,
+  proveedorNombre,
+  canEdit,
+  deshabilitarRegistro = false,
+  motivoDeshabilitado,
+}: Props) {
   const [open, setOpen] = useState(false);
   const { data: anticipos, porMoneda, isLoading, isError, isFetching, refetch } = useAnticiposDisponibles(proveedorId);
+  const botonRegistrar = (
+    <Button size="sm" variant="outline" disabled={deshabilitarRegistro} onClick={() => setOpen(true)}>
+      <Plus className="mr-2 h-4 w-4" /> Registrar anticipo
+    </Button>
+  );
 
   return (
     <>
@@ -29,9 +43,11 @@ export function ProveedorAnticiposCard({ proveedorId, proveedorNombre, canEdit }
             Saldo a favor (anticipos)
           </CardTitle>
           {canEdit && (
-            <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" /> Registrar anticipo
-            </Button>
+            deshabilitarRegistro && motivoDeshabilitado ? (
+              <Hint label={motivoDeshabilitado}>
+                <span className="inline-flex">{botonRegistrar}</span>
+              </Hint>
+            ) : botonRegistrar
           )}
         </CardHeader>
         <CardContent className="space-y-4">

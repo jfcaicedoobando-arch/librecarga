@@ -1064,5 +1064,13 @@
       "0134_close_remaining_secdef_rpcs.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0135_pnl_y_demoras_consistencia.sql",
+    "sha256": "1d9d10b88cb92f35dd01718ea828c0bd446f31db06c4547f1e151f4fee1d9876",
+    "replays": [
+      "0135_pnl_y_demoras_consistencia.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

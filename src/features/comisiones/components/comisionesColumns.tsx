@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import {
   statusColumn,
@@ -40,7 +41,7 @@ export function buildComisionesColumns(): ColumnDef<ComisionDevengada, unknown>[
     {
       id: "expediente", header: "Expediente",
       meta: { width: COL_W.monto, className: "font-mono text-xs" },
-      cell: ({ row }) => row.original.expediente ?? "—",
+      cell: ({ row }) => row.original.expediente?.trim() || "—",
     },
     {
       id: "cliente", header: "Cliente",
@@ -101,7 +102,16 @@ export function buildComisionesColumns(): ColumnDef<ComisionDevengada, unknown>[
         domain: "comision",
         accessor: (c) => c.estado,
       }),
-      sortFn: sortByString<ComisionDevengada>((c) => c.estado),
+      cell: (ctx) => {
+        if (comisionSinEmbarque(ctx.row.original)) {
+          return <Badge variant="secondary">Sin calcular</Badge>;
+        }
+        const base = statusColumn<ComisionDevengada>({
+          id: "estado", header: "Estado", domain: "comision", accessor: (c) => c.estado,
+        });
+        return typeof base.cell === "function" ? base.cell(ctx) : ctx.row.original.estado;
+      },
+      sortFn: sortByString<ComisionDevengada>((c) => (comisionSinEmbarque(c) ? "Sin calcular" : c.estado)),
       meta: { width: COL_W.fecha },
     },
     {

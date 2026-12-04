@@ -43,4 +43,18 @@ describe("47 · lectura de comisiones manuales", () => {
     expect(rows.map((r) => r.monto_cobrado_mxn)).toEqual([100, 90]);
     expect(rows.map((r) => r.nota)).toEqual(["Calculada", "Histórico"]);
   });
+
+  it("colapsa filas Cancelada duplicadas para la misma factura y normaliza expediente vacío a null", async () => {
+    mock.setTableResult("comisiones_devengadas", {
+      data: [
+        { ...base, id: "c-dup-1", factura_id: "f1", estado: "Cancelada", comision_mxn: 0, monto_cobrado_mxn: 0, nota: "Anulada", facturas: { ...base.facturas, expediente: "   " } },
+        { ...base, id: "c-dup-2", factura_id: "f1", estado: "Cancelada", comision_mxn: 0, monto_cobrado_mxn: 0, nota: "Anulada", facturas: { ...base.facturas, expediente: "" } },
+      ],
+      error: null,
+    });
+    const rows = await fetchComisionesDevengadas();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe("c-dup-1");
+    expect(rows[0].expediente).toBeNull();
+  });
 });

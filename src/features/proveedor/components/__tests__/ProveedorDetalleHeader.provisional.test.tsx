@@ -49,7 +49,15 @@ beforeEach(() => {
   mocks.state.role = "admin";
   mocks.state.error = null;
   mocks.state.columns = [];
-  mocks.state.row = { id: "proveedor-provisional", nombre: "Agente nuevo", estado_alta: "provisional" };
+  mocks.state.row = {
+    id: "proveedor-provisional",
+    nombre: "Agente nuevo",
+    estado_alta: "provisional",
+    rfc: "XEXX010101000",
+    contacto: "Ana López",
+    email: "ana@agente.test",
+    clabe: "012345678901234567",
+  };
 });
 
 function renderHeader(proveedor: Proveedor, canEdit = true) {
@@ -133,6 +141,13 @@ describe("detalle de proveedor provisional desde su proyección real", () => {
     expect(screen.getByText(/Provisional.*pendiente de Contabilidad/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Aprobar como proveedor" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it("deshabilita 'Aprobar como proveedor' cuando faltan RFC, contacto, correo o datos bancarios", async () => {
+    mocks.state.role = "contador";
+    mocks.state.row = { id: "proveedor-provisional", nombre: "Agente nuevo", estado_alta: "provisional" };
+    renderHeader(await cargarProveedor());
+    expect(screen.getByRole("button", { name: "Aprobar como proveedor" })).toBeDisabled();
   });
 
   it("propaga errores de consulta en lugar de fabricar un proveedor aprobado", async () => {

@@ -157,8 +157,9 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0132_broker_helpers_service_role_only.sql",
       "0133_close_exposed_secdef_rpcs.sql",
       "0134_close_remaining_secdef_rpcs.sql",
+      "0135_pnl_y_demoras_consistencia.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(112);
+    expect(readIsolatedDrizzleReplay().size).toBe(113);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

@@ -18,8 +18,15 @@ describe("47 · presentación de cobro y comisión independientes", () => {
     const cells = renderRow(row);
     expect(cells.getByText("MXN 116.00")).toBeInTheDocument();
     expect(cells.getAllByText("No calculada")).toHaveLength(2);
+    expect(cells.getByText("Sin calcular")).toBeInTheDocument();
+    expect(cells.queryByText("Devengada")).not.toBeInTheDocument();
     expect(cells.getAllByText("Sin embarque asociado").length).toBeGreaterThan(0);
     expect(cells.queryByText("MXN 0.00")).not.toBeInTheDocument();
+  });
+
+  it("muestra '—' cuando el expediente es cadena vacía", () => {
+    const cells = renderRow({ ...row, expediente: "   " });
+    expect(cells.getAllByText("—").length).toBeGreaterThan(0);
   });
   it("muestra No calculado cuando el equivalente cobrado MXN es desconocido", () => {
     const cells = renderRow({ ...row, monto_cobrado_mxn: null });

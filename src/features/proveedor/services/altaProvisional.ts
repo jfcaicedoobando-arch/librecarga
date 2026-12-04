@@ -48,3 +48,35 @@ export const ROLES_APRUEBAN_PROVEEDOR = ["admin", "admin_org", "contador"] as co
 export function puedeAprobarProveedor(rol: string | null | undefined): boolean {
   return (ROLES_APRUEBAN_PROVEEDOR as readonly string[]).includes(rol ?? "");
 }
+
+export interface DatosAprobacionProveedor {
+  rfc?: string | null;
+  contacto?: string | null;
+  email?: string | null;
+  clabe?: string | null;
+  swift_bic?: string | null;
+  iban?: string | null;
+}
+
+/**
+ * Campos requeridos antes de aprobar un proveedor provisional o registrarle
+ * anticipos (espejo exacto de `aprobar_proveedor_provisional`).
+ */
+export function datosFaltantesAprobacionProveedor(p: DatosAprobacionProveedor): string[] {
+  const faltan: string[] = [];
+  if (!p.rfc?.trim()) faltan.push("RFC / Tax ID");
+  if (!p.contacto?.trim()) faltan.push("Contacto");
+  if (!p.email?.trim()) faltan.push("Correo");
+  if (!p.clabe?.trim() && !p.swift_bic?.trim() && !p.iban?.trim()) {
+    faltan.push("Datos bancarios (CLABE, SWIFT o IBAN)");
+  }
+  return faltan;
+}
+
+export function motivoBloqueoAnticipoProvisional(
+  p: DatosAprobacionProveedor & { estado_alta?: string | null },
+): string | undefined {
+  if (p.estado_alta !== "provisional") return undefined;
+  const faltan = datosFaltantesAprobacionProveedor(p);
+  return faltan.length > 0 ? `Completa datos fiscales y bancarios: ${faltan.join(", ")}.` : undefined;
+}

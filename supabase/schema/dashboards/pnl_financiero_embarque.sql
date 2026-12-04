@@ -504,7 +504,8 @@ END credit132_convert_base;
     SELECT pf.* INTO _cov_invoice FROM public.proveedor_facturas pf
       WHERE pf.id = _cov_policy.proveedor_factura_id
         AND pf.organization_id = _cov_org
-        AND pf.deleted_at IS NULL AND pf.estado::text NOT IN ('Borrador','Cancelada');
+        AND pf.deleted_at IS NULL AND pf.estado::text NOT IN ('Borrador','Cancelada')
+        AND COALESCE(pf.estado_aprobacion::text, 'pendiente') <> 'rechazada';
     IF NOT FOUND THEN EXIT exact_coverage; END IF;
     IF _cov_invoice.subtotal IS NULL
       OR _cov_invoice.subtotal::text IN ('NaN','Infinity','-Infinity') THEN
@@ -631,6 +632,7 @@ END credit132_convert_base;
   -- ETA/ETD, por lo que el presupuesto cambiaba al mover la ETA.
   cv AS (
     SELECT lower(trim(coalesce(descripcion,'(sin concepto)'))) AS concepto,
+           trim(coalesce(nullif(descripcion,''),'(sin concepto)')) AS etiqueta,
            moneda::text AS moneda, coalesce(total,0)::numeric AS monto,
            CASE WHEN UPPER(moneda::text) = 'EUR' THEN NULLIF(_tc_eur,0) ELSE NULLIF(_tc_usd,0) END AS tc_doc
     FROM public.conceptos_venta
@@ -638,6 +640,7 @@ END credit132_convert_base;
   ),
   cc AS (
     SELECT lower(trim(coalesce(concepto,'(sin concepto)'))) AS concepto,
+           trim(coalesce(nullif(concepto,''),'(sin concepto)')) AS etiqueta,
            moneda::text AS moneda, coalesce(monto,0)::numeric AS monto,
            proveedor_id, coalesce(proveedor_nombre,'(sin proveedor)') AS proveedor_nombre,
            CASE WHEN UPPER(moneda::text) = 'EUR' THEN NULLIF(_tc_eur,0) ELSE NULLIF(_tc_usd,0) END AS tc_doc
@@ -645,7 +648,7 @@ END credit132_convert_base;
     WHERE embarque_id = _embarque_id AND deleted_at IS NULL
   ),
   seg AS (
-    SELECT 'seguro de carga'::text AS concepto, moneda::text AS moneda,
+    SELECT 'seguro de carga'::text AS concepto, 'Seguro de carga'::text AS etiqueta, moneda::text AS moneda,
            coalesce(prima,0)::numeric AS monto,
            NULL::uuid AS proveedor_id, aseguradora AS proveedor_nombre,
            CASE WHEN UPPER(moneda::text) = 'EUR' THEN NULLIF(_tc_eur,0) ELSE NULLIF(_tc_usd,0) END AS tc_doc
@@ -686,6 +689,7 @@ END credit132_convert_base;
     FROM public.proveedor_facturas pf
     WHERE pf.deleted_at IS NULL AND pf.organization_id = _org
       AND pf.estado::text NOT IN ('Borrador','Cancelada')
+      AND COALESCE(pf.estado_aprobacion::text, 'pendiente') <> 'rechazada'
       AND (pf.embarque_id = _embarque_id OR EXISTS (
         SELECT 1 FROM public.proveedor_facturas_conceptos pfc
         JOIN public.conceptos_costo cc ON cc.id = pfc.concepto_costo_id
@@ -695,6 +699,7 @@ END credit132_convert_base;
   pf_asignaciones AS (
     SELECT pfc.proveedor_factura_id AS factura_id, cc.embarque_id,
            lower(trim(coalesce(nullif(pfc.descripcion,''),cc.concepto,'(sin concepto)'))) AS concepto,
+           trim(coalesce(nullif(pfc.descripcion,''),nullif(cc.concepto,''),'(sin concepto)')) AS etiqueta,
            pfc.monto * coalesce(nullif(pfc.cantidad,0),1) AS monto,
            coalesce(nullif(pfc.cantidad,0),1) AS cantidad_efectiva
     FROM public.proveedor_facturas_conceptos pfc
@@ -760,19 +765,20 @@ END credit132_convert_base;
   pf_detalle AS (
     -- Allocated lines replace fiscal lines, and never include budget adjustments.
     -- Apply the same cap as the headline; partial allocations are not expanded.
-    SELECT pf.id, a.concepto, pf.moneda, pf.tc_doc,
+    SELECT pf.id, a.concepto, a.etiqueta, pf.moneda, pf.tc_doc,
            a.monto * pf.base_gravable / greatest(pf.base_gravable,pf.asignado) AS monto
     FROM pf JOIN pf_asignaciones a ON a.factura_id = pf.id
     WHERE a.embarque_id = _embarque_id
     UNION ALL
     -- Fiscal monto is a unit amount: quantity is applied exactly once.
     SELECT pf.id, lower(trim(coalesce(nullif(pfc.descripcion,''),'(sin concepto)'))),
+           trim(coalesce(nullif(pfc.descripcion,''),'(sin concepto)')),
            pf.moneda, pf.tc_doc, pfc.monto * coalesce(nullif(pfc.cantidad,0),1)
     FROM pf JOIN public.proveedor_facturas_conceptos pfc ON pfc.proveedor_factura_id = pf.id
     WHERE pf.asignado = 0 AND pfc.concepto_costo_id IS NULL
     UNION ALL
     -- Reconcile missing/partial fiscal detail explicitly to the document base.
-    SELECT pf.id, '(factura completa / base sin detalle)'::text, pf.moneda, pf.tc_doc,
+    SELECT pf.id, '(factura completa / base sin detalle)'::text, '(factura completa / base sin detalle)'::text, pf.moneda, pf.tc_doc,
            pf.base_gravable - coalesce((SELECT sum(pfc.monto * coalesce(nullif(pfc.cantidad,0),1))
              FROM public.proveedor_facturas_conceptos pfc
              WHERE pfc.proveedor_factura_id = pf.id AND pfc.concepto_costo_id IS NULL),0)
@@ -864,38 +870,38 @@ END credit132_convert_base;
     'utilidad_mxn', NULL,
     'por_concepto', (
       SELECT coalesce(jsonb_agg(row_to_json(x) ORDER BY x.real_mxn DESC NULLS LAST, x.presupuestada_mxn DESC), '[]'::jsonb) FROM (
-        SELECT concepto,
+        SELECT coalesce(max(etiqueta), concepto) AS concepto,
                coalesce(sum(presup),0) AS presupuestada_mxn,
                CASE WHEN count(*) FILTER (WHERE real IS NULL)>0 THEN NULL
                  ELSE coalesce(sum(real),0) END AS real_mxn
         FROM (
-          SELECT concepto,
+          SELECT concepto, etiqueta,
                  public.a_mxn(monto, moneda, tc_doc, tc_doc) AS presup,
                  0::numeric AS real FROM cv
           UNION ALL
-          SELECT d.key, 0::numeric, (d.value #>> '{}')::numeric
+          SELECT d.key, NULL::text, 0::numeric, (d.value #>> '{}')::numeric
           FROM jsonb_each(_detail_data) d
         ) u GROUP BY concepto
       ) x
     ),
     'por_concepto_costo', (
       SELECT coalesce(jsonb_agg(row_to_json(x) ORDER BY (x.presupuestado_mxn + x.real_mxn) DESC), '[]'::jsonb) FROM (
-        SELECT concepto,
+        SELECT coalesce(max(etiqueta), concepto) AS concepto,
                coalesce(sum(presup),0) AS presupuestado_mxn,
                coalesce(sum(real),0) AS real_mxn
         FROM (
-          SELECT concepto,
+          SELECT concepto, etiqueta,
                  public.a_mxn(monto, moneda, tc_doc, tc_doc) AS presup,
                  0::numeric AS real FROM cc
           UNION ALL
-          SELECT concepto, 0::numeric, public.a_mxn(monto, moneda, tc_doc, tc_doc)
+          SELECT concepto, etiqueta, 0::numeric, public.a_mxn(monto, moneda, tc_doc, tc_doc)
           FROM pf_detalle WHERE monto <> 0
           UNION ALL
-          SELECT '(nota de crédito proveedor)'::text, 0::numeric,
+          SELECT '(nota de crédito proveedor)'::text, '(nota de crédito proveedor)'::text, 0::numeric,
                  -pnc.base_mxn
           FROM pnc JOIN pf ON pf.id = pnc.proveedor_factura_id
           UNION ALL
-          SELECT concepto, 0::numeric,
+          SELECT concepto, etiqueta, 0::numeric,
                  public.a_mxn(monto, moneda, tc_doc, tc_doc)
           FROM seg
         ) u GROUP BY concepto

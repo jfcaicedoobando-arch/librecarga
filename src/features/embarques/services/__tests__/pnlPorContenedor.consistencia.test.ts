@@ -33,11 +33,23 @@ describe("P&L por contenedor — encabezado vs desglose", () => {
 
     const sumaVenta = hijos.reduce((acc, f) => acc + f.ventaTotal, 0);
     const sumaCosto = hijos.reduce((acc, f) => acc + f.costoTotal, 0);
+    const sumaVentaDirecta = hijos.reduce((acc, f) => acc + f.ventaDirecta, 0);
+    const sumaVentaProrrateada = hijos.reduce((acc, f) => acc + f.ventaProrrateada, 0);
+    const sumaCostoDirecto = hijos.reduce((acc, f) => acc + f.costoDirecto, 0);
+    const sumaCostoProrrateado = hijos.reduce((acc, f) => acc + f.costoProrrateado, 0);
 
     expect(Number(sumaVenta.toFixed(2))).toBe(total.ventaTotal);
     expect(Number(sumaCosto.toFixed(2))).toBe(total.costoTotal);
+    expect(Number(sumaVentaDirecta.toFixed(2))).toBe(total.ventaDirecta);
+    expect(Number(sumaVentaProrrateada.toFixed(2))).toBe(total.ventaProrrateada);
+    expect(Number(sumaCostoDirecto.toFixed(2))).toBe(total.costoDirecto);
+    expect(Number(sumaCostoProrrateado.toFixed(2))).toBe(total.costoProrrateado);
     // El total del embarque es la suma bruta de conceptos, sin fuga de residuos.
+    expect(total.ventaDirecta).toBe(1000);
+    expect(total.ventaProrrateada).toBe(100);
     expect(total.ventaTotal).toBe(1100);
+    expect(total.costoDirecto).toBe(500);
+    expect(total.costoProrrateado).toBe(100);
     expect(total.costoTotal).toBe(600);
     expect(total.utilidad).toBe(500);
   });
