@@ -2,6 +2,8 @@
  * Demoras que esperan autorización de un administrador. La base de datos marca
  * cada demora nueva como `pendiente`; aquí sólo se reúnen para mostrarlas.
  */
+import { formatearDescripcionDemora } from "./demorasBandeja";
+
 export type TipoConceptoDemora = "costo" | "venta";
 
 export interface FilaConAutorizacion {
@@ -29,11 +31,11 @@ export function demorasPendientes(
 ): DemoraPendiente[] {
   return [
     ...costos.filter(esDemoraPendiente).map((c) => ({
-      id: c.id, tipo: "costo" as const, descripcion: c.concepto ?? "Demora",
+      id: c.id, tipo: "costo" as const, descripcion: formatearDescripcionDemora(c.concepto),
       monto: Number(c.monto ?? 0), moneda: c.moneda ?? "MXN",
     })),
     ...ventas.filter(esDemoraPendiente).map((v) => ({
-      id: v.id, tipo: "venta" as const, descripcion: v.descripcion ?? "Demora",
+      id: v.id, tipo: "venta" as const, descripcion: formatearDescripcionDemora(v.descripcion),
       monto: Number(v.total ?? 0), moneda: v.moneda ?? "MXN",
     })),
   ];

@@ -128,7 +128,12 @@ export function calcularReglasNoAplica(
   }
 
   if (opciones.sinRequisitosDocumentales === true) {
-    marcar(noAplica, checks, (c) => c.regla === "docs_completos", MOTIVO_SIN_REQUISITOS_DOCUMENTALES);
+    marcar(
+      noAplica,
+      checks,
+      (c) => (c.regla === "docs_completos" || c.regla === "documentos_completos") && c.ok,
+      MOTIVO_SIN_REQUISITOS_DOCUMENTALES,
+    );
   }
 
   marcarCxc(noAplica, checks);

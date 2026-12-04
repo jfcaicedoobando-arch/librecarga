@@ -16,9 +16,14 @@ export interface GlobalSearchRpcRow {
 export async function buscarGlobal(
   termino: string,
   limite = 5,
+  signal?: AbortSignal,
 ): Promise<GlobalSearchRpcRow[]> {
-  if (!termino.trim()) return [];
-  const { data, error } = await supabase.rpc("busqueda_global", { termino, limite });
+  if (!termino.trim() || signal?.aborted) return [];
+  const query = supabase.rpc("busqueda_global", { termino, limite });
+  const { data, error } = await (signal && typeof query?.abortSignal === "function"
+    ? query.abortSignal(signal)
+    : query);
+  if (signal?.aborted) return [];
   if (error) {
     // El ámbito es el módulo; el error va como dato para que Sentry reciba su
     // mensaje y código reales (antes llegaba como `[object Object]`).

@@ -41,6 +41,7 @@ const TABS_LEGACY: Record<string, (typeof TABS_VALIDOS)[number]> = {
   "pnl-contenedor": "pnl",
   "demoras": "garantias",
   "facturas-entrantes": "costos",
+  "proforma": "facturacion",
 };
 
 /**

@@ -17,6 +17,7 @@ import {
   useNotificacionesInternas,
   type NotificacionInterna,
 } from "@/features/notificaciones/hooks/useNotificacionesInternas";
+import { formatNotificacionMensaje } from "@/features/notificaciones/domain/formatNotificacionMensaje";
 
 export function NotificacionesPopover() {
   const navigate = useNavigate();
@@ -70,7 +71,8 @@ export function NotificacionesPopover() {
 
       <PopoverContent
         align="end"
-        className="w-[min(22rem,calc(100vw-24px))] p-0"
+        collisionPadding={12}
+        className="flex max-h-[min(28rem,calc(100dvh-5rem))] w-[min(22rem,calc(100vw-24px))] flex-col overflow-hidden p-0"
         aria-labelledby={headingId}
         onOpenAutoFocus={(event) => {
           if (!headerRef.current) return;
@@ -78,7 +80,7 @@ export function NotificacionesPopover() {
           headerRef.current.focus();
         }}
       >
-        <div ref={headerRef} tabIndex={-1} className="border-b px-3 py-2">
+        <div ref={headerRef} tabIndex={-1} className="shrink-0 border-b px-3 py-2">
           <SectionHeading
             as="h3"
             id={headingId}
@@ -101,7 +103,7 @@ export function NotificacionesPopover() {
             Notificaciones
           </SectionHeading>
         </div>
-        <div className="max-h-96 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
           {isError && (
             <ErrorStateInline
               title="No pudimos cargar las notificaciones"
@@ -140,7 +142,7 @@ export function NotificacionesPopover() {
                         </div>
                         <div id={`${headingId}-aviso-${n.id}`}
                           className={`text-xs text-muted-foreground whitespace-pre-line ${avisoAbierto === n.id ? "" : "line-clamp-2"}`}>
-                          {n.mensaje}
+                          {formatNotificacionMensaje(n.mensaje)}
                         </div>
                         {!n.enlace && (
                           <span className="text-label text-primary">

@@ -23,6 +23,7 @@ import { CierreChecklistCard } from "./cierre/CierreChecklistCard";
 import { CierreHistorialCard } from "./cierre/CierreHistorialCard";
 import { CerrarEmbarqueDialog, ReabrirEmbarqueDialog } from "./cierre/CierreDialogs";
 import { CIERRE_PERMISO_COPY } from "./cierre/cierrePermisoCopy";
+import { sincronizarCheckDocumentosCierre } from "../utils/cierreDocsSync";
 
 interface Props {
   embarqueId: string;
@@ -35,10 +36,11 @@ interface Props {
    * "No aplica"). Con 0 el check documental se muestra neutral en vez de verde.
    */
   docsRequeridos?: number;
+  docsFaltantes?: string[];
 }
 
 // eslint-disable-next-line complexity
-export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequeridos }: Props) {
+export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes }: Props) {
   const validacion = useValidacionCierre(embarqueId);
   const historial = useCierreLog(embarqueId);
   const cerrarMut = useCerrarEmbarque(embarqueId);
@@ -49,7 +51,7 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
   const dlg = useCierreDialog();
   const validando = validacion.isLoading || validacion.isFetching;
   const resultadoVigente = validando || validacion.isError ? undefined : validacion.data;
-  const checks = resultadoVigente?.checks ?? [];
+  const checks = sincronizarCheckDocumentosCierre(resultadoVigente?.checks ?? [], docsFaltantes);
   const { esCerrado, listoParaCierre, puedeReabrir, pendientes, ofrecerCierre, cierreDisponible, cierreForzado } =
     resolverAccionesCierre({
       estatus, autorizado: canCerrarEmbarque, administrador: isAdmin || isSuperAdmin, validacion: resultadoVigente,
@@ -93,7 +95,7 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
         expediente={expediente}
         informativo={esCerrado}
         sinComision={comisionEstado?.efectivo ?? false}
-        sinRequisitosDocumentales={docsRequeridos === 0}
+        sinRequisitosDocumentales={docsRequeridos === 0 && !(docsFaltantes && docsFaltantes.length > 0)}
       />
 
       <div className="flex flex-wrap items-center gap-2">

@@ -5,16 +5,20 @@ import { TabDocumentos } from "../TabDocumentos";
 interface Props {
   embarque: EmbarqueRow;
   documentos: DocumentoEmbarqueRow[];
+  docsFaltantes?: string[];
+  siguienteEstado?: string | null;
   canEdit: boolean;
 }
 
-export default function DocumentosDetalleContenido({ embarque, documentos, canEdit }: Props) {
+export default function DocumentosDetalleContenido({ embarque, documentos, docsFaltantes, siguienteEstado, canEdit }: Props) {
   const docs = useEmbarqueDocumentosActions(embarque, embarque.id);
   return (
     <TabDocumentos
       embarqueId={embarque.id}
       modo={embarque.modo}
       documentos={documentos}
+      docsFaltantes={docsFaltantes}
+      siguienteEstado={siguienteEstado}
       canEdit={canEdit}
       uploadingDocId={docs.uploadDoc.isPending ? docs.uploadDoc.variables?.docId ?? null : null}
       downloadingDocId={docs.downloadingDocId}

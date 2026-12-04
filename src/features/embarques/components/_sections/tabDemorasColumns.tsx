@@ -85,15 +85,15 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
     {
       id: "cont",
       header: "Contenedor",
-      cell: ({ row }) => (
-        <div className="flex flex-col">
-          <span className="font-mono text-body">
-            {etiquetaContenedor(row.original)}
-          </span>
-          {/* VIS-CE-251-05: el valor puede ser un UUID del catálogo; se resuelve igual que en Resumen. */}
-          <span className="text-body-sm text-muted-foreground">{resolveTipoContenedorNombre(row.original.tipo_contenedor, tiposContenedor)}</span>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const tipo = resolveTipoContenedorNombre(row.original.tipo_contenedor, tiposContenedor);
+        return (
+          <div className="flex flex-wrap items-baseline">
+            <span className="font-mono text-body">{etiquetaContenedor(row.original)}</span>
+            {tipo && tipo !== "—" && <span className="text-body-sm text-muted-foreground">{" · "}{tipo}</span>}
+          </div>
+        );
+      },
     },
     {
       id: "f_desc",

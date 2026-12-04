@@ -3,12 +3,7 @@ import { useNavigate, useLocation } from "react-router";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { atajoBusquedaGlobal, atajoCrmPalette, normalizarTeclaAtajo } from "@/lib/ui/atajoTeclado";
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandInput,
-  CommandList,
-} from "@/components/ui/command";
+import { CommandDialog, CommandEmpty, CommandInput, CommandList } from "@/components/ui/command";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
 import type { GlobalSearchResult } from "@/types/search";
 import { useRecentPages } from "@/hooks/shared/useRecentPages";
@@ -17,13 +12,8 @@ import { trackNavEvent } from "@/services/observability";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { buscarPaginas } from "../domain/paginas";
 import {
-  GlobalSearchAtajos,
-  GlobalSearchCargando,
-  GlobalSearchGrupo,
-  GlobalSearchRecientes,
-  GlobalSearchVacio,
+  GlobalSearchAtajos, GlobalSearchCargando, GlobalSearchGrupo, GlobalSearchRecientes, GlobalSearchVacio,
 } from "./GlobalSearch.partes";
-
 
 type SearchResult = GlobalSearchResult;
 
@@ -53,21 +43,30 @@ export function GlobalSearch() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  // EC-05: token por request para descartar respuestas viejas que resuelven
-  // fuera de orden (race condition: término viejo sobrescribía al actual).
+  // EC-05: secuencia + AbortController para cancelar consultas previas y no colgar "Buscando…".
   const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const buscar = useCallback(async (terminoBusqueda: string) => {
+    abortRef.current?.abort();
     const requestId = ++requestIdRef.current;
+    if (!terminoBusqueda.trim()) {
+      abortRef.current = null;
+      setResults([]);
+      setBusquedaFallo(false);
+      setBuscando(false);
+      return;
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBuscando(true);
     try {
-      const items = await search(terminoBusqueda, 5);
-      if (requestId !== requestIdRef.current) return;
+      const items = await search(terminoBusqueda, 5, controller.signal);
+      if (requestId !== requestIdRef.current || controller.signal.aborted) return;
       setResults(items);
       setBusquedaFallo(false);
     } catch {
-      if (requestId !== requestIdRef.current) return;
-      // R7-FIX1: un fallo de red no debe verse igual que "sin resultados".
+      if (requestId !== requestIdRef.current || controller.signal.aborted) return;
       setResults([]);
       setBusquedaFallo(true);
     } finally {
@@ -75,23 +74,23 @@ export function GlobalSearch() {
     }
   }, [search]);
 
-
   const debouncedQuery = useDebouncedValue(query, 300);
   useEffect(() => {
-    if (!open) return;
-    buscar(debouncedQuery);
+    if (!open) {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      requestIdRef.current += 1;
+      setBuscando(false);
+      return;
+    }
+    void buscar(debouncedQuery);
+    return () => { abortRef.current?.abort(); };
   }, [open, debouncedQuery, buscar]);
 
   const handleSelect = useCallback((url: string, title?: string) => {
     setOpen(false);
     setQuery("");
-    trackNavEvent({
-      source: "buscador",
-      item_url: url,
-      item_title: title ?? url,
-      section_label: null,
-      role: effectiveRole ?? null,
-    });
+    trackNavEvent({ source: "buscador", item_url: url, item_title: title ?? url, section_label: null, role: effectiveRole ?? null });
     navigate(url);
   }, [effectiveRole, navigate]);
 
@@ -112,8 +111,6 @@ export function GlobalSearch() {
   /** En progreso: el debounce aún no dispara o la consulta está en vuelo. */
   const cargando =
     query.trim() !== "" && (buscando || query.trim() !== debouncedQuery.trim());
-
-
 
   return (
     <>
@@ -143,6 +140,9 @@ export function GlobalSearch() {
             placeholder="Buscar un módulo o un registro (ej. Clientes)…"
             value={query}
             onValueChange={setQuery}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
+            }}
             className="pr-28"
           />
           {query !== "" && (

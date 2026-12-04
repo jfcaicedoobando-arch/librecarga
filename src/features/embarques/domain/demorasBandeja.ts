@@ -27,13 +27,20 @@ function estadoValido(f: FilaBandeja): EstadoDemora | null {
   return e;
 }
 
+export function formatearDescripcionDemora(descripcion: string | null | undefined): string {
+  const texto = (descripcion ?? "").trim() || "Demora";
+  return texto.replace(/\b1\s+días\b/gi, (m) => m.replace(/días/i, (d) => (d[0] === "D" ? "Día" : "día")));
+}
+
 export function aDemoraBandeja(f: FilaBandeja, tipo: TipoConceptoDemora, descripcion: string | null | undefined, monto: number | null | undefined): DemoraBandeja | null {
   const estado = estadoValido(f);
   if (!estado || !f.embarque_id) return null;
+  const cliente = (f.embarques?.cliente_nombre ?? "").trim();
+  const expediente = f.embarques?.expediente?.trim() || (cliente ? `Borrador · ${cliente}` : "Borrador");
   return {
-    id: f.id, tipo, estado, descripcion: descripcion || "Demora", monto: Number(monto ?? 0),
+    id: f.id, tipo, estado, descripcion: formatearDescripcionDemora(descripcion), monto: Number(monto ?? 0),
     moneda: f.moneda ?? "MXN", fecha: f.created_at ?? null, embarqueId: f.embarque_id,
-    expediente: f.embarques?.expediente ?? "Sin expediente", cliente: f.embarques?.cliente_nombre ?? "",
+    expediente, cliente,
   };
 }
 

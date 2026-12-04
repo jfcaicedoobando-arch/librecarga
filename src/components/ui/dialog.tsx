@@ -29,6 +29,17 @@ const isEventInsideSonnerToaster = (event: { target: EventTarget | null }): bool
   return !!target?.closest?.("[data-sonner-toaster]");
 };
 
+const hasOpenInteractivePopper = (): boolean => {
+  if (typeof document === "undefined") return false;
+  if (document.querySelector('[role="listbox"][data-state="open"]')) return true;
+  const wrappers = document.querySelectorAll("[data-radix-popper-content-wrapper]");
+  for (const wrapper of wrappers) {
+    // Los Tooltip usan Popper pero no son popovers interactivos: no deben bloquear Escape.
+    if (!wrapper.querySelector('[role="tooltip"]')) return true;
+  }
+  return false;
+};
+
 const DialogContent = ({ ref, className, overlayClassName, children, onPointerDownOutside, onInteractOutside, onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   ref?: React.Ref<React.ElementRef<typeof DialogPrimitive.Content>>;
   /** VT-02: permite elevar el overlay junto con el contenido (p. ej. por encima del viewport de toasts en `z-[60]`). */
@@ -53,10 +64,7 @@ const DialogContent = ({ ref, className, overlayClassName, children, onPointerDo
       }}
       onEscapeKeyDown={(event) => {
         // Si hay un Select/Popover abierto encima del modal, Esc cierra sólo ese popover.
-        if (
-          typeof document !== "undefined" &&
-          document.querySelector('[data-radix-popper-content-wrapper], [role="listbox"][data-state="open"]')
-        ) {
+        if (hasOpenInteractivePopper()) {
           event.preventDefault();
           return;
         }
