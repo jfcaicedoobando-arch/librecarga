@@ -44,6 +44,15 @@ export function PortalUsuariosTab({ tipo }: Props) {
 
   const fichaPath = tipo === "cliente" ? "/clientes" : "/costeo/agentes";
   const fichaLabel = tipo === "cliente" ? "ficha del cliente" : "ficha del agente";
+  const emptyMessage =
+    tipo === "cliente"
+      ? "Aún no hay clientes con acceso al Portal Cliente."
+      : "Aún no hay agentes con acceso al Portal Agente.";
+  const emptyHint =
+    tipo === "cliente"
+      ? "Crea el acceso desde la ficha del cliente para administrarlo aquí."
+      : "Crea el acceso desde la ficha del agente para administrarlo aquí.";
+  const emptyActionLabel = tipo === "cliente" ? "Ir a clientes" : "Ir a agentes";
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -76,12 +85,14 @@ export function PortalUsuariosTab({ tipo }: Props) {
           emptyState={termino && data.length > 0 ? (
             <EmptyStateInline message="No hay cuentas que coincidan con la búsqueda"
               action={{ label: "Limpiar búsqueda", onClick: () => setBusqueda("") }} />
-          ) : undefined}
-          emptyMessage={
-            tipo === "cliente"
-              ? "Aún no hay clientes con acceso al Portal Cliente."
-              : "Aún no hay agentes con acceso al Portal Agente."
-          }
+          ) : (
+            <EmptyStateInline
+              message={emptyMessage}
+              hint={emptyHint}
+              action={{ label: emptyActionLabel, to: fichaPath }}
+            />
+          )}
+          emptyMessage={emptyMessage}
           rowKey={(u) => u.id}
           density={TABLE_DENSITY.listado}
           tableClassName="w-full"

@@ -24,5 +24,14 @@ export function ScrollableTabsList({ activeValue, className, ...props }: Props) 
     return () => observer.disconnect();
   }, [activeValue]);
 
-  return <TabsList {...props} ref={ref} className={cn("max-w-full justify-start overflow-x-auto", className)} />;
+  return (
+    <TabsList
+      {...props}
+      ref={ref}
+      className={cn(
+        "h-auto max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
+    />
+  );
 }

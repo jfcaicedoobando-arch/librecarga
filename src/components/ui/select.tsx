@@ -15,7 +15,7 @@ const SelectTrigger = ({ ref, className, children, ...props }: React.ComponentPr
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex items-center justify-between text-body [&>span]:line-clamp-1",
+      "flex items-center justify-between gap-2 text-left text-body [&>span]:min-w-0 [&>span]:text-left [&>span]:line-clamp-1",
       FIELD_HEIGHT_CLASS,
       FIELD_SURFACE_CLASS,
       FIELD_STATE_RADIX_CLASS,
@@ -25,7 +25,7 @@ const SelectTrigger = ({ ref, className, children, ...props }: React.ComponentPr
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-50" />
+      <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 );

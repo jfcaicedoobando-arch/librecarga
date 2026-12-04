@@ -5,6 +5,7 @@ import type { AppRole } from "@/types/appRole";
 import { anyRoleSatisfies } from "@/lib/auth/roleHierarchy";
 import { resolveProtectedRouteRedirect } from "@/features/auth/utils/resolveProtectedRouteRedirect";
 import { notifyWarning } from "@/lib/ui/appFeedback";
+import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 import { RouteLoadingSkeleton } from "@/components/ui/RouteLoadingSkeleton";
 
 interface ProtectedRouteProps {
@@ -32,9 +33,17 @@ export function ProtectedRoute({ children, allowedRoles, inline = false }: Prote
   // Aviso al usuario por qué fue redirigido por falta de permisos (no cuando hubo error de carga).
   useEffect(() => {
     if (sinAcceso && !profileError) {
-      notifyWarning(undefined, { title: "No tienes acceso a esa sección" });
+      notifyWarning(undefined, {
+        title: "No tienes acceso a esa sección",
+        errorCode: ERROR_CODES.FORBIDDEN,
+        method: "PROTECTED_ROUTE",
+        context: {
+          from: location.pathname,
+          motivo: effectiveRole ? "permiso-modulo" : "sin-rol-org",
+        },
+      });
     }
-  }, [sinAcceso, profileError, location.pathname]);
+  }, [sinAcceso, profileError, location.pathname, effectiveRole]);
 
   if (loading) {
     return <RouteLoadingSkeleton inline={inline} />;

@@ -28,6 +28,8 @@ vi.mock("@/lib/ui/appFeedback", () => ({
 }));
 
 import { ProtectedRoute } from "../ProtectedRoute";
+import { notifyWarning } from "@/lib/ui/appFeedback";
+import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 
 function Probe({ etiqueta }: { etiqueta: string }) {
   const location = useLocation();
@@ -61,6 +63,7 @@ function montar(rutaInicial: string, allowedRoles?: AppRole[]) {
 
 describe("ProtectedRoute con React Router", () => {
   beforeEach(() => {
+    vi.mocked(notifyWarning).mockClear();
     authState.user = null;
     authState.role = null;
     authState.effectiveRole = null;
@@ -84,6 +87,14 @@ describe("ProtectedRoute con React Router", () => {
     montar("/embarques/abc", ["admin" as AppRole]);
     expect(screen.getByTestId("destino").textContent).toBe("sin-acceso");
     expect(screen.getByTestId("state").textContent).toContain("permiso-modulo");
+    expect(notifyWarning).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({
+        title: "No tienes acceso a esa sección",
+        errorCode: ERROR_CODES.FORBIDDEN,
+        method: "PROTECTED_ROUTE",
+      }),
+    );
   });
 
   it("es fail-closed cuando no hay rol resuelto", () => {
