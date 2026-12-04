@@ -109,11 +109,9 @@ describe("useRecordatorioCobranza", () => {
     });
 
     await act(async () => {
-      try {
-        await result.current.mutateAsync({ facturaId: "fact-3", destinatarioConfirmado: confirmado() });
-      } catch {
-        // esperado
-      }
+      await expect(
+        result.current.mutateAsync({ facturaId: "fact-3", destinatarioConfirmado: confirmado() }),
+      ).rejects.toThrow();
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -134,11 +132,9 @@ describe("useRecordatorioCobranza", () => {
     });
 
     await act(async () => {
-      try {
-        await result.current.mutateAsync({ facturaId: "fact-4", destinatarioConfirmado: confirmado() });
-      } catch {
-        // esperado
-      }
+      await expect(
+        result.current.mutateAsync({ facturaId: "fact-4", destinatarioConfirmado: confirmado() }),
+      ).rejects.toThrow("timeout de red");
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
