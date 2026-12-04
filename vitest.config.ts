@@ -120,16 +120,13 @@ export default defineConfig({
         // useState/useMutation/useForm/useReducer propios. La lógica vive
         // en hooks/forms hermanos que sí se testean.
         "src/components/shared/BulkImportDialog.tsx",
-        "src/features/admin/components/NuevaOrganizacionDialog.tsx",
         "src/features/auditoria/components/AsignarResponsableDialog.tsx",
         "src/features/auditoria/components/MarcarRevisadoDialog.tsx",
-        "src/features/cliente/components/NuevoClienteDialog.tsx",
         "src/features/costeo/components/CosteoAgenteFormDialog.tsx",
         "src/features/cotizacion/components/detalle/EnviarCotizacionDialog.tsx",
         "src/features/crm/components/ImportarLeadsCsvDialog.tsx",
         "src/features/portal/components/cotizacion/PortalCotizacionConfirmDialog.tsx",
         "src/features/proveedor/components/EditarProveedorDialog.tsx",
-        "src/features/proveedor/components/NuevoProveedorDialog.tsx",
         "src/features/proveedor/components/ProveedoresImportDialog.tsx",
       ],
       // Umbrales mínimos globales. POLÍTICA RATCHET: piso sube sólo cuando

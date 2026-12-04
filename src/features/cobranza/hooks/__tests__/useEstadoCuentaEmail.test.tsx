@@ -81,11 +81,9 @@ describe("useEstadoCuentaEmail", () => {
     });
 
     await act(async () => {
-      try {
-        await result.current.mutateAsync({ clienteId: "cli-3" });
-      } catch {
-        // esperado
-      }
+      await expect(
+        result.current.mutateAsync({ clienteId: "cli-3" }),
+      ).rejects.toThrow("edge function caída");
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
