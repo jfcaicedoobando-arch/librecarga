@@ -153,7 +153,7 @@ BEGIN
     INSERT INTO public.pagos_factura
       (organization_id, factura_id, fecha_pago, monto, monto_aplicado_factura,
        moneda, refacturacion_id)
-    VALUES (org_a, fac_a, current_date, 100, 100, 'MXN', gen_random_uuid());
+    VALUES (org_a, fac_a, public.fecha_negocio_mx(), 100, 100, 'MXN', gen_random_uuid());
     RAISE EXCEPTION 'RLS TEST FAIL: T8 la FK pagos_factura_refacturacion_fk NO bloqueó una referencia colgante';
   EXCEPTION
     WHEN foreign_key_violation THEN
@@ -180,7 +180,7 @@ BEGIN
   INSERT INTO public.pagos_factura
     (id, organization_id, factura_id, fecha_pago, monto, monto_aplicado_factura,
      moneda, uuid_rep, rep_cancellation_status)
-  VALUES (pago_a, org_a, fac_a, current_date, 1160, 1160, 'MXN',
+  VALUES (pago_a, org_a, fac_a, public.fecha_negocio_mx(), 1160, 1160, 'MXN',
           gen_random_uuid()::text, 'verifying');
 
   PERFORM pg_temp.as_user(u_auxiliar);

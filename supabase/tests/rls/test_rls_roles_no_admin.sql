@@ -85,7 +85,7 @@ BEGIN
     id, organization_id, factura_id, monto, monto_aplicado_factura,
     moneda, tipo_cambio, fecha_pago, forma_pago
   ) VALUES
-    (pago_a, org_a, fac_a, 500, 500, 'MXN', 1, CURRENT_DATE, 'Transferencia');
+    (pago_a, org_a, fac_a, 500, 500, 'MXN', 1, public.fecha_negocio_mx(), 'Transferencia');
 
   INSERT INTO public.cotizaciones(
     id, organization_id, cliente_id, cliente_nombre, folio, modo, tipo, incoterm, estado

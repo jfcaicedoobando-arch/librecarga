@@ -148,8 +148,8 @@ BEGIN
     organization_id, factura_id, fecha_pago, monto, moneda,
     monto_aplicado_factura, forma_pago
   ) VALUES
-    (org_a, fac_a, CURRENT_DATE, 100, 'MXN', 100, 'Transferencia'),
-    (org_b, fac_b, CURRENT_DATE, 200, 'MXN', 200, 'Transferencia');
+    (org_a, fac_a, public.fecha_negocio_mx(), 100, 'MXN', 100, 'Transferencia'),
+    (org_b, fac_b, public.fecha_negocio_mx(), 200, 'MXN', 200, 'Transferencia');
 
   -- ── 1. Usuario de org_b no puede ver la cartera de org_a ────────────────
   PERFORM pg_temp.as_user(u_b);

@@ -65,10 +65,10 @@ BEGIN
     uuid_fiscal, timbrado_en
   ) VALUES
     (fac_a, org_a, cli_a, 'Cliente Portal A', emb_a, 'PRT-A-001',
-      CURRENT_DATE, CURRENT_DATE + 15, 'MXN', 1000, 160, 1160, 'Emitida',
+      public.fecha_negocio_mx(), public.fecha_negocio_mx() + 15, 'MXN', 1000, 160, 1160, 'Emitida',
       gen_random_uuid()::text, now()),
     (fac_b, org_a, cli_b, 'Cliente Portal B', emb_b, 'PRT-B-001',
-      CURRENT_DATE, CURRENT_DATE + 15, 'MXN', 5000, 800, 5800, 'Emitida',
+      public.fecha_negocio_mx(), public.fecha_negocio_mx() + 15, 'MXN', 5000, 800, 5800, 'Emitida',
       gen_random_uuid()::text, now());
 
   INSERT INTO public.proformas(
@@ -77,9 +77,9 @@ BEGIN
     subtotal_mxn, iva_mxn, total_mxn, estado_proforma
   ) VALUES
     (prof_a, org_a, emb_a, cli_a, 'Cliente Portal A', 'ELPRT00001',
-      'PRO-A-001', CURRENT_DATE, 100, 16, 116, 0, 0, 0, 'pendiente'),
+      'PRO-A-001', public.fecha_negocio_mx(), 100, 16, 116, 0, 0, 0, 'pendiente'),
     (prof_b, org_a, emb_b, cli_b, 'Cliente Portal B', 'ELPRT00002',
-      'PRO-B-001', CURRENT_DATE, 900, 144, 1044, 0, 0, 0, 'pendiente');
+      'PRO-B-001', public.fecha_negocio_mx(), 900, 144, 1044, 0, 0, 0, 'pendiente');
 
   INSERT INTO public.documentos_embarque(id, embarque_id, nombre, estado, organization_id) VALUES
     (doc_a, emb_a, 'BL', 'Recibido', org_a),
@@ -89,8 +89,8 @@ BEGIN
     id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio,
     monto_aplicado_factura, forma_pago, referencia, notas, diferencia_cambiaria_mxn
   ) VALUES
-    (pago_a, fac_a, org_a, CURRENT_DATE, 500, 'MXN', 1, 500, 'Transferencia', 'REF-PA', '', 0),
-    (pago_b, fac_b, org_a, CURRENT_DATE, 3000, 'MXN', 1, 3000, 'Transferencia', 'REF-PB', '', 0);
+    (pago_a, fac_a, org_a, public.fecha_negocio_mx(), 500, 'MXN', 1, 500, 'Transferencia', 'REF-PA', '', 0),
+    (pago_b, fac_b, org_a, public.fecha_negocio_mx(), 3000, 'MXN', 1, 3000, 'Transferencia', 'REF-PB', '', 0);
 
   -- ════════════════════════════════════════════════════════════════════════
   -- portal_a: sólo debe ver los recursos de cli_a
@@ -124,7 +124,7 @@ BEGIN
   -- Escritura: portal NO debe poder INSERT factura para el otro cliente
   PERFORM pg_temp.assert_insert_blocked(
     format(
-      'INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, embarque_id, numero, fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado) VALUES (%L, %L, %L, %L, %L, %L, CURRENT_DATE, CURRENT_DATE+15, %L, 1, 0, 1, %L)',
+      'INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, embarque_id, numero, fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado) VALUES (%L, %L, %L, %L, %L, %L, public.fecha_negocio_mx(), public.fecha_negocio_mx()+15, %L, 1, 0, 1, %L)',
       gen_random_uuid(), org_a, cli_b, 'HACK', emb_b, 'PRT-HACK', 'MXN', 'Emitida'
     ),
     'portal_a NO debe poder crear facturas para cli_b'
