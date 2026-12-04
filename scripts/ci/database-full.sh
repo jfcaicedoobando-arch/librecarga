@@ -270,3 +270,11 @@ set -euo pipefail
 export ISOLATED_QA_DB='1'
 bash scripts/ci/concurrencia-factura-manual.sh
 )
+
+# Concurrencia de dos sesiones — aprovisionamiento único de organización
+(
+set -euo pipefail
+export ISOLATED_QA_DB='1'
+export PGHOST='127.0.0.1'
+bash scripts/ci/concurrencia-provision-organizacion.sh
+)

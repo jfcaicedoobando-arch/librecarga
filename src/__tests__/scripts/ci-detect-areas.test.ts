@@ -172,10 +172,15 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
   });
 
   it.each([
-    ["supabase/migrations/new.sql", "false", "false", "true", "false"],
+    ["supabase/migrations/new.sql", "false", "true", "true", "false"],
+    ["supabase/config.toml", "true", "true", "false", "false"],
+    ["drizzle/schema.ts", "true", "true", "true", "false"],
+    ["drizzle/migrations/0001_init.sql", "false", "true", "true", "false"],
     ["supabase/schema/function.sql", "false", "false", "true", "false"],
     ["supabase/tests/check.sql", "false", "false", "true", "false"],
     ["supabase/functions/new/index.ts", "true", "true", "false", "false"],
+    ["scripts/audit-multirol/runner.mjs", "true", "false", "false", "false"],
+    ["scripts/audit-no-env.mjs", "true", "false", "true", "false"],
     ["package.json", "true", "true", "true", "false"],
     ["bun.lock", "true", "true", "true", "false"],
     [".node-version", "true", "true", "true", "false"],
@@ -252,21 +257,21 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
   });
 
   it.each([
-    ["src/Componente.tsx", "docs/Componente.md", "true", "false"],
-    ["supabase/migrations/previa.sql", "docs/previa.md", "false", "true"],
-    ["docs/anterior-ñ.md", "docs/nueva-con-á.md", "false", "false"],
-  ])("renombrar %s a %s conserva la clasificación de ambos extremos", (origin, destination, frontend, database) => {
+    ["src/Componente.tsx", "docs/Componente.md", "true", "false", "false"],
+    ["supabase/migrations/previa.sql", "docs/previa.md", "false", "true", "true"],
+    ["docs/anterior-ñ.md", "docs/nueva-con-á.md", "false", "false", "false"],
+  ])("renombrar %s a %s conserva la clasificación de ambos extremos", (origin, destination, frontend, edge, database) => {
     const contenido = "mismo contenido para que Git detecte el rename\n";
     const before = commit([origin], undefined, contenido);
     const head = commit([destination], before, contenido);
     expect(git(["diff", "--name-status", "--find-renames", before, head])).toContain("R100");
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: before, HEAD_SHA: head }))
-      .toEqual({ frontend, edge: "false", database, workflows: "false" });
+      .toEqual({ frontend, edge, database, workflows: "false" });
   });
 
   it.each([
     ["src/Eliminado.tsx", "true", "false", "false", "false"],
-    ["supabase/migrations/eliminada.sql", "false", "false", "true", "false"],
+    ["supabase/migrations/eliminada.sql", "false", "true", "true", "false"],
     ["supabase/functions/eliminada/index.ts", "true", "true", "false", "false"],
     [".github/workflows/eliminado.yml", "true", "false", "false", "true"],
     ["docs/eliminado.md", "false", "false", "false", "false"],

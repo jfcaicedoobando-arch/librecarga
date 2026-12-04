@@ -145,7 +145,11 @@ describe("CI catalog: effective discovery", () => {
   });
 
   it("labels manual/backend lanes without claiming they ran in ordinary CI", () => {
-    expect(catalog.entries.find(entry => entry.path.endsWith("/smoke_test.ts"))?.mode).toBe("manual");
+    const files = catalog.entries.map(entry => entry.path);
+    const guards = catalog.entries.filter(entry => entry.lane === "sql-guards").map(entry => entry.path);
+    const support = Object.fromEntries(catalog.entries.filter(entry => entry.lane === "sql-support").map(entry => [entry.path, entry.reason]));
+    const synthetic = classifyFiles([...files, "supabase/functions/synthetic/smoke_test.ts"], guards, support);
+    expect(synthetic.find(entry => entry.path.endsWith("/smoke_test.ts"))?.mode).toBe("manual");
     expect(catalog.entries.filter(entry => entry.lane === "pdf-real" && entry.mode === "automatic").map(entry => entry.path))
       .toEqual(["tests/pdf/carteraPagination.test.tsx"]);
   });
