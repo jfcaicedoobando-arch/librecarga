@@ -4,19 +4,34 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { usePuntajeDetalle } from "@/features/crm/hooks/useScoringCrm";
-import type { ObjetoPuntaje } from "@/features/crm/services/scoring/scoringCrm";
+import { usePropiedadesCrm, useValoresCrm } from "@/features/crm/hooks/usePropiedadesCrm";
+import { ajustarPuntajeVolumenVacio, type ObjetoPuntaje } from "@/features/crm/services/scoring/scoringCrm";
 import { InsigniaPuntaje } from "./InsigniaPuntaje";
 
 interface Props { objeto: ObjetoPuntaje; registroId: string }
 
+function usePuntajeAjustado(objeto: ObjetoPuntaje, registroId: string) {
+  const q = usePuntajeDetalle(objeto, registroId);
+  const { data: propsEmpresa } = usePropiedadesCrm("empresa");
+  const { data: valores } = useValoresCrm(objeto === "empresa" ? registroId : "");
+  const base = q.isLoading || q.isError ? undefined : q.data;
+  const propVolumen = objeto === "empresa"
+    ? propsEmpresa?.find((p) => p.clave === "volumen_importacion_usd")
+    : undefined;
+  const valorVolumen = propVolumen
+    ? valores?.find((v) => v.propiedad_id === propVolumen.id)?.valor_numero ?? null
+    : undefined;
+  const resultado = base && propVolumen ? ajustarPuntajeVolumenVacio(base, valorVolumen) : base;
+  return { ...q, resultado };
+}
+
 export function DesglosePuntajeCard({ objeto, registroId }: Props) {
-  const { data, isLoading, isError, refetch } = usePuntajeDetalle(objeto, registroId);
-  const resultado = isLoading || isError ? undefined : data;
+  const { resultado, isLoading, isError, refetch } = usePuntajeAjustado(objeto, registroId);
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2 text-h4"><Gauge className="size-4" /> Puntaje</CardTitle>
-        {data && <InsigniaPuntaje letra={data.letra} puntaje={data.puntaje} />}
+        {resultado && <InsigniaPuntaje letra={resultado.letra} puntaje={resultado.puntaje} />}
       </CardHeader>
       <CardContent className="space-y-1 text-body-sm">
         {isLoading && <EmptyStateInline loading message="Calculando…" density="compact" />}

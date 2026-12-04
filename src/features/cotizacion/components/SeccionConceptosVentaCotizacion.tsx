@@ -92,7 +92,7 @@ export default function SeccionConceptosVentaCotizacion({
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 Hay {mixtasUSD.length} fila(s) con moneda distinta a USD ({mixtasUSD.map(f => `#${f.index + 1}: ${f.moneda}`).join(', ')}).
-                Este bucket suma en moneda nativa: ajusta la moneda de la fila o muévela al bucket MXN.
+                Elimina la fila y agrégala en Conceptos en MXN, o ajusta su moneda en Costos y utilidad.
               </AlertDescription>
             </Alert>
           )}
@@ -146,7 +146,7 @@ export default function SeccionConceptosVentaCotizacion({
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 Hay {mixtasMXN.length} fila(s) con moneda distinta a MXN ({mixtasMXN.map(f => `#${f.index + 1}: ${f.moneda}`).join(', ')}).
-                Ajusta la moneda o mueve la fila al bucket USD para evitar mezcla.
+                Elimina la fila y agrégala en Conceptos en USD, o ajusta su moneda en Costos y utilidad.
               </AlertDescription>
             </Alert>
           )}

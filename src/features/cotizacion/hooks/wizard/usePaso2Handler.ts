@@ -43,18 +43,21 @@ export function usePaso2Handler({
       // Race-fix + B-081: reglas de validez del paso 2 (EC-4) en `validarPaso2`.
       if (!validarPaso2(costosInternos, costosDesajuste ?? null)) return;
 
-      // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
-      const selloPaso2 = updateCotizacion.selloActual?.() ?? null;
-      if (cotizacionId && costosInternos.length > 0 && !selloPaso2) {
-        notifyError(undefined, {
-          title: "No se puede guardar sin la versión actual",
-          description:
-            "Tus costos capturados se conservan. Recarga los datos de la cotización y vuelve a intentar; nada se guardó encima.",
-        });
-        return;
-      }
+      // Sin cambios respecto al último snapshot guardado/cargado: avanzar sin disparar RPC.
+      const sinCambios = lastCostosHash.current !== null
+        && JSON.stringify(costosInternos) === JSON.stringify(costosAnteriores.current);
 
-      if (cotizacionId) {
+      if (cotizacionId && !sinCambios) {
+        // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
+        const selloPaso2 = updateCotizacion.selloActual?.() ?? null;
+        if (costosInternos.length > 0 && !selloPaso2) {
+          notifyError(undefined, {
+            title: "No se puede guardar sin la versión actual",
+            description:
+              "Tus costos capturados se conservan. Recarga los datos de la cotización y vuelve a intentar; nada se guardó encima.",
+          });
+          return;
+        }
         // v13.823.69: el paso 2 viaja con el mismo sello optimista que el resto
         // del wizard; la RPC reemplaza los costos sólo si nadie más tocó la
         // cotización y devuelve el sello nuevo para resincronizar.

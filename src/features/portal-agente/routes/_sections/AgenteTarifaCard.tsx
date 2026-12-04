@@ -7,7 +7,7 @@
 import type { AgenteTarifaRow } from "@/features/portal-agente/services";
 import { formatNumber } from "@/lib/formatters/numbers";
 import { formatDate } from "@/lib/formatters";
-import { etiquetaRutaTarifa } from "./agenteTarifaRutaLabel";
+import { etiquetaCarrierTarifa, etiquetaRutaTarifa, etiquetaUnidadTarifa } from "./agenteTarifaRutaLabel";
 import {
   AgenteTarifaAcciones,
   EstadoConVigencia,
@@ -24,7 +24,7 @@ export function AgenteTarifaCard({
           {etiquetaRutaTarifa(t)}
         </div>
         <div className="text-label text-muted-foreground break-words">
-          {t.naviera_nombre} · {t.tipo_contenedor_nombre}
+          {etiquetaCarrierTarifa(t)} · {etiquetaUnidadTarifa(t)}
         </div>
         <div className="text-body-sm tabular-nums">
           {t.moneda} {formatNumber(Number(t.flete_base), { decimals: 2 })}

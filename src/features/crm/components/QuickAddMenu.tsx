@@ -112,9 +112,9 @@ export default function QuickAddMenu({ openTrigger, dialogTrigger }: QuickAddMen
 
   return (
     <>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" className="gap-1">
+          <Button type="button" size="sm" className="gap-1">
             <Plus className="h-4 w-4" /> Nuevo
           </Button>
         </DropdownMenuTrigger>

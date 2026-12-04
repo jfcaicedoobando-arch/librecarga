@@ -40,10 +40,12 @@ describe("alta de tarifas aéreas o terrestres", () => {
     mostrar();
     fireEvent.click(screen.getByRole("button", { name: "Agregar recargo local" }));
     expect(screen.getByRole("textbox", { name: "Monto del recargo 1 en MXN" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Concepto del recargo 1" })).toHaveTextContent("Selecciona concepto");
     expect(screen.getByText("+ IVA")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Agregar recargo internacional" }));
     expect(screen.getByRole("textbox", { name: "Monto del recargo 2 en USD" })).toBeVisible();
-    expect(screen.getByText("+ VAT")).toBeVisible();
+    expect(screen.getAllByText("+ IVA")).toHaveLength(2);
+    expect(screen.queryByText("+ VAT")).not.toBeInTheDocument();
   });
 
   it("pregunta antes de descartar captura y conserva agente y moneda al cambiar", async () => {

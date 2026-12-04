@@ -47,7 +47,7 @@ export function OportunidadEmpresaField({ empresa, onChange, disabled }: Props) 
   return (
     <div className="space-y-1">
       <Label htmlFor="op-empresa">Empresa asociada *</Label>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button id="op-empresa" type="button" variant="outline" role="combobox"
             aria-expanded={open} aria-required="true" disabled={disabled} className="w-full justify-between">
@@ -61,11 +61,16 @@ export function OportunidadEmpresaField({ empresa, onChange, disabled }: Props) 
             <CommandInput placeholder="Buscar empresa…" value={texto}
               onValueChange={(v) => { setTexto(v); setPagina(0); }} />
             <CommandList>
-              {q.isError ? <p role="alert" className="p-3 text-body-sm text-destructive">No se pudieron cargar las empresas.</p> : (
+              {q.isError ? (
+                <div role="alert" className="space-y-2 p-3 text-body-sm text-destructive">
+                  <p>No se pudieron cargar las empresas.</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void q.refetch()}>Reintentar</Button>
+                </div>
+              ) : (
                 <>
                   <CommandEmpty>{mensajeVacio}</CommandEmpty>
                   <CommandGroup>
-                    {(q.data?.filas ?? []).map((e) => <CommandItem key={e.id} value={e.id} disabled={q.isFetching}
+                    {(q.data?.filas ?? []).map((e) => <CommandItem key={e.id} value={`${e.nombre} ${e.id}`}
                       onSelect={() => { onChange({ id: e.id, nombre: e.nombre }); setOpen(false); }}>
                       {e.nombre}
                     </CommandItem>)}

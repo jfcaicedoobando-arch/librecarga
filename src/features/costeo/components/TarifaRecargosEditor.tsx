@@ -1,13 +1,13 @@
 /**
  * Editor de recargos de una tarifa (marítima, aérea o terrestre), separado en
- * locales (MXN, + IVA opcional) e internacionales (USD, + VAT opcional).
+ * locales (MXN, + IVA opcional) e internacionales (USD, + IVA opcional).
  */
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Plus } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import type { TarifaRecargoInput } from "@/features/costeo/services/tarifas";
-import { conceptosRecargoPorModo, type ModoRecargo } from "@/features/costeo/domain/conceptosRecargo";
+import type { ModoRecargo } from "@/features/costeo/domain/conceptosRecargo";
 import { ambitoDeRecargo, monedaDeAmbito, type AmbitoRecargo } from "@/features/costeo/domain/ambitoRecargo";
 import { TarifaRecargoFila } from "./TarifaRecargoFila";
 
@@ -37,7 +37,7 @@ export function TarifaRecargosEditor({ value, onChange, mostrarErrores = false, 
   const remove = (i: number) => onChange(filas.filter((_, idx) => idx !== i));
   const add = (ambito: AmbitoRecargo) =>
     onChange([...filas, {
-      concepto: conceptosRecargoPorModo(modo)[0], monto: 0, lado: ambito === "local" ? "destino" : "origen",
+      concepto: "", monto: 0, lado: ambito === "local" ? "destino" : "origen",
       incluido_en_total: true, base: "por_unidad", ambito, moneda: monedaDeAmbito(ambito), aplica_impuesto: false,
     }]);
 

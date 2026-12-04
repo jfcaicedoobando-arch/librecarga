@@ -13,14 +13,14 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { useAgenteTarifas } from "@/features/portal-agente/hooks";
 import { AgenteTarifaForm } from "@/features/portal-agente/components/AgenteTarifaForm";
-import { Plus, FileSpreadsheet } from "lucide-react";
-import type { TarifaInput, TarifaRecargoInput } from "@/features/costeo/services/tarifas";
+import { AgenteTarifaMultimodoForm } from "@/features/portal-agente/components/AgenteTarifaMultimodoForm";
+import { Plus, Plane, FileSpreadsheet } from "lucide-react";
+import type { TarifaInput } from "@/features/costeo/services/tarifas";
+import type { TarifaMultimodoForm } from "@/features/costeo/domain/tarifaMultimodo";
 import { fetchRecargosDeTarifa } from "@/features/costeo/services/topTarifas";
 import type { AgenteTarifaRow } from "@/features/portal-agente/services";
-import {
-  buildAgenteTarifasColumns,
-  toInitial,
-} from "./_sections/agenteTarifasColumns";
+import { buildAgenteTarifasColumns, toInitial } from "./_sections/agenteTarifasColumns";
+import { recargosInicialesAgente, toMultimodoInitial } from "./_sections/agenteTarifaRutaLabel";
 import { AgenteTarifaCard } from "./_sections/AgenteTarifaCard";
 import { todayLocalISO } from "@/lib/date/today";
 import { ErrorState } from "@/components/shared/states/ErrorState";
@@ -35,21 +35,6 @@ interface EditorState {
   modo: "crear" | "editar" | "duplicar";
   tarifaId?: string;
   initial?: Partial<TarifaInput>;
-}
-
-function recargosIniciales(
-  rows: Awaited<ReturnType<typeof fetchRecargosDeTarifa>>,
-  conservarId: boolean,
-): TarifaRecargoInput[] {
-  return rows.map((r) => ({
-    ...(conservarId ? { id: r.id } : {}),
-    concepto: r.concepto,
-    lado: r.lado === "origen" || r.lado === "destino" ? r.lado : undefined,
-    monto: Number(r.monto),
-    moneda: r.moneda ?? "USD",
-    incluido_en_total: r.incluido_en_total ?? true,
-    base: r.base === "por_embarque" ? "por_embarque" : "por_unidad",
-  }));
 }
 
 export default function AgenteTarifas() {
@@ -67,6 +52,7 @@ export default function AgenteTarifas() {
     }, { replace: true });
   };
   const [editor, setEditor] = useState<EditorState>({ open: false, modo: "crear" });
+  const [multimodo, setMultimodo] = useState<{ open: boolean; modo: "crear" | "duplicar"; inicial?: Partial<TarifaMultimodoForm> }>({ open: false, modo: "crear" });
   const [tarifaEnCarga, setTarifaEnCarga] = useState<string | null>(null);
   const solicitud = useRef(0);
   useEffect(() => () => { solicitud.current += 1; }, []);
@@ -83,6 +69,10 @@ export default function AgenteTarifas() {
   }, [tarifas, filtro, clasificadas]);
 
   const abrirTarifa = useCallback(async function cargarTarifa(t: AgenteTarifaRow, modo: "editar" | "duplicar") {
+    if (t.modo === "Aéreo" || t.modo === "Terrestre") {
+      setMultimodo({ open: true, modo: "duplicar", inicial: toMultimodoInitial(t) });
+      return;
+    }
     const pedido = ++solicitud.current;
     setTarifaEnCarga(t.id);
     const editar = modo === "editar";
@@ -91,7 +81,7 @@ export default function AgenteTarifas() {
       if (solicitud.current !== pedido) return;
       setEditor({
         open: true, modo, tarifaId: editar ? t.id : undefined,
-        initial: toInitial(t, recargosIniciales(rows, editar)),
+        initial: toInitial(t, recargosInicialesAgente(rows, editar)),
       });
     } catch (error: unknown) {
       if (solicitud.current !== pedido) return;
@@ -128,12 +118,17 @@ export default function AgenteTarifas() {
     <div className="space-y-6">
       <PageHeader
         icon={<FileSpreadsheet className="h-6 w-6 text-accent" />}
-        title="Mis tarifas marítimas"
-        description="Tarifas que has subido para tus rutas marítimas. Las nuevas tarifas quedan en borrador hasta que operaciones las aprueba."
+        title="Mis tarifas"
+        description="Tarifas marítimas, aéreas y terrestres que has subido. Quedan en borrador hasta que operaciones las aprueba."
         actions={
-          <Button onClick={nuevaTarifa}>
-            <Plus className="h-4 w-4 mr-1" /> Nueva tarifa
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setMultimodo({ open: true, modo: "crear" })}>
+              <Plane className="h-4 w-4 mr-1" /> Aérea / Terrestre
+            </Button>
+            <Button onClick={nuevaTarifa}>
+              <Plus className="h-4 w-4 mr-1" /> Nueva tarifa
+            </Button>
+          </div>
         }
       />
 
@@ -188,6 +183,14 @@ export default function AgenteTarifas() {
         tarifaId={editor.tarifaId}
         initial={editor.initial}
       />
+      {multimodo.open && (
+        <AgenteTarifaMultimodoForm
+          open={multimodo.open}
+          onOpenChange={(o) => setMultimodo((s) => ({ ...s, open: o }))}
+          modo={multimodo.modo}
+          inicial={multimodo.inicial}
+        />
+      )}
     </div>
   );
 }

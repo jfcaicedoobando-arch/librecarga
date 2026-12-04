@@ -2,7 +2,7 @@
  * Regresión de copy: singular/plural en contadores de oportunidades.
  */
 import { describe, expect, it } from "vitest";
-import { copiaContadorOportunidades, copiaOportunidadesAbiertas } from "../oportunidadesContadorCopy";
+import { buildContextoOportunidades, copiaContadorOportunidades, copiaOportunidadesAbiertas } from "../oportunidadesContadorCopy";
 
 describe("copy de contadores de oportunidades", () => {
   it("usa singular con un solo registro", () => {
@@ -15,5 +15,11 @@ describe("copy de contadores de oportunidades", () => {
     expect(copiaContadorOportunidades(2, 5)).toBe("2 de 5 oportunidades");
     expect(copiaOportunidadesAbiertas(0)).toBe("0 oportunidades abiertas");
     expect(copiaOportunidadesAbiertas(3)).toBe("3 oportunidades abiertas");
+  });
+
+  it("evita mostrar un total parcial mientras cargan los tipos de cambio", () => {
+    const texto = buildContextoOportunidades(false, 4, 4, null, { mxn: 1000, estimado: true, cargandoTc: true });
+    expect(texto).toBe("4 de 4 oportunidades · calculando total…");
+    expect(texto).not.toContain("total visible");
   });
 });

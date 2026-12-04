@@ -70,7 +70,7 @@ export default function Oportunidades() {
 
 
   const { data: etapas = [] } = useEtapasPipeline();
-  const { data: tc } = useExchangeRates();
+  const { data: tc, isLoading: loadingTc } = useExchangeRates();
   const { data: usuarios = [] } = useUsuarios({ enabled: isAdmin });
   const vendedores = useVendedoresDisponibles(usuarios);
   const PAGE_SIZE = 500;
@@ -122,6 +122,7 @@ export default function Oportunidades() {
     () => sumarPipelineMxn(ops.map((o) => ({ monto: o.monto_estimado, moneda: o.moneda })), tc),
     [ops, tc],
   );
+  const cargandoTc = loadingTc && !tc && pipelineMxn.sinConvertir > 0;
 
   return (
     <PageContainer width="wide">
@@ -133,7 +134,7 @@ export default function Oportunidades() {
         }
       />
 
-      <CrmSubheader context={buildContextoOportunidades(actualizandoResultados, ops.length, totalServidor, clienteIdFiltro, pipelineMxn)} />
+      <CrmSubheader context={buildContextoOportunidades(actualizandoResultados, ops.length, totalServidor, clienteIdFiltro, { ...pipelineMxn, cargandoTc })} />
       {!actualizandoResultados && listaTruncada && (
         <p className="text-label text-muted-foreground">
           Mostrando las primeras {copiaContadorOportunidades(ops.length, totalServidor)} que cumplen los filtros; la exportación CSV incluye todas.
