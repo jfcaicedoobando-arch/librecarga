@@ -43,7 +43,7 @@ export function DocumentosFaltantesChecklist({ docsFaltantes, siguienteEstado }:
       className="border-b bg-warning/10 px-4 py-3 text-body-sm"
     >
       <div className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+        <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
         <span>
           {siguienteEstado
             ? `Documentos requeridos pendientes para avanzar a ${siguienteEstado}`
