@@ -8,6 +8,7 @@ import { Hint } from "@/components/shared/Hint";
 import { getStatusVisual } from "@/lib/status/statusRegistry";
 import { labelEstadoEmbarque } from "@/features/embarques/constants/estadoEmbarqueLabels";
 import { cn } from "@/lib/utils";
+import { TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE } from "@/lib/access/permissionMatrix.finanzas";
 
 const TABS = [
   { value: "resumen", label: "Resumen", group: "operacion" },
@@ -54,8 +55,6 @@ function ScrollArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => v
     </Button>
   );
 }
-
-const TABS_FINANCIERAS_OCULTAS: ReadonlySet<EmbarqueTabValue> = new Set(["facturacion", "conciliacion", "pnl"]);
 
 export function EmbarqueDetalleTabsBar({
   mostrarGarantias = true, mostrarTabsFinancieras = true, soloHistorico = false, folio, estadoVisual, pendientes,
@@ -120,7 +119,7 @@ export function EmbarqueDetalleTabsBar({
 
   const visibleTabs = TABS.filter((tab) =>
     (tab.value !== "garantias" || mostrarGarantias) &&
-    (mostrarTabsFinancieras || !TABS_FINANCIERAS_OCULTAS.has(tab.value)),
+    (mostrarTabsFinancieras || !TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has(tab.value)),
   );
   const maskClass = canScrollLeft && canScrollRight
     ? "[mask-image:linear-gradient(to_right,transparent_0,black_24px,black_calc(100%_-_24px),transparent_100%)]"

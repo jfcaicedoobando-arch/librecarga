@@ -11,6 +11,7 @@ import {
   hasRouteAccess,
 } from "@/lib/access/roleRouteMatrix";
 import { anyRoleSatisfies } from "@/lib/auth/roleHierarchy";
+import { TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE } from "@/lib/access/permissionMatrix.finanzas";
 
 const ROOT = resolve(process.cwd());
 const leer = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -58,9 +59,9 @@ describe("Fase 2 · Matriz de permisos y visibilidad por rol", () => {
       expect(opsSrc).toContain("puedeVerUtilidad &&");
 
       const tabsSrc = leer("src/features/embarques/components/EmbarqueDetalleTabs.tsx");
-      const barSrc = leer("src/features/embarques/components/_sections/EmbarqueDetalleTabsBar.tsx");
       expect(tabsSrc).toContain('role !== "coordinador_logistico"');
-      expect(barSrc).toContain('new Set(["facturacion", "conciliacion", "pnl"])');
+      expect(TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has("conciliacion")).toBe(true);
+      expect(TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has("pnl")).toBe(true);
     });
   });
 

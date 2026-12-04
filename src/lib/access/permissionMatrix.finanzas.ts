@@ -6,6 +6,11 @@
  */
 import type { AppRole } from "@/types/appRole";
 
+// Proforma conserva la escritura operativa; estas pestañas no la heredan.
+export const TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE: ReadonlySet<string> = new Set([
+  "conciliacion", "pnl",
+]);
+
 export const EMITIR_FACTURA_CLIENTE: readonly AppRole[] = [
   "super_admin",
   "admin_org",

@@ -20,6 +20,7 @@ import { PnlViewSelector } from "./_sections/PnlViewSelector";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { EDITAR_DOCUMENTOS_EMBARQUE } from "@/lib/access/permissionMatrix.operaciones";
 import { hasRole } from "@/lib/access/permissionMatrix";
+import { TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE } from "@/lib/access/permissionMatrix.finanzas";
 import { useGarantiasContenedor } from "@/features/embarques/hooks/useGarantiasContenedor";
 import { useDocsFaltantesParaEstado } from "@/features/embarques/hooks/useDocsFaltantesParaEstado";
 import { getSiguienteEstado } from "@/features/embarques/hooks/useEmbarqueEstadoActions.helpers";
@@ -77,7 +78,7 @@ export function EmbarqueDetalleTabs({
   const { canEditCostosEmbarque, role } = usePermissions();
   const mostrarTabsFinancieras = role !== "coordinador_logistico";
   const tabEfectivo =
-    !mostrarTabsFinancieras && (activeTab === "facturacion" || activeTab === "conciliacion" || activeTab === "pnl")
+    !mostrarTabsFinancieras && TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has(activeTab)
       ? "resumen"
       : activeTab;
   const canEditDocumentos = canEdit && hasRole(EDITAR_DOCUMENTOS_EMBARQUE, role ?? null);
@@ -153,12 +154,12 @@ export function EmbarqueDetalleTabs({
             tipoCambioUsd={embarque.tipo_cambio_usd} tipoCambioEur={embarque.tipo_cambio_eur} />
         </TabsContent>
 
+        <TabsContent value="facturacion">
+          <TabFacturacionEmbarque facturas={facturas} canEdit={canEdit} embarque={embarque} />
+        </TabsContent>
+
         {mostrarTabsFinancieras && (
           <>
-            <TabsContent value="facturacion">
-              <TabFacturacionEmbarque facturas={facturas} canEdit={canEdit} embarque={embarque} />
-            </TabsContent>
-
             <TabsContent value="conciliacion" className="space-y-6">
               <TabConciliacion embarqueId={embarqueId} />
             </TabsContent>

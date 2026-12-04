@@ -1,4 +1,5 @@
 # Decisiones técnicas
+- Shipment Proforma tab is independent of the shared restricted financial-tab set; operational creation uses existing proforma write permissions. Why: allow logistics coordination to prepare proformas without opening reconciliation, profit or fiscal issuance.
 - JSON boundary casts preserve non-null input types in `toDbJson`; configuration uses generated column types and paginated invoice reads infer their SELECT shape. Why: remain compatible with generated NOT NULL JSON and computed-field metadata without rewriting generated files or persisted values.
 - Aircraft selection is captured on air tariff responses and stored as an exact optional line in existing tariff notes; quotation prefill reads it before legacy request values. Why: relocate capture without SQL changes, overwriting history or changing pricing amounts.
 - Grouped surcharge totals use the shared charge catalog and existing per-shipment surcharge rows, without expanding or aggregating other rows. Why: offer lump-sum charges without changing existing tariff calculations or persistence.

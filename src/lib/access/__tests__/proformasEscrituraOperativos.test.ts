@@ -11,6 +11,7 @@
 import { describe, it, expect } from "vitest";
 import { PROFORMAS_ESCRITURA, hasRole, FINANCE_VIEWERS } from "@/lib/access/permissionMatrix";
 import type { AppRole } from "@/types/appRole";
+import { EMITIR_FACTURA_CLIENTE, TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE } from "@/lib/access/permissionMatrix.finanzas";
 
 describe("PROFORMAS_ESCRITURA · roles operativos", () => {
   const conEscritura: AppRole[] = ["coordinador_logistico", "gerente_operaciones", "operador"];
@@ -42,5 +43,14 @@ describe("PROFORMAS_ESCRITURA · roles operativos", () => {
 
   it("B1 intacto: el coordinador logístico no gana visibilidad financiera", () => {
     expect(FINANCE_VIEWERS).not.toContain("coordinador_logistico");
+  });
+
+  it("Coordinación puede acceder a Proforma con su permiso de escritura existente", () => {
+    expect(TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has("facturacion")).toBe(false);
+    expect(hasRole(PROFORMAS_ESCRITURA, "coordinador_logistico")).toBe(true);
+  });
+
+  it("Coordinación no puede emitir facturas fiscales", () => {
+    expect(hasRole(EMITIR_FACTURA_CLIENTE, "coordinador_logistico")).toBe(false);
   });
 });
