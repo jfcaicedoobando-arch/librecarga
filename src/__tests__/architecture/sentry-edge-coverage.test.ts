@@ -65,6 +65,7 @@ const WRAPPED_COVERAGE = [
   "supabase/functions/facturapi-consultar-rep/index.ts",
   // P2-A — Verificación remota de la configuración del webhook por ambiente
   "supabase/functions/facturapi-verificar-webhook/index.ts",
+  "supabase/functions/facturapi-test-conexion/index.ts",
 
   // 13.303.2 — Recuperación de claims huérfanos PENDING:<uuid>
   "supabase/functions/facturapi-recuperar-claim/index.ts",
@@ -89,10 +90,6 @@ const WRAPPED_COVERAGE = [
 // de esta lista y añadir a manual o wrapped.
 const SENTRY_EXEMPT = new Set<string>([
   "supabase/functions/sentry-tunnel/index.ts",
-  // facturapi-test-conexion: prueba de conectividad sin lógica de negocio;
-  // los errores se devuelven al cliente (200 con `ok:false, status, detail`)
-  // y se reportan desde el front (`reportCaughtError`).
-  "supabase/functions/facturapi-test-conexion/index.ts",
   // e2e-provision-users: invocada exclusivamente desde CI (bun run e2e:provision).
   // Los errores se propagan al script provision-users.ts que hace fallar el job
   // de GitHub Actions con logs completos; Sentry aquí sólo generaría ruido.

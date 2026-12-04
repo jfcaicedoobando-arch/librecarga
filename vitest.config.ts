@@ -150,8 +150,8 @@ export default defineConfig({
       // Cada PR significativo en módulos core (CXP, facturación, embarques,
       // cotización) DEBE agregar tests dirigidos hasta llegar a la meta.
       // 2026-12-03 — Recalibración ratchet (política real - 2 pts sobre
-      // Nightly 2026-12-03: 76.31 / 74.47 / 67.89 / 67.16):
-      // lines 38→74, statements 38→72, functions 30→65, branches 34→65.
+      // Nightly #47247808549: 76.48 / 74.64 / 68.06 / 67.29):
+      // lines 74, statements 72, functions 65, branches 65→66.
       // En local se puede activar `coverage.thresholds.autoUpdate=true` para
       // que Vitest proponga subir el piso cuando el real supere por 2 pts.
       // NO activar autoUpdate en CI (debe ser decisión humana documentada).
@@ -161,7 +161,7 @@ export default defineConfig({
             lines: 74,
             statements: 72,
             functions: 65,
-            branches: 65,
+            branches: 66,
           },
 
 

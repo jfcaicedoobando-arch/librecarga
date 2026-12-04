@@ -56,6 +56,7 @@ const CRITICAL = [
   "supabase/functions/facturapi-consultar-rep/index.ts",
   // P2-A — Verificación remota de la configuración del webhook por ambiente
   "supabase/functions/facturapi-verificar-webhook/index.ts",
+  "supabase/functions/facturapi-test-conexion/index.ts",
 
   // 13.303.2 — Recuperación de claims huérfanos PENDING:<uuid>
   "supabase/functions/facturapi-recuperar-claim/index.ts",
