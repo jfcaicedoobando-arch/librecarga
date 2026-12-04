@@ -36,7 +36,7 @@ BEGIN
   PERFORM pg_temp.as_user(usuario);
   r:=public.evaluar_isr_resico(org_a,cliente,'sandbox',1,100.3996,'gravado_16');
   PERFORM pg_temp.assert(r->>'estado'='pendiente' AND r->'tasa_ret_isr'='null'::jsonb,'pending is not zero');
-  PERFORM public.confirmar_perfil_fiscal_emisor(org_a,'sandbox',perfil,CURRENT_DATE);
+  PERFORM public.confirmar_perfil_fiscal_emisor(org_a,'sandbox',perfil,public.fecha_negocio_mx());
   r:=public.evaluar_isr_resico(org_a,cliente,'sandbox',1,100.3996,'gravado_16');
   PERFORM pg_temp.assert(r->>'estado'='aplica' AND (r->>'base')::numeric=100.40 AND (r->>'monto_ret_isr')::numeric=1.25,'tax on exact base matches provider');
   PERFORM pg_temp.assert(NOT (r ?| ARRAY['emisor','receptor']),'preview does not expose fiscal identity snapshots');
@@ -135,7 +135,7 @@ BEGIN
   BEGIN UPDATE public.proformas SET enviada_at=now() WHERE id=proforma; EXCEPTION WHEN check_violation THEN bloqueado:=true; END;
   PERFORM pg_temp.assert(bloqueado,'incomplete downstream remains closed');
   INSERT INTO public.facturas(id,numero,organization_id,cliente_id,cliente_nombre,fecha_vencimiento)
-    VALUES(factura,'RESICO-QA',org_a,cliente,'PM QA',CURRENT_DATE);
+    VALUES(factura,'RESICO-QA',org_a,cliente,'PM QA',public.fecha_negocio_mx());
   bloqueado:=false;
   BEGIN INSERT INTO public.conceptos_factura(factura_id,organization_id,descripcion,cantidad,precio_unitario,total,proforma_id_origen)
     VALUES(factura,org_a,'attempt direct conversion',1,100.3996,100.40,proforma);

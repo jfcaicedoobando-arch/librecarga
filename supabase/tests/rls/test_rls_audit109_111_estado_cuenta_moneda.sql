@@ -16,11 +16,11 @@ BEGIN
   INSERT INTO public.facturas(id, numero, organization_id, cliente_id, cliente_nombre,
     moneda, tipo_cambio, subtotal, total, estado, fecha_emision, fecha_vencimiento, metodo_pago)
   VALUES (v_factura, 'AUD109-' || v_factura::text, p_org, p_cliente, 'AUD109/111',
-    p_moneda, p_tc, 10, 10, p_estado, CURRENT_DATE - 40, CURRENT_DATE - 10, 'PPD');
+    p_moneda, p_tc, 10, 10, p_estado, public.fecha_negocio_mx() - 40, public.fecha_negocio_mx() - 10, 'PPD');
   IF p_moneda_pago IS NOT NULL THEN
     INSERT INTO public.pagos_factura(organization_id, factura_id, fecha_pago, moneda, tipo_cambio,
       monto, monto_aplicado_factura, forma_pago, estado_rep, deleted_at)
-    VALUES (p_org, v_factura, CURRENT_DATE, p_moneda_pago, p_tc_pago,
+    VALUES (p_org, v_factura, public.fecha_negocio_mx(), p_moneda_pago, p_tc_pago,
       p_monto, p_aplicado, '03', p_rep, CASE WHEN p_pago_borrado THEN now() ELSE NULL END);
   END IF;
   PERFORM set_config('session_replication_role', 'origin', true);
@@ -81,7 +81,7 @@ BEGIN
 
   -- Control exacto con triggers reales: el pago válido no crea anticipos.
   INSERT INTO public.tipos_cambio_dof(fecha, usd_mxn, eur_mxn, origen)
-  VALUES (CURRENT_DATE, 18.1903, 20.4368, 'manual')
+  VALUES (public.fecha_negocio_mx(), 18.1903, 20.4368, 'manual')
   ON CONFLICT (fecha) DO UPDATE SET usd_mxn = EXCLUDED.usd_mxn, eur_mxn = EXCLUDED.eur_mxn;
   cli := gen_random_uuid();
   INSERT INTO public.clientes(id, organization_id, nombre, rfc, email)
@@ -89,10 +89,10 @@ BEGIN
   INSERT INTO public.facturas(id, numero, organization_id, cliente_id, cliente_nombre,
     moneda, tipo_cambio, subtotal, total, estado, fecha_emision, fecha_vencimiento, metodo_pago)
   VALUES (gen_random_uuid(), 'AUD109-EXACTO', fx.org_a, cli, 'AUD109 liquidación',
-    'USD', 18.1903, 1, 1, 'Emitida', CURRENT_DATE, CURRENT_DATE + 30, 'PPD') RETURNING id INTO f;
+    'USD', 18.1903, 1, 1, 'Emitida', public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'PPD') RETURNING id INTO f;
   INSERT INTO public.pagos_factura(organization_id, factura_id, fecha_pago, moneda, tipo_cambio,
     monto, monto_aplicado_factura, forma_pago)
-  VALUES (fx.org_a, f, CURRENT_DATE, 'MXN', 20, 20, 1, '03');
+  VALUES (fx.org_a, f, public.fecha_negocio_mx(), 'MXN', 20, 20, 1, '03');
   PERFORM pg_temp.as_user(fx.admin_a);
   res := public.estado_cuenta_agregados(ARRAY[cli]);
   PERFORM pg_temp.assert((res->>'adeudado_usd')::numeric = 0 AND (res->>'a_favor_usd')::numeric = 0,
@@ -112,7 +112,7 @@ BEGIN
     AND (res->>'a_favor_eur')::numeric = 0 AND (res->>'facturas_adeudadas')::int = 2
     AND (res->>'facturas_vencidas')::int = 2,
     'AUD111: EUR en totales y conteos, sin anticipos cancelados/borrados/inactivos/ajenos');
-  res := public.estado_cuenta_agregados(ARRAY[cli_eur], CURRENT_DATE - 5, CURRENT_DATE);
+  res := public.estado_cuenta_agregados(ARRAY[cli_eur], public.fecha_negocio_mx() - 5, public.fecha_negocio_mx());
   PERFORM pg_temp.assert((res->>'adeudado_eur')::numeric = 0 AND (res->>'a_favor_eur')::numeric = 0,
     'AUD111: rango de emisión conserva el mismo alcance en deuda y anticipos');
   PERFORM pg_temp.as_user(fx.admin_b);

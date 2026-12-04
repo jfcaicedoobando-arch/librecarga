@@ -22,13 +22,13 @@ BEGIN
     fac := gen_random_uuid();
     INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, numero, fecha_emision,
       fecha_vencimiento, moneda, tipo_cambio, subtotal, iva, total, estado, metodo_pago)
-    VALUES (fac, fx.org_a, cli, 'Cliente AUD75', 'AUD75-A' || n, CURRENT_DATE,
-      CURRENT_DATE + 30, 'MXN', 1, importe, 0, importe, 'Emitida', 'PPD');
+    VALUES (fac, fx.org_a, cli, 'Cliente AUD75', 'AUD75-A' || n, public.fecha_negocio_mx(),
+      public.fecha_negocio_mx() + 30, 'MXN', 1, importe, 0, importe, 'Emitida', 'PPD');
     IF n <= 2 THEN
       pago := gen_random_uuid();
       INSERT INTO public.pagos_factura(id, factura_id, organization_id, fecha_pago, monto, moneda,
         tipo_cambio, monto_aplicado_factura, forma_pago)
-      VALUES (pago, fac, fx.org_a, CURRENT_DATE, 116, 'MXN', 1, 116, 'Transferencia');
+      VALUES (pago, fac, fx.org_a, public.fecha_negocio_mx(), 116, 'MXN', 1, 116, 'Transferencia');
       IF n = 2 THEN pagada := fac; END IF;
     ELSIF n = 3 THEN
       INSERT INTO public.factura_notas_credito(organization_id, factura_id, folio, monto, moneda, tipo_cambio, estado, uuid_fiscal)

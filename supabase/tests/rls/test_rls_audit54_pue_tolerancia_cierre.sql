@@ -20,7 +20,7 @@ BEGIN
   -- Las facturas USD toman el TC de DOF, no del valor capturado en el INSERT.
   -- Fijar 20 en la fecha del fixture hace deterministas los cruces; el ROLLBACK lo revierte.
   INSERT INTO public.tipos_cambio_dof (fecha, usd_mxn, origen)
-  VALUES (CURRENT_DATE, 20, 'manual')
+  VALUES (public.fecha_negocio_mx(), 20, 'manual')
   ON CONFLICT (fecha) DO UPDATE SET usd_mxn = EXCLUDED.usd_mxn;
 
   INSERT INTO public.clientes(id, organization_id, nombre, rfc, email)
@@ -32,14 +32,14 @@ BEGIN
     pago := gen_random_uuid();
     INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, numero, fecha_emision,
       fecha_vencimiento, moneda, tipo_cambio, subtotal, iva, total, estado, metodo_pago)
-    VALUES (fac, fx.org_a, cli, 'Fixture', 'AUD54-' || residual, CURRENT_DATE,
-      CURRENT_DATE + 30, 'MXN', 1, 1, 0.16, 1.16, 'Emitida', 'PUE');
+    VALUES (fac, fx.org_a, cli, 'Fixture', 'AUD54-' || residual, public.fecha_negocio_mx(),
+      public.fecha_negocio_mx() + 30, 'MXN', 1, 1, 0.16, 1.16, 'Emitida', 'PUE');
     PERFORM pg_temp.as_user(fx.admin_a);
 
     IF residual = 0 THEN
       INSERT INTO public.pagos_factura(id, factura_id, organization_id, fecha_pago, monto, moneda,
         tipo_cambio, monto_aplicado_factura, forma_pago)
-      VALUES (pago, fac, fx.org_a, CURRENT_DATE, 1.16 - residual, 'MXN', 1, 1.16 - residual, 'Transferencia');
+      VALUES (pago, fac, fx.org_a, public.fecha_negocio_mx(), 1.16 - residual, 'MXN', 1, 1.16 - residual, 'Transferencia');
       PERFORM pg_temp.assert((SELECT estado = 'Pagada' FROM public.facturas WHERE id = fac),
         'AUD54: un pago PUE admitido debe dejar estado Pagada');
       PERFORM pg_temp.assert(public.saldo_factura(fac) = residual AND public.saldo_factura_bruto(fac) = residual,
@@ -54,7 +54,7 @@ BEGIN
       BEGIN
         INSERT INTO public.pagos_factura(id, factura_id, organization_id, fecha_pago, monto, moneda,
           tipo_cambio, monto_aplicado_factura, forma_pago)
-        VALUES (pago, fac, fx.org_a, CURRENT_DATE, 1.16 - residual, 'MXN', 1, 1.16 - residual, 'Transferencia');
+        VALUES (pago, fac, fx.org_a, public.fecha_negocio_mx(), 1.16 - residual, 'MXN', 1, 1.16 - residual, 'Transferencia');
       EXCEPTION WHEN raise_exception THEN
         GET STACKED DIAGNOSTICS err = MESSAGE_TEXT;
       END;
@@ -72,7 +72,7 @@ BEGIN
   BEGIN
     INSERT INTO public.pagos_factura(factura_id, organization_id, fecha_pago, monto, moneda,
       tipo_cambio, monto_aplicado_factura, forma_pago)
-    VALUES (fac_limite, fx.org_a, CURRENT_DATE, 0.01, 'MXN', 1, 0.01, 'Transferencia');
+    VALUES (fac_limite, fx.org_a, public.fecha_negocio_mx(), 0.01, 'MXN', 1, 0.01, 'Transferencia');
   EXCEPTION WHEN raise_exception THEN
     GET STACKED DIAGNOSTICS err = MESSAGE_TEXT;
   END;
@@ -100,14 +100,14 @@ BEGIN
     fac := gen_random_uuid();
     INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, numero, fecha_emision,
       fecha_vencimiento, moneda, tipo_cambio, subtotal, iva, total, estado, metodo_pago)
-    VALUES (fac, fx.org_a, cli, 'Fixture', 'AUD54-USD-' || monto_mxn, CURRENT_DATE,
-      CURRENT_DATE + 30, 'USD', 20, 1, 0.16, 1.16, 'Emitida', 'PUE');
+    VALUES (fac, fx.org_a, cli, 'Fixture', 'AUD54-USD-' || monto_mxn, public.fecha_negocio_mx(),
+      public.fecha_negocio_mx() + 30, 'USD', 20, 1, 0.16, 1.16, 'Emitida', 'PUE');
     PERFORM pg_temp.as_user(fx.admin_a);
     err := NULL;
     BEGIN
       INSERT INTO public.pagos_factura(factura_id, organization_id, fecha_pago, monto, moneda,
         tipo_cambio, forma_pago)
-      VALUES (fac, fx.org_a, CURRENT_DATE, monto_mxn, 'MXN', 20, 'Transferencia');
+      VALUES (fac, fx.org_a, public.fecha_negocio_mx(), monto_mxn, 'MXN', 20, 'Transferencia');
     EXCEPTION WHEN raise_exception THEN
       GET STACKED DIAGNOSTICS err = MESSAGE_TEXT;
     END;
@@ -138,7 +138,7 @@ BEGIN
   BEGIN
     INSERT INTO public.pagos_factura(factura_id, organization_id, fecha_pago, monto, moneda,
       tipo_cambio, forma_pago)
-    VALUES (fac, fx.org_a, CURRENT_DATE, 1.17, 'USD', 20, 'Transferencia');
+    VALUES (fac, fx.org_a, public.fecha_negocio_mx(), 1.17, 'USD', 20, 'Transferencia');
   EXCEPTION WHEN check_violation THEN
     GET STACKED DIAGNOSTICS err = MESSAGE_TEXT;
   END;
@@ -151,22 +151,22 @@ BEGIN
   fac := gen_random_uuid();
   INSERT INTO public.facturas(id, organization_id, cliente_id, cliente_nombre, numero, fecha_emision,
     fecha_vencimiento, moneda, tipo_cambio, subtotal, iva, total, estado, metodo_pago)
-  VALUES (fac, fx.org_a, cli, 'Fixture', 'AUD54-NC-' || estado_nc, CURRENT_DATE,
-    CURRENT_DATE + 30, 'MXN', 1, 100, 16, 116, 'Emitida', 'PUE');
+  VALUES (fac, fx.org_a, cli, 'Fixture', 'AUD54-NC-' || estado_nc, public.fecha_negocio_mx(),
+    public.fecha_negocio_mx() + 30, 'MXN', 1, 100, 16, 116, 'Emitida', 'PUE');
   INSERT INTO public.factura_notas_credito(organization_id, factura_id, folio, monto, moneda, tipo_cambio, estado, uuid_fiscal)
   VALUES (fx.org_a, fac, 'AUD54-NC58-' || estado_nc, 58, 'MXN', 1, estado_nc, gen_random_uuid()::text);
   PERFORM pg_temp.as_user(fx.admin_a);
   err := NULL;
   BEGIN
     INSERT INTO public.pagos_factura(factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, forma_pago)
-    VALUES (fac, fx.org_a, CURRENT_DATE, 57.99, 'MXN', 1, 'Transferencia');
+    VALUES (fac, fx.org_a, public.fecha_negocio_mx(), 57.99, 'MXN', 1, 'Transferencia');
   EXCEPTION WHEN raise_exception THEN GET STACKED DIAGNOSTICS err = MESSAGE_TEXT;
   END;
   PERFORM pg_temp.assert(COALESCE(err LIKE 'LC_PAGO_PUE_DEBE_LIQUIDAR_TOTAL:%', false),
     'AUD54: NC vigente no autoriza dejar un centavo sin tratamiento');
   INSERT INTO public.pagos_factura(factura_id, organization_id, fecha_pago, monto, moneda,
     tipo_cambio, forma_pago)
-  VALUES (fac, fx.org_a, CURRENT_DATE, 58, 'MXN', 1, 'Transferencia');
+  VALUES (fac, fx.org_a, public.fecha_negocio_mx(), 58, 'MXN', 1, 'Transferencia');
   PERFORM pg_temp.assert(public.saldo_factura(fac) = 0 AND (SELECT estado = 'Pagada' AND total = 116 FROM public.facturas WHERE id = fac),
     'AUD54: NC58 más cobro58 cierra con saldo exacto0 y total116 intacto');
   PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.cartera_pendiente() WHERE factura_id = fac),
