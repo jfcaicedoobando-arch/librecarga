@@ -45,14 +45,14 @@ describe("Moneda original del tarifario", () => {
     const fila = (await screen.findByText("Origen QA")).closest("tr")!;
     expect(within(fila).getByText("USD", { exact: true })).toBeInTheDocument();
     expect(within(fila).getByText("EUR", { exact: true })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: 'Moneda 40"' })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Moneda 40'" })).toBeVisible();
     expect(screen.queryByRole("columnheader", { name: /\(USD\)/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Descargar CSV" }));
     expect(exportToCsv).toHaveBeenCalledWith(
       expect.stringMatching(/\.csv$/),
       expect.arrayContaining([
-        { key: "moneda20", label: 'Moneda 20"' },
-        { key: "moneda40", label: 'Moneda 40"' },
+        { key: "moneda20", label: "Moneda 20'" },
+        { key: "moneda40", label: "Moneda 40'" },
       ]),
       [expect.objectContaining({ t20: 500, moneda20: "USD", t40: 700, moneda40: "EUR" })],
     );

@@ -4,8 +4,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import type { ReactElement } from "react";
-import { render, screen } from "@testing-library/react";
-import { buildAgenteTarifasColumns, EstadoConVigencia } from "../agenteTarifasColumns";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { AgenteTarifaAcciones, buildAgenteTarifasColumns, EstadoConVigencia } from "../agenteTarifasColumns";
 import type { AgenteTarifaRow } from "@/features/portal-agente/services";
 
 function fila(vigenteHasta: string): AgenteTarifaRow {
@@ -53,5 +53,19 @@ describe("agenteTarifasColumns — aviso de vigencia", () => {
   it("no muestra advertencia cuando la vigencia sigue activa", () => {
     renderEstado("2999-12-31");
     expect(screen.queryByText(/vigencia vencida/i)).toBeNull();
+  });
+
+  it("muestra badge Borrador (no Pendiente) en filas en estado borrador", () => {
+    render(<EstadoConVigencia t={fila("2999-12-31")} />);
+    expect(screen.getByText("Borrador")).toBeInTheDocument();
+    expect(screen.queryByText("Pendiente")).not.toBeInTheDocument();
+  });
+
+  it("omite Editar en el menú de acciones para tarifas vigentes y conserva Duplicar como nueva", () => {
+    const vigente = { ...fila("2999-12-31"), estado_aprobacion: "vigente" };
+    render(<AgenteTarifaAcciones t={vigente} onEditar={vi.fn()} onDuplicar={vi.fn()} />);
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Acciones de la tarifa/ }));
+    expect(screen.getByText("Duplicar como nueva")).toBeInTheDocument();
+    expect(screen.queryByText(/^Editar/)).not.toBeInTheDocument();
   });
 });

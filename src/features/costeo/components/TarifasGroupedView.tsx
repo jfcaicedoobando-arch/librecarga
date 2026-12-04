@@ -96,7 +96,7 @@ export function TarifasGroupedView({ tarifas, onEditar, onDuplicar, onEliminar }
                   <div className="text-label text-muted-foreground">{g.rutaContexto}</div>
                 )}
                 <div className="text-body-sm text-muted-foreground">
-                  {g.contenedor} · {g.rows.length} tarifa{g.rows.length === 1 ? "" : "s"} · {g.agentes} agente{g.agentes === 1 ? "" : "s"}
+                  {g.contenedor} · {g.rows.length} {g.rows.length === 1 ? "tarifa" : "tarifas"} · {g.agentes} {g.agentes === 1 ? "agente" : "agentes"}
                   {g.porVencer > 0 && (
                     <span className="text-warning"> · {g.porVencer} por vencer</span>
                   )}

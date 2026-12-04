@@ -57,8 +57,8 @@ export function TarifaBaseCard({ fila }: { fila: FilaTarifario }) {
         <>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
             <RutaYVigencia origen={fila.origen} destino={fila.destino} tarifa={base} />
-            {fila.tarifa20 && <Dato etiqueta={'Tarifa 20"'} valor={importeTarifario(fila.tarifa20)} />}
-            {fila.tarifa40 && <Dato etiqueta={'Tarifa 40"'} valor={importeTarifario(fila.tarifa40)} />}
+            {fila.tarifa20 && <Dato etiqueta="Tarifa 20'" valor={importeTarifario(fila.tarifa20)} />}
+            {fila.tarifa40 && <Dato etiqueta="Tarifa 40'" valor={importeTarifario(fila.tarifa40)} />}
             {!fila.tarifa20 && !fila.tarifa40 && <Dato etiqueta="Flete base" valor={importeTarifario(base)} />}
             <Dato etiqueta="Agente" valor={fila.agente} />
             <Dato etiqueta="Naviera" valor={fila.naviera} />

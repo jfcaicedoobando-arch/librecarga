@@ -19,7 +19,7 @@ import { validarPaso2 } from "./paso2Helpers";
 export function useCotizacionWizardSteps({
   form, navigate, isEditMode, estadoInicial,
   cotizacionId, setCotizacionId, currentStep, setCurrentStep,
-  msdsFile, costosInternos, costosDesajuste, costosPreLlenados, setCostosPreLlenados,
+  msdsFile, costosInternos, costosDesajuste, costosPreLlenados, setCostosPreLlenados, origenesCostosConfirmados,
   conceptosUSD, conceptosMXN, setConceptosUSD, setConceptosMXN,
   tasaIva, tipoCambioUsd, buildPaso1Data, mutations, onFinalized,
 }: Deps) {
@@ -51,7 +51,7 @@ export function useCotizacionWizardSteps({
   const handlePaso2 = usePaso2Handler({
     conceptosUSD, conceptosMXN, costosAnteriores,
     cotizacionId, costosInternos, costosDesajuste: costosDesajuste ?? null,
-    costosPreLlenados, setCostosPreLlenados,
+    costosPreLlenados, setCostosPreLlenados, origenesCostosConfirmados,
     setConceptosUSD, setConceptosMXN, setCurrentStep, tasaIva,
     updateCotizacion, upsertCostos, lastCostosHash,
   });

@@ -12,9 +12,9 @@ describe("recargos locales e internacionales", () => {
     expect(ambitoDeRecargo({ moneda: "USD" })).toBe("internacional");
     expect(ambitoDeRecargo({}, "MXN")).toBe("local");
   });
-  it("local usa IVA e internacional VAT", () => {
+  it("unifica la etiqueta de impuesto como + IVA en ambos ámbitos", () => {
     expect(etiquetaImpuesto("local")).toBe("+ IVA");
-    expect(etiquetaImpuesto("internacional")).toBe("+ VAT");
+    expect(etiquetaImpuesto("internacional")).toBe("+ IVA");
   });
   it("sólo el local marcado lleva IVA mexicano en la cotización", () => {
     expect(llevaIva({ ambito: "local", aplica_impuesto: true })).toBe(true);

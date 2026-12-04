@@ -39,6 +39,7 @@ interface Props {
   open: boolean; onOpenChange: (o: boolean) => void;
   /** Valores iniciales (p. ej. respuesta aérea de una solicitud de Pricing). */
   inicial?: Partial<TarifaMultimodoForm>; onSaved?: () => void;
+  organizationIdOverride?: string; agenteIdFijo?: string; agenteNombreFijo?: string; tituloOverride?: string;
 }
 
 function EstadoAgentes({ consulta }: { consulta: ReturnType<typeof useCosteoAgentes> }) {
@@ -49,8 +50,38 @@ function EstadoAgentes({ consulta }: { consulta: ReturnType<typeof useCosteoAgen
   return null;
 }
 
-export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSaved }: Props) {
-  const base = useMemo<TarifaMultimodoForm>(() => ({ ...VACIO, ...inicial }), [inicial]);
+function AgenteMultimodoField({
+  agenteIdFijo, agenteNombreFijo, value, consulta, pending, onChange,
+}: {
+  agenteIdFijo?: string; agenteNombreFijo?: string; value: string;
+  consulta: ReturnType<typeof useCosteoAgentes>; pending: boolean; onChange: (id: string) => void;
+}) {
+  const agentes = consulta.data ?? [];
+  return (
+    <div><Label htmlFor="mm-agente">Agente *</Label>
+      {agenteIdFijo ? (
+        <Input id="mm-agente" value={agenteNombreFijo ?? ""} readOnly disabled />
+      ) : (
+        <>
+          <Select value={value || undefined} disabled={agentes.length === 0} onValueChange={onChange}>
+            <SelectTrigger id="mm-agente"><SelectValue placeholder="Selecciona" /></SelectTrigger>
+            <SelectContent>{agentes.map((a) => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}</SelectContent>
+          </Select>
+          <EstadoAgentes consulta={consulta} />
+          {!pending && <AgenteProvisionalDialog onCreado={onChange} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function NuevaTarifaMultimodoDialog({
+  open, onOpenChange, inicial, onSaved, organizationIdOverride, agenteIdFijo, agenteNombreFijo, tituloOverride,
+}: Props) {
+  const base = useMemo<TarifaMultimodoForm>(
+    () => ({ ...VACIO, ...inicial, ...(agenteIdFijo ? { agente_id: agenteIdFijo } : {}) }),
+    [inicial, agenteIdFijo],
+  );
   const [f, setF] = useState<TarifaMultimodoForm>(base);
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
   const [modoPendiente, setModoPendiente] = useState<TarifaMultimodoForm["modo"] | null>(null);
@@ -65,9 +96,9 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
     }
   }, [open, base]);
   const set = (p: Partial<TarifaMultimodoForm>) => setF((prev) => ({ ...prev, ...p }));
-  const { organizationId } = useOrganization();
+  const { organizationId: orgCtx } = useOrganization();
+  const organizationId = organizationIdOverride ?? orgCtx;
   const consultaAgentes = useCosteoAgentes();
-  const agentes = consultaAgentes.data ?? [];
   const qc = useQueryClient();
   const faltan = faltantesTarifaMultimodo(f);
   const m = useMutation({
@@ -98,7 +129,7 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
   const porKg = usaTramos(f);
   return (
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Plane} size="lg"
-      title="Nueva tarifa aérea o terrestre" description="Elige la moneda de la tarifa base. Los recargos locales se capturan en MXN y los internacionales en USD."
+      title={tituloOverride ?? "Nueva tarifa aérea o terrestre"} description="Elige la moneda de la tarifa base. Los recargos locales se capturan en MXN y los internacionales en USD."
       isDirty={f !== base || recargos.length > 0} busy={m.isPending} formId="tarifa-multimodo"
       onSubmit={(e) => { e.preventDefault(); if (!m.isPending && faltan.length === 0) m.mutate(); }}
       footer={<>
@@ -111,14 +142,11 @@ export function NuevaTarifaMultimodoDialog({ open, onOpenChange, inicial, onSave
             <SelectTrigger id="mm-modo"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="Aéreo">Aéreo</SelectItem><SelectItem value="Terrestre">Terrestre</SelectItem></SelectContent>
           </Select></div>
-        <div><Label htmlFor="mm-agente">Agente *</Label>
-          <Select value={f.agente_id || undefined} disabled={agentes.length === 0} onValueChange={(v) => set({ agente_id: v })}>
-            <SelectTrigger id="mm-agente"><SelectValue placeholder="Selecciona" /></SelectTrigger>
-            <SelectContent>{agentes.map((a) => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}</SelectContent>
-          </Select>
-          <EstadoAgentes consulta={consultaAgentes} />
-          {!m.isPending && <AgenteProvisionalDialog onCreado={(id) => set({ agente_id: id })} />}
-        </div>
+        <AgenteMultimodoField
+          agenteIdFijo={agenteIdFijo} agenteNombreFijo={agenteNombreFijo}
+          value={f.agente_id} consulta={consultaAgentes} pending={m.isPending}
+          onChange={(v) => set({ agente_id: v })}
+        />
         <CamposRutaMultimodo f={f} set={set} />
       </FormDialogSection>
       <FormDialogSection title="Precio">

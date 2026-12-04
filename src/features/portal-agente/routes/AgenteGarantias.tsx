@@ -29,7 +29,7 @@ import {
   useAgenteGarantiasColumns,
   AgenteGarantiaMobileCard,
 } from "@/features/portal-agente/hooks/useAgenteGarantiasColumns";
-import { useAgenteTarifas } from "@/features/portal-agente/hooks";
+import { useAgenteContext, useAgenteTarifas } from "@/features/portal-agente/hooks";
 import { todayLocalISO } from "@/lib/date/today";
 import { priorizarNavierasAgente } from "./_sections/agenteGarantiasPrioridad";
 import { AgenteGarantiaRequisitoDialog } from "./_sections/AgenteGarantiaRequisitoDialog";
@@ -42,31 +42,62 @@ function ReintentarPrioridad({ pendiente, onRetry }: { pendiente: boolean; onRet
   );
 }
 
+function EstadoPrioridadNavieras({
+  errorTar, loadingTar, fetchingTar, enTarifasCount, totalCount, onRetry,
+}: {
+  errorTar: boolean; loadingTar: boolean; fetchingTar: boolean;
+  enTarifasCount: number; totalCount: number; onRetry: () => void;
+}) {
+  if (errorTar) {
+    return (
+      <p className="text-body-sm text-muted-foreground">
+        No se pudieron priorizar tus navieras; se muestra el catálogo completo.{" "}
+        <ReintentarPrioridad pendiente={fetchingTar} onRetry={onRetry} />
+      </p>
+    );
+  }
+  return (
+    <p className="text-body-sm text-muted-foreground">
+      {loadingTar ? "Revisando tus tarifas para priorizar navieras…"
+        : `Navieras con tarifas vigentes o programadas: ${enTarifasCount} (se muestran primero) · Catálogo completo: ${totalCount}`}
+    </p>
+  );
+}
+
+function useGarantiasQueries() {
+  const contexto = useAgenteContext();
+  const ctx = contexto.data;
+  const nav = useNavierasCatalogo();
+  const cond = useCondicionesNaviera(ctx?.organizationId);
+  const prov = useProveedoresNaviera();
+  const tar = useAgenteTarifas();
+  const proveedorFijo = ctx?.proveedorId ? { id: ctx.proveedorId, nombre: ctx.agenteNombre } : undefined;
+  return {
+    ctx, nav, cond, prov, tar, proveedorFijo,
+    proveedorDisponible: Boolean(proveedorFijo) || (prov.data?.length ?? 0) > 0,
+    cargandoProveedor: contexto.isLoading || prov.isLoading,
+    hayErrorCatalogo: nav.isError || cond.isError || prov.isError,
+  };
+}
+
 export default function AgenteGarantias() {
   useDocumentTitle('Carta Garantía y Demoras');
-  const { data: navieras = [], isLoading: loadingNav, isError: errorNav, refetch: refetchNav } = useNavierasCatalogo();
-  const { data: condiciones = [], isLoading: loadingCond, isError: errorCond, refetch: refetchCond } = useCondicionesNaviera();
-  // Una consulta compartida con el formulario; nunca una consulta por fila.
-  const { data: proveedores = [], isLoading: loadingProv, isError: errorProv, refetch: refetchProv } = useProveedoresNaviera();
-  const { data: tarifas = [], isLoading: loadingTar, isError: errorTar, isFetching: fetchingTar, refetch: refetchTar } = useAgenteTarifas();
-  const proveedorDisponible = proveedores.length > 0;
+  const { ctx, nav, cond, prov, tar, proveedorFijo, proveedorDisponible, cargandoProveedor, hayErrorCatalogo } = useGarantiasQueries();
   const [seleccion, setSeleccion] = useState<FilaNaviera | null>(null);
   const isMobile = useIsMobile();
-  // En móvil la tarjeta ya contiene Configurar/Ver requisito. No envolverla
-  // en otro botón; el CTA conserva la navegación por teclado.
   const seleccionarFila = useMemo(() => isMobile ? undefined : setSeleccion, [isMobile]);
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState<EstadoNavieraFiltro>("todos");
 
   const filas: FilaNaviera[] = useMemo(
-    () => combinarFilasNaviera(navieras, condiciones),
-    [navieras, condiciones],
+    () => combinarFilasNaviera(nav.data ?? [], cond.data ?? []),
+    [nav.data, cond.data],
   );
 
   const hoy = todayLocalISO();
   const prioridad = useMemo(
-    () => priorizarNavierasAgente(filas, errorTar ? [] : tarifas, hoy),
-    [filas, tarifas, hoy, errorTar],
+    () => priorizarNavierasAgente(filas, tar.isError ? [] : (tar.data ?? []), hoy),
+    [filas, tar.data, hoy, tar.isError],
   );
   const filasFiltradas = useMemo(
     () => filtrarNavieras(prioridad.filas, busqueda, estado),
@@ -98,17 +129,17 @@ export default function AgenteGarantias() {
         </p>
       </Card>
 
-      {errorNav || errorCond || errorProv ? (
+      {hayErrorCatalogo ? (
         <ErrorState
           onRetry={() => {
-            void refetchNav();
-            void refetchCond();
-            void refetchProv();
+            void nav.refetch();
+            void cond.refetch();
+            void prov.refetch();
           }}
         />
       ) : (
         <>
-          {!loadingProv && !proveedorDisponible && (
+          {!cargandoProveedor && !proveedorDisponible && (
             <Alert variant="warning">
               <Info className="h-4 w-4" />
               <AlertTitle>Proveedor Naviera pendiente</AlertTitle>
@@ -124,17 +155,19 @@ export default function AgenteGarantias() {
             estado={estado}
             onEstadoChange={setEstado}
           />
-          <p className="text-body-sm text-muted-foreground">
-            {errorTar ? <>No se pudieron priorizar tus navieras; se muestra el catálogo completo.
-              {" "}<ReintentarPrioridad pendiente={fetchingTar} onRetry={() => void refetchTar()} /></>
-              : loadingTar ? "Revisando tus tarifas para priorizar navieras…"
-                : `Navieras con tarifas vigentes o programadas: ${prioridad.ids.size} (se muestran primero) · Catálogo completo: ${filas.length}`}
-          </p>
+          <EstadoPrioridadNavieras
+            errorTar={tar.isError}
+            loadingTar={tar.isLoading}
+            fetchingTar={tar.isFetching}
+            enTarifasCount={prioridad.ids.size}
+            totalCount={filas.length}
+            onRetry={() => void tar.refetch()}
+          />
           <ResponsiveDataTable<FilaNaviera>
             columns={columns}
             data={filasFiltradas}
             rowKey={(f) => f.naviera_id}
-            isLoading={loadingNav || loadingCond || loadingProv}
+            isLoading={nav.isLoading || cond.isLoading || cargandoProveedor}
             onRowClick={seleccionarFila}
             rowClassName={(f) => (seleccion?.naviera_id === f.naviera_id ? "bg-accent/40" : "")}
             mobileCard={(f) => <AgenteGarantiaMobileCard fila={f} onConfigurar={setSeleccion} proveedorDisponible={proveedorDisponible} enTarifas={prioridad.ids.has(f.naviera_id)} />}
@@ -157,6 +190,8 @@ export default function AgenteGarantias() {
         seleccion={seleccion}
         onOpenChange={(o) => !o && setSeleccion(null)}
         onSaved={() => setSeleccion(null)}
+        organizationIdOverride={ctx?.organizationId}
+        proveedorFijo={proveedorFijo}
       /> : <AgenteGarantiaRequisitoDialog seleccion={seleccion} onOpenChange={(o) => !o && setSeleccion(null)} />}
     </div>
   );

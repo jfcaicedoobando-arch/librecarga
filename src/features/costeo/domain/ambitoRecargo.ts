@@ -15,7 +15,7 @@ export function ambitoDeRecargo(
   return (r.moneda ?? monedaTarifa).toUpperCase() === "MXN" ? "local" : "internacional";
 }
 
-/** Etiqueta del impuesto que aplica a cada tipo. */
-export function etiquetaImpuesto(ambito: AmbitoRecargo | null | undefined): string {
-  return ambito === "local" ? "+ IVA" : "+ VAT";
+/** Etiqueta unificada del impuesto en recargos (+ IVA). */
+export function etiquetaImpuesto(_ambito?: AmbitoRecargo | null): string {
+  return "+ IVA";
 }

@@ -16,14 +16,19 @@ interface NavieraCondicionesDialogProps {
   seleccion: FilaNaviera | null;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
+  organizationIdOverride?: string | null;
+  proveedorFijo?: { id: string; nombre: string };
 }
 
 export function NavieraCondicionesDialog({
   seleccion: seleccionRecibida,
   onOpenChange,
   onSaved,
+  organizationIdOverride,
+  proveedorFijo,
 }: NavieraCondicionesDialogProps) {
-  const { organizationId } = useOrganization();
+  const { organizationId: orgCtx } = useOrganization();
+  const organizationId = organizationIdOverride ?? orgCtx;
   // No reutilizar un borrador ni una condición de la organización anterior.
   const seleccion = organizationId && (!seleccionRecibida?.condicion ||
     seleccionRecibida.condicion.organization_id === organizationId)
@@ -80,6 +85,8 @@ export function NavieraCondicionesDialog({
               existente={seleccion.condicion}
               onSaved={onSaved}
               onStateChange={handleStateChange}
+              organizationIdOverride={organizationIdOverride}
+              proveedorFijo={proveedorFijo}
             />
           </TabsContent>
           <TabsContent value="demoras" forceMount className="pt-4 data-[state=inactive]:hidden">

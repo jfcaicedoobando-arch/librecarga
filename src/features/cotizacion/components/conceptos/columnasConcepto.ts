@@ -19,7 +19,7 @@ export const CONCEPTO_GRID_USD =
  */
 export const CONCEPTO_GRID_MXN =
   "grid gap-2 items-end grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(180px,1fr)_112px_64px_96px_132px_124px_72px] " +
-  "xl:grid-cols-[minmax(180px,1fr)_112px_64px_96px_132px_112px_104px_124px_72px]";
+  "2xl:grid-cols-[minmax(180px,1fr)_112px_64px_96px_132px_112px_104px_124px_72px]";
 
-/** Columna calculada: se lee en el pie de la sección en pantallas medianas. */
-export const CONCEPTO_SOLO_XL = "hidden xl:block min-w-0";
+/** Columna calculada: se lee en el pie de la sección en pantallas medianas y 1280px. */
+export const CONCEPTO_SOLO_XL = "hidden 2xl:block min-w-0";

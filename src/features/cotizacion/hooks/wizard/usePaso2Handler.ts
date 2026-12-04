@@ -20,6 +20,7 @@ interface Paso2Deps {
   costosDesajuste: Deps["costosDesajuste"];
   costosPreLlenados: Deps["costosPreLlenados"];
   setCostosPreLlenados: Deps["setCostosPreLlenados"];
+  origenesCostosConfirmados?: Deps["origenesCostosConfirmados"];
   setConceptosUSD: Deps["setConceptosUSD"];
   setConceptosMXN: Deps["setConceptosMXN"];
   setCurrentStep: Deps["setCurrentStep"];
@@ -29,8 +30,21 @@ interface Paso2Deps {
   lastCostosHash: MutableRefObject<string | null>;
 }
 
+function costosSinCambiosPaso2(
+  costosInternos: Deps["costosInternos"],
+  costosAnteriores: Deps["costosInternos"],
+  lastHash: string | null,
+  confirmados?: ReadonlySet<string>,
+): boolean {
+  if (lastHash === null) return false;
+  const haySinConfirmar = confirmados
+    ? costosInternos.some((c) => Boolean(c.concepto.trim() && c.origen_venta_id && !confirmados.has(c.origen_venta_id)))
+    : false;
+  return !haySinConfirmar && JSON.stringify(costosInternos) === JSON.stringify(costosAnteriores);
+}
+
 export function usePaso2Handler({
-  cotizacionId, costosInternos, costosDesajuste, costosPreLlenados, setCostosPreLlenados,
+  cotizacionId, costosInternos, costosDesajuste, costosPreLlenados, setCostosPreLlenados, origenesCostosConfirmados,
   conceptosUSD, conceptosMXN, costosAnteriores,
   setConceptosUSD, setConceptosMXN, setCurrentStep, tasaIva,
   updateCotizacion, upsertCostos, lastCostosHash,
@@ -43,18 +57,21 @@ export function usePaso2Handler({
       // Race-fix + B-081: reglas de validez del paso 2 (EC-4) en `validarPaso2`.
       if (!validarPaso2(costosInternos, costosDesajuste ?? null)) return;
 
-      // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
-      const selloPaso2 = updateCotizacion.selloActual?.() ?? null;
-      if (cotizacionId && costosInternos.length > 0 && !selloPaso2) {
-        notifyError(undefined, {
-          title: "No se puede guardar sin la versión actual",
-          description:
-            "Tus costos capturados se conservan. Recarga los datos de la cotización y vuelve a intentar; nada se guardó encima.",
-        });
-        return;
-      }
+      const sinCambios = costosSinCambiosPaso2(
+        costosInternos, costosAnteriores.current, lastCostosHash.current, origenesCostosConfirmados,
+      );
 
-      if (cotizacionId) {
+      if (cotizacionId && !sinCambios) {
+        // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
+        const selloPaso2 = updateCotizacion.selloActual?.() ?? null;
+        if (costosInternos.length > 0 && !selloPaso2) {
+          notifyError(undefined, {
+            title: "No se puede guardar sin la versión actual",
+            description:
+              "Tus costos capturados se conservan. Recarga los datos de la cotización y vuelve a intentar; nada se guardó encima.",
+          });
+          return;
+        }
         // v13.823.69: el paso 2 viaja con el mismo sello optimista que el resto
         // del wizard; la RPC reemplaza los costos sólo si nadie más tocó la
         // cotización y devuelve el sello nuevo para resincronizar.
@@ -95,5 +112,5 @@ export function usePaso2Handler({
     } finally {
       enCursoRef.current = false;
     }
-  }, [conceptosUSD, conceptosMXN, costosAnteriores, costosInternos, costosDesajuste, cotizacionId, costosPreLlenados, tasaIva, upsertCostos, updateCotizacion, setConceptosUSD, setConceptosMXN, setCostosPreLlenados, setCurrentStep, lastCostosHash]);
+  }, [conceptosUSD, conceptosMXN, costosAnteriores, costosInternos, costosDesajuste, cotizacionId, costosPreLlenados, origenesCostosConfirmados, tasaIva, upsertCostos, updateCotizacion, setConceptosUSD, setConceptosMXN, setCostosPreLlenados, setCurrentStep, lastCostosHash]);
 }

@@ -31,10 +31,11 @@ export function buildContextoOportunidades(
   visibles: number,
   total: number,
   clienteIdFiltro: string | null,
-  pipelineMxn: { mxn: number; estimado: boolean },
+  pipelineMxn: { mxn: number; estimado: boolean; cargandoTc?: boolean },
 ): string {
   if (actualizando) return "Actualizando oportunidades para los filtros seleccionados…";
   const filtro = clienteIdFiltro ? " (filtradas por cliente)" : "";
+  if (pipelineMxn.cargandoTc) return `${copiaContadorOportunidades(visibles, total)}${filtro} · calculando total…`;
   const tc = pipelineMxn.estimado ? " (T/C estimado)" : "";
   return `${copiaContadorOportunidades(visibles, total)}${filtro} · total visible ${formatCurrencyCompact(pipelineMxn.mxn, "MXN")}${tc}`;
 }

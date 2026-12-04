@@ -54,7 +54,7 @@ export default function TablaConceptosGenerico({ moneda, conceptos, subtotal, iv
                 <DetailTableHead>Descripción</DetailTableHead>
                 <DetailTableHead>Unidad</DetailTableHead>
                 <DetailTableHead className="text-right">Cantidad</DetailTableHead>
-                <DetailTableHead className="text-right">{esMXN ? "P. Unitario" : "Precio Unitario"}</DetailTableHead>
+                <DetailTableHead className="text-right">Precio Unitario</DetailTableHead>
                 {mostrarDesgloseIva && <DetailTableHead className="text-right">Subtotal</DetailTableHead>}
                 {mostrarDesgloseIva && <DetailTableHead className="text-right">{ivaLabel}</DetailTableHead>}
                 <DetailTableHead className="text-right">Total</DetailTableHead>

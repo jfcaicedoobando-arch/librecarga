@@ -19,7 +19,7 @@ import type {
   CosteoNavieraCondicion,
   NavieraCondicionInput,
 } from "@/features/costeo/types/navieraCondicion";
-import { NavieraProveedorAlerta } from "@/features/costeo/components/NavieraProveedorAlerta";
+import { NavieraProveedorField } from "@/features/costeo/components/NavieraProveedorField";
 import { NavieraCartaGarantiaFields } from "@/features/costeo/components/NavieraCartaGarantiaFields";
 
 interface Props {
@@ -28,11 +28,13 @@ interface Props {
   existente: CosteoNavieraCondicion | null;
   onSaved: () => void;
   onStateChange?: (state: { isDirty: boolean; busy: boolean }) => void;
+  organizationIdOverride?: string | null;
+  proveedorFijo?: { id: string; nombre: string };
 }
 
-const empty = (navieraId: string): NavieraCondicionInput => ({
+const empty = (navieraId: string, proveedorId = ""): NavieraCondicionInput => ({
   naviera_id: navieraId,
-  proveedor_id: "",
+  proveedor_id: proveedorId,
   tiene_carta_garantia: false,
   carta_garantia_vigente_hasta: null,
   carta_garantia_folio: null,
@@ -42,11 +44,15 @@ const empty = (navieraId: string): NavieraCondicionInput => ({
   notas: null,
 });
 
-function buildInicialNaviera(navieraId: string, existente: CosteoNavieraCondicion | null): NavieraCondicionInput {
-  if (!existente) return empty(navieraId);
+function buildInicialNaviera(
+  navieraId: string,
+  existente: CosteoNavieraCondicion | null,
+  proveedorFijoId?: string,
+): NavieraCondicionInput {
+  if (!existente) return empty(navieraId, proveedorFijoId ?? "");
   return {
     naviera_id: existente.naviera_id,
-    proveedor_id: existente.proveedor_id,
+    proveedor_id: proveedorFijoId ?? existente.proveedor_id,
     tiene_carta_garantia: existente.tiene_carta_garantia,
     carta_garantia_vigente_hasta: existente.carta_garantia_vigente_hasta,
     carta_garantia_folio: existente.carta_garantia_folio,
@@ -61,14 +67,16 @@ function esNavieraFormValido(form: NavieraCondicionInput, sinProveedor: boolean)
   return !sinProveedor && Boolean(form.proveedor_id) && (!form.tiene_carta_garantia || Boolean(form.carta_garantia_vigente_hasta));
 }
 
-export function NavieraCondicionForm({ navieraId, existente, onSaved, onStateChange }: Props) {
+export function NavieraCondicionForm({
+  navieraId, existente, onSaved, onStateChange, organizationIdOverride, proveedorFijo,
+}: Props) {
   const { data: proveedores = [] } = useProveedoresNaviera();
-  const { guardar } = useCondicionNavieraMutations();
-  const [inicial] = useState<NavieraCondicionInput>(() => buildInicialNaviera(navieraId, existente));
+  const { guardar } = useCondicionNavieraMutations(organizationIdOverride);
+  const [inicial] = useState<NavieraCondicionInput>(() => buildInicialNaviera(navieraId, existente, proveedorFijo?.id));
   const [form, setForm] = useState<NavieraCondicionInput>(inicial);
   const [intentoEnvio, setIntentoEnvio] = useState(false);
 
-  const sinProveedor = proveedores.length === 0;
+  const sinProveedor = !proveedorFijo && proveedores.length === 0;
   const isDirty = JSON.stringify(form) !== JSON.stringify(inicial);
 
   useEffect(() => {
@@ -96,30 +104,13 @@ export function NavieraCondicionForm({ navieraId, existente, onSaved, onStateCha
       onSubmit={(e) => { e.preventDefault(); void submit(); }}
       className="space-y-4"
     >
-      {proveedores.length === 0 ? (
-        <NavieraProveedorAlerta />
-      ) : (
-        <div>
-          <Label htmlFor="nav-proveedor">Proveedor vinculado *</Label>
-          <Select value={form.proveedor_id} onValueChange={(v) => {
-            if (v) setForm((actual) => ({ ...actual, proveedor_id: v }));
-          }}>
-            <SelectTrigger id="nav-proveedor" aria-invalid={faltaProveedor || undefined}>
-              <SelectValue placeholder="Selecciona proveedor tipo 'Naviera'" />
-            </SelectTrigger>
-            <SelectContent>
-              {(proveedores as ProveedorOpcion[]).map((p) => (
-                <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {faltaProveedor && (
-            <p role="alert" className="mt-1 text-body-sm text-destructive">
-              Selecciona un proveedor tipo Naviera.
-            </p>
-          )}
-        </div>
-      )}
+      <NavieraProveedorField
+        proveedorFijo={proveedorFijo}
+        proveedores={proveedores as ProveedorOpcion[]}
+        value={form.proveedor_id}
+        faltaProveedor={faltaProveedor}
+        onChange={(v) => setForm((actual) => ({ ...actual, proveedor_id: v }))}
+      />
 
       <fieldset disabled={sinProveedor || guardar.isPending} className="space-y-4 disabled:opacity-60">
       {sinProveedor && (

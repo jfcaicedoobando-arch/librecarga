@@ -86,14 +86,14 @@ export default function CosteoTarifas() {
             />
 
             <TarifasKpis
-              tarifas={s.tarifas}
+              tarifas={s.tarifasFiltradas}
               onFilterPendientes={s.onFilterPendientes}
               onFilterPorVencer={s.onFilterPorVencer}
               activeKpi={s.activeKpi}
             />
             <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-muted-foreground">
               <p>
-                El resumen usa los filtros de vigencia, agente, contenedor y ruta. La lista también aplica búsqueda, aprobación y Por vencer.
+                El resumen refleja las tarifas visibles con los filtros actuales.
               </p>
               {s.isFetching && !s.isLoading && (
                 <Badge variant="neutral" size="sm">Actualizando…</Badge>

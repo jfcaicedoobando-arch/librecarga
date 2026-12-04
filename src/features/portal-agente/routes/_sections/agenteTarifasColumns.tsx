@@ -15,7 +15,7 @@ import { formatNumber } from "@/lib/formatters/numbers";
 import { formatDate } from "@/lib/formatters";
 import { todayLocalISO } from "@/lib/date/today";
 import { resolverEstadoVigenciaTarifa } from "@/features/costeo/utils/vigenciaTarifa";
-import { etiquetaRutaTarifa } from "./agenteTarifaRutaLabel";
+import { etiquetaCarrierTarifa, etiquetaRutaTarifa, etiquetaUnidadTarifa } from "./agenteTarifaRutaLabel";
 
 export function EstadoBadge({ estado }: { estado: string }) {
   // Capitaliza estado ("vigente" → "Vigente") para casar con DOMAIN_STATUSES.tarifa_maritima.
@@ -32,10 +32,11 @@ export function EstadoConVigencia({ t }: { t: AgenteTarifaRow }) {
     vigenteDesde: t.vigente_desde,
     hoy: todayLocalISO(),
   });
-  if (!advertencia) return <EstadoBadge estado={estadoCanonico} />;
+  const etiqueta = estadoCanonico === "Pendiente" ? "Borrador" : estadoCanonico;
+  if (!advertencia) return <EstadoBadge estado={etiqueta} />;
   return (
     <div className="flex flex-col gap-0.5">
-      {programada ? <Badge variant="neutral" className="w-fit">Programada</Badge> : <EstadoBadge estado={estadoCanonico} />}
+      {programada ? <Badge variant="neutral" className="w-fit">Programada</Badge> : <EstadoBadge estado={etiqueta} />}
       <span className="text-xs text-warning">{advertencia}</span>
     </div>
   );
@@ -78,7 +79,7 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       cell: ({ row }) => (
         <div className="min-w-0">
           <div className="break-words">{etiquetaRutaTarifa(row.original)}</div>
-          <span className="block text-xs text-muted-foreground 2xl:hidden">{row.original.naviera_nombre}</span>
+          <span className="block text-xs text-muted-foreground 2xl:hidden">{etiquetaCarrierTarifa(row.original)}</span>
           {row.original.estado_aprobacion === "rechazada" && row.original.motivo_rechazo && (
             <p className="text-xs text-destructive mt-1">
               <strong>Motivo:</strong> {row.original.motivo_rechazo}
@@ -96,20 +97,20 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
     },
     {
       id: "naviera",
-      header: "Naviera",
-      accessorFn: (t) => t.naviera_nombre,
-      sortFn: sortByString((t) => t.naviera_nombre),
+      header: "Naviera / Carrier",
+      accessorFn: (t) => etiquetaCarrierTarifa(t),
+      sortFn: sortByString((t) => etiquetaCarrierTarifa(t)),
       enableSorting: true,
       meta: { className: "hidden 2xl:table-cell", headerClassName: "hidden 2xl:table-cell" },
-      cell: ({ row }) => row.original.naviera_nombre,
+      cell: ({ row }) => etiquetaCarrierTarifa(row.original),
     },
     {
       id: "contenedor",
-      header: "Contenedor",
-      accessorFn: (t) => t.tipo_contenedor_nombre,
+      header: "Equipo / Unidad",
+      accessorFn: (t) => etiquetaUnidadTarifa(t),
       enableSorting: true,
       meta: { className: "max-w-[150px]" },
-      cell: ({ row }) => row.original.tipo_contenedor_nombre,
+      cell: ({ row }) => etiquetaUnidadTarifa(row.original),
     },
     {
       id: "transito",
@@ -166,7 +167,7 @@ export function AgenteTarifaAcciones({
   t, onEditar, onDuplicar, tarifaEnCarga,
 }: { t: AgenteTarifaRow } & AgenteTarifasColumnsDeps) {
   if (tarifaEnCarga === t.id) return <span role="status" className="text-body-sm text-muted-foreground">Cargando recargos…</span>;
-  const editable = t.estado_aprobacion === "borrador" || t.estado_aprobacion === "rechazada";
+  const editable = (t.modo ?? "Marítimo") === "Marítimo" && (t.estado_aprobacion === "borrador" || t.estado_aprobacion === "rechazada");
   const { vencida } = resolverEstadoVigenciaTarifa({
     estadoAprobacion: t.estado_aprobacion, estado: t.estado, vigenteHasta: t.vigente_hasta, hoy: todayLocalISO(),
   });
@@ -184,7 +185,7 @@ export function AgenteTarifaAcciones({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={!editable} onClick={() => onEditar(t)}>{etiquetaEditar}</DropdownMenuItem>
+          {editable && <DropdownMenuItem onClick={() => onEditar(t)}>{etiquetaEditar}</DropdownMenuItem>}
           <DropdownMenuItem onClick={() => onDuplicar(t)}>Duplicar como nueva</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

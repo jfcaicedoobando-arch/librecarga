@@ -30,12 +30,13 @@ export function TarifaRecargoFila({ r, i, modo, mostrarErrores, update, remove }
         <div className="grid grid-cols-12 gap-2 items-end">
           <div className="col-span-3">
             <Label htmlFor={`recargo-concepto-${i}`} className="sr-only">{`Concepto del recargo ${i + 1}`}</Label>
-            <Select value={r.concepto} onValueChange={(v) => update(i, { concepto: v, base: baseSugerida(v) })}>
+            <Select value={r.concepto || undefined} onValueChange={(v) => update(i, { concepto: v, base: baseSugerida(v) })}>
               <SelectTrigger
                 id={`recargo-concepto-${i}`}
                 aria-label={`Concepto del recargo ${i + 1}`}
+                aria-invalid={mostrarErrores && !r.concepto.trim() ? true : undefined}
               >
-                <SelectValue />
+                <SelectValue placeholder="Selecciona concepto" />
               </SelectTrigger>
               <SelectContent>
                 {r.concepto && !conceptosRecargoPorModo(modo).includes(r.concepto) && (

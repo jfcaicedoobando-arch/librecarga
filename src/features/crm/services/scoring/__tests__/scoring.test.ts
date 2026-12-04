@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parsePuntajeDetalle } from "../scoringCrm";
+import { ajustarPuntajeVolumenVacio, parsePuntajeDetalle } from "../scoringCrm";
 import { validarCortes, validarRegla } from "../reglasScoringCrm";
 import { armarRegla, describirCondicion, FORMA_VACIA } from "../describirRegla";
 import type { ReglaScoring } from "../reglasScoringCrm";
@@ -46,5 +46,21 @@ describe("puntaje", () => {
   it("conserva tres decimales de precisión sin rellenar ceros en los límites", () => {
     expect(describirCondicion({ ...base, min: 1.2345, max: 2.5 })).toBe("1.235 a menos de 2.5");
     expect(describirCondicion({ ...base, min: 1 })).toBe("1 o más");
+  });
+  it("descuenta puntos de Volumen de importación USD cuando está vacío o en cero", () => {
+    const baseDetalle = {
+      puntaje: 40,
+      letra: "C" as const,
+      cerrada: false,
+      desglose: [
+        { criterio: "Volumen de importación USD", puntos: 10, maximo: 30 },
+        { criterio: "País", puntos: 30, maximo: 30 },
+      ],
+    };
+    const sinVol = ajustarPuntajeVolumenVacio(baseDetalle, null);
+    expect(sinVol.puntaje).toBe(30);
+    expect(sinVol.desglose[0].puntos).toBe(0);
+    expect(ajustarPuntajeVolumenVacio(baseDetalle, 0).desglose[0].puntos).toBe(0);
+    expect(ajustarPuntajeVolumenVacio(baseDetalle, 50000).desglose[0].puntos).toBe(10);
   });
 });

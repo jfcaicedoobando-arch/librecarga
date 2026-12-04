@@ -13,7 +13,9 @@ interface TarifaLike {
   vigente_hasta: string;
   estado: string;
   estado_aprobacion?: string;
-  ruta_id?: string;
+  ruta_id?: string | null;
+  puerto_origen_nombre?: string;
+  puerto_destino_nombre?: string;
 }
 
 interface Props {
@@ -57,8 +59,8 @@ export function TarifasKpis({ tarifas, onFilterPendientes, onFilterPorVencer, ac
       />
       <KpiCard
         label="Pendientes de aprobación"
-        value={k.pendientes}
-        hint={k.borradoresVencidos > 0 ? `+${k.borradoresVencidos} borradores vencidos (requieren renovar vigencia)` : undefined}
+        value={k.pendientes + k.borradoresVencidos}
+        hint={k.borradoresVencidos > 0 ? `${k.borradoresVencidos} con vigencia vencida (requieren renovar vigencia)` : undefined}
         icon={AlertTriangle}
         variant="info"
         onClick={k.pendientes + k.borradoresVencidos > 0 ? onFilterPendientes : undefined}
@@ -68,7 +70,7 @@ export function TarifasKpis({ tarifas, onFilterPendientes, onFilterPorVencer, ac
         label="Rutas cubiertas"
         value={k.rutasCubiertas}
         icon={Route}
-        hint="Rutas con al menos una tarifa utilizable hoy (según filtros de agente/contenedor)"
+        hint="Rutas con al menos una tarifa utilizable hoy entre los resultados visibles"
       />
     </div>
   );

@@ -146,7 +146,7 @@ export interface KpisTarifas {
 }
 
 export function calcularKpisTarifas(
-  tarifas: ReadonlyArray<TarifaVigenciaLike & { ruta_id?: string }>,
+  tarifas: ReadonlyArray<TarifaVigenciaLike & { ruta_id?: string | null; puerto_origen_nombre?: string; puerto_destino_nombre?: string }>,
   hoy: string,
 ): KpisTarifas {
   const k: KpisTarifas = { vigentes: 0, porVencer: 0, pendientes: 0, borradoresVencidos: 0, rutasCubiertas: 0 };
@@ -157,7 +157,11 @@ export function calcularKpisTarifas(
     if (!esTarifaUsableEn(t, hoy)) continue;
     k.vigentes++;
     if (esTarifaPorVencerEn(t, hoy)) k.porVencer++;
-    if (t.ruta_id) rutas.add(t.ruta_id);
+    const rutaKey = t.ruta_id
+      || (t.puerto_origen_nombre && t.puerto_destino_nombre && t.puerto_origen_nombre !== "—"
+        ? `${t.puerto_origen_nombre}->${t.puerto_destino_nombre}`
+        : undefined);
+    if (rutaKey) rutas.add(rutaKey);
   }
   k.rutasCubiertas = rutas.size;
   return k;

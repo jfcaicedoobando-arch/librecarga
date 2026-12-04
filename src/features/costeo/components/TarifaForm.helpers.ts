@@ -72,7 +72,7 @@ export function esFormValido(form: TarifaInput, opts?: { skipRutaId?: boolean })
  * Se bloquea el guardado para que ningún recargo desaparezca en silencio.
  */
 export function recargosInvalidos(recargos: TarifaInput["recargos"] | undefined): number[] {
-  return (recargos ?? []).flatMap((r, i) => (Number(r.monto) > 0 ? [] : [i]));
+  return (recargos ?? []).flatMap((r, i) => (r.concepto.trim() && Number(r.monto) > 0 ? [] : [i]));
 }
 
 const ISO_FECHA = /^\d{4}-\d{2}-\d{2}$/;

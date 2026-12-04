@@ -45,7 +45,7 @@ interface Props {
 }
 
 function origenBloqueado(isEdit: boolean, origenEmpresa?: OrigenClienteForzado) {
-  return isEdit || !origenEmpresa?.listo || origenEmpresa.clienteForzado;
+  return isEdit || Boolean(origenEmpresa?.cargando) || Boolean(origenEmpresa?.error) || Boolean(origenEmpresa?.clienteForzado);
 }
 
 export default function OportunidadFormFields({

@@ -17,24 +17,26 @@ import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { mensajeErrorCosteo } from "@/features/costeo/utils/mensajeErrorCosteo";
 
 
-export function useCondicionesNaviera() {
+export function useCondicionesNaviera(organizationIdOverride?: string | null) {
   const { organizationId } = useOrganization();
+  const effectiveOrgId = organizationIdOverride ?? organizationId;
   return useQuery({
-    queryKey: queryKeys.costeo.navieras.condiciones.list(organizationId),
-    queryFn: () => fetchCondicionesNaviera(organizationId!),
-    enabled: !!organizationId,
+    queryKey: queryKeys.costeo.navieras.condiciones.list(effectiveOrgId),
+    queryFn: () => fetchCondicionesNaviera(effectiveOrgId!),
+    enabled: !!effectiveOrgId,
     staleTime: 5 * 60 * 1000,
   });
 }
 
-export function useCondicionNavieraMutations() {
+export function useCondicionNavieraMutations(organizationIdOverride?: string | null) {
   const queryClient = useQueryClient();
   const { organizationId } = useOrganization();
+  const effectiveOrgId = organizationIdOverride ?? organizationId;
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.costeo.navieras.condiciones.all });
 
   const guardar = useMutation({
     mutationFn: (params: { input: NavieraCondicionInput; id?: string }) =>
-      upsertCondicionNaviera(organizationId!, params.input, params.id),
+      upsertCondicionNaviera(effectiveOrgId!, params.input, params.id),
     onSuccess: () => {
       invalidate();
       notifySuccess(undefined, { title: "Condiciones guardadas" });
