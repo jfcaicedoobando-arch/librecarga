@@ -119,8 +119,9 @@ export function calcularPnlPorContenedor(
       (a, b) => (a.orden ?? 0) - (b.orden ?? 0),
     );
 
-    let totalVenta = 0;
-    let totalCosto = 0;
+    let totalVenta = 0, totalCosto = 0;
+    let totalVentaDirecta = 0, totalVentaProrrateada = 0;
+    let totalCostoDirecto = 0, totalCostoProrrateado = 0;
 
     hijosOrdenados.forEach((c, idx) => {
       const acc = acumPorId.get(c.id)!;
@@ -143,34 +144,27 @@ export function calcularPnlPorContenedor(
         utilidad,
         margenPct: calcMargen(utilidad, ventaTotal),
       });
+      totalVentaDirecta = round2(totalVentaDirecta + acc.ventaDirecta);
+      totalVentaProrrateada = round2(totalVentaProrrateada + ventaProrrateada);
+      totalCostoDirecto = round2(totalCostoDirecto + acc.costoDirecto);
+      totalCostoProrrateado = round2(totalCostoProrrateado + costoProrrateado);
       totalVenta = round2(totalVenta + ventaTotal);
       totalCosto = round2(totalCosto + costoTotal);
     });
 
     // Fila "Generales" (auditabilidad — antes del prorrateo).
-    const tieneGenerales = ventaGeneral !== 0 || costoGeneral !== 0;
-    if (tieneGenerales || n === 0) {
-      const ventaTotal = ventaGeneral;
-      const costoTotal = costoGeneral;
-      const utilidad = round2(ventaTotal - costoTotal);
+    if (ventaGeneral !== 0 || costoGeneral !== 0 || n === 0) {
+      const utilidad = round2(ventaGeneral - costoGeneral);
       filas.push({
-        contenedorId: null,
-        subexpediente: "Generales (sin asignar)",
-        numeroContenedor: "—",
-        tipoContenedor: "—",
-        ventaDirecta: 0,
-        ventaProrrateada: 0,
-        ventaTotal,
-        costoDirecto: 0,
-        costoProrrateado: 0,
-        costoTotal,
-        utilidad,
-        margenPct: calcMargen(utilidad, ventaTotal),
-        esGenerales: true,
+        contenedorId: null, subexpediente: "Generales (sin asignar)",
+        numeroContenedor: "—", tipoContenedor: "—",
+        ventaDirecta: 0, ventaProrrateada: 0, ventaTotal: ventaGeneral,
+        costoDirecto: 0, costoProrrateado: 0, costoTotal: costoGeneral,
+        utilidad, margenPct: calcMargen(utilidad, ventaGeneral), esGenerales: true,
       });
       if (n === 0) {
-        totalVenta = round2(totalVenta + ventaTotal);
-        totalCosto = round2(totalCosto + costoTotal);
+        totalVenta = round2(totalVenta + ventaGeneral);
+        totalCosto = round2(totalCosto + costoGeneral);
       }
     }
 
@@ -181,11 +175,11 @@ export function calcularPnlPorContenedor(
       subexpediente: "Total embarque",
       numeroContenedor: "",
       tipoContenedor: "",
-      ventaDirecta: 0,
-      ventaProrrateada: 0,
+      ventaDirecta: totalVentaDirecta,
+      ventaProrrateada: totalVentaProrrateada,
       ventaTotal: totalVenta,
-      costoDirecto: 0,
-      costoProrrateado: 0,
+      costoDirecto: totalCostoDirecto,
+      costoProrrateado: totalCostoProrrateado,
       costoTotal: totalCosto,
       utilidad: utilidadTotal,
       margenPct: calcMargen(utilidadTotal, totalVenta),

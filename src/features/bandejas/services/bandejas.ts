@@ -76,10 +76,14 @@ export async function fetchCarteraPendiente(): Promise<CarteraPendienteResultado
     return result.data ?? [];
   });
   const porId = new Map(fiscales.map((f) => [f.id, f]));
-  const completas = rows.map((r) => ({ ...r,
-    metodo_pago: porId.get(r.factura_id)?.metodo_pago ?? null,
-    uuid_fiscal: porId.get(r.factura_id)?.uuid_fiscal ?? null,
-  }));
-  const total = Number(conteo.data ?? rows.length);
-  return { rows: completas, total, truncado: total > rows.length };
+  const completas = rows
+    .map((r) => ({ ...r,
+      metodo_pago: porId.get(r.factura_id)?.metodo_pago ?? null,
+      uuid_fiscal: porId.get(r.factura_id)?.uuid_fiscal ?? null,
+    }))
+    .filter((r) => !(r.metodo_pago === "PUE" && Number(r.pagado) > 0));
+  const excluidasPue = rows.length - completas.length;
+  const totalBruto = Number(conteo.data ?? rows.length);
+  const total = Math.max(0, totalBruto - excluidasPue);
+  return { rows: completas, total, truncado: totalBruto > rows.length };
 }

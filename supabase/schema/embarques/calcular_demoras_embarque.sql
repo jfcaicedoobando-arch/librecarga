@@ -1,12 +1,10 @@
 -- Recalcula conceptos de demoras (costo + venta) para un embarque a partir del
 -- tabulador escalonado por naviera y por org. Delega el cálculo de montos por
 -- contenedor al helper privado public._calcular_demoras_montos_contenedor.
-CREATE OR REPLACE FUNCTION public.calcular_demoras_embarque(p_embarque_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.calcular_demoras_embarque(p_embarque_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_embarque record;
   v_org uuid;
@@ -36,21 +34,33 @@ DECLARE
   v_bloqueados_costo jsonb;
   v_moneda_tier text;
 BEGIN
-  SELECT * INTO v_embarque FROM public.embarques WHERE id = p_embarque_id;
+  -- Same SELECT audience and restrictive tenant rule as public.embarques RLS.
+  -- Filter before reading the shipment or touching generated financial concepts.
+  SELECT * INTO v_embarque FROM public.embarques e
+  WHERE e.id = p_embarque_id AND auth.uid() IS NOT NULL
+    AND (NOT public.has_role(auth.uid(), 'super_admin'::public.app_role)
+         OR public.rls_tenant_scope_ok(e.organization_id))
+    AND (
+      ((e.organization_id = public.current_user_org_id()
+        OR public.has_role(auth.uid(), 'super_admin'::public.app_role))
+       AND public.has_any_role(auth.uid(), ARRAY['viewer']::public.app_role[]))
+      OR (e.deleted_at IS NULL AND public.has_role(auth.uid(), 'cliente'::public.app_role)
+          AND e.cliente_id IN (SELECT public.current_user_client_ids()))
+      OR (public.has_role(auth.uid(), 'agente_carga'::public.app_role)
+          AND e.organization_id = public.current_agente_org()
+          AND e.agente_id IS NOT NULL AND e.agente_id = public.current_agente_id())
+    );
   IF NOT FOUND THEN
     RETURN jsonb_build_object('error','embarque no encontrado');
   END IF;
   v_org := v_embarque.organization_id;
-
   IF NOT (
     EXISTS (SELECT 1 FROM public.organization_members WHERE organization_id = v_org AND user_id = auth.uid())
     OR has_role(auth.uid(),'super_admin'::app_role)
   ) THEN
     RAISE EXCEPTION 'No autorizado';
   END IF;
-
   PERFORM pg_advisory_xact_lock(hashtext(p_embarque_id::text));
-
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'id', cv.id, 'descripcion', cv.descripcion,
     'estado_facturacion', cv.estado_facturacion,
@@ -62,7 +72,6 @@ BEGIN
     AND cv.origen = 'demoras_auto'
     AND cv.deleted_at IS NULL
     AND COALESCE(cv.estado_facturacion, 'pendiente') IN ('en_proforma','facturado');
-
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'id', cc.id, 'concepto', cc.concepto,
     'estado_liquidacion', cc.estado_liquidacion
@@ -76,7 +85,6 @@ BEGIN
       SELECT 1 FROM public.proveedor_facturas_conceptos pfc
       WHERE pfc.concepto_costo_id = cc.id
     );
-
   IF jsonb_array_length(v_bloqueados_venta) > 0 OR jsonb_array_length(v_bloqueados_costo) > 0 THEN
     RAISE EXCEPTION 'LC_DEMORAS_BLOQUEADAS: hay conceptos de demoras ya en proforma/factura/CxP'
       USING HINT = jsonb_build_object(
@@ -86,16 +94,12 @@ BEGIN
         'conceptos_costo_bloqueados', v_bloqueados_costo
       )::text;
   END IF;
-
   SELECT n.id INTO v_naviera_id FROM public.navieras n
   WHERE lower(n.name) = lower(v_embarque.naviera) LIMIT 1;
-
   SELECT min(fecha)::date INTO v_fecha_descarga_emb FROM public.eventos_embarque
   WHERE embarque_id = p_embarque_id AND tipo = 'Descarga' AND deleted_at IS NULL;
-
   SELECT max(fecha)::date INTO v_fecha_devolucion_emb FROM public.eventos_embarque
   WHERE embarque_id = p_embarque_id AND tipo = 'Entrega' AND deleted_at IS NULL;
-
   IF v_naviera_id IS NOT NULL THEN
     SELECT * INTO v_cond FROM public.costeo_navieras_condiciones
     WHERE organization_id = v_org AND naviera_id = v_naviera_id LIMIT 1;
@@ -106,14 +110,12 @@ BEGIN
       v_moneda_costo := COALESCE(v_cond.moneda_demoras, 'USD');
     END IF;
   END IF;
-
   UPDATE public.conceptos_costo
      SET deleted_at = now(), deleted_by = auth.uid()
    WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND deleted_at IS NULL;
   UPDATE public.conceptos_venta
      SET deleted_at = now(), deleted_by = auth.uid()
    WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND deleted_at IS NULL;
-
   FOR v_contenedor IN
     SELECT * FROM public.embarque_contenedores
     WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
@@ -122,18 +124,15 @@ BEGIN
     SELECT id INTO v_tipo_cont_id FROM public.tipos_contenedor
     WHERE lower(code) = lower(v_contenedor.tipo_contenedor) OR lower(name) = lower(v_contenedor.tipo_contenedor)
     LIMIT 1;
-
     v_fecha_desc_c := COALESCE(v_contenedor.fecha_descarga, v_fecha_descarga_emb);
     v_fecha_dev_c := COALESCE(v_contenedor.fecha_devolucion, v_fecha_devolucion_emb);
     v_dias_libres_c := COALESCE(v_contenedor.dias_libres_override, v_dias_libres_default);
-
     v_dias_puerto_c := 0;
     v_dias_excedidos_c := 0;
     IF v_fecha_desc_c IS NOT NULL AND v_fecha_dev_c IS NOT NULL THEN
       v_dias_puerto_c := GREATEST(0, v_fecha_dev_c - v_fecha_desc_c);
       v_dias_excedidos_c := GREATEST(0, v_dias_puerto_c - v_dias_libres_c);
     END IF;
-
     -- Delegar cálculo de montos al helper privado.
     SELECT m.monto_costo, m.moneda_costo, m.monto_venta
       INTO v_monto_costo, v_moneda_tier, v_monto_venta
@@ -144,32 +143,29 @@ BEGIN
       v_dias_excedidos_c,
       v_moneda_costo
     ) m;
-
     IF v_monto_costo > 0 THEN
       INSERT INTO public.conceptos_costo (
         embarque_id, organization_id, proveedor_nombre, concepto,
         monto, moneda, estado_liquidacion, contenedor_id, origen
       ) VALUES (
         p_embarque_id, v_org, COALESCE(v_embarque.naviera,'Naviera'),
-        format('Demoras %s días — contenedor %s', v_dias_excedidos_c, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
+        format('Demoras %s %s — contenedor %s', v_dias_excedidos_c, CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
         v_monto_costo, COALESCE(v_moneda_tier,'USD')::moneda, 'Pendiente'::estado_liquidacion, v_contenedor.id, 'demoras_auto'
       );
       v_totales_costo := jsonb_set(v_totales_costo, ARRAY[v_moneda_tier],
         to_jsonb(COALESCE((v_totales_costo->>v_moneda_tier)::numeric, 0) + v_monto_costo));
     END IF;
-
     IF v_monto_venta > 0 THEN
       INSERT INTO public.conceptos_venta (
         embarque_id, organization_id, descripcion, cantidad,
         precio_unitario, moneda, total, aplica_iva, contenedor_id, origen
       ) VALUES (
         p_embarque_id, v_org,
-        format('Demoras %s días — contenedor %s', v_dias_excedidos_c, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
+        format('Demoras %s %s — contenedor %s', v_dias_excedidos_c, CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
         1, v_monto_venta, 'USD'::moneda, v_monto_venta, true, v_contenedor.id, 'demoras_auto'
       );
       v_total_venta := v_total_venta + v_monto_venta;
     END IF;
-
     v_resultado := v_resultado || jsonb_build_object(
       'contenedor_id', v_contenedor.id,
       'numero_contenedor', v_contenedor.numero_contenedor,
@@ -184,7 +180,6 @@ BEGIN
       'monto_venta_usd', v_monto_venta
     );
   END LOOP;
-
   -- El total escalar sólo existe si todos los cargos tienen la misma moneda.
   -- Tabuladores independientes siguen siendo válidos, sin sumar sus nominales.
   SELECT COUNT(*) INTO v_monedas_costo FROM jsonb_each(v_totales_costo);
@@ -195,7 +190,6 @@ BEGIN
     v_moneda_costo := NULL;
     v_total_costo := NULL;
   END IF;
-
   RETURN jsonb_build_object(
     'embarque_id', p_embarque_id,
     'fecha_descarga_embarque', v_fecha_descarga_emb,
@@ -208,4 +202,4 @@ BEGIN
     'contenedores', v_resultado
   );
 END;
-$function$;
+$$;

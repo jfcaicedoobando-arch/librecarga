@@ -21,6 +21,7 @@ import { ProveedorResumenCards } from "../components/ProveedorResumenCards";
 import { ProveedorAnticiposCard } from "@/features/anticipos-proveedor/components/ProveedorAnticiposCard";
 import { ProveedorDetalleTabs } from "./_sections/ProveedorDetalleTabs";
 import { esNacionalOrigen } from "@/features/proveedor/domain/documentosProveedor";
+import { motivoBloqueoAnticipoProvisional } from "@/features/proveedor/services/altaProvisional";
 
 function estadoDeOperaciones(cargando: boolean, conError: boolean) {
   if (cargando) return "cargando";
@@ -83,6 +84,7 @@ export default function ProveedorDetalle() {
   const categoriaLabel = proveedor.categoria === "GastoOperativo"
     ? (proveedor.subtipo_gasto ?? "Gasto de administración")
     : (proveedor.tipo ?? "—");
+  const motivoAnticipo = motivoBloqueoAnticipoProvisional(proveedor);
 
   return (
     <PageContainer>
@@ -152,6 +154,8 @@ export default function ProveedorDetalle() {
         proveedorId={proveedor.id}
         proveedorNombre={proveedor.nombre}
         canEdit={canEdit}
+        deshabilitarRegistro={Boolean(motivoAnticipo)}
+        motivoDeshabilitado={motivoAnticipo}
       />
 
       {estadoOperaciones === "listo" && (

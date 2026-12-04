@@ -28,3 +28,74 @@ export async function fetchVinculosReconciliacion(
   }
   return rows;
 }
+
+export interface FacturaCabeceraRow {
+  id: string;
+  proveedor_id: string | null;
+  proveedor_nombre: string | null;
+  folio_interno: string | null;
+  folio_proveedor: string;
+  fecha_emision: string | null;
+  fecha_vencimiento: string | null;
+  estado: string | null;
+  estado_aprobacion: string | null;
+  moneda: string | null;
+  subtotal: number | string | null;
+  deleted_at: string | null;
+}
+
+/**
+ * Facturas vigentes ligadas por cabecera (`embarque_id`) sin asignación a
+ * `conceptos_costo` (misma regla fallback de `pnl_financiero_embarque`).
+ */
+export async function fetchFacturasCabeceraEmbarque(
+  embarqueId: string,
+): Promise<FacturaCabeceraRow[]> {
+  const rows = await leerTodasLasPaginas("embarques.facturasCabeceraReconciliacion", (ini, fin) =>
+    supabase
+      .from("proveedor_facturas")
+      .select("id, proveedor_id, proveedor_nombre, folio_interno, folio_proveedor, fecha_emision, fecha_vencimiento, estado, estado_aprobacion, moneda, subtotal, deleted_at")
+      .eq("embarque_id", embarqueId)
+      .is("deleted_at", null)
+      .not("estado", "in", '("Borrador","Cancelada")')
+      .neq("estado_aprobacion", "rechazada")
+      .order("id")
+      .range(ini, fin),
+  );
+  // SAFE-CAST: select explícito corresponde a FacturaCabeceraRow.
+  return rows as unknown as FacturaCabeceraRow[];
+}
+
+export async function fetchIdsFacturasConAsignacion(
+  facturaIds: string[],
+): Promise<Set<string>> {
+  const asignadas = new Set<string>();
+  for (const lote of chunkIds(facturaIds)) {
+    const rows = await leerTodasLasPaginas("embarques.facturasConAsignacion", (ini, fin) =>
+      supabase
+        .from("proveedor_facturas_conceptos")
+        .select("proveedor_factura_id, monto, concepto_costo_id, conceptos_costo!proveedor_facturas_conceptos_concepto_costo_id_fkey(deleted_at, origen)")
+        .in("proveedor_factura_id", lote)
+        .not("concepto_costo_id", "is", null)
+        .order("id")
+        .range(ini, fin),
+    );
+    // SAFE-CAST: el select explícito corresponde al shape de asignación de facturas.
+    const items = rows as unknown as Array<{
+      proveedor_factura_id: string;
+      monto: number | string;
+      conceptos_costo: { deleted_at: string | null; origen: string | null } | null;
+    }>;
+    for (const r of items) {
+      if (
+        Number(r.monto) > 0 &&
+        r.conceptos_costo &&
+        !r.conceptos_costo.deleted_at &&
+        r.conceptos_costo.origen !== "ajuste_factura_proveedor"
+      ) {
+        asignadas.add(r.proveedor_factura_id);
+      }
+    }
+  }
+  return asignadas;
+}

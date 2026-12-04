@@ -35,6 +35,46 @@ import {
 
 export * from "./reconciliacion3Columnas.helpers";
 
+const normKey = (concepto: string | null | undefined, moneda: string | null | undefined) =>
+  `${(concepto ?? "").trim().toLowerCase()}|${(moneda ?? "").trim().toLowerCase()}`;
+
+/**
+ * Conserva el presupuesto del embarque para conceptos que no existen en
+ * `cotizacion_costos` (p. ej. seguro de carga o demoras agregados en el
+ * embarque), evitando que aparezcan con Cotizado 0.00 en Conciliación.
+ */
+export function completarCotizadosDesdeEmbarque(
+  cotizados: CostoVersionado[],
+  filasEmbarque: ReadonlyArray<{
+    concepto: string;
+    moneda: string;
+    cotizado: number;
+    ajuste_presupuestario?: boolean;
+  }>,
+): CostoVersionado[] {
+  const existentes = new Set(cotizados.map((c) => normKey(c.concepto, c.moneda)));
+  const extras: CostoVersionado[] = [];
+  for (const f of filasEmbarque) {
+    if (f.ajuste_presupuestario || !(Number(f.cotizado) > 0)) continue;
+    const key = normKey(f.concepto, f.moneda);
+    if (existentes.has(key)) continue;
+    extras.push({
+      id: `emb-${key}`,
+      cotizacion_id: "",
+      version: 0,
+      concepto: f.concepto,
+      proveedor: "",
+      moneda: f.moneda,
+      cantidad: 1,
+      costo_unitario: Number(f.cotizado),
+      costo_total: Number(f.cotizado),
+      precio_venta: 0,
+      precio_total: 0,
+    });
+  }
+  return extras.length > 0 ? [...cotizados, ...extras] : cotizados;
+}
+
 export async function obtenerReconciliacion3Columnas(
   embarqueId: string,
   umbrales: UmbralesVarianza = UMBRALES_DEFAULT,
@@ -79,7 +119,9 @@ export async function obtenerReconciliacion3Columnas(
 
   // 2. Reales: monto facturado por proveedor (facturas vigentes, sin canceladas).
   // Se reutiliza el servicio del tab Costos para no duplicar la regla.
-  const reales = agruparRealesFacturados(await fetchReconciliacionEmbarque(embarqueId));
+  const filasEmbarque = await fetchReconciliacionEmbarque(embarqueId);
+  const reales = agruparRealesFacturados(filasEmbarque);
+  const cotizadosCompletos = completarCotizadosDesdeEmbarque(cotizados, filasEmbarque);
 
   // 3. Delta del embarque (Fase 1) desde la vista interna (sólo staff).
   scope.assertCurrent();
@@ -87,7 +129,7 @@ export async function obtenerReconciliacion3Columnas(
   scope.assertCurrent();
   const delta = obtenerDeltaAplicado(interno?.tarifa_delta_jsonb);
 
-  const filas = buildFilas3C(cotizados, delta, reales, umbrales);
+  const filas = buildFilas3C(cotizadosCompletos, delta, reales, umbrales);
   // Auditoría 2026-08-28 · Hallazgo 3: los totales se normalizan a MXN con el
   // TC del embarque (antes se sumaban monedas distintas y se rotulaban "USD").
   const tc = {

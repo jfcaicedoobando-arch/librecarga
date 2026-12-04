@@ -132,11 +132,12 @@ function BreadcrumbsBase() {
     const trail = parts.map((part) => {
       acc += `/${part}`;
       const known = acc === "/reportes/cartera" ? "Cartera y antigüedad" : SEGMENT_LABELS[part];
+      const to = acc === "/proveedores" ? "/compras/proveedores" : acc;
       const dynamic = dynamicLabels[part];
       // Para UUIDs aún no resueltos, mostrar "…" en vez del UUID truncado
       // (evita el flash visual de "009ba3b0-ab4b-…" mientras carga el detalle).
       const fallback = UUID_RE.test(part) ? "…" : formatDynamicSegment(part);
-      return { label: known ?? dynamic ?? fallback, to: acc };
+      return { label: known ?? dynamic ?? fallback, to };
     });
     // VB-24: anteponer la raíz "Inicio" para que las páginas de primer nivel
     // (p. ej. /bitacora, a donde redirige la ruta legacy /sistema/bitacora)

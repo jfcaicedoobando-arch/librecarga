@@ -23,33 +23,51 @@ interface Props {
 
 const tc = (valor: number) => (valor > 0 ? valor.toFixed(4) : "—");
 
-/** Etiqueta de estado: ¿coincide con el DOF o fue capturado a mano? */
-function BadgeDof({ ctx }: { ctx: EmbarqueTcContexto }) {
-  if (!ctx.fueraDeDof) {
+function coincideConDof(tcActual: number, tcDof: number): boolean {
+  return tcActual > 0 && tcDof > 0 && Math.abs(tcActual - tcDof) < 0.00005;
+}
+
+/** Etiqueta de estado: ¿coincide exactamente con el DOF, tiene diferencia menor o fue capturado a mano? */
+function BadgeDof({ ctx, tcActual }: { ctx: EmbarqueTcContexto; tcActual: number }) {
+  const dofUsd = ctx.dof?.usdMxn ?? 0;
+  const tcComparado = tcActual > 0 ? tcActual : ctx.tcUsd;
+  if (coincideConDof(tcComparado, dofUsd)) {
     return (
       <Badge variant="outline" className="border-success text-success">
         Coincide con el DOF
       </Badge>
     );
   }
-  const pct = ctx.desviacionPct ?? 0;
+  const pct =
+    dofUsd > 0 && tcComparado > 0
+      ? ((tcComparado - dofUsd) / dofUsd) * 100
+      : (ctx.desviacionPct ?? 0);
+  const signo = pct > 0 ? "+" : "";
+  if (!ctx.fueraDeDof) {
+    return (
+      <Badge variant="outline" className="border-muted-foreground/40 text-muted-foreground">
+        Diferencia menor · {signo}
+        {pct.toFixed(2)}% vs. DOF
+      </Badge>
+    );
+  }
   return (
     <Badge variant="outline" className="border-warning text-warning">
-      Capturado a mano · {pct > 0 ? "+" : ""}
+      Capturado a mano · {signo}
       {pct.toFixed(2)}% vs. DOF
     </Badge>
   );
 }
 
 /** Comparación contra el DOF + acción de alineación. */
-function ComparativoDof({ ctx, puedeAlinear }: { ctx: EmbarqueTcContexto; puedeAlinear: boolean }) {
+function ComparativoDof({ ctx, tcActual, puedeAlinear }: { ctx: EmbarqueTcContexto; tcActual: number; puedeAlinear: boolean }) {
   const fechaDof = ctx.dof?.fecha ?? ctx.fechaReferencia;
   return (
     <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
       <span>
         DOF del {formatFechaEs(fechaDof)}: {(ctx.dof?.usdMxn ?? 0).toFixed(4)}
       </span>
-      <BadgeDof ctx={ctx} />
+      <BadgeDof ctx={ctx} tcActual={tcActual} />
       {puedeAlinear && (
         <PnlTcAlinearDialog
           embarqueId={ctx.embarqueId}
@@ -94,7 +112,7 @@ function PnlTipoCambioContenido({ embarqueId, tcUsd, tcEur, monedas }: Props) {
         {ctx ? ` · congelados al capturarlo el ${formatFechaEs(ctx.fechaReferencia)}` : ""}
       </p>
       <AvisoVerificacionTc isError={isError} />
-      {incluyeUsd && ctx && dofUsd > 0 && <ComparativoDof ctx={ctx} puedeAlinear={puedeAlinear} />}
+      {incluyeUsd && ctx && dofUsd > 0 && <ComparativoDof ctx={ctx} tcActual={tcUsd} puedeAlinear={puedeAlinear} />}
     </div>
   );
 }

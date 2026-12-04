@@ -70,4 +70,37 @@ describe("PnlTipoCambioNota: disponibilidad de la acción", () => {
     expect(screen.getByText(/el T\/C ya no puede cambiarse/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Usar el del DOF" })).toBeNull();
   });
+
+  it("no muestra 'Coincide con el DOF' cuando 19.6533 difiere de 19.6127 dentro de tolerancia", () => {
+    mockContexto.mockReturnValue({
+      data: {
+        ...contexto,
+        tcUsd: 19.6533,
+        dof: { fecha: "2026-10-13", usdMxn: 19.6127, eurMxn: 21, exacto: true },
+        desviacionPct: ((19.6533 - 19.6127) / 19.6127) * 100,
+        fueraDeDof: false,
+      },
+      isError: false,
+      isFetching: false,
+    });
+    render(<PnlTipoCambioNota embarqueId="emb-1" tcUsd={19.6533} tcEur={22} monedas={["USD"]} />);
+    expect(screen.queryByText("Coincide con el DOF")).toBeNull();
+    expect(screen.getByText(/Diferencia menor · \+0\.21% vs\. DOF/)).toBeTruthy();
+  });
+
+  it("muestra 'Coincide con el DOF' sólo cuando el T/C coincide exactamente a 4 decimales", () => {
+    mockContexto.mockReturnValue({
+      data: {
+        ...contexto,
+        tcUsd: 19.6127,
+        dof: { fecha: "2026-10-13", usdMxn: 19.6127, eurMxn: 21, exacto: true },
+        desviacionPct: 0,
+        fueraDeDof: false,
+      },
+      isError: false,
+      isFetching: false,
+    });
+    render(<PnlTipoCambioNota embarqueId="emb-1" tcUsd={19.6127} tcEur={22} monedas={["USD"]} />);
+    expect(screen.getByText("Coincide con el DOF")).toBeTruthy();
+  });
 });

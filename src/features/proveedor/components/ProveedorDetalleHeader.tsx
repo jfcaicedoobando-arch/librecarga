@@ -14,7 +14,7 @@ import type { Tables } from "@/types/db";
 import { ProveedorCsfUpdateButton } from "./ProveedorCsfUpdateButton";
 import { AprobarProveedorButton } from "./AprobarProveedorButton";
 import { useAuth } from "@/lib/contexts/AuthContext";
-import { puedeAprobarProveedor } from "@/features/proveedor/services/altaProvisional";
+import { datosFaltantesAprobacionProveedor, puedeAprobarProveedor } from "@/features/proveedor/services/altaProvisional";
 
 interface Props {
   proveedor: Tables<"proveedores">;
@@ -38,6 +38,10 @@ export function ProveedorDetalleHeader({
   const { effectiveRole } = useAuth();
   const provisional = proveedor.estado_alta === "provisional";
   const puedeAprobar = provisional && puedeAprobarProveedor(effectiveRole);
+  const faltantes = provisional ? datosFaltantesAprobacionProveedor(proveedor) : [];
+  const motivoFaltantes = faltantes.length > 0
+    ? `Completa en Editar antes de aprobar: ${faltantes.join(", ")}.`
+    : undefined;
   return (
     <DetailHeader
       backTo={volver}
@@ -68,7 +72,12 @@ export function ProveedorDetalleHeader({
       trailing={canEdit ? (
         <>
           {puedeAprobar && (
-            <AprobarProveedorButton proveedorId={proveedor.id} nombre={nombreFmt} />
+            <AprobarProveedorButton
+              proveedorId={proveedor.id}
+              nombre={nombreFmt}
+              disabled={faltantes.length > 0}
+              motivoDeshabilitado={motivoFaltantes}
+            />
           )}
           <Button size="sm" variant={puedeAprobar ? "outline" : "default"} className="min-h-9" onClick={onEditar}>
             <Pencil className="mr-2 h-4 w-4" /> Editar

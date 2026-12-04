@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  buildFilasCabeceraSinAsignar,
   buildFilasReconciliacion,
   calcularDesviacionPct,
   calcularResumen,
@@ -99,5 +100,50 @@ describe("B.3.3 flujo Factura proveedor → Conciliación", () => {
     const filas = buildFilasReconciliacion(conceptos, vinculos);
     expect(filas[0].desviacion_pct).toBe(calcularDesviacionPct(800, 1000));
     expect(filas[1].desviacion_pct).toBe(calcularDesviacionPct(1200, 1080));
+  });
+
+  it("incluye factura aprobada ligada por cabecera (p. ej. FP-000005) sin concepto asignado y omite las ya asignadas", () => {
+    const filas = buildFilasCabeceraSinAsignar(
+      [
+        {
+          id: "pf-5",
+          proveedor_id: "prov-1",
+          proveedor_nombre: "Naviera X",
+          folio_interno: "FP-000005",
+          folio_proveedor: "FAC-5",
+          fecha_emision: "2026-10-01",
+          fecha_vencimiento: "2026-10-31",
+          estado: "Pendiente",
+          estado_aprobacion: "aprobada",
+          moneda: "USD",
+          subtotal: 450,
+          deleted_at: null,
+        },
+        {
+          id: "pf-6",
+          proveedor_id: "prov-1",
+          proveedor_nombre: "Naviera X",
+          folio_interno: "FP-000006",
+          folio_proveedor: "FAC-6",
+          fecha_emision: "2026-10-01",
+          fecha_vencimiento: "2026-10-31",
+          estado: "Pendiente",
+          estado_aprobacion: "aprobada",
+          moneda: "USD",
+          subtotal: 300,
+          deleted_at: null,
+        },
+      ],
+      new Set(["pf-6"]),
+      "emb-1",
+    );
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({
+      proveedor_id: "prov-1",
+      real_facturado: 450,
+      cotizado: 0,
+      moneda: "USD",
+    });
+    expect(filas[0].facturas[0].folio_interno).toBe("FP-000005");
   });
 });

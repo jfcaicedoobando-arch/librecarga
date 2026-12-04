@@ -7,33 +7,95 @@ import { chunkIds } from "@/lib/supabase/chunkedIn";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { CAP_LOTES_DURO } from "@/constants/queryCaps";
 import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
-import { fetchVinculosReconciliacion } from "./reconciliacionCostos.lecturas";
+import {
+  fetchFacturasCabeceraEmbarque,
+  fetchIdsFacturasConAsignacion,
+  fetchVinculosReconciliacion,
+  type FacturaCabeceraRow,
+} from "./reconciliacionCostos.lecturas";
 import { contarPartidasHuerfanas, type PartidaParaHuerfanas } from "./reconciliacionCostos.huerfanas";
 import {
   buildFilasReconciliacion,
+  calcularDesviacionPct,
   type CCRow,
   type FilaReconciliacion,
 } from "./reconciliacionCostos.helpers";
 
 export * from "./reconciliacionCostos.helpers";
 
+export function buildFilasCabeceraSinAsignar(
+  facturas: readonly FacturaCabeceraRow[],
+  idsAsignadas: ReadonlySet<string>,
+  embarqueId: string,
+): FilaReconciliacion[] {
+  const out: FilaReconciliacion[] = [];
+  for (const pf of facturas) {
+    if (idsAsignadas.has(pf.id)) continue;
+    const real = Number(pf.subtotal ?? 0);
+    if (!(real > 0)) continue;
+    const moneda = (pf.moneda ?? "MXN").trim().toUpperCase() || "MXN";
+    const folio = pf.folio_interno ?? pf.folio_proveedor;
+    out.push({
+      concepto_costo_id: `factura-cabecera-${pf.id}`,
+      embarque_id: embarqueId,
+      proveedor_id: pf.proveedor_id,
+      concepto: `Factura ${folio} (sin concepto asignado)`,
+      proveedor_nombre: pf.proveedor_nombre ?? "Sin proveedor",
+      moneda,
+      cotizado: 0,
+      real_facturado: real,
+      diferencia: real,
+      desviacion_pct: calcularDesviacionPct(0, real),
+      estado_liquidacion: pf.estado ?? "Pendiente",
+      estatus_renglon: "excedente",
+      facturas: [
+        {
+          proveedor_factura_id: pf.id,
+          folio_interno: pf.folio_interno,
+          folio_proveedor: pf.folio_proveedor,
+          fecha_emision: pf.fecha_emision,
+          fecha_vencimiento: pf.fecha_vencimiento,
+          estatus_pago: pf.estado,
+          descripcion: null,
+          monto: real,
+          monto_original: real,
+          moneda,
+          excluida: false,
+          motivo_exclusion: null,
+        },
+      ],
+      vinculos_excluidos: 0,
+      ajuste_presupuestario: false,
+    });
+  }
+  return out;
+}
+
 export async function fetchReconciliacionEmbarque(
   embarqueId: string,
 ): Promise<FilaReconciliacion[]> {
   if (!embarqueId) return [];
-  const cc = await leerTodasLasPaginas("embarques.costosReconciliacion", (ini, fin) => supabase
+  const [cc, facturasCabecera] = await Promise.all([
+    leerTodasLasPaginas("embarques.costosReconciliacion", (ini, fin) => supabase
       .from("conceptos_costo")
       .select("id, embarque_id, concepto, proveedor_nombre, moneda, monto, origen, estado_liquidacion")
       .eq("embarque_id", embarqueId)
       .is("deleted_at", null)
-      .order("id").range(ini, fin));
+      .order("id").range(ini, fin)),
+    fetchFacturasCabeceraEmbarque(embarqueId),
+  ]);
   // SAFE-CAST: shape modelado por CCRow a partir del select explícito de columnas arriba.
   const conceptos = (cc ?? []) as unknown as CCRow[];
-  if (conceptos.length === 0) return [];
-
   const ids = conceptos.map((c) => c.id);
-  const pfc = await fetchVinculosReconciliacion(ids);
-  return buildFilasReconciliacion(conceptos, pfc);
+  const [pfc, idsAsignadas] = await Promise.all([
+    ids.length > 0 ? fetchVinculosReconciliacion(ids) : Promise.resolve([]),
+    facturasCabecera.length > 0
+      ? fetchIdsFacturasConAsignacion(facturasCabecera.map((f) => f.id))
+      : Promise.resolve(new Set<string>()),
+  ]);
+  const filasConceptos = conceptos.length > 0 ? buildFilasReconciliacion(conceptos, pfc) : [];
+  const filasCabecera = buildFilasCabeceraSinAsignar(facturasCabecera, idsAsignadas, embarqueId);
+  return [...filasConceptos, ...filasCabecera];
 }
 
 /**

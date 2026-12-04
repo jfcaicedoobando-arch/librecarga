@@ -32,6 +32,7 @@ export const TOLERANCIA_CONCILIACION = 0.01;
 export interface FilaReconciliacion {
   concepto_costo_id: string;
   embarque_id?: string;
+  proveedor_id?: string | null;
   concepto: string;
   proveedor_nombre: string;
   moneda: string;

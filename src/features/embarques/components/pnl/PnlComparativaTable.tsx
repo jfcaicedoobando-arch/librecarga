@@ -48,7 +48,7 @@ export function PnlComparativaTable({ titulo, rows, invertirAlerta }: Props) {
               const Icon = d.abs >= 0 ? TrendingUp : TrendingDown;
               return (
                 <DetailTableRow key={`${r.concepto}-${idx}`}>
-                  <TableCell className="capitalize">{r.concepto}</TableCell>
+                  <TableCell>{r.concepto}</TableCell>
                   <TableCell className="text-right tabular-nums">{fmtPnl(r.presupuestado_mxn)}</TableCell>
                   <TableCell className="text-right tabular-nums">{conocido ? fmtPnl(r.real_mxn!) : "No calculable"}</TableCell>
                   <TableCell className={`text-right tabular-nums ${!conocido ? "text-muted-foreground" : isBad ? "text-destructive" : "text-success"}`}>

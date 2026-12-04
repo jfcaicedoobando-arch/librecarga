@@ -14,13 +14,13 @@ export function ComisionMobileCard({ row }: { row: ComisionDevengada }) {
             {row.cliente_nombre ? toTitleCase(row.cliente_nombre) : "—"}
           </div>
           <div className="text-body-sm text-muted-foreground font-mono">
-            {row.factura_numero ?? "—"} · {row.expediente ?? "Sin expediente"}
+            {row.factura_numero ?? "—"} · {row.expediente?.trim() || "—"}
           </div>
           <div className="text-label text-muted-foreground">
             {row.vendedora_nombre ?? "—"} · {row.created_at ? formatDate(row.created_at.slice(0, 10)) : "—"}
           </div>
         </div>
-        <Badge variant="outline" size="sm" className="shrink-0">{row.estado}</Badge>
+        <Badge variant="outline" size="sm" className="shrink-0">{sinEmbarque ? "Sin calcular" : row.estado}</Badge>
       </div>
       <div className="flex items-end justify-between gap-2 pt-1 border-t">
         <MoneyCell

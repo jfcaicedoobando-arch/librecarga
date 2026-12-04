@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildFilas3C } from "@/features/embarques/services/reconciliacion3Columnas";
+import { buildFilas3C, completarCotizadosDesdeEmbarque } from "@/features/embarques/services/reconciliacion3Columnas";
 import { generarCsvReconciliacion3C, obtenerDeltaAplicado } from "../reconciliacion3Columnas.helpers";
 
 describe("buildFilas3C", () => {
@@ -119,5 +119,17 @@ describe("buildFilas3C — regresiones B2/B3", () => {
     expect(filas[0].cotizado).toBe(1500);
     expect(filas[0].real).toBe(1000);
     expect(filas.reduce((s, f) => s + f.real, 0)).not.toBe(2000);
+  });
+
+  it("conserva presupuesto de seguro y demoras del embarque en vez de dejarlos en Cotizado 0.00", () => {
+    const base = [flete("USD", 1000, "1")];
+    const completos = completarCotizadosDesdeEmbarque(base, [
+      { concepto: "Flete", moneda: "USD", cotizado: 1000 },
+      { concepto: "Seguro de carga", moneda: "USD", cotizado: 250 },
+      { concepto: "Demoras 1 día — contenedor MSCU1234567", moneda: "USD", cotizado: 150 },
+    ]);
+    const filas = buildFilas3C(completos, [], []);
+    expect(filas.find((f) => f.concepto === "Seguro de carga")?.cotizado).toBe(250);
+    expect(filas.find((f) => f.concepto === "Demoras 1 día — contenedor MSCU1234567")?.cotizado).toBe(150);
   });
 });
