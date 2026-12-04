@@ -6,36 +6,10 @@
  * viva consumiéndola (sibling-alive check).
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
-
-const MIGRATIONS_DIR = resolve(process.cwd(), "supabase/migrations");
-
-function findLatestEliminarBorradorBody(): string {
-  const files = readdirSync(MIGRATIONS_DIR).sort();
-  let latest = "";
-  for (const f of files) {
-    const body = readFileSync(resolve(MIGRATIONS_DIR, f), "utf8");
-    if (/FUNCTION\s+public\.eliminar_factura_borrador\b/i.test(body)) {
-      latest = body;
-    }
-  }
-  return latest;
-}
-
-function extractFunctionBody(migration: string): string {
-  // Extraemos sólo el cuerpo de la función más reciente, sin comentarios
-  // arriba/abajo, para que los asserts de "NO referencia a X" no se
-  // confundan con notas humanas del archivo.
-  const match = migration.match(
-    /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.eliminar_factura_borrador[\s\S]*?\$function\$[\s\S]*?\$function\$/i,
-  );
-  return match ? match[0] : "";
-}
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("eliminar_factura_borrador — Fase C (Bug 3 + H7)", () => {
-  const migration = findLatestEliminarBorradorBody();
-  const body = extractFunctionBody(migration);
+  const { body } = extractBaselineFunction("eliminar_factura_borrador");
 
   it("existe al menos una migración que redefine eliminar_factura_borrador", () => {
     expect(body.length).toBeGreaterThan(0);

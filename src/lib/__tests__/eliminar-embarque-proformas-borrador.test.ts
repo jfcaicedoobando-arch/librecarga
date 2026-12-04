@@ -5,36 +5,11 @@
  * `estado_aprobacion <> 'borrador'`.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
-
-const MIGRATIONS_DIR = resolve(process.cwd(), "supabase/migrations");
-
-/** Sólo la definición vigente y su cuerpo dollar-quoted, sin funciones vecinas. */
-function findLatestBody(fn: string): string {
-  const inicio = new RegExp(
-    `CREATE\\s+OR\\s+REPLACE\\s+FUNCTION\\s+${fn.replaceAll(".", "\\.")}\\s*\\(`,
-    "gi",
-  );
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort().reverse()) {
-    const sql = readFileSync(resolve(MIGRATIONS_DIR, file), "utf8");
-    const definitions: string[] = [];
-    for (const match of sql.matchAll(inicio)) {
-      const start = match.index;
-      const tag = /AS\s+(\$[A-Za-z_]*\$)/.exec(sql.slice(start));
-      if (!tag) continue;
-      const open = start + tag.index + tag[0].length;
-      const close = sql.indexOf(tag[1], open);
-      if (close !== -1) definitions.push(sql.slice(start, close + tag[1].length));
-    }
-    if (definitions.length > 0) return definitions[definitions.length - 1];
-  }
-  throw new Error(`No se encontró FUNCTION ${fn}`);
-}
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("eliminar_embarque_completo bloquea proformas en borrador", () => {
-  const rpc = findLatestBody("public.eliminar_embarque_completo");
-  const collector = findLatestBody("public._h14_dependencias_baja_embarque");
+  const { body: rpc } = extractBaselineFunction("eliminar_embarque_completo");
+  const { body: collector } = extractBaselineFunction("_h14_dependencias_baja_embarque");
 
   it("delega al recolector vigente que incluye borradores y excluye canceladas y facturadas", () => {
     expect(rpc).toMatch(

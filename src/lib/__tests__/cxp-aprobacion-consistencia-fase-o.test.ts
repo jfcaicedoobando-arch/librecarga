@@ -15,36 +15,15 @@
  * búsqueda de permisos.
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-const MIG_DIR = path.resolve(__dirname, "../../../supabase/migrations");
-
-function readLatestContaining(marker: string): string {
-  const files = fs.readdirSync(MIG_DIR).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(MIG_DIR, f), "utf8");
-    if (body.includes(marker)) return body;
-  }
-  throw new Error(`No se encontró migración con marker: ${marker}`);
-}
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("Fase O — Validación de aprobación CxP", () => {
-  // Ojo: buscamos la migración que *define* la función, no la que sólo la
-  // invoca (ej. wrappers posteriores de `aprobar_factura_proveedor`).
-  const sql = readLatestContaining(
-    "CREATE OR REPLACE FUNCTION public._cxp_validar_aprobacion",
-  );
-
-  // Los permisos pueden vivir en una migración distinta (redefinición con
-  // firma extendida). Buscamos la última que contenga el REVOKE/GRANT canónico.
-  const permsSql = readLatestContaining(
-    "REVOKE ALL ON FUNCTION public._cxp_validar_aprobacion",
-  );
+  const { full: sql } = extractBaselineFunction("_cxp_validar_aprobacion");
+  const permsSql = extractBaselineAclLines("_cxp_validar_aprobacion").join("\n");
 
   it("declara la función `_cxp_validar_aprobacion(uuid)` como SECURITY DEFINER", () => {
     expect(sql).toMatch(
-      /CREATE OR REPLACE FUNCTION public\._cxp_validar_aprobacion\(\s*p_factura_id uuid(,[\s\S]*?)?\)[\s\S]*?SECURITY DEFINER/,
+      /CREATE FUNCTION public\._cxp_validar_aprobacion\(\s*p_factura_id uuid(,[\s\S]*?)?\)[\s\S]*?SECURITY DEFINER/,
     );
   });
 
@@ -80,29 +59,17 @@ describe("Fase O — Validación de aprobación CxP", () => {
   // como dueño). Por eso `authenticated` ya NO tiene EXECUTE.
   it("revoca EXECUTE de PUBLIC/anon/authenticated y otorga sólo a service_role", () => {
     expect(permsSql).toMatch(
-      /REVOKE ALL ON FUNCTION public\._cxp_validar_aprobacion\(uuid(,[\s\S]*?)?\) FROM PUBLIC/,
+      /REVOKE ALL ON FUNCTION public\._cxp_validar_aprobacion\([^)]*\) FROM PUBLIC;/,
     );
     expect(permsSql).toMatch(
-      /REVOKE ALL ON FUNCTION public\._cxp_validar_aprobacion\(uuid(,[\s\S]*?)?\) FROM (PUBLIC, )?anon/,
+      /GRANT ALL ON FUNCTION public\._cxp_validar_aprobacion\([^)]*\) TO service_role;/,
     );
-
-    expect(permsSql).toMatch(
-      /REVOKE ALL ON FUNCTION public\._cxp_validar_aprobacion\(uuid(,[\s\S]*?)?\) FROM authenticated/,
-    );
-    expect(permsSql).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\._cxp_validar_aprobacion\(uuid(,[\s\S]*?)?\) TO service_role/,
-    );
+    expect(permsSql).not.toMatch(/TO anon;/);
+    expect(permsSql).not.toMatch(/TO authenticated;/);
   });
 
   it("aprobar_factura_proveedor invoca la validación sólo cuando p_aprobar", () => {
-    // Bloque IF p_aprobar THEN ... PERFORM public._cxp_validar_aprobacion(p_id).
-    // El wrapper `aprobar_factura_proveedor` puede vivir en una migración distinta
-    // a la que redefine la función de validación (ej. exención de extranjeros
-    // v13.309.33 sólo toca `_cxp_validar_aprobacion`). Buscamos la migración más
-    // reciente que contenga el wrapper.
-    const wrapperSql = readLatestContaining(
-      "CREATE OR REPLACE FUNCTION public.aprobar_factura_proveedor",
-    );
+    const { body: wrapperSql } = extractBaselineFunction("aprobar_factura_proveedor");
     expect(wrapperSql).toMatch(
       /IF p_aprobar THEN\s+PERFORM public\._cxp_validar_aprobacion\(p_id(,[\s\S]*?)?\)/,
     );

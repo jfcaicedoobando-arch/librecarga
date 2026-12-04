@@ -10,26 +10,10 @@
  *  - Fija `search_path` a `public`.
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-function readLatestGuardMigration(): string {
-  const dir = path.resolve(__dirname, "../../../supabase/migrations");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(dir, f), "utf8");
-    if (body.includes("CREATE OR REPLACE FUNCTION public.guard_estado_cotizacion")) {
-      return body;
-    }
-  }
-  throw new Error("No se encontró migración con guard_estado_cotizacion");
-}
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("Bloque 3.7 — guard_estado_cotizacion transiciones seguras", () => {
-  const sql = readLatestGuardMigration();
-  const idx = sql.lastIndexOf("CREATE OR REPLACE FUNCTION public.guard_estado_cotizacion");
-  const fnEnd = sql.indexOf("$function$;", idx);
-  const fnBody = fnEnd > 0 ? sql.slice(idx, fnEnd + "$function$;".length) : sql.slice(idx);
+  const { full: fnBody } = extractBaselineFunction("guard_estado_cotizacion");
 
   it("levanta LC_COT_TRANSICION_INVALIDA con ERRCODE P0001", () => {
     expect(fnBody).toMatch(/LC_COT_TRANSICION_INVALIDA/);

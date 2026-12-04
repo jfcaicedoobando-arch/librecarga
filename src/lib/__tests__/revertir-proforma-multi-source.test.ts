@@ -5,29 +5,10 @@
  * eso está obligada a leer `conceptos_factura.proforma_id_origen`.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
-
-const MIGRATIONS_DIR = resolve(process.cwd(), "supabase/migrations");
-
-function findLatestRevertirBody(): string {
-  const files = readdirSync(MIGRATIONS_DIR).sort();
-  let latest = "";
-  for (const f of files) {
-    const body = readFileSync(resolve(MIGRATIONS_DIR, f), "utf8");
-    if (
-      /FUNCTION\s+public\.revertir_proforma_al_cancelar_sustitucion\b/i.test(
-        body,
-      )
-    ) {
-      latest = body;
-    }
-  }
-  return latest;
-}
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("revertir_proforma_al_cancelar_sustitucion resuelve multi-proforma", () => {
-  const body = findLatestRevertirBody();
+  const { full: body } = extractBaselineFunction("revertir_proforma_al_cancelar_sustitucion");
 
   it("existe al menos una migración que redefine la RPC", () => {
     expect(body.length).toBeGreaterThan(0);

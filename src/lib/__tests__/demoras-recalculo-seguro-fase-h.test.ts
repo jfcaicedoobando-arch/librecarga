@@ -12,23 +12,11 @@
  *  - Mantiene el GRANT restrictivo (`authenticated`, `service_role`).
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-function readLatestDemorasMigration(): string {
-  const dir = path.resolve(__dirname, "../../../supabase/migrations");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(dir, f), "utf8");
-    if (body.includes("CREATE OR REPLACE FUNCTION public.calcular_demoras_embarque")) {
-      return body;
-    }
-  }
-  throw new Error("No se encontró migración con FUNCTION public.calcular_demoras_embarque");
-}
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("Fase H — demoras seguras", () => {
-  const sql = readLatestDemorasMigration();
+  const { body: sql } = extractBaselineFunction("calcular_demoras_embarque");
+  const acl = extractBaselineAclLines("calcular_demoras_embarque").join("\n");
 
   it("adquiere pg_advisory_xact_lock por embarque", () => {
     expect(sql).toMatch(/pg_advisory_xact_lock\(hashtext\(p_embarque_id::text\)\)/);
@@ -49,24 +37,20 @@ describe("Fase H — demoras seguras", () => {
   });
 
   it("usa soft-delete en conceptos_costo y conceptos_venta (no DELETE crudo)", () => {
-    // Debe existir UPDATE ... SET deleted_at = now() para ambas tablas
     expect(sql).toMatch(/UPDATE public\.conceptos_costo[\s\S]*SET deleted_at\s*=\s*now\(\)[\s\S]*origen\s*=\s*'demoras_auto'/);
     expect(sql).toMatch(/UPDATE public\.conceptos_venta[\s\S]*SET deleted_at\s*=\s*now\(\)[\s\S]*origen\s*=\s*'demoras_auto'/);
-    // No debe haber DELETE FROM conceptos_(costo|venta) ... origen = 'demoras_auto' en el cuerpo
-    const fnBody = sql
-      .split("CREATE OR REPLACE FUNCTION public.calcular_demoras_embarque")[1]
-      ?.split("$$;")[0] ?? "";
-    expect(fnBody).not.toMatch(/DELETE\s+FROM\s+public\.conceptos_(costo|venta)/i);
+    expect(sql).not.toMatch(/DELETE\s+FROM\s+public\.conceptos_(costo|venta)/i);
   });
 
   it("lee moneda desde costeo_navieras_condiciones.moneda_demoras (no hardcode)", () => {
     expect(sql).toMatch(/moneda_demoras/);
-    // El INSERT en conceptos_costo debe usar la variable, no la literal 'USD'::moneda
     expect(sql).toMatch(/COALESCE\(v_moneda_tier,'USD'\)::moneda/);
   });
 
   it("mantiene GRANT restrictivo (authenticated, service_role)", () => {
-    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.calcular_demoras_embarque\(uuid\) FROM PUBLIC, anon/);
-    expect(sql).toMatch(/GRANT EXECUTE ON FUNCTION public\.calcular_demoras_embarque\(uuid\) TO authenticated, service_role/);
+    expect(acl).toMatch(/REVOKE ALL ON FUNCTION public\.calcular_demoras_embarque\([^)]*\) FROM PUBLIC;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.calcular_demoras_embarque\([^)]*\) TO authenticated;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.calcular_demoras_embarque\([^)]*\) TO service_role;/);
+    expect(acl).not.toMatch(/TO anon;/);
   });
 });

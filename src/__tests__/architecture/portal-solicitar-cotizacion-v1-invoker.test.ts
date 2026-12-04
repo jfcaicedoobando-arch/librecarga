@@ -3,65 +3,43 @@
  * SECURITY INVOKER (sin privilegios propios) y sigue delegando en v2, que
  * conserva SECURITY DEFINER con ancla tenant (client_users / organization_id).
  */
-import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-
-const DIR = "supabase/migrations";
-
-function migracionesQueRedefinenV1(): string[] {
-  return readdirSync(DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .map((f) => readFileSync(`${DIR}/${f}`, "utf8"))
-    .filter((sql) => /CREATE OR REPLACE FUNCTION public\.portal_solicitar_cotizacion\(/.test(sql));
-}
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("portal_solicitar_cotizacion v1 · wrapper SECURITY INVOKER", () => {
-  const versiones = migracionesQueRedefinenV1();
-  const ultima = versiones[versiones.length - 1];
+  const v1 = extractBaselineFunction("portal_solicitar_cotizacion");
+  const aclV1 = extractBaselineAclLines("portal_solicitar_cotizacion").join("\n");
 
   it("la última redefinición de v1 es SECURITY INVOKER", () => {
-    expect(ultima).toMatch(
-      /CREATE OR REPLACE FUNCTION public\.portal_solicitar_cotizacion\([\s\S]*?SECURITY INVOKER/
-    );
-    const cuerpoV1 = ultima.slice(ultima.indexOf("public.portal_solicitar_cotizacion("));
-    expect(cuerpoV1).not.toContain("SECURITY DEFINER");
+    expect(v1.header).not.toContain("SECURITY DEFINER");
+    expect(v1.body).not.toContain("SECURITY DEFINER");
   });
 
   it("v1 sigue delegando en v2 con IDs NULL y sin duplicar reglas", () => {
-    expect(ultima).toMatch(
-      /FROM public\.portal_solicitar_cotizacion_v2\([\s\S]*NULL::uuid, NULL::uuid/
+    expect(v1.body).toMatch(
+      /FROM public\.portal_solicitar_cotizacion_v2\([\s\S]*NULL::uuid, NULL::uuid/,
     );
-    expect(ultima).not.toMatch(/check_ratelimit|client_users/);
+    expect(v1.body).not.toMatch(/check_ratelimit|client_users/);
   });
 
   it("conserva search_path y permisos canónicos (sin anon)", () => {
-    expect(ultima).toContain("SET search_path TO 'public'");
-    expect(ultima).toMatch(
-      /REVOKE ALL ON FUNCTION public\.portal_solicitar_cotizacion\([\s\S]*FROM PUBLIC, anon/
+    expect(v1.header).toContain("SET search_path TO 'public'");
+    expect(aclV1).toMatch(
+      /REVOKE ALL ON FUNCTION public\.portal_solicitar_cotizacion\([^)]*\) FROM PUBLIC;/,
     );
-    expect(ultima).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\.portal_solicitar_cotizacion\([\s\S]*TO authenticated/
+    expect(aclV1).toMatch(
+      /GRANT ALL ON FUNCTION public\.portal_solicitar_cotizacion\([^)]*\) TO authenticated;/,
     );
-    expect(ultima).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\.portal_solicitar_cotizacion\([\s\S]*TO service_role/
+    expect(aclV1).toMatch(
+      /GRANT ALL ON FUNCTION public\.portal_solicitar_cotizacion\([^)]*\) TO service_role;/,
     );
+    expect(aclV1).not.toMatch(/TO anon;/);
   });
 
   it("v2 se mantiene SECURITY DEFINER con ancla tenant", () => {
-    const sqlV2 = migracionesQueRedefinenV1()
-      .concat(
-        readdirSync(DIR)
-          .filter((f) => f.endsWith(".sql"))
-          .sort()
-          .map((f) => readFileSync(`${DIR}/${f}`, "utf8"))
-      )
-      .find((sql) => /CREATE OR REPLACE FUNCTION public\.portal_solicitar_cotizacion_v2\(/.test(sql));
-    expect(sqlV2, "falta la migración de v2").toBeTruthy();
-    expect(sqlV2).toMatch(
-      /portal_solicitar_cotizacion_v2\([\s\S]*?SECURITY DEFINER/
-    );
-    expect(sqlV2).toMatch(/FROM public\.client_users/);
-    expect(sqlV2).toMatch(/organization_id/);
+    const v2 = extractBaselineFunction("portal_solicitar_cotizacion_v2");
+    expect(v2.header).toContain("SECURITY DEFINER");
+    expect(v2.body).toMatch(/FROM public\.client_users/);
+    expect(v2.body).toMatch(/organization_id/);
   });
 });

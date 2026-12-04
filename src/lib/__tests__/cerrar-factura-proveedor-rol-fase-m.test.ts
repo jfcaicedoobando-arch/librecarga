@@ -7,27 +7,11 @@
  * auxiliar_contable, que sólo capturan.
  */
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-
-function readLatestCerrarMigration(): string {
-  const dir = path.resolve(__dirname, "../../../supabase/migrations");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(dir, f), "utf8");
-    if (body.includes("CREATE OR REPLACE FUNCTION public.cerrar_factura_proveedor_sin_pago")) {
-      return body;
-    }
-  }
-  throw new Error("No se encontró migración con cerrar_factura_proveedor_sin_pago");
-}
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 describe("Fase M — cerrar_factura_proveedor_sin_pago exige rol autorizado", () => {
-  const sql = readLatestCerrarMigration();
-  const idx = sql.lastIndexOf(
-    "CREATE OR REPLACE FUNCTION public.cerrar_factura_proveedor_sin_pago",
-  );
-  const fnBody = sql.slice(idx, sql.indexOf("$function$;", idx) + 1 || sql.indexOf("$$;", idx));
+  const { body: fnBody } = extractBaselineFunction("cerrar_factura_proveedor_sin_pago");
+  const acl = extractBaselineAclLines("cerrar_factura_proveedor_sin_pago").join("\n");
 
   it("levanta LC_CERRAR_FACTURA_SIN_ROL cuando no hay rol autorizado", () => {
     expect(fnBody).toMatch(/LC_CERRAR_FACTURA_SIN_ROL/);
@@ -35,10 +19,11 @@ describe("Fase M — cerrar_factura_proveedor_sin_pago exige rol autorizado", ()
   });
 
   it("acepta admin, admin_org, contador, tesorero y super_admin como bypass", () => {
+    const roleGate = fnBody.match(/has_any_role_in_org_exact\([\s\S]*?ARRAY\[([^\]]+)\]/);
+    expect(roleGate).not.toBeNull();
+    const roles = roleGate?.[1] ?? "";
     for (const rol of ["admin", "admin_org", "contador", "tesorero", "super_admin"]) {
-      expect(fnBody, `debe reconocer el rol ${rol}`).toMatch(
-        new RegExp(`has_role\\(v_uid,\\s*'${rol}'`),
-      );
+      expect(roles, `debe reconocer el rol ${rol}`).toContain(`'${rol}'`);
     }
   });
 
@@ -50,9 +35,7 @@ describe("Fase M — cerrar_factura_proveedor_sin_pago exige rol autorizado", ()
       "customer_service",
       "auxiliar_contable",
     ]) {
-      expect(fnBody, `no debería listar el rol ${rol}`).not.toMatch(
-        new RegExp(`has_role\\(v_uid,\\s*'${rol}'`),
-      );
+      expect(fnBody, `no debería listar el rol ${rol}`).not.toContain(`'${rol}'`);
     }
   });
 
@@ -65,11 +48,15 @@ describe("Fase M — cerrar_factura_proveedor_sin_pago exige rol autorizado", ()
   });
 
   it("conserva REVOKE FROM PUBLIC + GRANT authenticated", () => {
-    expect(sql).toMatch(
-      /REVOKE (?:EXECUTE|ALL) ON FUNCTION public\.cerrar_factura_proveedor_sin_pago\(uuid, text, text\) FROM PUBLIC, anon/,
+    expect(acl).toMatch(
+      /REVOKE ALL ON FUNCTION public\.cerrar_factura_proveedor_sin_pago\([^)]*\) FROM PUBLIC;/,
     );
-    expect(sql).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\.cerrar_factura_proveedor_sin_pago\(uuid, text, text\) TO authenticated, service_role/,
+    expect(acl).toMatch(
+      /GRANT ALL ON FUNCTION public\.cerrar_factura_proveedor_sin_pago\([^)]*\) TO authenticated;/,
     );
+    expect(acl).toMatch(
+      /GRANT ALL ON FUNCTION public\.cerrar_factura_proveedor_sin_pago\([^)]*\) TO service_role;/,
+    );
+    expect(acl).not.toMatch(/TO anon;/);
   });
 });

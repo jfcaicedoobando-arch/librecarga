@@ -8,11 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { mapConceptoVentaDbAFila } from "@/features/embarques/domain/hidratarConceptoVenta";
 import { buildConceptosVentaPayload } from "@/features/embarques/domain/mappers/embarqueToDbConceptos";
-
-const MIGRACION = resolve(
-  process.cwd(),
-  "supabase/migrations/20260918000100_iva_no_objeto_sat01.sql",
-);
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 const FILA_DB_NO_OBJETO = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -64,33 +60,28 @@ describe("Ventas de embarques — ida y vuelta de tipo_iva", () => {
   });
 });
 
-describe("Migración preparada — sección 6 (RPC de conceptos_venta)", () => {
-  const sql = readFileSync(MIGRACION, "utf8");
-
-  it("localiza cada RPC por firma exacta, nunca por nombre con LIMIT 1", () => {
-    expect(sql).toMatch(/pg_get_function_identity_arguments\(p\.oid\) = v_args/);
-    expect(sql).not.toMatch(/p\.proname = v_fn\s*\n\s*LIMIT 1/);
-    expect(sql).toMatch(/parche ambiguo/);
+describe("Esquema vivo — RPCs de conceptos_venta conservan tipo_iva", () => {
+  it("crear_embarque_completo inserta tipo_iva en conceptos_venta", () => {
+    const { body } = extractBaselineFunction("crear_embarque_completo");
+    expect(body).toContain("conceptos_venta");
+    expect(body).toContain("tipo_iva");
+    expect(body).toMatch(/(?:cv|v_venta)->>'tipo_iva'/);
   });
 
-  it("las cuatro rutas de conceptos_venta reciben tipo_iva", () => {
-    for (const fn of [
-      "crear_embarque_completo",
-      "actualizar_embarque_completo",
-      "_crear_embarque_replicar_conceptos",
-      "duplicar_embarque_completo",
-    ]) {
-      expect(sql).toContain(`'${fn}'`);
-    }
-    // Alta, edición, replicado y duplicado añaden la columna.
-    expect(sql).toContain("aplica_iva, tasa_iva_aplicada, tipo_iva, organization_id)");
-    expect(sql).toContain("tipo_iva = CASE");
-    expect(sql).toContain("aplica_iva, tasa_iva_aplicada, tipo_iva, total, organization_id");
-    expect(sql).toContain("aplica_iva, tipo_iva\\n    FROM conceptos_venta");
+  it("actualizar_embarque_completo actualiza e inserta tipo_iva en conceptos_venta", () => {
+    const { body } = extractBaselineFunction("actualizar_embarque_completo");
+    expect(body).toContain("conceptos_venta");
+    expect(body).toContain("tipo_iva");
+    expect(body).toMatch(/tipo_iva\s*=/);
   });
 
-  it("conserva el guard de ancla y verifica el resultado del parche", () => {
-    expect(sql).toMatch(/Ancla no encontrada/);
-    expect(sql).toMatch(/no conserva tipo_iva en conceptos_venta tras el parche/);
+  it("_crear_embarque_replicar_conceptos y duplicar_embarque_completo propagan tipo_iva", () => {
+    const replicar = extractBaselineFunction("_crear_embarque_replicar_conceptos").body;
+    expect(replicar).toContain("conceptos_venta");
+    expect(replicar).toContain("tipo_iva");
+
+    const duplicar = extractBaselineFunction("duplicar_embarque_completo").body;
+    expect(duplicar).toContain("conceptos_venta");
+    expect(duplicar).toContain("tipo_iva");
   });
 });

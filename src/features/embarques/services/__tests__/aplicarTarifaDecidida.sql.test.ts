@@ -18,46 +18,26 @@
  *     pendientes de liquidar; el histórico de la cotización no se modifica.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
-const ROOT = process.cwd();
-const ESPEJO = join(ROOT, "supabase/schema/embarques/_embarque_aplicar_tarifa_decidida.sql");
-// Migración vigente (guardas ruta/tipo/naviera) que entrega el cuerpo canónico.
-// El historial anterior (20260913220010) queda intacto: se compara contra la última aplicada.
-const MIGRACION = join(
-  ROOT,
-  "supabase/migrations/20260929190000_bloquear_recargos_no_cotizados_tarifa_sustituta.sql",
-);
+const { header, body: cuerpo } = extractBaselineFunction("_embarque_aplicar_tarifa_decidida");
+const acl = extractBaselineAclLines("_embarque_aplicar_tarifa_decidida").join("\n");
 
-const espejo = readFileSync(ESPEJO, "utf8");
-const migracion = readFileSync(MIGRACION, "utf8");
-
-function cuerpoHelper(sql: string): string {
-  const inicio = sql.indexOf("CREATE OR REPLACE FUNCTION public._embarque_aplicar_tarifa_decidida(");
-  const fin = sql.indexOf(
-    "GRANT EXECUTE ON FUNCTION public._embarque_aplicar_tarifa_decidida(uuid, uuid, uuid) TO service_role;",
-    inicio,
-  );
-  expect(inicio).toBeGreaterThan(-1);
-  expect(fin).toBeGreaterThan(inicio);
-  return sql.slice(inicio, fin);
-}
-
-const cuerpo = cuerpoHelper(espejo);
-
-describe("R201-COT-01 — espejo y migración sincronizados", () => {
-  it("la migración pendiente lleva el mismo cuerpo que el espejo canónico", () => {
-    expect(cuerpoHelper(migracion).trim()).toBe(cuerpo.trim());
+describe("R201-COT-01 — contrato vivo en baseline.sql", () => {
+  it("declara _embarque_aplicar_tarifa_decidida con SECURITY DEFINER y search_path fijo", () => {
+    expect(header).toContain("SECURITY DEFINER");
+    expect(header).toContain("SET search_path TO 'public'");
   });
 
   it("cierra el acceso al cliente y sólo lo abre a service_role", () => {
-    expect(espejo).toContain(
-      "REVOKE ALL ON FUNCTION public._embarque_aplicar_tarifa_decidida(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;",
+    expect(acl).toMatch(
+      /REVOKE ALL ON FUNCTION public\._embarque_aplicar_tarifa_decidida\([^)]*\) FROM PUBLIC;/,
     );
-    expect(espejo).toContain(
-      "GRANT EXECUTE ON FUNCTION public._embarque_aplicar_tarifa_decidida(uuid, uuid, uuid) TO service_role;",
+    expect(acl).toMatch(
+      /GRANT ALL ON FUNCTION public\._embarque_aplicar_tarifa_decidida\([^)]*\) TO service_role;/,
     );
+    expect(acl).not.toMatch(/TO anon;/);
+    expect(acl).not.toMatch(/TO authenticated;/);
   });
 });
 

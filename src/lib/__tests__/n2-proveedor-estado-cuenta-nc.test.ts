@@ -13,41 +13,24 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
-const MIG_DIR = path.resolve(__dirname, "../../../supabase/migrations");
 const ESPEJO = path.resolve(
   __dirname,
   "../../../supabase/schema/proveedores/proveedor_estado_cuenta.sql",
 );
 
-function readLatestContaining(marker: RegExp): string {
-  const files = fs.readdirSync(MIG_DIR).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of files) {
-    const body = fs.readFileSync(path.join(MIG_DIR, f), "utf8");
-    if (marker.test(body)) return body;
-  }
-  throw new Error(`No se encontró migración con marker: ${marker}`);
-}
-
-const MARCA = /CREATE OR REPLACE FUNCTION public\.proveedor_estado_cuenta\s*\(/;
-
 describe("N2 — proveedor_estado_cuenta resta notas de crédito", () => {
-  it("identifica la función exacta sin confundir la RPC de movimientos", () => {
-    expect(MARCA.test("CREATE OR REPLACE FUNCTION public.proveedor_estado_cuenta(p_proveedor_id uuid)")).toBe(true);
-    expect(MARCA.test("CREATE OR REPLACE FUNCTION public.proveedor_estado_cuenta \n(p_proveedor_id uuid)")).toBe(true);
-    expect(MARCA.test("CREATE OR REPLACE FUNCTION public.proveedor_estado_cuenta_movimientos(p_proveedor_id uuid)")).toBe(false);
-    expect(MARCA.test("CREATE OR REPLACE FUNCTION public.proveedor_estado_cuenta_movimientos \n(p_proveedor_id uuid)")).toBe(false);
-  });
-
   it("falla si no encuentra una definición exacta, sin omitir el guardrail", () => {
-    const ausente = /CREATE OR REPLACE FUNCTION public\.proveedor_estado_cuenta_inexistente\s*\(/;
-    expect(() => readLatestContaining(ausente)).toThrow("No se encontró migración con marker:");
+    expect(() => extractBaselineFunction("proveedor_estado_cuenta_inexistente")).toThrow(
+      /Expected exactly one function public\.proveedor_estado_cuenta_inexistente/,
+    );
   });
 
-  const sql = readLatestContaining(MARCA);
+  const { body: sql } = extractBaselineFunction("proveedor_estado_cuenta");
   const espejo = fs.readFileSync(ESPEJO, "utf8");
 
-  for (const [nombre, cuerpo] of [["migración vigente", sql], ["espejo canónico", espejo]] as const) {
+  for (const [nombre, cuerpo] of [["esquema vivo (baseline.sql)", sql], ["espejo canónico", espejo]] as const) {
     it(`${nombre}: incluye las notas de crédito 'Aplicada' vivas`, () => {
       expect(cuerpo).toContain("nc_por_factura");
       expect(cuerpo).toContain("public.proveedor_notas_credito");

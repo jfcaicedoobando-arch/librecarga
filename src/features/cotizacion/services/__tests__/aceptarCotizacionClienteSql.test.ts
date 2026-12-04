@@ -4,14 +4,10 @@
  * enviado. Primera aceptación y reintento tienen precondiciones separadas.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { extractBaselineAclLines, extractBaselineFunction } from "@/test/helpers/baselineSql";
 
-const sql = readFileSync(
-  join(process.cwd(), "supabase/schema/cotizaciones/aceptar_cotizacion_version.sql"),
-  "utf8",
-);
-const cuerpo = sql.slice(sql.indexOf("AS $$"));
+const { body: cuerpo } = extractBaselineFunction("aceptar_cotizacion_version");
+const acl = extractBaselineAclLines("aceptar_cotizacion_version").join("\n");
 
 describe("aceptar_cotizacion_version (SQL canónico)", () => {
   it("exige cliente y, en prospectos, oportunidad ligada", () => {
@@ -41,8 +37,10 @@ describe("aceptar_cotizacion_version (SQL canónico)", () => {
     expect(cuerpo).toContain("COALESCE(v_tipo_documento, 'transaccional') <> 'informativa'");
     expect(cuerpo).toContain("LC_SOD_VIOLATION");
     expect(cuerpo).toContain("LC_COT_IMPORTE_REQUERIDO");
-    expect(sql).toContain("FROM PUBLIC;");
-    expect(sql).toContain("TO authenticated, service_role;");
+    expect(acl).toMatch(/REVOKE ALL ON FUNCTION public\.aceptar_cotizacion_version\([^)]*\) FROM PUBLIC;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.aceptar_cotizacion_version\([^)]*\) TO authenticated;/);
+    expect(acl).toMatch(/GRANT ALL ON FUNCTION public\.aceptar_cotizacion_version\([^)]*\) TO service_role;/);
+    expect(acl).not.toMatch(/TO anon;/);
   });
 
   it("sólo exceptúa un prospecto transaccional sin cliente y primera aceptación Enviada", () => {
@@ -113,7 +111,9 @@ describe("aceptar_cotizacion_version (SQL canónico)", () => {
     expect(cuerpo.slice(primera)).toContain("v_lead.estado::text NOT IN ('Calificado','Prospecto')");
   });
 
-  it("la migración forward y el espejo tienen exactamente los mismos bytes", () => {
-    expect(readFileSync(join(process.cwd(), "supabase/migrations/20261012160000_aceptacion_prospectos_crm.sql"), "utf8")).toBe(sql);
+  it("conserva search_path fijo y SECURITY DEFINER en el esquema vivo", () => {
+    const { header } = extractBaselineFunction("aceptar_cotizacion_version");
+    expect(header).toContain("SECURITY DEFINER");
+    expect(header).toContain("SET search_path TO 'public'");
   });
 });
