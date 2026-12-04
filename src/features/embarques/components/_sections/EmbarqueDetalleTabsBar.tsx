@@ -16,7 +16,7 @@ const TABS = [
   { value: "costos", label: "Costos", group: "finanzas" },
   { value: "garantias", label: "Demoras y Garantías", group: "finanzas" },
   { value: "seguros", label: "Seguros", group: "finanzas" },
-  { value: "facturacion", label: "Facturación", group: "finanzas" },
+  { value: "facturacion", label: "Proforma", group: "finanzas" },
   { value: "conciliacion", label: "Conciliación", group: "finanzas" },
   { value: "pnl", label: "Utilidad", group: "finanzas" },
   { value: "cierre", label: "Cierre", group: "cierre" },
