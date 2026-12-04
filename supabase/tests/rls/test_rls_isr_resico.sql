@@ -134,8 +134,8 @@ BEGIN
   bloqueado:=false;
   BEGIN UPDATE public.proformas SET enviada_at=now() WHERE id=proforma; EXCEPTION WHEN check_violation THEN bloqueado:=true; END;
   PERFORM pg_temp.assert(bloqueado,'incomplete downstream remains closed');
-  INSERT INTO public.facturas(id,numero,organization_id,cliente_id,cliente_nombre,fecha_vencimiento)
-    VALUES(factura,'RESICO-QA',org_a,cliente,'PM QA',public.fecha_negocio_mx());
+  INSERT INTO public.facturas(id,numero,organization_id,cliente_id,cliente_nombre,fecha_emision,fecha_vencimiento)
+    VALUES(factura,'RESICO-QA',org_a,cliente,'PM QA',public.fecha_negocio_mx(),public.fecha_negocio_mx());
   bloqueado:=false;
   BEGIN INSERT INTO public.conceptos_factura(factura_id,organization_id,descripcion,cantidad,precio_unitario,total,proforma_id_origen)
     VALUES(factura,org_a,'attempt direct conversion',1,100.3996,100.40,proforma);
