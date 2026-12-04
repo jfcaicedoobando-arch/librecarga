@@ -123,7 +123,7 @@ export default function AgenteTarifas() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setMultimodo({ open: true, modo: "crear" })}>
-              <Plane className="h-4 w-4 mr-1" /> Aérea / Terrestre
+              <Plane className="size-4 mr-1" /> Aérea / Terrestre
             </Button>
             <Button onClick={nuevaTarifa}>
               <Plus className="h-4 w-4 mr-1" /> Nueva tarifa

@@ -20,6 +20,7 @@ interface Paso2Deps {
   costosDesajuste: Deps["costosDesajuste"];
   costosPreLlenados: Deps["costosPreLlenados"];
   setCostosPreLlenados: Deps["setCostosPreLlenados"];
+  origenesCostosConfirmados?: Deps["origenesCostosConfirmados"];
   setConceptosUSD: Deps["setConceptosUSD"];
   setConceptosMXN: Deps["setConceptosMXN"];
   setCurrentStep: Deps["setCurrentStep"];
@@ -29,8 +30,21 @@ interface Paso2Deps {
   lastCostosHash: MutableRefObject<string | null>;
 }
 
+function costosSinCambiosPaso2(
+  costosInternos: Deps["costosInternos"],
+  costosAnteriores: Deps["costosInternos"],
+  lastHash: string | null,
+  confirmados?: ReadonlySet<string>,
+): boolean {
+  if (lastHash === null) return false;
+  const haySinConfirmar = confirmados
+    ? costosInternos.some((c) => Boolean(c.concepto.trim() && c.origen_venta_id && !confirmados.has(c.origen_venta_id)))
+    : false;
+  return !haySinConfirmar && JSON.stringify(costosInternos) === JSON.stringify(costosAnteriores);
+}
+
 export function usePaso2Handler({
-  cotizacionId, costosInternos, costosDesajuste, costosPreLlenados, setCostosPreLlenados,
+  cotizacionId, costosInternos, costosDesajuste, costosPreLlenados, setCostosPreLlenados, origenesCostosConfirmados,
   conceptosUSD, conceptosMXN, costosAnteriores,
   setConceptosUSD, setConceptosMXN, setCurrentStep, tasaIva,
   updateCotizacion, upsertCostos, lastCostosHash,
@@ -43,9 +57,9 @@ export function usePaso2Handler({
       // Race-fix + B-081: reglas de validez del paso 2 (EC-4) en `validarPaso2`.
       if (!validarPaso2(costosInternos, costosDesajuste ?? null)) return;
 
-      // Sin cambios respecto al último snapshot guardado/cargado: avanzar sin disparar RPC.
-      const sinCambios = lastCostosHash.current !== null
-        && JSON.stringify(costosInternos) === JSON.stringify(costosAnteriores.current);
+      const sinCambios = costosSinCambiosPaso2(
+        costosInternos, costosAnteriores.current, lastCostosHash.current, origenesCostosConfirmados,
+      );
 
       if (cotizacionId && !sinCambios) {
         // Falla cerrada: sin sello local no se intenta guardar ni se avanza.
@@ -98,5 +112,5 @@ export function usePaso2Handler({
     } finally {
       enCursoRef.current = false;
     }
-  }, [conceptosUSD, conceptosMXN, costosAnteriores, costosInternos, costosDesajuste, cotizacionId, costosPreLlenados, tasaIva, upsertCostos, updateCotizacion, setConceptosUSD, setConceptosMXN, setCostosPreLlenados, setCurrentStep, lastCostosHash]);
+  }, [conceptosUSD, conceptosMXN, costosAnteriores, costosInternos, costosDesajuste, cotizacionId, costosPreLlenados, origenesCostosConfirmados, tasaIva, upsertCostos, updateCotizacion, setConceptosUSD, setConceptosMXN, setCostosPreLlenados, setCurrentStep, lastCostosHash]);
 }

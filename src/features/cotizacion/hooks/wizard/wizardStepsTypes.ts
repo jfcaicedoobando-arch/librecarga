@@ -83,6 +83,7 @@ export interface WizardStepsDeps {
   costosDesajuste?: DesajusteCostos | null;
   costosPreLlenados: boolean;
   setCostosPreLlenados: (v: boolean) => void;
+  origenesCostosConfirmados?: ReadonlySet<string>;
   conceptosUSD: ConceptoVentaCotizacion[];
   conceptosMXN: ConceptoVentaCotizacion[];
   setConceptosUSD: (c: ConceptoVentaCotizacion[]) => void;
