@@ -42,4 +42,21 @@ describe("historial de facturación del embarque", () => {
     expect(screen.getByTestId("ruta")).toHaveTextContent("/proformas/p1");
     expect(screen.queryByText(/No hay facturas/)).not.toBeInTheDocument();
   });
+
+  it("omite enlaces a /facturacion/:id cuando canVerFacturacion es false", () => {
+    const proforma = { id: "p1", numero: "PRO-2026-0012", fecha_emision: "2026-09-30",
+      total_mxn: 100, total_usd: 0, dias_credito: 30, estado_proforma: "pendiente",
+      estado_revision: "aprobada", estado_aprobacion: "aprobada", estado_cliente: "pendiente",
+    } as ProformaConFactura;
+    render(<MemoryRouter>
+      <HistorialFacturas
+        facturas={[{ id: "f1", numero: "F-0012", total: 116, moneda: "MXN",
+          fecha_emision: "2026-09-30", estado: "Emitida", proforma_id: "p1" }]}
+        proformas={[proforma]}
+        canVerFacturacion={false}
+      />
+    </MemoryRouter>);
+    expect(screen.getByText("F-0012")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /F-0012/ })).not.toBeInTheDocument();
+  });
 });

@@ -3,12 +3,20 @@
  * elimina; la base lo vuelve a validar con `_crm_empresa_no_borrar_cliente`.
  */
 import { supabase } from "@/integrations/supabase/client";
+import type { AppRole } from "@/types/appRole";
 import { estadoEmpresa } from "./estadoEmpresaCrm";
 
 export const MSG_EMPRESA_ES_CLIENTE = "Esta empresa ya es cliente y no se puede eliminar.";
 
-export function puedeEliminarEmpresa(fila: { estado_crm?: string | null; cliente_id: string | null }): boolean {
-  return !fila.cliente_id && estadoEmpresa(fila) !== "Cliente";
+export function puedeEliminarEmpresa(
+  fila: { estado_crm?: string | null; cliente_id: string | null; created_by?: string | null },
+  actor?: { role?: AppRole | null; userId?: string | null },
+): boolean {
+  if (fila.cliente_id || estadoEmpresa(fila) === "Cliente") return false;
+  if (actor?.role === "vendedor") {
+    return !!actor.userId && fila.created_by === actor.userId;
+  }
+  return true;
 }
 
 export async function eliminarEmpresa(empresaId: string): Promise<void> {

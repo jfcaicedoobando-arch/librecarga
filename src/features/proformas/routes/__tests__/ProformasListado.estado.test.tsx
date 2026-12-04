@@ -5,7 +5,14 @@ import { useDocumentTitle } from "@/hooks/shared";
 import { useTabProformasState, type EstadoProformaControlado } from "@/features/facturacion/hooks/useTabProformasState";
 import ProformasListado from "../ProformasListado";
 
-vi.mock("@/hooks/shared", () => ({ useDocumentTitle: vi.fn(), DEFAULT_PAGE_SIZE: 25 }));
+import type { AppRole } from "@/types/appRole";
+
+const mockRole = vi.hoisted(() => ({ current: "contador" as AppRole }));
+vi.mock("@/hooks/shared", () => ({
+  useDocumentTitle: vi.fn(),
+  DEFAULT_PAGE_SIZE: 25,
+  usePermissions: () => ({ role: mockRole.current }),
+}));
 vi.mock("@/features/facturacion/components/TabProformas", () => ({
   TabProformas: ({ estadoControlado }: { estadoControlado: EstadoProformaControlado }) => {
     const filtros = useTabProformasState([], undefined, undefined, estadoControlado);
@@ -68,5 +75,12 @@ describe("filtro por URL del listado de proformas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Todas" }));
     expect(screen.getByRole("status")).toHaveTextContent("?origen=menu");
     expect(screen.getByTestId("estado-activo")).toHaveTextContent("todas");
+  });
+
+  it("omite 'convierte a factura' en el subtítulo cuando el rol no tiene acceso a /facturacion", () => {
+    mockRole.current = "coordinador_logistico";
+    render(<MemoryRouter initialEntries={["/proformas"]}><ProformasListado /></MemoryRouter>);
+    expect(screen.queryByText(/convierte a factura/i)).not.toBeInTheDocument();
+    mockRole.current = "contador";
   });
 });

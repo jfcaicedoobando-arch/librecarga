@@ -41,7 +41,7 @@ vi.mock("../DialogGenerarProforma", () => ({ DialogGenerarProforma: () => null }
 vi.mock("../facturacion/DialogEliminarProforma", () => ({ DialogEliminarProforma: () => null }));
 
 // v13.823.278 — el permiso específico de proformas se controla en la prueba.
-const permisos = { canEditarProforma: true };
+const permisos = { canEditarProforma: true, role: "contador" as string };
 vi.mock("@/hooks/shared", () => ({ usePermissions: () => permisos }));
 
 const embarqueBase = { id: "e1", estado: "En Tránsito" } as unknown as Tables<"embarques">;
@@ -50,6 +50,7 @@ describe("TabFacturacionEmbarque — embarque cerrado", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     permisos.canEditarProforma = true;
+    permisos.role = "contador";
   });
 
   it("permite editar cuando el embarque no está cerrado", () => {
@@ -90,5 +91,29 @@ describe("TabFacturacionEmbarque — embarque cerrado", () => {
     permisos.canEditarProforma = true;
     render(<TabFacturacionEmbarque facturas={[]} canEdit embarque={embarqueBase} />);
     expect(screen.getByText("Generar proforma")).toBeInTheDocument();
+  });
+
+  it("oculta el botón 'Ver facturas' para coordinador_logistico aunque existan facturas", () => {
+    permisos.role = "coordinador_logistico";
+    render(
+      <TabFacturacionEmbarque
+        facturas={[{ id: "f1", numero: "F-1", total: 100, moneda: "MXN", fecha_emision: "2026-01-01", estado: "Emitida" }]}
+        canEdit
+        embarque={embarqueBase}
+      />,
+    );
+    expect(screen.queryByText("Ver facturas")).toBeNull();
+  });
+
+  it("muestra el botón 'Ver facturas' para contador cuando existen facturas", () => {
+    permisos.role = "contador";
+    render(
+      <TabFacturacionEmbarque
+        facturas={[{ id: "f1", numero: "F-1", total: 100, moneda: "MXN", fecha_emision: "2026-01-01", estado: "Emitida" }]}
+        canEdit
+        embarque={embarqueBase}
+      />,
+    );
+    expect(screen.getByText("Ver facturas")).toBeInTheDocument();
   });
 });

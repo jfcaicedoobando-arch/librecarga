@@ -7,6 +7,7 @@ import { LoadingState } from "@/components/shared/states/LoadingState";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { Badge } from "@/components/ui/badge";
 import { useDocumentTitle, usePermissions } from "@/hooks/shared";
+import { useAuth } from "@/lib/contexts/AuthContext";
 import { formatFechaDia } from "@/lib/formatters/dates";
 import { useEmpresaCrm } from "@/features/crm/hooks/useObjetosCrm";
 import type { EmpresaDetalleRow } from "@/features/crm/services/objetosCrm";
@@ -22,9 +23,11 @@ import { PasarEmpresaAProspectoBoton } from "@/features/crm/components/objetos/P
 function AccionesEmpresa({ id, data, estado, canEditCrm }: {
   id: string; data: EmpresaDetalleRow; estado: string | null; canEditCrm: boolean;
 }) {
+  const { user, effectiveRole } = useAuth();
+  const puedeEliminar = puedeEliminarEmpresa(data, { role: effectiveRole, userId: user?.id });
   return (
     <div className="flex flex-wrap gap-2">
-      {canEditCrm && puedeEliminarEmpresa(data) && <EliminarEmpresaBoton empresaId={id} nombre={data.nombre} />}
+      {canEditCrm && puedeEliminar && <EliminarEmpresaBoton empresaId={id} nombre={data.nombre} />}
       {(estado === "Lead" || estado === "Sospechoso") && (
         <PasarEmpresaAProspectoBoton empresa={data} />
       )}

@@ -13,7 +13,8 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { TabProformas } from "@/features/facturacion/components/TabProformas";
 import type { FiltroEstadoProforma } from "@/features/facturacion/hooks";
-import { useDocumentTitle } from "@/hooks/shared";
+import { useDocumentTitle, usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { ESTADOS_UNIFICADOS } from "@/lib/domain/estadoUnificado";
 
 const ESTADOS_VALIDOS: FiltroEstadoProforma[] = [
@@ -27,6 +28,8 @@ function parseEstado(valor: string | null): FiltroEstadoProforma {
 
 export default function ProformasListado() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { role } = usePermissions();
+  const canVerFacturacion = hasRouteAccess(role, "/facturacion");
   const estado = parseEstado(searchParams.get("estado"));
   const porEmitir = estado === "aceptada";
   const titulo = porEmitir ? "Proformas por emitir" : "Proformas";
@@ -46,8 +49,12 @@ export default function ProformasListado() {
         title={titulo}
         description={
           porEmitir
-            ? "Proformas aprobadas —por el cliente o internamente— que aún no se han convertido en factura."
-            : "Listado completo de proformas generadas. Filtra por estado, busca por número/expediente/cliente y convierte a factura."
+            ? canVerFacturacion
+              ? "Proformas aprobadas —por el cliente o internamente— que aún no se han convertido en factura."
+              : "Proformas aprobadas —por el cliente o internamente— pendientes de facturación."
+            : canVerFacturacion
+              ? "Listado completo de proformas generadas. Filtra por estado, busca por número/expediente/cliente y convierte a factura."
+              : "Listado completo de proformas generadas. Filtra por estado y busca por número, expediente o cliente."
         }
       />
       <TabProformas estadoControlado={{ value: estado, onChange: cambiarEstado }} />

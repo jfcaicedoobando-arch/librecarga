@@ -11,6 +11,7 @@ import { AvisoProformasRechazadas } from "./facturacion/AvisoProformasRechazadas
 import { DialogEliminarProforma } from "./facturacion/DialogEliminarProforma";
 import { useTabFacturacionState } from "@/features/embarques/hooks/useTabFacturacionState";
 import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { useClienteAutorizacion } from "@/features/cliente/hooks/useClienteAutorizacion";
 import { contarFacturasEmitidas, facturaEmitida } from "@/lib/domain/etiquetaCicloProforma";
 import type { Tables } from "@/types/db";
@@ -44,7 +45,8 @@ export function TabFacturacionEmbarque({ facturas, canEdit: canEditProp, embarqu
   // basta para proformas: generar/eliminar/aprobar exige `PROFORMAS_ESCRITURA`
   // (espejo de las policies RLS). Comercial y ventas siguen viendo el tab en
   // sólo lectura, sin perder sus permisos de costos ni documentos.
-  const { canEditarProforma } = usePermissions();
+  const { canEditarProforma, role } = usePermissions();
+  const canVerFacturacion = hasRouteAccess(role, "/facturacion");
   const { autorizacion } = useClienteAutorizacion(embarque.cliente_id);
   const s = useTabFacturacionState(embarque, canEditProp && canEditarProforma, facturas);
   const {
@@ -80,7 +82,7 @@ export function TabFacturacionEmbarque({ facturas, canEdit: canEditProp, embarqu
       onClick: () => scrollTo("proformas"),
     });
   }
-  if (facturas.length > 0) {
+  if (facturas.length > 0 && canVerFacturacion) {
     actionSecondary.push({
       id: "ver-facturas", label: "Ver facturas", icon: FileText,
       onClick: () => scrollTo("cxc"),
@@ -155,7 +157,7 @@ export function TabFacturacionEmbarque({ facturas, canEdit: canEditProp, embarqu
       </div>
 
       <div ref={registerRef("cxc")} data-focus="cxc">
-        <HistorialFacturas facturas={facturas} proformas={proformas} />
+        <HistorialFacturas facturas={facturas} proformas={proformas} canVerFacturacion={canVerFacturacion} />
       </div>
 
       <DialogGenerarProforma

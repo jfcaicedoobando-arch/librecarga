@@ -9,7 +9,7 @@ import { GrupoCostosProveedor } from "../GrupoCostosProveedor";
 import type { FilaReconciliacion } from "@/features/embarques/services/reconciliacionCostos";
 
 vi.mock("@/hooks/shared/usePermissions", () => ({
-  usePermissions: () => ({ canViewFinancials: true, canViewCosts: true }),
+  usePermissions: () => ({ canViewFinancials: true, canViewCosts: true, role: "contador" }),
 }));
 
 const fila: FilaReconciliacion = {

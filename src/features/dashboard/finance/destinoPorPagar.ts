@@ -1,12 +1,11 @@
 /**
  * Destino de la tarjeta "Por pagar" del dashboard financiero (`/inicio`).
  *
- * La bandeja `/compras/por-pagar` es del tesorero/administración
- * (`COMPRAS_POR_PAGAR_ROLES`): el contador NO la tiene ni en su menú ni en el
- * guard de ruta. La tarjeta enlazaba siempre a esa bandeja, así que el contador
- * caía en `/sin-acceso`. Sin ampliar permisos, la tarjeta lleva al listado de
- * facturas de proveedor (`/compras/facturas`, `FINANCE_READ_ROLES`), que tiene
- * el mismo significado en modo consulta; si tampoco lo tiene, al hub de Compras.
+ * La bandeja `/compras/por-pagar` corresponde a administración, contador,
+ * tesorero y gerente_visor (`COMPRAS_POR_PAGAR_ROLES`). Para roles sin acceso
+ * a esa bandeja (ej. `gerente_operaciones`, `auxiliar_contable`), la tarjeta
+ * enlaza al listado de facturas de proveedor (`/compras/facturas`,
+ * `FINANCE_READ_ROLES`), o al hub de Compras si tampoco lo tienen.
  */
 import { ROUTES } from "@/constants/routes";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";

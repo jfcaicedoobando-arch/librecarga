@@ -42,14 +42,14 @@ function Probe({ etiqueta }: { etiqueta: string }) {
   );
 }
 
-function montar(rutaInicial: string, allowedRoles?: AppRole[]) {
+function montar(rutaInicial: string, allowedRoles?: AppRole[], excludedRoles?: AppRole[]) {
   return render(
     <MemoryRouter initialEntries={[rutaInicial]}>
       <Routes>
         <Route
           path="/embarques/:id"
           element={
-            <ProtectedRoute allowedRoles={allowedRoles}>
+            <ProtectedRoute allowedRoles={allowedRoles} excludedRoles={excludedRoles}>
               <Probe etiqueta="protegido" />
             </ProtectedRoute>
           }
@@ -112,5 +112,15 @@ describe("ProtectedRoute con React Router", () => {
     authState.organization = { id: "o1" };
     montar("/embarques/abc", ["admin" as AppRole]);
     expect(screen.getByTestId("destino").textContent).toBe("protegido");
+  });
+
+  it("bloquea un rol incluido en excludedRoles aunque satisfaga viewer por jerarquía", () => {
+    authState.user = { id: "u1" };
+    authState.role = "vendedor";
+    authState.effectiveRole = "vendedor";
+    authState.organization = { id: "o1" };
+    montar("/embarques/abc", ["viewer", "operador"], ["vendedor"]);
+    expect(screen.getByTestId("destino").textContent).toBe("sin-acceso");
+    expect(screen.getByTestId("state").textContent).toContain("permiso-modulo");
   });
 });

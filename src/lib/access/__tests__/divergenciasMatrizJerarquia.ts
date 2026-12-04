@@ -8,9 +8,11 @@
  * propósito. Ver `roleRouteMatrix.semantica.test.ts`.
  */
 export const DIVERGENCIAS_MATRIZ_VS_JERARQUIA: readonly string[] = [
+  "/embarques|vendedor",
   "/embarques|tesorero",
   "/embarques|auxiliar_contable",
   "/embarques|ejecutivo_cobranza",
+  "/embarques/nuevo|vendedor",
   "/embarques/nuevo|tesorero",
   "/embarques/nuevo|auxiliar_contable",
   "/embarques/nuevo|ejecutivo_cobranza",
@@ -19,6 +21,8 @@ export const DIVERGENCIAS_MATRIZ_VS_JERARQUIA: readonly string[] = [
   "/proformas|auxiliar_contable",
   "/proformas|ejecutivo_pricing",
   "/proformas|gerente_comercial",
+  "/compras/por-pagar|auxiliar_contable",
+  "/cxp/por-pagar|auxiliar_contable",
   "/cobranza|auxiliar_contable",
   "/cartera|auxiliar_contable",
   "/cobranza/aging|auxiliar_contable",
@@ -73,9 +77,11 @@ export const DIVERGENCIAS_MATRIZ_VS_JERARQUIA: readonly string[] = [
   "/rentabilidad|auxiliar_contable",
   "/reportes|auxiliar_contable",
   "/sistema/bitacora|auxiliar_contable",
+  "/embarques/:id|vendedor",
   "/embarques/:id|tesorero",
   "/embarques/:id|auxiliar_contable",
   "/embarques/:id|ejecutivo_cobranza",
+  "/embarques/:id/editar|vendedor",
   "/embarques/:id/editar|tesorero",
   "/embarques/:id/editar|auxiliar_contable",
   "/embarques/:id/editar|ejecutivo_cobranza",

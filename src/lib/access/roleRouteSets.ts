@@ -24,9 +24,10 @@ export const COMPRAS_WRITE_ROLES: AppRole[] = [
 export const EMBARQUES_ROLES: AppRole[] = [
   ...ADMINS, "operador", "coordinador_logistico", "customer_service", "viewer",
   "contador", "gerente_operaciones", "gerente_comercial", "gerente_visor",
-  // R-11: ventas/pricing necesitan consultar el estatus del embarque que
-  // cotizaron. El acceso de escritura sigue restringido por las RLS.
-  "ejecutivo_pricing", "vendedor",
+  // R-11: pricing necesita consultar el estatus del embarque que cotizó.
+  // El vendedor (KAM) queda bloqueado de /embarques; la escritura sigue
+  // restringida por las RLS.
+  "ejecutivo_pricing",
 ];
 export const COTIZACIONES_ROLES: AppRole[] = [
   ...ADMINS, "vendedor", "customer_service", "viewer", "operador",
@@ -80,7 +81,7 @@ export const DASHBOARD_DIRECCION_ROLES: AppRole[] = ["admin", "admin_org", "supe
 // clientes (cartera + antigüedad de saldos); acceso de sólo lectura.
 export const CARTERA_ROLES: AppRole[] = ["admin", "super_admin", "admin_org", "contador", "tesorero", "ejecutivo_cobranza", "gerente_operaciones", "gerente_visor", "gerente_comercial"];
 export const COMPRAS_POR_CAPTURAR_ROLES: AppRole[] = [...COMPRAS_WRITE_ROLES, "gerente_operaciones", "gerente_visor"];
-export const COMPRAS_POR_PAGAR_ROLES: AppRole[] = ["admin", "super_admin", "admin_org", "tesorero", "gerente_operaciones", "gerente_visor"];
+export const COMPRAS_POR_PAGAR_ROLES: AppRole[] = ["admin", "super_admin", "admin_org", "contador", "tesorero", "gerente_visor"];
 export const SENTRY_ROLES: AppRole[] = ["admin", "admin_org", "super_admin"];
 export const PAPELERA_ROLES: AppRole[] = ["admin", "super_admin"];
 export const IDEMPOTENCIA_ROLES: AppRole[] = ["admin", "super_admin"];
