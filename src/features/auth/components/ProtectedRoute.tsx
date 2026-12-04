@@ -10,6 +10,8 @@ import { RouteLoadingSkeleton } from "@/components/ui/RouteLoadingSkeleton";
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: readonly AppRole[];
+  /** Roles bloqueados explícitamente aunque satisfagan un rol lógico (ej. `viewer`). */
+  excludedRoles?: readonly AppRole[];
   /**
    * R-12.2: los guards anidados viven DENTRO del layout. Un spinner de alto
    * completo empujaba el contenido y provocaba un parpadeo del sidebar al
@@ -19,15 +21,18 @@ interface ProtectedRouteProps {
   inline?: boolean;
 }
 
-export function ProtectedRoute({ children, allowedRoles, inline = false }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, allowedRoles, excludedRoles, inline = false }: ProtectedRouteProps) {
   const { user, role, effectiveRole, organization, loading, profileError } = useAuth();
   const location = useLocation();
 
+  const rolBloqueado = Boolean(effectiveRole && excludedRoles?.includes(effectiveRole));
   const sinAcceso =
     !loading &&
     Boolean(user) &&
     // A1/M-2 (fail-closed): sin rol resuelto NO se monta Layout ni módulo interno.
-    (!effectiveRole || (allowedRoles !== undefined && !anyRoleSatisfies(allowedRoles, effectiveRole)));
+    (!effectiveRole ||
+      rolBloqueado ||
+      (allowedRoles !== undefined && !anyRoleSatisfies(allowedRoles, effectiveRole)));
 
   // Aviso al usuario por qué fue redirigido por falta de permisos (no cuando hubo error de carga).
   useEffect(() => {

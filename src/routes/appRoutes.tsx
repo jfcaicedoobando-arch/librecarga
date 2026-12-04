@@ -31,7 +31,7 @@ import {
   DireccionDashboard,
 } from "./appRoutes.lazy";
 import { crmChildRoutes } from "./crmRoutes";
-import { getRouteRoles, type RouteAccessKey } from "@/lib/access/roleRouteMatrix";
+import { getRouteRoles, getRouteExcludedRoles, type RouteAccessKey } from "@/lib/access/roleRouteMatrix";
 
 const Layout = lazy(() => import("@/components/layout/Layout").then(({ Layout }) => ({ default: Layout })));
 
@@ -41,7 +41,13 @@ const Layout = lazy(() => import("@/components/layout/Layout").then(({ Layout })
  * y búsqueda consumen una sola decisión ruta→roles.
  */
 const guarded = (ruta: RouteAccessKey, element: ReactNode) => (
-  <ProtectedRoute allowedRoles={getRouteRoles(ruta)} inline>{element}</ProtectedRoute>
+  <ProtectedRoute
+    allowedRoles={getRouteRoles(ruta)}
+    excludedRoles={getRouteExcludedRoles(ruta)}
+    inline
+  >
+    {element}
+  </ProtectedRoute>
 );
 
 

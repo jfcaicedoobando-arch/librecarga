@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link2, ExternalLink } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 
 interface Props {
   /** Nombre libre del grupo (tal como se capturó en la cotización). */
@@ -21,6 +23,8 @@ interface Props {
 }
 
 export function GrupoCostosProveedorVinculo({ proveedorNombre, onVincular }: Props) {
+  const { role } = usePermissions();
+  const canVerProveedores = hasRouteAccess(role, ROUTES.COMPRAS_PROVEEDORES);
   return (
     <div
       data-testid="costos-proveedor-sin-vinculo"
@@ -40,14 +44,20 @@ export function GrupoCostosProveedorVinculo({ proveedorNombre, onVincular }: Pro
           <Link2 className="mr-1 h-3 w-3" /> Editar costos y vincular
         </Button>
       )}
-      <a
-        href={ROUTES.COMPRAS_PROVEEDORES}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 text-primary underline underline-offset-2"
-      >
-        {onVincular ? "Si no existe, dar de alta en Compras › Proveedores" : "Consultar catálogo de proveedores"} <ExternalLink className="h-3 w-3" />
-      </a>
+      {canVerProveedores ? (
+        <a
+          href={ROUTES.COMPRAS_PROVEEDORES}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline underline-offset-2"
+        >
+          {onVincular ? "Si no existe, dar de alta en Compras › Proveedores" : "Consultar catálogo de proveedores"} <ExternalLink className="h-3 w-3" />
+        </a>
+      ) : (
+        <span className="text-muted-foreground">
+          Si no existe en el catálogo, solicita su alta a Compras.
+        </span>
+      )}
     </div>
   );
 }

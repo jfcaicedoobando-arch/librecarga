@@ -9,15 +9,23 @@ import { resolveDestinoPorPagar } from "../destinoPorPagar";
 import { hasRouteAccess, COMPRAS_POR_PAGAR_ROLES } from "@/lib/access/roleRouteMatrix";
 
 describe("resolveDestinoPorPagar", () => {
-  it("intención canónica: contador NO gestiona la bandeja Por pagar", () => {
-    expect(COMPRAS_POR_PAGAR_ROLES).not.toContain("contador");
-    expect(hasRouteAccess("contador", "/compras/por-pagar")).toBe(false);
+  it("intención canónica: contador accede a Por pagar y gerente_operaciones no", () => {
+    expect(COMPRAS_POR_PAGAR_ROLES).toContain("contador");
+    expect(hasRouteAccess("contador", "/compras/por-pagar")).toBe(true);
+    expect(COMPRAS_POR_PAGAR_ROLES).not.toContain("gerente_operaciones");
+    expect(hasRouteAccess("gerente_operaciones", "/compras/por-pagar")).toBe(false);
   });
 
-  it("contador: lleva a facturas de proveedor (ruta permitida)", () => {
+  it("contador: accede directo a la bandeja Por pagar", () => {
     const destino = resolveDestinoPorPagar("contador");
-    expect(destino).toBe("/compras/facturas");
+    expect(destino).toBe("/compras/por-pagar");
     expect(hasRouteAccess("contador", destino!)).toBe(true);
+  });
+
+  it("gerente_operaciones: lleva a facturas de proveedor (ruta permitida)", () => {
+    const destino = resolveDestinoPorPagar("gerente_operaciones");
+    expect(destino).toBe("/compras/facturas");
+    expect(hasRouteAccess("gerente_operaciones", destino!)).toBe(true);
   });
 
   it("tesorero y admin: conservan la bandeja Por pagar", () => {

@@ -9,6 +9,8 @@ import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { FileText } from "lucide-react";
 import { DetailHeader } from "@/components/shared/DetailHeader";
 import { useVolver } from "@/hooks/shared/useVolver";
+import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { EstadoBadges } from "@/features/proformas/components/ProformaDetalleCards";
 import { DocumentoStatusStepper } from "@/components/shared/documento/DocumentoStatusStepper";
 import { resumenProforma } from "@/lib/domain/documentoEstados";
@@ -55,6 +57,8 @@ export function ProformaDetalleHeader({
   actions,
 }: Props) {
   const volver = useVolver("/proformas");
+  const { role } = usePermissions();
+  const canVerEmbarque = hasRouteAccess(role, "/embarques/:id");
   const subtitulo = clienteNombre?.trim() || "";
   // B9: el stepper del encabezado no puede decir "Facturada" cuando la factura
   // generada sigue en Borrador / Por timbrar.
@@ -89,12 +93,12 @@ export function ProformaDetalleHeader({
           {subtitulo}
           <span className="mx-1.5">•</span>
           Exp:{" "}
-          {embarqueId ? (
+          {embarqueId && canVerEmbarque ? (
             <Link to={`/embarques/${embarqueId}`} className="font-mono underline decoration-dotted hover:text-primary">
               {labelExpediente(expediente, embarqueId)}
             </Link>
           ) : (
-            <span className="font-mono">{labelExpediente(expediente)}</span>
+            <span className="font-mono">{labelExpediente(expediente, embarqueId)}</span>
           )}
         </>
       }

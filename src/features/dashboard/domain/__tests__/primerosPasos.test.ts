@@ -231,8 +231,9 @@ describe("primeros pasos: permisos concretos e intersección de visibilidad", ()
   });
 
   it("el menú real conserva destinos omitidos aunque la matriz los permita", () => {
-    expect(hasRouteAccess("vendedor", "/embarques")).toBe(true);
-    expect(resolverRutasVisiblesPrimerosPasos("vendedor", "vendedor").has("/embarques")).toBe(false);
+    expect(hasRouteAccess("ejecutivo_pricing", "/embarques")).toBe(true);
+    expect(resolverRutasVisiblesPrimerosPasos("ejecutivo_pricing", "ejecutivo_pricing").has("/embarques")).toBe(false);
+    expect(hasRouteAccess("vendedor", "/embarques")).toBe(false);
     const c = contexto("vendedor", { permisos: permisosPara("admin_org"), esRutaVisible: () => true });
     expect(ids(c)).not.toContain("operacion");
     expect(ids(c)).not.toContain("proforma");

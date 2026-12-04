@@ -26,9 +26,11 @@ interface Factura {
 interface Props {
   facturas: Factura[];
   proformas: ProformaConFactura[];
+  /** Si es false (ej. coordinador_logistico), oculta el enlace a `/facturacion/:id`. */
+  canVerFacturacion?: boolean;
 }
 
-export function HistorialFacturas({ facturas, proformas }: Props) {
+export function HistorialFacturas({ facturas, proformas, canVerFacturacion = true }: Props) {
   const navigate = useNavigate();
 
   const columns: ColumnDef<Factura, unknown>[] = defineColumns<Factura>([
@@ -65,12 +67,18 @@ export function HistorialFacturas({ facturas, proformas }: Props) {
       header: "Estado",
       cell: ({ row }) => <StatusBadge domain="factura" status={row.original.estado} />,
     },
-    {
-      id: "chevron",
-      header: "",
-      meta: { align: "right", className: "w-8" },
-      cell: () => <ChevronRight className="size-4 ml-auto text-muted-foreground transition-colors group-hover:text-foreground" />,
-    },
+    ...(canVerFacturacion
+      ? [
+          {
+            id: "chevron",
+            header: "",
+            meta: { align: "right" as const, className: "w-8" },
+            cell: () => (
+              <ChevronRight className="size-4 ml-auto text-muted-foreground transition-colors group-hover:text-foreground" />
+            ),
+          },
+        ]
+      : []),
   ]);
 
   const subtotales = subtotalesVigentesFacturas(facturas);
@@ -95,9 +103,9 @@ export function HistorialFacturas({ facturas, proformas }: Props) {
           data={facturas}
           rowKey={(f) => f.id}
           density={TABLE_DENSITY.embebida}
-          getRowHref={(f) => `/facturacion/${f.id}`}
-          getRowAriaLabel={(f) => `Ver factura ${f.numero}`}
-          rowClassName={() => "cursor-pointer hover:bg-muted/40"}
+          getRowHref={canVerFacturacion ? (f) => `/facturacion/${f.id}` : undefined}
+          getRowAriaLabel={canVerFacturacion ? (f) => `Ver factura ${f.numero}` : undefined}
+          rowClassName={canVerFacturacion ? () => "cursor-pointer hover:bg-muted/40" : undefined}
           emptyIcon={Receipt}
           emptyMessage="No hay facturas generadas para este embarque."
         />}

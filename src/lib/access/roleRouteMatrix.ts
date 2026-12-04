@@ -126,9 +126,25 @@ export type RouteAccessKey = keyof typeof MATRIX;
 export const ROLE_ROUTE_MATRIX: Readonly<Record<RouteAccessKey, readonly AppRole[]>> =
   Object.freeze(MATRIX);
 
+/**
+ * Roles bloqueados explícitamente por ruta en `ProtectedRoute` aunque
+ * satisfagan un rol lógico (ej. `viewer`) vía `anyRoleSatisfies`.
+ */
+const EXCLUDED_BY_ROUTE: Partial<Record<RouteAccessKey, readonly AppRole[]>> = Object.freeze({
+  "/embarques": ["vendedor"],
+  "/embarques/nuevo": ["vendedor"],
+  "/embarques/:id": ["vendedor"],
+  "/embarques/:id/editar": ["vendedor"],
+});
+
 /** Política canónica de una ruta declarada (tipada: no admite claves nuevas). */
 export function getRouteRoles(path: RouteAccessKey): readonly AppRole[] {
   return ROLE_ROUTE_MATRIX[path];
+}
+
+/** Roles explícitamente excluidos en el guard de ruta, si existen. */
+export function getRouteExcludedRoles(path: RouteAccessKey): readonly AppRole[] | undefined {
+  return EXCLUDED_BY_ROUTE[path];
 }
 
 /** Búsqueda por string arbitrario (URL real); `undefined` si no está declarada. */

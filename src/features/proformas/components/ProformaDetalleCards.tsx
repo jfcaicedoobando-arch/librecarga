@@ -13,6 +13,8 @@ import { FacturaDownloadButton } from "@/features/facturacion/components/Factura
 import type { ProformaDetalleFull } from "@/features/proformas/services";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Hint } from "@/components/shared/Hint";
+import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 
 export { AccionesProforma } from "./AccionesProforma";
 export { EstadoBadges } from "./ProformaEstadoBadges";
@@ -35,7 +37,15 @@ export function NotasCard({ notas }: { notas: string | null | undefined }) {
 
 
 
-function FacturaAsociadaItem({ factura, showHeader }: { factura: FacturaAsociada; showHeader: boolean }) {
+function FacturaAsociadaItem({
+  factura,
+  showHeader,
+  canVerFacturacion,
+}: {
+  factura: FacturaAsociada;
+  showHeader: boolean;
+  canVerFacturacion: boolean;
+}) {
   const timbrada = !!factura.uuid_fiscal;
   const tieneArchivos = !!(factura.factura_pdf_url || factura.factura_xml_url || timbrada);
   const numero = factura.numero || "(borrador sin folio)";
@@ -48,11 +58,13 @@ function FacturaAsociadaItem({ factura, showHeader }: { factura: FacturaAsociada
           <StatusBadge domain="factura" status={factura.estado} />
           <span className="text-body-sm text-muted-foreground font-normal">{factura.moneda}</span>
         </CardTitle>
-        <Button size="sm" asChild>
-          <Link to={`/facturacion/${factura.id}`}>
-            <ExternalLink className="h-4 w-4 mr-1.5" /> Ver factura
-          </Link>
-        </Button>
+        {canVerFacturacion && (
+          <Button size="sm" asChild>
+            <Link to={`/facturacion/${factura.id}`}>
+              <ExternalLink className="h-4 w-4 mr-1.5" /> Ver factura
+            </Link>
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4 text-body">
         <div>
@@ -83,9 +95,11 @@ function FacturaAsociadaItem({ factura, showHeader }: { factura: FacturaAsociada
 }
 
 export function FacturaAsociadaCard({ facturas }: { facturas: FacturaAsociada[] }) {
+  const { role } = usePermissions();
+  const canVerFacturacion = hasRouteAccess(role, "/facturacion/:id");
   if (!facturas.length) return null;
   if (facturas.length === 1) {
-    return <FacturaAsociadaItem factura={facturas[0]} showHeader />;
+    return <FacturaAsociadaItem factura={facturas[0]} showHeader canVerFacturacion={canVerFacturacion} />;
   }
   return (
     <div className="space-y-3">
@@ -94,7 +108,7 @@ export function FacturaAsociadaCard({ facturas }: { facturas: FacturaAsociada[] 
         Esta proforma se dividió en varios CFDI (el SAT no permite CFDI multi-moneda).
       </p>
       {facturas.map((f) => (
-        <FacturaAsociadaItem key={f.id} factura={f} showHeader={false} />
+        <FacturaAsociadaItem key={f.id} factura={f} showHeader={false} canVerFacturacion={canVerFacturacion} />
       ))}
     </div>
   );

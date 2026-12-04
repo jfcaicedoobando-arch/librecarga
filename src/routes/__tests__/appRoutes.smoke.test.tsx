@@ -134,7 +134,7 @@ describe("routes/appRoutes — gates de rol", () => {
     ["/compras/notas-credito", FINANCE_READ_ROLES],
     ["/compras/reportes", FINANCE_READ_ROLES],
     ["/compras/conciliacion", COMPRAS_READ_ROLES],
-    ["/compras/por-pagar", ["admin", "super_admin", "admin_org", "tesorero", "gerente_operaciones", "gerente_visor"]],
+    ["/compras/por-pagar", ["admin", "super_admin", "admin_org", "contador", "tesorero", "gerente_visor"]],
     ["/cobranza", ["admin", "super_admin", "admin_org", "contador", "tesorero", "ejecutivo_cobranza", "gerente_operaciones", "gerente_visor", "gerente_comercial"]],
     ["/tesoreria", TESORERIA_READ_ROLES],
     ["/tesoreria/cuentas", TESORERIA_READ_ROLES],
@@ -154,6 +154,18 @@ describe("routes/appRoutes — gates de rol", () => {
     expect(roles).not.toBeNull();
     expect(roles).toEqual(expected);
   });
+
+  it.each(["/embarques", "/embarques/nuevo", "/embarques/:id", "/embarques/:id/editar"])(
+    "%s excluye explícitamente a vendedor (KAM)",
+    (path) => {
+      const roles = getRolesFor(records, path);
+      expect(roles).not.toBeNull();
+      expect(roles).not.toContain("vendedor");
+      const rec = records.find((r) => r.path === path);
+      const excluded = (rec?.element?.props as { excludedRoles?: AppRole[] } | undefined)?.excludedRoles;
+      expect(excluded).toContain("vendedor");
+    },
+  );
 });
 
 describe("routes/appRoutes — redirecciones", () => {

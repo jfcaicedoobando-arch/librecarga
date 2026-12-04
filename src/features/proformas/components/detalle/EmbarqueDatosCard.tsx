@@ -7,6 +7,8 @@ import { ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Hint } from "@/components/shared/Hint";
 import { Button } from "@/components/ui/button";
+import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import {
   resumirContenedores,
   resolverUbicacion,
@@ -29,6 +31,8 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 export function EmbarqueDatosCard({ embarque, embarqueId, expediente }: Props) {
+  const { role } = usePermissions();
+  const canVerEmbarque = hasRouteAccess(role, "/embarques/:id");
   if (!embarque) return null;
   const origen = resolverUbicacion(embarque.puerto_origen, embarque.aeropuerto_origen, embarque.ciudad_origen);
   const destino = resolverUbicacion(embarque.puerto_destino, embarque.aeropuerto_destino, embarque.ciudad_destino);
@@ -42,7 +46,7 @@ export function EmbarqueDatosCard({ embarque, embarqueId, expediente }: Props) {
         <CardTitle className="truncate">
           Embarque{expediente ? ` ${expediente}` : ""}
         </CardTitle>
-        {embarqueId && (
+        {embarqueId && canVerEmbarque && (
           <Button variant="link" size="sm" asChild className="h-auto p-0 text-body-sm shrink-0">
             <Link to={`/embarques/${embarqueId}?tab=facturacion`} className="inline-flex items-center gap-1">
               Ver embarque <ExternalLink className="h-3 w-3" />

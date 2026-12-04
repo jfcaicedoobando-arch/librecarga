@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   data: {} as EmpresaDetalleRow, role: "vendedor" as AppRole, orgRole: "vendedor" as AppRole | null,
   memberRole: "vendedor" as AppRole | null,
   activeOrg: "org", membershipOrg: "org", active: true, loading: false, pending: false,
+  canEditCrm: false,
   mutate: vi.fn(), fetch: vi.fn(), membershipFetch: vi.fn(),
 }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "kam" },
@@ -24,7 +25,7 @@ vi.mock("@/features/crm/hooks/useObjetosCrm", () => ({
 vi.mock("@/features/crm/services/vinculosProspectoCrm", () => ({
   fetchVinculosProspecto: state.fetch, fetchMembresiaProspecto: state.membershipFetch,
 }));
-vi.mock("@/hooks/shared", () => ({ useDocumentTitle: vi.fn(), usePermissions: () => ({ canEditCrm: false }) }));
+vi.mock("@/hooks/shared", () => ({ useDocumentTitle: vi.fn(), usePermissions: () => ({ canEditCrm: state.canEditCrm }) }));
 vi.mock("@/features/crm/components/objetos/PropiedadesCard", () => ({ PropiedadesCard: () => null }));
 vi.mock("@/features/crm/components/objetos/VinculosCard", () => ({ VinculosCard: () => null }));
 vi.mock("@/features/crm/components/scoring/DesglosePuntajeCard", () => ({ DesglosePuntajeCard: () => null }));
@@ -36,6 +37,7 @@ beforeEach(() => {
     created_at: "2026-10-16", created_by: "kam", organization_id: "org", lead_origen_id: null, deleted_at: null };
   state.role = "vendedor"; state.orgRole = "vendedor"; state.memberRole = "vendedor"; state.activeOrg = "org";
   state.membershipOrg = "org"; state.active = true; state.loading = false; state.pending = false;
+  state.canEditCrm = false;
   state.mutate.mockReset();
   state.fetch.mockReset().mockResolvedValue({ lead: null, oportunidades: [] });
   state.membershipFetch.mockReset().mockImplementation(async () => state.memberRole
@@ -143,5 +145,17 @@ describe("EmpresaDetalle: capacidad específica de pasar a prospecto", () => {
     expect(boton()).toBeDisabled();
     fireEvent.click(boton());
     expect(state.mutate).not.toHaveBeenCalled();
+  });
+  it("KAM oculta Eliminar en un Lead creado por otro usuario aunque canEditCrm sea true", () => {
+    state.canEditCrm = true;
+    state.data.created_by = "otro";
+    mostrar();
+    expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
+  });
+  it("KAM muestra Eliminar en un Lead creado por sí mismo cuando canEditCrm es true", () => {
+    state.canEditCrm = true;
+    state.data.created_by = "kam";
+    mostrar();
+    expect(screen.getByRole("button", { name: "Eliminar" })).toBeInTheDocument();
   });
 });

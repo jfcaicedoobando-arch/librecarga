@@ -97,14 +97,17 @@ const ROLES_LIST_NOMBRES_PERMITIDOS = [
   "gerente_operaciones",
   "contador",
   "tesorero",
+  "auxiliar_contable",
+  "ejecutivo_cobranza",
   "gerente_comercial",
   "gerente_visor",
+  "vendedor",
   "viewer",
   "customer_service",
 ];
 
 for (const role of ROLES_LIST_NOMBRES_PERMITIDOS) {
-  Deno.test(`action=list-nombres: autorizado para rol operativo "${role}" y sin datos sensibles`, async () => {
+  Deno.test(`action=list-nombres: autorizado para rol interno "${role}" y sin datos sensibles`, async () => {
     const res = await handleListNombres(makeCtx(role), ADMIN_GLOBAL);
     assertEquals(res.status, 200);
     const body = await res.json();
@@ -118,7 +121,9 @@ for (const role of ROLES_LIST_NOMBRES_PERMITIDOS) {
   });
 }
 
-Deno.test('action=list-nombres: DENEGADO para rol sin ningún acceso ("vendedor" fuera de la lista)', async () => {
-  const res = await handleListNombres(makeCtx("rol_inexistente"), ADMIN_GLOBAL);
-  assertEquals(res.status, 403);
-});
+for (const role of ["cliente", "agente_carga", "broker", "rol_inexistente"]) {
+  Deno.test(`action=list-nombres: DENEGADO para rol sin acceso interno ("${role}")`, async () => {
+    const res = await handleListNombres(makeCtx(role), ADMIN_GLOBAL);
+    assertEquals(res.status, 403);
+  });
+}
