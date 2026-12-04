@@ -1,5 +1,6 @@
 import { expect, test } from "../fixtures/testBase";
 import { internalCreds, loginAs } from "../fixtures/auth";
+import { requireFixture } from "../fixtures/requireFixture";
 
 test.describe("Flujo 02 — Embarques", () => {
   test("listado de embarques carga y permite abrir un detalle", async ({ page }) => {
@@ -23,8 +24,8 @@ test.describe("Flujo 02 — Embarques", () => {
     await table.waitFor({ state: "visible", timeout: 20_000 });
 
     const rowCount = await page.locator("table tbody tr").count();
-    test.skip(
-      rowCount === 0,
+    requireFixture(
+      rowCount > 0,
       "Sin datos sembrados — establecer E2E_HAS_SEED=1 + seed para probar el detalle",
     );
 

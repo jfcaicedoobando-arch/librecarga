@@ -13,6 +13,7 @@
  */
 import { expect, test, type Page } from "../fixtures/testBase";
 import { internalCreds, loginAs } from "../fixtures/auth";
+import { requireFixture } from "../fixtures/requireFixture";
 
 const VIEWPORTS = [
   { name: "tablet", width: 768, height: 1024 },
@@ -39,7 +40,7 @@ async function abrirPrimeraFila(page: Page, ruta: string, heading: RegExp, label
   await page.waitForLoadState("networkidle").catch(() => {});
   const filas = page.locator("table tbody tr");
   const cuenta = await filas.count();
-  test.skip(cuenta === 0, `Sin datos en ${ruta} para probar detalle (${label})`);
+  requireFixture(cuenta > 0, `Sin datos en ${ruta} para probar detalle (${label})`);
   await filas.first().click();
   await page.waitForLoadState("networkidle").catch(() => {});
 }
@@ -79,7 +80,10 @@ for (const vp of VIEWPORTS) {
       const tabs = page.getByRole("tab");
       const totalTabs = await tabs.count();
       for (let i = 0; i < Math.min(totalTabs, 5); i++) {
-        await tabs.nth(i).click().catch(() => {});
+        const tab = tabs.nth(i);
+        if (await tab.isDisabled()) continue;
+        await expect(tab).toBeVisible();
+        await tab.click();
         await page.waitForLoadState("networkidle").catch(() => {});
         await assertNoOverflow(page, `cliente tab#${i} ${vp.name}`);
       }
@@ -122,10 +126,8 @@ for (const vp of VIEWPORTS) {
         const siguiente = page
           .getByRole("button", { name: /siguiente|continuar/i })
           .first();
-        const visible = await siguiente.isVisible().catch(() => false);
-        if (!visible) break;
-        const habilitado = await siguiente.isEnabled().catch(() => false);
-        if (!habilitado) break;
+        if ((await siguiente.count()) === 0 || !(await siguiente.isVisible())) break;
+        if (!(await siguiente.isEnabled())) break;
         await siguiente.click();
         await page.waitForLoadState("networkidle").catch(() => {});
         await assertNoOverflow(page, `wizard paso ${paso} ${vp.name}`);
@@ -135,8 +137,8 @@ for (const vp of VIEWPORTS) {
       const cancelar = page
         .getByRole("button", { name: /cancelar|salir|volver|regresar/i })
         .first();
-      if (await cancelar.isVisible().catch(() => false)) {
-        await cancelar.click().catch(() => {});
+      if ((await cancelar.count()) > 0 && (await cancelar.isVisible())) {
+        await cancelar.click();
       } else {
         await page.goBack();
       }

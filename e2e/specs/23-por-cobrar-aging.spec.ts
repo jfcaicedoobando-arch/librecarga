@@ -2,8 +2,9 @@
  * Flujo 23 — Bandeja Por cobrar: aging correcto (13.300.18).
  * v13.300.23 — usa PO + testid col-vence-en (elimina dependencia de orden).
  */
-import { test, expect } from "../fixtures/pageErrors";
+import { test, expect } from "../fixtures/testBase";
 import { internalCreds, loginAs } from "../fixtures/auth";
+import { requireFixture } from "../fixtures/requireFixture";
 import { FacturacionPO } from "../pageObjects/facturacion";
 
 test.describe("Flujo 23 — Por cobrar · aging", () => {
@@ -16,7 +17,7 @@ test.describe("Flujo 23 — Por cobrar · aging", () => {
     const rows = po.rows();
     await rows.first().waitFor({ state: "visible", timeout: 15_000 }).catch(() => null);
     const total = await rows.count();
-    test.skip(total === 0, "Sin facturas por cobrar en el tenant");
+    requireFixture(total > 0, "Sin facturas por cobrar en el tenant");
 
     const cells = po.venceEnCells();
     const n = Math.min(await cells.count(), 15);

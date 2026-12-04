@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { RouteAuditResult } from "./session";
+import { waitForPageReady, type RouteAuditResult } from "./session";
 
 export interface AssertionResult {
   name: string;
@@ -16,8 +16,7 @@ interface PageSnapshot {
 
 async function gotoAndRead(page: Page, url: string): Promise<PageSnapshot> {
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  await page.waitForLoadState("networkidle", { timeout: 12_000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  await waitForPageReady(page);
   const title = await page.title();
   const bodyText = await page.locator("body").innerText().catch(() => "");
   const mainText = await page.locator("main").innerText().catch(() => "");
@@ -114,6 +113,22 @@ export async function runRoleAssertions(
       url: `${baseUrl}/compras/facturas`, name: "facturas-cxp-sin-nan",
       patron: /\b(NaN|undefined)\b/, okDetail: "Sin NaN/undefined", failLabel: (m) => `Texto inválido: ${m}`,
     }));
+    results.push(await checkNegativo(page, {
+      url: `${baseUrl}/embarques/demoras`, name: "embarques-demoras-sin-nan",
+      patron: /\b(NaN|undefined)\b/, okDetail: "Demoras sin NaN/undefined", failLabel: (m) => `Texto inválido: ${m}`,
+    }));
+  } else if (role === "broker") {
+    results.push(await checkNegativo(page, {
+      url: `${baseUrl}/broker`, name: "broker-inicio-sin-nan",
+      patron: /\b(NaN|undefined)\b/, okDetail: "Portal broker sin NaN/undefined", failLabel: (m) => `Texto inválido: ${m}`,
+    }));
+    const crm = await gotoAndRead(page, `${baseUrl}/crm`);
+    const confined = crm.finalUrl.includes("/broker") || crm.finalUrl.includes("/sin-acceso");
+    results.push({
+      name: "broker-confinado-a-portal",
+      pass: confined,
+      detail: `url=${crm.finalUrl}`,
+    });
   }
 
   return results;

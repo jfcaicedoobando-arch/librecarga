@@ -12,6 +12,7 @@
  */
 import { expect, test, type Page } from "../fixtures/testBase";
 import { internalCreds, loginAs } from "../fixtures/auth";
+import { requireFixture } from "../fixtures/requireFixture";
 
 const VIEWPORTS = [
   { name: "tablet", width: 768, height: 1024 },
@@ -55,8 +56,8 @@ for (const vp of VIEWPORTS) {
       await page.goto("/admin");
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       const url = new URL(page.url());
-      test.skip(
-        !url.pathname.startsWith("/admin"),
+      requireFixture(
+        url.pathname.startsWith("/admin"),
         "Usuario E2E sin rol Super Admin — /admin redirige fuera",
       );
 
