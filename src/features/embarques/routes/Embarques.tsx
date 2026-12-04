@@ -70,6 +70,7 @@ export default function Embarques() {
   // Diferimos las filas visibles del listado para que al cambiar filtros/página
   // el re-render pesado de la tabla no bloquee inputs ni interacciones (React 18).
   const deferredFiltered = useDeferredValue(filtered);
+  const isHydratingRows = deferredFiltered.length === 0 && filtered.length > 0;
 
   return (
     // pb-24 md:pb-0: evita que el FAB tape la última fila en mobile.
@@ -155,7 +156,7 @@ export default function Embarques() {
               <ResponsiveDataTable
                 columns={columns}
                 data={deferredFiltered}
-                isLoading={isLoading}
+                isLoading={isLoading || isHydratingRows}
                 emptyState={<EmbarquesTablaVacia onLimpiar={limpiarFiltros} />}
                 getRowHref={(e) => `/embarques/${e.id}`}
                 onRowMouseEnter={(e) => prefetchEmbarque(e.id)}

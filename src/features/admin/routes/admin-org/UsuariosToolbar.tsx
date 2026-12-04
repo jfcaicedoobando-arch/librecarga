@@ -47,14 +47,14 @@ export function UsuariosToolbar({
   onFiltroEstadoChange,
 }: UsuariosToolbarProps) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <SearchInput
           aria-label="Buscar por correo"
           placeholder="Buscar por correo…"
           value={busqueda}
           onChange={onBusquedaChange}
-          className="flex-1 sm:max-w-sm"
+          className="min-w-[220px] flex-1 sm:max-w-sm"
         />
         <Select value={filtroRol} onValueChange={onFiltroRolChange}>
           <SelectTrigger className="sm:w-[220px]" aria-label="Filtrar por rol">
@@ -89,7 +89,7 @@ export function UsuariosToolbar({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex items-center gap-2 text-body-sm text-muted-foreground">
+      <div className="flex shrink-0 items-center gap-2 text-body-sm text-muted-foreground">
         <Users className="h-4 w-4" />
         <span>
           <strong className="text-foreground">{totalFiltrados}</strong> de {total} usuario

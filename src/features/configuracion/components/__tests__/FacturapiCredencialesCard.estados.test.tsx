@@ -40,3 +40,9 @@ it("ofrece reintento y bloquea la edición mientras la lectura falle", () => {
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(mocks.refetch).toHaveBeenCalledOnce();
 });
+
+it("evita mencionar 'Pega abajo tus API keys' cuando el modo avanzado está colapsado", () => {
+  render(<FacturapiCredencialesCard />);
+  expect(screen.queryByText(/Pega abajo tus API keys/i)).toBeNull();
+  expect(screen.getByText(/asistente guiado o despliega el modo avanzado/i)).toBeVisible();
+});

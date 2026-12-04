@@ -71,10 +71,10 @@ export default function CrmLayout() {
             los sub-tabs porque ambos compartían una sola fila fija. Ahora el
             layout apila tabs y acciones en columnas <sm y las acciones quedan
             en su propia franja, sin overlap. */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-0 px-2 sm:px-6 sm:h-11">
-          <div className="relative flex-1 min-w-0">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center gap-0 px-2 sm:px-6 2xl:h-11">
+          <div className="relative flex-1 min-w-0 overflow-hidden">
           <nav ref={navRef}
-            className="flex items-center gap-1 overflow-x-auto h-11 -mb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1 overflow-x-auto h-11 -mb-px pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             aria-label="Secciones del CRM"
           >
             {TABS.map((t) => {
@@ -105,7 +105,7 @@ export default function CrmLayout() {
           </nav>
           <HorizontalScrollFades {...scrollEdges} />
           </div>
-          <div className="flex items-center justify-end gap-2 shrink-0 py-1 sm:py-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-border/60">
+          <div className="flex items-center justify-end gap-2 shrink-0 py-1 2xl:py-0 2xl:pl-2 border-t 2xl:border-t-0 2xl:border-l border-border/60">
             {puedeAlgunaAlta && <QuickAddMenu openTrigger={openTrigger} dialogTrigger={dialogTrigger} />}
             {/* Ola 6 (O6.3): el ícono de configuración sigue el mismo permiso
                 que la ruta /crm/configuracion (admin del tenant + gerente

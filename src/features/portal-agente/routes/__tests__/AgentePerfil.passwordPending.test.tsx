@@ -22,3 +22,18 @@ it("bloquea el campo durante la actualización y conserva la captura cuando fall
   expect(campo).toHaveValue("cambio-local-fixture");
   expect(cambiar).toHaveBeenCalledExactlyOnceWith("cambio-local-fixture");
 });
+
+it("permite alternar visibilidad de Confirmar contraseña de forma independiente", () => {
+  render(<AgentePerfil />);
+  const nueva = screen.getByLabelText("Nueva contraseña");
+  const confirmar = screen.getByLabelText("Confirmar contraseña");
+  const toggleConfirmar = screen.getByRole("button", { name: "Mostrar confirmación de contraseña" });
+
+  expect(nueva).toHaveAttribute("type", "password");
+  expect(confirmar).toHaveAttribute("type", "password");
+
+  fireEvent.click(toggleConfirmar);
+  expect(confirmar).toHaveAttribute("type", "text");
+  expect(nueva).toHaveAttribute("type", "password");
+  expect(screen.getByRole("button", { name: "Ocultar confirmación de contraseña" })).toHaveAttribute("aria-pressed", "true");
+});

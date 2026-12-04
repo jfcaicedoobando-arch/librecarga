@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { Wallet, ArrowRight, FileText, TrendingUp, AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
+import { useDocumentTitle } from "@/hooks/shared";
 import { useMovimientosPendientes, useResumenTesoreria } from "@/features/tesoreria/hooks";
 import { usePdfExport } from "@/hooks/shared/usePdfExport";
 import { descargarPdf } from "@/pdf/render/descargarPdf";
@@ -28,6 +29,7 @@ import { TipoCambioFallbackBanner } from "@/features/catalogos";
 import { useExchangeRates } from "@/features/catalogos/hooks";
 
 export default function Tesoreria() {
+  useDocumentTitle("Tesorería");
   const { data, isLoading, isError, refetch } = useResumenTesoreria();
   const pendientesQ = useMovimientosPendientes();
   const pendientes = pendientesQ.data ?? 0;

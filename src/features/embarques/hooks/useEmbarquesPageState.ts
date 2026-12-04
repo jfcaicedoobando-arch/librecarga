@@ -13,6 +13,15 @@ const SIN_FILAS: EmbarqueRow[] = [];
 const SIN_EXTRAS = { liquidacion: {}, docs: {} };
 const SIN_EXPEDIENTES: Record<string, number> = {};
 
+function estaCargandoListado(args: {
+  orgListo: boolean;
+  isPending: boolean;
+  isLoading: boolean;
+  paginaFueraDeRango: boolean;
+}): boolean {
+  return !args.orgListo || args.isPending || args.isLoading || args.paginaFueraDeRango;
+}
+
 export function useEmbarquesPageState() {
   const { organizationId, orgListo } = useOrgFilter();
   const {
@@ -27,7 +36,7 @@ export function useEmbarquesPageState() {
 
   const { data: alertasResumen, isError: alertasError, refetch: refetchAlertas } =
     useEmbarquesAlertasResumen();
-  const { data, isLoading, isError, isSuccess, isPlaceholderData, refetch } = useQuery({
+  const { data, isLoading, isPending, isError, isSuccess, isPlaceholderData, refetch } = useQuery({
     ...embarqueQueries.list({
       organizationId, search: debouncedSearch, filterModo, filterEstado, filterCliente,
       filterOperador, filterAlerta, fechaDesde, fechaHasta, page, pageSize,
@@ -59,7 +68,7 @@ export function useEmbarquesPageState() {
     ...actions,
     embarques, filtered: embarques, totalCount, expedientesCount: totalCount,
     totalPages,
-    isLoading: !orgListo || isLoading || paginaFueraDeRango,
+    isLoading: estaCargandoListado({ orgListo, isPending, isLoading, paginaFueraDeRango }),
     isError, refetch,
     isEmptyState: resultadoConfirmado && totalCount === 0 && sinFiltros,
     contenedoresPorExpediente: data?.filasPorExpediente ?? SIN_EXPEDIENTES,

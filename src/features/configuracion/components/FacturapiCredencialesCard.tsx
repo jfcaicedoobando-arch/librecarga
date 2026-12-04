@@ -136,8 +136,9 @@ export default function FacturapiCredencialesCard() {
         </CardTitle>
         <CardDescription>
           Conecta tu cuenta de FacturApi para timbrar CFDI 4.0 desde Libre Carga.
-          Pega abajo tus API keys de Sandbox y Producción; se guardan cifradas
-          en el servidor y nunca regresan al navegador.
+          Usa el asistente guiado o despliega el modo avanzado para registrar tus
+          API keys de Sandbox y Producción; se guardan cifradas en el servidor y
+          nunca regresan al navegador.
         </CardDescription>
       </CardHeader>
 

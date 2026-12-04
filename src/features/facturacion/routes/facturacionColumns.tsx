@@ -33,7 +33,7 @@ export function buildFacturaColumns(): ColumnDef<Factura, unknown>[] {
       id: "numero", header: "# Factura",
       accessorFn: (f) => f.numero, enableSorting: true,
       sortFn: sortByString<Factura>((f) => f.numero),
-      meta: { width: COL_W.monto, className: "font-medium whitespace-nowrap", sticky: true },
+      meta: { width: "min-w-[160px]", className: "font-medium whitespace-nowrap" },
       cell: ({ row }) => {
         const numero = row.original.numero ?? "";
         const esBorradorSinFolio = numero.startsWith("BORRADOR-");
