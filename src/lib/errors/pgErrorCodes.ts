@@ -64,6 +64,10 @@ function traducirIntegridad(raw: string, code: string | null | undefined): strin
     return `Falta capturar ${humanizarColumna(extraerColumna(raw))}. Complétalo e intenta de nuevo.`;
   }
 
+  if (/Embarque cerrado: edición bloqueada/i.test(raw)) {
+    return "Este embarque ya está cerrado y no admite cambios. Pide a Administración que lo reabra si necesitas agregar o editar información.";
+  }
+
   if (code === "23514" || /violates check constraint/i.test(raw)) {
     return "Los datos capturados no cumplen una regla de validación del sistema. Revisa los campos e intenta de nuevo.";
   }

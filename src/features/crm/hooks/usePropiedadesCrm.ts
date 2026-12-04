@@ -18,7 +18,7 @@ export function usePropiedadesCrm(objeto: ObjetoCrm) {
 }
 
 export function useValoresCrm(registroId: string) {
-  return useQuery({ queryKey: crm.propiedades.valores(registroId), queryFn: () => fetchValores(registroId) });
+  return useQuery({ queryKey: crm.propiedades.valores(registroId), queryFn: () => fetchValores(registroId), enabled: registroId !== "" });
 }
 
 function useMutacion<V>(fn: (v: V) => Promise<void>, ok: string) {

@@ -63,6 +63,12 @@ describe("getErrorMessage · errores crudos de Postgres (Q-15.3)", () => {
     expect(msg).not.toMatch(/check constraint/i);
   });
 
+  it("explica el candado de embarque cerrado (23514)", () => {
+    const msg = getErrorMessage({ code: "23514", message: "Embarque cerrado: edición bloqueada (tabla documentos_embarque)" });
+    expect(msg).toMatch(/ya está cerrado/i);
+    expect(msg).not.toMatch(/documentos_embarque/);
+  });
+
   it("no altera mensajes que no coinciden con ningún patrón conocido", () => {
     const err = { code: "08000", message: "connection exception" };
     expect(getErrorMessage(err)).toMatch(/connection exception/i);
