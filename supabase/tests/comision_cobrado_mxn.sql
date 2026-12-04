@@ -50,7 +50,7 @@ BEGIN
   -- El T/C de las facturas lo impone el DOF de su fecha de emisión: el fixture
   -- siembra 18 para hoy, el valor que asumen los cálculos de comisión.
   INSERT INTO public.tipos_cambio_dof (fecha, usd_mxn, origen)
-  VALUES (CURRENT_DATE, 18, 'manual')
+  VALUES (public.fecha_negocio_mx(), 18, 'manual')
   ON CONFLICT (fecha) DO UPDATE SET usd_mxn = 18;
 
   INSERT INTO public.facturas
@@ -58,9 +58,9 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, tipo_cambio, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-3333333333b1', v_org, v_cli, 'Test Cli', v_e1, 'F-BL01-1',
-     CURRENT_DATE, CURRENT_DATE + 30, 'USD'::public.moneda, 18.0, 1000, 0, 1000, 'Emitida'),
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'USD'::public.moneda, 18.0, 1000, 0, 1000, 'Emitida'),
     ('33333333-3333-3333-3333-3333333333b2', v_org, v_cli, 'Test Cli', v_e1, 'F-BL01-2',
-     CURRENT_DATE, CURRENT_DATE + 30, 'USD'::public.moneda, 18.0, 500, 0, 500, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'USD'::public.moneda, 18.0, 500, 0, 500, 'Emitida');
 
   -- Q3/Q4: facturas MXN.
   INSERT INTO public.facturas
@@ -68,9 +68,9 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, tipo_cambio, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-3333333333b3', v_org, v_cli, 'Test Cli', v_e2, 'F-BL01-3',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN'::public.moneda, 1, 19500, 0, 19500, 'Emitida'),
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN'::public.moneda, 1, 19500, 0, 19500, 'Emitida'),
     ('33333333-3333-3333-3333-3333333333b4', v_org, v_cli, 'Test Cli', v_e2, 'F-BL01-4',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN'::public.moneda, 1, 5000, 0, 5000, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN'::public.moneda, 1, 5000, 0, 5000, 'Emitida');
 END
 $fixture$ LANGUAGE plpgsql;
 
@@ -82,7 +82,7 @@ INSERT INTO public.pagos_factura
 VALUES
   ('44444444-4444-4444-4444-4444444444b1',
    '33333333-3333-3333-3333-3333333333b1', '11111111-1111-1111-1111-111111111111',
-   CURRENT_DATE, 19000, 'MXN'::public.moneda, 19, 1000, 'Transferencia', 'BL01-Q1', '');
+   public.fecha_negocio_mx(), 19000, 'MXN'::public.moneda, 19, 1000, 'Transferencia', 'BL01-Q1', '');
 -- Q2: pago 500 USD sobre factura USD; aplicado = 500 USD (factor neutral),
 -- valuación del cobro19MXN/USD. La comisión conserva TC de emisión18 (AUD91).
 INSERT INTO public.pagos_factura
@@ -91,7 +91,7 @@ INSERT INTO public.pagos_factura
 VALUES
   ('44444444-4444-4444-4444-4444444444b2',
    '33333333-3333-3333-3333-3333333333b2', '11111111-1111-1111-1111-111111111111',
-   CURRENT_DATE, 500, 'USD'::public.moneda, 19, 500, 'Transferencia', 'BL01-Q2', '');
+   public.fecha_negocio_mx(), 500, 'USD'::public.moneda, 19, 500, 'Transferencia', 'BL01-Q2', '');
 -- Q3: pago 1,000 USD sobre factura MXN; aplicado = 19,500 MXN; factor = 19.5.
 INSERT INTO public.pagos_factura
   (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio,
@@ -99,7 +99,7 @@ INSERT INTO public.pagos_factura
 VALUES
   ('44444444-4444-4444-4444-4444444444b3',
    '33333333-3333-3333-3333-3333333333b3', '11111111-1111-1111-1111-111111111111',
-   CURRENT_DATE, 1000, 'USD'::public.moneda, 19.5, 19500, 'Transferencia', 'BL01-Q3', '');
+   public.fecha_negocio_mx(), 1000, 'USD'::public.moneda, 19.5, 19500, 'Transferencia', 'BL01-Q3', '');
 -- Q4: pago 5,000 MXN sobre factura MXN; aplicado = 5,000; factor = 1.
 INSERT INTO public.pagos_factura
   (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio,
@@ -107,7 +107,7 @@ INSERT INTO public.pagos_factura
 VALUES
   ('44444444-4444-4444-4444-4444444444b4',
    '33333333-3333-3333-3333-3333333333b4', '11111111-1111-1111-1111-111111111111',
-   CURRENT_DATE, 5000, 'MXN'::public.moneda, 1, 5000, 'Transferencia', 'BL01-Q4', '');
+   public.fecha_negocio_mx(), 5000, 'MXN'::public.moneda, 1, 5000, 'Transferencia', 'BL01-Q4', '');
 
 -- -------------------------------------------------------------
 -- Verificación de los 4 cuadrantes

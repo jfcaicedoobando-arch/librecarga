@@ -34,7 +34,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     (v_fac, v_org, v_cli, 'Test Cli Ola1', 'F-OLA1-CANDADO-01',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 5000, 0, 5000, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 5000, 0, 5000, 'Emitida');
 END
 $fixture$ LANGUAGE plpgsql;
 
@@ -54,7 +54,7 @@ BEGIN
       ('1b1b1b1b-4444-4444-4444-444444444401',
        '1b1b1b1b-3333-3333-3333-333333333333',
        '1b1b1b1b-1111-1111-1111-111111111111',
-       CURRENT_DATE + 1, 1000, 'MXN', 1, 1000, 'Transferencia', 'OLA1-C1', '', 0);
+       public.fecha_negocio_mx() + 1, 1000, 'MXN', 1, 1000, 'Transferencia', 'OLA1-C1', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
@@ -79,7 +79,7 @@ DECLARE
   v_msg text;
 BEGIN
   BEGIN
-    PERFORM public.tc_dof_upsert_manual(CURRENT_DATE - 1, 18.5, NULL);
+    PERFORM public.tc_dof_upsert_manual(public.fecha_negocio_mx() - 1, 18.5, NULL);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
@@ -119,7 +119,7 @@ BEGIN
     ('1b1b1b1b-4444-4444-4444-444444444403',
      '1b1b1b1b-3333-3333-3333-333333333333',
      '1b1b1b1b-1111-1111-1111-111111111111',
-     CURRENT_DATE, 5000.00, 'MXN', 1, 5000.00, 'Transferencia', 'OLA1-C3A', '', 0);
+     public.fecha_negocio_mx(), 5000.00, 'MXN', 1, 5000.00, 'Transferencia', 'OLA1-C3A', '', 0);
   RAISE NOTICE 'CASO 3a OK · saldo exacto aceptado.';
 
 
@@ -132,7 +132,7 @@ BEGIN
       ('1b1b1b1b-4444-4444-4444-444444444404',
        '1b1b1b1b-3333-3333-3333-333333333333',
        '1b1b1b1b-1111-1111-1111-111111111111',
-       CURRENT_DATE, 0.01, 'MXN', 1, 0.01, 'Transferencia', 'OLA1-C3B', '', 0);
+       public.fecha_negocio_mx(), 0.01, 'MXN', 1, 0.01, 'Transferencia', 'OLA1-C3B', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;

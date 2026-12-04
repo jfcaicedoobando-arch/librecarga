@@ -39,7 +39,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     (v_fac, v_org, v_cli, 'Test Cli', 'F-CXC-GUARD-01',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 3000, 0, 3000, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 3000, 0, 3000, 'Emitida');
 
   -- Factura auxiliar SIN pagos, exclusiva del CASO 7 (tenant mismatch).
   -- La factura principal queda saldada tras el CASO 5 y en ese estado el guard
@@ -50,7 +50,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-333333333307', v_org, v_cli, 'Test Cli', 'F-CXC-GUARD-07',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 3000, 0, 3000, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 3000, 0, 3000, 'Emitida');
 
 END
 $fixture$ LANGUAGE plpgsql;
@@ -70,7 +70,7 @@ BEGIN
       ('44444444-4444-4444-4444-444444444401',
        '33333333-3333-3333-3333-333333333333',
        '11111111-1111-1111-1111-111111111111',
-       CURRENT_DATE, 4000, 'MXN', 1, 4000, 'Transferencia', 'CXC-C1', '', 0);
+       public.fecha_negocio_mx(), 4000, 'MXN', 1, 4000, 'Transferencia', 'CXC-C1', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
@@ -99,7 +99,7 @@ BEGIN
     ('44444444-4444-4444-4444-444444444402',
      '33333333-3333-3333-3333-333333333333',
      '11111111-1111-1111-1111-111111111111',
-     CURRENT_DATE, 1000, 'MXN', 1, 1000, 'Transferencia', 'CXC-C2', '', 0);
+     public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, 'Transferencia', 'CXC-C2', '', 0);
 
   SELECT monto_aplicado_factura INTO v_aplicado
     FROM public.pagos_factura WHERE id = '44444444-4444-4444-4444-444444444402';
@@ -182,7 +182,7 @@ BEGIN
     ('44444444-4444-4444-4444-444444444405',
      '33333333-3333-3333-3333-333333333333',
      '11111111-1111-1111-1111-111111111111',
-     CURRENT_DATE, 1000, 'MXN', 1, 1000, 'Transferencia', 'CXC-C5', '', 0);
+     public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, 'Transferencia', 'CXC-C5', '', 0);
 
   SELECT estado INTO v_estado FROM public.facturas
    WHERE id = '33333333-3333-3333-3333-333333333333';
@@ -212,7 +212,7 @@ BEGIN
       ('44444444-4444-4444-4444-444444444406',
        '33333333-3333-3333-3333-333333333333',
        '11111111-1111-1111-1111-111111111111',
-       CURRENT_DATE, 100, 'MXN', 1, 100, 'Transferencia', 'CXC-C6', '', 0);
+       public.fecha_negocio_mx(), 100, 'MXN', 1, 100, 'Transferencia', 'CXC-C6', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
@@ -255,7 +255,7 @@ BEGIN
       ('44444444-4444-4444-4444-444444444407',
        '33333333-3333-3333-3333-333333333307',
        '99999999-9999-9999-9999-999999999999',
-       CURRENT_DATE, 100, 'MXN', 1, 100, 'Transferencia', 'CXC-C7', '', 0);
+       public.fecha_negocio_mx(), 100, 'MXN', 1, 100, 'Transferencia', 'CXC-C7', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
@@ -288,7 +288,7 @@ BEGIN
       ('44444444-4444-4444-4444-444444444407',
        '33333333-3333-3333-3333-333333333307',
        '99999999-9999-9999-9999-999999999999',
-       CURRENT_DATE, 100, 'MXN', 1, 100, 'Transferencia', 'CXC-C7', '', 0);
+       public.fecha_negocio_mx(), 100, 'MXN', 1, 100, 'Transferencia', 'CXC-C7', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;

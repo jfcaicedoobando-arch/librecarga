@@ -37,7 +37,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-3333333333b1', v_org, v_cli, 'Test Cli', 'F-B12-A',
-     CURRENT_DATE - 40, CURRENT_DATE - 10, 'MXN', 1000, 0, 1000, 'Emitida');
+     public.fecha_negocio_mx() - 40, public.fecha_negocio_mx() - 10, 'MXN', 1000, 0, 1000, 'Emitida');
 
   -- B: Emitida NO vencida (no debe marcarse)
   INSERT INTO public.facturas
@@ -45,7 +45,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-3333333333b2', v_org, v_cli, 'Test Cli', 'F-B12-B',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 1000, 0, 1000, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 1000, 0, 1000, 'Emitida');
 
   -- C: vencida con pago parcial → queda 'Parcialmente pagada' por recálculo
   INSERT INTO public.facturas
@@ -53,14 +53,14 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado)
   VALUES
     ('33333333-3333-3333-3333-3333333333b3', v_org, v_cli, 'Test Cli', 'F-B12-C',
-     CURRENT_DATE - 40, CURRENT_DATE - 5, 'MXN', 2000, 0, 2000, 'Emitida');
+     public.fecha_negocio_mx() - 40, public.fecha_negocio_mx() - 5, 'MXN', 2000, 0, 2000, 'Emitida');
   INSERT INTO public.pagos_factura
     (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio,
      monto_aplicado_factura, forma_pago, referencia, notas, diferencia_cambiaria_mxn)
   VALUES
     ('44444444-4444-4444-4444-4444444444b3',
      '33333333-3333-3333-3333-3333333333b3', v_org,
-     CURRENT_DATE, 500, 'MXN', 1, 500, 'Transferencia', 'B12-C', '', 0);
+     public.fecha_negocio_mx(), 500, 'MXN', 1, 500, 'Transferencia', 'B12-C', '', 0);
 
   -- D: Emitida vencida pero en papelera (no debe marcarse)
   INSERT INTO public.facturas
@@ -68,7 +68,7 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, estado, deleted_at)
   VALUES
     ('33333333-3333-3333-3333-3333333333b4', v_org, v_cli, 'Test Cli', 'F-B12-D',
-     CURRENT_DATE - 40, CURRENT_DATE - 8, 'MXN', 1000, 0, 1000, 'Emitida', now());
+     public.fecha_negocio_mx() - 40, public.fecha_negocio_mx() - 8, 'MXN', 1000, 0, 1000, 'Emitida', now());
 END
 $fixture$ LANGUAGE plpgsql;
 
@@ -130,7 +130,7 @@ BEGIN
     ('44444444-4444-4444-4444-4444444444b1',
      '33333333-3333-3333-3333-3333333333b1',
      '11111111-1111-1111-1111-1111111111b1',
-     CURRENT_DATE, 1000, 'MXN', 1, 1000, 'Transferencia', 'B12-A', '', 0);
+     public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, 'Transferencia', 'B12-A', '', 0);
 
   SELECT estado::text INTO v_estado FROM public.facturas
    WHERE id = '33333333-3333-3333-3333-3333333333b1';

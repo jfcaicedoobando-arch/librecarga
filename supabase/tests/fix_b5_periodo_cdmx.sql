@@ -91,13 +91,13 @@ VALUES ('bb5b5b5b-0000-4000-8000-000000000020', 'bb5b5b5b-0000-4000-8000-0000000
 INSERT INTO public.facturas (id, organization_id, numero, cliente_id, embarque_id, subtotal, iva, total, moneda, tipo_cambio, estado, fecha_emision)
 VALUES ('bb5b5b5b-0000-4000-8000-000000000030', 'bb5b5b5b-0000-4000-8000-000000000010', 'B5-F1',
         'bb5b5b5b-0000-4000-8000-000000000011', 'bb5b5b5b-0000-4000-8000-000000000020',
-        1000, 0, 1000, 'MXN', 1, 'Emitida', CURRENT_DATE);
+        1000, 0, 1000, 'MXN', 1, 'Emitida', public.fecha_negocio_mx());
 
 INSERT INTO public.pagos_factura (id, factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura)
 VALUES ('bb5b5b5b-0000-4000-8000-000000000031', 'bb5b5b5b-0000-4000-8000-000000000030',
-        'bb5b5b5b-0000-4000-8000-000000000010', CURRENT_DATE, 500, 'MXN', 1, 500),
+        'bb5b5b5b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 500, 'MXN', 1, 500),
        ('bb5b5b5b-0000-4000-8000-000000000032', 'bb5b5b5b-0000-4000-8000-000000000030',
-        'bb5b5b5b-0000-4000-8000-000000000010', CURRENT_DATE, 500, 'MXN', 1, 500);
+        'bb5b5b5b-0000-4000-8000-000000000010', public.fecha_negocio_mx(), 500, 'MXN', 1, 500);
 
 -- Frontera: 31-ago 19:00 CDMX (ago = CDT, UTC-6) == 1-sep 01:00 UTC.
 -- Con el bug (UTC del servidor) caía en '2026-09'; con CDMX es '2026-08'.

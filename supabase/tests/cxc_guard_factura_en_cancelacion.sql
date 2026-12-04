@@ -32,7 +32,7 @@ BEGIN
      cancellation_status)
   VALUES
     (v_fac, v_org, v_cli, 'Test Cli', 'F-CANCEL-GUARD-01',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 1000, 0, 1000, 'Emitida', 'verifying')
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 1000, 0, 1000, 'Emitida', 'verifying')
   ON CONFLICT (id) DO NOTHING;
 END
 $fixture$ LANGUAGE plpgsql;
@@ -52,7 +52,7 @@ BEGIN
       ('4a4a4a4a-4444-4444-4444-4444444444a1',
        '3a3a3a3a-3333-3333-3333-3333333333aa',
        '1a1a1a1a-1111-1111-1111-1111111111aa',
-       CURRENT_DATE, 500, 'MXN', 1, 500, 'Transferencia', 'CANCEL-C1', '', 0);
+       public.fecha_negocio_mx(), 500, 'MXN', 1, 500, 'Transferencia', 'CANCEL-C1', '', 0);
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
@@ -84,7 +84,7 @@ BEGIN
     ('4a4a4a4a-4444-4444-4444-4444444444a2',
      '3a3a3a3a-3333-3333-3333-3333333333aa',
      '1a1a1a1a-1111-1111-1111-1111111111aa',
-     CURRENT_DATE, 500, 'MXN', 1, 500, 'Transferencia', 'CANCEL-C2', '', 0);
+     public.fecha_negocio_mx(), 500, 'MXN', 1, 500, 'Transferencia', 'CANCEL-C2', '', 0);
 
   SELECT monto_aplicado_factura INTO v_aplicado
     FROM public.pagos_factura WHERE id = '4a4a4a4a-4444-4444-4444-4444444444a2';

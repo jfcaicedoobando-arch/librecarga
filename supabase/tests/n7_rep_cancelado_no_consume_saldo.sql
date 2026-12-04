@@ -41,16 +41,16 @@ BEGIN
      fecha_emision, fecha_vencimiento, moneda, subtotal, iva, total, tipo_cambio, estado)
   VALUES
     (v_fac, v_org, v_cli, 'CLIENTE N7', 'F-N7-0001',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 1000, 0, 1000, 1, 'Emitida'),
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 1000, 0, 1000, 1, 'Emitida'),
     (v_fac2, v_org, v_cli, 'CLIENTE N7', 'F-N7-0002',
-     CURRENT_DATE, CURRENT_DATE + 30, 'MXN', 1000, 0, 1000, 1, 'Emitida');
+     public.fecha_negocio_mx(), public.fecha_negocio_mx() + 30, 'MXN', 1000, 0, 1000, 1, 'Emitida');
 
   -- ── CASO 1 · pago con REP cancelado no consume saldo.
   INSERT INTO public.pagos_factura
     (id, organization_id, factura_id, fecha_pago, monto, moneda, tipo_cambio,
      monto_aplicado_factura, forma_pago, referencia, notas)
   VALUES
-    (v_pago, v_org, v_fac, CURRENT_DATE, 1000, 'MXN', 1, 1000, '03', 'N7-C1', '');
+    (v_pago, v_org, v_fac, public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, '03', 'N7-C1', '');
 
   UPDATE public.pagos_factura SET estado_rep = 'Cancelado' WHERE id = v_pago;
 
@@ -58,7 +58,7 @@ BEGIN
     (organization_id, factura_id, fecha_pago, monto, moneda, tipo_cambio,
      monto_aplicado_factura, forma_pago, referencia, notas)
   VALUES
-    (v_org, v_fac, CURRENT_DATE, 1000, 'MXN', 1, 1000, '03', 'N7-C1-REEMPLAZO', '');
+    (v_org, v_fac, public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, '03', 'N7-C1-REEMPLAZO', '');
   RAISE NOTICE 'CASO 1 OK: el cobro de reemplazo se aceptó tras cancelar el REP';
 
   -- ── CASO 2 · con el pago vivo, el sobrepago sigue bloqueado.
@@ -66,14 +66,14 @@ BEGIN
     (organization_id, factura_id, fecha_pago, monto, moneda, tipo_cambio,
      monto_aplicado_factura, forma_pago, referencia, notas)
   VALUES
-    (v_org, v_fac2, CURRENT_DATE, 1000, 'MXN', 1, 1000, '03', 'N7-C2', '');
+    (v_org, v_fac2, public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, '03', 'N7-C2', '');
 
   BEGIN
     INSERT INTO public.pagos_factura
       (organization_id, factura_id, fecha_pago, monto, moneda, tipo_cambio,
        monto_aplicado_factura, forma_pago, referencia, notas)
     VALUES
-      (v_org, v_fac2, CURRENT_DATE, 1000, 'MXN', 1, 1000, '03', 'N7-C2-DUP', '');
+      (v_org, v_fac2, public.fecha_negocio_mx(), 1000, 'MXN', 1, 1000, '03', 'N7-C2-DUP', '');
     v_sqlstate := '00000';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;

@@ -59,13 +59,13 @@ BEGIN
     'd4444444-4444-4444-4444-444444444444', v_org,
     'd3333333-3333-3333-3333-333333333333', 'Cliente Ola4 Indices', 'OLA4-IDX-01',
     'ELIDX001', 'MXN'::public.moneda, 1000, 0, 1000, 'Emitida'::public.estado_factura,
-    CURRENT_DATE - 1, CURRENT_DATE + 20
+    public.fecha_negocio_mx() - 1, public.fecha_negocio_mx() + 20
   ) ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.pagos_factura (
     id, organization_id, factura_id, monto, moneda, fecha_pago
   ) VALUES (
     v_pago, v_org, 'd4444444-4444-4444-4444-444444444444', 100,
-    'MXN'::public.moneda, CURRENT_DATE
+    'MXN'::public.moneda, public.fecha_negocio_mx()
   ) ON CONFLICT (id) DO NOTHING;
 
   -- N5 (v13.823.386): un cobro de cliente es un ABONO (entrada de dinero).
@@ -73,7 +73,7 @@ BEGIN
     id, organization_id, cuenta_bancaria_id, fecha, abono, hash_dedupe, pago_factura_id
   ) VALUES (
     'd1010101-1010-1010-1010-101010101010', v_org, v_cuenta,
-    CURRENT_DATE, 100, 'ola4-idx-hash-1', v_pago
+    public.fecha_negocio_mx(), 100, 'ola4-idx-hash-1', v_pago
   );
   UPDATE public.bbva_movimientos SET deleted_at = now()
    WHERE id = 'd1010101-1010-1010-1010-101010101010';
@@ -82,7 +82,7 @@ BEGIN
     id, organization_id, cuenta_bancaria_id, fecha, abono, hash_dedupe, pago_factura_id
   ) VALUES (
     'd1010102-1010-1010-1010-101010101020', v_org, v_cuenta,
-    CURRENT_DATE, 100, 'ola4-idx-hash-2', v_pago
+    public.fecha_negocio_mx(), 100, 'ola4-idx-hash-2', v_pago
   );
   RAISE NOTICE '✓ N15: movimiento soft-borrado ya no bloquea re-conciliación del pago';
 END
