@@ -28,8 +28,28 @@ export function scrubTelemetryText(value: string): string {
 
 interface TelemetryDatabaseError {
   code?: unknown;
+  message?: unknown;
   expected?: boolean;
-  cause?: { code?: unknown; expected?: boolean };
+  cause?: { code?: unknown; message?: unknown; expected?: boolean };
+}
+
+// Only reviewed identifiers survive SQL-message redaction, never free text or amounts.
+const POSTGRES_RULES = new Set([
+  "LC_CXP_VINCULO_PROVEEDOR", "LC_CXP_VINCULO_MONEDA",
+  "LC_CXP_VINCULO_TC_REQUERIDO", "LC_CXP_VINCULO_SOBREASIGNADO",
+  "LC_PROFORMA_EMBARQUE_INVALIDO", "LC_EMBARQUE_CERRADO", "LC_CONCEPTOS_AJENOS",
+  "LC_MONEDA_VENTA_NO_SOPORTADA", "LC_CONCEPTOS_YA_ASIGNADOS",
+  "LC_OVERRIDE_FUERA_DE_SELECCION", "LC_PROFORMA_IVA_OVERRIDE",
+  "LC_PROFORMA_TC_REQUERIDO", "LC_DEMORA_NO_AUTORIZADA",
+]);
+
+export function postgresTelemetryRule(error: unknown): string | undefined {
+  if (postgresTelemetryCode(error) !== "P0001") return;
+  const value = error as TelemetryDatabaseError;
+  const message = value.cause?.message ?? value.message;
+  if (typeof message !== "string") return;
+  const rule = message.split(":", 1)[0].trim();
+  return POSTGRES_RULES.has(rule) ? rule : undefined;
 }
 
 export function postgresTelemetryCode(error: unknown): string | undefined {

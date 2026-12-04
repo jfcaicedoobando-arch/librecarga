@@ -103,3 +103,21 @@ describe("reportQueryError — validaciones de vinculación de Compras", () => {
     expect(context.tags.pg_rule).toBeUndefined();
   });
 });
+
+describe("proforma: conserva el candado pero no datos privados", () => {
+  it.each([
+    "LC_PROFORMA_EMBARQUE_INVALIDO", "LC_CONCEPTOS_AJENOS", "LC_CONCEPTOS_YA_ASIGNADOS",
+    "LC_PROFORMA_IVA_OVERRIDE", "LC_PROFORMA_TC_REQUERIDO", "LC_DEMORA_NO_AUTORIZADA",
+  ])("conserva sólo el código revisado %s", async (rule) => {
+    const message = `${rule}: Expediente FICTICIO-990 importe 4321.99 private@example.test`;
+    reportQueryError({ code: "P0001", message }, "mutation", "proformas");
+    await flush();
+    const [error, context] = sentryMock.captureException.mock.calls[0];
+    expect(context.tags.pg_rule).toBe(rule);
+    expect(error.message).toBe("Error de base de datos (P0001)");
+    expect(error.cause).toBeUndefined();
+    expect(JSON.stringify([error, context])).not.toContain("FICTICIO-990");
+    expect(JSON.stringify([error, context])).not.toContain("4321.99");
+    expect(JSON.stringify([error, context])).not.toContain("private@example.test");
+  });
+});

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { setPorcentajesBroker } from "../brokers";
+import { setPorcentajesBroker, crearBroker } from "../brokers";
+import { invokeUserManagement } from "@/services/userManagement/invoke";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
@@ -20,4 +22,13 @@ describe("porcentaje KAM de brokers", () => {
     rpc.mockResolvedValueOnce({ error });
     await expect(setPorcentajesBroker("broker-1", 25, null)).rejects.toBe(error);
   });
+});
+
+it("invitación de broker conserva el candado de cuenta existente del servidor", async () => {
+  vi.mocked(invokeUserManagement).mockResolvedValueOnce({ data: null,
+    error: new FunctionsHttpError(new Response(JSON.stringify({
+      error: "LC_BROKER_CUENTA_NO_REINVITABLE: Ese correo ya tiene una cuenta que no es de broker.",
+    }), { status: 409 })) });
+  await expect(crearBroker({ nombre: "Prueba", email: "staff@example.test", organization_id: "org", comision_pct: 0 }))
+    .rejects.toThrow("LC_BROKER_CUENTA_NO_REINVITABLE");
 });

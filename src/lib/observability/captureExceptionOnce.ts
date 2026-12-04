@@ -1,7 +1,7 @@
 import type { CaptureContext } from "@sentry/react";
 import { loadInitializedSentry } from "./sentry/runtime";
 import { isExpectedTelemetryError, isOfflineTelemetryError } from "./expectedTelemetryError";
-import { safePostgresTelemetryError } from "./scrubTelemetryData";
+import { safePostgresTelemetryError, postgresTelemetryRule } from "./scrubTelemetryData";
 
 const captures = new WeakMap<object, Promise<string | undefined>>();
 
@@ -27,7 +27,7 @@ export function toTelemetryError(error: unknown): Error {
 }
 
 /** One capture promise per actual failure, shared by QueryCache/UI/boundaries. */
-export function captureExceptionOnce(error: unknown, context: CaptureContext): Promise<string | undefined> {
+export function captureExceptionOnce(error: unknown, context: Extract<CaptureContext, { tags?: unknown }>): Promise<string | undefined> {
   if (isExpectedTelemetryError(error) || isOfflineTelemetryError(error)) return Promise.resolve(undefined);
   const identity = identityOf(error);
   const existing = identity && captures.get(identity);
@@ -37,7 +37,11 @@ export function captureExceptionOnce(error: unknown, context: CaptureContext): P
       if (identity) captures.delete(identity);
       return undefined;
     }
-    return Sentry.captureException(toTelemetryError(error), context);
+    const rule = postgresTelemetryRule(error);
+    const tags = { ...context.tags };
+    delete tags.pg_rule;
+    if (rule) tags.pg_rule = rule;
+    return Sentry.captureException(toTelemetryError(error), { ...context, tags });
   }).catch(() => {
     if (identity) captures.delete(identity);
     return undefined;

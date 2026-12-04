@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
   const log = createLogger(req, "user-management");
 
   try {
-    const { userId: callerId, adminClient } = await authenticate(req);
+    const { userId: callerId, adminClient } = await authenticate(req, log);
     const body = await req.json().catch(() => null);
     const action = parseAction(body);
     if (!action) {
@@ -136,9 +136,9 @@ Deno.serve(async (req) => {
       : null;
     const admin = ACCIONES_ADMIN.has(action)
       ? await checkAdminAccess(adminClient, callerId, targetOrgId)
-      : null;
+      : { isGlobalAdmin: false, orgId: null };
     const handler = HANDLERS[action];
-    return await handler(ctx, admin!);
+    return await handler(ctx, admin);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Error desconocido";
     const [code, ...rest] = msg.split(":");

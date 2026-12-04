@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import type { Logger } from "./logger.ts";
+import { createLogger, type Logger } from "./logger.ts";
 
 declare const Deno: { env: { get(key: string): string | undefined } };
 
@@ -29,7 +29,7 @@ const statusDe = (e: unknown): number | null => {
  * reintenta una vez y, si persiste, se responde 503 (reintentable) con la razón
  * real en el log.
  */
-async function verificarUsuario(
+export async function verificarUsuario(
   anonClient: SupabaseClient,
   token: string,
   log?: Logger,
@@ -38,7 +38,9 @@ async function verificarUsuario(
   let email: string | undefined;
   let ultimoError: unknown = null;
   for (let intento = 1; intento <= 2; intento++) {
-    const { data, error } = await anonClient.auth.getUser(token);
+    const { data, error } = await anonClient.auth.getUser(token).catch((error: unknown) => ({
+      data: { user: null }, error,
+    }));
     if (!error && data?.user?.id) {
       userId = data.user.id;
       email = data.user.email ?? undefined;
@@ -53,14 +55,19 @@ async function verificarUsuario(
   }
 
   if (!userId) {
+    const diagnostic = {
+      auth_status: statusDe(ultimoError),
+      auth_reason: ultimoError === null ? "missing_user" :
+        statusDe(ultimoError) === null ? "network" : "auth_service",
+      attempts: 2,
+    };
     log?.warn?.("auth_getuser_no_disponible", {
       status_code: statusDe(ultimoError),
-      payload: {
-        motivo: (ultimoError as { message?: string } | null)?.message ?? "sin detalle",
-      },
+      payload: diagnostic,
     });
     throw new Error(
       "503:No pudimos validar tu sesión en este momento. Intenta de nuevo en unos segundos.",
+      { cause: diagnostic },
     );
   }
   return { userId, email };
@@ -77,18 +84,20 @@ export async function authenticate(req: Request, log?: Logger): Promise<AuthCont
     throw new Error("401:No autorizado");
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) throw new Error("500:Servicio de acceso no configurado");
 
   const anonClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
   });
 
   const token = authHeader.replace("Bearer ", "");
-  const { userId, email } = await verificarUsuario(anonClient, token, log);
+  const logger = log ?? createLogger(req, "auth");
+  const { userId, email } = await verificarUsuario(anonClient, token, logger);
 
-  log?.setUserId(userId);
+  logger.setUserId(userId);
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
   return { userId, email, authHeader, anonClient, adminClient };

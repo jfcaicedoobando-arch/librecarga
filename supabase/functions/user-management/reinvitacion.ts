@@ -17,6 +17,7 @@
  */
 // Import de tipo remoto: Deno lo resuelve sin necesidad de suprimir el chequeo.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 
 
 /** Roles que sí corresponden a cuentas de portal re-invitables. */
@@ -42,29 +43,26 @@ export async function validarReinvitacionPortal(
 ): Promise<string | null> {
   const cleanEmail = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return LC_CUENTA_NO_REINVITABLE;
-  const { data: existing } = await adminClient
-    .schema("auth")
-    .from("users")
-    .select("id")
-    .ilike("email", escapeLikeLiteral(cleanEmail))
-    .maybeSingle();
-  const userId = (existing as { id?: string } | null)?.id;
+  const existing = await buscarUsuarioPorCorreo(adminClient, cleanEmail);
+  const userId = existing?.id;
   // Cuenta nueva: no hay nada que tomar.
   if (!userId) return null;
 
-  const { data: roles } = await adminClient
+  const { data: roles, error: rolesError } = await adminClient
     .from("user_roles")
     .select("role")
     .eq("user_id", userId);
+  if (rolesError) throw rolesError;
   const listaRoles = ((roles ?? []) as { role: string }[]).map((r) => r.role);
   // Cualquier rol de staff/plataforma bloquea la re-invitación.
   if (listaRoles.some((r) => !ROLES_PORTAL.includes(r))) return LC_CUENTA_NO_REINVITABLE;
 
   for (const tabla of ["client_users", "agente_users"] as const) {
-    const { data: vinculos } = await adminClient
+    const { data: vinculos, error: vinculosError } = await adminClient
       .from(tabla)
       .select("organization_id")
       .eq("user_id", userId);
+    if (vinculosError) throw vinculosError;
     const ajeno = ((vinculos ?? []) as { organization_id: string }[]).some(
       (v) => v.organization_id !== organizationId,
     );
@@ -72,11 +70,12 @@ export async function validarReinvitacionPortal(
   }
 
   // Membresía de staff en cualquier organización: tampoco es cuenta de portal.
-  const { data: membresias } = await adminClient
+  const { data: membresias, error: membresiasError } = await adminClient
     .from("organization_members")
     .select("organization_id")
     .eq("user_id", userId)
     .limit(1);
+  if (membresiasError) throw membresiasError;
   if ((membresias ?? []).length > 0) return LC_CUENTA_NO_REINVITABLE;
 
   return null;

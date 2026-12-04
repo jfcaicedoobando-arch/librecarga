@@ -4,6 +4,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
 import { registrarActividad } from "@/services/bitacora/registrar";
+import { errorDeEdgeFunction } from "@/features/admin/services/usuario/mutaciones.errores";
 
 export interface ClientUserEnriched {
   id: string;
@@ -38,7 +39,7 @@ export async function inviteClientUser(
   params: InviteClientUserParams,
 ): Promise<InviteClientUserResult> {
   const { data, error } = await invokeUserManagement({ action: "invite-client", ...params });
-  if (error) throw error;
+  if (error) throw await errorDeEdgeFunction(error, "No se pudo invitar al usuario del cliente. Intenta de nuevo.");
   await registrarActividad({
     modulo: "clientes",
     accion: "Invitó usuario del portal de cliente",

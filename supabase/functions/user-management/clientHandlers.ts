@@ -4,7 +4,8 @@
  */
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
-import { escapeLikeLiteral, validarReinvitacionPortal } from "./reinvitacion.ts";
+import { validarReinvitacionPortal } from "./reinvitacion.ts";
+import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 import type { HandlerCtx, AdminAccess } from "./handlers.ts";
 // Ola 14 · R5EF-01: mensaje seguro LC_* al cliente; crudo sólo al log.
 import { mensajeSeguro } from "./errores.ts";
@@ -61,12 +62,7 @@ async function inviteOrLinkUser(
   email: string,
   redirectTo: string,
 ): Promise<{ userId: string; isNew: boolean } | { error: string }> {
-  const { data: existing } = await adminClient
-    .schema("auth")
-    .from("users")
-    .select("id, email")
-    .ilike("email", escapeLikeLiteral(email))
-    .maybeSingle();
+  const existing = await buscarUsuarioPorCorreo(adminClient, email);
 
   if (existing) {
     await adminClient.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo } });

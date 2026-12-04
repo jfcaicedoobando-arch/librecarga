@@ -10,6 +10,7 @@ import { resolveRedirectTo } from "./clientHandlers.ts";
 import { mensajeSeguro } from "./errores.ts";
 import { validarAltaBroker } from "./brokerValidacion.ts";
 import { escapeLikeLiteral } from "./reinvitacion.ts";
+import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 
 const LC_BROKER_CUENTA_NO_REINVITABLE =
   "LC_BROKER_CUENTA_NO_REINVITABLE: Ese correo ya tiene una cuenta que no es de broker. Usa otro correo.";
@@ -19,14 +20,15 @@ async function cuentaExistente(
   adminClient: SupabaseClient,
   email: string,
 ): Promise<{ userId: string | null; bloqueada: boolean }> {
-  const { data: u } = await adminClient
-    .schema("auth").from("users").select("id").ilike("email", escapeLikeLiteral(email)).maybeSingle();
-  const userId = (u as { id?: string } | null)?.id ?? null;
+  const u = await buscarUsuarioPorCorreo(adminClient, email);
+  const userId = u?.id ?? null;
   if (!userId) return { userId: null, bloqueada: false };
-  const { data: roles } = await adminClient.from("user_roles").select("role").eq("user_id", userId);
+  const { data: roles, error: rolesError } = await adminClient.from("user_roles").select("role").eq("user_id", userId);
+  if (rolesError) throw rolesError;
   const lista = ((roles ?? []) as { role: string }[]).map((r) => r.role);
-  const { data: miembros } = await adminClient
+  const { data: miembros, error: miembrosError } = await adminClient
     .from("organization_members").select("organization_id").eq("user_id", userId).limit(1);
+  if (miembrosError) throw miembrosError;
   const bloqueada = lista.some((r) => r !== "broker") || (miembros ?? []).length > 0;
   return { userId, bloqueada };
 }
@@ -47,12 +49,12 @@ async function invitarNuevo(
 }
 
 async function asegurarRolBroker(adminClient: SupabaseClient, userId: string): Promise<void> {
-  const { data: existing } = await adminClient
+  const { data: existing, error } = await adminClient
     .from("user_roles").select("id").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
   if (!existing) {
-    await adminClient.from("user_roles").insert({ user_id: userId, role: "broker" });
-  } else {
-    await adminClient.from("user_roles").update({ role: "broker" }).eq("user_id", userId);
+    const { error: insertError } = await adminClient.from("user_roles").insert({ user_id: userId, role: "broker" });
+    if (insertError) throw insertError;
   }
 }
 
@@ -69,8 +71,9 @@ export async function handleInviteBroker(ctx: HandlerCtx, admin: AdminAccess): P
     return errorResponse("No autorizado para crear brokers en esa organización", 403, cors);
   }
 
-  const { data: dup } = await adminClient
+  const { data: dup, error: dupError } = await adminClient
     .from("crm_brokers").select("id").eq("organization_id", organization_id).ilike("email", escapeLikeLiteral(email)).maybeSingle();
+  if (dupError) throw dupError;
   if (dup) {
     log.finish(409, "broker_duplicado", { organization_id });
     return errorResponse("LC_BROKER_DUPLICADO: Ese correo ya está dado de alta como broker.", 409, cors);

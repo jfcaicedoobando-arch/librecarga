@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
 import { CAP_LISTA } from "@/constants/queryCaps";
+import { errorDeEdgeFunction } from "../usuario/mutaciones.errores";
 
 export interface BrokerFila {
   id: string;
@@ -34,7 +35,7 @@ export async function listarBrokers(organizationId: string): Promise<BrokerFila[
 
 export async function crearBroker(input: AltaBrokerInput): Promise<void> {
   const { data, error } = await invokeUserManagement({ action: "invite-broker", ...input });
-  if (error) throw error;
+  if (error) throw await errorDeEdgeFunction(error, "No se pudo invitar al broker. Intenta de nuevo.");
   const payloadError = (data as { error?: string } | null)?.error;
   if (payloadError) throw new Error(payloadError);
 }

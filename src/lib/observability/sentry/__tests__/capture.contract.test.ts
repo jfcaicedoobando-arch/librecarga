@@ -64,4 +64,12 @@ describe("One event for a single failed operation", () => {
     reportCaughtError(error, { feature: "mock" });
     await vi.waitFor(() => expect(mocks.captureException).toHaveBeenCalledTimes(1));
   });
+  it("direct capture retains reviewed proforma rule without SQL message or caller-supplied rule", async () => {
+    await captureExceptionOnce({ code: "P0001", message: "LC_CONCEPTOS_YA_ASIGNADOS: expediente PRIVADO-123" },
+      { tags: { pg_rule: "untrusted" } });
+    const [error, context] = mocks.captureException.mock.calls[0];
+    expect(error).toMatchObject({ message: "Error de base de datos (P0001)" });
+    expect(context).toMatchObject({ tags: { pg_rule: "LC_CONCEPTOS_YA_ASIGNADOS" } });
+    expect(JSON.stringify([error, context])).not.toContain("PRIVADO-123");
+  });
 });

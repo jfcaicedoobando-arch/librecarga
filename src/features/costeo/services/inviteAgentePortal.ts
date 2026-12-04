@@ -2,6 +2,7 @@
  * Servicio: invita o crea cuenta para un agente del Portal vía edge `user-management`.
  */
 import { invokeUserManagement } from "@/services/userManagement/invoke";
+import { errorDeEdgeFunction } from "@/features/admin/services/usuario/mutaciones.errores";
 
 export interface InviteAgenteInput {
   email: string;
@@ -21,6 +22,6 @@ export async function inviteAgentePortal(input: InviteAgenteInput): Promise<Invi
       ...input,
       ...(input.mode === "password" ? { password: input.password } : {}),
     });
-  if (error) throw error;
+  if (error) throw await errorDeEdgeFunction(error, "No se pudo invitar al agente. Intenta de nuevo.");
   return (data ?? {}) as InviteAgenteResult;
 }

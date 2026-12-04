@@ -5,7 +5,8 @@
  */
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
-import { escapeLikeLiteral, validarReinvitacionPortal } from "./reinvitacion.ts";
+import { validarReinvitacionPortal } from "./reinvitacion.ts";
+import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 import type { HandlerCtx, AdminAccess } from "./handlers.ts";
 import { resolveRedirectTo } from "./clientHandlers.ts";
 // Ola 14 · R5EF-01: mismo catálogo LC_* que inviteHandler.ts (R4EF-01); el
@@ -54,12 +55,7 @@ async function inviteOrLinkUser(
   email: string,
   redirectTo: string,
 ): Promise<{ userId: string; isNew: boolean } | { error: string }> {
-  const { data: existing } = await adminClient
-    .schema("auth")
-    .from("users")
-    .select("id, email")
-    .ilike("email", escapeLikeLiteral(email))
-    .maybeSingle();
+  const existing = await buscarUsuarioPorCorreo(adminClient, email);
 
   if (existing) {
     await adminClient.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo } });
@@ -92,12 +88,7 @@ async function createOrResetUserWithPassword(
   email: string,
   password: string,
 ): Promise<{ userId: string; isNew: boolean } | { error: string }> {
-  const { data: existing } = await adminClient
-    .schema("auth")
-    .from("users")
-    .select("id")
-    .ilike("email", escapeLikeLiteral(email))
-    .maybeSingle();
+  const existing = await buscarUsuarioPorCorreo(adminClient, email);
 
   if (existing) {
     const userId = (existing as { id: string }).id;
@@ -150,7 +141,8 @@ async function executeInvitePath(
   input: InviteInput,
 ): Promise<InviteResult> {
   if (input.mode === "password") {
-    return await createOrResetUserWithPassword(adminClient, input.email, input.password!);
+    if (!input.password) return { error: "Falta la contraseña del agente" };
+    return await createOrResetUserWithPassword(adminClient, input.email, input.password);
   }
   // Mismo destino que el portal cliente: el invitado crea su contraseña antes
   // de entrar (`/reset-password?origen=invitacion`).
@@ -163,15 +155,15 @@ async function registrarBitacoraPassword(
   callerId: string,
   ctx: { organization_id: string; agente_id: string; email: string; userId: string; isNew: boolean },
 ): Promise<void> {
-  const { data: userRow } = await adminClient
-    .schema("auth").from("users").select("email").eq("id", callerId).maybeSingle();
+  const { data: userRow, error } = await adminClient.auth.admin.getUserById(callerId);
+  if (error) throw error;
   const accion = ctx.isNew
     ? "Agente: cuenta creada con contraseña"
     : "Agente: contraseña reasignada por admin";
   await adminClient.from("bitacora_actividad").insert({
     organization_id: ctx.organization_id,
     usuario_id: callerId,
-    usuario_email: (userRow as { email?: string } | null)?.email ?? "",
+    usuario_email: userRow.user?.email ?? "",
     modulo: "usuarios",
     accion,
     entidad_id: ctx.agente_id,

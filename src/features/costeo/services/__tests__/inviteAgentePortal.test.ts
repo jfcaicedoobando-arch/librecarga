@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 
 const invokeMock = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
@@ -35,5 +36,12 @@ describe("inviteAgentePortal", () => {
     await expect(
       inviteAgentePortal({ email: "x@y.com", agente_id: "a", organization_id: "o", mode: "email" }),
     ).rejects.toThrow("boom");
+  });
+  it("conserva el código de rechazo de cuenta interna", async () => {
+    invokeMock.mockResolvedValueOnce({ data: null, error: new FunctionsHttpError(new Response(
+      JSON.stringify({ error: "LC_CUENTA_NO_REINVITABLE: Ese correo ya tiene una cuenta interna." }), { status: 409 },
+    )) });
+    await expect(inviteAgentePortal({ email: "staff@example.test", agente_id: "a", organization_id: "o", mode: "email" }))
+      .rejects.toThrow("LC_CUENTA_NO_REINVITABLE");
   });
 });

@@ -1,4 +1,9 @@
 # Roadmap — Pricing por modo
+## Hallazgos Sentry 04/12/2026
+- [ ] 9T: corregir búsqueda de cuenta existente al invitar broker sin degradar roles ni enviar correos de prueba.
+- [ ] 9S: conservar diagnóstico seguro del fallo de validación sin tratar indisponibilidad como sesión inválida.
+- [ ] 7G: identificar candados de proforma en telemetría sin exponer datos ni modificar reglas.
+- [ ] Ejecutar pruebas focalizadas y cerrar sólo los errores cuya corrección quede verificada.
 ## Activación autorizada del PR #568
 - [x] Corregir incompatibilidades de tipos JSON/campos calculados sin tocar archivos generados; vista previa build OK, 43 pruebas focalizadas y lint de los cuatro archivos aprobados.
 - [x] Aplicar el SQL idéntico de 0125 (registrado automáticamente como 0126); verificados ERRCODE 42501 antes del UPDATE y permisos de ejecución.
