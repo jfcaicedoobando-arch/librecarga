@@ -20,7 +20,7 @@
  */
 import { handlePreflightStrict, buildCors } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
-import { authenticate, checkAdminAccess } from "../_shared/auth.ts";
+import { authenticateOrRespond, checkAdminAccess } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { initSentryEdge, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
 import {
@@ -117,7 +117,12 @@ Deno.serve(async (req) => {
   const log = createLogger(req, "user-management");
 
   try {
-    const { userId: callerId, adminClient } = await authenticate(req, log);
+    const auth = await authenticateOrRespond(req, (body, status) => {
+      log.finish(status, status === 503 ? "auth_unavailable" : "unauthorized");
+      return jsonResponse(body, status, cors);
+    });
+    if (auth instanceof Response) return auth;
+    const { userId: callerId, adminClient } = auth;
     const body = await req.json().catch(() => null);
     const action = parseAction(body);
     if (!action) {
