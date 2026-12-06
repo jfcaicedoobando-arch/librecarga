@@ -124,7 +124,7 @@ export function CuadreConceptosBar({ resultado, subtotal, moneda, renglones, iva
           <span className="text-muted-foreground">
             Conceptos: <span className="font-semibold text-foreground">{formatCurrency(resultado.suma, moneda)}</span>
             {typeof renglones === "number" && (
-              <span className="ml-1">({renglones} renglón{renglones === 1 ? "" : "es"})</span>
+              <span className="ml-1">({renglones} {renglones === 1 ? "renglón" : "renglones"})</span>
             )}
           </span>
         </div>

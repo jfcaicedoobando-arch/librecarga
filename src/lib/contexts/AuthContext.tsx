@@ -74,10 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const effectiveRole: AppRole | null = resolveEffectiveRole(profile.role, profile.orgRole);
 
   // Snapshot global de la sesión para consumirla fuera del árbol React (errorReport).
-  setAuthSnapshot(buildAuthSnapshot(user, profile, loading ? null : effectiveRole));
   useEffect(() => {
+    setAuthSnapshot(buildAuthSnapshot(user, profile, loading ? null : effectiveRole));
     syncSentryUser(buildSentryUserContext(user, profile, effectiveRole));
-  }, [user, profile, effectiveRole]);
+  }, [user, profile, loading, effectiveRole]);
 
   // EC-01: purga del caché de dominio cuando entra un usuario distinto sin
   // que haya habido `signOut` explícito (pestaña compartida).

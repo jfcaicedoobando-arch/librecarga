@@ -23,6 +23,7 @@ import { EjecutarPagoDialog, type FormPago } from "./_sections/EjecutarPagoDialo
 import { PagosProgramadosTablas } from "./_sections/PagosProgramadosTablas";
 import { buildPagosProgramadosColumns, filtrarProgramables, FILTROS_BANDEJA, type FiltroBandeja } from "./_sections/pagosProgramadosColumns";
 import { FILTRO_ANCHO } from "@/lib/ui/filterWidths";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 
 export default function TesoreriaPagosProgramados() {
   useDocumentTitle("Pagos programados");
@@ -123,9 +124,10 @@ export default function TesoreriaPagosProgramados() {
     ),
     [navigate, pathname, search],
   );
+  const { canPagarProveedor } = usePermissions();
   const columns = useMemo(
-    () => buildPagosProgramadosColumns(abrirDialogoPago, abrirFactura),
-    [abrirFactura],
+    () => buildPagosProgramadosColumns(abrirDialogoPago, abrirFactura, canPagarProveedor),
+    [abrirFactura, canPagarProveedor],
   );
 
   // R-05: la bandeja debe ofrecer reintento si la consulta falla o se cuelga.

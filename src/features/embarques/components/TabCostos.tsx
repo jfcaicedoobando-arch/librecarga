@@ -8,6 +8,7 @@ import { claseTonoMargen, UMBRAL_MARGEN_OPERATIVO } from "@/lib/ui/margen";
 import { useContenedoresEmbarque } from "@/features/embarques/hooks";
 import { useReconciliacionEmbarque } from "@/features/embarques/hooks/useReconciliacionEmbarque";
 import { useDestinoEdicionEmbarque } from "../hooks/useNavegacionEdicionEmbarque";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 
 import { ConceptosCostoCard } from "./costos/ConceptosCostoCard";
 import { AnticiposEmbarqueCard } from "./costos/AnticiposEmbarqueCard";
@@ -37,6 +38,8 @@ interface Props {
   tipoCambioUsd?: number | null;
   tipoCambioEur?: number | null;
   monedasExtranjeras?: string[];
+  /** Override explícito para tests; por defecto usa `canViewFinancials`. */
+  canViewMargin?: boolean;
 }
 
 const kpiColors = [
@@ -46,12 +49,32 @@ const kpiColors = [
   'border-l-4 border-l-info',
 ];
 
+function buildTabCostosKpis(totalVenta: number, totalCosto: number, utilidad: number, margen: number, mostrarMargen: boolean) {
+  const base = [
+    { label: 'Venta presupuestada', value: formatCurrency(totalVenta, 'MXN'), color: '' },
+    { label: 'Costo presupuestado', value: formatCurrency(totalCosto, 'MXN'), color: '' },
+  ];
+  if (!mostrarMargen) return base;
+  return [
+    ...base,
+    { label: 'Utilidad estimada', value: formatCurrency(utilidad, 'MXN'), color: utilidad >= 0 ? 'text-success' : 'text-destructive' },
+    { label: 'Margen estimado', value: formatPercent(margen), color: claseTonoMargen(margen, { umbrales: UMBRAL_MARGEN_OPERATIVO }) },
+  ];
+}
+
+function getGridClass(mostrarMargen: boolean): string {
+  return mostrarMargen ? "grid grid-cols-2 md:grid-cols-4 gap-4" : "grid grid-cols-1 sm:grid-cols-2 gap-4";
+}
+
 export function TabCostos({
   conceptosCosto, totalVenta, totalCosto, utilidad, margen, embarqueId, canEditCostos,
   montosSinTipoCambio = 0,
   tipoCambioUsd, tipoCambioEur, monedasExtranjeras = [],
+  canViewMargin,
 }: Props) {
   const navigate = useNavigate();
+  const { canViewFinancials } = usePermissions();
+  const mostrarMargen = canViewMargin ?? canViewFinancials;
   const edicion = useDestinoEdicionEmbarque(embarqueId, 3);
   const { data: contenedores = [] } = useContenedoresEmbarque(embarqueId);
   const costos = useReconciliacionEmbarque(embarqueId);
@@ -66,16 +89,7 @@ export function TabCostos({
   const renderContenedor = (id: string | null | undefined) =>
     id ? (contenedorLabelById.get(id) ?? 'General') : <span className="text-muted-foreground">General</span>;
 
-  const kpis = [
-    // UI-15: los KPIs de useEmbarqueFinancials ya vienen convertidos a MXN
-    // (computeEmbarqueKpis → totalEnMxn); la moneda se pasa explícita para no
-    // depender del default de formatCurrency.
-    // P2-7: vienen de conceptos de venta/costo (presupuesto), no de facturas de proveedor.
-    { label: 'Venta presupuestada', value: formatCurrency(totalVenta, 'MXN'), color: '' },
-    { label: 'Costo presupuestado', value: formatCurrency(totalCosto, 'MXN'), color: '' },
-    { label: 'Utilidad estimada', value: formatCurrency(utilidad, 'MXN'), color: utilidad >= 0 ? 'text-success' : 'text-destructive' },
-    { label: 'Margen estimado', value: formatPercent(margen), color: claseTonoMargen(margen, { umbrales: UMBRAL_MARGEN_OPERATIVO }) },
-  ];
+  const kpis = buildTabCostosKpis(totalVenta, totalCosto, utilidad, margen, mostrarMargen);
 
   const irACargarCostos = canEditCostos && embarqueId
     ? { label: "Cargar costos", onClick: () => navigate(edicion.to, { state: edicion.state }) }
@@ -95,7 +109,7 @@ export function TabCostos({
           </AlertDescription>
         </Alert>
       )}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className={getGridClass(mostrarMargen)}>
         {kpis.map((kpi, i) => (
           <Card key={kpi.label} className={kpiColors[i]}>
             <CardContent className="p-4">

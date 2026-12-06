@@ -44,8 +44,7 @@ export function useVinculoCrmPaso1(form: UseFormReturn<CotizacionFormValues>, up
       if (!v.esProspecto && !v.oportunidadId && !v.pricingSolicitudId) return true;
       const scope = captureAuthOperationScope();
       try {
-        if (!v.esProspecto) {
-          if (!v.pricingSolicitudId && vinculoCrmConfirmado) return true;
+        if (!v.esProspecto && v.pricingSolicitudId) {
           const res = await confirmarClientePricing(form, id, v);
           updateCotizacion.resincronizarSello?.(res.updated_at);
           form.setValue("pricingVinculoPendienteId", null, { shouldDirty: false });
@@ -54,6 +53,7 @@ export function useVinculoCrmPaso1(form: UseFormReturn<CotizacionFormValues>, up
           setVinculoCrmConfirmado(true);
           return true;
         }
+        if (!v.esProspecto && vinculoCrmConfirmado) return true;
         const res = await vincularCrmTrasCrear(id, v);
         // Los IDs canónicos son los que devuelve la RPC (no lo capturado).
         const opts = { shouldDirty: false, shouldValidate: true } as const;
