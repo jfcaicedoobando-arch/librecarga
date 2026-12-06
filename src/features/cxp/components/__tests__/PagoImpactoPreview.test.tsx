@@ -32,4 +32,16 @@ describe("PagoImpactoPreview", () => {
     expect(screen.getByText("Selecciona una cuenta bancaria")).toBeVisible();
     expect(screen.queryByText("Pago en efectivo")).not.toBeInTheDocument();
   });
+  it("aclara que el conteo del proveedor corresponde a facturas aprobadas abiertas", () => {
+    render(
+      <PagoImpactoPreview
+        impacto={calcularImpactoPago({
+          ...params,
+          proveedor: { saldoTotal: 2000, facturasAbiertas: 2 },
+        })}
+        proveedorNombre="Maniobras Regias"
+      />,
+    );
+    expect(screen.getByText("2 → 2 facturas aprobadas abiertas en MXN")).toBeVisible();
+  });
 });

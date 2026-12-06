@@ -93,6 +93,7 @@ export function usePagoProveedorDerivados(a: DerivadosArgs) {
     factura?.proveedor_id ?? null,
     factura?.moneda ?? null,
     a.open,
+    factura?.id ?? null,
   );
 
   const impacto = useMemo(() => {

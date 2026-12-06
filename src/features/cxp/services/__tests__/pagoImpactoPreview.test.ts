@@ -85,6 +85,16 @@ describe("calcularImpactoPago", () => {
     expect(r.factura.saldoDespues).toBe(600);
   });
 
+  it("no decrementa facturasAbiertas si la factura actual no está en abiertas", () => {
+    const r = build({
+      montoEnMonedaFactura: 1000,
+      monto: 1000,
+      proveedor: { saldoTotal: 2500, facturasAbiertas: 3, facturaActualEnAbiertas: false },
+    })!;
+    expect(r.factura.liquidaFactura).toBe(true);
+    expect(r.proveedor?.facturasAbiertasDespues).toBe(3);
+  });
+
   it("una transferencia sin cuenta sigue siendo bancaria; no se confunde con efectivo", () => {
     expect(build({ cuentaEtiqueta: null })!.salida).toMatchObject({ tipo: "banco", cuentaEtiqueta: null });
   });

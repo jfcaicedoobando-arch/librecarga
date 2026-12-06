@@ -8,11 +8,11 @@ import { GlobalSearchVacio } from "../GlobalSearch.partes";
 import { atajoCrmPalette } from "@/lib/ui/atajoTeclado";
 
 describe("GlobalSearch · alcance y pista al CRM", () => {
-  it("aclara que el buscador cubre embarques, clientes, proveedores y facturas", () => {
+  it("muestra un mensaje neutro acorde a los permisos del rol", () => {
     render(<GlobalSearchVacio busquedaFallo={false} />);
     expect(screen.getByText(/No se encontraron resultados/)).toBeInTheDocument();
     expect(
-      screen.getByText("Este buscador encuentra embarques, clientes, proveedores y facturas."),
+      screen.getByText("Intenta con otro término o busca un módulo disponible según tus permisos."),
     ).toBeInTheDocument();
   });
 

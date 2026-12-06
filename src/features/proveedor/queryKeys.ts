@@ -1,6 +1,6 @@
 export const proveedores = {
   all: ['proveedores'] as const,
-  provisionales: () => ['proveedores', 'provisionales'] as const,
+  provisionales: (organizationId?: string | null) => ['proveedores', 'provisionales', organizationId ?? null] as const,
   list: (filters: Record<string, unknown>) => ['proveedores', 'list', filters] as const,
   detail: (id: string) => ['proveedores', id] as const,
   select: ['proveedores', 'select'] as const,

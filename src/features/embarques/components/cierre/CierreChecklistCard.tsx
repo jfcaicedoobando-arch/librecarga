@@ -33,6 +33,8 @@ interface Props {
   sinComision?: boolean;
   /** v13.823.370 (P2-5) — Sin requisitos documentales registrados: el check documental no es evaluable. */
   sinRequisitosDocumentales?: boolean;
+  mostrarTabsFinancieras?: boolean;
+  canVerComisiones?: boolean;
   /** @deprecated — los labels están en `cierreCheckMeta`. */
   etiquetas?: Record<string, string>;
 }
@@ -40,6 +42,7 @@ interface Props {
 export function CierreChecklistCard({
   isLoading, falloConsulta, checks, embarqueId, expediente,
   informativo = false, sinComision = false, sinRequisitosDocumentales = false,
+  mostrarTabsFinancieras = true, canVerComisiones = true,
 }: Props) {
   const noAplica = calcularReglasNoAplica(checks, { sinComision, sinRequisitosDocumentales });
   return (
@@ -77,6 +80,8 @@ export function CierreChecklistCard({
               expediente={expediente}
               informativo={informativo}
               noAplica={noAplica}
+              mostrarTabsFinancieras={mostrarTabsFinancieras}
+              canVerComisiones={canVerComisiones}
             />
           ))}
         </div>

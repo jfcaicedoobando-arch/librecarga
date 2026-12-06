@@ -21,6 +21,7 @@ export const DIVERGENCIAS_MATRIZ_VS_JERARQUIA: readonly string[] = [
   "/proformas|auxiliar_contable",
   "/proformas|ejecutivo_pricing",
   "/proformas|gerente_comercial",
+  "/compras/por-aprobar|auxiliar_contable",
   "/compras/por-pagar|auxiliar_contable",
   "/cxp/por-pagar|auxiliar_contable",
   "/cobranza|auxiliar_contable",

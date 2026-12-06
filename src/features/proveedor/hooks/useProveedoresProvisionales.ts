@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
+import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import {
   aprobarProveedorProvisional,
@@ -7,9 +8,11 @@ import {
 } from "@/features/proveedor/services/altaProvisional";
 
 export function useProveedoresProvisionales() {
+  const { organizationId, orgListo } = useOrgFilter();
   return useQuery({
-    queryKey: queryKeys.proveedores.provisionales(),
-    queryFn: fetchProveedoresProvisionales,
+    queryKey: queryKeys.proveedores.provisionales(organizationId),
+    queryFn: () => fetchProveedoresProvisionales(organizationId),
+    enabled: orgListo,
     staleTime: 60_000,
   });
 }
