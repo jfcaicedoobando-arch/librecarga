@@ -43278,7 +43278,6 @@ BEGIN
                                             'Vencida','Cancelada','Sustituida'))))
     INTO v_venta_pendientes, v_venta_en_proforma, v_venta_sin_emitir
     FROM cv c;
-
   v_ok := (v_venta_pendientes=0 AND v_venta_en_proforma=0 AND v_venta_sin_emitir=0);
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
@@ -43371,7 +43370,6 @@ BEGIN
     'regla','comisiones_definitivas','ok',v_ok,
     'detalle', jsonb_build_object('no_definitivas', v_com_count,
       'sin_comision', v_sin_comision)));
-
   BEGIN
     v_pnl := public.pnl_financiero_embarque(p_embarque_id);
     v_utilidad_mxn := COALESCE((v_pnl->>'utilidad_mxn')::numeric, 0);
