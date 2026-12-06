@@ -61,6 +61,9 @@ BEGIN
   END IF;
   SELECT EXISTS (SELECT 1 FROM embarque_contenedores
     WHERE embarque_id=p_embarque_id AND deleted_at IS NULL) INTO v_tiene_contenedores;
+  -- v13.820.6: las fechas de descarga/devolución sólo aplican a contenedores
+  -- completos (Marítimo FCL). En LCL (caja compartida) y otros modos no hay
+  -- contenedor que descargar/devolver, aunque existan filas de agrupación.
   IF v_tiene_contenedores AND v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
     SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_sin_fechas, v_cont_fechas_ids
     FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
@@ -87,6 +90,7 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','costo_conceptos_con_factura','ok',v_ok,
     'detalle', jsonb_build_object('sin_factura', v_costos_sin_factura)));
+  -- Buzón CxP: ningún invoice puede quedar sin capturar.
   SELECT COUNT(*),
          COALESCE(MAX(GREATEST(0, (now()::date - efe.created_at::date))), 0)
     INTO v_ent_pendientes, v_ent_dias_max
@@ -103,6 +107,11 @@ BEGIN
     'regla','facturas_entrantes_capturadas','ok',v_ok,
     'detalle', jsonb_build_object('pendientes', v_ent_pendientes, 'dias_max', v_ent_dias_max,
       'buzon_vacio', v_ent_vacio, 'costos_sin_factura', v_costos_sin_factura)));
+  -- Evidencia: cada proveedor con costos debe tener al menos un archivo en el
+  -- buzón. v13.820.4: un costo ya ligado a una factura de proveedor vigente
+  -- cuenta como evidencia aunque la factura no haya entrado por el buzón
+  -- (captura directa desde Costos); antes el paso 1 quedaba pendiente para
+  -- siempre pese a que el paso 3 estaba completo.
   SELECT COUNT(*), COALESCE(array_agg(nombre ORDER BY nombre), ARRAY[]::text[])
     INTO v_prov_sin_evidencia, v_prov_nombres
     FROM (
@@ -136,73 +145,123 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','facturas_entrantes_evidencia','ok',v_ok,
     'detalle', jsonb_build_object('proveedores_sin_evidencia', v_prov_sin_evidencia, 'proveedores', v_prov_nombres)));
+  -- Audit139: assess each linked invoice after payments and applied credits.
+  -- Active allocations define shipment membership; header is legacy fallback.
+  -- Attribute the invoice residual by its active cost links, as in P&L.
+  -- Payments/credits remain invoice-level facts; this is a calculated share,
+  -- never a new claim that a specific payment settled a specific shipment.
   WITH candidatas AS (
     SELECT pf.*
     FROM proveedor_facturas pf
     WHERE pf.organization_id=v_emb.organization_id
       AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
-      AND (
-        EXISTS (SELECT 1 FROM proveedor_facturas_conceptos pfc
-                JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-                WHERE pfc.proveedor_factura_id=pf.id
-                  AND cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL)
+      AND (EXISTS (
+        SELECT 1 FROM proveedor_facturas_conceptos pfc
+        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+        WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
+          AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
+          AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
+          AND cc.origen<>'ajuste_factura_proveedor' AND cc.embarque_id=p_embarque_id)
         OR (pf.embarque_id=p_embarque_id AND NOT EXISTS (
-          SELECT 1 FROM proveedor_facturas_conceptos pfc0
-          WHERE pfc0.proveedor_factura_id=pf.id))
-      )
+          SELECT 1 FROM proveedor_facturas_conceptos pfc
+          JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+          WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
+          AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
+            AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
+            AND cc.origen<>'ajuste_factura_proveedor')))
+  ), asignadas AS (
+    SELECT pf.*, a.asignado, a.asignado_embarque
+    FROM candidatas pf CROSS JOIN LATERAL (
+      SELECT COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1)),0) AS asignado,
+        COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1))
+          FILTER (WHERE cc.embarque_id=p_embarque_id),0) AS asignado_embarque
+      FROM proveedor_facturas_conceptos pc
+      JOIN conceptos_costo cc ON cc.id=pc.concepto_costo_id
+      WHERE pc.proveedor_factura_id=pf.id AND pc.monto>0
+        AND pc.monto*COALESCE(NULLIF(pc.cantidad,0),1)>0
+        AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
+        AND cc.origen<>'ajuste_factura_proveedor'
+    ) a
   ), facturas_cxp AS (
-    SELECT pf.id, pf.moneda, pf.total, pf.estado,
-      public.saldo_factura_proveedor(pf.id) AS saldo_exacto,
-      COALESCE((
-        SELECT SUM(cc.monto)
-        FROM proveedor_facturas_conceptos pfc
-        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-        WHERE pfc.proveedor_factura_id=pf.id AND cc.deleted_at IS NULL
-      ), 0) AS total_conceptos,
-      COALESCE((
-        SELECT SUM(cc.monto)
-        FROM proveedor_facturas_conceptos pfc
-        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-        WHERE pfc.proveedor_factura_id=pf.id
-          AND cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL
-      ), 0) AS conceptos_este_embarque
-    FROM candidatas pf
-  ), saldos_cxp AS (
-    SELECT f.moneda, f.total, f.saldo_exacto,
-      CASE
-        WHEN f.total_conceptos > 0
-          THEN ROUND(GREATEST(ROUND(f.saldo_exacto,2),0) * f.conceptos_este_embarque / f.total_conceptos, 2)
-        ELSE GREATEST(ROUND(f.saldo_exacto,2),0)
-      END AS saldo,
-      COALESCE((SELECT SUM(public.monto_pago_en_moneda_factura(pp.monto, pp.moneda::text, f.moneda::text, pp.tipo_cambio))
-        FROM pagos_proveedores pp
-        WHERE pp.proveedor_factura_id=f.id AND pp.deleted_at IS NULL AND pp.organization_id=v_emb.organization_id), 0) AS pagado,
-      COALESCE((SELECT COUNT(*) FROM pagos_proveedores pp
-        WHERE pp.proveedor_factura_id=f.id AND pp.deleted_at IS NULL AND pp.organization_id=v_emb.organization_id
-          AND public.monto_pago_en_moneda_factura(pp.monto, pp.moneda::text, f.moneda::text, pp.tipo_cambio) IS NULL), 0) AS pagos_sin_tc
-    FROM facturas_cxp f
+    SELECT pf.*, CASE WHEN asignado>0
+      THEN asignado_embarque/GREATEST(subtotal,asignado)
+      ELSE 1::numeric END AS factor
+    FROM asignadas pf WHERE asignado_embarque>0
+      OR (asignado=0 AND embarque_id=p_embarque_id)
+  ), importes AS (
+    SELECT pf.id, pf.factor, COALESCE(pf.moneda,'MXN') AS moneda, COALESCE(pf.total,0) AS total,
+      COALESCE((SELECT SUM(public.monto_pago_proveedor_en_moneda_factura(
+        pp.es_anticipo_aplicado, pp.monto_en_moneda_factura,
+        pp.monto,pp.moneda::text,pp.tipo_cambio_usd,pf.moneda::text))
+        FROM pagos_proveedor pp WHERE pp.proveedor_factura_id=pf.id
+          AND pp.organization_id=v_emb.organization_id AND pp.deleted_at IS NULL),0) AS pagado,
+      COALESCE((SELECT SUM(public.monto_pago_en_moneda_factura(
+        nc.monto,nc.moneda::text,nc.tipo_cambio,pf.moneda::text))
+        FROM proveedor_notas_credito nc WHERE nc.proveedor_factura_id=pf.id
+          AND nc.organization_id=v_emb.organization_id AND nc.deleted_at IS NULL
+          AND nc.estado='Aplicada'),0) AS notas_credito,
+      EXISTS (SELECT 1 FROM pagos_proveedor pp
+        WHERE pp.proveedor_factura_id=pf.id AND pp.organization_id=v_emb.organization_id
+          AND pp.deleted_at IS NULL AND public.monto_pago_proveedor_en_moneda_factura(
+            pp.es_anticipo_aplicado, pp.monto_en_moneda_factura,
+            pp.monto,pp.moneda::text,pp.tipo_cambio_usd,pf.moneda::text) IS NULL) AS pago_sin_tc,
+      EXISTS (SELECT 1 FROM proveedor_notas_credito nc
+        WHERE nc.proveedor_factura_id=pf.id AND nc.organization_id=v_emb.organization_id
+          AND nc.deleted_at IS NULL AND nc.estado='Aplicada'
+          AND public.monto_pago_en_moneda_factura(
+            nc.monto,nc.moneda::text,nc.tipo_cambio,pf.moneda::text) IS NULL) AS nc_sin_tc
+    FROM facturas_cxp pf
+  ), saldos AS (
+    SELECT *, GREATEST(total-pagado-notas_credito,0)*factor AS saldo,
+      -- Evaluar por factura antes del reparto: una deuda íntegra no es redondeo.
+      total-pagado-notas_credito>0 AND pagado+notas_credito<=0 AS sin_cobertura
+    FROM importes
   ), agg AS (
-    SELECT COALESCE(f.moneda::text,'MXN') AS moneda,
-      COALESCE(SUM(f.total),0) AS total,
-      COALESCE(SUM(f.pagado),0) AS pagado,
-      COALESCE(SUM(f.saldo),0) AS saldo,
-      COUNT(*) FILTER (WHERE f.saldo>0) AS facturas_pendientes,
-      COALESCE(SUM(f.pagos_sin_tc),0) AS pagos_sin_tc
-    FROM saldos_cxp f GROUP BY COALESCE(f.moneda::text,'MXN')
+    SELECT moneda, SUM(total*factor) AS total, SUM(pagado*factor) AS pagado,
+      SUM(notas_credito*factor) AS notas_credito, SUM(saldo) AS saldo,
+      COUNT(*) FILTER (WHERE saldo>0.01 OR sin_cobertura) AS facturas_pendientes,
+      COUNT(*) FILTER (WHERE sin_cobertura) AS facturas_sin_cobertura,
+      COUNT(*) FILTER (WHERE pago_sin_tc) AS pagos_sin_tipo_cambio,
+      COUNT(*) FILTER (WHERE nc_sin_tc) AS notas_sin_tipo_cambio,
+      BOOL_OR(factor<1) AS reparto_proporcional
+    FROM saldos GROUP BY moneda
   )
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
-      'moneda',moneda,'total',total,'pagado',pagado,'saldo',GREATEST(saldo,0),
-      'facturas_pendientes',facturas_pendientes,'pagos_sin_tipo_cambio',pagos_sin_tc
-    ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(GREATEST(saldo,0)),0)
+      'moneda',moneda,'total',total,'pagado',pagado,'notas_credito',notas_credito,
+      'saldo',saldo,'facturas_pendientes',facturas_pendientes,
+      'facturas_sin_cobertura',facturas_sin_cobertura,
+      'pagos_sin_tipo_cambio',pagos_sin_tipo_cambio,'notas_sin_tipo_cambio',notas_sin_tipo_cambio,
+      'reparto_proporcional',reparto_proporcional
+    ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(saldo),0)
   INTO v_cxp_por_moneda, v_cxp_saldo FROM agg;
+  -- BUG-13: el umbral se evalúa POR moneda; sumar saldos de monedas distintas
+  -- mezcla unidades y puede pasar con USD pendiente compensado con MXN.
   v_ok := NOT EXISTS (
     SELECT 1 FROM jsonb_array_elements(v_cxp_por_moneda) m
-    WHERE (m->>'saldo')::numeric > 0
-       OR (m->>'pagos_sin_tipo_cambio')::int > 0);
+    WHERE (m->>'saldo')::numeric > 0.01
+      OR (m->>'facturas_sin_cobertura')::integer > 0
+      OR (m->>'pagos_sin_tipo_cambio')::integer > 0
+      OR (m->>'notas_sin_tipo_cambio')::integer > 0);
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','cxp_pagada','ok',v_ok,
     'detalle', jsonb_build_object('por_moneda', v_cxp_por_moneda, 'saldo_total', v_cxp_saldo)));
+  -- P1-1 (v13.824.x): `estado_facturacion='facturado'` se enciende en cuanto la
+  -- proforma queda 'facturada', y eso ocurre al crear una factura BORRADOR.
+  -- Fail-closed: un concepto sólo cuenta como facturado si (a) existe factura
+  -- vigente EMITIDA ligada a su proforma y (b) NO queda ninguna factura vigente
+  -- de esa misma proforma sin emitir (Borrador/Por timbrar). Esto cubre la
+  -- proforma partida por moneda (facturas USD + MXN comparten proforma_id):
+  -- emitir sólo una ya no da OK. Cancelada/Sustituida no bloquean ni acreditan.
+  -- P1 (v13.824.x): el vínculo además exige MISMA MONEDA que el concepto
+  -- (conceptos_venta.moneda ↔ facturas.moneda), porque construirFacturasAEmitir
+  -- genera una factura por moneda desde total_usd/total_mxn: una proforma mixta
+  -- con la USD Emitida y la MXN Cancelada dejaba el concepto MXN sin cubrir y
+  -- daba OK. Una factura emitida en otra moneda no acredita al concepto.
+  -- El vínculo factura↔proforma usa facturas.proforma_id, los punteros
+  -- proformas.factura_id / factura_secundaria_id y conceptos_factura
+  -- .proforma_id_origen (consolidadas). Conceptos legacy sin proforma se
+  -- validan contra cualquier factura emitida del embarque en su moneda.
   WITH cv AS (
     SELECT cv.id, cv.estado_facturacion, cv.proforma_id,
            COALESCE(cv.moneda::text,'MXN') AS moneda
@@ -239,6 +298,9 @@ BEGIN
     'regla','venta_conceptos_facturados','ok',v_ok,
     'detalle', jsonb_build_object('pendientes', v_venta_pendientes,
       'en_proforma', v_venta_en_proforma, 'facturados_sin_emitir', v_venta_sin_emitir)));
+  -- AUD54: clasificar en moneda documental antes de cualquier agregado.
+  -- Pagada sin pago aplicado vigente conserva el alcance histórico: no inventar deuda.
+  -- El saldo exacto y los hechos de pago/NC siguen en el canon, sin escritura.
   WITH facturas_cxc AS (
     SELECT f.*, public.saldo_factura(f.id) AS saldo_exacto,
       EXISTS (SELECT 1 FROM pagos_factura px
@@ -274,6 +336,8 @@ BEGIN
     ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(GREATEST(saldo,0)),0),
     COALESCE(SUM(pagadas_sin_pago_registrado),0)
   INTO v_cxc_por_moneda, v_cxc_saldo, v_cxc_pagadas_sin_pago FROM agg;
+  -- La suma ya contiene saldos monetarios positivos POR factura y moneda.
+  -- Sobrepagos o residuos subcentavo de otra factura no compensan deuda real.
   v_ok := NOT EXISTS (
     SELECT 1 FROM jsonb_array_elements(v_cxc_por_moneda) m
     WHERE (m->>'saldo')::numeric > 0);
@@ -292,6 +356,13 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','rep_timbrados','ok',v_ok,
     'detalle', jsonb_build_object('pendientes', v_rep_pendientes, 'ids', v_rep_ids)));
+  -- Ola 2 · O2.2: se bloquea por pendientes REALES (nota de pendiente o
+  -- cola de recálculo), no por la bandera `definitiva` que sólo se marca al
+  -- cerrar (círculo vicioso que obligaba a "forzar" todos los cierres).
+  -- v13.823.291: si el embarque no genera comisión (override propio o cliente
+  -- marcado `sin_comision`), el check NO bloquea: la UI ya lo muestra en gris
+  -- "No aplica" y el checklist se veía completo mientras el candado contaba una
+  -- comisión huérfana (ELIMP00298: nota "Sin vendedora asignada al embarque").
   v_sin_comision := public.resolver_sin_comision(p_embarque_id);
   IF v_sin_comision THEN
     v_com_count := 0;

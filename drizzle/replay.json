@@ -1080,5 +1080,13 @@
       "0136_money_audit_rbac_y_consistencia.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0137_fix_0136_sql_guards.sql",
+    "sha256": "eee233d1f8f9377eedcc024cb16432057f741ec8081d89ec840f0849e42da913",
+    "replays": [
+      "0137_fix_0136_sql_guards.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
