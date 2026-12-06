@@ -18,6 +18,7 @@ import {
 import { resolverAccionesCierre } from "../domain/accionesCierre";
 import { useCierreDialog } from "@/features/embarques/hooks/useCierreDialog";
 import { usePermissions } from "@/hooks/shared/usePermissions";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { useSinComisionEmbarque } from "@/features/embarques/hooks/useSinComisionEmbarque";
 import { CierreChecklistCard } from "./cierre/CierreChecklistCard";
 import { CierreHistorialCard } from "./cierre/CierreHistorialCard";
@@ -37,15 +38,20 @@ interface Props {
    */
   docsRequeridos?: number;
   docsFaltantes?: string[];
+  mostrarTabsFinancieras?: boolean;
 }
 
 // eslint-disable-next-line complexity
-export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes }: Props) {
+export function TabCierre({
+  embarqueId, estatus, modo, expediente, docsRequeridos, docsFaltantes, mostrarTabsFinancieras,
+}: Props) {
   const validacion = useValidacionCierre(embarqueId);
   const historial = useCierreLog(embarqueId);
   const cerrarMut = useCerrarEmbarque(embarqueId);
   const reabrirMut = useReabrirEmbarque(embarqueId);
-  const { canCerrarEmbarque, isAdmin, isSuperAdmin } = usePermissions();
+  const { canCerrarEmbarque, isAdmin, isSuperAdmin, role } = usePermissions();
+  const puedeVerPnl = mostrarTabsFinancieras ?? role !== "coordinador_logistico";
+  const canVerComisiones = hasRouteAccess(role, "/comisiones");
   const { data: comisionEstado } = useSinComisionEmbarque(embarqueId);
 
   const dlg = useCierreDialog();
@@ -96,6 +102,8 @@ export function TabCierre({ embarqueId, estatus, modo, expediente, docsRequerido
         informativo={esCerrado}
         sinComision={comisionEstado?.efectivo ?? false}
         sinRequisitosDocumentales={docsRequeridos === 0 && !(docsFaltantes && docsFaltantes.length > 0)}
+        mostrarTabsFinancieras={puedeVerPnl}
+        canVerComisiones={canVerComisiones}
       />
 
       <div className="flex flex-wrap items-center gap-2">

@@ -24,6 +24,8 @@ interface Props {
    * facturas todavía). Si viene definido se muestra en gris "No aplica aún".
    */
   motivoNoAplica?: string;
+  mostrarTabsFinancieras?: boolean;
+  canVerComisiones?: boolean;
 }
 
 type Estado = "no_aplica_aun" | "ok" | "informativo" | "pendiente";
@@ -49,6 +51,32 @@ const BADGES: Record<Estado, { variant: "outline" | "secondary" | "destructive";
   pendiente: { variant: "destructive", label: "Pendiente" },
 };
 
+function resolverPresentacionCheck(params: {
+  regla: string;
+  ok: boolean;
+  detalle?: unknown;
+  embarqueId: string;
+  expediente?: string;
+  informativo: boolean;
+  noAplica: boolean;
+  mostrarTabsFinancieras: boolean;
+  canVerComisiones: boolean;
+}) {
+  const {
+    regla, ok, detalle, embarqueId, expediente, informativo, noAplica,
+    mostrarTabsFinancieras, canVerComisiones,
+  } = params;
+  const meta = getCierreCheckMeta(regla);
+  const esReglaPnl = regla === "margen_minimo" || regla === "pnl_margen_minimo";
+  const esReglaComision = regla === "comision_calculada" || regla === "comisiones_definitivas";
+  const ocultarDetallePnl = !mostrarTabsFinancieras && esReglaPnl;
+  const ocultarLink = ocultarDetallePnl || (!canVerComisiones && esReglaComision);
+  const detalleTxt = noAplica || ocultarDetallePnl ? null : meta.formatDetalle(detalle);
+  const clickeable = !ok && !informativo && !noAplica && !ocultarLink && meta.ruta != null;
+  const href = clickeable && meta.ruta ? meta.ruta(embarqueId, detalle, expediente) : null;
+  return { meta, detalleTxt, href };
+}
+
 export function CierreCheckItem({
   regla,
   ok,
@@ -57,13 +85,14 @@ export function CierreCheckItem({
   expediente,
   informativo = false,
   motivoNoAplica,
+  mostrarTabsFinancieras = true,
+  canVerComisiones = true,
 }: Props) {
   const noAplica = Boolean(motivoNoAplica);
-  const meta = getCierreCheckMeta(regla);
-  const detalleTxt = noAplica ? null : meta.formatDetalle(detalle);
-
-  const clickeable = !ok && !informativo && !noAplica && meta.ruta != null;
-  const href = clickeable && meta.ruta ? meta.ruta(embarqueId, detalle, expediente) : null;
+  const { meta, detalleTxt, href } = resolverPresentacionCheck({
+    regla, ok, detalle, embarqueId, expediente, informativo, noAplica,
+    mostrarTabsFinancieras, canVerComisiones,
+  });
 
   const estado = resolverEstado(ok, informativo, noAplica);
   const { Icon, color } = ICONOS[estado];

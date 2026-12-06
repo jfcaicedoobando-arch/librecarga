@@ -10,6 +10,7 @@ import { useRecentPages } from "@/hooks/shared/useRecentPages";
 import { useDebouncedValue } from "@/lib/hooks";
 import { trackNavEvent } from "@/services/observability";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { buscarPaginas } from "../domain/paginas";
 import {
   GlobalSearchAtajos, GlobalSearchCargando, GlobalSearchGrupo, GlobalSearchRecientes, GlobalSearchVacio,
@@ -100,11 +101,14 @@ export function GlobalSearch() {
     [debouncedQuery, effectiveRole],
   );
   const grouped = useMemo(
-    () => [...deferredResults, ...paginas].reduce<Record<string, SearchResult[]>>((acc, resultado) => {
-      (acc[resultado.type] = acc[resultado.type] || []).push(resultado);
-      return acc;
-    }, {}),
-    [deferredResults, paginas],
+    () =>
+      [...deferredResults.filter((r) => hasRouteAccess(effectiveRole, r.url)), ...paginas].reduce<
+        Record<string, SearchResult[]>
+      >((acc, resultado) => {
+        (acc[resultado.type] = acc[resultado.type] || []).push(resultado);
+        return acc;
+      }, {}),
+    [deferredResults, paginas, effectiveRole],
   );
 
   const showRecents = query.trim() === "" && recents.length > 0;

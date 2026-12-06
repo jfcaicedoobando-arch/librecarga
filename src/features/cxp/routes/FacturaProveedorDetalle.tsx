@@ -39,7 +39,13 @@ export default function FacturaProveedorDetalle() {
   useDocumentTitle("Factura de proveedor");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { canEdit, canAprobarFacturaProveedor } = usePermissions();
+  const {
+    canEditFinance,
+    canCapturarFacturaProveedor,
+    canPagarProveedor,
+    canAprobarFacturaProveedor,
+  } = usePermissions();
+  const canEditFactura = canCapturarFacturaProveedor || canEditFinance;
   const { motivoBloqueo } = useSodAprobacion();
 
   const facturaQ = useFacturaProveedor(id);
@@ -93,7 +99,7 @@ export default function FacturaProveedorDetalle() {
     );
   }
 
-  const flags = computeFacturaFlags(f, canEdit);
+  const flags = computeFacturaFlags(f, canEditFactura, canPagarProveedor);
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -106,7 +112,7 @@ export default function FacturaProveedorDetalle() {
               actions={
                 <StatusActionBar
                   factura={f}
-                  canEdit={canEdit}
+                  canEdit={canEditFactura}
                   puedeAprobar={canAprobarFacturaProveedor}
                   motivoBloqueoAprobacion={motivoBloqueo(f.created_by)}
                   flags={flags}
@@ -124,7 +130,7 @@ export default function FacturaProveedorDetalle() {
           <FacturaProveedorTabs
             factura={f}
             consultaPagos={pagosQ}
-            canEdit={canEdit}
+            canEdit={canEditFactura}
             onEliminarPago={setPagoAEliminar}
           />
         </DocumentoDetalleShell>

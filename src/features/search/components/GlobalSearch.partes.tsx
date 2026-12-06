@@ -84,7 +84,7 @@ export function GlobalSearchVacio({ busquedaFallo, onRetry, enCrm, atajoCrm }: G
         <>
           <p className="text-body font-medium text-foreground">No se encontraron resultados</p>
           <p className="text-body-sm text-muted-foreground text-center px-4">
-            Este buscador encuentra embarques, clientes, proveedores y facturas.
+            Intenta con otro término o busca un módulo disponible según tus permisos.
           </p>
           {enCrm && atajoCrm && (
             <p className="text-body-sm text-muted-foreground text-center px-4" data-testid="global-search-crm-hint">

@@ -8,6 +8,7 @@
  * el sidebar lo usa (vía `hasRouteAccess`) para no listar ítems muertos.
  */
 import type { AppRole } from "@/types/appRole";
+import { APROBAR_FACTURA_PROVEEDOR } from "./permissionMatrix.finanzas";
 import {
   INICIO_ROLES, OPERACIONES_ROLES, DASHBOARD_DIRECCION_ROLES, EMBARQUES_ROLES,
   FACTURACION_ROLES, PROFORMAS_READ_ROLES, COMPRAS_HUB_ROLES, COMPRAS_POR_CAPTURAR_ROLES,
@@ -43,7 +44,7 @@ const MATRIX = {
   "/compras": COMPRAS_HUB_ROLES,
   "/compras/por-capturar": COMPRAS_POR_CAPTURAR_ROLES,
   "/compras/buzon": COMPRAS_POR_CAPTURAR_ROLES,
-  "/compras/por-aprobar": COMPRAS_READ_ROLES,
+  "/compras/por-aprobar": APROBAR_FACTURA_PROVEEDOR,
   "/compras/por-pagar": COMPRAS_POR_PAGAR_ROLES,
   "/compras/anticipos": COMPRAS_READ_ROLES,
   "/compras/facturas": FINANCE_READ_ROLES,
@@ -149,8 +150,24 @@ export function getRouteExcludedRoles(path: RouteAccessKey): readonly AppRole[] 
 
 /** Búsqueda por string arbitrario (URL real); `undefined` si no está declarada. */
 const MATRIX_LOOKUP = new Map<string, readonly AppRole[]>(Object.entries(ROLE_ROUTE_MATRIX));
+const DYNAMIC_ROUTES = Object.entries(ROLE_ROUTE_MATRIX)
+  .filter(([pattern]) => pattern.includes(":"))
+  .map(([pattern, roles]) => ({
+    key: pattern as RouteAccessKey,
+    segments: pattern.split("/"),
+    roles,
+  }));
 
-/** Quita querystring de una URL de sidebar (ej. `/proformas?estado=aceptada`). */
+function resolveRoutePolicy(path: string): { key: RouteAccessKey; roles: readonly AppRole[] } | null {
+  const exact = MATRIX_LOOKUP.get(path);
+  if (exact) return { key: path as RouteAccessKey, roles: exact };
+  const parts = path.split("/");
+  const match = DYNAMIC_ROUTES.find(
+    (r) => r.segments.length === parts.length && r.segments.every((s, i) => (s[0] === ":" ? Boolean(parts[i]) : s === parts[i])),
+  );
+  return match ? { key: match.key, roles: match.roles } : null;
+}
+
 function basePath(url: string): string {
   return url.split("?")[0] ?? url;
 }
@@ -169,10 +186,11 @@ export function hasRouteAccess(role: AppRole | null | undefined, url: string): b
   if (PREFIJOS_PLATAFORMA.some((p) => path === p || path.startsWith(`${p}/`))) {
     return role === "super_admin";
   }
-  const allowed = MATRIX_LOOKUP.get(path);
-  if (!allowed) return RUTAS_LIBRES.includes(path);
+  const policy = resolveRoutePolicy(path);
+  if (!policy) return RUTAS_LIBRES.includes(path);
   if (!role) return false;
-  return allowed.includes(role);
+  if (EXCLUDED_BY_ROUTE[policy.key]?.includes(role)) return false;
+  return policy.roles.includes(role);
 }
 
 

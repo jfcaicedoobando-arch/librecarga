@@ -26,12 +26,20 @@ export const proveedorColumns: ColumnDef<ProveedorListItem, unknown>[] = defineC
     meta: { width: COL_W.texto, className: "max-w-[280px] font-medium" },
     cell: ({ row }) => {
       const nombre = toTitleCase(row.original.nombre ?? "");
+      const estadoAlta = (row.original as ProveedorListItem & { estado_alta?: string | null }).estado_alta;
       return (
-        <Hint label={nombre}>
-          <span className="block truncate leading-snug">
-            {nombre}
-          </span>
-        </Hint>
+        <div className="flex items-center gap-2 min-w-0">
+          <Hint label={nombre}>
+            <span className="block truncate leading-snug">
+              {nombre}
+            </span>
+          </Hint>
+          {estadoAlta === "provisional" && (
+            <Badge variant="warning" className="shrink-0 text-2xs">
+              Provisional
+            </Badge>
+          )}
+        </div>
       );
     },
   },

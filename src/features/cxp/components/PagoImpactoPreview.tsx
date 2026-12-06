@@ -88,9 +88,9 @@ export function PagoImpactoPreview({ impacto, proveedorNombre, cargandoProveedor
           label={`Saldo total con ${proveedorNombre}`}
           detalle={
             cargandoProveedor
-              ? "Calculando facturas abiertas…"
+              ? "Calculando facturas aprobadas abiertas…"
               : proveedor
-                ? `${proveedor.facturasAbiertasAntes} → ${proveedor.facturasAbiertasDespues} facturas abiertas en ${moneda}`
+                ? `${proveedor.facturasAbiertasAntes} → ${proveedor.facturasAbiertasDespues} facturas aprobadas abiertas en ${moneda}`
                 : "Saldo del proveedor no disponible"
           }
           antes={proveedor ? formatCurrency(proveedor.saldoAntes, moneda) : "—"}

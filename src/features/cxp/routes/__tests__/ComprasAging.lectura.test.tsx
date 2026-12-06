@@ -27,7 +27,7 @@ vi.mock("@/features/cxp/hooks/useCxpPendientesAprobacion", () => ({ useCxpPendie
 vi.mock("@/features/bandejas/hooks/useBandejas", () => ({ useCxpPorCapturar: () => ({ data: [] }) }));
 vi.mock("@/hooks/shared", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/hooks/shared")>(),
-  usePermissions: () => ({ canCapturarFacturaProveedor: false }),
+  usePermissions: () => ({ canCapturarFacturaProveedor: false, role: "contador" }),
 }));
 vi.mock("../_sections/ComprasDashboardCards", () => ({
   TopProveedoresCard: () => null, UltimasFacturasCard: () => null,

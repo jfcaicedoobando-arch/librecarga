@@ -15,6 +15,8 @@ interface Props {
   informativo?: boolean;
   /** regla → motivo por el que aún no es evaluable. */
   noAplica?: Map<string, string>;
+  mostrarTabsFinancieras?: boolean;
+  canVerComisiones?: boolean;
 }
 
 export function CierreChecklistFase({
@@ -23,6 +25,8 @@ export function CierreChecklistFase({
   expediente,
   informativo = false,
   noAplica,
+  mostrarTabsFinancieras = true,
+  canVerComisiones = true,
 }: Props) {
   const evaluables = grupo.checks.filter((c) => !noAplica?.has(c.regla));
   const okCount = evaluables.filter((c) => c.ok).length;
@@ -53,6 +57,8 @@ export function CierreChecklistFase({
             expediente={expediente}
             informativo={informativo}
             motivoNoAplica={noAplica?.get(c.regla)}
+            mostrarTabsFinancieras={mostrarTabsFinancieras}
+            canVerComisiones={canVerComisiones}
           />
         ))}
       </ul>

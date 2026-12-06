@@ -12,6 +12,9 @@ vi.mock("@/features/proveedor/services/altaProvisional", () => ({
   fetchProveedoresProvisionales: vi.fn(),
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+vi.mock("@/hooks/shared/useOrgFilter", () => ({
+  useOrgFilter: () => ({ organizationId: "org-1", orgListo: true }),
+}));
 
 function setup() {
   const client = new QueryClient({ defaultOptions: {
@@ -32,17 +35,22 @@ describe("proveedores provisionales: query y aprobación", () => {
     const { client, wrapper } = setup();
     const first = renderHook(useProveedoresProvisionales, { wrapper });
     await waitFor(() => expect(first.result.current.data).toEqual(pending));
-    expect(client.getQueryData(queryKeys.proveedores.provisionales())).toEqual(pending);
+    expect(client.getQueryData(queryKeys.proveedores.provisionales("org-1"))).toEqual(pending);
     const second = renderHook(useProveedoresProvisionales, { wrapper });
     expect(second.result.current.data).toEqual(pending);
     expect(fetchProveedoresProvisionales).toHaveBeenCalledTimes(1);
+    expect(fetchProveedoresProvisionales).toHaveBeenCalledWith("org-1");
     first.unmount(); second.unmount(); client.clear();
   });
 
   it("aprueba sólo por RPC e invalida lista, pendientes y detalle con el mismo prefijo", async () => {
     vi.mocked(aprobarProveedorProvisional).mockResolvedValue(undefined);
     const { client, wrapper } = setup();
-    const keys = [queryKeys.proveedores.list({}), queryKeys.proveedores.detail("prov-1"), queryKeys.proveedores.provisionales()];
+    const keys = [
+      queryKeys.proveedores.list({}),
+      queryKeys.proveedores.detail("prov-1"),
+      queryKeys.proveedores.provisionales("org-1"),
+    ];
     keys.forEach((key) => client.setQueryData(key, []));
     client.setQueryData(queryKeys.costeo.agentes.all, []);
     const hook = renderHook(() => useAprobarProveedorProvisional("prov-1"), { wrapper });

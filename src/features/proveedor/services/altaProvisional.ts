@@ -29,17 +29,18 @@ export async function aprobarProveedorProvisional(proveedorId: string): Promise<
 
 export interface ProveedorProvisional { id: string; nombre: string }
 
-export async function fetchProveedoresProvisionales(): Promise<ProveedorProvisional[]> {
-  return unwrapOr(
-    supabase
-      .from("proveedores")
-      .select("id, nombre")
-      .eq("estado_alta", "provisional")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: true })
-      .limit(50),
-    [],
-  ) as Promise<ProveedorProvisional[]>;
+export async function fetchProveedoresProvisionales(
+  organizationId?: string | null,
+): Promise<ProveedorProvisional[]> {
+  let query = supabase
+    .from("proveedores")
+    .select("id, nombre")
+    .eq("estado_alta", "provisional")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (organizationId) query = query.eq("organization_id", organizationId);
+  return unwrapOr(query, []) as Promise<ProveedorProvisional[]>;
 }
 
 /** Roles que muestran la aprobación en la UI: subconjunto restringido de la autoridad existente del backend. */

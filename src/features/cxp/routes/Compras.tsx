@@ -11,6 +11,7 @@ import { useCxpPorCapturar } from "@/features/bandejas/hooks/useBandejas";
 import { useCxpAging } from "@/features/cxp/hooks/useCxpAging";
 import { useCxpPendientesAprobacion } from "@/features/cxp/hooks/useCxpPendientesAprobacion";
 import { usePermissions, useDocumentTitle } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/formatters";
 import { TopProveedoresCard, UltimasFacturasCard } from "./_sections/ComprasDashboardCards";
 import { KpiCard, LecturaCompra } from "./_sections/ComprasDashboardTiles";
@@ -29,7 +30,7 @@ function rotulosPorAprobar(importes: Array<[number, string]>, pendientes: number
 
 export default function Compras() {
   useDocumentTitle("Compras");
-  const { canCapturarFacturaProveedor } = usePermissions();
+  const { canCapturarFacturaProveedor, role } = usePermissions();
   const { data: cxp = [], kpis, isLoading, isError, refetch } = useFacturasCxP();
   const captura = useCxpPorCapturar();
   const { data: porCapturar = [] } = captura;
@@ -137,7 +138,7 @@ export default function Compras() {
           value={listar(importesPorPagar, true, 0) || formatCurrency(0, "MXN")}
           sub={hayPorVencer7d ? `${listar(importes7d)} vencen en 7 d` : `${metrics.facturasConSaldo} facturas con saldo`}
           valueTooltip={listar(importesPorPagar, false, 0) || undefined}
-          to={ROUTES.COMPRAS_POR_PAGAR}
+          to={hasRouteAccess(role, ROUTES.COMPRAS_POR_PAGAR) ? ROUTES.COMPRAS_POR_PAGAR : undefined}
           icon={<Landmark className="h-4 w-4" />}
           tone={hayPorVencer7d ? "warn" : "default"}
           hint="Saldo aprobado pendiente de pago. El sublabel adelanta lo que vence en 7 días si hay urgencia."

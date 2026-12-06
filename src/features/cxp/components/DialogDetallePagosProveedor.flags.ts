@@ -9,7 +9,11 @@ export interface FacturaFlags {
   puedeCerrarSinPago: boolean;
 }
 
-export function computeFacturaFlags(f: FacturaCxP | null, canEdit: boolean): FacturaFlags {
+export function computeFacturaFlags(
+  f: FacturaCxP | null,
+  canEdit: boolean,
+  canPagar = canEdit,
+): FacturaFlags {
   if (!f) {
     return { aprobada: false, pagable: false, puedeEliminar: false, puedeCerrarSinPago: false };
   }
@@ -19,8 +23,8 @@ export function computeFacturaFlags(f: FacturaCxP | null, canEdit: boolean): Fac
   const estadoAdmitePago = f.estado === "Vigente";
   return {
     aprobada,
-    pagable: canEdit && estadoAdmitePago && f.saldo > 0,
+    pagable: canPagar && estadoAdmitePago && f.saldo > 0,
     puedeEliminar: canEdit && f.pagado <= 0,
-    puedeCerrarSinPago: canEdit && aprobada && f.saldo > 0 && f.estado === "Vigente",
+    puedeCerrarSinPago: canPagar && aprobada && f.saldo > 0 && f.estado === "Vigente",
   };
 }

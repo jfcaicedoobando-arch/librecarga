@@ -182,6 +182,7 @@ export function EmbarqueDetalleTabs({
             expediente={embarque.expediente || ""}
             docsRequeridos={documentos.filter((d) => d.estado !== "No aplica").length}
             docsFaltantes={docsFaltantes}
+            mostrarTabsFinancieras={mostrarTabsFinancieras}
           />
         </TabsContent>
 

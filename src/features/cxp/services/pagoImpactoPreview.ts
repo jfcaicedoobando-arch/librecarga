@@ -75,6 +75,7 @@ export interface ParamsImpactoPago {
   proveedor: {
     saldoTotal: number;
     facturasAbiertas: number;
+    facturaActualEnAbiertas?: boolean;
   } | null;
 }
 
@@ -113,6 +114,9 @@ export function calcularImpactoPago(p: ParamsImpactoPago): ImpactoPago | null {
     excede: aplicado > saldoAntes + TOL,
   };
 
+  const decrementaFacturaAbierta =
+    factura.liquidaFactura && p.proveedor?.facturaActualEnAbiertas !== false;
+
   const proveedor: ProveedorImpacto | null = p.proveedor
     ? {
         moneda: p.factura.moneda,
@@ -123,7 +127,7 @@ export function calcularImpactoPago(p: ParamsImpactoPago): ImpactoPago | null {
         facturasAbiertasAntes: p.proveedor.facturasAbiertas,
         facturasAbiertasDespues: Math.max(
           0,
-          p.proveedor.facturasAbiertas - (factura.liquidaFactura ? 1 : 0),
+          p.proveedor.facturasAbiertas - (decrementaFacturaAbierta ? 1 : 0),
         ),
       }
     : null;

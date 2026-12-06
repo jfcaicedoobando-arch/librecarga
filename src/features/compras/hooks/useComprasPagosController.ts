@@ -4,7 +4,8 @@
  * Filtros en la URL, consulta del listado global de pagos, métodos
  * disponibles, KPIs y exportación CSV. Sin JSX.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 import { useFiltroUrl, useTextoUrl } from "@/hooks/shared";
 import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +21,8 @@ import { AJUSTE_NO_MONETARIO } from "../ajustePagoCopy";
 export const MONEDAS_FILTRO = ["todas", "MXN", "USD", "EUR"] as const;
 export type MonedaFiltro = (typeof MONEDAS_FILTRO)[number];
 
+const SIN_FECHA_SENTINEL = "all";
+
 function firstOfMonth(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
@@ -27,8 +30,19 @@ function firstOfMonth(): string {
 
 export function useComprasPagosController() {
   // M8 (Ola 8): filtros en la URL → el listado se puede compartir por link.
-  const [desde, setDesde] = useTextoUrl("desde", firstOfMonth());
-  const [hasta, setHasta] = useTextoUrl("hasta", todayLocalISO());
+  // Usar centinela explícito al limpiar fecha para no rebotar al default del mes.
+  const [rawDesde, setRawDesde] = useQueryState("desde", parseAsString);
+  const [rawHasta, setRawHasta] = useQueryState("hasta", parseAsString);
+  const desde = rawDesde === null ? firstOfMonth() : rawDesde === SIN_FECHA_SENTINEL ? "" : rawDesde;
+  const hasta = rawHasta === null ? todayLocalISO() : rawHasta === SIN_FECHA_SENTINEL ? "" : rawHasta;
+  const setDesde = useCallback(
+    (v: string) => { void setRawDesde(v === "" ? SIN_FECHA_SENTINEL : v); },
+    [setRawDesde],
+  );
+  const setHasta = useCallback(
+    (v: string) => { void setRawHasta(v === "" ? SIN_FECHA_SENTINEL : v); },
+    [setRawHasta],
+  );
   const [moneda, setMoneda] = useFiltroUrl<MonedaFiltro>("moneda", MONEDAS_FILTRO, "todas");
   const [metodoPago, setMetodoPago] = useTextoUrl("metodo", "todos");
   const [search, setSearch] = useTextoUrl("q");
