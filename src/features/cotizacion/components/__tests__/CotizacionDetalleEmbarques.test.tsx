@@ -57,4 +57,20 @@ describe("CotizacionDetalleEmbarques · accesibilidad por teclado", () => {
     const { container } = renderCard([], "Borrador");
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("P1 #11: sin acceso a /embarques/:id muestra folio y estado en texto plano sin enlace", () => {
+    render(
+      <MemoryRouter>
+        <CotizacionDetalleEmbarques
+          embarques={[embarque]}
+          cotizacionEstado="En operación"
+          puedeCrearEmbarque={false}
+          puedeVerEmbarque={false}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText("ELABC0001")).toBeInTheDocument();
+    expect(screen.getByText("Borrador")).toBeInTheDocument();
+  });
 });

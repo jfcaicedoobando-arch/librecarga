@@ -8,6 +8,8 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { TopTarifaRow, CosteoTarifaRecargo } from "@/features/costeo/types";
+import { calcularTotalComparableTarifa } from "@/features/costeo/domain/totalComparable";
+import { resolverTasasDof } from "@/features/costeo/services/tarifas/queries.helpers";
 import { CAP_LOTES_DURO } from "@/constants/queryCaps";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
@@ -69,7 +71,29 @@ export async function fetchTopTarifas(p: TopTarifasParams): Promise<TopTarifaRow
 
   const porId = new Map<string, TopTarifaRow>();
   for (const lote of lotes) for (const row of lote) porId.set(String(row.id), row);
-  return [...porId.values()].sort(compararTarifas).slice(0, LIMITE_TOP);
+  const candidatas = [...porId.values()];
+  if (candidatas.length === 0) return [];
+
+  const recargosPorTarifa = await Promise.all(
+    candidatas.map(async (row) => [row.id, await fetchRecargosDeTarifa(row.id)] as const),
+  );
+  const recargosMap = new Map<string, CosteoTarifaRecargo[]>(recargosPorTarifa);
+  const tasas = await resolverTasasDof(
+    candidatas.map((r) => ({ moneda: r.moneda, recargos: recargosMap.get(r.id) ?? [] })),
+  );
+
+  const hidratadas = candidatas.map((row) => {
+    const recargos = recargosMap.get(row.id) ?? [];
+    const { recargos_total, total_comparable, fx_incompleto } = calcularTotalComparableTarifa(
+      row.flete_base,
+      row.moneda,
+      recargos,
+      tasas,
+    );
+    return { ...row, recargos, recargos_total, total_comparable, fx_incompleto };
+  });
+
+  return hidratadas.sort(compararTarifas).slice(0, LIMITE_TOP);
 }
 
 /** Recargos detallados de una tarifa específica (para mostrar desglose en el card). */

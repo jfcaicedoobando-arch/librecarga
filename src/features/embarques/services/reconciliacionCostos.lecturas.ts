@@ -99,3 +99,32 @@ export async function fetchIdsFacturasConAsignacion(
   }
   return asignadas;
 }
+
+export interface SaldoFacturaReconciliacion {
+  pagado: number;
+  notas_credito: number;
+  saldo: number;
+}
+
+export async function fetchSaldosFacturasReconciliacion(
+  facturaIds: string[],
+): Promise<Map<string, SaldoFacturaReconciliacion>> {
+  const mapa = new Map<string, SaldoFacturaReconciliacion>();
+  const unicos = [...new Set(facturaIds.filter(Boolean))];
+  for (const lote of chunkIds(unicos)) {
+    const { data, error } = await supabase
+      .from("v_proveedor_facturas_saldo")
+      .select("proveedor_factura_id, pagado, notas_credito_aplicadas, saldo")
+      .in("proveedor_factura_id", lote);
+    if (error) throw error;
+    for (const r of data ?? []) {
+      if (!r.proveedor_factura_id) continue;
+      mapa.set(r.proveedor_factura_id, {
+        pagado: Number(r.pagado ?? 0) || 0,
+        notas_credito: Number(r.notas_credito_aplicadas ?? 0) || 0,
+        saldo: Number(r.saldo ?? 0) || 0,
+      });
+    }
+  }
+  return mapa;
+}

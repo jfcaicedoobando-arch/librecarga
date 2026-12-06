@@ -20,10 +20,11 @@ interface Props {
    * texto distingue "no hay embarques" de "existe pero no lo puedes ver".
    */
   puedeCrearEmbarque?: boolean;
+  puedeVerEmbarque?: boolean;
 }
 
 export function CotizacionDetalleEmbarques({
-  embarques, cotizacionEstado, puedeCrearEmbarque = false,
+  embarques, cotizacionEstado, puedeCrearEmbarque = false, puedeVerEmbarque = true,
 }: Props) {
   // Mostrar la tarjeta cuando hay embarques vinculados, o cuando la cotización
   // ya está "En operación" / "Cerrada" para indicar que debería haberlos.
@@ -53,6 +54,24 @@ export function CotizacionDetalleEmbarques({
           <div className="space-y-2">
             {embarques.map((emb) => {
               const folio = labelExpediente(emb.expediente, emb.id);
+              const contenido = (
+                <>
+                  <span className={puedeVerEmbarque ? "font-medium text-primary" : "font-medium text-foreground"}>
+                    {folio}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge domain="embarque" status={emb.estado} />
+                    <span className="text-body text-muted-foreground">{formatDate(emb.created_at)}</span>
+                  </div>
+                </>
+              );
+              if (!puedeVerEmbarque) {
+                return (
+                  <div key={emb.id} className="flex items-center justify-between p-3 border rounded-md">
+                    {contenido}
+                  </div>
+                );
+              }
               return (
                 // Link semántico: navegable con teclado (Enter) y con foco visible.
                 <Link
@@ -61,11 +80,7 @@ export function CotizacionDetalleEmbarques({
                   aria-label={`Abrir embarque ${folio} (${emb.estado})`}
                   className="flex items-center justify-between p-3 border rounded-md hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  <span className="font-medium text-primary">{folio}</span>
-                  <div className="flex items-center gap-3">
-                    <StatusBadge domain="embarque" status={emb.estado} />
-                    <span className="text-body text-muted-foreground">{formatDate(emb.created_at)}</span>
-                  </div>
+                  {contenido}
                 </Link>
               );
             })}

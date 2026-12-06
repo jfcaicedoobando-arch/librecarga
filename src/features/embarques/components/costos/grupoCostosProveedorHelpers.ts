@@ -108,15 +108,24 @@ export function etiquetaConteos(conAjuste: number, sinFactura: number): string |
 export function pagoBadgeClass(estado: string | null): string {
   const v = (estado ?? "").toLowerCase();
   if (v === "pagado") return "bg-success/15 text-success border-success/30";
+  if (v === "parcial") return "bg-info/15 text-info border-info/30";
   if (v === "pendiente") return "bg-warning/15 text-warning border-warning/30";
   return "bg-muted text-muted-foreground border-border";
 }
 
 /** La columna Pago refleja la liquidación calculada con pagos reales, no el estado del documento. */
-export function estadoPagoConcepto(fila: FilaReconciliacion): "Pendiente" | "Pagado" | null {
+export function estadoPagoConcepto(fila: FilaReconciliacion): "Pendiente" | "Parcial" | "Pagado" | null {
   if (fila.ajuste_presupuestario || fila.facturas.length === 0) return null;
+  const conSaldo = fila.facturas.filter((f) => f.saldo != null);
+  if (conSaldo.length > 0) {
+    const pagado = conSaldo.reduce((s, f) => s + (Number(f.pagado ?? 0) || 0), 0);
+    const nc = conSaldo.reduce((s, f) => s + (Number(f.notas_credito ?? 0) || 0), 0);
+    const saldo = conSaldo.reduce((s, f) => s + (Number(f.saldo ?? 0) || 0), 0);
+    if ((pagado > 0.01 || nc > 0.01) && saldo > 0.01) return "Parcial";
+  }
   const estado = (fila.estado_liquidacion ?? "").toLowerCase();
   if (estado === "pagado") return "Pagado";
+  if (estado === "parcial") return "Parcial";
   if (estado === "pendiente") return "Pendiente";
   return null;
 }

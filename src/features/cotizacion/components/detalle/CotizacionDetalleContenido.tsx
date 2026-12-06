@@ -21,6 +21,7 @@ import { AvisoConceptosDescartados } from "@/features/cotizacion/components/Avis
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useClienteAutorizacion } from "@/features/cliente/hooks/useClienteAutorizacion";
 import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { CotizacionHandover } from "./CotizacionHandover";
 import { CotizacionDetalleResumen } from "./CotizacionDetalleResumen";
 import { fiscalDetalleCotizacion } from "../../domain/fiscalDetalleCotizacion";
@@ -55,7 +56,9 @@ export function CotizacionDetalleContenido({
     abrirDialogConvertir, handleConvertir, convertirProspecto, navigate, aceptar,
   } = acciones;
   const { user } = useAuth();
-  const { canAltaCliente, canCrearEmbarqueDesdeCotizacion, canWriteCotizaciones } = usePermissions();
+  const {
+    canAltaCliente, canCrearEmbarqueDesdeCotizacion, canWriteCotizaciones, canViewCostsOfCotizacion,
+  } = usePermissions();
   const { autorizacion } = useClienteAutorizacion(
     (cotizacion as { cliente_id?: string | null }).cliente_id ?? null,
   );
@@ -133,7 +136,7 @@ export function CotizacionDetalleContenido({
 
       <CotizacionDetalleResumen totales={totales} fiscal={fiscal} cotizacion={cotizacion} permiteRevision={permiteRevision} />
 
-      {canEdit && (
+      {canViewCostsOfCotizacion(cotizacion.created_by) && (
         <SeccionCostosInternosPLUnificado
           tipo="detalle"
           cotizacionId={cotizacion.id}
@@ -152,6 +155,7 @@ export function CotizacionDetalleContenido({
         embarques={embarquesVinculados}
         cotizacionEstado={cotizacion.estado}
         puedeCrearEmbarque={canCrearEmbarqueDesdeCotizacion}
+        puedeVerEmbarque={hasRouteAccess(effectiveRole, "/embarques/:id")}
       />
 
       <HistorialEnviosCard {...historialEnvios} />

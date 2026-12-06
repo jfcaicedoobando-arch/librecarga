@@ -49,7 +49,7 @@ export function OportunidadKpisCards({ etapa, montoEstimado, valorReal, probabil
         ) : null}
       </KpiCard>
       <KpiCard
-        label="Valor real"
+        label="Valor estimado"
         value={formatCurrencyCompact(montoEstimado, moneda)}
         icon={Target}
       />

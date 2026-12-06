@@ -21,6 +21,9 @@ export interface FacturaVinculada {
   /** true = no comparable (moneda distinta sin tipo de cambio); no suma. */
   excluida?: boolean;
   motivo_exclusion?: string | null;
+  pagado?: number;
+  notas_credito?: number;
+  saldo?: number;
 }
 
 /** `no_comparable`: hay facturas ligadas sin TC para convertir; el ajuste no es definitivo. */
@@ -33,6 +36,8 @@ export interface FilaReconciliacion {
   concepto_costo_id: string;
   embarque_id?: string;
   proveedor_id?: string | null;
+  origen?: string | null;
+  cotizacion_costo_origen_id?: string | null;
   concepto: string;
   proveedor_nombre: string;
   moneda: string;
@@ -111,6 +116,7 @@ export interface CCRow {
   id: string;
   embarque_id?: string;
   origen?: string | null;
+  cotizacion_costo_origen_id?: string | null;
   concepto: string;
   proveedor_nombre: string;
   moneda: string;

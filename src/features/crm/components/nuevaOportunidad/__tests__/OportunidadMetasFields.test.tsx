@@ -6,13 +6,13 @@ import OportunidadMontosFields from "../OportunidadMontosFields";
 import { EMPTY_OPORTUNIDAD, type OportunidadFormState } from "@/features/crm/domain/oportunidadFormState";
 import { buildOportunidadFormPayload } from "@/features/crm/domain/oportunidadFormPayload";
 
-function Formulario({ margen = "" }: { margen?: OportunidadFormState["margen_pct"] }) {
+function Formulario({ margen = "", esGanada = false }: { margen?: OportunidadFormState["margen_pct"]; esGanada?: boolean }) {
   const [form, setForm] = useState({ ...EMPTY_OPORTUNIDAD, margen_pct: margen });
   const set = <K extends keyof OportunidadFormState>(key: K, value: OportunidadFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
   return <>
     <OportunidadMetasFields form={form} set={set} />
-    <OportunidadMontosFields form={form} set={set} esGanada={false} />
+    <OportunidadMontosFields form={form} set={set} esGanada={esGanada} />
   </>;
 }
 
@@ -42,8 +42,8 @@ describe("Campos comerciales de oportunidad", () => {
   });
 
   it("muestra las etiquetas solicitadas", () => {
-    render(<Formulario />);
-    expect(screen.getByLabelText("Valor estimado")).toBeInTheDocument();
+    render(<Formulario esGanada />);
+    expect(screen.getAllByLabelText("Valor estimado").length).toBeGreaterThan(0);
     expect(screen.getByText("Fecha estimada de cierre")).toBeInTheDocument();
     expect(screen.getByLabelText("Valor real")).toBeInTheDocument();
     expect(screen.queryByText("Monto meta")).not.toBeInTheDocument();
