@@ -960,6 +960,13 @@
       "when": 1796528000000,
       "tag": "0136_money_audit_rbac_y_consistencia",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796531600000,
+      "tag": "0137_fix_0136_sql_guards",
+      "breakpoints": true
     }
   ]
 }

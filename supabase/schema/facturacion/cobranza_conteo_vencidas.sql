@@ -18,7 +18,6 @@ AS $$
     AND f.deleted_at IS NULL
     AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
       OR (f.estado='Pagada' AND COALESCE(pg.pagado,0)>0))
-    AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
     AND f.fecha_vencimiento < public.fecha_negocio_mx()
     AND ROUND(f.total - COALESCE(pg.pagado, 0)
       - COALESCE(public._nc_aplicadas_moneda_factura(f.id), 0),2) > 0;
