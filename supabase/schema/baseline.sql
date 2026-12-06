@@ -15321,8 +15321,6 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
       )
     LIMIT limite)
    UNION ALL
-   -- B-062: matchear también por folio_interno (FI-…) — es el folio que la UI
-   -- muestra en todas las listas CxP; buscar por él antes devolvía vacío.
    (SELECT pf.id,
            COALESCE(pf.folio_interno, pf.folio_proveedor) AS label,
            (pf.proveedor_nombre
@@ -42711,8 +42709,6 @@ BEGIN
     IF NEW.moneda IS NULL OR NEW.moneda::text NOT IN ('USD', 'MXN') THEN
       RAISE EXCEPTION 'LC_COT_PRICING_MONEDA_INVALIDA' USING ERRCODE='22023';
     END IF;
-    -- Existing canonical helper validates concepts and rounds each sales line
-    -- before summing each currency. IVA never enters the header subtotal.
     SELECT * INTO v_t FROM public.cotizacion_totales_conceptos(NEW.conceptos_venta);
     IF v_t.subtotal_usd::text IN ('NaN','Infinity','-Infinity')
        OR v_t.subtotal_mxn::text IN ('NaN','Infinity','-Infinity') THEN
@@ -42734,7 +42730,6 @@ BEGIN
     END, 2);
     RETURN NEW;
   END IF;
-  -- Unchanged legacy behavior for quotations without Pricing lineage.
   v_n := CASE WHEN jsonb_typeof(NEW.conceptos_venta) = 'array'
               THEN jsonb_array_length(NEW.conceptos_venta) ELSE 0 END;
   IF v_n = 0 THEN
@@ -43237,7 +43232,6 @@ BEGIN
                                             'Vencida','Cancelada','Sustituida'))))
     INTO v_venta_pendientes, v_venta_en_proforma, v_venta_sin_emitir
     FROM cv c;
-
   v_ok := (v_venta_pendientes=0 AND v_venta_en_proforma=0 AND v_venta_sin_emitir=0);
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
@@ -43318,7 +43312,6 @@ BEGIN
     'regla','comisiones_definitivas','ok',v_ok,
     'detalle', jsonb_build_object('no_definitivas', v_com_count,
       'sin_comision', v_sin_comision)));
-
   BEGIN
     v_pnl := public.pnl_financiero_embarque(p_embarque_id);
     v_utilidad_mxn := COALESCE((v_pnl->>'utilidad_mxn')::numeric, 0);
@@ -48185,7 +48178,7 @@ CREATE POLICY "Tenant read proforma_envios" ON public.proforma_envios FOR SELECT
   WHERE (om.user_id = ( SELECT auth.uid() AS uid)))));
 CREATE POLICY "Tenant read proformas" ON public.proformas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role, 'vendedor'::public.app_role]) AS has_any_role)));
 CREATE POLICY "Tenant read proveedor_alias" ON public.proveedor_alias FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
-CREATE POLICY "Tenant read proveedor_facturas" ON public.proveedor_facturas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role], organization_id) AS has_any_role_in_org)));
+CREATE POLICY "Tenant read proveedor_facturas" ON public.proveedor_facturas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role], proveedor_facturas.organization_id) AS has_any_role_in_org)));
 CREATE POLICY "Tenant read proveedor_notas_credito" ON public.proveedor_notas_credito FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 CREATE POLICY "Tenant read proveedores" ON public.proveedores FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 CREATE POLICY "Tenant read refacturaciones" ON public.refacturaciones FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
@@ -50298,6 +50291,7 @@ GRANT ALL ON FUNCTION public.proveedor_inteligencia(p_proveedor_id uuid) TO serv
 REVOKE ALL ON FUNCTION public.proveedor_salud(p_proveedor_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.proveedor_salud(p_proveedor_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.proveedor_salud(p_proveedor_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.proveedores_listado(p_organization_id uuid, p_tipo text, p_search text, p_offset integer, p_limit integer, p_origen text, p_categoria text, p_subtipo_gasto text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.proveedores_listado(p_organization_id uuid, p_tipo text, p_search text, p_offset integer, p_limit integer, p_origen text, p_categoria text, p_subtipo_gasto text) TO authenticated;
 GRANT ALL ON FUNCTION public.proveedores_listado(p_organization_id uuid, p_tipo text, p_search text, p_offset integer, p_limit integer, p_origen text, p_categoria text, p_subtipo_gasto text) TO service_role;
 REVOKE ALL ON FUNCTION public.provision_organization(p_nombre text, p_rfc text, p_owner_user_id uuid) FROM PUBLIC;
