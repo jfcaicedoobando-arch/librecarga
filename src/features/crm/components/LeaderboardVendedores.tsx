@@ -45,7 +45,7 @@ export default function LeaderboardVendedores() {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
-          <Trophy className="h-4 w-4" /> {soloYo ? "Tu desempeño del mes" : "Desempeño de vendedores del mes"}
+          <Trophy className="size-4" /> {soloYo ? "Tu desempeño del mes" : "Desempeño de vendedores del mes"}
         </CardTitle>
       </CardHeader>
 
@@ -64,7 +64,7 @@ export default function LeaderboardVendedores() {
                 {g.filas.map((f) => (
                   <div key={f.moneda} className="space-y-1">
                     <div className="flex justify-between text-body-sm">
-                      <span className="text-muted-foreground">{f.moneda}</span>
+                      <span className="text-muted-foreground">Cerrado</span>
                       <span className="text-muted-foreground">
                         {formatCurrencyCompact(f.cerrado, f.moneda)}
                         {f.cuota > 0 && <> / {formatCurrencyCompact(f.cuota, f.moneda)}</>}

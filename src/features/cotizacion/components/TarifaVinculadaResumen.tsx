@@ -2,6 +2,7 @@ import { Link2, Unlink, RefreshCcw, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters/numbers";
+import { formatRecargosResumen } from "@/lib/formatters/tarifaRecargos";
 import { CartaGarantiaBadge, destinoDe, etiquetaRutaCompleta, origenDe } from "@/features/costeo";
 import type { useTarifaVinculada } from "@/features/cotizacion/hooks/useTarifaVinculada";
 
@@ -27,6 +28,7 @@ export function TarifaVinculadaResumen({
   onQuitar,
 }: Props) {
   const moneda = tarifa.moneda ?? "USD";
+  const recargos = formatRecargosResumen(tarifa);
   return (
     <div className="rounded-md border bg-muted/30 p-3 space-y-2">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -37,11 +39,16 @@ export function TarifaVinculadaResumen({
             <span className="text-muted-foreground">·</span>
             <span className="text-body">{etiquetaRutaCompleta(origenDe(tarifa), destinoDe(tarifa))}</span>
             <Badge variant="secondary">{tarifa.tipo_contenedor_nombre}</Badge>
+            {recargos.fxIncompleto && (
+              <Badge variant="outline" className="bg-warning/15 text-warning border-warning/30 text-label">
+                TC pendiente
+              </Badge>
+            )}
           </div>
           <p className="text-body-sm text-muted-foreground">
             Agente: {tarifa.agente_nombre} · Vigente hasta {tarifa.vigente_hasta} ·
             {" "}{formatCurrency(Number(tarifa.flete_base), moneda)} +
-            {" "}{formatCurrency(Number(tarifa.recargos_total), moneda)} recargos
+            {" "}{recargos.texto} recargos
           </p>
           <div className="pt-1"><CartaGarantiaBadge tarifa={tarifa} /></div>
         </div>

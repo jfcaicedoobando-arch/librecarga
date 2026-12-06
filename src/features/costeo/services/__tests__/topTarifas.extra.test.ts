@@ -28,7 +28,7 @@ function makeTopRow(o: Partial<TopTarifaRow> = {}): TopTarifaRow {
     ...o };
 }
 
-beforeEach(() => { mock.tableCalls.length = 0; mock.rpcCalls.length = 0; });
+beforeEach(() => { mock.resetResults(); });
 
 describe("costeo/topTarifas (extra)", () => {
   it("01 — fetchTopTarifas: llama al RPC con los parámetros correctos", async () => {
@@ -44,11 +44,12 @@ describe("costeo/topTarifas (extra)", () => {
     expect(await fetchTopTarifas(baseParams)).toEqual([]);
   });
 
-  it("03 — fetchTopTarifas: retorna filas del RPC", async () => {
+  it("03 — fetchTopTarifas: retorna filas del RPC ordenadas por total_comparable", async () => {
     mock.setRpcResult(RPC, { data: [makeTopRow(), makeTopRow({ id:"t-2", flete_base:800 })], error: null });
     const res = await fetchTopTarifas(baseParams);
     expect(res).toHaveLength(2);
-    expect(res[1].flete_base).toBe(800);
+    expect(res[0].flete_base).toBe(800);
+    expect(res[1].flete_base).toBe(1000);
   });
 
   it("04 — fetchTopTarifas: lanza error si RPC falla", async () => {
@@ -105,6 +106,10 @@ describe("costeo/topTarifas (extra)", () => {
 describe("fetchTopTarifas · contrato TopTarifaRow (Etapa 2)", () => {
   it("devuelve los campos previos más code/country de ambos puertos", async () => {
     mock.setRpcResult(RPC, { data: [makeTopRow()], error: null });
+    mock.setTableResult(RECARGOS, {
+      data: [{ id: "r-1", tarifa_id: "t-1", concepto: "BAF", lado: "origen", monto: 200, moneda: "USD", incluido_en_total: true }] as CosteoTarifaRecargo[],
+      error: null,
+    });
     const [row] = await fetchTopTarifas(baseParams);
     // Campos previos representativos (no deben perderse).
     expect(row).toMatchObject({

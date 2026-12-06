@@ -50,12 +50,15 @@ export function completarCotizadosDesdeEmbarque(
     moneda: string;
     cotizado: number;
     ajuste_presupuestario?: boolean;
+    origen?: string | null;
+    cotizacion_costo_origen_id?: string | null;
   }>,
 ): CostoVersionado[] {
   const existentes = new Set(cotizados.map((c) => normKey(c.concepto, c.moneda)));
   const extras: CostoVersionado[] = [];
   for (const f of filasEmbarque) {
     if (f.ajuste_presupuestario || !(Number(f.cotizado) > 0)) continue;
+    if (f.origen === "cotizacion" || f.cotizacion_costo_origen_id != null) continue;
     const key = normKey(f.concepto, f.moneda);
     if (existentes.has(key)) continue;
     extras.push({

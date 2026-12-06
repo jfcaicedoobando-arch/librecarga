@@ -5,9 +5,10 @@
  * existentes en los call-sites y evitar duplicar `new Intl.NumberFormat`.
  */
 import { formatCurrency, formatDate } from "@/lib/formatters";
+export { formatRecargosResumen, type RecargosResumen } from "@/lib/formatters/tarifaRecargos";
 
-export const usdTarifa = (n: number | null | undefined): string =>
-  formatCurrency(Number(n || 0), "USD");
+export const usdTarifa = (n: number | null | undefined, moneda = "USD"): string =>
+  formatCurrency(Number(n || 0), moneda || "USD");
 
 export const formatFechaMx = (iso: string | null | undefined): string => {
   if (!iso) return "—";

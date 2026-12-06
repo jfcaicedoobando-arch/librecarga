@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { CalendarClock, Info, Ship, Trophy } from "lucide-react";
 import type { TopTarifaRow } from "@/features/costeo/types";
 import { cn } from "@/lib/utils";
-import { formatFechaMx, usdTarifa as usd } from "@/features/costeo/utils/tarifaFormatters";
+import { formatFechaMx, formatRecargosResumen, usdTarifa as fmtMoneda } from "@/features/costeo/utils/tarifaFormatters";
 import {
   destinoDe, etiquetaRutaCompleta, origenDe,
 } from "@/features/costeo/utils/puertoLabel";
@@ -46,6 +46,7 @@ export function CostoTotalBlock({
   esGanador,
   delta,
 }: { row: TopTarifaRow; esGanador: boolean; delta: number }) {
+  const moneda = row.moneda || "USD";
   return (
     <div className={cn("rounded-md p-3 -mx-1", esGanador ? "bg-success/10" : "bg-muted/50")}>
       <div className="flex items-baseline justify-between gap-2">
@@ -63,12 +64,19 @@ export function CostoTotalBlock({
           </Tooltip>
         </div>
         <span className={cn("text-kpi tabular-nums whitespace-nowrap", esGanador && "text-success")}>
-          {usd(row.total_comparable)}
+          {fmtMoneda(row.total_comparable, moneda)}
         </span>
       </div>
+      {row.fx_incompleto && (
+        <div className="mt-1 flex justify-end">
+          <Badge variant="outline" className="bg-warning/15 text-warning border-warning/30 text-label">
+            TC pendiente (recargos sin convertir)
+          </Badge>
+        </div>
+      )}
       {!esGanador && delta > 0 && (
         <div className="text-body-sm text-destructive font-medium mt-1 text-right">
-          +{usd(delta)} vs #1
+          +{fmtMoneda(delta, moneda)} vs #1
         </div>
       )}
     </div>
@@ -114,15 +122,17 @@ export function EtiquetasList({ etiquetas }: { etiquetas: string[] }) {
 }
 
 export function PreciosBase({ row }: { row: TopTarifaRow }) {
+  const moneda = row.moneda || "USD";
+  const recargos = formatRecargosResumen(row);
   return (
     <div className="flex flex-col gap-1.5 text-body">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-muted-foreground shrink-0">Flete base</span>
-        <span className="tabular-nums whitespace-nowrap">{usd(row.flete_base)}</span>
+        <span className="tabular-nums whitespace-nowrap">{fmtMoneda(row.flete_base, moneda)}</span>
       </div>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-muted-foreground shrink-0">Recargos</span>
-        <span className="tabular-nums whitespace-nowrap">{usd(row.recargos_total)}</span>
+        <span className="tabular-nums text-right">{recargos.texto}</span>
       </div>
     </div>
   );

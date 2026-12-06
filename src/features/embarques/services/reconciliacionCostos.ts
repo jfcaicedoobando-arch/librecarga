@@ -10,8 +10,10 @@ import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
 import {
   fetchFacturasCabeceraEmbarque,
   fetchIdsFacturasConAsignacion,
+  fetchSaldosFacturasReconciliacion,
   fetchVinculosReconciliacion,
   type FacturaCabeceraRow,
+  type SaldoFacturaReconciliacion,
 } from "./reconciliacionCostos.lecturas";
 import { contarPartidasHuerfanas, type PartidaParaHuerfanas } from "./reconciliacionCostos.huerfanas";
 import {
@@ -27,6 +29,7 @@ export function buildFilasCabeceraSinAsignar(
   facturas: readonly FacturaCabeceraRow[],
   idsAsignadas: ReadonlySet<string>,
   embarqueId: string,
+  saldos?: ReadonlyMap<string, SaldoFacturaReconciliacion>,
 ): FilaReconciliacion[] {
   const out: FilaReconciliacion[] = [];
   for (const pf of facturas) {
@@ -35,6 +38,7 @@ export function buildFilasCabeceraSinAsignar(
     if (!(real > 0)) continue;
     const moneda = (pf.moneda ?? "MXN").trim().toUpperCase() || "MXN";
     const folio = pf.folio_interno ?? pf.folio_proveedor;
+    const s = saldos?.get(pf.id);
     out.push({
       concepto_costo_id: `factura-cabecera-${pf.id}`,
       embarque_id: embarqueId,
@@ -62,6 +66,7 @@ export function buildFilasCabeceraSinAsignar(
           moneda,
           excluida: false,
           motivo_exclusion: null,
+          ...(s ? { pagado: s.pagado, notas_credito: s.notas_credito, saldo: s.saldo } : {}),
         },
       ],
       vinculos_excluidos: 0,
@@ -78,7 +83,7 @@ export async function fetchReconciliacionEmbarque(
   const [cc, facturasCabecera] = await Promise.all([
     leerTodasLasPaginas("embarques.costosReconciliacion", (ini, fin) => supabase
       .from("conceptos_costo")
-      .select("id, embarque_id, concepto, proveedor_nombre, moneda, monto, origen, estado_liquidacion")
+      .select("id, embarque_id, concepto, proveedor_nombre, moneda, monto, origen, cotizacion_costo_origen_id, estado_liquidacion")
       .eq("embarque_id", embarqueId)
       .is("deleted_at", null)
       .order("id").range(ini, fin)),
@@ -93,8 +98,15 @@ export async function fetchReconciliacionEmbarque(
       ? fetchIdsFacturasConAsignacion(facturasCabecera.map((f) => f.id))
       : Promise.resolve(new Set<string>()),
   ]);
-  const filasConceptos = conceptos.length > 0 ? buildFilasReconciliacion(conceptos, pfc) : [];
-  const filasCabecera = buildFilasCabeceraSinAsignar(facturasCabecera, idsAsignadas, embarqueId);
+  const facturaIds = [
+    ...pfc.map((v) => v.proveedor_facturas?.id).filter((x): x is string => Boolean(x)),
+    ...facturasCabecera.map((f) => f.id).filter(Boolean),
+  ];
+  const saldos = facturaIds.length > 0
+    ? await fetchSaldosFacturasReconciliacion(facturaIds)
+    : new Map<string, SaldoFacturaReconciliacion>();
+  const filasConceptos = conceptos.length > 0 ? buildFilasReconciliacion(conceptos, pfc, saldos) : [];
+  const filasCabecera = buildFilasCabeceraSinAsignar(facturasCabecera, idsAsignadas, embarqueId, saldos);
   return [...filasConceptos, ...filasCabecera];
 }
 

@@ -1,5 +1,8 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
 import { ClipboardList, Ship } from "lucide-react";
+import { usePermissions } from "@/hooks/shared";
+import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,12 +31,19 @@ function EstadoCotizacion({ cotizacion }: { cotizacion: OportunidadCotizacionRow
   );
 }
 
-function EnlaceEmbarque({ cotizacion }: { cotizacion: OportunidadCotizacionRow }) {
+function EnlaceEmbarque({ cotizacion, puedeVerEmbarque }: { cotizacion: OportunidadCotizacionRow; puedeVerEmbarque: boolean }) {
   if (!cotizacion.embarque_id) return <span className="text-muted-foreground">—</span>;
+  if (!puedeVerEmbarque) {
+    return (
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <Ship className="size-3" aria-hidden /> Generado
+      </span>
+    );
+  }
   return (
     <Button variant="link" size="sm" className="h-auto p-0 inline-flex items-center gap-1" asChild>
       <Link to={`/embarques/${cotizacion.embarque_id}`} aria-label={`Ver embarque de ${cotizacion.folio}`}>
-        <Ship className="h-3 w-3" aria-hidden /> Ver
+        <Ship className="size-3" aria-hidden /> Ver
       </Link>
     </Button>
   );
@@ -41,21 +51,26 @@ function EnlaceEmbarque({ cotizacion }: { cotizacion: OportunidadCotizacionRow }
 
 const monto = (c: OportunidadCotizacionRow) => formatCurrencyCompact(Number(c.subtotal ?? 0), c.moneda);
 
-const columns = defineColumns<OportunidadCotizacionRow>([
-  { id: "folio", header: "Folio", meta: { className: "font-medium" }, cell: ({ row }) => row.original.folio },
-  { id: "estado", header: "Estado", cell: ({ row }) => <EstadoCotizacion cotizacion={row.original} /> },
-  { id: "monto", header: "Monto", meta: { align: "right" }, cell: ({ row }) => monto(row.original) },
-  { id: "embarque", header: "Embarque", meta: { align: "center" }, cell: ({ row }) => <EnlaceEmbarque cotizacion={row.original} /> },
-]);
+function buildColumns(puedeVerEmbarque: boolean) {
+  return defineColumns<OportunidadCotizacionRow>([
+    { id: "folio", header: "Folio", meta: { className: "font-medium" }, cell: ({ row }) => row.original.folio },
+    { id: "estado", header: "Estado", cell: ({ row }) => <EstadoCotizacion cotizacion={row.original} /> },
+    { id: "monto", header: "Monto", meta: { align: "right" }, cell: ({ row }) => monto(row.original) },
+    { id: "embarque", header: "Embarque", meta: { align: "center" }, cell: ({ row }) => <EnlaceEmbarque cotizacion={row.original} puedeVerEmbarque={puedeVerEmbarque} /> },
+  ]);
+}
 
 export default function OportunidadCotizacionesList({ oportunidadId }: { oportunidadId: string }) {
   const { data = [], isLoading } = useOportunidadCotizaciones(oportunidadId);
+  const { role } = usePermissions();
+  const puedeVerEmbarque = hasRouteAccess(role, "/embarques/:id");
+  const columns = useMemo(() => buildColumns(puedeVerEmbarque), [puedeVerEmbarque]);
 
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
-          <ClipboardList className="h-4 w-4" /> Cotizaciones vinculadas ({data.length})
+          <ClipboardList className="size-4" /> Cotizaciones vinculadas ({data.length})
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -82,7 +97,7 @@ export default function OportunidadCotizacionesList({ oportunidadId }: { oportun
                 <MobileRowDetails fields={[
                   { label: "Estado", value: <EstadoCotizacion cotizacion={c} /> },
                   { label: "Monto", value: monto(c) },
-                  { label: "Embarque", value: <EnlaceEmbarque cotizacion={c} /> },
+                  { label: "Embarque", value: <EnlaceEmbarque cotizacion={c} puedeVerEmbarque={puedeVerEmbarque} /> },
                 ]} />
               </>
             )}

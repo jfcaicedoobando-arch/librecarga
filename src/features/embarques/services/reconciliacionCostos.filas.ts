@@ -10,6 +10,7 @@ import {
   type PFCRow,
 } from "./reconciliacionCostos.tipos";
 import { conceptosConAjustesVerificables, esAjustePresupuestario, esFacturaVigente } from "./reconciliacionCostos.ajustes";
+import type { SaldoFacturaReconciliacion } from "./reconciliacionCostos.lecturas";
 import Decimal from "decimal.js";
 
 export function calcularDesviacionPct(cotizado: number, real: number): number {
@@ -65,7 +66,12 @@ function montoNetoVinculo(v: PFCRow, ajuste: boolean): number {
   return new Decimal(Number(v.monto) || 0).times(cantidad).toNumber();
 }
 
-function aVinculo(v: PFCRow, monedaConcepto: string, ajuste: boolean): FacturaVinculada | null {
+function aVinculo(
+  v: PFCRow,
+  monedaConcepto: string,
+  ajuste: boolean,
+  saldos?: ReadonlyMap<string, SaldoFacturaReconciliacion>,
+): FacturaVinculada | null {
   const pf = v.proveedor_facturas;
   if (!pf) return null;
   const original = montoNetoVinculo(v, ajuste);
@@ -76,6 +82,7 @@ function aVinculo(v: PFCRow, monedaConcepto: string, ajuste: boolean): FacturaVi
     monedaConcepto,
     pf.tipo_cambio_usd == null ? null : Number(pf.tipo_cambio_usd),
   );
+  const s = saldos?.get(pf.id);
   return {
     proveedor_factura_id: pf.id,
     folio_interno: pf.folio_interno ?? null,
@@ -92,12 +99,14 @@ function aVinculo(v: PFCRow, monedaConcepto: string, ajuste: boolean): FacturaVi
       convertido === null
         ? `Moneda distinta (${monedaFactura ?? "sin moneda"} vs ${monedaConcepto}) sin tipo de cambio`
         : null,
+    ...(s ? { pagado: s.pagado, notas_credito: s.notas_credito, saldo: s.saldo } : {}),
   };
 }
 
 export function buildFilasReconciliacion(
   conceptos: CCRow[],
   vinculos: PFCRow[],
+  saldos?: ReadonlyMap<string, SaldoFacturaReconciliacion>,
 ): FilaReconciliacion[] {
   const porConcepto = new Map<string, PFCRow[]>();
   for (const v of vinculos) {
@@ -111,7 +120,7 @@ export function buildFilasReconciliacion(
   return conceptosConAjustesVerificables(conceptos, vinculos).map((c) => {
     const ajuste = esAjustePresupuestario(c);
     const facs = (porConcepto.get(c.id) ?? [])
-      .map((v) => aVinculo(v, c.moneda, ajuste))
+      .map((v) => aVinculo(v, c.moneda, ajuste, saldos))
       .filter((f): f is FacturaVinculada => f !== null);
     const comparables = facs.filter((f) => !f.excluida);
     const excluidas = ajuste ? 0 : facs.length - comparables.length;
@@ -125,6 +134,8 @@ export function buildFilasReconciliacion(
     return {
       concepto_costo_id: c.id,
       embarque_id: c.embarque_id,
+      origen: c.origen ?? null,
+      cotizacion_costo_origen_id: c.cotizacion_costo_origen_id ?? null,
       concepto: c.concepto,
       proveedor_nombre: c.proveedor_nombre,
       moneda: c.moneda,

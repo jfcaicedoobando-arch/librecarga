@@ -133,6 +133,8 @@ export interface TopTarifaRow {
   flete_base: number;
   recargos_total: number;
   total_comparable: number;
+  fx_incompleto?: boolean;
+  recargos?: CosteoTarifaRecargo[];
   dias_libres_demoras: number;
   transit_time_dias: number | null;
   vigente_desde: string;

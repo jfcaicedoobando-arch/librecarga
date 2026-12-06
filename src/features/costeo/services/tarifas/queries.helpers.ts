@@ -85,7 +85,12 @@ export function mapRow(r: RawRow, tc: TiposCambio = {}): CosteoTarifaRow {
   };
 }
 
-function requiereTcDof(rows: readonly RawRow[]): boolean {
+type TarifaConRecargos = {
+  moneda?: string | null;
+  recargos?: readonly CosteoTarifaRecargo[];
+};
+
+function requiereTcDof(rows: readonly TarifaConRecargos[]): boolean {
   return rows.some((r) => {
     const monBase = (r.moneda || "USD").toUpperCase();
     return (r.recargos ?? []).some(
@@ -94,7 +99,7 @@ function requiereTcDof(rows: readonly RawRow[]): boolean {
   });
 }
 
-export async function resolverTasasDof(rows: readonly RawRow[], tc?: TiposCambio): Promise<TiposCambio> {
+export async function resolverTasasDof(rows: readonly TarifaConRecargos[], tc?: TiposCambio): Promise<TiposCambio> {
   if (tc) return tc;
   if (!requiereTcDof(rows)) return {};
   try {
