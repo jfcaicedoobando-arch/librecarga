@@ -15251,6 +15251,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
            OR e.bl_house  ILIKE '%' || termino || '%')
       AND e.deleted_at IS NULL
       AND e.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','operador','customer_service','contador','gerente_comercial','gerente_visor','ejecutivo_pricing']::public.app_role[],
+        public.org_scope()
+      )
     ORDER BY e.expediente, e.created_at ASC
     LIMIT limite)
    UNION ALL
@@ -15258,6 +15263,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
     FROM clientes cl WHERE (cl.nombre ILIKE '%' || termino || '%' OR cl.rfc ILIKE '%' || termino || '%')
       AND cl.deleted_at IS NULL
       AND cl.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['viewer']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT p.id, p.nombre AS label, p.rfc AS sublabel, 'proveedor'::text AS tipo, '/proveedores/' || p.id AS url
@@ -15265,18 +15275,33 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
       -- Ola 4 · N48: filtro que faltaba (las demás ramas ya lo tenían).
       AND p.deleted_at IS NULL
       AND p.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','auxiliar_contable','gerente_operaciones','gerente_visor','ejecutivo_pricing']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT f.id, f.numero AS label, f.cliente_nombre AS sublabel, 'factura'::text AS tipo, '/facturacion/' || f.id AS url
     FROM facturas f WHERE (f.numero ILIKE '%' || termino || '%' OR f.cliente_nombre ILIKE '%' || termino || '%')
       AND f.deleted_at IS NULL
       AND f.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','ejecutivo_cobranza','gerente_operaciones','gerente_visor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT c.id, c.folio AS label, c.cliente_nombre AS sublabel, 'cotizacion'::text AS tipo, '/cotizaciones/' || c.id AS url
     FROM cotizaciones c WHERE (c.folio ILIKE '%' || termino || '%' OR c.cliente_nombre ILIKE '%' || termino || '%' OR c.prospecto_empresa ILIKE '%' || termino || '%')
       AND c.deleted_at IS NULL
       AND c.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','vendedor','customer_service','operador','ejecutivo_pricing','gerente_visor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT pr.id, pr.numero AS label,
@@ -15289,6 +15314,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
            OR pr.expediente ILIKE '%' || termino || '%')
       AND pr.deleted_at IS NULL
       AND pr.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','ejecutivo_cobranza','gerente_operaciones','gerente_visor','operador','vendedor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    -- B-062: matchear también por folio_interno (FI-…) — es el folio que la UI
@@ -15314,6 +15344,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
            OR pf.proveedor_nombre ILIKE '%' || termino || '%'
            OR pv.rfc ILIKE '%' || termino || '%')
       AND pf.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','auxiliar_contable','gerente_operaciones','gerente_visor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite);
 $$;
 CREATE FUNCTION public.buzon_localizar_duplicado(p_hash text DEFAULT NULL::text, p_columna text DEFAULT 'archivo_hash'::text, p_uuid_fiscal text DEFAULT NULL::text, p_embarque_id uuid DEFAULT NULL::uuid) RETURNS TABLE(caso text, factura_id uuid, embarque_id uuid, embarque_expediente text)
@@ -17195,6 +17230,7 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
       AND f.organization_id = public.org_scope()
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -17202,8 +17238,10 @@ BEGIN
   SELECT jsonb_build_object(
     'total_mxn',          COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'MXN' AND ROUND(saldo, 2) > 0), 0),
     'total_usd',          COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'USD' AND ROUND(saldo, 2) > 0), 0),
+    'total_eur',          COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'EUR' AND ROUND(saldo, 2) > 0), 0),
     'vencido_mxn',        COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'MXN' AND ROUND(saldo, 2) > 0 AND dias_vencido > 0), 0),
     'vencido_usd',        COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'USD' AND ROUND(saldo, 2) > 0 AND dias_vencido > 0), 0),
+    'vencido_eur',        COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'EUR' AND ROUND(saldo, 2) > 0 AND dias_vencido > 0), 0),
     'por_vencer_7d_mxn',  COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'MXN' AND ROUND(saldo, 2) > 0 AND dias_vencido BETWEEN -7 AND 0), 0),
     'por_vencer_7d_usd',  COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'USD' AND ROUND(saldo, 2) > 0 AND dias_vencido BETWEEN -7 AND 0), 0),
     'facturas_vencidas',  COUNT(*) FILTER (WHERE ROUND(saldo, 2) > 0 AND dias_vencido > 0),
@@ -17251,6 +17289,7 @@ CREATE FUNCTION public.cobranza_conteo_vencidas(p_organization_id uuid) RETURNS 
     AND f.deleted_at IS NULL
     AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
       OR (f.estado='Pagada' AND COALESCE(pg.pagado,0)>0))
+    AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
     AND f.fecha_vencimiento < public.fecha_negocio_mx()
     AND ROUND(f.total - COALESCE(pg.pagado, 0)
       - COALESCE(public._nc_aplicadas_moneda_factura(f.id), 0),2) > 0;
@@ -17298,6 +17337,7 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
       AND f.organization_id = v_org
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -23422,6 +23462,7 @@ CREATE FUNCTION public.cxp_pendientes_aprobacion_count() RETURNS integer
   WHERE pf.deleted_at IS NULL
     AND pf.estado <> 'Cancelada'
     AND pf.estado_aprobacion = 'pendiente'
+    AND pf.organization_id = public.current_user_org_id()
     AND EXISTS (
       SELECT 1 FROM public.organization_members om
       WHERE om.organization_id = pf.organization_id
@@ -34555,7 +34596,7 @@ BEGIN
   );
 END;
 $$;
-CREATE FUNCTION public.proveedores_listado(p_organization_id uuid DEFAULT NULL::uuid, p_tipo text DEFAULT NULL::text, p_search text DEFAULT NULL::text, p_offset integer DEFAULT 0, p_limit integer DEFAULT 50, p_origen text DEFAULT NULL::text, p_categoria text DEFAULT NULL::text, p_subtipo_gasto text DEFAULT NULL::text) RETURNS TABLE(id uuid, nombre text, tipo public.tipo_proveedor, rfc text, contacto text, moneda_preferida public.moneda, pais text, origen_proveedor text, categoria public.categoria_proveedor, subtipo_gasto public.subtipo_gasto_operativo, total_operaciones bigint, monto_pendiente numeric, total_count bigint)
+CREATE FUNCTION public.proveedores_listado(p_organization_id uuid DEFAULT NULL::uuid, p_tipo text DEFAULT NULL::text, p_search text DEFAULT NULL::text, p_offset integer DEFAULT 0, p_limit integer DEFAULT 50, p_origen text DEFAULT NULL::text, p_categoria text DEFAULT NULL::text, p_subtipo_gasto text DEFAULT NULL::text) RETURNS TABLE(id uuid, nombre text, tipo public.tipo_proveedor, rfc text, contacto text, moneda_preferida public.moneda, pais text, origen_proveedor text, categoria public.categoria_proveedor, subtipo_gasto public.subtipo_gasto_operativo, total_operaciones bigint, monto_pendiente numeric, total_count bigint, estado_alta text)
     LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$
@@ -34593,7 +34634,8 @@ CREATE FUNCTION public.proveedores_listado(p_organization_id uuid DEFAULT NULL::
          c.categoria, c.subtipo_gasto,
          COALESCE(oa.total_operaciones, 0),
          COALESCE(oa.monto_pendiente, 0),
-         c.total_count
+         c.total_count,
+         c.estado_alta
   FROM counted c
   LEFT JOIN ops_agg oa ON oa.proveedor_id = c.id
   ORDER BY c.nombre ASC;
@@ -42699,6 +42741,22 @@ BEGIN
     RETURN NEW;
   END IF;
   SELECT * INTO v_t FROM public.cotizacion_totales_conceptos(NEW.conceptos_venta);
+  IF v_t.subtotal_usd::text IN ('NaN','Infinity','-Infinity')
+     OR v_t.subtotal_mxn::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_COTIZACION_CONCEPTO_INVALIDO: subtotal no finito'
+      USING ERRCODE='23514';
+  END IF;
+  IF v_t.subtotal_usd <> 0 AND v_t.subtotal_mxn <> 0
+     AND NEW.tipo_cambio_usd IS NOT NULL
+     AND NEW.tipo_cambio_usd > 0
+     AND NEW.tipo_cambio_usd::text NOT IN ('NaN','Infinity','-Infinity')
+     AND NEW.moneda::text IN ('USD', 'MXN') THEN
+    NEW.subtotal := ROUND(CASE WHEN NEW.moneda::text = 'USD'
+      THEN v_t.subtotal_usd + (v_t.subtotal_mxn / NEW.tipo_cambio_usd)
+      ELSE v_t.subtotal_mxn + (v_t.subtotal_usd * NEW.tipo_cambio_usd)
+    END, 2);
+    RETURN NEW;
+  END IF;
   NEW.subtotal := COALESCE(
     NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_usd ELSE v_t.subtotal_mxn END, 0),
     NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_mxn ELSE v_t.subtotal_usd END, 0),
@@ -42980,6 +43038,7 @@ DECLARE
   v_ent_total int := 0; v_ent_vacio boolean := false;
   v_prov_sin_evidencia int := 0; v_prov_nombres text[] := ARRAY[]::text[];
   v_caller_org uuid; v_uid uuid; v_is_service boolean;
+  v_puede_ver_margen boolean := false;
 BEGIN
   SELECT * INTO v_emb FROM embarques WHERE id=p_embarque_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Embarque no encontrado'; END IF;
@@ -42991,6 +43050,11 @@ BEGIN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: sin acceso al embarque' USING ERRCODE='42501';
     END IF;
   END IF;
+  v_puede_ver_margen := v_is_service OR public.has_any_role_in_org_exact(
+    v_uid,
+    ARRAY['admin','admin_org','super_admin','contador','tesorero','gerente_operaciones','gerente_visor','gerente_comercial']::public.app_role[],
+    v_emb.organization_id
+  );
   IF v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
     SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
     FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
@@ -43340,9 +43404,13 @@ BEGIN
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','margen_minimo','ok',v_ok,
-    'detalle', jsonb_build_object(
-      'utilidad_mxn', v_utilidad_mxn, 'venta_mxn', v_venta_mxn,
-      'margen_pct', v_margen_pct, 'minimo_pct', v_margen_min)));
+    'detalle', CASE
+      WHEN v_puede_ver_margen THEN jsonb_build_object(
+        'utilidad_mxn', v_utilidad_mxn, 'venta_mxn', v_venta_mxn,
+        'margen_pct', v_margen_pct, 'minimo_pct', v_margen_min)
+      ELSE jsonb_build_object(
+        'minimo_pct', v_margen_min, 'restringido', true)
+    END));
   RETURN jsonb_build_object('puede_cerrar', v_puede, 'checks', v_checks);
 END $$;
 CREATE FUNCTION public.validar_cotizacion_fiscal_envio(p_cotizacion_id uuid, p_expected_fingerprint text, p_usuario_id uuid) RETURNS jsonb
@@ -46916,7 +46984,7 @@ CREATE TRIGGER trg_cotizaciones_calcular_pricing_tc BEFORE UPDATE OF tipo_cambio
 CREATE TRIGGER trg_cotizaciones_envio_sin_oportunidad BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_envio_sin_oportunidad();
 CREATE TRIGGER trg_cotizaciones_guard_en_operacion BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.cotizaciones_guard_en_operacion();
 CREATE TRIGGER trg_cotizaciones_sod_aceptacion BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_auto_aceptacion();
-CREATE TRIGGER trg_cotizaciones_subtotal_server BEFORE INSERT OR UPDATE OF conceptos_venta, moneda ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
+CREATE TRIGGER trg_cotizaciones_subtotal_server BEFORE INSERT OR UPDATE OF conceptos_venta, moneda, tipo_cambio_usd ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
 CREATE TRIGGER trg_cotizaciones_sync_puertos_tarifa BEFORE INSERT OR UPDATE OF modo, tarifa_id, puerto_origen_id, puerto_destino_id ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_sync_puertos_tarifa();
 CREATE TRIGGER trg_cotizaciones_sync_vigencia BEFORE INSERT OR UPDATE OF validez_propuesta, vigencia_dias, fecha_vigencia ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_sync_vigencia();
 CREATE TRIGGER trg_cotizaciones_validar_prospecto BEFORE INSERT OR UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_validar_prospecto();
@@ -48186,7 +48254,7 @@ CREATE POLICY "Tenant read proforma_envios" ON public.proforma_envios FOR SELECT
   WHERE (om.user_id = ( SELECT auth.uid() AS uid)))));
 CREATE POLICY "Tenant read proformas" ON public.proformas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role, 'vendedor'::public.app_role]) AS has_any_role)));
 CREATE POLICY "Tenant read proveedor_alias" ON public.proveedor_alias FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
-CREATE POLICY "Tenant read proveedor_facturas" ON public.proveedor_facturas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role]) AS has_any_role)));
+CREATE POLICY "Tenant read proveedor_facturas" ON public.proveedor_facturas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role], organization_id) AS has_any_role_in_org)));
 CREATE POLICY "Tenant read proveedor_notas_credito" ON public.proveedor_notas_credito FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 CREATE POLICY "Tenant read proveedores" ON public.proveedores FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 CREATE POLICY "Tenant read refacturaciones" ON public.refacturaciones FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));

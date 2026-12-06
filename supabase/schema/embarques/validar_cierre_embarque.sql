@@ -33,6 +33,7 @@ DECLARE
   v_ent_total int := 0; v_ent_vacio boolean := false;
   v_prov_sin_evidencia int := 0; v_prov_nombres text[] := ARRAY[]::text[];
   v_caller_org uuid; v_uid uuid; v_is_service boolean;
+  v_puede_ver_margen boolean := false;
 BEGIN
   SELECT * INTO v_emb FROM embarques WHERE id=p_embarque_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Embarque no encontrado'; END IF;
@@ -44,6 +45,11 @@ BEGIN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: sin acceso al embarque' USING ERRCODE='42501';
     END IF;
   END IF;
+  v_puede_ver_margen := v_is_service OR public.has_any_role_in_org_exact(
+    v_uid,
+    ARRAY['admin','admin_org','super_admin','contador','tesorero','gerente_operaciones','gerente_visor','gerente_comercial']::public.app_role[],
+    v_emb.organization_id
+  );
   IF v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
     SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
     FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
@@ -395,9 +401,13 @@ BEGIN
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','margen_minimo','ok',v_ok,
-    'detalle', jsonb_build_object(
-      'utilidad_mxn', v_utilidad_mxn, 'venta_mxn', v_venta_mxn,
-      'margen_pct', v_margen_pct, 'minimo_pct', v_margen_min)));
+    'detalle', CASE
+      WHEN v_puede_ver_margen THEN jsonb_build_object(
+        'utilidad_mxn', v_utilidad_mxn, 'venta_mxn', v_venta_mxn,
+        'margen_pct', v_margen_pct, 'minimo_pct', v_margen_min)
+      ELSE jsonb_build_object(
+        'minimo_pct', v_margen_min, 'restringido', true)
+    END));
   RETURN jsonb_build_object('puede_cerrar', v_puede, 'checks', v_checks);
 END $$;
 

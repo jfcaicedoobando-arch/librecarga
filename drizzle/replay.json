@@ -1072,5 +1072,13 @@
       "0135_pnl_y_demoras_consistencia.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0136_money_audit_rbac_y_consistencia.sql",
+    "sha256": "ae6e7ffa8fc8fb00b09a6ee790c194410227eabb2f931d6f242fda31a66e8a99",
+    "replays": [
+      "0136_money_audit_rbac_y_consistencia.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
