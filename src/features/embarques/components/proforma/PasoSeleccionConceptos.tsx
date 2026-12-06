@@ -40,6 +40,7 @@ interface Props {
   onNotasChange: (v: string) => void;
   pendientesIva: ConceptoVenta[];
   onEditarConceptos: () => void;
+  canEditConceptos?: boolean;
 }
 
 export function PasoSeleccionConceptos({
@@ -48,7 +49,7 @@ export function PasoSeleccionConceptos({
   seleccionados, totales, tasaIva,
   notas,
   onToggle, onToggleAll, onNotasChange,
-  pendientesIva, onEditarConceptos,
+  pendientesIva, onEditarConceptos, canEditConceptos = true,
 }: Props) {
 
   const visiblesIds = conceptosVisibles.map((c) => c.id);
@@ -63,8 +64,10 @@ export function PasoSeleccionConceptos({
           <TriangleAlert className="size-4" />
           <AlertTitle>Confirma el IVA antes de generar la proforma</AlertTitle>
           <AlertDescription className="space-y-2">
-            <p>{pendientesIva.length === 1 ? "Un concepto seleccionado aún tiene" : `${pendientesIva.length} conceptos seleccionados aún tienen`} tratamiento fiscal “Por confirmar”. No se asumirá “Sin IVA”. Define el tratamiento en los conceptos de venta del embarque.</p>
-            <Button type="button" size="sm" variant="outline" onClick={onEditarConceptos}>Editar conceptos de venta</Button>
+            <p>{pendientesIva.length === 1 ? "Un concepto seleccionado aún tiene" : `${pendientesIva.length} conceptos seleccionados aún tienen`} tratamiento fiscal “Por confirmar”. No se asumirá “Sin IVA”. {canEditConceptos ? "Define el tratamiento en los conceptos de venta del embarque." : "Solicita a Operaciones/Admin o Ventas definir el tratamiento fiscal en los conceptos de venta del embarque."}</p>
+            {canEditConceptos && (
+              <Button type="button" size="sm" variant="outline" onClick={onEditarConceptos}>Editar conceptos de venta</Button>
+            )}
           </AlertDescription>
         </Alert>
       )}

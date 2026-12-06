@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router";
 vi.mock("@/features/embarques/hooks", () => ({ useContenedoresEmbarque: () => ({ data: [] }) }));
 vi.mock("@/features/embarques/hooks/useReconciliacionEmbarque", () => ({ useReconciliacionEmbarque: () => ({ data: [] }) }));
 vi.mock("../costos/AnticiposEmbarqueCard", () => ({ AnticiposEmbarqueCard: () => null }));
-const permisos = { role: "admin" };
+const permisos = { role: "admin", canViewFinancials: true };
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => permisos }));
 vi.mock("@/components/shared/OrgContextoHint", () => ({ OrgContextoHint: () => null }));
 

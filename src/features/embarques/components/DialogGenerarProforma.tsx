@@ -9,6 +9,7 @@ import { ProformaDialogFooter } from "./proforma/ProformaDialogFooter";
 import type { Tables } from "@/types/db";
 import type { FiltroContenedor } from "@/features/embarques/domain/conceptosPorContenedor";
 import { useDestinoEdicionEmbarque } from "../hooks/useNavegacionEdicionEmbarque";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 
 type ConceptoVenta = Tables<'conceptos_venta'>;
 type EmbarqueRow = Tables<'embarques'>;
@@ -26,6 +27,7 @@ interface Props {
 
 export function DialogGenerarProforma({ open, onOpenChange, embarque, conceptosPendientes, initialFiltroContenedor = 'todos', initialNotas = '', initialConceptoIds }: Props) {
   const navigate = useNavigate();
+  const { canEditCostosEmbarque } = usePermissions();
   const edicion = useDestinoEdicionEmbarque(embarque.id, 3);
   const c = useDialogGenerarProformaController(
     open, embarque, conceptosPendientes, () => onOpenChange(false),
@@ -64,6 +66,7 @@ export function DialogGenerarProforma({ open, onOpenChange, embarque, conceptosP
           onToggleAll={c.toggleAll}
           onNotasChange={c.setNotas}
           pendientesIva={c.pendientesIva}
+          canEditConceptos={canEditCostosEmbarque}
           onEditarConceptos={() => {
             onOpenChange(false);
             navigate(edicion.to, { state: edicion.state });

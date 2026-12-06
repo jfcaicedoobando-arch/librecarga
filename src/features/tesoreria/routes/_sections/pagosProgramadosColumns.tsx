@@ -45,6 +45,7 @@ export function buildPagosProgramadosColumns(
   // <Link> inline en la celda, patrón de tablas del proyecto). Sirve para
   // programar la fecha y para revisar la aprobación.
   onAbrirFactura: (f: FacturaProgramable) => void,
+  canPagarProveedor = true,
 ) {
   return defineColumns<FacturaProgramable>([
     {
@@ -121,9 +122,13 @@ export function buildPagosProgramadosColumns(
           );
         }
         return f.fecha_programada_pago ? (
-          <Button size="sm" variant="outline" onClick={() => abrirDialogoPago(f)}>
-            <Wallet className="size-3.5 mr-1.5" /> Registrar pago
-          </Button>
+          canPagarProveedor ? (
+            <Button size="sm" variant="outline" onClick={() => abrirDialogoPago(f)}>
+              <Wallet className="size-3.5 mr-1.5" /> Registrar pago
+            </Button>
+          ) : (
+            <ToneBadge tone="neutral" size="sm">Sólo Tesorería / Admin (SoD)</ToneBadge>
+          )
         ) : (
           <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); onAbrirFactura(f); }}>
             <CalendarClock className="size-3.5 mr-1.5" /> Programar pago

@@ -22,8 +22,8 @@ function factura(over: Partial<FacturaProgramable> = {}): FacturaProgramable {
   };
 }
 
-function renderAcciones(f: FacturaProgramable, onProgramarPago = vi.fn()) {
-  const columnas = buildPagosProgramadosColumns(vi.fn(), onProgramarPago);
+function renderAcciones(f: FacturaProgramable, onProgramarPago = vi.fn(), canPagarProveedor = true) {
+  const columnas = buildPagosProgramadosColumns(vi.fn(), onProgramarPago, canPagarProveedor);
   // SAFE-CAST: sólo se ejercita la celda de acciones con su fila.
   const columna = columnas.find((c) => c.id === "acciones") as unknown as {
     cell: (ctx: { row: { original: FacturaProgramable } }) => React.ReactNode;
@@ -57,6 +57,12 @@ describe("columna de acciones de pagos programados (MNY-04)", () => {
     expect(screen.getByText(/Por aprobar/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Revisar aprobación/i }));
     expect(onProgramarPago).toHaveBeenCalledWith(f);
+  });
+
+  it("sin permiso de pago (SoD) oculta Registrar pago y muestra aviso SoD", () => {
+    renderAcciones(factura({ fecha_programada_pago: "2026-09-05" }), vi.fn(), false);
+    expect(screen.queryByRole("button", { name: /Registrar pago/i })).toBeNull();
+    expect(screen.getByText(/Sólo Tesorería \/ Admin \(SoD\)/i)).toBeTruthy();
   });
 
   it("una factura rechazada se marca como tal", () => {

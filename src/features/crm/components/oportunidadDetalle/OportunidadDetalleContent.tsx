@@ -30,6 +30,11 @@ interface Props {
   etapas: CrmEtapaRow[];
 }
 
+function resolveMontoEstimado(op: { monto_estimado?: number | string | null; monto_meta?: number | string | null }): number {
+  const estimado = Number(op.monto_estimado ?? 0);
+  return estimado > 0 ? estimado : Number(op.monto_meta ?? 0);
+}
+
 export function OportunidadDetalleContent({ op, etapas }: Props) {
   // Espejo de las policies de `crm_oportunidades`: staff CRM sobre cualquiera,
   // vendedor sólo las propias. `canEdit` ofrecía editar a roles sin policy.
@@ -62,7 +67,7 @@ export function OportunidadDetalleContent({ op, etapas }: Props) {
   );
 
   const etapa = etapas.find((e) => e.id === op.etapa_id);
-  const montoEstimado = Number(op.monto_estimado ?? 0);
+  const montoEstimado = resolveMontoEstimado(op);
 
   return (
     <div className="space-y-4">

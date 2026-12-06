@@ -22,6 +22,7 @@ vi.mock("@/features/tesoreria/hooks/useTesoreriaCuentas", () => ({
   useCuentasBancarias: () => ({ data: [], isLoading: false, isError: false, isFetching: false, refetch: vi.fn() }),
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ canPagarProveedor: true }) }));
 
 const titulo = "Registrar pago realizado";
 const advertencia = "¿Descartar los cambios?";
