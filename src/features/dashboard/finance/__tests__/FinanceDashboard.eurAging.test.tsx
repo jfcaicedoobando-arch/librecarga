@@ -6,6 +6,7 @@ import { CobranzaBlock } from "../components/CobranzaBlock";
 import { HoyKpiRow } from "../components/HoyKpiRow";
 import { PagosCajaBlock } from "../components/PagosCajaBlock";
 import { kpisCobranzaSchema } from "@/features/facturacion/services/cobranzaWire";
+import type { ResumenTesoreria } from "@/features/tesoreria/domain";
 
 describe("FinanceDashboard EUR & currency-separated aging", () => {
   it("kpisCobranzaSchema accepts optional total_eur and vencido_eur defaulting to 0", () => {
@@ -67,8 +68,8 @@ describe("FinanceDashboard EUR & currency-separated aging", () => {
         <PagosCajaBlock
           tesoreria={{
             cuentas: [
-              { id: "1", nombre: "B1", moneda: "MXN", saldo: 1000 } as never,
-              { id: "2", nombre: "B2", moneda: "EUR", saldo: 400 } as never,
+              { id: "1", nombre: "B1", moneda: "MXN", saldo: 1000 },
+              { id: "2", nombre: "B2", moneda: "EUR", saldo: 400 },
             ],
             flujo: {
               por_cobrar_mxn: 100,
@@ -80,8 +81,8 @@ describe("FinanceDashboard EUR & currency-separated aging", () => {
               flujo_neto_mxn: 50,
               flujo_neto_usd: 0,
               flujo_neto_eur: 70,
-            } as never,
-          }}
+            },
+          } as unknown as ResumenTesoreria}
           cxpPorPagar={[]}
           loading={false}
         />

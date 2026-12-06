@@ -161,23 +161,17 @@ function calcularUtilidadYMargen(
 }
 
 export function buildEstadoResultados(
-  embarques: EmbarqueER[],
-  ventas: ConceptoVentaER[],
-  costos: ConceptoCostoER[],
-  gastosOperativos: ConceptoCostoER[] = [],
+  embarques: EmbarqueER[], ventas: ConceptoVentaER[], costos: ConceptoCostoER[], gastosOperativos: ConceptoCostoER[] = [],
 ): EstadoResultados {
-  const embById = new Map<string, EmbarqueER>();
-  for (const e of embarques) embById.set(e.id, e);
-
-  const ingresosMap = new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
-  const costosMap = new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
-  const gastosOpMap = new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
-
+  const embById = new Map<string, EmbarqueER>(embarques.map((e) => [e.id, e]));
+  const mapInit = () => new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
+  const ingresosMap = mapInit();
+  const costosMap = mapInit();
+  const gastosOpMap = mapInit();
   const excluidos: ExclusionTcER[] = [];
   pivotConceptos(embById, ventas, (v) => v.descripcion, (v) => v.total, { out: ingresosMap, excluidos, seccion: "ingresos" });
   pivotConceptos(embById, costos, (c) => c.concepto, (c) => c.monto, { out: costosMap, excluidos, seccion: "costos" });
   pivotConceptos(embById, gastosOperativos, (c) => c.concepto, (c) => c.monto, { out: gastosOpMap, excluidos, seccion: "costos" });
-
   const ingresos = materializar(ingresosMap);
   const cstos = materializar(costosMap);
   const gastosOp = materializar(gastosOpMap);
@@ -185,12 +179,10 @@ export function buildEstadoResultados(
   const totalCostos = sumarFilas(cstos);
   const totalGastosOperativos = sumarFilas(gastosOp);
   const { utilidad, margen } = calcularUtilidadYMargen(totalIngresos, totalCostos);
-  const costosTotalesOp = sumarFilas([...cstos, ...gastosOp]);
   const { utilidad: utilidadOperativa, margen: margenOperativo } = calcularUtilidadYMargen(
     totalIngresos,
-    costosTotalesOp,
+    sumarFilas([...cstos, ...gastosOp]),
   );
-
   return {
     ingresos, costos: cstos, gastosOperativos: gastosOp,
     totalIngresos, totalCostos, totalGastosOperativos,
