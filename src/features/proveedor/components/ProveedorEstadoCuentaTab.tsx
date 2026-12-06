@@ -11,6 +11,7 @@ import { CardSkeleton } from "@/components/shared/skeletons";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { getErrorMessage } from "@/lib/errors";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { roundMoney } from "@/lib/financial/financialUtils";
 import { todayLocalISO } from "@/lib/date/today";
 import { useProveedorMovimientos } from "@/features/proveedor/hooks/useProveedorMovimientos";
 import {
@@ -63,7 +64,14 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
     [data?.movimientos, data?.saldo_apertura, desde, hasta],
   );
   const aging = useMemo(() => agingPorMoneda(data?.aging ?? []), [data?.aging]);
-  const saldos = data?.saldos ?? [];
+  const saldos = useMemo(() => (data?.saldos ?? []).map((s) => {
+    const cargos = roundMoney(s.cargos);
+    const abonos = roundMoney(s.abonos);
+    return { moneda: s.moneda, cargos, abonos, saldo: roundMoney(cargos - abonos) };
+  }), [data?.saldos]);
+  const diferenciasAging = useMemo(() => saldos
+    .map((s) => ({ moneda: s.moneda, diff: roundMoney(s.saldo - roundMoney(aging.find((a) => a.moneda === s.moneda)?.total ?? 0)) }))
+    .filter((d) => Math.abs(d.diff) >= 0.01), [saldos, aging]);
   const apertura = data?.saldo_apertura ?? [];
   const puedeDescargar = puedeExportarEstadoCuenta(consulta);
   const datosExport = {
@@ -83,12 +91,7 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
   const estadoConsulta = isLoading ? (
     <div role="status" aria-label="Cargando movimientos del periodo"><CardSkeleton /></div>
   ) : isError ? (
-    <ErrorStateInline
-      title="No pudimos cargar el estado de cuenta"
-      message={getErrorMessage(error)}
-      onRetry={() => void refetch()}
-      retrying={isFetching}
-    />
+    <ErrorStateInline title="No pudimos cargar el estado de cuenta" message={getErrorMessage(error)} onRetry={() => void refetch()} retrying={isFetching} />
   ) : null;
 
   return (
@@ -104,24 +107,11 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
             <DatePickerMx value={hasta} onChange={setHasta} min={desde} aria-label="Fecha final del estado de cuenta" />
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!puedeDescargar}
-              onClick={() => descargarEstadoCuentaCsv(datosExport)}
-            >
-              <Download className="mr-2 h-4 w-4" /> CSV
+            <Button type="button" variant="outline" size="sm" disabled={!puedeDescargar} onClick={() => descargarEstadoCuentaCsv(datosExport)}>
+              <Download className="mr-2 size-4" /> CSV
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!puedeDescargar}
-              loading={descargando}
-              onClick={handlePdf}
-            >
-              <FileText className="mr-2 h-4 w-4" /> PDF
+            <Button type="button" variant="outline" size="sm" disabled={!puedeDescargar} loading={descargando} onClick={handlePdf}>
+              <FileText className="mr-2 size-4" /> PDF
             </Button>
           </div>
           <p hidden={!isFetching || !!estadoConsulta} role="status" className="basis-full text-body-sm text-muted-foreground">
@@ -153,8 +143,15 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
                   </div>
                 ))}
                 <p className="w-full text-body-sm text-muted-foreground">
-                  Saldo global al día de hoy (sin filtro de periodo); cuadra contra la antigüedad de
-                  saldos.
+                  {diferenciasAging.length > 0 ? (
+                    <>
+                      Saldo global al día de hoy (sin filtro de periodo). Diferencia vs. antigüedad (
+                      {diferenciasAging.map((d) => `${d.moneda}: ${formatCurrency(d.diff, d.moneda)}`).join(" · ")}
+                      ): puede explicarse por anticipos sin aplicar o tolerancias de facturas marcadas como Pagada.
+                    </>
+                  ) : (
+                    "Saldo global al día de hoy (sin filtro de periodo); cuadra contra la antigüedad de saldos."
+                  )}
                 </p>
               </CardContent>
             </Card>

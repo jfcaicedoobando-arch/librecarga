@@ -3,6 +3,23 @@ import { Clock, Hourglass, Waves } from 'lucide-react';
 import { KpiCard } from '@/components/shared/KpiCard';
 import { KpiStrip } from '@/components/shared/KpiStrip';
 import { ANALYSIS_DATA_REQUIRED, type FinancialAnalysis } from '../services/financialAnalysis';
+import type { CoverageCause } from '../domain/financialCoverage/contract';
+
+function agruparCausas(causes: readonly CoverageCause[]) {
+  const map = new Map<string, { code: string; detail: string; queryIds: string[] }>();
+  for (const c of causes) {
+    const key = `${c.code}::${c.detail}`;
+    let entry = map.get(key);
+    if (!entry) {
+      entry = { code: c.code, detail: c.detail, queryIds: [] };
+      map.set(key, entry);
+    }
+    if (c.queryId && !entry.queryIds.includes(c.queryId)) {
+      entry.queryIds.push(c.queryId);
+    }
+  }
+  return Array.from(map.values());
+}
 
 interface FocusBoundaryProps { contentKey: string; children: ReactNode }
 
@@ -64,8 +81,11 @@ export function BandaKPIsEficiencia({analysis, loading = false, error}: {
         <div className="mt-2 space-y-2">
           {(['dso', 'dpo', 'runway'] as const).map(metric => <div key={metric}>
             <h3 className="font-medium">{metric.toUpperCase()}</h3>
-            <ul className="list-disc pl-5 text-muted-foreground">{row.metrics[metric].causes.map((cause, index) =>
-              <li key={`${cause.code}-${index}`}>{cause.detail}</li>)}</ul>
+            <ul className="list-disc pl-5 text-muted-foreground">{agruparCausas(row.metrics[metric].causes).map((cause, index) =>
+              <li key={`${cause.code}-${index}`}>
+                {cause.detail}
+                {cause.queryIds.length > 0 ? ` (${cause.queryIds.join(', ')})` : ''}
+              </li>)}</ul>
           </div>)}
         </div>
       </details>

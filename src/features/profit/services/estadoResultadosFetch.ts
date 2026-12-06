@@ -139,7 +139,7 @@ export async function fetchProveedorFacturasMes(orgId: string | null, desde: str
     let q = supabase
       .from("proveedor_facturas")
     // BL-06: `subtotal` (sin IVA) en lugar de `total` (con IVA).
-      .select("id, embarque_id, subtotal, moneda, fecha_emision, tipo_cambio_usd")
+      .select("id, embarque_id, subtotal, moneda, fecha_emision, tipo_cambio_usd, categoria_presupuesto_id, proveedores(categoria), presupuesto_categorias!categoria_presupuesto_id(nombre, tipo_contable)")
       .gte("fecha_emision", desde)
       .lte("fecha_emision", hasta)
       .neq("estado", "Cancelada")

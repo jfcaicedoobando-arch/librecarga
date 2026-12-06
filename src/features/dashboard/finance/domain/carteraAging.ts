@@ -63,3 +63,52 @@ export function resumirAgingMxn(rows: readonly FilaAging[]): ResumenAgingMxn {
 
   return { buckets, totalVencido, sinTipoCambio };
 }
+
+export const MONEDAS_AGING = ["MXN", "USD", "EUR"] as const;
+export type MonedaAging = (typeof MONEDAS_AGING)[number];
+
+export interface ResumenAgingMoneda {
+  moneda: MonedaAging;
+  buckets: AgingMxn;
+  /** Suma de las cubetas vencidas (excluye "vigente") en su moneda original. */
+  totalVencido: number;
+}
+
+export interface ResumenAgingPorMoneda {
+  monedas: ResumenAgingMoneda[];
+  tieneVencido: boolean;
+}
+
+/**
+ * Reparte saldos vencidos en las cubetas oficiales separando por moneda (MXN, USD, EUR)
+ * sin mezclar ni convertir divisas entre sí.
+ */
+export function resumirAgingPorMoneda(rows: readonly FilaAging[]): ResumenAgingPorMoneda {
+  const porMoneda: Record<MonedaAging, AgingMxn> = {
+    MXN: agingVacio(),
+    USD: agingVacio(),
+    EUR: agingVacio(),
+  };
+
+  for (const f of rows ?? []) {
+    const saldo = Number(f.saldo ?? 0) || 0;
+    if (saldo <= 0) continue;
+    const raw = (f.moneda ?? "MXN").toUpperCase();
+    const moneda: MonedaAging = raw === "USD" || raw === "EUR" ? raw : "MXN";
+    porMoneda[moneda][bucketDeDias(Number(f.dias_vencido ?? 0) || 0)] += saldo;
+  }
+
+  const monedas: ResumenAgingMoneda[] = [];
+  for (const moneda of MONEDAS_AGING) {
+    const buckets = porMoneda[moneda];
+    for (const c of CUBETAS_AGING) buckets[c] = roundMoney(buckets[c]);
+    const totalVencido = roundMoney(
+      CUBETAS_VENCIDAS.reduce((sum, c) => sum + buckets[c], 0),
+    );
+    if (totalVencido > 0) {
+      monedas.push({ moneda, buckets, totalVencido });
+    }
+  }
+
+  return { monedas, tieneVencido: monedas.length > 0 };
+}

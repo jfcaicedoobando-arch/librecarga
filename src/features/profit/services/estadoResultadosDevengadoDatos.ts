@@ -90,11 +90,11 @@ export function construirEstadoDevengado(datos: DatosDevengados) {
   const ventas: VentasBucket = { embarques: [], ventas: [] };
   ingresosDeFacturas(facturas, embPorExp, ventas, tc);
   ingresosDeNotas(ncs, ventas, tc, modoNc);
-  const costos: CostosBucket = { embarques: [], costos: [] };
+  const costos: CostosBucket = { embarques: [], costos: [], gastosOperativos: [] };
   costosDeProveedorFacturas(pfacts, embPorId, costos, tc);
   costosDeNotasProveedor(pncs, embPorId, embPorFacturaProv, costos, tc);
   const resultado = buildEstadoResultados(
-    [...ventas.embarques, ...costos.embarques], ventas.ventas, costos.costos,
+    [...ventas.embarques, ...costos.embarques], ventas.ventas, costos.costos, costos.gastosOperativos,
   );
   if (costos.notasSinBase?.length) resultado.notas_proveedor_sin_base = costos.notasSinBase;
   return resultado;

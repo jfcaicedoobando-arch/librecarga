@@ -10,7 +10,12 @@ import { useHuecoFacturacion } from "@/features/facturacion/hooks/useHuecoFactur
 import { useEmbarquesPendientesAdmin } from "@/features/dashboard/hooks/useEmbarquesPendientesAdmin";
 import { esFacturaPorPagar } from "@/features/cxp/services";
 import { esCxcVencida } from "@/lib/domain/vencimiento";
-import { resumirAgingMxn, type ResumenAgingMxn } from "@/features/dashboard/finance/domain/carteraAging";
+import {
+  resumirAgingMxn,
+  resumirAgingPorMoneda,
+  type ResumenAgingMxn,
+  type ResumenAgingPorMoneda,
+} from "@/features/dashboard/finance/domain/carteraAging";
 
 export function useFinanceDashboard() {
   const cobranzaQ = useCobranza({});
@@ -41,6 +46,10 @@ export function useFinanceDashboard() {
   // cortes y misma conversión a MXN que `/cobranza/aging` y `/reportes/cartera`.
   const aging = useMemo<ResumenAgingMxn>(
     () => resumirAgingMxn(cobranzaQ.data ?? []),
+    [cobranzaQ.data],
+  );
+  const agingPorMoneda = useMemo<ResumenAgingPorMoneda>(
+    () => resumirAgingPorMoneda(cobranzaQ.data ?? []),
     [cobranzaQ.data],
   );
 
@@ -79,6 +88,7 @@ export function useFinanceDashboard() {
     facturasVencidas,
     cxpPorPagar,
     aging,
+    agingPorMoneda,
 
   };
 }

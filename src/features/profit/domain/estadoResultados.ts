@@ -50,19 +50,21 @@ export interface EstadoResultados {
   notas_proveedor_sin_base?: string[];
   ingresos: FilaER[];
   costos: FilaER[];
+  gastosOperativos?: FilaER[];
   totalIngresos: TotalER;
   totalCostos: TotalER;
+  totalGastosOperativos?: TotalER;
   utilidad: TotalER;
   margen: TotalER;
+  utilidadOperativa?: TotalER;
+  margenOperativo?: TotalER;
 }
 
 const emptyModos = (): Record<ModoColumna, number> => ({ "Marítimo": 0, "Aéreo": 0, "Terrestre": 0, "Otros": 0 });
 
+const c0 = (): currency.Any => currency(0, { precision: 2 });
 const emptyModosCurrency = (): Record<ModoColumna, currency.Any> => ({
-  "Marítimo": currency(0, { precision: 2 }),
-  "Aéreo": currency(0, { precision: 2 }),
-  "Terrestre": currency(0, { precision: 2 }),
-  "Otros": currency(0, { precision: 2 }),
+  "Marítimo": c0(), "Aéreo": c0(), "Terrestre": c0(), "Otros": c0(),
 });
 
 function acumular(
@@ -162,23 +164,37 @@ export function buildEstadoResultados(
   embarques: EmbarqueER[],
   ventas: ConceptoVentaER[],
   costos: ConceptoCostoER[],
+  gastosOperativos: ConceptoCostoER[] = [],
 ): EstadoResultados {
   const embById = new Map<string, EmbarqueER>();
   for (const e of embarques) embById.set(e.id, e);
 
   const ingresosMap = new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
   const costosMap = new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
+  const gastosOpMap = new Map<string, { display: string; porModo: Record<ModoColumna, currency.Any> }>();
 
   const excluidos: ExclusionTcER[] = [];
   pivotConceptos(embById, ventas, (v) => v.descripcion, (v) => v.total, { out: ingresosMap, excluidos, seccion: "ingresos" });
   pivotConceptos(embById, costos, (c) => c.concepto, (c) => c.monto, { out: costosMap, excluidos, seccion: "costos" });
+  pivotConceptos(embById, gastosOperativos, (c) => c.concepto, (c) => c.monto, { out: gastosOpMap, excluidos, seccion: "costos" });
 
   const ingresos = materializar(ingresosMap);
   const cstos = materializar(costosMap);
+  const gastosOp = materializar(gastosOpMap);
   const totalIngresos = sumarFilas(ingresos);
   const totalCostos = sumarFilas(cstos);
+  const totalGastosOperativos = sumarFilas(gastosOp);
   const { utilidad, margen } = calcularUtilidadYMargen(totalIngresos, totalCostos);
+  const costosTotalesOp = sumarFilas([...cstos, ...gastosOp]);
+  const { utilidad: utilidadOperativa, margen: margenOperativo } = calcularUtilidadYMargen(
+    totalIngresos,
+    costosTotalesOp,
+  );
 
-  return { ingresos, costos: cstos, totalIngresos, totalCostos, utilidad, margen,
-    valuacion: { completa: excluidos.length === 0, conceptos_sin_tc_count: excluidos.length, excluidos_sin_tc: excluidos } };
+  return {
+    ingresos, costos: cstos, gastosOperativos: gastosOp,
+    totalIngresos, totalCostos, totalGastosOperativos,
+    utilidad, margen, utilidadOperativa, margenOperativo,
+    valuacion: { completa: excluidos.length === 0, conceptos_sin_tc_count: excluidos.length, excluidos_sin_tc: excluidos },
+  };
 }

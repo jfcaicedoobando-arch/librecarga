@@ -8,7 +8,7 @@ import { ArrowRight, ChevronRight, PartyPopper, Receipt } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { formatCurrency, formatCurrencyCompact } from "@/lib/formatters";
 import { DrilldownRow } from "@/components/shared/dataTable/DrilldownRow";
-import { CUBETAS_VENCIDAS, type ResumenAgingMxn } from "@/features/dashboard/finance/domain/carteraAging";
+import { CUBETAS_VENCIDAS, type ResumenAgingPorMoneda } from "@/features/dashboard/finance/domain/carteraAging";
 import { AGING_SOFT_CLASS, CUBETA_LABELS, CUBETA_NIVEL } from "@/lib/aging/buckets";
 import { Hint } from "@/components/shared/Hint";
 
@@ -22,16 +22,15 @@ interface FacturaVencida {
 }
 
 interface Props {
-  /** Resumen calculado por el canon `resumirAgingMxn`. */
-  aging: ResumenAgingMxn;
+  /** Resumen calculado por `resumirAgingPorMoneda`, separado por moneda. */
+  aging: ResumenAgingPorMoneda;
   facturasVencidas: FacturaVencida[];
   loading: boolean;
 }
 
 export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
-  const totalAging = aging.totalVencido;
-  const agingSinTc = aging.sinTipoCambio;
-
+  const monedas = aging?.monedas ?? [];
+  const tieneVencido = aging?.tieneVencido ?? false;
 
   return (
     <Card>
@@ -39,46 +38,54 @@ export function CobranzaBlock({ aging, facturasVencidas, loading }: Props) {
         <CardTitle>Cobranza — Antigüedad de saldos</CardTitle>
         <Button variant="link" size="sm" asChild className="h-auto p-0 text-body-sm">
             <Link to="/cobranza" className="flex items-center gap-1">
-              Ver cartera <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              Ver cartera <ArrowRight className="size-3" aria-hidden="true" />
             </Link>
           </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
           <Skeleton className="h-20 w-full" />
-        ) : totalAging === 0 ? (
+        ) : !tieneVencido ? (
           <EmptyStateInline icon={PartyPopper} message="Sin saldo vencido" className="py-4" />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {CUBETAS_VENCIDAS.map((cubeta) => {
-              const value = aging.buckets[cubeta];
-              const pct = totalAging > 0 ? (value / totalAging) * 100 : 0;
-              return (
-                <div key={cubeta} className="space-y-1">
-                  <div className="h-20 flex flex-col justify-end rounded-md border bg-muted/30 relative overflow-hidden">
-                    <div
-                      className={AGING_SOFT_CLASS[CUBETA_NIVEL[cubeta]]}
-                      style={{ height: `${Math.max(pct, value > 0 ? 8 : 0)}%` }}
-                    />
-                  </div>
-                  <p className="text-label text-muted-foreground text-center">
-                    {CUBETA_LABELS[cubeta]}
-                  </p>
-                  <Hint label={formatCurrency(value, "MXN")}>
-                    <p className="text-body-sm font-semibold text-center tabular-nums truncate">
-                      {formatCurrencyCompact(value, "MXN")}
-                    </p>
-                  </Hint>
+          <div className="space-y-4">
+            {monedas.map(({ moneda, buckets, totalVencido }) => (
+              <div key={moneda} className="space-y-2">
+                <div className="flex items-center justify-between text-body-sm">
+                  <Badge variant="outline" className="font-mono text-label">
+                    {moneda}
+                  </Badge>
+                  <span className="text-muted-foreground tabular-nums">
+                    Total vencido: <strong className="text-foreground">{formatCurrency(totalVencido, moneda)}</strong>
+                  </span>
                 </div>
-              );
-            })}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {CUBETAS_VENCIDAS.map((cubeta) => {
+                    const value = buckets[cubeta];
+                    const pct = totalVencido > 0 ? (value / totalVencido) * 100 : 0;
+                    return (
+                      <div key={cubeta} className="space-y-1">
+                        <div className="h-20 flex flex-col justify-end rounded-md border bg-muted/30 relative overflow-hidden">
+                          <div
+                            className={AGING_SOFT_CLASS[CUBETA_NIVEL[cubeta]]}
+                            style={{ height: `${Math.max(pct, value > 0 ? 8 : 0)}%` }}
+                          />
+                        </div>
+                        <p className="text-label text-muted-foreground text-center">
+                          {CUBETA_LABELS[cubeta]}
+                        </p>
+                        <Hint label={formatCurrency(value, moneda)}>
+                          <p className="text-body-sm font-semibold text-center tabular-nums truncate">
+                            {formatCurrencyCompact(value, moneda)}
+                          </p>
+                        </Hint>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
-
-        )}
-        {agingSinTc > 0 && !loading && (
-          <p className="text-label text-muted-foreground">
-            {agingSinTc} factura(s) en moneda extranjera sin tipo de cambio no se incluyen en el total en MXN.
-          </p>
         )}
 
         <div>

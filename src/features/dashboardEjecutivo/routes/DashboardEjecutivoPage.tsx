@@ -89,7 +89,7 @@ export default function DashboardEjecutivoPage() {
           <div className="flex-1" />
           <FuenteEerrToggle />
           <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={exportar} disabled={!data || isFetching || generandoPdf}>
-            <Download className="h-4 w-4 mr-1" aria-hidden="true" /> {generandoPdf ? "Generando…" : "PDF"}
+            <Download className="size-4 mr-1" aria-hidden="true" /> {generandoPdf ? "Generando…" : "PDF"}
           </Button>
         </CardContent>
       </Card>
@@ -118,7 +118,7 @@ export default function DashboardEjecutivoPage() {
         <>
           {data.tcEsFallback && (
             <Alert variant="warning">
-              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <AlertTriangle className="size-4" aria-hidden="true" />
               <AlertTitle>Tipo de cambio no disponible</AlertTitle>
               <AlertDescription>
                 No se pudo consultar el TC del DOF; los saldos en dólares se valuaron con el tipo de
@@ -146,8 +146,8 @@ export default function DashboardEjecutivoPage() {
           </div>
           <ForecastMultiMesChart historico={data.eerr12m} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <TopListaCard title="Top 5 deudores" items={data.topDeudores} emptyText="Sin cartera vencida." />
-            <TopListaCard title="Top 5 acreedores" items={data.topAcreedores} emptyText="Sin CxP pendiente." />
+            <TopListaCard title="Top 5 deudores por moneda" items={data.topDeudores} emptyText="Sin cartera vencida." />
+            <TopListaCard title="Top 5 acreedores por moneda" items={data.topAcreedores} emptyText="Sin CxP pendiente." />
             <AlertasPanel alertas={data.alertas} />
           </div>
           <MiniFlujoCard flujo={data.flujo} />
