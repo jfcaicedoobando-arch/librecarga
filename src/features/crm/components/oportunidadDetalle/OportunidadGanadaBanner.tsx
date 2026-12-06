@@ -9,8 +9,8 @@ interface Props {
 }
 
 export function OportunidadGanadaBanner({ cotizacionGanadoraId, embarqueGanadorId }: Props) {
-  const { effectiveRole } = usePermissions();
-  const puedeVerEmbarque = hasRouteAccess(effectiveRole, "/embarques/:id");
+  const { role } = usePermissions();
+  const puedeVerEmbarque = hasRouteAccess(role, "/embarques/:id");
   if (!cotizacionGanadoraId && !embarqueGanadorId) return null;
   return (
     <div className="flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 p-3 text-body">

@@ -62,8 +62,8 @@ function buildColumns(puedeVerEmbarque: boolean) {
 
 export default function OportunidadCotizacionesList({ oportunidadId }: { oportunidadId: string }) {
   const { data = [], isLoading } = useOportunidadCotizaciones(oportunidadId);
-  const { effectiveRole } = usePermissions();
-  const puedeVerEmbarque = hasRouteAccess(effectiveRole, "/embarques/:id");
+  const { role } = usePermissions();
+  const puedeVerEmbarque = hasRouteAccess(role, "/embarques/:id");
   const columns = useMemo(() => buildColumns(puedeVerEmbarque), [puedeVerEmbarque]);
 
   return (

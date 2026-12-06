@@ -42,7 +42,7 @@ function datosAutorizacion(cotizacion: Props["cotizacion"], clienteEspecial: boo
 
 /** Renderiza el cuerpo de la vista de detalle (todo lo que va bajo el header). */
 export function CotizacionDetalleContenido({
-  cotizacion, id, canEdit, effectiveRole, embarquesVinculados, historialEnvios,
+  cotizacion, id, effectiveRole, embarquesVinculados, historialEnvios,
   totales, dialogos, acciones,
 }: Props) {
 

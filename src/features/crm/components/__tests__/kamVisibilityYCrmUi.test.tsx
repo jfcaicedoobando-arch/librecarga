@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import type { AppRole } from "@/lib/access/roleRouteMatrix";
+import type { AppRole } from "@/types/appRole";
 
 const mockRole = vi.hoisted(() => ({ current: "vendedor" as AppRole }));
 const mockCotizaciones = vi.hoisted(() => vi.fn());
@@ -11,7 +11,7 @@ vi.mock("@/hooks/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/shared")>();
   return {
     ...actual,
-    usePermissions: () => ({ effectiveRole: mockRole.current }),
+    usePermissions: () => ({ role: mockRole.current }),
   };
 });
 
