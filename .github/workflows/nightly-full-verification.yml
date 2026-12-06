@@ -122,27 +122,39 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ hashFiles('.node-version','.bun-version','package.json','bun.lock') }}
       - name: Install
         run: bash scripts/ci/install.sh
-      - name: PostgreSQL client
-        run: bash scripts/ci/setup-pg.sh
-      - name: Start pinned disposable PostgreSQL container
+      - name: Setup PostgreSQL client and pinned disposable container
         run: |-
+          bash scripts/ci/setup-pg.sh &
+          pg_setup_pid=$!
           POSTGRES_IMAGE='postgres@sha256:66b6a97eac1771fc78bd201b918b4253859f436c6913aeede97bd5366cce89ae'
           container_id=$(docker run -d --name nightly-postgres \
+            --tmpfs /var/lib/postgresql/data:rw,size=2g \
+            --shm-size=512m \
             -e POSTGRES_USER=postgres \
             -e POSTGRES_PASSWORD=postgres \
             -e POSTGRES_DB=postgres \
             -p 5432:5432 \
-            --shm-size=256m \
-            "$POSTGRES_IMAGE")
+            "$POSTGRES_IMAGE" \
+            -c fsync=off \
+            -c full_page_writes=off \
+            -c shared_buffers=512MB \
+            -c work_mem=16MB \
+            -c max_wal_size=2GB \
+            -c checkpoint_timeout=30min)
+          ready=0
           for _ in $(seq 1 60); do
             if docker exec nightly-postgres pg_isready -U postgres >/dev/null 2>&1; then
               echo "POSTGRES_SERVICE_ID=$container_id" >> "$GITHUB_ENV"
-              exit 0
+              ready=1
+              break
             fi
             sleep 1
           done
-          echo "::error::Disposable PostgreSQL did not become ready in time"
-          exit 1
+          wait "$pg_setup_pid"
+          if [ "$ready" -ne 1 ]; then
+            echo "::error::Disposable PostgreSQL did not become ready in time"
+            exit 1
+          fi
       - name: Run full database verification suite
         run: bash scripts/ci/database-full.sh
       - name: Upload actual schema snapshot on failure
