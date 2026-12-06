@@ -20,13 +20,11 @@ const PROVEEDOR_DETAIL_COLUMNS =
   "id, nombre, tipo, rfc, contacto, telefono, email, moneda_preferida, dias_credito, origen_proveedor, pais, categoria, subtipo_gasto, organization_id, cp, direccion, ciudad, estado, regimen_fiscal, banco, clabe, banco_pais, swift_bic, iban, aba_routing, banco_direccion, banco_intermediario, banco_intermediario_swift, beneficiario, referencia_pago, estado_alta, created_at, updated_at" as const;
 
 export type Proveedor = Tables<"proveedores">;
-export type ProveedorListItem = Pick<
-  Proveedor,
-  "id" | "nombre" | "tipo" | "rfc" | "contacto" | "moneda_preferida"
-> & {
+export type ProveedorListItem = Pick<Proveedor, "id" | "nombre" | "tipo" | "rfc" | "contacto" | "moneda_preferida"> & {
   origen_proveedor: "Nacional" | "Extranjero" | null;
   categoria: CategoriaProveedor | null;
   subtipo_gasto: SubtipoGasto | null;
+  estado_alta?: string | null;
   total_operaciones: number;
   monto_pendiente: number;
 };
@@ -74,6 +72,7 @@ export async function fetchProveedoresPaginados(
     origen_proveedor: "Nacional" | "Extranjero" | null;
     categoria: CategoriaProveedor | null;
     subtipo_gasto: SubtipoGasto | null;
+    estado_alta?: string | null;
     total_operaciones: number | string;
     monto_pendiente: number | string;
     total_count: number | string;
@@ -94,6 +93,7 @@ export async function fetchProveedoresPaginados(
     origen_proveedor: r.origen_proveedor ?? null,
     categoria: r.categoria,
     subtipo_gasto: r.subtipo_gasto ?? null,
+    estado_alta: r.estado_alta ?? null,
     total_operaciones: Number(r.total_operaciones),
     monto_pendiente: Number(r.monto_pendiente),
   }));

@@ -26,7 +26,7 @@ describe("proveedor/services/proveedoresCrud", () => {
     it("llama RPC proveedores_listado con parámetros mapeados", async () => {
       mock.setRpcResult("proveedores_listado", {
         data: [{
-          id: "p1", nombre: "P1", total_count: 1, 
+          id: "p1", nombre: "P1", total_count: 1, estado_alta: "provisional",
           total_operaciones: "100", monto_pendiente: "50"
         }],
         error: null
@@ -43,6 +43,7 @@ describe("proveedor/services/proveedoresCrud", () => {
       expect(res.data).toHaveLength(1);
       expect(res.count).toBe(1);
       expect(res.data[0].total_operaciones).toBe(100);
+      expect(res.data[0].estado_alta).toBe("provisional");
       
       const rpcCall = mock.rpcCalls.find(c => c.fn === "proveedores_listado");
       expect(rpcCall?.args).toMatchObject({
