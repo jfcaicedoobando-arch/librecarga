@@ -48,6 +48,22 @@ BEGIN
     RETURN NEW;
   END IF;
   SELECT * INTO v_t FROM public.cotizacion_totales_conceptos(NEW.conceptos_venta);
+  IF v_t.subtotal_usd::text IN ('NaN','Infinity','-Infinity')
+     OR v_t.subtotal_mxn::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_COTIZACION_CONCEPTO_INVALIDO: subtotal no finito'
+      USING ERRCODE='23514';
+  END IF;
+  IF v_t.subtotal_usd <> 0 AND v_t.subtotal_mxn <> 0
+     AND NEW.tipo_cambio_usd IS NOT NULL
+     AND NEW.tipo_cambio_usd > 0
+     AND NEW.tipo_cambio_usd::text NOT IN ('NaN','Infinity','-Infinity')
+     AND NEW.moneda::text IN ('USD', 'MXN') THEN
+    NEW.subtotal := ROUND(CASE WHEN NEW.moneda::text = 'USD'
+      THEN v_t.subtotal_usd + (v_t.subtotal_mxn / NEW.tipo_cambio_usd)
+      ELSE v_t.subtotal_mxn + (v_t.subtotal_usd * NEW.tipo_cambio_usd)
+    END, 2);
+    RETURN NEW;
+  END IF;
   NEW.subtotal := COALESCE(
     NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_usd ELSE v_t.subtotal_mxn END, 0),
     NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_mxn ELSE v_t.subtotal_usd END, 0),

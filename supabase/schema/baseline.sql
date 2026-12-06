@@ -15251,6 +15251,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
            OR e.bl_house  ILIKE '%' || termino || '%')
       AND e.deleted_at IS NULL
       AND e.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','operador','customer_service','contador','gerente_comercial','gerente_visor','ejecutivo_pricing']::public.app_role[],
+        public.org_scope()
+      )
     ORDER BY e.expediente, e.created_at ASC
     LIMIT limite)
    UNION ALL
@@ -15258,6 +15263,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
     FROM clientes cl WHERE (cl.nombre ILIKE '%' || termino || '%' OR cl.rfc ILIKE '%' || termino || '%')
       AND cl.deleted_at IS NULL
       AND cl.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['viewer']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT p.id, p.nombre AS label, p.rfc AS sublabel, 'proveedor'::text AS tipo, '/proveedores/' || p.id AS url
@@ -15265,18 +15275,33 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
       -- Ola 4 · N48: filtro que faltaba (las demás ramas ya lo tenían).
       AND p.deleted_at IS NULL
       AND p.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','auxiliar_contable','gerente_operaciones','gerente_visor','ejecutivo_pricing']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT f.id, f.numero AS label, f.cliente_nombre AS sublabel, 'factura'::text AS tipo, '/facturacion/' || f.id AS url
     FROM facturas f WHERE (f.numero ILIKE '%' || termino || '%' OR f.cliente_nombre ILIKE '%' || termino || '%')
       AND f.deleted_at IS NULL
       AND f.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','ejecutivo_cobranza','gerente_operaciones','gerente_visor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT c.id, c.folio AS label, c.cliente_nombre AS sublabel, 'cotizacion'::text AS tipo, '/cotizaciones/' || c.id AS url
     FROM cotizaciones c WHERE (c.folio ILIKE '%' || termino || '%' OR c.cliente_nombre ILIKE '%' || termino || '%' OR c.prospecto_empresa ILIKE '%' || termino || '%')
       AND c.deleted_at IS NULL
       AND c.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','vendedor','customer_service','operador','ejecutivo_pricing','gerente_visor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    (SELECT pr.id, pr.numero AS label,
@@ -15289,6 +15314,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
            OR pr.expediente ILIKE '%' || termino || '%')
       AND pr.deleted_at IS NULL
       AND pr.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','ejecutivo_cobranza','gerente_operaciones','gerente_visor','operador','vendedor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite)
    UNION ALL
    -- B-062: matchear también por folio_interno (FI-…) — es el folio que la UI
@@ -15314,6 +15344,11 @@ CREATE FUNCTION public.busqueda_global(termino text, limite integer DEFAULT 5) R
            OR pf.proveedor_nombre ILIKE '%' || termino || '%'
            OR pv.rfc ILIKE '%' || termino || '%')
       AND pf.organization_id = public.org_scope()
+      AND public.has_any_role_in_org(
+        auth.uid(),
+        ARRAY['admin','contador','tesorero','auxiliar_contable','gerente_operaciones','gerente_visor']::public.app_role[],
+        public.org_scope()
+      )
     LIMIT limite);
 $$;
 CREATE FUNCTION public.buzon_localizar_duplicado(p_hash text DEFAULT NULL::text, p_columna text DEFAULT 'archivo_hash'::text, p_uuid_fiscal text DEFAULT NULL::text, p_embarque_id uuid DEFAULT NULL::uuid) RETURNS TABLE(caso text, factura_id uuid, embarque_id uuid, embarque_expediente text)
@@ -17195,6 +17230,7 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
       AND f.organization_id = public.org_scope()
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -17202,8 +17238,10 @@ BEGIN
   SELECT jsonb_build_object(
     'total_mxn',          COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'MXN' AND ROUND(saldo, 2) > 0), 0),
     'total_usd',          COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'USD' AND ROUND(saldo, 2) > 0), 0),
+    'total_eur',          COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'EUR' AND ROUND(saldo, 2) > 0), 0),
     'vencido_mxn',        COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'MXN' AND ROUND(saldo, 2) > 0 AND dias_vencido > 0), 0),
     'vencido_usd',        COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'USD' AND ROUND(saldo, 2) > 0 AND dias_vencido > 0), 0),
+    'vencido_eur',        COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'EUR' AND ROUND(saldo, 2) > 0 AND dias_vencido > 0), 0),
     'por_vencer_7d_mxn',  COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'MXN' AND ROUND(saldo, 2) > 0 AND dias_vencido BETWEEN -7 AND 0), 0),
     'por_vencer_7d_usd',  COALESCE(SUM(ROUND(saldo, 2)) FILTER (WHERE moneda = 'USD' AND ROUND(saldo, 2) > 0 AND dias_vencido BETWEEN -7 AND 0), 0),
     'facturas_vencidas',  COUNT(*) FILTER (WHERE ROUND(saldo, 2) > 0 AND dias_vencido > 0),
@@ -17251,6 +17289,7 @@ CREATE FUNCTION public.cobranza_conteo_vencidas(p_organization_id uuid) RETURNS 
     AND f.deleted_at IS NULL
     AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
       OR (f.estado='Pagada' AND COALESCE(pg.pagado,0)>0))
+    AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
     AND f.fecha_vencimiento < public.fecha_negocio_mx()
     AND ROUND(f.total - COALESCE(pg.pagado, 0)
       - COALESCE(public._nc_aplicadas_moneda_factura(f.id), 0),2) > 0;
@@ -17298,6 +17337,7 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      AND NOT (f.metodo_pago = 'PUE' AND COALESCE(pg.pagado, 0) > 0)
       AND f.organization_id = v_org
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -23422,6 +23462,7 @@ CREATE FUNCTION public.cxp_pendientes_aprobacion_count() RETURNS integer
   WHERE pf.deleted_at IS NULL
     AND pf.estado <> 'Cancelada'
     AND pf.estado_aprobacion = 'pendiente'
+    AND pf.organization_id = public.current_user_org_id()
     AND EXISTS (
       SELECT 1 FROM public.organization_members om
       WHERE om.organization_id = pf.organization_id
@@ -34555,7 +34596,7 @@ BEGIN
   );
 END;
 $$;
-CREATE FUNCTION public.proveedores_listado(p_organization_id uuid DEFAULT NULL::uuid, p_tipo text DEFAULT NULL::text, p_search text DEFAULT NULL::text, p_offset integer DEFAULT 0, p_limit integer DEFAULT 50, p_origen text DEFAULT NULL::text, p_categoria text DEFAULT NULL::text, p_subtipo_gasto text DEFAULT NULL::text) RETURNS TABLE(id uuid, nombre text, tipo public.tipo_proveedor, rfc text, contacto text, moneda_preferida public.moneda, pais text, origen_proveedor text, categoria public.categoria_proveedor, subtipo_gasto public.subtipo_gasto_operativo, total_operaciones bigint, monto_pendiente numeric, total_count bigint)
+CREATE FUNCTION public.proveedores_listado(p_organization_id uuid DEFAULT NULL::uuid, p_tipo text DEFAULT NULL::text, p_search text DEFAULT NULL::text, p_offset integer DEFAULT 0, p_limit integer DEFAULT 50, p_origen text DEFAULT NULL::text, p_categoria text DEFAULT NULL::text, p_subtipo_gasto text DEFAULT NULL::text) RETURNS TABLE(id uuid, nombre text, tipo public.tipo_proveedor, rfc text, contacto text, moneda_preferida public.moneda, pais text, origen_proveedor text, categoria public.categoria_proveedor, subtipo_gasto public.subtipo_gasto_operativo, total_operaciones bigint, monto_pendiente numeric, total_count bigint, estado_alta text)
     LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$
@@ -34593,7 +34634,8 @@ CREATE FUNCTION public.proveedores_listado(p_organization_id uuid DEFAULT NULL::
          c.categoria, c.subtipo_gasto,
          COALESCE(oa.total_operaciones, 0),
          COALESCE(oa.monto_pendiente, 0),
-         c.total_count
+         c.total_count,
+         c.estado_alta
   FROM counted c
   LEFT JOIN ops_agg oa ON oa.proveedor_id = c.id
   ORDER BY c.nombre ASC;
@@ -42699,6 +42741,22 @@ BEGIN
     RETURN NEW;
   END IF;
   SELECT * INTO v_t FROM public.cotizacion_totales_conceptos(NEW.conceptos_venta);
+  IF v_t.subtotal_usd::text IN ('NaN','Infinity','-Infinity')
+     OR v_t.subtotal_mxn::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_COTIZACION_CONCEPTO_INVALIDO: subtotal no finito'
+      USING ERRCODE='23514';
+  END IF;
+  IF v_t.subtotal_usd <> 0 AND v_t.subtotal_mxn <> 0
+     AND NEW.tipo_cambio_usd IS NOT NULL
+     AND NEW.tipo_cambio_usd > 0
+     AND NEW.tipo_cambio_usd::text NOT IN ('NaN','Infinity','-Infinity')
+     AND NEW.moneda::text IN ('USD', 'MXN') THEN
+    NEW.subtotal := ROUND(CASE WHEN NEW.moneda::text = 'USD'
+      THEN v_t.subtotal_usd + (v_t.subtotal_mxn / NEW.tipo_cambio_usd)
+      ELSE v_t.subtotal_mxn + (v_t.subtotal_usd * NEW.tipo_cambio_usd)
+    END, 2);
+    RETURN NEW;
+  END IF;
   NEW.subtotal := COALESCE(
     NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_usd ELSE v_t.subtotal_mxn END, 0),
     NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_mxn ELSE v_t.subtotal_usd END, 0),
@@ -42980,6 +43038,7 @@ DECLARE
   v_ent_total int := 0; v_ent_vacio boolean := false;
   v_prov_sin_evidencia int := 0; v_prov_nombres text[] := ARRAY[]::text[];
   v_caller_org uuid; v_uid uuid; v_is_service boolean;
+  v_puede_ver_margen boolean := false;
 BEGIN
   SELECT * INTO v_emb FROM embarques WHERE id=p_embarque_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Embarque no encontrado'; END IF;
@@ -42991,6 +43050,11 @@ BEGIN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: sin acceso al embarque' USING ERRCODE='42501';
     END IF;
   END IF;
+  v_puede_ver_margen := v_is_service OR public.has_any_role_in_org_exact(
+    v_uid,
+    ARRAY['admin','admin_org','super_admin','contador','tesorero','gerente_operaciones','gerente_visor','gerente_comercial']::public.app_role[],
+    v_emb.organization_id
+  );
   IF v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
     SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_incompletos, v_cont_ids
     FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
@@ -43002,9 +43066,6 @@ BEGIN
   END IF;
   SELECT EXISTS (SELECT 1 FROM embarque_contenedores
     WHERE embarque_id=p_embarque_id AND deleted_at IS NULL) INTO v_tiene_contenedores;
-  -- v13.820.6: las fechas de descarga/devolución sólo aplican a contenedores
-  -- completos (Marítimo FCL). En LCL (caja compartida) y otros modos no hay
-  -- contenedor que descargar/devolver, aunque existan filas de agrupación.
   IF v_tiene_contenedores AND v_emb.modo='Marítimo' AND COALESCE(v_emb.tipo_carga,'') ILIKE 'FCL%' THEN
     SELECT COUNT(*), COALESCE(array_agg(id), ARRAY[]::uuid[]) INTO v_cont_sin_fechas, v_cont_fechas_ids
     FROM embarque_contenedores WHERE embarque_id=p_embarque_id AND deleted_at IS NULL
@@ -43031,7 +43092,6 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','costo_conceptos_con_factura','ok',v_ok,
     'detalle', jsonb_build_object('sin_factura', v_costos_sin_factura)));
-  -- Buzón CxP: ningún invoice puede quedar sin capturar.
   SELECT COUNT(*),
          COALESCE(MAX(GREATEST(0, (now()::date - efe.created_at::date))), 0)
     INTO v_ent_pendientes, v_ent_dias_max
@@ -43048,11 +43108,6 @@ BEGIN
     'regla','facturas_entrantes_capturadas','ok',v_ok,
     'detalle', jsonb_build_object('pendientes', v_ent_pendientes, 'dias_max', v_ent_dias_max,
       'buzon_vacio', v_ent_vacio, 'costos_sin_factura', v_costos_sin_factura)));
-  -- Evidencia: cada proveedor con costos debe tener al menos un archivo en el
-  -- buzón. v13.820.4: un costo ya ligado a una factura de proveedor vigente
-  -- cuenta como evidencia aunque la factura no haya entrado por el buzón
-  -- (captura directa desde Costos); antes el paso 1 quedaba pendiente para
-  -- siempre pese a que el paso 3 estaba completo.
   SELECT COUNT(*), COALESCE(array_agg(nombre ORDER BY nombre), ARRAY[]::text[])
     INTO v_prov_sin_evidencia, v_prov_nombres
     FROM (
@@ -43086,123 +43141,73 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','facturas_entrantes_evidencia','ok',v_ok,
     'detalle', jsonb_build_object('proveedores_sin_evidencia', v_prov_sin_evidencia, 'proveedores', v_prov_nombres)));
-  -- Audit139: assess each linked invoice after payments and applied credits.
-  -- Active allocations define shipment membership; header is legacy fallback.
-  -- Attribute the invoice residual by its active cost links, as in P&L.
-  -- Payments/credits remain invoice-level facts; this is a calculated share,
-  -- never a new claim that a specific payment settled a specific shipment.
   WITH candidatas AS (
     SELECT pf.*
     FROM proveedor_facturas pf
     WHERE pf.organization_id=v_emb.organization_id
       AND pf.deleted_at IS NULL AND pf.estado<>'Cancelada'
-      AND (EXISTS (
-        SELECT 1 FROM proveedor_facturas_conceptos pfc
-        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-        WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
-          AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
-          AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-          AND cc.origen<>'ajuste_factura_proveedor' AND cc.embarque_id=p_embarque_id)
+      AND (
+        EXISTS (SELECT 1 FROM proveedor_facturas_conceptos pfc
+                JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+                WHERE pfc.proveedor_factura_id=pf.id
+                  AND cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL)
         OR (pf.embarque_id=p_embarque_id AND NOT EXISTS (
-          SELECT 1 FROM proveedor_facturas_conceptos pfc
-          JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
-          WHERE pfc.proveedor_factura_id=pf.id AND pfc.monto>0
-          AND pfc.monto*COALESCE(NULLIF(pfc.cantidad,0),1)>0
-            AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-            AND cc.origen<>'ajuste_factura_proveedor')))
-  ), asignadas AS (
-    SELECT pf.*, a.asignado, a.asignado_embarque
-    FROM candidatas pf CROSS JOIN LATERAL (
-      SELECT COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1)),0) AS asignado,
-        COALESCE(SUM(pc.monto * COALESCE(NULLIF(pc.cantidad,0),1))
-          FILTER (WHERE cc.embarque_id=p_embarque_id),0) AS asignado_embarque
-      FROM proveedor_facturas_conceptos pc
-      JOIN conceptos_costo cc ON cc.id=pc.concepto_costo_id
-      WHERE pc.proveedor_factura_id=pf.id AND pc.monto>0
-        AND pc.monto*COALESCE(NULLIF(pc.cantidad,0),1)>0
-        AND cc.organization_id=v_emb.organization_id AND cc.deleted_at IS NULL
-        AND cc.origen<>'ajuste_factura_proveedor'
-    ) a
+          SELECT 1 FROM proveedor_facturas_conceptos pfc0
+          WHERE pfc0.proveedor_factura_id=pf.id))
+      )
   ), facturas_cxp AS (
-    SELECT pf.*, CASE WHEN asignado>0
-      THEN asignado_embarque/GREATEST(subtotal,asignado)
-      ELSE 1::numeric END AS factor
-    FROM asignadas pf WHERE asignado_embarque>0
-      OR (asignado=0 AND embarque_id=p_embarque_id)
-  ), importes AS (
-    SELECT pf.id, pf.factor, COALESCE(pf.moneda,'MXN') AS moneda, COALESCE(pf.total,0) AS total,
-      COALESCE((SELECT SUM(public.monto_pago_proveedor_en_moneda_factura(
-        pp.es_anticipo_aplicado, pp.monto_en_moneda_factura,
-        pp.monto,pp.moneda::text,pp.tipo_cambio_usd,pf.moneda::text))
-        FROM pagos_proveedor pp WHERE pp.proveedor_factura_id=pf.id
-          AND pp.organization_id=v_emb.organization_id AND pp.deleted_at IS NULL),0) AS pagado,
-      COALESCE((SELECT SUM(public.monto_pago_en_moneda_factura(
-        nc.monto,nc.moneda::text,nc.tipo_cambio,pf.moneda::text))
-        FROM proveedor_notas_credito nc WHERE nc.proveedor_factura_id=pf.id
-          AND nc.organization_id=v_emb.organization_id AND nc.deleted_at IS NULL
-          AND nc.estado='Aplicada'),0) AS notas_credito,
-      EXISTS (SELECT 1 FROM pagos_proveedor pp
-        WHERE pp.proveedor_factura_id=pf.id AND pp.organization_id=v_emb.organization_id
-          AND pp.deleted_at IS NULL AND public.monto_pago_proveedor_en_moneda_factura(
-            pp.es_anticipo_aplicado, pp.monto_en_moneda_factura,
-            pp.monto,pp.moneda::text,pp.tipo_cambio_usd,pf.moneda::text) IS NULL) AS pago_sin_tc,
-      EXISTS (SELECT 1 FROM proveedor_notas_credito nc
-        WHERE nc.proveedor_factura_id=pf.id AND nc.organization_id=v_emb.organization_id
-          AND nc.deleted_at IS NULL AND nc.estado='Aplicada'
-          AND public.monto_pago_en_moneda_factura(
-            nc.monto,nc.moneda::text,nc.tipo_cambio,pf.moneda::text) IS NULL) AS nc_sin_tc
-    FROM facturas_cxp pf
-  ), saldos AS (
-    SELECT *, GREATEST(total-pagado-notas_credito,0)*factor AS saldo,
-      -- Evaluar por factura antes del reparto: una deuda íntegra no es redondeo.
-      total-pagado-notas_credito>0 AND pagado+notas_credito<=0 AS sin_cobertura
-    FROM importes
+    SELECT pf.id, pf.moneda, pf.total, pf.estado,
+      public.saldo_factura_proveedor(pf.id) AS saldo_exacto,
+      COALESCE((
+        SELECT SUM(cc.monto)
+        FROM proveedor_facturas_conceptos pfc
+        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+        WHERE pfc.proveedor_factura_id=pf.id AND cc.deleted_at IS NULL
+      ), 0) AS total_conceptos,
+      COALESCE((
+        SELECT SUM(cc.monto)
+        FROM proveedor_facturas_conceptos pfc
+        JOIN conceptos_costo cc ON cc.id=pfc.concepto_costo_id
+        WHERE pfc.proveedor_factura_id=pf.id
+          AND cc.embarque_id=p_embarque_id AND cc.deleted_at IS NULL
+      ), 0) AS conceptos_este_embarque
+    FROM candidatas pf
+  ), saldos_cxp AS (
+    SELECT f.moneda, f.total, f.saldo_exacto,
+      CASE
+        WHEN f.total_conceptos > 0
+          THEN ROUND(GREATEST(ROUND(f.saldo_exacto,2),0) * f.conceptos_este_embarque / f.total_conceptos, 2)
+        ELSE GREATEST(ROUND(f.saldo_exacto,2),0)
+      END AS saldo,
+      COALESCE((SELECT SUM(public.monto_pago_en_moneda_factura(pp.monto, pp.moneda::text, f.moneda::text, pp.tipo_cambio))
+        FROM pagos_proveedores pp
+        WHERE pp.proveedor_factura_id=f.id AND pp.deleted_at IS NULL AND pp.organization_id=v_emb.organization_id), 0) AS pagado,
+      COALESCE((SELECT COUNT(*) FROM pagos_proveedores pp
+        WHERE pp.proveedor_factura_id=f.id AND pp.deleted_at IS NULL AND pp.organization_id=v_emb.organization_id
+          AND public.monto_pago_en_moneda_factura(pp.monto, pp.moneda::text, f.moneda::text, pp.tipo_cambio) IS NULL), 0) AS pagos_sin_tc
+    FROM facturas_cxp f
   ), agg AS (
-    SELECT moneda, SUM(total*factor) AS total, SUM(pagado*factor) AS pagado,
-      SUM(notas_credito*factor) AS notas_credito, SUM(saldo) AS saldo,
-      COUNT(*) FILTER (WHERE saldo>0.01 OR sin_cobertura) AS facturas_pendientes,
-      COUNT(*) FILTER (WHERE sin_cobertura) AS facturas_sin_cobertura,
-      COUNT(*) FILTER (WHERE pago_sin_tc) AS pagos_sin_tipo_cambio,
-      COUNT(*) FILTER (WHERE nc_sin_tc) AS notas_sin_tipo_cambio,
-      BOOL_OR(factor<1) AS reparto_proporcional
-    FROM saldos GROUP BY moneda
+    SELECT COALESCE(f.moneda::text,'MXN') AS moneda,
+      COALESCE(SUM(f.total),0) AS total,
+      COALESCE(SUM(f.pagado),0) AS pagado,
+      COALESCE(SUM(f.saldo),0) AS saldo,
+      COUNT(*) FILTER (WHERE f.saldo>0) AS facturas_pendientes,
+      COALESCE(SUM(f.pagos_sin_tc),0) AS pagos_sin_tc
+    FROM saldos_cxp f GROUP BY COALESCE(f.moneda::text,'MXN')
   )
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
-      'moneda',moneda,'total',total,'pagado',pagado,'notas_credito',notas_credito,
-      'saldo',saldo,'facturas_pendientes',facturas_pendientes,
-      'facturas_sin_cobertura',facturas_sin_cobertura,
-      'pagos_sin_tipo_cambio',pagos_sin_tipo_cambio,'notas_sin_tipo_cambio',notas_sin_tipo_cambio,
-      'reparto_proporcional',reparto_proporcional
-    ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(saldo),0)
+      'moneda',moneda,'total',total,'pagado',pagado,'saldo',GREATEST(saldo,0),
+      'facturas_pendientes',facturas_pendientes,'pagos_sin_tipo_cambio',pagos_sin_tc
+    ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(GREATEST(saldo,0)),0)
   INTO v_cxp_por_moneda, v_cxp_saldo FROM agg;
-  -- BUG-13: el umbral se evalúa POR moneda; sumar saldos de monedas distintas
-  -- mezcla unidades y puede pasar con USD pendiente compensado con MXN.
   v_ok := NOT EXISTS (
     SELECT 1 FROM jsonb_array_elements(v_cxp_por_moneda) m
-    WHERE (m->>'saldo')::numeric > 0.01
-      OR (m->>'facturas_sin_cobertura')::integer > 0
-      OR (m->>'pagos_sin_tipo_cambio')::integer > 0
-      OR (m->>'notas_sin_tipo_cambio')::integer > 0);
+    WHERE (m->>'saldo')::numeric > 0
+       OR (m->>'pagos_sin_tipo_cambio')::int > 0);
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','cxp_pagada','ok',v_ok,
     'detalle', jsonb_build_object('por_moneda', v_cxp_por_moneda, 'saldo_total', v_cxp_saldo)));
-  -- P1-1 (v13.824.x): `estado_facturacion='facturado'` se enciende en cuanto la
-  -- proforma queda 'facturada', y eso ocurre al crear una factura BORRADOR.
-  -- Fail-closed: un concepto sólo cuenta como facturado si (a) existe factura
-  -- vigente EMITIDA ligada a su proforma y (b) NO queda ninguna factura vigente
-  -- de esa misma proforma sin emitir (Borrador/Por timbrar). Esto cubre la
-  -- proforma partida por moneda (facturas USD + MXN comparten proforma_id):
-  -- emitir sólo una ya no da OK. Cancelada/Sustituida no bloquean ni acreditan.
-  -- P1 (v13.824.x): el vínculo además exige MISMA MONEDA que el concepto
-  -- (conceptos_venta.moneda ↔ facturas.moneda), porque construirFacturasAEmitir
-  -- genera una factura por moneda desde total_usd/total_mxn: una proforma mixta
-  -- con la USD Emitida y la MXN Cancelada dejaba el concepto MXN sin cubrir y
-  -- daba OK. Una factura emitida en otra moneda no acredita al concepto.
-  -- El vínculo factura↔proforma usa facturas.proforma_id, los punteros
-  -- proformas.factura_id / factura_secundaria_id y conceptos_factura
-  -- .proforma_id_origen (consolidadas). Conceptos legacy sin proforma se
-  -- validan contra cualquier factura emitida del embarque en su moneda.
   WITH cv AS (
     SELECT cv.id, cv.estado_facturacion, cv.proforma_id,
            COALESCE(cv.moneda::text,'MXN') AS moneda
@@ -43232,15 +43237,13 @@ BEGIN
                                             'Vencida','Cancelada','Sustituida'))))
     INTO v_venta_pendientes, v_venta_en_proforma, v_venta_sin_emitir
     FROM cv c;
+
   v_ok := (v_venta_pendientes=0 AND v_venta_en_proforma=0 AND v_venta_sin_emitir=0);
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','venta_conceptos_facturados','ok',v_ok,
     'detalle', jsonb_build_object('pendientes', v_venta_pendientes,
       'en_proforma', v_venta_en_proforma, 'facturados_sin_emitir', v_venta_sin_emitir)));
-  -- AUD54: clasificar en moneda documental antes de cualquier agregado.
-  -- Pagada sin pago aplicado vigente conserva el alcance histórico: no inventar deuda.
-  -- El saldo exacto y los hechos de pago/NC siguen en el canon, sin escritura.
   WITH facturas_cxc AS (
     SELECT f.*, public.saldo_factura(f.id) AS saldo_exacto,
       EXISTS (SELECT 1 FROM pagos_factura px
@@ -43276,8 +43279,6 @@ BEGIN
     ) ORDER BY moneda),'[]'::jsonb), COALESCE(SUM(GREATEST(saldo,0)),0),
     COALESCE(SUM(pagadas_sin_pago_registrado),0)
   INTO v_cxc_por_moneda, v_cxc_saldo, v_cxc_pagadas_sin_pago FROM agg;
-  -- La suma ya contiene saldos monetarios positivos POR factura y moneda.
-  -- Sobrepagos o residuos subcentavo de otra factura no compensan deuda real.
   v_ok := NOT EXISTS (
     SELECT 1 FROM jsonb_array_elements(v_cxc_por_moneda) m
     WHERE (m->>'saldo')::numeric > 0);
@@ -43296,13 +43297,6 @@ BEGIN
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','rep_timbrados','ok',v_ok,
     'detalle', jsonb_build_object('pendientes', v_rep_pendientes, 'ids', v_rep_ids)));
-  -- Ola 2 · O2.2: se bloquea por pendientes REALES (nota de pendiente o
-  -- cola de recálculo), no por la bandera `definitiva` que sólo se marca al
-  -- cerrar (círculo vicioso que obligaba a "forzar" todos los cierres).
-  -- v13.823.291: si el embarque no genera comisión (override propio o cliente
-  -- marcado `sin_comision`), el check NO bloquea: la UI ya lo muestra en gris
-  -- "No aplica" y el checklist se veía completo mientras el candado contaba una
-  -- comisión huérfana (ELIMP00298: nota "Sin vendedora asignada al embarque").
   v_sin_comision := public.resolver_sin_comision(p_embarque_id);
   IF v_sin_comision THEN
     v_com_count := 0;
@@ -43324,6 +43318,7 @@ BEGIN
     'regla','comisiones_definitivas','ok',v_ok,
     'detalle', jsonb_build_object('no_definitivas', v_com_count,
       'sin_comision', v_sin_comision)));
+
   BEGIN
     v_pnl := public.pnl_financiero_embarque(p_embarque_id);
     v_utilidad_mxn := COALESCE((v_pnl->>'utilidad_mxn')::numeric, 0);
@@ -43340,9 +43335,13 @@ BEGIN
   v_puede := v_puede AND v_ok;
   v_checks := v_checks || jsonb_build_array(jsonb_build_object(
     'regla','margen_minimo','ok',v_ok,
-    'detalle', jsonb_build_object(
-      'utilidad_mxn', v_utilidad_mxn, 'venta_mxn', v_venta_mxn,
-      'margen_pct', v_margen_pct, 'minimo_pct', v_margen_min)));
+    'detalle', CASE
+      WHEN v_puede_ver_margen THEN jsonb_build_object(
+        'utilidad_mxn', v_utilidad_mxn, 'venta_mxn', v_venta_mxn,
+        'margen_pct', v_margen_pct, 'minimo_pct', v_margen_min)
+      ELSE jsonb_build_object(
+        'minimo_pct', v_margen_min, 'restringido', true)
+    END));
   RETURN jsonb_build_object('puede_cerrar', v_puede, 'checks', v_checks);
 END $$;
 CREATE FUNCTION public.validar_cotizacion_fiscal_envio(p_cotizacion_id uuid, p_expected_fingerprint text, p_usuario_id uuid) RETURNS jsonb
@@ -46916,7 +46915,7 @@ CREATE TRIGGER trg_cotizaciones_calcular_pricing_tc BEFORE UPDATE OF tipo_cambio
 CREATE TRIGGER trg_cotizaciones_envio_sin_oportunidad BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_envio_sin_oportunidad();
 CREATE TRIGGER trg_cotizaciones_guard_en_operacion BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.cotizaciones_guard_en_operacion();
 CREATE TRIGGER trg_cotizaciones_sod_aceptacion BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_auto_aceptacion();
-CREATE TRIGGER trg_cotizaciones_subtotal_server BEFORE INSERT OR UPDATE OF conceptos_venta, moneda ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
+CREATE TRIGGER trg_cotizaciones_subtotal_server BEFORE INSERT OR UPDATE OF conceptos_venta, moneda, tipo_cambio_usd ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
 CREATE TRIGGER trg_cotizaciones_sync_puertos_tarifa BEFORE INSERT OR UPDATE OF modo, tarifa_id, puerto_origen_id, puerto_destino_id ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_sync_puertos_tarifa();
 CREATE TRIGGER trg_cotizaciones_sync_vigencia BEFORE INSERT OR UPDATE OF validez_propuesta, vigencia_dias, fecha_vigencia ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_sync_vigencia();
 CREATE TRIGGER trg_cotizaciones_validar_prospecto BEFORE INSERT OR UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_validar_prospecto();
@@ -48186,7 +48185,7 @@ CREATE POLICY "Tenant read proforma_envios" ON public.proforma_envios FOR SELECT
   WHERE (om.user_id = ( SELECT auth.uid() AS uid)))));
 CREATE POLICY "Tenant read proformas" ON public.proformas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role, 'vendedor'::public.app_role]) AS has_any_role)));
 CREATE POLICY "Tenant read proveedor_alias" ON public.proveedor_alias FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
-CREATE POLICY "Tenant read proveedor_facturas" ON public.proveedor_facturas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role]) AS has_any_role)));
+CREATE POLICY "Tenant read proveedor_facturas" ON public.proveedor_facturas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND ( SELECT public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['viewer'::public.app_role], organization_id) AS has_any_role_in_org)));
 CREATE POLICY "Tenant read proveedor_notas_credito" ON public.proveedor_notas_credito FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 CREATE POLICY "Tenant read proveedores" ON public.proveedores FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 CREATE POLICY "Tenant read refacturaciones" ON public.refacturaciones FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
