@@ -24,7 +24,7 @@ describe("fiscal response contracts", () => {
 
 describe("financial JSONB contract", () => {
   const valid = { total_mxn: 1, total_usd: 0, vencido_mxn: 0, vencido_usd: 0, por_vencer_7d_mxn: 1, por_vencer_7d_usd: 0, facturas_vencidas: 0, facturas_con_saldo: 1 };
-  it("accepts a complete finite result", () => expect(kpisCobranzaSchema.parse(valid)).toEqual(valid));
+  it("accepts a complete finite result", () => expect(kpisCobranzaSchema.parse(valid)).toEqual({ ...valid, total_eur: 0, vencido_eur: 0 }));
   it.each([null, {}, { ...valid, total_mxn: NaN }, { ...valid, total_usd: Infinity }, { ...valid, facturas_vencidas: -1 }, { ...valid, facturas_con_saldo: 0.5 }])("rejects malformed figures %j", (data) => expect(kpisCobranzaSchema.safeParse(data).success).toBe(false));
 });
 

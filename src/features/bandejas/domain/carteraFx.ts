@@ -6,6 +6,8 @@
  *  - `MXN` suma directa.
  *  - `USD` suma × tcUsdMxn si tcUsdMxn > 1 (1 USD nunca es 1 MXN); si no,
  *    cuenta como `facturasSinTc`.
+ *  - `EUR` suma × tcEurMxn cuando se provee un TC confiable (> 1); si no,
+ *    cuenta como `facturasSinTc`.
  *  - Otras monedas siempre `facturasSinTc` (no se convierten aquí).
  *
  * `facturasSinTc` es una **estimación por moneda** (cuenta 1 por cada bucket
@@ -32,6 +34,7 @@ const money = (n: number): number => roundMoney(n);
 export function equivalenteMxn(
   nativos: SaldosNativos,
   tcUsdMxn: number,
+  tcEurMxn = 0,
 ): EquivalenteMxnResult {
   let totalMxn = money(nativos.MXN || 0);
   let facturasSinTc = 0;
@@ -43,8 +46,16 @@ export function equivalenteMxn(
     else facturasSinTc += 1;
   }
 
-  for (const [, monto] of Object.entries(nativos.otras || {})) {
-    if ((monto || 0) > 0) facturasSinTc += 1;
+  for (const [moneda, monto] of Object.entries(nativos.otras || {})) {
+    if ((monto || 0) <= 0) continue;
+    if (moneda.toUpperCase() === "EUR") {
+      const conv = aMxn(monto, "EUR", tcEurMxn);
+      if (conv.completo) {
+        totalMxn = money(totalMxn + conv.monto);
+        continue;
+      }
+    }
+    facturasSinTc += 1;
   }
 
   return { totalMxn, facturasSinTc };

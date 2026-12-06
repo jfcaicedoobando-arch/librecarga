@@ -7,25 +7,36 @@ interface Props {
   porFacturar: number;
   porPagarMxn: number;
   porPagarUsd: number;
+  porPagarEur?: number;
   vencidoMxn: number;
   vencidoUsd: number;
+  vencidoEur?: number;
   porCapturar: number;
   loading: boolean;
   /** Destino de la tarjeta "Por pagar" según los permisos del rol. */
   porPagarTo?: string;
 }
 
+function sublabelDivisas(usd: number, eur: number, fallback: string): string {
+  const partes: string[] = [];
+  if (usd > 0) partes.push(`+ ${formatCurrency(usd, "USD")}`);
+  if (eur > 0) partes.push(`+ ${formatCurrency(eur, "EUR")}`);
+  return partes.length > 0 ? partes.join(" · ") : fallback;
+}
+
 export function HoyKpiRow({
   porFacturar,
   porPagarMxn,
   porPagarUsd,
+  porPagarEur = 0,
   vencidoMxn,
   vencidoUsd,
+  vencidoEur = 0,
   porCapturar,
   loading,
   porPagarTo = ROUTES.COMPRAS_POR_PAGAR,
 }: Props) {
-  const vencidoTotal = vencidoMxn > 0 || vencidoUsd > 0;
+  const vencidoTotal = vencidoMxn > 0 || vencidoUsd > 0 || vencidoEur > 0;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <KpiCard
@@ -41,7 +52,7 @@ export function HoyKpiRow({
         icon={Banknote}
         label="Por pagar"
         value={formatCurrencyCompact(porPagarMxn, "MXN")}
-        sublabel={porPagarUsd > 0 ? `+ ${formatCurrency(porPagarUsd, "USD")}` : "Facturas proveedor"}
+        sublabel={sublabelDivisas(porPagarUsd, porPagarEur, "Facturas proveedor")}
         to={porPagarTo}
         variant="info"
         loading={loading}
@@ -50,7 +61,7 @@ export function HoyKpiRow({
         icon={AlertCircle}
         label="Vencido (cartera)"
         value={formatCurrencyCompact(vencidoMxn, "MXN")}
-        sublabel={vencidoUsd > 0 ? `+ ${formatCurrency(vencidoUsd, "USD")}` : "Cobranza"}
+        sublabel={sublabelDivisas(vencidoUsd, vencidoEur, "Cobranza")}
         to={ROUTES.CARTERA}
         variant={vencidoTotal ? "destructive" : "success"}
         loading={loading}

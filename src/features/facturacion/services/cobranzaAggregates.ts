@@ -12,8 +12,10 @@ import { estaPorVencer, esCxcVencida } from "@/lib/domain/vencimiento";
 export interface KPIsCobranza {
   total_mxn: number;
   total_usd: number;
+  total_eur?: number;
   vencido_mxn: number;
   vencido_usd: number;
+  vencido_eur?: number;
   por_vencer_7d_mxn: number;
   por_vencer_7d_usd: number;
   facturas_vencidas: number;

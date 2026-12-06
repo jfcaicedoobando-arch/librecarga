@@ -46,6 +46,10 @@ export interface ProveedorFacturaRow {
   moneda: string;
   fecha_emision: string;
   tipo_cambio_usd: number | null;
+  categoria_presupuesto_id?: string | null;
+  proveedor_categoria?: string | null;
+  categoria_nombre?: string | null;
+  categoria_tipo_contable?: string | null;
 }
 
 /** EERR-NCP: nota de crédito de proveedor aplicada (resta costo del mes). */
@@ -96,14 +100,22 @@ export function mapNotaCreditoRows(data: unknown): NotaCreditoRow[] {
 }
 
 export function mapProveedorFacturaRows(data: unknown): ProveedorFacturaRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => ({
-    id: str(r.id),
-    embarque_id: nullableStr(r.embarque_id),
-    subtotal: num(r.subtotal),
-    moneda: str(r.moneda),
-    fecha_emision: str(r.fecha_emision),
-    tipo_cambio_usd: nullableNum(r.tipo_cambio_usd),
-  }));
+  return ((data ?? []) as RawRow[]).map((r) => {
+    const prov = (r.proveedores ?? null) as RawRow | null;
+    const cat = (r.presupuesto_categorias ?? null) as RawRow | null;
+    return {
+      id: str(r.id),
+      embarque_id: nullableStr(r.embarque_id),
+      subtotal: num(r.subtotal),
+      moneda: str(r.moneda),
+      fecha_emision: str(r.fecha_emision),
+      tipo_cambio_usd: nullableNum(r.tipo_cambio_usd),
+      categoria_presupuesto_id: nullableStr(r.categoria_presupuesto_id),
+      proveedor_categoria: prov ? nullableStr(prov.categoria) : null,
+      categoria_nombre: cat ? nullableStr(cat.nombre) : null,
+      categoria_tipo_contable: cat ? nullableStr(cat.tipo_contable) : null,
+    };
+  });
 }
 
 export function mapEmbarqueERRows(data: unknown): EmbarqueER[] {

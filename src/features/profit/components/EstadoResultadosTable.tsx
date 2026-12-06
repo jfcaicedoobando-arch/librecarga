@@ -54,10 +54,10 @@ function TotalRow({ label, valores, noDisponible, variant = "muted" }: { label: 
   );
 }
 
-function MargenRow({ margen, ingresos, incompleta }: { margen: TotalER; ingresos: TotalER; incompleta: boolean }) {
+function MargenRow({ label = "Margen %", margen, ingresos, incompleta }: { label?: string; margen: TotalER; ingresos: TotalER; incompleta: boolean }) {
   return (
     <DetailTableRow hoverable={false} className="bg-muted/60 font-semibold">
-      <TableCell className={CELL_PAD}>Margen %</TableCell>
+      <TableCell className={CELL_PAD}>{label}</TableCell>
       {MODOS_COLUMNAS.map((m) => (
         <TableCell key={m} className={`${CELL_PAD} text-right`}>
           {incompleta ? "No disponible" : ingresos.porModo[m] === 0 ? "No calculable" : <MargenTexto pct={margen.porModo[m]} umbrales={UMBRAL_MARGEN_OPERATIVO} />}
@@ -81,6 +81,11 @@ function EmptyRow({ label }: { label: string }) {
 
 export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
   const incompleta = valuacionIncompleta(data);
+  const gastosOp = data.gastosOperativos ?? [];
+  const ceroTotal: TotalER = { porModo: { "Marítimo": 0, "Aéreo": 0, "Terrestre": 0, "Otros": 0 }, total: 0 };
+  const totalGastosOp = data.totalGastosOperativos ?? ceroTotal;
+  const utilidadOp = data.utilidadOperativa ?? data.utilidad;
+  const margenOp = data.margenOperativo ?? data.margen;
   return (
     <>
       {incompleta && <div role="status" className="p-3 text-sm text-warning">
@@ -123,7 +128,17 @@ export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
 
             <DetailTableRow hoverable={false}><TableCell colSpan={6} className="h-2 py-0" /></DetailTableRow>
             <TotalRow label="UTILIDAD BRUTA" noDisponible={incompleta} valores={data.utilidad} variant="primary" />
-            <MargenRow margen={data.margen} ingresos={data.totalIngresos} incompleta={incompleta} />
+            <MargenRow label="Margen bruto %" margen={data.margen} ingresos={data.totalIngresos} incompleta={incompleta} />
+
+            <SectionHeader label="Gastos operativos" />
+            {gastosOp.length === 0
+              ? <EmptyRow label="Sin gastos operativos registrados." />
+              : gastosOp.map((r) => <Row key={`go-${r.concepto}`} label={r.concepto} fila={r} />)}
+            <TotalRow label={incompleta ? "GASTOS OPERATIVOS PARCIALES" : "TOTAL GASTOS OPERATIVOS"} valores={totalGastosOp} />
+
+            <DetailTableRow hoverable={false}><TableCell colSpan={6} className="h-2 py-0" /></DetailTableRow>
+            <TotalRow label="UTILIDAD OPERATIVA" noDisponible={incompleta} valores={utilidadOp} variant="primary" />
+            <MargenRow label="Margen operativo %" margen={margenOp} ingresos={data.totalIngresos} incompleta={incompleta} />
           </TableBody>
         </Table>
       </div>

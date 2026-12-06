@@ -22,6 +22,7 @@ export function useCarteraPage(onRecordatorio?: (row: CarteraRow) => void) {
   const totalEnBase = resultado?.total ?? data.length;
   const { data: rates } = useExchangeRates();
   const tcUsdMxn = rates?.usdMxn ?? 0;
+  const tcEurMxn = !rates?.esFallback && !rates?.eurEsFallback ? (rates?.eurMxn ?? 0) : 0;
 
   const monedas = useMemo(
     () => Array.from(new Set(data.map((r) => r.moneda).filter(Boolean))).sort(),
@@ -64,8 +65,8 @@ export function useCarteraPage(onRecordatorio?: (row: CarteraRow) => void) {
     [data, paged.filters.urgencia, paged.filters.moneda],
   );
   const { saldosNativos, vencidasCount, vencidoNativo } = resumirCartera(scoped);
-  const eqTotal = equivalenteMxn(saldosNativos, tcUsdMxn);
-  const eqVencido = equivalenteMxn(vencidoNativo, tcUsdMxn);
+  const eqTotal = equivalenteMxn(saldosNativos, tcUsdMxn, tcEurMxn);
+  const eqVencido = equivalenteMxn(vencidoNativo, tcUsdMxn, tcEurMxn);
   const columns = useMemo(() => buildCarteraColumns(onRecordatorio), [onRecordatorio]);
 
   return {
@@ -85,6 +86,7 @@ export function useCarteraPage(onRecordatorio?: (row: CarteraRow) => void) {
     eqTotal,
     eqVencido,
     tcUsdMxn,
+    tcEurMxn,
     columns,
   };
 }

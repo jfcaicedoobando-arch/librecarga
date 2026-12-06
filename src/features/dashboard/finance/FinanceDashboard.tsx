@@ -33,23 +33,29 @@ type FinanceDash = ReturnType<typeof useFinanceDashboard>;
 interface FinanceViewModel {
   vencidoMxn: number;
   vencidoUsd: number;
+  vencidoEur: number;
   porPagarMxn: number;
   porPagarUsd: number;
+  porPagarEur: number;
   porTimbrar: number;
   porCapturar: number;
 }
+
+const z0 = (v: number | undefined): number => v ?? 0;
 
 function toViewModel(dash: FinanceDash): FinanceViewModel {
   const cob = dash.cobranzaKpis;
   const cxp = dash.cxpKpis;
   const adm = dash.pendientesAdmin;
   return {
-    vencidoMxn: cob?.vencido_mxn ?? 0,
-    vencidoUsd: cob?.vencido_usd ?? 0,
-    porPagarMxn: cxp?.por_pagar_mxn ?? 0,
-    porPagarUsd: cxp?.por_pagar_usd ?? 0,
+    vencidoMxn: z0(cob?.vencido_mxn),
+    vencidoUsd: z0(cob?.vencido_usd),
+    vencidoEur: z0(cob?.vencido_eur),
+    porPagarMxn: z0(cxp?.por_pagar_mxn),
+    porPagarUsd: z0(cxp?.por_pagar_usd),
+    porPagarEur: z0(cxp?.por_pagar_eur),
     porTimbrar: dash.hueco.total,
-    porCapturar: (adm?.entregadosCount ?? 0) + (adm?.eirCount ?? 0),
+    porCapturar: z0(adm?.entregadosCount) + z0(adm?.eirCount),
   };
 }
 
@@ -94,15 +100,17 @@ export function FinanceDashboard() {
         porFacturar={vm.porTimbrar}
         porPagarMxn={vm.porPagarMxn}
         porPagarUsd={vm.porPagarUsd}
+        porPagarEur={vm.porPagarEur}
         vencidoMxn={vm.vencidoMxn}
         vencidoUsd={vm.vencidoUsd}
+        vencidoEur={vm.vencidoEur}
         porCapturar={vm.porCapturar}
         porPagarTo={resolveDestinoPorPagar(effectiveRole)}
         loading={dash.isLoading}
       />
 
       <CobranzaBlock
-        aging={dash.aging}
+        aging={dash.agingPorMoneda}
         facturasVencidas={dash.facturasVencidas}
         loading={dash.isLoading}
       />

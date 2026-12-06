@@ -42,6 +42,18 @@ export interface CostosBucket {
   notasSinBase?: string[];
   embarques: EmbarqueER[];
   costos: ConceptoCostoER[];
+  gastosOperativos?: ConceptoCostoER[];
+}
+
+export function esGastoOperativoProveedor(pf: ProveedorFacturaRow): boolean {
+  if (pf.proveedor_categoria === "GastoOperativo") return true;
+  if (pf.categoria_tipo_contable === "Administracion") return true;
+  const nombre = (pf.categoria_nombre ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+  return nombre === "administracion";
 }
 
 
@@ -127,9 +139,11 @@ export function costosDeProveedorFacturas(
       tipo_cambio_usd: tipos.usd,
       tipo_cambio_eur: tipos.eur,
     });
-    out.costos.push({
+    const esGastoOp = esGastoOperativoProveedor(pf) && Boolean(out.gastosOperativos);
+    const destino = esGastoOp ? out.gastosOperativos! : out.costos;
+    destino.push({
       embarque_id: id,
-      concepto: "Facturas de proveedor",
+      concepto: esGastoOp ? (pf.categoria_nombre?.trim() || "Gastos de administración") : "Facturas de proveedor",
       // BL-06: base SIN IVA (el IVA acreditable no es costo operativo).
       monto: Number(pf.subtotal),
       moneda: String(pf.moneda),
