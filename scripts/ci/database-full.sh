@@ -23,14 +23,16 @@ set -euo pipefail
 docker run --rm --network none --user postgres --entrypoint bash \
   -v "$PWD:/repo:ro" "$POSTGRES_IMAGE" \
   -c 'cd /repo && PG_BIN=/usr/lib/postgresql/17/bin bash scripts/db/audit147-comparador/run.sh'
-)
+) &
+pid_aud147=$!
 
 # Pendiente por embarque — control rojo y linaje fiscal
 (
 set -euo pipefail
 export ISOLATED_QA_DB='1'
 bash scripts/ci/receivable155/run-ci.sh
-)
+) &
+pid_rec155=$!
 
 # Dependencia mínima del runner serial selector148
 (
@@ -39,7 +41,8 @@ node -e "require('node:assert/strict')(Number(process.versions.node.split('.')[0
 npm ci --prefix scripts/ci/selector148 --ignore-scripts --omit=optional --no-audit --no-fund
 node scripts/ci/selector148/static-check.cjs
 npm test --prefix scripts/ci/selector148
-)
+) &
+pid_sel148=$!
 
 # Validate AUD54 catalog runtime harness syntax
 (
@@ -47,7 +50,8 @@ set -euo pipefail
 bash -n scripts/ci/rls-prepare-db.sh
 bash -n scripts/ci/audit54-cxc-forward-runtime.sh
 python3 -c "import ast, pathlib; ast.parse(pathlib.Path('scripts/ci/audit54-cxc-runtime-fixtures.py').read_text(encoding='utf-8'))"
-)
+) &
+pid_aud54_syntax=$!
 
 # Demo pre-freeze and final harness contracts (no database)
 (
@@ -56,7 +60,10 @@ python3 scripts/ci/demo-guard/test_static.py -v
 python3 scripts/ci/demo-guard/test-prefreeze-actions.py -v
 python3 scripts/ci/demo-guard/test-compat-actions.py
 python3 scripts/ci/demo-guard/test_persisted.py
-)
+) &
+pid_demo_static=$!
+
+wait "$pid_aud147" "$pid_rec155" "$pid_sel148" "$pid_aud54_syntax" "$pid_demo_static"
 
 # Preparar BD (bootstrap + squash + replay de migraciones)
 (
