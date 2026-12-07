@@ -22,6 +22,8 @@ import { ResumenReconciliacion } from "./ResumenReconciliacion";
 import { filtrarSoloVarianza, clavePctOrden } from "./reconciliacionVista";
 import { downloadCsvWithFeedback } from "@/lib/ui/notifyCsvExport";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { getErrorMessage } from "@/lib/errors";
 import { generarCsvReconciliacion3C } from "@/features/embarques/services/reconciliacion3Columnas.helpers";
 
 interface Props {
@@ -31,7 +33,7 @@ interface Props {
 export function ReconciliacionTresColumnas({ embarqueId }: Props) {
   const [soloVarianza, setSoloVarianza] = useState(false);
   const umbrales = useUmbralesReconciliacion();
-  const { data, isLoading, error } = useReconciliacion3Columnas(embarqueId, umbrales);
+  const { data, isLoading, error, refetch, isFetching } = useReconciliacion3Columnas(embarqueId, umbrales);
 
   const filas = useMemo<FilaReconciliacion3C[]>(() => {
     if (!data) return [];
@@ -103,9 +105,12 @@ export function ReconciliacionTresColumnas({ embarqueId }: Props) {
   }
   if (error) {
     return (
-      <p className="text-body text-destructive">
-        Error al cargar reconciliación: {(error as Error).message}
-      </p>
+      <ErrorStateInline
+        title="Error al cargar reconciliación"
+        message={getErrorMessage(error)}
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
     );
   }
   if (!data) return null;

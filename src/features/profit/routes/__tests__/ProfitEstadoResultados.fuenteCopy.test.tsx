@@ -21,7 +21,7 @@ function controlador(fuente: FuenteEERR) {
   const c = {
     organizationId: "org-test", mesActual: mes, mesesDisponibles: [mes], setMesKey: vi.fn(), irMesAnterior: vi.fn(), irMesSiguiente: vi.fn(),
     puedeIrAtras: false, puedeIrAdelante: false, data: buildEstadoResultados([], [], []),
-    isLoading: false, isError: false, error: null, refetch: vi.fn(), fuente, setFuente: vi.fn(),
+    isLoading: false, isFetching: false, dataUpdatedAt: 0, isError: false, error: null, refetch: vi.fn(), fuente, setFuente: vi.fn(),
   };
   vi.mocked(useEstadoResultados).mockReturnValue(c);
   return c;

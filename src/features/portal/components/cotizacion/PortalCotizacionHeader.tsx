@@ -67,7 +67,10 @@ export default function PortalCotizacionHeader({
 
 
       {showActions && (
-        <div className="md:hidden fixed bottom-16 inset-x-0 z-40 border-t bg-card/95 backdrop-blur-sm supports-[backdrop-filter]:bg-card/85 px-4 py-3">
+        <div
+          className="md:hidden fixed inset-x-0 z-40 border-t bg-card/95 backdrop-blur-sm supports-[backdrop-filter]:bg-card/85 px-4 py-3"
+          style={{ bottom: "calc(3.5rem + env(safe-area-inset-bottom, 0px))" }}
+        >
           <div className="flex gap-2 max-w-3xl mx-auto">
             <Button
               variant="outline"

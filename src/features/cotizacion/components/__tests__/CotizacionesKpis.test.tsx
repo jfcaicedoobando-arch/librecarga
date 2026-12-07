@@ -34,7 +34,7 @@ describe("CotizacionesKpis", () => {
     const onRetry = vi.fn();
     const props = { segmento: "clientes" as const, onRetry };
     const { rerender } = render(<CotizacionesIndicadores {...props} isError={false} isFetching />);
-    expect(screen.getByRole("status")).toHaveTextContent("Cargando indicadores de cotizaciones");
+    expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.queryByText("Total cotizaciones")).toBeNull();
 
     rerender(<CotizacionesIndicadores {...props} isError isFetching={false} />);

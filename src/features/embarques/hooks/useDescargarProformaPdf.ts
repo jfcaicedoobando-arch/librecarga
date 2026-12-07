@@ -16,6 +16,7 @@ import {
   type ProformaRow,
 } from "@/features/proformas/services";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 
 interface ProformaInput {
   id: string;
@@ -67,7 +68,7 @@ export function useDescargarProformaPdf() {
         });
         notifySuccess(undefined, { title: "Proforma PDF descargada" });
       } catch (e) {
-        notifyError(undefined, { title: "Error al generar PDF: " + (e as Error).message, error: e, method: "USE_DESCARGAR_PROFORMA_PDF" });
+        notifyError(undefined, { title: `Error al generar PDF: ${getErrorMessage(e)}`, error: e, method: "USE_DESCARGAR_PROFORMA_PDF" });
       } finally {
         setDownloadingId(null);
       }

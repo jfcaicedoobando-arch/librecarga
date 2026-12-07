@@ -1,5 +1,7 @@
 /** Versiones anteriores de la respuesta de Pricing (sólo lectura). */
 import { Badge } from "@/components/ui/badge";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { getErrorMessage } from "@/lib/errors";
 import { listaRegistros as lista, resumenOpcion, resumenTarifa } from "@/features/crm/services/pricing/versionesPricing";
 import { formatDateTimeShort } from "@/lib/formatters/dates";
 import { useVersionesPricing } from "@/features/crm/hooks/useRecotizarPricing";
@@ -31,7 +33,14 @@ export function VersionesPricing({ solicitudId, version }: { solicitudId: string
     <section aria-label="Versiones anteriores" className="space-y-2">
       <h3 className="text-subsection">Versiones anteriores</h3>
       {consulta.isLoading && <p role="status" className="text-body-sm">Cargando versiones…</p>}
-      {consulta.isError && <p className="text-body-sm text-destructive">No se pudieron cargar las versiones anteriores.</p>}
+      {consulta.isError && (
+        <ErrorStateInline
+          title="No se pudieron cargar las versiones anteriores"
+          message={getErrorMessage(consulta.error)}
+          onRetry={() => void consulta.refetch()}
+          retrying={consulta.isFetching}
+        />
+      )}
       <ul className="space-y-2">{(consulta.data ?? []).map((v) => <Version key={v.id} v={v} />)}</ul>
     </section>
   );

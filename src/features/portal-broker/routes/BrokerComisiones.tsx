@@ -18,7 +18,7 @@ import { useMisComisionesBroker } from "../hooks/useBrokerPortal";
 import { DesgloseComisionBroker } from "../components/DesgloseComisionBroker";
 
 function badgeVariant(estatus: string) {
-  if (estatus === "Pagada") return "default";
+  if (estatus === "Pagada") return "success";
   if (estatus === "Liquidada") return "secondary";
   return "outline";
 }

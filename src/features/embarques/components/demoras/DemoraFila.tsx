@@ -26,10 +26,12 @@ export function DemoraFila({ demora: d, mostrarEmbarque, puedeDecidir, busy, onA
     <span className="tabular-nums font-medium">{formatCurrency(d.monto, d.moneda)}</span>
     {d.fecha && <span className="text-label text-muted-foreground">{formatDate(d.fecha)}</span>}
     {puedeDecidir && d.estado === "pendiente" && <span className="ml-auto flex gap-2">
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => onAutorizar(d)}>
+      <Button size="sm" variant="outline" className="min-h-11 sm:min-h-9" disabled={busy} onClick={() => onAutorizar(d)}>
         <ShieldCheck className="mr-2 size-4" /> Autorizar
       </Button>
-      <Button size="sm" variant="ghost" disabled={busy} onClick={() => onRechazar(d)}>
+      <Button size="sm" variant="ghost"
+        className="min-h-11 sm:min-h-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+        disabled={busy} onClick={() => onRechazar(d)}>
         <XCircle className="mr-2 size-4" /> Rechazar
       </Button>
     </span>}

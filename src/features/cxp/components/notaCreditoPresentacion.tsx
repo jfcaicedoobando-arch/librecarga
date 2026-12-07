@@ -86,7 +86,7 @@ function ArchivoNota({ tipo, nota, abrir }: { tipo: "PDF" | "XML"; nota: NotaCre
   if (!ruta) return <span className="text-muted-foreground/40">—</span>;
   return (
     <Hint label={"Descargar " + tipo}>
-      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => abrir(ruta)}
+      <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" onClick={() => abrir(ruta)}
         aria-label={"Descargar " + tipo + " de la nota " + (nota.folio_nc || "s/folio")}>
         <Icono className="h-3.5 w-3.5" aria-hidden />
       </Button>

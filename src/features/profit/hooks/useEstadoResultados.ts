@@ -30,7 +30,7 @@ export function useEstadoResultados() {
     }, { replace: true });
   }, [preferencia, setSearchParams]);
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isFetching, dataUpdatedAt, isError, error, refetch } = useQuery({
     queryKey: queryKeys.profit.estadoResultados(organizationId, mesActual.key, fuente),
     queryFn: () => {
       const p = { organizationId: organizationId ?? null, year: mesActual.year, month: mesActual.month };
@@ -56,6 +56,8 @@ export function useEstadoResultados() {
     puedeIrAdelante: periodo.puedeIrAdelante,
     data,
     isLoading,
+    isFetching,
+    dataUpdatedAt,
     isError,
     error,
     refetch,

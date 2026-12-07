@@ -2,6 +2,7 @@ import { Component, createRef, type ReactNode } from 'react';
 import { Clock, Hourglass, Waves } from 'lucide-react';
 import { KpiCard } from '@/components/shared/KpiCard';
 import { KpiStrip } from '@/components/shared/KpiStrip';
+import { getErrorMessage } from '@/lib/errors';
 import { ANALYSIS_DATA_REQUIRED, type FinancialAnalysis } from '../services/financialAnalysis';
 import type { CoverageCause } from '../domain/financialCoverage/contract';
 
@@ -53,7 +54,7 @@ class AnalysisFocusBoundary extends Component<FocusBoundaryProps, unknown, Eleme
 export function BandaKPIsEficiencia({analysis, loading = false, error}: {
   analysis?: FinancialAnalysis; loading?: boolean; error?: Error | null;
 }) {
-  if (error) return <AnalysisFocusBoundary contentKey="error"><p role="alert" className="text-body-sm text-muted-foreground">DSO, DPO y runway: N/D. No se pudieron consultar las fuentes financieras: {error.message}</p></AnalysisFocusBoundary>;
+  if (error) return <AnalysisFocusBoundary contentKey="error"><p role="alert" className="text-body-sm text-muted-foreground">DSO, DPO y runway: N/D. No se pudieron consultar las fuentes financieras: {getErrorMessage(error)}</p></AnalysisFocusBoundary>;
   if (loading) return <AnalysisFocusBoundary contentKey="loading"><p role="status" className="text-body-sm text-muted-foreground">DSO, DPO y runway: N/D. Consultando las fuentes financieras.</p></AnalysisFocusBoundary>;
   if (!analysis) return <AnalysisFocusBoundary contentKey="empty"><p role="status" className="text-body-sm text-muted-foreground">DSO, DPO y runway: N/D. {ANALYSIS_DATA_REQUIRED}</p></AnalysisFocusBoundary>;
   const contentKey = JSON.stringify([analysis.organizationId, analysis.selectedMonth, analysis.currentBalanceReference]);

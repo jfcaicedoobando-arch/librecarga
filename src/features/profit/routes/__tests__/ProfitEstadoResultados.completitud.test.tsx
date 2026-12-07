@@ -33,7 +33,7 @@ describe("EX01: missing exchange rates on the real EERR screen", () => {
       [{ embarque_id: 'ex01', concepto: 'Flete USD', monto: 100, moneda: 'USD' }]);
     vi.mocked(useEstadoResultados).mockReturnValue({
       organizationId: "org-test", mesActual: mes, mesesDisponibles: [mes], setMesKey: vi.fn(), irMesAnterior: vi.fn(), irMesSiguiente: vi.fn(),
-      puedeIrAtras: false, puedeIrAdelante: false, data, isLoading: false, isError: false, error: null,
+      puedeIrAtras: false, puedeIrAdelante: false, data, isLoading: false, isFetching: false, dataUpdatedAt: 0, isError: false, error: null,
       refetch: vi.fn(), fuente: "embarques", setFuente: vi.fn(),
     });
     render(<MemoryRouter><ProfitEstadoResultados /></MemoryRouter>);

@@ -6,7 +6,7 @@
  */
 import { useMemo } from "react";
 import { useParams } from "react-router";
-import { LoadingState } from "@/components/shared/states/LoadingState";
+import { DetailSkeleton } from "@/components/shared/skeletons";
 import { DetailNotFound } from "@/components/shared/DetailNotFound";
 import { FileX } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -37,7 +37,7 @@ export default function ProformaDetalle() {
   if (isLoading) {
     return (
       <PageContainer>
-        <LoadingState label="Cargando proforma…" />
+        <DetailSkeleton />
       </PageContainer>
     );
   }

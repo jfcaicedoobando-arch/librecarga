@@ -21,6 +21,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useResolverReaprobacion } from "@/features/cotizacion/hooks/useRevalidacionTarifa";
 import { recotizarCotizacion } from "@/features/cotizacion/services/versionado";
 import { notifyError } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import { usePermissions } from "@/hooks/shared";
 import { queryKeys } from "@/lib/query";
 
@@ -69,7 +70,7 @@ export function ReaprobacionTarifaBanner({ cotizacionId, estado, estadoCotizacio
       navigate(`/cotizaciones/${cotizacionId}/editar`);
     } catch (e) {
       notifyError(undefined, {
-        title: `No se pudo re-cotizar: ${(e as Error).message}`,
+        title: `No se pudo re-cotizar: ${getErrorMessage(e)}`,
         error: e as Error,
         method: "REVALIDACION_RECOTIZAR",
       });

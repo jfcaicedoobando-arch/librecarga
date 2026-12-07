@@ -54,7 +54,7 @@ export default function ActividadRowActions({ actividad }: Props) {
       <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={botonAccionesRef} size="icon" variant="ghost" className="h-8 w-8"
+            <Button ref={botonAccionesRef} size="icon" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8"
               disabled={completar.isPending || posponer.isPending}
               loading={completar.isPending || posponer.isPending}
               aria-label="Acciones de actividad">

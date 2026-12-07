@@ -50,7 +50,7 @@ export function CopiaContenedorRow({
             id={`num-${idx}`} value={copia.num_contenedor}
             aria-label={`Número de contenedor de la copia ${idx + 1}`}
             onChange={(e) => onChange("num_contenedor", e.target.value)}
-            placeholder="Número de contenedor" autoComplete="off" className="h-8"
+            placeholder="Ej. MSCU1234567" maxLength={11} autoComplete="off" className="h-8"
           />
         </div>
         <div className="space-y-1">

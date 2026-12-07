@@ -18,10 +18,12 @@ import { PulsoSection } from "@/features/dashboard/direccion/components/PulsoSec
 import { TipoCambioFallbackBanner } from "@/features/catalogos";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useDocumentTitle } from "@/hooks/shared";
+import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
+import { getErrorMessage } from "@/lib/errors";
 
 export default function DireccionDashboard() {
   useDocumentTitle("Panel");
-  const { data, isLoading, error, refetch } = useDireccionKpis();
+  const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useDireccionKpis();
   const totales = useDireccionTotales();
 
   return (
@@ -29,6 +31,7 @@ export default function DireccionDashboard() {
       <PageHeader
         title="Dashboard de dirección"
         description="¿Ganamos dinero, quién nos debe, y vamos según meta?"
+        actions={<FreshnessBadge updatedAt={dataUpdatedAt} onRefresh={() => void refetch()} isFetching={isFetching} />}
       />
 
       <TipoCambioFallbackBanner />
@@ -42,7 +45,7 @@ export default function DireccionDashboard() {
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>No se pudieron cargar los KPIs</AlertTitle>
           <AlertDescription className="space-y-3">
-            <p>{(error as Error).message}</p>
+            <p>{getErrorMessage(error)}</p>
             <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={() => { void refetch(); }}>
               Reintentar
             </Button>

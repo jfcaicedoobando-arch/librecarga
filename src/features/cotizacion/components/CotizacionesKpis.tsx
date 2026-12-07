@@ -1,7 +1,7 @@
 import { TrendingUp, CheckCircle, XCircle, BarChart3 } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { LoadingState } from "@/components/shared/states/LoadingState";
+import { KpiGridSkeleton } from "@/components/shared/skeletons";
 import type { SegmentoCotizacion } from "@/features/cotizacion/hooks/useCotizacionesPageController";
 
 interface Props {
@@ -59,6 +59,6 @@ export function CotizacionesIndicadores({ kpis, segmento, isError, isFetching, o
       />
     );
   }
-  if (!kpis) return <LoadingState label="Cargando indicadores de cotizaciones…" minHeight="min-h-24" />;
+  if (!kpis) return <KpiGridSkeleton count={4} heightClass="h-24" desktopCols={4} />;
   return <CotizacionesKpis {...kpis} segmento={segmento} />;
 }

@@ -45,9 +45,9 @@ export function PropiedadAdminFila({ prop, anterior, siguiente }: Props) {
           Obligatoria
         </label>
         <div className="ml-auto flex items-center gap-1">
-          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Subir" disabled={!anterior || ocupado}
+          <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8" aria-label="Subir" disabled={!anterior || ocupado}
             onClick={() => anterior && intercambiar(anterior)}><ArrowUp className="size-4" /></Button>
-          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Bajar" disabled={!siguiente || ocupado}
+          <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8" aria-label="Bajar" disabled={!siguiente || ocupado}
             onClick={() => siguiente && intercambiar(siguiente)}><ArrowDown className="size-4" /></Button>
           <Button size="sm" variant="ghost" disabled={ocupado}
             onClick={() => actualizar.mutate({ id: prop.id, cambio: { archivada: !prop.archivada } })}>

@@ -63,7 +63,7 @@ function motivoTracking(
   if (!carrier.esMaritimo) return "Consulta el sitio de la aerolínea con este MAWB.";
   if (!carrier.carrier) return "Captura la naviera en Resumen para habilitar el enlace.";
   if (isLoading) return "Consultando el enlace de tracking de la naviera…";
-  if (isError) return "No se pudo consultar el enlace de tracking. Actualiza la página para reintentar.";
+  if (isError) return "No se pudo consultar el enlace de tracking.";
   return "La naviera no tiene un enlace de tracking configurado. Pídele al administrador que lo agregue en Configuración › Navieras.";
 }
 
@@ -94,7 +94,7 @@ function AbrirTracking({ esMaritimo, trackingUrl, carrier, motivoId }: {
 }
 
 export function TrackingNavieraActions(props: Props) {
-  const { data: navieras = [], isLoading, isError } = useNavieras();
+  const { data: navieras = [], isLoading, isError, refetch, isFetching } = useNavieras();
   const [copied, setCopied] = useState(false);
   const motivoId = useId();
 
@@ -159,9 +159,14 @@ export function TrackingNavieraActions(props: Props) {
             <AbrirTracking esMaritimo={esMaritimo} trackingUrl={trackingUrl} carrier={carrier} motivoId={motivoId} />
           </div>
         </div>
-        {!trackingUrl && <p id={motivoId} className="text-body-sm text-muted-foreground">
-          {motivoTracking(info, { isLoading, isError })}
-        </p>}
+        {!trackingUrl && <div id={motivoId} className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
+          <span>{motivoTracking(info, { isLoading, isError })}</span>
+          {isError && (
+            <Button size="sm" variant="outline" className="min-h-11 sm:min-h-8" disabled={isFetching} onClick={() => void refetch()}>
+              Reintentar
+            </Button>
+          )}
+        </div>}
         <p className="flex items-start gap-1.5 text-body-sm text-muted-foreground">
           <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>

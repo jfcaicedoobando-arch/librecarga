@@ -103,7 +103,7 @@ export default function SeccionMercanciaAerea({ msdsFile, setMsdsFile }: Props) 
                       <span className="block px-2 text-right tabular-nums">{dim.peso_volumetrico_kg.toFixed(2)}</span>
                     </TableCell>
                     <TableCell>
-                      <Button type="button" variant="ghost" size="icon" onClick={() => eliminarFila(i)} disabled={dimensiones.length <= 1} className="h-8 w-8" aria-label={`Eliminar fila ${i + 1}`}>
+                      <Button type="button" variant="ghost" size="icon" onClick={() => eliminarFila(i)} disabled={dimensiones.length <= 1} className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Eliminar fila ${i + 1}`}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </TableCell>

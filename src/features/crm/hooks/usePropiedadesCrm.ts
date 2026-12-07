@@ -4,6 +4,7 @@ import { crm } from "../queryKeys";
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import {
   actualizarPropiedad, archivarOpcion, crearOpcion, crearPropiedad, fetchPropiedades, renombrarOpcion,
   type CambioPropiedad, type NuevaPropiedad, type ObjetoCrm, type OpcionCrm,
@@ -26,7 +27,7 @@ function useMutacion<V>(fn: (v: V) => Promise<void>, ok: string) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () => { if (ok) notifySuccess(undefined, { title: ok }); void qc.invalidateQueries({ queryKey: BASE }); void qc.invalidateQueries({ queryKey: crm.scoring.all }); },
-    onError: (error: Error, variables) => notifyError(undefined, { title: "No se pudo guardar la propiedad", description: error.message,
+    onError: (error: Error, variables) => notifyError(undefined, { title: "No se pudo guardar la propiedad", description: getErrorMessage(error),
       error, method: "CRM_PROPIEDADES_MUTACION", context: { variables } }),
   });
 }
@@ -71,7 +72,7 @@ export function useGuardarValorCrm(registroId: string) {
     },
     onError: (error: Error) => {
       if (error instanceof ConflictoValorCrm) void qc.invalidateQueries({ queryKey: valoresKey });
-      notifyError(undefined, { title: "No se pudo guardar la propiedad", description: error.message,
+      notifyError(undefined, { title: "No se pudo guardar la propiedad", description: getErrorMessage(error),
         error, method: "CRM_PROPIEDADES_MUTACION" });
     },
   });
