@@ -44,7 +44,7 @@ export function ActualizarEtaForm({ etaActual, isPending, onSubmit, onCancel, on
   const { control, handleSubmit, formState: { errors, isValid, isDirty } } = useForm<EtaForm>({
     resolver: zodResolver(schema),
     defaultValues: { fecha: etaActualIso, fuente: "" },
-    mode: "onTouched",
+    mode: "onChange",
   });
   useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
 
