@@ -15121,6 +15121,7 @@ export type Database = {
         Returns: {
           categoria: Database["public"]["Enums"]["categoria_proveedor"]
           contacto: string
+          estado_alta: string
           id: string
           moneda_preferida: Database["public"]["Enums"]["moneda"]
           monto_pendiente: number
