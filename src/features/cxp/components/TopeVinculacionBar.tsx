@@ -36,7 +36,7 @@ export function TopeVinculacionBar({ resultado, subtotal, moneda, errorMoneda }:
       }
     >
       <div
-        className={`flex flex-wrap items-center gap-2 font-medium ${
+        className={`flex flex-wrap items-center gap-2 font-medium tabular-nums ${
           excede ? "text-destructive" : "text-success"
         }`}
       >

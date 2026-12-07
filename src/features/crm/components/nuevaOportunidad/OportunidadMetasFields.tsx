@@ -49,8 +49,9 @@ export default function OportunidadMetasFields({ form, set, margenBloqueado = fa
         )}
       </div>
       <div className="sm:col-span-2 space-y-1">
-        <Label>Compromiso con el cliente</Label>
+        <Label htmlFor="op-compromiso-nota">Compromiso con el cliente</Label>
         <Textarea
+          id="op-compromiso-nota"
           rows={2}
           value={form.compromiso_nota}
           onChange={(e) => set("compromiso_nota", e.target.value)}
@@ -58,8 +59,9 @@ export default function OportunidadMetasFields({ form, set, margenBloqueado = fa
         />
       </div>
       <div className="sm:col-span-2 space-y-1">
-        <Label>Riesgos / objeciones</Label>
+        <Label htmlFor="op-riesgos-objeciones">Riesgos / objeciones</Label>
         <Textarea
+          id="op-riesgos-objeciones"
           rows={2}
           value={form.riesgos_objeciones}
           onChange={(e) => set("riesgos_objeciones", e.target.value)}

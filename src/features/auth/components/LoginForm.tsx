@@ -83,7 +83,9 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
         <Input
           ref={emailRef}
           id="email"
+          name="email"
           type="email"
+          spellCheck={false}
           placeholder="usuario@empresa.com"
           value={email}
           onChange={(e) => { setEmail(e.target.value); onEmailChange?.(e.target.value); if (loginError) setLoginError(null); }}
@@ -104,6 +106,7 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
           <Input
             ref={passwordRef}
             id="password"
+            name="password"
             type={showPwd ? "text" : "password"}
             placeholder="Tu contraseña"
             value={password}

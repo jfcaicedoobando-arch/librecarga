@@ -4,6 +4,7 @@
  * Accesibilidad/teclado (v13.551.0): usa `FormDialogShell` con `<form>` real,
  * por lo que Enter en el campo de fecha confirma la programación.
  */
+import { useEffect, useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -33,6 +34,12 @@ const FORM_ID = "form-programar-pago";
 export function ProgramarPagoDialog({
   open, onOpenChange, cantidad, fechaProgramada, onFechaChange, isRunning, progreso, fallos = [], onConfirmar,
 }: Props) {
+  const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    if (!open) setTouched(false);
+  }, [open]);
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isRunning || !fechaProgramada || !cantidad) return;
@@ -43,6 +50,7 @@ export function ProgramarPagoDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={touched}
       busy={isRunning}
       icon={CalendarClock}
       title="Programar pago"
@@ -69,7 +77,7 @@ export function ProgramarPagoDialog({
           id="programar-fecha"
           disabled={isRunning}
           value={fechaProgramada}
-          onChange={(v) => v && onFechaChange(v)}
+          onChange={(v) => { if (v) { setTouched(true); onFechaChange(v); } }}
           className="w-full"
         />
       </div>

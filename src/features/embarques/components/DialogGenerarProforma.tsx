@@ -35,11 +35,14 @@ export function DialogGenerarProforma({ open, onOpenChange, embarque, conceptosP
   );
 
   const isSeleccion = c.paso === 'seleccion';
+  const isDirty = !c.creada && (c.notas.trim() !== initialNotas.trim() || c.seleccionados.size > 0);
 
   return (
     <FormDialogShell
       open={open}
       onOpenChange={(v) => { if (!c.isPending) onOpenChange(v); }}
+      isDirty={isDirty}
+      busy={c.isPending}
       icon={FileSpreadsheet}
       title={isSeleccion ? "Generar Proforma" : "Confirmar Proforma"}
       description={

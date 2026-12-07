@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,10 +56,14 @@ export default function DialogConvertirProspecto({
   open, onOpenChange, clienteForm, setClienteForm, onConvertir, isPending,
 }: Props) {
   const [intentado, setIntentado] = useState(false);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => { if (!open) { setTouched(false); setIntentado(false); } }, [open]);
   const errores: ErroresClienteConversion = validarClienteConversion(clienteForm);
   const err = (campo: keyof ClienteFormData) => (intentado ? errores[campo] : undefined);
-  const set = (campo: keyof ClienteFormData) => (v: string) =>
+  const set = (campo: keyof ClienteFormData) => (v: string) => {
+    setTouched(true);
     setClienteForm((p) => ({ ...p, [campo]: v }));
+  };
 
   const intentarConvertir = () => {
     setIntentado(true);
@@ -72,6 +76,7 @@ export default function DialogConvertirProspecto({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={touched}
       icon={UserCheck}
       title="Convertir prospecto a cliente"
       description="Da de alta al cliente con sus datos fiscales completos para poder facturar y crear el embarque."
@@ -109,7 +114,7 @@ export default function DialogConvertirProspecto({
         <Campo id="conv-estado" label="Estado" required={false} value={clienteForm.estado} onChange={set("estado")} />
         <ClienteFiscalSelects
           form={clienteForm}
-          onChange={(campo, valor) => setClienteForm((p) => ({ ...p, [campo]: valor }))}
+          onChange={(campo, valor) => { setTouched(true); setClienteForm((p) => ({ ...p, [campo]: valor })); }}
         />
         {intentado && (
           <div className="md:col-span-2 space-y-1">

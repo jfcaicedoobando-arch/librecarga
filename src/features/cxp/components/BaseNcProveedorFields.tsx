@@ -11,7 +11,7 @@ export function BaseNcProveedorFields({ subtotal, monto, onChange }: {
   return (
     <div className="space-y-1.5 mt-3">
       <Label htmlFor="nc-subtotal">Base sin impuestos *</Label>
-      <Input id="nc-subtotal" type="number" min="0" step="0.01" value={subtotal}
+      <Input id="nc-subtotal" name="subtotal" type="number" inputMode="decimal" min="0" step="0.01" value={subtotal}
         onChange={(event) => onChange(event.target.value)} placeholder="Base neta después de descuentos" />
       <p className="text-label text-muted-foreground">
         Monto es el total que reduce la deuda. Esta base revierte el gasto sin IVA/IEPS ni retenciones;

@@ -63,6 +63,8 @@ export function OnboardingForm({
         <Label htmlFor="onb-rfc">RFC de la organización</Label>
         <Input
           id="onb-rfc"
+          name="rfc"
+          spellCheck={false}
           aria-invalid={campoError === "rfc" || undefined}
           aria-describedby={campoError === "rfc" ? "onb-rfc-ayuda onb-error" : "onb-rfc-ayuda"}
           value={rfc}
@@ -82,6 +84,7 @@ export function OnboardingForm({
         </Label>
         <Textarea
           id="onb-direccion"
+          name="direccion"
           aria-invalid={campoError === "direccion" || undefined}
           aria-describedby={campoError === "direccion" ? "onb-error" : undefined}
           value={direccion}

@@ -58,7 +58,7 @@ function ColumnaTotal({ titulo, count, total, cardClass, badgeClass, icon, empty
         </div>
         <Badge className={`ml-auto ${badgeClass}`}>{count}</Badge>
       </div>
-      {!ocultarImportes && <div className="text-body space-y-0.5">
+      {!ocultarImportes && <div className="text-body space-y-0.5 tabular-nums">
         {total.totalMxn > 0 && (
           <div className="flex justify-between"><span className="text-muted-foreground">MXN:</span><span className="font-semibold">{formatCurrency(total.totalMxn, "MXN")}</span></div>
         )}

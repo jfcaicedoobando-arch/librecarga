@@ -66,9 +66,12 @@ export default function TabCompras() {
             error={valido ? undefined : "Captura un monto mayor o igual a cero."}
           >
             <Input
+              name="umbralAprobacion"
               type="number"
+              inputMode="numeric"
               min={0}
               step={1000}
+              aria-invalid={!valido || undefined}
               value={captura}
               onChange={(e) => setCaptura(e.target.value)}
               className="w-40"

@@ -67,7 +67,7 @@ export function BloqueVinculacion({
           <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
             <PopoverTrigger asChild>
               <Button variant="outline" role="combobox" aria-expanded={comboboxOpen} className="w-full justify-between font-normal text-muted-foreground">
-                Buscar cotización aceptada...
+                Buscar cotización aceptada…
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -145,7 +145,7 @@ export function BloqueVinculacion({
                 <Popover open={expedienteComboOpen} onOpenChange={setExpedienteComboOpen}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" aria-expanded={expedienteComboOpen} className="w-full justify-between font-normal text-muted-foreground">
-                      Buscar expediente...
+                      Buscar expediente…
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>

@@ -76,10 +76,13 @@ export default function TabComercial() {
             error={error}
           >
             <Input
+              name="metaFacturacion"
               type="number"
+              inputMode="numeric"
               min={1}
               step={50000}
               placeholder="Ej. 5500000"
+              aria-invalid={Boolean(error) || undefined}
               value={captura}
               onChange={(e) => setCaptura(e.target.value)}
               className="w-48 tabular-nums"

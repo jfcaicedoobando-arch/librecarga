@@ -12,25 +12,15 @@ import { defineColumns } from "@/components/shared/DataTable";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import type { CarteraRow } from "./carteraColumns.types";
 
-/** Evita el doble toggle cuando el clic ya cayó sobre el propio checkbox. */
-function esClickEnCheckbox(target: EventTarget | null): boolean {
-  return target instanceof Element && !!target.closest('[role="checkbox"]');
-}
-
 export function buildCarteraSelectionColumns() {
   return defineColumns<CarteraRow>([
     {
       id: "selection",
       header: ({ table }) => (
-        <div
+        <label
           className="flex h-9 w-full cursor-pointer items-center justify-center"
           data-no-row-nav
-          onClick={(e) => {
-            e.stopPropagation();
-            if (esClickEnCheckbox(e.target)) return;
-            table.toggleAllPageRowsSelected(!table.getIsAllPageRowsSelected());
-          }}
-          role="presentation"
+          onClick={(e) => e.stopPropagation()}
         >
           <Checkbox
             checked={
@@ -43,18 +33,13 @@ export function buildCarteraSelectionColumns() {
             onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
             aria-label="Seleccionar todas"
           />
-        </div>
+        </label>
       ),
       cell: ({ row }) => (
-        <div
+        <label
           className="flex h-9 w-full cursor-pointer items-center justify-center"
           data-no-row-nav
-          onClick={(e) => {
-            e.stopPropagation();
-            if (esClickEnCheckbox(e.target)) return;
-            if (row.getCanSelect()) row.toggleSelected(!row.getIsSelected());
-          }}
-          role="presentation"
+          onClick={(e) => e.stopPropagation()}
         >
           <Hint label={errorCobroPuePrevio(row.original)}>
             <span
@@ -70,7 +55,7 @@ export function buildCarteraSelectionColumns() {
               />
             </span>
           </Hint>
-        </div>
+        </label>
       ),
       enableSorting: false,
       enableHiding: false,

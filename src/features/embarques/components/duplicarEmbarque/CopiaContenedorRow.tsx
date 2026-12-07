@@ -73,22 +73,25 @@ export function CopiaContenedorRow({
           </Select>
         </div>
         <div className="space-y-1">
-          <Label size="sm">Peso (kg)</Label>
+          <Label size="sm" htmlFor={`peso-${idx}`}>Peso (kg)</Label>
           <NumericInput
+            id={`peso-${idx}`}
             value={copia.peso_kg} onChange={(n) => onChange("peso_kg", n)}
             decimals aria-label={`Peso en kilogramos de la copia ${idx + 1}`}
           />
         </div>
         <div className="space-y-1">
-          <Label size="sm">Volumen (m³)</Label>
+          <Label size="sm" htmlFor={`vol-${idx}`}>Volumen (m³)</Label>
           <NumericInput
+            id={`vol-${idx}`}
             value={copia.volumen_m3} onChange={(n) => onChange("volumen_m3", n)}
             decimals aria-label={`Volumen en metros cúbicos de la copia ${idx + 1}`}
           />
         </div>
         <div className="space-y-1">
-          <Label size="sm">Piezas</Label>
+          <Label size="sm" htmlFor={`piezas-${idx}`}>Piezas</Label>
           <NumericInput
+            id={`piezas-${idx}`}
             value={copia.piezas} onChange={(n) => onChange("piezas", n)}
             aria-label={`Piezas de la copia ${idx + 1}`}
           />

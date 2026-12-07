@@ -64,8 +64,8 @@ export default function ActividadCamposFormulario({
         )}
       </div>
       <div className="space-y-1">
-        <Label>Descripción</Label>
-        <Textarea rows={3} value={desc} onChange={(e) => onDesc(e.target.value)} />
+        <Label htmlFor="nueva-actividad-descripcion">Descripción</Label>
+        <Textarea id="nueva-actividad-descripcion" rows={3} value={desc} onChange={(e) => onDesc(e.target.value)} />
       </div>
     </>
   );

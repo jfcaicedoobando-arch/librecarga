@@ -31,7 +31,7 @@ export function GrupoCostosProveedorResumen({ resumen, subtotales, conAjuste, si
                 )}
               </span>
             </TooltipTrigger>
-            <TooltipContent className="text-body-sm">
+            <TooltipContent className="text-body-sm tabular-nums">
               <div>Cotizado: {formatCurrency(subtotales.find((s) => s.moneda === moneda)?.cotizado ?? 0, moneda)}</div>
               <div>Facturado: {formatCurrency(subtotales.find((s) => s.moneda === moneda)?.facturado ?? 0, moneda)}</div>
               <div className="mt-1">{d.detalle}</div>

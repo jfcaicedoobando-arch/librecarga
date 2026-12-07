@@ -11,7 +11,7 @@ export type EstadoProximas = "listo" | "cargando" | "error";
 export function formatProx(prox: ProximaActividad | undefined, estado: EstadoProximas = "listo"): string {
   if (!prox) return {
     listo: "Sin próxima acción",
-    cargando: "Cargando próxima actividad...",
+    cargando: "Cargando próxima actividad…",
     error: "Próxima actividad no disponible",
   }[estado];
   if (!prox.fecha_programada) return prox.asunto;

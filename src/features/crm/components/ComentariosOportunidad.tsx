@@ -5,6 +5,7 @@ import { useState } from "react";
 import { MessageSquare, Send } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { crmToast } from "@/features/crm/lib/crmToast";
 import { formatRelativo } from "@/lib/date/relativo";
@@ -45,7 +46,9 @@ export default function ComentariosOportunidad({ oportunidadId, canEdit }: Props
       <CardContent className="space-y-3">
         {canEdit && (
           <div className="space-y-2">
+            <Label htmlFor="comentario-oportunidad-texto" className="sr-only">Comentario interno</Label>
             <Textarea
+              id="comentario-oportunidad-texto"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Escribe una nota interna (visible para el equipo)…"

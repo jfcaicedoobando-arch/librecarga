@@ -83,8 +83,9 @@ export function DemoraMobileCard({
 
       <div className="flex items-end justify-between gap-3">
         <div className="space-y-1">
-          <Label className="text-label text-muted-foreground">Días libres</Label>
+          <Label htmlFor={`demora-dias-libres-${row.id}`} className="text-label text-muted-foreground">Días libres</Label>
           <Input
+            id={`demora-dias-libres-${row.id}`}
             aria-label={`Días libres, contenedor ${labelCont}`}
             type="number"
             min={0}

@@ -105,10 +105,32 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
     });
   };
 
+  const isDirty = reporte
+    ? f.nombre !== reporte.nombre
+      || f.objeto !== reporte.objeto
+      || f.medida !== reporte.medida
+      || f.agrupacion !== reporte.agrupacion
+      || f.tipoGrafica !== reporte.tipo_grafica
+      || f.desde !== (reporte.filtro.desde ?? "")
+      || f.hasta !== (reporte.filtro.hasta ?? "")
+      || f.etapaId !== (reporte.filtro.etapaId ?? "todas")
+      || f.vendedor !== (reporte.filtro.vendedor ?? "")
+    : f.nombre.trim() !== ""
+      || f.objeto !== VACIO.objeto
+      || f.medida !== VACIO.medida
+      || f.agrupacion !== VACIO.agrupacion
+      || f.tipoGrafica !== VACIO.tipoGrafica
+      || f.desde !== ""
+      || f.hasta !== ""
+      || f.etapaId !== VACIO.etapaId
+      || f.vendedor.trim() !== "";
+
   return (
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={isDirty}
+      busy={guardando}
       icon={BarChart3}
       title={reporte ? "Editar reporte" : "Nuevo reporte"}
       description="Elige qué medir, cómo agruparlo y en qué gráfica verlo."

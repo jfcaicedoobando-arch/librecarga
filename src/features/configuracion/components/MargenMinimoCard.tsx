@@ -38,7 +38,9 @@ export default function MargenMinimoCard() {
       <CardContent className="flex flex-wrap items-end gap-4">
         <FormField label="Margen mínimo (%)" hint="Valor por defecto: 8%" error={error}>
           <Input
-            type="number" min={0} max={100} step={0.5} className="w-28"
+            name="margenMinimo"
+            type="number" inputMode="decimal" min={0} max={100} step={0.5} className="w-28"
+            aria-invalid={Boolean(error) || undefined}
             value={valor} disabled={!puedeEditar}
             onChange={(e) => setValor(e.target.value)}
           />

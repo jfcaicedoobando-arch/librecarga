@@ -30,7 +30,7 @@ export function CancelarRepInfoSummary({ pago, labelRep }: { pago: PagoRepInfo; 
       </div>
       <div className="flex justify-between gap-2">
         <span className="text-muted-foreground">Monto</span>
-        <span className="font-medium">{formatCurrency(Number(pago.monto), pago.moneda)}</span>
+        <span className="font-medium tabular-nums">{formatCurrency(Number(pago.monto), pago.moneda)}</span>
       </div>
     </div>
   );

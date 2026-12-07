@@ -65,7 +65,7 @@ function Paso({ numero, titulo, detalle, estado, icon: Icon }: PasoProps) {
     vacio: {
       circle: "bg-muted text-muted-foreground border-border",
       title: "text-muted-foreground",
-      detail: "text-muted-foreground/70",
+      detail: "text-muted-foreground",
     },
     activo: {
       circle: "bg-info/15 [color:hsl(var(--info))] border-info/40",

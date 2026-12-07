@@ -45,6 +45,8 @@ export function MarcarCapturadaDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={Boolean(facturaId)}
+      busy={pendiente}
       icon={CheckCircle2}
       title="Marcar documento como capturado"
       description={

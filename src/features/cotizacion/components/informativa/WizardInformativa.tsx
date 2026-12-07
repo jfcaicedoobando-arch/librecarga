@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { getErrorMessage } from "@/lib/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
@@ -136,7 +137,9 @@ export default function WizardInformativa() {
       <Card>
         <CardHeader><CardTitle>Notas y condiciones</CardTitle></CardHeader>
         <CardContent>
+          <Label htmlFor="wizard-informativa-notas" className="sr-only">Notas y condiciones</Label>
           <Textarea
+            id="wizard-informativa-notas"
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
             placeholder="Condiciones generales, vigencia de tipo de cambio, exclusiones, etc."

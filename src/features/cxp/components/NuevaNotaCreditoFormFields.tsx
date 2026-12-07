@@ -95,7 +95,7 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
           <div className="space-y-1.5">
             <Label htmlFor="nc-folio">Folio NC *</Label>
-            <Input id="nc-folio" value={folio} onChange={(e) => onFolioChange(e.target.value)} placeholder="NC-001" />
+            <Input id="nc-folio" name="folio" spellCheck={false} value={folio} onChange={(e) => onFolioChange(e.target.value)} placeholder="NC-001" />
           </div>
           <FormField label="Fecha" required htmlFor="nc-fecha">
             <DatePickerMx value={fecha} onChange={onFechaChange} className="w-full" aria-required />
@@ -105,7 +105,7 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
           <div className="space-y-1.5">
             <Label htmlFor="nc-monto">Monto *</Label>
             <Input
-              id="nc-monto" type="number" step="0.01" min="0.01"
+              id="nc-monto" name="monto" type="number" inputMode="decimal" step="0.01" min="0.01"
               max={moneda === monedaFactura ? saldoFactura : undefined}
               value={monto} onChange={(e) => onMontoChange(e.target.value)} placeholder="0.00"
             />
@@ -128,7 +128,7 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
           <div className="space-y-1.5 mt-3">
             <Label htmlFor="nc-tc">Tipo de cambio (MXN por 1 {monedaExtranjera})</Label>
             <Input
-              id="nc-tc" type="text" inputMode="decimal"
+              id="nc-tc" name="tipoCambio" type="text" inputMode="decimal" spellCheck={false}
               value={tipoCambio} onChange={(e) => onTipoCambioChange(e.target.value)}
               placeholder="Ej. 18.5000"
             />
@@ -147,7 +147,7 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
         </FormField>
         <div className="space-y-1.5 mt-3">
           <Label htmlFor="nc-desc">Descripción</Label>
-          <Textarea id="nc-desc" value={descripcion} onChange={(e) => onDescripcionChange(e.target.value)} rows={3} />
+          <Textarea id="nc-desc" name="descripcion" value={descripcion} onChange={(e) => onDescripcionChange(e.target.value)} rows={3} />
         </div>
       </div>
     </div>
