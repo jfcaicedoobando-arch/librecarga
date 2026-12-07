@@ -18,3 +18,5 @@ project_id = "eorqadkulqtneqjbsblk"
     verify_jwt = false
   [functions.sentry-tunnel]
     verify_jwt = false
+  [functions.tracking-public]
+    verify_jwt = false

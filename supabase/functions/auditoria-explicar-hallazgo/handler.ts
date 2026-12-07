@@ -13,7 +13,7 @@
  */
 import { handlePreflightStrict, buildCors } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
-import { authenticate } from "../_shared/auth.ts";
+import { authenticate, authorizeOrgRole, ROLES_AUDITORIA_IA } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { initSentryEdge, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
 import {
@@ -112,19 +112,13 @@ async function authorizeEmbarque(
   adminClient: ReturnType<typeof authenticate> extends Promise<infer A> ? (A extends { adminClient: infer C } ? C : never) : never,
   userId: string,
   embarqueId: string,
-): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+): Promise<{ ok: true; organizationId: string } | { ok: false; status: number; message: string }> {
   const { data: emb } = await adminClient
     .from("embarques").select("organization_id").eq("id", embarqueId).is("deleted_at", null).maybeSingle();
   if (!emb?.organization_id) return { ok: false, status: 404, message: "Embarque no encontrado" };
 
-  const { data: membership } = await adminClient
-    .from("organization_members").select("organization_id")
-    .eq("user_id", userId).eq("organization_id", emb.organization_id).maybeSingle();
-  if (membership) return { ok: true };
-
-  const { data: superRole } = await adminClient
-    .from("user_roles").select("role").eq("user_id", userId).eq("role", "super_admin").maybeSingle();
-  if (superRole) return { ok: true };
+  const allowed = await authorizeOrgRole(adminClient, userId, emb.organization_id, ROLES_AUDITORIA_IA);
+  if (allowed) return { ok: true, organizationId: emb.organization_id };
 
   return { ok: false, status: 403, message: "No autorizado para este embarque" };
 }
@@ -159,6 +153,29 @@ async function processRequest(req: Request, cors: Record<string, string>, log: R
 
   const authz = await authorizeEmbarque(auth.adminClient, auth.userId, body.embarque_id);
   if (!authz.ok) return errorResponse(authz.message, authz.status, cors);
+
+  const { data: rl, error: rlErr } = await auth.adminClient.rpc("check_ratelimit", {
+    p_key: `auditoria-explicar-hallazgo:user:${auth.userId}`,
+    p_window_seconds: 60,
+    p_max: 10,
+  });
+  if (rlErr) {
+    await captureEdgeException(new Error(`check_ratelimit failed: ${rlErr.message}`), {
+      fn: "auditoria-explicar-hallazgo",
+      status_code: 503,
+    });
+    return jsonResponse({ error: "rate_limit_unavailable", code: "rate_limit_unavailable" }, 503, {
+      ...cors,
+      "Retry-After": "30",
+    });
+  }
+  const rlRes = rl as { ok?: boolean; retry_after?: number } | null;
+  if (rlRes?.ok === false) {
+    return jsonResponse({ error: "rate_limited", code: "rate_limited" }, 429, {
+      ...cors,
+      "Retry-After": String(rlRes.retry_after ?? 60),
+    });
+  }
 
   const ctx = await buildContexto(auth.adminClient, body.embarque_id);
   if (!ctx) return errorResponse("No se pudo cargar el contexto", 404, cors);

@@ -3,6 +3,7 @@ import { wrapEdgeHandler, captureEdgeException } from '../_shared/sentry.ts';
 import { buildCors, handlePreflightStrict } from '../_shared/cors.ts';
 import { enviarEmailPlantilla } from '../_shared/enviarEmailPlantilla.ts';
 import { jsonResponse } from '../_shared/response.ts';
+import { authorizeOrgRole, ROLES_ESCRITURA_PROFORMAS } from '../_shared/auth.ts';
 import { destinatariosAjenos } from './destinatarios.ts';
 
 const APP_URL = Deno.env.get('APP_PUBLIC_URL') ?? 'https://elogistix.lovable.app';
@@ -150,6 +151,16 @@ async function procesar(
   if (!validada.entrada) return responder({ error: validada.error }, 400);
 
   const { proformaId, intento, entrada } = validada;
+  const { data: profOrg, error: profErr } = await admin
+    .from('proformas')
+    .select('organization_id')
+    .eq('id', proformaId)
+    .maybeSingle();
+  if (profErr) throw profErr;
+  if (profOrg?.organization_id) {
+    const autorizado = await authorizeOrgRole(admin, usuarioId, profOrg.organization_id, ROLES_ESCRITURA_PROFORMAS);
+    if (!autorizado) return responder({ error: 'No tienes permiso para enviar esta proforma' }, 403);
+  }
   const ajenos = await destinatariosAjenos(admin, proformaId, usuarioId, entrada.recipients.map((r) => r.email));
   if (ajenos) return responder(ajenos, 400);
   const reserva = crypto.randomUUID();

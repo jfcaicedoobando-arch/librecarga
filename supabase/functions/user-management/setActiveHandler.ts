@@ -8,6 +8,7 @@ import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import type { HandlerCtx, AdminAccess } from "./types.ts";
 import { mensajeSeguro } from "./errores.ts";
 import { esUuid } from "../_shared/uuid.ts";
+import { tieneVinculosOtrasOrgs } from "./deleteHandler.ts";
 
 /** ~100 años: equivalente a "sin fecha de fin". */
 const BAN_INDEFINIDO = "876000h";
@@ -18,16 +19,31 @@ async function comprobarDestinoOrganizacion(
   user_id: string,
 ): Promise<Response | null> {
   const { cors, log, callerId, adminClient } = ctx;
-  const { data: membresias } = await adminClient
+  const { data: membresias, error: memErr } = await adminClient
     .from("organization_members").select("organization_id").eq("user_id", user_id);
+  if (memErr) {
+    log.finish(500, "target_membership_lookup_failed", {
+      user_id: callerId, organization_id: orgId,
+      payload: { target_user_id: user_id, error: memErr.message },
+    });
+    return errorResponse(mensajeSeguro(null), 500, cors);
+  }
   const orgs = ((membresias ?? []) as Array<{ organization_id: string }>).map((m) => m.organization_id);
   if (!orgs.includes(orgId)) {
     log.finish(403, "cross_org_blocked", { user_id: callerId, payload: { target_user_id: user_id } });
     return errorResponse("El usuario no pertenece a tu organización", 403, cors);
   }
-  if (orgs.some((o) => o !== orgId)) {
-    log.finish(403, "multi_org_blocked", { user_id: callerId, payload: { target_user_id: user_id } });
-    return errorResponse("El usuario también pertenece a otra organización; usa «Quitar de la organización»", 403, cors);
+  try {
+    if (await tieneVinculosOtrasOrgs(adminClient, user_id, orgId)) {
+      log.finish(403, "multi_org_blocked", { user_id: callerId, payload: { target_user_id: user_id } });
+      return errorResponse("El usuario también pertenece a otra organización; usa «Quitar de la organización»", 403, cors);
+    }
+  } catch (error) {
+    log.finish(500, "target_multi_org_lookup_failed", {
+      user_id: callerId, organization_id: orgId,
+      payload: { target_user_id: user_id, error: error instanceof Error ? error.message : error },
+    });
+    return errorResponse(mensajeSeguro(null), 500, cors);
   }
   try {
     const { data: roles, error: rolesError } = await adminClient.from("user_roles").select("role").eq("user_id", user_id);

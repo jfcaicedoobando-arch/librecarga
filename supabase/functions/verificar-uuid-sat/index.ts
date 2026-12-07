@@ -17,7 +17,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { jsonResponse as _jsonResponse } from "../_shared/response.ts";
-import { authorizeOrgMembership } from "../_shared/auth.ts";
+import { authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
 import {
   buildSoapEnvelope,
   esExpresionInvalida,
@@ -271,8 +271,9 @@ async function processVerification(
 
   if (fErr || !fact) return json(cors, { error: "factura_not_found" }, 404);
   if (!fact.organization_id) return json(cors, { error: "factura_sin_organizacion" }, 422);
-  const allowed = await authorizeOrgMembership(admin, userId, fact.organization_id);
-  if (!allowed) return json(cors, { error: "forbidden" }, 403);
+  const allowed = await authorizeOrgRole(admin, userId, fact.organization_id, ROLES_VERIFICACION_SAT);
+  // Uniform 404 avoids a cross-tenant UUID existence oracle (403 vs 404).
+  if (!allowed) return json(cors, { error: "factura_not_found" }, 404);
   if (!fact.uuid_fiscal) return json(cors, { error: "uuid_fiscal_missing" }, 422);
   if (!fact.rfc_emisor) return json(cors, { error: "rfc_emisor_missing" }, 422);
   if (!fact.rfc_receptor) return json(cors, { error: "rfc_receptor_missing" }, 422);

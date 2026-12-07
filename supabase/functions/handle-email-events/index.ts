@@ -68,19 +68,30 @@ async function registrarResultado(
   }
 }
 
-const handler = createEmailWebhookHandler({
-  apiKey: Deno.env.get('LOVABLE_API_KEY')!,
-  on: {
-    'email.bounced': async (event) => {
-      await registrarResultado(event.data.recipient, 'bounce', event.event_id, event.data.message_id)
-    },
-    'email.complaint': async (event) => {
-      await registrarResultado(event.data.recipient, 'complaint', event.event_id, event.data.message_id)
-    },
-    'email.unsubscribed': async (event) => {
-      await registrarResultado(event.data.recipient, 'unsubscribe', event.event_id, event.data.message_id)
-    },
-  },
-})
+const apiKey = Deno.env.get('LOVABLE_API_KEY')
+const handler = apiKey
+  ? createEmailWebhookHandler({
+      apiKey,
+      on: {
+        'email.bounced': async (event) => {
+          await registrarResultado(event.data.recipient, 'bounce', event.event_id, event.data.message_id)
+        },
+        'email.complaint': async (event) => {
+          await registrarResultado(event.data.recipient, 'complaint', event.event_id, event.data.message_id)
+        },
+        'email.unsubscribed': async (event) => {
+          await registrarResultado(event.data.recipient, 'unsubscribe', event.event_id, event.data.message_id)
+        },
+      },
+    })
+  : null
 
-Deno.serve((req) => handler(req))
+Deno.serve((req) => {
+  if (!handler) {
+    return new Response(JSON.stringify({ error: 'Server configuration error' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+  return handler(req)
+})

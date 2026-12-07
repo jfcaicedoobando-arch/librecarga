@@ -112,20 +112,23 @@ Deno.test("notificar-respuesta-cotizacion: OPTIONS, GET 405, sin auth 401 y payl
   });
 });
 
-Deno.test("P3: dedupe por (cotización, estado) responde 200 deduplicated=true sin consultar operadores", async () => {
-  let operadoresConsultados = false;
+Deno.test("P3: dedupe por (cotización, estado) responde 200 deduplicated=true sin consultar cotizaciones", async () => {
+  let cotizacionConsultada = false;
   const rlKeys: string[] = [];
 
   await withMockedRuntime((url, init) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-portal" });
+    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") {
+      return jsonRes([{ user_id: "op-1", email: "op@org.com" }]);
+    }
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") {
       const body = JSON.parse(String(init?.body ?? "{}"));
       rlKeys.push(body.p_key);
       return jsonRes({ ok: false });
     }
-    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") {
-      operadoresConsultados = true;
-      return jsonRes([]);
+    if (url.pathname === "/rest/v1/cotizaciones") {
+      cotizacionConsultada = true;
+      return jsonRes(null);
     }
     throw new Error(`Unexpected fetch: ${url.href}`);
   }, async (handler) => {
@@ -137,24 +140,27 @@ Deno.test("P3: dedupe por (cotización, estado) responde 200 deduplicated=true s
     assertEquals(res.status, 200);
     assertEquals(await res.json(), { sent: 0, deduplicated: true });
     assertEquals(rlKeys, [`cotizacion-respuesta:${COT_ID}:Aceptada`]);
-    assertEquals(operadoresConsultados, false);
+    assertEquals(cotizacionConsultada, false);
   });
 });
 
-Deno.test("P3: tope por usuario responde 429 sin consultar operadores", async () => {
-  let operadoresConsultados = false;
+Deno.test("P3: tope por usuario responde 429 sin consultar cotizaciones", async () => {
+  let cotizacionConsultada = false;
   const rlKeys: string[] = [];
 
   await withMockedRuntime((url, init) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-portal" });
+    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") {
+      return jsonRes([{ user_id: "op-1", email: "op@org.com" }]);
+    }
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") {
       const body = JSON.parse(String(init?.body ?? "{}"));
       rlKeys.push(body.p_key);
       return jsonRes({ ok: body.p_key !== "cotizacion-respuesta:user:u-portal" });
     }
-    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") {
-      operadoresConsultados = true;
-      return jsonRes([]);
+    if (url.pathname === "/rest/v1/cotizaciones") {
+      cotizacionConsultada = true;
+      return jsonRes(null);
     }
     throw new Error(`Unexpected fetch: ${url.href}`);
   }, async (handler) => {
@@ -168,19 +174,19 @@ Deno.test("P3: tope por usuario responde 429 sin consultar operadores", async ()
       `cotizacion-respuesta:${COT_ID}:Rechazada`,
       "cotizacion-respuesta:user:u-portal",
     ]);
-    assertEquals(operadoresConsultados, false);
+    assertEquals(cotizacionConsultada, false);
   });
 });
 
-Deno.test("P3: fail-open cuando check_ratelimit falla continúa hacia get_operadores_para_cotizacion", async () => {
-  let operadoresConsultados = false;
+Deno.test("P3: sin operadores autorizados no consume ventana de rate limit", async () => {
+  let rateLimitConsultado = false;
 
   await withMockedRuntime((url) => {
-    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-portal" });
-    if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ message: "rpc missing" }, 500);
-    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") {
-      operadoresConsultados = true;
-      return jsonRes([]);
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-ajeno" });
+    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") return jsonRes([]);
+    if (url.pathname === "/rest/v1/rpc/check_ratelimit") {
+      rateLimitConsultado = true;
+      return jsonRes({ ok: true });
     }
     throw new Error(`Unexpected fetch: ${url.href}`);
   }, async (handler) => {
@@ -191,6 +197,31 @@ Deno.test("P3: fail-open cuando check_ratelimit falla continúa hacia get_operad
     }));
     assertEquals(res.status, 200);
     assertEquals(await res.json(), { sent: 0 });
-    assertEquals(operadoresConsultados, true);
+    assertEquals(rateLimitConsultado, false);
+  });
+});
+
+Deno.test("P3: fail-open cuando check_ratelimit falla continúa hacia cotizaciones", async () => {
+  let cotizacionConsultada = false;
+
+  await withMockedRuntime((url) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-portal" });
+    if (url.pathname === "/rest/v1/rpc/get_operadores_para_cotizacion") {
+      return jsonRes([{ user_id: "op-1", email: "op@org.com" }]);
+    }
+    if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ message: "rpc missing" }, 500);
+    if (url.pathname === "/rest/v1/cotizaciones") {
+      cotizacionConsultada = true;
+      return jsonRes(null);
+    }
+    throw new Error(`Unexpected fetch: ${url.href}`);
+  }, async (handler) => {
+    const res = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok" },
+      body: JSON.stringify({ cotizacion_id: COT_ID, estado: "Aceptada" }),
+    }));
+    assertEquals(res.status, 404);
+    assertEquals(cotizacionConsultada, true);
   });
 });

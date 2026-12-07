@@ -14,7 +14,7 @@ const TABLAS_MEMBRESIA_ORG = [
   "crm_brokers",
 ] as const;
 
-async function tieneVinculosOtrasOrgs(
+export async function tieneVinculosOtrasOrgs(
   adminClient: HandlerCtx["adminClient"],
   userId: string,
   orgId: string,
