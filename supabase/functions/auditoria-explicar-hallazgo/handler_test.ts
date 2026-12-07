@@ -1,30 +1,65 @@
 // @ts-nocheck — Deno runtime.
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
-function withEnv(vars: Record<string, string | undefined>, fn: () => Promise<void>) {
-  return async () => {
-    const prev = new Map<string, string | undefined>();
-    for (const [k, v] of Object.entries(vars)) {
-      prev.set(k, Deno.env.get(k));
-      if (v === undefined) Deno.env.delete(k);
-      else Deno.env.set(k, v);
-    }
-    try {
-      await fn();
-    } finally {
-      for (const [k, v] of prev.entries()) {
-        if (v === undefined) Deno.env.delete(k);
-        else Deno.env.set(k, v);
-      }
-    }
-  };
-}
-
 const ENV = {
   SUPABASE_URL: "https://mock.supabase.co",
   SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
+  SENTRY_DSN: undefined,
 };
+
+async function withMockedRuntime(
+  fetchHandler: (url: URL, init?: RequestInit) => Response | Promise<Response>,
+  fn: (handler: (req: Request) => Promise<Response>) => Promise<void>,
+) {
+  const originalFetch = globalThis.fetch;
+  const originalTimeout = globalThis.setTimeout;
+  const originalInterval = globalThis.setInterval;
+  const timeouts = new Set<ReturnType<typeof setTimeout>>();
+  const intervals = new Set<ReturnType<typeof setInterval>>();
+
+  globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
+    const id = originalTimeout(...args);
+    timeouts.add(id);
+    return id;
+  }) as typeof setTimeout;
+  globalThis.setInterval = ((...args: Parameters<typeof setInterval>) => {
+    const id = originalInterval(...args);
+    intervals.add(id);
+    return id;
+  }) as typeof setInterval;
+
+  const prev = new Map<string, string | undefined>();
+  for (const [k, v] of Object.entries(ENV)) {
+    prev.set(k, Deno.env.get(k));
+    if (v === undefined) Deno.env.delete(k);
+    else Deno.env.set(k, v);
+  }
+
+  globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    return await fetchHandler(url, init);
+  };
+
+  try {
+    const { handler } = await import("./handler.ts");
+    await fn(handler);
+  } finally {
+    await new Promise((r) => originalTimeout(r, 0));
+    for (const id of intervals) clearInterval(id);
+    for (const id of timeouts) clearTimeout(id);
+    globalThis.setTimeout = originalTimeout;
+    globalThis.setInterval = originalInterval;
+    globalThis.fetch = originalFetch;
+    for (const [k, v] of prev.entries()) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
+}
+
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 function makeRequest() {
   return new Request("https://mock.invalid/", {
@@ -38,69 +73,45 @@ function makeRequest() {
   });
 }
 
-Deno.test("auditoria-explicar-hallazgo: rol viewer recibe 403", withEnv(ENV, async () => {
-  const { handler } = await import("./handler.ts");
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = ((input: string | URL | Request) => {
-    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-    const jsonRes = (body: unknown, status = 200) =>
-      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+Deno.test("auditoria-explicar-hallazgo: rol viewer recibe 403", async () => {
+  await withMockedRuntime((url) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-1" });
     if (url.pathname === "/rest/v1/embarques") return jsonRes({ organization_id: "org-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes(null);
     if (url.pathname === "/rest/v1/organization_members") return jsonRes({ role: "viewer" });
     return jsonRes({ error: "unexpected" }, 500);
-  }) as typeof fetch;
-  try {
+  }, async (handler) => {
     const res = await handler(makeRequest());
     assertEquals(res.status, 403);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-}));
+  });
+});
 
-Deno.test("auditoria-explicar-hallazgo: check_ratelimit ok=false responde 429", withEnv(ENV, async () => {
-  const { handler } = await import("./handler.ts");
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = ((input: string | URL | Request) => {
-    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-    const jsonRes = (body: unknown, status = 200) =>
-      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+Deno.test("auditoria-explicar-hallazgo: check_ratelimit ok=false responde 429", async () => {
+  await withMockedRuntime((url) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-1" });
     if (url.pathname === "/rest/v1/embarques") return jsonRes({ organization_id: "org-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes(null);
     if (url.pathname === "/rest/v1/organization_members") return jsonRes({ role: "operador" });
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: false, retry_after: 42 });
     return jsonRes({ error: "unexpected" }, 500);
-  }) as typeof fetch;
-  try {
+  }, async (handler) => {
     const res = await handler(makeRequest());
     assertEquals(res.status, 429);
     assertEquals(res.headers.get("Retry-After"), "42");
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-}));
+  });
+});
 
-Deno.test("auditoria-explicar-hallazgo: check_ratelimit error falla cerrado con 503", withEnv(ENV, async () => {
-  const { handler } = await import("./handler.ts");
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = ((input: string | URL | Request) => {
-    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-    const jsonRes = (body: unknown, status = 200) =>
-      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+Deno.test("auditoria-explicar-hallazgo: check_ratelimit error falla cerrado con 503", async () => {
+  await withMockedRuntime((url) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-1" });
     if (url.pathname === "/rest/v1/embarques") return jsonRes({ organization_id: "org-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes(null);
     if (url.pathname === "/rest/v1/organization_members") return jsonRes({ role: "operador" });
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ message: "db error" }, 500);
     return jsonRes({ error: "unexpected" }, 500);
-  }) as typeof fetch;
-  try {
+  }, async (handler) => {
     const res = await handler(makeRequest());
     assertEquals(res.status, 503);
     assertEquals(res.headers.get("Retry-After"), "30");
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-}));
+  });
+});

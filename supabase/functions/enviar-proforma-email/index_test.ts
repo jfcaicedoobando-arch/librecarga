@@ -117,8 +117,25 @@ Deno.test("enviar-proforma-email: rol viewer en organization_members recibe 403"
   SUPABASE_URL: "https://mock.supabase.co",
   SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
+  SENTRY_DSN: undefined,
 }, async () => {
   const originalFetch = globalThis.fetch;
+  const originalTimeout = globalThis.setTimeout;
+  const originalInterval = globalThis.setInterval;
+  const timeouts = new Set<ReturnType<typeof setTimeout>>();
+  const intervals = new Set<ReturnType<typeof setInterval>>();
+
+  globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
+    const id = originalTimeout(...args);
+    timeouts.add(id);
+    return id;
+  }) as typeof setTimeout;
+  globalThis.setInterval = ((...args: Parameters<typeof setInterval>) => {
+    const id = originalInterval(...args);
+    intervals.add(id);
+    return id;
+  }) as typeof setInterval;
+
   globalThis.fetch = ((input: string | URL | Request) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const jsonRes = (body: unknown, status = 200) =>
@@ -142,6 +159,11 @@ Deno.test("enviar-proforma-email: rol viewer en organization_members recibe 403"
     assertEquals(res.status, 403);
     assertEquals((await res.json()).error, "No tienes permiso para enviar esta proforma");
   } finally {
+    await new Promise((r) => originalTimeout(r, 0));
+    for (const id of intervals) clearInterval(id);
+    for (const id of timeouts) clearTimeout(id);
+    globalThis.setTimeout = originalTimeout;
+    globalThis.setInterval = originalInterval;
     globalThis.fetch = originalFetch;
   }
 }));
