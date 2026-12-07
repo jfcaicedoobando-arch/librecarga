@@ -16,7 +16,7 @@ const Checkbox = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<t
     {...props}
   >
     <CheckboxPrimitive.Indicator className={cn("flex items-center justify-center text-current")}>
-      <Check className="h-4 w-4" />
+      <Check className="h-4 w-4" aria-hidden="true" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 );

@@ -25,6 +25,48 @@ import { usePruebaFacturapiAmbiente } from "../hooks/usePruebaFacturapiAmbiente"
 
 const PASOS = ["Ambiente", "API keys", "Probar"] as const;
 
+function renderPasoContenido(args: {
+  paso: number;
+  orgId: string;
+  ambiente: FacturapiAmbiente;
+  onAmbiente: (a: FacturapiAmbiente) => void;
+  sandboxLast4: string | null;
+  liveLast4: string | null;
+  resultado: ReturnType<typeof usePruebaFacturapiAmbiente>["resultado"];
+  probando: boolean;
+  onProbar: () => void;
+}) {
+  if (args.paso === 1) {
+    return (
+      <FormDialogSection flat title="Paso 1 · Ambiente">
+        <PasoAmbiente ambiente={args.ambiente} onChange={args.onAmbiente} />
+      </FormDialogSection>
+    );
+  }
+  if (args.paso === 2) {
+    return (
+      <FormDialogSection flat title="Paso 2 · API keys">
+        <PasoApiKeys
+          orgId={args.orgId}
+          ambiente={args.ambiente}
+          sandboxLast4={args.sandboxLast4}
+          liveLast4={args.liveLast4}
+        />
+      </FormDialogSection>
+    );
+  }
+  return (
+    <FormDialogSection flat title="Paso 3 · Probar conexión">
+      <PasoProbar
+        ambiente={args.ambiente}
+        resultado={args.resultado}
+        probando={args.probando}
+        onProbar={args.onProbar}
+      />
+    </FormDialogSection>
+  );
+}
+
 interface Props {
   orgId: string;
   open: boolean;
@@ -67,6 +109,8 @@ export default function FacturapiOnboardingWizard({ orgId, open, onOpenChange }:
   };
 
   const puedeAvanzar = paso === 1 || !!llaveActiva;
+  const ambienteInicial = (data?.ambiente as FacturapiAmbiente) ?? "sandbox";
+  const isDirty = paso > 1 || ambiente !== ambienteInicial;
 
   const footer = (
     <>
@@ -96,6 +140,7 @@ export default function FacturapiOnboardingWizard({ orgId, open, onOpenChange }:
       open={open}
       onOpenChange={onOpenChange}
       busy={upsert.isPending}
+      isDirty={isDirty}
       icon={Receipt}
       title="Conectar FacturApi"
       description="Vincula tu cuenta de FacturApi en 3 pasos para empezar a timbrar CFDI 4.0."
@@ -103,31 +148,17 @@ export default function FacturapiOnboardingWizard({ orgId, open, onOpenChange }:
       stepper={{ step: paso, totalSteps: PASOS.length, labels: [...PASOS] }}
       footer={footer}
     >
-      {paso === 1 && (
-        <FormDialogSection flat title="Paso 1 · Ambiente">
-          <PasoAmbiente ambiente={ambiente} onChange={setAmbiente} />
-        </FormDialogSection>
-      )}
-      {paso === 2 && (
-        <FormDialogSection flat title="Paso 2 · API keys">
-          <PasoApiKeys
-            orgId={orgId}
-            ambiente={ambiente}
-            sandboxLast4={sandboxLast4}
-            liveLast4={liveLast4}
-          />
-        </FormDialogSection>
-      )}
-      {paso === 3 && (
-        <FormDialogSection flat title="Paso 3 · Probar conexión">
-          <PasoProbar
-            ambiente={ambiente}
-            resultado={resultado}
-            probando={probando}
-            onProbar={onProbar}
-          />
-        </FormDialogSection>
-      )}
+      {renderPasoContenido({
+        paso,
+        orgId,
+        ambiente,
+        onAmbiente: setAmbiente,
+        sandboxLast4,
+        liveLast4,
+        resultado,
+        probando,
+        onProbar,
+      })}
     </FormDialogShell>
   );
 }

@@ -93,7 +93,7 @@ export function KpiBodyInline({
   valueTooltip, hint, showArrow, to, onClick, children,
 }: KpiBodyProps) {
   return (
-    <CardContent className="p-4">
+    <CardContent density="compact">
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">
           <KpiLabel label={label} hint={hint} to={to} onClick={onClick} />
@@ -129,7 +129,7 @@ export function KpiBodyChip({
 }: KpiBodyProps) {
   const tone = kpiVariantToTone[variant];
   return (
-    <CardContent className="p-4">
+    <CardContent density="compact">
       <div className="flex items-center gap-3 mb-2 min-w-0">
       {Icon && (
         <div

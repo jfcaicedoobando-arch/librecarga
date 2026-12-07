@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,23 +67,22 @@ function BotonCapturarFecha({
   campo: "ETD" | "ETA";
   embarqueId: string;
 }) {
-  const navigate = useNavigate();
   const edicion = useDestinoEdicionEmbarque(embarqueId);
   return (
     <Button
-      type="button"
+      asChild
       variant="link"
       size="sm"
       className="h-auto p-0 text-body-sm font-normal text-primary hover:no-underline"
-      onClick={() => navigate(edicion.to, { state: edicion.state })}
     >
-      <Plus className="h-3 w-3 mr-1" /> Capturar {campo}
+      <Link to={edicion.to} state={edicion.state}>
+        <Plus className="h-3 w-3 mr-1" /> Capturar {campo}
+      </Link>
     </Button>
   );
 }
 
 function BannerCaptureFechas({ embarqueId }: { embarqueId: string }) {
-  const navigate = useNavigate();
   const edicion = useDestinoEdicionEmbarque(embarqueId);
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border border-dashed border-primary/40 bg-primary/5 px-3 py-2 text-body-sm">
@@ -91,13 +90,14 @@ function BannerCaptureFechas({ embarqueId }: { embarqueId: string }) {
         ETD y ETA sin capturar
       </span>
       <Button
-        type="button"
+        asChild
         variant="link"
         size="sm"
         className="h-auto p-0 text-body-sm font-medium text-primary hover:no-underline"
-        onClick={() => navigate(edicion.to, { state: edicion.state })}
       >
-        Capturar fechas
+        <Link to={edicion.to} state={edicion.state}>
+          Capturar fechas
+        </Link>
       </Button>
     </div>
   );

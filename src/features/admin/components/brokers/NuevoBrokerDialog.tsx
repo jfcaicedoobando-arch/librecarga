@@ -57,7 +57,7 @@ export default function NuevoBrokerDialog({ open, onOpenChange }: Props) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="broker-email">Correo electrónico</Label>
-          <Input id="broker-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="broker@correo.com" autoComplete="off" />
+          <Input id="broker-email" type="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="broker@correo.com" autoComplete="off" />
         </div>
         <div className="space-y-1.5">
           <p className="text-body-sm text-muted-foreground">Comisiona con el tabulador oficial de brokers por servicio; se gana conforme el cliente paga.</p>

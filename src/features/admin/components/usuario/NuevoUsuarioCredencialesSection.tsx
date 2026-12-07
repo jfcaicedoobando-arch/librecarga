@@ -57,6 +57,7 @@ export function NuevoUsuarioCredencialesSection(props: CredencialesProps) {
         <Input
           id="nu-email"
           type="email"
+          spellCheck={false}
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
           onBlur={onEmailBlur}

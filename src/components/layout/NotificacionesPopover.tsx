@@ -79,7 +79,7 @@ export function NotificacionesPopover() {
           headerRef.current.focus();
         }}
       >
-        <div ref={headerRef} tabIndex={-1} className="shrink-0 border-b px-3 py-2">
+        <div ref={headerRef} tabIndex={-1} className="shrink-0 border-b px-3 py-2 focus:outline-hidden">
           <SectionHeading
             as="h3"
             id={headingId}

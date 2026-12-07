@@ -7,7 +7,7 @@
  * sólo se puede elegir cuando Contabilidad lo habilita por organización. Un
  * producto que YA estaba al 8% se sigue viendo y editando con su valor.
  */
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
@@ -45,6 +45,7 @@ interface EditRowProps {
 
 export function EditRow({ draft, setDraft, onCancel, onSave, busy, valid, tipoIvaOriginal, dialogTitle }: EditRowProps) {
   const ayudaId = useId();
+  const [inicial] = useState(draft);
   const fronteraHabilitada = useIvaFronteraHabilitada();
   const p = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
   const permitido = (tipo: TipoIva) =>
@@ -114,7 +115,7 @@ export function EditRow({ draft, setDraft, onCancel, onSave, busy, valid, tipoIv
   if (dialogTitle) return (
     <FormDialogShell open onOpenChange={(open) => { if (!open) onCancel(); }}
       icon={Pencil} title={dialogTitle} description="Configura la clave, el IVA y la unidad del producto."
-      size="md" busy={busy} footer={acciones}>
+      size="md" busy={busy} isDirty={JSON.stringify(draft) !== JSON.stringify(inicial)} footer={acciones}>
       <FormDialogSection title="Datos del producto">
         <FormField label="Patrón de descripción" required span="full">{nombre}</FormField>
         <FormField label="Clave SAT" required>{clave}</FormField>

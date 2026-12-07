@@ -42,9 +42,10 @@ export function GarantiaMobileCard({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <Label className="text-label text-muted-foreground">Depósito USD</Label>
+          <Label htmlFor={`garantia-deposito-${row.id}`} className="text-label text-muted-foreground">Depósito USD</Label>
           {canEdit && !row.tiene_carta_garantia ? (
             <GarantiaEditableInput
+              id={`garantia-deposito-${row.id}`}
               aria-label="Monto de depósito en USD"
               type="number"
               min={0}
@@ -63,10 +64,10 @@ export function GarantiaMobileCard({
           )}
         </div>
         <div className="space-y-1">
-          <Label className="text-label text-muted-foreground">Estado</Label>
+          <Label htmlFor={`garantia-estado-${row.id}`} className="text-label text-muted-foreground">Estado</Label>
           {canEdit ? (
             <Select value={row.estado} onValueChange={(v) => onChangeEstado(row.id, v as EstadoGarantia)}>
-              <SelectTrigger className="h-10 w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`garantia-estado-${row.id}`} className="h-10 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ESTADOS.map((e) => <SelectItem key={e} value={e}>{ESTADO_GARANTIA_LABEL[e]}</SelectItem>)}
               </SelectContent>
@@ -78,9 +79,10 @@ export function GarantiaMobileCard({
       </div>
 
       <div className="space-y-1">
-        <Label className="text-label text-muted-foreground">Referencia / Folio</Label>
+        <Label htmlFor={`garantia-ref-${row.id}`} className="text-label text-muted-foreground">Referencia / Folio</Label>
         {canEdit && !row.tiene_carta_garantia ? (
           <GarantiaEditableInput
+            id={`garantia-ref-${row.id}`}
             aria-label="Referencia o folio del depósito"
             type="text"
             value={row.referencia_deposito ?? ""}

@@ -3,7 +3,7 @@
  * Extraído de `AnticiposProveedor.tsx` (v13.317.9).
  */
 import { MoreHorizontal, Ban, Link2, Ship, Undo2 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,22 +30,22 @@ interface Options {
 }
 
 function EmbarqueCell({ row }: { row: AnticipoProveedorRow }) {
-  const navigate = useNavigate();
   if (!row.embarque_id) {
     return <span className="text-xs italic text-muted-foreground">Sin embarque</span>;
   }
   return (
     <Button
-      type="button"
+      asChild
       variant="ghost"
-      aria-label={`Ver embarque ${row.embarque_expediente ?? row.embarque_id.slice(0, 8)}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        navigate(`/embarques/${row.embarque_id}`);
-      }}
       className="h-auto p-0 font-mono text-sm font-normal text-accent hover:bg-transparent hover:underline"
     >
-      {row.embarque_expediente ?? row.embarque_id.slice(0, 8)}
+      <Link
+        to={`/embarques/${row.embarque_id}`}
+        aria-label={`Ver embarque ${row.embarque_expediente ?? row.embarque_id.slice(0, 8)}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {row.embarque_expediente ?? row.embarque_id.slice(0, 8)}
+      </Link>
     </Button>
   );
 }

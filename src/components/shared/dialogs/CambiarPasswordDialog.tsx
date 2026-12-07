@@ -126,6 +126,9 @@ export function CambiarPasswordDialog({
   };
 
 
+  const formId = "cambiar-password-form";
+  const isDirty = nueva.length > 0 || confirma.length > 0;
+
   return (
     <FormDialogShell
       open={open}
@@ -134,12 +137,18 @@ export function CambiarPasswordDialog({
       title="Cambiar contraseña"
       description={`Ingresa tu nueva contraseña (mínimo ${PASSWORD_MIN} caracteres).`}
       size="md"
+      formId={formId}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void handleSubmit();
+      }}
+      isDirty={isDirty}
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
             Cancelar
           </Button>
-          <Button onClick={handleSubmit} loading={isPending}>
+          <Button type="submit" form={formId} loading={isPending}>
             Guardar
           </Button>
         </>
@@ -167,7 +176,7 @@ export function CambiarPasswordDialog({
             value={confirma}
             onChange={(e) => setConfirma(e.target.value)}
             autoComplete="new-password"
-            maxLength={72}
+            maxLength={PASSWORD_MAX}
           />
         </div>
       </div>

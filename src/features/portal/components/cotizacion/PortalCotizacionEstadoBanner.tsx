@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, Info, MessageSquare, Ship, ArrowRight, CalendarCheck2 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { formatDate } from "@/lib/formatters";
 
 interface PortalCotizacionEstadoBannerProps {
@@ -36,8 +36,6 @@ export default function PortalCotizacionEstadoBanner({
   fechaRechazo,
   fechaVencida,
 }: PortalCotizacionEstadoBannerProps) {
-  const navigate = useNavigate();
-
   if (estado === "Enviada" && fechaVencida) {
     return (
       <Alert variant="warning">
@@ -64,12 +62,14 @@ export default function PortalCotizacionEstadoBanner({
               )}
             </p>
             <Button
+              asChild
               size="sm"
               variant="outline"
               className="border-success text-success hover:bg-success/20"
-              onClick={() => navigate(`/portal/embarques/${embarqueId}`)}
             >
-              Ver embarque <ArrowRight className="h-3.5 w-3.5 ml-1" />
+              <Link to={`/portal/embarques/${embarqueId}`}>
+                Ver embarque <ArrowRight className="h-3.5 w-3.5 ml-1" />
+              </Link>
             </Button>
           </div>
           {fechaAceptacion && <FechaRespuesta label="Aceptada" fecha={fechaAceptacion} />}

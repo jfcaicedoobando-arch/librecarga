@@ -31,6 +31,24 @@ import { useRefacturacionConsistencia } from "@/features/facturacion/hooks/useRe
 import type { RutaFiscalRefacturacion } from "@/features/facturacion/services/refacturacion";
 import type { AppRole } from "@/types/appRole";
 
+interface RefacturarDirtyArgs {
+  caso: { cliente_destino_id: string; ruta_fiscal: RutaFiscalRefacturacion; motivo: string } | null;
+  clienteDestinoId: string | null;
+  rutaFiscal: RutaFiscalRefacturacion;
+  motivo: string;
+  ordenanteTocado: boolean;
+  ordenanteNombre: string;
+  ordenanteRfc: string;
+  ordenanteAuto: { nombre: string; rfc: string } | null;
+}
+
+function esRefacturarWizardSucio(a: RefacturarDirtyArgs): boolean {
+  if (!a.caso) return a.clienteDestinoId !== null || a.rutaFiscal !== "02" || a.motivo.trim().length > 0;
+  const ordenanteCambio = a.ordenanteTocado
+    && (a.ordenanteNombre !== (a.ordenanteAuto?.nombre ?? "") || a.ordenanteRfc !== (a.ordenanteAuto?.rfc ?? ""));
+  return a.clienteDestinoId !== a.caso.cliente_destino_id || a.rutaFiscal !== a.caso.ruta_fiscal || a.motivo !== a.caso.motivo || ordenanteCambio;
+}
+
 export function useRefacturarWizard(facturaId: string | null, open: boolean, onClose: () => void) {
   const { organizationId } = useOrgActiva();
   const { role } = usePermissions();
@@ -140,8 +158,14 @@ export function useRefacturarWizard(facturaId: string | null, open: boolean, onC
   const accionPendiente =
     s.abrir.isPending || s.avanzar.isPending || s.reasignar.isPending || s.cerrar.isPending;
 
+  const isDirty = esRefacturarWizardSucio({
+    caso: s.caso ?? null, clienteDestinoId, rutaFiscal, motivo,
+    ordenanteTocado, ordenanteNombre, ordenanteRfc, ordenanteAuto,
+  });
+
   return {
     s,
+    isDirty,
     clientes: clientesQuery.data ?? [],
     clienteDestinoId, setClienteDestinoId,
     clienteDestinoNombre,

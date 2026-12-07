@@ -23,7 +23,7 @@ const ToggleGroupItem = ({ ref, className, ...props }: React.ComponentPropsWitho
   <ToggleGroupPrimitive.Item
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground transition-colors",
+      "inline-flex min-h-11 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground transition-colors active:scale-[0.97]",
       "hover:bg-muted hover:text-foreground",
       "data-[state=on]:bg-accent data-[state=on]:text-accent-foreground data-[state=on]:shadow-xs",
       "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",

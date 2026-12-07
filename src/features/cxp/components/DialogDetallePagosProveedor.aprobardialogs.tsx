@@ -94,7 +94,7 @@ export function AprobarRechazarDialogs({
         ].join("")}
 
         label="Motivo"
-        placeholder={`Ej. Folio incorrecto, falta XML, monto no coincide... (máx. ${MOTIVO_RECHAZO_MAX} caracteres)`}
+        placeholder={`Ej. Folio incorrecto, falta XML, monto no coincide… (máx. ${MOTIVO_RECHAZO_MAX} caracteres)`}
         confirmLabel="Rechazar factura"
         minLength={MOTIVO_RECHAZO_MIN}
         pending={aprobar.isPending}

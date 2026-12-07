@@ -116,7 +116,7 @@ export function MonthPickerMx({
             className={pickerClearClass}
             aria-label="Limpiar periodo"
           >
-            <X className={pickerClearIconClass} />
+            <X className={pickerClearIconClass} aria-hidden="true" />
           </button>
         )}
 
@@ -137,7 +137,7 @@ export function MonthPickerMx({
                 aria-label="Abrir selector de mes"
                 className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed"
               >
-                <CalendarIcon className={pickerIconClass} />
+                <CalendarIcon className={pickerIconClass} aria-hidden="true" />
               </button>
             </PopoverTrigger>
           </Hint>
@@ -155,7 +155,7 @@ export function MonthPickerMx({
       </div>
       </Hint>
       {showError && (
-        <span id={errorId} className={pickerErrorClass}>
+        <span id={errorId} role="alert" className={pickerErrorClass}>
           {errorText ?? "Periodo inválido. Usa MM/AAAA."}
         </span>
       )}

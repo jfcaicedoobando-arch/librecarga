@@ -132,7 +132,7 @@ export function DateTimePickerMx({
             className={pickerClearClass}
             aria-label="Limpiar fecha"
           >
-            <X className={pickerClearIconClass} />
+            <X className={pickerClearIconClass} aria-hidden="true" />
           </button>
         )}
 
@@ -153,7 +153,7 @@ export function DateTimePickerMx({
                 aria-label="Abrir calendario"
                 className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed"
               >
-                <CalendarIcon className={pickerIconClass} />
+                <CalendarIcon className={pickerIconClass} aria-hidden="true" />
               </button>
             </PopoverTrigger>
           </Hint>
@@ -183,7 +183,7 @@ export function DateTimePickerMx({
       </div>
       </Hint>
       {showError && (
-        <span id={errorId} className={pickerErrorClass}>
+        <span id={errorId} role="alert" className={pickerErrorClass}>
           {errorText ?? "Fecha inválida. Usa DD/MM/AAAA HH:MM."}
         </span>
       )}

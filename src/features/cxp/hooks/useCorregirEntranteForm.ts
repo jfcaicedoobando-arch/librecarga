@@ -36,6 +36,7 @@ export function useCorregirEntranteForm(row: FacturaEntranteRow | null) {
   const [nota, setNota] = useState("");
   const [sinCostoCapturado, setSinCostoCapturado] = useState(false);
   const [conceptos, setConceptos] = useState<Seleccion>({});
+  const [isDirty, setIsDirty] = useState(false);
 
   // Cada vez que cambia el documento se reinicia con sus datos declarados.
   useEffect(() => {
@@ -49,9 +50,11 @@ export function useCorregirEntranteForm(row: FacturaEntranteRow | null) {
     setNota(row?.nota ?? "");
     setSinCostoCapturado(Boolean(row?.sin_costo_capturado));
     setConceptos(seleccionInicial(row));
+    setIsDirty(false);
   }, [row]);
 
   const elegirProveedor = useCallback((sel: ProveedorSel | null) => {
+    setIsDirty(true);
     setProveedor((actual) => {
       if (actual?.id !== sel?.id) setConceptos({});
       return sel;
@@ -59,6 +62,7 @@ export function useCorregirEntranteForm(row: FacturaEntranteRow | null) {
   }, []);
 
   const toggleConcepto = useCallback((c: ConceptoCostoEmbarque, marcado: boolean) => {
+    setIsDirty(true);
     setConceptos((actual) => {
       const siguiente = { ...actual };
       if (marcado) siguiente[c.id] = { monto: c.monto, moneda: c.moneda, concepto: c.concepto };
@@ -69,12 +73,14 @@ export function useCorregirEntranteForm(row: FacturaEntranteRow | null) {
   }, []);
 
   const setMontoConcepto = useCallback((conceptoId: string, monto: number) => {
+    setIsDirty(true);
     setConceptos((actual) => (
       actual[conceptoId] ? { ...actual, [conceptoId]: { ...actual[conceptoId], monto } } : actual
     ));
   }, []);
 
   const marcarSinCosto = useCallback((valor: boolean) => {
+    setIsDirty(true);
     setSinCostoCapturado(valor);
     if (valor) setConceptos({});
   }, []);
@@ -88,7 +94,7 @@ export function useCorregirEntranteForm(row: FacturaEntranteRow | null) {
     const suma = conceptosSeleccionados
       .filter((c) => c.moneda === monedaDeclarada)
       .reduce((acc, c) => acc + c.monto, 0);
-    if (suma > 0) setMontoDeclarado(Number(suma.toFixed(2)));
+    if (suma > 0) { setIsDirty(true); setMontoDeclarado(Number(suma.toFixed(2))); }
   }, [conceptosSeleccionados, monedaDeclarada]);
 
   // v13.618.0 — El importe declarado es obligatorio también al corregir.
@@ -100,8 +106,11 @@ export function useCorregirEntranteForm(row: FacturaEntranteRow | null) {
 
   return {
     proveedor, montoDeclarado, monedaDeclarada, nota, sinCostoCapturado,
-    conceptos, conceptosSeleccionados, listo,
-    setProveedor: elegirProveedor, setMontoDeclarado, setMonedaDeclarada, setNota,
+    conceptos, conceptosSeleccionados, listo, isDirty,
+    setProveedor: elegirProveedor,
+    setMontoDeclarado: (v: number | null) => { setIsDirty(true); setMontoDeclarado(v); },
+    setMonedaDeclarada: (v: string) => { setIsDirty(true); setMonedaDeclarada(v); },
+    setNota: (v: string) => { setIsDirty(true); setNota(v); },
     toggleConcepto, setMontoConcepto, marcarSinCosto, usarSumaSugerida,
   };
 }

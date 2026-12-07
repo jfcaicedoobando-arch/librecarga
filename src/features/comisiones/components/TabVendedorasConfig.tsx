@@ -99,7 +99,7 @@ function AgregarVendedoraConfig({ vendedoras, estadoUsuarios, configs, cargandoC
   </div>
   <div className="space-y-1 w-24">
   <Label htmlFor="vendedora-nuevo-pct">%</Label>
-  <Input id="vendedora-nuevo-pct" type="number" step="0.1" min="0" max="100" value={nuevoPct} onChange={(e) => setNuevoPct(e.target.value)}
+  <Input id="vendedora-nuevo-pct" type="number" inputMode="decimal" step="0.1" min="0" max="100" value={nuevoPct} onChange={(e) => setNuevoPct(e.target.value)}
   aria-invalid={nuevoPorcentaje === null} aria-describedby={nuevoPorcentaje === null ? "vendedora-nuevo-pct-error" : undefined} />
   </div>
   <Button onClick={agregar} disabled={agregarBloqueado}>
@@ -170,7 +170,7 @@ function SeccionConfig({ vendedoras, estadoUsuarios }: PropsConfig) {
                     <p className="text-xs text-muted-foreground">Alta: {formatDate(c.fecha_alta.slice(0, 10))}</p>
                   </div>
                   <Input
-                    type="number" step="0.1" min="0" max="100"
+                    type="number" inputMode="decimal" step="0.1" min="0" max="100"
                     value={pct}
                     onChange={(e) => setPcts((p) => ({ ...p, [c.id]: e.target.value }))}
                     disabled={guardando}

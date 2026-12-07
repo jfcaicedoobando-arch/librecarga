@@ -65,6 +65,7 @@ function FormularioCancelarNotaCredito({ open, folio, onOpenChange, onConfirm, l
       icon={XCircle}
       title={folio ? `Cancelar nota de crédito ${folio}` : "Cancelar nota de crédito"}
       busy={loading}
+      isDirty={motivo !== "02" || uuid.trim().length > 0}
       description="Esta acción notifica al SAT vía FacturApi y no se puede revertir."
       size="md"
       footer={footer}
@@ -84,6 +85,7 @@ function FormularioCancelarNotaCredito({ open, folio, onOpenChange, onConfirm, l
           <Input
             id="nc-sub-uuid" value={uuid} onChange={(e) => setUuid(e.target.value)}
             placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            spellCheck={false}
             aria-invalid={errorUuid || undefined}
             aria-describedby={errorUuid ? "nc-sub-uuid-error" : undefined}
             disabled={loading}

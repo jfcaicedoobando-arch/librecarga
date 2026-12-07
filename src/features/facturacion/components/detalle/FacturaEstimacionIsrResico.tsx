@@ -29,7 +29,7 @@ export function FacturaEstimacionIsrResico({ datos, moneda }: {
       </Button>
       <div role="status" className="text-body-sm">
         {resultado?.estado === "aplica" && resultado.monto_ret_isr !== null &&
-          <span>Retención estimada · 1.25% · {formatCurrency(resultado.monto_ret_isr, moneda)}</span>}
+          <span className="tabular-nums">Retención estimada · 1.25% · {formatCurrency(resultado.monto_ret_isr, moneda)}</span>}
         {resultado?.estado === "no_aplica" && <span>No aplica ISR RESICO.</span>}
         {resultado?.estado === "pendiente" &&
           <span>{MOTIVOS[resultado.motivo] ?? "Pide a Contabilidad que revise los datos fiscales."}</span>}

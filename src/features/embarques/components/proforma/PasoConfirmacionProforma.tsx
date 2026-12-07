@@ -79,14 +79,14 @@ export function PasoConfirmacionProforma({
         <SectionHeading as="h3" className="mb-2">{antesDeRetenciones ? "Importes antes de retenciones" : "Totales finales"}</SectionHeading>
         {antesDeRetenciones && <p className="text-body-sm text-muted-foreground">El desglose fiscal y el neto se confirman al guardar la proforma.</p>}
         {totales.subtotal_usd > 0 && (
-          <div className="space-y-1 text-body">
+          <div className="space-y-1 text-body tabular-nums">
             <div className="flex justify-between"><span>Subtotal USD:</span><span>{formatCurrency(totales.subtotal_usd, "USD")}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>IVA USD:</span><span>{formatCurrency(totales.iva_usd, "USD")}</span></div>
             <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total USD:</span><span>{formatCurrency(totales.total_usd, "USD")}</span></div>
           </div>
         )}
         {totales.subtotal_mxn > 0 && (
-          <div className={`space-y-1 text-body ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
+          <div className={`space-y-1 text-body tabular-nums ${totales.subtotal_usd > 0 ? "mt-3 pt-3 border-t" : ""}`}>
             <div className="flex justify-between"><span>Subtotal MXN:</span><span>{formatCurrency(totales.subtotal_mxn, "MXN")}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>IVA ({etiquetaIvaMxn}) MXN:</span><span>{formatCurrency(totales.iva_mxn, "MXN")}</span></div>
             <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total MXN:</span><span>{formatCurrency(totales.total_mxn, "MXN")}</span></div>

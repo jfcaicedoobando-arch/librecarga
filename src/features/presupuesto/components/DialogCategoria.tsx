@@ -71,6 +71,10 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
   };
 
   const tipoActual = TIPO_CONTABLE_OPCIONES.find((o) => o.value === tipoContable);
+  const isDirty = categoria
+    ? (nombre !== categoria.nombre || orden !== categoria.orden || activa !== categoria.activa
+      || tipoContable !== (categoria.tipo_contable ?? "Administracion"))
+    : (nombre.trim().length > 0 || orden !== 50 || !activa || tipoContable !== "Administracion");
 
   return (
     <FormDialogShell
@@ -80,6 +84,7 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
       title={`${categoria ? "Editar" : "Nueva"} categoría`}
       description="Categorías de gasto para el presupuesto y el cálculo de cobertura de gastos fijos del dashboard."
       size="lg"
+      isDirty={isDirty}
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
@@ -105,7 +110,7 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
         </FormField>
         <div>
           <Label htmlFor="categoria-orden">Orden</Label>
-          <Input id="categoria-orden" type="number" value={orden} onChange={(e) => setOrden(Number(e.target.value))} />
+          <Input id="categoria-orden" type="number" inputMode="numeric" value={orden} onChange={(e) => setOrden(Number(e.target.value))} />
         </div>
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={activa} onCheckedChange={(v) => setActiva(!!v)} /> Activa

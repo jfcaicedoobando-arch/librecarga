@@ -67,7 +67,7 @@ export function DetailHeader({
   className,
 }: DetailHeaderProps) {
   const navigate = useNavigate();
-  const backClasses = "-ml-2 h-8 px-2 text-muted-foreground hover:text-foreground";
+  const backClasses = "-ml-2 min-h-11 md:min-h-0 md:h-8 px-2 text-muted-foreground hover:text-foreground";
 
   // Cuando `backTo` es la función de `useVolver`, conocemos su ruta de respaldo:
   // se pinta como enlace real (clic central / pestaña nueva) sin perder la

@@ -110,7 +110,7 @@ export function NuevoContactoDialog({ open, onOpenChange }: Props) {
         <OportunidadEmpresaField empresa={empresa} onChange={setEmpresa} disabled={crear.isPending} />
         <div className="space-y-1.5">
           <Label htmlFor="obj-email">Correo</Label>
-          <Input id="obj-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} />
+          <Input id="obj-email" type="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="obj-tel">Teléfono</Label>

@@ -9,12 +9,6 @@ import { ProbarDemoButton } from "@/features/marketing/components/ProbarDemoButt
 export function LandingCtaFinal() {
   return (
     <section className="relative overflow-hidden bg-primary py-20 text-primary-foreground sm:py-24">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-30"
-      >
-        <div className="absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/40 blur-3xl" />
-      </div>
       <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
         <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
           {CTA_FINAL.title}

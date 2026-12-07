@@ -27,6 +27,7 @@ export default function EditarProveedorContactoFields({ c }: Props) {
         <Input
           id="editar-proveedor-email"
           type="email"
+          spellCheck={false}
           value={c.form.email}
           onChange={(e) => c.setField("email", e.target.value)}
           onBlur={() => c.markTouched("email")}
@@ -50,6 +51,7 @@ export default function EditarProveedorContactoFields({ c }: Props) {
         <Input
           id="editar-proveedor-dias-credito"
           type="number"
+          inputMode="numeric"
           min={0}
           value={c.form.dias_credito ?? 0}
           onChange={(e) => c.setField("dias_credito", Number(e.target.value) || 0)}

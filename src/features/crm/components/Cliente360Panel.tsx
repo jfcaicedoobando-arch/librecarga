@@ -2,7 +2,7 @@
  * Vista CRM dentro de ClienteDetalle (Sprint D): oportunidades, última
  * cotización, último embarque y timeline de actividades.
  */
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Briefcase, ClipboardList, FileText, Ship } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard } from "@/components/shared/KpiCard";
@@ -25,7 +25,6 @@ interface Props {
 const LIMITE_VISIBLE = 10;
 
 export default function Cliente360Panel({ clienteId }: Props) {
-  const navigate = useNavigate();
   const { data, isLoading, isError, error, refetch } = useCliente360(clienteId);
 
   if (isLoading) return <EmptyStateInline loading message="Cargando datos CRM…" />;
@@ -102,8 +101,10 @@ export default function Cliente360Panel({ clienteId }: Props) {
                   <span className="text-label text-muted-foreground">
                     +{d.oportunidades.length - LIMITE_VISIBLE} más
                   </span>
-                  <Button size="sm" variant="ghost" onClick={() => navigate(`/crm/oportunidades?clienteId=${clienteId}`)}>
-                    Ver todas
+                  <Button asChild size="sm" variant="ghost">
+                    <Link to={`/crm/oportunidades?clienteId=${clienteId}`}>
+                      Ver todas
+                    </Link>
                   </Button>
                 </div>
               )}
@@ -125,7 +126,9 @@ export default function Cliente360Panel({ clienteId }: Props) {
                   <Badge variant="outline">{d.ultimaCotizacion.estado}</Badge>
                 </div>
                 <div className="text-muted-foreground">{formatCurrencyCompact(Number(d.ultimaCotizacion.subtotal ?? 0), d.ultimaCotizacion.moneda || "MXN")}</div>
-                <Button size="sm" variant="ghost" onClick={() => navigate(`/cotizaciones/${d.ultimaCotizacion!.id}`)}>Ver cotización</Button>
+                <Button asChild size="sm" variant="ghost">
+                  <Link to={`/cotizaciones/${d.ultimaCotizacion!.id}`}>Ver cotización</Link>
+                </Button>
               </div>
             ) : <EmptyStateInline icon={FileText} message="Sin cotizaciones." />}
           </CardContent>
@@ -142,7 +145,9 @@ export default function Cliente360Panel({ clienteId }: Props) {
                   <span className="font-medium">{d.ultimoEmbarque.expediente}</span>
                   <Badge variant="outline">{d.ultimoEmbarque.estado}</Badge>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => navigate(`/embarques/${d.ultimoEmbarque!.id}`)}>Ver embarque</Button>
+                <Button asChild size="sm" variant="ghost">
+                  <Link to={`/embarques/${d.ultimoEmbarque!.id}`}>Ver embarque</Link>
+                </Button>
               </div>
             ) : <EmptyStateInline icon={Ship} message="Sin embarques." />}
           </CardContent>

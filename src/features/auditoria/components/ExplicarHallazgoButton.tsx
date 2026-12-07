@@ -54,7 +54,7 @@ export function ExplicarHallazgoButton({ hallazgo }: Props) {
       <PopoverContent
         side="left"
         align="start"
-        className="w-[420px] max-h-[480px] overflow-y-auto"
+        className="w-[420px] max-w-[90vw] max-h-[480px] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-2 pb-2 border-b">

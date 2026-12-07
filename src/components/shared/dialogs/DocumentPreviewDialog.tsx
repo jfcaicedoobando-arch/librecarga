@@ -66,7 +66,7 @@ export function DocumentPreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn(dialogSize.xl, "max-h-[90vh] flex flex-col gap-0 p-0", className)}
+        className={cn(dialogSize.xl, "max-h-[90dvh] flex flex-col gap-0 p-0", className)}
       >
         <DialogHeader className="px-6 pt-6 pb-3 border-b">
           <DialogTitle>{title}</DialogTitle>
@@ -74,13 +74,15 @@ export function DocumentPreviewDialog({
             Vista previa del documento: {title}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 overflow-hidden bg-muted/30">
+        <div className="flex-1 min-h-0 overflow-auto overscroll-contain bg-muted/30">
           {url ? (
             isImagePreview(url, mimeType, mediaType) ? (
               <img
                 src={url}
                 alt={title}
-                className="mx-auto max-h-full max-w-full object-contain"
+                width={1200}
+                height={900}
+                className="mx-auto h-auto w-auto max-h-full max-w-full object-contain"
               />
             ) : (
               <PdfObjectViewer url={url} title={title} className="h-[70vh] w-full" />

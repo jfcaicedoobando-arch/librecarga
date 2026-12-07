@@ -115,6 +115,7 @@ export function PasoReasignarPago(props: Props) {
           <Label className="text-label" htmlFor="refact-ordenante-rfc">RFC del ordenante</Label>
           <Input
             id="refact-ordenante-rfc"
+            spellCheck={false}
             value={props.ordenanteRfc}
             onChange={(e) => props.onOrdenanteRfc(e.target.value.toUpperCase())}
             placeholder="XAXX010101000"

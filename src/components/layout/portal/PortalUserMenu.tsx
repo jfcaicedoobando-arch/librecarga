@@ -29,7 +29,7 @@ export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfil
           className="px-1.5 sm:px-2 gap-2"
           aria-label="Menú de usuario"
         >
-          <Avatar className="h-7 w-7">
+          <Avatar aria-hidden="true" className="h-7 w-7">
             <AvatarFallback className="bg-primary text-primary-foreground text-label font-semibold">
               {initials}
             </AvatarFallback>

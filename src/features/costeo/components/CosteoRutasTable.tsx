@@ -4,7 +4,7 @@
  * onRowClick para navegar a `/costeo/tarifas` y estado derivado con `computeRutaEstado`.
  */
 import { useMemo } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -137,13 +137,13 @@ export function CosteoRutasTable({ rutasOrdenadas, isLoading, totalRutas, onElim
           <div className="flex gap-1 justify-end" onClick={(e) => e.stopPropagation()}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => navigate(`/costeo/tarifas?ruta=${row.original.ruta.id}`)}
-                  aria-label="Ver tarifas de esta ruta"
-                >
-                  <ExternalLink className="size-4" />
+                <Button asChild size="icon" variant="ghost">
+                  <Link
+                    to={`/costeo/tarifas?ruta=${row.original.ruta.id}`}
+                    aria-label="Ver tarifas de esta ruta"
+                  >
+                    <ExternalLink className="size-4" />
+                  </Link>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Ver tarifas</TooltipContent>
@@ -165,7 +165,7 @@ export function CosteoRutasTable({ rutasOrdenadas, isLoading, totalRutas, onElim
         ),
       },
     ]),
-    [navigate, onEliminar],
+    [onEliminar],
   );
 
   return (

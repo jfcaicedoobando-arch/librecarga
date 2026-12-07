@@ -5,7 +5,7 @@ import { Check, ChevronRight, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TOUCH_OPTION_HEIGHT_CLASS } from "./field.tokens";
 
-const MENU_MOBILE_SCROLL = "overflow-y-auto";
+const MENU_MOBILE_SCROLL = "overflow-y-auto overscroll-contain";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
@@ -47,7 +47,11 @@ const DropdownMenuSubContent = ({ ref, className, ...props }: React.ComponentPro
       className,
     )}
     {...props}
-    style={{ maxHeight: "var(--radix-dropdown-menu-content-available-height)", ...props.style }}
+    style={{
+      transformOrigin: "var(--radix-dropdown-menu-content-transform-origin)",
+      maxHeight: "var(--radix-dropdown-menu-content-available-height)",
+      ...props.style,
+    }}
   />
 );
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;

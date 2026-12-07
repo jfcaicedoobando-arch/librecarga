@@ -22,6 +22,6 @@ export function PagoProgramadoTipoCambio({ moneda, monto, tipoCambio, error, onC
     </p>
     {error
       ? <p role="alert" className="text-body-sm text-destructive">{error}</p>
-      : <p className="text-body-sm">Equivalente: {formatCurrency(monto * Number(tipoCambio), "MXN")}</p>}
+      : <p className="text-body-sm tabular-nums">Equivalente: {formatCurrency(monto * Number(tipoCambio), "MXN")}</p>}
   </div>;
 }

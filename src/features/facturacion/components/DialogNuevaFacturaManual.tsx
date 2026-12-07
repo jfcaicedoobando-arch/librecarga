@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FilePlus2 } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogFooterActions } from "@/components/shared/FormDialogFooter";
@@ -149,7 +150,9 @@ export function DialogNuevaFacturaManual({ open, onOpenChange }: Props) {
 
         <div className="grid gap-5 md:grid-cols-2">
           <FormDialogSection flat title="Notas internas">
+            <Label htmlFor="factura-manual-notas" className="sr-only">Notas internas</Label>
             <Textarea
+              id="factura-manual-notas"
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
               rows={4}

@@ -37,6 +37,10 @@ const ALLOWLIST: readonly string[] = [
   // expediente enlaza al EMBARQUE vinculado (destino distinto), así que no
   // puede resolverse con `getRowHref`; detiene la propagación del click.
   "src/features/facturacion/components/proformasColumns.tsx",
+  // Ola 5 — Anticipos a proveedor: el drilldown de la fila es el ANTICIPO,
+  // mientras que la celda de expediente enlaza al EMBARQUE vinculado (destino
+  // distinto) y detiene la propagación del click.
+  "src/features/anticipos-proveedor/routes/_sections/buildAnticipoColumns.tsx",
 ];
 
 

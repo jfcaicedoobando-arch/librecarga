@@ -37,15 +37,15 @@ export function PortalFacturacionPendienteCard({ montos, total, vencidas, classN
             <>
               {/* B-076: nunca sumar monedas distintas — un total por moneda. */}
               {montos.mxn > 0 && (
-                <p className="text-kpi">{formatCurrency(montos.mxn, "MXN")}</p>
+                <p className="text-kpi tabular-nums">{formatCurrency(montos.mxn, "MXN")}</p>
               )}
               {montos.usd > 0 && (
-                <p className={montos.mxn > 0 ? "text-kpi mt-0.5" : "text-kpi"}>
+                <p className={montos.mxn > 0 ? "text-kpi tabular-nums mt-0.5" : "text-kpi tabular-nums"}>
                   {formatCurrency(montos.usd, "USD")}
                 </p>
               )}
               {montos.eur > 0 && (
-                <p className="text-kpi mt-0.5">{formatCurrency(montos.eur, "EUR")}</p>
+                <p className="text-kpi tabular-nums mt-0.5">{formatCurrency(montos.eur, "EUR")}</p>
               )}
               <p className="text-body-sm text-muted-foreground mt-1">
                 {total} factura{total !== 1 ? "s" : ""} por pagar

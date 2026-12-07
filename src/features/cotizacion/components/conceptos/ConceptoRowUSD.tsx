@@ -70,8 +70,9 @@ export function ConceptoRowUSD({ concepto: c, index: i, total, actualizar, elimi
           <UnidadMedidaSelect value={c.unidad_medida} onChange={v => actualizar(i, 'unidad_medida', v)} />
         </div>
         <div className="min-w-0">
-          {i === 0 && <Label size="sm">Cant.</Label>}
+          {i === 0 && <Label htmlFor={`concepto-usd-cantidad-${i}`} size="sm">Cant.</Label>}
           <Input
+            id={`concepto-usd-cantidad-${i}`}
             type="text"
             inputMode="decimal"
             {...cantidad}
@@ -81,8 +82,9 @@ export function ConceptoRowUSD({ concepto: c, index: i, total, actualizar, elimi
           />
         </div>
         <div className="min-w-0">
-          {i === 0 && <Label size="sm">Venta unit.</Label>}
+          {i === 0 && <Label htmlFor={`concepto-usd-precio-${i}`} size="sm">Venta unit.</Label>}
           <Input
+            id={`concepto-usd-precio-${i}`}
             type="text"
             inputMode="decimal"
             {...precio}
@@ -106,8 +108,8 @@ export function ConceptoRowUSD({ concepto: c, index: i, total, actualizar, elimi
           )}
         </div>
         <div className="min-w-0">
-          {i === 0 && <Label size="sm">Venta total</Label>}
-          <Input value={formatCurrency(c.total, 'USD')} readOnly aria-label="Total en dólares" className="bg-muted tabular-nums text-right" />
+          {i === 0 && <Label htmlFor={`concepto-usd-total-${i}`} size="sm">Venta total</Label>}
+          <Input id={`concepto-usd-total-${i}`} value={formatCurrency(c.total, 'USD')} readOnly aria-label="Total en dólares" className="bg-muted tabular-nums text-right" />
         </div>
         <div className="flex items-center justify-end gap-1">
           {i === 0 && <Label size="sm">&nbsp;</Label>}

@@ -45,10 +45,12 @@ export function DialogEditarConceptosFactura({
   const [precargado, setPrecargado] = useState(false);
   const [globales, setGlobales] = useState({ iva: "0", ieps: "0" });
   const [mostrarGlobales, setMostrarGlobales] = useState(false);
+  const [modificado, setModificado] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setPrecargado(false);
+      setModificado(false);
       setRevision(undefined);
       api.limpiar();
       return;
@@ -90,6 +92,7 @@ export function DialogEditarConceptosFactura({
       title={`Editar conceptos · ${folio}`}
       description="Sólo aplica a facturas capturadas a mano, sin pagos y no canceladas. Revisa el desglose y los importes antes de guardar. El cambio queda en la bitácora."
       size="4xl"
+      isDirty={modificado}
       footer={
         <FormDialogFooter
           onCancel={() => onOpenChange(false)}
@@ -116,14 +119,14 @@ export function DialogEditarConceptosFactura({
       {globalInvalido && <p role="alert" className="text-body-sm text-destructive">Revisa los impuestos globales: deben ser importes válidos, no negativos.</p>}
       <ImportesEdicionConceptos anterior={anterior} nuevo={nuevo} moneda={monedaMostrada}
         globales={globales} mostrarGlobales={mostrarGlobales}
-        onGlobales={(campo, valor) => setGlobales((prev) => ({ ...prev, [campo]: valor }))} />
+        onGlobales={(campo, valor) => { setModificado(true); setGlobales((prev) => ({ ...prev, [campo]: valor })); }} />
       <ConceptosManualesSection
         conceptos={api.conceptos}
         moneda={monedaMostrada}
-        onAgregar={api.agregar}
-        onActualizar={api.actualizar}
-        onEliminar={api.eliminar}
-        onDuplicar={api.duplicar}
+        onAgregar={() => { setModificado(true); api.agregar(); }}
+        onActualizar={(...args) => { setModificado(true); api.actualizar(...args); }}
+        onEliminar={(...args) => { setModificado(true); api.eliminar(...args); }}
+        onDuplicar={(...args) => { setModificado(true); api.duplicar(...args); }}
       />
     </FormDialogShell>
   );

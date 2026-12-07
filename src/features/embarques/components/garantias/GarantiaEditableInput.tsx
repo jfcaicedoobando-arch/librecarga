@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 
-interface Props extends Pick<ComponentProps<typeof Input>, "type" | "min" | "step" | "placeholder" | "className"> {
+interface Props extends Pick<ComponentProps<typeof Input>, "id" | "type" | "min" | "step" | "placeholder" | "className"> {
   "aria-label": string;
   value: string;
   onCommit: (value: string) => boolean;

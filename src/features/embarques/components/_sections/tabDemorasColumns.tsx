@@ -145,7 +145,7 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
                 min={0}
                 disabled={!canEdit}
                 placeholder="Usa naviera"
-                className="h-9 w-[124px] tabular-nums text-right placeholder:italic placeholder:text-muted-foreground/60"
+                className="h-9 w-[124px] tabular-nums text-right placeholder:italic placeholder:text-muted-foreground"
                 value={val ?? ""}
                 onChange={(e) => {
                   const raw = e.target.value;
