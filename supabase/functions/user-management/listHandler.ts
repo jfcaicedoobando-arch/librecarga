@@ -163,8 +163,7 @@ export async function listarUsuariosPorOrganizacion(
 export async function handleList(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
   const { cors, log, callerId, adminClient } = ctx;
 
-  const allowed = await tieneAlgunRol(adminClient, callerId, ALLOWED_ROLES);
-  if (!allowed) {
+  if (!admin.isGlobalAdmin && !admin.orgId) {
     log.finish(403, "role_not_allowed", { user_id: callerId });
     return errorResponse("Solo administradores pueden listar usuarios", 403, cors);
   }

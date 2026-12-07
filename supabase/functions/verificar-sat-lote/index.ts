@@ -27,7 +27,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { jsonResponse } from "../_shared/response.ts";
-import { authenticate, authorizeOrgMembership } from "../_shared/auth.ts";
+import { authenticate, authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
 import {
   barrerOrganizacion,
   cargarFacturas,
@@ -73,7 +73,7 @@ Deno.serve(wrapEdgeHandler("verificar-sat-lote", async (req) => {
 
   const orgId = body.organization_id ?? (await orgDelUsuario(admin, ctx.userId));
   if (!orgId) return jsonResponse({ error: "organizacion_no_encontrada" }, 422, cors);
-  const permitido = await authorizeOrgMembership(admin, ctx.userId, orgId);
+  const permitido = await authorizeOrgRole(admin, ctx.userId, orgId, ROLES_VERIFICACION_SAT);
   if (!permitido) return jsonResponse({ error: "forbidden" }, 403, cors);
 
   // REF-07: throttle por organización (fail-CLOSED, patrón demo-access EF-09).

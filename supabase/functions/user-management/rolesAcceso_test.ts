@@ -64,6 +64,7 @@ function makeCtx(role: string): HandlerCtx {
 }
 
 const ADMIN_GLOBAL: AdminAccess = { isGlobalAdmin: true, orgId: null };
+const SIN_ACCESO_ADMIN: AdminAccess = { isGlobalAdmin: false, orgId: null };
 
 const ROLES_ADMIN_LIST = ["admin", "admin_org", "super_admin"];
 const ROLES_OPERATIVOS_DENEGADOS_LIST = [
@@ -82,10 +83,15 @@ for (const role of ROLES_ADMIN_LIST) {
 
 for (const role of ROLES_OPERATIVOS_DENEGADOS_LIST) {
   Deno.test(`action=list: DENEGADO para rol operativo "${role}"`, async () => {
-    const res = await handleList(makeCtx(role), ADMIN_GLOBAL);
+    const res = await handleList(makeCtx(role), SIN_ACCESO_ADMIN);
     assertEquals(res.status, 403);
   });
 }
+
+Deno.test("action=list: DENEGADO para admin global degradado en org (sin AdminAccess)", async () => {
+  const res = await handleList(makeCtx("admin"), SIN_ACCESO_ADMIN);
+  assertEquals(res.status, 403);
+});
 
 const ROLES_LIST_NOMBRES_PERMITIDOS = [
   "admin",

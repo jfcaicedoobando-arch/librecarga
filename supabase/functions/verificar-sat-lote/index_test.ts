@@ -146,11 +146,30 @@ Deno.test("verificar-sat-lote: usuario ajeno a la organización responde 403", a
   });
 });
 
+Deno.test("verificar-sat-lote: rol de sólo lectura (viewer) responde 403", async () => {
+  await withMockedRuntime((url) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "user-1" });
+    if (url.pathname === "/rest/v1/user_roles") return jsonRes([]);
+    if (url.pathname === "/rest/v1/organization_members") {
+      return jsonRes([{ id: "m-1", organization_id: ORG_ID, role: "viewer" }]);
+    }
+    throw new Error(`Unexpected fetch: ${url.href}`);
+  }, async (handler) => {
+    const res = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok" },
+      body: JSON.stringify({ organization_id: ORG_ID }),
+    }));
+    assertEquals(res.status, 403);
+    assertEquals((await res.json()).error, "forbidden");
+  });
+});
+
 Deno.test("verificar-sat-lote: check_ratelimit error falla cerrado con 503", async () => {
   await withMockedRuntime((url) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "user-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes([]);
-    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID }]);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID, role: "contador" }]);
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ message: "db error" }, 500);
     throw new Error(`Unexpected fetch: ${url.href}`);
   }, async (handler) => {
@@ -168,7 +187,7 @@ Deno.test("verificar-sat-lote: check_ratelimit ok=false responde 429 con Retry-A
   await withMockedRuntime((url) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "user-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes([]);
-    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID }]);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID, role: "contador" }]);
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: false, retry_after: 35 });
     throw new Error(`Unexpected fetch: ${url.href}`);
   }, async (handler) => {
@@ -187,7 +206,7 @@ Deno.test("verificar-sat-lote: sin RFC de organización responde 422", async () 
   await withMockedRuntime((url) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "user-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes([]);
-    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID }]);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID, role: "contador" }]);
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: true });
     if (url.pathname === "/rest/v1/configuracion") return jsonRes([]);
     if (url.pathname === "/rest/v1/organizations") return jsonRes([{ rfc: null }]);
@@ -208,7 +227,7 @@ Deno.test("verificar-sat-lote: barrido exitoso consulta SAT y actualiza factura"
   await withMockedRuntime((url, init) => {
     if (url.pathname === "/auth/v1/user") return jsonRes({ id: "user-1" });
     if (url.pathname === "/rest/v1/user_roles") return jsonRes([]);
-    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID }]);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ id: "m-1", organization_id: ORG_ID, role: "contador" }]);
     if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: true });
     if (url.pathname === "/rest/v1/organizations") return jsonRes([{ rfc: "AAA010101AAA" }]);
     if (url.pathname === "/rest/v1/proveedor_facturas" && (!init?.method || init.method === "GET")) {

@@ -112,3 +112,36 @@ Deno.test("enviar-proforma-email: destinatariosAjenos rechaza correos fuera del 
   const ajeno = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-1", ["externo@otro.com"]);
   assertEquals(ajeno?.code, "DESTINATARIO_NO_PERMITIDO");
 });
+
+Deno.test("enviar-proforma-email: rol viewer en organization_members recibe 403", withEnv({
+  SUPABASE_URL: "https://mock.supabase.co",
+  SUPABASE_ANON_KEY: "anon-key",
+  SUPABASE_SERVICE_ROLE_KEY: "service-key",
+}, async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = ((input: string | URL | Request) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    const jsonRes = (body: unknown, status = 200) =>
+      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-viewer", email: "viewer@org.com" });
+    if (url.pathname === "/rest/v1/proformas") return jsonRes({ organization_id: "org-1" });
+    if (url.pathname === "/rest/v1/user_roles") return jsonRes(null);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes({ role: "viewer" });
+    return jsonRes({ error: "unexpected_fetch" }, 500);
+  }) as typeof fetch;
+  try {
+    const handler = await loadHandler();
+    const res = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        proforma_id: "11111111-1111-4111-8111-111111111111",
+        destinatarios: [{ email: "cliente@empresa.com" }],
+      }),
+    }));
+    assertEquals(res.status, 403);
+    assertEquals((await res.json()).error, "No tienes permiso para enviar esta proforma");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}));

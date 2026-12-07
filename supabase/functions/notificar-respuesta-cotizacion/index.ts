@@ -85,10 +85,6 @@ Deno.serve(
     const parsed = parseInput(raw);
     if ("error" in parsed) return badRequest(parsed.error, 400, cors);
 
-    // R3 · P3: freno de frecuencia DESPUÉS de autenticar y ANTES de cargar/enviar.
-    const throttle = await checkThrottle(ctx, parsed.cotizacionId, parsed.estado, cors);
-    if (throttle) return throttle;
-
     const { data: operadores, error: rpcErr } = await ctx.anonClient.rpc(
       "get_operadores_para_cotizacion",
       { p_cotizacion_id: parsed.cotizacionId },
@@ -100,6 +96,10 @@ Deno.serve(
 
     const recipients = (operadores ?? []) as Recipient[];
     if (recipients.length === 0) return jsonResponse({ sent: 0 }, 200, cors);
+
+    // R3 · P3: freno de frecuencia DESPUÉS de autorizar acceso a la cotización.
+    const throttle = await checkThrottle(ctx, parsed.cotizacionId, parsed.estado, cors);
+    if (throttle) return throttle;
 
     const { data: cot, error: cotErr } = await ctx.adminClient
       .from("cotizaciones")

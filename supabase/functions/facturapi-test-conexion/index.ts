@@ -8,7 +8,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { basicAuthHeader, FACTURAPI_BASE, resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
+import { makeJson } from "../_shared/response.ts";
 import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
@@ -143,7 +143,9 @@ async function persistOrgId(
   if (error) console.warn("[facturapi-test-conexion] persist-org-id-failed", { message: error.message });
 }
 
-function errorResponse(err: unknown) {
+type JsonResponder = ReturnType<typeof makeJson>;
+
+function errorResponse(err: unknown, json: JsonResponder) {
   const e = (err ?? {}) as FacturapiHttpError;
   const status = e.status ?? 502;
   const detail = e.detail ?? { message: e.message ?? String(err) };
@@ -159,7 +161,7 @@ function errorResponse(err: unknown) {
   const httpStatus = isTimeout
     ? 504
     : (Number.isInteger(status) && status >= 400 && status < 600 ? status : 502);
-  return jsonResponse({
+  return json({
     ok: false,
     status: httpStatus,
     detail: isTimeout ? { message: "Tiempo de espera agotado al contactar FacturApi (15s)." } : detail,
@@ -167,13 +169,13 @@ function errorResponse(err: unknown) {
   }, httpStatus);
 }
 
-async function runTest(body: Body, sbAdmin: SupabaseClient) {
+async function runTest(body: Body, sbAdmin: SupabaseClient, json: JsonResponder) {
   const cred = await loadCredentials(sbAdmin, body.organization_id);
-  if (!cred) return jsonResponse({ error: "org_facturapi_not_configured", message: "Aún no has cargado credenciales." }, 412);
+  if (!cred) return json({ error: "org_facturapi_not_configured", message: "Aún no has cargado credenciales." }, 412);
 
   const sbForHelper = buildSupabaseLike(sbAdmin, cred, body.ambiente);
   const resolved = await resolveFacturapiKey(sbForHelper, body.organization_id);
-  if (!resolved.ok) return jsonResponse(resolved.data, resolved.data.status);
+  if (!resolved.ok) return json(resolved.data, resolved.data.status);
   console.log("[facturapi-test-conexion] key-resolved");
 
   try {
@@ -187,14 +189,14 @@ async function runTest(body: Body, sbAdmin: SupabaseClient) {
     );
     console.log("[facturapi-test-conexion] facturapi-call-ok", { id: me?.id });
     await persistOrgId(sbAdmin, body.organization_id, me?.id, resolved.data.facturapiOrgId);
-    return jsonResponse({
+    return json({
       ok: true,
       ambiente: body.ambiente,
       facturapi_org_id: me?.id ?? null,
       nombre: me?.legal_name ?? me?.name ?? null,
-    });
+    }, 200);
   } catch (err) {
-    return errorResponse(err);
+    return errorResponse(err, json);
   }
 }
 
@@ -219,6 +221,6 @@ Deno.serve(wrapEdgeHandler("facturapi-test-conexion", async (req) => {
   console.log("[facturapi-test-conexion] auth-ok");
 
   const sbAdmin = createClient(url, service);
-  return await runTest(body, sbAdmin);
+  return await runTest(body, sbAdmin, json);
 }));
 

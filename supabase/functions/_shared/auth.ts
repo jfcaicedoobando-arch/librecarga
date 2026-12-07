@@ -294,6 +294,36 @@ export const ROLES_ALTA_FISCAL: readonly string[] = [
   "auxiliar_contable", "tesorero",
 ];
 
+/**
+ * Escritura/envío de proformas. Espejo server-side de `PROFORMAS_ESCRITURA`
+ * (`src/lib/access/permissionMatrix.finanzas.ts`). Excluye roles de sólo
+ * lectura (`viewer`, `gerente_visor`, `vendedor`) y roles de portal.
+ */
+export const ROLES_ESCRITURA_PROFORMAS: readonly string[] = [
+  "super_admin", "admin_org", "admin", "operador", "coordinador_logistico",
+  "gerente_operaciones", "contador",
+];
+
+/**
+ * Explicación con IA de hallazgos de auditoría (`auditoria-explicar-hallazgo`).
+ * Excluye `viewer`, `gerente_visor` y roles de portal para evitar consumo de
+ * créditos de IA por cuentas de sólo lectura.
+ */
+export const ROLES_AUDITORIA_IA: readonly string[] = [
+  "super_admin", "admin_org", "admin", "customer_service",
+  "gerente_operaciones", "coordinador_logistico", "operador", "contador",
+];
+
+/**
+ * Verificación de estatus CFDI en el SAT (`verificar-uuid-sat`,
+ * `verificar-sat-lote`). Une roles fiscales/CxP operativos y excluye roles de
+ * sólo lectura (`viewer`, `gerente_visor`, `vendedor`) y portales.
+ */
+export const ROLES_VERIFICACION_SAT: readonly string[] = [
+  "super_admin", "admin_org", "admin", "contador", "tesorero",
+  "auxiliar_contable", "ejecutivo_cobranza", "gerente_operaciones",
+];
+
 
 
 /**
