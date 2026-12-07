@@ -70,21 +70,7 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
 
   useEffect(() => {
     if (!open) return;
-    if (!reporte) {
-      setF(VACIO);
-      return;
-    }
-    setF({
-      nombre: reporte.nombre,
-      objeto: reporte.objeto,
-      medida: reporte.medida,
-      agrupacion: reporte.agrupacion,
-      tipoGrafica: reporte.tipo_grafica,
-      desde: reporte.filtro.desde ?? "",
-      hasta: reporte.filtro.hasta ?? "",
-      etapaId: reporte.filtro.etapaId ?? "todas",
-      vendedor: reporte.filtro.vendedor ?? "",
-    });
+    setF(initialReporteValues(reporte));
   }, [open, reporte]);
 
   const agrupaciones = AGRUPACIONES[f.objeto];
