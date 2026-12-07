@@ -25,7 +25,12 @@ vi.mock("@/hooks/shared", () => ({
   }),
   useDocumentTitle: () => undefined,
 }));
-vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
+vi.mock("react-router", () => ({
+  useNavigate: () => vi.fn(),
+  Link: ({ children, to, ...props }: { children: React.ReactNode; to: string }) => (
+    <a href={to} {...props}>{children}</a>
+  ),
+}));
 vi.mock("@/components/shared/dataTable/ResponsiveDataTable", () => ({
   ResponsiveDataTable: (props: { isLoading?: boolean }) => (
     <div data-testid="tabla">{props.isLoading ? "cargando" : "listo"}</div>

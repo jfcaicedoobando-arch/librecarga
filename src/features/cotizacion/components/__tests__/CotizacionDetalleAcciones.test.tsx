@@ -50,7 +50,7 @@ describe("CotizacionDetalleAcciones", () => {
 
   it("R-02 — Solicitada ofrece 'Completar cotización'", () => {
     renderAcciones({ estado: "Solicitada", total: 0, rol: "admin" });
-    expect(screen.getByRole("button", { name: /completar cotización/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /completar cotización/i })).toBeInTheDocument();
   });
 
   it("Aceptada con total en cero no ofrece Crear embarque y explica qué falta", () => {
