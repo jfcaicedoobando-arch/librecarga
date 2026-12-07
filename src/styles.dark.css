@@ -1,6 +1,7 @@
 @layer base {
   /* :root.dark mantiene especificidad (0,2,0) sobre :root (0,1,0). */
   :root.dark {
+    color-scheme: dark;
     --background: 220 40% 7%;
     --foreground: 210 33% 96%;
 
@@ -81,6 +82,17 @@
     --shadow-raised: 0 0 0 1px hsl(217 33% 100% / 0.05), 0 4px 6px -1px hsl(0 0% 0% / 0.34), 0 2px 4px -2px hsl(0 0% 0% / 0.28);
     --shadow-overlay: 0 0 0 1px hsl(217 33% 100% / 0.12), 0 12px 28px -4px hsl(0 0% 0% / 0.50), 0 8px 12px -6px hsl(0 0% 0% / 0.40);
     --shadow-sticky-top: 0 -8px 24px -12px hsl(0 0% 0% / 0.6);
+  }
+
+  :root.dark select {
+    color-scheme: dark;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  :root.dark select option {
+    background-color: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
   }
 }
 

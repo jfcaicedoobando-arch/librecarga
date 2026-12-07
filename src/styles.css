@@ -61,7 +61,7 @@
     --info-foreground: 0 0% 100%;
 
     --state-llegada: 199 89% 31%;
-    --state-en-proceso: 262 83% 58%;
+    --state-en-proceso: 262 83% 52%;
     --state-cerrado: 158 75% 26%;
 
     --state-arribo: 189 94% 24%;       --state-arribo-soft: 185 100% 96%;
@@ -92,7 +92,10 @@
     --shadow-overlay: 0 0 0 1px hsl(220 40% 13% / 0.08), 0 12px 28px -4px hsl(220 40% 13% / 0.16), 0 4px 12px -2px hsl(220 40% 13% / 0.10);
     --shadow-sticky-top: 0 -8px 24px -12px hsl(220 40% 13% / 0.22);
 
-    --radius-sm: 0.375rem;
+    --radius-sm: 0.25rem;
     --radius-lg: 0.75rem;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   }
 }
