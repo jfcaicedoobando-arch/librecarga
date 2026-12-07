@@ -68,6 +68,7 @@ export default function CrearMiembroOrgDialog({ open, onOpenChange, organization
     <FormDialogShell
       open={open}
       onOpenChange={handleClose}
+      isDirty={email.trim().length > 0}
       icon={UserPlus}
       title="Crear miembro"
       description="Da de alta un usuario nuevo en esta organización. Recuerda: un usuario sólo puede pertenecer a una organización."

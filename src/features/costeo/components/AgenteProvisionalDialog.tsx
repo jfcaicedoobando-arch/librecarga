@@ -30,6 +30,7 @@ export function AgenteProvisionalDialog({ onCreado }: Props) {
       <FormDialogShell
         open={open}
         onOpenChange={setOpen}
+        isDirty={Object.values(f).some((v) => v.trim().length > 0)}
         icon={UserPlus}
         title="Agente provisional"
         description="Úsalo para capturar la tarifa ahora. Contabilidad completará sus datos y lo aprobará como proveedor."

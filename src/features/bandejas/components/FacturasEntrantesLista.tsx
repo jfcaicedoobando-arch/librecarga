@@ -6,6 +6,8 @@ import { Inbox } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import PaginationControls from "@/components/shared/PaginationControls";
+import { useLocalPagination } from "@/hooks/shared";
 import { FacturaEntranteRow } from "@/features/bandejas/components/FacturaEntranteRow";
 import { useCfdisYaCapturados } from "@/features/bandejas/hooks/useCfdisYaCapturados";
 import type { FacturaEntranteRow as Fila } from "@/features/cxp/services";
@@ -42,7 +44,8 @@ export function FacturasEntrantesLista({
   ...acciones
 }: Props) {
   // v13.368.0 — Sólo interesa en la bandeja activa: marcar CFDI ya capturados.
-  const facturaDeCfdi = useCfdisYaCapturados(soloLectura ? [] : rows);
+  const { pageRows, pagination } = useLocalPagination(rows, 25);
+  const facturaDeCfdi = useCfdisYaCapturados(soloLectura ? [] : pageRows);
 
   if (errorHistorial) {
     return <ErrorStateInline title="No se pudo consultar el historial" message="Reintenta la consulta de esta pestaña." {...errorHistorial} />;
@@ -71,22 +74,25 @@ export function FacturasEntrantesLista({
   }
 
   return (
-    <div className="space-y-2">
-      {rows.map((row) => {
-        const existente = facturaDeCfdi(row.uuid_fiscal);
-        return (
-          <FacturaEntranteRow
-            key={row.id}
-            row={row}
-            puedeProcesar={puedeProcesar}
-            soloLectura={soloLectura}
-            facturaExistenteId={existente?.id ?? null}
-            facturaExistenteFolio={existente?.folio_interno ?? null}
-            facturaExistenteCancelada={existente?.estado === "Cancelada"}
-            {...acciones}
-          />
-        );
-      })}
+    <div className="space-y-3">
+      <div className="space-y-2">
+        {pageRows.map((row) => {
+          const existente = facturaDeCfdi(row.uuid_fiscal);
+          return (
+            <FacturaEntranteRow
+              key={row.id}
+              row={row}
+              puedeProcesar={puedeProcesar}
+              soloLectura={soloLectura}
+              facturaExistenteId={existente?.id ?? null}
+              facturaExistenteFolio={existente?.folio_interno ?? null}
+              facturaExistenteCancelada={existente?.estado === "Cancelada"}
+              {...acciones}
+            />
+          );
+        })}
+      </div>
+      {pagination.totalPages > 1 && <PaginationControls {...pagination} />}
     </div>
   );
 }

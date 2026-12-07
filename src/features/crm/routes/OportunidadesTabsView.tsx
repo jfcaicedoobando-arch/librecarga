@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/shared/states/LoadingState";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
+import { useLocalPagination } from "@/hooks/shared";
 import OportunidadKanban from "@/features/crm/components/OportunidadKanban";
 import type { ColumnDef } from "@/components/shared/dataTable/tanstackTypes";
 import type { CrmEtapaRow, CrmOportunidadRow } from "@/features/crm/hooks";
@@ -35,6 +36,7 @@ export default function OportunidadesTabsView({
   vista, onVistaChange, isError, isLoading, refetch,
   etapas, ops, onMover, puedeMover, onClickCard, onNuevo, columnas, onLimpiarFiltros,
 }: Props) {
+  const { pageRows, pagination } = useLocalPagination(ops, 25);
   return (
     <Tabs value={vista} onValueChange={(v) => onVistaChange(v === "tabla" ? "tabla" : "kanban")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -81,8 +83,9 @@ export default function OportunidadesTabsView({
             ) : (
               <ResponsiveDataTable
                 columns={columnas}
-                data={ops}
+                data={pageRows}
                 isLoading={isLoading}
+                pagination={pagination}
                 emptyMessage="No hay oportunidades"
                 emptyState={onLimpiarFiltros && (
                   <EmptyStateInline

@@ -46,6 +46,7 @@ export function DialogGenerarLiquidacion({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={Boolean(vendedoraId)}
       icon={Banknote}
       title="Generar liquidación de comisiones"
       description="Genera la liquidación de comisiones para los agentes en el período indicado."

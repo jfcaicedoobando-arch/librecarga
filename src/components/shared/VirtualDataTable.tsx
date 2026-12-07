@@ -47,6 +47,7 @@ interface VirtualDataTableProps<T extends object> {
   rowKey: (item: T) => string;
   rowClassName?: (item: T) => string;
   onRowClick?: (item: T) => void;
+  onRowMouseEnter?: (item: T) => void;
   density?: TableDensity;
   striped?: boolean;
   hoverable?: boolean;
@@ -81,7 +82,7 @@ function withDefaults<T extends object>(props: VirtualDataTableProps<T>) {
 
 export function VirtualDataTable<T extends object>(props: VirtualDataTableProps<T>) {
   const {
-    columns, data, rowKey, rowClassName, onRowClick, pagination, className,
+    columns, data, rowKey, rowClassName, onRowClick, onRowMouseEnter, pagination, className,
     isError, onRetry, isLoading, emptyMessage, skeletonRows, density, striped, hoverable,
     estimateRowHeight, maxHeight, overscan,
   } = withDefaults(props);
@@ -135,6 +136,7 @@ export function VirtualDataTable<T extends object>(props: VirtualDataTableProps<
             striped={striped}
             hoverable={hoverable}
             onRowClick={onRowClick}
+            onRowMouseEnter={onRowMouseEnter}
             rowClassName={rowClassName}
           />
         )}
@@ -148,6 +150,9 @@ export function VirtualDataTable<T extends object>(props: VirtualDataTableProps<
           pageSize={pagination.pageSize}
           onPageSizeChange={pagination.onPageSizeChange}
           pageSizeOptions={pagination.pageSizeOptions}
+          pageSizeLabels={pagination.pageSizeLabels}
+          total={pagination.total}
+          hideWhenSinglePage={pagination.hideWhenSinglePage}
         />
       )}
     </div>

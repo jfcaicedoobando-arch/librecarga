@@ -30,6 +30,17 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
+function computeAsignarIsDirty(
+  responsableId: string,
+  fechaLimite: Date | undefined,
+  revision?: AuditoriaRevision | null,
+): boolean {
+  return (
+    responsableId !== (revision?.responsable_id ?? SIN_RESPONSABLE) ||
+    Boolean(fechaLimite) !== Boolean(revision?.fecha_limite)
+  );
+}
+
 export function AsignarResponsableDialog({
   hallazgo,
   revisionExistente,
@@ -64,6 +75,7 @@ export function AsignarResponsableDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={computeAsignarIsDirty(ctrl.responsableId, ctrl.fechaLimite, revisionExistente)}
       icon={UserPlus}
       title={ctrl.yaAsignado ? "Reasignar responsable" : "Asignar responsable"}
       description={description}
