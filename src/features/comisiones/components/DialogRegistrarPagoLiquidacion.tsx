@@ -36,6 +36,7 @@ export function DialogRegistrarPagoLiquidacion({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={referencia.trim().length > 0}
       icon={BadgeDollarSign}
       title={`Registrar pago de liquidación · ${liq.periodo}`}
       description={`Vendedora: ${vendedoraNombre || "Sin identificar"}`}

@@ -15,6 +15,7 @@ interface VirtualRowProps<T extends object> {
   striped: boolean;
   hoverable: boolean;
   onRowClick?: (item: T) => void;
+  onRowMouseEnter?: (item: T) => void;
   rowClassName?: (item: T) => string;
   measureRef: (el: HTMLElement | null) => void;
 }
@@ -37,7 +38,7 @@ interface VirtualRowProps<T extends object> {
  */
 function VirtualRowInner<T extends object>({
   row, index, start, cellPad, gridTemplate,
-  striped, hoverable, onRowClick, rowClassName, measureRef,
+  striped, hoverable, onRowClick, onRowMouseEnter, rowClassName, measureRef,
 }: VirtualRowProps<T>) {
   const item = row.original;
   const zebra = striped && index % 2 === 1 ? "bg-muted/30" : "";
@@ -61,6 +62,7 @@ function VirtualRowInner<T extends object>({
       data-index={index}
       role="row"
       tabIndex={onRowClick ? 0 : undefined}
+      onMouseEnter={onRowMouseEnter ? () => onRowMouseEnter(item) : undefined}
       className={cn(
         "absolute top-0 left-0 w-full grid border-b last:border-b-0",
         zebra,

@@ -62,6 +62,7 @@ export function DialogRecordatorioCobranza({ open, onOpenChange, factura }: Prop
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={nota.trim().length > 0}
       icon={Mail}
       title={`Recordatorio de pago — ${factura.numero}`}
       description={`${factura.cliente_nombre ?? "Cliente"} · Saldo ${formatCurrency(saldo, factura.moneda)} · ${etiquetaVencimiento(factura.dias_vencido)}`}

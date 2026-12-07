@@ -25,6 +25,7 @@ interface VirtualRowsContainerProps<T extends object> {
   striped: boolean;
   hoverable: boolean;
   onRowClick?: (item: T) => void;
+  onRowMouseEnter?: (item: T) => void;
   rowClassName?: (item: T) => string;
 }
 
@@ -37,6 +38,7 @@ export function VirtualRowsContainer<T extends object>({
   striped,
   hoverable,
   onRowClick,
+  onRowMouseEnter,
   rowClassName,
 }: VirtualRowsContainerProps<T>) {
   // Snapshot inmutable de items renderizables. Si `data` se redujo entre el
@@ -60,6 +62,7 @@ export function VirtualRowsContainer<T extends object>({
           striped={striped}
           hoverable={hoverable}
           onRowClick={onRowClick}
+          onRowMouseEnter={onRowMouseEnter}
           rowClassName={rowClassName}
           measureRef={virtualizer.measureElement}
         />

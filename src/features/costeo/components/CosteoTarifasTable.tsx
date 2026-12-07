@@ -13,6 +13,7 @@ import { buildTarifasColumns, type TarifaRow } from "./_sections/tarifasColumns"
 import { esTarifaElegible } from "@/features/costeo/utils/tarifasAgrupacion";
 import { todayLocalISO } from "@/lib/date/today";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
+import { useLocalPagination } from "@/hooks/shared";
 
 interface Props {
   tarifas: TarifaRow[];
@@ -25,6 +26,7 @@ interface Props {
 export function CosteoTarifasTable({ tarifas, isLoading, onEditar, onDuplicar, onEliminar }: Props) {
   const { aprobar, rechazar, reactivar } = useAprobacionTarifa();
   const [rechazandoId, setRechazandoId] = useState<string | null>(null);
+  const { pageRows, pagination } = useLocalPagination(tarifas, 50);
   const mejorPorGrupo = useMemo(() => {
     const hoy = todayLocalISO();
     const map = new Map<string, number>();
@@ -54,9 +56,10 @@ export function CosteoTarifasTable({ tarifas, isLoading, onEditar, onDuplicar, o
     <Card>
       <DataTable<TarifaRow>
         columns={columns}
-        data={tarifas}
+        data={pageRows}
         rowKey={(t) => t.id}
         isLoading={isLoading}
+        pagination={pagination}
         emptyMessage="Sin tarifas."
         density={TABLE_DENSITY.listado}
         stickyHeader

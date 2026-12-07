@@ -56,6 +56,7 @@ export default function PortalInviteDialog({
     <FormDialogShell
       open={open}
       onOpenChange={(next) => { if (!next) cerrar(); }}
+      isDirty={email.trim().length > 0}
       busy={inviteMutation.isPending}
       icon={Send}
       title="Invitar cliente al portal"

@@ -87,6 +87,7 @@ export function InvitarAgentePortalDialog({ agente, onOpenChange }: Props) {
     <FormDialogShell
       open={!!agente}
       onOpenChange={handleClose}
+      isDirty={!credencialesCreadas && (email.trim().length > 0 || password.length > 0)}
       icon={Send}
       title="Invitar agente al Portal"
       description={

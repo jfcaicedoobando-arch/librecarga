@@ -46,7 +46,7 @@ export function ActiveFilterChips({ chips, onClearAll, searchId, className, titl
             {chip.value === undefined ? chip.label : <><span className="text-muted-foreground">{chip.label}: </span>{chip.value}</>}
           </span>
           <Button type="button" variant="ghost" size="icon" data-filter-remove
-            className="shrink-0 md:h-8 md:w-8"
+            className="ml-0.5 size-11 -my-2.5 -mr-2 md:my-0 md:mr-0 md:size-6 shrink-0 rounded-full"
             aria-label={`Quitar filtro ${chip.label}`} onClick={() => remove(chip, index)}>
             <X className="h-3 w-3" aria-hidden />
           </Button>

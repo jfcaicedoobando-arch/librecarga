@@ -21,7 +21,7 @@ import { statusColumn } from "@/components/shared/dataTable/columnBuilders";
 import { sortByString, sortByNumber } from "@/components/shared/dataTable/sortingFns";
 import { Trash2, Pencil, UserPlus, MoreHorizontal } from "lucide-react";
 import { toTitleCase } from "@/lib/formatters";
-import { useIsMobile } from "@/hooks/shared";
+import { useIsMobile, useLocalPagination } from "@/hooks/shared";
 import { CosteoAgenteMobileCard } from "./CosteoAgenteMobileCard";
 
 export interface AgenteRow {
@@ -46,6 +46,7 @@ interface Props {
 
 export function CosteoAgentesTable({ agentes, isLoading, onLimpiarBusqueda, onEditar, onEliminar, onInvitarPortal }: Props) {
   const isMobile = useIsMobile();
+  const { pageRows, pagination } = useLocalPagination(agentes, 25);
   const columns = useMemo<ColumnDef<AgenteRow, unknown>[]>(
     () => defineColumns<AgenteRow>([
       {
@@ -139,9 +140,10 @@ export function CosteoAgentesTable({ agentes, isLoading, onLimpiarBusqueda, onEd
     <Card>
       <ResponsiveDataTable<AgenteRow>
         columns={columns}
-        data={agentes}
+        data={pageRows}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        pagination={pagination}
         emptyMessage="Sin agentes registrados."
         emptyState={onLimpiarBusqueda && <EmptyStateInline message="No hay agentes que coincidan con la búsqueda."
           action={{ label: "Limpiar búsqueda", onClick: onLimpiarBusqueda }} />}

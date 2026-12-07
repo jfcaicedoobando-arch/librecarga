@@ -47,6 +47,7 @@ export function NuevaOrganizacionDialog({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={nombre.trim().length > 0 || rfc.trim().length > 0 || ownerUserId.length > 0}
       busy={isPending}
       icon={Building2}
       title="Nueva organización"

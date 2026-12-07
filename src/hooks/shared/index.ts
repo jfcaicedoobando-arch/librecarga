@@ -18,4 +18,5 @@ export * from './useDocumentTitle';
 export * from './useCargaExpirada';
 export { useVolver } from "./useVolver";
 export { useRecentPages } from "./useRecentPages";
+export { useLocalPagination } from "./useLocalPagination";
 export type { ChipItem } from "./useTableFilters";

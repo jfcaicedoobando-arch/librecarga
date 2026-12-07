@@ -69,6 +69,7 @@ export function AplicarAnticipoDesdeFacturaDialog({
     <FormDialogShell
       open={open}
       onOpenChange={f.handleOpenChange}
+      isDirty={Boolean(f.anticipoId)}
       icon={ArrowRightLeft}
       title="Aplicar anticipo a esta factura"
       description={`Factura ${folioFactura} · revisa el desglose antes de aplicar.`}

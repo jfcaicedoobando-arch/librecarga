@@ -93,6 +93,7 @@ export function DialogEnviarEstadoCuenta({
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      isDirty={email.trim().length > 0 || mensaje.trim().length > 0}
       icon={Mail}
       title="Enviar estado de cuenta por email"
       description={clienteNombre ?? "Cliente"}
