@@ -3,7 +3,7 @@
  */
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -73,7 +73,7 @@ export function ProveedorComparativoCard({ comparativo, tipoProveedor }: Props) 
                 <div className="text-right shrink-0">
                   <Badge className={cn("mb-1", TONO[f.veredicto])}>{ETIQUETA[f.veredicto]}</Badge>
                   <p className="text-body-sm tabular-nums text-muted-foreground">
-                    {f.diffPct > 0 ? "+" : ""}{f.diffPct.toFixed(1)}%
+                    {f.diffPct > 0 ? "+" : ""}{formatPercent(f.diffPct, 1)}
                   </p>
                 </div>
               </li>

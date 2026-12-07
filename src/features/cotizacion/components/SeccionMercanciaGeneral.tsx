@@ -19,6 +19,7 @@ export default function SeccionMercanciaGeneral({ msdsFile, setMsdsFile }: Props
           <Label htmlFor="cot-tipo-unidad">Tipo de unidad</Label>
           <Input
             id="cot-tipo-unidad"
+            name="tipoUnidad"
             type="text"
             value={watch("tipoUnidad")}
             onChange={e => setValue("tipoUnidad", e.target.value)}
@@ -27,15 +28,15 @@ export default function SeccionMercanciaGeneral({ msdsFile, setMsdsFile }: Props
         </div>
         <div>
           <Label htmlFor="cot-peso-kg">Peso (kg)</Label>
-          <Input id="cot-peso-kg" type="number" min={0} value={watch("pesoKg")} onChange={e => setValue("pesoKg", Number(e.target.value))} />
+          <Input id="cot-peso-kg" name="pesoKg" type="number" inputMode="decimal" min={0} value={watch("pesoKg")} onChange={e => setValue("pesoKg", Number(e.target.value))} />
         </div>
         <div>
           <Label htmlFor="cot-volumen-m3">Volumen (m³)</Label>
-          <Input id="cot-volumen-m3" type="number" min={0} step={0.01} value={watch("volumenM3")} onChange={e => setValue("volumenM3", Number(e.target.value))} />
+          <Input id="cot-volumen-m3" name="volumenM3" type="number" inputMode="decimal" min={0} step={0.01} value={watch("volumenM3")} onChange={e => setValue("volumenM3", Number(e.target.value))} />
         </div>
         <div>
           <Label htmlFor="cot-piezas">Piezas</Label>
-          <Input id="cot-piezas" type="number" min={0} value={watch("piezas")} onChange={e => setValue("piezas", Number(e.target.value))} />
+          <Input id="cot-piezas" name="piezas" type="number" inputMode="numeric" min={0} value={watch("piezas")} onChange={e => setValue("piezas", Number(e.target.value))} />
         </div>
       </div>
     </SeccionMercanciaWrapper>

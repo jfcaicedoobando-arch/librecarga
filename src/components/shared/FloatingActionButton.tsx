@@ -53,7 +53,7 @@ export function FloatingActionButton({
           "h-14 min-w-14 px-4",
           "rounded-full bg-primary text-primary-foreground",
           "shadow-overlay ring-1 ring-primary/30",
-          "transition-transform active:scale-95 hover:bg-primary/90",
+          "transition-transform duration-150 ease-out active:scale-95 hover:bg-primary/90",
           "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           className,
         )}

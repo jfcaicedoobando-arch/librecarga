@@ -31,7 +31,7 @@ export function ColumnVisibilityMenu({ options, visibility, onToggle, onReset, i
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" aria-label="Configurar columnas">
-          <Columns3 className="h-4 w-4 mr-2" />
+          <Columns3 className="h-4 w-4 mr-2" aria-hidden="true" />
           Columnas
           <span className="ml-1.5 text-body-sm text-muted-foreground tabular-nums">
             {visibleCount}/{options.length}
@@ -51,12 +51,12 @@ export function ColumnVisibilityMenu({ options, visibility, onToggle, onReset, i
               onClick={onReset}
               aria-label="Restablecer columnas a valores por defecto"
             >
-              <RotateCcw className="h-3 w-3 mr-1" />
+              <RotateCcw className="h-3 w-3 mr-1" aria-hidden="true" />
               Restablecer
             </Button>
           )}
         </div>
-        <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto">
+        <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto overscroll-contain">
           {options.map((opt) => {
             const checked = visibility[opt.id] !== false;
             const disabled = !!opt.required;

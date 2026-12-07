@@ -61,7 +61,7 @@ export function GrupoCostosFacturasCell({ fila }: Props) {
                   </span>
                 )}
               </TooltipTrigger>
-              <TooltipContent className="text-body-sm">
+              <TooltipContent className="text-body-sm tabular-nums">
                 <div className="font-medium">{folio}</div>
                 <div>Folio proveedor: {fa.folio_proveedor}</div>
                 {fa.excluida ? (

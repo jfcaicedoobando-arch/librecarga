@@ -18,16 +18,16 @@ export function PortalBreadcrumbsBar({ breadcrumbs }: Props) {
         {breadcrumbs.map((crumb, i) => {
           const isLast = i === breadcrumbs.length - 1;
           return (
-            <li key={crumb.href} className="flex items-center gap-1">
-              {i > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3" />}
+            <li key={crumb.href} className="flex items-center gap-1 min-w-0">
+              {i > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0" />}
               {isLast ? (
-                <span aria-current="page" className="text-foreground font-medium">
+                <span aria-current="page" className="text-foreground font-medium truncate">
                   {crumb.label}
                 </span>
               ) : (
                 <Link
                   to={crumb.href}
-                  className="hover:text-foreground transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="hover:text-foreground transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring truncate"
                 >
                   {crumb.label}
                 </Link>

@@ -60,6 +60,7 @@ export function CosteoTarifasTable({ tarifas, isLoading, onEditar, onDuplicar, o
         emptyMessage="Sin tarifas."
         density={TABLE_DENSITY.listado}
         stickyHeader
+        scrollClassName="max-h-[70vh]"
       />
 
       <DialogRechazarTarifa

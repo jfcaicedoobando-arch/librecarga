@@ -127,14 +127,17 @@ export function ConceptoRowUSD({ concepto: c, index: i, total, actualizar, elimi
         </div>
       </div>
       {mostrarNotas && (
-        <Textarea
-          value={c.notas || ''}
-          onChange={e => actualizar(i, 'notas', e.target.value)}
-          placeholder="Notas (opcional)"
-          aria-label="Notas del concepto"
-          className="mt-2 min-h-9 h-9 py-2 text-body-sm resize-y"
-          rows={1}
-        />
+        <div className="mt-2">
+          <Label htmlFor={`concepto-usd-notas-${i}`} className="sr-only">Notas del concepto</Label>
+          <Textarea
+            id={`concepto-usd-notas-${i}`}
+            value={c.notas || ''}
+            onChange={e => actualizar(i, 'notas', e.target.value)}
+            placeholder="Notas (opcional)"
+            className="min-h-9 h-9 py-2 text-body-sm resize-y"
+            rows={1}
+          />
+        </div>
       )}
     </div>
   );

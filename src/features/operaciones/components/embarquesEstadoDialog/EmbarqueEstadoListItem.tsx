@@ -24,7 +24,7 @@ export function EmbarqueEstadoListItem({ e, estado, onNavigate }: Props) {
       href={`/embarques/${e.id}`}
       ariaLabel={`Ver embarque ${e.expediente}`}
       onActivate={onNavigate}
-      className="flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-md hover:bg-muted/60 transition-colors group"
+      className="flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-lg hover:bg-muted/60 transition-colors group"
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -43,7 +43,7 @@ export function EmbarqueEstadoListItem({ e, estado, onNavigate }: Props) {
           {extra && <span className={toneClass(extra.tone)}>· {extra.label}</span>}
         </div>
       </div>
-      <ExternalLink className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" aria-hidden="true" />
+      <ExternalLink className="h-4 w-4 text-muted-foreground opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0" aria-hidden="true" />
     </DrilldownRow>
   );
 }

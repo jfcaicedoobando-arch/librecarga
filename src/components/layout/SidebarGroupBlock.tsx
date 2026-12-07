@@ -115,7 +115,7 @@ function SidebarGroupBlockBase({
           <CollapsibleContent>{menu}</CollapsibleContent>
         </Collapsible>
       </SidebarGroup>
-      <Separator className="my-2 mx-1" />
+      {!esUltimoGrupo && <Separator className="my-2 mx-1" />}
     </>
   );
 }

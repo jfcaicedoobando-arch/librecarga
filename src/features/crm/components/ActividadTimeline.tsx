@@ -6,6 +6,7 @@ import { Activity, Check, History, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -74,13 +75,16 @@ export default function ActividadTimeline({ entidadTipo, entidadId }: Props) {
             {!crear.isPending && <Plus className="h-4 w-4" />}
             <span className="sr-only">Agregar actividad</span>
           </Button>
-          <Textarea
-            className="md:col-span-3"
-            rows={2}
-            placeholder="Descripción (opcional)"
-            value={desc}
-            onChange={(e) => setDesc(e.target.value)}
-          />
+          <div className="md:col-span-3">
+            <Label htmlFor="actividad-timeline-desc" className="sr-only">Descripción de la actividad</Label>
+            <Textarea
+              id="actividad-timeline-desc"
+              rows={2}
+              placeholder="Descripción (opcional)"
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+            />
+          </div>
         </div>
         )}
 

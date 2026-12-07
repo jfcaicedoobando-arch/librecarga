@@ -62,7 +62,7 @@ export default function DocumentChecklist({
         <div key={doc.nombre} className="flex items-center justify-between gap-2 rounded-md border p-3">
           <div className="flex items-center gap-2 min-w-0">
             {doc.adjuntado ? (
-              <Check className="h-4 w-4 shrink-0 text-primary" />
+              <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             ) : (
               <div className="h-4 w-4 shrink-0 rounded-full border-2 border-muted-foreground/40" />
             )}
@@ -83,7 +83,7 @@ export default function DocumentChecklist({
               size="sm"
               onClick={() => fileInputRefs.current[doc.nombre]?.click()}
             >
-              <Upload className="h-3.5 w-3.5 mr-1" />
+              <Upload className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
               {doc.adjuntado ? 'Cambiar' : 'Adjuntar'}
             </Button>
             {doc.adjuntado && (

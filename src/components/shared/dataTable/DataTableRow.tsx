@@ -18,10 +18,9 @@ import {
 import { handleRowLinkAuxClick, handleRowLinkClick, handleRowLinkKeyDown } from "./rowNav";
 import "./columnMeta";
 
-const STICKY_LEFT =
-  "sticky left-0 z-sticky bg-background [tr:nth-child(even)_&]:bg-muted border-r border-border/60";
-const STICKY_RIGHT =
-  "sticky right-0 z-sticky bg-background [tr:nth-child(even)_&]:bg-muted border-l border-border/60";
+const STICKY_LEFT = "sticky left-0 z-sticky bg-background border-r border-border/60";
+const STICKY_RIGHT = "sticky right-0 z-sticky bg-background border-l border-border/60";
+const STICKY_HOVER = "[tr:hover_&]:bg-[color-mix(in_srgb,hsl(var(--primary))_5%,hsl(var(--background)))]";
 const ROW_ACTION_CLASS =
   "sr-only focus:not-sr-only focus:mr-1.5 focus:inline-flex focus:items-center focus:rounded-sm focus:bg-primary focus:px-1.5 focus:py-0.5 focus:text-label focus:font-medium focus:text-primary-foreground focus:outline-hidden focus:ring-2 focus:ring-ring";
 
@@ -83,6 +82,8 @@ export function DataTableRow<T extends object>({
           cell={cell}
           cellPad={cellPad}
           borderCell={borderCell}
+          striped={striped}
+          hoverable={hoverable}
           rowAction={cell.id === firstDataCellId ? rowAction : undefined}
         />
       ))}
@@ -149,21 +150,31 @@ function rowClasses({ clickable, striped, hoverable }: RowClassArgs) {
 }
 
 function DataTableCell<T extends object>({
-  cell, cellPad, borderCell, rowAction,
+  cell, cellPad, borderCell, striped, hoverable, rowAction,
 }: {
   cell: Cell<T, unknown>;
   cellPad: string;
   borderCell: string;
+  striped: boolean;
+  hoverable: boolean;
   rowAction?: ReactNode;
 }) {
   const meta = cell.column.columnDef.meta ?? {};
   const align: ColumnAlign = meta.align ?? "left";
+  const isSticky = !!(meta.sticky || meta.stickyRight);
+  const stickyStripClass = isSticky && striped
+    ? hoverable
+      ? "[tr:nth-child(even):not(:hover)_&]:bg-muted"
+      : "[tr:nth-child(even)_&]:bg-muted"
+    : undefined;
   return (
     <TableCell
       className={cn(
         meta.width, cellPad, ALIGN_CLASS[align], borderCell, meta.className,
         meta.sticky && STICKY_LEFT,
         meta.stickyRight && STICKY_RIGHT,
+        stickyStripClass,
+        isSticky && hoverable && STICKY_HOVER,
       )}
     >
       {rowAction}

@@ -14,7 +14,7 @@ export function ResumenSaldo({
   const estimado = !Number.isFinite(consultas.saldoServidor);
   const consultando = consultas.cargandoSaldo || (estimado && (consultas.cargandoPagos || consultas.cargandoNotas));
   return (
-    <div className="text-body-sm text-muted-foreground space-y-0.5">
+    <div className="text-body-sm text-muted-foreground space-y-0.5 tabular-nums">
       <div>Total: <strong className="text-foreground">{formatCurrency(total, moneda)}</strong></div>
       {!consultas.cargandoPagos && <div>Pagado: <strong className="text-foreground">{formatCurrency(pagado, moneda)}</strong></div>}
       <div role="status">
@@ -82,7 +82,7 @@ export function NotasPago({
         </Alert>
       )}
       {mostrarConversion && !tcBloqueado && (
-        <p className="text-body-sm text-muted-foreground">
+        <p className="text-body-sm text-muted-foreground tabular-nums">
           Equivalente: {formatCurrency(montoAplicado, monedaFactura)} (TC: {tipoCambio.toFixed(4)})
         </p>
       )}
@@ -125,7 +125,7 @@ export function NotasPago({
         <p className="text-body-sm text-destructive" role="alert">{errorFecha}</p>
       )}
       {excede && (
-        <p className="text-body-sm text-destructive">
+        <p className="text-body-sm text-destructive tabular-nums">
           El monto excede el saldo pendiente ({formatCurrency(saldo, monedaFactura)}).
         </p>
       )}

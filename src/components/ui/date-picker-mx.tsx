@@ -148,7 +148,7 @@ export function DatePickerMx({
             className={pickerClearClass}
             aria-label="Limpiar fecha"
           >
-            <X className={pickerClearIconClass} />
+            <X className={pickerClearIconClass} aria-hidden="true" />
           </button>
         )}
 
@@ -168,7 +168,7 @@ export function DatePickerMx({
       </div>
       </Hint>
       {showError && (
-        <span id={errorId} className={pickerErrorClass}>
+        <span id={errorId} role="alert" className={pickerErrorClass}>
           {errorText ?? MENSAJE_FECHA_INVALIDA}
         </span>
       )}

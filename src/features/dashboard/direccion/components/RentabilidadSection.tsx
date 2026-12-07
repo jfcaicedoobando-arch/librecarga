@@ -42,7 +42,7 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
               <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
               <YAxis tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} width={44} />
               <Tooltip content={<ChartTooltip formatValue={(v) => `${v}%`} />} />
-              <Bar dataKey="pct" name="Margen %" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="pct" name="Margen %" radius={[6, 6, 0, 0]} isAnimationActive={false}>
                 {data.map((d) => (
                   <Cell key={d.raw} fill={d.raw === actual ? "hsl(var(--primary))" : "hsl(var(--muted-foreground) / 0.45)"} />
                 ))}

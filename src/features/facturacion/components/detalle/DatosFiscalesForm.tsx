@@ -66,7 +66,8 @@ export function DatosFiscalesForm(p: DatosFiscalesFormProps) {
             : "Vencimiento: se calcula al guardar la fecha de emisión"}>
           <Input
             id="factura-dias-credito"
-            type="number" min={0} value={p.diasCredito}
+            name="diasCredito"
+            type="number" inputMode="numeric" min={0} value={p.diasCredito}
             onChange={(e) => p.setDiasCredito(Number(e.target.value) || 0)}
           />
         </FormField>
@@ -74,7 +75,8 @@ export function DatosFiscalesForm(p: DatosFiscalesFormProps) {
           <FormField label={etiquetaTcContraMxn(p.moneda)} htmlFor="factura-tipo-cambio" hint={ayudaTcContraMxn(p.moneda) || undefined}>
             <Input
               id="factura-tipo-cambio"
-              type="number" step="0.0001" min={0}
+              name="tipoCambio"
+              type="number" inputMode="decimal" step="0.0001" min={0}
               value={p.tipoCambio ?? ""}
               placeholder={TC_PLACEHOLDER_MXN}
               onChange={(e) => {
@@ -90,6 +92,7 @@ export function DatosFiscalesForm(p: DatosFiscalesFormProps) {
 
       <FormField label="Notas">
         <Textarea
+          name="notas"
           value={p.notas} onChange={(e) => p.setNotas(e.target.value)} rows={2}
           placeholder="Notas internas para el CFDI (opcional)"
         />

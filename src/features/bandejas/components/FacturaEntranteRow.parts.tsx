@@ -76,7 +76,7 @@ export function ProveedorEntrante({
  * cuando falta un dato del documento. El correo completo va en el tooltip.
  */
 function OperadorEntrante({ correo }: { correo: string | null }) {
-  if (!correo) return <span className="shrink-0 text-muted-foreground/70">· Op. sin asignar</span>;
+  if (!correo) return <span className="shrink-0 text-muted-foreground">· Op. sin asignar</span>;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -101,7 +101,7 @@ export function MetaEntrante({ row }: { row: Fila }) {
       <span className="shrink-0">· {fecha}</span>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="hidden truncate text-muted-foreground/70 md:inline">· {row.nombre_archivo}</span>
+          <span className="hidden truncate text-muted-foreground md:inline">· {row.nombre_archivo}</span>
         </TooltipTrigger>
         <TooltipContent className="max-w-sm break-all">{row.nombre_archivo}</TooltipContent>
       </Tooltip>

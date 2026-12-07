@@ -68,7 +68,7 @@ export function DatePickerMxCalendar({
             aria-label={ariaLabel}
             className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent"
           >
-            <CalendarIcon className={pickerIconClass} />
+            <CalendarIcon className={pickerIconClass} aria-hidden="true" />
           </button>
         </PopoverTrigger>
       </Hint>

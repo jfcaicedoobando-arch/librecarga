@@ -24,7 +24,7 @@ export function DocumentoRailCard({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2">
-          <History className="h-4 w-4 text-muted-foreground" />
+          <History className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           {title}
           {typeof count === "number" && count > 0 ? (
             <Badge variant="secondary" className="font-normal">{count}</Badge>

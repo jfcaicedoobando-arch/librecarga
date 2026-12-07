@@ -20,11 +20,11 @@ export function SeguroFormCamposPrincipales({ form, setField }: Props) {
     <>
       <div>
         <Label htmlFor="seguro-aseguradora">Aseguradora *</Label>
-        <Input id="seguro-aseguradora" aria-required value={form.aseguradora} onChange={(e) => setField("aseguradora", e.target.value)} />
+        <Input id="seguro-aseguradora" name="aseguradora" aria-required value={form.aseguradora} onChange={(e) => setField("aseguradora", e.target.value)} />
       </div>
       <div>
         <Label htmlFor="seguro-poliza">Número de póliza *</Label>
-        <Input id="seguro-poliza" aria-required value={form.numero_poliza} onChange={(e) => setField("numero_poliza", e.target.value)} />
+        <Input id="seguro-poliza" name="numeroPoliza" spellCheck={false} aria-required value={form.numero_poliza} onChange={(e) => setField("numero_poliza", e.target.value)} />
       </div>
 
       <div>
@@ -52,10 +52,12 @@ export function SeguroFormCamposPrincipales({ form, setField }: Props) {
       </div>
       <div>
         <Label htmlFor="seguro-prima">Prima (costo) *</Label>
-        <Input id="seguro-prima" aria-required type="number" min={0} step={0.01} value={form.prima}
+        <Input id="seguro-prima" name="prima" aria-required type="number" inputMode="decimal" min={0} step={0.01} value={form.prima}
+          aria-invalid={form.prima < 0 || undefined}
+          aria-describedby={form.prima < 0 ? "seguro-prima-error" : undefined}
           onChange={(e) => setField("prima", Number(e.target.value))} />
         {form.prima < 0 && (
-          <p className="text-body-sm text-destructive mt-1">La prima no puede ser negativa.</p>
+          <p id="seguro-prima-error" className="text-body-sm text-destructive mt-1">La prima no puede ser negativa.</p>
         )}
       </div>
     </>

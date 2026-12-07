@@ -97,7 +97,7 @@ export function FormDialogShell({
   const busy = typeof busyState === "boolean" ? busyState : busyState.active;
   const suppressDiscardConfirmation = typeof busyState === "boolean" ? false : Boolean(busyState.suppressDiscardConfirmation);
   const bodyRef = useAutoFocusPrimerCampo(open, Boolean(formId));
-  const bodyClass = cn("flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5", bodyClassName);
+  const bodyClass = cn("flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 space-y-5", bodyClassName);
   const [confirmarDescartar, setConfirmarDescartar] = useState(false);
 
   useEffect(() => {

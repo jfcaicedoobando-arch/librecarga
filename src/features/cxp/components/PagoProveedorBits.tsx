@@ -96,6 +96,7 @@ export function CampoMontoPago({ monto, moneda, onChange, error, autoFocus = fal
         </span>
         <Input
           id="pago-prov-monto"
+          name="monto"
           type="number"
           step="0.01"
           inputMode="decimal"

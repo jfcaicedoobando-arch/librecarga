@@ -151,7 +151,7 @@ export function EmailChipsField({
             }}
             className="rounded p-0.5 hover:bg-destructive/10 hover:text-destructive"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3 w-3" aria-hidden="true" />
           </button>
         </Badge>
         </Hint>

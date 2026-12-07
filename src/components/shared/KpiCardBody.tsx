@@ -139,7 +139,7 @@ export function KpiBodyChip({
             kpiIconChipClasses(tone),
           )}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
       )}
         <KpiLabel label={label} hint={hint} to={to} onClick={onClick} />

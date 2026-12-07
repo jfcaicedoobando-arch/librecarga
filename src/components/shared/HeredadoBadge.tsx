@@ -30,7 +30,7 @@ export function HeredadoBadge({
             variant="secondary"
             className={`gap-1 text-2xs font-medium uppercase tracking-wide ${className ?? ""}`}
           >
-            <Link2 className="h-3 w-3" />
+            <Link2 className="h-3 w-3" aria-hidden="true" />
             Heredado
           </Badge>
         </TooltipTrigger>

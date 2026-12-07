@@ -85,11 +85,14 @@ export default function TabOperaciones() {
           <div className="p-3 rounded-lg border">
             <FormField label="Umbral de alerta (%)" hint="A partir de este % la varianza se marca como alerta" error={errorAlerta}>
               <Input
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              value={alerta}
+                name="umbralAlerta"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step={0.5}
+                aria-invalid={Boolean(errorAlerta) || undefined}
+                value={alerta}
               onChange={(e) => setAlerta(e.target.value)}
                 className="w-28"
               />
@@ -99,11 +102,14 @@ export default function TabOperaciones() {
           <div className="p-3 rounded-lg border">
             <FormField label="Umbral crítico (%)" hint="A partir de este % la varianza se marca como crítica" error={errorCritica}>
               <Input
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              value={critica}
+                name="umbralCritico"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step={0.5}
+                aria-invalid={Boolean(errorCritica) || undefined}
+                value={critica}
               onChange={(e) => setCritica(e.target.value)}
                 className="w-28"
               />

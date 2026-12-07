@@ -89,28 +89,26 @@ function ProfitMobileCard({ e, verCostos }: { e: EmbarqueConProfit; verCostos: b
 
 function MoneyWithBreakdown({ e, value }: { e: EmbarqueConProfit; value: number }) {
   return (
-    <TooltipProvider delayDuration={150}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className={`cursor-help ${value >= 0 ? "text-success" : "text-destructive"}`}>
-            {formatCurrency(value, "MXN")}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-xs">
-          <div className="space-y-1 text-body">
-            <div className="font-semibold border-b pb-1 mb-1">Desglose homologado a MXN</div>
-            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Venta:</span><span className="tabular-nums">{formatCurrency(e.ventaMXN, "MXN")}</span></div>
-            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Costo:</span><span className="tabular-nums">{formatCurrency(e.costoMXN, "MXN")}</span></div>
-            <div className="border-t pt-1 mt-1 space-y-0.5 text-label text-muted-foreground">
-              <div className="flex justify-between gap-3"><span>USD → MXN:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnFromUsd, "MXN")} · C {formatCurrency(e.costoMxnFromUsd, "MXN")}</span></div>
-              <div className="flex justify-between gap-3"><span>EUR → MXN:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnFromEur, "MXN")} · C {formatCurrency(e.costoMxnFromEur, "MXN")}</span></div>
-              <div className="flex justify-between gap-3"><span>MXN nativo:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnNative, "MXN")} · C {formatCurrency(e.costoMxnNative, "MXN")}</span></div>
-              <div className="pt-1 italic">TC USD {formatTipoCambio(e.tipoCambioUSD)} · TC EUR {formatTipoCambio(e.tipoCambioEUR)}</div>
-            </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className={`cursor-help ${value >= 0 ? "text-success" : "text-destructive"}`}>
+          {formatCurrency(value, "MXN")}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="left" className="max-w-xs">
+        <div className="space-y-1 text-body">
+          <div className="font-semibold border-b pb-1 mb-1">Desglose homologado a MXN</div>
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Venta:</span><span className="tabular-nums">{formatCurrency(e.ventaMXN, "MXN")}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Costo:</span><span className="tabular-nums">{formatCurrency(e.costoMXN, "MXN")}</span></div>
+          <div className="border-t pt-1 mt-1 space-y-0.5 text-label text-muted-foreground">
+            <div className="flex justify-between gap-3"><span>USD → MXN:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnFromUsd, "MXN")} · C {formatCurrency(e.costoMxnFromUsd, "MXN")}</span></div>
+            <div className="flex justify-between gap-3"><span>EUR → MXN:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnFromEur, "MXN")} · C {formatCurrency(e.costoMxnFromEur, "MXN")}</span></div>
+            <div className="flex justify-between gap-3"><span>MXN nativo:</span><span className="tabular-nums">V {formatCurrency(e.ventaMxnNative, "MXN")} · C {formatCurrency(e.costoMxnNative, "MXN")}</span></div>
+            <div className="pt-1 italic">TC USD {formatTipoCambio(e.tipoCambioUSD)} · TC EUR {formatTipoCambio(e.tipoCambioEUR)}</div>
           </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+        </div>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -170,20 +168,22 @@ export const ProfitTable = memo(function ProfitTable({ embarques, isLoading }: P
       <CardContent>
         {movil && canViewCosts && !isLoading && filas.length > 1 && <OrdenUtilidadMovil sort={sort} onSortChange={onSortChange} />}
         <div className="overflow-auto max-h-[320px]">
-          <ResponsiveDataTable
-            columns={columns}
-            data={orden ? table.getRowModel().rows.map(({ original }) => original) : filas}
-            sortMode="server"
-            controlledSort={sort}
-            onSortChange={onSortChange}
-            isLoading={isLoading}
-            emptyMessage="Sin embarques con arribo este mes"
-            getRowHref={(e) => `/embarques/${e.id}`}
-            rowKey={(e) => e.id}
-            mobileCard={(e) => <ProfitMobileCard e={e} verCostos={canViewCosts} />}
-            skeletonRows={4}
-            density={TABLE_DENSITY.embebida}
-          />
+          <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+            <ResponsiveDataTable
+              columns={columns}
+              data={orden ? table.getRowModel().rows.map(({ original }) => original) : filas}
+              sortMode="server"
+              controlledSort={sort}
+              onSortChange={onSortChange}
+              isLoading={isLoading}
+              emptyMessage="Sin embarques con arribo este mes"
+              getRowHref={(e) => `/embarques/${e.id}`}
+              rowKey={(e) => e.id}
+              mobileCard={(e) => <ProfitMobileCard e={e} verCostos={canViewCosts} />}
+              skeletonRows={4}
+              density={TABLE_DENSITY.embebida}
+            />
+          </TooltipProvider>
         </div>
       </CardContent>
     </Card>

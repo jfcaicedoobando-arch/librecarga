@@ -89,13 +89,13 @@ export default function TablaCostosDetalle({ filas, filasMoneda, moneda, title, 
                       <TableCell className="text-right tabular-nums">{formatNumber(fila.cantidad)}</TableCell>
                       <TableCell className="text-right">
                         {canEdit ? (
-                          <Input type="number" value={fila.costo_unitario || ""} onChange={e => onUpdate(globalIdx, "costo_unitario", e.target.value)} className="h-8 text-body text-right tabular-nums w-28 ml-auto" min={0} max={MONTO_MAX} step={0.01} aria-label={`Costo unitario de ${fila.concepto}`} />
+                          <Input type="number" inputMode="decimal" value={fila.costo_unitario || ""} onChange={e => onUpdate(globalIdx, "costo_unitario", e.target.value)} className="h-8 text-body text-right tabular-nums w-28 ml-auto" min={0} max={MONTO_MAX} step={0.01} aria-label={`Costo unitario de ${fila.concepto}`} />
                         ) : <span className="text-body tabular-nums">{formatCurrency(fila.costo_unitario, moneda)}</span>}
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap text-body tabular-nums">{formatCurrency(costo, moneda)}</TableCell>
                       <TableCell className="text-right whitespace-nowrap">
                         {canEdit ? (
-                          <Input type="number" value={fila.venta || ""} onChange={e => onUpdate(globalIdx, "venta", e.target.value)} className="h-8 text-body text-right tabular-nums w-28 ml-auto" min={0} max={MONTO_MAX} step={0.01} aria-label={`Venta total de ${fila.concepto}`} />
+                          <Input type="number" inputMode="decimal" value={fila.venta || ""} onChange={e => onUpdate(globalIdx, "venta", e.target.value)} className="h-8 text-body text-right tabular-nums w-28 ml-auto" min={0} max={MONTO_MAX} step={0.01} aria-label={`Venta total de ${fila.concepto}`} />
                         ) : <span className="text-body tabular-nums">{formatCurrency(fila.venta, moneda)}</span>}
                       </TableCell>
                       <TableCell className={`text-right text-body tabular-nums font-medium ${profit >= 0 ? "text-success" : "text-destructive"}`}>
@@ -112,7 +112,7 @@ export default function TablaCostosDetalle({ filas, filasMoneda, moneda, title, 
                               aria-label={`Notas de ${fila.concepto}`}
                               value={fila.notas || ""}
                               onChange={e => onUpdate(globalIdx, "notas", e.target.value)}
-                              className="text-body-sm h-8 resize-none focus:min-h-16 transition-[min-height]"
+                              className="text-body-sm h-8 resize-none focus:min-h-16"
                             />
                           ) : (
                             <span className="text-body-sm text-muted-foreground italic">↳ {fila.notas}</span>

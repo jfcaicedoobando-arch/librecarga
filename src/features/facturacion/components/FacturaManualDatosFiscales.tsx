@@ -68,7 +68,8 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
         <Hint label={diasReadonly ? diasReadonlyReason : undefined}>
           <Input
             id="factura-manual-dias-credito"
-            type="number" min={0} max={365} value={value.diasCredito}
+            name="diasCredito"
+            type="number" inputMode="numeric" min={0} max={365} value={value.diasCredito}
             onChange={(e) => onChange({ diasCredito: Math.max(0, Number(e.target.value) || 0) })}
             readOnly={diasReadonly}
             disabled={diasReadonly}
@@ -129,7 +130,8 @@ export function FacturaManualDatosFiscales({ value, onChange, diasReadonly, dias
         <div className="flex gap-1">
           <Input
             id="factura-manual-tipo-cambio"
-            type="number" step="0.0001" min={0.0001}
+            name="tipoCambio"
+            type="number" inputMode="decimal" step="0.0001" min={0.0001}
             placeholder={TC_PLACEHOLDER_MXN}
             aria-label={etiquetaTcContraMxn(value.moneda)}
             value={value.tipoCambio}

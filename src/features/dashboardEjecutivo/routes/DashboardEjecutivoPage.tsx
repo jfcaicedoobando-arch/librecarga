@@ -98,7 +98,7 @@ export default function DashboardEjecutivoPage() {
           rama se renderiza; nunca pantalla en blanco. */}
       {isLoading ? (
         <div className="space-y-3">
-          <KpiGridSkeleton count={6} heightClass="h-24" desktopCols={6} />
+          <KpiGridSkeleton count={6} heightClass="h-24" desktopCols={3} />
           <ChartSkeleton height={256} />
         </div>
       ) : error ? (

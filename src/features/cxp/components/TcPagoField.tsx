@@ -42,6 +42,7 @@ export function TcPagoField({ tc, setTc, tcDof, cargandoTcDof, aplicarTcDof, mon
       <Label htmlFor="tc-pago">{etiqueta}</Label>
       <Input
         id="tc-pago"
+        name="tipoCambio"
         type="number"
         step="0.0001"
         inputMode="decimal"

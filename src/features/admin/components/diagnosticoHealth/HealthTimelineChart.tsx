@@ -41,9 +41,9 @@ export default function HealthTimelineChart({ loading, data }: Props) {
               <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
               <Tooltip content={<ChartTooltip />} />
-              <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="Total" />
-              <Line type="monotone" dataKey="errors" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} name="Errores" />
-              <Line type="monotone" dataKey="warns" stroke={CHART.warning} strokeWidth={2} dot={false} name="Avisos" />
+              <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="Total" isAnimationActive={false} />
+              <Line type="monotone" dataKey="errors" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} name="Errores" isAnimationActive={false} />
+              <Line type="monotone" dataKey="warns" stroke={CHART.warning} strokeWidth={2} dot={false} name="Avisos" isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         )}

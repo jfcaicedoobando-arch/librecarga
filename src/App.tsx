@@ -73,7 +73,7 @@ const App = () => {
     </TooltipProvider>
     {ReactQueryDevtools ? (
       <Suspense fallback={null}>
-        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
       </Suspense>
     ) : null}
   </ErrorBoundary>

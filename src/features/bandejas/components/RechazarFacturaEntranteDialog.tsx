@@ -45,6 +45,7 @@ export function RechazarFacturaEntranteDialog({ open, onOpenChange, pendiente, n
     <FormDialogShell
       open={open}
       onOpenChange={(v) => { if (!v) cerrar(); }}
+      isDirty={motivo.trim().length > 0}
       busy={pendiente}
       icon={XCircle}
       title="Rechazar documento del buzón"

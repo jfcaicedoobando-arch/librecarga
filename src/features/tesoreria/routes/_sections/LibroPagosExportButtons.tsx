@@ -2,7 +2,7 @@
  * Botones de descarga (CSV / PDF) del libro maestro de pagos.
  */
 import { useState } from "react";
-import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -94,13 +94,9 @@ export function LibroPagosExportButtons({ pagos, rango, totales, organizationId,
       <Hint label={sinDatos ? "No hay pagos para exportar" : undefined}>
         <Button
           type="button" variant="outline" size="sm"
-          onClick={descargarPdfPagos} disabled={sinDatos || generandoPdf}
+          onClick={descargarPdfPagos} disabled={sinDatos} loading={generandoPdf}
         >
-          {generandoPdf ? (
-            <Download className="h-4 w-4 animate-pulse" aria-hidden />
-          ) : (
-            <FileText className="h-4 w-4" aria-hidden />
-          )}
+          <FileText className="h-4 w-4" aria-hidden />
           {generandoPdf ? "Generando…" : "Exportar PDF"}
         </Button>
       </Hint>

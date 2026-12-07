@@ -27,14 +27,14 @@ export default function TabEmpresa({ nombre, setNombre, subtitulo, setSubtitulo,
       </CardHeader>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField label="Nombre comercial">
-          <Input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <Input name="nombre" autoComplete="organization" value={nombre} onChange={(e) => setNombre(e.target.value)} />
         </FormField>
         <FormField label="Subtítulo / Giro">
-          <Input value={subtitulo} onChange={(e) => setSubtitulo(e.target.value)} />
+          <Input name="subtitulo" value={subtitulo} onChange={(e) => setSubtitulo(e.target.value)} />
         </FormField>
         <div className="space-y-1">
           <FormField label="RFC para encabezados de PDF">
-            <Input value={rfc} onChange={(e) => setRfc(e.target.value)} placeholder="XAXX010101000" />
+            <Input name="rfc" spellCheck={false} autoComplete="off" value={rfc} onChange={(e) => setRfc(e.target.value)} placeholder="XAXX010101000" />
           </FormField>
           {onVerPerfilFiscal && (
             <Button type="button" variant="link" className="h-auto p-0 text-body-sm" onClick={onVerPerfilFiscal}>
@@ -43,13 +43,13 @@ export default function TabEmpresa({ nombre, setNombre, subtitulo, setSubtitulo,
           )}
         </div>
         <FormField label="Email de contacto">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input type="email" name="email" autoComplete="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
         </FormField>
         <FormField label="Teléfono">
-          <Input value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+          <Input type="tel" inputMode="tel" name="telefono" autoComplete="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
         </FormField>
         <FormField label="Dirección fiscal" className="md:col-span-2">
-          <Textarea value={direccion} onChange={(e) => setDireccion(e.target.value)} rows={2} />
+          <Textarea name="direccion" autoComplete="street-address" value={direccion} onChange={(e) => setDireccion(e.target.value)} rows={2} />
         </FormField>
       </CardContent>
     </Card>

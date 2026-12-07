@@ -113,6 +113,7 @@ export function RespuestaClienteManualDialog({
       }
       size="md"
       footer={footer}
+      isDirty={motivo.trim().length > 0}
       busy={loading}
     >
       <div className="space-y-2">

@@ -59,7 +59,7 @@ export default function ReportesTopChart({ data, isLoading }: Props) {
               />
               <Tooltip content={<ChartTooltip formatValue={(v) => formatCurrency(v, "USD")} />} />
               <ReferenceLine x={0} stroke={CHART.border} />
-              <Bar dataKey="profit" radius={[0, 4, 4, 0]}>
+              <Bar dataKey="profit" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                 {data.map((row, i) => (
                   <Cell key={i} fill={row.profit < 0 ? CHART.destructive : CHART_COLORS[i % CHART_COLORS.length]} />
                 ))}

@@ -93,8 +93,8 @@ export function ProveedorResumenCards({
             <div className="flex-1 bg-warning/60" />
           </div>
           <div className="flex justify-between text-body-sm text-muted-foreground">
-            <span>Pagado {pctPagado.toFixed(0)}%</span>
-            <span>Pendiente {(100 - pctPagado).toFixed(0)}%</span>
+            <span>Pagado {formatPercent(pctPagado, 0)}</span>
+            <span>Pendiente {formatPercent(100 - pctPagado, 0)}</span>
           </div>
         </div>
       )}

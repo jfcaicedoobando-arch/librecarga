@@ -120,9 +120,12 @@ export default function TabSeguridadGlobal() {
             <FormField label="Longitud mínima de contraseña" required error={errores.longitudPassword?.[0]}>
               <Input
                 type="number"
+                inputMode="numeric"
+                name="longitudPassword"
                 min={6}
                 max={32}
                 required
+                aria-invalid={Boolean(errores.longitudPassword?.[0]) || undefined}
                 value={politicas.longitudPassword}
                 onChange={(e) => cambiarPolitica("longitudPassword", e.target.value)}
                 className="w-24"
@@ -134,9 +137,12 @@ export default function TabSeguridadGlobal() {
             <FormField label="Expiración de sesión (horas)" required error={errores.expiracionSesion?.[0]}>
               <Input
                 type="number"
+                inputMode="numeric"
+                name="expiracionSesion"
                 min={1}
                 max={720}
                 required
+                aria-invalid={Boolean(errores.expiracionSesion?.[0]) || undefined}
                 value={politicas.expiracionSesion}
                 onChange={(e) => cambiarPolitica("expiracionSesion", e.target.value)}
                 className="w-24"
@@ -148,9 +154,12 @@ export default function TabSeguridadGlobal() {
             <FormField label="Intentos máximos de login" required hint="Antes de bloquear temporalmente la cuenta" error={errores.maxIntentos?.[0]}>
               <Input
                 type="number"
+                inputMode="numeric"
+                name="maxIntentos"
                 min={3}
                 max={20}
                 required
+                aria-invalid={Boolean(errores.maxIntentos?.[0]) || undefined}
                 value={politicas.maxIntentos}
                 onChange={(e) => cambiarPolitica("maxIntentos", e.target.value)}
                 className="w-24"
@@ -165,7 +174,7 @@ export default function TabSeguridadGlobal() {
           <h3 className="text-body font-medium mb-2">Contacto de soporte</h3>
           <div className="p-3 rounded-lg border max-w-md">
             <FormField label="Email de soporte" hint="Dirección de contacto para soporte técnico de la plataforma">
-              <Input value={emailSoporte} onChange={(e) => setEmailSoporte(e.target.value)} placeholder="soporte@librecarga.com" type="email" />
+              <Input name="emailSoporte" autoComplete="email" spellCheck={false} value={emailSoporte} onChange={(e) => setEmailSoporte(e.target.value)} placeholder="soporte@librecarga.com" type="email" />
             </FormField>
           </div>
         </div>

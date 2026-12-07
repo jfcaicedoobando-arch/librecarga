@@ -99,18 +99,18 @@ export function SidebarUserMenu({
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onToggleTheme}>
-            {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+            {theme === "dark" ? <Sun className="mr-2 h-4 w-4" aria-hidden="true" /> : <Moon className="mr-2 h-4 w-4" aria-hidden="true" />}
             {theme === "dark" ? "Modo claro" : "Modo oscuro"}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setCambiarPass(true)}>
-            <KeyRound className="mr-2 h-4 w-4" /> Cambiar contraseña
+            <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" /> Cambiar contraseña
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={onSignOut}
             className="text-destructive focus:text-destructive"
           >
-            <LogOut className="mr-2 h-4 w-4" /> Cerrar sesión
+            <LogOut className="mr-2 h-4 w-4" aria-hidden="true" /> Cerrar sesión
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

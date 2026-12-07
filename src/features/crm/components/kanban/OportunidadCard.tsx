@@ -83,13 +83,22 @@ export default function OportunidadCard({ op, onClick, proxima, estadoProximas =
     <Card
       ref={setNodeRef}
       style={style}
+      role="button"
+      tabIndex={0}
       onPointerDown={arrastrable ? (event) => listeners?.onPointerDown?.(event) : undefined}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (!isDragging) onClick();
+        }
+      }}
       onClick={(e) => {
         if (isDragging) return;
         e.stopPropagation();
         onClick();
       }}
-      className="relative bg-card border border-border hover:border-primary/50 transition-colors"
+      className="relative bg-card border border-border hover:border-primary/50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       {arrastrable && (
         <button

@@ -74,7 +74,7 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
                     name="Banda -15%"
                     isAnimationActive={false}
                   />
-                  <Bar dataKey="ingresos" name="Ingresos reales" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="ingresos" name="Ingresos reales" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Line
                     type="monotone"
                     dataKey="proyeccion"
@@ -84,6 +84,7 @@ export function ForecastMultiMesChart({ historico, mesesAdelante = 3 }: Props) {
                     strokeDasharray="4 4"
                     dot={{ r: 3 }}
                     activeDot={{ r: 5 }}
+                    isAnimationActive={false}
                   />
                 </ComposedChart>
               </ResponsiveContainer>

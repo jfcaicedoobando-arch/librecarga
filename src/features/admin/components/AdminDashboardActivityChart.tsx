@@ -29,8 +29,8 @@ export default function AdminDashboardActivityChart({ data }: Props) {
           <YAxis tick={CHART_TICK} allowDecimals={false} />
           <RTooltip content={<ChartTooltip />} />
           <Legend itemSorter={(item) => ["embarques", "cotizaciones"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
-          <Bar dataKey="embarques" name="Embarques" fill="hsl(var(--primary))" radius={CHART_BAR_RADIUS} />
-          <Bar dataKey="cotizaciones" name="Cotizaciones" fill="hsl(var(--info))" radius={CHART_BAR_RADIUS} />
+          <Bar dataKey="embarques" name="Embarques" fill="hsl(var(--primary))" radius={CHART_BAR_RADIUS} isAnimationActive={false} />
+          <Bar dataKey="cotizaciones" name="Cotizaciones" fill="hsl(var(--info))" radius={CHART_BAR_RADIUS} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

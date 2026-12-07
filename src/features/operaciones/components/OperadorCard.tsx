@@ -88,9 +88,9 @@ export const OperadorCard = memo(function OperadorCard({ operador }: { operador:
                 </div>
                 <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-[width]"
+                    className="h-full w-full rounded-full origin-left transition-transform duration-200 ease-out"
                     style={{
-                      width: `${pct}%`,
+                      transform: `scaleX(${pct / 100})`,
                       backgroundColor: ESTADO_COLOR[estado],
                     }}
                   />

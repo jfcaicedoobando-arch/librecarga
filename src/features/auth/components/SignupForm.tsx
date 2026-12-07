@@ -110,7 +110,7 @@ export function SignupForm() {
         />
       </FormField>
       <FormField label="Email de trabajo" error={errors.email?.message}>
-        <Input id="signup-email" type="email" placeholder="tu@agencia.com" autoComplete="email" {...register("email")} />
+        <Input id="signup-email" type="email" spellCheck={false} placeholder="tu@agencia.com" autoComplete="email" {...register("email")} />
       </FormField>
       <FormField label="Contraseña" error={errors.password?.message}>
         <Input

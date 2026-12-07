@@ -177,7 +177,7 @@ export function EjecutarPagoDialog({
         tipoCambio={form.tipoCambio} error={errores.tipoCambio} onChange={(v) => setField("tipoCambio", v)} />
       <div>
         <Label htmlFor="pago-referencia">Referencia</Label>
-        <Input id="pago-referencia" value={form.referencia} onChange={(e) => setField("referencia", e.target.value)} />
+        <Input id="pago-referencia" name="referencia" spellCheck={false} value={form.referencia} onChange={(e) => setField("referencia", e.target.value)} />
         </div>
     </FormDialogShell>
   );

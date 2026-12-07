@@ -166,7 +166,7 @@ export function ArribosCard({ arribosEsteMes, isLoading, hideFinancials = false 
                     <button
                       type="button"
                       aria-label={`Ver cálculo de cobertura de gastos fijos (${cobertura})`}
-                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {!sinGastos && (
                         <Progress aria-hidden="true" value={pctBarra} className={`h-2 flex-1 ${barColor}`} />

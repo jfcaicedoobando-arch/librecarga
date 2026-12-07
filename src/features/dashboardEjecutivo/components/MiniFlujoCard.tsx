@@ -47,6 +47,7 @@ export function MiniFlujoCard({ flujo }: Props) {
                   stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   dot={{ r: 3 }}
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>

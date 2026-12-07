@@ -58,7 +58,7 @@ export function WizardSection({
                 aria-label="Sección completa"
               >
 
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             )}
           </CardTitle>

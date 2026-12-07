@@ -77,11 +77,11 @@ export function renderEstado(
 export function totalUnico(p: ProformaConFactura) {
   const usd = Number(p.total_usd);
   const mxn = Number(p.total_mxn);
-  if (usd > 0 && mxn === 0) return formatCurrency(usd, "USD");
-  if (mxn > 0 && usd === 0) return formatCurrency(mxn, "MXN");
+  if (usd > 0 && mxn === 0) return <span className="tabular-nums">{formatCurrency(usd, "USD")}</span>;
+  if (mxn > 0 && usd === 0) return <span className="tabular-nums">{formatCurrency(mxn, "MXN")}</span>;
   if (usd > 0 && mxn > 0) {
     return (
-      <div className="flex flex-col items-end leading-tight">
+      <div className="flex flex-col items-end leading-tight tabular-nums">
         <span>{formatCurrency(usd, "USD")}</span>
         <span className="text-body-sm text-muted-foreground">{formatCurrency(mxn, "MXN")}</span>
       </div>

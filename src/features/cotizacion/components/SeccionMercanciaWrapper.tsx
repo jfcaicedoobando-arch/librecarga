@@ -65,7 +65,9 @@ export default function SeccionMercanciaWrapper({
             Descripción adicional
           </AccordionTrigger>
           <AccordionContent>
+            <Label htmlFor="mercancia-descripcion-adicional" className="sr-only">Descripción adicional</Label>
             <Textarea
+              id="mercancia-descripcion-adicional"
               value={watch("descripcionAdicional")}
               onChange={e => setValue("descripcionAdicional", e.target.value)}
               placeholder="Describe aquí más detalles de la mercancía…"

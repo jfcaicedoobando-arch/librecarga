@@ -138,8 +138,10 @@ export function buildDemorasColumns(deps: DemorasColumnsDeps): ColumnDef<Editabl
           <div className="flex flex-col items-end gap-1">
             <Hint label="Vacío = usa los días libres configurados en la naviera. Captura un número para sobrescribir.">
               <Input
+                name={`diasLibres-${row.original.id}`}
                 aria-label={`Días libres, contenedor ${etiquetaContenedor(row.original)}`}
                 type="number"
+                inputMode="numeric"
                 min={0}
                 disabled={!canEdit}
                 placeholder="Usa naviera"

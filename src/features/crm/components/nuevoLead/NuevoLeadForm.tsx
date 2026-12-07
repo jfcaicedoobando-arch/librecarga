@@ -129,8 +129,9 @@ export function NuevoLeadForm({ form, setForm, autoActividad, setAutoActividad, 
         />
       </div>
       <div className="sm:col-span-2 space-y-1">
-        <Label>Notas</Label>
+        <Label htmlFor="nuevo-lead-notas">Notas</Label>
         <Textarea
+          id="nuevo-lead-notas"
           rows={3}
           value={form.notas}
           onChange={(e) => set("notas", e.target.value)}

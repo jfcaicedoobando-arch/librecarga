@@ -33,7 +33,10 @@ type CommandDialogProps = DialogProps & { shouldFilter?: boolean; loop?: boolean
 const CommandDialog = ({ children, shouldFilter, loop, inputLabel, ...props }: CommandDialogProps) => {
   return (
     <Dialog {...props}>
-      <DialogContent className={`overflow-hidden p-0 shadow-lg ${dialogSize["2xl"]} top-[5%] sm:top-[12%] translate-y-0 data-[state=open]:top-[5%] sm:data-[state=open]:top-[12%]`}>
+      <DialogContent
+        overlayClassName="animate-none duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
+        className={`overflow-hidden p-0 shadow-lg animate-none duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none ${dialogSize["2xl"]} top-[5%] sm:top-[12%] translate-y-0 data-[state=open]:top-[5%] sm:data-[state=open]:top-[12%]`}
+      >
         <DialogTitle className="sr-only">Búsqueda global</DialogTitle>
         <DialogDescription className="sr-only">Busca embarques, clientes, proveedores y facturas</DialogDescription>
         <Command shouldFilter={shouldFilter} loop={loop} label={inputLabel} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
@@ -47,8 +50,8 @@ const CommandDialog = ({ children, shouldFilter, loop, inputLabel, ...props }: C
 };
 
 const CommandInput = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input> & { ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.Input>> }) => (
-  <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
-    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+  <div className="flex items-center border-b px-3 focus-within:ring-2 focus-within:ring-ring/40 focus-within:ring-inset" cmdk-input-wrapper="">
+    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
@@ -66,7 +69,7 @@ CommandInput.displayName = CommandPrimitive.Input.displayName;
 const CommandList = ({ ref, className, ...props }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> & { ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.List>> }) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[min(60vh,26rem)] overflow-y-auto overflow-x-hidden scroll-py-2", className)}
+    className={cn("max-h-[min(60vh,26rem)] overflow-y-auto overflow-x-hidden overscroll-contain scroll-py-2", className)}
     {...props}
   />
 );

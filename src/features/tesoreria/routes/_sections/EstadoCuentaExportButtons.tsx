@@ -2,7 +2,7 @@
  * Botones de descarga (CSV / PDF) del estado de cuenta bancario (v13.450.0).
  */
 import { useState } from "react";
-import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -97,13 +97,9 @@ export function EstadoCuentaExportButtons({ estado, movimientos, filtros }: Prop
       <Hint label={sinDatos ? "No hay movimientos para exportar" : "Exportar PDF"}>
         <Button
           type="button" variant="outline" size="sm"
-          onClick={descargarPdfEstado} disabled={sinDatos || generandoPdf}
+          onClick={descargarPdfEstado} disabled={sinDatos} loading={generandoPdf}
         >
-          {generandoPdf ? (
-            <Download className="h-4 w-4 animate-pulse" aria-hidden />
-          ) : (
-            <FileText className="h-4 w-4" aria-hidden />
-          )}
+          <FileText className="h-4 w-4" aria-hidden />
           {generandoPdf ? "Generando…" : "Exportar PDF"}
         </Button>
       </Hint>

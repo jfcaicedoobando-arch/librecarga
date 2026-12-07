@@ -7,6 +7,7 @@ import { DataTableBody } from "@/components/shared/dataTable/DataTableBody";
 import { useHorizontalScrollEdges } from "@/components/shared/dataTable/useHorizontalScrollEdges";
 import { HorizontalScrollFades } from "@/components/shared/dataTable/HorizontalScrollFades";
 import type { TableDensity } from "@/components/shared/dataTable/types";
+import "@/components/shared/dataTable/columnMeta";
 import { cn } from "@/lib/utils";
 
 interface DataTableContentProps<T extends object> {
@@ -46,6 +47,7 @@ export function DataTableContent<T extends object>(props: DataTableContentProps<
   } = props;
 
   const { ref: scrollRef, atStart, atEnd, overflowing } = useHorizontalScrollEdges<HTMLDivElement>();
+  const hasStickyRight = table.getVisibleLeafColumns().some((col) => col.columnDef.meta?.stickyRight);
   const scrollLabel = overflowing ? "Tabla con desplazamiento horizontal"
     : scrollClassName ? "Tabla con desplazamiento" : undefined;
 
@@ -73,7 +75,11 @@ export function DataTableContent<T extends object>(props: DataTableContentProps<
           tabIndex={scrollLabel ? 0 : undefined}
           /* E-3 (auditoría visual 2026-08-24): colchón derecho para que la última
              columna (p. ej. ESTADO) no quede a ras del borde bajo el degradado. */
-          className={cn("relative w-full overflow-x-auto rounded-md pr-2 [scrollbar-width:thin] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset", scrollClassName)}
+          className={cn(
+            "relative w-full overflow-x-auto rounded-md [scrollbar-width:thin] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            !hasStickyRight && "pr-2",
+            scrollClassName,
+          )}
         >
 
         <Table className={tableClassName} wrapperClassName="overflow-visible">

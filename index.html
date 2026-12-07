@@ -15,7 +15,7 @@
     <!-- UX-25: la app arranca siguiendo prefers-color-scheme; la barra del
          sistema/splash debe acompañar al tema en vez de ser siempre navy. -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f9fb" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1B33" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1019" />
     <!-- Seo sets the canonical URL for each public route. -->
 
 
@@ -26,7 +26,8 @@
     <!-- Performance: Inter font sin script inline (compatible con CSP estricta) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" fetchpriority="low" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Libre Carga" />

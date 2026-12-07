@@ -114,7 +114,7 @@ export function CuadreConceptosBar({ resultado, subtotal, moneda, renglones, iva
 
   return (
     <div className={`rounded-md border ${v.border} ${v.bg} px-3 py-2 text-body-sm`} aria-live="polite">
-      <div className={`flex flex-wrap items-center gap-2 font-medium ${v.text}`}>
+      <div className={`flex flex-wrap items-center gap-2 font-medium tabular-nums ${v.text}`}>
         {v.icon}
         <span>{v.titulo}</span>
         <div className="ml-auto flex flex-wrap items-center gap-3 tabular-nums text-foreground">
@@ -130,7 +130,7 @@ export function CuadreConceptosBar({ resultado, subtotal, moneda, renglones, iva
         </div>
       </div>
       {resultado.estado === "cuadrado" && (ivaGlobal ?? 0) > 0 && (
-        <p className="text-muted-foreground mt-1 pl-6 text-label">
+        <p className="text-muted-foreground mt-1 pl-6 text-label tabular-nums">
           {`Total de partidas: ${formatCurrency(subtotal, moneda)} (sin impuestos). `}
           {`Total del documento: ${formatCurrency(totalDocumento ?? subtotal + (ivaGlobal ?? 0), moneda)}, `}
           {explicacionIva(ivaGlobal ?? 0, ivaPartidas ?? 0, moneda)}

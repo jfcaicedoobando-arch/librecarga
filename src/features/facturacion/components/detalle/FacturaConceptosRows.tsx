@@ -55,7 +55,7 @@ interface ViewProps {
 function RetencionesDetalle({ concepto, moneda }: { concepto: ConceptoRow; moneda: string }) {
   const ret = retencionesConcepto(concepto);
   if (!ret.tasaIsr && !ret.tasaIva && !ret.isr && !ret.iva) return null;
-  return <div className="mt-1 flex flex-wrap gap-x-3 text-body-sm text-muted-foreground">
+  return <div className="mt-1 flex flex-wrap gap-x-3 text-body-sm text-muted-foreground tabular-nums">
     {(ret.tasaIsr > 0 || ret.isr > 0) && <span>Ret. ISR {Number((ret.tasaIsr * 100).toFixed(4))}%: {formatCurrency(-ret.isr, moneda)}</span>}
     {(ret.tasaIva > 0 || ret.iva > 0) && <span>Ret. IVA {Number((ret.tasaIva * 100).toFixed(4))}%: {formatCurrency(-ret.iva, moneda)}</span>}
   </div>;

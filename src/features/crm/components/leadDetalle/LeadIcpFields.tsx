@@ -132,8 +132,9 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
         </Select>
       </div>
       <div className="sm:col-span-2 space-y-1">
-        <Label>Dolor explícito</Label>
+        <Label htmlFor="lead-icp-dolor-explicito">Dolor explícito</Label>
         <Textarea
+          id="lead-icp-dolor-explicito"
           rows={2}
           placeholder="Lo que el prospecto dijo con sus palabras"
           value={form.dolor_explicito}
@@ -142,8 +143,9 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
         />
       </div>
       <div className="sm:col-span-2 space-y-1">
-        <Label>Consecuencia del dolor</Label>
+        <Label htmlFor="lead-icp-consecuencia">Consecuencia del dolor</Label>
         <Textarea
+          id="lead-icp-consecuencia"
           rows={2}
           placeholder="Qué le cuesta hoy (costo, tiempo, riesgo)"
           value={form.consecuencia}

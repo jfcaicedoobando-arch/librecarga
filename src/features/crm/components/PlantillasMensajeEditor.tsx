@@ -87,12 +87,16 @@ export default function PlantillasMensajeEditor() {
               onChange={(e) => setNuevo((n) => ({ ...n, asunto: e.target.value }))}
             />
           )}
-          <Textarea
-            rows={4}
-            placeholder="Cuerpo del mensaje. Usa variables como {{contacto}} o {{empresa}}."
-            value={nuevo.cuerpo}
-            onChange={(e) => setNuevo((n) => ({ ...n, cuerpo: e.target.value }))}
-          />
+          <div>
+            <Label htmlFor="nueva-plantilla-cuerpo" className="sr-only">Cuerpo del mensaje</Label>
+            <Textarea
+              id="nueva-plantilla-cuerpo"
+              rows={4}
+              placeholder="Cuerpo del mensaje. Usa variables como {{contacto}} o {{empresa}}."
+              value={nuevo.cuerpo}
+              onChange={(e) => setNuevo((n) => ({ ...n, cuerpo: e.target.value }))}
+            />
+          </div>
           <div className="flex justify-end">
             <Button size="sm" onClick={handleCrear} disabled={crear.isPending} loading={crear.isPending}>
               {!crear.isPending && <Plus className="h-4 w-4 mr-1" />}
@@ -157,14 +161,13 @@ export default function PlantillasMensajeEditor() {
                     }}
                   />
                 )}
-                <Textarea
-                  defaultValue={p.cuerpo}
-                  rows={3}
-                  className="text-body-sm"
-                  onBlur={(e) => {
-                    if (e.target.value !== p.cuerpo) actualizar.mutate({ id: p.id, patch: { cuerpo: e.target.value } });
-                  }}
-                />
+                <div>
+                  <Label htmlFor={`plantilla-cuerpo-${p.id}`} className="sr-only">Cuerpo de la plantilla {p.nombre}</Label>
+                  <Textarea
+                    id={`plantilla-cuerpo-${p.id}`} defaultValue={p.cuerpo} rows={3} className="text-body-sm"
+                    onBlur={(e) => { if (e.target.value !== p.cuerpo) actualizar.mutate({ id: p.id, patch: { cuerpo: e.target.value } }); }}
+                  />
+                </div>
                 <div className="flex items-center gap-1 text-label text-muted-foreground">
                   <Save className="h-3 w-3" /> Los cambios se guardan al salir del campo.
                 </div>
@@ -175,22 +178,11 @@ export default function PlantillasMensajeEditor() {
       </CardContent>
 
       <ConfirmActionDialog
-        open={aEliminar !== null}
-        onOpenChange={(v) => { if (!v) setAEliminar(null); }}
+        open={aEliminar !== null} onOpenChange={(v) => { if (!v) setAEliminar(null); }}
         title="Eliminar plantilla"
-        description={
-          <>
-            Vas a eliminar la plantilla <strong>{aEliminar?.nombre}</strong>. Esta acción no se puede deshacer.
-          </>
-        }
-        confirmLabel="Eliminar"
-        variant="destructive"
-        isPending={eliminar.isPending}
-        onConfirm={async () => {
-          if (!aEliminar) return;
-          await eliminar.mutateAsync(aEliminar.id);
-          setAEliminar(null);
-        }}
+        description={<>Vas a eliminar la plantilla <strong>{aEliminar?.nombre}</strong>. Esta acción no se puede deshacer.</>}
+        confirmLabel="Eliminar" variant="destructive" isPending={eliminar.isPending}
+        onConfirm={async () => { if (!aEliminar) return; await eliminar.mutateAsync(aEliminar.id); setAEliminar(null); }}
       />
     </Card>
   );

@@ -52,21 +52,25 @@ export function BulkImportBody<T>({
   }
   if (step === "committing") {
     return (
-      <div className="py-12 text-center text-body text-muted-foreground flex flex-col items-center gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-accent" />
-        Importando registros...
+      <div
+        role="status"
+        aria-live="polite"
+        className="py-12 text-center text-body text-muted-foreground flex flex-col items-center gap-3"
+      >
+        <Loader2 className="h-8 w-8 animate-spin text-accent" aria-hidden="true" />
+        Importando registros…
       </div>
     );
   }
   if (step === "done") {
     return (
-      <div className="py-10 text-center flex flex-col items-center gap-3">
-        <CheckCircle2 className="h-10 w-10 text-success" />
-        <p className="text-base font-medium">
+      <div role="status" aria-live="polite" className="py-10 text-center flex flex-col items-center gap-3">
+        <CheckCircle2 className="h-10 w-10 text-success" aria-hidden="true" />
+        <p className="text-base font-medium tabular-nums">
           {insertedCount} registro{insertedCount === 1 ? "" : "s"} importado{insertedCount === 1 ? "" : "s"} correctamente.
         </p>
         {omitidosCount > 0 && (
-          <p className="text-body-sm text-muted-foreground max-w-md">
+          <p className="text-body-sm text-muted-foreground max-w-md tabular-nums">
             Se omitieron {omitidosCount} fila{omitidosCount === 1 ? "" : "s"} porque
             ya existían o estaban repetidas en el archivo.
           </p>
@@ -92,7 +96,7 @@ export function BulkImportFooter<T>({
     return (
       <>
         <Button variant="outline" onClick={onReset}>Cambiar archivo</Button>
-        <Button onClick={onCommit} disabled={!preview || preview.valid.length === 0}>
+        <Button onClick={onCommit} disabled={!preview || preview.valid.length === 0} className="tabular-nums">
           Importar {preview?.valid.length ?? 0} válidos
         </Button>
       </>

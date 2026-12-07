@@ -31,28 +31,32 @@ export function NuevaCuentaFormFields({ form, setField, monedaBloqueada = false 
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <Label htmlFor="cuenta-banco">Banco</Label>
-        <Input id="cuenta-banco" value={form.banco} onChange={(e) => setField("banco", e.target.value)} />
+        <Input id="cuenta-banco" name="banco" value={form.banco} onChange={(e) => setField("banco", e.target.value)} />
       </div>
       <div>
         <Label htmlFor="cuenta-alias">Alias *</Label>
-        <Input id="cuenta-alias" value={form.alias} onChange={(e) => setField("alias", e.target.value)} placeholder="BBVA Cheques MXN" />
+        <Input id="cuenta-alias" name="alias" value={form.alias} onChange={(e) => setField("alias", e.target.value)} placeholder="BBVA Cheques MXN" />
       </div>
       <div>
         <Label htmlFor="cuenta-numero">Número de cuenta</Label>
-        <Input id="cuenta-numero" value={form.numero} onChange={(e) => setField("numero", e.target.value)} />
+        <Input id="cuenta-numero" name="numero" inputMode="numeric" spellCheck={false} value={form.numero} onChange={(e) => setField("numero", e.target.value)} />
       </div>
       <div>
         <Label htmlFor="cuenta-clabe">CLABE</Label>
         <Input
           id="cuenta-clabe"
+          name="clabe"
+          spellCheck={false}
           value={form.clabe}
           onChange={(e) => setField("clabe", e.target.value.replace(/\D/g, "").slice(0, 18))}
           inputMode="numeric"
           maxLength={18}
           placeholder="18 dígitos"
+          aria-invalid={Boolean(errorClabe) || undefined}
+          aria-describedby={errorClabe ? "cuenta-clabe-error" : undefined}
         />
         {errorClabe && (
-          <p className="text-body-sm text-destructive pt-1" role="alert">{errorClabe}</p>
+          <p id="cuenta-clabe-error" className="text-body-sm text-destructive pt-1" role="alert">{errorClabe}</p>
         )}
       </div>
       <div>

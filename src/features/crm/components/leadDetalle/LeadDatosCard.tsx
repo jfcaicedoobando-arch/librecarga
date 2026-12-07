@@ -126,8 +126,8 @@ export default function LeadDatosCard({ form, set, canEdit, dirty, isSaving, onS
             />
           </div>
           <div className="sm:col-span-2 space-y-1">
-            <Label>Notas</Label>
-            <Textarea rows={4} value={form.notas} onChange={(e) => set("notas", e.target.value)} disabled={!canEdit} />
+            <Label htmlFor="lead-datos-notas">Notas</Label>
+            <Textarea id="lead-datos-notas" rows={4} value={form.notas} onChange={(e) => set("notas", e.target.value)} disabled={!canEdit} />
           </div>
         </div>
 

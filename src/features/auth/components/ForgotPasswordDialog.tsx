@@ -114,7 +114,9 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
             <Input
               ref={emailInputRef}
               id="forgot-email"
+              name="email"
               type="email"
+              spellCheck={false}
               autoComplete="email"
               placeholder="usuario@empresa.com"
               value={email}

@@ -163,7 +163,7 @@ export function ExtraerCorreoDialog({ open, onOpenChange, onDone }: Props) {
   );
 
   return (
-    <FormDialogShell open={open} onOpenChange={cerrar} busy={importando} icon={Mail} title="Extraer de correo"
+    <FormDialogShell open={open} onOpenChange={cerrar} isDirty={Boolean(estado && !resultado)} busy={importando} icon={Mail} title="Extraer de correo"
       description="Lee el correo más reciente de cada agente (Longsail, Golden, Oriental y Rainbow) y prepara las tarifas. Entran en borrador hasta aprobarse, igual que al capturarlas a mano."
       size="lg" footer={footer}>
       <div className="space-y-3 text-body-sm">

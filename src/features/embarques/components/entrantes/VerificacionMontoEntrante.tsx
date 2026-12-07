@@ -74,7 +74,7 @@ function Aviso({
           tono === "neutro" && "text-muted-foreground",
         )}
       />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 tabular-nums">{children}</div>
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function VerificacionMontoEntrante(props: Props) {
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 text-body-sm"
+              className="h-7 text-body-sm tabular-nums"
               onClick={onUsarSumaSugerida}
             >
               Usar la suma de lo marcado ({formatCurrency(sumaSugerida ?? 0, moneda)})

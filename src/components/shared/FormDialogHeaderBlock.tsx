@@ -29,7 +29,7 @@ export function FormDialogHeaderBlock({
       <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
           <div className="shrink-0 h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-            <Icon className="h-5 w-5" />
+            <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 space-y-0.5">
             <DialogTitle>{title}</DialogTitle>

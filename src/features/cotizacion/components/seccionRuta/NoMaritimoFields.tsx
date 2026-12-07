@@ -66,7 +66,6 @@ export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props)
               selected={validezPropuesta}
               onSelect={d => setValue("validezPropuesta", d, { shouldValidate: true, shouldDirty: true })}
               disabled={(date) => date < hoy || (!!tarifaHasta && date > tarifaHasta)}
-              autoFocus
               className={cn("p-3 pointer-events-auto")}
             />
           </PopoverContent>

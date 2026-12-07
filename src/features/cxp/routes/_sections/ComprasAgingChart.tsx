@@ -77,7 +77,7 @@ export function ComprasAgingChart({ totales, moneda = "MXN" }: { totales: CxpAgi
                 cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
                 content={<ChartTooltip formatValue={(v) => formatCurrency(v, moneda)} />}
               />
-              <Bar dataKey="monto" radius={[4, 4, 0, 0]}>
+              <Bar dataKey="monto" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                 {data.map((d) => <Cell key={d.label} fill={TONE_HEX[d.tone]} />)}
               </Bar>
             </BarChart>

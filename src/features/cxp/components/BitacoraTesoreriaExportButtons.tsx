@@ -3,7 +3,7 @@
  * Exporta exactamente los movimientos visibles con los filtros aplicados.
  */
 import { useState } from "react";
-import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -98,13 +98,10 @@ export function BitacoraTesoreriaExportButtons({
           variant="outline"
           size="sm"
           onClick={descargarPdfBitacora}
-          disabled={sinDatos || generandoPdf}
+          disabled={sinDatos}
+          loading={generandoPdf}
         >
-          {generandoPdf ? (
-            <Download className="h-4 w-4 animate-pulse" aria-hidden />
-          ) : (
-            <FileText className="h-4 w-4" aria-hidden />
-          )}
+          <FileText className="h-4 w-4" aria-hidden />
           {generandoPdf ? "Generando…" : "Exportar PDF"}
         </Button>
       </Hint>

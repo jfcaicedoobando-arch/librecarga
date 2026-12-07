@@ -106,7 +106,7 @@ export function FilaVentaPrecio({
           readOnly
           aria-label="Total en USD de la venta (cantidad × precio unitario)"
           value={formatCurrency(totalUSD, 'USD')}
-          className={`text-body bg-muted font-semibold ${esMixta ? 'text-warning border-warning/60' : ''}`}
+          className={`text-body bg-muted font-semibold tabular-nums ${esMixta ? 'text-warning border-warning/60' : ''}`}
           data-testid={esMixta ? 'fila-mixta-venta' : undefined}
         />
         {esMixta && (
