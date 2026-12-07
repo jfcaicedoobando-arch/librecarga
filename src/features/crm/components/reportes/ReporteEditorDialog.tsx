@@ -106,39 +106,20 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
   };
 
   const isDirty = reporte
-    ? f.nombre !== reporte.nombre
-      || f.objeto !== reporte.objeto
-      || f.medida !== reporte.medida
-      || f.agrupacion !== reporte.agrupacion
-      || f.tipoGrafica !== reporte.tipo_grafica
-      || f.desde !== (reporte.filtro.desde ?? "")
-      || f.hasta !== (reporte.filtro.hasta ?? "")
-      || f.etapaId !== (reporte.filtro.etapaId ?? "todas")
-      || f.vendedor !== (reporte.filtro.vendedor ?? "")
-    : f.nombre.trim() !== ""
-      || f.objeto !== VACIO.objeto
-      || f.medida !== VACIO.medida
-      || f.agrupacion !== VACIO.agrupacion
-      || f.tipoGrafica !== VACIO.tipoGrafica
-      || f.desde !== ""
-      || f.hasta !== ""
-      || f.etapaId !== VACIO.etapaId
-      || f.vendedor.trim() !== "";
+    ? f.nombre !== reporte.nombre || f.objeto !== reporte.objeto || f.medida !== reporte.medida
+      || f.agrupacion !== reporte.agrupacion || f.tipoGrafica !== reporte.tipo_grafica
+      || f.desde !== (reporte.filtro.desde ?? "") || f.hasta !== (reporte.filtro.hasta ?? "")
+      || f.etapaId !== (reporte.filtro.etapaId ?? "todas") || f.vendedor !== (reporte.filtro.vendedor ?? "")
+    : f.nombre.trim() !== "" || f.objeto !== VACIO.objeto || f.medida !== VACIO.medida
+      || f.agrupacion !== VACIO.agrupacion || f.tipoGrafica !== VACIO.tipoGrafica
+      || f.desde !== "" || f.hasta !== "" || f.etapaId !== VACIO.etapaId || f.vendedor.trim() !== "";
 
   return (
     <FormDialogShell
-      open={open}
-      onOpenChange={onOpenChange}
-      isDirty={isDirty}
-      busy={guardando}
-      icon={BarChart3}
+      open={open} onOpenChange={onOpenChange} isDirty={isDirty} busy={guardando} icon={BarChart3}
       title={reporte ? "Editar reporte" : "Nuevo reporte"}
       description="Elige qué medir, cómo agruparlo y en qué gráfica verlo."
-      footer={
-        <Button onClick={guardar} disabled={guardando || rangoInvalido}>
-          {guardando ? "Guardando…" : "Guardar reporte"}
-        </Button>
-      }
+      footer={<Button onClick={guardar} disabled={guardando || rangoInvalido}>{guardando ? "Guardando…" : "Guardar reporte"}</Button>}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2 sm:col-span-2">
@@ -149,36 +130,28 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
           <Label htmlFor="rep-objeto">Objeto</Label>
           <Select value={f.objeto} onValueChange={(v) => cambiarObjeto(v as ObjetoReporte)}>
             <SelectTrigger id="rep-objeto"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {OBJETOS_REPORTE.map((o) => <SelectItem key={o.valor} value={o.valor}>{o.etiqueta}</SelectItem>)}
-            </SelectContent>
+            <SelectContent>{OBJETOS_REPORTE.map((o) => <SelectItem key={o.valor} value={o.valor}>{o.etiqueta}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="rep-medida">Medida</Label>
           <Select value={f.medida} onValueChange={(v) => setF({ ...f, medida: v as MedidaReporte })}>
             <SelectTrigger id="rep-medida"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {medidas.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.etiqueta}</SelectItem>)}
-            </SelectContent>
+            <SelectContent>{medidas.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.etiqueta}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="rep-agrupacion">Agrupar por</Label>
           <Select value={f.agrupacion} onValueChange={(v) => setF({ ...f, agrupacion: v })}>
             <SelectTrigger id="rep-agrupacion"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {agrupaciones.map((a) => <SelectItem key={a.valor} value={a.valor}>{a.etiqueta}</SelectItem>)}
-            </SelectContent>
+            <SelectContent>{agrupaciones.map((a) => <SelectItem key={a.valor} value={a.valor}>{a.etiqueta}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="rep-grafica">Gráfica</Label>
           <Select value={f.tipoGrafica} onValueChange={(v) => setF({ ...f, tipoGrafica: v as TipoGrafica })}>
             <SelectTrigger id="rep-grafica"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {TIPOS_GRAFICA.map((g) => <SelectItem key={g.valor} value={g.valor}>{g.etiqueta}</SelectItem>)}
-            </SelectContent>
+            <SelectContent>{TIPOS_GRAFICA.map((g) => <SelectItem key={g.valor} value={g.valor}>{g.etiqueta}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="space-y-2">

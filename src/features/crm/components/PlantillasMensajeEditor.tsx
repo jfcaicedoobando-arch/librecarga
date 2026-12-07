@@ -162,17 +162,10 @@ export default function PlantillasMensajeEditor() {
                   />
                 )}
                 <div>
-                  <Label htmlFor={`plantilla-cuerpo-${p.id}`} className="sr-only">
-                    Cuerpo de la plantilla {p.nombre}
-                  </Label>
+                  <Label htmlFor={`plantilla-cuerpo-${p.id}`} className="sr-only">Cuerpo de la plantilla {p.nombre}</Label>
                   <Textarea
-                    id={`plantilla-cuerpo-${p.id}`}
-                    defaultValue={p.cuerpo}
-                    rows={3}
-                    className="text-body-sm"
-                    onBlur={(e) => {
-                      if (e.target.value !== p.cuerpo) actualizar.mutate({ id: p.id, patch: { cuerpo: e.target.value } });
-                    }}
+                    id={`plantilla-cuerpo-${p.id}`} defaultValue={p.cuerpo} rows={3} className="text-body-sm"
+                    onBlur={(e) => { if (e.target.value !== p.cuerpo) actualizar.mutate({ id: p.id, patch: { cuerpo: e.target.value } }); }}
                   />
                 </div>
                 <div className="flex items-center gap-1 text-label text-muted-foreground">
@@ -185,22 +178,11 @@ export default function PlantillasMensajeEditor() {
       </CardContent>
 
       <ConfirmActionDialog
-        open={aEliminar !== null}
-        onOpenChange={(v) => { if (!v) setAEliminar(null); }}
+        open={aEliminar !== null} onOpenChange={(v) => { if (!v) setAEliminar(null); }}
         title="Eliminar plantilla"
-        description={
-          <>
-            Vas a eliminar la plantilla <strong>{aEliminar?.nombre}</strong>. Esta acción no se puede deshacer.
-          </>
-        }
-        confirmLabel="Eliminar"
-        variant="destructive"
-        isPending={eliminar.isPending}
-        onConfirm={async () => {
-          if (!aEliminar) return;
-          await eliminar.mutateAsync(aEliminar.id);
-          setAEliminar(null);
-        }}
+        description={<>Vas a eliminar la plantilla <strong>{aEliminar?.nombre}</strong>. Esta acción no se puede deshacer.</>}
+        confirmLabel="Eliminar" variant="destructive" isPending={eliminar.isPending}
+        onConfirm={async () => { if (!aEliminar) return; await eliminar.mutateAsync(aEliminar.id); setAEliminar(null); }}
       />
     </Card>
   );

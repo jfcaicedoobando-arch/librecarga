@@ -171,12 +171,9 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
                       return (
                         <TableCell key={mi} className="p-1">
                           <Input
-                            type="number" step="0.01" min={0} inputMode="decimal"
-                            aria-label={`Monto de ${c.nombre} para ${periodo}`}
-                            className="h-8 min-w-[84px] text-right tabular-nums px-1"
-                            value={val}
-                            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                            onBlur={() => void handleBlur(c.id, periodo)}
+                            type="number" step="0.01" min={0} inputMode="decimal" aria-label={`Monto de ${c.nombre} para ${periodo}`}
+                            className="h-8 min-w-[84px] text-right tabular-nums px-1" value={val}
+                            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))} onBlur={() => void handleBlur(c.id, periodo)}
                           />
                         </TableCell>
                       );
@@ -187,12 +184,8 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
               })}
               <DetailTableRow hoverable={false} className="bg-muted/50 font-semibold">
                 <TableCell className="sticky left-0 bg-muted/80">Total mes</TableCell>
-                {totalesCol.map((t, i) => (
-                  <TableCell key={i} className="text-right tabular-nums">{formatCurrency(t, "MXN")}</TableCell>
-                ))}
-                <TableCell className="text-right tabular-nums">
-                  {formatCurrency(totalesCol.reduce((a, b) => a + b, 0), "MXN")}
-                </TableCell>
+                {totalesCol.map((t, i) => <TableCell key={i} className="text-right tabular-nums">{formatCurrency(t, "MXN")}</TableCell>)}
+                <TableCell className="text-right tabular-nums">{formatCurrency(totalesCol.reduce((a, b) => a + b, 0), "MXN")}</TableCell>
               </DetailTableRow>
             </TableBody>
           </Table>
