@@ -81,10 +81,10 @@ function Calendar({
       }}
       components={{
         Chevron: ({ orientation }) => {
-          if (orientation === "left") return <ChevronLeft className="h-4 w-4" />;
-          if (orientation === "right") return <ChevronRight className="h-4 w-4" />;
+          if (orientation === "left") return <ChevronLeft className="h-4 w-4" aria-hidden="true" />;
+          if (orientation === "right") return <ChevronRight className="h-4 w-4" aria-hidden="true" />;
           // Orientación "down"/"up": chevron de los dropdowns de mes/año.
-          return <ChevronDown className="h-3.5 w-3.5 opacity-60" />;
+          return <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />;
         },
       }}
       {...props}

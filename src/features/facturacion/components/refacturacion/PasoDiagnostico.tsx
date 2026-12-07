@@ -40,7 +40,7 @@ export function PasoDiagnostico(props: Props) {
       <FormDialogSection title="Factura a corregir" cols={2}>
         <div className="space-y-1">
           <Label className="text-label" htmlFor="refact-folio">Folio</Label>
-          <Input id="refact-folio" value={props.numeroOriginal} readOnly />
+          <Input id="refact-folio" spellCheck={false} value={props.numeroOriginal} readOnly />
         </div>
         <div className="space-y-1">
           <Label className="text-label" htmlFor="refact-importe">Importe</Label>
@@ -56,7 +56,7 @@ export function PasoDiagnostico(props: Props) {
         </div>
         <div className="space-y-1">
           <Label className="text-label" htmlFor="refact-rfc-actual">RFC actual</Label>
-          <Input id="refact-rfc-actual" value={props.rfcOriginal ?? "—"} readOnly />
+          <Input id="refact-rfc-actual" spellCheck={false} value={props.rfcOriginal ?? "—"} readOnly />
         </div>
       </FormDialogSection>
 
@@ -86,7 +86,7 @@ export function PasoDiagnostico(props: Props) {
         </div>
         <div className="space-y-1">
           <Label className="text-label" htmlFor="refact-rfc-destino">RFC destino</Label>
-          <Input id="refact-rfc-destino" value={destino?.rfc ?? "—"} readOnly />
+          <Input id="refact-rfc-destino" spellCheck={false} value={destino?.rfc ?? "—"} readOnly />
         </div>
         <div className="md:col-span-2">
           <ReceptorFiscalSemaforo

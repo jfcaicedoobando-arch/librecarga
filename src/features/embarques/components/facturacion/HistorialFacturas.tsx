@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ChevronRight, Receipt } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,8 +31,6 @@ interface Props {
 }
 
 export function HistorialFacturas({ facturas, proformas, canVerFacturacion = true }: Props) {
-  const navigate = useNavigate();
-
   const columns: ColumnDef<Factura, unknown>[] = defineColumns<Factura>([
     { id: "numero", header: "# Factura", meta: { className: "font-medium" }, cell: ({ row }) => row.original.numero },
     {
@@ -46,11 +44,13 @@ export function HistorialFacturas({ facturas, proformas, canVerFacturacion = tru
         if (!num) return <span className="text-muted-foreground">—</span>;
         return (
           <Button
+            asChild
             variant="link"
             className="h-auto p-0 font-mono text-info"
-            onClick={(e) => { e.stopPropagation(); navigate(`/proformas/${f.proforma_id}`); }}
           >
-            {num}
+            <Link to={`/proformas/${f.proforma_id}`} onClick={(e) => e.stopPropagation()}>
+              {num}
+            </Link>
           </Button>
         );
       },

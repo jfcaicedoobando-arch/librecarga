@@ -64,6 +64,7 @@ export function EditarContactoDialog({
       title="Editar contacto"
       description="Actualiza el nombre y teléfono del contacto principal."
       size="md"
+      isDirty={nombre !== contactoActual || telefono !== telefonoActual}
       formId="editar-contacto-portal-form"
       onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}
       footer={

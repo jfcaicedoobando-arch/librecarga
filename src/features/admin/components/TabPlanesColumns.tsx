@@ -55,6 +55,7 @@ export function buildPlanesColumns({
         return editingId === p.id ? (
           <Input
             type="number"
+            inputMode="numeric"
             className="w-20 text-right"
             aria-label="Máx. usuarios"
             value={editValues.max_usuarios ?? 0}
@@ -74,6 +75,7 @@ export function buildPlanesColumns({
         return editingId === p.id ? (
           <Input
             type="number"
+            inputMode="numeric"
             className="w-24 text-right"
             aria-label="Máx. embarques por mes"
             value={editValues.max_embarques_mes ?? 0}
@@ -93,6 +95,7 @@ export function buildPlanesColumns({
         return editingId === p.id ? (
           <Input
             type="number"
+            inputMode="numeric"
             className="w-24 text-right"
             aria-label="Almacenamiento (MB)"
             value={editValues.almacenamiento_mb ?? 0}
@@ -112,6 +115,7 @@ export function buildPlanesColumns({
         return editingId === p.id ? (
           <Input
             type="number"
+            inputMode="decimal"
             className="w-24 text-right"
             aria-label="Precio mensual"
             value={editValues.precio_mensual ?? 0}

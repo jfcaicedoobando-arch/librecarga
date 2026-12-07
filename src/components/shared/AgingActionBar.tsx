@@ -27,7 +27,7 @@ export function AgingActionBar<T extends string>({
             onClick={() => onChange(value)}
             aria-pressed={cubeta === value}
             className={cn(
-              "text-body-sm font-medium px-2.5 py-1 rounded-full border transition-colors",
+              "text-body-sm font-medium min-h-11 md:min-h-0 px-2.5 py-1 rounded-full border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
               cubeta === value
                 ? "bg-primary text-primary-foreground border-primary"
                 : "bg-background hover:bg-muted text-muted-foreground border-border",

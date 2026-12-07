@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import {
   subscribeToAuthChanges,
@@ -115,12 +115,10 @@ export default function ResetPassword() {
               <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">{copy.exito}</p>
               <p className="text-xs text-muted-foreground">{copy.exitoDetalle}</p>
-              <Button
-                type="button"
-                className="w-full min-h-11 sm:min-h-10"
-                onClick={() => navigate(destinoExito, { replace: true })}
-              >
-                {esInvitacion ? "Ir a mi portal" : "Ir a iniciar sesión"}
+              <Button asChild className="w-full min-h-11 sm:min-h-10">
+                <Link to={destinoExito} replace>
+                  {esInvitacion ? "Ir a mi portal" : "Ir a iniciar sesión"}
+                </Link>
               </Button>
             </div>
           ) : !validSession ? (
@@ -128,8 +126,10 @@ export default function ResetPassword() {
               <AlertCircle className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
               <p className="text-sm font-medium text-foreground">Enlace no válido o expirado</p>
               <p className="text-xs text-muted-foreground">{copy.vencidoDetalle}</p>
-              <Button variant="outline" className="w-full min-h-11 sm:min-h-10" onClick={() => navigate(copy.vencidoDestino)}>
-                {copy.vencidoAccion}
+              <Button asChild variant="outline" className="w-full min-h-11 sm:min-h-10">
+                <Link to={copy.vencidoDestino}>
+                  {copy.vencidoAccion}
+                </Link>
               </Button>
             </div>
           ) : (

@@ -66,8 +66,9 @@ export const ConceptoRowMXN = memo(function ConceptoRowMXN({
           <UnidadMedidaSelect value={c.unidad_medida} onChange={(v) => actualizar(i, 'unidad_medida', v)} />
         </div>
         <div className="min-w-0">
-          {i === 0 && <Label size="sm">Cant.</Label>}
+          {i === 0 && <Label htmlFor={`concepto-mxn-cantidad-${i}`} size="sm">Cant.</Label>}
           <Input
+            id={`concepto-mxn-cantidad-${i}`}
             type="text"
             inputMode="decimal"
             {...cantidad}
@@ -77,8 +78,9 @@ export const ConceptoRowMXN = memo(function ConceptoRowMXN({
           />
         </div>
         <div className="min-w-0">
-          {i === 0 && <Label size="sm">Venta unit.</Label>}
+          {i === 0 && <Label htmlFor={`concepto-mxn-precio-${i}`} size="sm">Venta unit.</Label>}
           <Input
+            id={`concepto-mxn-precio-${i}`}
             type="text"
             inputMode="decimal"
             {...precio}
@@ -96,16 +98,16 @@ export const ConceptoRowMXN = memo(function ConceptoRowMXN({
         </div>
 
         <div className={CONCEPTO_SOLO_XL}>
-          {i === 0 && <Label size="sm">Subtotal</Label>}
-          <Input value={formatCurrency(subtotal, 'MXN')} readOnly aria-label="Subtotal" className="bg-muted tabular-nums text-right" />
+          {i === 0 && <Label htmlFor={`concepto-mxn-subtotal-${i}`} size="sm">Subtotal</Label>}
+          <Input id={`concepto-mxn-subtotal-${i}`} value={formatCurrency(subtotal, 'MXN')} readOnly aria-label="Subtotal" className="bg-muted tabular-nums text-right" />
         </div>
         <div className={CONCEPTO_SOLO_XL}>
-          {i === 0 && <Label size="sm">IVA</Label>}
-          <Input value={formatCurrency(iva, 'MXN')} readOnly aria-label="IVA" className="bg-muted tabular-nums text-right" />
+          {i === 0 && <Label htmlFor={`concepto-mxn-iva-${i}`} size="sm">IVA</Label>}
+          <Input id={`concepto-mxn-iva-${i}`} value={formatCurrency(iva, 'MXN')} readOnly aria-label="IVA" className="bg-muted tabular-nums text-right" />
         </div>
         <div className="min-w-0">
-          {i === 0 && <Label size="sm">Venta total</Label>}
-          <Input value={formatCurrency(c.total, 'MXN')} readOnly aria-label="Total" className="bg-muted tabular-nums text-right" />
+          {i === 0 && <Label htmlFor={`concepto-mxn-total-${i}`} size="sm">Venta total</Label>}
+          <Input id={`concepto-mxn-total-${i}`} value={formatCurrency(c.total, 'MXN')} readOnly aria-label="Total" className="bg-muted tabular-nums text-right" />
         </div>
         <div className="flex items-center justify-end gap-1">
           {i === 0 && <Label size="sm">&nbsp;</Label>}

@@ -70,6 +70,7 @@ function Lockup({
   size?: "sm" | "md" | "lg";
 }) {
   const boxSize = size === "sm" ? "h-7 w-7" : size === "lg" ? "h-12 w-12" : "h-9 w-9";
+  const pxSize = size === "sm" ? 28 : size === "lg" ? 48 : 36;
   const textSize = size === "sm" ? "text-sm" : size === "lg" ? "text-2xl" : "text-lg";
   const sub = STATES.find((s) => s.id === state)!;
   return (
@@ -77,7 +78,7 @@ function Lockup({
       <span
         className={`flex ${boxSize} shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card p-1 shadow-xs ring-1 ${sub.ring}`}
       >
-        <img src="/librecarga-logo.webp" alt="" className="h-full w-full object-contain" />
+        <img src="/librecarga-logo.webp" alt="" width={pxSize} height={pxSize} className="h-full w-full object-contain" />
       </span>
       <span className={`whitespace-nowrap font-semibold tracking-tight ${textSize} ${textClass}`}>
         Libre Carga

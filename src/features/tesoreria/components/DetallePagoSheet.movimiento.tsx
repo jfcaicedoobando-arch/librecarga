@@ -61,7 +61,7 @@ export function MovimientoAjusteHistorico({ movimiento, cuentaId, moneda }: {
           <p>Conciliación del ajuste: No aplica. Se conserva el vínculo histórico como evidencia; no acredita un pago.</p>
           <p>{movimiento.concepto ?? "Movimiento del banco"}</p>
           <p>{formatDate(movimiento.fecha)} · {movimiento.cuenta_alias ?? "Cuenta"}</p>
-          <p>Cargo registrado: {formatCurrency(movimiento.cargo, moneda)} · Abono registrado: {formatCurrency(movimiento.abono, moneda)}</p>
+          <p className="tabular-nums">Cargo registrado: {formatCurrency(movimiento.cargo, moneda)} · Abono registrado: {formatCurrency(movimiento.abono, moneda)}</p>
           {movimiento.referencia ? <p>Ref. {movimiento.referencia}</p> : null}
           <p>Estado histórico registrado: {movimiento.estado_conciliacion ?? "Sin dato"}</p>
           {movimiento.conciliado_at ? <p>Marca histórica de conciliación: {formatDate(movimiento.conciliado_at)}</p> : null}

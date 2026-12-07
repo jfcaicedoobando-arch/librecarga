@@ -3,7 +3,7 @@
  * Refactor v13.297.4: tabla y dialog extraídos a `components/plantillas/*`.
  */
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { Sparkles } from "lucide-react";
@@ -73,8 +73,10 @@ export default function CotizacionPlantillas() {
         description="Reutiliza cotizaciones frecuentes. Las plantillas se aplican desde el paso 1 del asistente."
         icon={<Sparkles className="h-5 w-5" />}
         actions={
-          <Button onClick={() => navigate("/cotizaciones/nueva")}>
-            Nueva cotización
+          <Button asChild>
+            <Link to="/cotizaciones/nueva">
+              Nueva cotización
+            </Link>
           </Button>
         }
       />

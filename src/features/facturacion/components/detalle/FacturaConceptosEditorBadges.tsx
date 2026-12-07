@@ -26,8 +26,8 @@ export function RetBadges({ isr, iva }: { isr: number; iva: number }) {
   if (!isr && !iva) return <span className="text-body-sm text-muted-foreground">—</span>;
   return (
     <div className="flex flex-wrap gap-1 justify-center">
-      {isr > 0 && <Badge variant="outline" className="text-2xs">ISR {(isr * 100).toFixed(isr === 0.1 ? 0 : 2)}%</Badge>}
-      {iva > 0 && <Badge variant="outline" className="text-2xs">IVA {(iva * 100).toFixed(iva === 0.04 ? 0 : 2)}%</Badge>}
+      {isr > 0 && <Badge variant="outline" className="text-2xs tabular-nums">ISR {(isr * 100).toFixed(isr === 0.1 ? 0 : 2)}%</Badge>}
+      {iva > 0 && <Badge variant="outline" className="text-2xs tabular-nums">IVA {(iva * 100).toFixed(iva === 0.04 ? 0 : 2)}%</Badge>}
     </div>
   );
 }

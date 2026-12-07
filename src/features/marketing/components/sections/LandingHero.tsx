@@ -10,14 +10,9 @@ export function LandingHero() {
       aria-labelledby="hero-title"
       className="relative overflow-hidden bg-primary text-primary-foreground"
     >
-      {/* Grid pattern + radial glow */}
+      {/* Grid pattern */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 opacity-[0.08] bg-grid-hero" />
-
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-accent/20 blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full bg-info/15 blur-3xl" />
-
-
       </div>
 
       <div className="relative mx-auto grid max-w-6xl gap-14 px-4 py-24 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-32">

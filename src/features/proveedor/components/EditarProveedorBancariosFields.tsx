@@ -48,6 +48,7 @@ function FieldsNacional({ c }: { c: Controller }) {
         <Label htmlFor="prov-banc-clabe">CLABE interbancaria</Label>
         <Input id="prov-banc-clabe"
           inputMode="numeric"
+          spellCheck={false}
           maxLength={18}
           placeholder="18 dígitos"
           value={clabe}
@@ -85,6 +86,7 @@ function FieldsInternacional({ c }: { c: Controller }) {
       <div className="space-y-2">
         <Label htmlFor="prov-banc-swift">SWIFT / BIC</Label>
         <Input id="prov-banc-swift"
+          spellCheck={false}
           value={c.form.swift_bic ?? ""}
           maxLength={11}
           onChange={(e) => c.setField("swift_bic", e.target.value.toUpperCase())}
@@ -96,11 +98,11 @@ function FieldsInternacional({ c }: { c: Controller }) {
       </div>
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor="prov-banc-iban">IBAN o número de cuenta</Label>
-        <Input id="prov-banc-iban" value={c.form.iban ?? ""} onChange={(e) => c.setField("iban", e.target.value)} />
+        <Input id="prov-banc-iban" spellCheck={false} value={c.form.iban ?? ""} onChange={(e) => c.setField("iban", e.target.value)} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="prov-banc-aba">ABA / Routing (EE.UU.)</Label>
-        <Input id="prov-banc-aba" value={c.form.aba_routing ?? ""} onChange={(e) => c.setField("aba_routing", e.target.value)} />
+        <Input id="prov-banc-aba" spellCheck={false} value={c.form.aba_routing ?? ""} onChange={(e) => c.setField("aba_routing", e.target.value)} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="prov-banc-intermediario">Banco intermediario</Label>
@@ -112,6 +114,7 @@ function FieldsInternacional({ c }: { c: Controller }) {
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor="prov-banc-swift-intermediario">SWIFT del intermediario</Label>
         <Input id="prov-banc-swift-intermediario"
+          spellCheck={false}
           value={c.form.banco_intermediario_swift ?? ""}
           maxLength={11}
           onChange={(e) => c.setField("banco_intermediario_swift", e.target.value.toUpperCase())}

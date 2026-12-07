@@ -162,6 +162,7 @@ export function PagoFormFields({ values, onChange, consultaCuentas, tc }: Props)
         <Label htmlFor="pago-referencia">Referencia</Label>
         <Input
           id="pago-referencia"
+          spellCheck={false}
           value={values.referencia}
           onChange={(e) => onChange("referencia", e.target.value)}
           placeholder="Folio SPEI, cheque…"

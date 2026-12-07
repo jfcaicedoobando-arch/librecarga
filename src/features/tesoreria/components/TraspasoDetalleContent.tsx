@@ -14,12 +14,12 @@ export function TraspasoDetalleContent({ detalle, movimientoId }: { detalle: Tra
     <dl className="grid grid-cols-2 gap-3">
       <div><dt className="text-body-sm text-muted-foreground">Cuenta origen</dt><dd>{origen?.alias ?? origen?.banco ?? "Cuenta no disponible"} · {t.moneda_origen}</dd></div>
       <div><dt className="text-body-sm text-muted-foreground">Cuenta destino</dt><dd>{destino?.alias ?? destino?.banco ?? "Cuenta no disponible"} · {t.moneda_destino}</dd></div>
-      <div><dt className="text-body-sm text-muted-foreground">Salida</dt><dd>{formatCurrency(t.monto_origen, t.moneda_origen)}</dd></div>
-      <div><dt className="text-body-sm text-muted-foreground">Entrada</dt><dd>{formatCurrency(t.monto_destino, t.moneda_destino)}</dd></div>
-      <div><dt className="text-body-sm text-muted-foreground">Comisión en origen</dt><dd>{formatCurrency(t.comision, t.moneda_origen)}</dd></div>
+      <div><dt className="text-body-sm text-muted-foreground">Salida</dt><dd className="tabular-nums">{formatCurrency(t.monto_origen, t.moneda_origen)}</dd></div>
+      <div><dt className="text-body-sm text-muted-foreground">Entrada</dt><dd className="tabular-nums">{formatCurrency(t.monto_destino, t.moneda_destino)}</dd></div>
+      <div><dt className="text-body-sm text-muted-foreground">Comisión en origen</dt><dd className="tabular-nums">{formatCurrency(t.comision, t.moneda_origen)}</dd></div>
       <div><dt className="text-body-sm text-muted-foreground">Estado del traspaso</dt><dd>{t.estado}</dd></div>
     </dl>
-    {t.moneda_origen !== t.moneda_destino && <p className="text-body-sm">
+    {t.moneda_origen !== t.moneda_destino && <p className="text-body-sm tabular-nums">
       Conversión registrada: 1 {t.moneda_origen} = {t.tipo_cambio} {t.moneda_destino}.
     </p>}
     <SectionHeading as="h3" variant="subsection">Movimientos del traspaso</SectionHeading>
@@ -35,7 +35,7 @@ export function TraspasoDetalleContent({ detalle, movimientoId }: { detalle: Tra
               <StatusBadge domain="conciliacion" status={m.estado_conciliacion} />
             </div>
           </div>
-          <p>{formatDate(m.fecha)} · {formatCurrency(m.cargo > 0 ? -m.cargo : m.abono, moneda)}</p>
+          <p className="tabular-nums">{formatDate(m.fecha)} · {formatCurrency(m.cargo > 0 ? -m.cargo : m.abono, moneda)}</p>
           <Link className="text-primary text-body-sm hover:underline" to={`/tesoreria/estado-cuenta?cuenta=${m.cuenta_bancaria_id}`}>Ver en su cuenta bancaria</Link>
         </li>;
       })}

@@ -33,6 +33,7 @@ function ErrorDetailsContent({ report }: { report: ErrorReport }) {
       <textarea
         aria-label="JSON de diagnóstico"
         readOnly
+        spellCheck={false}
         value={json}
         onFocus={(event) => event.currentTarget.select()}
         className="h-[min(40vh,320px)] w-full resize-none overflow-auto rounded-md border bg-muted p-3 text-body-sm font-mono focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
@@ -40,11 +41,11 @@ function ErrorDetailsContent({ report }: { report: ErrorReport }) {
       {status && <p role={copyError ? "alert" : "status"} className="text-body-sm text-muted-foreground">{status}</p>}
       <DialogFooter className="gap-2 sm:gap-2">
         <Button onClick={() => void copy("json")}>
-          {status === "JSON copiado" ? <Check className="h-4 w-4 mr-1" /> : <Copy className="h-4 w-4 mr-1" />}
+          {status === "JSON copiado" ? <Check className="h-4 w-4 mr-1" aria-hidden="true" /> : <Copy className="h-4 w-4 mr-1" aria-hidden="true" />}
           Copiar JSON
         </Button>
-        <Button variant="outline" onClick={() => void copy("md")}><Copy className="h-4 w-4 mr-1" />Copiar reporte</Button>
-        <Button variant="ghost" onClick={closeErrorReport}><X className="h-4 w-4 mr-1" />Cerrar</Button>
+        <Button variant="outline" onClick={() => void copy("md")}><Copy className="h-4 w-4 mr-1" aria-hidden="true" />Copiar reporte</Button>
+        <Button variant="ghost" onClick={closeErrorReport}><X className="h-4 w-4 mr-1" aria-hidden="true" />Cerrar</Button>
       </DialogFooter>
     </DialogContent>
   );

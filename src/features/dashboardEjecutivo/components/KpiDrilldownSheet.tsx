@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { ExternalLink } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import type { TopVencimiento } from "../domain/vencimientos";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatNumber } from "@/lib/formatters/numbers";
@@ -54,7 +54,6 @@ export function KpiDrilldownSheet({
   verTodosLabel = "Ver todos en el módulo",
   diasTone = "vencido",
 }: KpiDrilldownProps) {
-  const navigate = useNavigate();
   const visibles = [...items, ...sinValuar];
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -105,13 +104,11 @@ export function KpiDrilldownSheet({
         </div>
 
         <div className="mt-6">
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => { onOpenChange(false); navigate(verTodosHref); }}
-          >
-            <ExternalLink className="h-4 w-4 mr-2" />
-            {verTodosLabel}
+          <Button asChild variant="outline" className="w-full">
+            <Link to={verTodosHref} onClick={() => onOpenChange(false)}>
+              <ExternalLink className="h-4 w-4 mr-2" />
+              {verTodosLabel}
+            </Link>
           </Button>
         </div>
       </SheetContent>

@@ -63,6 +63,7 @@ export function AuditoriaTendenciaChart() {
                 stroke="hsl(var(--primary))"
                 strokeWidth={2}
                 dot={false}
+                isAnimationActive={false}
               />
               <Line
                 yAxisId="right"
@@ -72,6 +73,7 @@ export function AuditoriaTendenciaChart() {
                 stroke="hsl(var(--destructive))"
                 strokeWidth={2}
                 dot={false}
+                isAnimationActive={false}
               />
               <Line
                 yAxisId="right"
@@ -82,6 +84,7 @@ export function AuditoriaTendenciaChart() {
                 strokeWidth={1.5}
                 dot={false}
                 strokeDasharray="4 2"
+                isAnimationActive={false}
               />
           </LineChart>
         </ResponsiveContainer>

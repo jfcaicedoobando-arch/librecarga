@@ -33,7 +33,7 @@ export function ErrorBoundaryFallback({
       <Card className="max-w-2xl w-full">
         <CardContent className="pt-6 space-y-4">
           <div className="text-center space-y-2">
-            <AlertTriangle className="h-12 w-12 mx-auto text-destructive" />
+            <AlertTriangle className="h-12 w-12 mx-auto text-destructive" aria-hidden="true" />
             <h2 className="text-lg font-semibold">Algo salió mal</h2>
             <p className="text-body text-muted-foreground">
               Ocurrió un error inesperado al cargar esta sección. Puedes intentar recargar
@@ -85,8 +85,8 @@ export function ErrorBoundaryFallback({
             <Button onClick={onReset}>
               <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" /> Reintentar
             </Button>
-            <Button variant="outline" onClick={() => { window.location.href = "/"; }}>
-              Ir al inicio
+            <Button asChild variant="outline">
+              <a href="/">Ir al inicio</a>
             </Button>
             <Button variant="secondary" onClick={onReport}>
               <MessageSquarePlus className="h-4 w-4 mr-1" aria-hidden="true" /> Reportar

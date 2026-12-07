@@ -57,6 +57,7 @@ export default function LeadDatosCard({ form, set, canEdit, dirty, isSaving, onS
             <Input
               id="lead-datos-email"
               type="email"
+              spellCheck={false}
               value={form.email}
               onChange={(e) => set("email", e.target.value)}
               disabled={!canEdit}

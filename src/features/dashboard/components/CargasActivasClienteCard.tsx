@@ -93,8 +93,8 @@ function FilaCliente({ cliente: c, totalActivosGlobal, onClick }: FilaProps) {
             <div className="w-24 h-2.5 rounded-full bg-secondary border border-border/40 overflow-hidden">
               {hasGlobal ? (
                 <div
-                  className="h-full rounded-full bg-primary transition-[width] min-w-[4px]"
-                  style={{ width: `${pct}%` }}
+                  className="h-full rounded-full bg-primary origin-left transition-transform duration-200 ease-out"
+                  style={{ transform: `scaleX(${Math.min(1, Math.max(0, pct / 100))})` }}
                 />
               ) : null}
             </div>

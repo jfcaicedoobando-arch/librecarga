@@ -60,6 +60,7 @@ function Step2Nacional({ c, clabeRef, mostrarErrorClabe }: Paso2Props) {
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "nprov-clabe-error" : undefined}
           inputMode="numeric"
+          spellCheck={false}
           maxLength={18}
           placeholder="18 dígitos"
           value={c.form.clabe}
@@ -99,6 +100,7 @@ function Step2Internacional({ c }: { c: Controller }) {
         <div className="space-y-2">
           <Label htmlFor="nprov-swift">SWIFT / BIC</Label>
           <Input id="nprov-swift"
+            spellCheck={false}
             value={c.form.swift_bic}
             placeholder="8 u 11 caracteres"
             maxLength={11}
@@ -110,11 +112,11 @@ function Step2Internacional({ c }: { c: Controller }) {
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="nprov-iban">IBAN o número de cuenta</Label>
-          <Input id="nprov-iban" value={c.form.iban} onChange={(e) => c.setField("iban", e.target.value)} />
+          <Input id="nprov-iban" spellCheck={false} value={c.form.iban} onChange={(e) => c.setField("iban", e.target.value)} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="nprov-aba">ABA / Routing (EE.UU.)</Label>
-          <Input id="nprov-aba" value={c.form.aba_routing} onChange={(e) => c.setField("aba_routing", e.target.value)} />
+          <Input id="nprov-aba" spellCheck={false} value={c.form.aba_routing} onChange={(e) => c.setField("aba_routing", e.target.value)} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="nprov-intermediario">Banco intermediario</Label>
@@ -123,6 +125,7 @@ function Step2Internacional({ c }: { c: Controller }) {
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="nprov-swift-intermediario">SWIFT del intermediario</Label>
           <Input id="nprov-swift-intermediario"
+            spellCheck={false}
             value={c.form.banco_intermediario_swift}
             maxLength={11}
             onChange={(e) => c.setField("banco_intermediario_swift", e.target.value.toUpperCase())}

@@ -30,10 +30,13 @@ function toneFor(pct: number): { bar: string; badge: "secondary" | "default" | "
 
 function BarraCumplimiento({ pct }: { pct: number }) {
   const tono = toneFor(pct);
-  const ancho = Math.min(100, Math.max(0, pct));
+  const scale = Math.min(1, Math.max(0, pct / 100));
   return (
     <div className="h-2 rounded bg-muted overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cn("h-full transition-[width]", tono.bar)} style={{ width: `${ancho}%` }} />
+      <div
+        className={cn("h-full origin-left transition-transform duration-200 ease-out", tono.bar)}
+        style={{ transform: `scaleX(${scale})` }}
+      />
     </div>
   );
 }

@@ -4,7 +4,7 @@
  */
 import { Check, Info, Pencil, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { CrearEmbarqueConRevalidacion } from "@/features/cotizacion/components/revalidacion/CrearEmbarqueConRevalidacion";
 
 export interface AccionesCapturaProps {
@@ -23,16 +23,17 @@ export interface AccionesCapturaProps {
 export function AccionesCaptura({
   cotizacionId, onCambiarEstado, puedeEnviar, esSolicitada, total,
 }: AccionesCapturaProps) {
-  const navigate = useNavigate();
   return (
     <>
       <Button
+        asChild
         variant={esSolicitada ? "default" : "outline"}
         size="sm"
-        onClick={() => navigate(`/cotizaciones/${cotizacionId}/editar`)}
       >
-        <Pencil className="size-3.5 mr-1.5" aria-hidden />
-        {esSolicitada ? "Completar cotización" : "Editar"}
+        <Link to={`/cotizaciones/${cotizacionId}/editar`}>
+          <Pencil className="size-3.5 mr-1.5" aria-hidden />
+          {esSolicitada ? "Completar cotización" : "Editar"}
+        </Link>
       </Button>
       {puedeEnviar && (
         <Button

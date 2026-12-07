@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AjustePlazoPricing } from "./AjustePlazoPricing";
 import { esGerenteOps } from "@/features/crm/services/pricing/plazoPricing";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useOpcionesPricing } from "@/features/crm/hooks/usePricingCrm";
@@ -54,7 +54,6 @@ function datosModoRespuesta(s: SolicitudPricingRow) {
 }
 
 function CotizacionFinalizada({ solicitud: s }: Props) {
-  const navigate = useNavigate();
   const { effectiveRole } = useAuth();
   const cotizacion = s.cotizacion_finalizada;
   const recotizable = puedeRecotizar(s, esRolPricing(effectiveRole));
@@ -62,7 +61,11 @@ function CotizacionFinalizada({ solicitud: s }: Props) {
   return <div className="flex flex-wrap items-center gap-2">
     {s.version > 1 && <Badge variant="outline">Versión {s.version}</Badge>}
     {s.estado === "cotizada" && <Badge variant="success">Finalizada</Badge>}
-    {s.estado === "cotizada" && cotizacion && <Button variant="link" onClick={() => navigate(`/cotizaciones/${cotizacion.id}`)}>{cotizacion.folio}</Button>}
+    {s.estado === "cotizada" && cotizacion && (
+      <Button asChild variant="link">
+        <Link to={`/cotizaciones/${cotizacion.id}`}>{cotizacion.folio}</Link>
+      </Button>
+    )}
     {recotizable && <RecotizarPricing solicitud={s} />}
   </div>;
 }

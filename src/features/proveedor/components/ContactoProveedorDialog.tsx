@@ -104,7 +104,7 @@ export function ContactoProveedorDialog({
       <FormDialogSection title="Medios de contacto" description="Captura al menos correo o teléfono.">
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label="Correo" className="sm:col-span-2" error={error?.campo === "correo" ? error.mensaje : undefined}>
-            <Input id="cp-email" type="email" autoComplete="email" value={form.email}
+            <Input id="cp-email" type="email" spellCheck={false} autoComplete="email" value={form.email}
               aria-describedby={errorMedio ? "cp-medio-error" : undefined}
               onChange={(e) => set("email", e.target.value)} />
           </FormField>

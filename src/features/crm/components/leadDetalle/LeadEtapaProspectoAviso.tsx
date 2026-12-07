@@ -5,7 +5,7 @@
  * cliente. Sólo un rol autorizado puede darlo de alta desde el módulo oficial
  * de Clientes, con las validaciones fiscales completas.
  */
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { AlertTriangle, Info, UserPlus } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,6 @@ interface Props {
 }
 
 export default function LeadEtapaProspectoAviso({ estado, canAltaCliente }: Props) {
-  const navigate = useNavigate();
-
   if (estado === "Prospecto") {
     return (
       <Alert>
@@ -47,9 +45,11 @@ export default function LeadEtapaProspectoAviso({ estado, canAltaCliente }: Prop
           luego vincularlo a la oportunidad.
         </p>
         {canAltaCliente ? (
-          <Button size="sm" variant="outline" onClick={() => navigate(ROUTES.CLIENTES)}>
-            <UserPlus className="h-4 w-4 mr-1" />
-            Dar de alta como cliente
+          <Button asChild size="sm" variant="outline">
+            <Link to={ROUTES.CLIENTES}>
+              <UserPlus className="h-4 w-4 mr-1" />
+              Dar de alta como cliente
+            </Link>
           </Button>
         ) : (
           <p className="text-label">

@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { TabsContent } from "@/components/ui/tabs";
 import type { useMarcarRevisadoController } from "@/features/auditoria/hooks";
@@ -47,7 +48,9 @@ export function ComentariosTab({ ctrl, revisionExistente }: Props) {
             )}
           </div>
           <div className="space-y-1.5">
+            <Label htmlFor="auditoria-nuevo-comentario" className="sr-only">Comentario</Label>
             <Textarea
+              id="auditoria-nuevo-comentario"
               placeholder="Escribe un comentario para el equipo…"
               value={ctrl.comentario}
               onChange={(e) => ctrl.setComentario(e.target.value)}

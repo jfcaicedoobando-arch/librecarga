@@ -125,6 +125,7 @@ export function AplicarAnticipoDesdeFacturaDialog({
           <Input
             id="apl-monto-f"
             type="number"
+            inputMode="decimal"
             step="0.01"
             min="0"
             value={f.monto}

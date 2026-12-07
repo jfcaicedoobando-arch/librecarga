@@ -84,7 +84,10 @@ export function RentabilidadSection({ margen6m, porModo }: { margen6m: MargenMes
                       aria-valuemax={100}
                       className="mt-1.5 h-2 rounded-full bg-muted overflow-hidden"
                     >
-                      <div className={`h-full rounded-full transition-[width] ${color}`} style={{ width: `${w}%` }} />
+                      <div
+                        className={`h-full rounded-full origin-left transition-transform duration-200 ease-out ${color}`}
+                        style={{ transform: `scaleX(${Math.min(1, Math.max(0, w / 100))})` }}
+                      />
                     </div>
                   )}
                 </li>

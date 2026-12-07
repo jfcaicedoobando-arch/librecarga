@@ -100,7 +100,7 @@ export function ContactoFields({ c }: { c: Controller }) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="nuevo-proveedor-email">Email</Label>
-        <Input id="nuevo-proveedor-email" type="email" value={c.form.email} onChange={(e) => c.setField("email", e.target.value)} />
+        <Input id="nuevo-proveedor-email" type="email" spellCheck={false} value={c.form.email} onChange={(e) => c.setField("email", e.target.value)} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="nuevo-proveedor-telefono">Teléfono</Label>
@@ -123,6 +123,7 @@ export function ContactoFields({ c }: { c: Controller }) {
         <Input
           id="nuevo-proveedor-dias-credito"
           type="number"
+          inputMode="numeric"
           min={0}
           value={c.form.dias_credito ?? 0}
           onChange={(e) => c.setField("dias_credito", Number(e.target.value) || 0)}

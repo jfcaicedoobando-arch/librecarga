@@ -46,6 +46,7 @@ export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Prop
       onOpenChange={onOpenChange}
       icon={Replace}
       size="4xl"
+      isDirty={w.isDirty}
       title={`Refacturar a otro receptor · ${s.original?.numero ?? ""}`}
       description="Corrige el receptor del CFDI conservando el pago y la trazabilidad del embarque."
       stepper={{ step: s.paso, totalSteps: TOTAL_PASOS_REFACTURACION, labels: [...PASOS_REFACTURACION] }}

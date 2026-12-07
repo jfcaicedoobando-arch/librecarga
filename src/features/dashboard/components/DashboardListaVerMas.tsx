@@ -6,7 +6,7 @@
  * completo para el resto.
  */
 import { ArrowRight } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 
 export const MAX_ITEMS_TARJETA_DASHBOARD = 5;
@@ -21,18 +21,19 @@ interface Props {
 }
 
 export function DashboardListaVerMas({ total, ruta, etiqueta }: Props) {
-  const navigate = useNavigate();
   if (total <= MAX_ITEMS_TARJETA_DASHBOARD) return null;
 
   return (
     <Button
+      asChild
       variant="ghost"
       size="sm"
       className="w-full justify-center text-body-sm"
-      onClick={() => navigate(ruta)}
     >
-      {etiqueta}
-      <ArrowRight className="ml-1 h-4 w-4" />
+      <Link to={ruta}>
+        {etiqueta}
+        <ArrowRight className="ml-1 h-4 w-4" />
+      </Link>
     </Button>
   );
 }

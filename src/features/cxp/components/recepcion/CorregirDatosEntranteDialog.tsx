@@ -57,6 +57,7 @@ export function CorregirDatosEntranteDialog({ row, onOpenChange }: Props) {
       open={Boolean(row)}
       onOpenChange={onOpenChange}
       icon={PencilLine}
+      isDirty={form.isDirty}
       title="Corregir datos del documento"
       description={`Ajusta lo que declaraste al subir ${row?.nombre_archivo ?? "el archivo"}. Los archivos PDF/XML no cambian.`}
       footer={(

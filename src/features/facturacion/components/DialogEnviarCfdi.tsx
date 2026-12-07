@@ -122,6 +122,7 @@ export function DialogEnviarCfdi({
           <Input
             id="cfdi-email"
             type="email"
+            spellCheck={false}
             value={email}
             onChange={(e) => pickEmail(e.target.value)}
             placeholder="cliente@ejemplo.com"

@@ -13,8 +13,8 @@ interface Props {
 export function PortalBreadcrumbsBar({ breadcrumbs }: Props) {
   if (breadcrumbs.length <= 1) return null;
   return (
-    <nav aria-label="Breadcrumb" className="border-b bg-muted/30">
-      <ol className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1 text-body-sm text-muted-foreground">
+    <nav aria-label="Migas de pan" className="border-b bg-muted/30">
+      <ol className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1 overflow-hidden text-body-sm text-muted-foreground">
         {breadcrumbs.map((crumb, i) => {
           const isLast = i === breadcrumbs.length - 1;
           return (

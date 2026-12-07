@@ -56,10 +56,6 @@ export function LandingRecursos() {
               key={r.id}
               className="group relative overflow-hidden p-8 transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-overlay"
             >
-              <div
-                aria-hidden="true"
-                className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-accent/[0.07] blur-2xl transition-opacity group-hover:opacity-100"
-              />
               <div className="relative">
                 <div className="mb-4 flex items-center gap-3">
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">

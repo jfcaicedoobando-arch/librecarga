@@ -55,7 +55,6 @@ export function EmailChipsField({
   ariaLabel,
 }: Props) {
   const [value, setValue] = useState("");
-  const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const commit = (raw: string) => {
@@ -87,7 +86,6 @@ export function EmailChipsField({
   };
 
   const handleBlur = () => {
-    setFocused(false);
     if (value.trim()) {
       commit(value);
       setValue("");
@@ -100,8 +98,7 @@ export function EmailChipsField({
       aria-label={ariaLabel}
       className={cn(
         "flex flex-wrap items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 text-body transition-colors",
-        "min-h-10 cursor-text",
-        focused ? "ring-2 ring-ring ring-offset-0 border-ring" : "border-input",
+        "min-h-10 cursor-text border-input focus-within:ring-2 focus-within:ring-ring focus-within:border-ring",
       )}
       onClick={() => inputRef.current?.focus()}
     >
@@ -149,7 +146,7 @@ export function EmailChipsField({
               e.stopPropagation();
               onRemove(c.email);
             }}
-            className="rounded p-0.5 hover:bg-destructive/10 hover:text-destructive"
+            className="rounded p-0.5 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -165,8 +162,9 @@ export function EmailChipsField({
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        onFocus={() => setFocused(true)}
         onBlur={handleBlur}
+        spellCheck={false}
+        autoComplete="off"
         placeholder={chips.length === 0 && lockedChips.length === 0 ? placeholder : ""}
         className="flex-1 min-w-[160px] bg-transparent outline-hidden placeholder:text-muted-foreground"
       />

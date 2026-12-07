@@ -84,7 +84,7 @@ export function RegistrarAnticipoFields({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="ant-monto">Monto</Label>
-          <Input id="ant-monto" type="number" step="0.01" min="0" {...register("monto")} />
+          <Input id="ant-monto" type="number" inputMode="decimal" step="0.01" min="0" {...register("monto")} />
           {errors.monto && <p className="text-xs text-destructive">{errors.monto.message}</p>}
         </div>
         <div className="space-y-1.5">
@@ -107,7 +107,7 @@ export function RegistrarAnticipoFields({
         {moneda !== "MXN" && (
           <div className="space-y-1.5">
             <Label htmlFor="ant-tc">Tipo de cambio a MXN <span className="text-destructive">*</span></Label>
-            <Input id="ant-tc" type="number" step="0.0001" min="0" {...register("tipoCambioUsd")} />
+            <Input id="ant-tc" type="number" inputMode="decimal" step="0.0001" min="0" {...register("tipoCambioUsd")} />
             {errors.tipoCambioUsd
               ? <p className="text-xs text-destructive">{errors.tipoCambioUsd.message}</p>
               : tcHint && <p className="text-xs text-muted-foreground">{tcHint}</p>}
@@ -124,7 +124,7 @@ export function RegistrarAnticipoFields({
 
         <div className="space-y-1.5">
           <Label htmlFor="ant-ref">Referencia</Label>
-          <Input id="ant-ref" placeholder="Folio de transferencia, cheque, etc." {...register("referencia")} />
+          <Input id="ant-ref" spellCheck={false} placeholder="Folio de transferencia, cheque, etc." {...register("referencia")} />
         </div>
       </FormDialogSection>
       <FormDialogSection title="Vinculación con embarque (opcional)" cols={1}>
@@ -149,7 +149,9 @@ export function RegistrarAnticipoFields({
         </FormDialogSection>
       )}
       <FormDialogSection title="Notas" cols={1}>
+        <Label htmlFor="ant-notas" className="sr-only">Notas del anticipo</Label>
         <Textarea
+          id="ant-notas"
           rows={3}
           placeholder={`Notas del anticipo${proveedorNombre ? ` para ${proveedorNombre}` : ""}…`}
           {...register("notas")}

@@ -7,6 +7,8 @@
  *     (modo estricto: sólo productos del catálogo).
  */
 import { useIsMobile } from "@/hooks/shared/useIsMobile";
+import { useLocalPagination } from "@/hooks/shared";
+import PaginationControls from "@/components/shared/PaginationControls";
 import { useMemo, useState } from "react";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import { useCatalogoClavesSATController } from "@/features/configuracion/hooks/useCatalogoClavesSATController";
@@ -104,6 +106,7 @@ export function CatalogoClavesSATCard() {
   const filasVisibles = rows.filter((r) =>
     r.id === editingId || `${r.patron} ${r.clave_sat}`.toLocaleLowerCase("es-MX").includes(filtro),
   );
+  const { pageRows, pagination } = useLocalPagination(filasVisibles, 25);
 
   return (
     <Card>
@@ -127,7 +130,7 @@ export function CatalogoClavesSATCard() {
           <BusquedaProductos valor={busqueda} onChange={setBusqueda} />
         )}
         <CatalogoClavesSATTabla estado={estadoTabla(isLoading, rows.length, filasVisibles.length, showNew)} ocultar={isError}>
-          {filasVisibles.map((r) => !isMobile && editingId === r.id ? (
+          {pageRows.map((r) => !isMobile && editingId === r.id ? (
             <EditRow key={r.id} draft={draft} setDraft={setDraft} busy={busy} valid={validDraft}
                      tipoIvaOriginal={r.tipo_iva}
                      onCancel={cancelarEdicion}
@@ -155,6 +158,7 @@ export function CatalogoClavesSATCard() {
                      onSave={handleAdd} />
           )}
         </CatalogoClavesSATTabla>
+        {pagination.totalPages > 1 && <PaginationControls {...pagination} />}
       </CardContent>
       {isMobile && <EditorMovil edicion={edicion} />}
       <DoubleConfirmDeleteDialog

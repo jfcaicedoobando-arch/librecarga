@@ -43,7 +43,7 @@ export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, on
       {requiereRevision && <p className="text-body-sm text-muted-foreground">
         Consulta «Coincidencias que requieren revisión» antes de confirmar.
       </p>}
-      <p className="text-body-sm">Totales del archivo: cargos {formatCurrency(r.cargos, cuenta.moneda)} · abonos {formatCurrency(r.abonos, cuenta.moneda)} · neto {formatCurrency(r.abonos - r.cargos, cuenta.moneda)}.</p>
+      <p className="text-body-sm tabular-nums">Totales del archivo: cargos {formatCurrency(r.cargos, cuenta.moneda)} · abonos {formatCurrency(r.abonos, cuenta.moneda)} · neto {formatCurrency(r.abonos - r.cargos, cuenta.moneda)}.</p>
       {revision.sinImporte > 0 && <p className="text-body-sm text-muted-foreground">{revision.sinImporte} filas sin importe se omitirán.</p>}
     </FormDialogSection>
     <FormDialogSection title="Movimientos interpretados" cols={1}>

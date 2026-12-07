@@ -27,14 +27,14 @@ export function MonthPickerMxPanel({ value, onSelect }: Props) {
           variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
           onClick={() => setViewYear((y) => y - 1)} aria-label="Año anterior"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <div className="text-body font-medium">{viewYear}</div>
+        <div className="text-body font-medium tabular-nums">{viewYear}</div>
         <Button
           variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
           onClick={() => setViewYear((y) => y + 1)} aria-label="Año siguiente"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
       <div className="grid grid-cols-3 gap-1">
@@ -43,7 +43,7 @@ export function MonthPickerMxPanel({ value, onSelect }: Props) {
             key={label}
             variant={parsed?.year === viewYear && parsed?.month === idx + 1 ? "default" : "ghost"}
             size="sm"
-            className="h-8 text-body-sm"
+            className="min-h-11 md:min-h-0 md:h-8 text-body-sm"
             onClick={() => onSelect(`${viewYear}-${String(idx + 1).padStart(2, "0")}`)}
           >
             {label}
