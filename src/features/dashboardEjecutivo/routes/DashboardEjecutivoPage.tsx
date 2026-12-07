@@ -151,13 +151,13 @@ export default function DashboardEjecutivoPage() {
             <AlertasPanel alertas={data.alertas} />
           </div>
           <MiniFlujoCard flujo={data.flujo} />
-          <BandaKPIsEficiencia
-            analysis={financialAnalysis}
-            error={financialAnalysisError}
-            loading={financialAnalysisLoading}
-          />
         </>
       )}
+      <BandaKPIsEficiencia
+        analysis={financialAnalysis}
+        error={financialAnalysisError}
+        loading={financialAnalysisLoading}
+      />
     </PageContainer>
   );
 }

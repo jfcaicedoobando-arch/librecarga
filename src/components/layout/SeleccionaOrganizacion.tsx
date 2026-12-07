@@ -25,7 +25,7 @@ function SeleccionaOrganizacionBase() {
           <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">Elige la organización que quieres administrar</h1>
+          <h2 className="text-lg font-semibold">Elige la organización que quieres administrar</h2>
           <p className="text-sm text-muted-foreground">
             Como administrador de Libre Carga no perteneces a ninguna organización.
             Selecciona un cliente para ver sus datos operativos.

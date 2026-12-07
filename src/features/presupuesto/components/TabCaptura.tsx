@@ -172,7 +172,7 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
                         <TableCell key={mi} className="p-1">
                           <Input
                             type="number" step="0.01" min={0} inputMode="decimal" aria-label={`Monto de ${c.nombre} para ${periodo}`}
-                            className="h-8 min-w-[84px] text-right tabular-nums px-1" value={val}
+                            className="h-8 min-w-20 text-right tabular-nums px-1" value={val}
                             onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))} onBlur={() => void handleBlur(c.id, periodo)}
                           />
                         </TableCell>

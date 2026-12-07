@@ -25,6 +25,25 @@ interface Props {
   initialConceptoIds?: string[];
 }
 
+function getProformaDialogDescription(isSeleccion: boolean, numero?: string): string {
+  if (isSeleccion) {
+    return "Selecciona los conceptos. El IVA se conserva tal como está clasificado en los datos del embarque.";
+  }
+  return numero
+    ? `Proforma ${numero} creada; descarga pendiente.`
+    : "Revisa el resumen final antes de confirmar. Aún no se ha generado nada.";
+}
+
+function computeProformaIsDirty(
+  creada: boolean,
+  notas: string,
+  initialNotas: string,
+  seleccionadosCount: number,
+): boolean {
+  if (creada) return false;
+  return notas.trim() !== initialNotas.trim() || seleccionadosCount > 0;
+}
+
 export function DialogGenerarProforma({ open, onOpenChange, embarque, conceptosPendientes, initialFiltroContenedor = 'todos', initialNotas = '', initialConceptoIds }: Props) {
   const navigate = useNavigate();
   const { canEditCostosEmbarque } = usePermissions();
@@ -35,7 +54,7 @@ export function DialogGenerarProforma({ open, onOpenChange, embarque, conceptosP
   );
 
   const isSeleccion = c.paso === 'seleccion';
-  const isDirty = !c.creada && (c.notas.trim() !== initialNotas.trim() || c.seleccionados.size > 0);
+  const isDirty = computeProformaIsDirty(Boolean(c.creada), c.notas, initialNotas, c.seleccionados.size);
 
   return (
     <FormDialogShell
@@ -45,11 +64,7 @@ export function DialogGenerarProforma({ open, onOpenChange, embarque, conceptosP
       busy={c.isPending}
       icon={FileSpreadsheet}
       title={isSeleccion ? "Generar Proforma" : "Confirmar Proforma"}
-      description={
-        isSeleccion
-          ? "Selecciona los conceptos. El IVA se conserva tal como está clasificado en los datos del embarque."
-          : c.creada ? `Proforma ${c.creada.proforma.numero} creada; descarga pendiente.` : "Revisa el resumen final antes de confirmar. Aún no se ha generado nada."
-      }
+      description={getProformaDialogDescription(isSeleccion, c.creada?.proforma.numero)}
       size="3xl"
       stepper={{ step: isSeleccion ? 1 : 2, totalSteps: 2, labels: ["Selección", "Confirmación"] }}
       footer={<ProformaDialogFooter c={c} onClose={() => onOpenChange(false)} />}

@@ -27,7 +27,7 @@ const SheetOverlay = ({ ref, className, ...props }: React.ComponentPropsWithoutR
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 border-border bg-background p-6 shadow-overlay overflow-y-auto overscroll-contain transition-transform ease-[var(--ease-drawer)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-300 data-[state=closed]:duration-200",
+  "fixed z-50 gap-4 border-border bg-background p-6 shadow-overlay overflow-y-auto overscroll-contain transition-transform ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-300 data-[state=closed]:duration-200",
   {
     variants: {
       side: {

@@ -59,7 +59,6 @@ export function RecotizarModal({
     <FormDialogShell
       open={open}
       onOpenChange={handleOpenChange}
-      isDirty={motivo.trim().length > 0 || confirmacion.trim().length > 0}
       busy={mut.isPending}
       icon={RefreshCw}
       title={`Re-cotizar (crear v${versionActual + 1})`}

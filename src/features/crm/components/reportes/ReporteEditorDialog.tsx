@@ -44,6 +44,26 @@ const VACIO = {
   vendedor: "",
 };
 
+function initialReporteValues(reporte?: CrmReporteRow | null): typeof VACIO {
+  if (!reporte) return VACIO;
+  return {
+    nombre: reporte.nombre,
+    objeto: reporte.objeto,
+    medida: reporte.medida,
+    agrupacion: reporte.agrupacion,
+    tipoGrafica: reporte.tipo_grafica,
+    desde: reporte.filtro.desde ?? "",
+    hasta: reporte.filtro.hasta ?? "",
+    etapaId: reporte.filtro.etapaId ?? "todas",
+    vendedor: reporte.filtro.vendedor ?? "",
+  };
+}
+
+function computeReporteIsDirty(f: typeof VACIO, reporte?: CrmReporteRow | null): boolean {
+  const base = initialReporteValues(reporte);
+  return (Object.keys(VACIO) as Array<keyof typeof VACIO>).some((k) => f[k] !== base[k]);
+}
+
 export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, onGuardar }: Props) {
   const [f, setF] = useState(VACIO);
   const { data: etapas = [] } = useEtapasPipeline();
@@ -105,14 +125,7 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
     });
   };
 
-  const isDirty = reporte
-    ? f.nombre !== reporte.nombre || f.objeto !== reporte.objeto || f.medida !== reporte.medida
-      || f.agrupacion !== reporte.agrupacion || f.tipoGrafica !== reporte.tipo_grafica
-      || f.desde !== (reporte.filtro.desde ?? "") || f.hasta !== (reporte.filtro.hasta ?? "")
-      || f.etapaId !== (reporte.filtro.etapaId ?? "todas") || f.vendedor !== (reporte.filtro.vendedor ?? "")
-    : f.nombre.trim() !== "" || f.objeto !== VACIO.objeto || f.medida !== VACIO.medida
-      || f.agrupacion !== VACIO.agrupacion || f.tipoGrafica !== VACIO.tipoGrafica
-      || f.desde !== "" || f.hasta !== "" || f.etapaId !== VACIO.etapaId || f.vendedor.trim() !== "";
+  const isDirty = computeReporteIsDirty(f, reporte);
 
   return (
     <FormDialogShell

@@ -44,12 +44,12 @@ const tabsTriggerVariants = cva(
     variants: {
       variant: {
         default:
-          "inline-flex min-h-10 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-[color,background-color,border-color,box-shadow] hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
+          "inline-flex min-h-10 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
         underline: tabsUnderlineTriggerClass,
         seccion:
-          "inline-flex min-h-10 md:min-h-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-[color,background-color,border-color,box-shadow] hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
+          "inline-flex min-h-10 md:min-h-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-body font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border",
         vista:
-          "inline-flex min-h-10 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1 text-label font-medium text-muted-foreground ring-offset-background transition-[color,background-color,box-shadow] hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+          "inline-flex min-h-10 md:min-h-0 items-center justify-center whitespace-nowrap rounded-sm px-3 py-1 text-label font-medium text-muted-foreground ring-offset-background transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs",
       } satisfies Record<TabsVariant, string>,
     },
     defaultVariants: { variant: "default" },

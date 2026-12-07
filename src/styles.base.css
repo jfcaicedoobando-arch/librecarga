@@ -15,15 +15,9 @@
   h1, h2, h3, h4 {
     letter-spacing: -0.018em;
     text-wrap: balance;
-    scroll-margin-top: 5rem;
   }
 
-  button,
-  a,
-  [role="button"],
-  input,
-  select,
-  textarea {
+  html {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }

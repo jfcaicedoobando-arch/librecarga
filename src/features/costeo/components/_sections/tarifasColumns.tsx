@@ -34,16 +34,16 @@ export function buildTarifasColumns(deps: TarifasColumnsDeps): ColumnDef<TarifaR
         const resumen = `${row.original.tipo_contenedor_nombre} · ${formatVigencia(row.original.vigente_desde, row.original.vigente_hasta)}`;
         return (
           <div className="min-w-0 max-w-[200px]">
-            <div className="font-medium truncate" title={ruta}>{ruta}</div>
+            <div className="font-medium truncate">{ruta}</div>
             {/* Etapa 2: "País · UN/LOCODE → País · UN/LOCODE" como contexto. */}
             {contexto && (
-              <div className="text-label text-muted-foreground truncate" title={contexto}>
+              <div className="text-label text-muted-foreground truncate">
                 {contexto}
               </div>
             )}
             {/* MR-UI-02: bajo 2xl (1280×720) Contenedor y Vigencia viven aquí
                 para que la tabla no requiera scroll horizontal. */}
-            <div className="text-label text-muted-foreground truncate 2xl:hidden" title={resumen}>
+            <div className="truncate text-label text-muted-foreground 2xl:hidden">
               {resumen}
             </div>
           </div>
