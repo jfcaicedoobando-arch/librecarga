@@ -5,6 +5,7 @@ import { crm } from "../queryKeys";
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import {
   crearContacto, crearEmpresa, fetchContacto, fetchContactos, fetchEmpresa, fetchEmpresas,
   type ContactoRow, type EmpresaRow, type NuevoContactoInput, type Pagina, type ValorInicial,
@@ -99,7 +100,7 @@ export function useCrearEmpresaCrm() {
     mutationFn: (input: string | { nombre: string; valores: ValorInicial[] }) =>
       typeof input === "string" ? crearEmpresa(input) : crearEmpresa(input.nombre, input.valores),
     onSuccess: () => { notifySuccess(undefined, { title: "Empresa creada" }); void invalidar(); },
-    onError: (error: Error) => notifyError(undefined, { title: "No se pudo crear la empresa", description: error.message, error, method: "CRM_CREAR_EMPRESA" }),
+    onError: (error: Error) => notifyError(undefined, { title: "No se pudo crear la empresa", description: getErrorMessage(error), error, method: "CRM_CREAR_EMPRESA" }),
   });
 }
 
@@ -108,7 +109,7 @@ export function useCrearContactoCrm() {
   return useMutation({
     mutationFn: (input: NuevoContactoInput) => crearContacto(input),
     onSuccess: () => { notifySuccess(undefined, { title: "Contacto creado" }); void invalidar(); },
-    onError: (error: Error) => notifyError(undefined, { title: "No se pudo crear el contacto", description: error.message, error, method: "CRM_CREAR_CONTACTO" }),
+    onError: (error: Error) => notifyError(undefined, { title: "No se pudo crear el contacto", description: getErrorMessage(error), error, method: "CRM_CREAR_CONTACTO" }),
   });
 }
 

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { enviarFacturaPorEmail, type EnviarFacturaEmailInput } from "@/features/facturacion/services/mutations/enviarFacturaEmail";
 import { notifyError } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query";
 
 export function useEnviarFacturaEmail(facturaId: string | undefined) {
@@ -25,6 +26,6 @@ export function useEnviarFacturaEmail(facturaId: string | undefined) {
       qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
     },
     onError: (e: Error) =>
-      notifyError(undefined, { title: e.message, error: e, method: "FEATURES_FACTURACION_HOOKS_MUTATIONS_USEENVIARFACTURAEMAIL_2" }),
+      notifyError(undefined, { title: getErrorMessage(e), error: e, method: "FEATURES_FACTURACION_HOOKS_MUTATIONS_USEENVIARFACTURAEMAIL_2" }),
   });
 }

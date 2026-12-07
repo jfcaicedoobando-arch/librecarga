@@ -15,7 +15,7 @@ export function useDireccionKpis() {
   const dia = diaNegocio();
   const hoy = useMemo(() => parseLocalMx(dia), [dia]);
   const desdeIso = useMemo(() => ventanaDireccionDesdeIso(hoy), [hoy]);
-  const { data: fuentes, isLoading, error, refetch } = useQuery({
+  const { data: fuentes, isLoading, isFetching, dataUpdatedAt, error, refetch } = useQuery({
     queryKey: queryKeys.direccion.kpis(organizationId, desdeIso),
     queryFn: () => fetchDireccionKpiSources(organizationId ?? null, desdeIso),
     staleTime: 60_000,
@@ -24,5 +24,5 @@ export function useDireccionKpis() {
     () => fuentes ? calcularDireccionKpis(fuentes, { usd, eur }, hoy) : undefined,
     [fuentes, usd, eur, hoy],
   );
-  return { data, isLoading, error, refetch };
+  return { data, isLoading, isFetching, dataUpdatedAt, error, refetch };
 }

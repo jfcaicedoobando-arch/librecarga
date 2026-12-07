@@ -56,7 +56,7 @@ function errorDelMes() {
 function mostrar(error: NotaCreditoSinDesgloseError | null) {
   vi.mocked(useEstadoResultados).mockReturnValue({
     organizationId: "org-test", mesActual: mes, mesesDisponibles: [mes], setMesKey: vi.fn(), irMesAnterior: vi.fn(), irMesSiguiente: vi.fn(),
-    puedeIrAtras: false, puedeIrAdelante: false, data: datosConNc1(), isLoading: false, isError: !!error, error,
+    puedeIrAtras: false, puedeIrAdelante: false, data: datosConNc1(), isLoading: false, isFetching: false, dataUpdatedAt: 0, isError: !!error, error,
     refetch: vi.fn(), fuente: "facturas", setFuente: vi.fn(),
   });
   return render(<MemoryRouter><ProfitEstadoResultados /></MemoryRouter>);

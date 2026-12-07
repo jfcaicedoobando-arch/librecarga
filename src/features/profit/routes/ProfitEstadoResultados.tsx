@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { useEstadoResultados } from "@/features/profit/hooks/useEstadoResultados";
 import {
@@ -109,6 +110,7 @@ export default function ProfitEstadoResultados() {
           />
           <FuenteEerrToggle fuente={c.fuente} onFuenteChange={c.setFuente} />
           <div className="flex-1" />
+          <FreshnessBadge updatedAt={c.dataUpdatedAt} onRefresh={() => void c.refetch()} isFetching={c.isFetching} />
           <Button variant="outline" onClick={handleExport} disabled={exportacionBloqueada}>
             <Download className="h-4 w-4 mr-2" /> Exportar CSV
           </Button>

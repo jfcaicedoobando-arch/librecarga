@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
-import { MOTIVO_RECHAZO_MAX, motivoRechazoValido } from "../../domain/demorasAutorizacion";
+import { MOTIVO_RECHAZO_MAX, MOTIVO_RECHAZO_MIN, motivoRechazoValido } from "../../domain/demorasAutorizacion";
 
 interface Props { descripcion: string; busy: boolean; onClose: () => void; onReject: (motivo: string) => void }
 
@@ -26,6 +26,9 @@ export function RechazarDemoraDialog({ descripcion, busy, onClose, onReject }: P
       <Label htmlFor="motivo-rechazo-demora">Motivo del rechazo</Label>
       <Textarea id="motivo-rechazo-demora" value={motivo} onChange={(e) => setMotivo(e.target.value)}
         maxLength={MOTIVO_RECHAZO_MAX} disabled={busy} />
+      <p className="text-label text-muted-foreground">
+        Mínimo {MOTIVO_RECHAZO_MIN} caracteres · {motivo.trim().length}/{MOTIVO_RECHAZO_MAX}
+      </p>
     </FormDialogSection>
   </FormDialogShell>;
 }

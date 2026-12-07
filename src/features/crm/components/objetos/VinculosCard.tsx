@@ -76,7 +76,7 @@ export function VinculosCard({ titulo, relacion, duenoId, rutaBase, edicion, can
               )}
               {editable && (
                 <Button
-                  size="icon" variant="ghost" className="h-7 w-7"
+                  size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7"
                   aria-label={`Quitar vínculo con ${r.nombre}`}
                   disabled={vinculo.isPending}
                   onClick={() => setIdAQuitar(r.id)}

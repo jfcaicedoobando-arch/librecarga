@@ -31,6 +31,8 @@ import { usePeriodoMesUrl } from "@/features/profit/hooks/usePeriodoMesUrl";
 import { PeriodoMensualToolbar } from "@/features/profit/components/PeriodoMensualToolbar";
 import { FuenteEerrToggle } from "@/features/profit/components/FuenteEerrToggle";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
+import { getErrorMessage } from "@/lib/errors";
 import { ProfitSubNav } from "@/features/profit/components/ProfitSubNav";
 import { useDocumentTitle } from "@/hooks/shared";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
@@ -87,6 +89,11 @@ export default function DashboardEjecutivoPage() {
             puedeIrAdelante={periodoCtl.puedeIrAdelante}
           />
           <div className="flex-1" />
+          <FreshnessBadge
+            updatedAt={data?.generadoEn ? Date.parse(data.generadoEn) : undefined}
+            onRefresh={() => { void refetch(); }}
+            isFetching={isFetching}
+          />
           <FuenteEerrToggle />
           <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={exportar} disabled={!data || isFetching || generandoPdf}>
             <Download className="size-4 mr-1" aria-hidden="true" /> {generandoPdf ? "Generando…" : "PDF"}
@@ -103,7 +110,7 @@ export default function DashboardEjecutivoPage() {
         </div>
       ) : error ? (
         <ErrorStateInline
-          message={(error as Error).message}
+          message={getErrorMessage(error)}
           onRetry={() => { void refetch(); }}
           retrying={isFetching}
         />

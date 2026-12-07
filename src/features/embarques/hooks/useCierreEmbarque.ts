@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { scopeDePayload, usePayloadRequestId } from "@/lib/idempotency";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { notifyError } from "@/lib/ui/appFeedback";
+import { getErrorMessage } from "@/lib/errors";
 
 import {
   cerrarEmbarque,
@@ -64,7 +65,7 @@ export function useCerrarEmbarque(embarqueId: string) {
       }
       notifySuccess(undefined, { title: resultado.forzado ? "Cierre forzado registrado" : "Embarque cerrado" });
     },
-    onError: (e: Error) => notifyError(undefined, { title: e.message ?? "No se pudo cerrar el embarque", error: e, method: "FEATURES_EMBARQUES_HOOKS_USECIERREEMBARQUE_1" }),
+    onError: (e: Error) => notifyError(undefined, { title: getErrorMessage(e) || "No se pudo cerrar el embarque", error: e, method: "FEATURES_EMBARQUES_HOOKS_USECIERREEMBARQUE_1" }),
   });
 }
 
@@ -89,6 +90,6 @@ export function useReabrirEmbarque(embarqueId: string) {
       notifySuccess(undefined, { title: "Embarque reabierto" });
     },
 
-    onError: (e: Error) => notifyError(undefined, { title: e.message ?? "No se pudo reabrir el embarque", error: e, method: "FEATURES_EMBARQUES_HOOKS_USECIERREEMBARQUE_2" }),
+    onError: (e: Error) => notifyError(undefined, { title: getErrorMessage(e) || "No se pudo reabrir el embarque", error: e, method: "FEATURES_EMBARQUES_HOOKS_USECIERREEMBARQUE_2" }),
   });
 }

@@ -12,6 +12,7 @@ import { useLeadLineage, useOportunidadLineage } from "@/features/crm/hooks";
 import { DrilldownRow } from "@/components/shared/dataTable/DrilldownRow";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { getErrorMessage } from "@/lib/errors";
 
 function Empty({ text }: { text: string }) {
   return <p className="text-body-sm text-muted-foreground">{text}</p>;
@@ -36,7 +37,7 @@ export function LeadLineageCard({ leadId }: { leadId: string }) {
         {isLoading && <EmptyStateInline loading message="Cargando…" className="py-2" />}
         {isError && (
           <ErrorStateInline
-            message={error instanceof Error ? error.message : "No se pudieron cargar las oportunidades del lead."}
+            message={error ? getErrorMessage(error) : "No se pudieron cargar las oportunidades del lead."}
             onRetry={() => void refetch()}
           />
         )}

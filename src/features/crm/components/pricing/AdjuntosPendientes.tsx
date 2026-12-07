@@ -37,7 +37,7 @@ export function AdjuntosPendientes({ archivos, onChange, disabled, peligrosa }: 
           {archivos.map((f, i) => (
             <li key={`${f.name}-${i}`} className="flex items-center justify-between rounded border border-border px-2 py-1">
               <span className="truncate">{f.name}</span>
-              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={disabled}
+              <Button type="button" variant="ghost" size="icon" className="h-11 w-11 sm:h-7 sm:w-7" disabled={disabled}
                 aria-label={`Quitar ${f.name}`} onClick={() => onChange(archivos.filter((_, j) => j !== i))}>
                 <X className="h-4 w-4" />
               </Button>

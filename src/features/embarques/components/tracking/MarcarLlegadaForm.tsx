@@ -45,7 +45,7 @@ export function MarcarLlegadaForm({
       fecha: salidaFutura ? "" : hoy,
       ubicacion: destinoDefault,
     },
-    mode: "onChange",
+    mode: "onTouched",
   });
   useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
 
