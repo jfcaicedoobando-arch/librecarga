@@ -116,6 +116,7 @@ export function VirtualDataTable<T extends object>(props: VirtualDataTableProps<
     <div className={cn("flex flex-col", className)}>
       <div
         ref={parentRef}
+        role="table"
         className="relative w-full overflow-auto rounded-md border [scrollbar-width:thin]"
         style={{ maxHeight }}
       >
@@ -139,7 +140,7 @@ export function VirtualDataTable<T extends object>(props: VirtualDataTableProps<
         )}
       </div>
 
-      {pagination && (
+      {pagination && !isLoading && (
         <PaginationControls
           page={pagination.page}
           totalPages={pagination.totalPages}

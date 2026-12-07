@@ -36,6 +36,13 @@ export function useAutoFocusPrimerCampo<T extends HTMLElement = HTMLElement>(ope
 
   useEffect(() => {
     if (!open || !enabled) return;
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      return;
+    }
     // Radix monta el contenido y mueve el foco en el siguiente frame; sin este
     // diferido el foco se lo queda el contenedor del diálogo.
     const t = setTimeout(() => {

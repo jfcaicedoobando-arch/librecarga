@@ -21,8 +21,8 @@ export function TablaBody({ filas, expandidos, onToggle, costosHref }: {
   onToggle: (id: string) => void; costosHref: string;
 }) {
   return (
-    <div className="rounded-md border overflow-hidden">
-      <Table className="w-full text-xs">
+    <div className="rounded-md border overflow-x-auto [scrollbar-width:thin]">
+      <Table className="w-full min-w-[560px] text-xs">
         <TableHeader className="bg-muted/50 text-2xs uppercase tracking-wide text-muted-foreground">
           <TableRow>
             <DetailTableHead className="w-6"></DetailTableHead>

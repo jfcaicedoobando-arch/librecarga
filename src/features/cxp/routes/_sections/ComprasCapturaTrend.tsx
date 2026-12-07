@@ -61,7 +61,7 @@ export function ComprasCapturaTrend({ rows }: { rows: CapturaTrendRow[] }) {
               <RTooltip
                 content={<ChartTooltip />}
               />
-              <Area type="monotone" dataKey="capturadas" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#cxp-captura-fill)" />
+              <Area type="monotone" dataKey="capturadas" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#cxp-captura-fill)" isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>}

@@ -41,7 +41,7 @@ export function FilaEntrada({
       <div
         className={`absolute -left-[calc(1.5rem+5px)] top-1 flex h-5 w-5 items-center justify-center rounded-full ${colorClase}`}
       >
-        <Icono className="h-3 w-3" />
+        <Icono className="h-3 w-3" aria-hidden="true" />
       </div>
 
       <div className="space-y-1">
@@ -64,7 +64,7 @@ export function FilaEntrada({
           <div className="flex items-center gap-1.5 flex-wrap text-body text-foreground">
             <span>Cambió estado de</span>
             <EstadoBadge estado={descripcion.estadoAnterior!} atenuado />
-            <ArrowRight className="h-3 w-3 text-muted-foreground" />
+            <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
             <EstadoBadge estado={descripcion.estadoNuevo!} />
           </div>
         ) : (

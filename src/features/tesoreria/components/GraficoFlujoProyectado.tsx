@@ -55,9 +55,9 @@ export default function GraficoFlujoProyectado({ semanas, saldoDisponible = true
               <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatCompactNumber(Number(v))} />
               <RTooltip content={<ChartTooltip formatValue={(v, serie) => formatCurrency(serie === "Salidas" ? Math.abs(v) : v, "MXN")} />} />
               <Legend itemSorter={(item) => ["Entradas", "Salidas", "Saldo"].findIndex((key) => key === item.dataKey)} wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Entradas" fill="hsl(var(--kpi-success))" />
-              <Bar dataKey="Salidas" fill="hsl(var(--destructive))" />
-              {saldoDisponible && <Line type="monotone" dataKey="Saldo" stroke="hsl(var(--kpi-info))" strokeWidth={2} dot={{ r: 3 }} />}
+              <Bar dataKey="Entradas" fill="hsl(var(--kpi-success))" isAnimationActive={false} />
+              <Bar dataKey="Salidas" fill="hsl(var(--destructive))" isAnimationActive={false} />
+              {saldoDisponible && <Line type="monotone" dataKey="Saldo" stroke="hsl(var(--kpi-info))" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

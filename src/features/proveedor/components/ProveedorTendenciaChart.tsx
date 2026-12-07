@@ -57,9 +57,9 @@ export function ProveedorTendenciaChart({ tendencia }: { tendencia: PuntoTendenc
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => formatCompactNumber(v)} />
                 <Tooltip content={<ChartTooltip formatValue={(v) => formatCurrency(v, "MXN")} />} />
                 <Legend itemSorter={(item) => ["comprometido", "facturado", "pagado"].findIndex((key) => key === item.dataKey)} wrapperStyle={{ fontSize: 12 }} />
-                <Bar name="Comprometido" dataKey="comprometido" fill={CHART.neutral} radius={[3, 3, 0, 0]} />
-                <Bar name="Facturado" dataKey="facturado" fill={CHART.primary} radius={[3, 3, 0, 0]} />
-                <Bar name="Pagado" dataKey="pagado" fill={CHART.success} radius={[3, 3, 0, 0]} />
+                <Bar name="Comprometido" dataKey="comprometido" fill={CHART.neutral} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar name="Facturado" dataKey="facturado" fill={CHART.primary} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar name="Pagado" dataKey="pagado" fill={CHART.success} radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

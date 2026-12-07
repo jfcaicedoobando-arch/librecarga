@@ -37,11 +37,11 @@ export default function BrokerInicio() {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {empresas.map((e) => (
-              <Card key={e.id}>
+              <Card key={e.id} className="min-w-0">
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium truncate">{e.nombre}</p>
-                    <Badge variant="outline">{e.estado}</Badge>
+                    <Badge variant="outline" className="shrink-0">{e.estado}</Badge>
                   </div>
                   <p className="text-body-sm text-muted-foreground">{e.organizacion}</p>
                   {e.oportunidades.length === 0 ? (
@@ -51,7 +51,7 @@ export default function BrokerInicio() {
                       {e.oportunidades.map((o, i) => (
                         <li key={`${o.nombre}-${i}`} className="flex justify-between gap-2 text-body-sm">
                           <span className="truncate">{o.nombre}</span>
-                          <Badge variant="secondary">{o.etapa}</Badge>
+                          <Badge variant="secondary" className="shrink-0">{o.etapa}</Badge>
                         </li>
                       ))}
                     </ul>

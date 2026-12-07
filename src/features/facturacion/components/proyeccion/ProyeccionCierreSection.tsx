@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, Clock, TrendingUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
 import { claseTonoMargen, UMBRAL_MARGEN_OPERATIVO } from "@/lib/ui/margen";
 import { CierreCard } from "../CierreCard";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -40,7 +40,7 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
           className="mb-4"
           actions={
             <Badge variant="outline" className="font-mono text-body-sm">
-              {k.facturados}/{k.totalExpedientes} facturados · {k.avancePct.toFixed(0)}%
+              {k.facturados}/{k.totalExpedientes} facturados · {formatPercent(k.avancePct, 0)}
             </Badge>
           }
         >
@@ -78,7 +78,7 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
               { label: "Venta MXN", value: formatNumber(k.ventaProyMxn, { decimals: 2 }) },
               { label: "Costo MXN", value: formatNumber(k.costoTotalMxn, { decimals: 2 }), className: "text-muted-foreground" },
               {
-                label: `Profit (${k.margenProyPct.toFixed(1)}%)`,
+                label: `Profit (${formatPercent(k.margenProyPct, 1)})`,
                 value: formatCurrency(k.profitProyMxn, "MXN"),
                 emphasis: true,
                 className: profitTone,
@@ -90,7 +90,7 @@ export function ProyeccionCierreSection({ k, mesLabel, filtrado = false }: Props
         <div className="mt-4">
           <div className="flex items-center justify-between text-body-sm text-muted-foreground mb-1.5">
             <span>Avance de facturación</span>
-            <span className="tabular-nums font-medium">{k.avancePct.toFixed(0)}%</span>
+            <span className="tabular-nums font-medium">{formatPercent(k.avancePct, 0)}</span>
           </div>
           <Progress value={k.avancePct} className="h-2" />
         </div>

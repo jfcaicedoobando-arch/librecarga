@@ -23,6 +23,12 @@ const ICON_SIZE: Record<Size, string> = {
   lg: "h-20 w-20",
 };
 
+const ICON_PX: Record<Size, number> = {
+  sm: 36,
+  md: 56,
+  lg: 80,
+};
+
 const WORDMARK_SIZE: Record<Size, string> = {
   sm: "text-sm",
   md: "text-lg",
@@ -61,6 +67,8 @@ export function BrandLockup({
       <img
         src={librecargaLogo}
         alt={`${BRAND.name} logo`}
+        width={ICON_PX[size]}
+        height={ICON_PX[size]}
         className="h-full w-full object-contain"
       />
     </div>
@@ -76,6 +84,7 @@ export function BrandLockup({
         {icon}
         <div className="space-y-0.5">
           <div
+            translate="no"
             className={cn(
               "font-bold tracking-tight text-foreground leading-none",
               WORDMARK_SIZE[size],
@@ -97,6 +106,7 @@ export function BrandLockup({
       {icon}
       <div className="flex flex-col min-w-0 leading-tight">
         <span
+          translate="no"
           className={cn(
             "font-bold tracking-tight text-foreground truncate",
             WORDMARK_SIZE[size],

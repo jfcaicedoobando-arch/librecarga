@@ -14,7 +14,7 @@ import { useIsMobile } from "@/hooks/shared";
 import { cn } from "@/lib/utils";
 import type { ChipItem } from "@/hooks/shared";
 
-const QUITAR_FILTRO_CLASS = "ml-0.5 inline-flex size-11 -my-2.5 -mr-2 md:my-0 md:mr-0 md:size-6 shrink-0 items-center justify-center rounded-full hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const QUITAR_FILTRO_CLASS = "ml-0.5 inline-flex size-11 -my-2.5 -mr-2 md:my-0 md:mr-0 md:size-6 shrink-0 items-center justify-center rounded-full hover:bg-background/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 export interface UnifiedFiltersBarProps {
   search: string;

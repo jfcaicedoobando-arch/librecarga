@@ -25,19 +25,20 @@ interface Props {
 export function PortalEmbarqueStepper({ progressSteps, currentStepIndex, diasParaEta, eta }: Props) {
   const isMobile = useIsMobile();
   const lastIdx = Math.max(0, progressSteps.length - 1);
-  const progressPct = lastIdx === 0 ? 0 : Math.min(100, (currentStepIndex / lastIdx) * 100);
+  const progressRatio = lastIdx === 0 ? 0 : Math.min(1, currentStepIndex / lastIdx);
 
   return (
     <Card className="overflow-hidden" role="region" aria-label="Progreso del embarque">
       <CardContent className="p-4 sm:p-6">
         {isMobile ? (
-          <ol className="relative space-y-4 pl-2">
+          <div className="relative">
             <span aria-hidden="true" className="absolute left-7 top-2 bottom-2 w-0.5 bg-border" />
             <span
               aria-hidden="true"
-              className="absolute left-7 top-2 bottom-2 w-0.5 bg-accent origin-top transition-transform duration-500"
-              style={{ transform: `scaleY(${lastIdx === 0 ? 0 : currentStepIndex / lastIdx})` }}
+              className="absolute left-7 top-2 bottom-2 w-0.5 bg-accent origin-top transition-transform duration-200 ease-out"
+              style={{ transform: `scaleY(${progressRatio})` }}
             />
+            <ol className="relative space-y-4 pl-2">
 
             {progressSteps.map((step, i) => {
               const isCompleted = i < currentStepIndex;
@@ -84,15 +85,17 @@ export function PortalEmbarqueStepper({ progressSteps, currentStepIndex, diasPar
                 </li>
               );
             })}
-          </ol>
+            </ol>
+          </div>
         ) : (
-          <ol className="flex items-start justify-between relative">
+          <div className="relative">
             <div aria-hidden="true" className="absolute top-5 left-0 right-0 h-0.5 bg-border" />
             <div
               aria-hidden="true"
-              className="absolute top-5 left-0 h-0.5 bg-accent transition-[width] duration-500"
-              style={{ width: `${progressPct}%` }}
+              className="absolute top-5 left-0 right-0 h-0.5 bg-accent origin-left transition-transform duration-200 ease-out"
+              style={{ transform: `scaleX(${progressRatio})` }}
             />
+            <ol className="flex items-start justify-between relative">
             {progressSteps.map((step, i) => {
               const isCompleted = i < currentStepIndex;
               const isCurrent = i === currentStepIndex;
@@ -131,7 +134,8 @@ export function PortalEmbarqueStepper({ progressSteps, currentStepIndex, diasPar
                 </li>
               );
             })}
-          </ol>
+            </ol>
+          </div>
         )}
 
         {diasParaEta !== null && diasParaEta > 0 && (

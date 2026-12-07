@@ -43,7 +43,7 @@ export default function AgenteInicio() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={<LayoutDashboard className="h-6 w-6 text-accent" />}
+        icon={<LayoutDashboard className="h-6 w-6 text-accent" aria-hidden="true" />}
         title="Inicio"
         description={`Bienvenido, ${ctx?.agenteNombre ?? "agente"}. Desde aquí puedes mantener tus tarifas marítimas y tu carta garantía siempre al día.`}
       />
@@ -87,9 +87,9 @@ export default function AgenteInicio() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <QuickLink to={ROUTES.AGENTE_TARIFAS} icon={<FileSpreadsheet className="h-5 w-5" />} title="Mis tarifas" desc="Captura o actualiza tus tarifas marítimas. Quedan en borrador hasta que operaciones las aprueba." />
-        <QuickLink to={ROUTES.AGENTE_GARANTIAS} icon={<ShieldCheck className="h-5 w-5" />} title="Carta garantía" desc="Sube tu carta garantía y mantén el tabulador de demoras actualizado." />
-        <QuickLink to={ROUTES.AGENTE_EMBARQUES} icon={<Ship className="h-5 w-5" />} title="Mis embarques" desc="Consulta los embarques donde estás asignado como agente." />
+        <QuickLink to={ROUTES.AGENTE_TARIFAS} icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />} title="Mis tarifas" desc="Captura o actualiza tus tarifas marítimas. Quedan en borrador hasta que operaciones las aprueba." />
+        <QuickLink to={ROUTES.AGENTE_GARANTIAS} icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />} title="Carta garantía" desc="Sube tu carta garantía y mantén el tabulador de demoras actualizado." />
+        <QuickLink to={ROUTES.AGENTE_EMBARQUES} icon={<Ship className="h-5 w-5" aria-hidden="true" />} title="Mis embarques" desc="Consulta los embarques donde estás asignado como agente." />
       </div>
     </div>
   );
@@ -99,7 +99,7 @@ function QuickLink({
   to, icon, title, desc,
 }: { to: string; icon: React.ReactNode; title: string; desc: string }) {
   return (
-    <Link to={to}>
+    <Link to={to} className="block rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
       <Card className="p-4 hover:bg-muted/40 transition-colors h-full">
         <div className="flex items-center gap-2 text-accent">{icon}<span className="font-medium">{title}</span></div>
         <p className="text-xs text-muted-foreground mt-2">{desc}</p>

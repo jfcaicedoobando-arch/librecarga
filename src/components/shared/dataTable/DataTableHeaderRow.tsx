@@ -72,9 +72,9 @@ export function DataTableHeaderRow<T extends object>({ table, striped, bordered,
                     )}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
-                    {sortDir === "asc" && <ArrowUp className="h-3 w-3 text-foreground" />}
-                    {sortDir === "desc" && <ArrowDown className="h-3 w-3 text-foreground" />}
-                    {!sortDir && <ArrowUpDown className="h-3 w-3 opacity-30" />}
+                    {sortDir === "asc" && <ArrowUp className="h-3 w-3 text-foreground" aria-hidden="true" />}
+                    {sortDir === "desc" && <ArrowDown className="h-3 w-3 text-foreground" aria-hidden="true" />}
+                    {!sortDir && <ArrowUpDown className="h-3 w-3 opacity-30" aria-hidden="true" />}
                   </button>
                 ) : (
                   flexRender(header.column.columnDef.header, header.getContext())

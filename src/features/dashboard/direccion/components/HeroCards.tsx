@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { Progress } from "@/components/ui/progress";
-import { formatCurrency, formatPercent } from "@/lib/formatters/numbers";
+import { formatCurrency, formatNumber, formatPercent } from "@/lib/formatters/numbers";
 import {
   META_FACTURACION_CATEGORIA,
   META_FACTURACION_CLAVE,
@@ -25,7 +25,7 @@ function DeltaMargen({ actual, previo }: { actual: number; previo: number }) {
   return (
     <span className={`inline-flex items-center gap-1 text-body-sm tabular-nums ${color}`}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {delta >= 0 ? "+" : ""}{delta.toFixed(1)} pts vs mes anterior
+      {delta >= 0 ? "+" : ""}{formatNumber(delta, { decimals: 1 })} pts vs mes anterior
     </span>
   );
 }

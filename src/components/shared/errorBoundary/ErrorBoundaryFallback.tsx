@@ -83,16 +83,16 @@ export function ErrorBoundaryFallback({
 
           <div className="flex flex-wrap gap-2 justify-center">
             <Button onClick={onReset}>
-              <RefreshCw className="h-4 w-4 mr-1" /> Reintentar
+              <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" /> Reintentar
             </Button>
             <Button variant="outline" onClick={() => { window.location.href = "/"; }}>
               Ir al inicio
             </Button>
             <Button variant="secondary" onClick={onReport}>
-              <MessageSquarePlus className="h-4 w-4 mr-1" /> Reportar
+              <MessageSquarePlus className="h-4 w-4 mr-1" aria-hidden="true" /> Reportar
             </Button>
             <Button variant="ghost" onClick={onCopyDetails}>
-              <ClipboardCopy className="h-4 w-4 mr-1" /> Copiar detalles
+              <ClipboardCopy className="h-4 w-4 mr-1" aria-hidden="true" /> Copiar detalles
             </Button>
           </div>
         </CardContent>

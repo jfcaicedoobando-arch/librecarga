@@ -48,7 +48,7 @@ export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfil
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to={perfilRoute}>
-            <UserIcon className="h-4 w-4 mr-2" /> Mi perfil
+            <UserIcon className="h-4 w-4 mr-2" aria-hidden="true" /> Mi perfil
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -56,7 +56,7 @@ export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfil
           onClick={onSignOut}
           className="text-destructive focus:text-destructive focus:bg-destructive/10"
         >
-          <LogOut className="h-4 w-4 mr-2" /> Cerrar sesión
+          <LogOut className="h-4 w-4 mr-2" aria-hidden="true" /> Cerrar sesión
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

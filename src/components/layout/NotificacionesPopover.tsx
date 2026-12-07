@@ -3,7 +3,7 @@ import { Bell, Check } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -20,7 +20,6 @@ import {
 import { formatNotificacionMensaje } from "@/features/notificaciones/domain/formatNotificacionMensaje";
 
 export function NotificacionesPopover() {
-  const navigate = useNavigate();
   const headingId = useId();
   const headerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -30,14 +29,14 @@ export function NotificacionesPopover() {
     marcarLeida, marcarTodasLeidas, marcandoTodasLeidas,
   } = useNotificacionesInternas();
 
-  const handleClick = (n: NotificacionInterna) => {
+  const handleToggleAviso = (n: NotificacionInterna) => {
     if (!n.leida) marcarLeida(n.id);
-    if (n.enlace) {
-      setOpen(false);
-      navigate(n.enlace);
-    } else {
-      setAvisoAbierto((prev) => prev === n.id ? null : n.id);
-    }
+    setAvisoAbierto((prev) => prev === n.id ? null : n.id);
+  };
+
+  const handleNavigateLink = (n: NotificacionInterna) => {
+    if (!n.leida) marcarLeida(n.id);
+    setOpen(false);
   };
 
   return (
@@ -94,7 +93,7 @@ export function NotificacionesPopover() {
                   onClick={() => marcarTodasLeidas()}
                   loading={marcandoTodasLeidas}
                 >
-                  {!marcandoTodasLeidas && <Check className="mr-1 h-3 w-3" />}
+                  {!marcandoTodasLeidas && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
                   {marcandoTodasLeidas ? "Marcando como leídas…" : "Marcar todas como leídas"}
                 </Button>
               ) : undefined
@@ -120,43 +119,59 @@ export function NotificacionesPopover() {
           )}
           {notificaciones.length > 0 && (
             <ul className="divide-y">
-              {notificaciones.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleClick(n)}
-                    aria-expanded={n.enlace ? undefined : avisoAbierto === n.id}
-                    aria-controls={n.enlace ? undefined : `${headingId}-aviso-${n.id}`}
-                    className={`w-full min-h-[44px] text-left px-3 py-2.5 hover:bg-muted/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
-                      !n.leida ? "bg-accent/10" : ""
-                    }`}
-                  >
-                    <div className="flex items-start gap-2">
-                      {!n.leida && (
-                        <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+              {notificaciones.map((n) => {
+                const itemClass = `block w-full min-h-[44px] text-left px-3 py-2.5 hover:bg-muted/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+                  !n.leida ? "bg-accent/10" : ""
+                }`;
+                const itemContent = (
+                  <div className="flex items-start gap-2">
+                    {!n.leida && (
+                      <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-medium truncate">
+                        {!n.leida && <span className="sr-only">No leída. </span>}
+                        {n.titulo}
+                      </div>
+                      <div id={`${headingId}-aviso-${n.id}`}
+                        className={`text-xs text-muted-foreground whitespace-pre-line ${avisoAbierto === n.id ? "" : "line-clamp-2"}`}>
+                        {formatNotificacionMensaje(n.mensaje)}
+                      </div>
+                      {!n.enlace && (
+                        <span className="text-label text-primary">
+                          {avisoAbierto === n.id ? "Contraer mensaje" : "Leer mensaje completo"}
+                        </span>
                       )}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium truncate">
-                          {!n.leida && <span className="sr-only">No leída. </span>}
-                          {n.titulo}
-                        </div>
-                        <div id={`${headingId}-aviso-${n.id}`}
-                          className={`text-xs text-muted-foreground whitespace-pre-line ${avisoAbierto === n.id ? "" : "line-clamp-2"}`}>
-                          {formatNotificacionMensaje(n.mensaje)}
-                        </div>
-                        {!n.enlace && (
-                          <span className="text-label text-primary">
-                            {avisoAbierto === n.id ? "Contraer mensaje" : "Leer mensaje completo"}
-                          </span>
-                        )}
-                        <div className="text-2xs text-muted-foreground mt-0.5">
-                          {formatFechaHoraCorta(n.created_at)}
-                        </div>
+                      <div className="text-2xs text-muted-foreground mt-0.5">
+                        {formatFechaHoraCorta(n.created_at)}
                       </div>
                     </div>
-                  </button>
-                </li>
-              ))}
+                  </div>
+                );
+                return (
+                  <li key={n.id}>
+                    {n.enlace ? (
+                      <Link
+                        to={n.enlace}
+                        onClick={() => handleNavigateLink(n)}
+                        className={itemClass}
+                      >
+                        {itemContent}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAviso(n)}
+                        aria-expanded={avisoAbierto === n.id}
+                        aria-controls={`${headingId}-aviso-${n.id}`}
+                        className={itemClass}
+                      >
+                        {itemContent}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

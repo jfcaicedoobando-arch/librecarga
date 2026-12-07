@@ -112,7 +112,7 @@ export function ResponsiveDataTable<T extends object>(props: Props<T>) {
         ) : data.length === 0 ? (
           emptyState ?? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-body text-muted-foreground">
-              <Inbox className="h-8 w-8 opacity-40" strokeWidth={1.5} />
+              <Inbox className="h-8 w-8 opacity-40" strokeWidth={1.5} aria-hidden="true" />
               <span>{emptyMessage}</span>
             </div>
           )

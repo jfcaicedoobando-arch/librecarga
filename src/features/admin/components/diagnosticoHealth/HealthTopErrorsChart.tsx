@@ -37,7 +37,7 @@ export default function HealthTopErrorsChart({ loading, data }: Props) {
               <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
               <YAxis type="category" dataKey="fn" tick={{ fontSize: 11 }} width={140} />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="errors" fill="hsl(var(--destructive))" name="Errores" />
+              <Bar dataKey="errors" fill="hsl(var(--destructive))" name="Errores" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         )}

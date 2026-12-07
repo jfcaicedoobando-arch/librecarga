@@ -69,7 +69,7 @@ export default function PortalDashboard() {
           {/* Con varias empresas no se afirma el nombre de una sola. */}
           <PortalWelcomeCard clienteName={clientes.length === 1 ? clienteName : null} contactoName={contactoName} orgName={orgName} />
         </div>
-        <Button className="sm:self-stretch" onClick={() => setSolicitudAbierta(true)}>
+        <Button className="sm:self-center" onClick={() => setSolicitudAbierta(true)}>
           <Plus className="h-4 w-4 mr-1" aria-hidden /> Solicitar cotización
         </Button>
       </div>

@@ -88,10 +88,10 @@ export function MobileFiltersSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
         <Button variant="outline" className="shrink-0 gap-2">
-          <Filter className="h-4 w-4" />
+          <Filter className="h-4 w-4" aria-hidden="true" />
           <span>{triggerLabel}</span>
           {activeCount > 0 && (
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-label">
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-label tabular-nums">
               {activeCount}
             </Badge>
           )}
@@ -104,7 +104,7 @@ export function MobileFiltersSheet({
             Ajusta los filtros del listado y pulsa Aplicar para actualizar los resultados.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
           {children}
         </div>
         <SheetFooter className="p-4 border-t flex-row flex-wrap gap-2 sm:flex-row sm:justify-between pb-[max(env(safe-area-inset-bottom),1rem)]">
@@ -114,7 +114,7 @@ export function MobileFiltersSheet({
             disabled={selectionCount === 0}
             className="gap-2"
           >
-            <X className="h-4 w-4" /> Limpiar
+            <X className="h-4 w-4" aria-hidden="true" /> Limpiar
           </Button>
           <div className="ml-auto flex gap-2">
             {onApply && (

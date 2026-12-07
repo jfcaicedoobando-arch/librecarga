@@ -33,7 +33,7 @@ export function FormDialogStepper({ step, totalSteps, labels, className }: Props
           );
         })}
       </div>
-      <span className="text-overline font-medium shrink-0">
+      <span className="text-overline font-medium shrink-0 tabular-nums">
         Paso {step} de {totalSteps}
         {labels?.[step - 1] && <span className="ml-1 normal-case text-foreground/70">· {labels[step - 1]}</span>}
       </span>

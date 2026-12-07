@@ -41,8 +41,8 @@ export function GraficoEERR12m({ data }: Props) {
                 <YAxis tick={CHART_TICK} tickLine={false} width={56} tickFormatter={(v) => formatCompactNumber(v)} />
                 <Tooltip content={<ChartTooltip formatValue={(v) => formatCompactNumber(v)} />} />
                 <Legend itemSorter={(item) => ["ingresos", "costos", "utilidad"].findIndex((key) => key === item.dataKey)} wrapperStyle={CHART_LEGEND_STYLE} />
-                <Bar dataKey="ingresos" name="Ingresos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="costos" name="Costos" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="ingresos" name="Ingresos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="costos" name="Costos" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 <Line
                   type="monotone"
                   dataKey="utilidad"
@@ -51,6 +51,7 @@ export function GraficoEERR12m({ data }: Props) {
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
+                  isAnimationActive={false}
                 />
               </ComposedChart>
             </ResponsiveContainer>

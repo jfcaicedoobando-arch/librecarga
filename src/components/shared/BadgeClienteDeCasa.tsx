@@ -26,7 +26,7 @@ export function BadgeClienteDeCasa({ tipo }: Props) {
     <Tooltip>
       <TooltipTrigger asChild>
         <Badge variant="secondary" className="gap-1">
-          <Home className="h-3 w-3" />
+          <Home className="h-3 w-3" aria-hidden="true" />
           Cliente de casa
         </Badge>
       </TooltipTrigger>

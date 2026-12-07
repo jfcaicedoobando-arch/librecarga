@@ -91,7 +91,7 @@ export function SidebarMenuItemBlock({ item, items, pathname, search, collapsed,
           {badge > 0 && !collapsed && (
             <Badge
               variant="destructive"
-              className="ml-auto h-5 min-w-5 px-1 text-2xs font-bold rounded-full shrink-0"
+              className="ml-auto h-5 min-w-5 px-1 text-2xs font-bold rounded-full shrink-0 tabular-nums"
             >
               <span aria-hidden="true">{badge > 99 ? "99+" : badge}</span>
               <span className="sr-only">

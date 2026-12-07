@@ -24,12 +24,12 @@ export function UploadStep({ templateHeaders, onDownloadTemplate, onPick, error 
           {templateHeaders.join(", ")}
         </code>
         <Button variant="outline" size="sm" onClick={onDownloadTemplate} className="mt-2">
-          <Download className="h-4 w-4 mr-2" /> Descargar plantilla CSV
+          <Download className="h-4 w-4 mr-2" aria-hidden="true" /> Descargar plantilla CSV
         </Button>
       </div>
 
       <Button onClick={onPick} className="w-full" size="lg">
-        <Upload className="h-4 w-4 mr-2" /> Seleccionar archivo CSV
+        <Upload className="h-4 w-4 mr-2" aria-hidden="true" /> Seleccionar archivo CSV
       </Button>
 
       {error && (
@@ -80,7 +80,7 @@ export function PreviewStep<T>({ fileName, preview, error, parcialCount = 0 }: P
 
       {invalid.length > 0 && (
         <Alert variant="destructive">
-          <FileWarning className="h-4 w-4" />
+          <FileWarning className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>
             <p className="font-medium mb-2">
               Se omitirán {invalid.length} filas con errores:

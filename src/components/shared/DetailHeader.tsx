@@ -84,7 +84,7 @@ export function DetailHeader({
       {backTo === null ? null : typeof backTo === "string" ? (
         <Button variant="ghost" size="sm" className={backClasses} asChild>
           <Link to={backTo}>
-            <ArrowLeft className="h-4 w-4 mr-1" />
+            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
             {backLabel}
           </Link>
         </Button>
@@ -98,7 +98,7 @@ export function DetailHeader({
               (backTo as () => void)();
             }}
           >
-            <ArrowLeft className="h-4 w-4 mr-1" />
+            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
             {backLabel}
           </Link>
         </Button>
@@ -109,7 +109,7 @@ export function DetailHeader({
           onClick={() => (typeof backTo === "function" ? backTo() : navigate(backTo))}
           className={backClasses}
         >
-          <ArrowLeft className="h-4 w-4 mr-1" />
+          <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
           {backLabel}
         </Button>
       )}

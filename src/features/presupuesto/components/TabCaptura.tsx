@@ -8,7 +8,7 @@
  * `<table>` crudo, para compartir estilos base con el resto del ERP.
  */
 import { useMemo, useState } from "react";
-import { FolderPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -132,10 +132,14 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
   return (
     <Card>
       <CardContent className="p-3 space-y-3">
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" aria-label="Año anterior" onClick={() => onAnioChange(anio - 1)}>◀</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" aria-label="Año anterior" onClick={() => onAnioChange(anio - 1)}>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
           <span className="font-semibold w-16 text-center tabular-nums">{anio}</span>
-          <Button type="button" variant="outline" size="sm" aria-label="Año siguiente" onClick={() => onAnioChange(anio + 1)}>▶</Button>
+          <Button type="button" variant="outline" size="sm" aria-label="Año siguiente" onClick={() => onAnioChange(anio + 1)}>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
           <p className="text-body-sm text-muted-foreground ml-3">
             Captura el presupuesto mensual por categoría. Autosave al salir del campo.
           </p>
@@ -169,7 +173,7 @@ export function TabCaptura({ anio, onAnioChange }: Props) {
                           <Input
                             type="number" step="0.01" min={0} inputMode="decimal"
                             aria-label={`Monto de ${c.nombre} para ${periodo}`}
-                            className="h-7 text-right tabular-nums px-1"
+                            className="h-8 min-w-[84px] text-right tabular-nums px-1"
                             value={val}
                             onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
                             onBlur={() => void handleBlur(c.id, periodo)}
