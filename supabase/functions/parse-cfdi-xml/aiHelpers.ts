@@ -46,7 +46,7 @@ export function parseToolCallResponse(j: unknown, categorias: Categoria[]): AiSu
  * Acepta sólo entradas con `id` y `nombre` string. Máx 50 entradas.
  */
 export function parseCategoriasJson(raw: string | null): Categoria[] {
-  if (!raw) return [];
+  if (!raw || raw.length > 65_536) return [];
   try {
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];

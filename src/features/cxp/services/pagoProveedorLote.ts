@@ -8,6 +8,7 @@
  * más próxima a vencer y el remanente se aplica a las siguientes.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { toDbJson } from "@/lib/supabase/cast";
 import { roundMoney as round2 } from "@/lib/financial/financialUtils";
 import { validarFechaPago } from "@/lib/financial/validarFechaPago";
 import { todayLocalISO } from "@/lib/date/today";
@@ -184,7 +185,7 @@ export async function registrarPagoProveedorLote(input: RegistrarPagoLoteInput):
   // pagoClienteLote.ts: la deduplicación real es la idempotencia server-side
   // de la RPC (RNF-01); el guard rechazaba lotes legítimos.
   const { data, error } = await supabase.rpc("registrar_pago_proveedor_lote", {
-    p_payload: payload as never,
+    p_payload: toDbJson(payload),
   });
   if (error) throw error;
   return data as string;

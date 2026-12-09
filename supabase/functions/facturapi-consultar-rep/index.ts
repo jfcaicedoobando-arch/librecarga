@@ -8,16 +8,13 @@
  *
  * Entrada: { pago_id: string }
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { getFacturapiClient, withFacturapiTimeout } from "../_shared/facturapiClient.ts";
-import { authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { makeJson } from "../_shared/response.ts";
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 interface LocalPago {
   id: string;
@@ -208,17 +205,11 @@ async function handle(req: Request): Promise<Response> {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
+  const supabase = auth.adminClient;
 
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: uErr } = await supabase.auth.getUser();
-  if (uErr || !userData.user) return json({ error: "unauthorized" }, 401);
-
-  const resPago = await resolverPago(req, json, supabase, userData.user.id);
+  const resPago = await resolverPago(req, json, supabase, auth.userId);
   if ("resp" in resPago) return resPago.resp;
   const { pago } = resPago;
 
@@ -232,9 +223,9 @@ async function handle(req: Request): Promise<Response> {
 
   const decision = resolverPatchRep(remote, pago, new Date().toISOString());
   const { actualizado, errorGuardado } = await sincronizarPago(
-    createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } }),
+    supabase,
     pago,
-    { id: userData.user.id, email: userData.user.email },
+    { id: auth.userId, email: auth.email },
     decision,
   );
 

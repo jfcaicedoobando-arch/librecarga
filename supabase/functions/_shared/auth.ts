@@ -137,84 +137,12 @@ export async function authenticateOrRespond(
  * únicamente donde tenga membresía admin/admin_org (segunda rama de abajo),
  * igual que ya hacen `authorizeOrgMembership` y `authorizeOrgRole`.
  */
-export async function checkAdminAccess(
-  adminClient: SupabaseClient,
-  userId: string,
-  targetOrgId?: string | null,
-): Promise<{ isGlobalAdmin: boolean; orgId: string | null }> {
-  const { data: roleData } = await adminClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "super_admin")
-    .maybeSingle();
-
-  const isGlobalAdmin = !!roleData;
-
-  if (isGlobalAdmin) {
-    if (targetOrgId) {
-      const { data: targetOrg } = await adminClient
-        .from("organization_members")
-        .select("organization_id")
-        .eq("user_id", userId)
-        .eq("organization_id", targetOrgId)
-        .maybeSingle();
-      return { isGlobalAdmin: true, orgId: targetOrg?.organization_id ?? targetOrgId };
-    }
-    const { data: orgMember } = await adminClient
-      .from("organization_members")
-      .select("organization_id")
-      .eq("user_id", userId)
-      .limit(1)
-      .maybeSingle();
-    return { isGlobalAdmin: true, orgId: orgMember?.organization_id ?? null };
-  }
-
-  let orgQuery = adminClient
-    .from("organization_members")
-    .select("role, organization_id")
-    .eq("user_id", userId)
-    .in("role", ["admin", "admin_org"]);
-  if (targetOrgId) {
-    orgQuery = orgQuery.eq("organization_id", targetOrgId);
-  }
-  const { data: orgData } = await orgQuery.limit(1).maybeSingle();
-
-  if (!orgData) {
-    return { isGlobalAdmin: false, orgId: null };
-  }
-  return { isGlobalAdmin: false, orgId: orgData.organization_id };
-}
-
-/**
- * Verifica que `userId` pertenezca a la organización `organizationId`.
- * Retorna true si es super_admin/admin global (acceso cross-org) o si es
- * miembro directo. Usar con `adminClient` (service_role) para evitar RLS.
- */
-export async function authorizeOrgMembership(
-  adminClient: SupabaseClient,
-  userId: string,
-  organizationId: string,
-): Promise<boolean> {
-  // Ola 9 · A13: sólo `super_admin` es rol de PLATAFORMA con acceso cross-org.
-  // El `admin` global es un rol legacy de organización y ya NO abre otras orgs;
-  // debe validarse por membresía, igual que `authorizeOrgRole`.
-  const { data: superRole } = await adminClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "super_admin")
-    .maybeSingle();
-  if (superRole) return true;
-
-  const { data: member } = await adminClient
-    .from("organization_members")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("organization_id", organizationId)
-    .maybeSingle();
-  return !!member;
-}
+export {
+  checkAdminAccess,
+  authorizeOrgMembership,
+  authorizeOrgRole,
+  authorizePortalCliente,
+} from "./authAuthorization.ts";
 
 /**
  * FIX C2 (S5-02) — Listas de rol del Bloque Q, espejo server-side de
@@ -338,70 +266,6 @@ export const ROLES_VERIFICACION_SAT: readonly string[] = [
  * siendo permisivo. `super_admin` en `organization_members` se ignora: es un
  * rol de plataforma y no puede otorgarse desde una organización.
  */
-export async function authorizeOrgRole(
-  adminClient: SupabaseClient,
-  userId: string,
-  organizationId: string,
-  rolesPermitidos: readonly string[],
-): Promise<boolean> {
-  const { data: superRole } = await adminClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "super_admin")
-    .maybeSingle();
-  if (superRole) return true;
-
-  const { data: member } = await adminClient
-    .from("organization_members")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("organization_id", organizationId)
-    .maybeSingle();
-  if (!member) return false;
-  // M1 — `super_admin` es rol de plataforma: si aparece en `organization_members`
-  // (dato legacy o mal asignado) se ignora y se cae al rol global.
-  const rolOrg = member.role === "super_admin" ? null : member.role;
-  // El rol de la organización es la fuente de verdad cuando existe.
-  if (rolOrg) return rolesPermitidos.includes(rolOrg);
-
-  const { data: globalRole } = await adminClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .in("role", ["admin", ...rolesPermitidos] as string[])
-    .maybeSingle();
-  return !!globalRole;
-}
-
-/**
- * Extracción de tarifas desde el buzón de Pricing (Gmail). Espejo server-side
- * de `esRolPricing` (`src/features/crm/services/pricing/permisosPricing.ts`)
- * y del helper SQL `_crm_es_pricing`. Mantener sincronizada.
- */
 export const ROLES_PRICING_TARIFARIO: readonly string[] = [
   "super_admin", "admin", "admin_org", "ejecutivo_pricing", "gerente_operaciones",
 ];
-
-/**
- * v13.458.0 — Autoriza a un usuario del portal de clientes sobre un CFDI.
- * Los clientes no son miembros de la organización (no tienen fila en
- * `organization_members`), su vínculo vive en `client_users`. Se exige que el
- * usuario esté ligado al mismo `cliente_id` del documento y a su organización.
- */
-export async function authorizePortalCliente(
-  adminClient: SupabaseClient,
-  userId: string,
-  clienteId: string | null,
-  organizationId: string,
-): Promise<boolean> {
-  if (!clienteId) return false;
-  const { data } = await adminClient
-    .from("client_users")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("cliente_id", clienteId)
-    .eq("organization_id", organizationId)
-    .maybeSingle();
-  return !!data;
-}

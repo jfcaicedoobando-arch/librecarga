@@ -6,8 +6,13 @@
  * Run: deno test supabase/functions/_shared/auth_test.ts --allow-env --allow-net
  */
 // @ts-nocheck — Deno runtime, no TS lib en Node CI.
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { checkAdminAccess } from "./auth.ts";
+import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  authorizeOrgMembership,
+  authorizeOrgRole,
+  authorizePortalCliente,
+  checkAdminAccess,
+} from "./auth.ts";
 
 interface QueryResult { data: unknown; error: null }
 
@@ -70,7 +75,6 @@ Deno.test("checkAdminAccess: userId vacío → no es admin", async () => {
 });
 
 // ── authorizeOrgRole (Ola 4: rol efectivo por organización) ─────────────────
-import { authorizeOrgRole } from "./auth.ts";
 
 /**
  * Cliente que distingue las dos consultas a `user_roles` (super_admin vs.
@@ -147,4 +151,135 @@ Deno.test("authorizeOrgRole: sin membresía → denegado", async () => {
     "u6", "org-1", ["admin"],
   );
   assertEquals(ok, false);
+});
+
+// ── Errores de BD → 503 (no 403 falso) y compatibilidad con mocks sin `error` ─
+
+Deno.test("checkAdminAccess: error en BD propaga 503 en user_roles y organization_members", async () => {
+  const errUserRoles = makeClient({
+    user_roles: { data: null, error: { code: "57P01", message: "connection lost" } as never },
+  });
+  await assertRejects(
+    () => checkAdminAccess(errUserRoles as never, "u-db-1"),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const errOrgSuper = makeClient({
+    user_roles: { data: { role: "super_admin" }, error: null },
+    organization_members: { data: null, error: { code: "57P01", message: "db error" } as never },
+  });
+  await assertRejects(
+    () => checkAdminAccess(errOrgSuper as never, "u-db-2", "org-target"),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const errOrgMember = makeClient({
+    user_roles: { data: null, error: null },
+    organization_members: { data: null, error: { code: "57P01", message: "db error" } as never },
+  });
+  await assertRejects(
+    () => checkAdminAccess(errOrgMember as never, "u-db-3"),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+});
+
+Deno.test("authorizeOrgMembership: error en BD propaga 503 y mocks sin `error` siguen funcionando", async () => {
+  const errSuper = makeClient({
+    user_roles: { data: null, error: { code: "08006" } as never },
+  });
+  await assertRejects(
+    () => authorizeOrgMembership(errSuper as never, "u1", "org-1"),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const errMember = makeClient({
+    user_roles: { data: null, error: null },
+    organization_members: { data: null, error: { code: "08006" } as never },
+  });
+  await assertRejects(
+    () => authorizeOrgMembership(errMember as never, "u1", "org-1"),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const mockSinError = makeClient({
+    user_roles: { data: null } as unknown as QueryResult,
+    organization_members: { data: { id: "m-1" } } as unknown as QueryResult,
+  });
+  assertEquals(await authorizeOrgMembership(mockSinError as never, "u1", "org-1"), true);
+});
+
+Deno.test("authorizeOrgRole: error en BD propaga 503 en user_roles, organization_members y fallback global", async () => {
+  const errSuper = makeClient({
+    user_roles: { data: null, error: { code: "57P01" } as never },
+  });
+  await assertRejects(
+    () => authorizeOrgRole(errSuper as never, "u1", "org-1", ["admin"]),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const errMember = makeClient({
+    user_roles: { data: null, error: null },
+    organization_members: { data: null, error: { code: "57P01" } as never },
+  });
+  await assertRejects(
+    () => authorizeOrgRole(errMember as never, "u1", "org-1", ["admin"]),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  // Fallback global: member sin rol en org, luego user_roles falla en segunda consulta.
+  const errGlobalClient = {
+    from(table: string) {
+      let esSuper = false;
+      const chain = {
+        select: () => chain,
+        eq: (col: string, val: string) => {
+          if (table === "user_roles" && col === "role" && val === "super_admin") esSuper = true;
+          return chain;
+        },
+        in: () => chain,
+        maybeSingle: () => {
+          if (table === "user_roles" && esSuper) return Promise.resolve({ data: null, error: null });
+          if (table === "organization_members") return Promise.resolve({ data: { role: null }, error: null });
+          return Promise.resolve({ data: null, error: { code: "57P01" } });
+        },
+      };
+      return chain;
+    },
+  };
+  await assertRejects(
+    () => authorizeOrgRole(errGlobalClient as never, "u1", "org-1", ["admin"]),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const mockSinError = makeClient({
+    user_roles: { data: null } as unknown as QueryResult,
+    organization_members: { data: { role: "contador" } } as unknown as QueryResult,
+  });
+  assertEquals(await authorizeOrgRole(mockSinError as never, "u1", "org-1", ["contador"]), true);
+});
+
+Deno.test("authorizePortalCliente: error en BD propaga 503 y mocks sin `error` funcionan", async () => {
+  assertEquals(await authorizePortalCliente(makeClient({}) as never, "u1", null, "org-1"), false);
+
+  const errPortal = makeClient({
+    client_users: { data: null, error: { code: "57P01" } as never },
+  });
+  await assertRejects(
+    () => authorizePortalCliente(errPortal as never, "u1", "cli-1", "org-1"),
+    Error,
+    "503:No pudimos verificar tus permisos en este momento.",
+  );
+
+  const okSinError = makeClient({
+    client_users: { data: { id: "cu-1" } } as unknown as QueryResult,
+  });
+  assertEquals(await authorizePortalCliente(okSinError as never, "u1", "cli-1", "org-1"), true);
 });

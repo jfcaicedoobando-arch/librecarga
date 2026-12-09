@@ -42,7 +42,11 @@ export default function CrmHigiene() {
     );
   }
 
-  const resumen = resumenQ.data!;
+  const resumen = resumenQ.data;
+  if (!resumen) {
+    return <LoadingState label="Calculando higiene del pipeline…" />;
+  }
+
   const presupuesto = presupuestoDelMes(presupuestoQ.data, mesMx);
 
   return (

@@ -107,7 +107,7 @@ export function useTabProyeccionController() {
   });
   const exportable = ready && !isLoading && !isFetching && !error && data?.scope === scope;
   currentScope.current.exportable = exportable;
-  const filas = useMemo(() => exportable ? data!.filas : [], [exportable, data]);
+  const filas = useMemo(() => (exportable && data ? data.filas : []), [exportable, data]);
 
   const grupos = useMemo(() => agruparPorExpediente(filas), [filas]);
 

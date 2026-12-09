@@ -147,12 +147,12 @@ export async function actualizarCierrePeriodo(
 ): Promise<void> {
   const { supabase } = await import("@/integrations/supabase/client");
   const { run } = await import("@/lib/supabase/response");
-  // SAFE-CAST: RPC nueva, types.ts pendiente de regenerar.
   await run(
-    supabase.rpc("actualizar_cierre_periodo" as never, {
+    supabase.rpc("actualizar_cierre_periodo", {
       p_org: orgId,
-      p_fecha: fecha,
-      p_motivo: motivo ?? null,
-    } as never),
+      // SAFE-CAST: `p_fecha: null` reabre el periodo en SQL; PostgREST tipa el arg como string.
+      p_fecha: fecha as string,
+      p_motivo: motivo,
+    }),
   );
 }

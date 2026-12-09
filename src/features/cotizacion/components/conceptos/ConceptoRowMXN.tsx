@@ -7,7 +7,7 @@ import { Trash2, StickyNote } from "lucide-react";
 
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/hooks";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
-import { calcularIVA, resolverTasaConcepto } from "@/lib/financial/financialUtils";
+import { calcularIVA, resolverTasaConcepto, subtotalLinea } from "@/lib/financial/financialUtils";
 import { UnidadMedidaSelect } from "./UnidadMedidaSelect";
 import { ConceptoDescripcionSelector } from "./ConceptoDescripcionSelector";
 import { CONCEPTO_GRID_MXN, CONCEPTO_SOLO_XL } from "./columnasConcepto";
@@ -46,7 +46,7 @@ export const ConceptoRowMXN = memo(function ConceptoRowMXN({
   const precio = useNumericField(c.precio_unitario, (n) => actualizar(i, "precio_unitario", n), {
     formatDisplay: formatoMonto,
   });
-  const subtotal = c.cantidad * c.precio_unitario;
+  const subtotal = subtotalLinea(c.cantidad, c.precio_unitario);
   const tasaFila = resolverTasaConcepto(c, tasaIva);
   const iva = calcularIVA(subtotal, tasaFila);
   // Notas a demanda (mismo patrón que el paso 2): la lista deja de ser altísima.

@@ -89,3 +89,11 @@ Deno.test("parseCategoriasJson filtra entradas inválidas y limita a 50", () => 
   const big = Array.from({ length: 80 }, (_, i) => ({ id: String(i), nombre: `n${i}` }));
   assertEquals(parseCategoriasJson(JSON.stringify(big)).length, 50);
 });
+
+Deno.test("parseCategoriasJson rechaza payloads > 65_536 caracteres antes de JSON.parse", () => {
+  const validAtBoundary = JSON.stringify([{ id: "1", nombre: "Fletes" }]).padEnd(65_536, " ");
+  assertEquals(parseCategoriasJson(validAtBoundary), [{ id: "1", nombre: "Fletes" }]);
+
+  const oversized = JSON.stringify([{ id: "1", nombre: "x".repeat(65_540) }]);
+  assertEquals(parseCategoriasJson(oversized), []);
+});

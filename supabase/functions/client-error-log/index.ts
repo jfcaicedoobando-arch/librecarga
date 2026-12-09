@@ -12,10 +12,8 @@
  * rate-limit compuesta IP + x-client-info (evita mezclar clientes tras NAT).
  */
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { initSentryEdge, captureEdgeException } from "../_shared/sentry.ts";
+import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { esClientErrorPayload, type ClientErrorPayload } from "./payload.ts";
-
-initSentryEdge("client-error-log");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -189,7 +187,7 @@ export async function handleClientErrorLog(
   return jsonResponse({ ok: true, request_id: requestId }, 200);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(wrapEdgeHandler("client-error-log", async (req: Request) => {
   // 13.114.19: try/catch externo para que errores en `createClient`,
   // `check_ratelimit` RPC o cualquier excepción imprevista lleguen a Sentry
   // (antes sólo se reportaba el fallo de `log_client_error_v1`).
@@ -230,4 +228,4 @@ Deno.serve(async (req: Request) => {
     });
     return jsonResponse({ error: "internal_error" }, 500);
   }
-});
+}));

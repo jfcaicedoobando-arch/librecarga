@@ -38,6 +38,7 @@ function withEnv(vars: Record<string, string>, fn: () => Promise<void>) {
 
 const ENV = {
   SUPABASE_URL: "https://mock.supabase.co",
+  SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
 };
 

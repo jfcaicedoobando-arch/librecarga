@@ -18,7 +18,10 @@ Deno.test({
         const entry = await Deno.readTextFile(new URL(`../${name}/index.ts`, import.meta.url));
         assert.ok(!entry.includes('deno.land/std@'));
         assert.ok(entry.includes('import { handler } from "./handler.ts"'));
-        assert.ok(entry.includes('Deno.serve(handler)'));
+        assert.ok(
+          entry.includes(`Deno.serve(wrapEdgeHandler("${name}", handler))`) ||
+          entry.includes(`Deno.serve(wrapEdgeHandler('${name}', handler))`),
+        );
         const controller = new AbortController();
         const client = Deno.createHttpClient({ poolMaxIdlePerHost: 0 });
         let listening!: (address: Deno.NetAddr) => void;

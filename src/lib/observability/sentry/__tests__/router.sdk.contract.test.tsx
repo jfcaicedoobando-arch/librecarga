@@ -30,7 +30,7 @@ it("SDK 11 instruments actual AppRoutes after async init without losing an in-pr
   render(<MemoryRouter initialEntries={["/facturacion/00000000-0000-0000-0000-000000000001"]}>
     <AppRoutes />
   </MemoryRouter>);
-  fireEvent.change(screen.getByLabelText("mock draft"), { target: { value: "Monterrey importación" } });
+  fireEvent.change(await screen.findByLabelText("mock draft"), { target: { value: "Monterrey importación" } });
   Sentry.init({
     dsn: "https://mock@mock.invalid/1", defaultIntegrations: false,
     integrations: [reactRouterBrowserTracingIntegration()],

@@ -7,10 +7,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { createLogger } from "../_shared/logger.ts";
-import { initSentryEdge, captureEdgeException } from "../_shared/sentry.ts";
+import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
-
-initSentryEdge("auditoria-snapshot-daily");
 
 /** Returns true when the provided secret matches the header value.
  *  R3 · P3: comparación constante en tiempo (patrón _shared/timingSafe.ts). */
@@ -21,7 +19,7 @@ export function checkCronSecret(
   return !!secret && headerValue != null && timingSafeEqual(headerValue, secret);
 }
 
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("auditoria-snapshot-daily", async (req) => {
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
   const corsHeaders = buildCors(req);
@@ -105,4 +103,4 @@ Deno.serve(async (req) => {
       },
     );
   }
-});
+}));

@@ -99,7 +99,7 @@ export async function reconciliarSiAplica(
   factura: LocalFactura,
   remote: FapiInvoiceRemote,
   divergencias: string[],
-  user: { id: string; email?: string },
+  user: { id: string; email?: string; client?: SBClient },
 ): Promise<boolean> {
   if (divergencias.length === 0) return false;
   const decision = resolveNextAction(
@@ -113,7 +113,7 @@ export async function reconciliarSiAplica(
   if (decision.outcome === "no_change" || Object.keys(decision.patch).length === 0) return false;
   if (decision.outcome === "accepted") {
     // Conserva el JWT del usuario para que la RPC aplique sus permisos fiscales.
-    const { error } = await supabase.rpc("cerrar_cancelacion_factura_facturapi", {
+    const { error } = await (user.client ?? supabase).rpc("cerrar_cancelacion_factura_facturapi", {
       p_factura_id: factura.id,
     });
     if (error) return false;

@@ -5,17 +5,17 @@
  * Entrada: { nota_credito_id: string }
  * Salida: { uuid, folio, serie, facturapi_id, pdf_url, xml_url }
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
-import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient, describeFacturapiError, extractFacturapiMessage, withFacturapiTimeout, FacturapiTimeoutError } from "../_shared/facturapiClient.ts";
 import { buildNcPayload, validateNcContext, ncTotalEsCero } from "./helpers.ts";
 import { preloadNcContext, buildNcContextFromRows, claimNotaCredito } from "./data.ts";
 import { respaldarXmlTimbrado } from "../_shared/respaldarXmlTimbrado.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
+import { makeJson } from "../_shared/response.ts";
 import { esIdempotencyKeyEnUso } from "../_shared/timbradoPendiente.ts";
 import { cuerpoRateLimit, esRateLimitFacturapi } from "../_shared/facturapiRateLimit.ts";
 import { esRechazoDefinitivoPreTimbrado } from "../_shared/facturapiErrorClasificacion.ts";
@@ -27,8 +27,6 @@ import { exigirInvoices, esContratoSdkError, cuerpoContratoSdk } from "../_share
 import { respuestaSiNcPendiente, cuerpoIdempotencyEnUsoNc } from "./pendiente.ts";
 
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 void resolveFacturapiKey;
 
 const FACTURAPI_BASE = "https://www.facturapi.io/v2";
@@ -160,28 +158,20 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir-nota-credito", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
-
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-
-  const { data: userData, error: uErr } = await supabase.auth.getUser();
-  if (uErr || !userData.user) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
+  const supabase = auth.adminClient;
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   if (!body.nota_credito_id) return json({ error: "nota_credito_id_required" }, 400);
-  const preparado = await prepararNota(supabase, body.nota_credito_id, userData.user.id, json);
+  const preparado = await prepararNota(supabase, body.nota_credito_id, auth.userId, json);
   if (preparado instanceof Response) return preparado;
   const { nc, ctx, origen, facturapi } = preparado;
 
   if (origen && nc.updated_at) {
-    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
     return emitirNotaCreditoIsr({
-      nota: { admin, notaId: nc.id, organizationId: nc.organization_id },
-      actor: userData.user.id, updatedAt: nc.updated_at, facturapi, ctx, json,
+      nota: { admin: supabase, notaId: nc.id, organizationId: nc.organization_id },
+      actor: auth.userId, updatedAt: nc.updated_at, facturapi, ctx, json,
     });
   }
 
@@ -195,8 +185,8 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir-nota-credito", async (req) => {
 
   const created = await createNcInvoice(supabase, facturapi.client, buildNcPayload(ctx), {
     organizationId: nc.organization_id,
-    userId: userData.user.id,
-    userEmail: userData.user.email,
+    userId: auth.userId,
+    userEmail: auth.email,
     notaCreditoId: body.nota_credito_id,
     claimTag: claim.claimTag,
   }, claim.release);
@@ -208,8 +198,8 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir-nota-credito", async (req) => {
     notaCreditoId: body.nota_credito_id,
     organizationId: nc.organization_id,
     claimTag: claim.claimTag,
-    usuarioId: userData.user.id,
-    usuarioEmail: userData.user.email,
+    usuarioId: auth.userId,
+    usuarioEmail: auth.email,
   });
   if (pend) return json(pend.body, pend.status);
 
@@ -222,8 +212,8 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir-nota-credito", async (req) => {
     ambiente: facturapi.ambiente,
     notaCreditoId: body.nota_credito_id,
     claimTag: claim.claimTag,
-    userId: userData.user.id,
-    userEmail: userData.user.email,
+    userId: auth.userId,
+    userEmail: auth.email,
   });
   if (!persisted.ok) return json(persisted.body, persisted.status);
   return json(persisted.body);

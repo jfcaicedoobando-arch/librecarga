@@ -55,8 +55,7 @@ export async function validarCapturaEntrante(
   documentoId: string,
 ): Promise<ValidacionCapturaEntrante> {
   const { data, error } = await supabase
-    // SAFE-CAST: los tipos generados se regeneran tras la migración; el RPC ya existe.
-    .rpc("validar_captura_entrante" as never, { p_documento_id: documentoId } as never);
+    .rpc("validar_captura_entrante", { p_documento_id: documentoId });
   if (error) throw error;
   const res = (data ?? {}) as RespuestaRpc;
   return {

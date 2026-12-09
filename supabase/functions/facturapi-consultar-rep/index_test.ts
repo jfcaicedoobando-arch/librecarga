@@ -57,7 +57,7 @@ async function withMockedRuntime(
   globalThis.setInterval = ((...a: Parameters<typeof setInterval>) => { const id = origInterval(...a); intervals.add(id); return id; }) as typeof setInterval;
 
   const envVars: Record<string, string | undefined> = {
-    SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: "service-key",
+    SUPABASE_URL, SUPABASE_ANON_KEY: "anon-key", SUPABASE_SERVICE_ROLE_KEY: "service-key",
     FACTURAPI_KEY_TEST_SANDBOX: "sk_test_mock_key", SENTRY_DSN: undefined,
   };
   const prevEnv = new Map<string, string | undefined>();

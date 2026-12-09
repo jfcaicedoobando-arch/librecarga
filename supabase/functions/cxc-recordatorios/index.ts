@@ -10,9 +10,7 @@
 // cross-tenant.
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { authenticate, checkAdminAccess } from "../_shared/auth.ts";
-import { initSentryEdge, captureEdgeException } from "../_shared/sentry.ts";
-
-initSentryEdge("cxc-recordatorios");
+import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 
 import {
   ventana,
@@ -46,18 +44,29 @@ async function authorize(req: Request, cors: Record<string, string>) {
     return { ok: true as const, auth, isGlobalAdmin, callerOrgId };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    const status = msg.startsWith("401:") ? 401 : 500;
-    return {
-      ok: false as const,
-      error: new Response(
-        JSON.stringify({ ok: false, error: "No autorizado" }),
-        { status, headers: { ...cors, "Content-Type": "application/json" } },
-      ),
-    };
+    if (msg.startsWith("503:")) {
+      return {
+        ok: false as const,
+        error: new Response(
+          JSON.stringify({ ok: false, error: "auth_unavailable", message: msg.slice(4) }),
+          { status: 503, headers: { ...cors, "Content-Type": "application/json" } },
+        ),
+      };
+    }
+    if (msg.startsWith("401:")) {
+      return {
+        ok: false as const,
+        error: new Response(
+          JSON.stringify({ ok: false, error: "No autorizado" }),
+          { status: 401, headers: { ...cors, "Content-Type": "application/json" } },
+        ),
+      };
+    }
+    throw e;
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("cxc-recordatorios", async (req) => {
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
   const cors = buildCors(req);
@@ -127,4 +136,4 @@ Deno.serve(async (req) => {
       headers: { ...cors, "Content-Type": "application/json" }, status: 500,
     });
   }
-});
+}));

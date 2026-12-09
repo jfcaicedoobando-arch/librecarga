@@ -14,6 +14,15 @@ describe("classify", () => {
     expect(classify("foo as unknown as Bar", "unknown")).toBe("HIGH");
   });
 
+  it("`as never` → HIGH", () => {
+    expect(classify("foo as never", "never")).toBe("HIGH");
+  });
+
+  it("`as Array<T>` y `as T[]` → HIGH", () => {
+    expect(classify("foo as Array<Bar>", "Array<Bar>")).toBe("HIGH");
+    expect(classify("foo as Bar[]", "Bar[]")).toBe("HIGH");
+  });
+
   it("`as Tables<\"x\">` → MEDIUM", () => {
     expect(classify('row as Tables<"clientes">', 'Tables<"clientes">')).toBe("MEDIUM");
   });
@@ -32,6 +41,10 @@ describe("isTestFile", () => {
   });
   it("detecta .spec.tsx", () => {
     expect(isTestFile("src/components/A.spec.tsx")).toBe(true);
+  });
+  it("detecta *_test.ts en supabase/functions", () => {
+    expect(isTestFile("supabase/functions/foo/bar_test.ts")).toBe(true);
+    expect(isTestFile("supabase/functions/foo/handler.ts")).toBe(false);
   });
   it("no marca productivo", () => {
     expect(isTestFile("src/lib/foo.ts")).toBe(false);

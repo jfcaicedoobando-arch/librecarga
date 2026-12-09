@@ -4,6 +4,7 @@
  * (Extraído de `hooks/useCotizacionPlantillas.ts` en v13.297.4.)
  */
 import { supabase } from "@/integrations/supabase/client";
+import { toDbJson } from "@/lib/supabase/cast";
 import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/cotizacionForm";
 import { registrarActividad } from "@/services/bitacora/registrar";
 
@@ -65,8 +66,7 @@ export async function insertPlantilla(input: InsertPlantillaInput): Promise<Coti
       nombre: input.nombre.trim(),
       descripcion: input.descripcion?.trim() || null,
       visibilidad: input.visibilidad,
-      // SAFE-CAST: payload es jsonb; el schema del insert espera Json.
-      payload: input.payload as unknown as never,
+      payload: toDbJson(input.payload),
     })
     .select()
     .single();

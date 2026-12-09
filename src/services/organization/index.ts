@@ -2,31 +2,56 @@
  * Servicio Organization — listado de organizaciones activas (usado por super-admin).
  */
 import { supabase } from "@/integrations/supabase/client";
-import { fromDb } from "@/lib/supabase/cast";
 import { CAP_LISTA } from "@/constants/queryCaps";
-import { z } from "zod";
 
-/** SELECT * keeps the row's other fields; nullable DB values stay nullable. */
-const organizationRowSchema = z.object({
-  id: z.string(),
-  nombre: z.string(),
-  rfc: z.string().nullable(),
-  logo_url: z.string().nullable(),
-  plan: z.string().nullable(),
-  activo: z.boolean().nullable(),
-}).passthrough();
-const organizationRowsSchema = z.array(organizationRowSchema);
-export type OrganizationRow = z.infer<typeof organizationRowSchema>;
+export interface OrganizationRow {
+  id: string;
+  nombre: string;
+  rfc: string | null;
+  logo_url: string | null;
+  plan: string | null;
+  activo: boolean | null;
+}
+
+const isNullableString = (value: unknown): value is string | null =>
+  value === null || typeof value === "string";
+
+function isOrganizationRow(row: unknown): row is OrganizationRow {
+  if (!row || typeof row !== "object") return false;
+  const r = row as Record<string, unknown>;
+  return (
+    typeof r.id === "string" &&
+    typeof r.nombre === "string" &&
+    isNullableString(r.rfc) &&
+    isNullableString(r.logo_url) &&
+    isNullableString(r.plan) &&
+    (r.activo === null || typeof r.activo === "boolean")
+  );
+}
+
+function parseOrganizationRows(data: unknown): OrganizationRow[] {
+  if (!Array.isArray(data)) {
+    throw new Error("Respuesta inválida al listar organizaciones activas");
+  }
+  const rows: OrganizationRow[] = [];
+  for (const row of data) {
+    if (!isOrganizationRow(row)) {
+      throw new Error("Fila inválida de organización activa");
+    }
+    rows.push(row);
+  }
+  return rows;
+}
 
 export async function listActiveOrganizations(): Promise<OrganizationRow[]> {
   const { data, error } = await supabase
     .from("organizations")
-    .select("*")
+    .select("id,nombre,rfc,logo_url,plan,activo")
     .eq("activo", true)
     .order("nombre")
     .limit(CAP_LISTA);
   if (error) throw error;
-  return fromDb(data ?? [], organizationRowsSchema);
+  return parseOrganizationRows(data ?? []);
 }
 
 /**
@@ -38,7 +63,8 @@ export async function listActiveOrganizations(): Promise<OrganizationRow[]> {
  * de todas las organizaciones mezclados.
  */
 export async function setSuperAdminOrg(organizationId: string | null): Promise<void> {
-  const { error } = await supabase.rpc("set_super_admin_org", { p_org: organizationId } as never);
+  // Generated `types.ts` types `p_org` as `string`, though the RPC accepts `null` to clear scope.
+  const { error } = await supabase.rpc("set_super_admin_org", { p_org: organizationId as string });
   if (error) throw error;
 }
 

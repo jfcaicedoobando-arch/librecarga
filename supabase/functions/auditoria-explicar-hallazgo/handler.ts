@@ -15,15 +15,13 @@ import { handlePreflightStrict, buildCors } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { authenticate, authorizeOrgRole, ROLES_AUDITORIA_IA } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
-import { initSentryEdge, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
+import { captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
 import {
   buildUserPrompt,
   mapGatewayStatus,
   type DocumentoCtx,
   type ContextoEmbarque,
 } from "./helpers.ts";
-
-initSentryEdge("auditoria-explicar-hallazgo");
 
 const env = (k: string) => Deno.env.get(k);
 

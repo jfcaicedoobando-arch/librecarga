@@ -4,7 +4,7 @@
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { captureEdgeException } from "../_shared/sentry.ts";
-import { authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { enviarEmailPlantilla } from "../_shared/enviarEmailPlantilla.ts";
 import { jsonResponse as _jsonResponse } from "../_shared/response.ts";
 import { FACTURAPI_BASE, basicAuthHeader } from '../_shared/facturapiAuth.ts';
@@ -176,7 +176,7 @@ export async function sendToRecipients(params: {
   timestamp: number;
 }): Promise<{ email: string; tipo: string; ok: boolean; error?: string }[]> {
   const { supabaseUrl, supabaseServiceKey, recipients, templateData, facturaId, timestamp } = params;
-  const admin = createClient(supabaseUrl, supabaseServiceKey);
+  const admin = createClient(supabaseUrl, supabaseServiceKey, { auth: { persistSession: false } });
   const resultados: { email: string; tipo: string; ok: boolean; error?: string }[] = [];
   for (const r of recipients) {
     const idem = `fac-${facturaId}-${timestamp}-${r.email}`;
@@ -210,18 +210,16 @@ export async function authenticateRequest(req: Request, cors: Record<string, str
   const anon = Deno.env.get('SUPABASE_ANON_KEY');
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anon || !service) return json(cors, { error: 'Server configuration error' }, 500);
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader.toLowerCase().startsWith('bearer ')) return json(cors, { error: 'Missing authorization' }, 401);
-  const userClient = createClient(url, anon, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: authErr } = await userClient.auth.getUser();
-  if (authErr || !userData?.user) return json(cors, { error: 'Unauthorized' }, 401);
+  const auth = await authenticateOrRespond(
+    req,
+    (body, status) => json(cors, body, status),
+    'Missing authorization',
+  );
+  if (auth instanceof Response) return auth;
   return {
-    userId: userData.user.id,
-    userEmail: userData.user.email ?? '',
-    admin: createClient(url, service, { auth: { persistSession: false } }),
+    userId: auth.userId,
+    userEmail: auth.email ?? '',
+    admin: auth.adminClient,
     supabaseUrl: url,
     supabaseServiceKey: service,
   };

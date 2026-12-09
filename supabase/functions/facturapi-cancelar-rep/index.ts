@@ -4,22 +4,19 @@
  * Entrada: { pago_id: string, motivo: '01'|'02'|'03'|'04', sustituye_uuid?: string }
  * v13.91.0
  */
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
+import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
-import { authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient, describeFacturapiError, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS } from "../_shared/facturapiClient.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
+import { makeJson } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
 import { resolverResultadoCancelacionRep, type FapiCancelResponse } from "./resultadoCancelacion.ts";
 import { esFalloCancelacionIncierto } from "../_shared/facturapiErrorClasificacion.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // La resolución de la API key es por organización vía SDK (v13.136.4).
 // Paso 15: no existe key global; sin credencial propia la org falla con 412.
 void resolveFacturapiKey;
@@ -40,15 +37,9 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
-
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: uErr } = await supabase.auth.getUser();
-  if (uErr || !userData.user) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
+  const supabase = auth.adminClient;
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   if (!body.pago_id) return json({ error: "pago_id_required" }, 400);
@@ -68,7 +59,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   if (pErr || !pago) return json({ error: "pago_not_found" }, 404);
   if (!pago.facturapi_rep_id || pago.facturapi_rep_id.startsWith("PENDING:")) return json({ error: "no_timbrado_rep" }, 409);
   if (pago.estado_rep === "Cancelado") return json({ error: "ya_cancelado" }, 409);
-  if (!(await authorizeOrgRole(supabase, userData.user.id, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
+  if (!(await authorizeOrgRole(supabase, auth.userId, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
     return json({ error: "forbidden" }, 403);
   }
   // Idempotencia: una pantalla desactualizada puede permitir un segundo clic.
@@ -131,8 +122,8 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
         supabase,
         pagoId: pago.id,
         organizationId: pago.organization_id,
-        usuarioId: userData.user.id,
-        usuarioEmail: userData.user.email,
+        usuarioId: auth.userId,
+        usuarioEmail: auth.email,
         motivo: body.motivo,
         op: err.op,
         timeoutMs: err.timeoutMs,
@@ -169,11 +160,11 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
     const { status, detail } = describeFacturapiError(err);
     if (esFalloCancelacionIncierto(status)) {
       const marca = await marcarTimeoutCancelacionRep({
-        supabase: createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } }),
+        supabase,
         pagoId: pago.id,
         organizationId: pago.organization_id,
-        usuarioId: userData.user.id,
-        usuarioEmail: userData.user.email,
+        usuarioId: auth.userId,
+        usuarioEmail: auth.email,
         motivo: body.motivo!,
         op: "invoices.cancel",
         timeoutMs: 0,
@@ -191,8 +182,8 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
     }
     await registrarBitacoraEdge(supabase, {
       organizationId: pago.organization_id,
-      usuarioId: userData.user.id,
-      usuarioEmail: userData.user.email,
+      usuarioId: auth.userId,
+      usuarioEmail: auth.email,
       modulo: "facturacion",
       accion: "facturapi_rep_cancelar_failed",
       entidadId: pago.id,
@@ -205,13 +196,13 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   }
 
   return await resolverResultadoCancelacionRep({
-    supabase: createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } }),
+    supabase,
     json,
     pagoId: pago.id,
     facturapiId: objetivoFacturapiId,
     organizationId: pago.organization_id,
-    usuarioId: userData.user.id,
-    usuarioEmail: userData.user.email,
+    usuarioId: auth.userId,
+    usuarioEmail: auth.email,
     motivo: body.motivo,
     sustituyeUuid: body.sustituye_uuid,
     cancelResp,

@@ -17,9 +17,8 @@ Deno.test("enviar-factura-email: preflight y CORS", () => {
   assertStringIncludes(indexSource, "buildCors");
 });
 
-Deno.test("enviar-factura-email: exige Authorization Bearer", () => {
-  assertStringIncludes(indexSource, "Authorization");
-  assertStringIncludes(indexSource, "bearer");
+Deno.test("enviar-factura-email: exige autenticación compartida (authenticateOrRespond)", () => {
+  assertStringIncludes(indexSource, "authenticateOrRespond");
   assertStringIncludes(indexSource, "Missing authorization");
 });
 

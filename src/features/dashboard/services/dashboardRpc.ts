@@ -8,13 +8,13 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export async function fetchDashboardSummary(): Promise<Record<string, unknown>> {
-  const { data, error } = await supabase.rpc("dashboard_summary" as never);
+  const { data, error } = await supabase.rpc("dashboard_summary");
   if (error) throw error;
   return (data ?? {}) as Record<string, unknown>;
 }
 
 export async function fetchDashboardDetails(): Promise<Record<string, unknown>> {
-  const { data, error } = await supabase.rpc("dashboard_details" as never);
+  const { data, error } = await supabase.rpc("dashboard_details");
   if (error) throw error;
   return (data ?? {}) as Record<string, unknown>;
 }

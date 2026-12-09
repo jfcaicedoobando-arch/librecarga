@@ -43,11 +43,18 @@ export function mapEstatus(estado: string, codigo: string): EstatusSat {
   return "Error";
 }
 
+function decodeSafeCodePoint(rawMatch: string, cp: number): string {
+  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return rawMatch;
+  }
+  return String.fromCodePoint(cp);
+}
+
 /** Normaliza RFCs con entidades XML heredadas (`AL&amp;0807074L5`). */
 export function normalizarRfc(raw: string | null | undefined): string {
   return (raw ?? "")
-    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => decodeSafeCodePoint(m, parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => decodeSafeCodePoint(m, parseInt(d, 10)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -66,11 +73,17 @@ export interface DatosConsultaSat {
 
 /** EF-05: timeout defensivo — un fetch SAT colgado bloqueaba todo el lote de
  * verificar-sat-lote hasta que Deno mataba la edge (~150 s). */
-const SAT_FETCH_TIMEOUT_MS = 12_000;
+export const SAT_FETCH_TIMEOUT_MS = 12_000;
+
+export interface ConsultarSatOptions {
+  /** Si es `true`, propaga `AbortError`/`TimeoutError` en vez de mapearlo a `Error`. */
+  throwOnTimeout?: boolean;
+}
 
 async function consultarSatVariante(
   datos: DatosConsultaSat,
   variant: AmpersandVariant,
+  options?: ConsultarSatOptions,
 ): Promise<ResultadoSat> {
   const envelope = buildSoapEnvelope(datos, variant);
   const ctrl = new AbortController();
@@ -90,8 +103,10 @@ async function consultarSatVariante(
     const { estado, codigo } = parseSatResponse(xml);
     return { estatus: mapEstatus(estado, codigo), raw: `${codigo} | ${estado}` };
   } catch (e) {
-    // EF-05: timeout/abort ⇒ la fila queda como Error y el lote continúa.
-    if ((e as Error).name === "AbortError") {
+    // EF-05: timeout/abort ⇒ la fila queda como Error y el lote continúa (salvo si el caller pide propagarlo).
+    const name = (e as { name?: unknown } | null)?.name;
+    if (name === "AbortError" || name === "TimeoutError") {
+      if (options?.throwOnTimeout) throw e;
       return { estatus: "Error", raw: `sat_timeout_${SAT_FETCH_TIMEOUT_MS}ms` };
     }
     throw e;
@@ -107,11 +122,12 @@ export async function consultarSat(
   rfcReceptor: string,
   total: number,
   uuid: string,
+  options?: ConsultarSatOptions,
 ): Promise<ResultadoSat> {
   const datos: DatosConsultaSat = { rfcEmisor, rfcReceptor, total, uuid };
   let ultimo: ResultadoSat = { estatus: "Error", raw: "" };
   for (const variant of variantesAIntentar(rfcEmisor, rfcReceptor)) {
-    ultimo = await consultarSatVariante(datos, variant);
+    ultimo = await consultarSatVariante(datos, variant, options);
     if (ultimo.estatus !== "No verificable") return ultimo;
   }
   return ultimo;

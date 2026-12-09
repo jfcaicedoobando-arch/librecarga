@@ -1,9 +1,41 @@
-import { authenticate, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from '../auth.ts';
+import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from '../auth.ts';
 import { buildCors, handlePreflightStrict } from '../cors.ts';
+import { captureEdgeException } from '../sentry.ts';
 import { ConfirmarBodySchema } from './bodySchema.ts';
 import { RevisionDestinatarioError, validarDestinatarioConfirmado } from '../recordatorioDestinatario.ts';
 import { buildTemplateData, loadFactura, loadOrgName, loadPerfil, loadSaldoFactura } from './factura.ts';
 import { messageIdRecordatorio, sendRecordatorio } from './entrega.ts';
+
+async function enviarYRegistrar(args: {
+  adminClient: Awaited<ReturnType<typeof authenticateOrRespond>> extends infer A
+    ? A extends { adminClient: infer C } ? C : never : never;
+  userId: string;
+  factura: { id: string; organization_id: string };
+  destinatario: string;
+  templateData: ReturnType<typeof buildTemplateData>;
+  canal: 'email' | 'whatsapp';
+  nota?: string;
+  json: (body: unknown, status: number) => Response;
+}): Promise<Response> {
+  const { adminClient, userId, factura, destinatario, templateData, canal, nota, json } = args;
+  const messageId = messageIdRecordatorio(factura.id, canal);
+  try {
+    await sendRecordatorio(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      destinatario, templateData, messageId);
+  } catch (sendErr) {
+    await captureEdgeException(sendErr, { fn: 'cxc-recordatorio', status_code: 500 });
+    return json({ error: 'No se pudo enviar el recordatorio' }, 500);
+  }
+  const { error: insertError } = await adminClient.from('factura_recordatorios').insert({
+    factura_id: factura.id, organization_id: factura.organization_id, enviado_por: userId,
+    canal, nota: nota ?? null,
+  });
+  if (insertError) {
+    // El envío ya ocurrió: el fallo del historial no debe inducir un reenvío.
+    console.error('cxc-recordatorio: envío OK pero falló el historial', { message_id: messageId });
+  }
+  return json({ ok: true, enviado_a: destinatario }, 200);
+}
 
 /** Ambos adaptadores de envío exigen el mismo contrato de confirmación. */
 export async function handleRecordatorioConfirmado(req: Request): Promise<Response> {
@@ -12,8 +44,13 @@ export async function handleRecordatorioConfirmado(req: Request): Promise<Respon
   const json = (body: unknown, status: number) => new Response(JSON.stringify(body), {
     status, headers: { ...buildCors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
+  const auth = await authenticateOrRespond(req, (body, status) =>
+    json(status === 401 ? { error: 'No autorizado' } : body, status),
+  );
+  if (auth instanceof Response) return auth;
+  const { userId, adminClient } = auth;
+
   try {
-    const { userId, adminClient } = await authenticate(req);
     const parsed = ConfirmarBodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ code: 'CONFIRMACION_DESTINATARIO_REQUERIDA',
       error: 'Vuelve a consultar y revisa el destinatario antes de enviar el recordatorio.' }, 409);
@@ -42,22 +79,11 @@ export async function handleRecordatorioConfirmado(req: Request): Promise<Respon
       return json({ error: 'No autorizado para esta organización' }, 403);
     }
     const destinatario = await validarDestinatarioConfirmado(adminClient, actual, destinatario_confirmado);
-    const messageId = messageIdRecordatorio(factura.id, canal);
-    await sendRecordatorio(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-      destinatario, templateData, messageId);
-    const { error: insertError } = await adminClient.from('factura_recordatorios').insert({
-      factura_id: factura.id, organization_id: factura.organization_id, enviado_por: userId,
-      canal, nota: nota ?? null,
-    });
-    if (insertError) {
-      // El envío ya ocurrió: el fallo del historial no debe inducir un reenvío.
-      console.error('cxc-recordatorio: envío OK pero falló el historial', { message_id: messageId });
-    }
-    return json({ ok: true, enviado_a: destinatario }, 200);
+    return await enviarYRegistrar({ adminClient, userId, factura, destinatario, templateData, canal, nota, json });
   } catch (err) {
     if (err instanceof RevisionDestinatarioError) return json({ code: err.code, error: err.message }, 409);
     const msg = err instanceof Error ? err.message : '';
-    if (msg.startsWith('401:')) return json({ error: 'No autorizado' }, 401);
-    return json({ error: 'No se pudo enviar el recordatorio' }, 500);
+    if (msg.startsWith('503:')) return json({ error: 'auth_unavailable', message: msg.slice(4) }, 503);
+    throw err;
   }
 }

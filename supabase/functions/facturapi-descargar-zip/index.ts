@@ -19,10 +19,9 @@
  * `getFacturapiClient`; NUNCA fetch directo a facturapi.io (guardrail
  * SDK-only) ni `FACTURAPI_KEY` global.
  */
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
-import { authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import {
   describeFacturapiError,
   extractFacturapiMessage,
@@ -31,9 +30,6 @@ import {
   withFacturapiTimeout,
 } from "../_shared/facturapiClient.ts";
 import { makeJson } from "../_shared/response.ts";
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 /** Presupuesto total de espera a que el PAC ensamble el ZIP (~36 s). */
 const POLL_MAX_INTENTOS = 18;
@@ -145,15 +141,9 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
-
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
-  if (userErr || !userData.user) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
+  const adminClient = auth.adminClient;
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   const periodo = validarPeriodo(body);
@@ -162,14 +152,13 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
   // La descarga mensual es un paquete contable: se limita a roles de consulta
   // fiscal (admin/contador/tesorería/cobranza), no a operativos.
   const orgId = body.organization_id as string;
-  if (!(await authorizeOrgRole(supabase, userData.user.id, orgId, ROLES_CONSULTA_FISCAL))) {
+  if (!(await authorizeOrgRole(adminClient, auth.userId, orgId, ROLES_CONSULTA_FISCAL))) {
     return json({ error: "forbidden" }, 403);
   }
 
   // La llave se resuelve con cliente SERVICE_ROLE (sin el JWT del usuario):
   // RLS de `facturapi_credenciales` sólo permite leer a admin/contador. La
   // autorización del usuario ya se validó arriba.
-  const adminClient = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const resolved = await getFacturapiClient(
     adminClient as unknown as Parameters<typeof getFacturapiClient>[0],
     orgId,

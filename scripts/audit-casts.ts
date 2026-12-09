@@ -20,7 +20,7 @@ function render(hits: CastHit[]): string {
 
   return `# Cast Audit — generado ${date}
 
-Auditoría automática de los \`as\` casts en \`src/\`. Generado por
+Auditoría automática de los \`as\` casts en \`src/\` y \`supabase/functions/\`. Generado por
 \`scripts/audit-casts.ts\`. Para regenerar: \`bun scripts/audit-casts.ts\`.
 
 ## Resumen
@@ -42,7 +42,7 @@ Total de \`as\` casts detectados: **${total}**
 - **SAFE** — \`as const\`, \`as React.*\`, \`as ReturnType<typeof X>\`. No apagan el chequeo.
 - **LOW** — \`as Json\` (wrapper Supabase), \`as unknown\` aislado. Aceptable con comentario.
 - **MEDIUM** — \`as Tables<X>\` / \`as TablesInsert<X>\`. Aceptable **solo dentro de \`lib/mappers/*\`**.
-- **HIGH** — \`as unknown as X\` (doble cast), \`as X[]\` sobre respuesta sin validar. Reemplazar por parser/type guard.
+- **HIGH** — \`as unknown as X\` (doble cast), \`as never\`, \`as X[]\` / \`as Array<X>\` sobre respuesta sin validar. Reemplazar por parser/type guard.
 - **CRITICAL** — \`as any\`, \`JSON.parse(...) as X\`. Eliminar siempre.
 
 ## Top-15 archivos por peso de riesgo

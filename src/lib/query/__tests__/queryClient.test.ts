@@ -7,8 +7,8 @@ import {
   PERSISTED_CATALOG_MAX_AGE,
   queryClient,
   shouldDehydrateCatalogQuery,
-  queryPersister,
 } from "../queryClient";
+import { queryPersister } from "../persistBootstrap";
 
 afterEach(() => {
   queryClient.clear();

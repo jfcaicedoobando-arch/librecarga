@@ -15,11 +15,9 @@ import { handlePreflightStrict, buildCors } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
-import { initSentryEdge, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
+import { captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
 import { autorizarYLimitar } from "./guardas.ts";
-
-
-initSentryEdge("parse-csf");
+import { parseCsfArguments } from "./parseArguments.ts";
 import { validateFile } from "./validate.ts";
 
 export { validateFile };
@@ -153,13 +151,14 @@ async function processCsf(req: Request, cors: Record<string, string>, log: Retur
 
   const aiResult = await response.json();
   const toolCall = aiResult.choices?.[0]?.message?.tool_calls?.[0];
-  if (!toolCall?.function?.arguments) {
-    log.warn("respuesta sin tool_call", { status_code: 422 });
+  const datos = parseCsfArguments(toolCall?.function?.arguments);
+  if (!datos) {
+    log.warn("respuesta sin tool_call o argumentos inválidos", { status_code: 422 });
     return errorResponse("No se pudieron extraer los datos del documento", 422, cors);
   }
 
   log.finish(200, "csf parseado");
-  return jsonResponse(JSON.parse(toolCall.function.arguments), 200, cors);
+  return jsonResponse(datos, 200, cors);
 }
 
 export const handler = async (req: Request): Promise<Response> => {
