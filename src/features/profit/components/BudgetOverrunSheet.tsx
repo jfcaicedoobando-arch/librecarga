@@ -11,8 +11,7 @@ import { formatCurrency } from "@/lib/formatters/numbers";
 import { ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
-import type { FilaVsReal } from "@/features/presupuesto/services";
-import { presupuestoVsRealHref } from "@/features/presupuesto";
+import { presupuestoVsRealHref, type FilaVsReal } from "@/features/presupuesto/services";
 
 interface Props {
   open: boolean;

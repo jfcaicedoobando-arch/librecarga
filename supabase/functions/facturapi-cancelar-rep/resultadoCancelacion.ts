@@ -9,8 +9,14 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 
-import { interpretarCancelacionFacturapi, type FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
-export type { FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
+import {
+  interpretarCancelacionFacturapi,
+  respuestaCancelacionPendiente,
+  respuestaCancelacionRechazada,
+  respuestaEstadoCancelacionDesconocido,
+  type FapiCancelResponse,
+} from "../_shared/facturapiCancelacion.ts";
+export type { FapiCancelResponse } from "../_shared/facturapiCancelacion.ts";
 
 export interface ResultadoCancelacionArgs {
   supabase: SupabaseClient;
@@ -42,13 +48,10 @@ export async function resolverResultadoCancelacionRep(args: ResultadoCancelacion
       entidadId: pagoId,
       detalles: { cancellation_status: cancellationStatus, motivo },
     });
-    return json({
-      ok: false,
-      cancellation_status: cancellationStatus,
-      message: cancellationStatus === "expired"
-        ? "El plazo de 72 h expiró sin respuesta del receptor. Reintenta la solicitud."
-        : "El receptor rechazó la cancelación del REP desde su Buzón Tributario.",
-    }, 409);
+    return respuestaCancelacionRechazada(
+      cancellationStatus,
+      "El receptor rechazó la cancelación del REP desde su Buzón Tributario.",
+    );
   }
 
   if (!pendiente && !aceptada) {
@@ -58,11 +61,7 @@ export async function resolverResultadoCancelacionRep(args: ResultadoCancelacion
       entidadId: pagoId,
       detalles: { cancellation_status: cancellationStatus, invoice_status: invoiceStatus },
     });
-    return json({
-      ok: false,
-      cancellation_status: cancellationStatus,
-      message: `FacturApi devolvió un estado inesperado: ${cancellationStatus || invoiceStatus}.`,
-    }, 502);
+    return respuestaEstadoCancelacionDesconocido(cancellationStatus, invoiceStatus);
   }
 
   const patch = pendiente
@@ -84,8 +83,10 @@ export async function resolverResultadoCancelacionRep(args: ResultadoCancelacion
       entidadId: pagoId,
       detalles: { motivo, cancellation_status: cancellationStatus },
     });
-    return json({ ok: true, pending: true, cancellation_status: cancellationStatus,
-      message: "Cancelación del REP enviada al SAT. El receptor tiene hasta 72 h hábiles para aceptar o rechazar (silencio positivo)." });
+    return respuestaCancelacionPendiente({
+      cancellationStatus,
+      message: "Cancelación del REP enviada al SAT. El receptor tiene hasta 72 h hábiles para aceptar o rechazar (silencio positivo).",
+    });
   }
 
   await registrarBitacoraEdge(supabase, {

@@ -7,7 +7,7 @@
  * tratamiento fiscal del producto (`onSelectFiscal`) para las líneas de VENTA,
  * que sí lo persisten. Los renglones de costo siguen usando sólo el nombre.
  */
-import { ProductoServicioSelect } from "@/features/cotizacion/components/conceptos/ProductoServicioSelect";
+import { ProductoServicioSelect } from "@/features/cotizacion";
 import { tasaDesdeTipoIva } from "@/features/cotizacion/hooks/useProductosCatalogo";
 
 export interface FiscalCatalogo {

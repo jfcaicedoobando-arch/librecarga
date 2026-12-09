@@ -22,7 +22,6 @@ const SOLO_USO_INTERNO = new Set([
   "bitacoraDescripcion.types",
   "bitacoraDescripcionModulos",
   "bitacoraGrupos",
-  "entranteListo",
   "facturasEntrantesArchivos",
   "validationFormat",
 ]);

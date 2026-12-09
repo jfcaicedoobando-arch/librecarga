@@ -4,7 +4,7 @@
  * en v13.92.0 porque es un reporte, no una bandeja transaccional.
  */
 import { PageHeader } from "@/components/shared/PageHeader";
-import { TabProyeccion } from "@/features/facturacion/components/TabProyeccion";
+import { TabProyeccion } from "@/features/facturacion";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 

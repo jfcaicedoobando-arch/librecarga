@@ -9,13 +9,12 @@ import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { authenticateOrRespond } from "../_shared/auth.ts";
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
-import { getFacturapiClient, describeFacturapiError, extractFacturapiMessage, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS } from "../_shared/facturapiClient.ts";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
+import { getFacturapiClient, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS } from "../_shared/facturapiClient.ts";
+import { manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
 import { makeJson } from "../_shared/response.ts";
 import { preloadCancelContext, validateRequest, type ReqBody } from "./contexto.ts";
 import { handleCancelOutcome, type FapiCancelResponse } from "./terminales.ts";
 import { marcarTimeoutCancelacionNc } from "./timeoutCancelacionNc.ts";
-import { esFalloCancelacionIncierto } from "../_shared/facturapiErrorClasificacion.ts";
 
 void resolveFacturapiKey;
 
@@ -95,9 +94,15 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-nota-credito", async (req) => {
         504,
       );
     }
-    const { status, detail } = describeFacturapiError(err);
-    if (esFalloCancelacionIncierto(status)) {
-      const marca = await marcarTimeoutCancelacionNc({
+    return await manejarFalloCancelacionFacturapi({
+      err,
+      supabase,
+      organizationId: nc.organization_id,
+      usuarioId: auth.userId,
+      usuarioEmail: auth.email,
+      entidadId: body.nota_credito_id!,
+      accionBitacora: "facturapi_nc_cancelar_failed",
+      marcarIncierto: () => marcarTimeoutCancelacionNc({
         supabase,
         ncId: body.nota_credito_id!,
         organizationId: nc.organization_id,
@@ -106,29 +111,10 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-nota-credito", async (req) => {
         motivo: body.motivo!,
         op: "invoices.cancel",
         timeoutMs: 0,
-      });
-      if (marca.persisted) {
-        return json({
-          ok: true,
-          pending: true,
-          uncertain: true,
-          cancellation_status: marca.cancellationStatus,
-          message:
-            "La solicitud fue enviada, pero FacturApi devolvió un error transitorio. Estamos verificando el estado de la nota de crédito; no vuelvas a cancelarla.",
-        }, 202);
-      }
-    }
-    await registrarBitacoraEdge(supabase, {
-      organizationId: nc.organization_id,
-      usuarioId: auth.userId,
-      usuarioEmail: auth.email,
-      modulo: "facturacion",
-      accion: "facturapi_nc_cancelar_failed",
-      entidadId: body.nota_credito_id,
-      detalles: { status, response: detail },
+      }),
+      mensajeIncierto:
+        "La solicitud fue enviada, pero FacturApi devolvió un error transitorio. Estamos verificando el estado de la nota de crédito; no vuelvas a cancelarla.",
     });
-    const message = extractFacturapiMessage(detail, status);
-    return json({ error: "facturapi_error", status, message }, 502);
   }
 
   return handleCancelOutcome(supabase, {

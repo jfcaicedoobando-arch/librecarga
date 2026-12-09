@@ -11,7 +11,7 @@ import { FileSpreadsheet } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { TabProformas } from "@/features/facturacion/components/TabProformas";
+import { TabProformas } from "@/features/facturacion";
 import type { FiltroEstadoProforma } from "@/features/facturacion/hooks";
 import { useDocumentTitle, usePermissions } from "@/hooks/shared";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";

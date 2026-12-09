@@ -11,7 +11,7 @@ import { importeEjecutivo } from "../domain/kpiValuacion";
 import type { ResumenVsReal } from "@/features/presupuesto/services";
 import { KpiStrip } from "@/components/shared/KpiStrip";
 import { KpiDrilldownSheet } from "./KpiDrilldownSheet";
-import { BudgetOverrunSheet } from "@/features/profit/components/BudgetOverrunSheet";
+import { BudgetOverrunSheet } from "@/features/profit";
 import { presupuestoVsRealHref } from "@/features/presupuesto";
 
 interface Props {

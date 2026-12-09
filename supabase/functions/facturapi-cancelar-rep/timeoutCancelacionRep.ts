@@ -12,10 +12,7 @@
  * nadie reconciliará el pago.
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
-
-/** Estados que garantizan que el cron de reconciliación adoptará el pago. */
-const ESTADOS_RECONCILIABLES = ["pending", "verifying"];
+import { confirmarMarcaTimeoutCancelacion } from "../_shared/facturapiCancelacion.ts";
 
 export async function marcarTimeoutCancelacionRep(params: {
   supabase: SupabaseClient;
@@ -40,36 +37,18 @@ export async function marcarTimeoutCancelacionRep(params: {
     .or("rep_cancellation_status.is.null,rep_cancellation_status.eq.none")
     .select("id, rep_cancellation_status");
 
-  let persisted = Array.isArray(actualizadas) && actualizadas.length > 0;
-  let cancellationStatus = persisted ? "verifying" : "none";
-
-  if (!persisted) {
-    // 0 filas: o ya había una solicitud en curso (perfecto, el cron la barre)
-    // o el update falló. Leemos el estado real para no mentirle al cliente.
-    const { data: fila } = await supabase
-      .from("pagos_factura")
-      .select("rep_cancellation_status")
-      .eq("id", pagoId)
-      .maybeSingle();
-    cancellationStatus = ((fila?.rep_cancellation_status as string | null) ?? "none").toLowerCase();
-    persisted = ESTADOS_RECONCILIABLES.includes(cancellationStatus);
-  }
-
-  await registrarBitacoraEdge(supabase, {
+  return await confirmarMarcaTimeoutCancelacion({
+    supabase,
+    tabla: "pagos_factura",
+    columnaEstado: "rep_cancellation_status",
+    entidadId: pagoId,
     organizationId: params.organizationId,
     usuarioId: params.usuarioId,
     usuarioEmail: params.usuarioEmail,
-    modulo: "facturacion",
-    accion: "facturapi_rep_cancelar_timeout",
-    entidadId: pagoId,
-    detalles: {
-      op: params.op,
-      timeout_ms: params.timeoutMs,
-      motivo: motivo ?? null,
-      persisted,
-      cancellation_status: cancellationStatus,
-    },
+    accionBitacora: "facturapi_rep_cancelar_timeout",
+    actualizadas,
+    motivo: motivo ?? null,
+    op: params.op,
+    timeoutMs: params.timeoutMs,
   });
-
-  return { persisted, cancellationStatus };
 }

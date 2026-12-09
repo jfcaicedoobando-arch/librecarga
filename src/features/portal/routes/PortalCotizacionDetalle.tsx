@@ -6,16 +6,17 @@ import { ClipboardList } from "lucide-react";
 import EmptyState from "@/components/empty/EmptyState";
 import { LoadingState } from "@/components/shared/states/LoadingState";
 import { usePortalCotizacion } from "@/features/portal/hooks";
-import SeccionMercanciaCotizacionDetalle from "@/features/cotizacion/components/SeccionMercanciaCotizacionDetalle";
-import TablaConceptosGenerico from "@/features/cotizacion/components/TablaConceptosGenerico";
-import ResumenTotalesCotizacion from "@/features/cotizacion/components/ResumenTotalesCotizacion";
-import { usePortalCotizacionDetalle } from "@/features/cotizacion/hooks";
-import { usePortalCotizacionDetalleController } from "@/features/cotizacion/hooks";
+import {
+  SeccionMercanciaCotizacionDetalle,
+  TablaConceptosGenerico,
+  ResumenTotalesCotizacion,
+  AvisoConceptosDescartados,
+} from "@/features/cotizacion";
+import { usePortalCotizacionDetalle, usePortalCotizacionDetalleController } from "@/features/cotizacion/hooks";
 import PortalCotizacionHeader from "@/features/portal/components/cotizacion/PortalCotizacionHeader";
 import PortalCotizacionEstadoBanner from "@/features/portal/components/cotizacion/PortalCotizacionEstadoBanner";
 import PortalCotizacionConfirmDialog from "@/features/portal/components/cotizacion/PortalCotizacionConfirmDialog";
 import DatosGeneralesCard from "@/features/portal/components/cotizacion/DatosGeneralesCard";
-import { AvisoConceptosDescartados } from "@/features/cotizacion/components/AvisoConceptosDescartados";
 import PortalCotizacionTotalCard from "@/features/portal/components/cotizacion/PortalCotizacionTotalCard";
 
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";

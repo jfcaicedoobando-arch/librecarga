@@ -17,9 +17,9 @@ import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar
 import { CarteraMobileCard } from "@/features/bandejas/components/CarteraMobileCard";
 import { CarteraKpis } from "./_sections/CarteraKpis";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
-import { DialogRecordatorioCobranza, type FacturaRecordatorio } from "@/features/cobranza/components/DialogRecordatorioCobranza";
+import { DialogRecordatorioCobranza, type FacturaRecordatorio } from "@/features/cobranza";
 import { rangoLabel } from "@/lib/ui/rangoFechasCopy";
-import { DialogCobroLoteCliente } from "@/features/facturacion/components/DialogCobroLoteCliente";
+import { DialogCobroLoteCliente } from "@/features/facturacion";
 import { derivarLoteCobro, hayEnTramiteCancelacion, puedeSeleccionarCobro } from "./_sections/carteraLote";
 import { CarteraSelectionBar } from "./_sections/CarteraSelectionBar";
 import { usePermissions } from "@/hooks/shared/usePermissions";

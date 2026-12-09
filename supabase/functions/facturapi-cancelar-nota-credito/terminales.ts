@@ -7,8 +7,14 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
-import { interpretarCancelacionFacturapi, type FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
-export type { FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
+import {
+  interpretarCancelacionFacturapi,
+  respuestaCancelacionPendiente,
+  respuestaCancelacionRechazada,
+  respuestaEstadoCancelacionDesconocido,
+  type FapiCancelResponse,
+} from "../_shared/facturapiCancelacion.ts";
+export type { FapiCancelResponse } from "../_shared/facturapiCancelacion.ts";
 
 export interface OutcomeCtx {
   ncId: string;
@@ -42,13 +48,10 @@ async function rechazada(supabase: SupabaseClient, ctx: OutcomeCtx, estado: stri
     cancellation_status: estado,
     motivo: ctx.motivo,
   });
-  return jsonResponse({
-    ok: false,
-    cancellation_status: estado,
-    message: estado === "expired"
-      ? "El plazo de 72 h expiró sin respuesta del receptor. Reintenta la solicitud."
-      : "El receptor rechazó la cancelación desde su Buzón Tributario.",
-  }, 409);
+  return respuestaCancelacionRechazada(
+    estado,
+    "El receptor rechazó la cancelación desde su Buzón Tributario.",
+  );
 }
 
 async function pendiente(
@@ -73,11 +76,9 @@ async function pendiente(
     cancellation_status: estado,
     vence_en: vence ?? null,
   });
-  return jsonResponse({
-    ok: true,
-    pending: true,
-    cancellation_status: estado,
-    vence_en: vence ?? null,
+  return respuestaCancelacionPendiente({
+    cancellationStatus: estado,
+    extra: { vence_en: vence ?? null },
     message: "Cancelación enviada al SAT. El receptor tiene hasta 72 h hábiles para aceptar o rechazar (silencio positivo).",
   });
 }
@@ -92,11 +93,7 @@ async function desconocida(
     cancellation_status: estado,
     invoice_status: invoiceStatus,
   });
-  return jsonResponse({
-    ok: false,
-    cancellation_status: estado,
-    message: `FacturApi devolvió un estado inesperado: ${estado || invoiceStatus}.`,
-  }, 502);
+  return respuestaEstadoCancelacionDesconocido(estado, invoiceStatus);
 }
 
 async function aceptada(

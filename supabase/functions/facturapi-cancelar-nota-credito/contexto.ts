@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";
+import { MOTIVOS_CANCELACION_SAT } from "../_shared/facturapiCancelacion.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
 export interface ReqBody {
@@ -26,7 +27,7 @@ export type CtxResult =
   | { ok: false; response: Response }
   | { ok: true; nc: NcRow & { facturapi_id: string }; sustituyeFacturapiId?: string };
 
-const MOTIVOS_VALIDOS = new Set(["01", "02", "03", "04"]);
+const MOTIVOS_VALIDOS = MOTIVOS_CANCELACION_SAT;
 
 export function validateRequest(req: Request, body: ReqBody): Response | null {
   if (req.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);

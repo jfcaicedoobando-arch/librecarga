@@ -3,7 +3,9 @@
  * Sin I/O, sin Deno, sin Supabase. 100% testeables con Deno.test.
  */
 
-export const MOTIVOS_VALIDOS = new Set(["01", "02", "03", "04"]);
+import { MOTIVOS_CANCELACION_SAT } from "../_shared/facturapiCancelacion.ts";
+
+export const MOTIVOS_VALIDOS = MOTIVOS_CANCELACION_SAT;
 
 export interface CancelacionInput {
   factura_id?: string;

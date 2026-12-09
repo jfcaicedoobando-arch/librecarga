@@ -5,6 +5,11 @@
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
+import {
+  respuestaCancelacionPendiente,
+  respuestaCancelacionRechazada,
+  respuestaEstadoCancelacionDesconocido,
+} from "../_shared/facturapiCancelacion.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { descargarAcuseCancelacion } from "./descargarAcuse.ts";
 
@@ -32,13 +37,10 @@ export async function handleRechazada(ctx: CtxBase & { cancellationStatus: strin
   await ctx.supabase.from("facturas")
     .update({ cancellation_status: ctx.cancellationStatus })
     .eq("id", ctx.facturaId);
-  return jsonResponse({
-    ok: false,
-    cancellation_status: ctx.cancellationStatus,
-    message: ctx.cancellationStatus === "expired"
-      ? "El plazo de 72 h expiró sin respuesta del receptor. Reintenta la solicitud."
-      : "El receptor rechazó la cancelación desde su Buzón Tributario.",
-  }, 409);
+  return respuestaCancelacionRechazada(
+    ctx.cancellationStatus,
+    "El receptor rechazó la cancelación desde su Buzón Tributario.",
+  );
 }
 
 export async function handlePendiente(ctx: CtxBase & { cancellationStatus: string; nowIso: string }): Promise<Response> {
@@ -69,11 +71,9 @@ export async function handlePendiente(ctx: CtxBase & { cancellationStatus: strin
     },
   });
 
-  return jsonResponse({
-    ok: true,
-    pending: true,
-    cancellation_status: ctx.cancellationStatus,
-    vence_en: vence ?? null,
+  return respuestaCancelacionPendiente({
+    cancellationStatus: ctx.cancellationStatus,
+    extra: { vence_en: vence ?? null },
     message: "Cancelación enviada al SAT. El receptor tiene hasta 72 h hábiles para aceptar o rechazar (silencio positivo).",
   });
 }
@@ -145,9 +145,5 @@ export async function handleEstadoDesconocido(ctx: CtxBase & { cancellationStatu
     entidadId: ctx.facturaId,
     detalles: { cancellation_status: ctx.cancellationStatus, invoice_status: ctx.invoiceStatus },
   });
-  return jsonResponse({
-    ok: false,
-    cancellation_status: ctx.cancellationStatus,
-    message: `FacturApi devolvió un estado inesperado: ${ctx.cancellationStatus || ctx.invoiceStatus}.`,
-  }, 502);
+  return respuestaEstadoCancelacionDesconocido(ctx.cancellationStatus, ctx.invoiceStatus);
 }
