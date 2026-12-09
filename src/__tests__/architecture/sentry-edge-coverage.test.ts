@@ -18,7 +18,9 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions");
 
-const MANUAL_COVERAGE: string[] = [];
+const MANUAL_COVERAGE: string[] = [
+  "supabase/functions/demo-access/index.ts",
+];
 
 // Sincronizado con CRITICAL en sentry-edge-wrapping.test.ts.
 const WRAPPED_COVERAGE = [
@@ -80,7 +82,6 @@ const WRAPPED_COVERAGE = [
   "supabase/functions/auditoria-snapshot-daily/index.ts",
   "supabase/functions/auditoria-explicar-hallazgo/index.ts",
   "supabase/functions/tracking-public/index.ts",
-  "supabase/functions/demo-access/index.ts",
   "supabase/functions/client-error-log/index.ts",
 ];
 

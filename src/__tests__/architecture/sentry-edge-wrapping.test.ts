@@ -81,7 +81,6 @@ const CRITICAL = [
   "supabase/functions/auditoria-snapshot-daily/index.ts",
   "supabase/functions/auditoria-explicar-hallazgo/index.ts",
   "supabase/functions/tracking-public/index.ts",
-  "supabase/functions/demo-access/index.ts",
   "supabase/functions/client-error-log/index.ts",
 ];
 
