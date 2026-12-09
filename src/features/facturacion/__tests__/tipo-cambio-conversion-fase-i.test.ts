@@ -40,7 +40,7 @@ describe("Fase I — tipo de cambio obligatorio en facturas extranjeras", () => 
     // (`_shared/tcBanda.ts`, 5..40 MXN por divisa), que también cubre TC = 1.
     // Se prueba el comportamiento, no el texto.
     const { validarTcFiscal, TC_MXN_MIN, TC_MXN_MAX } = await import(
-      "../../../supabase/functions/_shared/tcBanda.ts"
+      "../../../../supabase/functions/_shared/tcBanda.ts"
     );
     expect(validarTcFiscal("MXN", 1)).toBeNull();
     expect(validarTcFiscal("USD", 1)).toMatch(/tipo de cambio inválido/i);
@@ -52,7 +52,7 @@ describe("Fase I — tipo de cambio obligatorio en facturas extranjeras", () => 
 
   it("facturapi-emitir usa la banda y responde 422 tipo_cambio_requerido", () => {
     const emitir = fs.readFileSync(
-      path.resolve(__dirname, "../../../supabase/functions/facturapi-emitir/emitir.ts"),
+      path.resolve(__dirname, "../../../../supabase/functions/facturapi-emitir/emitir.ts"),
       "utf8",
     );
     expect(emitir).toMatch(/validarTcFiscal\(\s*monedaFactura,\s*factura\.tipo_cambio\s*\)/);

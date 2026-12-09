@@ -10,11 +10,11 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const MIG_DIR = path.resolve(__dirname, "../../../supabase/migrations");
+const MIG_DIR = path.resolve(__dirname, "../../../../supabase/migrations");
 
 /** Esquema vigente (fuente de verdad del estado final, post-squash). */
 const BASELINE = fs.readFileSync(
-  path.resolve(__dirname, "../../../supabase/schema/baseline.sql"),
+  path.resolve(__dirname, "../../../../supabase/schema/baseline.sql"),
   "utf8",
 );
 

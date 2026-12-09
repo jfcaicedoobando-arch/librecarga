@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { extraerFunciones } from "../../../scripts/lib/replayMirrorFunctions";
-import { scanFile } from "../../../scripts/audit-migrations";
+import { extraerFunciones } from "../../../../scripts/lib/replayMirrorFunctions";
+import { scanFile } from "../../../../scripts/audit-migrations";
 
-const root = path.resolve(__dirname, "../../..");
+const root = path.resolve(__dirname, "../../../..");
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 const forward = read("supabase/migrations/20261009005400_audit54_cierre_cxc_saldo_real.sql");
 const previous = read("supabase/migrations/20261007001300_audit139_cierre_saldo_atribuido.sql");

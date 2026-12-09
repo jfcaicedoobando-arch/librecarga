@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { sugerirMovsParaPagoProveedor } from "@/features/cxp/services/conciliacionBancaria";
-import { conciliarConPago, desconciliarMovimiento } from "@/features/tesoreria/services/conciliacion";
+import { conciliarConPago, desconciliarMovimiento } from "@/features/tesoreria/services";
 import { getErrorMessage } from "@/lib/errors";
 
 interface Params {

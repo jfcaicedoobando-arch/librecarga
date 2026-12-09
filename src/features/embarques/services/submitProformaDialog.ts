@@ -5,7 +5,7 @@
  * controlador bajo el límite Power-of-10 (≤200 líneas).
  */
 import type { Tables } from "@/integrations/supabase/types";
-import type { calcularTotalesProforma } from "@/features/proformas/domain/proforma";
+import type { calcularTotalesProforma } from "@/features/proformas/domain";
 import type { FiltroContenedor } from "@/features/embarques/domain/conceptosPorContenedor";
 import type { EmbarqueContenedor } from "@/features/embarques/types/contenedor";
 import { validarContenedoresFCL } from "@/features/embarques/services/validarContenedoresFCL";
