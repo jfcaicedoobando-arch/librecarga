@@ -5,7 +5,7 @@ import { createHistoricalReadMock } from "@/test/helpers/historicalReadMock";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 import { invalidarEmisorCache } from "@/features/configuracion/services/emisor";
-import { descargarEstadoCuentaPdf, type DatosEstadoCuenta } from "@/features/proveedor/services/estadoCuentaDescargas";
+import { descargarEstadoCuentaPdf, type DatosEstadoCuenta } from "@/features/proveedor/hooks/estadoCuentaDescargas";
 import { EstadoCuentaExportButtons } from "@/features/tesoreria/routes/_sections/EstadoCuentaExportButtons";
 import { BitacoraTesoreriaExportButtons } from "../BitacoraTesoreriaExportButtons";
 // Derive fixture types from the exported route component's existing props.

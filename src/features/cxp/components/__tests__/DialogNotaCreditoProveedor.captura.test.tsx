@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/features/cxp/hooks/useNotasCreditoProveedor", () => ({
   useCrearNotaCredito: () => ({ mutateAsync: mocks.guardar, isPending: mocks.isPending }),
+  useSubirArchivosNcProveedor: () => ({ mutateAsync: mocks.adjuntos, isPending: false }),
 }));
 vi.mock("@/features/cxp/hooks/useNcProveedorTipoCambio", () => ({
   useNcProveedorTipoCambio: () => ({

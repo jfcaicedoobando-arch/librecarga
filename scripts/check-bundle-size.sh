@@ -23,7 +23,11 @@ set -euo pipefail
 # entry es infraestructura no evitable (react-dom, @supabase, @sentry, React
 # Router). Si se rebasa otra vez, la acción es analizar el driver con
 # `ANALYZE=true bun run build`, no subir este número.
-BUDGET_KB="${BUNDLE_BUDGET_KB:-365}"
+#
+# Ola 2B (Track 3): 365 → 260 KB. Tras las particiones lazy de Ola 2A el entry
+# chunk mide ~216 KB gz en `main`; 260 KB fija el ahorro con ~44 KB de margen
+# operativo y bloquea regresiones que vuelvan a arrastrar features al entry.
+BUDGET_KB="${BUNDLE_BUDGET_KB:-260}"
 DIST_DIR="${DIST_DIR:-dist/assets}"
 
 if [ ! -d "$DIST_DIR" ]; then

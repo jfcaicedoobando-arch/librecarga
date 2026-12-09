@@ -2,9 +2,7 @@
  * Lista de leads capturados desde el diálogo "Probar demo" en la landing.
  * Sólo accesible a super_admin (RLS filtra a nivel BD).
  */
-import { useQuery } from "@tanstack/react-query";
 import { Users2, Copy, Inbox } from "lucide-react";
-import { fetchDemoLeads } from "@/features/admin/services/demoLeads";
 import { demoLeadsToCsv } from "@/features/admin/services/demoLeadsCsv";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -14,8 +12,8 @@ import { formatPhoneMx } from "@/lib/formatters/phone";
 import { formatFechaHora } from "@/lib/formatters";
 
 import { useDocumentTitle } from "@/hooks/shared";
+import { useDemoLeads } from "@/features/admin/hooks";
 import { notifySuccess } from "@/lib/ui/appFeedback";
-import { queryKeys } from "@/lib/query";
 import { todayLocalISO } from "@/lib/date/today";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -26,7 +24,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components
 import { DetailTableHead } from "@/components/shared/DetailTable";
 export default function AdminDemoLeads() {
   useDocumentTitle('Leads de la demo');
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: queryKeys.demoLeads.all, queryFn: fetchDemoLeads });
+  const { data, isLoading, isError, refetch } = useDemoLeads();
   const rows = data ?? [];
 
   const handleExport = () => {

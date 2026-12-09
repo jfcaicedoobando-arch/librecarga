@@ -87,3 +87,19 @@ it("validación temprana de un borrador pendiente también ofrece recuperar capt
   await act(async () => { await result.current.handlePaso1(); });
   expect(next).toHaveBeenCalledExactlyOnceWith(2); expect(m.save).toHaveBeenCalledTimes(1);
 });
+
+it("pasa onMsdsError a savePaso1 para emitir notifyWarning cuando falla el adjunto MSDS", async () => {
+  m.save.mockImplementationOnce(async (opts: { onMsdsError?: (err: unknown) => void }) => {
+    opts.onMsdsError?.(new Error("upload failed"));
+    return "cot";
+  });
+  const { result, next } = montar();
+  await act(async () => { await result.current.handlePaso1(); });
+  expect(next).toHaveBeenCalledExactlyOnceWith(2);
+  expect(m.notify).toHaveBeenCalledWith(
+    undefined,
+    expect.objectContaining({
+      title: "La cotización se guardó, pero el documento de seguridad no se adjuntó",
+    }),
+  );
+});

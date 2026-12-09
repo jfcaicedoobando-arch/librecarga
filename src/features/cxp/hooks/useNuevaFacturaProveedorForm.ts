@@ -25,6 +25,7 @@ import { useFacturaFormState } from "./useNuevaFacturaProveedorForm.state";
 import { useConfirmarAjustesGrapaDialog } from "./useConfirmarAjustesGrapaDialog";
 import { crearSubmit } from "./useNuevaFacturaProveedorForm.buildSubmit";
 import { useTotalesConceptosCaptura } from "./useTotalesConceptosCaptura";
+import { useSafeNavigate } from "@/components/shared/dataTable/useSafeNavigate";
 
 export function useNuevaFacturaProveedorForm(
   /** `false` = el ciclo posterior falló: el formulario NO se limpia (reintento). */
@@ -33,6 +34,7 @@ export function useNuevaFacturaProveedorForm(
 ) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const navigate = useSafeNavigate();
   const { organizationId } = useOrgFilter();
   const crear = useCrearFacturaProveedor();
   const manuales = useConceptosManuales();
@@ -172,8 +174,8 @@ export function useNuevaFacturaProveedorForm(
     cfdiDuplicado, topeVinculacion, cuadreManual, manuales,
     validate, crearMutateAsync: crear.mutateAsync,
     setFolioError: () => setErrors((e) => ({ ...e, folio: "Ya existe una factura viva con este folio y fecha para el proveedor. Si es un documento distinto, corrige el folio o la fecha de emisión." })),
-    onSuccess,
-    onPendiente: setCapturaPendiente,
+    onSuccess, onPendiente: setCapturaPendiente,
+    onVerFactura: (id) => navigate(`/compras/facturas/${id}`),
     confirmarAjustes: ajustesDialog.solicitarConfirmacion,
   });
 

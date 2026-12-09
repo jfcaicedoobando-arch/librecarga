@@ -1,7 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMutationWithFeedback } from "@/hooks/shared";
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
+import { notifyError } from "@/lib/ui/appFeedback";
+import { subirArchivosNcProveedor } from "@/features/cxp/services";
 import {
   aplicarNotaCredito,
   aprobarNotaCredito,
@@ -83,5 +85,25 @@ export function useCancelarNotaCredito(facturaId: string | undefined) {
     errorTitle: "No se pudo cancelar la NC",
     errorMethod: "CANCELAR_NC_PROVEEDOR",
     onSuccess: () => invalidateNc(),
+  });
+}
+
+export function useSubirArchivosNcProveedor(facturaId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: Parameters<typeof subirArchivosNcProveedor>[0]) =>
+      subirArchivosNcProveedor(params),
+    onSuccess: () => {
+      if (facturaId) {
+        void qc.invalidateQueries({ queryKey: queryKeys.cxp.notasCredito(facturaId) });
+      }
+    },
+    onError: (uploadErr) => {
+      notifyError(undefined, {
+        title: "NC registrada, pero no se pudieron subir los adjuntos.",
+        error: uploadErr,
+        method: "DIALOG_NC_PROV_UPLOAD",
+      });
+    },
   });
 }

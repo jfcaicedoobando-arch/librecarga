@@ -13,7 +13,7 @@ import {
 import { revalidarTarifa } from "@/features/cotizacion/services/revalidacion";
 import type { ResultadoRevalidacion, DecisionTarifa } from "@/features/cotizacion/domain/revalidacionTarifa";
 import { notifyError } from "@/lib/ui/appFeedback";
-import { verificarCostosOAvisar } from "@/features/cotizacion/services/candadoCostosAviso";
+import { verificarCostosOAvisar } from "@/features/cotizacion/hooks/candadoCostosAviso";
 import { esErrorDeEsquemaBD } from "@/features/cotizacion/domain/erroresEsquemaBD";
 
 export function useCrearEmbarqueConRevalidacion(cotizacionId: string) {

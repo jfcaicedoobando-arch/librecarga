@@ -16,9 +16,17 @@ import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/
 import type { CreateCotizacionInput, CotizacionRow } from "@/features/cotizacion/hooks/useCotizaciones";
 import { savePaso1 } from "@/features/cotizacion/services";
 import { getErrorMessage } from "@/lib/errors";
-import { notifyError, notifyInfo } from "@/lib/ui/appFeedback";
+import { notifyError, notifyInfo, notifyWarning } from "@/lib/ui/appFeedback";
 import { validatePaso1, campoParaPathSchemaPaso1, esBorradorMaritimoSinTarifa } from "./handlePaso1Crm";
 import { scrollAndFocusSection, seccionParaErrorPaso1, campoParaErrorPaso1 } from "./scrollToErrorSection";
+
+function avisarMsdsNoAdjuntado(): void {
+  notifyWarning(undefined, {
+    title: "La cotización se guardó, pero el documento de seguridad no se adjuntó",
+    description:
+      "Vuelve a cargar la hoja de seguridad (MSDS) en el paso 1 y guarda otra vez. No vuelvas a crear la cotización.",
+  });
+}
 
 /**
  * VF-09: los campos requeridos del borrador que `validatePaso1` no cubre
@@ -104,7 +112,7 @@ export function usePaso1Handlers({
     if (err) { marcarErrorPaso1(err); return; }
 
     try {
-      const id = await guardarPaso1Pricing(form, cotizacionId, () => savePaso1({ form, msdsFile, cotizacionId, buildPaso1Data, mutations: { crearCotizacion, updateCotizacion } }));
+      const id = await guardarPaso1Pricing(form, cotizacionId, () => savePaso1({ form, msdsFile, cotizacionId, buildPaso1Data, mutations: { crearCotizacion, updateCotizacion }, onMsdsError: avisarMsdsNoAdjuntado }));
       if (!cotizacionId) setCotizacionId(id);
       // Idempotente: se reintenta también en edición (no sólo al crear).
       if (!(await vincularCrm(id, v))) return;
@@ -142,7 +150,7 @@ export function usePaso1Handlers({
     if (err) { marcarErrorPaso1(err); return; }
     form.setValue("sinDesgloseCostos", true, { shouldDirty: true });
     try {
-      const id = await guardarPaso1Pricing(form, cotizacionId, () => savePaso1({ form, msdsFile, cotizacionId, buildPaso1Data, mutations: { crearCotizacion, updateCotizacion } }));
+      const id = await guardarPaso1Pricing(form, cotizacionId, () => savePaso1({ form, msdsFile, cotizacionId, buildPaso1Data, mutations: { crearCotizacion, updateCotizacion }, onMsdsError: avisarMsdsNoAdjuntado }));
       if (!cotizacionId) setCotizacionId(id);
       if (!(await vincularCrm(id, v))) return;
       registrarActividad.mutate({

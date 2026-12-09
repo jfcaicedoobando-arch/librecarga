@@ -5,7 +5,10 @@ import { createWrapper } from "@/test/utils/queryWrapper";
 import { DialogNotaCreditoProveedor } from "../DialogNotaCreditoProveedor";
 import type { CfdiParsedResponse } from "../../services/parseCfdi.types";
 const mocks = vi.hoisted(() => ({ guardar: vi.fn(), adjuntos: vi.fn(), parse: vi.fn(), error: vi.fn() }));
-vi.mock("@/features/cxp/hooks/useNotasCreditoProveedor", () => ({ useCrearNotaCredito: () => ({ mutateAsync: mocks.guardar, isPending: false }) }));
+vi.mock("@/features/cxp/hooks/useNotasCreditoProveedor", () => ({
+  useCrearNotaCredito: () => ({ mutateAsync: mocks.guardar, isPending: false }),
+  useSubirArchivosNcProveedor: () => ({ mutateAsync: mocks.adjuntos, isPending: false }),
+}));
 vi.mock("@/features/catalogos/services/tipoCambioDof", () => ({ fetchTcDofPorFecha: vi.fn() }));
 vi.mock("@/hooks/shared", () => ({ useOrgFilter: () => ({ organizationId: "org" }) }));
 vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: "org" }) }));

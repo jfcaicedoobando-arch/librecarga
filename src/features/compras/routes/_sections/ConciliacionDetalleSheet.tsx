@@ -5,17 +5,14 @@
  */
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { compras } from "../../queryKeys";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import {
   calcularResumenPorEstatus,
   calcularResumenPorMoneda,
-  fetchPartidasHuerfanasCount,
-  fetchReconciliacionEmbarque,
 } from "@/features/embarques/services/reconciliacionCostos";
 import type { EmbarqueConciliacion } from "@/features/compras/services/conciliacionEmbarques";
+import { useConciliacionDetalleSheet } from "@/features/compras/hooks/useConciliacionDetalleSheet";
 import { CuerpoTabla, HeaderPanel, ResumenGrid } from "./ConciliacionDetalleSections";
 
 interface Props {
@@ -27,19 +24,10 @@ export function ConciliacionDetalleSheet({ embarque, onClose }: Props) {
   const navigate = useNavigate();
   const embarqueId = embarque?.embarque_id ?? null;
 
-  const { data: filas = [], isLoading, error, refetch } = useQuery({
-    queryKey: compras.conciliacionDetalle(embarqueId),
-    queryFn: () => fetchReconciliacionEmbarque(embarqueId as string),
-    enabled: Boolean(embarqueId),
-    staleTime: 30_000,
-  });
-
-  const { data: huerfanas, isLoading: huerfanasCargando, isError: huerfanasError } = useQuery({
-    queryKey: compras.conciliacionHuerfanas(embarqueId),
-    queryFn: () => fetchPartidasHuerfanasCount(embarqueId as string),
-    enabled: Boolean(embarqueId),
-    staleTime: 30_000,
-  });
+  const {
+    filas, isLoading, error, refetch,
+    huerfanas, huerfanasCargando, huerfanasError,
+  } = useConciliacionDetalleSheet(embarqueId);
 
   const resumenEstatus = useMemo(() => calcularResumenPorEstatus(filas), [filas]);
   const totalesPorMoneda = useMemo(() => calcularResumenPorMoneda(filas), [filas]);

@@ -2,9 +2,9 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useLayoutEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCarteraPdfExport } from "../useCarteraPdfExport";
-import { descargarCarteraPdf } from "../../services/carteraDescargas";
+import { descargarCarteraPdf } from "../carteraDescargas";
 
-vi.mock("../../services/carteraDescargas", () => ({ descargarCarteraPdf: vi.fn() }));
+vi.mock("../carteraDescargas", () => ({ descargarCarteraPdf: vi.fn() }));
 const download = vi.mocked(descargarCarteraPdf);
 const selection = { fechaCorte: "2026-10-13", leyenda: "TC", bloques: [], dataScope: { userId: "u", organizationId: "a", role: "admin", generation: 1 }, puedeExportar: true, busqueda: "" };
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(yes => { resolve = yes; }); return { promise, resolve }; }

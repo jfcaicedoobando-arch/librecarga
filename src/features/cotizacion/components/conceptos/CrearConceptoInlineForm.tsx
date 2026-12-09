@@ -4,15 +4,11 @@
  * sin salir del wizard de cotización.
  */
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { crearProductoCatalogo, type ProductoCatalogo } from "@/features/cotizacion/services/productosCatalogoService";
-import { getErrorMessage } from "@/lib/errors";
-import { isExpectedTelemetryError } from "@/lib/observability/expectedTelemetryError";
-import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
+import { type ProductoCatalogo } from "@/features/cotizacion/services/productosCatalogoService";
+import { useCrearProductoCatalogoMutation } from "@/features/cotizacion/hooks/useCrearProductoCatalogoMutation";
 import { useIvaFronteraHabilitada } from "@/features/configuracion";
 import { AVISO_IVA_FRONTERA_DESHABILITADO, tipoIvaSeleccionable } from "@/lib/financial/ivaFrontera";
 import { SelectTratamientoIvaFila } from "./SelectTratamientoIvaFila";
@@ -25,50 +21,28 @@ interface Props {
 }
 
 export function CrearConceptoInlineForm({ organizationId, nombreInicial, onCreado, onCancel }: Props) {
-  const queryClient = useQueryClient();
   const fronteraHabilitada = useIvaFronteraHabilitada();
   const [nombre, setNombre] = useState(nombreInicial);
   const [claveSat, setClaveSat] = useState("");
   const [claveUnidad, setClaveUnidad] = useState("E48");
   const [tipoIva, setTipoIva] = useState<ProductoCatalogo["tipo_iva"]>("gravado_16");
-  const [saving, setSaving] = useState(false);
+  const crearProducto = useCrearProductoCatalogoMutation(organizationId);
 
   // Revalidar también al guardar: la configuración puede cambiar con el alta abierta.
   const tratamientoPermitido = tipoIvaSeleccionable(tipoIva, fronteraHabilitada);
   const puede = tratamientoPermitido && nombre.trim().length > 0 && claveSat.trim().length > 0 && claveUnidad.trim().length > 0;
 
-  const handleCrear = async () => {
-    if (!puede || saving) return;
-    setSaving(true);
-    try {
-      const producto = await crearProductoCatalogo(organizationId, {
+  const handleCrear = () => {
+    if (!puede || crearProducto.isPending) return;
+    crearProducto.mutate(
+      {
         nombre: nombre.trim(),
         clave_sat: claveSat.trim(),
         clave_unidad_sat: claveUnidad.trim(),
         tipo_iva: tipoIva,
-      });
-      const key = queryKeys.productosCatalogo(organizationId);
-      queryClient.setQueryData<ProductoCatalogo[]>(key, (prev = []) =>
-        [...prev.filter((p) => p.id !== producto.id), producto].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
-      );
-      void queryClient.invalidateQueries({ queryKey: key });
-      onCreado(producto);
-    } catch (e) {
-      if (isExpectedTelemetryError(e)) {
-        notifyWarning(undefined, {
-          title: "No se pudo crear el concepto",
-          description: getErrorMessage(e),
-        });
-      } else {
-        notifyError(undefined, {
-          title: "No se pudo crear el concepto",
-          error: e,
-          method: "CREAR_CONCEPTO_INLINE_FORM",
-        });
-      }
-    } finally {
-      setSaving(false);
-    }
+      },
+      { onSuccess: (producto) => onCreado(producto) },
+    );
   };
 
   return (
@@ -97,7 +71,7 @@ export function CrearConceptoInlineForm({ organizationId, nombreInicial, onCread
       </div>
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancelar</Button>
-        <Button type="button" size="sm" disabled={!puede} onClick={handleCrear} loading={saving}>
+        <Button type="button" size="sm" disabled={!puede} onClick={handleCrear} loading={crearProducto.isPending}>
           Crear concepto
         </Button>
       </div>

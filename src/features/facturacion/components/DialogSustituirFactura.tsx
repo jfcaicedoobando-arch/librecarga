@@ -7,20 +7,15 @@
  *      sessionStorage por `facturaId`).
  *   3) Regresar y confirmar cancelación motivo 01 con la sustituta timbrada.
  */
-import { useState } from "react";
 import { useFacturaAsyncScope } from "../hooks/useFacturaAsyncScope";
 import { useNavigate } from "react-router";
 import { Replace, ArrowRight, Ban, RotateCw } from "lucide-react";
-import { notifyInfo, notifySuccess } from "@/lib/ui/appFeedback";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
-import { duplicarFacturaParaSustitucion } from "@/features/facturacion/services/facturapi";
-import { listarSustitutas } from "@/features/facturacion/services/sustitutasDeFactura";
 import { Hint } from "@/components/shared/Hint";
 import { useCancelarFactura } from "@/features/facturacion/hooks/useTimbrarFactura";
-import { notifyError } from "@/lib/ui/appFeedback";
-import { reportCaughtError } from "@/lib/observability/reportCaughtError";
-import { clearPersisted, writePersisted } from "@/features/facturacion/services/sustitucionPersistence";
+import { useDuplicarParaSustitucion } from "@/features/facturacion/hooks/useDuplicarParaSustitucion";
+import { clearPersisted } from "@/features/facturacion/services/sustitucionPersistence";
 import { useSustitucionState } from "@/features/facturacion/hooks/useSustitucionState";
 import { ConfirmarBody, IntroBody } from "./sustitucion/SustitucionBodies";
 
@@ -37,55 +32,23 @@ interface Props {
 
 export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, onOpenChange }: Props) {
   const { scope, capturar } = useFacturaAsyncScope(facturaId ?? undefined, open);
-  const [duplicandoEn, setDuplicandoEn] = useState<typeof scope | null>(null);
-  const duplicando = duplicandoEn === scope;
   const navigate = useNavigate();
   const cancelar = useCancelarFactura();
-  const busy = duplicando || Boolean(cancelar.isPending);
   const s = useSustitucionState(facturaId, open);
+  const { duplicar: handleDuplicar, duplicando } = useDuplicarParaSustitucion({
+    facturaId,
+    scope,
+    capturar,
+    onDuplicada: (id) => {
+      onOpenChange(false);
+      navigate(`/facturacion/${id}?accion=timbrar`);
+    },
+  });
+  const busy = duplicando || Boolean(cancelar.isPending);
 
   if (!facturaId) return null;
 
   const reset = () => { s.setStep("intro"); s.setNuevaId(null); };
-
-  const handleYaSustituida = async (vigente: () => boolean) => {
-    try {
-      if (!vigente()) return true;
-      const [existente] = await listarSustitutas(facturaId);
-      if (!vigente()) return true;
-      if (!existente) return false;
-      writePersisted(facturaId, existente.id);
-      notifyInfo(undefined, { title: "Esta factura ya tiene un borrador sustituto. Te llevamos a él." });
-      onOpenChange(false);
-      navigate(`/facturacion/${existente.id}?accion=timbrar`);
-      return true;
-    } catch (lookupErr) {
-      reportCaughtError(lookupErr, { feature: "facturacion", op: "listar_sustitutas_fallback" }, { facturaId });
-      return false;
-    }
-  };
-
-  const handleDuplicar = async () => {
-    const vigente = capturar();
-    if (!vigente()) return;
-    setDuplicandoEn(scope);
-    try {
-      const id = await duplicarFacturaParaSustitucion(facturaId);
-      if (!vigente()) return;
-      writePersisted(facturaId, id);
-      notifySuccess(undefined, { title: "Borrador sustituto creado" });
-      onOpenChange(false);
-      navigate(`/facturacion/${id}?accion=timbrar`);
-    } catch (err) {
-      if (!vigente()) return;
-      const msg = (err as Error)?.message ?? "";
-      if (msg.includes("factura_ya_sustituida") && (await handleYaSustituida(vigente))) return;
-      reportCaughtError(err, { feature: "facturacion", op: "duplicar_para_sustitucion" }, { facturaId });
-      notifyError(undefined, { title: "No se pudo duplicar", error: err as Error, method: "FEATURES_FACTURACION_DIALOG_SUSTITUIR_1" });
-    } finally {
-      if (vigente()) setDuplicandoEn((actual) => actual === scope ? null : actual);
-    }
-  };
 
   const handleIrABorrador = () => {
     if (!s.nuevaId) return;

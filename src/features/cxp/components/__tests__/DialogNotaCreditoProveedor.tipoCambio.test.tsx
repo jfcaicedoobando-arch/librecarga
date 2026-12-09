@@ -8,6 +8,7 @@ import { DialogNotaCreditoProveedor } from "../DialogNotaCreditoProveedor";
 const { guardar, adjuntos } = vi.hoisted(() => ({ guardar: vi.fn(), adjuntos: vi.fn() }));
 vi.mock("@/features/cxp/hooks/useNotasCreditoProveedor", () => ({
   useCrearNotaCredito: () => ({ mutateAsync: guardar, isPending: false }),
+  useSubirArchivosNcProveedor: () => ({ mutateAsync: adjuntos, isPending: false }),
 }));
 vi.mock("@/features/catalogos/services/tipoCambioDof", () => ({ fetchTcDofPorFecha: vi.fn() }));
 vi.mock("@/hooks/shared", () => ({ useOrgFilter: () => ({ organizationId: "org-fixture" }) }));

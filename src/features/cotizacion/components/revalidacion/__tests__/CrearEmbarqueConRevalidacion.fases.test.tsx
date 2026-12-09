@@ -36,7 +36,7 @@ vi.mock("@/lib/ui/appFeedback", () => ({
 
 // El candado de costos tiene su propia suite; aquí sólo interesa separar
 // revalidación de creación, así que se deja pasar.
-vi.mock("@/features/cotizacion/services/candadoCostosAviso", () => ({
+vi.mock("@/features/cotizacion/hooks/candadoCostosAviso", () => ({
   verificarCostosOAvisar: (...a: unknown[]) => verificarCostosOAvisar(...a),
 }));
 

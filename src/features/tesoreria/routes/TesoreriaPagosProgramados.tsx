@@ -3,19 +3,15 @@ import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useOptimisticSearchParams } from "nuqs/adapters/react-router/v8";
-import { useQuery } from "@tanstack/react-query";
-import {
-  fetchPagosProgramables,
-  type FacturaProgramableRow,
-} from "@/features/tesoreria/services/pagosProgramados";
+import type { FacturaProgramableRow } from "@/features/tesoreria/services/pagosProgramados";
 import { agruparPorSemana, puedeEjecutarPago, type FacturaProgramable } from "@/features/tesoreria/domain/pagosProgramados";
-import { tesoreria as tesoreriaKeys } from "@/features/tesoreria/queryKeys";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { LoadingState } from "@/components/shared/states/LoadingState";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCuentasBancarias } from "@/features/tesoreria/hooks/useTesoreriaCuentas";
 import { useEjecutarPagoProgramado } from "@/features/tesoreria/hooks/useEjecutarPagoProgramado";
+import { usePagosProgramables } from "@/features/tesoreria/hooks/usePagosProgramables";
 import { todayLocalISO } from "@/lib/date/today";
 import { erroresPagoProgramado } from "@/features/tesoreria/domain/pagoProgramadoValidacion";
 import { esPagoEfectivo } from "@/features/tesoreria/domain/conciliacionPago";
@@ -27,13 +23,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 
 export default function TesoreriaPagosProgramados() {
   useDocumentTitle("Pagos programados");
-  // B-030: fetch directo sin filtro implícito de estado (antes la RPC
-  // `cxp_por_pagar` ocultaba captura/Borrador/por aprobar con fecha).
-  const { data = [], isLoading, isError, refetch } = useQuery({
-    queryKey: tesoreriaKeys.pagosProgramables,
-    queryFn: fetchPagosProgramables,
-    staleTime: 30_000,
-  });
+  const { data = [], isLoading, isError, refetch } = usePagosProgramables();
 
   // Filtro EXPLÍCITO del usuario — por defecto se muestra todo.
   const [filtro, setFiltro] = useFiltroUrl("mostrar", FILTROS_BANDEJA, "todas");

@@ -10,6 +10,7 @@ export * from './useAdminOrganizacionesController';
 export * from './useAlertasSistema';
 export * from './useAppLogs';
 export * from './useAppLogsHealth';
+export * from './useDemoLeads';
 export * from './useOrgMembersMutations';
 export * from './useOrganizationsList';
 export * from './useIdempotenciaLog';

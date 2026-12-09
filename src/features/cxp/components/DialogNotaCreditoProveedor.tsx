@@ -10,11 +10,10 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Kpi } from "./DialogDetallePagosProveedor.parts";
 import { formatCurrency } from "@/lib/formatters";
-import { useCrearNotaCredito } from "@/features/cxp/hooks/useNotasCreditoProveedor";
+import { useCrearNotaCredito, useSubirArchivosNcProveedor } from "@/features/cxp/hooks/useNotasCreditoProveedor";
 import { useNcProveedorTipoCambio } from "@/features/cxp/hooks/useNcProveedorTipoCambio";
 import { useNotaCreditoProveedorCaptura } from "@/features/cxp/hooks/useNotaCreditoProveedorCaptura";
 import { useOrgFilter } from "@/hooks/shared";
-import { subirArchivosNcProveedor } from "@/features/cxp/services";
 import { NuevaNotaCreditoFormFields } from "./NuevaNotaCreditoFormFields";
 import { buildNcPrefillFromCfdi, origenNcValido, xmlNcVerificado } from "./ncFromCfdi";
 import { esCruceNoConvertible, montoNcEnMonedaFactura } from "./ncMonedaProveedor";
@@ -39,6 +38,8 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
     parsedCfdi, setParsedCfdi, cfdiFiles, setCfdiFiles, uuidFiscal, setUuidFiscal, isDirty, reset,
   } = useNotaCreditoProveedorCaptura(open, monedaFactura);
   const crear = useCrearNotaCredito(facturaId);
+  const subirAdjuntos = useSubirArchivosNcProveedor(facturaId);
+  const busy = crear.isPending || subirAdjuntos.isPending;
   const { organizationId } = useOrgFilter();
   const montoNum = Number(monto);
   const baseValida = baseNcProveedor(subtotal) !== null;
@@ -75,7 +76,7 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
     setCfdiFiles({ xml: files.xml, pdf: files.pdf });
   };
   const onSubmit = async () => {
-    if (!valido || crear.isPending) return;
+    if (!valido || busy) return;
     const payload = construirNcProveedorPayload({
       facturaId, folio, fecha, monto: montoNum, subtotal: Number(subtotal),
       moneda, monedaFactura, tipoCambio: conversion.tipoCambio,
@@ -84,20 +85,12 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
     try {
       const created = await crear.mutateAsync(payload);
       if (created?.id && (cfdiFiles.xml || cfdiFiles.pdf)) {
-        try {
-          await subirArchivosNcProveedor({
-            ncId: created.id,
-            organizationId,
-            xmlFile: cfdiFiles.xml,
-            pdfFile: cfdiFiles.pdf,
-          });
-        } catch (uploadErr) {
-          notifyError(undefined, {
-            title: "NC registrada, pero no se pudieron subir los adjuntos.",
-            error: uploadErr,
-            method: "DIALOG_NC_PROV_UPLOAD",
-          });
-        }
+        await subirAdjuntos.mutateAsync({
+          ncId: created.id,
+          organizationId,
+          xmlFile: cfdiFiles.xml,
+          pdfFile: cfdiFiles.pdf,
+        }).catch(() => undefined);
       }
       onOpenChange(false);
       reset();
@@ -112,9 +105,9 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
   ] ?? "—";
   const footer = (
     <>
-      <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={crear.isPending} />
-      <Button disabled={!valido || crear.isPending} onClick={onSubmit}>
-        {crear.isPending ? "Guardando…" : "Registrar"}
+      <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={busy} />
+      <Button disabled={!valido || busy} onClick={onSubmit}>
+        {busy ? "Guardando…" : "Registrar"}
       </Button>
     </>
   );
@@ -128,7 +121,7 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
       size="lg"
       footer={footer}
       isDirty={isDirty}
-      busy={crear.isPending}
+      busy={busy}
     >
       <div className="grid grid-cols-3 gap-2.5 -mt-1">
         <Kpi

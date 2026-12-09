@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { descargarCarteraPdf, type BloqueCartera } from "../services/carteraDescargas";
+import { descargarCarteraPdf, type BloqueCartera } from "./carteraDescargas";
 import type { CarteraDataScope } from "../services/carteraSnapshot";
 
 type SeleccionCartera = {
