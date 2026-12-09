@@ -11,7 +11,7 @@
 import { NavLink } from "react-router";
 import { LayoutDashboard, TrendingUp, FileBarChart, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { presupuestoVsRealHref } from "@/features/presupuesto";
+import { presupuestoVsRealHref } from "@/features/presupuesto/domain";
 
 const ITEMS = [
   { to: "/profit/dashboard", label: "Dashboard Ejecutivo", icon: LayoutDashboard },

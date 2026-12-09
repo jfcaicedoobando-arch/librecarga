@@ -107,35 +107,7 @@ const FEATURES = listFeatures(process.cwd());
 // archivo debería salir de la lista promoviendo el módulo compartido a
 // `src/components/shared/` o `src/lib/{ui,domain}/`, o duplicando la lógica
 // dentro del feature consumidor. NO agregar entradas nuevas sin PR justificado.
-const CROSS_FEATURE_ALLOWLIST = [
-  // v13.488.0 — Cartera monta el diálogo de cobro en lote de facturación (CxC).
-  "src/features/bandejas/routes/Cartera.tsx",
-  // v13.343.0 — el panel 360 se movió a esta sección al dividir ClienteDetalle.
-  "src/features/cliente/routes/_sections/ClienteDetalleTabs.tsx",
-  "src/features/dashboardEjecutivo/components/BandaKPIs.tsx",
-  "src/features/embarques/components/conceptos/ConceptoCatalogoSelect.tsx",
-  "src/features/portal/routes/PortalCotizacionDetalle.tsx",
-  "src/features/presupuesto/components/TabVsReal.tsx",
-  "src/features/profit/routes/ProfitPresupuesto.tsx",
-  "src/features/profit/routes/ProfitProyeccion.tsx",
-  "src/features/proformas/components/ProformaDetalleCards.tsx",
-  "src/features/proformas/routes/ProformasListado.tsx",
-  "src/features/reportes/routes/CierreMensual.tsx",
-  // ── Baseline P1-A (ronda 1 arquitectura) ────────────────────────────────
-  // Imports cross-feature YA EXISTENTES que afloraron al cerrar dos huecos:
-  //   · el inventario manual de features (faltaban anticipos-proveedor,
-  //     cobranza, cxc y expediente);
-  //   · las rutas profundas (`facturacion/estadoCuenta/**`,
-  //     `compras/matching/**`), que los patrones por carpeta fija no cubrían.
-  // NO se agregó ninguna entrada para el caso reportado (ComprasReportes →
-  // dashboard/direccion): ese se resolvió promoviendo
-  // `TipoCambioFallbackBanner` a `src/components/shared/`. Cada archivo sale
-  // de esta lista promoviendo el módulo a shared/lib o exponiéndolo por el
-  // barrel raíz del feature dueño. NO agregar entradas nuevas.
-  "src/features/cotizacion/components/DialogConvertirProspecto.tsx",
-  "src/features/dashboardEjecutivo/routes/DashboardEjecutivoPage.tsx",
-  "src/features/portal/routes/PortalEstadoCuenta.tsx",
-];
+const CROSS_FEATURE_ALLOWLIST = [];
 
 
 // Lápida UI-3: `getEstadoColor` fue eliminado. Se declara aquí para poder
@@ -332,7 +304,6 @@ export default tseslint.config(
     files: [
       "src/components/ui/**",
       "src/integrations/supabase/**",
-      "src/data/ports.ts",
       "src/routes/**",
       "**/*.test.ts",
       "**/*.test.tsx",
@@ -464,7 +435,7 @@ export default tseslint.config(
           { group: ["@/hooks/*", "@/hooks/**", "@/features/*/hooks/**"], message: "features/<x>/services no puede importar de hooks/." },
           { group: ["@/components/*", "@/components/**", "@/features/*/components/**"], message: "features/<x>/services no puede importar de components/. services/ es puro (sin React)." },
           { group: ["@/pages/*", "@/pages/**", "@/features/*/routes/**"], message: "features/<x>/services no puede importar de pages/routes/." },
-          { group: ["@/contexts/*", "@/contexts/**"], message: "features/<x>/services no puede importar de contexts/. Pasa el dato como parámetro." },
+          { group: ["@/lib/contexts/*", "@/lib/contexts/**"], message: "features/<x>/services no puede importar de contexts/. Pasa el dato como parámetro." },
         ],
       }],
     },
@@ -504,23 +475,17 @@ export default tseslint.config(
     },
   },
   {
-    // ARCH-DEBT (Sprint 1 · 0.5-b): allowlist temporal para los 12 archivos
+    // ARCH-DEBT (Sprint 1 · 0.5-b): allowlist temporal para los 6 archivos
     // que ya importan `@/features/**` desde `src/lib/**`. Reconfigura el
     // ban de lib/ SIN el patrón features (los otros bans se mantienen).
     // Sprint 3+ retira estos archivos migrando sus dependencias.
     files: [
-      "src/lib/auth/signOut.ts",
-      "src/lib/contexts/AuthContext.tsx",
-      "src/lib/contexts/OrganizationContext.tsx",
       "src/lib/contexts/auth/useAuthProfile.ts",
       "src/lib/contexts/auth/useAuthSession.ts",
       "src/lib/contexts/auth/useLoginAudit.ts",
       "src/lib/csv/leadsCsv.ts",
-      "src/lib/filenames.ts",
       "src/lib/mappers/estadoResultadosRows.ts",
       "src/lib/query/index.ts",
-      "src/lib/ui/appFeedback.ts",
-      "src/lib/ui/uiMappings.ts",
     ],
     rules: {
       "architecture/layers": ["error", {
@@ -563,23 +528,11 @@ export default tseslint.config(
             message: "services/ no puede importar de pages/.",
           },
           {
-            group: ["@/contexts/*", "@/contexts/**"],
+            group: ["@/lib/contexts/*", "@/lib/contexts/**"],
             message: "services/ no puede importar de contexts/. Pasa el dato como parámetro.",
           },
         ],
       }],
-    },
-  },
-  {
-    // Allowlist LEGACY del bloque anterior — mantenida por compatibilidad,
-    // pero la enforcement real de `@/components/ui/table` vive en el bloque
-    // `no-raw-table` al final del archivo.
-    files: [
-      "src/components/shared/DataTable.tsx",
-      "src/components/shared/dataTable/**",
-    ],
-    rules: {
-      "no-restricted-imports": "off",
     },
   },
   {
@@ -593,22 +546,6 @@ export default tseslint.config(
     },
   },
   {
-    // Allowlist de complejidad/anidamiento: flujos legacy con CC alto que
-    // aún no se refactorizan. Documentar caso a caso y planear la división.
-    // CI corre `eslint --max-warnings 0`, así que cualquier warning aquí
-    // tira el job; se relajan SOLO las reglas estructurales (no de tipos).
-    files: [
-      // Burn-down verificado (R3): FacturasMasivasToolbar, dashboardEjecutivo
-      // y facturapi-emitir ya no violan; quedan fuera. Solo persiste
-      // facturapi-cancelar (CC=35, pendiente de split).
-      "supabase/functions/facturapi-cancelar/index.ts",
-    ],
-    rules: {
-      "complexity": "off",
-      "max-depth": "off",
-    },
-  },
-  {
     // Plan E (13.63.0) — Guardrail para `@sentry/*` en capas de UI.
     // El SDK pesa ~150 KB y sólo debe importarse STÁTICAMENTE desde la capa
     // de observabilidad. Páginas/componentes/contexts/lib deben usar
@@ -618,8 +555,7 @@ export default tseslint.config(
     // estáticos legados en esas capas se migrarán a lazy progresivamente.
     files: [
       "src/components/**/*.{ts,tsx}",
-      "src/pages/**/*.{ts,tsx}",
-      "src/contexts/**/*.{ts,tsx}",
+      "src/routes/**/*.{ts,tsx}",
       "src/lib/**/*.{ts,tsx}",
     ],
     ignores: [
@@ -658,7 +594,6 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       // Implementación misma del DataTable — consume las primitivas.
-      "src/components/shared/DataTable.tsx",
       "src/components/shared/dataTable/**",
       // Contrato visual para tablas de detalle: envuelve TableHead/TableRow/TableCell.
       "src/components/shared/DetailTable.tsx",
@@ -722,20 +657,16 @@ export default tseslint.config(
       "src/features/compras/routes/_sections/ConciliacionDetalleFilaRenglon.tsx",
       "src/features/cotizacion/components/revalidacion/RevalidarTarifaModal.tsx",
       "src/features/crm/components/ImportarLeadsCsvPreview.tsx",
-      "src/features/crm/routes/Analitica.tsx",
       "src/features/crm/routes/CrmDashboard.tsx",
       "src/features/cxp/components/CfdiConceptosPreview.tsx",
       "src/features/cxp/components/ConceptosFacturaSection.tsx",
       "src/features/cxp/components/DialogDetallePagosProveedor.fila.tsx",
       "src/features/cxp/components/DialogDetallePagosProveedor.sections.tsx",
       "src/features/cxp/components/DialogPagoLoteRenglones.tsx",
-      "src/features/cxp/components/NotaCreditoFila.tsx",
-      "src/features/cxp/components/NotasCreditoSection.tsx",
       "src/features/dashboardEjecutivo/components/SaldosBancosCard.tsx",
       "src/features/embarques/components/OrigenCostosSection.tsx",
       "src/features/embarques/components/costos/GrupoCostosProveedor.tsx",
       "src/features/facturacion/components/CobroLoteRenglon.tsx",
-      "src/features/facturacion/components/NotasCreditoRecientes.tsx",
       "src/features/facturacion/estadoCuenta/components/EstadoCuentaRowExpanded.tsx",
       "src/features/marketing/routes/GuiaPuertosMexicoArticle.tsx",
       "src/features/proformas/components/portal/PortalProformaResumen.tsx",

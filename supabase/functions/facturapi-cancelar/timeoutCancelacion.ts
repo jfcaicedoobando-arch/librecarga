@@ -15,10 +15,7 @@
  * porque nadie reconciliará la factura.
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
-
-/** Estados que garantizan que el cron de reconciliación adoptará la factura. */
-const ESTADOS_RECONCILIABLES = ["pending", "verifying"];
+import { confirmarMarcaTimeoutCancelacion } from "../_shared/facturapiCancelacion.ts";
 
 export async function marcarTimeoutCancelacion(params: {
   supabase: SupabaseClient;
@@ -44,36 +41,18 @@ export async function marcarTimeoutCancelacion(params: {
     .is("cancelacion_solicitada_en", null)
     .select("id, cancellation_status");
 
-  let persisted = Array.isArray(actualizadas) && actualizadas.length > 0;
-  let cancellationStatus = persisted ? "verifying" : "none";
-
-  if (!persisted) {
-    // 0 filas: o ya había una solicitud en curso (perfecto, el cron la barre)
-    // o el update falló. Leemos el estado real para no mentirle al cliente.
-    const { data: fila } = await supabase
-      .from("facturas")
-      .select("cancellation_status")
-      .eq("id", facturaId)
-      .maybeSingle();
-    cancellationStatus = ((fila?.cancellation_status as string | null) ?? "none").toLowerCase();
-    persisted = ESTADOS_RECONCILIABLES.includes(cancellationStatus);
-  }
-
-  await registrarBitacoraEdge(supabase, {
+  return await confirmarMarcaTimeoutCancelacion({
+    supabase,
+    tabla: "facturas",
+    columnaEstado: "cancellation_status",
+    entidadId: facturaId,
     organizationId: params.organizationId,
     usuarioId: params.usuarioId,
     usuarioEmail: params.usuarioEmail,
-    modulo: "facturacion",
-    accion: "facturapi_cancelar_timeout",
-    entidadId: facturaId,
-    detalles: {
-      op: params.op,
-      timeout_ms: params.timeoutMs,
-      motivo,
-      persisted,
-      cancellation_status: cancellationStatus,
-    },
+    accionBitacora: "facturapi_cancelar_timeout",
+    actualizadas,
+    motivo,
+    op: params.op,
+    timeoutMs: params.timeoutMs,
   });
-
-  return { persisted, cancellationStatus };
 }

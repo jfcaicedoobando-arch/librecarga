@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
-import { ClienteFiscalSelects } from "@/features/cliente/components/ClienteFiscalSelects";
+import { ClienteFiscalSelects } from "@/features/cliente";
 import {
   validarClienteConversion,
   type ErroresClienteConversion,

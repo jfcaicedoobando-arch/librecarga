@@ -2,7 +2,7 @@ import { PortalPageShell } from "@/features/portal/components/layout/PortalPageS
 import { PageSkeleton } from "@/components/shared/skeletons";
 import { Wallet } from "lucide-react";
 import { usePortalClientUsers } from "@/features/portal/hooks";
-import { EstadoCuentaModule } from "@/features/facturacion/estadoCuenta/components/EstadoCuentaModule";
+import { EstadoCuentaModule } from "@/features/facturacion";
 import { useDocumentTitle } from "@/hooks/shared";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 

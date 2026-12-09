@@ -10,10 +10,7 @@
  * no persistido ⇒ el caller responde 5xx porque nadie reconciliará la NC.
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
-
-/** Estados que garantizan que el cron de reconciliación adoptará la NC. */
-const ESTADOS_RECONCILIABLES = ["pending", "verifying"];
+import { confirmarMarcaTimeoutCancelacion } from "../_shared/facturapiCancelacion.ts";
 
 export async function marcarTimeoutCancelacionNc(params: {
   supabase: SupabaseClient;
@@ -39,34 +36,18 @@ export async function marcarTimeoutCancelacionNc(params: {
     .is("cancelacion_solicitada_en", null)
     .select("id, cancellation_status");
 
-  let persisted = Array.isArray(actualizadas) && actualizadas.length > 0;
-  let cancellationStatus = persisted ? "verifying" : "none";
-
-  if (!persisted) {
-    const { data: fila } = await supabase
-      .from("factura_notas_credito")
-      .select("cancellation_status")
-      .eq("id", ncId)
-      .maybeSingle();
-    cancellationStatus = ((fila?.cancellation_status as string | null) ?? "none").toLowerCase();
-    persisted = ESTADOS_RECONCILIABLES.includes(cancellationStatus);
-  }
-
-  await registrarBitacoraEdge(supabase, {
+  return await confirmarMarcaTimeoutCancelacion({
+    supabase,
+    tabla: "factura_notas_credito",
+    columnaEstado: "cancellation_status",
+    entidadId: ncId,
     organizationId: params.organizationId,
     usuarioId: params.usuarioId,
     usuarioEmail: params.usuarioEmail,
-    modulo: "facturacion",
-    accion: "facturapi_nc_cancelar_timeout",
-    entidadId: ncId,
-    detalles: {
-      op: params.op,
-      timeout_ms: params.timeoutMs,
-      motivo: motivo ?? null,
-      persisted,
-      cancellation_status: cancellationStatus,
-    },
+    accionBitacora: "facturapi_nc_cancelar_timeout",
+    actualizadas,
+    motivo: motivo ?? null,
+    op: params.op,
+    timeoutMs: params.timeoutMs,
   });
-
-  return { persisted, cancellationStatus };
 }

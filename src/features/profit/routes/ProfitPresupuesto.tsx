@@ -4,9 +4,7 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { TabCaptura } from "@/features/presupuesto/components/TabCaptura";
-import { TabVsReal } from "@/features/presupuesto/components/TabVsReal";
-import { TabCategorias } from "@/features/presupuesto/components/TabCategorias";
+import { TabCaptura, TabVsReal, TabCategorias } from "@/features/presupuesto";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ProfitSubNav } from "@/features/profit/components/ProfitSubNav";
 import { usePresupuestoTabUrl } from "@/features/presupuesto/hooks/usePresupuestoTabUrl";

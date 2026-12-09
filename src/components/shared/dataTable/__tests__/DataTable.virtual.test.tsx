@@ -9,7 +9,7 @@ import { MemoryRouter } from "react-router";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { VirtualDataTable } from "@/components/shared/VirtualDataTable";
 import { sortByString, sortByNumber } from "@/components/shared/dataTable/sortingFns";
-import { useColumnVisibility } from "@/hooks/shared/useColumnVisibility";
+import { useColumnVisibility } from "@/hooks/shared";
 import { embarques, type EmbarqueRow } from "./_dataTableFixtures";
 
 const render = (ui: ReactElement) => rtlRender(ui, { wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter> });

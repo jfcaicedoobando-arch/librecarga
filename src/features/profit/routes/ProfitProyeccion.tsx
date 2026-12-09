@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/shared/PageHeader";
-import { TabProyeccion } from "@/features/facturacion/components/TabProyeccion";
+import { TabProyeccion } from "@/features/facturacion";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ProfitSubNav } from "@/features/profit/components/ProfitSubNav";
 

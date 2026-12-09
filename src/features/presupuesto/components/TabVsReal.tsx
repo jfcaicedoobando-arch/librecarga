@@ -18,7 +18,7 @@ import { KpiCard } from "@/components/shared/KpiCard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { PeriodoMensualToolbar } from "@/features/profit/components/PeriodoMensualToolbar";
+import { PeriodoMensualToolbar } from "@/features/profit";
 import { usePresupuestoVsReal } from "@/features/presupuesto/hooks";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { descargarPdf } from "@/pdf/render/descargarPdf";

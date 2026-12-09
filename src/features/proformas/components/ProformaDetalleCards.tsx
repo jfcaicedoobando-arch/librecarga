@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { FacturaDownloadButton } from "@/features/facturacion/components/FacturaDownloadButton";
+import { FacturaDownloadButton } from "@/features/facturacion";
 import type { ProformaDetalleFull } from "@/features/proformas/services";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Hint } from "@/components/shared/Hint";

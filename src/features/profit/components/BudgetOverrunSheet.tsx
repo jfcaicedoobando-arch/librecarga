@@ -12,7 +12,7 @@ import { ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import type { FilaVsReal } from "@/features/presupuesto/services";
-import { presupuestoVsRealHref } from "@/features/presupuesto";
+import { presupuestoVsRealHref } from "@/features/presupuesto/domain";
 
 interface Props {
   open: boolean;

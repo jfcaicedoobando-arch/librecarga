@@ -28,12 +28,10 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { usePeriodoMesUrl } from "@/features/profit/hooks/usePeriodoMesUrl";
-import { PeriodoMensualToolbar } from "@/features/profit/components/PeriodoMensualToolbar";
-import { FuenteEerrToggle } from "@/features/profit/components/FuenteEerrToggle";
+import { PeriodoMensualToolbar, FuenteEerrToggle, ProfitSubNav } from "@/features/profit";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
 import { getErrorMessage } from "@/lib/errors";
-import { ProfitSubNav } from "@/features/profit/components/ProfitSubNav";
 import { useDocumentTitle } from "@/hooks/shared";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 
