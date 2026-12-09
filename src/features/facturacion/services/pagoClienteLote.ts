@@ -9,6 +9,7 @@
  */
 import { ERROR_FORMA_COBRO, formaPagoCobroValida } from "../domain/formaPagoCobro";
 import { supabase } from "@/integrations/supabase/client";
+import { toDbJson } from "@/lib/supabase/cast";
 import { roundMoney as round2 } from "@/lib/financial/financialUtils";
 import { validarFechaPago } from "@/lib/financial/validarFechaPago";
 import { todayLocalISO } from "@/lib/date/today";
@@ -163,7 +164,7 @@ export async function registrarPagoClienteLote(
   // protegía (reintento del MISMO submit tras timeout) ya lo deduplica la RPC
   // con idempotency_claim/store vía request_id (RNF-01).
   const { data, error } = await supabase.rpc("registrar_pago_cliente_lote", {
-    p_payload: payload as never,
+    p_payload: toDbJson(payload),
   });
   if (error) throw error;
   // SAFE-CAST: la RPC devuelve jsonb con la forma de `CobroLoteResultado`.

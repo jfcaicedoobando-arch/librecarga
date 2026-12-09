@@ -12,12 +12,19 @@
  * montar. No hay regresión funcional.
  */
 import type { QueryClient } from "@tanstack/react-query";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { getStorageRef, STORAGE_KEYS } from "@/lib/browserStorage";
 import {
   PERSISTED_CATALOG_BUSTER,
   PERSISTED_CATALOG_MAX_AGE,
-  queryPersister,
   shouldDehydrateCatalogQuery,
 } from "./queryClient";
+
+export const queryPersister = createSyncStoragePersister({
+  storage: getStorageRef("local"),
+  key: STORAGE_KEYS.queryCache,
+  throttleTime: 1000,
+});
 
 let started = false;
 

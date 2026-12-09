@@ -1,12 +1,10 @@
 /** Helpers puros de conciliación a 3 columnas; sin Supabase. */
 import type { CostoVersionado } from "@/features/cotizacion/services/versionado";
 import {
-  construirFilaReconciliacion,
-  UMBRALES_DEFAULT,
-  type FilaReconciliacion3C,
-  type ResumenReconciliacion3C,
-  type UmbralesVarianza,
+  construirFilaReconciliacion, UMBRALES_DEFAULT,
+  type FilaReconciliacion3C, type ResumenReconciliacion3C, type UmbralesVarianza,
 } from "@/lib/domain/versionadoCotizacion";
+import { sumarMontos } from "@/lib/financial/financialUtils";
 
 export interface DeltaConcepto {
   concepto: string;
@@ -67,7 +65,7 @@ function agruparCotizados(cotizados: CostoVersionado[]): Map<string, EjeCotizado
   for (const c of cotizados) {
     const key = `${norm(c.concepto)}|${norm(c.moneda)}`;
     const cur = map.get(key) ?? { concepto: c.concepto, moneda: c.moneda, cotizado: 0 };
-    cur.cotizado += Number(c.costo_total) || 0;
+    cur.cotizado = sumarMontos([cur.cotizado, Number(c.costo_total) || 0]);
     map.set(key, cur);
   }
   return map;
@@ -187,7 +185,7 @@ export function agruparRealesFacturados(
     // para mostrar.
     const key = `${norm(f.concepto)}|${norm(f.moneda)}`;
     const cur = map.get(key) ?? { concepto: f.concepto, moneda: f.moneda, monto: 0, tiene_factura: false };
-    cur.monto = (Number(cur.monto) || 0) + (Number(f.real_facturado) || 0);
+    cur.monto = sumarMontos([Number(cur.monto) || 0, Number(f.real_facturado) || 0]);
     // P1-B: una factura excluida por falta de TC NO cuenta como facturada comparable.
     const excluidas = f.facturas.filter((x) => x.excluida === true).length;
     cur.tiene_factura = cur.tiene_factura === true || f.facturas.length > excluidas;

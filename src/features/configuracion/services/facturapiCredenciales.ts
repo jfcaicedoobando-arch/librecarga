@@ -94,13 +94,12 @@ export async function setFacturapiApiKey(
   ambiente: FacturapiAmbiente,
   apiKey: string,
 ): Promise<void> {
-  // SAFE-CAST: RPC tipada en supabase/types.ts no se ha regenerado todavía.
   await run(
-    supabase.rpc("set_facturapi_api_key" as never, {
+    supabase.rpc("set_facturapi_api_key", {
       p_org_id: orgId,
       p_ambiente: ambiente,
       p_api_key: apiKey,
-    } as never),
+    }),
   );
   // SEGURIDAD: jamás registrar la api key/token; sólo el ambiente afectado.
   await registrarActividad({
@@ -115,12 +114,11 @@ export async function clearFacturapiApiKey(
   orgId: string,
   ambiente: FacturapiAmbiente,
 ): Promise<void> {
-  // SAFE-CAST: RPC nueva, types.ts pendiente de regenerar.
   await run(
-    supabase.rpc("clear_facturapi_api_key" as never, {
+    supabase.rpc("clear_facturapi_api_key", {
       p_org_id: orgId,
       p_ambiente: ambiente,
-    } as never),
+    }),
   );
   // SEGURIDAD: jamás registrar la api key/token; sólo el ambiente afectado.
   await registrarActividad({

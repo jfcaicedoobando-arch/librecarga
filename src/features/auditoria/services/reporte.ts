@@ -9,7 +9,7 @@ export async function fetchReporteAuditoria(): Promise<ReporteAuditoria> {
 }
 
 export async function fetchAuditoriaPendientesCount(): Promise<number> {
-  const { data, error } = await supabase.rpc("auditoria_pendientes_count" as never);
+  const { data, error } = await supabase.rpc("auditoria_pendientes_count");
   if (error?.code === "42501") return 0;
   if (error) throw error;
   if (typeof data !== "number") throw new Error("El conteo de auditoría no devolvió un número.");

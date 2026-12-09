@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/react";
 import { supabase } from "@/integrations/supabase/client";
-import { fromDb } from "@/lib/supabase/cast";
+import { fromDb, toDbJson } from "@/lib/supabase/cast";
 import { calcularTotalesProforma } from "@/features/proformas/domain/proforma";
 import { logger } from "@/lib/observability/logger";
 import type { ProformaRow } from "./types";
@@ -49,7 +49,7 @@ export async function crearProforma(params: CrearProformaParams): Promise<Profor
     p_operador: params.operador,
     p_dias_credito: params.diasCredito,
     p_tasa_iva: params.tasaIva,
-    p_iva_overrides: (params.ivaOverrides ?? {}) as never,
+    p_iva_overrides: toDbJson(params.ivaOverrides ?? {}),
     // SAFE-CAST: la RPC acepta NULL en bl_master/notas/operador/dias_credito y los tipos
     // generados por Supabase los exponen como required; el cast sólo cierra ese gap.
   } as unknown as Parameters<typeof supabase.rpc<"crear_proforma_atomica">>[1];

@@ -2,6 +2,7 @@
  * CRUD de embarque_contenedores (Fase B del refactor 1 embarque ↔ N).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { toDbJson } from "@/lib/supabase/cast";
 import { unwrapOr, run } from "@/lib/supabase/response";
 import { registrarBitacoraEmbarque } from "../bitacoraEmbarques";
 import type {
@@ -130,8 +131,7 @@ export async function sincronizarContenedores(
 
   const { data, error } = await supabase.rpc("sincronizar_contenedores_embarque", {
     p_embarque_id: embarqueId,
-    // SAFE-CAST: jsonb param tipado en supabase types como Json
-    p_contenedores: payload as never,
+    p_contenedores: toDbJson(payload),
   });
   if (error) throw traducirErrorContenedorDuplicado(error);
   const resultado = ((data ?? []) as unknown) as EmbarqueContenedor[];

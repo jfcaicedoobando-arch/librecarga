@@ -2,10 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { handlePreflight } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { createLogger } from "../_shared/logger.ts";
-import { initSentryEdge, captureEdgeException } from "../_shared/sentry.ts";
+import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { limitarPeticionesPublicas } from "../_shared/ratelimit.ts";
-
-initSentryEdge("tracking-public");
 
 type TrackingRpcResult = {
   error?: string;
@@ -43,7 +41,7 @@ export function classifyTrackingResult(
 }
 
 // Endpoint público: usa ANON_KEY + RPC SECURITY DEFINER (get_tracking_public).
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("tracking-public", async (req) => {
   const preflight = handlePreflight(req);
   if (preflight) return preflight;
 
@@ -107,4 +105,4 @@ Deno.serve(async (req) => {
     await captureEdgeException(err, { fn: "tracking-public", status_code: 500 });
     return errorResponse("Error interno del servidor", 500);
   }
-});
+}));

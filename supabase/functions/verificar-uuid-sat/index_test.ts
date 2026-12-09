@@ -6,13 +6,24 @@
 import { assert, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+const sharedSatSrc = await Deno.readTextFile(new URL("../_shared/satConsulta.ts", import.meta.url));
 
-Deno.test("R4EF-04: el fetch SOAP al SAT lleva AbortSignal.timeout de 12 s", () => {
-  assertStringIncludes(src, "SAT_FETCH_TIMEOUT_MS = 12_000");
-  assertStringIncludes(src, "signal: AbortSignal.timeout(SAT_FETCH_TIMEOUT_MS)");
-  const iFetch = src.indexOf("fetch(SAT_ENDPOINT");
-  const iSignal = src.indexOf("signal: AbortSignal.timeout", iFetch);
+Deno.test("R4EF-04: el fetch SOAP al SAT usa _shared/satConsulta con timeout de 12 s", () => {
+  assertStringIncludes(src, "../_shared/satConsulta.ts");
+  assertStringIncludes(src, "consultarSat");
+  assertStringIncludes(src, "normalizarRfc");
+  assertStringIncludes(src, "throwOnTimeout: true");
+  assertStringIncludes(sharedSatSrc, "SAT_FETCH_TIMEOUT_MS = 12_000");
+  const iFetch = sharedSatSrc.indexOf("fetch(SAT_ENDPOINT");
+  const iSignal = sharedSatSrc.indexOf("signal: ctrl.signal", iFetch);
   assert(iSignal > iFetch && iSignal < iFetch + 600, "signal debe estar en las opciones del fetch SAT");
+});
+
+Deno.test("auth: verificar-uuid-sat usa authenticateOrRespond y adminClient limpio", () => {
+  assertStringIncludes(src, "authenticateOrRespond");
+  assertStringIncludes(src, "auth.adminClient");
+  assert(!src.includes("auth.getUser("), "no debe hacer auth.getUser manual");
+  assert(!src.includes("createClient("), "no debe instanciar clientes manualmente");
 });
 
 Deno.test("R4EF-04: timeout del SAT responde 504 sat_timeout, no 502 genérico", () => {

@@ -1,6 +1,4 @@
 import { QueryClient, QueryCache, MutationCache } from "@tanstack/react-query";
-import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { getStorageRef, STORAGE_KEYS } from "@/lib/browserStorage";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 import {
   isExpectedBusinessError,
@@ -99,12 +97,6 @@ export const PERSISTED_CATALOG_BUSTER = "exchange-rates-only-v2";
 // El prefijo incluye hoy, fecha histórica y DOF por fecha; no cambia staleTime
 // ni amplía la retención global de datos operativos (5 minutos).
 queryClient.setQueryDefaults(["exchange-rates"], { gcTime: PERSISTED_CATALOG_MAX_AGE });
-
-export const queryPersister = createSyncStoragePersister({
-  storage: getStorageRef("local"),
-  key: STORAGE_KEYS.queryCache,
-  throttleTime: 1000,
-});
 
 export const shouldDehydrateCatalogQuery = (queryKey: unknown, status: string) => {
   return Array.isArray(queryKey) && queryKey[0] === "exchange-rates" && status === "success";

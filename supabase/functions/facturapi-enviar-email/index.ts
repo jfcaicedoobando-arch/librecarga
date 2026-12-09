@@ -7,17 +7,14 @@
  *
  * Salida: { ok: true, enviado_a: string } o error normalizado.
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { resolveFacturapiKey, facturapiResolverClient, FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
-import { authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { resolverDestinatarioAutorizado } from "./destinatarioAutorizado.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+import { makeJson } from "../_shared/response.ts";
 
 interface ReqBody {
   factura_id?: string;
@@ -102,29 +99,23 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "unauthorized" }, 401);
-
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
-  if (userErr || !userData.user) return json({ error: "unauthorized" }, 401);
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
+  const adminClient = auth.adminClient;
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
 
-  const target = await resolveTarget(supabase, body);
+  const target = await resolveTarget(adminClient, body);
   if (!target.ok) return json(target.body, target.status);
-  if (!(await authorizeOrgRole(supabase, userData.user.id, target.data.organizationId, ROLES_CONSULTA_FISCAL))) {
+  if (!(await authorizeOrgRole(adminClient, auth.userId, target.data.organizationId, ROLES_CONSULTA_FISCAL))) {
     return json({ error: "forbidden" }, 403);
   }
 
   const destinatario = await resolverDestinatarioAutorizado({
-    supabase,
+    supabase: adminClient,
     json,
-    userId: userData.user.id,
-    userEmail: userData.user.email,
+    userId: auth.userId,
+    userEmail: auth.email,
     organizationId: target.data.organizationId,
     clienteId: target.data.clienteId || null,
     emailSolicitado: body.email,
@@ -132,12 +123,6 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
   if (destinatario instanceof Response) return destinatario;
   const { email, emailDistintoSugerido } = destinatario;
 
-  // La llave se resuelve con cliente SERVICE_ROLE (sin el JWT del usuario):
-  // RLS de `facturapi_credenciales` sólo permite leer a admin/contador de la
-  // org, así que el cliente user-scoped devolvía "org sin FacturApi" (412)
-  // para clientes del portal y roles operativos. La autorización del
-  // documento ya se validó arriba.
-  const adminClient = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const resolved = await resolveFacturapiKey(facturapiResolverClient(adminClient), target.data.organizationId);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
 
@@ -154,10 +139,10 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
 
   if (!fapiRes.ok) {
     const detail = await fapiRes.text().catch(() => "");
-    await registrarBitacoraEdge(supabase, {
+    await registrarBitacoraEdge(adminClient, {
       organizationId: target.data.organizationId,
-      usuarioId: userData.user.id,
-      usuarioEmail: userData.user.email,
+      usuarioId: auth.userId,
+      usuarioEmail: auth.email,
       modulo: "facturacion",
       accion: "cfdi_envio_failed",
       entidadId: target.data.entidadId,
@@ -176,10 +161,10 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
     return json({ error: "facturapi_error", status: fapiRes.status, detail, message }, 502);
   }
 
-  await registrarBitacoraEdge(supabase, {
+  await registrarBitacoraEdge(adminClient, {
     organizationId: target.data.organizationId,
-    usuarioId: userData.user.id,
-    usuarioEmail: userData.user.email,
+    usuarioId: auth.userId,
+    usuarioEmail: auth.email,
     modulo: "facturacion",
     accion: "cfdi_enviado",
     entidadId: target.data.entidadId,

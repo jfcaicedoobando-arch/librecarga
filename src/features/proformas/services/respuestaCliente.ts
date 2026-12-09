@@ -28,17 +28,15 @@ export async function actualizarEstadoClienteProforma(
   respuesta: RespuestaCliente,
   motivo = "",
 ): Promise<RespuestaResult> {
-  // SAFE-CAST: RPC firma via migración; tipos supabase-gen aún no la reflejan.
-  const { data, error } = await (supabase.rpc as never as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: RespuestaResult | null; error: { message: string } | null }>)(
-    "actualizar_estado_cliente_proforma",
-    { p_proforma_id: proformaId, p_respuesta: respuesta, p_motivo: motivo },
-  );
+  const { data, error } = await supabase.rpc("actualizar_estado_cliente_proforma", {
+    p_proforma_id: proformaId,
+    p_respuesta: respuesta,
+    p_motivo: motivo,
+  });
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Respuesta vacía del servidor");
-  return data;
+  // SAFE-CAST: la RPC devuelve `jsonb`; se estrecha a `RespuestaResult`.
+  return data as unknown as RespuestaResult;
 }
 
 interface AceptacionInternaResult {

@@ -1,9 +1,6 @@
 /**
  * Servicio de actualización de demoras por contenedor.
  * Encapsula la mutación directa que antes vivía en `TabDemoras.tsx`.
- *
- * v13.66.11: columnas nuevas (`fecha_descarga`, `fecha_devolucion`,
- * `dias_libres_override`) aún no regeneradas en `supabase/types.ts`.
  */
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,8 +16,7 @@ export async function actualizarDemorasContenedor(
 ): Promise<void> {
   const { error } = await supabase
     .from("embarque_contenedores")
-    // SAFE-CAST: columnas nuevas (13.66.11) aún no regeneradas en supabase/types.ts.
-    .update(patch as never)
+    .update(patch)
     .eq("id", id);
   if (error) throw error;
 }

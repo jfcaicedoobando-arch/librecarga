@@ -11,11 +11,11 @@
  * SEGURIDAD: la respuesta NUNCA incluye la API key ni el secret del webhook;
  * sólo URL, id, eventos y estado. Requiere rol emisor fiscal en la org.
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { makeJson } from "../_shared/response.ts";
-import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import {
   basicAuthHeader,
   resolveFacturapiKey,
@@ -42,32 +42,13 @@ import {
 import type { FacturapiWebhookRemoto } from "../_shared/facturapiSdk.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 
 interface Body {
   organization_id?: string;
   ambiente?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SB = any;
-
 type JsonFn = (body: unknown, status?: number) => Response;
-
-async function autorizar(req: Request, orgId: string, admin: SB, json: JsonFn): Promise<Response | null> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return json({ error: "unauthorized" }, 401);
-  const sbUser = createClient(SUPABASE_URL, ANON_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data, error } = await sbUser.auth.getUser(authHeader.replace("Bearer ", ""));
-  const userId = data?.user?.id;
-  if (error || !userId) return json({ error: "unauthorized" }, 401);
-  const permitido = await authorizeOrgRole(admin, userId, orgId, ROLES_EMISOR_FISCAL);
-  if (!permitido) return json({ error: "forbidden" }, 403);
-  return null;
-}
 
 /**
  * `GET /webhooks` por REST (misma vía que `facturapi-test-conexion`): evita
@@ -162,11 +143,11 @@ Deno.serve(wrapEdgeHandler("facturapi-verificar-webhook", async (req) => {
   }
   const ambiente = body.ambiente as FacturapiAmbiente;
 
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  const noAutorizado = await autorizar(req, orgId, admin, json);
-  if (noAutorizado) return noAutorizado;
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return auth;
+  const admin = auth.adminClient;
+  const permitido = await authorizeOrgRole(admin, auth.userId, orgId, ROLES_EMISOR_FISCAL);
+  if (!permitido) return json({ error: "forbidden" }, 403);
 
   const { data: cred } = await admin
     .from("facturapi_credenciales")

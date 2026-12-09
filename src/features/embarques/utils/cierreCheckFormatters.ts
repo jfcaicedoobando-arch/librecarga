@@ -78,9 +78,8 @@ export const fmtCxp = (d: unknown): string | null => {
     if (rows.some((r) => r.reparto_proporcional)) partes.push("Importes atribuidos proporcionalmente; los pagos y notas de crédito corresponden a la factura");
     return partes.length > 0 ? partes.join(" · ") : null;
   }
-  const total = Number(pick(d, "total") ?? 0);
-  const pagado = Number(pick(d, "pagado") ?? 0);
-  const saldo = Math.max(total - pagado - Number(pick(d, "notas_credito") ?? 0), 0);
+  const finiteOrZero = (k: string) => { const n = Number(pick(d, k) ?? 0); return Number.isFinite(n) ? n : 0; };
+  const saldo = Decimal.max(new Decimal(finiteOrZero("total")).minus(finiteOrZero("pagado")).minus(finiteOrZero("notas_credito")), 0).toNumber();
   const facturas = pick(d, "facturas_pendientes");
   const partes: string[] = [];
   if (Number(facturas) > 0) partes.push(`${facturas} factura(s) de proveedor por pagar`);

@@ -5,11 +5,11 @@ import type { CierreLogEntry, CierreValidacion } from "../domain/cierreTipos";
 export type { CierreCheck, CierreLogEntry, CierreValidacion, ReglaCierre } from "../domain/cierreTipos";
 
 export async function validarCierre(embarqueId: string): Promise<CierreValidacion> {
-  // SAFE-CAST: RPC tipada como Json en types.ts generados.
-  const { data, error } = await supabase.rpc("validar_cierre_embarque" as never, {
+  const { data, error } = await supabase.rpc("validar_cierre_embarque", {
     p_embarque_id: embarqueId,
-  } as never);
+  });
   if (error) throw new Error(error.message);
+  // SAFE-CAST: RPC tipada como Json en types.ts generados.
   return (data as unknown) as CierreValidacion;
 }
 
@@ -45,13 +45,13 @@ export async function reabrirEmbarque(
   _usuarioEmail?: string,
   requestId: string = crypto.randomUUID(),
 ): Promise<{ pendiente: boolean }> {
-  const { data, error } = await supabase.rpc("reabrir_embarque" as never, {
+  const { data, error } = await supabase.rpc("reabrir_embarque", {
     p_embarque_id: embarqueId,
     // B-06: la RPC ignora este valor (era falsificable desde el cliente).
     p_usuario_email: "",
     p_motivo: motivo,
     p_request_id: requestId,
-  } as never);
+  });
   if (error) throw new Error(error.message);
   // v13.823.47 — un claim de idempotencia en vuelo (`__idempotency_pending`)
   // NO reabrió el embarque: el caller no debe anunciarlo como éxito.
@@ -63,7 +63,7 @@ export async function reabrirEmbarque(
 
 export async function fetchCierreLog(embarqueId: string): Promise<CierreLogEntry[]> {
   const { data, error } = await supabase
-    .from("cierre_embarque_log" as never)
+    .from("cierre_embarque_log")
     .select("id, embarque_id, organization_id, accion, usuario_id, motivo, snapshot, created_at")
     .eq("embarque_id", embarqueId)
     .order("created_at", { ascending: false })
@@ -150,10 +150,9 @@ export interface AdminPendientesResumen {
 }
 
 export async function fetchAdminPendientesResumen(embarqueId: string): Promise<AdminPendientesResumen> {
-  // SAFE-CAST: RPC nueva tipada como Json en types.ts hasta regeneración.
-  const { data, error } = await supabase.rpc("embarque_admin_pendientes_resumen" as never, {
+  const { data, error } = await supabase.rpc("embarque_admin_pendientes_resumen", {
     p_embarque_id: embarqueId,
-  } as never);
+  });
   if (error) throw new Error(error.message);
   const raw = (data ?? {}) as Partial<AdminPendientesResumen>;
   return {
@@ -166,8 +165,7 @@ export async function fetchAdminPendientesResumen(embarqueId: string): Promise<A
 }
 
 export async function fetchAdminPendientesCount(): Promise<number> {
-  // SAFE-CAST: RPC nueva no tipada aún.
-  const { data, error } = await supabase.rpc("embarques_admin_pendientes_count" as never);
+  const { data, error } = await supabase.rpc("embarques_admin_pendientes_count");
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
 }

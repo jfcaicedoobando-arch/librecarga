@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import type { MovimientoParseado } from "@/features/tesoreria/domain/import/bbva";
 import { unwrap } from "@/lib/supabase/response";
+import { toDbJson } from "@/lib/supabase/cast";
 import { bitacoraImportarMovimientos } from "./conciliacionBitacora";
 import { huellaEspejoImportacion, type FilaRevisionImportacion } from "@/features/tesoreria/domain/import/revisionImportacion";
 
@@ -64,8 +65,7 @@ async function confirmarEspejos(cuentaBancariaId: string, filas: ReturnType<type
   // devuelve los egresos conciliados que deben omitirse sin tocar su cargo.
   const { data, error } = await supabase.rpc("absorber_espejos_importacion", {
     p_cuenta_bancaria_id: cuentaBancariaId,
-    // SAFE-CAST: la RPC recibe jsonb con las columnas del estado de cuenta.
-    p_filas: filas as unknown as never,
+    p_filas: toDbJson(filas),
   });
   if (error) throw error;
   const resultado = data && typeof data === "object" && !Array.isArray(data) ? data : null;

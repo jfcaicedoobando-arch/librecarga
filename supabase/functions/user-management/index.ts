@@ -22,7 +22,7 @@ import { handlePreflightStrict, buildCors } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { authenticateOrRespond, checkAdminAccess } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
-import { initSentryEdge, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
+import { wrapEdgeHandler, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
 import {
   handleCreate,
   handleDelete,
@@ -36,8 +36,6 @@ import { handleInviteBroker } from "./brokerHandlers.ts";
 import { handleInvite, handleResetPassword } from "./inviteHandler.ts";
 import { handleListPortalEmails } from "./portalEmailsHandler.ts";
 import { handleSetActive } from "./setActiveHandler.ts";
-
-initSentryEdge("user-management");
 
 export type Action =
   | "list"
@@ -110,7 +108,7 @@ const HANDLERS: Record<Action, (ctx: Ctx, admin: AdminArg) => Promise<Response>>
   "set-active": handleSetActive,
 };
 
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("user-management", async (req) => {
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
   const cors = buildCors(req);
@@ -154,4 +152,4 @@ Deno.serve(async (req) => {
     if (debeReportarStatus(status)) await captureEdgeException(err, { fn: "user-management", status_code: status });
     return errorResponse(rest.join(":") || msg, status, cors);
   }
-});
+}));

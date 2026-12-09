@@ -8,6 +8,7 @@
  * con `fn='upload_documento_embarque'`.
  */
 import { supabase } from '@/integrations/supabase/client';
+import { toDbJson } from '@/lib/supabase/cast';
 import { captureAuthOperationScope } from '@/lib/auth/authOperationScope';
 import { downloadFile, uploadFile } from '@/services/storage/index';
 import { sanitizeFileName, sanitizeStorageKey } from '@/lib/storage';
@@ -91,7 +92,7 @@ async function postCommitBestEffort({ requestId, embarqueId, docId, path, fileNa
   try {
     await supabase.rpc('idempotency_store', {
       _key: requestId,
-      _response: { path, fileName } as never,
+      _response: toDbJson({ path, fileName }),
     });
   } catch (e) {
     console.warn('[uploadDocumentoEmbarque] no se pudo guardar la respuesta de idempotencia', e);

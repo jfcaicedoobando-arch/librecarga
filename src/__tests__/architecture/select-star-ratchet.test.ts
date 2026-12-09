@@ -16,7 +16,7 @@ import { sync as globSync } from "fast-glob";
  * Sin holgura, cualquier PR inocente rompía CI. Plan: bajar el tope cada
  * trimestre a `deuda_actual + 10` conforme se migran archivos.
  */
-const DEUDA_CONGELADA = 50;
+const DEUDA_CONGELADA = 49;
 const HOLGURA = 10;
 const MAX_SELECT_STAR = DEUDA_CONGELADA + HOLGURA;
 

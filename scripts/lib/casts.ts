@@ -10,9 +10,10 @@
  *      HIGH → LOW. Opt-out explícito del desarrollador. Sigue siendo visible
  *      en el reporte pero no inflama el conteo principal.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { walk, relPath } from "./walk";
+import { FROZEN_CAST_DEBT } from "./castsBaseline";
 
 export type Severity = "SAFE" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export const WEIGHT: Record<Severity, number> = { SAFE: 0, LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
@@ -43,8 +44,9 @@ function classifySafe(line: string, target: string): Severity | null {
 
 function classifyByTarget(target: string): Severity {
   if (target === "Json") return "LOW";
+  if (target === "never") return "HIGH";
   if (/^(Tables|TablesInsert|TablesUpdate|Database)\b/.test(target)) return "MEDIUM";
-  if (/^[A-Z][A-Za-z0-9_]*\[\]/.test(target)) return "HIGH";
+  if (/^Array</.test(target) || /^[A-Z][A-Za-z0-9_]*\[\]/.test(target)) return "HIGH";
   if (target === "unknown") return "LOW";
   return "MEDIUM";
 }
@@ -62,6 +64,10 @@ export function isTestFile(rel: string): boolean {
   return (
     /(^|\/)__tests__\//.test(rel) ||
     /\.(test|spec)\.tsx?$/.test(rel) ||
+    /_test\.tsx?$/.test(rel) ||
+    /_test_support\.tsx?$/.test(rel) ||
+    /(^|\/)_test_helpers\//.test(rel) ||
+    /(Fixtures|TestHarness|ContractHarness)\.tsx?$/.test(rel) ||
     /(^|\/)src\/test\//.test(rel)
   );
 }
@@ -84,10 +90,29 @@ export function applyDowngrades(
   return s;
 }
 
-export function scanCasts(root: string): CastHit[] {
+export function debtKey(rel: string, target: string): string {
+  const normalized = target.startsWith("Array<") ? "Array<" : target;
+  return `${rel}::${normalized}`;
+}
+
+function collectCastFiles(root: string): string[] {
+  const roots = [join(root, "src"), join(root, "supabase", "functions")];
+  return roots
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => walk(dir, { excludeDirs: ["node_modules"] }))
+    .sort();
+}
+
+export interface ScanCastsOptions {
+  /** Si true, conserva la severidad original sin degradar deuda congelada. */
+  includeFrozen?: boolean;
+}
+
+export function scanCasts(root: string, opts: ScanCastsOptions = {}): CastHit[] {
   const hits: CastHit[] = [];
+  const seenDebt = new Map<string, number>();
   const re = /\bas\s+([A-Za-z_][A-Za-z0-9_<>[\],.\s|&?]*)/g;
-  for (const file of walk(join(root, "src"), { excludeDirs: ["node_modules"] })) {
+  for (const file of collectCastFiles(root)) {
     const rel = relPath(root, file);
     if (rel.includes("integrations/supabase")) continue;
     if (rel.includes("content/changelog")) continue;
@@ -102,16 +127,37 @@ export function scanCasts(root: string): CastHit[] {
       let m: RegExpExecArray | null;
       const lineRe = new RegExp(re.source, "g");
       while ((m = lineRe.exec(line)) !== null) {
-        const target = m[1].split(/[\s,;)\]}]/)[0].trim();
+        const target = m[1].split(/[\s,;)}]|(?<!\[)\]/)[0].trim();
         if (!target) continue;
         const base = classify(line, target);
         const hasSafeCast = hasSafeCastMarker(rawLines, i);
-        const severity = applyDowngrades(base, { isTest, hasSafeCast });
+        let severity = applyDowngrades(base, { isTest, hasSafeCast });
+        if (!opts.includeFrozen && (severity === "HIGH" || severity === "CRITICAL")) {
+          const key = debtKey(rel, target);
+          const used = seenDebt.get(key) ?? 0;
+          if (used < (FROZEN_CAST_DEBT[key] ?? 0)) {
+            seenDebt.set(key, used + 1);
+            severity = "MEDIUM";
+          }
+        }
         hits.push({ file: rel, line: i + 1, snippet: rawLine.trim().slice(0, 200), target, severity });
       }
     });
   }
   return hits;
+}
+
+export function countSafeCastMarkers(root: string): number {
+  let total = 0;
+  for (const file of collectCastFiles(root)) {
+    const rel = relPath(root, file);
+    if (rel.includes("integrations/supabase") || rel.includes("content/changelog")) continue;
+    if (isTestFile(rel)) continue;
+    for (const rawLine of readFileSync(file, "utf8").split("\n")) {
+      if (/\/\/\s*SAFE-CAST:/.test(rawLine)) total += 1;
+    }
+  }
+  return total;
 }
 
 export interface CastsSummary {

@@ -4,19 +4,103 @@ project_id = "eorqadkulqtneqjbsblk"
   max_rows = 10000
 
 [functions]
+  [functions.adjuntar-xml-entrante]
+    verify_jwt = true
+  [functions.auditoria-explicar-hallazgo]
+    verify_jwt = true
+  [functions.auditoria-snapshot-daily]
+    verify_jwt = false
+  [functions.auditoria-weekly-digest]
+    verify_jwt = false
   [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.client-error-log]
+    verify_jwt = false
+  [functions.cxc-estado-cuenta-enviar]
+    verify_jwt = true
+  [functions.cxc-recordatorio-confirmar]
+    verify_jwt = true
+  [functions.cxc-recordatorio-destinatario]
+    verify_jwt = true
+  [functions.cxc-recordatorio-enviar]
+    verify_jwt = true
+  [functions.cxc-recordatorios]
+    verify_jwt = true
+  [functions.demo-access]
+    verify_jwt = false
+  [functions.e2e-provision-multi-tenant]
+    verify_jwt = false
+  [functions.e2e-provision-users]
     verify_jwt = false
   [functions.enviar-cotizacion-email]
     verify_jwt = true
-  [functions.handle-email-events]
+  [functions.enviar-factura-email]
+    verify_jwt = true
+  [functions.enviar-proforma-email]
+    verify_jwt = true
+  [functions.exchange-rates]
     verify_jwt = false
+  [functions.extraer-tarifas-correo]
+    verify_jwt = true
+  [functions.facturapi-cancelar]
+    verify_jwt = true
+  [functions.facturapi-cancelar-nota-credito]
+    verify_jwt = true
+  [functions.facturapi-cancelar-rep]
+    verify_jwt = true
+  [functions.facturapi-consultar]
+    verify_jwt = true
+  [functions.facturapi-consultar-rep]
+    verify_jwt = true
+  [functions.facturapi-descargar]
+    verify_jwt = true
+  [functions.facturapi-descargar-zip]
+    verify_jwt = true
+  [functions.facturapi-emitir]
+    verify_jwt = true
+  [functions.facturapi-emitir-nota-credito]
+    verify_jwt = true
+  [functions.facturapi-emitir-rep]
+    verify_jwt = true
+  [functions.facturapi-enviar-email]
+    verify_jwt = true
+  [functions.facturapi-perfil-fiscal]
+    verify_jwt = true
+  [functions.facturapi-reconciliar-cancelaciones]
+    verify_jwt = false
+  [functions.facturapi-recuperar-claim]
+    verify_jwt = true
+  [functions.facturapi-test-conexion]
+    verify_jwt = true
+  [functions.facturapi-verificar-webhook]
+    verify_jwt = true
   [functions.facturapi-webhook]
     verify_jwt = false
-  [functions.facturapi-perfil-fiscal]
+  [functions.handle-email-events]
+    verify_jwt = false
+  [functions.notificar-respuesta-cotizacion]
+    verify_jwt = true
+  [functions.parse-cfdi-xml]
+    verify_jwt = true
+  [functions.parse-csf]
+    verify_jwt = true
+  [functions.parse-invoice-pdf]
     verify_jwt = true
   [functions.preview-transactional-email]
     verify_jwt = false
+  [functions.rep-retry-nocturno]
+    verify_jwt = false
   [functions.sentry-tunnel]
+    verify_jwt = false
+  [functions.tc-dof-diario]
     verify_jwt = false
   [functions.tracking-public]
     verify_jwt = false
+  [functions.user-management]
+    verify_jwt = true
+  [functions.verificar-sat-lote]
+    verify_jwt = true
+  [functions.verificar-sat-semanal]
+    verify_jwt = false
+  [functions.verificar-uuid-sat]
+    verify_jwt = true

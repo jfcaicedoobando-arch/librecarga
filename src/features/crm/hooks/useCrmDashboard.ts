@@ -25,10 +25,12 @@ export function useCrmDashboardData() {
 /** Conteo de actividades vencidas (no completadas, fecha_programada < ahora) del usuario. */
 export function useActividadesVencidasCount() {
   const { user } = useAuth();
+  const userId = user?.id;
+  const userEmail = user?.email;
   return useQuery({
-    queryKey: queryKeys.crm.actividades.vencidasCount(user?.id),
-    enabled: !!user?.id,
-    queryFn: () => countActividadesVencidas(user!.id, user!.email),
+    queryKey: queryKeys.crm.actividades.vencidasCount(userId),
+    enabled: !!userId,
+    queryFn: () => (userId ? countActividadesVencidas(userId, userEmail) : Promise.resolve(0)),
     staleTime: 60_000,
   });
 }
@@ -36,10 +38,12 @@ export function useActividadesVencidasCount() {
 /** Lista de actividades vencidas (top 5) para banner del dashboard. */
 export function useActividadesVencidasList(limit = 5) {
   const { user } = useAuth();
+  const userId = user?.id;
+  const userEmail = user?.email;
   return useQuery({
-    queryKey: queryKeys.crm.actividades.vencidasList(user?.id, limit),
-    enabled: !!user?.id,
-    queryFn: () => listActividadesVencidas(user!.id, limit, user!.email),
+    queryKey: queryKeys.crm.actividades.vencidasList(userId, limit),
+    enabled: !!userId,
+    queryFn: () => (userId ? listActividadesVencidas(userId, limit, userEmail) : Promise.resolve([])),
     staleTime: 60_000,
   });
 }

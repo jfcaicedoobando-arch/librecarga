@@ -1,9 +1,9 @@
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { wrapEdgeHandler, captureEdgeException } from '../_shared/sentry.ts';
 import { buildCors, handlePreflightStrict } from '../_shared/cors.ts';
 import { enviarEmailPlantilla } from '../_shared/enviarEmailPlantilla.ts';
 import { jsonResponse } from '../_shared/response.ts';
-import { authorizeOrgRole, ROLES_ESCRITURA_PROFORMAS } from '../_shared/auth.ts';
+import { authenticateOrRespond, authorizeOrgRole, ROLES_ESCRITURA_PROFORMAS } from '../_shared/auth.ts';
 import { destinatariosAjenos } from './destinatarios.ts';
 
 const APP_URL = Deno.env.get('APP_PUBLIC_URL') ?? 'https://elogistix.lovable.app';
@@ -206,14 +206,11 @@ Deno.serve(wrapEdgeHandler('enviar-proforma-email', async (req) => {
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anon || !service) return responder({ error: 'Server configuration error' }, 500);
 
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader.toLowerCase().startsWith('bearer ')) return responder({ error: 'Missing authorization' }, 401);
-  const userClient = createClient(url, anon, {
-    global: { headers: { Authorization: authHeader } }, auth: { persistSession: false },
-  });
-  const { data: { user }, error } = await userClient.auth.getUser();
-  if (error || !user) return responder({ error: 'Unauthorized' }, 401);
+  const auth = await authenticateOrRespond(
+    req,
+    (body, status) => responder(status === 401 ? { error: 'Missing authorization' } : body, status),
+  );
+  if (auth instanceof Response) return auth;
 
-  const admin = createClient(url, service, { auth: { persistSession: false } });
-  return procesar(req, admin, user.id, responder);
+  return procesar(req, auth.adminClient, auth.userId, responder);
 }));

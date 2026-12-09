@@ -2,9 +2,9 @@
 // Orquesta el envío de una cotización por correo en 2 pasos: prepare + send.
 // La lógica pesada vive en `handlers.ts`; este archivo solo valida JWT,
 // carga la cotización y enruta a `handlePrepare` o `handleSend`.
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { buildCors, handlePreflightStrict } from '../_shared/cors.ts';
+import { authenticateOrRespond } from '../_shared/auth.ts';
 import { handlePrepare, handleSend } from './handlers.ts';
 import type { AdminClient, Cotizacion } from './sendHelpers.ts';
 
@@ -18,32 +18,7 @@ function makeJson(cors: Record<string, string>) {
 
 type JsonFn = ReturnType<typeof makeJson>;
 
-// Uniones discriminadas explícitas: sin ellas TS infiere `res?: undefined` y
-// el manejador parece poder devolver `undefined`.
-type AuthResult = { res: Response } | { userId: string; userEmail: string };
 type LoadResult = { res: Response } | { cot: Cotizacion };
-
-async function loadEnv(json: JsonFn): Promise<{ url: string; anon: string; service: string } | Response> {
-  const url = Deno.env.get('SUPABASE_URL');
-  const anon = Deno.env.get('SUPABASE_ANON_KEY');
-  const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !anon || !service) return json({ error: 'Server configuration error' }, 500);
-  return { url, anon, service };
-}
-
-async function authenticateRequest(req: Request, url: string, anon: string, json: JsonFn): Promise<AuthResult> {
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader.toLowerCase().startsWith('bearer ')) {
-    return { res: json({ error: 'Missing authorization' }, 401) };
-  }
-  const userClient = createClient(url, anon, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data: userData, error } = await userClient.auth.getUser();
-  if (error || !userData?.user) return { res: json({ error: 'Unauthorized' }, 401) };
-  return { userId: userData.user.id, userEmail: userData.user.email ?? '' };
-}
 
 async function loadCotizacion(
   admin: AdminClient,
@@ -80,13 +55,11 @@ Deno.serve(wrapEdgeHandler("enviar-cotizacion-email", async (req) => {
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const env = await loadEnv(json);
-  if (env instanceof Response) return env;
-
-  const auth = await authenticateRequest(req, env.url, env.anon, json);
-  if ('res' in auth) return auth.res;
-
-  const admin = createClient(env.url, env.service, { auth: { persistSession: false } });
+  const auth = await authenticateOrRespond(req, (data, status) => json(data, status), 'Missing authorization');
+  if (auth instanceof Response) return auth;
+  const admin = auth.adminClient;
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
   let body: Record<string, unknown>;
   try {
@@ -111,11 +84,11 @@ Deno.serve(wrapEdgeHandler("enviar-cotizacion-email", async (req) => {
 
   return handleSend({
     admin,
-    supabaseUrl: env.url,
-    supabaseServiceKey: env.service,
+    supabaseUrl,
+    supabaseServiceKey,
     cot,
     userId: auth.userId,
-    userEmail: auth.userEmail,
+    userEmail: auth.email ?? '',
     body,
     timestamp,
     cors,

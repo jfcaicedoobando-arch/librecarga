@@ -149,8 +149,7 @@ export async function buscarFacturaPorUuidFiscalResultado(
   if (!error) {
     return data && data.length > 0 ? { estado: "existe", factura: data[0] } : { estado: "ninguno" };
   }
-  // SAFE-CAST: el RPC existe en BD; los tipos se regeneran tras la migración.
-  const rpc = await supabase.rpc("buscar_factura_proveedor_por_uuid" as never, { p_uuid: uuid } as never);
+  const rpc = await supabase.rpc("buscar_factura_proveedor_por_uuid", { p_uuid: uuid });
   if (rpc.error) return { estado: "error" };
   const f = rpc.data as FacturaExistentePorUuid | null;
   return f ? { estado: "existe", factura: f } : { estado: "ninguno" };
@@ -168,11 +167,10 @@ export async function buscarFacturaPorUuidFiscal(
 export async function softDeleteFacturaProveedor(id: string, userId: string | null) {
   await run(
     supabase
-      // SAFE-CAST: los tipos se regeneran después de la migración; el RPC ya existe en BD.
-      .rpc("soft_delete_proveedor_factura" as never, {
+      .rpc("soft_delete_proveedor_factura", {
         p_factura_id: id,
-        p_deleted_by: userId,
-      } as never),
+        p_deleted_by: userId ?? undefined,
+      }),
   );
   await registrarActividad({
     modulo: "cxp",

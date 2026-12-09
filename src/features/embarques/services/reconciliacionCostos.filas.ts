@@ -12,6 +12,7 @@ import {
 import { conceptosConAjustesVerificables, esAjustePresupuestario, esFacturaVigente } from "./reconciliacionCostos.ajustes";
 import type { SaldoFacturaReconciliacion } from "./reconciliacionCostos.lecturas";
 import Decimal from "decimal.js";
+import { roundMoney } from "@/lib/financial/financialUtils";
 
 export function calcularDesviacionPct(cotizado: number, real: number): number {
   if (cotizado === 0) return real === 0 ? 0 : real > 0 ? 100 : -100;
@@ -53,8 +54,9 @@ export function convertirMontoVinculo(
   if (origen === destino) return monto;
   const tc = tipoCambioUsd && tipoCambioUsd > 0 ? tipoCambioUsd : null;
   if (!tc) return null;
-  if (origen === "USD" && destino === "MXN") return monto * tc;
-  if (origen === "MXN" && destino === "USD") return monto / tc;
+  if (!Number.isFinite(monto)) return null;
+  if (origen === "USD" && destino === "MXN") return new Decimal(monto).times(tc).toNumber();
+  if (origen === "MXN" && destino === "USD") return new Decimal(monto).div(tc).toNumber();
   return null;
 }
 
@@ -124,13 +126,19 @@ export function buildFilasReconciliacion(
       .filter((f): f is FacturaVinculada => f !== null);
     const comparables = facs.filter((f) => !f.excluida);
     const excluidas = ajuste ? 0 : facs.length - comparables.length;
-    const real = ajuste ? 0 : comparables.reduce((s, f) => s + f.monto, 0);
+    const real = ajuste
+      ? 0
+      : roundMoney(
+          comparables.reduce((s, f) => s.plus(Number.isFinite(f.monto) ? f.monto : 0), new Decimal(0)).toNumber(),
+        );
     const cotizado = Number(c.monto) || 0;
     // Con vínculos sin TC la variación no es interpretable: se reporta 0 y el
     // estatus `no_comparable` indica a las vistas que deben mostrar N/D.
     // P1-A: sin factura la diferencia no existe (N/D), no es ahorro de -100%.
     const sinDato = excluidas > 0 || (!ajuste && comparables.length === 0);
-    const diferencia = sinDato ? 0 : real - cotizado;
+    const diferencia = sinDato
+      ? 0
+      : roundMoney(new Decimal(real).minus(Number.isFinite(cotizado) ? cotizado : 0).toNumber());
     return {
       concepto_costo_id: c.id,
       embarque_id: c.embarque_id,

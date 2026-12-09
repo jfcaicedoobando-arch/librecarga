@@ -43,7 +43,7 @@ function embarquesPortal(clienteIds: string[]) {
 
 export async function fetchPortalResumenEmbarques(clienteIds: string[], hoy: string, hasta: string) {
   const [distribucion, recientes, arribos] = await Promise.all([
-    supabase.rpc("portal_embarques_distribucion" as never, { p_clientes: clienteIds } as never),
+    supabase.rpc("portal_embarques_distribucion", { p_clientes: clienteIds }),
     unwrapOr(embarquesPortal(clienteIds).not("estado", "in", ESTADOS_INACTIVOS)
       .order("created_at", { ascending: false }).order("id").limit(5), []),
     unwrapOr(embarquesPortal(clienteIds).not("estado", "in", ESTADOS_INACTIVOS)

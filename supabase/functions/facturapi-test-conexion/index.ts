@@ -5,11 +5,11 @@
  * Multi-tenant: la key se resuelve por `_shared/facturapiAuth.ts` (vault o env).
  * No expone la key al cliente; sólo devuelve `{ ok, ambiente, facturapi_org_id, nombre }`.
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { handlePreflightStrict } from "../_shared/cors.ts";
 import { basicAuthHeader, FACTURAPI_BASE, resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { makeJson } from "../_shared/response.ts";
-import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 interface Body {
@@ -60,21 +60,13 @@ function buildSupabaseLike(sbAdmin: SupabaseClient, cred: CredRow, ambiente: "sa
   };
 }
 
-async function authorizeRequest(req: Request, url: string, anon: string, organizationId: string) {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return { ok: false as const, status: 401, error: "unauthorized" };
-  const sbUser = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
-  // `getClaims` no existe en el runtime de supabase-js 2.45: se verifica el
-  // token con `getUser`, que sí está disponible en todas las versiones.
-  const { data: userData, error } = await sbUser.auth.getUser(authHeader.replace("Bearer ", ""));
-  const userId = userData?.user?.id;
-  if (error || !userId) return { ok: false as const, status: 401, error: "unauthorized" };
+async function authorizeRequest(req: Request, organizationId: string, json: JsonResponder) {
+  const auth = await authenticateOrRespond(req, json);
+  if (auth instanceof Response) return { ok: false as const, response: auth };
   // FIX C2 (S5-02): probar la API key fiscal exige rol emisor fiscal.
-  const sbAdmin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const allowed = await authorizeOrgRole(sbAdmin, userId, organizationId, ROLES_EMISOR_FISCAL);
-
-  if (!allowed) return { ok: false as const, status: 403, error: "forbidden" };
-  return { ok: true as const };
+  const allowed = await authorizeOrgRole(auth.adminClient, auth.userId, organizationId, ROLES_EMISOR_FISCAL);
+  if (!allowed) return { ok: false as const, response: json({ error: "forbidden" }, 403) };
+  return { ok: true as const, adminClient: auth.adminClient };
 }
 
 async function readFacturapiDetail(res: Response): Promise<unknown> {
@@ -207,20 +199,15 @@ Deno.serve(wrapEdgeHandler("facturapi-test-conexion", async (req) => {
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
   const body = await parseBody(req);
   if (!body) return json({ error: "invalid_body" }, 400);
 
   console.log("[facturapi-test-conexion] start", { org: body.organization_id, ambiente: body.ambiente });
 
-  const auth = await authorizeRequest(req, url, anon, body.organization_id);
-  if (!auth.ok) return json({ error: auth.error }, auth.status);
+  const auth = await authorizeRequest(req, body.organization_id, json);
+  if (!auth.ok) return auth.response;
   console.log("[facturapi-test-conexion] auth-ok");
 
-  const sbAdmin = createClient(url, service);
-  return await runTest(body, sbAdmin, json);
+  return await runTest(body, auth.adminClient, json);
 }));
 

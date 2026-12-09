@@ -2,6 +2,7 @@
  * Cálculos derivados del formulario de "Registrar pago" (extraído de
  * `DialogRegistrarPago` para mantener el componente ≤200 líneas).
  */
+import Decimal from "decimal.js";
 import { formaPagoCobroValida } from "../domain/formaPagoCobro";
 import { tieneSaldoMonetario, TOLERANCIA_SOBREPAGO } from "@/lib/financial/toleranciaPago";
 import { validarFechaPago } from "@/lib/financial/validarFechaPago";
@@ -27,10 +28,14 @@ export function aplicarTcPago(
   tcPago: number | null,
 ): number {
   if (monedaPago === monedaFactura) return monto;
-  if (tcPago === null || !(tcPago > 0)) return 0;
-  return monedaPago === "MXN"
-    ? Math.round((monto / tcPago) * 10000) / 10000
-    : Math.round(monto * tcPago * 10000) / 10000;
+  if (tcPago === null || !(tcPago > 0) || !Number.isFinite(monto) || !Number.isFinite(tcPago)) return 0;
+  return (
+    monedaPago === "MXN"
+      ? new Decimal(monto).div(tcPago)
+      : new Decimal(monto).times(tcPago)
+  )
+    .toDecimalPlaces(4, Decimal.ROUND_HALF_UP)
+    .toNumber();
 }
 
 
@@ -152,8 +157,8 @@ export function tcManualValido(v: string | undefined): number | null | undefined
 
 /** TC que deja el saldo en ceros: pesos ÷ saldo, 4 decimales (redondeo FIX). */
 export function tcCuadreExacto(montoMxn: number, saldo: number): number | null {
-  if (!(montoMxn > 0) || !(saldo > 0)) return null;
-  return Math.round((montoMxn / saldo) * 10000) / 10000;
+  if (!Number.isFinite(montoMxn) || !Number.isFinite(saldo) || !(montoMxn > 0) || !(saldo > 0)) return null;
+  return new Decimal(montoMxn).div(saldo).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toNumber();
 }
 
 function esRespaldo(r: RatesTc | undefined, mp: string, mf: string): boolean {

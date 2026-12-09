@@ -13,27 +13,12 @@
  * El expression es: ?re={RFC_EMISOR}&rr={RFC_RECEPTOR}&tt={TOTAL}&id={UUID}
  * v13.195.0
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { jsonResponse as _jsonResponse } from "../_shared/response.ts";
-import { authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
-import {
-  buildSoapEnvelope,
-  esExpresionInvalida,
-  variantesAIntentar,
-  type AmpersandVariant,
-} from "./expresion.ts";
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const SAT_ENDPOINT = "https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc";
-
-/**
- * R4EF-04: mismo tope que `_shared/satConsulta.ts` (EF-05, 12 s). Sin él, un
- * socket colgado del SAT consumía el wall-clock de la edge (~150 s).
- */
-const SAT_FETCH_TIMEOUT_MS = 12_000;
+import { authenticateOrRespond, authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
+import { consultarSat, normalizarRfc, SAT_FETCH_TIMEOUT_MS } from "../_shared/satConsulta.ts";
 
 /**
  * R4EF-04: timeout del SAT ⇒ 504 dedicado; el resto de errores de red ⇒ 502.
@@ -56,96 +41,6 @@ function respuestaErrorSat(cors: Record<string, string>, e: unknown): Response {
 // Alias local con firma (cors, body, status) para conservar los callsites de este handler.
 const json = (cors: Record<string, string>, body: unknown, status = 200): Response =>
   _jsonResponse(body, status, cors);
-
-/**
- * v13.320.62 — el regex anterior (`<[a-z]:?Estado>`) exigía un prefijo de
- * namespace de exactamente una letra: `<Estado>` o `<ns1:Estado>` no
- * matcheaban y el resultado caía en "Error" sin razón real.
- */
-function parseSatResponse(xml: string): { estado: string; codigo: string } {
-  const estado = /<(?:[\w.-]+:)?Estado>([^<]*)</i.exec(xml)?.[1] ?? "";
-  const codigo = /<(?:[\w.-]+:)?CodigoEstatus>([^<]*)</i.exec(xml)?.[1] ?? "";
-  return { estado: estado.trim(), codigo: codigo.trim() };
-}
-
-type EstatusSat = "Vigente" | "Cancelado" | "No Encontrado" | "No verificable" | "Error";
-
-function mapEstatus(estado: string, codigo: string): EstatusSat {
-  const e = estado.toLowerCase();
-  if (e.includes("vigente")) return "Vigente";
-  if (e.includes("cancelado")) return "Cancelado";
-  if (esExpresionInvalida(codigo, estado)) return "No verificable";
-  if (codigo.includes("N - 202") || /no.*encontrad/i.test(estado)) return "No Encontrado";
-  return "Error";
-}
-
-interface ResultadoSat {
-  estatus: EstatusSat;
-  raw: string;
-}
-
-async function consultarSatVariante(
-  datos: { rfcEmisor: string; rfcReceptor: string; total: number; uuid: string },
-  variant: AmpersandVariant,
-): Promise<ResultadoSat> {
-  const envelope = buildSoapEnvelope(datos, variant);
-  const res = await fetch(SAT_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/xml; charset=utf-8",
-      "SOAPAction": "http://tempuri.org/IConsultaCFDIService/Consulta",
-    },
-    body: envelope,
-    // R4EF-04: AbortSignal.timeout, consistente con el resto de fetches al SAT.
-    signal: AbortSignal.timeout(SAT_FETCH_TIMEOUT_MS),
-  });
-  const xml = await res.text();
-  if (!res.ok) return { estatus: "Error", raw: xml.slice(0, 500) };
-  const { estado, codigo } = parseSatResponse(xml);
-  return { estatus: mapEstatus(estado, codigo), raw: `${codigo} | ${estado}` };
-}
-
-/**
- * v13.322.17 — Cuando algún RFC trae `&` (ej. `AL&0807074L5`) el SAT parte la
- * expresión en el separador equivocado y devuelve 601. Reintentamos con otras
- * codificaciones del ampersand y nos quedamos con la primera respuesta útil.
- */
-async function consultarSat(rfcEmisor: string, rfcReceptor: string, total: number, uuid: string) {
-  const datos = { rfcEmisor, rfcReceptor, total, uuid };
-  const variantes = variantesAIntentar(rfcEmisor, rfcReceptor);
-  let ultimo: ResultadoSat = { estatus: "Error", raw: "" };
-  for (const variant of variantes) {
-    ultimo = await consultarSatVariante(datos, variant);
-    if (ultimo.estatus !== "No verificable") return ultimo;
-  }
-  return ultimo;
-}
-
-
-/**
- * v13.320.62 — Defensa contra datos históricos: RFCs importados de CFDI antes
- * del fix del parser quedaron con entidades XML (`AL&amp;0807074L5`).
- * Normalizamos aquí también para no depender solo del backfill.
- */
-function decodeSafeCodePoint(rawMatch: string, cp: number): string {
-  if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
-    return rawMatch;
-  }
-  return String.fromCodePoint(cp);
-}
-
-function normalizarRfc(raw: string | null | undefined): string {
-  return (raw ?? "")
-    .replace(/&#x([0-9a-f]+);/gi, (m, h) => decodeSafeCodePoint(m, parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (m, d) => decodeSafeCodePoint(m, parseInt(d, 10)))
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, "&")
-    .trim()
-    .toUpperCase();
-}
 
 type Tipo = "cxp" | "cxc" | "cxp_nc";
 
@@ -224,18 +119,6 @@ async function loadNotaCreditoCxp(admin: SupabaseClient, ncId: string): Promise<
   };
 }
 
-async function authenticate(req: Request, cors: Record<string, string>) {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return { error: json(cors, { error: "unauthorized" }, 401) };
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return { error: json(cors, { error: "unauthorized" }, 401) };
-  return { user: data.user };
-}
-
 function parseTipo(raw?: string): Tipo {
   if (raw === "cxc") return "cxc";
   if (raw === "cxp_nc") return "cxp_nc";
@@ -251,29 +134,52 @@ async function parseBody(req: Request, cors: Record<string, string>): Promise<{ 
   return { id: body.factura_id, tipo };
 }
 
+const CFDI_LOADERS: Record<
+  Tipo,
+  (admin: SupabaseClient, id: string) => Promise<{ data: CfdiParaVerificar | null; error: unknown }>
+> = {
+  cxc: loadFacturaCxc,
+  cxp_nc: loadNotaCreditoCxp,
+  cxp: loadFacturaCxp,
+};
+
+const TARGET_TABLES: Record<Tipo, string> = {
+  cxc: "facturas",
+  cxp_nc: "proveedor_notas_credito",
+  cxp: "proveedor_facturas",
+};
+
+async function authorizeSatAccess(
+  cors: Record<string, string>,
+  admin: SupabaseClient,
+  userId: string,
+  orgId: string,
+): Promise<Response | null> {
+  try {
+    const allowed = await authorizeOrgRole(admin, userId, orgId, ROLES_VERIFICACION_SAT);
+    // Uniform 404 avoids a cross-tenant UUID existence oracle (403 vs 404).
+    return allowed ? null : json(cors, { error: "factura_not_found" }, 404);
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("503:")) {
+      return json(cors, { error: "auth_unavailable", message: e.message.slice(4) }, 503);
+    }
+    throw e;
+  }
+}
+
 async function processVerification(
   cors: Record<string, string>,
+  admin: SupabaseClient,
   userId: string,
   id: string,
   tipo: Tipo,
 ): Promise<Response> {
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-
-  let fact: CfdiParaVerificar | null = null;
-  let fErr: unknown = null;
-  if (tipo === "cxc") {
-    ({ data: fact, error: fErr } = await loadFacturaCxc(admin, id));
-  } else if (tipo === "cxp_nc") {
-    ({ data: fact, error: fErr } = await loadNotaCreditoCxp(admin, id));
-  } else {
-    ({ data: fact, error: fErr } = await loadFacturaCxp(admin, id));
-  }
-
+  const { data: fact, error: fErr } = await CFDI_LOADERS[tipo](admin, id);
   if (fErr || !fact) return json(cors, { error: "factura_not_found" }, 404);
   if (!fact.organization_id) return json(cors, { error: "factura_sin_organizacion" }, 422);
-  const allowed = await authorizeOrgRole(admin, userId, fact.organization_id, ROLES_VERIFICACION_SAT);
-  // Uniform 404 avoids a cross-tenant UUID existence oracle (403 vs 404).
-  if (!allowed) return json(cors, { error: "factura_not_found" }, 404);
+
+  const authErr = await authorizeSatAccess(cors, admin, userId, fact.organization_id);
+  if (authErr) return authErr;
   if (!fact.uuid_fiscal) return json(cors, { error: "uuid_fiscal_missing" }, 422);
   if (!fact.rfc_emisor) return json(cors, { error: "rfc_emisor_missing" }, 422);
   if (!fact.rfc_receptor) return json(cors, { error: "rfc_receptor_missing" }, 422);
@@ -285,15 +191,15 @@ async function processVerification(
       fact.rfc_receptor,
       fact.total,
       fact.uuid_fiscal.trim().toUpperCase(),
+      { throwOnTimeout: true },
     );
   } catch (e) {
     await captureEdgeException(e, { fn: "verificar-uuid-sat", extra: { id, tipo } });
     return respuestaErrorSat(cors, e);
   }
 
-  const targetTable = tipo === "cxc" ? "facturas" : tipo === "cxp_nc" ? "proveedor_notas_credito" : "proveedor_facturas";
   const { error: uErr } = await admin
-    .from(targetTable)
+    .from(TARGET_TABLES[tipo])
     .update({
       uuid_verificado: result.estatus === "Vigente",
       uuid_estatus_sat: result.estatus,
@@ -311,11 +217,11 @@ Deno.serve(wrapEdgeHandler("verificar-uuid-sat", async (req) => {
   const cors = buildCors(req);
   if (req.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
 
-  const auth = await authenticate(req, cors);
-  if (auth.error) return auth.error;
+  const auth = await authenticateOrRespond(req, (body, status) => json(cors, body, status));
+  if (auth instanceof Response) return auth;
 
   const parsed = await parseBody(req, cors);
   if (parsed.error) return parsed.error;
 
-  return processVerification(cors, auth.user!.id, parsed.id!, parsed.tipo!);
+  return processVerification(cors, auth.adminClient, auth.userId, parsed.id!, parsed.tipo!);
 }));

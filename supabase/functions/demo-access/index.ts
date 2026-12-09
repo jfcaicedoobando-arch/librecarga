@@ -1,12 +1,10 @@
 // Disabled release: no trusted availability provider or credentials are wired here.
 // OPTIONS and public CORS remain unchanged; no request can enable provisioning.
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
-import { initSentryEdge, captureEdgeException } from "../_shared/sentry.ts";
+import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { createDemoAccessHandler } from "./handler.ts";
 
-initSentryEdge("demo-access");
-
-Deno.serve(createDemoAccessHandler({
+Deno.serve(wrapEdgeHandler("demo-access", createDemoAccessHandler({
   createAdminClient: () => createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -20,4 +18,4 @@ Deno.serve(createDemoAccessHandler({
   captureException: (error, context) => captureEdgeException(error, context),
   // Deliberately omit availabilityProvider and credentials. Any future wiring
   // requires separate review; this release always returns 503 without secrets.
-}));
+})));

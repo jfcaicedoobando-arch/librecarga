@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { toDbJson } from "@/lib/supabase/cast";
 import { recargosParaRpc } from "./mutations";
 import type { TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import { payloadTarifaMultimodo, type TarifaMultimodoForm } from "@/features/costeo/domain/tarifaMultimodo";
@@ -7,7 +8,7 @@ import { payloadTarifaMultimodo, type TarifaMultimodoForm } from "@/features/cos
 export async function crearTarifaMultimodo(organizationId: string, form: TarifaMultimodoForm, recargos: TarifaRecargoInput[] = []): Promise<void> {
   const { error } = await supabase.rpc("crear_tarifa_con_recargos_rpc", {
     p_organization_id: organizationId,
-    p_tarifa: payloadTarifaMultimodo(form) as never, // SAFE-CAST: jsonb validado en servidor.
+    p_tarifa: toDbJson(payloadTarifaMultimodo(form)),
     p_recargos: recargosParaRpc(recargos),
   });
   if (error) {

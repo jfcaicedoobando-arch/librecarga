@@ -2,9 +2,6 @@
  * Servicio de versiones y duplicación de cotizaciones — aísla el I/O contra
  * Supabase para cumplir la jerarquía Pages → Hooks → Services → Lib.
  * (Extraído de `hooks/useCotizacionVersiones.ts` en v13.297.4.)
- *
- * Las llamadas usan `as never` porque la RPC `duplicar_cotizacion` y la tabla
- * `cotizacion_versiones` aún no están reflejadas en los tipos generados.
  */
 import { supabase } from "@/integrations/supabase/client";
 import { registrarActividad } from "@/services/bitacora/registrar";
@@ -23,14 +20,12 @@ export interface CotizacionVersionRow {
 }
 
 export async function duplicarCotizacionRpc(cotizacionId: string): Promise<string> {
-  // SAFE-CAST: RPC registrada en BD pero aún no incluida en los tipos generados.
   const { data, error } = await supabase.rpc(
-    "duplicar_cotizacion" as never,
-    { p_id: cotizacionId } as never,
+    "duplicar_cotizacion",
+    { p_id: cotizacionId },
   );
   if (error) throw new Error(error.message);
-  // SAFE-CAST: la RPC devuelve el uuid de la nueva cotización.
-  const nuevaId = data as unknown as string;
+  const nuevaId = data;
   await registrarActividad({
     modulo: "cotizaciones",
     accion: "Duplicó cotización (nueva versión)",
@@ -42,8 +37,7 @@ export async function duplicarCotizacionRpc(cotizacionId: string): Promise<strin
 
 export async function fetchVersiones(cotizacionId: string): Promise<CotizacionVersionRow[]> {
   const { data, error } = await supabase
-    // SAFE-CAST: tabla nueva; tipos aún no incluidos hasta regeneración.
-    .from("cotizacion_versiones" as never)
+    .from("cotizacion_versiones")
     .select(
       "id, cotizacion_id, organization_id, version_num, folio, estado_al_snapshot, snapshot, costos_snapshot, created_by, created_at",
     )

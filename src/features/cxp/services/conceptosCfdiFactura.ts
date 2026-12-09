@@ -8,6 +8,7 @@
  * distintas con `concepto_costo_id` poblado.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { toDbJson } from "@/lib/supabase/cast";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import type { CfdiConceptoParsed } from "./parseCfdi.types";
 import {
@@ -46,9 +47,9 @@ export async function insertarConceptosCfdi(
 
 
   const { error } = params.idempotente
-    ? await supabase.rpc("completar_conceptos_captura_proveedor" as never, {
-        p_factura: facturaId, p_org: organizationId, p_conceptos: rows,
-      } as never)
+    ? await supabase.rpc("completar_conceptos_captura_proveedor", {
+        p_factura: facturaId, p_org: organizationId, p_conceptos: toDbJson(rows),
+      })
     : await supabase.from("proveedor_facturas_conceptos").insert(rows);
   if (error) throw error;
   await registrarActividad({

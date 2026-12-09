@@ -78,14 +78,24 @@ export function useFlujoProyectado(dias = 90) {
   });
 
   const data = useMemo(() => {
-    if (claveTc === null || ![cobranzaQ.data, cxpQ.data, cuentasQ.data, liquidacionesQ.data].every(Array.isArray)) {
+    const cuentas = cuentasQ.data;
+    const cobranza = cobranzaQ.data;
+    const cxp = cxpQ.data;
+    const liquidaciones = liquidacionesQ.data;
+    if (
+      claveTc === null ||
+      !Array.isArray(cuentas) ||
+      !Array.isArray(cobranza) ||
+      !Array.isArray(cxp) ||
+      !Array.isArray(liquidaciones)
+    ) {
       return undefined;
     }
     return calcularFlujoProyectado({
-      cuentas: cuentasQ.data!,
-      cobranza: cobranzaQ.data!,
-      cxp: cxpQ.data!,
-      liquidaciones: liquidacionesQ.data!,
+      cuentas,
+      cobranza,
+      cxp,
+      liquidaciones,
       dias,
       hoy: new Date(`${diaNegocio}T00:00:00`),
       tipoCambioUsd: usdReal,

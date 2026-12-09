@@ -4,7 +4,8 @@
  */
 import { lazy } from "react";
 import { Route, Navigate } from "react-router";
-import SinAcceso from "@/features/auth/routes/SinAcceso";
+
+const SinAcceso = lazy(() => import("@/features/auth/routes/SinAcceso"));
 
 const AyudaPublicShell = lazy(() => import("@/features/dashboard/components/AyudaPublicShell").then(
   ({ AyudaPublicShell }) => ({ default: AyudaPublicShell }),

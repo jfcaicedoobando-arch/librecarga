@@ -1,7 +1,6 @@
 import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { RouteToastCleanup } from "@/components/shared/RouteToastCleanup";
-import { ErrorDetailsDialog } from "@/components/ui/ErrorDetailsDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { BrowserRouter } from "react-router";
@@ -9,13 +8,41 @@ import { NuqsAdapter } from "nuqs/adapters/react-router/v8";
 import RouteLoadingFallback from "./components/layout/RouteLoadingFallback";
 import { RouteScrollReset } from "./components/layout/RouteScrollReset";
 import { BreadcrumbProvider } from "./lib/contexts/BreadcrumbContext";
+import { useAuth } from "./lib/contexts/AuthContext";
 
 import { AppRoutes } from "./routes";
-import { PrecargaRutasFrecuentes } from "./routes/PrecargaRutasFrecuentes";
-import { DemoModeBanner } from "@/features/marketing/components/DemoModeBanner";
-import { useRadixPointerEventsRescue } from "@/hooks/shared";
+import { useRadixPointerEventsRescue } from "@/lib/ui/useRadixPointerEventsRescue";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { useSyncSentryErrorContext } from "@/lib/observability/hooks/useSyncSentryErrorContext";
+
+const ErrorDetailsDialog = lazy(() =>
+  import("@/components/ui/ErrorDetailsDialog").then((m) => ({
+    default: m.ErrorDetailsDialog,
+  })),
+);
+
+const DemoModeBanner = lazy(() =>
+  import("@/features/marketing/components/DemoModeBanner").then((m) => ({
+    default: m.DemoModeBanner,
+  })),
+);
+
+const PrecargaRutasFrecuentes = lazy(() =>
+  import("./routes/PrecargaRutasFrecuentes").then((m) => ({
+    default: m.PrecargaRutasFrecuentes,
+  })),
+);
+
+const AuthenticatedShellExtras = () => {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <Suspense fallback={null}>
+      <PrecargaRutasFrecuentes />
+      <DemoModeBanner />
+    </Suspense>
+  );
+};
 
 // 13.275.0 — Devtools de TanStack Query sólo en dev (lazy → 0 KB en prod).
 // 13.823.71 — Los devtools leen `navigator.language` al evaluar su módulo y
@@ -55,15 +82,16 @@ const App = () => {
   <ErrorBoundary>
     <TooltipProvider>
       <Toaster />
-      <ErrorDetailsDialog />
+      <Suspense fallback={null}>
+        <ErrorDetailsDialog />
+      </Suspense>
       <BrowserRouter>
-        <PrecargaRutasFrecuentes />
+        <AuthenticatedShellExtras />
         <RouteToastCleanup />
         <RouteScrollReset />
         <NuqsAdapter>
           <BreadcrumbProvider>
             <SentryErrorContextSync />
-            <DemoModeBanner />
             <Suspense fallback={<RouteLoadingFallback />}>
               <AppRoutes />
             </Suspense>
