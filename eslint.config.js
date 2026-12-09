@@ -244,6 +244,7 @@ const policyRules = Object.fromEntries([
   ["design-system", "no-restricted-imports"],
   ["direct-sonner", "no-restricted-imports"],
   ["legacy-state", "no-restricted-imports"],
+  ["services-no-ui", "no-restricted-imports"],
   ["spacing", "no-restricted-syntax"],
   ["input-label", "no-restricted-syntax"],
 ].map(([name, rule]) => [name, builtinRules.get(rule)]));
@@ -1046,6 +1047,31 @@ export default tseslint.config(
         { name: "@/features/cxp/services/pagoProveedorMovimiento", importNames: ["crearMovimientoBancarioPago", "eliminarMovimientoBancarioPago"],
           message: "Use the atomic supplier payment command; separate bank writes are retired." },
       ] }],
+    },
+  },
+  {
+    // Ola 2B — La capa `services/` es pura respecto a UI feedback/toasts.
+    // Los avisos al usuario viven en `hooks/` o componentes llamadores.
+    name: "services-no-ui",
+    files: ["src/services/**/*.{ts,tsx}", "src/features/**/services/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    rules: {
+      "architecture/services-no-ui": ["error", {
+        paths: [
+          {
+            name: "@/lib/ui/appFeedback",
+            message: "services/ no puede importar feedback de UI (@/lib/ui/appFeedback). Mueve la orquestación de avisos a hooks/.",
+          },
+          {
+            name: "sonner",
+            message: "services/ no puede importar `sonner`. Mueve la orquestación de toasts a hooks/.",
+          },
+          {
+            name: "@/components/ui/use-toast",
+            message: "services/ no puede importar `@/components/ui/use-toast`. Mueve la orquestación de toasts a hooks/.",
+          },
+        ],
+      }],
     },
   },
 );

@@ -10,8 +10,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, basename } from "node:path";
+import { relPath } from "../../../scripts/lib/walk";
 
-const FEATURES_DIR = join(process.cwd(), "src", "features");
+const ROOT = process.cwd();
+const FEATURES_DIR = join(ROOT, "src", "features");
+const ROUTES_DIR = join(ROOT, "src", "routes");
 /** Baseline de llamadas inline permitidas. Sólo puede bajar, nunca subir. */
 const BASELINE_INLINE = 0;
 
@@ -24,6 +27,10 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+function isTestFile(path: string): boolean {
+  return path.includes("__tests__") || /\.(test|spec)\.tsx?$/.test(path);
+}
+
 function componentFiles(): string[] {
   const archivos: string[] = [];
   for (const feature of readdirSync(FEATURES_DIR)) {
@@ -31,7 +38,17 @@ function componentFiles(): string[] {
     if (!existsSync(dir) || !statSync(dir).isDirectory()) continue;
     archivos.push(...walk(dir));
   }
-  return archivos.filter((f) => !f.includes("__tests__"));
+  return archivos.filter((f) => !isTestFile(f));
+}
+
+function routeFiles(): string[] {
+  const archivos: string[] = existsSync(ROUTES_DIR) ? walk(ROUTES_DIR) : [];
+  for (const feature of readdirSync(FEATURES_DIR)) {
+    const dir = join(FEATURES_DIR, feature, "routes");
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) continue;
+    archivos.push(...walk(dir));
+  }
+  return archivos.filter((f) => !isTestFile(f));
 }
 
 describe("arquitectura · lógica de datos fuera de components/", () => {
@@ -79,6 +96,20 @@ describe("arquitectura · lógica de datos fuera de components/", () => {
     expect(
       infractores,
       "La coordinación de datos vive en src/features/compras/hooks/*Controller.ts",
+    ).toEqual([]);
+  });
+
+  it("ninguna ruta en src/routes/** o src/features/*/routes/** usa useQuery/useMutation/useInfiniteQuery inline", () => {
+    const infractores: string[] = [];
+    for (const file of routeFiles()) {
+      const src = readFileSync(file, "utf8");
+      if (/\buse(Query|Mutation|InfiniteQuery)\b/.test(src)) {
+        infractores.push(relPath(ROOT, file));
+      }
+    }
+    expect(
+      infractores,
+      "Extrae la lógica de datos de rutas y _sections/ a hooks/ del feature",
     ).toEqual([]);
   });
 });

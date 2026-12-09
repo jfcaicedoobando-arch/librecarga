@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-// Primera carga de /login tras separar layouts y Sentry: 76 archivos, 343 KiB.
+// Primera carga de /login tras Ola 2A: 306.4 KiB gzip (antes 343 KiB).
+// Presupuesto ajustado a 330 KiB para fijar la mejora con margen operativo.
 const MAX_FILES = 82;
-const MAX_BYTES = 365 * 1024;
+const MAX_BYTES = 330 * 1024;
 const dist = process.argv[2] ?? "dist";
 const manifest = JSON.parse(readFileSync(join(dist, ".vite", "manifest.json"), "utf8"));
 const pending = ["index.html", "src/features/auth/routes/Login.tsx"];

@@ -11,13 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
-import { useQueryClient } from "@tanstack/react-query";
-import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
-import {
-  actualizarEstadoClienteProforma,
-  type RespuestaCliente,
-} from "@/features/proformas/services/respuestaCliente";
-import { queryKeys } from "@/lib/query";
+import type { RespuestaCliente } from "@/features/proformas/services/respuestaCliente";
+import { useResponderProformaManual } from "@/features/proformas/hooks/useResponderProformaManual";
 
 interface Props {
   open: boolean;
@@ -34,55 +29,30 @@ export function RespuestaClienteManualDialog({
   numero,
   modo,
 }: Props) {
-  const qc = useQueryClient();
   const [motivo, setMotivo] = useState("");
-  const [loading, setLoading] = useState(false);
   const [intentoRechazar, setIntentoRechazar] = useState(false);
   const motivoRef = useRef<HTMLTextAreaElement>(null);
+  const responder = useResponderProformaManual();
 
   const esAceptar = modo === "aceptada";
+  const loading = responder.isPending;
   const motivoInvalido = !esAceptar && intentoRechazar && !motivo.trim();
 
-  async function handleConfirmar() {
+  function handleConfirmar() {
     if (!esAceptar && !motivo.trim()) {
       setIntentoRechazar(true);
       motivoRef.current?.focus();
       return;
     }
-    setLoading(true);
-    try {
-      await actualizarEstadoClienteProforma(proformaId, modo, motivo);
-      notifySuccess(undefined, {
-        title: esAceptar
-          ? `Proforma ${numero} marcada como aceptada`
-          : `Proforma ${numero} marcada como rechazada`,
-      });
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: queryKeys.proformas.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() }),
-        qc.invalidateQueries({ queryKey: queryKeys.embarques.fullRoot }),
-        qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() }),
-      ]);
-      onOpenChange(false);
-      setMotivo("");
-    } catch (e) {
-      const msg = (e as Error)?.message ?? "";
-      if (/no tienes permisos|permission denied|not authorized|forbidden|acceso denegado/i.test(msg)) {
-        notifyWarning(undefined, {
-          title: "Acción no permitida",
-          description: msg,
-        });
-      } else {
-        notifyError(undefined, {
-          title: "Error al actualizar",
-          description: msg,
-          error: e,
-          method: "PROFORMAS_RESPUESTA_MANUAL",
-        });
-      }
-    } finally {
-      setLoading(false);
-    }
+    responder.mutate(
+      { proformaId, numero, modo, motivo },
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          setMotivo("");
+        },
+      },
+    );
   }
 
   const footer = (

@@ -40,16 +40,19 @@ describe("handleSubmitError · constraint de folio duplicado", () => {
 
   it("prioriza el duplicado de UUID fiscal sobre el de folio", async () => {
     buscarCfdiDuplicado.mockResolvedValue({ estado: "existe", factura: { id: "f-1" } });
+    const onVerFactura = vi.fn();
 
     await handleSubmitError({
       code: "23505",
       message: 'duplicate key value violates unique constraint "proveedor_facturas_uuid_fiscal_uq"',
       constraint: "proveedor_facturas_uuid_fiscal_uq",
-    }, "UUID-1");
+    }, "UUID-1", onVerFactura);
 
     const [, opts] = notifyError.mock.calls[0];
     expect(opts.title).toBe("Este CFDI ya está capturado");
     expect(buscarCfdiDuplicado).toHaveBeenCalledWith("UUID-1");
+    opts.action.onClick();
+    expect(onVerFactura).toHaveBeenCalledWith("f-1");
   });
 
   it("no deja pasar el mensaje crudo cuando el 23505 es de otra llave", async () => {

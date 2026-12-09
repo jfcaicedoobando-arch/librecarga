@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { descargarEstadoCuentaPdf } from "../estadoCuentaDescargas";
+import { descargarEstadoCuentaPdf } from "../../hooks/estadoCuentaDescargas";
 
 const h = vi.hoisted(() => ({ descargarPdf: vi.fn(), notifySuccess: vi.fn() }));
 vi.mock("@/pdf/render/descargarPdf", () => ({ descargarPdf: h.descargarPdf }));

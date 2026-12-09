@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { createWrapper } from "@/test/utils/queryWrapper";
 const m = vi.hoisted(() => ({ duplicate: vi.fn(), navigate: vi.fn(), write: vi.fn(), cancel: vi.fn(), lookup: vi.fn() }));
 vi.mock("react-router", () => ({ useNavigate: () => m.navigate }));
 vi.mock("@/features/facturacion/services/facturapi", () => ({ duplicarFacturaParaSustitucion: m.duplicate }));
@@ -20,9 +21,9 @@ describe("Independent review: late substitution must not reopen timbrado", () =>
     let resolve!: (id: string) => void;
     m.duplicate.mockReturnValue(new Promise<string>((r) => { resolve = r; }));
     const close = vi.fn();
-    const { unmount } = render(<DialogSustituirFactura facturaId="invoice-a" numero="A" uuidOriginal="uuid-a" open onOpenChange={close} />);
+    const { unmount } = render(<DialogSustituirFactura facturaId="invoice-a" numero="A" uuidOriginal="uuid-a" open onOpenChange={close} />, { wrapper: createWrapper() });
     fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" }));
-    expect(m.duplicate).toHaveBeenCalledWith("invoice-a");
+    await waitFor(() => expect(m.duplicate).toHaveBeenCalledWith("invoice-a"));
     unmount();
     await act(async () => { resolve("substitute-a"); await Promise.resolve(); });
     expect(m.navigate).not.toHaveBeenCalled();
@@ -36,8 +37,9 @@ describe("sustitución: el resultado pertenece a su apertura", () => {
     m.duplicate.mockReturnValueOnce(new Promise<string>((r) => { resolve = r; }));
     const close = vi.fn();
     const props = { facturaId: "invoice-a", numero: "A", uuidOriginal: "uuid-a", open: true, onOpenChange: close };
-    const { rerender } = render(<DialogSustituirFactura {...props} />);
+    const { rerender } = render(<DialogSustituirFactura {...props} />, { wrapper: createWrapper() });
     fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" }));
+    await waitFor(() => expect(m.duplicate).toHaveBeenCalledWith("invoice-a"));
     rerender(<DialogSustituirFactura {...props} facturaId={cambio === "A-B-A" ? "invoice-b" : "invoice-a"} open={cambio === "A-B-A"} />);
     rerender(<DialogSustituirFactura {...props} />);
     await act(async () => { resolve("substitute-a"); await Promise.resolve(); });
@@ -49,7 +51,7 @@ describe("sustitución: el resultado pertenece a su apertura", () => {
     let resolve!: (value: { id: string }[]) => void;
     m.lookup.mockReturnValueOnce(new Promise<{ id: string }[]>((r) => { resolve = r; }));
     const close = vi.fn();
-    const { unmount } = render(<DialogSustituirFactura facturaId="invoice-a" open uuidOriginal="uuid-a" onOpenChange={close} />);
+    const { unmount } = render(<DialogSustituirFactura facturaId="invoice-a" open uuidOriginal="uuid-a" onOpenChange={close} />, { wrapper: createWrapper() });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" })); await Promise.resolve(); });
     expect(m.lookup).toHaveBeenCalledWith("invoice-a");
     unmount();
@@ -59,15 +61,17 @@ describe("sustitución: el resultado pertenece a su apertura", () => {
   it("rechazo tardío tras desmontar no inicia un lookup nuevo", async () => {
     let reject!: (error: Error) => void;
     m.duplicate.mockReturnValueOnce(new Promise<string>((_, r) => { reject = r; }));
-    const { unmount } = render(<DialogSustituirFactura facturaId="invoice-a" open uuidOriginal="uuid-a" onOpenChange={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" })); unmount();
+    const { unmount } = render(<DialogSustituirFactura facturaId="invoice-a" open uuidOriginal="uuid-a" onOpenChange={vi.fn()} />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" }));
+    await waitFor(() => expect(m.duplicate).toHaveBeenCalledWith("invoice-a"));
+    unmount();
     await act(async () => { reject(new Error("factura_ya_sustituida")); await Promise.resolve(); });
     expect(m.lookup).not.toHaveBeenCalled(); expect(m.navigate).not.toHaveBeenCalled();
   });
   it("contexto vigente conserva duplicación y autoacción", async () => {
     m.duplicate.mockResolvedValueOnce("substitute-a");
     const close = vi.fn();
-    render(<DialogSustituirFactura facturaId="invoice-a" open uuidOriginal="uuid-a" onOpenChange={close} />);
+    render(<DialogSustituirFactura facturaId="invoice-a" open uuidOriginal="uuid-a" onOpenChange={close} />, { wrapper: createWrapper() });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Crear borrador y continuar" })); await Promise.resolve(); });
     expect(m.write).toHaveBeenCalledWith("invoice-a", "substitute-a");
     expect(m.navigate).toHaveBeenCalledWith("/facturacion/substitute-a?accion=timbrar");

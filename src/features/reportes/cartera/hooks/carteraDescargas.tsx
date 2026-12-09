@@ -5,11 +5,11 @@
  */
 import { todayLocalISO } from "@/lib/date/today";
 import { descargarBlob } from "@/lib/downloadBlob";
-import { prepararDocumentoCartera, proyectarBloquesCartera, type BloqueCartera } from "./carteraDocumento";
-export type { BloqueCartera } from "./carteraDocumento";
-import { assertCarteraScopeCurrent, type CarteraDataScope } from "./carteraSnapshot";
+import { prepararDocumentoCartera, proyectarBloquesCartera, type BloqueCartera } from "../services/carteraDocumento";
+export type { BloqueCartera } from "../services/carteraDocumento";
+import { assertCarteraScopeCurrent, type CarteraDataScope } from "../services/carteraSnapshot";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
-import { carteraACsv, nombreArchivoCartera } from "./carteraExport";
+import { carteraACsv, nombreArchivoCartera } from "../services/carteraExport";
 
 function assertCorteActual(fechaCorte: string, revisionCorte?: number): void {
   if (!revisionCorte && fechaCorte !== todayLocalISO()) {
@@ -92,4 +92,3 @@ export async function descargarCarteraPdf(
     });
   }
 }
-

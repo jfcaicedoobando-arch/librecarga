@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { descargarCarteraCsv, descargarCarteraPdf } from "../carteraDescargas";
+import { descargarCarteraCsv, descargarCarteraPdf } from "../../hooks/carteraDescargas";
 import { construirFilasCartera, totalCartera, totalesPorBucket } from "../../domain/agingCartera";
 import { captureAuthDataScope, syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";

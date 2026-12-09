@@ -40,6 +40,7 @@ export interface BuildSubmitDeps {
   setFolioError: () => void;
   onSuccess: (facturaId?: string | null) => void;
   onPendiente?: (resultado: CapturaPendiente) => void;
+  onVerFactura?: (id: string) => void;
   confirmarAjustes?: ResolverAjustes;
 }
 
@@ -81,6 +82,7 @@ export function crearSubmit(deps: BuildSubmitDeps): () => Promise<void> {
       embarqueOrigenId,
       crearMutateAsync,
       setFolioError,
+      onVerFactura: deps.onVerFactura,
       confirmarAjustes: deps.confirmarAjustes,
     });
     if (res.pendiente) deps.onPendiente?.(res.pendiente);

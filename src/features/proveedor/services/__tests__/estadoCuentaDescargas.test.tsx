@@ -24,7 +24,7 @@ import {
   descargarEstadoCuentaCsv,
   descargarEstadoCuentaPdf,
   type DatosEstadoCuenta,
-} from "@/features/proveedor/services/estadoCuentaDescargas";
+} from "@/features/proveedor/hooks/estadoCuentaDescargas";
 import type { MovimientoConSaldo } from "@/features/proveedor/domain/movimientosProveedor";
 
 const movimiento: MovimientoConSaldo = {

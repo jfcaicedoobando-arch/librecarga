@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/formatters";
 import { useCarteraPdfExport } from "../hooks/useCarteraPdfExport";
 import { finDeMes, useCorteCxc } from "../hooks/useCortesCxc";
 import { construirFilasCartera, leyendaTcCorte, totalCartera, totalesPorBucket } from "../domain/agingCartera";
-import { descargarCarteraCsv } from "../services/carteraDescargas";
+import { descargarCarteraCsv } from "../hooks/carteraDescargas";
 import { CarteraBloque } from "./CarteraBloque";
 
 export function CarteraCxcHistorica() {

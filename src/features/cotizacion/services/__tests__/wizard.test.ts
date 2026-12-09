@@ -128,6 +128,21 @@ describe("savePaso1", () => {
     });
     expect(uploadFileMock).not.toHaveBeenCalled();
   });
+
+  it("si falla la subida del MSDS tras crear la cotización, conserva el id y delega el aviso a onMsdsError", async () => {
+    const msdsErr = new Error("storage offline");
+    uploadFileMock.mockRejectedValueOnce(msdsErr);
+    const onMsdsError = vi.fn();
+    const file = new File(["x"], "ficha.pdf", { type: "application/pdf" });
+    const id = await savePaso1({
+      form: makeForm({ tipoCarga: "Mercancía Peligrosa" }),
+      msdsFile: file, cotizacionId: null,
+      buildPaso1Data: () => ({}), mutations: muts,
+      onMsdsError,
+    });
+    expect(id).toBe("cot1");
+    expect(onMsdsError).toHaveBeenCalledExactlyOnceWith(msdsErr);
+  });
 });
 
 describe("savePaso2", () => {

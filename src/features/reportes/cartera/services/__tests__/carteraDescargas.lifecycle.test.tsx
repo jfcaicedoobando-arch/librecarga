@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
-import { descargarCarteraPdf } from "../carteraDescargas";
+import { descargarCarteraPdf } from "../../hooks/carteraDescargas";
 
 const mocks = vi.hoisted(() => ({ pdf: vi.fn(), render: vi.fn(), download: vi.fn(), issuer: vi.fn(), error: vi.fn(), success: vi.fn() }));
 vi.mock("@/features/facturacion/services", () => ({ fetchCobranza: vi.fn(), fetchCobranzaKpis: vi.fn() }));

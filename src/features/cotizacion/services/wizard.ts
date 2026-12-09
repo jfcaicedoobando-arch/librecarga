@@ -6,7 +6,6 @@
  * deliberada para reutilizar el wizard tanto en NuevaCotizacion como en EditarCotizacion.
  */
 import { uploadFile } from "@/services/storage/index";
-import { notifyWarning } from "@/lib/ui/appFeedback";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import type { CreateCotizacionInput } from "@/features/cotizacion/types";
 import type { CostoCotizacion } from "@/features/cotizacion/types";
@@ -39,8 +38,9 @@ export async function savePaso1(opts: {
   cotizacionId: string | null;
   buildPaso1Data: () => Record<string, unknown>;
   mutations: Pick<Mutations, "crearCotizacion" | "updateCotizacion">;
+  onMsdsError?: (error: unknown) => void;
 }): Promise<string> {
-  const { form, msdsFile, cotizacionId, buildPaso1Data, mutations } = opts;
+  const { form, msdsFile, cotizacionId, buildPaso1Data, mutations, onMsdsError } = opts;
   const v = form.getValues();
 
   const hayMsds = v.tipoCarga === "Mercancía Peligrosa" && !!msdsFile;
@@ -82,12 +82,8 @@ export async function savePaso1(opts: {
         id: cotizacion.id,
         data: { msds_archivo: msdsArchivo },
       });
-    } catch {
-      notifyWarning(undefined, {
-        title: "La cotización se guardó, pero el documento de seguridad no se adjuntó",
-        description:
-          "Vuelve a cargar la hoja de seguridad (MSDS) en el paso 1 y guarda otra vez. No vuelvas a crear la cotización.",
-      });
+    } catch (error) {
+      onMsdsError?.(error);
     }
   }
   return cotizacion.id;

@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import ReportesCartera from "../ReportesCartera";
 const m = vi.hoisted(() => ({ hook: vi.fn(), pdf: vi.fn(), csv: vi.fn() }));
 vi.mock("../../hooks/useCarteraAging", () => ({ useCarteraAging: m.hook }));
-vi.mock("../../services/carteraDescargas", () => ({ descargarCarteraPdf: m.pdf, descargarCarteraCsv: m.csv }));
+vi.mock("../../hooks/carteraDescargas", () => ({ descargarCarteraPdf: m.pdf, descargarCarteraCsv: m.csv }));
 vi.mock("@/hooks/shared", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/components/shared/PageHeader", () => ({ PageHeader: ({ actions }: { actions: ReactNode }) => <>{actions}</> }));
 vi.mock("@/components/shared/PageContainer", () => ({ PageContainer: ({ children }: { children: ReactNode }) => <>{children}</> }));

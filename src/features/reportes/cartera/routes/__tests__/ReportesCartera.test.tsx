@@ -11,7 +11,7 @@ vi.mock("../../hooks/useCortesCxc", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../hooks/useCortesCxc")>(),
   useCorteCxc: mocks.corte,
 }));
-vi.mock("../../services/carteraDescargas", () => ({ descargarCarteraPdf: mocks.pdf, descargarCarteraCsv: mocks.csv }));
+vi.mock("../../hooks/carteraDescargas", () => ({ descargarCarteraPdf: mocks.pdf, descargarCarteraCsv: mocks.csv }));
 vi.mock("@/hooks/shared/useDiaNegocio", () => ({ useDiaNegocio: () => "2026-09-30" }));
 
 const filas = construirFilasCartera([{

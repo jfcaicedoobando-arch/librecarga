@@ -25,30 +25,29 @@ import { prevalidarVinculosCosto } from "@/features/cxp/services/prevalidarVincu
 import type { VincularSafeResult } from "./useNuevaFacturaProveedorForm.sideEffects";
 import type { VinculoFacturaAtomico } from "@/features/cxp/services/proveedorFacturas.crud";
 
-function accionVerFactura(id: string, label = "Ver factura") {
-  return {
-    label,
-    onClick: () => { window.location.assign(`/compras/facturas/${id}`); },
-  };
+function accionVerFactura(id: string, onVerFactura?: (id: string) => void, label = "Ver factura") {
+  return onVerFactura ? { label, onClick: () => onVerFactura(id) } : undefined;
 }
 
-function notificarCfdiDuplicado(f: FacturaExistentePorUuid, method: string, sufijo: string) {
+function notificarCfdiDuplicado(
+  f: FacturaExistentePorUuid, method: string, sufijo: string, onVerFactura?: (id: string) => void,
+) {
   notifyError(undefined, {
     title: "Este CFDI ya está capturado",
     description: `Ya existe como ${describirFacturaExistente(f)}. ${sufijo}`,
     method,
-    action: accionVerFactura(f.id),
+    action: accionVerFactura(f.id, onVerFactura),
   });
 }
 
-export async function handleSubmitError(e: unknown, uuidFiscal?: string | null) {
+export async function handleSubmitError(e: unknown, uuidFiscal?: string | null, onVerFactura?: (id: string) => void) {
   const err = e as { message?: string; code?: string; details?: string; constraint?: string };
   const blob = `${err.message ?? ""} ${err.details ?? ""} ${err.constraint ?? ""}`.toLowerCase();
   if (err.code === "23505" && /uuid_fiscal/.test(blob)) {
     const r = await buscarCfdiDuplicado(uuidFiscal);
     if (r.estado === "existe") {
       notificarCfdiDuplicado(r.factura, "FEATURES_CXP_HOOKS_USENUEVAFACTURAPROVEEDORFORM_1",
-        "Búscala en Compras › Facturas en vez de volver a capturarla.");
+        "Búscala en Compras › Facturas en vez de volver a capturarla.", onVerFactura);
     } else {
       notifyError(undefined, {
         title: "Este CFDI ya está capturado",
@@ -97,6 +96,7 @@ interface RunSubmitParams {
   embarqueOrigenId?: string | null;
   crearMutateAsync: (payload: ReturnType<typeof buildPayload> & { vinculosAtomicos?: VinculoFacturaAtomico[] }) => Promise<FacturaCreada | null | undefined>;
   setFolioError: () => void;
+  onVerFactura?: (id: string) => void;
   confirmarAjustes?: import("@/features/cxp/utils/confirmarAjustesGrapa").ResolverAjustesGrapa;
 }
 
@@ -107,7 +107,7 @@ export interface ResultadoSubmit {
   pendiente?: CapturaPendiente;
 }
 
-function notificarCaptura(created: FacturaCreada | null | undefined, sideResult: VincularSafeResult) {
+function notificarCaptura(created: FacturaCreada | null | undefined, sideResult: VincularSafeResult, onVerFactura?: (id: string) => void) {
   if (sideResult.vinculoFallido) return;
   const description = [
     buildFacturaSuccessDescription(sideResult),
@@ -116,7 +116,7 @@ function notificarCaptura(created: FacturaCreada | null | undefined, sideResult:
   notifySuccess(undefined, {
     title: "Factura de proveedor capturada",
     description: description || undefined,
-    action: created?.id ? accionVerFactura(created.id, "Ver factura capturada") : undefined,
+    action: created?.id ? accionVerFactura(created.id, onVerFactura, "Ver factura capturada") : undefined,
   });
 }
 
@@ -133,7 +133,7 @@ export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
         title: "Factura duplicada",
         description: `Ya existe como ${describirFacturaExistente(dup)} con el folio ${p.values.folio.trim()} y fecha ${p.values.emision}. Si es un documento distinto, corrige el folio o la fecha de emisión.`,
         method: "FEATURES_CXP_HOOKS_USENUEVAFACTURAPROVEEDORFORM_DUP",
-        action: accionVerFactura(dup.id),
+        action: accionVerFactura(dup.id, p.onVerFactura),
       });
       return { ok: false, facturaId: null };
     }
@@ -144,7 +144,7 @@ export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
   const previo = await buscarCfdiDuplicado(p.pendingCfdi?.uuid);
   if (previo.estado === "existe") {
     notificarCfdiDuplicado(previo.factura, "FEATURES_CXP_HOOKS_USENUEVAFACTURAPROVEEDORFORM_UUID_PRE",
-      "No se creó un duplicado.");
+      "No se creó un duplicado.", p.onVerFactura);
     return { ok: false, facturaId: null };
   }
 
@@ -172,7 +172,7 @@ export async function runSubmit(p: RunSubmitParams): Promise<ResultadoSubmit> {
     });
     return await concluirCaptura(p, { created, conceptos, scope, yaVinculado: vinculosAtomicos.length > 0 });
   } catch (e) {
-    await handleSubmitError(e, p.pendingCfdi?.uuid);
+    await handleSubmitError(e, p.pendingCfdi?.uuid, p.onVerFactura);
     return { ok: false, facturaId: null };
   }
 }
@@ -187,12 +187,12 @@ async function concluirCaptura(p: RunSubmitParams, datos: {
   const resultado = { ok: true, facturaId: created?.id ?? null };
   if (!scope.isCurrent()) return { ...resultado, ok: false };
   if (!created?.id) {
-    notificarCaptura(created, {});
+    notificarCaptura(created, {}, p.onVerFactura);
     return resultado;
   }
   const pendiente = completarCapturaProveedor({
     ...p, facturaId: created.id, conceptos, scope, yaVinculado: yaVinculado,
-    alCompletar: (vinculo) => notificarCaptura(created, vinculo),
+    alCompletar: (vinculo) => notificarCaptura(created, vinculo, p.onVerFactura),
   });
   if (await pendiente.reintentar()) return resultado;
   return { ...resultado, pendiente };

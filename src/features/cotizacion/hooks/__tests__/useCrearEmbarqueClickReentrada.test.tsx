@@ -15,7 +15,7 @@ vi.mock("react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/cotizacion/services/revalidacion", () => ({
   revalidarTarifa: (...a: unknown[]) => revalidarTarifa(...a),
 }));
-vi.mock("@/features/cotizacion/services/candadoCostosAviso", () => ({
+vi.mock("@/features/cotizacion/hooks/candadoCostosAviso", () => ({
   verificarCostosOAvisar: (...a: unknown[]) => verificarCostosOAvisar(...a),
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));

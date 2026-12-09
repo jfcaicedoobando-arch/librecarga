@@ -150,7 +150,7 @@ describe("Alta rápida de productos: IVA fronterizo", () => {
     const { onCreado } = preparar();
     const crear = screen.getByRole("button", { name: "Crear concepto" });
     fireEvent.click(crear);
-    expect(crear).toBeDisabled();
+    await waitFor(() => expect(crear).toBeDisabled());
     fireEvent.click(crear);
     expect(estado.crear).toHaveBeenCalledTimes(1);
     await act(async () => resolver(producto));

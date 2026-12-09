@@ -20,7 +20,7 @@ import { leyendaTcCorte } from "@/features/reportes/cartera/domain/agingCartera"
 import { LEYENDA_VALUACION_EUR } from "@/features/reportes/cartera/domain/carteraLeyendas";
 import { useCarteraAging } from "@/features/reportes/cartera/hooks/useCarteraAging";
 import { CarteraBloque } from "@/features/reportes/cartera/components/CarteraBloque";
-import { descargarCarteraCsv } from "@/features/reportes/cartera/services/carteraDescargas";
+import { descargarCarteraCsv } from "@/features/reportes/cartera/hooks/carteraDescargas";
 import { useCarteraPdfExport } from "@/features/reportes/cartera/hooks/useCarteraPdfExport";
 import { CarteraCxcHistorica } from "@/features/reportes/cartera/components/CarteraCxcHistorica";
 

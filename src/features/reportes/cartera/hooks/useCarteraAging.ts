@@ -15,7 +15,7 @@ import {
   facturasCarteraDeCobranza,
   facturasCarteraDeCxp,
 } from "@/features/reportes/cartera/services/carteraExport";
-import type { BloqueCartera } from "@/features/reportes/cartera/services/carteraDescargas";
+import type { BloqueCartera } from "@/features/reportes/cartera/hooks/carteraDescargas";
 
 function filtrar(bloque: BloqueCartera, busqueda: string): BloqueCartera {
   const q = busqueda.trim().toLowerCase();

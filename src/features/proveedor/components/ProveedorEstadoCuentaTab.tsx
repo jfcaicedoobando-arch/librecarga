@@ -20,7 +20,7 @@ import {
 } from "@/features/proveedor/domain/movimientosProveedor";
 import {
   descargarEstadoCuentaCsv, descargarEstadoCuentaPdf,
-} from "@/features/proveedor/services/estadoCuentaDescargas";
+} from "@/features/proveedor/hooks/estadoCuentaDescargas";
 import { ProveedorAgingCard } from "./ProveedorAgingCard";
 import { ProveedorMovimientosTable } from "./ProveedorMovimientosTable";
 
