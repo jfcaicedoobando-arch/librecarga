@@ -55,7 +55,7 @@ export function classify(line: string, target: string): Severity {
   return (
     classifyCritical(line) ??
     classifySafe(line, target) ??
-    (/\bas\s+unknown\s+as\s+/.test(line) ? "HIGH" : classifyByTarget(target))
+    (/\bas\s+unknown\s+as(?:\s|$)/.test(line) ? "HIGH" : classifyByTarget(target))
   );
 }
 
@@ -117,7 +117,7 @@ export function scanCasts(root: string, opts: ScanCastsOptions = {}): CastHit[] 
     if (rel.includes("integrations/supabase")) continue;
     if (rel.includes("content/changelog")) continue;
     const isTest = isTestFile(rel);
-    const rawLines = readFileSync(file, "utf8").split("\n");
+    const rawLines = readFileSync(file, "utf8").split(/\r?\n/);
     rawLines.forEach((rawLine, i) => {
       const line = rawLine
         .replace(/\/\/.*$/, "")
@@ -153,7 +153,7 @@ export function countSafeCastMarkers(root: string): number {
     const rel = relPath(root, file);
     if (rel.includes("integrations/supabase") || rel.includes("content/changelog")) continue;
     if (isTestFile(rel)) continue;
-    for (const rawLine of readFileSync(file, "utf8").split("\n")) {
+    for (const rawLine of readFileSync(file, "utf8").split(/\r?\n/)) {
       if (/\/\/\s*SAFE-CAST:/.test(rawLine)) total += 1;
     }
   }

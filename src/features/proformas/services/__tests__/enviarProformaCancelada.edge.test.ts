@@ -41,12 +41,15 @@ function entorno(estado = "reservado", cancelarAntesEntregar = false, ajenos: un
     Deno: { env: { get: (key: string) => key === "SUPABASE_ANON_KEY" ? "anon-fixture" : "synthetic" }, serve: (fn: typeof handler) => { handler = fn; } },
     createClient: (_url: string, key: string) => key === "anon-fixture"
       ? { auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } } : admin,
+    authenticateOrRespond: async () => ({ adminClient: admin, userId: "u1" }),
+    authorizeOrgRole: async () => true,
+    ROLES_ESCRITURA_PROFORMAS: [],
     wrapEdgeHandler: (_name: string, fn: typeof handler) => fn,
     captureEdgeException: vi.fn(), buildCors: () => ({}), handlePreflightStrict: () => null,
     enviarEmailPlantilla: entrega,
     destinatariosAjenos: async () => ajenos,
     jsonResponse: (data: unknown, status: number) => new Response(JSON.stringify(data), { status }),
-    Date, Intl, crypto, console,
+    Date, Intl, crypto, console, Response,
   });
   const enviar = () => handler(new Request("https://fixture.invalid", {
     method: "POST", headers: { Authorization: "Bearer synthetic" },
