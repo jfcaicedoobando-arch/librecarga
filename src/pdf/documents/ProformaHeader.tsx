@@ -5,7 +5,7 @@ import { KeyValueGrid } from "../components/KeyValueGrid";
 import { BrandHeader, type EmisorInfo } from "../components/BrandHeader";
 import { BillToBlock } from "../components/BillToBlock";
 import { PaymentTermsBlock } from "../components/PaymentTermsBlock";
-import { vigenciaPlus30, resumirContenedores } from "@/features/proformas/domain/proformaDetalleHelpers";
+import { vigenciaPlus30, resumirContenedores } from "@/features/proformas/domain";
 import type { ProformaRow, ClienteLite, EmbarqueLite } from "./proformaShared";
 
 interface Props {

@@ -21,7 +21,7 @@ import { walk, relPath } from "../../../scripts/lib/walk";
 const ROOT = process.cwd();
 
 /** Features con barrel raíz enforceado por este test. */
-const BARRELED_FEATURES = ["tesoreria", "proformas", "cxp"] as const;
+const BARRELED_FEATURES = ["cobranza", "cxp", "proformas", "tesoreria"] as const;
 
 /** Subcapas permitidas como barrel (1 segmento). */
 const ALLOWED_SUBLAYER = /^(services|hooks|domain|types|queryKeys|permissions)$/;
@@ -31,30 +31,8 @@ const ALLOWED_SUBLAYER = /^(services|hooks|domain|types|queryKeys|permissions)$/
  * criterio que CROSS_FEATURE_ALLOWLIST de eslint.config.js). Cada entrada
  * debe salir migrando al barrel o promoviendo el símbolo. NO agregar
  * entradas nuevas sin PR justificado.
- *
- * Nota: verificado contra HEAD (2026-07-29); difiere ligeramente del
- * inventario original de la auditoría (el consumidor de
- * `tesoreria/services/conciliacion` es hoy `cxp/hooks/useConciliacionPagoCellController.ts`,
- * no `cxp/components/ConciliacionPagoCell.tsx`) y suma un quinto caso en
- * `src/services/__tests__/idempotency.integration.test.ts`.
  */
-const BASELINE: Record<string, string[]> = {
-  "src/features/cxp/hooks/useConciliacionPagoCellController.ts": [
-    "@/features/tesoreria/services/conciliacion",
-  ],
-  "src/features/embarques/services/submitProformaDialog.ts": [
-    "@/features/proformas/domain/proforma",
-  ],
-  "src/features/facturacion/components/TabProformas.tsx": [
-    "@/features/proformas/hooks/useConvertirProformaDirecto",
-  ],
-  "src/pdf/documents/ProformaHeader.tsx": [
-    "@/features/proformas/domain/proformaDetalleHelpers",
-  ],
-  "src/services/__tests__/idempotency.integration.test.ts": [
-    "@/features/proformas/services/consolidar",
-  ],
-};
+const BASELINE: Record<string, string[]> = {};
 
 /** Only actual declarations count; comments and virtual lint fixtures are data. */
 function featureSpecifiers(text: string, file = "fixture.ts"): string[] {

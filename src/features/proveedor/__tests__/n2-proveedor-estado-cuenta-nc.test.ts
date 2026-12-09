@@ -17,7 +17,7 @@ import { extractBaselineFunction } from "@/test/helpers/baselineSql";
 
 const ESPEJO = path.resolve(
   __dirname,
-  "../../../supabase/schema/proveedores/proveedor_estado_cuenta.sql",
+  "../../../../supabase/schema/proveedores/proveedor_estado_cuenta.sql",
 );
 
 describe("N2 — proveedor_estado_cuenta resta notas de crédito", () => {

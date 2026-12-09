@@ -6,7 +6,7 @@ import * as controllerModule from "@/features/cxp/hooks/useConciliacionPagoCellC
 import { PagoFila, type PagoRow } from "../DialogDetallePagosProveedor.fila";
 const { sugerir, vincular, desvincular } = vi.hoisted(() => ({ sugerir: vi.fn(), vincular: vi.fn(), desvincular: vi.fn() }));
 vi.mock("@/features/cxp/services/conciliacionBancaria", () => ({ sugerirMovsParaPagoProveedor: sugerir }));
-vi.mock("@/features/tesoreria/services/conciliacion", () => ({ conciliarConPago: vincular, desconciliarMovimiento: desvincular }));
+vi.mock("@/features/tesoreria/services", () => ({ conciliarConPago: vincular, desconciliarMovimiento: desvincular }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u" } }) }));
 vi.mock("@/components/shared/Hint", () => ({ Hint: ({ children }: { children: ReactNode }) => <>{children}</> }));
 const controller = vi.spyOn(controllerModule, "useConciliacionPagoCellController");

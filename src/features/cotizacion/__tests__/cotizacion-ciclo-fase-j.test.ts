@@ -62,11 +62,11 @@ describe("Fase J — ciclo de cotización", () => {
   it("UI: CotizacionDetalleSecciones gatea 'Re-cotizar' con tieneEmbarquesVinculados", () => {
     const tsxPath = path.resolve(
       __dirname,
-      "../../../src/features/cotizacion/components/CotizacionDetalleSecciones.tsx",
+      "../components/CotizacionDetalleSecciones.tsx",
     );
     const domainPath = path.resolve(
       __dirname,
-      "../../../src/features/cotizacion/domain/cotizacionDetalleAccionesVisibilidad.ts",
+      "../domain/cotizacionDetalleAccionesVisibilidad.ts",
     );
     const src = fs.readFileSync(tsxPath, "utf8");
     // v13.823.153 — la regla vive en el módulo de dominio (refactor Power-of-10);

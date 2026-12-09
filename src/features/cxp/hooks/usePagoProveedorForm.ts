@@ -7,7 +7,6 @@
  * devolviendo al saldo el importe del pago original.
  */
 import { useCallback, useMemo } from "react";
-import { useCamposTocadosPago } from "./usePagoProveedorForm.tocados";
 
 import type { FacturaCxP } from "@/features/cxp/services";
 import { metodosFor } from "@/features/cxp/components/pagoProveedorHelpers";
@@ -17,7 +16,7 @@ import { useCuentasBancarias } from "@/features/tesoreria";
 import { saldoDisponiblePago } from "@/features/cxp/services/pagoProveedorValidaciones";
 import { banderasMonedaPago, facturaSaldoInput } from "./usePagoProveedorForm.saldoInput";
 import { usePagoProveedorDerivados } from "./usePagoProveedorForm.derivados";
-import { usePagoProveedorCampos } from "./usePagoProveedorForm.estado";
+import { useCamposTocadosPago, usePagoProveedorCampos } from "./usePagoProveedorForm.estado";
 import { usePagoTcDof } from "./usePagoProveedorForm.tcDof";
 import {
   useCuentaPagoSeleccionada,
