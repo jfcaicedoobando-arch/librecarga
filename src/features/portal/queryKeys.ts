@@ -1,4 +1,5 @@
 export const portal = {
+  notificaciones: ['portal', 'notificaciones'] as const,
   // A5 — Raíces de namespace para invalidación por prefijo: invalidar
   // `cotizacionesAll` alcanza todas las listas `cotizaciones(clienteIds)`.
   cotizacionesAll: ['portal', 'cotizaciones'] as const,

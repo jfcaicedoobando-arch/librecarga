@@ -9,17 +9,13 @@ import {
 import { queryKeys } from "@/lib/query";
 import { getErrorMessage } from "@/lib/errors";
 
-;
-
-const QK_PENDING = queryKeys.alertasSistema.pending;
-
 /** Conteo de alertas no reconocidas. Solo significativo para super_admin. */
 export function useAlertasPendingCount() {
   const { role } = useAuth();
   const enabled = role === "super_admin";
 
   const { data } = useQuery({
-    queryKey: QK_PENDING,
+    queryKey: queryKeys.alertasSistema.pending,
     queryFn: fetchAlertasPendingCount,
     enabled,
     staleTime: 60_000,

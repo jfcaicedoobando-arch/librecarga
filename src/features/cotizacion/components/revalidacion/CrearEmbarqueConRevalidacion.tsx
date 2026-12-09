@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Hint } from "@/components/shared/Hint";
 import { AlertTriangle } from "lucide-react";
 import { RevalidarTarifaModal } from "@/features/cotizacion/components/revalidacion/RevalidarTarifaModal";
-import { BuscarTarifaDialog } from "@/features/costeo/components/BuscarTarifaDialog";
+import { BuscarTarifaDialog } from "@/features/costeo";
 import { useCrearEmbarqueConRevalidacion } from "@/features/cotizacion/hooks/useCrearEmbarqueConRevalidacion";
 import { useFiltrosTarifaCotizacion } from "@/features/cotizacion/hooks/useFiltrosTarifaCotizacion";
 

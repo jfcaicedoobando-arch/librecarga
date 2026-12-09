@@ -9,7 +9,7 @@ import { NumericInput } from "@/components/shared/NumericInput";
 import type { PagoFormValues } from "./PagoFormFields";
 import {
   TC_MAX, TC_MIN, requiereTcPago, crucePagoNoSoportado, tcCuadreExacto, tcManualValido, tcParaPago, type RatesTc,
-} from "./registrarPagoDerivados";
+} from "../domain/registrarPagoDerivados";
 
 export interface CampoTcProps {
   values: PagoFormValues;

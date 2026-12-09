@@ -18,4 +18,6 @@ export const auditoria = {
   snapshotsAll: ['auditoria', 'snapshots'] as const,
   asignables: (organizationId?: string | null) =>
     ['auditoria', 'asignables', organizationId] as const,
+  comentarios: (revisionId: string) =>
+    ['auditoria', 'comentarios', revisionId] as const,
 } as const;

@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { fetchTcDofPorFecha, type TcDofVigente } from "@/features/catalogos/services/tipoCambioDof";
 import { queryKeys } from "@/lib/query";
-import { monedaExtranjeraDelPar } from "../components/ncMonedaProveedor";
+import { monedaExtranjeraDelPar } from "../domain/ncMonedaProveedor";
 import type { MonedaNotaCreditoProveedor } from "../types";
 
 interface Opciones {

@@ -16,15 +16,13 @@ import {
   useNavierasCatalogo,
   useProveedoresNaviera,
 } from "@/features/costeo/hooks/useNavieraCondiciones";
-import { NavieraCondicionesDialog } from "@/features/costeo/components/NavieraCondicionesDialog";
+import { NavieraCondicionesDialog, NavieraFiltrosBar, filtrarNavieras, type EstadoNavieraFiltro } from "@/features/costeo";
 import { combinarFilasNaviera, type FilaNaviera } from "@/features/costeo/types/filaNaviera";
 import { useDocumentTitle, useIsMobile } from "@/hooks/shared";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Ship, SearchX } from "lucide-react";
-import { NavieraFiltrosBar } from "@/features/costeo/components/NavieraFiltrosBar";
-import { filtrarNavieras, type EstadoNavieraFiltro } from "@/features/costeo/lib/navierasFiltro";
 import {
   useAgenteGarantiasColumns,
   AgenteGarantiaMobileCard,

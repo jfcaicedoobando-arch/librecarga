@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { crm } from "@/features/crm/queryKeys";
+import { crmPricingKeys } from "@/features/crm/queryKeys.performance";
 import { fetchOportunidadesEmpresaEliminada } from "@/features/crm/services/empresaEliminadaCrm";
-import { fetchOportunidadesSolicitudRespondida, LLAVE_SOLICITUD_RESPONDIDA } from "@/features/crm/services/solicitudRespondidaCrm";
+import { fetchOportunidadesSolicitudRespondida } from "@/features/crm/services/solicitudRespondidaCrm";
 
 // Cada conjunto se comparte entre todas las tarjetas y la ficha de oportunidad.
 export function useOportunidadesEmpresaEliminada() {
@@ -14,7 +15,7 @@ export function useOportunidadesEmpresaEliminada() {
 
 export function useOportunidadesSolicitudRespondida() {
   return useQuery({
-    queryKey: LLAVE_SOLICITUD_RESPONDIDA,
+    queryKey: crmPricingKeys.oportunidadesRespondidas,
     queryFn: fetchOportunidadesSolicitudRespondida,
     staleTime: 30_000,
   });

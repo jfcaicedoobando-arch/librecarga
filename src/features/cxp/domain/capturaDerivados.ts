@@ -1,9 +1,7 @@
 /**
- * Derivados puros de la captura de factura de proveedor. Viven fuera del
- * componente para bajar su complejidad ciclomática (regla Power of 10).
+ * Derivados puros de la captura de factura de proveedor. Viven en domain/
+ * fuera del componente para mantener la lógica pura separada de la UI.
  */
-import { abrirFacturaEntrante } from "@/features/cxp/services/facturasEntrantes";
-import { notifyError } from "@/lib/ui/appFeedback";
 
 export interface MontosCaptura {
   sub: number;
@@ -49,17 +47,4 @@ export function hayCapturaFactura(params: {
 }): boolean {
   return Boolean(params.provId) || params.subtotal > 0 ||
     Boolean(params.folio) || params.conceptos > 0;
-}
-
-/** Abre el archivo del buzón notificando el error de forma uniforme. */
-export async function verArchivoBuzon(path: string, nombre: string): Promise<void> {
-  try {
-    await abrirFacturaEntrante(path, nombre);
-  } catch (error) {
-    notifyError(undefined, {
-      title: "No se pudo abrir el archivo del buzón",
-      error,
-      method: "ABRIR_FACTURA_ENTRANTE_CAPTURA",
-    });
-  }
 }

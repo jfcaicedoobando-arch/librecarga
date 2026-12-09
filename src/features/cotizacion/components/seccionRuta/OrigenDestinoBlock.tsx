@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import PortSelect from "@/features/catalogos/components/PortSelect";
+import { PortSelect } from "@/features/catalogos";
 import { FormField } from "@/components/shared/FormField";
 import { ValidationAlert } from "@/components/feedback/ValidationAlert";
 import { OPTS, type Ctx } from "./overrideHelpers";

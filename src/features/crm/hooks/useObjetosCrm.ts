@@ -17,8 +17,6 @@ import {
   ligar, oportunidadesDe, type TipoVinculo, type VinculoCrmRow,
 } from "@/features/crm/services/vinculosCrm";
 
-const BASE = crm.objetos.all;
-
 export function useEmpresasCrm(busqueda: string, pagina: number) {
   return useQuery({
     queryKey: crm.objetos.list("empresas", busqueda, pagina),
@@ -91,7 +89,7 @@ export function useRelacionCrm(relacion: Relacion, id: string) {
 
 function useInvalidarObjetos() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: BASE });
+  return () => qc.invalidateQueries({ queryKey: crm.objetos.all });
 }
 
 export function useCrearEmpresaCrm() {

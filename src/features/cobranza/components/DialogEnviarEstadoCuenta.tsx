@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useEstadoCuentaEmail } from "@/features/cobranza/hooks/useEstadoCuentaEmail";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import type { FacturaEstadoCuenta } from "@/features/facturacion/estadoCuenta/services/estadoCuenta";
+import type { FacturaEstadoCuenta } from "@/features/facturacion/types";
 
 interface Props {
   open: boolean;

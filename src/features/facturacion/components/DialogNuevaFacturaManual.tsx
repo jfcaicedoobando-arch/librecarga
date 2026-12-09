@@ -17,7 +17,7 @@ import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { AmbienteBadge } from "./AmbienteBadge";
 import { DialogConfirmarTimbradoRapido } from "./DialogConfirmarTimbradoRapido";
 import { FacturaManualDatosFiscales } from "./FacturaManualDatosFiscales";
-import { FaltantesHint } from "./FaltantesHint";
+import { FaltantesHint } from "@/components/shared/FaltantesHint";
 import { FacturaManualConceptosTable } from "./FacturaManualConceptosTable";
 import { calcularTotalesConceptos } from "@/features/facturacion/utils/totalesConceptos";
 import { formatCurrency } from "@/lib/formatters";

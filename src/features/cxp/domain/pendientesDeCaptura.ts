@@ -1,6 +1,6 @@
 /**
  * Deriva la lista de pendientes que bloquean el guardado de una factura de
- * proveedor. Vive fuera del componente para no romper Fast Refresh.
+ * proveedor. Vive en domain/ para mantener la lógica pura separada de la UI.
  *
  * v13.422.0 — Antes el botón se deshabilitaba sin explicar qué faltaba.
  * Solo lee valores que el formulario ya conoce; no agrega reglas nuevas.
@@ -8,7 +8,7 @@
  * el importe no cuadra con lo que declaró operaciones y no hay costos vinculados.
  */
 import type { FacturaFormValues } from "@/features/cxp/types";
-import { cotejarMontoDeclarado } from "@/features/cxp/domain/montoDeclarado";
+import { cotejarMontoDeclarado } from "./montoDeclarado";
 
 export interface PendientesCapturaArgs {
   values: FacturaFormValues;

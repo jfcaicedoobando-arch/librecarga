@@ -3,7 +3,7 @@
  * compartidas del expediente para no duplicar la tabla en cada ficha.
  */
 import type { ColumnDef } from "@/components/shared/DataTable";
-import { expedienteColumns } from "@/features/expediente/components/expedienteColumns";
+import { expedienteColumns } from "@/features/expediente";
 import type { DocumentoProveedor } from "@/features/proveedor/domain/documentosProveedor";
 
 interface Acciones {

@@ -16,9 +16,11 @@ import { DocumentoClienteMobileCard } from "@/features/cliente/components/Docume
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import EmptyState from "@/components/empty/EmptyState";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
-import { ExpedienteResumenCard } from "@/features/expediente/components/ExpedienteResumenCard";
-import { SubirDocumentoDialog } from "@/features/expediente/components/SubirDocumentoDialog";
-import { expedienteColumns } from "@/features/expediente/components/expedienteColumns";
+import {
+  ExpedienteResumenCard,
+  SubirDocumentoDialog,
+  expedienteColumns,
+} from "@/features/expediente";
 import {
   calcularExpedienteCliente,
   TIPOS_DOCUMENTO_CLIENTE,

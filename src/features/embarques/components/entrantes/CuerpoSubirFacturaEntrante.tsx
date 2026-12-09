@@ -13,7 +13,7 @@ import { NotaContabilidadCampo } from "@/features/embarques/components/entrantes
 import { SeccionProveedorEntrante } from "@/features/embarques/components/entrantes/SeccionProveedorEntrante";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { VerificacionMontoEntrante } from "@/features/embarques/components/entrantes/VerificacionMontoEntrante";
-import { totalCfdiDetectado } from "@/features/embarques/components/entrantes/totalCfdiDetectado";
+import { totalCfdiDetectado } from "@/features/embarques/domain/totalCfdiDetectado";
 import { AvisoDuplicadoBuzon } from "@/features/embarques/components/entrantes/AvisoDuplicadoBuzon";
 import { BuzonDuplicadoError } from "@/features/cxp";
 import type { ConceptoCostoEmbarque } from "@/features/embarques/services";

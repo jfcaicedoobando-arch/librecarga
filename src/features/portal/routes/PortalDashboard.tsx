@@ -13,7 +13,7 @@ import {
   usePortalOrgName,
 } from "@/features/portal/hooks";
 import { usePortalDashboardKpis } from "@/features/portal/hooks";
-import { useEstadoCuenta } from "@/features/facturacion/estadoCuenta/hooks/useEstadoCuenta";
+import { useEstadoCuenta } from "@/features/facturacion/hooks";
 
 import { PortalWelcomeCard } from "@/features/portal/components/dashboard/PortalWelcomeCard";
 import { PortalKpiGrid } from "@/features/portal/components/dashboard/PortalKpiGrid";

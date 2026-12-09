@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogFooterActions } from "@/components/shared/FormDialogFooter";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
-import { ConfirmDeleteAlert } from "@/features/costeo/components/ConfirmDeleteAlert";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -148,13 +148,14 @@ export default function TesoreriaCuentas() {
         cuentas={cuentasTraspaso}
       />
 
-      <ConfirmDeleteAlert
+      <ConfirmActionDialog
         open={!!deleteTarget}
         onOpenChange={(v) => { if (!v) cancelarEliminar(); }}
         title={deleteTarget ? `¿Eliminar cuenta "${deleteTarget.alias}"?` : "¿Eliminar cuenta?"}
         description="La cuenta se dará de baja y dejará de aparecer en conciliación. No se borrará físicamente ni se eliminarán sus movimientos registrados."
         confirmLabel="Eliminar cuenta"
-        pending={eliminando}
+        variant="destructive"
+        isPending={eliminando}
         onConfirm={confirmarEliminar}
       />
     </PageContainer>

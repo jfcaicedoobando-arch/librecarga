@@ -8,8 +8,8 @@ import { modoPorDefecto, type AccionFlujoPricing } from "@/features/crm/services
 import { cambiarEstadoPricing, guardarModosEjecutivo, listarModosEjecutivo } from "@/features/crm/services/pricing/flujoPricing";
 import { mensajeErrorPricing } from "@/features/crm/services/pricing/tiposPricing";
 import { useInvalidarSolicitud } from "./useInvalidarSolicitud";
+import { crmPricingKeys } from "@/features/crm/queryKeys.performance";
 
-const LLAVE_MODOS = ["crm", "pricing", "modos-ejecutivo"] as const;
 const TITULOS: Record<AccionFlujoPricing, string> = {
   tomar: "Solicitud asignada a ti", iniciar: "Solicitud en proceso", pedir_info: "Se pidió información; el plazo está en pausa",
   reanudar: "Solicitud reanudada", sin_opcion: "Solicitud cerrada sin opción",
@@ -31,7 +31,7 @@ export function useCambiarEstadoPricing() {
 }
 
 export function useModosEjecutivo() {
-  return useQuery({ queryKey: LLAVE_MODOS, queryFn: listarModosEjecutivo });
+  return useQuery({ queryKey: crmPricingKeys.modosEjecutivo, queryFn: listarModosEjecutivo });
 }
 
 export function useModoPropioPricing(): string {
@@ -45,7 +45,7 @@ export function useGuardarModosEjecutivo() {
   return useMutation({
     retry: false,
     mutationFn: (v: { userId: string; modos: string[] }) => guardarModosEjecutivo(v.userId, v.modos),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: LLAVE_MODOS }); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: crmPricingKeys.modosEjecutivo }); },
     onError: (error) => notifyError(undefined, { title: "No se pudieron guardar los modos",
       description: mensajeErrorPricing(error), error, method: "CRM_PRICING_MODOS" }),
   });

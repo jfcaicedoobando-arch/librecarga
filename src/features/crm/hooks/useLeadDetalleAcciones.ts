@@ -10,7 +10,7 @@ import { useNavigate } from "react-router";
 import { crmToast } from "@/features/crm/lib/crmToast";
 import { ROUTES } from "@/constants/routes";
 import { faltantesGateProspecto } from "@/features/crm/domain/leads/etapas";
-import { emailLooksValid } from "@/features/cliente/components/nuevoClienteValidators";
+import { emailLooksValid } from "@/lib/validation/email";
 import {
   useActualizarLead,
   useCalificarProspecto,

@@ -4,7 +4,6 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { deleteAuditoriaRevision } from "@/features/auditoria/services";
 import { insertBitacora } from "@/features/auditoria/services/bitacora";
 import { logger } from "@/lib/observability/logger";
-import { AUDITORIA_REVISIONES_KEY } from "./hash";
 import { resolveAuthUser } from "./query";
 import { queryKeys } from "@/lib/query";
 
@@ -36,7 +35,7 @@ export function useDesmarcarRevisado() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: AUDITORIA_REVISIONES_KEY });
+      queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.revisiones });
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
       notifySuccess(undefined, { title: "Marca de revisión eliminada" });
     },

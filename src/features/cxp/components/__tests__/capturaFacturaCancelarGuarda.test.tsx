@@ -13,7 +13,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { CapturaFacturaFooter } from "../CapturaFacturaFooter";
-import { conceptosConDatos, hayCapturaFactura } from "../_sections/capturaDerivados";
+import { conceptosConDatos, hayCapturaFactura } from "../../domain/capturaDerivados";
 import type { CapturaPasos } from "@/features/cxp/hooks/useCapturaFacturaPasos";
 
 const reset = vi.fn();

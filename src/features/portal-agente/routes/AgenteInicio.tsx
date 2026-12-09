@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { useAgenteContext, useAgenteTarifas, useAgenteEmbarques } from "@/features/portal-agente/hooks";
-import { ESTADOS_ACTIVOS } from "@/features/embarques/constants/embarqueConstants";
+import { ESTADOS_ACTIVOS } from "@/lib/domain/embarqueEstados";
 import { ROUTES } from "@/constants/routes";
 import { diffDiasCalendario } from "@/lib/date/dateOnly";
 import { todayLocalISO } from "@/lib/date/today";

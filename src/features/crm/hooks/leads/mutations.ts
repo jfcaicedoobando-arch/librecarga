@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { queryKeys } from "@/lib/query";
 import { createLead, updateLead, softDeleteLead, tomarLead } from "@/features/crm/services/leads";
@@ -7,17 +7,26 @@ import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import type { LeadInput } from "./constants";
 import { getErrorMessage } from "@/lib/errors";
 
+function invalidateLeadQueries(
+  qc: QueryClient,
+  opts: { leadId?: string; includeProspectos?: boolean } = {},
+) {
+  qc.invalidateQueries({ queryKey: queryKeys.crm.leads.all });
+  if (opts.leadId) qc.invalidateQueries({ queryKey: queryKeys.crm.leads.detail(opts.leadId) });
+  if (opts.includeProspectos) qc.invalidateQueries({ queryKey: queryKeys.crm.prospectos.all });
+  qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
+  qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
+  // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
+  qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+}
+
 export function useCrearLead() {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
     mutationFn: (input: LeadInput) => createLead(input, user),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateLeadQueries(qc);
       notifySuccess(undefined, { title: "Lead creado" });
     },
     onError: (error: Error) => {
@@ -31,13 +40,7 @@ export function useActualizarLead() {
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: Partial<LeadInput> }) => updateLead(id, patch),
     onSuccess: (_d, vars) => {
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.detail(vars.id) });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.prospectos.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateLeadQueries(qc, { leadId: vars.id, includeProspectos: true });
     },
     onError: (error: Error) => {
       notifyError(undefined, { title: "No se pudo actualizar lead", description: getErrorMessage(error), error, method: "UPDATE_LEAD" });
@@ -51,12 +54,7 @@ export function useEliminarLead() {
   return useMutation({
     mutationFn: (id: string) => softDeleteLead(id, user?.id ?? null),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.prospectos.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateLeadQueries(qc, { includeProspectos: true });
       notifySuccess(undefined, { title: "Lead eliminado" });
     },
     onError: (error: Error) => {
@@ -71,12 +69,7 @@ export function useTomarLead() {
   return useMutation({
     mutationFn: ({ id, empresa }: { id: string; empresa: string }) => tomarLead(id, empresa),
     onSuccess: (_d, vars) => {
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.detail(vars.id) });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateLeadQueries(qc, { leadId: vars.id });
       notifySuccess(undefined, { title: "Lead asignado a tu cartera" });
     },
     onError: (error: Error) => {
@@ -95,13 +88,7 @@ export function useCalificarProspecto() {
   return useMutation({
     mutationFn: (id: string) => calificarProspecto(id),
     onSuccess: (_d, id) => {
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.leads.detail(id) });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.prospectos.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateLeadQueries(qc, { leadId: id, includeProspectos: true });
       notifySuccess(undefined, { title: "Lead calificado como prospecto" });
     },
     onError: (error: Error) => {

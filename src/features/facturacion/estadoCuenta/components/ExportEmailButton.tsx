@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { DialogEnviarEstadoCuenta } from "@/features/cobranza/components/DialogEnviarEstadoCuenta";
+import { DialogEnviarEstadoCuenta } from "@/features/cobranza";
 import type { FacturaEstadoCuenta } from "../services/estadoCuenta";
 
 interface Props {

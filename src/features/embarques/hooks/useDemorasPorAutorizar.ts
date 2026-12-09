@@ -8,9 +8,8 @@ import { embarques } from "../queryKeys";
 export function useDemorasPorAutorizar(embarqueId: string) {
   const { organizationId, orgListo } = useOrgFilter();
   const client = useQueryClient();
-  const key = ["embarques", "demoras-por-autorizar", organizationId, embarqueId];
   const query = useQuery({
-    queryKey: key,
+    queryKey: embarques.demorasPorAutorizar(organizationId, embarqueId),
     queryFn: async () => {
       const { costos, ventas } = await fetchDemorasPendientes(embarqueId);
       return demorasPendientes(costos, ventas);
@@ -21,7 +20,7 @@ export function useDemorasPorAutorizar(embarqueId: string) {
     mutationFn: decidirDemora,
     onSuccess: (_data, input) => {
       notifySuccess(undefined, { title: input.decision === "autorizar" ? "Demora autorizada" : "Demora rechazada" });
-      void client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({ queryKey: embarques.demorasPorAutorizar(organizationId, embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.conceptosCosto(embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.conceptosVenta(embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.full(embarqueId) });

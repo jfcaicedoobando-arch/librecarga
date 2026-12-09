@@ -12,7 +12,10 @@ export const puertos = {
 
 export const exchangeRates = {
   all: ['exchange-rates'] as const,
+  byFecha: (fecha?: string) =>
+    fecha ? (['exchange-rates', fecha] as const) : (['exchange-rates'] as const),
   dofFecha: (fecha: string) => ['exchange-rates', 'dof-fecha', fecha] as const,
+  tcDofPorFecha: (fecha: string) => ['tipos_cambio_dof', 'porFecha', fecha] as const,
 } as const;
 
 export const navieras = {

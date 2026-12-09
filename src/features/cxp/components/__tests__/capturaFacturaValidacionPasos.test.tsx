@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CapturaFacturaPasosBody } from "../_sections/CapturaFacturaPasosBody";
 import { CapturaFacturaFooter } from "../CapturaFacturaFooter";
-import { pendientesDeCaptura } from "../pendientesDeCaptura";
+import { pendientesDeCaptura } from "../../domain/pendientesDeCaptura";
 import { useCapturaFacturaPasos } from "../../hooks/useCapturaFacturaPasos";
 import { initialValues, validateFactura } from "../../hooks/useNuevaFacturaProveedorForm.helpers";
 import type { FacturaFormValues } from "../../types";

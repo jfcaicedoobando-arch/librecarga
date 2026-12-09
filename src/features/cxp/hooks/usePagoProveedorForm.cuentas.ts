@@ -43,7 +43,11 @@ export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
   );
 
   useEffect(() => {
-    if (!open || !requiereCuenta || cuentas.length === 0 || pagoEditarId) return;
+    if (!open || !requiereCuenta) {
+      if (cuentaId) setCuentaId("");
+      return;
+    }
+    if (cuentas.length === 0 || pagoEditarId) return;
     if (!cuentaId) {
       setCuentaId((cuentasDeMoneda[0] ?? cuentas[0]).id);
       return;
@@ -57,15 +61,6 @@ export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
     open, cuentaId, cuentas, cuentasDeMoneda, cuentaSeleccionada, moneda,
     pagoEditarId, setCuentaId, requiereCuenta, cuentaTocada,
   ]);
-
-  // Efectivo: se limpia la cuenta para que el pago se envíe sin cuenta bancaria.
-  useEffect(() => {
-    if (!requiereCuenta && cuentaId) setCuentaId("");
-  }, [requiereCuenta, cuentaId, setCuentaId]);
-
-  useEffect(() => {
-    if (!open) setCuentaId("");
-  }, [open, setCuentaId]);
 
   return { cuentasDeMoneda, cuentaSeleccionada };
 }

@@ -12,10 +12,8 @@ export function useFechasEntrega(embarque: string) {
   const qc = useQueryClient();
   const requestId = usePayloadRequestId();
   const scope = captureAuthDataScope();
-  const key = [...queryKeys.embarques.all, "fechaEntrega", organizationId, scope.userId, scope.role, scope.generation, embarque];
-  const reportes = ["reportes"] as const;
   const historial = useQuery({
-    queryKey: key,
+    queryKey: queryKeys.embarques.fechaEntrega(organizationId, scope.userId, scope.role, scope.generation, embarque),
     queryFn: ({ signal }) => historialFechaEntrega(embarque, signal),
     enabled: !!organizationId && scope.organizationId === organizationId,
   });
@@ -32,8 +30,10 @@ export function useFechasEntrega(embarque: string) {
     onSuccess: (estado) => {
       if (!scope.isCurrent()) return;
       requestId.reset();
-      void qc.invalidateQueries({ queryKey: key });
-      void qc.invalidateQueries({ queryKey: reportes });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.embarques.fechaEntrega(organizationId, scope.userId, scope.role, scope.generation, embarque),
+      });
+      void qc.invalidateQueries({ queryKey: queryKeys.reportes.all });
       notifySuccess(undefined, { title: estado === "pendiente" ? "Solicitud registrada" : `Corrección ${estado}` });
     },
     onError: (error) => {

@@ -8,7 +8,7 @@ import { Tag } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { LoadingState } from "@/components/shared/states/LoadingState";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { TarifaForm } from "@/features/costeo/components/TarifaForm";
+import { TarifaForm } from "@/features/costeo";
 import { useAgenteContext } from "@/features/portal-agente/hooks";
 import { useAgenteTarifaRutas } from "@/features/portal-agente/hooks/useAgenteTarifaRutas";
 import type { TarifaInput } from "@/features/costeo/services/tarifas";

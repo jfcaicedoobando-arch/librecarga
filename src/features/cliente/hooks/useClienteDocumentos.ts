@@ -17,11 +17,9 @@ function mensajeError(e: unknown, fallback: string): string {
   return msg && msg.trim().length > 0 ? msg : fallback;
 }
 
-const claveDocumentos = (clienteId: string) => clientes.documentos(clienteId);
-
 export function useClienteDocumentos(clienteId: string | undefined) {
   return useQuery({
-    queryKey: claveDocumentos(clienteId ?? ""),
+    queryKey: clientes.documentos(clienteId ?? ""),
     queryFn: () => fetchClienteDocumentos(clienteId!),
     enabled: Boolean(clienteId),
     staleTime: 60_000,
@@ -34,7 +32,7 @@ export function useSubirDocumentoCliente(clienteId: string) {
     mutationFn: (input: SubirDocumentoClienteInput) => subirDocumentoCliente(input),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Documento agregado al expediente" });
-      void qc.invalidateQueries({ queryKey: claveDocumentos(clienteId) });
+      void qc.invalidateQueries({ queryKey: clientes.documentos(clienteId) });
     },
     onError: (e: unknown) =>
       notifyError(undefined, {
@@ -52,7 +50,7 @@ export function useEliminarDocumentoCliente(clienteId: string) {
     mutationFn: (doc: { id: string; archivo: string }) => eliminarDocumentoCliente(doc),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Documento eliminado del expediente" });
-      void qc.invalidateQueries({ queryKey: claveDocumentos(clienteId) });
+      void qc.invalidateQueries({ queryKey: clientes.documentos(clienteId) });
     },
     onError: (e: unknown) =>
       notifyError(undefined, {

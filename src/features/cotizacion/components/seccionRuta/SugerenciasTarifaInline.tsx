@@ -18,7 +18,7 @@
  */
 import { Sparkles, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BuscarTarifaDialog } from "@/features/costeo/components/BuscarTarifaDialog";
+import { BuscarTarifaDialog } from "@/features/costeo";
 import type { TopTarifaRow } from "@/features/costeo/types";
 import { useSugerenciasTarifaInline } from "@/features/cotizacion/hooks/useSugerenciasTarifaInline";
 import { SugerenciasTarifaResultados } from "./SugerenciasTarifaResultados";

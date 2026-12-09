@@ -2,7 +2,7 @@
  * Ola 3 / Ola 4 — Semáforo del expediente del proveedor. Ahora es un envoltorio
  * delgado del componente compartido, para que cliente y proveedor se vean igual.
  */
-import { ExpedienteResumenCard } from "@/features/expediente/components/ExpedienteResumenCard";
+import { ExpedienteResumenCard } from "@/features/expediente";
 import type {
   ResumenExpediente,
   TipoDocumentoProveedor,

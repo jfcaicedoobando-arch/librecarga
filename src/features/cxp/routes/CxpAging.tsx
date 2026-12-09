@@ -19,7 +19,7 @@ import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { CXP_AGING_ALCANCE, type CxpAgingRow } from "@/features/cxp/services/cxpAging";
 
 import { AgingDrillDownDialog } from "@/features/cxp/components/AgingDrillDownDialog";
-import type { CubetaAging } from "@/features/cxp/components/agingBuckets";
+import type { CubetaAging } from "@/features/cxp/domain/agingBuckets";
 import { todayLocalISO } from "@/lib/date/today";
 import { exportarCxpAgingCsv } from "@/features/cxp/services/cxpAgingExport";
 import { AgingMonedaFechaBar } from "@/components/shared/aging/AgingMonedaFechaBar";

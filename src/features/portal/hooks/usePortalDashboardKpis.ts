@@ -2,7 +2,7 @@ import { addDays, format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPortalResumenEmbarques } from "../services/queries";
 import { portal } from "../queryKeys";
-import { ESTADOS_EMBARQUE } from "@/features/embarques/constants/embarqueConstants";
+import { ESTADOS_EMBARQUE } from "@/lib/domain/embarqueEstados";
 
 const estadoOrden = new Map<string, number>(ESTADOS_EMBARQUE.map((estado, index) => [estado, index]));
 

@@ -6,17 +6,17 @@
  * devuelve el último publicado antes de esa fecha con `exacto: false`.
  */
 import { useQuery } from "@tanstack/react-query";
+import { exchangeRates } from "@/features/catalogos/queryKeys";
 import {
   fetchTcDofPorFecha,
   type TcDofVigente,
 } from "@/features/catalogos/services/tipoCambioDof";
 
-export const tcDofPorFechaKey = (fecha: string) =>
-  ["tipos_cambio_dof", "porFecha", fecha] as const;
+export const tcDofPorFechaKey = exchangeRates.tcDofPorFecha;
 
 export function useTcDofPorFecha(fecha: string | null, enabled = true) {
   return useQuery<TcDofVigente | null>({
-    queryKey: tcDofPorFechaKey(fecha ?? ""),
+    queryKey: exchangeRates.tcDofPorFecha(fecha ?? ""),
     queryFn: () => fetchTcDofPorFecha(fecha as string),
     enabled: enabled && !!fecha,
     staleTime: 15 * 60 * 1000,

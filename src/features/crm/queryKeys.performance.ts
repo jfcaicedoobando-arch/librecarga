@@ -22,4 +22,6 @@ export const crmPricingKeys = {
   versiones: (id: string) => ["crm", "pricing", "versiones", id] as const,
   costoReal: (ids: string) => ["crm", "pricing", "costo-real", ids] as const,
   costoRealLista: (pagina: number, modo: string, ejecutivo: string) => ["crm", "pricing", "costo-real-lista", pagina, modo, ejecutivo] as const,
+  modosEjecutivo: ["crm", "pricing", "modos-ejecutivo"] as const,
+  oportunidadesRespondidas: ["crm", "pricing", "oportunidades-respondidas"] as const,
 };

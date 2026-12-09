@@ -4,7 +4,7 @@
  */
 import { notifyInfo, notifySuccess } from "@/lib/ui/appFeedback";
 import type { ConceptoCostoAbierto } from "@/features/cxp/hooks";
-import { sugerirVinculos, type SugerenciaVinculo } from "@/features/compras/matching/matcher";
+import { sugerirVinculos, type SugerenciaVinculo } from "@/features/compras";
 
 export interface Grupo {
   expediente: string;

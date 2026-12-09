@@ -11,16 +11,16 @@ export function useAprobacionMargen(id: string, enabled: boolean) {
   const { user, effectiveRole } = useAuth();
   const { organizationId, orgListo } = useOrgFilter();
   const client = useQueryClient();
-  const key = ['embarque-aprobacion-margen', organizationId, user?.id, effectiveRole, id];
   const query = useQuery({
-    queryKey: key, queryFn: () => consultarAprobacionMargen(id), enabled: enabled && orgListo, retry: false,
+    queryKey: embarques.aprobacionMargen(organizationId, user?.id, effectiveRole, id),
+    queryFn: () => consultarAprobacionMargen(id), enabled: enabled && orgListo, retry: false,
     staleTime: 0, refetchOnWindowFocus: true,
   });
   const mutation = useMutation({
     mutationFn: (input: { snapshot?: AprobacionMargen['snapshot']; motivo?: string }) => input.snapshot
       ? aprobarMargen(id, input.snapshot, input.motivo ?? '') : solicitarAprobacionMargen(id),
     onSuccess: (data) => {
-      client.setQueryData(key, data);
+      client.setQueryData(embarques.aprobacionMargen(organizationId, user?.id, effectiveRole, id), data);
       void client.invalidateQueries({ queryKey: embarques.etiquetasMargenRoot });
       notifySuccess(undefined, { title: data?.estado === 'aprobada' ? 'Margen aprobado' : 'Solicitud registrada' });
     },

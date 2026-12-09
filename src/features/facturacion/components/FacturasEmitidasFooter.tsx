@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info, AlertTriangle } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
-import { sumarFacturasPorMoneda, type FacturaSumable } from "@/features/facturacion/utils/sumarFacturas";
+import { sumarFacturasPorMoneda, type FacturaSumable } from "@/lib/domain/sumarFacturas";
 import { useExchangeRates } from "@/features/catalogos/hooks/useExchangeRates";
 
 interface Props {

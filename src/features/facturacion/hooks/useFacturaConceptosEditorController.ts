@@ -14,7 +14,6 @@ import {
   type ConceptoFacturaInput,
   type ConceptoFacturaRow,
 } from "@/features/facturacion/services/conceptosFacturaCrud";
-import { conceptosFacturaKey } from "@/features/facturacion/hooks/useConceptosFactura";
 import type { Database } from "@/integrations/supabase/types";
 
 type Moneda = Database["public"]["Enums"]["moneda"];
@@ -42,7 +41,7 @@ export function useFacturaConceptosEditorController({ facturaId, organizationId,
   const [showNew, setShowNew] = useState(false);
 
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: conceptosFacturaKey(facturaId) });
+    qc.invalidateQueries({ queryKey: queryKeys.facturacion.conceptosFactura(facturaId) });
     qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
     qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() });
   };

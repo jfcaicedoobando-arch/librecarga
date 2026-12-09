@@ -6,8 +6,7 @@ import { FileSearch } from "lucide-react";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { TarifaResultCard } from "@/features/costeo/components/TarifaResultCard";
-import { computeRankingMeta } from "@/features/costeo/utils/rankingLabels";
+import { TarifaResultCard, computeRankingMeta } from "@/features/costeo";
 import type { TopTarifaRow } from "@/features/costeo/types";
 import { getErrorMessage } from "@/lib/errors";
 

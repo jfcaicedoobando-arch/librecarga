@@ -39,7 +39,7 @@ function useMutacion<V>(fn: (v: V) => Promise<void>, ok: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => { if (ok) notifySuccess(undefined, { title: ok }); void qc.invalidateQueries({ queryKey: SCORING_KEY }); },
+    onSuccess: () => { if (ok) notifySuccess(undefined, { title: ok }); void qc.invalidateQueries({ queryKey: crm.scoring.all }); },
     onError: (error: Error, variables) => notifyError(undefined, { title: "No se pudo guardar la regla de puntaje", description: getErrorMessage(error),
       error, method: "CRM_SCORING_MUTACION", context: { variables } }),
   });

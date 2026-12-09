@@ -2,7 +2,7 @@ import { FormProvider } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
-import { DraftRestoreBanner } from "@/features/cotizacion/components/wizard/DraftRestoreBanner";
+import { DraftRestoreBanner } from "@/components/shared/DraftRestoreBanner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";

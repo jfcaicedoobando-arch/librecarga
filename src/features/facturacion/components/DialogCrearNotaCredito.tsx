@@ -16,7 +16,7 @@ import { NotaCreditoCamposFiscales } from "./detalle/NotaCreditoCamposFiscales";
 import { NotaCreditoConceptosEditor } from "./detalle/NotaCreditoConceptosEditor";
 import { NotaCreditoAtajos } from "./detalle/NotaCreditoAtajos";
 import { NotaCreditoResumen } from "./detalle/NotaCreditoResumen";
-import { FaltantesHint } from "./FaltantesHint";
+import { FaltantesHint } from "@/components/shared/FaltantesHint";
 import { useNotaCreditoDraft, makeConcepto } from "../hooks/useNotaCreditoDraft";
 import { useAmbienteEmision } from "../hooks/useAmbienteEmision";
 import { AmbienteBadge } from "./AmbienteBadge";

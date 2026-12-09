@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
 import { useAuth } from "@/lib/contexts/AuthContext";
@@ -13,15 +13,24 @@ import {
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 
+function invalidateFacturaProveedorQueries(qc: QueryClient, facturaId?: string) {
+  void invalidateSeguroFacturaDependencies(qc);
+  qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
+  // Ola 12 · R3P-02: conciliación/estado de cuenta del proveedor.
+  qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
+  if (facturaId) {
+    qc.invalidateQueries({ queryKey: queryKeys.cxp.factura(facturaId) });
+    qc.invalidateQueries({ queryKey: queryKeys.cxp.historial(facturaId) });
+    qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+  }
+}
+
 export function useCrearFacturaProveedor() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: CrearFacturaProveedorInput) => crearFacturaProveedor(payload),
     onSuccess: () => {
-      void invalidateSeguroFacturaDependencies(qc);
-      qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
-      // Ola 12 · R3P-02: conciliación/estado de cuenta del proveedor.
-      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
+      invalidateFacturaProveedorQueries(qc);
       // El toast de éxito lo emite `useNuevaFacturaProveedorForm.submit` al
       // terminar todo el flujo (insert + storage + vínculos), para evitar el
       // doble toast reportado en 13.218.1 (Karol, captura de factura).
@@ -38,20 +47,14 @@ export function useEliminarFacturaProveedor() {
   return useMutation({
     mutationFn: (id: string) => softDeleteFacturaProveedor(id, user?.id ?? null),
     onSuccess: () => {
-      void invalidateSeguroFacturaDependencies(qc);
-      qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
-      // Ola 12 · R3P-02: conciliación/estado de cuenta del proveedor.
-      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
+      invalidateFacturaProveedorQueries(qc);
       notifySuccess(undefined, { title: "Factura de proveedor eliminada" });
     },
     onError: (error: Error) => {
       // La fila pudo quedar "fantasma" en un cliente con caché viejo: la BD
       // responde LC_FACTURA_PROVEEDOR_NOT_FOUND porque ya estaba borrada.
       if (/LC_FACTURA_PROVEEDOR_NOT_FOUND/.test(error.message)) {
-        void invalidateSeguroFacturaDependencies(qc);
-        qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
-      // Ola 12 · R3P-02: conciliación/estado de cuenta del proveedor.
-      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
+        invalidateFacturaProveedorQueries(qc);
         notifyError(undefined, {
           title: "Esta factura ya había sido eliminada. Actualizamos la lista.",
           error,
@@ -74,13 +77,7 @@ export function useActualizarFacturaProveedor() {
       expectedUpdatedAt?: string | null;
     }) => actualizarFacturaProveedor(id, payload, expectedUpdatedAt),
     onSuccess: (_data, vars) => {
-      void invalidateSeguroFacturaDependencies(qc);
-      qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
-      // Ola 12 · R3P-02: conciliación/estado de cuenta del proveedor.
-      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
-      qc.invalidateQueries({ queryKey: queryKeys.cxp.factura(vars.id) });
-      qc.invalidateQueries({ queryKey: queryKeys.cxp.historial(vars.id) });
-      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      invalidateFacturaProveedorQueries(qc, vars.id);
       notifySuccess(undefined, { title: "Factura de proveedor actualizada" });
     },
     onError: (error: Error) => {
