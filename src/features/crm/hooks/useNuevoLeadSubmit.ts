@@ -10,7 +10,7 @@ import { useCrearLead } from "./leads/mutations";
 import { useCrearActividad } from "./useActividades";
 import { actividadDefaultFechaMx } from "@/features/crm/domain/actividadDefaultFecha";
 import { mxLocalToUtcIso } from "@/lib/date/mx";
-import { emailLooksValid } from "@/features/cliente/components/nuevoClienteValidators";
+import { emailLooksValid } from "@/lib/validation/email";
 import type { LeadFormState } from "@/features/crm/components/nuevoLead/NuevoLeadForm";
 
 interface Args {

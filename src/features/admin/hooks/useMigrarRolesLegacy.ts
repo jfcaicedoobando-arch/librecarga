@@ -13,11 +13,9 @@ import {
   type MigrarRolesLegacyResult,
 } from "@/features/admin/services/migrarRolesLegacy";
 
-const QUERY_KEY = queryKeys.admin.migrarRolesLegacyDryRun;
-
 export function useMigrarRolesLegacyDryRun(enabled: boolean) {
   return useQuery<MigrarRolesLegacyDryRun>({
-    queryKey: QUERY_KEY,
+    queryKey: queryKeys.admin.migrarRolesLegacyDryRun,
     queryFn: migrarRolesLegacyDryRun,
     enabled,
     staleTime: 30_000,
@@ -33,7 +31,7 @@ export function useMigrarRolesLegacy(options: UseMigrarRolesLegacyOptions = {}) 
   return useMutation({
     mutationFn: migrarRolesLegacyEjecutar,
     onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: QUERY_KEY });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.migrarRolesLegacyDryRun });
       qc.invalidateQueries({ queryKey: queryKeys.usuarios.all });
       qc.invalidateQueries({ queryKey: queryKeys.admin.orgMembersAll });
       notifySuccess(undefined, {

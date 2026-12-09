@@ -6,6 +6,7 @@ import {
   useMutation,
   useQueryClient,
   keepPreviousData,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { queryKeys } from "@/lib/query";
@@ -64,6 +65,16 @@ export function useOportunidad(id: string | undefined) {
   });
 }
 
+function invalidateOportunidadQueries(qc: QueryClient, id?: string) {
+  qc.invalidateQueries({ queryKey: queryKeys.crm.oportunidades.all });
+  qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all });
+  if (id) qc.invalidateQueries({ queryKey: queryKeys.crm.oportunidades.detail(id) });
+  qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
+  qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
+  // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
+  qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+}
+
 export function useCrearOportunidad() {
   const qc = useQueryClient();
   const { user } = useAuth();
@@ -72,12 +83,7 @@ export function useCrearOportunidad() {
     mutationFn: (input: OportunidadInput) => crearOportunidad(input, user, intento.get()),
     onSuccess: (data) => {
       intento.reset();
-      qc.invalidateQueries({ queryKey: queryKeys.crm.oportunidades.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateOportunidadQueries(qc);
       notifySuccess(undefined, {
         title: "Oportunidad creada",
         description: data.avisoActividad
@@ -94,19 +100,10 @@ export function useCrearOportunidad() {
 
 export function useActualizarOportunidad() {
   const qc = useQueryClient();
-  const refrescar = (id: string) => {
-    qc.invalidateQueries({ queryKey: queryKeys.crm.oportunidades.all });
-    qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all });
-    qc.invalidateQueries({ queryKey: queryKeys.crm.oportunidades.detail(id) });
-    qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-    qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-    // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-    qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
-  };
   return useMutation({
     mutationFn: actualizarOportunidad,
     onSuccess: (data, vars) => {
-      refrescar(vars.id);
+      invalidateOportunidadQueries(qc, vars.id);
       // La fila sí se guardó: si sólo falló la bitácora se avisa, no se
       // reporta un error que haría dudar del cambio ya aplicado.
       if (data.avisoActividad) {
@@ -120,7 +117,7 @@ export function useActualizarOportunidad() {
       // Hallazgo 14: en conflicto de concurrencia (LC_CONFLICTO_CONCURRENCIA)
       // refrescamos igual las queries para que la UI muestre la versión
       // vigente en vez de la desactualizada que intentamos pisar.
-      if (esConflictoConcurrencia(error)) refrescar(vars.id);
+      if (esConflictoConcurrencia(error)) invalidateOportunidadQueries(qc, vars.id);
       notifyError(undefined, { title: "No se pudo actualizar oportunidad", description: getErrorMessage(error), error, method: "UPDATE_OPORTUNIDAD" });
     },
   });
@@ -132,12 +129,7 @@ export function useEliminarOportunidad() {
   return useMutation({
     mutationFn: (id: string) => eliminarOportunidad(id, user?.id ?? null),
     onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: queryKeys.crm.oportunidades.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.kpis });
-      qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll });
-      // v13.823.94: "Qué hacer ahora" (NBA) leía señales de hasta 60s.
-      qc.invalidateQueries({ queryKey: queryKeys.crm.nbaSignalsAll });
+      invalidateOportunidadQueries(qc);
       // v13.823.84: el éxito se notifica en el call-site
       // (`useOportunidadDetalleActions`) para evitar un doble toast.
       if (data.avisoActividad) {

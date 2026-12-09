@@ -1,5 +1,3 @@
-import { PORTAL_RELATED_MAX } from "@/features/portal/services/limits";
-
 /** Agregado de saldo que devuelve la RPC del portal. */
 export interface PortalResumenSaldo {
   pagado?: number | null;
@@ -30,6 +28,7 @@ export function derivarSaldoPortal(
   estadoFactura: string | null | undefined,
   numPagosVisibles: number,
   numNotasVisibles: number,
+  limiteRelacionados: number,
 ): PortalSaldoDerivado {
   const terminal = estadoFactura === "Pagada" || estadoFactura === "Cancelada";
   const num = (v: number | null | undefined): number => v ?? 0;
@@ -40,7 +39,7 @@ export function derivarSaldoPortal(
     liquidada: terminal || num2bool(resumen?.liquidada),
     hayMovimientos: num(resumen?.numPagos) > 0 || num(resumen?.numNotas) > 0,
     listaTruncada:
-      numPagosVisibles >= PORTAL_RELATED_MAX || numNotasVisibles >= PORTAL_RELATED_MAX,
+      numPagosVisibles >= limiteRelacionados || numNotasVisibles >= limiteRelacionados,
   };
 }
 

@@ -2,7 +2,7 @@
  * v13.507.0 — Pendientes extra del modo buzón (avisos que no bloquean).
  */
 import { describe, it, expect } from "vitest";
-import { pendientesDeCaptura } from "@/features/cxp/components/pendientesDeCaptura";
+import { pendientesDeCaptura } from "../pendientesDeCaptura";
 import type { FacturaFormValues } from "@/features/cxp/types";
 
 const base = {

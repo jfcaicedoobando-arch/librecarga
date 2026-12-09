@@ -8,6 +8,21 @@ export const embarques = {
     ['conceptos_venta', id, 'fiscal', org, user, revision] as const,
   fiscalPreview: (contexto: string) => ['embarques', 'fiscal-preview', contexto] as const,
   all: ['embarques'] as const,
+  aprobacionMargen: (
+    organizationId: string | null | undefined,
+    userId: string | undefined,
+    effectiveRole: string | null | undefined,
+    id: string,
+  ) => ['embarque-aprobacion-margen', organizationId, userId, effectiveRole, id] as const,
+  demorasPorAutorizar: (organizationId: string | null | undefined, embarqueId: string) =>
+    ['embarques', 'demoras-por-autorizar', organizationId, embarqueId] as const,
+  fechaEntrega: (
+    organizationId: string | null | undefined,
+    userId: string | null | undefined,
+    role: string | null | undefined,
+    generation: number,
+    embarque: string,
+  ) => ['embarques', 'fechaEntrega', organizationId, userId, role, generation, embarque] as const,
   demorasBandeja: (organizationId: string | null | undefined) =>
     ['embarques', 'demoras-bandeja', organizationId ?? null] as const,
   list: (filters: Record<string, unknown>) => ['embarques', 'list', filters] as const,

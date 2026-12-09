@@ -4,4 +4,5 @@ export const perfilFiscalEmisorKeys = {
 };
 export const facturapiCredencialesKeys = {
   byOrg: (orgId: string) => ["facturapi_credenciales", orgId] as const,
+  noop: ["facturapi_credenciales", "noop"] as const,
 };

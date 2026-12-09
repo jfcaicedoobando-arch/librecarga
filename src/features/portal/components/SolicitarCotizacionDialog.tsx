@@ -17,7 +17,7 @@ import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 import { guardarSolicitudPreferencias } from "@/features/portal/domain/solicitudPreferencias";
 import { COPY_VALIDACION } from "@/lib/copy/publicoCopy";
-import { FaltantesHint } from "@/features/facturacion/components/FaltantesHint";
+import { FaltantesHint } from "@/components/shared/FaltantesHint";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useSolicitudCotizacionForm } from "@/features/portal/hooks/useSolicitudCotizacionForm";
 import { SolicitanteSelect } from "@/features/portal/components/SolicitanteSelect";

@@ -9,7 +9,7 @@ import { SugerenciasOperacionesBanda } from "../SugerenciasOperacionesBanda";
 import { VincularEmbarqueSection } from "../VincularEmbarqueSection";
 import { ResumenCapturaFactura } from "../ResumenCapturaFactura";
 import { embarqueIdUnico } from "@/features/cxp/hooks/useNuevaFacturaProveedorForm.helpers";
-import { AvisoAnticipoEmbarque } from "@/features/anticipos-proveedor/components/AvisoAnticipoEmbarque";
+import { AvisoAnticipoEmbarque } from "@/features/anticipos-proveedor";
 
 type Ctl = ReturnType<typeof useNuevaFacturaProveedorForm>;
 

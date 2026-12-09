@@ -10,7 +10,7 @@ import { PasoDatos } from "./PasoDatos";
 import { PasoVinculacion } from "./PasoVinculacion";
 import type { CapturaPasos } from "@/features/cxp/hooks/useCapturaFacturaPasos";
 import type { EntranteParaCaptura } from "@/features/cxp/types";
-import { verArchivoBuzon } from "./capturaDerivados";
+import { verArchivoBuzon } from "./verArchivoBuzon";
 
 type Ctl = Parameters<typeof PasoDatos>[0]["ctl"];
 type Categorias = Parameters<typeof PasoDatos>[0]["categorias"];

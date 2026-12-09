@@ -108,57 +108,19 @@ const FEATURES = listFeatures(process.cwd());
 // `src/components/shared/` o `src/lib/{ui,domain}/`, o duplicando la lógica
 // dentro del feature consumidor. NO agregar entradas nuevas sin PR justificado.
 const CROSS_FEATURE_ALLOWLIST = [
-  "src/features/auth/routes/TrackingPublico.tsx",
   // v13.488.0 — Cartera monta el diálogo de cobro en lote de facturación (CxC).
   "src/features/bandejas/routes/Cartera.tsx",
   // v13.343.0 — el panel 360 se movió a esta sección al dividir ClienteDetalle.
   "src/features/cliente/routes/_sections/ClienteDetalleTabs.tsx",
-  // Split de ComprasPorAprobar.tsx (límite 200 líneas): hereda su excepción.
-  "src/features/cotizacion/components/TarifaVinculadaPanel.tsx",
-  "src/features/cotizacion/components/revalidacion/CrearEmbarqueConRevalidacion.tsx",
-  "src/features/cotizacion/components/seccionRuta/OrigenDestinoBlock.tsx",
-  "src/features/cotizacion/components/seccionRuta/SugerenciasTarifaInline.tsx",
-  // Extraídos de SugerenciasTarifaInline (refactor de complejidad): heredan su excepción legacy.
-  "src/features/cotizacion/components/seccionRuta/SugerenciasTarifaResultados.tsx",
-  "src/features/cotizacion/components/seccionRuta/SugerenciasTarifaSinIds.tsx",
   "src/features/dashboardEjecutivo/components/BandaKPIs.tsx",
-  "src/features/dashboardEjecutivo/services/types.ts",
-  "src/features/embarques/components/TabSeguros.tsx",
   "src/features/embarques/components/conceptos/ConceptoCatalogoSelect.tsx",
-  "src/features/embarques/components/stepDatosRuta/StepDatosRutaMaritimo.tsx",
-  "src/features/embarques/hooks/useHidratacionEditarEmbarque.ts",
-  "src/features/embarques/services/submitProformaDialog.ts",
-  "src/features/portal-agente/components/AgenteTarifaForm.tsx",
-  "src/features/portal-agente/routes/AgenteGarantias.tsx",
-  "src/features/portal/components/EmbarqueCard.tsx",
-  "src/features/portal/components/dashboard/PortalEmbarquesRecientesCard.tsx",
-  
-  "src/features/portal/hooks/usePortalDashboardKpis.ts",
-  "src/features/portal/hooks/usePortalEmbarquesController.ts",
   "src/features/portal/routes/PortalCotizacionDetalle.tsx",
-  "src/features/portal/routes/PortalEmbarques.tsx",
   "src/features/presupuesto/components/TabVsReal.tsx",
-  "src/features/profit/hooks/useEstadoResultados.ts",
-  "src/features/profit/hooks/usePeriodoMesUrl.ts",
   "src/features/profit/routes/ProfitPresupuesto.tsx",
   "src/features/profit/routes/ProfitProyeccion.tsx",
-  "src/features/profit/services/estadoResultados.ts",
-  "src/features/profit/services/estadoResultadosDevengado.ts",
   "src/features/proformas/components/ProformaDetalleCards.tsx",
   "src/features/proformas/routes/ProformasListado.tsx",
   "src/features/reportes/routes/CierreMensual.tsx",
-  "src/features/tesoreria/routes/TesoreriaCuentas.tsx",
-  // O5 (auditoría 2026-07-29, S3-14): imports ya colados por el hueco de
-  // utils/ y constants/ al ampliar la regla cross-feature. Mismo burn-down:
-  // salen promoviendo el helper a src/lib/ o duplicándolo en el consumidor.
-  // Candidatos de promoción: cotizacion/utils/resolveTipoContenedorNombre
-  // (5 consumidores cross, incl. src/pdf y src/generators) y
-  // auditoria/utils/diffFields (4 consumidores en 3 features).
-  // v13.618.0 — El buzón maestro CxP reutiliza `CorregirDatosEntranteDialog`
-  // (vive en embarques/components/entrantes junto a sus 4 subcomponentes).
-  // Sale del allowlist cuando se promueva la familia `entrantes/` a shared.
-  "src/features/bandejas/components/BuzonEntrantesModales.tsx",
-  "src/features/portal-agente/routes/AgenteInicio.tsx",
   // ── Baseline P1-A (ronda 1 arquitectura) ────────────────────────────────
   // Imports cross-feature YA EXISTENTES que afloraron al cerrar dos huecos:
   //   · el inventario manual de features (faltaban anticipos-proveedor,
@@ -170,31 +132,9 @@ const CROSS_FEATURE_ALLOWLIST = [
   // `TipoCambioFallbackBanner` a `src/components/shared/`. Cada archivo sale
   // de esta lista promoviendo el módulo a shared/lib o exponiéndolo por el
   // barrel raíz del feature dueño. NO agregar entradas nuevas.
-  "src/features/cliente/components/ClienteDocumentosTab.tsx",
-  "src/features/cobranza/components/DialogEnviarEstadoCuenta.tsx",
-  "src/features/costeo/hooks/useTopTarifas.ts",
   "src/features/cotizacion/components/DialogConvertirProspecto.tsx",
-  "src/features/crm/hooks/useLeadDetalleAcciones.ts",
-  "src/features/crm/hooks/useNuevoLeadSubmit.ts",
-  "src/features/cxp/components/VincularEmbarqueSection.tsx",
-  "src/features/cxp/components/_sections/PasoVinculacion.tsx",
-  "src/features/cxp/components/detalle/FacturaProveedorTabs.tsx",
-  "src/features/cxp/components/vincularEmbarqueHelpers.ts",
   "src/features/dashboardEjecutivo/routes/DashboardEjecutivoPage.tsx",
-  "src/features/embarques/components/facturacion/historialFacturas.helpers.ts",
-  "src/features/embarques/routes/NuevoEmbarque.tsx",
-  "src/features/facturacion/components/detalle/FacturaDetalleFooterDialogs.tsx",
-  "src/features/facturacion/estadoCuenta/components/ExportEmailButton.tsx",
-  "src/features/portal-agente/routes/_sections/agenteTarifasColumns.tsx",
-  "src/features/portal/components/SolicitarCotizacionDialog.tsx",
-  "src/features/portal/components/dashboard/PortalFacturacionPendienteCard.tsx",
-  "src/features/portal/routes/PortalDashboard.tsx",
   "src/features/portal/routes/PortalEstadoCuenta.tsx",
-  "src/features/proveedor/components/NuevoProveedorDialog.tsx",
-  "src/features/proveedor/components/ProveedorExpedienteCard.tsx",
-  "src/features/proveedor/components/SubirDocumentoProveedorDialog.tsx",
-  "src/features/proveedor/components/proveedorDocumentosColumns.tsx",
-  "src/features/proveedor/routes/ProveedorDetalle.tsx",
 ];
 
 

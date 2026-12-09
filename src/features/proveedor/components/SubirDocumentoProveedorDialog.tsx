@@ -2,7 +2,7 @@
  * Ola 3 / Ola 4 — Modal para agregar un documento al expediente del proveedor.
  * Envoltorio del modal compartido: misma UI y mismas validaciones que cliente.
  */
-import { SubirDocumentoDialog } from "@/features/expediente/components/SubirDocumentoDialog";
+import { SubirDocumentoDialog } from "@/features/expediente";
 import {
   TIPOS_DOCUMENTO_PROVEEDOR,
   TIPOS_CON_VENCIMIENTO,

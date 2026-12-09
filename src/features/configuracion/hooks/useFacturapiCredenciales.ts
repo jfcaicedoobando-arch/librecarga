@@ -15,11 +15,9 @@ import {
   type FacturapiCredencialesRow,
 } from "@/features/configuracion/services/facturapiCredenciales";
 
-const KEY = facturapiCredencialesKeys.byOrg;
-
 export function useFacturapiCredenciales(orgId: string | null | undefined) {
   return useQuery<FacturapiCredencialesRow | null>({
-    queryKey: orgId ? KEY(orgId) : ["facturapi_credenciales", "noop"],
+    queryKey: orgId ? facturapiCredencialesKeys.byOrg(orgId) : facturapiCredencialesKeys.noop,
     enabled: !!orgId,
     queryFn: () => fetchFacturapiCredenciales(orgId!),
     staleTime: 60 * 1000,
@@ -34,7 +32,7 @@ export function useUpsertFacturapiCredenciales(orgId: string | null | undefined)
       return upsertFacturapiCredenciales(orgId, input);
     },
     onSuccess: () => {
-      if (orgId) qc.invalidateQueries({ queryKey: KEY(orgId) });
+      if (orgId) qc.invalidateQueries({ queryKey: facturapiCredencialesKeys.byOrg(orgId) });
       qc.invalidateQueries({ queryKey: perfilFiscalEmisorKeys.all });
     },
     onError: (error) => {
@@ -55,7 +53,7 @@ export function useSetFacturapiApiKey(orgId: string | null | undefined) {
       return setFacturapiApiKey(orgId, ambiente, apiKey);
     },
     onSuccess: () => {
-      if (orgId) qc.invalidateQueries({ queryKey: KEY(orgId) });
+      if (orgId) qc.invalidateQueries({ queryKey: facturapiCredencialesKeys.byOrg(orgId) });
       qc.invalidateQueries({ queryKey: perfilFiscalEmisorKeys.all });
     },
     onError: (error) => {
@@ -76,7 +74,7 @@ export function useClearFacturapiApiKey(orgId: string | null | undefined) {
       return clearFacturapiApiKey(orgId, ambiente);
     },
     onSuccess: () => {
-      if (orgId) qc.invalidateQueries({ queryKey: KEY(orgId) });
+      if (orgId) qc.invalidateQueries({ queryKey: facturapiCredencialesKeys.byOrg(orgId) });
       qc.invalidateQueries({ queryKey: perfilFiscalEmisorKeys.all });
     },
     onError: (error) => {

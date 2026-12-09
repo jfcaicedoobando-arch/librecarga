@@ -15,9 +15,8 @@ export function useOpcionesTarifario(s: SolicitudPricingRow) {
   // Una selección existente conserva su consulta; las nuevas usan el día de carga.
   const fecha = s.tarifa_tarifario_id ? hoy : fechaVigenciaCarga(s.fecha_tentativa_carga, hoy);
   const orgId = s.organization_id ?? null;
-  const key = costeoQueryKeys.tarifario.tarifas("vigentes", undefined, orgId);
   const tarifas = useQuery({
-    queryKey: fecha === hoy ? key : [...key, fecha],
+    queryKey: costeoQueryKeys.tarifario.tarifasPorFecha("vigentes", orgId, fecha === hoy ? undefined : fecha),
     queryFn: () => listarTarifasTarifario("vigentes", fecha, orgId),
   });
   const esFob = (s.incoterm ?? "").toUpperCase() === "FOB";

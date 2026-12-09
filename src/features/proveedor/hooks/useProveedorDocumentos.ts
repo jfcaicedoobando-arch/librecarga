@@ -16,12 +16,9 @@ function mensajeError(e: unknown, fallback: string): string {
   return msg && msg.trim().length > 0 ? msg : fallback;
 }
 
-/** Clave única del catálogo central: evita invalidaciones que no pegan. */
-const claveDocumentos = (proveedorId: string) => proveedores.documentos(proveedorId);
-
 export function useProveedorDocumentos(proveedorId: string | undefined) {
   return useQuery({
-    queryKey: claveDocumentos(proveedorId ?? ""),
+    queryKey: proveedores.documentos(proveedorId ?? ""),
     queryFn: () => fetchProveedorDocumentos(proveedorId!),
     enabled: Boolean(proveedorId),
     staleTime: 60_000,
@@ -34,7 +31,7 @@ export function useSubirDocumentoProveedor(proveedorId: string) {
     mutationFn: (input: SubirDocumentoInput) => subirDocumentoProveedor(input),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Documento agregado al expediente" });
-      void qc.invalidateQueries({ queryKey: claveDocumentos(proveedorId) });
+      void qc.invalidateQueries({ queryKey: proveedores.documentos(proveedorId) });
     },
     onError: (e: unknown) =>
       notifyError(undefined, {
@@ -52,7 +49,7 @@ export function useEliminarDocumentoProveedor(proveedorId: string) {
     mutationFn: (doc: { id: string; archivo: string }) => eliminarDocumentoProveedor(doc),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Documento eliminado del expediente" });
-      void qc.invalidateQueries({ queryKey: claveDocumentos(proveedorId) });
+      void qc.invalidateQueries({ queryKey: proveedores.documentos(proveedorId) });
     },
     onError: (e: unknown) =>
       notifyError(undefined, {

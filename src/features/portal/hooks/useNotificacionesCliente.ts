@@ -13,14 +13,13 @@ import {
   marcarTodasNotificacionesLeidas,
 } from "@/features/portal/services";
 import { useMutationWithFeedback } from "@/hooks/shared";
-
-const KEY = ["portal", "notificaciones"] as const;
+import { portal } from "@/features/portal/queryKeys";
 
 export type { NotificacionCliente } from "@/features/portal/types/portal";
 
 export function useNotificacionesCliente(enabled = true) {
   return useQuery({
-    queryKey: KEY,
+    queryKey: portal.notificaciones,
     enabled,
     queryFn: fetchNotificacionesCliente,
     staleTime: 30_000,
@@ -31,7 +30,7 @@ export function useNotificacionesCliente(enabled = true) {
 export function useMarcarNotificacionLeida() {
   return useMutationWithFeedback({
     mutationFn: marcarNotificacionLeida,
-    invalidate: KEY,
+    invalidate: portal.notificaciones,
     errorTitle: "Error al marcar notificación",
     errorMethod: "MARK_NOTIF_READ",
   });
@@ -40,7 +39,7 @@ export function useMarcarNotificacionLeida() {
 export function useMarcarTodasLeidas() {
   return useMutationWithFeedback({
     mutationFn: marcarTodasNotificacionesLeidas,
-    invalidate: KEY,
+    invalidate: portal.notificaciones,
     errorTitle: "Error al marcar notificaciones",
     errorMethod: "MARK_ALL_NOTIF_READ",
   });

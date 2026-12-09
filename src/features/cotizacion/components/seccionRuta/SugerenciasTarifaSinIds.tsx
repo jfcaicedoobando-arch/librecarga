@@ -4,7 +4,7 @@
  */
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BuscarTarifaDialog } from "@/features/costeo/components/BuscarTarifaDialog";
+import { BuscarTarifaDialog } from "@/features/costeo";
 import type { TopTarifaRow } from "@/features/costeo/types";
 
 interface Props {

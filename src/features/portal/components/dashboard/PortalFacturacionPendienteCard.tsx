@@ -4,7 +4,7 @@ import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { DrilldownRow } from "@/components/shared/dataTable/DrilldownRow";
 import { formatCurrency } from "@/lib/formatters";
-import type { KpiPorMoneda } from "@/features/facturacion/estadoCuenta/services/estadoCuentaAggregates";
+import type { KpiPorMoneda } from "@/features/facturacion/types";
 
 interface Props {
   montos: KpiPorMoneda;

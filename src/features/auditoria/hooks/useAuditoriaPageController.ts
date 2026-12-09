@@ -8,7 +8,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { hoyMx } from "@/lib/date/mx";
 import { formatFechaHoraCorta } from "@/lib/formatters/dates";
 import {
-  AUDITORIA_QUERY_KEY,
   useAuditoria,
 } from "@/features/auditoria/hooks/useAuditoria";
 import {
@@ -76,7 +75,7 @@ export function useAuditoriaPageController() {
   }, [hallazgos]);
 
   const handleRecalcular = () => {
-    queryClient.invalidateQueries({ queryKey: AUDITORIA_QUERY_KEY });
+    queryClient.invalidateQueries({ queryKey: auditoria.embarques });
     queryClient.invalidateQueries({ queryKey: auditoria.pendientesCountAll });
   };
 

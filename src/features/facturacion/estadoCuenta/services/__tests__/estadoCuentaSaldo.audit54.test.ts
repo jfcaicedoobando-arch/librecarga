@@ -27,7 +27,7 @@ describe("AUD54: filtro Sólo con saldo del estado de cuenta", () => {
 import { mapFacturaEstadoCuenta, type RawNota, type RawPago } from "../estadoCuentaTypes";
 import { calcularKpisEstadoCuenta } from "../estadoCuentaAggregates";
 import { calcularAging } from "../estadoCuentaAging";
-import { aplicarTcPago } from "@/features/facturacion/components/registrarPagoDerivados";
+import { aplicarTcPago } from "@/features/facturacion/domain/registrarPagoDerivados";
 
 const limites = [
   { saldo: .0049, monto: 6.60, tc: 5.7138, aplicado: 1.1551, cantidad: 0 },

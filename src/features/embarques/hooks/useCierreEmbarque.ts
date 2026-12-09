@@ -15,14 +15,9 @@ import {
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 
-const KEYS = {
-  validacion: queryKeys.embarques.cierreValidacion,
-  log: queryKeys.embarques.cierreLog,
-};
-
 export function useValidacionCierre(embarqueId: string | undefined) {
   return useQuery<CierreValidacion>({
-    queryKey: KEYS.validacion(embarqueId),
+    queryKey: queryKeys.embarques.cierreValidacion(embarqueId),
     queryFn: () => validarCierre(embarqueId as string),
     enabled: Boolean(embarqueId),
     // v13.823.292 — el cierre automático puede cambiar el estado en segundos:
@@ -34,7 +29,7 @@ export function useValidacionCierre(embarqueId: string | undefined) {
 
 export function useCierreLog(embarqueId: string | undefined) {
   return useQuery<CierreLogEntry[]>({
-    queryKey: KEYS.log(embarqueId),
+    queryKey: queryKeys.embarques.cierreLog(embarqueId),
     queryFn: () => fetchCierreLog(embarqueId as string),
     enabled: Boolean(embarqueId),
     staleTime: 30_000,
@@ -42,8 +37,8 @@ export function useCierreLog(embarqueId: string | undefined) {
 }
 
 function invalidarTodo(qc: ReturnType<typeof useQueryClient>, embarqueId: string) {
-  qc.invalidateQueries({ queryKey: KEYS.validacion(embarqueId) });
-  qc.invalidateQueries({ queryKey: KEYS.log(embarqueId) });
+  qc.invalidateQueries({ queryKey: queryKeys.embarques.cierreValidacion(embarqueId) });
+  qc.invalidateQueries({ queryKey: queryKeys.embarques.cierreLog(embarqueId) });
   qc.invalidateQueries({ queryKey: queryKeys.embarques.single(embarqueId) });
   qc.invalidateQueries({ queryKey: queryKeys.embarques.all });
   qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });

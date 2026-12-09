@@ -14,7 +14,7 @@ import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import EmptyState from "@/components/empty/EmptyState";
-import { ConfirmDeleteAlert } from "@/features/costeo/components/ConfirmDeleteAlert";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Shield, ExternalLink, Pencil, Trash2, AlertTriangle } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useDeleteSeguro, useSegurosEmbarque } from "@/features/embarques/hooks/useSegurosEmbarque";
@@ -174,13 +174,14 @@ export function TabSeguros({ embarqueId, canEdit, tipoCambioUsd = null, tipoCamb
         seguro={editing} tipoCambioUsd={tipoCambioUsd} tipoCambioEur={tipoCambioEur}
       />
 
-      <ConfirmDeleteAlert
+      <ConfirmActionDialog
         open={!!deleting}
         onOpenChange={(v) => { if (!v && !del.isPending) setDeleting(null); }}
         title={deleting ? `¿Eliminar póliza ${deleting.numero_poliza}?` : "¿Eliminar póliza?"}
         description="Se eliminará la póliza y la prima dejará de contar como costo en el P&L del embarque."
         confirmLabel="Eliminar"
-        pending={del.isPending}
+        variant="destructive"
+        isPending={del.isPending}
         onConfirm={async () => {
           if (!deleting) return;
           try {

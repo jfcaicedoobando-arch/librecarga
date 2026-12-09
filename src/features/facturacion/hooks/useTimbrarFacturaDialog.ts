@@ -8,7 +8,7 @@ import { useTimbradoScope } from "./useTimbradoScope";
 import { useTimbrarFacturaDialogMutations } from "./useTimbrarFacturaDialogMutations";
 import { buildEstadoTimbrado } from "../utils/estadoTimbrado";
 import { usoCfdiParaPreferencia } from "../utils/usoCfdiTimbrado";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient, useMutationState } from "@tanstack/react-query";
 import {
   type ClienteFiscalRow,
@@ -61,21 +61,22 @@ export function useTimbrarFacturaDialog(
     status: m.state.status, patch: patchAutosave(m.state),
   }) });
   const datosFiscalesError = autosaves.some((m) => m.status === "error");
-  const initial = resolverDefaults(factura, cliente, defaults);
-  const [usoCfdi, setUsoCfdi] = useState(initial.usoCfdi);
-  const usoEditado = useRef(false);
-  const apertura = useRef({ facturaId: factura?.id, open });
-  const elegirUsoCfdi = (valor: string) => { usoEditado.current = true; setUsoCfdi(valor); };
-  const [formaPago, setFormaPago] = useState(initial.formaPago);
-  const [metodoPago, setMetodoPago] = useState(initial.metodoPago);
-  const formaEditada = useRef(false);
-  const metodoEditado = useRef(false);
+  const resolved = resolverDefaults(factura, cliente, defaults);
+  const [editados, setEditados] = useState<{
+    usoCfdi?: string;
+    formaPago?: string;
+    metodoPago?: string;
+  }>({});
+  const usoCfdi = editados.usoCfdi ?? resolved.usoCfdi;
+  const formaPago = editados.formaPago ?? resolved.formaPago;
+  const metodoPago = editados.metodoPago ?? resolved.metodoPago;
+  const elegirUsoCfdi = (valor: string) => setEditados((prev) => ({ ...prev, usoCfdi: valor }));
   const [enviarEmail, setEnviarEmail] = useState(false);
   const [modoExpandido, setModoExpandido] = useState(false);
   const sinConciliar = (patch?: Partial<DatosTimbradoPatch>) => camposAutosaveSinConciliar(patch, factura, {
-    uso_cfdi: usoEditado.current ? undefined : usoCfdi,
-    forma_pago: formaEditada.current ? undefined : formaPago,
-    metodo_pago: metodoEditado.current ? undefined : metodoPago,
+    uso_cfdi: editados.usoCfdi !== undefined ? undefined : usoCfdi,
+    forma_pago: editados.formaPago !== undefined ? undefined : formaPago,
+    metodo_pago: editados.metodoPago !== undefined ? undefined : metodoPago,
   });
   const confirmado = Object.assign({}, ...autosaves.filter((m) => m.status === "success").map((m) => m.patch));
   const datosFiscalesPending = autosavePendiente(autosaves, sinConciliar(confirmado));
@@ -84,33 +85,13 @@ export function useTimbrarFacturaDialog(
   const { actualizarDatos, guardarDefaults, enviarCfdi } = useTimbrarFacturaDialogMutations();
 
   const facturaId = factura?.id;
-  const facturaUsoCfdi = factura?.uso_cfdi;
-  const facturaFormaPago = factura?.forma_pago;
-  const facturaMetodoPago = factura?.metodo_pago;
-  const clienteUsoCfdi = cliente?.uso_cfdi_default;
-  const defaultsUsoCfdi = defaults?.uso_cfdi;
-  const defaultsFormaPago = defaults?.forma_pago;
-  const defaultsMetodoPago = defaults?.metodo_pago;
 
   useEffect(() => { setEnviarEmail(false); }, [facturaId, open, emailDestino]);
 
   useEffect(() => {
-    if (apertura.current.facturaId !== facturaId || apertura.current.open !== open) {
-      usoEditado.current = false; formaEditada.current = false; metodoEditado.current = false;
-    }
-    apertura.current = { facturaId, open };
-    if (!facturaId) return;
-    const usoCfdi = facturaUsoCfdi ?? clienteUsoCfdi ?? defaultsUsoCfdi ?? "G03";
-    const formaPago = facturaFormaPago ?? defaultsFormaPago ?? "99";
-    const metodoPago = facturaMetodoPago ?? defaultsMetodoPago ?? "PPD";
-    if (!usoEditado.current) setUsoCfdi(usoCfdi);
-    if (!formaEditada.current) setFormaPago(formaPago);
-    if (!metodoEditado.current) setMetodoPago(metodoPago);
+    setEditados({});
     setModoExpandido(false);
-  }, [
-    open, facturaId, facturaUsoCfdi, facturaFormaPago, facturaMetodoPago,
-    clienteUsoCfdi, defaultsUsoCfdi, defaultsFormaPago, defaultsMetodoPago,
-  ]);
+  }, [facturaId, open]);
 
   const onConfirm = async () => {
     if (!factura || !open || timbrar.isPending || actualizarDatos.isPending) return;
@@ -160,14 +141,16 @@ export function useTimbrarFacturaDialog(
   // sola: PPD ⇒ 99 (Por definir) y PUE limpia el 99 para obligar a elegir la
   // forma real. Así no se timbra con un dato obsoleto.
   const cambiarMetodoPago = (valor: string) => {
-    metodoEditado.current = true; formaEditada.current = true;
-    setMetodoPago(valor);
-    setFormaPago(formaPagoParaMetodo(valor, formaPago));
+    setEditados((prev) => ({
+      ...prev,
+      metodoPago: valor,
+      formaPago: formaPagoParaMetodo(valor, prev.formaPago ?? resolved.formaPago),
+    }));
   };
 
   return {
     usoCfdi, setUsoCfdi: elegirUsoCfdi,
-    formaPago, setFormaPago: (valor: string) => { formaEditada.current = true; setFormaPago(valor); },
+    formaPago, setFormaPago: (valor: string) => setEditados((prev) => ({ ...prev, formaPago: valor })),
     metodoPago, setMetodoPago: cambiarMetodoPago,
     enviarEmail, setEnviarEmail,
     modoExpandido, setModoExpandido,

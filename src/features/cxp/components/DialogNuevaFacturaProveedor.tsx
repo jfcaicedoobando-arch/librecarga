@@ -23,8 +23,8 @@ import { CapturaFacturaPasosBody } from "./_sections/CapturaFacturaPasosBody";
 import { useCuadreCaptura } from "@/features/cxp/hooks/useCuadreCaptura";
 import { useModoBuzonWiring } from "@/features/cxp/hooks/useModoBuzonWiring";
 import { useCapturaFacturaPasos } from "@/features/cxp/hooks/useCapturaFacturaPasos";
-import { pendientesDeCaptura } from "./pendientesDeCaptura";
-import { derivarMontos, hayCapturaFactura, conceptosConDatos } from "./_sections/capturaDerivados";
+import { pendientesDeCaptura } from "../domain/pendientesDeCaptura";
+import { derivarMontos, hayCapturaFactura, conceptosConDatos } from "../domain/capturaDerivados";
 
 import { useCapturaEntranteWiring } from "@/features/cxp/hooks/useCapturaEntranteWiring";
 import type { EmbarqueSeleccionado, EntranteParaCaptura } from "@/features/cxp/types";

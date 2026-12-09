@@ -2,7 +2,7 @@
  * Test del helper puro `bucketDeDias` del drill-down de aging (Ola B · B1).
  */
 import { describe, it, expect } from "vitest";
-import { bucketDeDias } from "../agingBuckets";
+import { bucketDeDias } from "../../domain/agingBuckets";
 
 describe("bucketDeDias — reexport de CxP (agingBuckets)", () => {
   it("clasifica días vigentes (≤0) como vigente", () => {

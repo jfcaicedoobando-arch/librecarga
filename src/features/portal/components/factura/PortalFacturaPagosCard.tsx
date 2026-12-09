@@ -8,7 +8,7 @@ import {
   usePortalResumenSaldoFactura,
 } from "@/features/portal/hooks";
 import { PORTAL_RELATED_MAX } from "@/features/portal/services/limits";
-import { derivarSaldoPortal } from "./portalFacturaSaldo";
+import { derivarSaldoPortal } from "../../domain/portalFacturaSaldo";
 import { CheckCircle2, Clock, Receipt } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -56,7 +56,7 @@ export default function PortalFacturaPagosCard({
   const resumen = consultaResumen.isError ? null : consultaResumen.data;
 
   const { totalPagado, totalNc, saldo, liquidada, hayMovimientos, listaTruncada } =
-    derivarSaldoPortal(resumen, estadoFactura, pagos.length, notasCredito.length);
+    derivarSaldoPortal(resumen, estadoFactura, pagos.length, notasCredito.length, PORTAL_RELATED_MAX);
   const faltaResumen = !consultaResumen.isLoading && !resumen;
 
   return (

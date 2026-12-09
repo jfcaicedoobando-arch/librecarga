@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { VincularEmbarqueHeader } from "./VincularEmbarqueHeader";
 import { useConceptosCostoAbiertos, type ConceptoCostoAbierto } from "@/features/cxp/hooks";
-import type { SugerenciaVinculo } from "@/features/compras/matching/matcher";
+import type { SugerenciaVinculo } from "@/features/compras";
 import { SugerirEmbarqueBlock } from "./SugerirEmbarqueBlock";
 import type { EmbarqueSeleccionado } from "@/features/cxp/types";
 import { TopeVinculacionBar } from "./TopeVinculacionBar";

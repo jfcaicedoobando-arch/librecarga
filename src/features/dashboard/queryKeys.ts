@@ -29,6 +29,7 @@ export const operaciones = {
 
 
 export const reportes = {
+  all: ['reportes'] as const,
   conceptos: ['reportes', 'conceptos'] as const,
   cotizaciones: ['reportes', 'cotizaciones'] as const,
   rentabilidadClientes: (filtros: { fechaDesde?: string; fechaHasta?: string; modo?: string }, organizationId: string | null) =>

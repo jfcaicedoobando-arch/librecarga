@@ -39,8 +39,12 @@ export const cotizaciones = {
   versiones: (cotizacionId: string) => ['cotizacion_versiones', cotizacionId] as const,
   // YG-03: listado paginado server-side + agregados (KPIs, conteos por segmento).
   paged: (organizationId?: string | null) => ['cotizaciones', 'paged', organizationId] as const,
+  paginadasList: (organizationId: string | null, operadorEmail: string | null) =>
+    ['cotizaciones', 'paginadas', organizationId, operadorEmail] as const,
   agregados: (organizationId?: string | null, segmento?: string) =>
     ['cotizaciones', 'agregados', organizationId, segmento] as const,
+  agregadosList: (organizationId: string | null, segmento: string, incluirInactivas: boolean) =>
+    ['cotizaciones', 'agregados', organizationId, segmento, incluirInactivas] as const,
 } as const;
 
 export const productosCatalogo = (organizationId?: string | null) =>

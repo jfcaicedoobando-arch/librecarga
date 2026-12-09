@@ -3,7 +3,7 @@ import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import CotizacionWizardLayout from "@/features/cotizacion/components/CotizacionWizardLayout";
 import { ConflictoPestanaAlert } from "@/features/cotizacion/components/wizard/ConflictoPestanaAlert";
 import { ConflictoSelloAlert } from "@/features/cotizacion/components/wizard/ConflictoSelloAlert";
-import { DraftRestoreBanner } from "@/features/cotizacion/components/wizard/DraftRestoreBanner";
+import { DraftRestoreBanner } from "@/components/shared/DraftRestoreBanner";
 import { CotizacionSuccessDialog } from "@/features/cotizacion/components/wizard/CotizacionSuccessDialog";
 import { GuardarPlantillaDialog } from "@/features/cotizacion/components/wizard/GuardarPlantillaDialog";
 import { PlantillaSelectorPaso1 } from "@/features/cotizacion/components/wizard/PlantillaSelectorPaso1";

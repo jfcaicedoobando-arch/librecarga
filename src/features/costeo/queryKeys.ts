@@ -4,6 +4,7 @@
  */
 export const costeo = {
   all: ["costeo"] as const,
+  demorasVenta: ["costeo-demoras-venta"] as const,
   tarifario: {
     tarifasRoot: ["tarifario", "tarifas"] as const,
     entidades: (tipo: string) => ["tarifario", "entidades", tipo] as const,
@@ -14,6 +15,10 @@ export const costeo = {
         : hoy
           ? (["tarifario", "tarifas", filtro, hoy] as const)
           : (["tarifario", "tarifas", filtro] as const),
+    tarifasPorFecha: (filtro: string, organizationId: string | null, fecha?: string) =>
+      fecha
+        ? (["tarifario", "tarifas", filtro, null, organizationId, fecha] as const)
+        : (["tarifario", "tarifas", filtro, null, organizationId] as const),
   },
 
   tarifas: {

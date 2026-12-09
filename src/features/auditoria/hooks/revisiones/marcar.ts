@@ -5,7 +5,7 @@ import { upsertAuditoriaRevision } from "@/features/auditoria/services";
 import { insertBitacora } from "@/features/auditoria/services/bitacora";
 import type { HallazgoAuditoria } from "@/features/auditoria/types";
 import { logger } from "@/lib/observability/logger";
-import { hallazgoHash, AUDITORIA_REVISIONES_KEY } from "./hash";
+import { hallazgoHash } from "./hash";
 import { resolveAuthUser } from "./query";
 import { queryKeys } from "@/lib/query";
 
@@ -60,7 +60,7 @@ export function useMarcarRevisado() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: AUDITORIA_REVISIONES_KEY });
+      queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.revisiones });
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
       notifySuccess(undefined, { title: "Hallazgo marcado como revisado" });
     },

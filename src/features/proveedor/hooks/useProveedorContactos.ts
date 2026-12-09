@@ -17,11 +17,9 @@ function mensajeError(e: unknown, fallback: string): string {
   return msg && msg.trim().length > 0 ? msg : fallback;
 }
 
-const clave = (proveedorId: string) => proveedores.contactos(proveedorId);
-
 export function useProveedorContactos(proveedorId: string | undefined) {
   return useQuery({
-    queryKey: clave(proveedorId ?? ""),
+    queryKey: proveedores.contactos(proveedorId ?? ""),
     queryFn: () => fetchProveedorContactos(proveedorId!),
     enabled: Boolean(proveedorId),
     staleTime: 60_000,
@@ -50,7 +48,7 @@ export function useGuardarContactoProveedor(
           ),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Contacto guardado" });
-      void qc.invalidateQueries({ queryKey: clave(proveedorId) });
+      void qc.invalidateQueries({ queryKey: proveedores.contactos(proveedorId) });
     },
     onError: (e: unknown) =>
       notifyError(undefined, {
@@ -68,7 +66,7 @@ export function useEliminarContactoProveedor(proveedorId: string) {
     mutationFn: (id: string) => eliminarContactoProveedor(id),
     onSuccess: () => {
       notifySuccess(undefined, { title: "Contacto eliminado" });
-      void qc.invalidateQueries({ queryKey: clave(proveedorId) });
+      void qc.invalidateQueries({ queryKey: proveedores.contactos(proveedorId) });
     },
     onError: (e: unknown) =>
       notifyError(undefined, {

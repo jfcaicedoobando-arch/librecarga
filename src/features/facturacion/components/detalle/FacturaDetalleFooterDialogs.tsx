@@ -1,6 +1,6 @@
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
 import { DialogConsultarFacturapi } from "@/features/facturacion/components/detalle/DialogConsultarFacturapi";
-import { DialogRecordatorioCobranza, type FacturaRecordatorio } from "@/features/cobranza/components/DialogRecordatorioCobranza";
+import { DialogRecordatorioCobranza, type FacturaRecordatorio } from "@/features/cobranza";
 
 interface Props {
   facturaId: string;

@@ -17,9 +17,8 @@ export function useUrlAdjuntoPricing(path: string) {
 
 export function useAdjuntosSolicitudPricing(organizationId: string, solicitudId: string, enabled = true) {
   const qc = useQueryClient();
-  const key = crm.adjuntos(solicitudId);
   const { data: adjuntos = [], isLoading, isFetching, refetch, error } = useQuery({
-    queryKey: key,
+    queryKey: crm.adjuntos(solicitudId),
     queryFn: () => listarAdjuntos(organizationId, solicitudId),
     enabled,
   });
@@ -36,7 +35,7 @@ export function useAdjuntosSolicitudPricing(organizationId: string, solicitudId:
       error: e,
       method: "CRM_PRICING_ADJUNTO",
     }),
-    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+    onSettled: () => qc.invalidateQueries({ queryKey: crm.adjuntos(solicitudId) }),
   });
 
   return { adjuntos, isLoading, isFetching, refetch, error, subir };

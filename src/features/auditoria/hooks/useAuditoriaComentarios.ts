@@ -13,12 +13,11 @@ import { logger } from "@/lib/observability/logger";
 
 import { notifyError } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
-const baseKey = (revisionId: string) =>
-  ["auditoria", "comentarios", revisionId] as const;
+import { auditoria } from "@/features/auditoria/queryKeys";
 
 export function useAuditoriaComentarios(revisionId: string | null | undefined) {
   return useQuery({
-    queryKey: baseKey(revisionId ?? "_none_"),
+    queryKey: auditoria.comentarios(revisionId ?? "_none_"),
     queryFn: (): Promise<AuditoriaComentario[]> =>
       fetchComentariosByRevision(revisionId as string),
     enabled: !!revisionId,
@@ -40,7 +39,7 @@ export function useAgregarComentarioAuditoria() {
       });
     },
     onSuccess: (_data, vars) => {
-      queryClient.invalidateQueries({ queryKey: baseKey(vars.revisionId) });
+      queryClient.invalidateQueries({ queryKey: auditoria.comentarios(vars.revisionId) });
     },
     onError: (err: Error) => {
       logger.error("[useAgregarComentarioAuditoria] error:", err);

@@ -16,7 +16,7 @@ import { useFacturasCxP } from "@/features/cxp/hooks";
 import type { FacturaCxP } from "@/features/cxp/services";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { CxpAgingRow } from "@/features/cxp/services/cxpAging";
-import { bucketDeDias, BUCKET_LABELS, BUCKET_TONE, type CubetaAging } from "./agingBuckets";
+import { bucketDeDias, BUCKET_LABELS, BUCKET_TONE, type CubetaAging } from "../domain/agingBuckets";
 import { ToneBadge } from "@/components/shared/ToneBadge";
 import { todayLocalISO } from "@/lib/date/today";
 import { AgingKpiRow, FacturaAgingCard } from "./AgingDrillDownDialog.parts";

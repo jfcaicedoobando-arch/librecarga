@@ -31,3 +31,5 @@ export type { RefacturacionEventoRaw } from "./refacturacion";
 
 export type { DatosTimbradoPatch } from "./datosFiscales";
 export type { FilaHueco } from "./huecoFacturacion";
+export type { FacturaEstadoCuenta } from "../estadoCuenta/services/estadoCuenta";
+export type { KpiPorMoneda } from "../estadoCuenta/services/estadoCuentaAggregates";

@@ -14,7 +14,7 @@ import type { AgenteTarifaRow } from "@/features/portal-agente/services";
 import { formatNumber } from "@/lib/formatters/numbers";
 import { formatDate } from "@/lib/formatters";
 import { todayLocalISO } from "@/lib/date/today";
-import { resolverEstadoVigenciaTarifa } from "@/features/costeo/utils/vigenciaTarifa";
+import { resolverEstadoVigenciaTarifa } from "@/features/costeo";
 import { etiquetaCarrierTarifa, etiquetaRutaTarifa, etiquetaUnidadTarifa } from "./agenteTarifaRutaLabel";
 
 export function EstadoBadge({ estado }: { estado: string }) {

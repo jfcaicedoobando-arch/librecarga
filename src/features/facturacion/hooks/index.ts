@@ -14,3 +14,4 @@ export * from './useCrearFacturaManual';
 
 export * from './useNotasCredito';
 export * from './useCobranza';
+export * from '../estadoCuenta/hooks/useEstadoCuenta';

@@ -11,8 +11,11 @@ export { NavieraSelect } from "./components/NavieraSelect";
 export { NavieraFormDialog } from "./components/NavieraFormDialog";
 export { TipoCambioFallbackBanner } from "./components/TipoCambioFallbackBanner";
 export {
+  agruparTiposContenedorComerciales,
   agruparTiposParaSelector,
   claveCanonicaTipoContenedor,
   claveIdentidadCatalogo,
+  idsEquivalentesDeTipo,
+  resolverIdCanonicoTipo,
   type TipoContenedorCanonico,
 } from "./utils/tiposContenedorCanonico";

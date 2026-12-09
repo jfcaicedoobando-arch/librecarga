@@ -2,7 +2,7 @@ import { MoneyCell } from "@/components/shared/MoneyCell";
 import { Card, CardContent } from "@/components/ui/card";
 import { ToneBadge } from "@/components/shared/ToneBadge";
 import type { FacturaCxP } from "@/features/cxp/services";
-import { bucketDeDias, BUCKET_LABELS, BUCKET_TONE } from "./agingBuckets";
+import { bucketDeDias, BUCKET_LABELS, BUCKET_TONE } from "../domain/agingBuckets";
 /**
  * KPIs del AgingDrillDownDialog extraídos para respetar el
  * límite de 200 líneas del contenedor principal.

@@ -1,7 +1,7 @@
 /**
  * Banner de restauración de borrador (P0 — v13.293.0).
- * Se muestra al entrar a "Nueva cotización" si existe un borrador válido
- * (guardado hace <24 h) para el usuario actual.
+ * Se muestra al entrar a "Nueva cotización" o "Nuevo embarque" si existe
+ * un borrador válido (guardado hace <24 h) para el usuario actual.
  */
 import { useMemo, useState } from "react";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";

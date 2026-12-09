@@ -8,7 +8,7 @@ import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { upsertAuditoriaRevision } from "@/features/auditoria/services";
 import { insertBitacora } from "@/features/auditoria/services/bitacora";
-import { hallazgoHash, revisionKey, AUDITORIA_REVISIONES_KEY } from "@/features/auditoria/hooks/revisiones/hash";
+import { hallazgoHash, revisionKey } from "@/features/auditoria/hooks/revisiones/hash";
 import { queryKeys } from "@/lib/query";
 import { logger } from "@/lib/observability/logger";
 import { notifyError } from "@/lib/ui/appFeedback";
@@ -92,7 +92,7 @@ export function useMarcarRevisadosBulk() {
       return { ok, fail: errores.length, errores };
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: AUDITORIA_REVISIONES_KEY });
+      queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.revisiones });
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
       if (res.fail === 0) {
         notifySuccess(undefined, { title: `${res.ok} hallazgo${res.ok === 1 ? "" : "s"} marcado${res.ok === 1 ? "" : "s"} como revisado${res.ok === 1 ? "" : "s"}` });

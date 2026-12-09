@@ -18,7 +18,7 @@ import { ProveedorDetalleHeader } from "../components/ProveedorDetalleHeader";
 import { ProveedorDatosBancariosCard } from "../components/ProveedorDatosBancariosCard";
 import { ProveedorDatosGeneralesCard } from "../components/ProveedorDatosGeneralesCard";
 import { ProveedorResumenCards } from "../components/ProveedorResumenCards";
-import { ProveedorAnticiposCard } from "@/features/anticipos-proveedor/components/ProveedorAnticiposCard";
+import { ProveedorAnticiposCard } from "@/features/anticipos-proveedor";
 import { ProveedorDetalleTabs } from "./_sections/ProveedorDetalleTabs";
 import { esNacionalOrigen } from "@/features/proveedor/domain/documentosProveedor";
 import { motivoBloqueoAnticipoProvisional } from "@/features/proveedor/services/altaProvisional";

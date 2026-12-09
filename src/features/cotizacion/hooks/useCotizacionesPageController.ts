@@ -7,6 +7,7 @@ import { useClientesForSelect } from "@/features/cliente/hooks/useClientes";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { staleTimes } from "@/lib/query/staleTimes";
+import { cotizaciones } from "@/features/cotizacion/queryKeys";
 import { useCotizacionActions } from "./useCotizacionActions";
 import {
   fetchCotizacionesPaginadas,
@@ -80,9 +81,8 @@ export function useCotizacionesPageController() {
   const { data: clientes = [] } = useClientesForSelect();
   const actions = useCotizacionActions();
 
-  const listQueryKey = ["cotizaciones", "paginadas", organizationId, operadorEmail];
   const lista = useServerPagedList<CotizacionListItem, CotizacionFilters>({
-    queryKey: listQueryKey,
+    queryKey: cotizaciones.paginadasList(organizationId, operadorEmail),
     defaultFilters: { ...DEFAULT_FILTERS },
     defaultPageSize: 50,
     defaultSort: { key: "fecha", dir: "desc" },
@@ -120,9 +120,8 @@ export function useCotizacionesPageController() {
   const { segmento, incluirInactivas } = filtrosActuales;
 
   // COT-NEW-01: los conteos comparten el filtro de vigencia con la tabla.
-  const agregadosQueryKey = ["cotizaciones", "agregados", organizationId, segmento, incluirInactivas];
   const consultaAgregados = useQuery({
-    queryKey: agregadosQueryKey,
+    queryKey: cotizaciones.agregadosList(organizationId, segmento, incluirInactivas),
     queryFn: () => fetchCotizacionAgregados(organizationId, segmento, incluirInactivas),
     staleTime: staleTimes.MEDIUM,
   });

@@ -7,6 +7,7 @@ import {
   useMutation,
   useQueryClient,
   keepPreviousData,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { queryKeys } from "@/lib/query";
@@ -80,22 +81,26 @@ export function useActividades(f: ActividadFiltros = {}) {
   });
 }
 
+function invalidateActividadQueries(qc: QueryClient, includeKpis = false) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: queryKeys.crm.actividades.all }),
+    qc.invalidateQueries({ queryKey: queryKeys.crm.proximasActividadesAll }),
+    // La agenda de actividades alimenta Higiene (próxima actividad y SLA).
+    qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all }),
+    ...(includeKpis ? [qc.invalidateQueries({ queryKey: queryKeys.crm.kpis })] : []),
+    // Regresión v13.823.78: al mutar una actividad el resumen ejecutivo/Mi día
+    // quedaba stale hasta que venciera su staleTime de 60s.
+    qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll }),
+  ]);
+}
+
 export function useCrearActividad() {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
     mutationFn: ({ silencioso, ...input }: ActividadInput) => crearActividad(input, user),
     onSuccess: async (_data, variables) => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: queryKeys.crm.actividades.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.crm.proximasActividadesAll }),
-        // La agenda de actividades alimenta Higiene (próxima actividad y SLA).
-        qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.crm.kpis }),
-        // Regresión v13.823.78: al crear una actividad el resumen ejecutivo/Mi día
-        // quedaba stale hasta que venciera su staleTime de 60s.
-        qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll }),
-      ]);
+      await invalidateActividadQueries(qc, true);
       if (!variables.silencioso) notifySuccess(undefined, { title: "Actividad agregada" });
     },
     onError: (error: Error, variables) => {
@@ -110,13 +115,7 @@ export function useCompletarActividad() {
   return useMutation({
     mutationFn: completarActividad,
     onSuccess: async () => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: queryKeys.crm.actividades.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.crm.proximasActividadesAll }),
-        // La agenda de actividades alimenta Higiene (próxima actividad y SLA).
-        qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll }),
-      ]);
+      await invalidateActividadQueries(qc);
       notifySuccess(undefined, { title: "Actividad completada" });
     },
     onError: (error: Error) => {
@@ -131,13 +130,7 @@ export function usePosponerActividad() {
   return useMutation({
     mutationFn: posponerActividad,
     onSuccess: async () => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: queryKeys.crm.actividades.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.crm.proximasActividadesAll }),
-        // La agenda de actividades alimenta Higiene (próxima actividad y SLA).
-        qc.invalidateQueries({ queryKey: queryKeys.crm.higiene.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.crm.dashboardAll }),
-      ]);
+      await invalidateActividadQueries(qc);
       notifySuccess(undefined, { title: "Actividad pospuesta" });
     },
     onError: (error: Error) => {

@@ -3,7 +3,7 @@
  * `DialogRegistrarPago` para mantener el componente ≤200 líneas).
  */
 import Decimal from "decimal.js";
-import { formaPagoCobroValida } from "../domain/formaPagoCobro";
+import { formaPagoCobroValida } from "./formaPagoCobro";
 import { tieneSaldoMonetario, TOLERANCIA_SOBREPAGO } from "@/lib/financial/toleranciaPago";
 import { validarFechaPago } from "@/lib/financial/validarFechaPago";
 

@@ -14,8 +14,7 @@ import { NotasCreditoSection } from "@/features/cxp/components/NotasCreditoSecti
 import { DocumentosProveedorSection } from "@/features/cxp/components/detalle/DocumentosProveedorSection";
 import { BitacoraTesoreriaSection } from "@/features/cxp/components/BitacoraTesoreriaSection";
 import { ConciliacionTesoreriaSection } from "@/features/cxp/components/ConciliacionTesoreriaSection";
-import { AnticiposAplicadosSection } from "@/features/anticipos-proveedor/components/AnticiposAplicadosSection";
-import { AnticipoDisponibleAviso } from "@/features/anticipos-proveedor/components/AnticipoDisponibleAviso";
+import { AnticiposAplicadosSection, AnticipoDisponibleAviso } from "@/features/anticipos-proveedor";
 import { PagosTable } from "@/features/cxp/components/DialogDetallePagosProveedor.sections";
 import { useConceptosCfdiFactura } from "@/features/cxp/hooks/useConceptosCfdiFactura";
 import { useNotasCreditoFactura } from "@/features/cxp/hooks/useNotasCreditoProveedor";

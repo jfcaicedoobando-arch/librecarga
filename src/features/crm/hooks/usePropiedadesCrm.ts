@@ -12,8 +12,6 @@ import {
 import { ConflictoValorCrm, fetchValores, guardarValor, type ValorCrmPersistido, type ValorEntrada } from "@/features/crm/services/valoresCrm";
 import type { TipoPropiedad } from "@/features/crm/services/propiedadesCrm";
 
-const BASE = crm.propiedades.all;
-
 export function usePropiedadesCrm(objeto: ObjetoCrm) {
   return useQuery({ queryKey: crm.propiedades.objeto(objeto), queryFn: () => fetchPropiedades(objeto), staleTime: 5 * 60_000 });
 }
@@ -26,7 +24,7 @@ function useMutacion<V>(fn: (v: V) => Promise<void>, ok: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => { if (ok) notifySuccess(undefined, { title: ok }); void qc.invalidateQueries({ queryKey: BASE }); void qc.invalidateQueries({ queryKey: crm.scoring.all }); },
+    onSuccess: () => { if (ok) notifySuccess(undefined, { title: ok }); void qc.invalidateQueries({ queryKey: crm.propiedades.all }); void qc.invalidateQueries({ queryKey: crm.scoring.all }); },
     onError: (error: Error, variables) => notifyError(undefined, { title: "No se pudo guardar la propiedad", description: getErrorMessage(error),
       error, method: "CRM_PROPIEDADES_MUTACION", context: { variables } }),
   });
@@ -57,21 +55,20 @@ export interface GuardarValorInput { propiedadId: string; tipo: TipoPropiedad; v
 
 export function useGuardarValorCrm(registroId: string) {
   const qc = useQueryClient();
-  const valoresKey = crm.propiedades.valores(registroId);
   return useMutation({
     mutationFn: ({ propiedadId, tipo, valor, version }: GuardarValorInput) => guardarValor(propiedadId, registroId, tipo, valor, version),
     onSuccess: (confirmado, { propiedadId, version }) => {
-      qc.setQueryData<ValorCrmPersistido[]>(valoresKey, (anteriores) => {
+      qc.setQueryData<ValorCrmPersistido[]>(crm.propiedades.valores(registroId), (anteriores) => {
         if (!anteriores) return anteriores;
         const previo = anteriores.find((v) => v.propiedad_id === propiedadId);
         if ((previo?.updated_at ?? null) !== version) return anteriores;
         return [...anteriores.filter((v) => v.propiedad_id !== propiedadId), confirmado];
       });
-      void qc.invalidateQueries({ queryKey: BASE });
+      void qc.invalidateQueries({ queryKey: crm.propiedades.all });
       void qc.invalidateQueries({ queryKey: crm.scoring.all });
     },
     onError: (error: Error) => {
-      if (error instanceof ConflictoValorCrm) void qc.invalidateQueries({ queryKey: valoresKey });
+      if (error instanceof ConflictoValorCrm) void qc.invalidateQueries({ queryKey: crm.propiedades.valores(registroId) });
       notifyError(undefined, { title: "No se pudo guardar la propiedad", description: getErrorMessage(error),
         error, method: "CRM_PROPIEDADES_MUTACION" });
     },

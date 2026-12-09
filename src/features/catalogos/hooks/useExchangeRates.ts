@@ -9,7 +9,7 @@ import { fetchExchangeRates } from "@/features/catalogos/services";
  */
 export function useExchangeRates(fecha?: string, opts?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: fecha ? [...queryKeys.exchangeRates.all, fecha] : queryKeys.exchangeRates.all,
+    queryKey: queryKeys.exchangeRates.byFecha(fecha),
     queryFn: () => fetchExchangeRates(fecha),
     enabled: opts?.enabled ?? true,
     staleTime: 60 * 60 * 1000, // 1 hour

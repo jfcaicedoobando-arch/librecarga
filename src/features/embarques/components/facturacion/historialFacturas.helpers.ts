@@ -1,4 +1,4 @@
-import { sumarFacturasPorMoneda, type FacturaSumable } from "@/features/facturacion/utils/sumarFacturas";
+import { sumarFacturasPorMoneda, type FacturaSumable } from "@/lib/domain/sumarFacturas";
 import { formatCurrency } from "@/lib/formatters";
 
 export function subtotalesVigentesFacturas(facturas: FacturaSumable[]): string[] {

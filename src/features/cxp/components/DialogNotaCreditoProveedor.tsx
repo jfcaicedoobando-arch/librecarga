@@ -16,8 +16,8 @@ import { useNotaCreditoProveedorCaptura } from "@/features/cxp/hooks/useNotaCred
 import { useOrgFilter } from "@/hooks/shared";
 import { NuevaNotaCreditoFormFields } from "./NuevaNotaCreditoFormFields";
 import { buildNcPrefillFromCfdi, origenNcValido, xmlNcVerificado } from "./ncFromCfdi";
-import { esCruceNoConvertible, montoNcEnMonedaFactura } from "./ncMonedaProveedor";
-import { construirNcProveedorPayload } from "./ncProveedorPayload";
+import { esCruceNoConvertible, montoNcEnMonedaFactura } from "../domain/ncMonedaProveedor";
+import { construirNcProveedorPayload } from "../domain/ncProveedorPayload";
 import { NcProveedorAvisos } from "./NcProveedorAvisos";
 import { notifyError } from "@/lib/ui/appFeedback";
 import type {

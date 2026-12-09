@@ -3,14 +3,14 @@
  * Reactiva a mutaciones en `conceptos_factura` invalidando la key.
  */
 import { useQuery } from "@tanstack/react-query";
+import { facturacion } from "@/features/facturacion/queryKeys";
 import { fetchConceptosFactura, type ConceptoFacturaRow } from "@/features/facturacion/services/conceptosFacturaCrud";
 
-export const conceptosFacturaKey = (facturaId: string | undefined) =>
-  ["conceptos_factura", facturaId] as const;
+export const conceptosFacturaKey = facturacion.conceptosFactura;
 
 export function useConceptosFactura(facturaId: string | undefined) {
   return useQuery<ConceptoFacturaRow[]>({
-    queryKey: conceptosFacturaKey(facturaId),
+    queryKey: facturacion.conceptosFactura(facturaId),
     enabled: !!facturaId,
     queryFn: () => fetchConceptosFactura(facturaId!),
   });

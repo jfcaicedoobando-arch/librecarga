@@ -23,7 +23,7 @@ import { PagoFormFields, type PagoFormValues } from "./PagoFormFields";
 import { useCuentasBancarias } from "@/features/tesoreria/hooks";
 import { ResumenSaldo, FooterAcciones, NotasPago } from "./DialogRegistrarPagoParts";
 import { todayLocalISO } from "@/lib/date/today";
-import { derivarEstadoPago } from "./registrarPagoDerivados";
+import { derivarEstadoPago } from "../domain/registrarPagoDerivados";
 import { ERROR_FORMA_COBRO } from "../domain/formaPagoCobro";
 import { pagoClienteSucio } from "./registrarPagoDirty";
 import type { Moneda } from "@/types/db";

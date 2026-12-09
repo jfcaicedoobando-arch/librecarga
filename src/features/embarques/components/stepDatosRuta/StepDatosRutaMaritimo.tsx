@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/FormField";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import PortSelect from "@/features/catalogos/components/PortSelect";
+import { PortSelect } from "@/features/catalogos";
 import {
   AgenteEmbarqueSelector,
   NavieraEmbarqueSelector,

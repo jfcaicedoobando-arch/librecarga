@@ -12,8 +12,6 @@ import {
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
 
-const KEY = queryKeys.embarques.seguros;
-
 /** Traduce los rechazos del vínculo póliza ↔ factura (hallazgo 148). */
 function mensajeSeguro(e: Error, fallback: string): string {
   const m = e?.message ?? "";
@@ -26,7 +24,7 @@ function mensajeSeguro(e: Error, fallback: string): string {
 
 export function useSegurosEmbarque(embarqueId: string | undefined) {
   return useQuery<SeguroEmbarque[]>({
-    queryKey: KEY(embarqueId),
+    queryKey: queryKeys.embarques.seguros(embarqueId),
     queryFn: () => fetchSegurosEmbarque(embarqueId as string),
     enabled: Boolean(embarqueId),
     staleTime: 30_000,

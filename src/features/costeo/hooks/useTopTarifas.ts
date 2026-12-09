@@ -7,7 +7,7 @@ import {
   agruparTiposContenedorComerciales,
   idsEquivalentesDeTipo,
   resolverIdCanonicoTipo,
-} from "@/features/catalogos/utils/tiposContenedorCanonico";
+} from "@/features/catalogos";
 
 /**
  * UUID genérico (cualquier versión) — validamos formato antes de disparar

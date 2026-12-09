@@ -11,7 +11,7 @@ import { useFormContext } from "react-hook-form";
 import { AlertCircle } from "lucide-react";
 
 import { WizardSection } from "@/components/shared/WizardSection";
-import { BuscarTarifaDialog } from "@/features/costeo/components/BuscarTarifaDialog";
+import { BuscarTarifaDialog } from "@/features/costeo";
 import { useTiposContenedor } from "@/features/catalogos/hooks";
 import TarifaResumenHeredado from "./TarifaResumenHeredado";
 import { useTarifaVinculada } from "@/features/cotizacion/hooks/useTarifaVinculada";

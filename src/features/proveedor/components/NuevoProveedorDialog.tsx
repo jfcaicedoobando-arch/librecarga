@@ -15,7 +15,7 @@ import type { PrefillProveedor } from "@/features/proveedor/hooks/useNuevoProvee
 import { NuevoProveedorStep1 } from "./NuevoProveedorStep1";
 import { NuevoProveedorStep2 } from "./NuevoProveedorStep2";
 import { hayDatosBancariosProveedor } from "@/features/proveedor/hooks/useNuevoProveedorController.helpers";
-import { FaltantesHint } from "@/features/facturacion/components/FaltantesHint";
+import { FaltantesHint } from "@/components/shared/FaltantesHint";
 
 interface Props {
   open: boolean;
