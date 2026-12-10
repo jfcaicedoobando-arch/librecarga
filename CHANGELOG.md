@@ -1,5 +1,11 @@
 # Changelog
 
+## [13.824.115] - 2026-12-10
+
+- **Tesorería y finanzas.** Los pagos programados recuperan el intento tras una respuesta perdida y validan el importe y la moneda. La importación bancaria reconoce la coma decimal. El estado de resultados usa el DOF histórico de la fecha fiscal cuando faltan las tasas del documento y del embarque.
+- **Operaciones.** La autorización de demoras comprueba los datos revisados y conserva las decisiones al repetir el mismo cálculo. Los cambios de coordinador detectan asignaciones simultáneas.
+- **Comercial y cobranza.** Se corrigen los reintentos de solicitudes y adjuntos de Pricing, los vínculos de cotizaciones, el saldo de cartera y el envío de estados de cuenta. Las colas de comisiones y proveedores muestran el total de pendientes.
+
 ## [13.824.114] - 2026-11-28
 
 - **Organizaciones y compras.** El selector espera la confirmación del cambio. Los datos sugeridos siguen al XML seleccionado y se pueden reintentar pasos de captura sobre la factura ya guardada.
