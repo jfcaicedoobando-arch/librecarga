@@ -1,4 +1,7 @@
 # Roadmap — Pricing por modo
+## Recorrido autorizado PRUEBA01
+- [ ] Crear cotización exclusiva de prueba, aceptar, programar 11/12/2026 y comprobar bandera amarilla y candado de handover; espera una vista previa conectada. No usar esa fecha con una tarifa que inicia en enero.
+- [ ] Comprobar handover manual cuando la tarifa permita operar y eliminar PRUEBA01 al concluir exitosamente; sin correos a clientes ni cambios a ventas reales.
 ## Hallazgos Sentry 04/12/2026
 - [x] 9T: búsqueda segura de cuentas existentes en brokers, clientes y agentes; verificado rechazo 409 sin invitación ni cambios, y cerrado en Sentry.
 - [x] 9S: diagnóstico seguro desplegado; 401/403 se conservan y las fallas transitorias responden 503.
