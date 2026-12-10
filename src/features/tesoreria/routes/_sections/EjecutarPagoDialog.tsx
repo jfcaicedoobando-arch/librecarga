@@ -1,3 +1,4 @@
+import type { FormPago } from "@/features/tesoreria/domain/intentoPagoProgramado";
 /**
  * Diálogo "Ejecutar pago" de la bandeja de pagos programados.
  * Extraído de `TesoreriaPagosProgramados` para bajar su tamaño/complejidad.
@@ -21,14 +22,7 @@ import type { FacturaProgramable } from "@/features/tesoreria/domain/pagosProgra
 import type { CuentaBancaria } from "@/features/tesoreria/services";
 import type { useCuentasBancarias } from "@/features/tesoreria/hooks/useTesoreriaCuentas";
 
-export interface FormPago {
-  cuentaBancariaId: string;
-  fecha: string;
-  monto: number;
-  metodoPago: string;
-  referencia: string;
-  tipoCambio?: number | null;
-}
+export type { FormPago };
 
 type ConsultaCuentas = Pick<ReturnType<typeof useCuentasBancarias>, "isLoading" | "isError" | "isFetching" | "refetch">;
 
@@ -40,6 +34,7 @@ interface Props {
   form: FormPago;
   setField: <K extends keyof FormPago>(key: K, value: FormPago[K]) => void;
   onEjecutar: () => void;
+  recuperando?: boolean;
   isDirty?: boolean;
   isPending: boolean;
 }
@@ -91,15 +86,25 @@ function CampoCuenta({ cuentas, consulta, moneda, value, onChange }: {
   );
 }
 
+function descripcionFactura(facturaPago: Props["facturaPago"]) {
+  return facturaPago
+          ? `Factura ${facturaPago.folio_proveedor || "sin folio"} · ${facturaPago.proveedor_nombre ?? "Proveedor"} · Saldo ${formatCurrency(facturaPago.saldo, facturaPago.moneda)}`
+          : undefined;
+}
+
+function permiteConfirmar(recuperando: boolean, sinErrores: boolean, efectivo: boolean, cuentaValida: boolean) {
+  return recuperando || (sinErrores && (efectivo || cuentaValida));
+}
+
 export function EjecutarPagoDialog({
-  facturaPago, onClose, cuentasCompatibles, consultaCuentas, form, setField, onEjecutar, isDirty, isPending,
+  facturaPago, onClose, cuentasCompatibles, consultaCuentas, form, setField, onEjecutar, isDirty, isPending, recuperando = false,
 }: Props) {
   const efectivo = esPagoEfectivo(form.metodoPago);
   const hoy = todayLocalISO();
   const moneda = facturaPago?.moneda ?? "MXN";
   const errores = erroresPagoProgramado(form, facturaPago ?? { moneda: "MXN" }, hoy);
   const cuentaValida = cuentaElegible(consultaCuentas, cuentasCompatibles, form.cuentaBancariaId);
-  const puedeEjecutar = !!facturaPago && Object.keys(errores).length === 0 && (efectivo || cuentaValida);
+  const puedeEjecutar = !!facturaPago && permiteConfirmar(recuperando, Object.keys(errores).length === 0, efectivo, cuentaValida);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -113,11 +118,7 @@ export function EjecutarPagoDialog({
       onOpenChange={(v) => { if (!v) onClose(); }}
       icon={Wallet}
       title="Registrar pago realizado"
-      description={
-        facturaPago
-          ? `Factura ${facturaPago.folio_proveedor || "sin folio"} · ${facturaPago.proveedor_nombre ?? "Proveedor"} · Saldo ${formatCurrency(facturaPago.saldo, facturaPago.moneda)}`
-          : undefined
-      }
+      description={descripcionFactura(facturaPago)}
       formId={FORM_ID}
       onSubmit={handleSubmit}
       isDirty={isDirty}
@@ -127,58 +128,61 @@ export function EjecutarPagoDialog({
         <FormDialogFooter
           formId={FORM_ID}
           onCancel={onClose}
-          confirmLabel="Registrar pago"
+          confirmLabel={recuperando ? "Confirmar el pago original" : "Registrar pago"}
           loading={isPending}
           disabled={!puedeEjecutar || isPending}
         />
       }
     >
       <p className="sm:col-span-2 text-body-sm text-muted-foreground">Registra un pago ya realizado y aplícalo a la factura. El ERP no envía dinero al banco.</p>
-      {efectivo ? (
-        <p className="sm:col-span-2 text-body-sm text-muted-foreground">Efectivo: se registra sin cuenta ni movimiento bancario.</p>
-      ) : (
-        <CampoCuenta
-          cuentas={cuentasCompatibles}
-          consulta={consultaCuentas}
-          moneda={moneda}
-          value={form.cuentaBancariaId}
-          onChange={(valor) => setField("cuentaBancariaId", valor)}
-        />
-      )}
-      <div>
-        <Label htmlFor="pago-fecha">Fecha *</Label>
-        <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} className="w-full" min={facturaPago?.fecha_emision ?? undefined} max={hoy} errorText={errores.fecha} />
-      </div>
-
-      <div>
-        <Label htmlFor="pago-monto">Monto *</Label>
-        <MoneyInput
-          id="pago-monto"
-          value={form.monto}
-          onChange={(n: number) => setField("monto", n)}
-          currency={moneda}
-          aria-invalid={!!errores.monto}
-          aria-describedby={errores.monto ? "pago-monto-error" : undefined}
-        />
-        {errores.monto && <p id="pago-monto-error" role="alert" className="text-body-sm text-destructive">{errores.monto}</p>}
-      </div>
-      <div>
-        <Label htmlFor="pago-metodo">Medio de pago</Label>
-        <Select value={form.metodoPago} onValueChange={(v) => setField("metodoPago", v)}>
-          <SelectTrigger id="pago-metodo"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Transferencia">Transferencia</SelectItem>
-            <SelectItem value="Cheque">Cheque</SelectItem>
-            <SelectItem value="Efectivo">Efectivo</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <PagoProgramadoTipoCambio moneda={moneda} monto={form.monto}
-        tipoCambio={form.tipoCambio} error={errores.tipoCambio} onChange={(v) => setField("tipoCambio", v)} />
-      <div>
-        <Label htmlFor="pago-referencia">Referencia</Label>
-        <Input id="pago-referencia" name="referencia" spellCheck={false} value={form.referencia} onChange={(e) => setField("referencia", e.target.value)} />
+      {recuperando && <p role="status" className="sm:col-span-2">Hay un pago por confirmar. Reintenta con los datos del registro original.</p>}
+      <fieldset disabled={recuperando || isPending} className="contents">
+        {efectivo ? (
+          <p className="sm:col-span-2 text-body-sm text-muted-foreground">Efectivo: se registra sin cuenta ni movimiento bancario.</p>
+        ) : (
+          <CampoCuenta
+            cuentas={cuentasCompatibles}
+            consulta={consultaCuentas}
+            moneda={moneda}
+            value={form.cuentaBancariaId}
+            onChange={(valor) => setField("cuentaBancariaId", valor)}
+          />
+        )}
+        <div>
+          <Label htmlFor="pago-fecha">Fecha *</Label>
+          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} className="w-full" min={facturaPago?.fecha_emision ?? undefined} max={hoy} errorText={errores.fecha} />
         </div>
+
+        <div>
+          <Label htmlFor="pago-monto">Monto *</Label>
+          <MoneyInput
+            id="pago-monto"
+            value={form.monto}
+            onChange={(n: number) => setField("monto", n)}
+            currency={moneda}
+            aria-invalid={!!errores.monto}
+            aria-describedby={errores.monto ? "pago-monto-error" : undefined}
+          />
+          {errores.monto && <p id="pago-monto-error" role="alert" className="text-body-sm text-destructive">{errores.monto}</p>}
+        </div>
+        <div>
+          <Label htmlFor="pago-metodo">Medio de pago</Label>
+          <Select value={form.metodoPago} onValueChange={(v) => setField("metodoPago", v)}>
+            <SelectTrigger id="pago-metodo"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Transferencia">Transferencia</SelectItem>
+              <SelectItem value="Cheque">Cheque</SelectItem>
+              <SelectItem value="Efectivo">Efectivo</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <PagoProgramadoTipoCambio moneda={moneda} monto={form.monto}
+          tipoCambio={form.tipoCambio} error={errores.tipoCambio} onChange={(v) => setField("tipoCambio", v)} />
+        <div>
+          <Label htmlFor="pago-referencia">Referencia</Label>
+          <Input id="pago-referencia" name="referencia" spellCheck={false} value={form.referencia} onChange={(e) => setField("referencia", e.target.value)} />
+          </div>
+      </fieldset>
     </FormDialogShell>
   );
 }

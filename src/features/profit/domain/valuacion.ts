@@ -9,8 +9,15 @@ export interface ExclusionTcER {
   modo: ModoColumna;
 }
 
+export interface ReferenciaDofER {
+  moneda: "USD" | "EUR";
+  fecha_registro: string;
+  fecha_publicacion: string | null;
+}
+
 export interface ValuacionER {
   completa: boolean;
+  referencias_dof?: ReferenciaDofER[];
   conceptos_sin_tc_count: number;
   /** Nominales firmados, nunca sumados entre monedas ni convertidos sin TC. */
   excluidos_sin_tc: ExclusionTcER[];

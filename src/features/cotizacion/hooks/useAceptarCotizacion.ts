@@ -1,22 +1,7 @@
-/**
- * Flujo de confirmación para ACEPTAR una cotización.
- *
- * Aceptar no es sólo un cambio de estado: el trigger
- * `crm_cerrar_oportunidad_desde_cotizacion` cierra la oportunidad como Ganada
- * con el monto y la fecha de hoy. Este hook:
- *   1. Explica eso antes de ejecutar (diálogo de confirmación).
- *   2. Detecta el choque de monedas cotización/oportunidad, que la base
- *      rechaza con `LC_MONEDA_INCOMPATIBLE`, y permite alinearlas en el mismo
- *      paso en lugar de mandar al usuario a CRM.
- */
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
-import {
-  fetchMonedaOportunidad,
-  alinearMonedaOportunidad,
-} from "@/features/crm/services/monedaOportunidad";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { fetchMonedaOportunidad } from "@/features/crm/services/monedaOportunidad";
 
 export interface AceptarCotizacionInput {
   oportunidadId: string | null;
@@ -58,35 +43,9 @@ export function useAceptarCotizacion({
   const abrir = useCallback(() => setOpen(true), []);
 
   const confirmar = useCallback(async () => {
-    if (enviando || cargandoMoneda || monedaNoVerificada) return;
+    if (enviando || cargandoMoneda || monedaNoVerificada || hayChoqueMoneda) return;
     setEnviando(true);
     try {
-      if (hayChoqueMoneda && oportunidadId && monedaCotizacion) {
-        // R201-COT-04: si la alineación de moneda falla (red o permisos) hay
-        // que decirlo con su causa real y NO seguir al cambio de estado: la
-        // base rechazaría con LC_MONEDA_INCOMPATIBLE y el aviso sería confuso.
-        let ok = false;
-        try {
-          ok = await alinearMonedaOportunidad(oportunidadId, monedaCotizacion);
-        } catch (error) {
-          notifyError(undefined, {
-            title: "No pudimos actualizar la moneda de la oportunidad",
-            description:
-              "No se guardó ningún cambio. Vuelve a intentar; si sigue igual, revisa la oportunidad en CRM.",
-            error: error as Error,
-            method: "ACEPTAR_COTIZACION_ALINEAR_MONEDA",
-          });
-          return;
-        }
-        if (!ok) {
-          notifyError(undefined, {
-            title: "No pudimos actualizar la moneda de la oportunidad",
-            description:
-              "La oportunidad ya no existe o no tienes acceso a ella. Revísala en CRM antes de aceptar.",
-          });
-          return;
-        }
-      }
       await aplicarEstado("Aceptada");
       setOpen(false);
       // El éxito lo notifica la mutación, también cuando hay oportunidad CRM.
@@ -97,7 +56,7 @@ export function useAceptarCotizacion({
       if (oportunidadId) void monedaQuery.refetch();
     }
   }, [
-    enviando, cargandoMoneda, monedaNoVerificada, hayChoqueMoneda, oportunidadId, monedaCotizacion,
+    enviando, cargandoMoneda, monedaNoVerificada, hayChoqueMoneda, oportunidadId,
     aplicarEstado, monedaQuery,
   ]);
 

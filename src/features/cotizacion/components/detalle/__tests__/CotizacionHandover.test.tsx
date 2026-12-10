@@ -4,13 +4,15 @@ import type { CotizacionRow } from "@/features/cotizacion/types";
 const mocks = vi.hoisted(() => ({
   proveedores: { data: null as null | { agente: string; naviera: string }, isError: false, refetch: vi.fn() },
   visible: true,
-  query: { isLoading: false, isError: false, data: null as null | { created_at: string }, refetch: vi.fn() },
+  guardar: vi.fn(), selector: vi.fn(),
+  query: { isLoading: false, isError: false, data: null as null | { created_at: string; coordinador_id?: string }, refetch: vi.fn() },
 }));
 vi.mock("@/features/cotizacion/hooks/useCotizacionHandover", () => ({ useCotizacionHandover: () => mocks }));
 vi.mock("@/features/catalogos/hooks", () => ({ useTiposContenedor: () => ({ data: [] }) }));
 vi.mock("@/features/cotizacion/hooks/useHandoverProveedores", () => ({ useHandoverProveedores: () => mocks.proveedores }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ effectiveRole: "vendedor" }) }));
-vi.mock("@/features/operaciones", () => ({ CoordinadorSelect: () => null }));
+vi.mock("@/features/operaciones", () => ({ CoordinadorSelect: (props: unknown) => { mocks.selector(props); return null; } }));
+vi.mock("@/features/operaciones/services", () => ({ reasignarCoordinadorHandover: mocks.guardar }));
 import { CotizacionHandover } from "../CotizacionHandover";
 const cotizacion = {
   id: "c1", cliente_nombre: "Cliente QA", modo: "Marítimo", incoterm: "FOB",
@@ -22,12 +24,27 @@ beforeEach(() => {
   mocks.proveedores.isError = false;
   mocks.proveedores.refetch.mockReset();
   mocks.visible = true;
+  mocks.guardar.mockReset(); mocks.selector.mockClear();
   mocks.query.isLoading = false;
   mocks.query.isError = false;
   mocks.query.data = null;
   mocks.query.refetch.mockReset();
 });
 describe("CotizacionHandover", () => {
+  it("reenvía la asignación revisada con la misma llave tras una respuesta perdida", async () => {
+    mocks.query.data = { created_at: "2026-11-06T12:00:00Z", coordinador_id: "actual" };
+    mocks.guardar.mockRejectedValueOnce(new Error("Sin respuesta")).mockResolvedValue(undefined);
+    render(<CotizacionHandover cotizacion={cotizacion} />);
+    const guardar = mocks.selector.mock.lastCall?.[0].onGuardar;
+    await expect(guardar("nuevo")).rejects.toThrow("Sin respuesta");
+    await guardar("nuevo");
+    const first = mocks.guardar.mock.calls[0];
+    expect(first).toEqual(["c1", "nuevo", "actual", expect.any(String)]);
+    expect(mocks.guardar.mock.calls[1]).toEqual(first);
+    await guardar("otro");
+    expect(mocks.guardar.mock.calls[2][3]).not.toEqual(first[3]);
+  });
+
   it("no muestra datos sin acceso aunque queden datos en caché", () => {
     mocks.visible = false;
     mocks.query.data = { created_at: "2026-11-06T12:00:00Z" };

@@ -1,8 +1,3 @@
-/**
- * Confirmación al aceptar una cotización: explica que además se cierra la
- * oportunidad como Ganada y resuelve en el mismo paso el choque de monedas
- * entre cotización y oportunidad.
- */
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -33,9 +28,6 @@ export function DialogAceptarCotizacion({
   open, onOpenChange, onConfirmar, enviando, cargandoMoneda, monedaNoVerificada, onReintentarMoneda,
   tieneOportunidad, hayChoqueMoneda, monedaCotizacion, monedaOportunidad,
 }: DialogAceptarCotizacionProps) {
-  const etiquetaAccion = hayChoqueMoneda
-    ? "Alinear moneda y aceptar"
-    : "Aceptar cotización";
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -59,21 +51,20 @@ export function DialogAceptarCotizacion({
         {hayChoqueMoneda && (
           <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-body-sm text-foreground">
             La cotización está en <strong>{monedaCotizacion}</strong> y la oportunidad
-            en <strong>{monedaOportunidad}</strong>. Para cerrarla, la oportunidad
-            pasará a <strong>{monedaCotizacion}</strong>.
+            en <strong>{monedaOportunidad}</strong>. Revisa la moneda y los importes en CRM antes de aceptar.
           </div>
         )}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={enviando}>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            disabled={enviando || cargandoMoneda || monedaNoVerificada}
+            disabled={enviando || cargandoMoneda || monedaNoVerificada || hayChoqueMoneda}
             onClick={(e) => {
               e.preventDefault();
               onConfirmar();
             }}
           >
-            {enviando ? "Procesando…" : etiquetaAccion}
+            {enviando ? "Procesando…" : "Aceptar cotización"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

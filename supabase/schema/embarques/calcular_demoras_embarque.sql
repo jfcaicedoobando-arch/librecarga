@@ -33,6 +33,11 @@ DECLARE
   v_bloqueados_venta jsonb;
   v_bloqueados_costo jsonb;
   v_moneda_tier text;
+  v_codigo_moneda public.moneda;
+  v_descripcion text;
+  v_fila record;
+  v_costos_vigentes uuid[] := '{}';
+  v_ventas_vigentes uuid[] := '{}';
 BEGIN
   -- Same SELECT audience and restrictive tenant rule as public.embarques RLS.
   -- Filter before reading the shipment or touching generated financial concepts.
@@ -110,12 +115,6 @@ BEGIN
       v_moneda_costo := COALESCE(v_cond.moneda_demoras, 'USD');
     END IF;
   END IF;
-  UPDATE public.conceptos_costo
-     SET deleted_at = now(), deleted_by = auth.uid()
-   WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND deleted_at IS NULL;
-  UPDATE public.conceptos_venta
-     SET deleted_at = now(), deleted_by = auth.uid()
-   WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND deleted_at IS NULL;
   FOR v_contenedor IN
     SELECT * FROM public.embarque_contenedores
     WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
@@ -143,27 +142,58 @@ BEGIN
       v_dias_excedidos_c,
       v_moneda_costo
     ) m;
+    v_descripcion := format('Demoras %s %s — contenedor %s', v_dias_excedidos_c,
+      CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END,
+      COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text));
     IF v_monto_costo > 0 THEN
-      INSERT INTO public.conceptos_costo (
-        embarque_id, organization_id, proveedor_nombre, concepto,
-        monto, moneda, estado_liquidacion, contenedor_id, origen
-      ) VALUES (
-        p_embarque_id, v_org, COALESCE(v_embarque.naviera,'Naviera'),
-        format('Demoras %s %s — contenedor %s', v_dias_excedidos_c, CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
-        v_monto_costo, COALESCE(v_moneda_tier,'USD')::moneda, 'Pendiente'::estado_liquidacion, v_contenedor.id, 'demoras_auto'
-      );
+      v_codigo_moneda := COALESCE(v_moneda_tier,'USD')::public.moneda;
+      SELECT id, deleted_at, monto, moneda, concepto, proveedor_nombre INTO v_fila
+      FROM public.conceptos_costo
+      WHERE embarque_id = p_embarque_id AND contenedor_id = v_contenedor.id AND origen = 'demoras_auto'
+        AND (deleted_at IS NULL OR (autorizacion_estado = 'rechazada' AND NOT demora_calculo_superado))
+      ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC LIMIT 1 FOR UPDATE;
+      IF NOT FOUND OR (v_fila.deleted_at IS NOT NULL AND
+          (v_fila.monto IS DISTINCT FROM v_monto_costo OR v_fila.moneda IS DISTINCT FROM v_codigo_moneda)) THEN
+        INSERT INTO public.conceptos_costo (
+          embarque_id, organization_id, proveedor_nombre, concepto,
+          monto, moneda, estado_liquidacion, contenedor_id, origen
+        ) VALUES (
+          p_embarque_id, v_org, COALESCE(v_embarque.naviera,'Naviera'),
+          v_descripcion,
+          v_monto_costo, v_codigo_moneda, 'Pendiente'::estado_liquidacion, v_contenedor.id, 'demoras_auto'
+        ) RETURNING id INTO v_fila.id;
+      ELSIF v_fila.deleted_at IS NULL AND (v_fila.monto, v_fila.moneda, v_fila.concepto, v_fila.proveedor_nombre)
+          IS DISTINCT FROM (v_monto_costo, v_codigo_moneda, v_descripcion, COALESCE(v_embarque.naviera,'Naviera')) THEN
+        UPDATE public.conceptos_costo SET monto = v_monto_costo, moneda = v_codigo_moneda,
+          concepto = v_descripcion, proveedor_nombre = COALESCE(v_embarque.naviera,'Naviera') WHERE id = v_fila.id;
+      END IF;
+      v_costos_vigentes := array_append(v_costos_vigentes, v_fila.id);
       v_totales_costo := jsonb_set(v_totales_costo, ARRAY[v_moneda_tier],
         to_jsonb(COALESCE((v_totales_costo->>v_moneda_tier)::numeric, 0) + v_monto_costo));
     END IF;
     IF v_monto_venta > 0 THEN
-      INSERT INTO public.conceptos_venta (
-        embarque_id, organization_id, descripcion, cantidad,
-        precio_unitario, moneda, total, aplica_iva, contenedor_id, origen
-      ) VALUES (
-        p_embarque_id, v_org,
-        format('Demoras %s %s — contenedor %s', v_dias_excedidos_c, CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
-        1, v_monto_venta, 'USD'::moneda, v_monto_venta, true, v_contenedor.id, 'demoras_auto'
-      );
+      v_codigo_moneda := 'USD'::public.moneda;
+      SELECT id, deleted_at, total, moneda, descripcion, precio_unitario INTO v_fila
+      FROM public.conceptos_venta
+      WHERE embarque_id = p_embarque_id AND contenedor_id = v_contenedor.id AND origen = 'demoras_auto'
+        AND (deleted_at IS NULL OR (autorizacion_estado = 'rechazada' AND NOT demora_calculo_superado))
+      ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC LIMIT 1 FOR UPDATE;
+      IF NOT FOUND OR (v_fila.deleted_at IS NOT NULL AND
+          (v_fila.total IS DISTINCT FROM v_monto_venta OR v_fila.moneda IS DISTINCT FROM v_codigo_moneda)) THEN
+        INSERT INTO public.conceptos_venta (
+          embarque_id, organization_id, descripcion, cantidad,
+          precio_unitario, moneda, total, aplica_iva, contenedor_id, origen
+        ) VALUES (
+          p_embarque_id, v_org,
+          v_descripcion,
+          1, v_monto_venta, 'USD'::moneda, v_monto_venta, true, v_contenedor.id, 'demoras_auto'
+        ) RETURNING id INTO v_fila.id;
+      ELSIF v_fila.deleted_at IS NULL AND (v_fila.total, v_fila.moneda, v_fila.descripcion, v_fila.precio_unitario)
+          IS DISTINCT FROM (v_monto_venta, v_codigo_moneda, v_descripcion, v_monto_venta) THEN
+        UPDATE public.conceptos_venta SET total = v_monto_venta, moneda = v_codigo_moneda,
+          descripcion = v_descripcion, precio_unitario = v_monto_venta WHERE id = v_fila.id;
+      END IF;
+      v_ventas_vigentes := array_append(v_ventas_vigentes, v_fila.id);
       v_total_venta := v_total_venta + v_monto_venta;
     END IF;
     v_resultado := v_resultado || jsonb_build_object(
@@ -180,6 +210,16 @@ BEGIN
       'monto_venta_usd', v_monto_venta
     );
   END LOOP;
+  UPDATE public.conceptos_costo
+  SET demora_calculo_superado = true, deleted_by = CASE WHEN deleted_at IS NULL THEN auth.uid() ELSE deleted_by END,
+      deleted_at = COALESCE(deleted_at, now())
+  WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND NOT demora_calculo_superado
+    AND (deleted_at IS NULL OR autorizacion_estado = 'rechazada') AND id <> ALL(v_costos_vigentes);
+  UPDATE public.conceptos_venta
+  SET demora_calculo_superado = true, deleted_by = CASE WHEN deleted_at IS NULL THEN auth.uid() ELSE deleted_by END,
+      deleted_at = COALESCE(deleted_at, now())
+  WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND NOT demora_calculo_superado
+    AND (deleted_at IS NULL OR autorizacion_estado = 'rechazada') AND id <> ALL(v_ventas_vigentes);
   -- El total escalar sólo existe si todos los cargos tienen la misma moneda.
   -- Tabuladores independientes siguen siendo válidos, sin sumar sus nominales.
   SELECT COUNT(*) INTO v_monedas_costo FROM jsonb_each(v_totales_costo);

@@ -90,7 +90,8 @@ export function AdjuntosSolicitudPricing({ organizationId, solicitudId, puedeAdj
       <CardContent className="space-y-3">
         {peligrosa && (
           <div className="space-y-2">
-            <MsdsEstadoAlert isLoading={isLoading} faltaMsds={faltaMsds} />
+            {error ? <p role="status">No se pudo verificar la hoja de seguridad (MSDS).</p>
+              : <MsdsEstadoAlert isLoading={isLoading || isFetching} faltaMsds={faltaMsds} />}
             {puedeAdjuntar && <SelectorMsdsPricing disabled={subir.isPending} onArchivo={(f) => subir.mutate([f])} />}
           </div>
         )}

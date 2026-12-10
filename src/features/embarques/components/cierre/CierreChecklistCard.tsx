@@ -55,8 +55,7 @@ export function CierreChecklistCard({
       <CardContent className="space-y-3">
         {informativo && (
           <p className="text-body-sm text-muted-foreground">
-            Este embarque se cerró antes de que existieran algunas de estas reglas.
-            La lista es solo referencial; no requiere acción.
+            El embarque está cerrado. Puedes consultar las validaciones como referencia.
           </p>
         )}
         {falloConsulta ? (

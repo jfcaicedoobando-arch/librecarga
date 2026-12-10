@@ -11,7 +11,7 @@ const mockState = {
   isError: false,
   isFetching: false,
   error: null as unknown,
-  data: [] as Array<{ id: string; tipo: "costo" | "venta"; descripcion: string; monto: number; moneda: string }>,
+  data: [] as Array<{ id: string; tipo: "costo" | "venta"; descripcion: string; monto: number; moneda: string; revision: string }>,
 };
 
 vi.mock("../../../hooks/useDemorasPorAutorizar", () => ({
@@ -58,14 +58,14 @@ describe("DemorasPorAutorizar", () => {
   });
 
   it("pide confirmación antes de autorizar una demora", () => {
-    mockState.data = [{ id: "d-1", tipo: "costo", descripcion: "Demora contenedor", monto: 2500, moneda: "MXN" }];
+    mockState.data = [{ id: "d-1", tipo: "costo", descripcion: "Demora contenedor", monto: 2500, moneda: "MXN", revision: "2026-01-01" }];
     wrap(<DemorasPorAutorizar embarqueId="emb-1" />);
     fireEvent.click(screen.getByRole("button", { name: /autorizar/i }));
     expect(mockMutate).not.toHaveBeenCalled();
     expect(screen.getByText(/se habilitará para proforma y pago/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /autorizar demora/i }));
     expect(mockMutate).toHaveBeenCalledWith(
-      { id: "d-1", tipo: "costo", decision: "autorizar" },
+      { ...mockState.data[0], decision: "autorizar" },
       expect.any(Object),
     );
   });

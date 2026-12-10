@@ -96,6 +96,7 @@ function comparar(a: FacturaEstadoCuenta, b: FacturaEstadoCuenta, sort: SortEsta
 export function agruparPorMoneda(
   rows: ReadonlyArray<FacturaEstadoCuenta>,
   sort: SortEstadoCuenta,
+  limite = Infinity,
 ): GrupoMoneda[] {
   const porMoneda = new Map<Moneda, FacturaEstadoCuenta[]>();
   for (const f of rows) {
@@ -126,5 +127,11 @@ export function agruparPorMoneda(
     });
   }
 
-  return grupos.sort((a, b) => a.moneda.localeCompare(b.moneda));
+  let restantes = limite;
+  return grupos.sort((a, b) => a.moneda.localeCompare(b.moneda)).flatMap((grupo) => {
+    if (restantes <= 0) return [];
+    const filas = grupo.filas.slice(0, restantes);
+    restantes -= filas.length;
+    return [{ ...grupo, filas }];
+  });
 }

@@ -64,3 +64,11 @@ Deno.test("M9 · moneda nula se trata como MXN y lista vacía no truena", () => 
   assertEquals(totales[0].moneda, "MXN");
   assertEquals(formatPorMoneda([], "total"), "0.00 MXN");
 });
+
+Deno.test("FC-H03 · sólo vence al cambiar el día en México, también con estado histórico Pagada", () => {
+  const fila = factura({ saldo: 100, estado: "Pagada", fecha_vencimiento: "2026-12-09" });
+  for (const [hora, esperado] of [["2026-12-09T23:59:59Z", 0], ["2026-12-10T00:00:00Z", 0],
+    ["2026-12-10T05:59:59Z", 0], ["2026-12-10T06:00:00Z", 100]] as const) {
+    assertEquals(calcularTotalesPorMoneda([fila], new Date(hora))[0].vencido, esperado);
+  }
+});

@@ -1,3 +1,4 @@
+import { identidadPricingCoincide } from "./identidadPricing";
 /**
  * Helpers para el paso 1 del wizard de cotización:
  * - Validación de los campos de destinatario (cliente vs prospecto).
@@ -186,6 +187,7 @@ export async function vincularCrmTrasCrear(
     cotizacionId,
     oportunidadId: values.oportunidadId || null,
     leadId: values.leadId || null,
+    ...(values.esProspecto && identidadPricingCoincide(values) && { solicitudPricingId: values.pricingSolicitudId }),
   });
 }
 

@@ -27,6 +27,20 @@ function expectAmounts(card: HTMLElement, total: TotalER) {
 }
 
 describe("Estado de resultados: mobile/desktop breakdown parity", () => {
+  it("distingue la publicación de USD de las fechas de registro sin publicación acreditada", () => {
+    const data = mobileEerrFixture();
+    data.valuacion = { completa: true, conceptos_sin_tc_count: 0, excluidos_sin_tc: [], referencias_dof: [
+      { moneda: "USD", fecha_registro: "2026-10-05", fecha_publicacion: "2026-10-02" },
+      { moneda: "EUR", fecha_registro: "2026-10-09", fecha_publicacion: null },
+      { moneda: "USD", fecha_registro: "2026-10-10", fecha_publicacion: null },
+    ] };
+    const { container } = render(<EstadoResultadosTable data={data} />);
+    expect(container).toHaveTextContent("USD · Fecha de publicación 2026-10-02");
+    expect(container).toHaveTextContent("EUR · Fecha del registro 2026-10-09");
+    expect(container).toHaveTextContent("USD · Fecha del registro 2026-10-10");
+    expect(container).not.toHaveTextContent("Fecha de publicación 2026-10-05");
+  });
+
   it("keeps each concept's four modes and total, including negative and zero amounts", () => {
     const data = mobileEerrFixture();
     const { container } = render(<EstadoResultadosTable data={data} />);

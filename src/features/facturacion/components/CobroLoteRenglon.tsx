@@ -5,11 +5,9 @@ import { roundMoney } from "@/lib/financial/financialUtils";
  * Se extrae de `DialogCobroLoteRenglones` para respetar el límite de líneas y
  * concentrar las ayudas visuales (vencimiento, REP, error por renglón).
  */
-import { FileText } from "lucide-react";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Hint } from "@/components/shared/Hint";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { TOLERANCIA_SOBREPAGO } from "@/lib/financial/toleranciaPago";
@@ -59,14 +57,7 @@ export function CobroLoteRenglon(p: Props) {
         <div className="flex items-center gap-1.5">
           <span className="font-mono text-body-sm">{p.factura.numero ?? "—"}</span>
           {p.requiereRep && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <FileText className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-              </TooltipTrigger>
-              <TooltipContent>
-                Requiere REP: se solicitará su timbrado al aplicar el cobro. Revisa su estado en REP pendientes.
-              </TooltipContent>
-            </Tooltip>
+            <Badge variant="outline">Requiere REP</Badge>
           )}
         </div>
       </TableCell>

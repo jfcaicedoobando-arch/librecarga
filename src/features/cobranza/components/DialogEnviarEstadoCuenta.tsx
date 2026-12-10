@@ -6,13 +6,16 @@
 import { z } from "zod";
 import { useMemo, useState } from "react";
 import { Mail } from "lucide-react";
+import { usePayloadRequestId } from "@/lib/idempotency";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useContactosClienteParaEnvio } from "@/features/facturacion/hooks/useContactosClienteParaEnvio";
 import { useEstadoCuentaEmail } from "@/features/cobranza/hooks/useEstadoCuentaEmail";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatPeriodoFechas } from "@/lib/formatters";
 import type { FacturaEstadoCuenta } from "@/features/facturacion/types";
 
 interface Props {
@@ -21,16 +24,22 @@ interface Props {
   clienteId: string;
   clienteNombre: string | null;
   periodo: string;
-  desde: string;
-  hasta: string;
+  desde: string | null;
+  hasta: string | null;
   rows: ReadonlyArray<FacturaEstadoCuenta>;
 }
 
-function describirPeriodo(desde: string, hasta: string) {
-  if (desde && hasta) return `${formatDate(desde)} al ${formatDate(hasta)}`;
-  if (desde) return `Desde ${formatDate(desde)}`;
-  if (hasta) return `Hasta ${formatDate(hasta)}`;
-  return "Histórico";
+function useDestinatario(clienteId: string, open: boolean, email: string) {
+  const destinos = useContactosClienteParaEnvio(clienteId, open);
+  const datos = destinos.data;
+  const sugerido = datos?.emailCliente?.trim() || datos?.emailSugerido?.trim()
+    || datos?.contactos?.find(c => c.email.trim())?.email.trim() || "";
+  const correo = email.trim() || sugerido;
+  const emailValido = !correo || z.string().email().safeParse(correo).success;
+  const ayuda = correo ? `Se enviará a ${correo}.` : destinos.isLoading
+    ? "Consultando el destinatario del cliente…"
+    : "Escribe un correo vigente del cliente para enviar el estado de cuenta.";
+  return { correo, emailValido, ayuda };
 }
 
 export function DialogEnviarEstadoCuenta({
@@ -38,6 +47,14 @@ export function DialogEnviarEstadoCuenta({
 }: Props) {
   const [email, setEmail] = useState("");
   const [mensaje, setMensaje] = useState("");
+
+  const solicitud = usePayloadRequestId();
+  const cerrar = () => {
+    setEmail("");
+    setMensaje("");
+    solicitud.reset();
+    onOpenChange(false);
+  };
 
   const totales = useMemo(() => {
     const porMoneda = new Map<FacturaEstadoCuenta["moneda"], { total: number; saldo: number; vencido: number }>();
@@ -53,23 +70,19 @@ export function DialogEnviarEstadoCuenta({
   }, [rows]);
 
   const { mutate, isPending } = useEstadoCuentaEmail({
-    onSuccess: () => {
-      setEmail("");
-      setMensaje("");
-      onOpenChange(false);
-    },
+    onSuccess: cerrar,
   });
 
-  const correo = email.trim();
-  const emailValido = correo === "" || z.string().email().safeParse(correo).success;
-  const puedeEnviar = !isPending && emailValido;
+  const { correo, emailValido, ayuda } = useDestinatario(clienteId, open, email);
+  const puedeEnviar = !isPending && !!correo && emailValido;
 
   const handleEnviar = () => {
     if (!puedeEnviar) return;
     mutate({
       clienteId,
+      requestId: solicitud.get(JSON.stringify([clienteId, desde, hasta, periodo, correo.toLowerCase(), mensaje.trim()])),
       periodo,
-      contactoEmail: correo || undefined,
+      contactoEmail: correo,
       mensaje: mensaje.trim() || undefined,
       fechaDesde: desde,
       fechaHasta: hasta,
@@ -78,9 +91,7 @@ export function DialogEnviarEstadoCuenta({
 
   const footer = (
     <div className="flex justify-end gap-2">
-      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-        Cancelar
-      </Button>
+      <FormDialogCancelarBoton onCancelar={cerrar} disabled={isPending} />
       <Button onClick={handleEnviar} disabled={!puedeEnviar} loading={isPending}>
           {isPending ? "Enviando…" : (
           "Enviar estado de cuenta"
@@ -92,7 +103,8 @@ export function DialogEnviarEstadoCuenta({
   return (
     <FormDialogShell
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(abierto) => { if (abierto) onOpenChange(true); else if (!isPending) cerrar(); }}
+      busy={isPending}
       isDirty={email.trim().length > 0 || mensaje.trim().length > 0}
       icon={Mail}
       title="Enviar estado de cuenta por email"
@@ -102,7 +114,7 @@ export function DialogEnviarEstadoCuenta({
     >
       <div className="space-y-4">
         <p className="text-body-sm">
-          Periodo del correo: <strong>{describirPeriodo(desde, hasta)}</strong>
+          Periodo del correo: <strong>{formatPeriodoFechas(desde, hasta)}</strong>
         </p>
         <div className="space-y-2 text-sm">
           <p className="font-medium">Resumen de filas visibles</p>
@@ -139,7 +151,7 @@ export function DialogEnviarEstadoCuenta({
           />
           {emailValido ? (
             <p id="email-estado-cuenta-ayuda" className="text-xs text-muted-foreground">
-              Si lo dejas vacío, usamos el correo principal del cliente.
+              {ayuda}
             </p>
           ) : (
             <p id="email-estado-cuenta-error" className="text-xs text-destructive">

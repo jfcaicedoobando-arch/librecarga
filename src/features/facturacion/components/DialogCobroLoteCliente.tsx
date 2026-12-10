@@ -97,6 +97,8 @@ export function DialogCobroLoteCliente(p: Props) {
           onTotal={s.recalcular}
           saldoTotal={s.saldoTotal}
           tcDof={s.tcDof}
+          consultaTc={s.consultaTc}
+          consultaCuentas={s.consultaCuentas}
           formaPago={s.formaPago}
           onFormaPago={s.setFormaPago}
           cuentaId={s.cuentaId}

@@ -4,7 +4,7 @@
  */
 import { Card } from "@/components/ui/card";
 import { Building2 } from "lucide-react";
-import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatPeriodoFechas, toTitleCase } from "@/lib/formatters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayLocalISO } from "@/lib/date/today";
 
@@ -36,10 +36,7 @@ export function EstadoCuentaHeaderCard({
   hasta,
   loading,
 }: Props) {
-  const periodo =
-    desde && hasta ? `${formatDate(desde)} – ${formatDate(hasta)}` : "Histórico completo";
-  // RFE-11 (Ola 11): fecha de corte en día LOCAL, no UTC (clase FE-04).
-  const corte = formatDate(hasta ?? todayLocalISO());
+  const periodo = formatPeriodoFechas(desde, hasta);
 
   return (
     <Card className="p-4">
@@ -78,8 +75,8 @@ export function EstadoCuentaHeaderCard({
         </div>
 
         <div className="flex shrink-0 gap-6 border-t pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <Dato label="Periodo" value={periodo} />
-          <Dato label="Corte al" value={corte} />
+          <Dato label="Periodo de emisión" value={periodo} />
+          <Dato label="Saldo vigente al" value={formatDate(todayLocalISO())} />
         </div>
       </div>
     </Card>

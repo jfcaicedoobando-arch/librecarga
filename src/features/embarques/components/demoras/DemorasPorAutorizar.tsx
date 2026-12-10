@@ -58,11 +58,11 @@ export function DemorasPorAutorizar({ embarqueId }: { embarqueId: string }) {
       title="Autorizar demora"
       description={<>Se habilitará para proforma y pago: <strong>{autorizar.tipo === "costo" ? "Costo" : "Venta"}</strong> — {autorizar.descripcion} ({formatCurrency(autorizar.monto, autorizar.moneda)}).</>}
       confirmLabel="Autorizar demora" isPending={mutation.isPending}
-      onConfirm={() => mutation.mutate({ id: autorizar.id, tipo: autorizar.tipo, decision: "autorizar" },
-        { onSuccess: () => setAutorizar(null) })} />}
+      onConfirm={() => mutation.mutate({ ...autorizar, decision: "autorizar" },
+        { onSettled: () => setAutorizar(null) })} />}
     {rechazo && <RechazarDemoraDialog descripcion={rechazo.descripcion} busy={mutation.isPending}
       onClose={() => setRechazo(null)}
-      onReject={(motivo) => mutation.mutate({ id: rechazo.id, tipo: rechazo.tipo, decision: "rechazar", motivo },
-        { onSuccess: () => setRechazo(null) })} />}
+      onReject={(motivo) => mutation.mutate({ ...rechazo, decision: "rechazar", motivo },
+        { onSettled: () => setRechazo(null) })} />}
   </Alert>;
 }

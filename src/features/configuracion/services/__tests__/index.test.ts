@@ -86,3 +86,16 @@ describe("configuracion service", () => {
     expect(JSON.stringify(call?.opArgs)).toContain("org-9");
   });
 });
+
+it("FIN-H03 guarda la pareja en una sola RPC y propaga su fallo", async () => {
+  mock.resetResults();
+  const valores = [
+    { categoria: "operaciones", clave: "reconciliacion_varianza_alerta_pct", valor: 20 },
+    { categoria: "operaciones", clave: "reconciliacion_varianza_critica_pct", valor: 30 },
+  ];
+  mock.setRpcResult("guardar_umbrales_reconciliacion", { data: null, error: { message: "Fallo atómico" } });
+  await expect(updateConfiguracionByCategoriaClave("org9", valores)).rejects.toMatchObject({ message: "Fallo atómico" });
+  expect(mock.rpcCalls).toHaveLength(1);
+  expect(mock.tableCalls).toHaveLength(0);
+  await expect(updateConfiguracionByCategoriaClave("org9", valores.slice(0, 1))).rejects.toThrow("juntos");
+});

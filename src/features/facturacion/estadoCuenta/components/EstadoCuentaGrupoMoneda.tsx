@@ -30,7 +30,7 @@ export function EstadoCuentaGrupoMoneda({
       {mostrarEncabezado && (
         <DetailTableRow hoverable={false}>
           <TableCell colSpan={11} className="bg-muted/60 py-1.5 text-body-sm font-semibold uppercase tracking-wide">
-            Movimientos en {grupo.moneda} · {grupo.filas.length} factura(s)
+            Movimientos en {grupo.moneda} · {grupo.filas.length} factura(s) visibles
           </TableCell>
         </DetailTableRow>
       )}

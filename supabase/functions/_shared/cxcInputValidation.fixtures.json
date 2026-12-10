@@ -77,7 +77,7 @@
       }
     },
     {
-      "name": "uppercase-guid-and-date-strings-unrestricted",
+      "name": "uppercase-guid-and-invalid-issue-date",
       "schema": "estado",
       "body": {
         "cliente_id": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
@@ -85,11 +85,9 @@
         "fecha_hasta": ""
       },
       "expected": {
-        "success": true,
-        "data": {
-          "cliente_id": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
-          "fecha_desde": "not-a-date",
-          "fecha_hasta": ""
+        "success": false,
+        "details": {
+          "fecha_desde": ["Invalid ISO date"]
         }
       }
     },

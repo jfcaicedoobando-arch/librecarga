@@ -1,3 +1,4 @@
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 /**
  * OLA B · B.1 — Cola de recálculo de comisiones.
  *
@@ -23,15 +24,14 @@ export interface ResultadoReproceso {
 }
 
 /** Pendientes abiertos (sin resolver) de la organización activa. */
-export async function fetchComisionesPendientes(): Promise<ComisionPendiente[]> {
-  const { data, error } = await supabase
-    .from("comisiones_recalculo_pendiente")
-    .select("id, pago_factura_id, etapa, motivo, intentos, created_at")
-    .is("resuelto_at", null)
-    .order("created_at", { ascending: true })
-    .limit(200);
-  if (error) throw error;
-  return (data ?? []) as ComisionPendiente[];
+export async function fetchComisionesPendientes(orgId?: string | null): Promise<ComisionPendiente[]> {
+  return leerTodasLasPaginas("comisiones.recalculoPendiente", (desde, hasta) => {
+    const query = supabase.from("comisiones_recalculo_pendiente")
+      .select("id, pago_factura_id, etapa, motivo, intentos, created_at")
+      .is("resuelto_at", null);
+    if (orgId) query.eq("organization_id", orgId);
+    return query.order("created_at").order("id").range(desde, hasta);
+  });
 }
 
 /** Reintenta el cálculo de toda la cola; nunca toca comisiones liquidadas. */

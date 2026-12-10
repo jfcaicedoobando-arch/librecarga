@@ -88,6 +88,14 @@ export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
   const margenOp = data.margenOperativo ?? data.margen;
   return (
     <>
+      {!!data.valuacion?.referencias_dof?.length && <details className="text-sm text-muted-foreground">
+        <summary>Tipos de cambio DOF usados como respaldo</summary>
+        <ul>{data.valuacion.referencias_dof.map((ref) => <li key={ref.moneda + ref.fecha_registro}>
+          {ref.moneda} · {ref.fecha_publicacion
+            ? "Fecha de publicación " + ref.fecha_publicacion
+            : "Fecha del registro " + ref.fecha_registro}
+        </li>)}</ul>
+      </details>}
       {incompleta && <div role="status" className="p-3 text-sm text-warning">
         <p>{avisoValuacion(data)}</p>
         <details><summary>Conceptos excluidos de los parciales MXN</summary><ul>

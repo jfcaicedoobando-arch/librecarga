@@ -30,16 +30,16 @@ describe("demorasAutorizacion", () => {
 
   it("decidirDemora invoca autorizar_demora con los parámetros exactos y propaga errores", async () => {
     rpcMock.mockResolvedValueOnce({ error: null });
-    await decidirDemora({ id: "c1", tipo: "costo", decision: "rechazar", motivo: "Sin soporte" });
+    await decidirDemora({ id: "c1", tipo: "costo", monto: 500, moneda: "MXN", revision: "2026-01-01T00:00:00Z", decision: "rechazar", motivo: "Sin soporte" });
     expect(rpcMock).toHaveBeenCalledWith("autorizar_demora", {
       p_concepto_id: "c1",
       p_tipo: "costo",
       p_decision: "rechazar",
-      p_motivo: "Sin soporte",
+      p_motivo: "Sin soporte", p_monto_revisado: 500, p_moneda_revisada: "MXN", p_revision: "2026-01-01T00:00:00Z",
     });
 
     rpcMock.mockResolvedValueOnce({ error: new Error("LC_DEMORA_SIN_PERMISO") });
-    await expect(decidirDemora({ id: "c1", tipo: "venta", decision: "autorizar" }))
+    await expect(decidirDemora({ id: "c1", tipo: "venta", monto: 500, moneda: "MXN", revision: "2026-01-01T00:00:00Z", decision: "autorizar" }))
       .rejects.toThrow("LC_DEMORA_SIN_PERMISO");
   });
 });

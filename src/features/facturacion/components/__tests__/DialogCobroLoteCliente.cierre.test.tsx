@@ -6,11 +6,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { clickFueraDelDialogo, esperarTickRadix } from "@/test/helpers/dialogOutsideClick";
 import { DialogCobroLoteCliente } from "../DialogCobroLoteCliente";
 
-const mocks = vi.hoisted(() => ({ pending: false, mutate: vi.fn(), rep: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  pending: false, mutate: vi.fn(), rep: vi.fn(),
+  cuentas: { data: [] as { id: string; banco: string; moneda: string; alias: string }[], isError: false, isFetching: false, refetch: vi.fn() },
+  conRep: [] as string[],
+}));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
-vi.mock("@/features/tesoreria/hooks", () => ({ useCuentasBancarias: () => ({ data: [] }) }));
+vi.mock("@/features/tesoreria/hooks", () => ({ useCuentasBancarias: () => mocks.cuentas }));
 vi.mock("@/features/facturacion/hooks/pagoClienteLoteHelpers", () => ({
-  useIdsConRep: () => [], useTcLote: () => ({ tcDof: null, tcAplicable: null }),
+  useIdsConRep: () => mocks.conRep, useTcLote: () => ({ tcDof: null, tcAplicable: null }),
 }));
 vi.mock("@/features/facturacion/hooks/usePagoClienteLote", () => ({
   usePagoClienteLote: () => ({ isPending: mocks.pending, mutateAsync: mocks.mutate }),
@@ -63,11 +67,55 @@ function capturar() {
 
 beforeEach(() => {
   mocks.pending = false;
+  mocks.conRep = [];
+  Object.assign(mocks.cuentas, { data: [], isError: false, isFetching: false });
   mocks.mutate.mockReset().mockResolvedValue(undefined);
   mocks.rep.mockReset().mockResolvedValue([]);
 });
 
 describe("AUD2: cobro en lote protege la captura", () => {
+  it("distingue falta de cuentas en la moneda de un error y recupera el reparto capturado", () => {
+    mocks.cuentas.isError = true;
+    const { refresh } = montar();
+    capturar();
+    expect(screen.getByText("No se pudieron consultar las cuentas bancarias.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aplicar cobro en lote" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar cuentas" }));
+    expect(mocks.cuentas.refetch).toHaveBeenCalledOnce();
+    mocks.cuentas.isError = false;
+    mocks.cuentas.isFetching = true;
+    refresh();
+    expect(screen.getByText("Consultando las cuentas bancarias…")).toBeVisible();
+    mocks.cuentas.isFetching = false;
+    mocks.cuentas.data = [{ id: "eur", moneda: "EUR", banco: "Banco EUR", alias: "" }];
+    refresh();
+    expect(screen.getByText("Sin cuentas bancarias activas en MXN.")).toBeVisible();
+    expect(screen.getByLabelText("Referencia bancaria")).toHaveValue("AUD2-LOTE-0310");
+    expect(screen.getByRole("button", { name: "Aplicar cobro en lote" })).toBeEnabled();
+  });
+
+  it("permite omitir la cuenta conscientemente tras un error del catálogo", async () => {
+    mocks.cuentas.isError = true;
+    montar();
+    const aplicar = () => screen.getByRole("button", { name: "Aplicar cobro en lote" });
+    expect(aplicar()).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Cuenta bancaria" }), { key: "ArrowDown" });
+    const opcion = screen.getByRole("option", { name: "Registrar sin cuenta bancaria" });
+    fireEvent.keyDown(opcion, { key: "Enter" });
+    await waitFor(() => expect(aplicar()).toBeEnabled());
+    fireEvent.click(aplicar());
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith(expect.objectContaining({
+      cuenta_bancaria_id: null, importe_recibido: 273.5,
+    })));
+  });
+
+  it("identifica en la fila el folio que requiere REP", () => {
+    mocks.conRep = ["a4"];
+    montar();
+    expect(screen.getByRole("cell", { name: /A4 Requiere REP/ })).toBeVisible();
+    expect(screen.getByRole("cell", { name: "A6" })).toBeVisible();
+  });
+
   it.each(rutas)("%s conserva al continuar y sólo limpia al descartar", async (ruta) => {
     const { onClose, onDone } = montar();
     const importeInicial = Number((screen.getByLabelText("Importe recibido") as HTMLInputElement).value);

@@ -1,3 +1,4 @@
+import { comprobarVinculoClientePricing } from "./wizard/disponibilidadVinculoPricing";
 import { supabase } from "@/integrations/supabase/client";
 import { buscarProspectoOportunidad } from "@/features/crm/services/prospectoSearch";
 import type { ProspectoMatch } from "@/features/crm/services/prospectoSearch";
@@ -67,6 +68,10 @@ export async function fetchContextoPricingCotizacion(params: ContextoPricingPara
   if (!tarifa) throw new Error("La tarifa de Pricing ya no está vigente; elige otra en la ruta.");
   if (solicitud && !tarifaCubreCarga(tarifa, fechaVigenciaCarga(solicitud.fecha_tentativa_carga))) {
     throw new Error("La tarifa no cubre la fecha tentativa de carga; elige otra.");
+  }
+  if (solicitud && destinatario?.clienteId) {
+    await comprobarVinculoClientePricing();
+    scope.assertCurrent();
   }
   return { organizationId: params.organizationId, tarifa, destinatario, solicitud };
 }

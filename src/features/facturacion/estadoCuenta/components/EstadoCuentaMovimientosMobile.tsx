@@ -40,7 +40,7 @@ export function EstadoCuentaMovimientosMobile({ grupos, expandidas, onToggle, fa
       </div>
       {grupos.map((grupo) => (
         <section key={grupo.moneda} className="space-y-2" aria-label={"Movimientos en " + grupo.moneda}>
-          <SectionHeading as="h3" variant="subsection">Movimientos en {grupo.moneda} · {grupo.filas.length} factura(s)</SectionHeading>
+          <SectionHeading as="h3" variant="subsection">Movimientos en {grupo.moneda} · {grupo.filas.length} factura(s) visibles</SectionHeading>
           <ul className="space-y-2">
             {grupo.filas.map((fila) => (
               <li key={fila.id}>

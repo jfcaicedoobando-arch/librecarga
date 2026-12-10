@@ -44,7 +44,7 @@ describe("useAceptarCotizacion", () => {
     expect(result.current.open).toBe(false);
   });
 
-  it("useAceptarCotizacion detecta choque de moneda, alinea la oportunidad y luego acepta", async () => {
+  it("useAceptarCotizacion COM-H01 conserva la oportunidad y la cotización si hay choque de moneda", async () => {
     fetchMonedaMock.mockResolvedValue("MXN");
     alinearMonedaMock.mockResolvedValue(true);
     const aplicarEstado = vi.fn().mockResolvedValue(undefined);
@@ -61,45 +61,9 @@ describe("useAceptarCotizacion", () => {
       await result.current.confirmar();
     });
 
-    expect(alinearMonedaMock).toHaveBeenCalledWith("opp-1", "USD");
-    expect(aplicarEstado).toHaveBeenCalledWith("Aceptada");
-    expect(result.current.open).toBe(false);
-  });
-
-  it("useAceptarCotizacion aborta aceptación y notifica error si alinearMonedaOportunidad lanza o retorna false", async () => {
-    fetchMonedaMock.mockResolvedValue("MXN");
-    alinearMonedaMock.mockRejectedValueOnce(new Error("sin permiso CRM"));
-    const aplicarEstado = vi.fn();
-
-    const { result } = renderHook(
-      () => useAceptarCotizacion({ oportunidadId: "opp-2", monedaCotizacion: "USD", aplicarEstado }),
-      { wrapper: createWrapper() },
-    );
-
-    act(() => result.current.abrir());
-    await waitFor(() => expect(result.current.hayChoqueMoneda).toBe(true));
-
-    await act(async () => {
-      await result.current.confirmar();
-    });
-    expect(notifyErrorMock).toHaveBeenCalledWith(
-      undefined,
-      expect.objectContaining({ method: "ACEPTAR_COTIZACION_ALINEAR_MONEDA" }),
-    );
+    expect(alinearMonedaMock).not.toHaveBeenCalled();
     expect(aplicarEstado).not.toHaveBeenCalled();
     expect(result.current.open).toBe(true);
-
-    // Cuando retorna false (oportunidad borrada / sin acceso)
-    notifyErrorMock.mockReset();
-    alinearMonedaMock.mockResolvedValueOnce(false);
-    await act(async () => {
-      await result.current.confirmar();
-    });
-    expect(notifyErrorMock).toHaveBeenCalledWith(
-      undefined,
-      expect.objectContaining({ title: "No pudimos actualizar la moneda de la oportunidad" }),
-    );
-    expect(aplicarEstado).not.toHaveBeenCalled();
   });
 
   it("useAceptarCotizacion bloquea confirmar cuando la moneda de la oportunidad no pudo verificarse", async () => {

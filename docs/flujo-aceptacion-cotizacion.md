@@ -11,11 +11,12 @@ de conversiones/revalidación y RPCs SQL.
    No aplicar una regla “toda cotización marítima exige tarifa” sin esas ramas.
 3. Revisar/envíar cotización con importes, vigencia y tratamiento fiscal resueltos.
 4. Cliente responde en portal o staff autorizado registra respuesta según flujo.
-5. Aceptación fija estado/versión; **no crea factura ni cobra**.
-6. Desde cotización aceptada, operaciones crea embarque mediante el flujo
-   de revalidación y RPC, no insert manual ni alta libre desvinculada.
-7. Si cambió la tarifa, resolver severidad/decisión antes de convertir.
-8. El vínculo sincroniza estado En operación y trazabilidad del embarque.
+5. La aceptación sella la versión y mantiene la cotización en **Aceptada**. Con el handover y los requisitos operativos cumplidos, crea y vincula un embarque en **Borrador**.
+6. Operaciones revisa el borrador existente. Si no se generó, un usuario autorizado puede crearlo desde la cotización aceptada mediante el flujo de revalidación.
+7. Si cambió la tarifa, se resuelve la severidad antes de convertir.
+8. Al confirmar el embarque e iniciar la operación, la cotización pasa a **En operación**. Crear o vincular un borrador conserva el estado **Aceptada**.
+
+Ver las migraciones `0033_handover_embarque_al_aceptar.sql` y `0035_cotizacion_aceptada_hasta_confirmar_embarque.sql`, y la regresión `supabase/tests/cotizacion_aceptada_hasta_confirmar.sql`.
 
 ## Implementación del bloqueo de recargos (2026-09-29)
 

@@ -117,6 +117,18 @@ export async function updateConfiguracionByCategoriaClave(
   orgId: string,
   items: { categoria: string; clave: string; valor: unknown }[],
 ): Promise<void> {
+  const alerta = items.find(i => i.categoria === "operaciones" && i.clave === "reconciliacion_varianza_alerta_pct");
+  const critica = items.find(i => i.categoria === "operaciones" && i.clave === "reconciliacion_varianza_critica_pct");
+  if (alerta || critica) {
+    if (items.length !== 2 || typeof alerta?.valor !== "number" || typeof critica?.valor !== "number") {
+      throw new Error("Guarda juntos el umbral de alerta y el crítico.");
+    }
+    const { error } = await supabase.rpc("guardar_umbrales_reconciliacion", {
+      p_org: orgId, p_alerta: alerta.valor, p_critica: critica.valor,
+    });
+    if (error) throw error;
+    return;
+  }
   return updateConfigItems("configuracion", items, orgId);
 }
 

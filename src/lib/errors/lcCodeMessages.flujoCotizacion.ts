@@ -2,6 +2,9 @@
 export const LC_CODE_MESSAGES_FLUJO_COTIZACION: Record<string, string> = {
   LC_CLIENTE_NO_EXISTE: "No se encontró el cliente.",
   LC_COORDINADOR_INVALIDO: "Elige un coordinador válido de la empresa.",
+  LC_HANDOVER_CAMBIO: "Ya se actualizó el coordinador. Revisa la asignación actual antes de continuar.",
+  LC_SOLICITUD_DISTINTA: "Esta referencia ya se usó para otra reasignación. Actualiza la ficha y revisa el coordinador.",
+  LC_SOLICITUD_REQUERIDA: "Falta la referencia de la reasignación. Vuelve a abrir la ficha e inténtalo de nuevo.",
   LC_HANDOVER_NO_EXISTE: "La cotización todavía no tiene ficha de handover.",
   LC_COT_SIN_AUTORIZACION:
     "La cotización necesita autorización de un administrador o del gerente comercial antes de enviarla o aceptarla.",

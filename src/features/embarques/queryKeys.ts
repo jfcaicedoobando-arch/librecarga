@@ -23,8 +23,10 @@ export const embarques = {
     generation: number,
     embarque: string,
   ) => ['embarques', 'fechaEntrega', organizationId, userId, role, generation, embarque] as const,
-  demorasBandeja: (organizationId: string | null | undefined) =>
-    ['embarques', 'demoras-bandeja', organizationId ?? null] as const,
+  demorasBandeja: (organizationId: string | null | undefined, filtro: string | undefined) =>
+    ['embarques', 'demoras-bandeja', organizationId ?? null, 'filas', filtro ?? 'todos'] as const,
+  demorasAvance: (organizationId: string | null | undefined) =>
+    ['embarques', 'demoras-bandeja', organizationId ?? null, 'avance'] as const,
   list: (filters: Record<string, unknown>) => ['embarques', 'list', filters] as const,
   detail: (id: string) => ['embarques', id] as const,
   detallePorExpediente: (expediente: string, organizationId: string | null) =>

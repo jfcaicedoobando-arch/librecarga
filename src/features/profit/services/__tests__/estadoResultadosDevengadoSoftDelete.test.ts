@@ -53,10 +53,6 @@ function consulta(table: string) {
 }
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (table: string) => consulta(table) } }));
-vi.mock("@/features/catalogos/services", () => ({
-  fetchExchangeRates: vi.fn(async () => ({ usdMxn: 18, eurMxn: 23 })),
-  EXCHANGE_RATES_FALLBACK: { usdMxn: 17.25, eurMxn: 18.5 },
-}));
 import { fetchEstadoResultadosDevengado, fetchEstadoResultadosDevengadoAnual } from "../estadoResultadosDevengado";
 
 const params = { organizationId: "org-83", year: 2026, month: 10 };

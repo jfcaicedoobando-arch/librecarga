@@ -34,6 +34,7 @@ export function validarTipoCambio(a: ValidarPagoInput, factura: FacturaPagoInfo)
   if (cruceMonedasNoSoportado(factura.moneda, a.moneda)) {
     return `No se puede pagar en ${a.moneda} una factura en ${factura.moneda}: usa MXN o la misma divisa de la factura`;
   }
+  if (factura.moneda === "MXN" && a.moneda === "MXN") return null;
   if (a.bloqueadoPorTc) {
     return `Captura un tipo de cambio válido para pagar en ${a.moneda} una factura ${factura.moneda}`;
   }

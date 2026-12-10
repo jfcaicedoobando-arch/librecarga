@@ -43,9 +43,11 @@ export function useUsuariosVendedores() {
 }
 
 export function useEmbarquesSinVendedora() {
+  const { organizationId } = useOrganization();
   return useQuery({
-    queryKey: queryKeys.comisiones.embarquesSinVendedora(),
-    queryFn: fetchEmbarquesSinVendedora,
+    queryKey: queryKeys.comisiones.embarquesSinVendedora(organizationId),
+    enabled: !!organizationId,
+    queryFn: () => fetchEmbarquesSinVendedora(organizationId),
     staleTime: 30_000,
   });
 }

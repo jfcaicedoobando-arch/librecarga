@@ -12,6 +12,15 @@ beforeEach(() => {
 });
 
 describe("enviarEstadoCuentaEmail", () => {
+  it.each([
+    ["", "", null, null], ["2026-10-01", "", "2026-10-01", null],
+    ["", "2026-10-31", null, "2026-10-31"], ["2026-10-01", "2026-10-31", "2026-10-01", "2026-10-31"],
+  ])("normaliza los límites abiertos para fechas SQL", async (fechaDesde, fechaHasta, desde, hasta) => {
+    supabaseMock.functions.invoke.mockResolvedValue({ data: { ok: true }, error: null });
+    await enviarEstadoCuentaEmail({ clienteId: "cli", fechaDesde, fechaHasta });
+    expect(supabaseMock.functions.invoke.mock.calls[0][1].body).toMatchObject({ fecha_desde: desde, fecha_hasta: hasta });
+  });
+
   it("camino feliz: envía el body normalizado y devuelve el resultado", async () => {
     supabaseMock.functions.invoke.mockResolvedValue({
       data: { ok: true, enviado_a: "cliente@correo.mx" },

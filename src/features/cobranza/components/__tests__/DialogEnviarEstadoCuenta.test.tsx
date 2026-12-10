@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -7,6 +8,10 @@ import { DialogEnviarEstadoCuenta } from "../DialogEnviarEstadoCuenta";
 const { enviar } = vi.hoisted(() => ({ enviar: vi.fn() }));
 vi.mock("@/features/cobranza/hooks/useEstadoCuentaEmail", () => ({
   useEstadoCuentaEmail: () => ({ mutate: enviar, isPending: false }),
+}));
+
+vi.mock("@/features/facturacion/hooks/useContactosClienteParaEnvio", () => ({
+  useContactosClienteParaEnvio: () => ({ data: { emailCliente: "principal@example.test", emailSugerido: "otro@example.test" } }),
 }));
 
 const factura = (
@@ -23,6 +28,36 @@ const factura = (
 });
 
 describe("resumen para enviar el estado de cuenta", () => {
+  it("conserva la intención al reintentar y limpia el borrador sólo tras confirmar el descarte", () => {
+    enviar.mockClear();
+    function Formulario() {
+      const [open, setOpen] = useState(true);
+      return <><button onClick={() => setOpen(true)}>Reabrir</button><DialogEnviarEstadoCuenta
+        open={open} onOpenChange={setOpen} clienteId="cliente" clienteNombre="Empresa"
+        periodo="Histórico" desde={null} hasta={null} rows={[]} /></>;
+    }
+    render(<Formulario />);
+    const mensaje = screen.getByLabelText("Mensaje opcional");
+    fireEvent.change(mensaje, { target: { value: "Texto anterior" } });
+    const boton = screen.getByRole("button", { name: "Enviar estado de cuenta" });
+    fireEvent.click(boton);
+    fireEvent.click(boton);
+    expect(enviar.mock.calls[1][0].requestId).toBe(enviar.mock.calls[0][0].requestId);
+    fireEvent.change(mensaje, { target: { value: "Texto corregido" } });
+    fireEvent.click(boton);
+    expect(enviar.mock.calls[2][0].requestId).not.toBe(enviar.mock.calls[1][0].requestId);
+    fireEvent.change(screen.getByLabelText(/Correo del destinatario/), { target: { value: "otro@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir capturando" }));
+    expect(mensaje).toHaveValue("Texto corregido");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reabrir" }));
+    expect(screen.getByLabelText("Mensaje opcional")).toHaveValue("");
+    expect(screen.getByLabelText(/Correo del destinatario/)).toHaveValue("");
+    enviar.mockClear();
+  });
+
   it("presenta importes por moneda y conserva el alcance de envío por cliente y período", () => {
     render(<DialogEnviarEstadoCuenta
       open onOpenChange={vi.fn()} clienteId="cliente" clienteNombre="Empresa"
@@ -37,11 +72,12 @@ describe("resumen para enviar el estado de cuenta", () => {
       const importesMostrados = within(screen.getByLabelText(`Importes en ${moneda}`)).getAllByRole("definition");
       expect(importesMostrados.map((elemento) => elemento.textContent)).toEqual(importes.map((valor) => formatCurrency(valor, moneda)));
     }
+    expect(screen.getByText("Se enviará a principal@example.test.")).toBeVisible();
     expect(enviar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Enviar estado de cuenta" }));
     expect(enviar).toHaveBeenCalledExactlyOnceWith({
       clienteId: "cliente", periodo: "noviembre", fechaDesde: "2026-11-01", fechaHasta: "2026-11-30",
-      contactoEmail: undefined, mensaje: undefined,
+      contactoEmail: "principal@example.test", mensaje: undefined, requestId: expect.any(String),
     });
   });
 });

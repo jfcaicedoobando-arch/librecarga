@@ -1,12 +1,13 @@
-import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { BodySchema, type EstadoCuentaInput } from './bodySchema.ts';
 import { cxcValidationError } from '../_shared/cxcInputValidation.ts';
 import { buildCors, handlePreflightStrict } from '../_shared/cors.ts';
 import { wrapEdgeHandler } from '../_shared/sentry.ts';
 import { authenticate, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from '../_shared/auth.ts';
-import { enviarEmailPlantilla } from '../_shared/enviarEmailPlantilla.ts';
+import { enviarEmailPlantilla } from "../_shared/enviarEmailPlantilla.ts";
+import { messageIdEstadoCuenta, sendEstadoCuenta } from './envio.ts';
 
-import { DESTINATARIO_NO_PERMITIDO, emailPerteneceACliente } from '../_shared/destinatarioCliente.ts';
+import { DESTINATARIO_NO_PERMITIDO, emailsPermitidosCliente } from '../_shared/destinatarioCliente.ts';
 import {
   calcularTotalesPorMoneda,
   formatPorMoneda,
@@ -46,6 +47,7 @@ async function loadCliente(
     .from('clientes')
     .select('id, organization_id, nombre')
     .eq('id', clienteId)
+    .is('deleted_at', null)
     .maybeSingle();
   if (error) return { cliente: null, error: `Error al leer cliente: ${error.message}` };
   return { cliente: data as ClienteOrg | null, error: null };
@@ -91,21 +93,10 @@ async function resolveDestinatario(
   clienteId: string,
   contactoEmail?: string | null,
 ): Promise<string | null> {
-  // M8: un destinatario explícito debe pertenecer al cliente.
-  if (contactoEmail) {
-    const permitido = await emailPerteneceACliente(adminClient, clienteId, contactoEmail);
-    return permitido ? contactoEmail : null;
-  }
-
-  const { data } = await adminClient
-    .from('contactos_cliente')
-    .select('email')
-    .eq('cliente_id', clienteId)
-    .not('email', 'is', null)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return data?.email ?? null;
+  const permitidos = await emailsPermitidosCliente(adminClient, clienteId);
+  const explicito = contactoEmail?.trim().toLowerCase();
+  if (explicito) return permitidos.has(explicito) ? explicito : null;
+  return permitidos.values().next().value ?? null;
 }
 
 async function loadPerfil(adminClient: SupabaseClient, userId: string) {
@@ -116,52 +107,6 @@ async function loadPerfil(adminClient: SupabaseClient, userId: string) {
 async function loadOrgName(adminClient: SupabaseClient, organizationId: string) {
   const { data } = await adminClient.from('organizations').select('nombre').eq('id', organizationId).maybeSingle();
   return data?.nombre ?? null;
-}
-
-/**
- * Ronda YAGNI · defecto 9 — la clave del envío se deriva de la petición
- * (cliente + periodo + destinatario) y NO de `Date.now()`: reintentar el mismo
- * estado de cuenta no vuelve a enviar el correo.
- */
-export function messageIdEstadoCuenta(
-  clienteId: string,
-  desde: string | null | undefined,
-  hasta: string | null | undefined,
-  destinatario: string,
-): string {
-  const periodo = `${desde ?? 'inicio'}_${hasta ?? 'hoy'}`;
-  return `estado-cuenta-${clienteId}-${periodo}-${destinatario.toLowerCase()}`;
-}
-
-/** ¿Ya se envió este mismo estado de cuenta? (dedupe por message_id) */
-async function yaEnviado(admin: SupabaseClient, messageId: string): Promise<boolean> {
-  const { data } = await admin
-    .from('email_send_log')
-    .select('status')
-    .eq('message_id', messageId)
-    .maybeSingle();
-  return data?.status === 'sent';
-}
-
-async function sendEstadoCuenta(
-  supabaseUrl: string,
-  serviceRoleKey: string,
-  destinatario: string,
-  templateData: Record<string, unknown>,
-  messageId: string,
-): Promise<void> {
-  const admin = createClient(supabaseUrl, serviceRoleKey);
-  if (await yaEnviado(admin, messageId)) return;
-  const envio = await enviarEmailPlantilla(admin, {
-    templateName: 'estado-cuenta-cliente',
-    recipientEmail: destinatario,
-    messageId,
-    idempotencyKey: messageId,
-    templateData,
-  });
-  if (!envio.ok) {
-    throw new Error(`Error al enviar correo: ${envio.error ?? 'desconocido'}`);
-  }
 }
 
 async function buildTemplateData(
@@ -200,12 +145,9 @@ async function buildTemplateData(
 async function runEnvio(
   req: Request,
   userId: string,
-  adminClient: SupabaseClient,
+  supabaseAdmin: SupabaseClient,
   input: EstadoCuentaInput,
 ): Promise<Response> {
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
   const { cliente_id, contacto_email, fecha_desde, fecha_hasta } = input;
 
   const { cliente, error: clienteError } = await loadCliente(supabaseAdmin, cliente_id);
@@ -232,9 +174,9 @@ async function runEnvio(
 
 
   const templateData = await buildTemplateData(cliente, facturas, userId, supabaseAdmin, input);
-  const messageId = messageIdEstadoCuenta(cliente_id, fecha_desde, fecha_hasta, destinatario);
-  await sendEstadoCuenta(supabaseUrl, serviceRoleKey, destinatario, templateData, messageId);
-  return corsJson({ ok: true, enviado_a: destinatario }, 200, req);
+  const messageId = await messageIdEstadoCuenta(input, destinatario, templateData);
+  const estado_envio = await sendEstadoCuenta(supabaseAdmin, destinatario, templateData, messageId, enviarEmailPlantilla);
+  return corsJson({ ok: true, enviado_a: destinatario, estado_envio }, 200, req);
 }
 
 Deno.serve(wrapEdgeHandler('cxc-estado-cuenta-enviar', async (req) => {

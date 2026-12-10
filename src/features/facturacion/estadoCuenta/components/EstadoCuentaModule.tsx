@@ -23,6 +23,7 @@ interface Props {
   identidad?: React.ReactNode;
   /** Si es `false`, las acciones de exportación se renderizan fuera (encabezado). */
   mostrarExportaciones?: boolean;
+  puedeEnviarCorreo?: boolean;
 }
 
 function puedeMostrarDatos(isError: boolean, hasData: boolean): boolean {
@@ -36,6 +37,7 @@ export function EstadoCuentaModule({
   headerRight,
   identidad,
   mostrarExportaciones = true,
+  puedeEnviarCorreo = false,
 }: Props) {
   const v = useEstadoCuentaVista(clienteIds, defaultSoloConSaldo);
   const facturaHref = (id: string) => `${facturaHrefBase}/${id}`;
@@ -48,6 +50,7 @@ export function EstadoCuentaModule({
           {mostrarExportaciones && !v.isError && !v.isLoading && !v.isFetching && (
             <ExportActions
               clienteIds={clienteIds}
+              puedeEnviarCorreo={puedeEnviarCorreo}
               rows={v.filtradas}
               desde={v.desde}
               hasta={v.hasta}

@@ -1,3 +1,4 @@
+vi.mock("../wizard/disponibilidadVinculoPricing", () => ({ comprobarVinculoClientePricing: vi.fn() }));
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 function sesion(organizationId = "org", userId = "usuario") {

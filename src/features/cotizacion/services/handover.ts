@@ -1,3 +1,4 @@
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap } from "@/lib/supabase/response";
 
@@ -21,13 +22,13 @@ export function proveedorDesdeCostos(rows: CostoProveedor[]): string | null {
 }
 
 async function fetchProveedorCostos(organizationId: string, cotizacionId: string) {
-  const rows = await unwrap(
+  const rows = await leerTodasLasPaginas("Proveedores del handover", (desde, hasta) =>
     supabase.from("cotizacion_costos")
       .select("proveedor, costeo_tarifa_id, costeo_tarifa_recargo_id")
       .eq("cotizacion_id", cotizacionId)
       .eq("organization_id", organizationId)
       .is("deleted_at", null)
-      .limit(200),
+      .order("id").range(desde, hasta), { lote: 200 },
   );
   return proveedorDesdeCostos(rows ?? []);
 }

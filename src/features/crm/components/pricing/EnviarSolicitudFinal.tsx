@@ -1,3 +1,7 @@
+import { useTarifasAereasSugeridas } from "@/features/crm/hooks/useTarifasAereasSugeridas";
+import { useTarifasTerrestresSugeridas } from "@/features/crm/hooks/useTarifasTerrestresSugeridas";
+import { iataDeEtiqueta } from "@/features/crm/services/pricing/tarifasAereasSugeridas";
+import { criterioTerrestre } from "@/features/crm/services/pricing/tarifasTerrestresSugeridas";
 /** Envío final a Pricing, tras revisar que el tarifario no tiene opción útil. */
 import { Send } from "lucide-react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
@@ -18,7 +22,8 @@ import { faltaMsdsPricing } from "@/features/crm/services/pricing/msdsPricing";
 export function EnviarSolicitudFinal({ solicitud: s, puede }: { solicitud: SolicitudPricingRow; puede: boolean }) {
   const generation = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
   if (s.estado !== "borrador" || !puede) return null;
-  return <SesionEnvio key={JSON.stringify([s.id, s.organization_id, s.oportunidad_id, generation])} solicitud={s} />;
+  const Envio = s.servicio === "Aéreo" ? EnvioAereo : s.servicio === "Terrestre" ? EnvioTerrestre : EnvioMaritimo;
+  return <Envio key={JSON.stringify([s.id, s.organization_id, s.oportunidad_id, generation])} solicitud={s} />;
 }
 
 function useValidacionMsds(s: SolicitudPricingRow) {
@@ -29,11 +34,28 @@ function useValidacionMsds(s: SolicitudPricingRow) {
   return { archivos, faltaMsds, bloqueada: consultandoMsds || errorMsds, errorMsds };
 }
 
-function SesionEnvio({ solicitud: s }: { solicitud: SolicitudPricingRow }) {
+type SolicitudEnvio = { solicitud: SolicitudPricingRow };
+type RevisionTarifario = { opciones: readonly unknown[]; isLoading: boolean; isError: boolean; isFetching: boolean; reintentar: () => unknown };
+
+function EnvioMaritimo({ solicitud }: SolicitudEnvio) {
+  return <SesionEnvio solicitud={solicitud} revision={useOpcionesTarifario(solicitud)} />;
+}
+
+function EnvioAereo({ solicitud: s }: SolicitudEnvio) {
+  const q = useTarifasAereasSugeridas(s.organization_id, iataDeEtiqueta(s.pol), iataDeEtiqueta(s.pod), s.fecha_tentativa_carga);
+  return <SesionEnvio solicitud={s} revision={{ ...q, opciones: q.data ?? [], reintentar: q.refetch }} />;
+}
+
+function EnvioTerrestre({ solicitud: s }: SolicitudEnvio) {
+  const q = useTarifasTerrestresSugeridas(s.organization_id, criterioTerrestre(s), s.fecha_tentativa_carga);
+  return <SesionEnvio solicitud={s} revision={{ ...q, opciones: q.data ?? [], reintentar: q.refetch }} />;
+}
+
+function SesionEnvio({ solicitud: s, revision }: SolicitudEnvio & { revision: RevisionTarifario }) {
   const accion = useAccionSolicitud();
-  const { opciones, isLoading, isError, isFetching, reintentar } = useOpcionesTarifario(s);
+  const { opciones, isLoading, isError, isFetching, reintentar } = revision;
   const { archivos, faltaMsds, bloqueada, errorMsds } = useValidacionMsds(s);
-  const faltan = camposFaltantesSolicitud(s).concat(faltaMsds ? ["Hoja de seguridad (MSDS) en PDF"] : []);
+  const faltan = camposFaltantesSolicitud(s).concat(faltaMsds && !bloqueada ? ["Hoja de seguridad (MSDS) en PDF"] : []);
   const envioBloqueado = isLoading || isError || isFetching || bloqueada || faltan.length > 0;
   const montada = useRef(false);
   const enCurso = useRef(false);

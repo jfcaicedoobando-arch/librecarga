@@ -31,6 +31,7 @@ DECLARE
   v_tc numeric;
 BEGIN
   INSERT INTO public.organizations(id,nombre) VALUES(v_org,'Audit147 efímero');
+  PERFORM pg_temp.seed_auth_user(v_user);
   INSERT INTO public.organization_members(organization_id,user_id,role) VALUES(v_org,v_user,'admin_org');
   INSERT INTO public.user_roles(user_id,role) VALUES(v_user,'admin_org') ON CONFLICT (user_id) DO UPDATE SET role=EXCLUDED.role;
   INSERT INTO public.clientes(id,organization_id,nombre,email) VALUES(v_cli,v_org,'Cliente Audit147','audit147@test.local');
@@ -69,6 +70,34 @@ BEGIN
     PERFORM pg_temp.assert147(v_json->>'moneda_costo'=v_moneda AND (v_json->>'total_costo')::numeric=.30,'moneda real aunque default USD');
     PERFORM pg_temp.assert147((SELECT total=2.02 AND moneda='USD' AND aplica_iva FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL),'venta USD e IVA sin cambios');
   END LOOP;
+
+  -- El mismo cálculo conserva tanto el cargo autorizado como el rechazo ya registrado.
+  BEGIN
+    SELECT id, monto, moneda, coalesce(updated_at,created_at) AS revision INTO STRICT v_r
+      FROM public.conceptos_costo WHERE embarque_id=v_emb AND deleted_at IS NULL;
+    PERFORM public.autorizar_demora(v_r.id,'costo','autorizar',v_r.monto,v_r.moneda::text,v_r.revision);
+    SELECT id,total,moneda,coalesce(updated_at,created_at) AS revision INTO STRICT v_r
+      FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL;
+    PERFORM public.autorizar_demora(v_r.id,'venta','rechazar',v_r.total,v_r.moneda::text,v_r.revision,'Prueba administrativa');
+    PERFORM public.calcular_demoras_embarque(v_emb);
+    PERFORM pg_temp.assert147((SELECT count(*)=1 AND bool_and(autorizacion_estado='autorizada' AND autorizada_por=v_user)
+      FROM public.conceptos_costo WHERE embarque_id=v_emb AND deleted_at IS NULL),'conserva autorización');
+    PERFORM pg_temp.assert147(NOT EXISTS(SELECT FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL),'conserva rechazo');
+    UPDATE public.embarque_contenedores SET fecha_devolucion='2026-10-06' WHERE id=v_cont;
+    PERFORM public.calcular_demoras_embarque(v_emb);
+    PERFORM pg_temp.assert147((SELECT count(*)=1 AND bool_and(autorizacion_estado='pendiente' AND monto=.63)
+      FROM public.conceptos_costo WHERE embarque_id=v_emb AND deleted_at IS NULL),'costo revisado exige nueva aprobación');
+    PERFORM pg_temp.assert147((SELECT count(*)=1 AND bool_and(autorizacion_estado='pendiente' AND total=3.03)
+      FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL),'nueva venta económica pendiente');
+    UPDATE public.embarque_contenedores SET fecha_devolucion=fecha_descarga WHERE id=v_cont;
+    PERFORM public.calcular_demoras_embarque(v_emb);
+    PERFORM pg_temp.assert147(NOT EXISTS(SELECT FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL),'cálculo en cero retira la venta');
+    UPDATE public.embarque_contenedores SET fecha_devolucion='2026-10-05' WHERE id=v_cont;
+    PERFORM public.calcular_demoras_embarque(v_emb);
+    PERFORM pg_temp.assert147((SELECT count(*)=1 AND bool_and(id<>v_r.id AND total=2.02 AND autorizacion_estado='pendiente')
+      FROM public.conceptos_venta WHERE embarque_id=v_emb AND deleted_at IS NULL),'un cálculo posterior al cero origina otra revisión');
+    RAISE SQLSTATE 'ZX002';
+  EXCEPTION WHEN SQLSTATE 'ZX002' THEN NULL; END;
 
   -- El TC del embarque, conocido o desconocido, nunca convierte los cargos nativos.
   FOREACH v_tc IN ARRAY ARRAY[NULL::numeric, 18.5, 25.01] LOOP

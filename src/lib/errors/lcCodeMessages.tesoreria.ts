@@ -49,6 +49,10 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
   LC_PAGO_CUENTA_INACTIVA: "La cuenta bancaria del pago está inactiva. Elige una cuenta activa.",
   LC_MOVIMIENTO_CUENTA_INACTIVA: "La cuenta bancaria está inactiva. Elige una cuenta activa.",
   LC_MOVIMIENTO_CUENTA_OTRA_ORG: "La cuenta bancaria pertenece a otra organización.",
+  LC_PAGO_MONEDA_CAMBIO:
+    "Cambió la moneda de la factura. Revisa los pagos anteriores y vuelve a abrir el registro con la moneda y el tipo de cambio actualizados.",
+  LC_PAGO_INTENTO_DISTINTO:
+    "Estos datos difieren del pago original. Revisa el registro de la factura antes de iniciar otro pago.",
   LC_PAGO_MONEDA_CUENTA_MISMATCH:
     "La moneda de la cuenta bancaria no coincide con la de la factura.",
   LC_CUENTA_SALDO_INSUFICIENTE:

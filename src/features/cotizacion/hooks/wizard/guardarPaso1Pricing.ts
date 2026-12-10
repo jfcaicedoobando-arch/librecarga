@@ -1,3 +1,4 @@
+import { comprobarVinculoClientePricing } from "@/features/cotizacion/services/wizard/disponibilidadVinculoPricing";
 import type { UseFormReturn } from "react-hook-form";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
@@ -23,10 +24,15 @@ export async function guardarPaso1Pricing(
   const scope = captureAuthOperationScope();
   const firma = firmaCapturaPricing(v);
   const pricing = !v.esProspecto && Boolean(v.pricingSolicitudId);
-  if (pricing && (!identidadPricingCoincide(v) || v.pricingOrigen?.organizationId !== scope.organizationId)) {
+  if (v.pricingSolicitudId && (!identidadPricingCoincide(v) || v.pricingOrigen?.organizationId !== scope.organizationId)) {
     throw new Error("La identidad de Pricing cambió. Vuelve a seleccionar la respuesta.");
   }
   validarCapturaPricingPendiente(v);
+  if (pricing) {
+    await comprobarVinculoClientePricing();
+    scope.assertCurrent();
+    if (firmaCapturaPricing(form.getValues()) !== firma) throw new Error("La captura cambió mientras se comprobaba Pricing. Vuelve a revisar los datos.");
+  }
   if (v.pricingVinculoPendienteId) {
     if (!pricing || (cotizacionId && cotizacionId !== v.pricingVinculoPendienteId)) {
       throw new Error("Hay un vínculo Pricing pendiente. Recupera la misma cotización antes de continuar.");

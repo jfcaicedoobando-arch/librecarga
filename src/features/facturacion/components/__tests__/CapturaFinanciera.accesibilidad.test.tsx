@@ -27,6 +27,25 @@ describe("Etiquetas de captura financiera", () => {
     expect(fecha).toHaveAccessibleDescription(/fecha inválida.*formato dd\/mm\/aaaa/i);
   });
 
+  it("distingue EUR sin publicación, carga y fallo final y permite consultar de nuevo la fecha", () => {
+    const refetch = vi.fn();
+    const props = { moneda: "EUR", fecha: "2026-11-01", onFecha: vi.fn(), total: "100", onTotal: vi.fn(),
+      saldoTotal: 100, tcDof: { usdMxn: 20, eurMxn: null, fecha: "2026-10-30" }, formaPago: "03", onFormaPago: vi.fn(),
+      cuentaId: "", onCuentaId: vi.fn(), cuentasMoneda: [], referencia: "EUR-100", onReferencia: vi.fn() };
+    const estado = { isFetching: true, isError: false, refetch };
+    const view = render(<DialogCobroLoteDatos {...props} consultaTc={estado} />);
+    expect(screen.getByText(/Consultando el tipo de cambio de EUR/)).toBeVisible();
+    view.rerender(<DialogCobroLoteDatos {...props} consultaTc={{ ...estado, isFetching: false }} />);
+    expect(screen.getByText(/Sin tipo de cambio de EUR disponible/)).toBeVisible();
+    view.rerender(<DialogCobroLoteDatos {...props} consultaTc={{ ...estado, isFetching: false, isError: true }} />);
+    expect(screen.getByText(/No se pudo consultar el tipo de cambio de EUR/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar tipo de cambio" }));
+    expect(refetch).toHaveBeenCalledOnce();
+    view.rerender(<DialogCobroLoteDatos {...props} tcDof={{ ...props.tcDof, eurMxn: 22 }} />);
+    expect(screen.getByText(/TC DOF EUR 22 .*2026-10-30/)).toBeVisible();
+    expect(screen.getByLabelText("Referencia bancaria")).toHaveValue("EUR-100");
+  });
+
   it("distingue los controles de cada renglón de la nota de crédito", () => {
     const onRemove = vi.fn();
     render(<NotaCreditoConceptosEditor conceptos={[

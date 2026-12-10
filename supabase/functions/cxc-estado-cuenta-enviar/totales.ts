@@ -12,6 +12,8 @@
  * Lógica pura y exportada para poder probarla sin desplegar la función.
  */
 
+import { isoDiaMexico } from "../_shared/banxicoDof.ts";
+
 export interface FacturaTotalizable {
   total: number | null;
   saldo: number | null;
@@ -30,14 +32,7 @@ export interface TotalesMoneda {
 const MONEDA_DEFAULT = "MXN";
 
 /** Estados cuyo saldo ya no se cobra (no entran al vencido). */
-const ESTADOS_LIQUIDADOS = new Set(["Pagada", "Cancelada", "Sustituida"]);
-
-function diasVencidos(isoVencimiento: string | null, ahora: Date): number | null {
-  if (!isoVencimiento) return null;
-  const venc = new Date(isoVencimiento);
-  if (Number.isNaN(venc.getTime())) return null;
-  return Math.floor((ahora.getTime() - venc.getTime()) / (1000 * 60 * 60 * 24));
-}
+const ESTADOS_LIQUIDADOS = new Set(["Cancelada", "Sustituida"]);
 
 /**
  * Agrupa los totales por moneda. El orden es MXN primero y luego alfabético,
@@ -47,6 +42,7 @@ export function calcularTotalesPorMoneda(
   facturas: FacturaTotalizable[],
   ahora: Date = new Date(),
 ): TotalesMoneda[] {
+  const hoy = isoDiaMexico(ahora);
   const porMoneda = new Map<string, TotalesMoneda>();
 
   for (const f of facturas) {
@@ -58,9 +54,8 @@ export function calcularTotalesPorMoneda(
     // M9: las parciales SÍ cuentan — su saldo pendiente puede estar vencido.
     const saldo = f.saldo ?? 0;
     const liquidada = ESTADOS_LIQUIDADOS.has(f.estado ?? "");
-    if (!liquidada && saldo > 0) {
-      const dias = diasVencidos(f.fecha_vencimiento, ahora) ?? 0;
-      if (dias > 0) acc.vencido += saldo;
+    if (!liquidada && saldo > 0 && f.fecha_vencimiento && f.fecha_vencimiento < hoy) {
+      acc.vencido += saldo;
     }
 
     porMoneda.set(moneda, acc);

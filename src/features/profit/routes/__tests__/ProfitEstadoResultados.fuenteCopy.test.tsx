@@ -8,7 +8,8 @@ import type { FuenteEERR } from "@/features/profit/domain/fuenteEerr";
 
 vi.mock("@/features/profit/hooks/useEstadoResultados", () => ({ useEstadoResultados: vi.fn() }));
 vi.mock("@/features/profit/hooks/useFuenteEerr", () => ({ useFuenteEerr: () => ({ fuente: "facturas", setFuente: vi.fn() }) }));
-vi.mock("@/features/catalogos/hooks", () => ({ useExchangeRates: () => ({ data: { esFallback: false } }) }));
+const tiposDeHoy = vi.hoisted(() => vi.fn(() => ({ data: { esFallback: true, usdMxn: 17.25, eurMxn: 18.5 } })));
+vi.mock("@/features/catalogos/hooks", () => ({ useExchangeRates: tiposDeHoy }));
 vi.mock("@/hooks/shared", () => ({ usePdfExport: () => ({ isExporting: false, run: vi.fn() }) }));
 vi.mock("@/generators/exportCsv", () => ({ exportToCsv: vi.fn() }));
 vi.mock("@/pdf/render/descargarPdf", () => ({ descargarPdf: vi.fn() }));
@@ -31,6 +32,13 @@ const pagina = <MemoryRouter><ProfitEstadoResultados /></MemoryRouter>;
 
 describe("EERR: copy según la fuente efectiva del reporte", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("el informe histórico no consulta ni anuncia una tasa estimada del día actual", () => {
+    controlador("facturas");
+    render(pagina);
+    expect(tiposDeHoy).not.toHaveBeenCalled();
+    expect(screen.queryByText("Tipo de cambio estimado")).toBeNull();
+  });
 
   it("describe la fuente devengada y sus fechas sin atribuirle ETA", () => {
     controlador("facturas");

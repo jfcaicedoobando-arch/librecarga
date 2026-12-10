@@ -27,7 +27,9 @@ export function useDemorasPorAutorizar(embarqueId: string) {
       void client.invalidateQueries({ queryKey: embarques.single(embarqueId) });
     },
     onError: (error) => {
-      notifyError(undefined, { title: "No se pudo registrar la decisión", error });
+      notifyError(undefined, { title: (error as { code?: string }).code === "40001"
+        ? "La demora cambió. Revisa los datos actualizados antes de decidir."
+        : "No se pudo registrar la decisión", error });
       void query.refetch();
     },
   });

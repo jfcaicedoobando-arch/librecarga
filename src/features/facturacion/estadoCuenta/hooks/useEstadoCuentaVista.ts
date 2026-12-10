@@ -62,7 +62,7 @@ export function useEstadoCuentaVista(clienteIds: string[], defaultSoloConSaldo: 
   );
 
   const grupos = useMemo(
-    () => agruparPorMoneda(filtradas.slice(0, visibles), sort),
+    () => agruparPorMoneda(filtradas, sort, visibles),
     [filtradas, visibles, sort],
   );
 

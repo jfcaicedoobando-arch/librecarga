@@ -26,8 +26,13 @@ function NuevaCotizacionScope() {
     conflictoExterno, descartarConflicto,
     conflictoSello, resincronizando, handleResincronizar, recargarPorConflictoSello,
     flushDraft, lastSavedAt, savedId, cerrarSuccess, closeSuccessAndGoTo,
-    guardarPlantillaOpen, setGuardarPlantillaOpen, irAlListado, prefillTarifa,
+    guardarPlantillaOpen, setGuardarPlantillaOpen, irAlListado, prefillTarifa, bloqueoClientePricing,
   } = useNuevaCotizacionPageController();
+
+  if (bloqueoClientePricing) return <PageContainer>
+    <ErrorStateInline title="Respuesta de Pricing pendiente de vincular" message={bloqueoClientePricing.mensaje}
+      onRetry={bloqueoClientePricing.comprobar} />
+  </PageContainer>;
 
   return (
     <>

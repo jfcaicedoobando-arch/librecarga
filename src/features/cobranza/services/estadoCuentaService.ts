@@ -9,15 +9,17 @@ import { parseFunctionError } from "@/features/facturacion/services/facturapiErr
 export interface EnviarEstadoCuentaInput {
   clienteId: string;
   periodo?: string;
+  requestId?: string;
   contactoEmail?: string;
   mensaje?: string;
-  fechaDesde?: string;
-  fechaHasta?: string;
+  fechaDesde?: string | null;
+  fechaHasta?: string | null;
 }
 
 export interface EnviarEstadoCuentaResult {
   ok: boolean;
   enviado_a?: string;
+  estado_envio?: "enviado" | "ya_enviado";
 }
 
 export async function enviarEstadoCuentaEmail(
@@ -28,11 +30,12 @@ export async function enviarEstadoCuentaEmail(
     {
       body: {
         cliente_id: input.clienteId,
+        ...(input.requestId ? { solicitud_id: input.requestId } : {}),
         periodo: input.periodo ?? null,
         contacto_email: input.contactoEmail?.trim() ?? null,
         mensaje: input.mensaje?.trim() ?? null,
-        fecha_desde: input.fechaDesde ?? null,
-        fecha_hasta: input.fechaHasta ?? null,
+        fecha_desde: input.fechaDesde?.trim() || null,
+        fecha_hasta: input.fechaHasta?.trim() || null,
       },
     },
   );

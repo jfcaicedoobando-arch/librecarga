@@ -1,3 +1,6 @@
+const consultaModo = vi.hoisted(() => ({ data: [{ id: "tarifa" }], isFetching: false, isLoading: false, isError: false, refetch: vi.fn() }));
+vi.mock("@/features/crm/hooks/useTarifasAereasSugeridas", () => ({ useTarifasAereasSugeridas: () => consultaModo }));
+vi.mock("@/features/crm/hooks/useTarifasTerrestresSugeridas", () => ({ useTarifasTerrestresSugeridas: () => consultaModo }));
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -136,4 +139,10 @@ describe("envío final después de revisar tarifario", () => {
     render(<Vista puede={false} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+});
+
+it.each(["Aéreo", "Terrestre"])("COM-H05 envía como nuevas tarifas si hay coincidencias de %s", async (servicio) => {
+  render(<Vista fila={{ ...solicitud, servicio, submodalidad: servicio === "Terrestre" ? "FTL" : null, tipo_unidad: "Caja seca" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Enviar a Pricing" }));
+  await waitFor(() => expect(services.actualizarSolicitud).toHaveBeenCalledWith("s1", { tipo_solicitud: "nuevas_tarifas" }));
 });

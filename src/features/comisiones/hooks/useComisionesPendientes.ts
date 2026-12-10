@@ -1,3 +1,4 @@
+import { useOrganization } from "@/lib/contexts/OrganizationContext";
 /**
  * OLA B · B.1 — Lectura y reintento de la cola de recálculo de comisiones.
  */
@@ -11,9 +12,11 @@ import {
 } from "@/features/comisiones/services/recalculoPendiente";
 
 export function useComisionesPendientes() {
+  const { organizationId } = useOrganization();
   return useQuery({
-    queryKey: queryKeys.comisiones.recalculoPendiente(),
-    queryFn: fetchComisionesPendientes,
+    queryKey: queryKeys.comisiones.recalculoPendiente(organizationId),
+    enabled: !!organizationId,
+    queryFn: () => fetchComisionesPendientes(organizationId),
     staleTime: 60_000,
   });
 }

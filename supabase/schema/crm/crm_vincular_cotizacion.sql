@@ -12,17 +12,10 @@
 --     la de la cotización, rechaza con LC_CRM_MONEDA_INCOMPATIBLE.
 -- =============================================================
 
-CREATE OR REPLACE FUNCTION public.crm_vincular_cotizacion(
-  p_cotizacion_id uuid,
-  p_prospecto jsonb DEFAULT '{}'::jsonb,
-  p_lead_id uuid DEFAULT NULL::uuid,
-  p_oportunidad_id uuid DEFAULT NULL::uuid
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.crm_vincular_cotizacion(p_cotizacion_id uuid, p_prospecto jsonb DEFAULT '{}'::jsonb, p_lead_id uuid DEFAULT NULL::uuid, p_oportunidad_id uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_org uuid;
   v_folio text;
@@ -43,25 +36,23 @@ DECLARE
   v_actor_email text;
   v_cot_moneda public.moneda;
   v_op_moneda text;
+  v_solicitud uuid := (p_prospecto->>'pricing_solicitud_id')::uuid;
+  v_origen uuid;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'LC_SIN_SESION: se requiere sesión activa' USING ERRCODE = '42501';
   END IF;
-
   IF p_lead_id IS NULL AND p_oportunidad_id IS NULL THEN
     RAISE EXCEPTION 'LC_COT_VINCULO_SIN_ORIGEN' USING ERRCODE = '22023';
   END IF;
-
   SELECT organization_id, folio, modo, cliente_id, COALESCE(es_prospecto, false), oportunidad_id, moneda
     INTO v_org, v_folio, v_modo, v_cliente_id, v_es_prospecto, v_op_existente, v_cot_moneda
   FROM public.cotizaciones
   WHERE id = p_cotizacion_id AND deleted_at IS NULL
   FOR UPDATE;
-
   IF v_org IS NULL THEN
     RAISE EXCEPTION 'LC_COTIZACION_NO_ENCONTRADA: la cotización no existe';
   END IF;
-
   IF NOT public.is_org_member(v_org)
      OR NOT public.rls_tenant_scope_ok(v_org)
      OR NOT public.puede_escribir_cotizaciones()
@@ -71,11 +62,9 @@ BEGIN
        v_org) THEN
     RAISE EXCEPTION 'LC_COTIZACION_SIN_PERMISO_ESCRITURA' USING ERRCODE = '42501';
   END IF;
-
   IF v_cliente_id IS NOT NULL OR v_es_prospecto = false THEN
     RAISE EXCEPTION 'LC_COT_PROSPECTO_CON_CLIENTE' USING ERRCODE = '22023';
   END IF;
-
   -- ── Idempotencia histórica ANTES de la elegibilidad nueva ────────────────
   IF v_op_existente IS NOT NULL THEN
     SELECT o.id, o.lead_id
@@ -85,11 +74,9 @@ BEGIN
       AND o.organization_id = v_org
       AND o.deleted_at IS NULL
     FOR UPDATE OF o;
-
     IF v_op_id IS NULL THEN
       RAISE EXCEPTION 'LC_COT_VINCULO_ROTO' USING ERRCODE = '22023';
     END IF;
-
     IF NOT (
       (p_oportunidad_id = v_op_existente
         AND (p_lead_id IS NULL OR p_lead_id = v_lead_existente))
@@ -98,15 +85,21 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'LC_COT_VINCULO_CONFIRMADO' USING ERRCODE = '22023';
     END IF;
-
+    SELECT pricing_solicitud_id INTO v_origen FROM public.cotizaciones WHERE id = p_cotizacion_id;
+    IF v_solicitud IS NOT NULL AND v_origen IS NULL THEN
+      UPDATE public.cotizaciones SET pricing_solicitud_id = v_solicitud, updated_at = now()
+        WHERE id = p_cotizacion_id AND estado = 'Borrador' RETURNING pricing_solicitud_id INTO v_origen;
+    END IF;
+    IF v_solicitud IS NOT NULL AND v_origen IS DISTINCT FROM v_solicitud THEN
+      RAISE EXCEPTION 'LC_COT_PRICING_ORIGEN_INVALIDO' USING ERRCODE = '22023';
+    END IF;
     SELECT updated_at INTO v_updated_at FROM public.cotizaciones WHERE id = p_cotizacion_id;
     RETURN jsonb_build_object(
       'oportunidad_id', v_op_id, 'lead_id', v_lead_existente,
       'creado_lead', false, 'creado_oportunidad', false, 'ya_ligada', true,
-      'updated_at', v_updated_at
+      'pricing_solicitud_id', v_origen, 'updated_at', v_updated_at
     );
   END IF;
-
   -- ── Vínculo NUEVO: elegibilidad estricta ────────────────────────────────
   IF p_oportunidad_id IS NOT NULL THEN
     SELECT o.id, o.lead_id, o.moneda
@@ -122,15 +115,12 @@ BEGIN
       AND e.activa = true
       AND e.tipo = 'abierta'::crm_etapa_tipo
     FOR UPDATE OF o;
-
     IF v_op_id IS NULL THEN
       RAISE EXCEPTION 'LC_CRM_OPORTUNIDAD_NO_ELEGIBLE' USING ERRCODE = '22023';
     END IF;
-
     IF p_lead_id IS NOT NULL AND v_lead_id IS DISTINCT FROM p_lead_id THEN
       RAISE EXCEPTION 'LC_CRM_OPORTUNIDAD_NO_ELEGIBLE' USING ERRCODE = '22023';
     END IF;
-
     -- Candado de moneda: la oportunidad objetivo ya existe con moneda propia,
     -- si difiere de la cotización el vínculo dejaría valores cruzados.
     IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text
@@ -152,7 +142,6 @@ BEGIN
   ELSE
     v_lead_id := p_lead_id;
   END IF;
-
   SELECT l.empresa, l.vendedor_id, l.vendedor_email
     INTO v_lead_empresa, v_lead_vendedor_id, v_lead_vendedor_email
   FROM public.crm_leads l
@@ -161,11 +150,9 @@ BEGIN
     AND l.deleted_at IS NULL
     AND l.estado IN ('Calificado'::crm_lead_estado, 'Prospecto'::crm_lead_estado)
   FOR UPDATE;
-
   IF v_lead_empresa IS NULL THEN
     RAISE EXCEPTION 'LC_CRM_LEAD_NO_ELEGIBLE' USING ERRCODE = '22023';
   END IF;
-
   IF v_op_id IS NULL THEN
     SELECT o.id, o.moneda INTO v_op_id, v_op_moneda
     FROM public.crm_oportunidades o
@@ -181,7 +168,6 @@ BEGIN
     ORDER BY o.created_at ASC
     LIMIT 1
     FOR UPDATE OF o;
-
     IF v_op_id IS NOT NULL THEN
       IF v_op_moneda IS DISTINCT FROM v_cot_moneda::text
        AND EXISTS (SELECT 1 FROM public.crm_oportunidades oa
@@ -200,7 +186,6 @@ BEGIN
           USING ERRCODE = '22023';
       END IF;
     END IF;
-
     IF v_op_id IS NULL THEN
       SELECT id, probabilidad_default INTO v_etapa_id, v_etapa_prob
       FROM public.crm_etapas_pipeline
@@ -210,11 +195,9 @@ BEGIN
         AND tipo = 'abierta'::crm_etapa_tipo
       ORDER BY (nombre ILIKE '%cotiz%') DESC, orden ASC
       LIMIT 1;
-
       IF v_etapa_id IS NULL THEN
         RAISE EXCEPTION 'LC_CRM_SIN_ETAPA_ABIERTA: configura al menos una etapa abierta en el pipeline';
       END IF;
-
       -- Vendedor: hereda del lead; si el lead no tiene vendedor asignado,
       -- el usuario actual queda como responsable por fallback.
       IF v_lead_vendedor_id IS NOT NULL THEN
@@ -223,7 +206,6 @@ BEGIN
         v_lead_vendedor_id := auth.uid();
         SELECT email INTO v_actor_email FROM auth.users WHERE id = auth.uid();
       END IF;
-
       INSERT INTO public.crm_oportunidades (
         organization_id, nombre, cliente_nombre, lead_id, etapa_id, probabilidad, modo,
         vendedor_id, vendedor_email, moneda
@@ -245,19 +227,18 @@ BEGIN
       v_creada := true;
     END IF;
   END IF;
-
   UPDATE public.cotizaciones
-     SET oportunidad_id = v_op_id, updated_at = now()
+     SET oportunidad_id = v_op_id, pricing_solicitud_id = v_solicitud, updated_at = now()
    WHERE id = p_cotizacion_id
   RETURNING updated_at INTO v_updated_at;
-
   RETURN jsonb_build_object(
     'oportunidad_id', v_op_id, 'lead_id', v_lead_id,
     'creado_lead', false, 'creado_oportunidad', v_creada, 'ya_ligada', false,
+    'pricing_solicitud_id', v_solicitud,
     'updated_at', v_updated_at
   );
 END;
-$function$;
+$$;
 
 ALTER FUNCTION public.crm_vincular_cotizacion(uuid, jsonb, uuid, uuid) OWNER TO postgres;
 
@@ -267,4 +248,4 @@ GRANT EXECUTE ON FUNCTION public.crm_vincular_cotizacion(uuid, jsonb, uuid, uuid
 GRANT EXECUTE ON FUNCTION public.crm_vincular_cotizacion(uuid, jsonb, uuid, uuid) TO service_role;
 
 COMMENT ON FUNCTION public.crm_vincular_cotizacion(uuid, jsonb, uuid, uuid) IS
-  'Vincula una cotización de prospecto a una oportunidad CRM. Idempotencia histórica primero: si la cotización ya está vinculada y el origen solicitado coincide, devuelve ya_ligada=true sin exigir etapa abierta ni estado del lead (vínculo roto = LC_COT_VINCULO_ROTO; origen distinto = LC_COT_VINCULO_CONFIRMADO). Sólo el vínculo NUEVO exige elegibilidad estricta (etapa same-org viva activa abierta, lead vivo same-org Calificado/Prospecto bloqueado) y moneda compatible con la oportunidad objetivo/existente (LC_CRM_MONEDA_INCOMPATIBLE). La oportunidad NUEVA hereda la moneda de la cotización y el vendedor del lead (vendedor_id/vendedor_email); si el lead no tiene vendedor asignado, cae al usuario actual como responsable. Nunca crea ni deduplica leads: p_prospecto se ignora. Devuelve updated_at para resincronizar el bloqueo optimista del wizard.';
+  'Vincula una cotización de prospecto a una oportunidad CRM. Idempotencia histórica primero: si la cotización ya está vinculada y el origen solicitado coincide, devuelve ya_ligada=true sin exigir etapa abierta ni estado del lead (vínculo roto = LC_COT_VINCULO_ROTO; origen distinto = LC_COT_VINCULO_CONFIRMADO). Sólo el vínculo NUEVO exige elegibilidad estricta (etapa same-org viva activa abierta, lead vivo same-org Calificado/Prospecto bloqueado) y moneda compatible con la oportunidad objetivo/existente (LC_CRM_MONEDA_INCOMPATIBLE). La oportunidad NUEVA hereda la moneda de la cotización y el vendedor del lead (vendedor_id/vendedor_email); si el lead no tiene vendedor asignado, cae al usuario actual como responsable. Nunca crea ni deduplica leads: p_prospecto puede identificar la solicitud de Pricing seleccionada. Devuelve updated_at para resincronizar el bloqueo optimista del wizard.';

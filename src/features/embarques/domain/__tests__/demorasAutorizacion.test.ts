@@ -16,8 +16,8 @@ describe("demoras por autorizar", () => {
       [{ id: "v1", autorizacion_estado: "pendiente", descripcion: "Demora cliente", total: 600, moneda: "USD" }],
     );
     expect(r).toEqual([
-      { id: "c1", tipo: "costo", descripcion: "Demoras", monto: 480, moneda: "USD" },
-      { id: "v1", tipo: "venta", descripcion: "Demora cliente", monto: 600, moneda: "USD" },
+      { id: "c1", tipo: "costo", descripcion: "Demoras", monto: 480, moneda: "USD", revision: "" },
+      { id: "v1", tipo: "venta", descripcion: "Demora cliente", monto: 600, moneda: "USD", revision: "" },
     ]);
   });
 

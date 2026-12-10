@@ -1,3 +1,4 @@
+import { usePayloadRequestId, scopeDePayload } from "@/lib/idempotency";
 import { useHandoverProveedores } from "@/features/cotizacion/hooks/useHandoverProveedores";
 import { useCotizacionHandover } from "@/features/cotizacion/hooks/useCotizacionHandover";
 import { ArrowRightLeft } from "lucide-react";
@@ -14,6 +15,7 @@ import { useTiposContenedor } from "@/features/catalogos/hooks";
 import { resolveTipoContenedorNombre } from "@/lib/domain/tipoContenedor";
 
 export function CotizacionHandover({ cotizacion }: { cotizacion: CotizacionRow }) {
+  const request = usePayloadRequestId();
   const { visible, query } = useCotizacionHandover(cotizacion);
   const { data: tiposContenedor = [] } = useTiposContenedor();
   const { effectiveRole } = useAuth();
@@ -31,6 +33,7 @@ export function CotizacionHandover({ cotizacion }: { cotizacion: CotizacionRow }
   );
   if (!query.data) return null;
 
+  const previo = query.data.coordinador_id;
   const fields = handoverFields(cotizacion, query.data.created_at, tiposContenedor, proveedores.data);
 
   return (
@@ -53,7 +56,11 @@ export function CotizacionHandover({ cotizacion }: { cotizacion: CotizacionRow }
           label="Coordinador logístico"
           value={query.data.coordinador_id}
           editable={puedeAsignarCoordinador(effectiveRole)}
-          onGuardar={(id) => id ? reasignarCoordinadorHandover(cotizacion.id, id) : Promise.resolve()}
+          onGuardar={async (id) => {
+            if (!id) return;
+            await reasignarCoordinadorHandover(cotizacion.id, id, previo, request.get(scopeDePayload([cotizacion.id, previo, id])));
+            request.reset();
+          }}
           onGuardado={() => void query.refetch()}
         />
       </dl>

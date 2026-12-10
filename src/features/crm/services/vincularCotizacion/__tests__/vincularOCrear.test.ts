@@ -62,3 +62,12 @@ describe("vincularOCrearOportunidadParaCotizacion", () => {
     await expect(vincularOCrearOportunidadParaCotizacion(base)).rejects.toThrow("LC_ORG_INEXISTENTE");
   });
 });
+
+it("COM-H15 exige que el servidor confirme el origen solicitado para el prospecto", async () => {
+  const input = { ...base, solicitudPricingId: "sol" };
+  rpc.mockResolvedValueOnce({ data: { oportunidad_id: "op" }, error: null });
+  await expect(vincularOCrearOportunidadParaCotizacion(input)).rejects.toThrow("no confirmó");
+  rpc.mockResolvedValueOnce({ data: { oportunidad_id: "op", pricing_solicitud_id: "sol", ya_ligada: true }, error: null });
+  await expect(vincularOCrearOportunidadParaCotizacion(input)).resolves.toMatchObject({ oportunidadId: "op" });
+  expect(rpc).toHaveBeenLastCalledWith("crm_vincular_cotizacion", expect.objectContaining({ p_prospecto: { pricing_solicitud_id: "sol" } }));
+});

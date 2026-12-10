@@ -28,9 +28,6 @@ import { PeriodoMensualToolbar } from "@/features/profit/components/PeriodoMensu
 import { usePdfExport } from "@/hooks/shared";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { NotaCreditoSinDesgloseError } from "@/lib/financial/baseNotaCredito";
-// EC-10: el EERR devengado valúa filas sin embarque con `tcFallbackDof`
-// (estadoResultadosTc), que puede caer al TC de respaldo 17.25/18.5.
-import { TipoCambioFallbackBanner } from "@/features/catalogos";
 
 const COPY_POR_FUENTE = {
   facturas: {
@@ -93,9 +90,6 @@ export default function ProfitEstadoResultados() {
         description={copy.descripcion}
         tabs={<ProfitSubNav />}
       />
-
-      <TipoCambioFallbackBanner />
-
 
       <Card>
         <CardContent className="p-4 flex flex-wrap items-center gap-3">

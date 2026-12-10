@@ -67,8 +67,8 @@ function parseMontosRow(row: unknown[], idx: ColIdx):
   if (cargo > 0 && abonoRaw > 0) return null;
   const saldoRaw = idx.saldo >= 0 ? row[idx.saldo] : null;
   const saldoNum = saldoRaw == null || saldoRaw === "" ? null : parseMonto(saldoRaw);
-  const saldo = saldoNum == null || Number.isNaN(saldoNum) ? null : saldoNum;
-  return { cargo, abono: abonoRaw, saldo };
+  if (Number.isNaN(saldoNum)) return null;
+  return { cargo, abono: abonoRaw, saldo: saldoNum };
 }
 
 export async function clasificarFila(
@@ -99,7 +99,7 @@ export async function clasificarFila(
       descarte: {
         fila: numFila,
         motivo: "importe ilegible: no numérico, depósito negativo o cargo y abono en la misma fila",
-        valor: [row[idx.cargo], row[idx.abono]]
+        valor: [row[idx.cargo], row[idx.abono], row[idx.saldo]]
           .map((v) => String(v ?? ""))
           .join(" / "),
       },

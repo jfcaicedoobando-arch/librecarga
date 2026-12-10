@@ -11,11 +11,12 @@ vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizat
 
 // Keep the real route wrapper and production autosave hook. Other page services
 // are replaced by a minimal controller so this test makes no remote requests.
+const bloqueo = { actual: null as { mensaje: string; comprobar: () => void } | null };
 function useScopedController() {
   const form = useForm<CotizacionFormValues>({ defaultValues: COTIZACION_FORM_DEFAULTS });
   const autosave = useCotizacionDraftAutosave({ form, userId: identity.userId, organizationId: identity.organizationId,
     enabled: Boolean(identity.userId && identity.organizationId), cotizacionId: null, currentStep: 1, costosInternos: [], conceptosUSD: [], conceptosMXN: [], tipoCambioUsd: null });
-  return { w: { form, currentStep: 1, cotizacionId: null }, userId: identity.userId, organizationId: identity.organizationId,
+  return { bloqueoClientePricing: bloqueo.actual, w: { form, currentStep: 1, cotizacionId: null }, userId: identity.userId, organizationId: identity.organizationId,
     clientes: [], flushDraft: autosave.flush, draftDetectado: null, banderaBorrador: false, conflictoSello: false, conflictoExterno: false };
 }
 vi.mock("../useNuevaCotizacionPageController", () => ({ useNuevaCotizacionPageController: () => useScopedController() }));
@@ -64,4 +65,16 @@ it.each(["tenant", "usuario"])("cambio de %s remonta toda la captura y mantiene 
   capture("cliente-B");
   expect(loadDraft(identity.userId, identity.organizationId)?.values.clienteId).toBe("cliente-B");
   expect(window.localStorage.getItem(draftKey("user-A", "org-A"))).toBe(previous);
+});
+
+it("COM-H14 muestra el motivo de cierre y permite comprobar la respuesta antes de guardar", () => {
+  const comprobar = vi.fn();
+  bloqueo.actual = { mensaje: "Vínculo de cliente pendiente de activación", comprobar };
+  try {
+    render(<NuevaCotizacion />);
+    expect(screen.getByText("Vínculo de cliente pendiente de activación")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(comprobar).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Guardar cotización" })).not.toBeInTheDocument();
+  } finally { bloqueo.actual = null; }
 });

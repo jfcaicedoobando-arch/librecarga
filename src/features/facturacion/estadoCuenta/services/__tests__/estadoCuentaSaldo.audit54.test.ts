@@ -7,15 +7,24 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 import { fetchEstadoCuenta } from "../estadoCuenta";
 import type { RawFactura } from "../estadoCuentaTypes";
 
-function factura(id: string, monto: number): RawFactura {
+function factura(id: string, monto: number, fechaPago = "2026-10-03"): RawFactura {
   return { id, numero: id, cliente_id: "c1", cliente_nombre: "Ficticio", expediente: "EXP", moneda: "MXN",
     total: 1.16, tipo_cambio: 1, fecha_emision: "2026-10-01", fecha_vencimiento: "2026-10-02", estado: "Pagada",
     pagos_factura: [{ id: `p-${id}`, monto, monto_aplicado_factura: monto, moneda: "MXN", tipo_cambio: 1,
-      estado_rep: "NoAplica", deleted_at: null, fecha_pago: "2026-10-03", forma_pago: "03", referencia: null }],
+      estado_rep: "NoAplica", deleted_at: null, fecha_pago: fechaPago, forma_pago: "03", referencia: null }],
     factura_notas_credito: [] };
 }
 
 describe("AUD54: filtro Sólo con saldo del estado de cuenta", () => {
+  it("el periodo de emisión de noviembre incluye el cobro de diciembre en el saldo vigente", async () => {
+    const f = factura("noviembre", 40, "2026-12-04");
+    f.total = 100;
+    f.fecha_emision = "2026-11-15";
+    mock.setTableResult("facturas", { data: [f], error: null });
+    const rows = await fetchEstadoCuenta({ clienteIds: ["c1"], desde: "2026-11-01", hasta: "2026-11-30" });
+    expect(rows[0]).toMatchObject({ total: 100, pagado: 40, saldo: 60 });
+  });
+
   it("retiene A8 con un centavo y excluye factura realmente liquidada", async () => {
     mock.setTableResult("facturas", { data: [factura("A8", 1.15), factura("completa", 1.16)], error: null });
     const rows = await fetchEstadoCuenta({ clienteIds: ["c1"], soloConSaldo: true });

@@ -1,3 +1,4 @@
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAsignacionCoordinador } from "../hooks/useAsignacionCoordinador";
 
@@ -21,6 +22,13 @@ export function CoordinadorSelect({ value, label, editable, permitirVacio, soloC
   const opcionesVisibles = (opciones.data?.opciones ?? [])
     .filter((o) => !soloCoordinadores || o.role === "coordinador_logistico");
 
+  if (opciones.isError) {
+    return <div className="min-w-0 space-y-1"><dt className="text-muted-foreground">{label}</dt>
+      <dd>{nombre}</dd>
+      <ErrorStateInline title="No se pudo consultar el directorio" message="Reintenta para verificar el coordinador."
+        onRetry={() => void opciones.refetch()} retrying={opciones.isFetching} />
+    </div>;
+  }
   if (!editable) {
     return <div className="min-w-0"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{nombre}</dd></div>;
   }
@@ -45,5 +53,5 @@ export function CoordinadorSelect({ value, label, editable, permitirVacio, soloC
 
 function nombreDe(data: { nombres: Map<string, string> } | undefined, id: string | null): string {
   if (!id) return "Sin asignar";
-  return data?.nombres.get(id) ?? "—";
+  return data?.nombres.get(id) ?? "Responsable sin verificar";
 }

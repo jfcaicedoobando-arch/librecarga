@@ -32,6 +32,10 @@ describe("buildCotizacionDefaultValues", () => {
     expect(out.pricingOrigen).toEqual({ organizationId: "org", clienteId: "cli-1", oportunidadId: "op", tarifaId: "tarifa", solicitudId: "sol" });
     expect(out.pricingVinculoPendienteId).toBeNull();
   });
+  it("COM-H15 recupera el origen confirmado antes de convertir el prospecto", () => {
+    const out = buildCotizacionDefaultValues(baseData({ es_prospecto: true, cliente_id: null, organization_id: "org", oportunidad_id: "op", tarifa_id: "tarifa", pricing_solicitud_id: "sol" }));
+    expect(out.pricingOrigen).toEqual({ organizationId: "org", clienteId: "", oportunidadId: "op", tarifaId: "tarifa", solicitudId: "sol" });
+  });
   it("histórico sin solicitud no infiere origen desde oportunidad y tarifa", () => {
     const out = buildCotizacionDefaultValues(baseData({ organization_id: "org", oportunidad_id: "op", tarifa_id: "tarifa" }));
     expect(out.pricingSolicitudId).toBeNull(); expect(out.pricingOrigen).toBeNull();

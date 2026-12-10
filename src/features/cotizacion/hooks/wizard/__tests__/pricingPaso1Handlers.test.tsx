@@ -1,3 +1,5 @@
+const disponibilidad = vi.hoisted(() => vi.fn<() => Promise<void>>());
+vi.mock("@/features/cotizacion/services/wizard/disponibilidadVinculoPricing", () => ({ comprobarVinculoClientePricing: disponibilidad }));
 import { beforeEach, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useForm } from "react-hook-form";

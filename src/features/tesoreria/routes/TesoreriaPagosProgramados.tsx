@@ -1,3 +1,7 @@
+import { newRequestId } from "@/lib/idempotency";
+import { cambioMonedaFactura, claveIntentoPago, iniciarIntentoPago, leerIntentoPago, mismaCapturaPago, rechazoDefinitivoPago, terminarIntentoPago, type FormPago, type IntentoPagoProgramado } from "@/features/tesoreria/domain/intentoPagoProgramado";
+import { notifyError } from "@/lib/ui/appFeedback";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -15,7 +19,7 @@ import { usePagosProgramables } from "@/features/tesoreria/hooks/usePagosProgram
 import { todayLocalISO } from "@/lib/date/today";
 import { erroresPagoProgramado } from "@/features/tesoreria/domain/pagoProgramadoValidacion";
 import { esPagoEfectivo } from "@/features/tesoreria/domain/conciliacionPago";
-import { EjecutarPagoDialog, type FormPago } from "./_sections/EjecutarPagoDialog";
+import { EjecutarPagoDialog } from "./_sections/EjecutarPagoDialog";
 import { PagosProgramadosTablas } from "./_sections/PagosProgramadosTablas";
 import { buildPagosProgramadosColumns, filtrarProgramables, FILTROS_BANDEJA, type FiltroBandeja } from "./_sections/pagosProgramadosColumns";
 import { FILTRO_ANCHO } from "@/lib/ui/filterWidths";
@@ -25,7 +29,6 @@ export default function TesoreriaPagosProgramados() {
   useDocumentTitle("Pagos programados");
   const { data = [], isLoading, isError, refetch } = usePagosProgramables();
 
-  // Filtro EXPLÍCITO del usuario — por defecto se muestra todo.
   const [filtro, setFiltro] = useFiltroUrl("mostrar", FILTROS_BANDEJA, "todas");
   const [facturaPago, setFacturaPago] = useState<FacturaProgramable | null>(null);
   const [form, setForm] = useState<FormPago>({
@@ -38,8 +41,9 @@ export default function TesoreriaPagosProgramados() {
   const consultaCuentas = useCuentasBancarias();
   const cuentas = consultaCuentas.data;
   const ejecutarPago = useEjecutarPagoProgramado();
-  const requestIdRef = useRef<string | null>(null);
+  const [pendiente, setPendiente] = useState<IntentoPagoProgramado | null>(null);
   const envioEnCursoRef = useRef(false);
+  const ultimoConfirmado = useRef<string | null>(null);
 
   const cuentasCompatibles = useMemo(
     () => (cuentas ?? []).filter((c) => c.moneda === facturaPago?.moneda),
@@ -47,10 +51,17 @@ export default function TesoreriaPagosProgramados() {
   );
 
   const abrirDialogoPago = (f: FacturaProgramable) => {
+    let previo: IntentoPagoProgramado | null;
+    try {
+      const registro = leerIntentoPago(claveIntentoPago(f.id), f.moneda);
+      previo = registro && "requestId" in registro ? registro : null;
+      ultimoConfirmado.current = registro && "confirmado" in registro ? registro.confirmado : null;
+    } catch (error) {
+      notifyError(undefined, { title: "Verifica el último pago de esta factura antes de registrar otro", error });
+      return;
+    }
     setFacturaPago(f);
-    // Ola 1 · idempotencia: una llave por apertura del diálogo. Si el usuario
-    // da doble clic (o la red reintenta), la RPC devuelve el pago original.
-    requestIdRef.current = crypto.randomUUID();
+    setPendiente(previo);
     const datosIniciales: FormPago = {
       cuentaBancariaId: "",
       fecha: todayLocalISO(),
@@ -60,37 +71,41 @@ export default function TesoreriaPagosProgramados() {
       tipoCambio: f.moneda === "MXN" ? null : f.tipo_cambio_usd ?? null,
     };
     setFormInicial(datosIniciales);
-    setForm(datosIniciales);
+    setForm(previo?.form ?? datosIniciales);
   };
 
   const setField = <K extends keyof FormPago>(key: K, value: FormPago[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
-  const handleEjecutar = () => {
-    if (envioEnCursoRef.current || !facturaPago || Object.keys(erroresPagoProgramado(form, facturaPago)).length > 0) return;
-
+  const handleEjecutar = async () => {
+    if (envioEnCursoRef.current || !facturaPago) return;
+    const scope = captureAuthOperationScope();
+    const clave = claveIntentoPago(facturaPago.id);
+    if (!clave || (!pendiente && Object.keys(erroresPagoProgramado(form, facturaPago)).length > 0)) return;
     envioEnCursoRef.current = true;
-    ejecutarPago.mutate(
-      {
-        facturaId: facturaPago.id,
-        cuentaBancariaId: esPagoEfectivo(form.metodoPago) ? null : form.cuentaBancariaId,
-        tipoCambio: form.tipoCambio,
-        fecha: form.fecha,
-        monto: form.monto,
-        metodoPago: form.metodoPago,
-        referencia: form.referencia,
-        requestId: requestIdRef.current ?? undefined,
-        moneda: facturaPago.moneda,
-        proveedorNombre: facturaPago.proveedor_nombre,
-      },
-      {
-        onSuccess: () => {
-          requestIdRef.current = null;
-          setFacturaPago(null);
-        },
-        onSettled: () => { envioEnCursoRef.current = false; },
-      },
-    );
+    const nuevaLlave = newRequestId();
+    let intento: IntentoPagoProgramado | undefined;
+    try {
+      intento = await iniciarIntentoPago(clave, form, ultimoConfirmado.current, facturaPago.moneda, nuevaLlave);
+      scope.assertCurrent();
+      const original = intento.form;
+      setPendiente(intento);
+      if (!mismaCapturaPago(original, form)) { setForm(original); return; }
+      await ejecutarPago.mutateAsync({
+        ...original, facturaId: facturaPago.id,
+        cuentaBancariaId: esPagoEfectivo(original.metodoPago) ? null : original.cuentaBancariaId,
+        requestId: intento.requestId, moneda: intento.moneda, proveedorNombre: facturaPago.proveedor_nombre,
+      });
+      await terminarIntentoPago(clave, intento.requestId, true);
+      if (scope.isCurrent()) { setPendiente(null); setFacturaPago(null); }
+    } catch (error) {
+      if (!intento) notifyError(undefined, { title: "No se pudo preparar el pago", error });
+      if (intento && rechazoDefinitivoPago(error, intento.requestId !== nuevaLlave)) {
+        await terminarIntentoPago(clave, intento.requestId, false);
+        if (scope.isCurrent()) { ultimoConfirmado.current = intento.confirmadoAnterior; setPendiente(null); }
+      }
+      if (cambioMonedaFactura(error) && scope.isCurrent()) { setFacturaPago(null); void refetch(); }
+    } finally { envioEnCursoRef.current = false; }
   };
 
   const programables = useMemo(() => filtrarProgramables(data as FacturaProgramableRow[], filtro), [data, filtro]);
@@ -102,8 +117,6 @@ export default function TesoreriaPagosProgramados() {
     [programables],
   );
 
-  // CI-02: "Programar pago" / "Revisar aprobación" navegan a la factura de
-  // Compras vía callback.
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const search = useOptimisticSearchParams().toString();
@@ -174,7 +187,8 @@ export default function TesoreriaPagosProgramados() {
         form={form}
         setField={setField}
         onEjecutar={handleEjecutar}
-        isDirty={isDirty}
+        recuperando={Boolean(pendiente)}
+        isDirty={!pendiente && isDirty}
         isPending={ejecutarPago.isPending}
       />
     </PageContainer>
