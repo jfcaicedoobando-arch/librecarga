@@ -96,6 +96,10 @@ function rechazoSeguro(error: unknown, recuperando: boolean) {
   return /^(P0001|42501|(?:22|23)[A-Z0-9]{3})$/.test(String(error.code));
 }
 
+function sinRespuesta(error: unknown) {
+  return error instanceof TypeError || (error instanceof Error && !("code" in error));
+}
+
 async function enviar<T>(apertura: NonNullable<Apertura>, solicitud: Solicitud<T>) {
   const { scope, clave, confirmado } = apertura;
   scope.assertCurrent();
@@ -121,7 +125,7 @@ async function enviar<T>(apertura: NonNullable<Apertura>, solicitud: Solicitud<T
   } catch (error) {
     if (scope.isCurrent() && rechazoSeguro(error, !!anterior)) {
       guardar(clave, { confirmado, pendiente: null });
-    } else if (scope.isCurrent() && (error instanceof TypeError || (error instanceof Error && !("code" in error)))) {
+    } else if (scope.isCurrent() && sinRespuesta(error)) {
       throw new ErrorIntentoCobro("No se confirmó la respuesta del cobro. En Cobranza, usa Recuperar cobro para verificarlo.", { cause: error });
     }
     throw error;
