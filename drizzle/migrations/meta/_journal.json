@@ -1065,6 +1065,13 @@
       "when": 1796927173501,
       "tag": "0151_pricing_fcl_y_peso_validado",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796933277226,
+      "tag": "0152_comprobacion_journal",
+      "breakpoints": true
     }
   ]
 }

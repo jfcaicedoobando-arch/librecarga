@@ -12710,6 +12710,10 @@ export type Database = {
           utilidad_mxn: number
         }[]
       }
+      broker_mis_comisiones_pagina: {
+        Args: { p_pagina: number }
+        Returns: Json
+      }
       broker_mis_empresas: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -12723,6 +12727,7 @@ export type Database = {
           organizacion: string
         }[]
       }
+      broker_mis_empresas_pagina: { Args: { p_pagina: number }; Returns: Json }
       broker_mis_organizaciones: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -12741,6 +12746,10 @@ export type Database = {
           organizacion: string
           resuelto_at: string
         }[]
+      }
+      broker_mis_solicitudes_pagina: {
+        Args: { p_pagina: number }
+        Returns: Json
       }
       broker_solicitar_empresa: {
         Args: {
