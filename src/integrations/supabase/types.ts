@@ -1529,7 +1529,6 @@ export type Database = {
       }
       conceptos_costo: {
         Row: {
-          demora_calculo_superado: boolean
           autorizacion_estado: string
           autorizada_at: string | null
           autorizada_por: string | null
@@ -1558,7 +1557,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          demora_calculo_superado?: boolean
           autorizacion_estado?: string
           autorizada_at?: string | null
           autorizada_por?: string | null
@@ -1586,7 +1584,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          demora_calculo_superado?: boolean
           autorizacion_estado?: string
           autorizada_at?: string | null
           autorizada_por?: string | null
@@ -1775,7 +1772,6 @@ export type Database = {
       }
       conceptos_venta: {
         Row: {
-          demora_calculo_superado: boolean
           aplica_iva: boolean
           autorizacion_estado: string
           autorizada_at: string | null
@@ -1806,7 +1802,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          demora_calculo_superado?: boolean
           aplica_iva?: boolean
           autorizacion_estado?: string
           autorizada_at?: string | null
@@ -1836,7 +1831,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          demora_calculo_superado?: boolean
           aplica_iva?: boolean
           autorizacion_estado?: string
           autorizada_at?: string | null
@@ -12625,9 +12619,6 @@ export type Database = {
         Args: {
           p_concepto_id: string
           p_decision: string
-          p_moneda_revisada: string
-          p_monto_revisado: number
-          p_revision: string
           p_motivo?: string
           p_tipo: string
         }
@@ -14085,20 +14076,6 @@ export type Database = {
         }
         Returns: Json
       }
-      ejecutar_pago_programado_revisado: {
-        Args: {
-          p_cuenta_bancaria_id: string
-          p_factura_id: string
-          p_fecha: string
-          p_metodo_pago: string
-          p_moneda_esperada: string
-          p_monto: number
-          p_referencia: string
-          p_request_id: string
-          p_tipo_cambio: number
-        }
-        Returns: Json
-      }
       eliminar_embarque_completo: {
         Args: { p_embarque_id: string }
         Returns: undefined
@@ -14276,12 +14253,6 @@ export type Database = {
       }
       es_admin_catalogo: { Args: { _uid: string }; Returns: boolean }
       es_escritor_financiero: { Args: { _uid: string }; Returns: boolean }
-      estado_bandeja_pricing: {
-        Args: { "": Database["public"]["Tables"]["crm_solicitudes_pricing"]["Row"] }
-        Returns: {
-          error: true
-        } & "the function public.estado_bandeja_pricing with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
-      }
       estado_cuenta_agregados: {
         Args: { p_cliente_ids: string[]; p_desde?: string; p_hasta?: string }
         Returns: Json
@@ -14644,10 +14615,6 @@ export type Database = {
       get_tracking_public: { Args: { p_token: string }; Returns: Json }
       get_user_context: { Args: Record<PropertyKey, never>; Returns: Json }
       get_user_org_ids: { Args: { _user_id: string }; Returns: string[] }
-      guardar_umbrales_reconciliacion: {
-        Args: { p_alerta: number; p_critica: number; p_org: string }
-        Returns: undefined
-      }
       has_any_role: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
@@ -15224,7 +15191,7 @@ export type Database = {
         Returns: undefined
       }
       reasignar_coordinador_handover: {
-        Args: { p_coordinador_id: string; p_cotizacion_id: string; p_request_id: string; p_coordinador_previo?: string }
+        Args: { p_coordinador_id: string; p_cotizacion_id: string }
         Returns: undefined
       }
       reasignar_pago_factura: {
@@ -15373,7 +15340,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      pricing_vinculo_cliente_disponible: { Args: never; Returns: boolean }
       registrar_bitacora: {
         Args: {
           p_accion: string
