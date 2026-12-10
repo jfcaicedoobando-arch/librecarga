@@ -14,11 +14,28 @@ const datos = vi.hoisted(() => ({
 const fetches = vi.hoisted(() => ({
   facturas: vi.fn(), ncs: vi.fn(), pfacts: vi.fn(), pncs: vi.fn(),
 }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: vi.fn() } }));
-vi.mock("@/features/catalogos/services", () => ({
-  fetchExchangeRates: vi.fn(async () => ({ usdMxn: 18, eurMxn: 21 })),
-  EXCHANGE_RATES_FALLBACK: { usdMxn: 17.25, eurMxn: 18.5 },
-}));
+type FilaDof = {
+  fecha: string; usd_mxn: number; eur_mxn: number | null;
+  fecha_publicacion_usd?: string | null; origen?: string;
+};
+const dof = vi.hoisted(() => ({ filas: [] as FilaDof[] }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {
+  let filas = dof.filas.slice();
+  const consulta = {
+    select: () => consulta,
+    gt: (campo: "usd_mxn" | "eur_mxn", valor: number) => {
+      filas = filas.filter((f) => Number(f[campo]) > valor);
+      return consulta;
+    },
+    gte: (_: string, fecha: string) => { filas = filas.filter((f) => f.fecha >= fecha); return consulta; },
+    lte: (_: string, fecha: string) => { filas = filas.filter((f) => f.fecha <= fecha); return consulta; },
+    lt: (_: string, fecha: string) => { filas = filas.filter((f) => f.fecha < fecha); return consulta; },
+    order: () => { filas.sort((a, b) => b.fecha.localeCompare(a.fecha)); return consulta; },
+    limit: (cantidad: number) => { filas = filas.slice(0, cantidad); return consulta; },
+    then: (resolve: (r: { data: FilaDof[]; error: null }) => unknown) => resolve({ data: filas, error: null }),
+  };
+  return consulta;
+} } }));
 vi.mock("../estadoResultadosFetch", () => ({
   fetchFacturasMes: fetches.facturas,
   fetchNotasCreditoMes: fetches.ncs,
@@ -40,6 +57,7 @@ const params = { organizationId: "org-83", year: 2026 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  dof.filas = [];
   datos.facturas = []; datos.ncs = []; datos.pfacts = []; datos.pncs = []; datos.embarques = [];
   fetches.facturas.mockImplementation(async (_org, desde, hasta) => datos.facturas.filter((f) => enRango(fechaFiscalFactura(f), desde, hasta)));
   fetches.ncs.mockImplementation(async (_org, desde, hasta) => datos.ncs.filter((nc) => enRango(nc.fecha_emision, desde, hasta)));
@@ -178,4 +196,78 @@ it("EX01: monthly and annual accrued results retain the same unavailable FX valu
   });
   expect(anual[9].valuacion).toEqual(mensual.valuacion);
   expect(anual[8].valuacion?.completa).toBe(true);
+});
+
+it("XREP-H01 conserva el DOF de la fecha fiscal en el mensual y el anual", async () => {
+  datos.pfacts = mapProveedorFacturaRows([{ id: "proveedor-oct", moneda: "USD", subtotal: 100, fecha_emision: "2026-10-10" }]);
+  dof.filas = [
+    { fecha: "2026-11-12", usd_mxn: 20, eur_mxn: 23 },
+    { fecha: "2026-10-09", usd_mxn: 18, eur_mxn: 21 },
+  ];
+  const octubre = () => fetchEstadoResultadosDevengado({ ...params, month: 10 });
+  expect((await octubre()).totalCostos.total).toBe(1800);
+  dof.filas[0].usd_mxn = 24;
+  const mensual = await octubre();
+  expect(mensual.totalCostos.total).toBe(1800);
+  expect(mensual.valuacion?.referencias_dof).toEqual([
+    { moneda: "USD", fecha_registro: "2026-10-09", fecha_publicacion: null },
+  ]);
+  const anual = await fetchEstadoResultadosDevengadoAnual(params);
+  expect(anual.find(f => f.mes === 10)?.costos_mxn).toBe(1800);
+  dof.filas = dof.filas.slice(0, 1);
+  expect((await octubre()).valuacion?.completa).toBe(false);
+});
+
+it("XREP-H01 valúa cada moneda y ambas NC con la vigencia fiscal sin confundir publicación con registro", async () => {
+  dof.filas = [
+    { fecha: "2026-10-02", usd_mxn: 18, eur_mxn: 22, fecha_publicacion_usd: "2026-10-01" },
+    { fecha: "2026-10-05", usd_mxn: 19, eur_mxn: null, fecha_publicacion_usd: "2026-10-02" },
+    { fecha: "2026-10-07", usd_mxn: 20, eur_mxn: 24, fecha_publicacion_usd: "2026-10-06" },
+  ];
+  datos.embarques = [{ id: "e", expediente: "E", modo: "Aéreo", tipo_cambio_usd: 27, tipo_cambio_eur: 29 }];
+  datos.facturas = mapFacturaRows([
+    { id: "f", subtotal: 100, moneda: "USD", fecha_emision: "2026-10-02", timbrado_en: "2026-10-06T04:00:00Z" },
+    { id: "f2", subtotal: 200, moneda: "MXN", fecha_emision: "2026-10-06" },
+    { id: "f3", subtotal: 10, moneda: "EUR", fecha_emision: "2026-10-02", expediente: "E" },
+  ]);
+  datos.ncs = mapNotaCreditoRows([{
+    id: "nc", factura_id: "f", monto: 20, conceptos: [{ cantidad: 1, precio_unitario: 20 }], moneda: "EUR", fecha_emision: "2026-10-07",
+  }]);
+  datos.pfacts = mapProveedorFacturaRows([{ id: "pf", moneda: "USD", subtotal: 80, tipo_cambio_usd: 30, fecha_emision: "2026-10-02" }]);
+  datos.pncs = mapProveedorNotaCreditoRows([{
+    id: "pnc", proveedor_factura_id: "pf", monto: 10, subtotal: 10, moneda: "EUR", fecha: "2026-10-06",
+  }]);
+  const mes = await fetchEstadoResultadosDevengado({ ...params, month: 10 });
+  expect(mes.totalIngresos.total).toBe(100 * 19 + 200 + 10 * 29 - 20 * 24);
+  expect(mes.totalCostos.total).toBe(80 * 30 - 10 * 22);
+  expect(mes.valuacion?.referencias_dof).toEqual([
+    { moneda: "EUR", fecha_registro: "2026-10-02", fecha_publicacion: null },
+    { moneda: "USD", fecha_registro: "2026-10-05", fecha_publicacion: "2026-10-02" },
+    { moneda: "EUR", fecha_registro: "2026-10-07", fecha_publicacion: null },
+  ]);
+  const anual = await fetchEstadoResultadosDevengadoAnual(params);
+  expect(anual[9]).toMatchObject({ ingresos_mxn: mes.totalIngresos.total, costos_mxn: mes.totalCostos.total, valuacion: mes.valuacion });
+});
+
+it("XREP-H01 conserva el EUR positivo del año anterior cuando la última fila sólo contiene USD", async () => {
+  dof.filas = [
+    { fecha: "2025-12-29", usd_mxn: 17, eur_mxn: 20 },
+    { fecha: "2025-12-31", usd_mxn: 18, eur_mxn: null, origen: "manual", fecha_publicacion_usd: "2025-12-30" },
+    { fecha: "2026-01-02", usd_mxn: 19, eur_mxn: 23 },
+  ];
+  datos.pfacts = mapProveedorFacturaRows([{ id: "pf", moneda: "USD", subtotal: 100, fecha_emision: "2026-01-01" }]);
+  datos.pncs = mapProveedorNotaCreditoRows([{
+    id: "pnc", proveedor_factura_id: "pf", monto: 10, subtotal: 10, moneda: "EUR", fecha: "2026-01-01",
+  }]);
+  const enero = await fetchEstadoResultadosDevengado({ ...params, month: 1 });
+  expect(enero.totalCostos.total).toBe(100 * 18 - 10 * 20);
+  expect(enero.valuacion?.referencias_dof).toEqual([
+    { moneda: "EUR", fecha_registro: "2025-12-29", fecha_publicacion: null },
+    { moneda: "USD", fecha_registro: "2025-12-31", fecha_publicacion: null },
+  ]);
+  const anual = await fetchEstadoResultadosDevengadoAnual(params);
+  expect(anual[0]).toMatchObject({ costos_mxn: enero.totalCostos.total, valuacion: enero.valuacion });
+  dof.filas.shift();
+  const sinEur = await fetchEstadoResultadosDevengado({ ...params, month: 1 });
+  expect(sinEur.valuacion).toMatchObject({ completa: false, conceptos_sin_tc_count: 1, excluidos_sin_tc: [{ moneda: "EUR", nominal: -10 }] });
 });

@@ -1,3 +1,4 @@
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 /**
  * Servicio para vendedoras: config de % y catálogo de usuarios con rol vendedor.
  * Identidad vía catálogos existentes de `user-management`, según permisos.
@@ -91,19 +92,16 @@ export interface EmbarqueSinVendedora {
   fecha_creacion: string;
 }
 
-export async function fetchEmbarquesSinVendedora(): Promise<EmbarqueSinVendedora[]> {
-  const data = await unwrapOr(
-    supabase
-      .from("embarques")
+export async function fetchEmbarquesSinVendedora(orgId?: string | null): Promise<EmbarqueSinVendedora[]> {
+  const data = await leerTodasLasPaginas("comisiones.embarquesSinVendedora", (desde, hasta) => {
+    const query = supabase.from("embarques")
       .select("id, expediente, cliente_nombre, created_at, sin_comision, clientes(sin_comision)")
       .is("vendedora_id", null)
-      // v13.386.0 — Excluidos explícitos no son "pendientes por asignar".
       .or("sin_comision.is.null,sin_comision.eq.false")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(200),
-    [],
-  );
+      .is("deleted_at", null);
+    if (orgId) query.eq("organization_id", orgId);
+    return query.order("created_at", { ascending: false }).order("id").range(desde, hasta);
+  });
   const rows = data as Array<{
     id: string; expediente: string; cliente_nombre: string; created_at: string;
     sin_comision: boolean | null;

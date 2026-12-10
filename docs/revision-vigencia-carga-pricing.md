@@ -18,13 +18,15 @@ Regla: una tarifa elegida para una solicitud debe cubrir el día previsto de car
 | Buscador independiente, diálogo y sugerencias inline marítimas (`CosteoBuscar`, `BuscarTarifaDialog`, `useFiltrosTarifa`, `useTopTarifas`, `fetchTopTarifas`, `useSugerenciasTarifaInline`, `TarifaVinculadaPanel`) | Corregida la conexión inline/cambiar tarifa: carga la solicitud ligada y hereda su día de carga antes de consultar. El diálogo recibe esa fecha sin pisar una fecha editada por el operador. El buscador independiente conserva su fecha capturada y hoy por defecto. |
 | Clasificación de complejidad (`_crm_pricing_hay_tarifa_vigente`, definición viva) | Cumple: mayor entre día de México y fecha de solicitud, ambos límites de tarifa. |
 | Top 3 (`get_top_tarifas`, `obtener_top_tarifas`, definiciones vivas) | Cumplen la fecha recibida con ambos límites. La vista previa usa hoy sólo para excluir vencidas; no excluye tarifas próximas a iniciar. |
-| Seleccionar tarifa marítima (`crm_aplicar_tarifa_tarifario`, definición viva) | Pendiente: valida vencimiento contra `current_date`, sin inicio ni fecha de carga. Cambio de base retenido hasta autorización. |
-| Vincular cotización a Pricing (`crm_vincular_cotizacion_cliente_pricing`, definición viva y caller) | Pendiente: nuevas vinculaciones validan vencimiento contra hoy en México, no la carga; mantiene salida idempotente/histórica. Cambio de base retenido hasta autorización. |
-| Revalidar cotización al crear embarque (`revalidar_tarifa_cotizacion`, definición viva y servicio) | Pendiente: usa presencia en vista marítima vigente hoy, sin fecha de carga; no modificar decisiones operativas ni cotizaciones aceptadas en esta corrección. Requiere revisión/autorización de alcance. |
+| Seleccionar tarifa marítima (`crm_aplicar_tarifa_tarifario`, definición viva) | Corregida en Drizzle 0115 y conservada en 0123. Comprueba ambos límites al día de carga. |
+| Vincular cotización a Pricing (`crm_vincular_cotizacion_cliente_pricing`, definición viva y caller) | Corregida en Drizzle 0115 y 0123. Las nuevas vinculaciones comprueban la fecha de carga y conservan el reintento histórico. |
+| Revalidar cotización al crear embarque (`revalidar_tarifa_cotizacion`, definición viva y servicio) | Corregida en Drizzle 0115 y 0123. La revalidación considera la carga para evaluar la tarifa. |
 | Avisos de plazo (`crm_pricing_avisos_sla`, definición viva), refresco de bandeja/respuestas | No seleccionan tarifas: miden `vence_at` y refrescan lecturas. Sin cambios. |
 | Aprobar tarifas, conteo pendiente, reemplazo de tarifas e importación por correo (servicios leídos y `costeo_tarifas_marcar_reemplazadas` vivo) | No representan una solicitud de carga: usan fecha de aprobación, vigencia del nuevo tarifario o correo. Sin cambios. |
 
-## Validación y límites
+Revisión del catálogo local del 2026-12-09. La aplicación remota de estas migraciones requiere verificación en el entorno correspondiente.
+
+## Validación y límites de la revisión original
 
 - 104 pruebas focalizadas aprobadas; lint focalizado sin errores y compilación automática correcta.
 - Sesión real: oportunidad del usuario y NOV260012 abiertas; la solicitud no tiene fecha tentativa y usa correctamente hoy en México. No se guardó ni envió nada.

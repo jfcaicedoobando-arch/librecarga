@@ -93,3 +93,11 @@ describe("Bandeja de pricing", () => {
     expect(screen.getByText("Respuesta de prueba")).toBeVisible();
   });
 });
+
+it.each([["respondida", "Respondidas por cotizar"], ["cotizada", "Finalizadas"]])("COM-H11 conserva el filtro %s del enlace", (estado, etiqueta) => {
+  leerDetalle.mockReturnValue({ isLoading: false });
+  leerBandeja.mockReturnValue({ data: { filas: [], total: 0 } });
+  render(renderizar("/costeo/tarifas?tab=bandeja&estado=" + estado));
+  expect(screen.getByText(etiqueta)).toBeVisible();
+  expect(leerBandeja).toHaveBeenCalledWith(estado);
+});

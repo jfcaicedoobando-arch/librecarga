@@ -1,3 +1,4 @@
+import { resolverTcHistorico } from "../estadoResultadosTc";
 import { describe, expect, it } from "vitest";
 import { mapProveedorFacturaRows, mapProveedorNotaCreditoRows } from "@/lib/mappers/estadoResultadosRows";
 import { costosDeProveedorFacturas, costosDeNotasProveedor, type CostosBucket } from "../estadoResultadosBuckets";
@@ -5,7 +6,7 @@ import { buildEstadoResultados } from "@/features/profit/domain/estadoResultados
 import { buildEstadoResultadosCsvRows } from "@/features/profit/components/EstadoResultadosTable.helpers";
 import { baseNcProveedor, valuacionNcProveedor } from "@/lib/financial/baseNcProveedor";
 
-const tc = { usd: 18.1903, eur: 20.4368 };
+const tc = resolverTcHistorico([{ fecha: "1900-01-01", usd: 18.1903, eur: 20.4368 }]);
 const bucket = (): CostosBucket => ({ embarques: [], costos: [] });
 const embarque = { id: "e", modo: "Aéreo", tipo_cambio_usd: 19, tipo_cambio_eur: 23 };
 

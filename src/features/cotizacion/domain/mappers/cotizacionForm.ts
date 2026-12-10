@@ -23,6 +23,11 @@ const DEFAULT_DIM_AEREA: DimensionAerea = {
 
 // Helpers de sección — extraen las cadenas de `?? ""` fuera del mapper principal.
 
+function origenPricing(d: CotizacionInitialData) {
+  return d.pricing_solicitud_id && d.organization_id && (d.cliente_id || d.es_prospecto) && d.oportunidad_id && d.tarifa_id
+    ? { solicitudId: d.pricing_solicitud_id, organizationId: d.organization_id, clienteId: d.cliente_id ?? "", oportunidadId: d.oportunidad_id, tarifaId: d.tarifa_id } : null;
+}
+
 function partesCliente(d: CotizacionInitialData) {
   return {
     esProspecto: d.es_prospecto,
@@ -33,8 +38,7 @@ function partesCliente(d: CotizacionInitialData) {
     oportunidadId: d.oportunidad_id ?? "",
     vendedorId: d.vendedor_id ?? null,
     pricingSolicitudId: d.pricing_solicitud_id ?? null,
-    pricingOrigen: d.pricing_solicitud_id && d.organization_id && d.cliente_id && d.oportunidad_id && d.tarifa_id
-      ? { solicitudId: d.pricing_solicitud_id, organizationId: d.organization_id, clienteId: d.cliente_id, oportunidadId: d.oportunidad_id, tarifaId: d.tarifa_id } : null,
+    pricingOrigen: origenPricing(d),
     pricingVinculoPendienteId: null,
     leadId: "",
     // A1/A7: se conserva la moneda ya persistida como moneda del vínculo, para

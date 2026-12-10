@@ -69,9 +69,17 @@ describe("pagoProveedorValidaciones", () => {
     expect(validarPagoProveedor(base({ cuenta: null })).error).toMatch(/cuenta bancaria/);
   });
 
+  it("acepta TC histórico 1 en un pago MXN de factura MXN", () => {
+    for (const tcNum of [null, 1, 20]) expect(validarPagoProveedor(base({ tcNum })).error).toBeNull();
+    for (const moneda of ["USD", "EUR"]) {
+      expect(validarPagoProveedor(base({ factura: { ...factura, moneda }, tcNum: 1 })).error).toBeTruthy();
+      expect(validarPagoProveedor(base({ factura: { ...factura, moneda }, tcNum: 20 })).error).toBeNull();
+    }
+  });
+
   it("valida el tipo de cambio", () => {
-    expect(validarPagoProveedor(base({ bloqueadoPorTc: true })).error).toMatch(/tipo de cambio/);
-    expect(validarPagoProveedor(base({ tcNum: 99999 })).error).toMatch(/tipo de cambio/);
+    expect(validarPagoProveedor(base({ factura: { ...factura, moneda: "USD" }, bloqueadoPorTc: true })).error).toMatch(/tipo de cambio/);
+    expect(validarPagoProveedor(base({ factura: { ...factura, moneda: "USD" }, tcNum: 99999 })).error).toMatch(/tipo de cambio/);
   });
 
   it("valida la diferencia cambiaria", () => {

@@ -1,6 +1,7 @@
 import { useParams } from "react-router";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { DetailHeader } from "@/components/shared/DetailHeader";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useVolver } from "@/hooks/shared/useVolver";
 import { Wallet } from "lucide-react";
 import { EstadoCuentaModule } from "../components/EstadoCuentaModule";
@@ -13,6 +14,7 @@ export default function EstadoCuentaInterno() {
   const { clienteId = "" } = useParams<{ clienteId: string }>();
   const { data: ficha, isLoading, isError, refetch } = useClienteFichaEstadoCuenta(clienteId || undefined);
   const { desde, hasta } = useEstadoCuentaDateRange("30d");
+  const { canEnviarEstadoCuenta } = usePermissions();
   const volver = useVolver(`/clientes/${clienteId}`);
 
   return (
@@ -32,6 +34,7 @@ export default function EstadoCuentaInterno() {
       <EstadoCuentaModule
         clienteIds={clienteId ? [clienteId] : []}
         facturaHrefBase="/facturacion"
+        puedeEnviarCorreo={canEnviarEstadoCuenta}
         identidad={
           <EstadoCuentaHeaderCard
             nombre={ficha?.nombre}

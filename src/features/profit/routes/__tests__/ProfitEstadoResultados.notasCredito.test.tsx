@@ -1,3 +1,4 @@
+import { resolverTcHistorico } from "../../services/estadoResultadosTc";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -23,7 +24,7 @@ vi.mock("@/hooks/shared", () => ({ usePdfExport: vi.fn() }));
 vi.mock("@/generators/exportCsv", () => ({ exportToCsv: vi.fn() }));
 vi.mock("@/pdf/render/descargarPdf", () => ({ descargarPdf: vi.fn() }));
 
-const tc = { usd: 20, eur: 22 };
+const tc = resolverTcHistorico([{ fecha: "1900-01-01", usd: 20, eur: 22 }]);
 const mes = { key: "2026-10", label: "Octubre 2026", year: 2026, month: 10 };
 const runPdfExport = vi.fn();
 

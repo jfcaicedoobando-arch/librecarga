@@ -33,6 +33,7 @@ export function VinculosCard({ titulo, relacion, duenoId, rutaBase, edicion, can
   const vinculo = useVinculoCrm();
   const editable = canEdit && !!edicion;
   const [idAQuitar, setIdAQuitar] = useState<string | null>(null);
+  const [limite, setLimite] = useState(25);
   const seleccion = data.find((registro) => registro.id === idAQuitar);
 
   return (
@@ -62,7 +63,7 @@ export function VinculosCard({ titulo, relacion, duenoId, rutaBase, edicion, can
           <p className="text-body-sm text-muted-foreground">Sin registros ligados.</p>
         )}
         <ul className="divide-y">
-          {data.map((r) => (
+          {data.slice(0, limite).map((r) => (
             <li key={r.id} className="flex items-center justify-between py-2">
               {r.empresaEliminada && (relacion === "empresas-de-contacto" || relacion === "empresas-de-oportunidad") ? (
                 <div className="text-body-sm">
@@ -87,6 +88,7 @@ export function VinculosCard({ titulo, relacion, duenoId, rutaBase, edicion, can
             </li>
           ))}
         </ul>
+        {limite < data.length && <Button variant="outline" onClick={() => setLimite(limite + 25)}>Mostrar más vínculos</Button>}
         <ConfirmActionDialog
           open={editable && !!seleccion}
           onOpenChange={(open) => { if (!open && !vinculo.isPending) setIdAQuitar(null); }}

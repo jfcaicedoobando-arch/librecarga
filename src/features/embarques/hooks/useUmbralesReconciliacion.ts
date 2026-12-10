@@ -5,6 +5,12 @@
 import { useConfigValue } from "@/features/configuracion/hooks/useConfiguracion";
 import { UMBRALES_DEFAULT, type UmbralesVarianza } from "@/lib/domain/versionadoCotizacion";
 
+function umbralValido(valor: unknown, porDefecto: number): number {
+  if (typeof valor !== "number" && (typeof valor !== "string" || valor.trim() === "")) return porDefecto;
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero >= 0 ? numero : porDefecto;
+}
+
 export function useUmbralesReconciliacion(): UmbralesVarianza {
   const alerta = useConfigValue<number>(
     "operaciones",
@@ -17,7 +23,7 @@ export function useUmbralesReconciliacion(): UmbralesVarianza {
     UMBRALES_DEFAULT.critica_pct,
   );
   return {
-    alerta_pct: Number(alerta) || UMBRALES_DEFAULT.alerta_pct,
-    critica_pct: Number(critica) || UMBRALES_DEFAULT.critica_pct,
+    alerta_pct: umbralValido(alerta, UMBRALES_DEFAULT.alerta_pct),
+    critica_pct: umbralValido(critica, UMBRALES_DEFAULT.critica_pct),
   };
 }

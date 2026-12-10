@@ -13,7 +13,7 @@ describe("64: explicación de categoría y vínculos existentes", () => {
     const generar = (categoria: string) => {
       const rows = mapProveedorFacturaRows([{ id: "f1", embarque_id: "e1", subtotal: 1000, total: 1160, moneda: "MXN", fecha_emision: "2026-10-04", tipo_cambio_usd: null, categoria_presupuesto_id: categoria }]);
       const out: CostosBucket = { embarques: [], costos: [] };
-      costosDeProveedorFacturas(rows, [{ id: "e1", modo: "Marítimo", tipo_cambio_usd: 20, tipo_cambio_eur: 22 }], out, { usd: 20, eur: 22 });
+      costosDeProveedorFacturas(rows, [{ id: "e1", modo: "Marítimo", tipo_cambio_usd: 20, tipo_cambio_eur: 22 }], out, () => ({ usd: 20, eur: 22 }));
       return out;
     };
     const administracion = generar("administracion");

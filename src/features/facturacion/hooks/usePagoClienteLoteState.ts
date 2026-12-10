@@ -28,8 +28,6 @@ import {
   asignarSobrante as asignarSobranteFifo,
 } from "@/features/facturacion/services/cobroLoteAtajos";
 
-
-
 interface Args {
   open: boolean;
   clienteId: string;
@@ -40,7 +38,8 @@ interface Args {
 }
 
 export function usePagoClienteLoteState(a: Args) {
-  const { data: cuentas = [] } = useCuentasBancarias(true);
+  const consultaCuentas = useCuentasBancarias(true);
+  const cuentas = consultaCuentas.data ?? [];
   const registrar = usePagoClienteLote();
   const abiertoRef = useRef(a.open);
   useEffect(() => { abiertoRef.current = a.open; return () => { abiertoRef.current = false; }; }, [a.open]);
@@ -92,20 +91,24 @@ export function usePagoClienteLoteState(a: Args) {
   }, [a.open, a.facturas, saldoTotal]);
 
   const idsConRep = useIdsConRep(a.open, a.facturas);
-  const { tcDof, tcAplicable } = useTcLote(a.open, a.moneda, fecha);
+  const { tcDof, tcAplicable, consultaTc } = useTcLote(a.open, a.moneda, fecha);
 
   const totalNum = round2(Number(total) || 0);
   const cuentasMoneda = cuentas.filter((c) => c.moneda === a.moneda);
-  const cuenta = cuentas.find((c) => c.id === cuentaId) ?? null;
+  const cuentaBancariaId = cuentaId && cuentaId !== "sin-cuenta" ? cuentaId : null;
+  const cuenta = cuentas.find((c) => c.id === cuentaBancariaId) ?? null;
 
-  const { error, totalRepartido } = validarCobroLote(a.facturas, renglones, totalNum, {
-    cuentaId: cuentaId || null,
+  const { error: errorReparto, totalRepartido } = validarCobroLote(a.facturas, renglones, totalNum, {
+    cuentaId: cuentaBancariaId,
     monedaCuenta: cuenta?.moneda ?? null,
     moneda: a.moneda,
     fecha,
     tcAplicable,
     formaPago,
   });
+  const cuentaPendiente = !cuentaId && (consultaCuentas.isLoading || consultaCuentas.isError);
+  const error = errorReparto ?? (cuentaPendiente || (cuentaBancariaId && !cuenta)
+    ? "Selecciona una cuenta o confirma que registrarás el cobro sin cuenta bancaria." : null);
   const sinAsignar = round2(totalNum - totalRepartido);
   const erroresRenglon = erroresPorRenglon(a.facturas, renglones);
   const repRequeridos = renglones.filter(
@@ -116,7 +119,6 @@ export function usePagoClienteLoteState(a: Args) {
     setTotal(nuevoTotal === 0 ? "" : String(nuevoTotal));
     setRenglones(repartirFifo(a.facturas, nuevoTotal).renglones);
   };
-
   const setMonto = (facturaId: string, monto: number) => {
     const f = a.facturas.find((x) => x.factura_id === facturaId);
     if (monto > 0 && f && errorCobroPuePrevio(f)) return;
@@ -124,7 +126,6 @@ export function usePagoClienteLoteState(a: Args) {
       prev.map((r) => (r.factura_id === facturaId ? { ...r, monto: round2(monto) } : r)),
     );
   };
-
   const repartirFifoAhora = () => recalcular(totalNum);
 
   const liquidarTodo = () => {
@@ -139,7 +140,6 @@ export function usePagoClienteLoteState(a: Args) {
 
   const asignarSaldo = (facturaId: string) =>
     setRenglones((prev) => asignarSaldoFactura(a.facturas, prev, facturaId, sinAsignar));
-
 
   const submit = async () => {
     if (error || !abiertoRef.current || envioEnCurso.current || registrar.isPending) return;
@@ -157,7 +157,7 @@ export function usePagoClienteLoteState(a: Args) {
         moneda: a.moneda,
         forma_pago: formaPago,
         referencia,
-        cuenta_bancaria_id: cuentaId || null,
+        cuenta_bancaria_id: cuentaBancariaId,
         tipo_cambio_usd: tcAplicable,
         notas,
         // Ola 5 · RG4-5: el importe recibido viaja a la RPC (defensa en
@@ -187,7 +187,7 @@ export function usePagoClienteLoteState(a: Args) {
   return {
     fecha, setFecha, total, formaPago, setFormaPago, referencia, setReferencia,
     cuentaId, setCuentaId, notas, setNotas, renglones,
-    saldoTotal, tcDof, tcAplicable, cuentasMoneda, totalNum, idsConRep,
+    saldoTotal, tcDof, tcAplicable, consultaTc, consultaCuentas, cuentasMoneda, totalNum, idsConRep,
     error, erroresRenglon, sinAsignar, totalRepartido, repRequeridos,
     recalcular, setMonto, repartirFifoAhora, liquidarTodo, limpiarReparto,
     asignarSobrante, asignarSaldo, submit,
@@ -195,5 +195,4 @@ export function usePagoClienteLoteState(a: Args) {
       JSON.stringify([fecha, total, formaPago, referencia, cuentaId, notas, renglones]),
     guardando: preparando || registrar.isPending,
   };
-
 }

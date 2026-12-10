@@ -143,7 +143,7 @@ describe("useCotizacionDetalleHandlers", () => {
     expect(sincronizarEtapaMock).not.toHaveBeenCalled();
   });
 
-  it("confirmar con moneda distinta alinea la oportunidad antes de aceptar", async () => {
+  it("COM-H01 conserva los importes cuando las monedas difieren", async () => {
     actualizarEstadoMutateAsync.mockResolvedValue(undefined);
     fetchMonedaOportunidadMock.mockResolvedValue("MXN");
     const { result } = renderHook(
@@ -155,24 +155,8 @@ describe("useCotizacionDetalleHandlers", () => {
       await vi.waitFor(() => expect(result.current.aceptar.hayChoqueMoneda).toBe(true));
     });
     await act(async () => { await result.current.aceptar.confirmar(); });
-    expect(alinearMonedaOportunidadMock).toHaveBeenCalledWith("opp-1", "USD");
-    expect(actualizarEstadoMutateAsync).toHaveBeenCalledWith({ id: "cot-1", estado: "Aceptada" });
-  });
-
-  it("si no se puede alinear la moneda, NO cambia el estado", async () => {
-    fetchMonedaOportunidadMock.mockResolvedValue("MXN");
-    alinearMonedaOportunidadMock.mockResolvedValue(false);
-    const { result } = renderHook(
-      () => useCotizacionDetalleHandlers(cot({ moneda: "USD" })),
-      { wrapper: createWrapper() },
-    );
-    await act(async () => { await result.current.handleCambiarEstado("Aceptada"); });
-    await act(async () => {
-      await vi.waitFor(() => expect(result.current.aceptar.hayChoqueMoneda).toBe(true));
-    });
-    await act(async () => { await result.current.aceptar.confirmar(); });
+    expect(alinearMonedaOportunidadMock).not.toHaveBeenCalled();
     expect(actualizarEstadoMutateAsync).not.toHaveBeenCalled();
-    expect(notifyErrorMock).toHaveBeenCalled();
     expect(result.current.aceptar.open).toBe(true);
   });
 

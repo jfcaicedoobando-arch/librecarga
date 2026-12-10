@@ -31,7 +31,7 @@ describe("EERR Gastos Operativos separation", () => {
     ]);
 
     const costos: CostosBucket = { embarques: [], costos: [], gastosOperativos: [] };
-    costosDeProveedorFacturas(pfacts, [{ id: "e1", modo: "Marítimo", tipo_cambio_usd: null, tipo_cambio_eur: null }], costos, { usd: 20, eur: 22 });
+    costosDeProveedorFacturas(pfacts, [{ id: "e1", modo: "Marítimo", tipo_cambio_usd: null, tipo_cambio_eur: null }], costos, () => ({ usd: 20, eur: 22 }));
 
     const res = buildEstadoResultados(
       [{ id: "v1", modo: "Marítimo", tipo_cambio_usd: null, tipo_cambio_eur: null }, ...costos.embarques],

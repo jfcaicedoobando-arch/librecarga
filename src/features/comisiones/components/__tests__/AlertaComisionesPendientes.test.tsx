@@ -1,9 +1,9 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ComisionPendiente } from "../../services/recalculoPendiente";
-const mocks = vi.hoisted(() => ({ pendientes: vi.fn(), reprocesar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ pendientes: vi.fn(), estado: vi.fn(), refetch: vi.fn(), reprocesar: vi.fn() }));
 vi.mock("../../hooks/useComisionesPendientes", () => ({
-  useComisionesPendientes: () => ({ data: mocks.pendientes() }),
+  useComisionesPendientes: () => ({ data: mocks.pendientes(), ...mocks.estado(), refetch: mocks.refetch }),
   useReprocesarComisionesPendientes: () => ({ mutate: mocks.reprocesar, isPending: false }),
 }));
 import { AlertaComisionesPendientes } from "../AlertaComisionesPendientes";
@@ -32,9 +32,39 @@ describe("47 · diagnóstico de comisión no calculada", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reintentar recálculo" }));
     expect(mocks.reprocesar).toHaveBeenCalledOnce();
   });
+  it("FIN-H04 mantiene la acción cuando sólo el registro 201 es recalculable", () => {
+    const manuales = Array.from({ length: 200 }, (_, i) => ({
+      ...pendiente("consolidada_sin_embarque"), id: String(i),
+    }));
+    mocks.pendientes.mockReturnValue(manuales);
+    const { rerender } = render(<AlertaComisionesPendientes />);
+    expect(screen.getByText(/200 cobros sin embarque/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar recálculo" })).not.toBeInTheDocument();
+    mocks.pendientes.mockReturnValue([...manuales, pendiente("cobrado_mxn", "TC pendiente")]);
+    rerender(<AlertaComisionesPendientes />);
+    expect(screen.getByText("1 comisión pendiente de recálculo")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar recálculo" }));
+    expect(mocks.reprocesar).toHaveBeenCalledOnce();
+  });
   it("no muestra aviso si la cola está vacía", () => {
     mocks.pendientes.mockReturnValue([]);
     const { container } = render(<AlertaComisionesPendientes />);
     expect(container).toBeEmptyDOMElement();
   });
+});
+
+it("FIN-H07 permite reconsultar la cola fallida sin ofrecer mutaciones sobre datos anteriores", () => {
+  mocks.pendientes.mockReturnValue([pendiente("tc")]);
+  mocks.estado.mockReturnValue({ isError: true });
+  const { rerender } = render(<AlertaComisionesPendientes />);
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(mocks.refetch).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "Reintentar recálculo" })).not.toBeInTheDocument();
+  mocks.estado.mockReturnValue({ isLoading: true });
+  rerender(<AlertaComisionesPendientes />);
+  expect(screen.getByRole("status")).toHaveTextContent("Consultando");
+  mocks.estado.mockReturnValue({ isLoading: false });
+  mocks.pendientes.mockReturnValue([]);
+  rerender(<AlertaComisionesPendientes />);
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });

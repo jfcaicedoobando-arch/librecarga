@@ -1,7 +1,5 @@
-/**
- * Alta/edición de una Solicitud a Pricing desde la oportunidad.
- * "Guardar borrador" o "Enviar a Pricing" (arranca el reloj y avisa a Pricing).
- */
+import { newRequestId } from "@/lib/idempotency";
+/** Guarda la solicitud y sus adjuntos antes de revisar el tarifario. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,6 +80,7 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
   }, [puertos, oportunidadPrefill, solicitud, sucio]);
   const [pendientes, setPendientes] = useState<File[]>([]);
   const idGuardado = useRef(solicitud?.id);
+  const [idCreacion] = useState(newRequestId);
   const generacion = useRef<object | null>(null);
   const enCurso = useRef(false);
   const [procesando, setProcesando] = useState(false);
@@ -108,12 +107,12 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
     setProcesando(true);
     try {
       const id = await guardar.mutateAsync(
-        { id: idGuardado.current, enviar, vigente, datos: { ...datos, organization_id: organizationId, oportunidad_id: oportunidadId, folio: "" } },
+        { id: idGuardado.current, enviar, vigente, datos: { ...datos, ...(!idGuardado.current && { id: idCreacion }), organization_id: organizationId, oportunidad_id: oportunidadId, folio: "" } },
       );
       if (!vigente()) return;
       idGuardado.current = id;
       setEnvioSinConfirmar(false);
-      await subirPendientes(organizationId, id, vigente);
+      if (!await subirPendientes(organizationId, id, vigente)) return;
       if (!vigente()) return;
       setSucio(false);
       if (revisar) onRevisarTarifario?.(id);
@@ -135,16 +134,21 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
     }
   };
   const subirPendientes = async (orgId: string, id: string, vigente: () => boolean) => {
-    try {
-      for (const f of pendientes) {
-        if (!vigente()) return;
-        await subirAdjunto(orgId, id, f);
+    for (let i = 0; i < pendientes.length; i++) {
+      if (!vigente()) return false;
+      try {
+        await subirAdjunto(orgId, id, pendientes[i]);
+      } catch (error) {
+        if (vigente()) {
+          setPendientes(pendientes.slice(i));
+          setSucio(true);
+          notifyError(undefined, { title: "La solicitud se guardó con archivos pendientes",
+            description: "Vuelve a guardar para subir los archivos que quedan.", error, method: "CRM_PRICING_ADJUNTO" });
+        }
+        return false;
       }
-    } catch (e) {
-      if (!vigente()) return;
-      notifyError(undefined, { title: "La solicitud se guardó, pero un archivo no se adjuntó",
-        description: "Ábrela de nuevo y vuelve a adjuntarlo.", error: e, method: "CRM_PRICING_ADJUNTO" });
     }
+    return true;
   };
   // El envío final se hace desde el detalle, tras revisar el tarifario.
   const faltantes = camposFaltantesSolicitud(datos);

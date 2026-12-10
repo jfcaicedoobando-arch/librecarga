@@ -163,6 +163,15 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0135_pnl_y_demoras_consistencia.sql", "1d9d10b88cb92f35dd01718ea828c0bd446f31db06c4547f1e151f4fee1d9876"],
   ["0136_money_audit_rbac_y_consistencia.sql", "ae6e7ffa8fc8fb00b09a6ee790c194410227eabb2f931d6f242fda31a66e8a99"],
   ["0137_fix_0136_sql_guards.sql", "eee233d1f8f9377eedcc024cb16432057f741ec8081d89ec840f0849e42da913"],
+  ["0138_pago_programado_reintento.sql", "be93b04812e3550476d482709e977b36a4bc883e323399bdea9c3db606879f7b"],
+  ["0139_pricing_disponibilidad_vinculo_cliente.sql", "45da4d6d772bc31bc043265a4c7d4aca04e186c5d28c9ebb18cc24936c73a6cb"],
+  ["0140_cotizacion_prospecto_origen_pricing.sql", "ffe7e861a54680320cc2409ce35fcd55c883f4d1de8c3b7195b55c37ecdf8d32"],
+  ["0141_demora_decision_revisada.sql", "b3b9c6084c6a00f7a596c253255a0050841a945a31adc053a7e220ab88d57bd7"],
+  ["0142_demoras_preservar_decisiones.sql", "2895b10fcae72c766313fd3791206c6aa2f13945bc842b5858bb5cd9cc243c45"],
+  ["0143_handover_reasignacion_revisada.sql", "20df6ecfa2a57183d2afe4d9639f2a5cb780e6adbaf569c651fa11259732dac3"],
+  ["0144_saldo_cartera_cliente.sql", "004b49c018a3a2d0e11d8421459e8ee95ada31a899e2ec986e89e244fe0425f9"],
+  ["0145_umbrales_reconciliacion_atomicos.sql", "c42eb9673a278c77c9b7af70f9ac8c24192b05c5567ef581b561b7442e5132e5"],
+  ["0146_pago_programado_moneda_revisada.sql", "fc8c2f7dc09ed4f6138ab301634691533fff5f3b75c4d09e2c6fefd8e286fb1b"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {

@@ -1,3 +1,4 @@
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 /** Distingue ausencia de embarque de los fallos de cálculo recuperables. */
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,11 +9,15 @@ import {
 } from "@/features/comisiones/hooks/useComisionesPendientes";
 
 export function AlertaComisionesPendientes() {
-  const { data: pendientes = [] } = useComisionesPendientes();
+  const { data: pendientes = [], isLoading, isError, isFetching, refetch } = useComisionesPendientes();
   const { mutate: reprocesar, isPending } = useReprocesarComisionesPendientes();
   const sinEmbarque = pendientes.filter((p) => p.etapa === "consolidada_sin_embarque");
   const recalculables = pendientes.filter((p) => p.etapa !== "consolidada_sin_embarque");
 
+  if (isError) return <ErrorStateInline title="No se pudieron consultar las comisiones pendientes"
+    message="Reintenta la consulta para revisar qué comisiones requieren recálculo."
+    retrying={isFetching} onRetry={() => void refetch()} />;
+  if (isLoading) return <p role="status" className="text-sm text-muted-foreground">Consultando comisiones pendientes…</p>;
   if (pendientes.length === 0) return null;
 
   return <div className="space-y-4">

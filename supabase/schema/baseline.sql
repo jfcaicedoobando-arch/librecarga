@@ -5230,6 +5230,19 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+CREATE FUNCTION public._demora_guardar_generacion() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+  IF current_user IN ('authenticated','anon') AND
+      (CASE WHEN TG_OP = 'INSERT' THEN NEW.demora_calculo_superado
+           ELSE NEW.demora_calculo_superado IS DISTINCT FROM OLD.demora_calculo_superado END) THEN
+    RAISE EXCEPTION 'La generación se mantiene durante el recálculo de demoras' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
 CREATE FUNCTION public._docs_requeridos_por_estado(p_modo text, p_estado text) RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO 'public'
@@ -14561,22 +14574,25 @@ BEGIN
    WHERE x.uid IS NOT NULL AND x.uid IS DISTINCT FROM auth.uid();
   RETURN jsonb_build_object('ya_autorizada', false, 'margen_pct', v_margen, 'minimo_pct', v_min);
 END $$;
-CREATE FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_motivo text DEFAULT NULL::text) RETURNS jsonb
+CREATE FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_monto_revisado numeric, p_moneda_revisada text, p_revision timestamp with time zone, p_motivo text DEFAULT NULL::text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_org uuid; v_estado text; v_emb uuid;
+  v_org uuid; v_estado text; v_emb uuid; v_monto numeric; v_moneda text; v_revision timestamptz;
   v_motivo text := nullif(btrim(coalesce(p_motivo, '')), '');
 BEGIN
-  IF p_tipo NOT IN ('costo','venta') OR p_decision NOT IN ('autorizar','rechazar') THEN
+  IF p_tipo IS NULL OR p_tipo NOT IN ('costo','venta')
+     OR p_decision IS NULL OR p_decision NOT IN ('autorizar','rechazar') THEN
     RAISE EXCEPTION 'LC_DEMORA_PARAMETROS: tipo o decisión inválidos' USING ERRCODE = '22023';
   END IF;
   IF p_tipo = 'costo' THEN
-    SELECT organization_id, autorizacion_estado, embarque_id INTO v_org, v_estado, v_emb
+    SELECT organization_id, autorizacion_estado, embarque_id, monto, moneda, coalesce(updated_at, created_at)
+      INTO v_org, v_estado, v_emb, v_monto, v_moneda, v_revision
       FROM public.conceptos_costo WHERE id = p_concepto_id AND deleted_at IS NULL FOR UPDATE;
   ELSE
-    SELECT organization_id, autorizacion_estado, embarque_id INTO v_org, v_estado, v_emb
+    SELECT organization_id, autorizacion_estado, embarque_id, total, moneda, coalesce(updated_at, created_at)
+      INTO v_org, v_estado, v_emb, v_monto, v_moneda, v_revision
       FROM public.conceptos_venta WHERE id = p_concepto_id AND deleted_at IS NULL FOR UPDATE;
   END IF;
   IF v_org IS NULL OR v_org IS DISTINCT FROM public.org_scope()
@@ -14585,6 +14601,10 @@ BEGIN
   END IF;
   IF v_estado <> 'pendiente' THEN
     RAISE EXCEPTION 'LC_DEMORA_NO_PENDIENTE: la demora ya no está pendiente de autorización' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_monto_revisado IS DISTINCT FROM v_monto OR p_moneda_revisada IS DISTINCT FROM v_moneda
+     OR p_revision IS DISTINCT FROM v_revision THEN
+    RAISE EXCEPTION 'LC_DEMORA_CAMBIO: la demora cambió. Revisa el cargo actualizado antes de decidir.' USING ERRCODE = '40001';
   END IF;
   IF p_decision = 'rechazar' AND (v_motivo IS NULL OR length(v_motivo) NOT BETWEEN 5 AND 500) THEN
     RAISE EXCEPTION 'LC_DEMORA_MOTIVO: escribe un motivo de rechazo de 5 a 500 caracteres' USING ERRCODE = '22023';
@@ -15994,6 +16014,11 @@ DECLARE
   v_bloqueados_venta jsonb;
   v_bloqueados_costo jsonb;
   v_moneda_tier text;
+  v_codigo_moneda public.moneda;
+  v_descripcion text;
+  v_fila record;
+  v_costos_vigentes uuid[] := '{}';
+  v_ventas_vigentes uuid[] := '{}';
 BEGIN
   -- Same SELECT audience and restrictive tenant rule as public.embarques RLS.
   -- Filter before reading the shipment or touching generated financial concepts.
@@ -16071,12 +16096,6 @@ BEGIN
       v_moneda_costo := COALESCE(v_cond.moneda_demoras, 'USD');
     END IF;
   END IF;
-  UPDATE public.conceptos_costo
-     SET deleted_at = now(), deleted_by = auth.uid()
-   WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND deleted_at IS NULL;
-  UPDATE public.conceptos_venta
-     SET deleted_at = now(), deleted_by = auth.uid()
-   WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND deleted_at IS NULL;
   FOR v_contenedor IN
     SELECT * FROM public.embarque_contenedores
     WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
@@ -16104,27 +16123,58 @@ BEGIN
       v_dias_excedidos_c,
       v_moneda_costo
     ) m;
+    v_descripcion := format('Demoras %s %s — contenedor %s', v_dias_excedidos_c,
+      CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END,
+      COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text));
     IF v_monto_costo > 0 THEN
-      INSERT INTO public.conceptos_costo (
-        embarque_id, organization_id, proveedor_nombre, concepto,
-        monto, moneda, estado_liquidacion, contenedor_id, origen
-      ) VALUES (
-        p_embarque_id, v_org, COALESCE(v_embarque.naviera,'Naviera'),
-        format('Demoras %s %s — contenedor %s', v_dias_excedidos_c, CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
-        v_monto_costo, COALESCE(v_moneda_tier,'USD')::moneda, 'Pendiente'::estado_liquidacion, v_contenedor.id, 'demoras_auto'
-      );
+      v_codigo_moneda := COALESCE(v_moneda_tier,'USD')::public.moneda;
+      SELECT id, deleted_at, monto, moneda, concepto, proveedor_nombre INTO v_fila
+      FROM public.conceptos_costo
+      WHERE embarque_id = p_embarque_id AND contenedor_id = v_contenedor.id AND origen = 'demoras_auto'
+        AND (deleted_at IS NULL OR (autorizacion_estado = 'rechazada' AND NOT demora_calculo_superado))
+      ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC LIMIT 1 FOR UPDATE;
+      IF NOT FOUND OR (v_fila.deleted_at IS NOT NULL AND
+          (v_fila.monto IS DISTINCT FROM v_monto_costo OR v_fila.moneda IS DISTINCT FROM v_codigo_moneda)) THEN
+        INSERT INTO public.conceptos_costo (
+          embarque_id, organization_id, proveedor_nombre, concepto,
+          monto, moneda, estado_liquidacion, contenedor_id, origen
+        ) VALUES (
+          p_embarque_id, v_org, COALESCE(v_embarque.naviera,'Naviera'),
+          v_descripcion,
+          v_monto_costo, v_codigo_moneda, 'Pendiente'::estado_liquidacion, v_contenedor.id, 'demoras_auto'
+        ) RETURNING id INTO v_fila.id;
+      ELSIF v_fila.deleted_at IS NULL AND (v_fila.monto, v_fila.moneda, v_fila.concepto, v_fila.proveedor_nombre)
+          IS DISTINCT FROM (v_monto_costo, v_codigo_moneda, v_descripcion, COALESCE(v_embarque.naviera,'Naviera')) THEN
+        UPDATE public.conceptos_costo SET monto = v_monto_costo, moneda = v_codigo_moneda,
+          concepto = v_descripcion, proveedor_nombre = COALESCE(v_embarque.naviera,'Naviera') WHERE id = v_fila.id;
+      END IF;
+      v_costos_vigentes := array_append(v_costos_vigentes, v_fila.id);
       v_totales_costo := jsonb_set(v_totales_costo, ARRAY[v_moneda_tier],
         to_jsonb(COALESCE((v_totales_costo->>v_moneda_tier)::numeric, 0) + v_monto_costo));
     END IF;
     IF v_monto_venta > 0 THEN
-      INSERT INTO public.conceptos_venta (
-        embarque_id, organization_id, descripcion, cantidad,
-        precio_unitario, moneda, total, aplica_iva, contenedor_id, origen
-      ) VALUES (
-        p_embarque_id, v_org,
-        format('Demoras %s %s — contenedor %s', v_dias_excedidos_c, CASE WHEN v_dias_excedidos_c = 1 THEN 'día' ELSE 'días' END, COALESCE(NULLIF(v_contenedor.numero_contenedor,''), v_contenedor.orden::text)),
-        1, v_monto_venta, 'USD'::moneda, v_monto_venta, true, v_contenedor.id, 'demoras_auto'
-      );
+      v_codigo_moneda := 'USD'::public.moneda;
+      SELECT id, deleted_at, total, moneda, descripcion, precio_unitario INTO v_fila
+      FROM public.conceptos_venta
+      WHERE embarque_id = p_embarque_id AND contenedor_id = v_contenedor.id AND origen = 'demoras_auto'
+        AND (deleted_at IS NULL OR (autorizacion_estado = 'rechazada' AND NOT demora_calculo_superado))
+      ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC LIMIT 1 FOR UPDATE;
+      IF NOT FOUND OR (v_fila.deleted_at IS NOT NULL AND
+          (v_fila.total IS DISTINCT FROM v_monto_venta OR v_fila.moneda IS DISTINCT FROM v_codigo_moneda)) THEN
+        INSERT INTO public.conceptos_venta (
+          embarque_id, organization_id, descripcion, cantidad,
+          precio_unitario, moneda, total, aplica_iva, contenedor_id, origen
+        ) VALUES (
+          p_embarque_id, v_org,
+          v_descripcion,
+          1, v_monto_venta, 'USD'::moneda, v_monto_venta, true, v_contenedor.id, 'demoras_auto'
+        ) RETURNING id INTO v_fila.id;
+      ELSIF v_fila.deleted_at IS NULL AND (v_fila.total, v_fila.moneda, v_fila.descripcion, v_fila.precio_unitario)
+          IS DISTINCT FROM (v_monto_venta, v_codigo_moneda, v_descripcion, v_monto_venta) THEN
+        UPDATE public.conceptos_venta SET total = v_monto_venta, moneda = v_codigo_moneda,
+          descripcion = v_descripcion, precio_unitario = v_monto_venta WHERE id = v_fila.id;
+      END IF;
+      v_ventas_vigentes := array_append(v_ventas_vigentes, v_fila.id);
       v_total_venta := v_total_venta + v_monto_venta;
     END IF;
     v_resultado := v_resultado || jsonb_build_object(
@@ -16141,6 +16191,16 @@ BEGIN
       'monto_venta_usd', v_monto_venta
     );
   END LOOP;
+  UPDATE public.conceptos_costo
+  SET demora_calculo_superado = true, deleted_by = CASE WHEN deleted_at IS NULL THEN auth.uid() ELSE deleted_by END,
+      deleted_at = COALESCE(deleted_at, now())
+  WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND NOT demora_calculo_superado
+    AND (deleted_at IS NULL OR autorizacion_estado = 'rechazada') AND id <> ALL(v_costos_vigentes);
+  UPDATE public.conceptos_venta
+  SET demora_calculo_superado = true, deleted_by = CASE WHEN deleted_at IS NULL THEN auth.uid() ELSE deleted_by END,
+      deleted_at = COALESCE(deleted_at, now())
+  WHERE embarque_id = p_embarque_id AND origen = 'demoras_auto' AND NOT demora_calculo_superado
+    AND (deleted_at IS NULL OR autorizacion_estado = 'rechazada') AND id <> ALL(v_ventas_vigentes);
   -- El total escalar sólo existe si todos los cargos tienen la misma moneda.
   -- Tabuladores independientes siguen siendo válidos, sin sumar sus nominales.
   SELECT COUNT(*) INTO v_monedas_costo FROM jsonb_each(v_totales_costo);
@@ -22800,6 +22860,8 @@ DECLARE
   v_actor_email text;
   v_cot_moneda public.moneda;
   v_op_moneda text;
+  v_solicitud uuid := (p_prospecto->>'pricing_solicitud_id')::uuid;
+  v_origen uuid;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'LC_SIN_SESION: se requiere sesión activa' USING ERRCODE = '42501';
@@ -22847,11 +22909,19 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'LC_COT_VINCULO_CONFIRMADO' USING ERRCODE = '22023';
     END IF;
+    SELECT pricing_solicitud_id INTO v_origen FROM public.cotizaciones WHERE id = p_cotizacion_id;
+    IF v_solicitud IS NOT NULL AND v_origen IS NULL THEN
+      UPDATE public.cotizaciones SET pricing_solicitud_id = v_solicitud, updated_at = now()
+        WHERE id = p_cotizacion_id AND estado = 'Borrador' RETURNING pricing_solicitud_id INTO v_origen;
+    END IF;
+    IF v_solicitud IS NOT NULL AND v_origen IS DISTINCT FROM v_solicitud THEN
+      RAISE EXCEPTION 'LC_COT_PRICING_ORIGEN_INVALIDO' USING ERRCODE = '22023';
+    END IF;
     SELECT updated_at INTO v_updated_at FROM public.cotizaciones WHERE id = p_cotizacion_id;
     RETURN jsonb_build_object(
       'oportunidad_id', v_op_id, 'lead_id', v_lead_existente,
       'creado_lead', false, 'creado_oportunidad', false, 'ya_ligada', true,
-      'updated_at', v_updated_at
+      'pricing_solicitud_id', v_origen, 'updated_at', v_updated_at
     );
   END IF;
   -- ── Vínculo NUEVO: elegibilidad estricta ────────────────────────────────
@@ -22982,12 +23052,13 @@ BEGIN
     END IF;
   END IF;
   UPDATE public.cotizaciones
-     SET oportunidad_id = v_op_id, updated_at = now()
+     SET oportunidad_id = v_op_id, pricing_solicitud_id = v_solicitud, updated_at = now()
    WHERE id = p_cotizacion_id
   RETURNING updated_at INTO v_updated_at;
   RETURN jsonb_build_object(
     'oportunidad_id', v_op_id, 'lead_id', v_lead_id,
     'creado_lead', false, 'creado_oportunidad', v_creada, 'ya_ligada', false,
+    'pricing_solicitud_id', v_solicitud,
     'updated_at', v_updated_at
   );
 END;
@@ -25283,6 +25354,18 @@ BEGIN
     IF (v_cached ? 'organization_id') AND (v_cached->>'organization_id')::uuid IS DISTINCT FROM v_org THEN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
     END IF;
+    -- A replay confirms only the original payment, including legacy cached results.
+    IF NOT EXISTS (
+      SELECT 1 FROM public.pagos_proveedor p
+      WHERE p.id = (v_cached->>'pago_id')::uuid AND p.organization_id = v_org
+        AND p.proveedor_factura_id = p_factura_id AND p.monto = p_monto
+        AND p.fecha_pago = p_fecha AND p.metodo_pago IS NOT DISTINCT FROM p_metodo_pago
+        AND COALESCE(p.referencia, '') = COALESCE(p_referencia, '')
+        AND p.cuenta_bancaria_id IS NOT DISTINCT FROM (CASE WHEN v_efectivo THEN NULL ELSE p_cuenta_bancaria_id END)
+        AND p.tipo_cambio_usd IS NOT DISTINCT FROM (CASE WHEN v_factura.moneda = 'MXN' THEN NULL ELSE p_tipo_cambio END)
+    ) THEN
+      RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: El intento corresponde a otro pago. Verifica el registro original.' USING ERRCODE = '22023';
+    END IF;
     RETURN v_cached - 'organization_id';
   END IF;
   IF v_factura.fecha_programada_pago IS NULL THEN
@@ -25359,6 +25442,45 @@ BEGIN
   );
   PERFORM public.idempotency_store(p_request_id, v_resp);
   RETURN v_resp - 'organization_id';
+END;
+$$;
+CREATE FUNCTION public.ejecutar_pago_programado_revisado(p_factura_id uuid, p_cuenta_bancaria_id uuid, p_fecha date, p_monto numeric, p_metodo_pago text, p_referencia text, p_request_id uuid, p_tipo_cambio numeric, p_moneda_esperada text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_org uuid := public.org_scope();
+  v_moneda public.moneda;
+  v_resultado jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR v_org IS NULL OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       auth.uid(), ARRAY['admin','admin_org','super_admin','tesorero']::public.app_role[], v_org
+     ) THEN
+    RAISE EXCEPTION 'LC_SOD_VIOLATION: falta permiso para ejecutar pagos programados.' USING ERRCODE = '42501';
+  END IF;
+  SELECT moneda INTO v_moneda FROM public.proveedor_facturas
+    WHERE id = p_factura_id AND organization_id = v_org AND deleted_at IS NULL
+    FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'LC_CXP_NO_EXISTE: la factura no está disponible en la organización activa.';
+  END IF;
+  IF p_moneda_esperada IS NULL OR p_moneda_esperada IS DISTINCT FROM v_moneda::text THEN
+    RAISE EXCEPTION 'LC_PAGO_MONEDA_CAMBIO: la moneda de la factura cambió. Vuelve a revisar la factura y el tipo de cambio.'
+      USING ERRCODE = '22023';
+  END IF;
+  -- El mismo bloqueo cubre la validación y el pago. La RPC original conserva
+  -- sus permisos, reglas bancarias y la clave de los reintentos anteriores.
+  v_resultado := public.ejecutar_pago_programado(
+    p_factura_id, p_cuenta_bancaria_id, p_fecha, p_monto, p_metodo_pago,
+    p_referencia, p_request_id, p_tipo_cambio
+  );
+  IF NOT EXISTS (SELECT 1 FROM public.pagos_proveedor
+    WHERE id = (v_resultado->>'pago_id')::uuid AND organization_id = v_org
+      AND proveedor_factura_id = p_factura_id AND moneda = v_moneda) THEN
+    RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: la moneda del pago original es distinta.' USING ERRCODE = '22023';
+  END IF;
+  RETURN v_resultado;
 END;
 $$;
 CREATE FUNCTION public.eliminar_embarque_completo(p_embarque_id uuid) RETURNS void
@@ -26929,6 +27051,105 @@ CREATE FUNCTION public.es_escritor_financiero(_uid uuid) RETURNS boolean
       AND role IN ('super_admin','admin','admin_org','contador','tesorero','ejecutivo_cobranza')
   );
 $$;
+CREATE TABLE public.crm_solicitudes_pricing (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    oportunidad_id uuid NOT NULL,
+    folio text NOT NULL,
+    solicitante_id uuid NOT NULL,
+    fecha date DEFAULT ((now() AT TIME ZONE 'America/Mexico_City'::text))::date NOT NULL,
+    cliente text,
+    servicio text,
+    imo boolean,
+    commodity text,
+    container_size text,
+    tipo_carga text,
+    cantidad integer,
+    estibable boolean,
+    peso text,
+    dimensiones text,
+    incoterm text,
+    pol text,
+    pod text,
+    origen text,
+    destino text,
+    fecha_tentativa_carga date,
+    delivery text,
+    notas text,
+    complejidad text DEFAULT 'media'::text NOT NULL,
+    estado text DEFAULT 'borrador'::text NOT NULL,
+    enviada_at timestamp with time zone,
+    vence_at timestamp with time zone,
+    respondida_at timestamp with time zone,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    unidad_medida text,
+    tarifa_tarifario_id uuid,
+    tipo_operacion text,
+    sector_economico text,
+    tipo_solicitud text,
+    complejidad_motivo text,
+    plazo_motivo text,
+    submodalidad text,
+    volumen_cbm numeric(12,3),
+    imo_clase text,
+    imo_un text,
+    modalidad_negocio text,
+    baterias_litio boolean,
+    known_shipper boolean,
+    tipo_aeronave text,
+    origen_cp text,
+    destino_cp text,
+    paradas text[],
+    cruce_fronterizo boolean,
+    in_bond boolean,
+    tipo_unidad text,
+    tarimas integer,
+    arrastre_puerto text,
+    retorno_vacio boolean,
+    sobrepeso boolean,
+    asignada_a uuid,
+    pausada_at timestamp with time zone,
+    info_motivo text,
+    motivo_sin_opcion text,
+    aviso_80_at timestamp with time zone,
+    aviso_vencida_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    recotizada_at timestamp with time zone,
+    motivo_perdida_id uuid,
+    perdida_nota text,
+    perdida_at timestamp with time zone,
+    perdida_por uuid,
+    CONSTRAINT crm_sol_pricing_terrestre_campos CHECK (((servicio = 'Terrestre'::text) OR ((origen_cp IS NULL) AND (destino_cp IS NULL) AND (paradas IS NULL) AND (cruce_fronterizo IS NULL) AND (in_bond IS NULL) AND (tipo_unidad IS NULL) AND (tarimas IS NULL) AND (arrastre_puerto IS NULL) AND (retorno_vacio IS NULL) AND (sobrepeso IS NULL)))),
+    CONSTRAINT crm_sol_pricing_terrestre_valores CHECK ((((origen_cp IS NULL) OR (origen_cp ~ '^[0-9]{5}$'::text)) AND ((destino_cp IS NULL) OR (destino_cp ~ '^[0-9]{5}$'::text)) AND ((paradas IS NULL) OR ((cardinality(paradas) >= 1) AND (cardinality(paradas) <= 5))) AND ((in_bond IS NULL) OR (cruce_fronterizo IS TRUE)) AND ((tarimas IS NULL) OR ((tarimas >= 1) AND (tarimas <= 60))) AND ((tipo_unidad IS NULL) OR (char_length(tipo_unidad) <= 60)) AND ((arrastre_puerto IS NULL) OR (char_length(arrastre_puerto) <= 200)))),
+    CONSTRAINT crm_solicitudes_pricing_cantidad_check CHECK (((cantidad IS NULL) OR (cantidad > 0))),
+    CONSTRAINT crm_solicitudes_pricing_complejidad_check CHECK ((complejidad = ANY (ARRAY['baja'::text, 'media'::text, 'alta'::text]))),
+    CONSTRAINT crm_solicitudes_pricing_estado_check CHECK ((estado = ANY (ARRAY['borrador'::text, 'enviada'::text, 'asignada'::text, 'en_proceso'::text, 'info_requerida'::text, 'respondida'::text, 'sin_opcion'::text, 'cancelada'::text]))),
+    CONSTRAINT crm_solicitudes_pricing_imo_clase_check CHECK (((imo_clase IS NULL) OR (imo_clase = ANY (ARRAY['1'::text, '2'::text, '3'::text, '4'::text, '5'::text, '6'::text, '7'::text, '8'::text, '9'::text])))),
+    CONSTRAINT crm_solicitudes_pricing_imo_un_check CHECK (((imo_un IS NULL) OR (imo_un ~ '^[0-9]{4}$'::text))),
+    CONSTRAINT crm_solicitudes_pricing_incoterm_check CHECK ((incoterm = ANY (ARRAY['EXW'::text, 'FAS'::text, 'FCA'::text, 'FOB'::text, 'CFR'::text, 'CIF'::text, 'CPT'::text, 'CIP'::text, 'DAP'::text, 'DDP'::text, 'DPU'::text]))),
+    CONSTRAINT crm_solicitudes_pricing_modalidad_negocio_check CHECK (((modalidad_negocio IS NULL) OR (modalidad_negocio = ANY (ARRAY['Spot'::text, 'Contrato'::text, 'Licitación'::text])))),
+    CONSTRAINT crm_solicitudes_pricing_servicio_check CHECK ((servicio = ANY (ARRAY['Marítimo'::text, 'Terrestre'::text, 'Aéreo'::text]))),
+    CONSTRAINT crm_solicitudes_pricing_submodalidad_chk CHECK (((submodalidad IS NULL) OR ((servicio = 'Marítimo'::text) AND (submodalidad = ANY (ARRAY['FCL'::text, 'LCL'::text]))) OR ((servicio = 'Terrestre'::text) AND (submodalidad = ANY (ARRAY['FTL'::text, 'LTL'::text, 'Arrastre'::text]))))),
+    CONSTRAINT crm_solicitudes_pricing_tipo_aeronave_check CHECK (((tipo_aeronave IS NULL) OR (tipo_aeronave = ANY (ARRAY['PAX'::text, 'CAO'::text])))),
+    CONSTRAINT crm_solicitudes_pricing_tipo_operacion_chk CHECK (((tipo_operacion IS NULL) OR (tipo_operacion = ANY (ARRAY['Importación'::text, 'Exportación'::text, 'Nacional'::text, 'Cross Trade'::text, 'Intra USA'::text])))),
+    CONSTRAINT crm_solicitudes_pricing_tipo_solicitud_chk CHECK (((tipo_solicitud IS NULL) OR (tipo_solicitud = ANY (ARRAY['nuevas_tarifas'::text, 'nueva_ruta'::text])))),
+    CONSTRAINT crm_solicitudes_pricing_unidad_medida_check CHECK (((unidad_medida IS NULL) OR (unidad_medida = ANY (ARRAY['kg'::text, 'lb'::text, 't'::text, 'g'::text])))),
+    CONSTRAINT crm_solicitudes_pricing_volumen_cbm_check CHECK (((volumen_cbm IS NULL) OR (volumen_cbm > (0)::numeric)))
+);
+CREATE FUNCTION public.estado_bandeja_pricing(public.crm_solicitudes_pricing) RETURNS text
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $_$
+  SELECT CASE WHEN $1.estado <> 'cancelada' AND EXISTS (
+    SELECT 1 FROM public.cotizaciones c
+    WHERE c.organization_id = $1.organization_id AND c.pricing_solicitud_id = $1.id
+      AND c.deleted_at IS NULL AND c.estado <> 'Archivada'
+      AND ($1.recotizada_at IS NULL OR c.created_at >= $1.recotizada_at)
+  ) THEN 'cotizada' ELSE $1.estado END;
+$_$;
 CREATE FUNCTION public.estado_cuenta_agregados(p_cliente_ids uuid[], p_desde date DEFAULT NULL::date, p_hasta date DEFAULT NULL::date) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -27304,14 +27525,7 @@ BEGIN
          f.cliente_id,
          f.cliente_nombre::text,
          COALESCE(f.total, 0)::numeric,
-         CASE
-           WHEN f.estado::text = 'Pagada' THEN 0::numeric
-           ELSE (COALESCE(f.total, 0)
-             - COALESCE((SELECT SUM(p.monto_aplicado_factura) FROM public.pagos_factura p
-                          WHERE p.factura_id = f.id AND p.deleted_at IS NULL), 0)
-             -- Ola E1 · C1-res: antes `SUM(nc.monto)` en crudo mezclaba monedas.
-             - public._nc_aplicadas_moneda_factura(f.id))::numeric
-         END AS saldo,
+         public._saldo_factura_calc(f.id) AS saldo,
          f.moneda::text,
          f.estado::text,
          f.fecha_emision,
@@ -28607,6 +28821,16 @@ CREATE FUNCTION public.guard_cotizacion_origen_pricing() RETURNS trigger
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
+  -- The canonical conversion links the new customer before updating the CRM
+  -- opportunity. All components of the confirmed commercial origin stay fixed.
+  IF TG_OP = 'UPDATE' AND current_user = 'postgres' AND OLD.pricing_solicitud_id IS NOT NULL
+    AND OLD.es_prospecto IS TRUE AND NEW.es_prospecto IS FALSE
+    AND OLD.cliente_id IS NULL AND NEW.cliente_id IS NOT NULL
+    AND ROW(NEW.pricing_solicitud_id, NEW.oportunidad_id, NEW.tarifa_id, NEW.organization_id, NEW.moneda)
+      IS NOT DISTINCT FROM ROW(OLD.pricing_solicitud_id, OLD.oportunidad_id, OLD.tarifa_id, OLD.organization_id, OLD.moneda)
+    AND EXISTS (SELECT 1 FROM public.clientes c WHERE c.id = NEW.cliente_id
+      AND c.organization_id = NEW.organization_id AND c.deleted_at IS NULL)
+  THEN RETURN NEW; END IF;
   IF TG_OP='UPDATE' AND OLD.pricing_solicitud_id IS NOT NULL AND
     ROW(NEW.pricing_solicitud_id,NEW.oportunidad_id,NEW.cliente_id,NEW.tarifa_id,NEW.organization_id,NEW.es_prospecto,NEW.moneda)
       IS DISTINCT FROM
@@ -28619,6 +28843,27 @@ BEGIN
     -- by postgres, as other canonical RPCs; application roles cannot set lineage.
     IF current_user <> 'postgres' THEN
       RAISE EXCEPTION 'LC_COT_PRICING_SOLO_RPC' USING ERRCODE='42501';
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.es_prospecto IS TRUE AND NEW.cliente_id IS NULL THEN
+      PERFORM 1 FROM public.crm_solicitudes_pricing s
+        JOIN public.crm_oportunidades o ON o.id = s.oportunidad_id AND o.organization_id = s.organization_id
+        JOIN public.crm_etapas_pipeline e ON e.id = o.etapa_id AND e.organization_id = s.organization_id
+          AND e.deleted_at IS NULL AND e.activa IS TRUE AND e.tipo = 'abierta'
+        JOIN public.costeo_tarifas t ON t.id = NEW.tarifa_id AND t.organization_id = s.organization_id
+        JOIN public.costeo_agentes a ON a.id = t.agente_id AND a.organization_id = s.organization_id AND a.activo IS TRUE
+        WHERE s.id = NEW.pricing_solicitud_id AND s.oportunidad_id = NEW.oportunidad_id
+          AND s.organization_id = NEW.organization_id AND NEW.organization_id = public.org_scope()
+          AND s.estado = 'respondida' AND s.deleted_at IS NULL
+          AND (s.recotizada_at IS NULL OR NEW.created_at >= s.recotizada_at)
+          AND (s.solicitante_id = auth.uid() OR s.created_by = auth.uid() OR public._crm_es_pricing(NEW.organization_id))
+          AND o.deleted_at IS NULL AND o.cliente_id IS NULL
+          AND (s.tarifa_tarifario_id = t.id OR t.solicitud_pricing_id = s.id)
+          AND t.estado = 'vigente' AND t.estado_aprobacion = 'vigente'
+          AND (t.vigente_desde IS NULL OR t.vigente_desde <= greatest(public.fecha_negocio_mx(), s.fecha_tentativa_carga))
+          AND (t.vigente_hasta IS NULL OR t.vigente_hasta >= greatest(public.fecha_negocio_mx(), s.fecha_tentativa_carga))
+        FOR SHARE OF s, t, a, e;
+      IF NOT FOUND THEN RAISE EXCEPTION 'LC_COT_PRICING_ORIGEN_INVALIDO' USING ERRCODE='22023'; END IF;
+      RETURN NEW;
     END IF;
     IF NEW.es_prospecto IS DISTINCT FROM false OR NEW.cliente_id IS NULL
       OR NEW.oportunidad_id IS NULL OR NEW.tarifa_id IS NULL
@@ -29175,6 +29420,33 @@ BEGIN
       NEW.sustituye_a, NEW.id USING ERRCODE = 'P0001';
   END IF;
   RETURN NEW;
+END;
+$$;
+CREATE FUNCTION public.guardar_umbrales_reconciliacion(p_org uuid, p_alerta numeric, p_critica numeric) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  v_usuario uuid := auth.uid();
+BEGIN
+  IF v_usuario IS NULL OR p_org IS NULL OR p_org IS DISTINCT FROM public.org_scope()
+     OR NOT (public.has_role(v_usuario, 'super_admin') OR
+             (public.has_role(v_usuario, 'admin') AND public.is_org_admin(v_usuario, p_org))) THEN
+    RAISE EXCEPTION 'Se requiere administración de la organización activa' USING ERRCODE = '42501';
+  END IF;
+  IF p_alerta IS NULL OR p_critica IS NULL OR p_alerta < 0 OR p_critica <= p_alerta
+     OR p_critica IN ('NaN'::numeric, 'Infinity'::numeric)
+     OR p_alerta IN ('NaN'::numeric, 'Infinity'::numeric) THEN
+    RAISE EXCEPTION 'El umbral crítico debe superar el umbral de alerta y ambos deben ser finitos' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.configuracion (organization_id, categoria, clave, valor)
+    VALUES (p_org, 'operaciones', 'reconciliacion_varianza_alerta_pct', to_jsonb(p_alerta)),
+           (p_org, 'operaciones', 'reconciliacion_varianza_critica_pct', to_jsonb(p_critica))
+    ON CONFLICT (organization_id, categoria, clave) DO UPDATE SET valor = EXCLUDED.valor;
+  INSERT INTO public.bitacora_actividad (organization_id,usuario_id,usuario_email,modulo,accion,detalles)
+    VALUES (p_org,v_usuario,coalesce(auth.jwt()->>'email',''),'configuracion','editar_configuracion',
+      jsonb_build_object('claves',ARRAY['operaciones.reconciliacion_varianza_alerta_pct','operaciones.reconciliacion_varianza_critica_pct'],
+                         'alerta_pct',p_alerta,'critica_pct',p_critica));
 END;
 $$;
 CREATE FUNCTION public.handle_first_user_role() RETURNS trigger
@@ -33370,6 +33642,49 @@ BEGIN
   RETURN v_datos || jsonb_build_object('fingerprint', encode(sha256(convert_to(v_datos::text,'UTF8')),'hex'));
 END;
 $$;
+CREATE FUNCTION public.pricing_vinculo_cliente_disponible() RETURNS boolean
+    LANGUAGE plpgsql STABLE
+    SET search_path TO 'public', 'pg_temp'
+    AS $_$
+DECLARE
+  writer regprocedure := to_regprocedure('public.crm_vincular_cotizacion_cliente_pricing(uuid,uuid,uuid,uuid)');
+  source text;
+  v_catalog jsonb;
+  v_helpers jsonb;
+  v_policies jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR writer IS NULL OR NOT has_function_privilege(current_user, writer, 'EXECUTE') THEN
+    RETURN false;
+  END IF;
+  -- Use the pins of the installed writer, including reviewed forward updates.
+  SELECT prosrc INTO source FROM pg_catalog.pg_proc WHERE oid = writer;
+  v_policies := nullif(split_part(source, '$policies$', 2), '')::jsonb;
+  v_helpers := nullif(split_part(source, '$helpers$', 2), '')::jsonb;
+  IF v_policies IS NULL OR v_helpers IS NULL THEN RETURN false; END IF;
+  SELECT jsonb_agg(to_jsonb(p) ORDER BY tablename,policyname) INTO v_catalog
+    FROM pg_catalog.pg_policies p WHERE schemaname='public'
+    AND tablename IN ('clientes','costeo_agentes','costeo_tarifas','cotizaciones','crm_etapas_pipeline','crm_oportunidades','crm_solicitudes_pricing','organization_members');
+  IF v_catalog IS DISTINCT FROM v_policies THEN
+    RETURN false;
+  END IF;
+  SELECT jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,
+    'source_md5',md5(p.prosrc),'config',p.proconfig,'security_definer',p.prosecdef,
+    'volatility',p.provolatile) ORDER BY p.oid::regprocedure::text) INTO v_catalog
+    FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.proname IN ('_crm_es_pricing','current_agente_id','current_agente_org','current_user_client_ids','current_user_org_id','default_user_org_id','es_admin_catalogo','get_user_org_ids','has_role','is_org_admin','is_org_member','org_scope','puede_escribir_cotizaciones','rls_tenant_scope_ok','roles_jerarquia');
+  IF v_catalog IS DISTINCT FROM v_helpers THEN
+    RETURN false;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname IN ('clientes','costeo_agentes','costeo_tarifas','cotizaciones','crm_etapas_pipeline','crm_oportunidades','crm_solicitudes_pricing','organization_members')
+      AND (NOT c.relrowsecurity OR NOT has_table_privilege('authenticated',c.oid,'SELECT')))
+     OR NOT has_table_privilege('authenticated','public.cotizaciones','UPDATE')
+     OR NOT has_table_privilege('authenticated','public.crm_oportunidades','UPDATE') THEN
+    RETURN false;
+  END IF;
+  RETURN true;
+END;
+$_$;
 CREATE FUNCTION public.profit_por_cliente(_fecha_desde date DEFAULT NULL::date, _fecha_hasta date DEFAULT NULL::date, _modo text DEFAULT NULL::text, _cliente_id uuid DEFAULT NULL::uuid) RETURNS TABLE(cliente_id uuid, cliente_nombre text, total_embarques bigint, venta_usd numeric, costo_usd numeric, venta_mxn numeric, costo_mxn numeric, embarques_sin_tc bigint)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -35089,16 +35404,16 @@ BEGIN
   END IF;
 END;
 $$;
-CREATE FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid) RETURNS void
+CREATE FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid, p_request_id uuid, p_coordinador_previo uuid DEFAULT NULL::uuid) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
     AS $$
-DECLARE v_org uuid; v_scope uuid := public.org_scope(); v_folio text;
+DECLARE v_org uuid; v_scope uuid := public.org_scope(); v_folio text; v_actual uuid; v_cached jsonb; v_payload jsonb;
 BEGIN
   IF auth.uid() IS NULL OR v_scope IS NULL OR NOT public._puede_asignar_coordinador(v_scope) THEN
     RAISE EXCEPTION 'LC_SIN_PERMISO: sólo gerente de operaciones o administración de la empresa activa' USING ERRCODE = '42501';
   END IF;
-  SELECT h.organization_id, c.folio INTO v_org, v_folio FROM public.cotizacion_handovers h
+  SELECT h.organization_id, c.folio, h.coordinador_id INTO v_org, v_folio, v_actual FROM public.cotizacion_handovers h
     JOIN public.cotizaciones c ON c.id = h.cotizacion_id AND c.organization_id = h.organization_id
     WHERE h.cotizacion_id = p_cotizacion_id AND h.organization_id = v_scope FOR UPDATE OF h, c;
   IF v_org IS NULL THEN RAISE EXCEPTION 'LC_HANDOVER_NO_EXISTE: la cotización no tiene handover' USING ERRCODE = 'P0001'; END IF;
@@ -35109,6 +35424,23 @@ BEGIN
       WHERE organization_id = v_org AND user_id = p_coordinador_id AND role IN ('coordinador_logistico','gerente_operaciones')) THEN
     RAISE EXCEPTION 'LC_COORDINADOR_INVALIDO: el usuario no pertenece a Operaciones' USING ERRCODE = 'P0001';
   END IF;
+  IF p_request_id IS NULL THEN
+    RAISE EXCEPTION 'LC_SOLICITUD_REQUERIDA: falta la referencia de la operación' USING ERRCODE = '22023';
+  END IF;
+  v_payload := jsonb_build_object('organizacion', v_org, 'cotizacion', p_cotizacion_id,
+    'anterior', p_coordinador_previo, 'nuevo', p_coordinador_id);
+  v_cached := public.idempotency_claim(p_request_id, 'reasignar_coordinador_handover');
+  IF v_cached IS NOT NULL THEN
+    IF v_cached IS DISTINCT FROM v_payload THEN
+      RAISE EXCEPTION 'LC_SOLICITUD_DISTINTA: la referencia ya corresponde a otra reasignación' USING ERRCODE = '22023';
+    END IF;
+    RETURN;
+  END IF;
+  IF v_actual IS DISTINCT FROM p_coordinador_previo THEN
+    RAISE EXCEPTION 'LC_HANDOVER_CAMBIO: otro usuario actualizó el coordinador. Revisa la asignación actual.' USING ERRCODE = '40001';
+  END IF;
+  PERFORM public.idempotency_store(p_request_id, v_payload);
+  IF v_actual IS NOT DISTINCT FROM p_coordinador_id THEN RETURN; END IF;
   UPDATE public.cotizacion_handovers SET coordinador_id = p_coordinador_id WHERE cotizacion_id = p_cotizacion_id AND organization_id = v_org;
   INSERT INTO notificaciones_internas (organization_id, usuario_id, tipo, titulo, mensaje, enlace, entidad_tipo, entidad_id)
   VALUES (v_org, p_coordinador_id, 'handover', 'Handover ' || COALESCE(v_folio, '') || ' asignado a ti',
@@ -43873,6 +44205,7 @@ CREATE TABLE public.conceptos_costo (
     autorizada_por uuid,
     autorizada_at timestamp with time zone,
     motivo_rechazo text,
+    demora_calculo_superado boolean DEFAULT false NOT NULL,
     CONSTRAINT conceptos_costo_autorizacion_estado_chk CHECK ((autorizacion_estado = ANY (ARRAY['no_aplica'::text, 'pendiente'::text, 'autorizada'::text, 'rechazada'::text]))),
     CONSTRAINT conceptos_costo_monto_signo CHECK (((monto >= (0)::numeric) OR (origen = 'ajuste_factura_proveedor'::text))),
     CONSTRAINT conceptos_costo_origen_check CHECK ((origen = ANY (ARRAY['manual'::text, 'demoras_auto'::text, 'cotizacion'::text, 'costeo_tarifa'::text, 'ajuste_factura_proveedor'::text]))),
@@ -43936,6 +44269,7 @@ CREATE TABLE public.conceptos_venta (
     autorizada_por uuid,
     autorizada_at timestamp with time zone,
     motivo_rechazo text,
+    demora_calculo_superado boolean DEFAULT false NOT NULL,
     CONSTRAINT conceptos_venta_autorizacion_estado_chk CHECK ((autorizacion_estado = ANY (ARRAY['no_aplica'::text, 'pendiente'::text, 'autorizada'::text, 'rechazada'::text]))),
     CONSTRAINT conceptos_venta_cantidad_pos CHECK ((cantidad >= (1)::numeric)),
     CONSTRAINT conceptos_venta_estado_facturacion_check CHECK ((estado_facturacion = ANY (ARRAY['pendiente'::text, 'en_proforma'::text, 'facturado'::text]))),
@@ -44668,94 +45002,6 @@ CREATE TABLE public.crm_scoring_reglas (
     CONSTRAINT crm_scoring_reglas_fuente_check CHECK ((fuente = ANY (ARRAY['propiedad'::text, 'monto_usd'::text, 'etapa'::text, 'contacto_ligado'::text, 'pricing_respondida'::text]))),
     CONSTRAINT crm_scoring_reglas_objeto_check CHECK ((objeto = ANY (ARRAY['empresa'::text, 'oportunidad'::text]))),
     CONSTRAINT crm_scoring_reglas_puntos_check CHECK (((puntos >= 0) AND (puntos <= 100)))
-);
-CREATE TABLE public.crm_solicitudes_pricing (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    organization_id uuid NOT NULL,
-    oportunidad_id uuid NOT NULL,
-    folio text NOT NULL,
-    solicitante_id uuid NOT NULL,
-    fecha date DEFAULT ((now() AT TIME ZONE 'America/Mexico_City'::text))::date NOT NULL,
-    cliente text,
-    servicio text,
-    imo boolean,
-    commodity text,
-    container_size text,
-    tipo_carga text,
-    cantidad integer,
-    estibable boolean,
-    peso text,
-    dimensiones text,
-    incoterm text,
-    pol text,
-    pod text,
-    origen text,
-    destino text,
-    fecha_tentativa_carga date,
-    delivery text,
-    notas text,
-    complejidad text DEFAULT 'media'::text NOT NULL,
-    estado text DEFAULT 'borrador'::text NOT NULL,
-    enviada_at timestamp with time zone,
-    vence_at timestamp with time zone,
-    respondida_at timestamp with time zone,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    unidad_medida text,
-    tarifa_tarifario_id uuid,
-    tipo_operacion text,
-    sector_economico text,
-    tipo_solicitud text,
-    complejidad_motivo text,
-    plazo_motivo text,
-    submodalidad text,
-    volumen_cbm numeric(12,3),
-    imo_clase text,
-    imo_un text,
-    modalidad_negocio text,
-    baterias_litio boolean,
-    known_shipper boolean,
-    tipo_aeronave text,
-    origen_cp text,
-    destino_cp text,
-    paradas text[],
-    cruce_fronterizo boolean,
-    in_bond boolean,
-    tipo_unidad text,
-    tarimas integer,
-    arrastre_puerto text,
-    retorno_vacio boolean,
-    sobrepeso boolean,
-    asignada_a uuid,
-    pausada_at timestamp with time zone,
-    info_motivo text,
-    motivo_sin_opcion text,
-    aviso_80_at timestamp with time zone,
-    aviso_vencida_at timestamp with time zone,
-    version integer DEFAULT 1 NOT NULL,
-    recotizada_at timestamp with time zone,
-    motivo_perdida_id uuid,
-    perdida_nota text,
-    perdida_at timestamp with time zone,
-    perdida_por uuid,
-    CONSTRAINT crm_sol_pricing_terrestre_campos CHECK (((servicio = 'Terrestre'::text) OR ((origen_cp IS NULL) AND (destino_cp IS NULL) AND (paradas IS NULL) AND (cruce_fronterizo IS NULL) AND (in_bond IS NULL) AND (tipo_unidad IS NULL) AND (tarimas IS NULL) AND (arrastre_puerto IS NULL) AND (retorno_vacio IS NULL) AND (sobrepeso IS NULL)))),
-    CONSTRAINT crm_sol_pricing_terrestre_valores CHECK ((((origen_cp IS NULL) OR (origen_cp ~ '^[0-9]{5}$'::text)) AND ((destino_cp IS NULL) OR (destino_cp ~ '^[0-9]{5}$'::text)) AND ((paradas IS NULL) OR ((cardinality(paradas) >= 1) AND (cardinality(paradas) <= 5))) AND ((in_bond IS NULL) OR (cruce_fronterizo IS TRUE)) AND ((tarimas IS NULL) OR ((tarimas >= 1) AND (tarimas <= 60))) AND ((tipo_unidad IS NULL) OR (char_length(tipo_unidad) <= 60)) AND ((arrastre_puerto IS NULL) OR (char_length(arrastre_puerto) <= 200)))),
-    CONSTRAINT crm_solicitudes_pricing_cantidad_check CHECK (((cantidad IS NULL) OR (cantidad > 0))),
-    CONSTRAINT crm_solicitudes_pricing_complejidad_check CHECK ((complejidad = ANY (ARRAY['baja'::text, 'media'::text, 'alta'::text]))),
-    CONSTRAINT crm_solicitudes_pricing_estado_check CHECK ((estado = ANY (ARRAY['borrador'::text, 'enviada'::text, 'asignada'::text, 'en_proceso'::text, 'info_requerida'::text, 'respondida'::text, 'sin_opcion'::text, 'cancelada'::text]))),
-    CONSTRAINT crm_solicitudes_pricing_imo_clase_check CHECK (((imo_clase IS NULL) OR (imo_clase = ANY (ARRAY['1'::text, '2'::text, '3'::text, '4'::text, '5'::text, '6'::text, '7'::text, '8'::text, '9'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_imo_un_check CHECK (((imo_un IS NULL) OR (imo_un ~ '^[0-9]{4}$'::text))),
-    CONSTRAINT crm_solicitudes_pricing_incoterm_check CHECK ((incoterm = ANY (ARRAY['EXW'::text, 'FAS'::text, 'FCA'::text, 'FOB'::text, 'CFR'::text, 'CIF'::text, 'CPT'::text, 'CIP'::text, 'DAP'::text, 'DDP'::text, 'DPU'::text]))),
-    CONSTRAINT crm_solicitudes_pricing_modalidad_negocio_check CHECK (((modalidad_negocio IS NULL) OR (modalidad_negocio = ANY (ARRAY['Spot'::text, 'Contrato'::text, 'Licitación'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_servicio_check CHECK ((servicio = ANY (ARRAY['Marítimo'::text, 'Terrestre'::text, 'Aéreo'::text]))),
-    CONSTRAINT crm_solicitudes_pricing_submodalidad_chk CHECK (((submodalidad IS NULL) OR ((servicio = 'Marítimo'::text) AND (submodalidad = ANY (ARRAY['FCL'::text, 'LCL'::text]))) OR ((servicio = 'Terrestre'::text) AND (submodalidad = ANY (ARRAY['FTL'::text, 'LTL'::text, 'Arrastre'::text]))))),
-    CONSTRAINT crm_solicitudes_pricing_tipo_aeronave_check CHECK (((tipo_aeronave IS NULL) OR (tipo_aeronave = ANY (ARRAY['PAX'::text, 'CAO'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_tipo_operacion_chk CHECK (((tipo_operacion IS NULL) OR (tipo_operacion = ANY (ARRAY['Importación'::text, 'Exportación'::text, 'Nacional'::text, 'Cross Trade'::text, 'Intra USA'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_tipo_solicitud_chk CHECK (((tipo_solicitud IS NULL) OR (tipo_solicitud = ANY (ARRAY['nuevas_tarifas'::text, 'nueva_ruta'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_unidad_medida_check CHECK (((unidad_medida IS NULL) OR (unidad_medida = ANY (ARRAY['kg'::text, 'lb'::text, 't'::text, 'g'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_volumen_cbm_check CHECK (((volumen_cbm IS NULL) OR (volumen_cbm > (0)::numeric)))
 );
 CREATE TABLE public.crm_tableros (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -46874,6 +47120,8 @@ CREATE TRIGGER cxc_version_facturas AFTER INSERT OR DELETE OR UPDATE ON public.f
 CREATE TRIGGER cxc_version_nc AFTER INSERT OR DELETE OR UPDATE ON public.factura_notas_credito FOR EACH ROW EXECUTE FUNCTION public._cxc_capturar_version();
 CREATE TRIGGER cxc_version_pagos AFTER INSERT OR DELETE OR UPDATE ON public.pagos_factura FOR EACH ROW EXECUTE FUNCTION public._cxc_capturar_version();
 CREATE TRIGGER cxc_version_refacturaciones AFTER INSERT OR DELETE OR UPDATE ON public.refacturaciones FOR EACH ROW EXECUTE FUNCTION public._cxc_capturar_version();
+CREATE TRIGGER demora_generacion_costo BEFORE INSERT OR UPDATE OF demora_calculo_superado ON public.conceptos_costo FOR EACH ROW EXECUTE FUNCTION public._demora_guardar_generacion();
+CREATE TRIGGER demora_generacion_venta BEFORE INSERT OR UPDATE OF demora_calculo_superado ON public.conceptos_venta FOR EACH ROW EXECUTE FUNCTION public._demora_guardar_generacion();
 CREATE TRIGGER embarques_set_fechas_originales BEFORE INSERT ON public.embarques FOR EACH ROW EXECUTE FUNCTION public.set_embarque_fechas_originales();
 CREATE TRIGGER notificar_cotizacion_enviada AFTER UPDATE OF estado ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.trg_notificar_cotizacion_enviada();
 CREATE TRIGGER pagos_proveedor_requiere_aprobacion BEFORE INSERT ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public.tg_pagos_proveedor_requiere_aprobacion();
@@ -48967,6 +49215,7 @@ GRANT ALL ON FUNCTION public._dashboard_summary_calc() TO service_role;
 REVOKE ALL ON FUNCTION public._demora_autorizacion_guard() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._demora_autorizacion_guard() TO authenticated;
 GRANT ALL ON FUNCTION public._demora_autorizacion_guard() TO service_role;
+REVOKE ALL ON FUNCTION public._demora_guardar_generacion() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._docs_requeridos_por_estado(p_modo text, p_estado text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._docs_requeridos_por_estado(p_modo text, p_estado text) TO authenticated;
 GRANT ALL ON FUNCTION public._docs_requeridos_por_estado(p_modo text, p_estado text) TO service_role;
@@ -49359,9 +49608,9 @@ GRANT ALL ON FUNCTION public.auditoria_pfc_huerfanos() TO service_role;
 REVOKE ALL ON FUNCTION public.autorizar_cotizacion(p_id uuid, p_motivo text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.autorizar_cotizacion(p_id uuid, p_motivo text) TO authenticated;
 GRANT ALL ON FUNCTION public.autorizar_cotizacion(p_id uuid, p_motivo text) TO service_role;
-REVOKE ALL ON FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_motivo text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_motivo text) TO authenticated;
-GRANT ALL ON FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_motivo text) TO service_role;
+REVOKE ALL ON FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_monto_revisado numeric, p_moneda_revisada text, p_revision timestamp with time zone, p_motivo text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_monto_revisado numeric, p_moneda_revisada text, p_revision timestamp with time zone, p_motivo text) TO authenticated;
+GRANT ALL ON FUNCTION public.autorizar_demora(p_concepto_id uuid, p_tipo text, p_decision text, p_monto_revisado numeric, p_moneda_revisada text, p_revision timestamp with time zone, p_motivo text) TO service_role;
 REVOKE ALL ON FUNCTION public.avanzar_estado_embarque(p_embarque_id uuid, p_nuevo_estado text, p_usuario_email text, p_tipo_evento text, p_descripcion_evento text, p_request_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.avanzar_estado_embarque(p_embarque_id uuid, p_nuevo_estado text, p_usuario_email text, p_tipo_evento text, p_descripcion_evento text, p_request_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.avanzar_estado_embarque(p_embarque_id uuid, p_nuevo_estado text, p_usuario_email text, p_tipo_evento text, p_descripcion_evento text, p_request_id uuid) TO service_role;
@@ -49855,6 +50104,8 @@ GRANT ALL ON FUNCTION public.eerr_resumen_anual(p_year integer, p_fuente text) T
 REVOKE ALL ON FUNCTION public.ejecutar_pago_programado(p_factura_id uuid, p_cuenta_bancaria_id uuid, p_fecha date, p_monto numeric, p_metodo_pago text, p_referencia text, p_request_id uuid, p_tipo_cambio numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.ejecutar_pago_programado(p_factura_id uuid, p_cuenta_bancaria_id uuid, p_fecha date, p_monto numeric, p_metodo_pago text, p_referencia text, p_request_id uuid, p_tipo_cambio numeric) TO authenticated;
 GRANT ALL ON FUNCTION public.ejecutar_pago_programado(p_factura_id uuid, p_cuenta_bancaria_id uuid, p_fecha date, p_monto numeric, p_metodo_pago text, p_referencia text, p_request_id uuid, p_tipo_cambio numeric) TO service_role;
+REVOKE ALL ON FUNCTION public.ejecutar_pago_programado_revisado(p_factura_id uuid, p_cuenta_bancaria_id uuid, p_fecha date, p_monto numeric, p_metodo_pago text, p_referencia text, p_request_id uuid, p_tipo_cambio numeric, p_moneda_esperada text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ejecutar_pago_programado_revisado(p_factura_id uuid, p_cuenta_bancaria_id uuid, p_fecha date, p_monto numeric, p_metodo_pago text, p_referencia text, p_request_id uuid, p_tipo_cambio numeric, p_moneda_esperada text) TO authenticated;
 REVOKE ALL ON FUNCTION public.eliminar_embarque_completo(p_embarque_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.eliminar_embarque_completo(p_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.eliminar_embarque_completo(p_embarque_id uuid) TO service_role;
@@ -49943,6 +50194,10 @@ GRANT ALL ON FUNCTION public.es_admin_catalogo(_uid uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.es_escritor_financiero(_uid uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.es_escritor_financiero(_uid uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.es_escritor_financiero(_uid uuid) TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.crm_solicitudes_pricing TO authenticated;
+GRANT ALL ON TABLE public.crm_solicitudes_pricing TO service_role;
+REVOKE ALL ON FUNCTION public.estado_bandeja_pricing(public.crm_solicitudes_pricing) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.estado_bandeja_pricing(public.crm_solicitudes_pricing) TO authenticated;
 REVOKE ALL ON FUNCTION public.estado_cuenta_agregados(p_cliente_ids uuid[], p_desde date, p_hasta date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.estado_cuenta_agregados(p_cliente_ids uuid[], p_desde date, p_hasta date) TO authenticated;
 GRANT ALL ON FUNCTION public.estado_cuenta_agregados(p_cliente_ids uuid[], p_desde date, p_hasta date) TO service_role;
@@ -50099,6 +50354,8 @@ GRANT ALL ON FUNCTION public.guard_proveedor_factura_total() TO authenticated;
 GRANT ALL ON FUNCTION public.guard_proveedor_factura_total() TO service_role;
 GRANT ALL ON FUNCTION public.guard_sustitucion_ciclo() TO authenticated;
 GRANT ALL ON FUNCTION public.guard_sustitucion_ciclo() TO service_role;
+REVOKE ALL ON FUNCTION public.guardar_umbrales_reconciliacion(p_org uuid, p_alerta numeric, p_critica numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.guardar_umbrales_reconciliacion(p_org uuid, p_alerta numeric, p_critica numeric) TO authenticated;
 REVOKE ALL ON FUNCTION public.handle_first_user_role() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.handle_first_user_role() TO authenticated;
 GRANT ALL ON FUNCTION public.handle_first_user_role() TO service_role;
@@ -50317,6 +50574,8 @@ GRANT ALL ON FUNCTION public.prevalidar_emision_isr_factura(p_factura_id uuid) T
 REVOKE ALL ON FUNCTION public.previsualizar_corte_cxc(p_org uuid, p_fecha date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.previsualizar_corte_cxc(p_org uuid, p_fecha date) TO authenticated;
 GRANT ALL ON FUNCTION public.previsualizar_corte_cxc(p_org uuid, p_fecha date) TO service_role;
+REVOKE ALL ON FUNCTION public.pricing_vinculo_cliente_disponible() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.pricing_vinculo_cliente_disponible() TO authenticated;
 REVOKE ALL ON FUNCTION public.profit_por_cliente(_fecha_desde date, _fecha_hasta date, _modo text, _cliente_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.profit_por_cliente(_fecha_desde date, _fecha_hasta date, _modo text, _cliente_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.profit_por_cliente(_fecha_desde date, _fecha_hasta date, _modo text, _cliente_id uuid) TO service_role;
@@ -50392,9 +50651,9 @@ GRANT ALL ON FUNCTION public.reactivar_cotizacion_rpc(p_id uuid) TO service_role
 REVOKE ALL ON FUNCTION public.reactivar_factura_entrante(p_documento_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.reactivar_factura_entrante(p_documento_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.reactivar_factura_entrante(p_documento_id uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid) TO authenticated;
-GRANT ALL ON FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid, p_request_id uuid, p_coordinador_previo uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid, p_request_id uuid, p_coordinador_previo uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.reasignar_coordinador_handover(p_cotizacion_id uuid, p_coordinador_id uuid, p_request_id uuid, p_coordinador_previo uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.reasignar_pago_factura(p_pago_id uuid, p_factura_destino_id uuid, p_caso_id uuid, p_ordenante_nombre text, p_ordenante_rfc text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.reasignar_pago_factura(p_pago_id uuid, p_factura_destino_id uuid, p_caso_id uuid, p_ordenante_nombre text, p_ordenante_rfc text) TO authenticated;
 GRANT ALL ON FUNCTION public.reasignar_pago_factura(p_pago_id uuid, p_factura_destino_id uuid, p_caso_id uuid, p_ordenante_nombre text, p_ordenante_rfc text) TO service_role;
@@ -50998,8 +51257,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.crm_scoring_cortes TO authenti
 GRANT ALL ON TABLE public.crm_scoring_cortes TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.crm_scoring_reglas TO authenticated;
 GRANT ALL ON TABLE public.crm_scoring_reglas TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.crm_solicitudes_pricing TO authenticated;
-GRANT ALL ON TABLE public.crm_solicitudes_pricing TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.crm_tableros TO authenticated;
 GRANT ALL ON TABLE public.crm_tableros TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.crm_valores TO authenticated;

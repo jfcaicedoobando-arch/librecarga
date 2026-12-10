@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -35,6 +36,40 @@ function FechaEntregaEstado({ historial, fecha }: { historial: ReturnType<typeof
   return <p>{fecha ? formatDate(fecha) : "Pendiente de confirmar"}</p>;
 }
 
+type DocumentosQuery = ReturnType<typeof useEmbarqueDocumentosDetalle>;
+function documentosConArchivo(documentos: DocumentosQuery) {
+  return (documentos.data ?? []).filter((doc) => doc.archivo);
+}
+
+function solicitudCompleta(fecha: string, motivoValido: boolean, documento: string, documentos: DocumentosQuery) {
+  return Boolean(fecha) && motivoValido && documentos.isSuccess && documentosConArchivo(documentos).some((doc) => doc.id === documento);
+}
+
+function EvidenciaEntrega({ fieldId, embarqueId, documentos, documento, setDocumento }: {
+  fieldId: string; embarqueId: string; documentos: DocumentosQuery; documento: string; setDocumento: (id: string) => void;
+}) {
+  const elegibles = documentosConArchivo(documentos);
+  return <>
+    <Label htmlFor={`${fieldId}-doc`}>Evidencia de entrega</Label>
+    <select id={`${fieldId}-doc`} className="block w-full rounded-md border bg-background p-2" disabled={!documentos.isSuccess || elegibles.length === 0} value={documento} onChange={(event) => setDocumento(event.target.value)} required>
+      <option value="">Selecciona un documento adjunto</option>
+      {elegibles.map((doc) => <option key={doc.id} value={doc.id}>{doc.nombre}</option>)}
+    </select>
+    {documentos.isPending && <p role="status">Consultando documentos…</p>}
+    {documentos.isSuccess && elegibles.length === 0 && <p className="text-body-sm">
+      No hay documentos con archivo para usar como evidencia.{" "}
+      <a className="text-primary underline" href={`/embarques/${embarqueId}?tab=documentos`} target="_blank" rel="noopener noreferrer">
+        Adjuntar evidencia en Documentos (abre otra pestaña)
+      </a>{" "}
+      <Button type="button" size="sm" variant="outline" disabled={documentos.isFetching} onClick={() => void documentos.refetch()}>
+        Actualizar documentos
+      </Button>
+    </p>}
+    {documentos.isError && <ErrorStateInline title="No se pudieron consultar los documentos"
+      message="Reintenta para seleccionar la evidencia." onRetry={() => void documentos.refetch()} />}
+  </>;
+}
+
 export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; llegada: string | null }) {
   const fieldId = useId();
   const hoy = useDiaNegocio();
@@ -44,16 +79,17 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
   const [motivo, setMotivo] = useState("");
   const [documento, setDocumento] = useState("");
   const [solicitando, setSolicitando] = useState(false);
+  const [descartando, setDescartando] = useState(false);
   const documentos = useEmbarqueDocumentosDetalle(embarqueId, solicitando);
   const filas = historial.data ?? [];
   const actual = filas.filter((fila) => fila.estado === "aprobada")
     .sort((a, b) => (b.resuelto_en ?? "").localeCompare(a.resuelto_en ?? ""))[0];
   const pendiente = filas.find((fila) => fila.estado === "pendiente");
-  const puedePedir = role === "coordinador_logistico" && !pendiente && !historial.isPending;
-  const puedeResolver = role === "gerente_operaciones" && pendiente;
+  const puedePedir = role === "coordinador_logistico" && !pendiente && historial.isSuccess;
+  const puedeResolver = role === "gerente_operaciones" && historial.isSuccess && pendiente;
   const motivoValido = motivo.trim().length >= 10;
-  const solicitudLista = [fecha, documento, motivoValido].every(Boolean);
-  const limpiar = () => { setMotivo(""); setDocumento(""); setFecha(""); setSolicitando(false); };
+  const solicitudLista = solicitudCompleta(fecha, motivoValido, documento, documentos);
+  const limpiar = () => { setMotivo(""); setDocumento(""); setFecha(""); setSolicitando(false); setDescartando(false); };
 
   return (
     <Card>
@@ -66,29 +102,26 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
         {solicitando && puedePedir && (
           <form noValidate className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
+            if (!solicitudLista || mutation.isPending) return;
             mutation.mutate({ fecha, motivo: motivo.trim(), documento }, { onSuccess: limpiar });
           }}>
             <Label htmlFor={`${fieldId}-fecha`}>Fecha propuesta</Label>
             <DatePickerMx id={`${fieldId}-fecha`} value={fecha} onChange={setFecha} min={llegada ?? undefined} max={hoy} />
-            <Label htmlFor={`${fieldId}-doc`}>Evidencia de entrega</Label>
-            <select id={`${fieldId}-doc`} className="block w-full rounded-md border bg-background p-2" value={documento} onChange={(event) => setDocumento(event.target.value)} required>
-              <option value="">Selecciona un documento adjunto</option>
-              {(documentos.data ?? []).filter((doc) => doc.archivo).map((doc) => <option key={doc.id} value={doc.id}>{doc.nombre}</option>)}
-            </select>
-            {documentos.isError && <ErrorStateInline title="No se pudieron consultar los documentos"
-              message="Reintenta para seleccionar la evidencia." onRetry={() => void documentos.refetch()} />}
+            <EvidenciaEntrega fieldId={fieldId} embarqueId={embarqueId} documentos={documentos} documento={documento} setDocumento={setDocumento} />
             <Label htmlFor={`${fieldId}-motivo`}>Motivo de la solicitud</Label>
-            <Textarea id={`${fieldId}-motivo`} value={motivo} onChange={(event) => setMotivo(event.target.value)} minLength={10} maxLength={1000} required />
+            <Textarea id={`${fieldId}-motivo`} value={motivo} onChange={(event) => setMotivo(event.target.value)} aria-describedby={fieldId + "-ayuda"} minLength={10} maxLength={1000} required />
+            <p id={fieldId + "-ayuda"} className="text-body-sm text-muted-foreground">Escribe al menos 10 caracteres.</p>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={mutation.isPending || !solicitudLista}>Enviar solicitud</Button>
-              <Button type="button" variant="outline" onClick={limpiar}>Cancelar</Button>
+              <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => (fecha || motivo || documento) ? setDescartando(true) : limpiar()}>Cancelar</Button>
             </div>
           </form>
         )}
         {puedeResolver && (
           <div className="space-y-3">
             <Label htmlFor={`${fieldId}-motivo`}>Motivo de la resolución</Label>
-            <Textarea id={`${fieldId}-motivo`} value={motivo} onChange={(event) => setMotivo(event.target.value)} maxLength={1000} />
+            <Textarea id={`${fieldId}-motivo`} value={motivo} onChange={(event) => setMotivo(event.target.value)} minLength={10} maxLength={1000} aria-describedby={fieldId + "-ayuda"} required />
+            <p id={fieldId + "-ayuda"} className="text-body-sm text-muted-foreground">Escribe al menos 10 caracteres para resolver la corrección.</p>
             <div className="flex flex-wrap gap-2">
               {[true, false].map((aprobar) => (
                 <Button key={String(aprobar)} variant={aprobar ? "default" : "outline"} disabled={!motivoValido || mutation.isPending}
@@ -99,6 +132,9 @@ export function FechaEntregaCard({ embarqueId, llegada }: { embarqueId: string; 
             </div>
           </div>
         )}
+        <ConfirmActionDialog open={descartando} onOpenChange={setDescartando} title="¿Descartar la solicitud de corrección?"
+          description="Se perderán los datos que capturaste." confirmLabel="Descartar solicitud" cancelLabel="Seguir editando"
+          onConfirm={limpiar} />
       </CardContent>
     </Card>
   );

@@ -1,3 +1,4 @@
+import { VinculoClientePricingNoDisponible } from "@/features/cotizacion/services/wizard/disponibilidadVinculoPricing";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { UseFormReturn } from "react-hook-form";
@@ -70,5 +71,8 @@ export function usePrefillContextoPricing({ form, tarifaId, oportunidadId, solic
     setEstado("aplicado");
     if (!solicitud) notifySuccess(undefined, { title: "Tarifa aplicada. Revisa Incoterm y cantidad: el enlace no identifica una solicitud." });
   }, [activo, clave, form, isDirty, query.isPending, query.isFetching, scope, query.isError, query.error, query.data, solicitudId, organizationId]);
-  return { estado: activo ? estado : "inactivo", isLoading: activo && (query.isPending || query.isFetching) && terminado.current !== clave };
+  const bloqueoCliente = activo && estado === "error" && query.error instanceof VinculoClientePricingNoDisponible
+    ? { mensaje: query.error.message, comprobar: () => { terminado.current = null; void query.refetch(); } }
+    : null;
+  return { bloqueoCliente, estado: activo ? estado : "inactivo", isLoading: activo && (query.isPending || query.isFetching) && terminado.current !== clave };
 }

@@ -22,7 +22,11 @@ export function useAsignacionCoordinador(
       notifySuccess(undefined, { title: "Coordinador actualizado" });
       onGuardado();
     },
-    onError: (error) => notifyError(undefined, { title: "No se pudo cambiar el coordinador", error }),
+    onError: (error) => {
+      const conflicto = (error as { code?: string }).code === "40001";
+      if (conflicto) onGuardado();
+      notifyError(undefined, { title: conflicto ? "El coordinador cambió. Revisa la asignación actual." : "No se pudo cambiar el coordinador", error });
+    },
   });
   return { opciones, mutation };
 }

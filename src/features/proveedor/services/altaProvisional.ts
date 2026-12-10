@@ -1,9 +1,10 @@
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 /**
  * Alta provisional de agentes (desde Nueva tarifa) y aprobación por Contabilidad.
  * Ambas operaciones viven en RPCs atómicas con candado de org y rol.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrap, run, unwrapOr } from "@/lib/supabase/response";
+import { unwrap, run } from "@/lib/supabase/response";
 
 export interface AgenteProvisionalInput {
   nombre: string;
@@ -32,15 +33,12 @@ export interface ProveedorProvisional { id: string; nombre: string }
 export async function fetchProveedoresProvisionales(
   organizationId?: string | null,
 ): Promise<ProveedorProvisional[]> {
-  let query = supabase
-    .from("proveedores")
-    .select("id, nombre")
-    .eq("estado_alta", "provisional")
-    .is("deleted_at", null)
-    .order("created_at", { ascending: true })
-    .limit(50);
-  if (organizationId) query = query.eq("organization_id", organizationId);
-  return unwrapOr(query, []) as Promise<ProveedorProvisional[]>;
+  return leerTodasLasPaginas("proveedores.provisionales", (desde, hasta) => {
+    const query = supabase.from("proveedores").select("id, nombre")
+      .eq("estado_alta", "provisional").is("deleted_at", null);
+    if (organizationId) query.eq("organization_id", organizationId);
+    return query.order("created_at").order("id").range(desde, hasta);
+  });
 }
 
 /** Roles que muestran la aprobación en la UI: subconjunto restringido de la autoridad existente del backend. */

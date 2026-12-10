@@ -3,11 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { unwrapOr } from "@/lib/supabase/response";
 import { fetchInChunks } from "@/lib/supabase/chunkedIn";
 import { FACTURA_ESTADOS_VIVOS } from "@/lib/domain/estadosFactura";
-import { tcFallbackDof, type TcFallback } from "./estadoResultadosTc";
+import { cargarDofDelPeriodo, resolverTcHistorico, type PublicacionDof } from "./estadoResultadosTc";
 import {
   ingresosDeFacturas, ingresosDeNotas, costosDeProveedorFacturas, costosDeNotasProveedor,
   type VentasBucket, type CostosBucket,
 } from "./estadoResultadosBuckets";
+import type { ReferenciaDofER } from "../domain/valuacion";
 import { buildEstadoResultados, type EmbarqueER } from "@/features/profit/domain/estadoResultados";
 import type {
   FacturaRow, NotaCreditoRow, ProveedorFacturaRow, ProveedorNotaCreditoRow,
@@ -22,19 +23,19 @@ interface DatosDevengados {
   ncs: NotaCreditoRow[];
   pfacts: ProveedorFacturaRow[];
   pncs: ProveedorNotaCreditoRow[];
-  tc: TcFallback;
+  publicaciones: PublicacionDof[];
   embPorExp: Map<string, EmbarqueER>;
   embPorId: EmbarqueER[];
   embPorFacturaProv: Map<string, string>;
-  modoNc: Map<string, string>;
+  embarquesNc: Map<string, EmbarqueER>;
 }
 
 /** Resuelve el modo de las NC, incluidas las de facturas fuera del rango. */
-async function modoPorFacturaDeNotas(
+async function embarquesDeNotas(
   ncs: NotaCreditoRow[], facturas: FacturaRow[], embPorExp: Map<string, EmbarqueER>,
   organizationId: string | null,
-): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
+): Promise<Map<string, EmbarqueER>> {
+  const out = new Map<string, EmbarqueER>();
   const idsNc = new Set(ncs.map((n) => n.factura_id).filter(Boolean));
   if (idsNc.size === 0) return out;
   const expPorFactura = new Map<string, string | null>();
@@ -55,7 +56,7 @@ async function modoPorFacturaDeNotas(
   for (const [facturaId, exp] of expPorFactura) {
     if (!exp) continue;
     const emb = embPorExp.get(exp) ?? extra.get(exp);
-    if (emb?.modo) out.set(facturaId, emb.modo);
+    if (emb) out.set(facturaId, emb);
   }
   return out;
 }
@@ -63,12 +64,11 @@ async function modoPorFacturaDeNotas(
 export async function cargarDatosDevengados(
   organizationId: string | null, desde: string, hasta: string,
 ): Promise<DatosDevengados> {
-  const [facturas, ncs, pfacts, pncs, tc] = await Promise.all([
+  const [facturas, ncs, pfacts, pncs] = await Promise.all([
     fetchFacturasMes(organizationId, desde, hasta),
     fetchNotasCreditoMes(organizationId, desde, hasta),
     fetchProveedorFacturasMes(organizationId, desde, hasta),
     fetchProveedorNotasCreditoMes(organizationId, desde, hasta),
-    tcFallbackDof(),
   ]);
   const embPorFacturaProv = await loadEmbarqueIdsPorFacturaProveedor(
     Array.from(new Set(pncs.map((n) => n.proveedor_factura_id).filter(Boolean))),
@@ -77,25 +77,35 @@ export async function cargarDatosDevengados(
   const embIds = Array.from(new Set([
     ...pfacts.flatMap((f) => f.embarque_id ? [f.embarque_id] : []), ...embPorFacturaProv.values(),
   ]));
-  const [embPorExp, embPorId] = await Promise.all([
+  const requiereDof = [...facturas, ...ncs, ...pncs].some(f => f.moneda !== "MXN" && !(Number(f.tipo_cambio) > 0))
+    || pfacts.some(f => f.moneda !== "MXN" && !(Number(f.tipo_cambio_usd) > 0));
+  const [embPorExp, embPorId, publicaciones] = await Promise.all([
     loadEmbarquesPorExpedientes(exps, organizationId), loadEmbarquesPorIds(embIds),
+    requiereDof ? cargarDofDelPeriodo(desde, hasta).catch(() => []) : [],
   ]);
-  const modoNc = await modoPorFacturaDeNotas(ncs, facturas, embPorExp, organizationId);
-  return { facturas, ncs, pfacts, pncs, tc, embPorExp, embPorId, embPorFacturaProv, modoNc };
+  const embarquesNc = await embarquesDeNotas(ncs, facturas, embPorExp, organizationId);
+  return { facturas, ncs, pfacts, pncs, publicaciones, embPorExp, embPorId, embPorFacturaProv, embarquesNc };
 }
 
 /** El mismo pivot aplica impuestos, NC, redondeo y conversión a ambos alcances. */
 export function construirEstadoDevengado(datos: DatosDevengados) {
-  const { facturas, ncs, pfacts, pncs, tc, embPorExp, embPorId, embPorFacturaProv, modoNc } = datos;
+  const { facturas, ncs, pfacts, pncs, publicaciones, embPorExp, embPorId, embPorFacturaProv, embarquesNc } = datos;
+  const referencias = new Map<string, ReferenciaDofER>();
+  const tc = resolverTcHistorico(publicaciones, referencias);
   const ventas: VentasBucket = { embarques: [], ventas: [] };
   ingresosDeFacturas(facturas, embPorExp, ventas, tc);
-  ingresosDeNotas(ncs, ventas, tc, modoNc);
+  ingresosDeNotas(ncs, ventas, tc, embarquesNc);
   const costos: CostosBucket = { embarques: [], costos: [], gastosOperativos: [] };
   costosDeProveedorFacturas(pfacts, embPorId, costos, tc);
   costosDeNotasProveedor(pncs, embPorId, embPorFacturaProv, costos, tc);
   const resultado = buildEstadoResultados(
     [...ventas.embarques, ...costos.embarques], ventas.ventas, costos.costos, costos.gastosOperativos,
   );
+  if (referencias.size && resultado.valuacion) {
+    resultado.valuacion.referencias_dof = [...referencias.values()].sort(
+      (a, b) => a.fecha_registro.localeCompare(b.fecha_registro) || a.moneda.localeCompare(b.moneda),
+    );
+  }
   if (costos.notasSinBase?.length) resultado.notas_proveedor_sin_base = costos.notasSinBase;
   return resultado;
 }

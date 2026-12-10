@@ -133,6 +133,8 @@ describe("Revisar tarifario antes de enviar a Pricing", () => {
     enviar();
     await waitFor(() => expect(mocks.cambio).toHaveBeenCalledWith(false));
     expect(services.crearSolicitud).toHaveBeenCalledTimes(2);
+    expect(services.crearSolicitud.mock.calls[0][0].id).toBeTruthy();
+    expect(services.crearSolicitud.mock.calls[1][0].id).toBe(services.crearSolicitud.mock.calls[0][0].id);
     expect(services.crearSolicitud).toHaveBeenLastCalledWith(expect.objectContaining({ origen: "Ningbo" }));
     expect(mocks.subir).toHaveBeenCalledWith("org1", "s1", archivo);
     expect(services.enviarSolicitud).not.toHaveBeenCalled();
@@ -173,12 +175,18 @@ describe("Revisar tarifario antes de enviar a Pricing", () => {
   });
 
   it("informa el fallo de adjunto y conserva el borrador persistido sin enviarlo", async () => {
-    mocks.subir.mockRejectedValueOnce(new Error("archivo rechazado"));
+    mocks.subir.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("archivo rechazado"));
     render(<Harness />); completar();
     fireEvent.change(screen.getByLabelText("Archivos"), { target: { files: [new File(["1"], "uno.pdf"), new File(["2"], "dos.pdf")] } });
     enviar();
+    await waitFor(() => expect(mocks.error).toHaveBeenCalled());
+    expect(mocks.cambio).not.toHaveBeenCalled();
+    expect(screen.queryByText("uno.pdf")).not.toBeInTheDocument();
+    expect(screen.getByText("dos.pdf")).toBeInTheDocument();
+    enviar();
     await waitFor(() => expect(mocks.cambio).toHaveBeenCalledWith(false));
-    expect(mocks.subir).toHaveBeenCalledTimes(1);
+    expect(mocks.subir).toHaveBeenCalledTimes(3);
+    expect(services.crearSolicitud).toHaveBeenCalledTimes(1);
     expect(mocks.error).toHaveBeenCalledWith(undefined, expect.objectContaining({ method: "CRM_PRICING_ADJUNTO" }));
     expect(client.getQueryData(keys.solicitud("s1"))).toMatchObject({ id: "s1", estado: "borrador" });
     expect(services.enviarSolicitud).not.toHaveBeenCalled();

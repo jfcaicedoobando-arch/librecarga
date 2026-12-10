@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CoordinadorSelect } from "../CoordinadorSelect";
 
+const directory = vi.hoisted(() => ({ error: false, retry: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({
     data: {
@@ -11,7 +12,7 @@ vi.mock("@tanstack/react-query", () => ({
       ],
       nombres: new Map(),
     },
-    isLoading: false,
+    isLoading: false, isError: directory.error, refetch: directory.retry,
   }),
   useMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -34,6 +35,17 @@ const props = {
 };
 
 describe("CoordinadorSelect", () => {
+  it("mantiene el responsable y bloquea desasignar cuando falla el directorio", () => {
+    directory.error = true;
+    try {
+      render(<CoordinadorSelect {...props} value="asignado" permitirVacio />);
+      expect(screen.getByText("Responsable sin verificar")).toBeInTheDocument();
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /reintentar/i }));
+      expect(directory.retry).toHaveBeenCalledOnce();
+    } finally { directory.error = false; }
+  });
+
   it("excluye gerentes cuando la asignación sólo admite coordinadores", () => {
     render(<CoordinadorSelect {...props} soloCoordinadores />);
     fireEvent.click(screen.getByRole("combobox"));

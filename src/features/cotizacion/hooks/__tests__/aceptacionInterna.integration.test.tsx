@@ -202,30 +202,15 @@ describe("aceptación interna: detalle → mutación → autoridad canónica", (
     ]) expect(invalidar).toHaveBeenCalledWith({ queryKey });
   });
 
-  it("con CRM alinea moneda antes de la RPC y evita el aviso de éxito duplicado", async () => {
+  it("COM-H01: una moneda distinta conserva los importes y bloquea la aceptación", async () => {
     crm.moneda.mockResolvedValue("MXN");
     const { result } = montar("opp-1");
     await act(async () => { await result.current.handlers.handleCambiarEstado("Aceptada"); });
     await waitFor(() => expect(result.current.handlers.aceptar.hayChoqueMoneda).toBe(true));
     await act(async () => { await result.current.handlers.aceptar.confirmar(); });
-    expect(crm.alinear).toHaveBeenCalledWith("opp-1", "USD");
-    expect(crm.alinear.mock.invocationCallOrder[0]).toBeLessThan(mock.supabase.rpc.mock.invocationCallOrder[0]);
-    expect(mock.rpcCalls).toHaveLength(1);
-    expect(feedback.success).toHaveBeenCalledTimes(1);
-    expect(crm.sincronizar).not.toHaveBeenCalled();
-  });
-
-  it.each([false, "error"])("si alinear falla (%s), no acepta y muestra sólo un error", async (fallo) => {
-    crm.moneda.mockResolvedValue("MXN");
-    if (fallo === false) crm.alinear.mockResolvedValue(false);
-    else crm.alinear.mockRejectedValue(new Error("sin permiso CRM"));
-    const { result } = montar("opp-1");
-    await act(async () => { await result.current.handlers.handleCambiarEstado("Aceptada"); });
-    await waitFor(() => expect(result.current.handlers.aceptar.hayChoqueMoneda).toBe(true));
-    await act(async () => { await result.current.handlers.aceptar.confirmar(); });
-    expect(mock.rpcCalls).toEqual([]);
-    expect(mock.tableCalls).toEqual([]);
-    expect(feedback.error).toHaveBeenCalledTimes(1);
+    expect(crm.alinear).not.toHaveBeenCalled();
+    expect(mock.rpcCalls).toHaveLength(0);
+    expect(mock.tableCalls).toHaveLength(0);
     expect(feedback.success).not.toHaveBeenCalled();
     expect(result.current.handlers.aceptar.open).toBe(true);
   });

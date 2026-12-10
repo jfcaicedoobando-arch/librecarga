@@ -10,6 +10,15 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 const mockUseAuth = vi.mocked(useAuth);
 
 describe("usePermissions", () => {
+  it.each([
+    ["cliente", false], ["viewer", false], ["tesorero", false], ["auxiliar_contable", false],
+    ["ejecutivo_cobranza", true], ["contador", true], ["admin", true], ["admin_org", true], ["super_admin", true],
+  ] as const)("el correo del estado de cuenta usa el rol efectivo %s", (effectiveRole, permitido) => {
+    mockUseAuth.mockReturnValue({ role: "admin", effectiveRole } as ReturnType<typeof useAuth>);
+    const { result } = renderHook(() => usePermissions());
+    expect(result.current.canEnviarEstadoCuenta).toBe(permitido);
+  });
+
   it("admin → canEdit true, isAdmin true", () => {
     mockUseAuth.mockReturnValue({ role: "admin", effectiveRole: "admin" } as Partial<ReturnType<typeof useAuth>> as ReturnType<typeof useAuth>);
     const { result } = renderHook(() => usePermissions());

@@ -1,3 +1,4 @@
+import { VinculoClientePricingNoDisponible } from "@/features/cotizacion/services/wizard/disponibilidadVinculoPricing";
 import { setAuthSnapshot, syncAuthSessionUser } from "@/lib/auth/authSnapshot";
 import { syncActiveOrganizationScope, captureAuthDataScope } from "@/lib/auth/authOperationScope";
 function sesion(organizationId = "org", userId = "usuario") {
@@ -219,4 +220,15 @@ describe("transferencia de respuesta Pricing", () => {
     act(() => result.current.form.setValue("clienteId", "otro")); resolver(contexto);
     await expect(pending).rejects.toThrow("captura cambió"); expect(result.current.form.getValues("tarifaId")).toBeNull();
   });
+});
+
+it("COM-H14 reintenta la misma respuesta al activarse y precarga la cotización sin escribir borradores", async () => {
+  m.resolver.mockRejectedValueOnce(new VinculoClientePricingNoDisponible("Vínculo pendiente de activación"));
+  const { result } = montar();
+  await waitFor(() => expect(result.current.prefill.bloqueoCliente?.mensaje).toContain("activación"));
+  expect(result.current.form.getValues("tarifaId")).toBeNull();
+  act(() => result.current.prefill.bloqueoCliente!.comprobar());
+  await waitFor(() => expect(result.current.prefill.estado).toBe("aplicado"));
+  expect(result.current.form.getValues("pricingSolicitudId")).toBe("sol");
+  expect(m.resolver.mock.calls[0]).toEqual(m.resolver.mock.calls[1]);
 });

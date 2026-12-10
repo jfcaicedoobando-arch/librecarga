@@ -967,6 +967,69 @@
       "when": 1796531600000,
       "tag": "0137_fix_0136_sql_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796860800000,
+      "tag": "0138_pago_programado_reintento",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796860801000,
+      "tag": "0139_pricing_disponibilidad_vinculo_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796860802000,
+      "tag": "0140_cotizacion_prospecto_origen_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796860803000,
+      "tag": "0141_demora_decision_revisada",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796860804000,
+      "tag": "0142_demoras_preservar_decisiones",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1796860805000,
+      "tag": "0143_handover_reasignacion_revisada",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1796860806000,
+      "tag": "0144_saldo_cartera_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796860807000,
+      "tag": "0145_umbrales_reconciliacion_atomicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1796860808000,
+      "tag": "0146_pago_programado_moneda_revisada",
+      "breakpoints": true
     }
   ]
 }

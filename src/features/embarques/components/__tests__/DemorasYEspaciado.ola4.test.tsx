@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
+import { avanceDemoras } from "../../domain/demorasBandeja";
 import { getCierreCheckMeta } from "../../utils/cierreCheckMeta";
 import { TabDemoras } from "../TabDemoras";
 import DemorasPendientes from "../../routes/DemorasPendientes";
@@ -23,7 +24,8 @@ vi.mock("@/hooks/shared/useDirtyGuard", () => ({ useDirtyGuard: () => ({ guardDi
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ isAdmin: true }) }));
 vi.mock("../../hooks/useDemorasBandeja", () => ({
   useDemorasBandeja: () => ({
-    query: { data: [], isLoading: false, isError: false },
+    query: { data: [], isLoading: false, isError: false, isSuccess: true },
+    resumen: { data: avanceDemoras([]), error: null, isSuccess: true },
     mutation: { isPending: false, mutate: vi.fn() },
   }),
 }));
@@ -54,5 +56,6 @@ describe("Embarques UI polish (Ola 4)", () => {
   it("establece el título del documento en DemorasPendientes", () => {
     render(<MemoryRouter><DemorasPendientes /></MemoryRouter>);
     expect(document.title).toContain("Demoras por autorizar");
+    expect(screen.getByText("Avance de revisión")).toBeVisible();
   });
 });

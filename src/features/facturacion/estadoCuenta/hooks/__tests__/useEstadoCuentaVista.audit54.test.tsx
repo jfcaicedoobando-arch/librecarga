@@ -11,6 +11,30 @@ vi.mock("../useEstadoCuentaDateRange", () => ({ useEstadoCuentaDateRange: () => 
 }) }));
 
 describe("AUD54: filtro interactivo de antigüedad", () => {
+  it.each(["MXN", "USD", "EUR"])("ordena, acumula y totaliza %s antes de paginar", (moneda) => {
+    const originales = [...h.rows];
+    const ejemplo = originales[0];
+    try {
+      h.rows.splice(0, h.rows.length, ...Array.from({ length: 26 }, (_, i) => ({
+        ...ejemplo, moneda, id: String(i), saldo: i === 25 ? 1000 : 1,
+        fecha_emision: `2026-10-${String(26 - i).padStart(2, "0")}`,
+      })));
+      const { result } = renderHook(() => useEstadoCuentaVista(["c1"], true));
+      act(() => result.current.onSort("saldo"));
+      const grupo = result.current.grupos[0];
+      expect(grupo.filas).toHaveLength(25);
+      expect(grupo.filas[0].saldo).toBe(1000);
+      expect(grupo.saldo).toBe(1025);
+      const anterior = new Map(grupo.filas.map((f) => [f.id, f.saldoAcumulado]));
+      act(() => result.current.verMas());
+      expect(result.current.grupos[0].filas).toHaveLength(26);
+      for (const f of result.current.grupos[0].filas) {
+        if (anterior.has(f.id)) expect(f.saldoAcumulado).toBe(anterior.get(f.id));
+      }
+    } finally {
+      h.rows.splice(0, h.rows.length, ...originales);
+    }
+  });
   it("seleccionar y quitar bucket mantiene A8 y su centavo en filas y subtotales", () => {
     const { result } = renderHook(() => useEstadoCuentaVista(["c1"], true));
     act(() => result.current.toggleBucket("d_1_30"));

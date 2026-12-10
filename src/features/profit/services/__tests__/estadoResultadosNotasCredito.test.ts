@@ -1,3 +1,4 @@
+import { resolverTcHistorico } from "../estadoResultadosTc";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 import { baseNotaCreditoSinImpuestos, NotaCreditoSinDesgloseError } from "@/lib/financial/baseNotaCredito";
@@ -6,7 +7,7 @@ import { ingresosDeNotas, type VentasBucket } from "../estadoResultadosBuckets";
 import { buildEstadoResultados } from "@/features/profit/domain/estadoResultados";
 import { buildEstadoResultadosCsvRows } from "@/features/profit/components/EstadoResultadosTable.helpers";
 
-const tc = { usd: 20, eur: 22 };
+const tc = resolverTcHistorico([{ fecha: "1900-01-01", usd: 20, eur: 22 }]);
 const bucket = (): VentasBucket => ({ embarques: [], ventas: [] });
 
 describe("AUD33: notas de crédito en EERR sin impuestos", () => {

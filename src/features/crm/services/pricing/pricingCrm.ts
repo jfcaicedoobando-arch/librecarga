@@ -1,3 +1,4 @@
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 /**
  * Lecturas y escrituras de la Solicitud a Pricing (CRM Fase 5).
  * Estado y reloj sólo cambian por RPC (la base lo impone con trigger).
@@ -28,13 +29,14 @@ export async function listarBandejaPricing(
   const desde = pagina * PAGINA_PRICING;
   let q = supabase.from("crm_solicitudes_pricing").select(COLS_SOL, { count: "exact" }).is("deleted_at", null);
   if (estado === "todos") q = q.neq("estado", "borrador");
+  else if (estado === "respondida" || estado === "cotizada") q = q.filter("estado_bandeja_pricing", "eq", estado);
   else if (estado === "abiertas") q = q.in("estado", [...ESTADOS_EN_TRABAJO]);
   else if (estado === "borrador") q = q.eq("estado", "borrador").eq("solicitante_id", solicitanteId!);
   else q = q.eq("estado", estado);
   if (modo !== "todos") q = q.eq("servicio", modo);
   const { data, error, count } = await q
     .order("vence_at", { ascending: true, nullsFirst: false })
-    .range(desde, desde + PAGINA_PRICING - 1);
+    .order("id").range(desde, desde + PAGINA_PRICING - 1);
   // PostgREST puede rechazar un offset fuera del total; la portada informa el conteo vigente para corregir la URL.
   if (error?.code === "PGRST103" && pagina > 0) return listarBandejaPricing(estado, 0, modo, solicitanteId);
   if (error) throw error;
@@ -69,14 +71,30 @@ export async function crearSolicitud(input: SolicitudPricingInsert): Promise<Sol
   // folio, estado y autoría los asigna la base.
   const { data, error } = await supabase
     .from("crm_solicitudes_pricing").insert({ ...input, folio: "" }).select(COLS_SOL).single();
+  if (error?.code === "23505" && input.id) {
+    // El servidor pudo confirmar la primera alta antes de perderse su respuesta.
+    const { userId } = captureAuthDataScope();
+    if (!userId) throw error;
+    let q = supabase.from("crm_solicitudes_pricing").update(camposEditables(input))
+      .eq("id", input.id).eq("created_by", userId).eq("organization_id", input.organization_id)
+      .eq("estado", "borrador").is("deleted_at", null);
+    q = input.oportunidad_id ? q.eq("oportunidad_id", input.oportunidad_id) : q.is("oportunidad_id", null);
+    const recuperada = await q.select(COLS_SOL).maybeSingle();
+    if (recuperada.error) throw recuperada.error;
+    if (recuperada.data) return recuperada.data;
+  }
   if (error) throw error;
   return data;
 }
 
+function camposEditables(cambios: Partial<SolicitudPricingInsert>) {
+  const { id: _id, folio: _f, estado: _e, organization_id: _o, oportunidad_id: _p, created_by: _a, ...resto } = cambios;
+  return resto;
+}
+
 export async function actualizarSolicitud(id: string, cambios: Partial<SolicitudPricingInsert>): Promise<void> {
-  const { folio: _f, estado: _e, organization_id: _o, oportunidad_id: _p, ...resto } = cambios;
   const { data, error } = await supabase
-    .from("crm_solicitudes_pricing").update(resto).eq("id", id).select("id").maybeSingle();
+    .from("crm_solicitudes_pricing").update(camposEditables(cambios)).eq("id", id).select("id").maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("LC_PRICING_SIN_PERMISO");
 }

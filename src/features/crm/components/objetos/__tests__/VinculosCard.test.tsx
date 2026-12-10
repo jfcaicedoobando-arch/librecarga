@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { from, limit, mutate } = vi.hoisted(() => ({ from: vi.fn(), limit: vi.fn(), mutate: vi.fn() }));
+const { from, range, mutate } = vi.hoisted(() => ({ from: vi.fn(), range: vi.fn(), mutate: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
 vi.mock("@/features/crm/hooks/useObjetosCrm", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/crm/hooks/useObjetosCrm")>(),
@@ -25,11 +25,12 @@ const filas = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  const consulta = { select: vi.fn(), eq: vi.fn(), limit };
+  const consulta = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), range };
+  consulta.order.mockReturnValue(consulta);
   consulta.select.mockReturnValue(consulta);
   consulta.eq.mockReturnValue(consulta);
   from.mockReturnValue(consulta);
-  limit.mockResolvedValue({ data: filas, error: null });
+  range.mockResolvedValue({ data: filas, error: null });
 });
 
 function show(escenario: typeof escenarios[number] = escenarios[0], canEdit = true, conEdicion = true, relacion: Relacion = escenario.relacion) {
@@ -79,7 +80,7 @@ describe.each(escenarios)("VinculosCard: $relacion", (escenario) => {
   });
 
   it("no revela nombres, estados ni controles cuando RLS devuelve únicamente embeds nulos", async () => {
-    limit.mockResolvedValue({ data: [{ crm_empresas: null }], error: null });
+    range.mockResolvedValue({ data: [{ crm_empresas: null }], error: null });
     show(escenario, false);
     expect(await screen.findByText("Sin registros ligados.")).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
@@ -91,7 +92,7 @@ describe.each(escenarios)("VinculosCard: $relacion", (escenario) => {
 });
 
 it("conserva la navegación de contactos sin ampliar la etiqueta a otros objetos", async () => {
-  limit.mockResolvedValue({ data: [{ crm_contactos: { id: "contacto", nombre: "Contacto" } }], error: null });
+  range.mockResolvedValue({ data: [{ crm_contactos: { id: "contacto", nombre: "Contacto" } }], error: null });
   show(escenarios[0], false, false, "contactos-de-empresa");
   expect(await screen.findByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/crm/contactos/contacto");
   expect(screen.queryByText("Empresa eliminada")).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -17,7 +17,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatCurrency } from "@/lib/formatters";
 import { useDemorasBandeja } from "../hooks/useDemorasBandeja";
-import { agruparPorEmbarque, avanceDemoras, type DemoraBandeja } from "../domain/demorasBandeja";
+import { agruparPorEmbarque, type DemoraBandeja } from "../domain/demorasBandeja";
 import { DemorasAvance } from "../components/demoras/DemorasAvance";
 import { DemoraFila } from "../components/demoras/DemoraFila";
 import { RechazarDemoraDialog } from "../components/demoras/RechazarDemoraDialog";
@@ -27,29 +27,32 @@ type Filtro = "pendiente" | "autorizada" | "rechazada" | "todos";
 export default function DemorasPendientes() {
   useDocumentTitle("Demoras por autorizar");
   const { isAdmin } = usePermissions();
-  const { query, mutation } = useDemorasBandeja();
   const [filtro, setFiltro] = useState<Filtro>("pendiente");
+  const { query, resumen, mutation } = useDemorasBandeja(filtro);
+  const error = query.isError ? query.error : resumen.error;
+  const disponible = query.isSuccess && resumen.isSuccess;
   const [autorizar, setAutorizar] = useState<DemoraBandeja | null>(null);
   const [rechazo, setRechazo] = useState<DemoraBandeja | null>(null);
-  const todas = useMemo(() => query.data ?? [], [query.data]);
-  const visibles = useMemo(() => filtro === "todos" ? todas : todas.filter((d) => d.estado === filtro), [todas, filtro]);
+  useEffect(() => {
+    if (!disponible || !isAdmin) { setAutorizar(null); setRechazo(null); }
+  }, [disponible, isAdmin]);
+  const visibles = useMemo(() => query.data ?? [], [query.data]);
   const grupos = useMemo(() => agruparPorEmbarque(visibles), [visibles]);
   const fila = (d: DemoraBandeja, mostrarEmbarque: boolean) => <DemoraFila key={`${d.tipo}-${d.id}`} demora={d}
-    mostrarEmbarque={mostrarEmbarque} puedeDecidir={isAdmin} busy={mutation.isPending}
+    mostrarEmbarque={mostrarEmbarque} puedeDecidir={isAdmin && disponible} busy={mutation.isPending}
     onAutorizar={setAutorizar} onRechazar={setRechazo} />;
   const vacio = query.isLoading
     ? <ListSkeleton rows={4} />
-    : query.isError
-      ? <ErrorStateInline title="No se pudieron cargar las demoras" message={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      : <EmptyStateInline message="No hay demoras con este filtro." />;
+    : error ? null : <EmptyStateInline message="No hay demoras con este filtro." />;
 
   return <PageContainer width="wide" className="space-y-4">
     <PageHeader title="Demoras por autorizar" description="Revisa y decide las demoras de todos los embarques en un solo lugar."
       actions={<Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
         <Link to="/embarques"><ArrowLeft className="mr-2 size-4" /> Volver a embarques</Link>
       </Button>} />
-    <DemorasAvance avance={avanceDemoras(todas)} />
+    {error && <ErrorStateInline title="No se pudieron cargar las demoras" message={getErrorMessage(error)}
+      onRetry={() => { void query.refetch(); void resumen.refetch(); }} retrying={query.isFetching || resumen.isFetching} />}
+    {disponible && <DemorasAvance avance={resumen.data} />}
     <Tabs defaultValue="lista">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TabsList>
@@ -82,15 +85,15 @@ export default function DemorasPendientes() {
         </Card>)}
       </TabsContent>
     </Tabs>
-    {autorizar && <ConfirmActionDialog open onOpenChange={(open) => { if (!open) setAutorizar(null); }}
+    {disponible && isAdmin && autorizar && <ConfirmActionDialog open onOpenChange={(open) => { if (!open) setAutorizar(null); }}
       title="Autorizar demora"
       description={<>Se habilitará para proforma y pago: <strong>{autorizar.expediente}</strong> — {autorizar.descripcion} ({formatCurrency(autorizar.monto, autorizar.moneda)}).</>}
       confirmLabel="Autorizar demora" isPending={mutation.isPending}
-      onConfirm={() => mutation.mutate({ id: autorizar.id, tipo: autorizar.tipo, decision: "autorizar" },
-        { onSuccess: () => setAutorizar(null) })} />}
-    {rechazo && <RechazarDemoraDialog descripcion={rechazo.descripcion} busy={mutation.isPending}
+      onConfirm={() => mutation.mutate({ ...autorizar, decision: "autorizar" },
+        { onSettled: () => setAutorizar(null) })} />}
+    {disponible && isAdmin && rechazo && <RechazarDemoraDialog descripcion={rechazo.descripcion} busy={mutation.isPending}
       onClose={() => setRechazo(null)}
-      onReject={(motivo) => mutation.mutate({ id: rechazo.id, tipo: rechazo.tipo, decision: "rechazar", motivo },
-        { onSuccess: () => setRechazo(null) })} />}
+      onReject={(motivo) => mutation.mutate({ ...rechazo, decision: "rechazar", motivo },
+        { onSettled: () => setRechazo(null) })} />}
   </PageContainer>;
 }

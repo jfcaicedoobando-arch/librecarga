@@ -12,3 +12,10 @@ it.each([true, false])("explica el borrador y la confirmación de Operaciones co
   expect(dialogo).toHaveTextContent("un usuario autorizado podrá crearlo");
   expect(dialogo.textContent?.includes("oportunidad se cerrará como Ganada")).toBe(tieneOportunidad);
 });
+
+it("COM-H01 explica la corrección en CRM y deshabilita aceptar moneda distinta", () => {
+  render(<DialogAceptarCotizacion open onOpenChange={vi.fn()} onConfirmar={vi.fn()} enviando={false}
+    cargandoMoneda={false} tieneOportunidad hayChoqueMoneda monedaCotizacion="USD" monedaOportunidad="MXN" />);
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("Revisa la moneda y los importes en CRM");
+  expect(screen.getByRole("button", { name: "Aceptar cotización" })).toBeDisabled();
+});

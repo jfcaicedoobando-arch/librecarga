@@ -13,6 +13,7 @@ export interface VincularInput {
   cotizacionId: string;
   oportunidadId?: string | null;
   leadId?: string | null;
+  solicitudPricingId?: string | null;
 }
 
 export interface VincularResult {
@@ -40,6 +41,7 @@ export async function vincularOCrearOportunidadParaCotizacion(
 
   const { data, error } = await supabase.rpc("crm_vincular_cotizacion", {
     p_cotizacion_id: input.cotizacionId,
+    ...(input.solicitudPricingId && { p_prospecto: { pricing_solicitud_id: input.solicitudPricingId } }),
     p_lead_id: input.leadId || undefined,
     p_oportunidad_id: input.oportunidadId || undefined,
   });
@@ -49,8 +51,13 @@ export async function vincularOCrearOportunidadParaCotizacion(
     oportunidad_id?: string | null;
     lead_id?: string | null;
     ya_ligada?: boolean;
+    pricing_solicitud_id?: string | null;
     updated_at?: string | null;
   };
+
+  if (input.solicitudPricingId && payload.pricing_solicitud_id !== input.solicitudPricingId) {
+    throw new Error("El servidor no confirmó la solicitud de Pricing. Reintenta con la misma cotización.");
+  }
 
   // El vínculo YA persistió en la RPC: la bitácora es un efecto secundario y
   // su fallo viaja como aviso (antes rechazaba y el wizard pedía reintentar).

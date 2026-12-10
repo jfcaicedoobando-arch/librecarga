@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SolicitudPricingRow } from "@/features/crm/services/pricing/tiposPricing";
@@ -85,4 +85,14 @@ describe("vigencia aérea desde la fecha tentativa de la solicitud", () => {
     render(vista("2026-12-10", null));
     expect(m.from).not.toHaveBeenCalled();
   });
+});
+it("COM-H07 muestra cuatro decimales por kg y dos en el mínimo", () => {
+  client.setQueryData(crm.tarifasAereasSugeridas("org", "PVG", "MEX", "2026-12-10"), [{
+    id: "t", origen: "PVG", destino: "MEX", aerolinea: "A", moneda: "USD", flete_base: 1.0054,
+    minimo: 50, tramos: [{ desde_kg: 10, precio: 1.0049 }],
+  }]);
+  render(vista("2026-12-10"));
+  expect(screen.getByText(/1\.0049/)).toBeInTheDocument();
+  expect(screen.getByText(/1\.0054/)).toBeInTheDocument();
+  expect(screen.getByText(/50\.00$/)).toBeInTheDocument();
 });

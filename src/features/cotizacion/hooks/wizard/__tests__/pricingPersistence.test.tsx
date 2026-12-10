@@ -1,3 +1,5 @@
+const disponibilidad = vi.hoisted(() => vi.fn<() => Promise<void>>());
+vi.mock("@/features/cotizacion/services/wizard/disponibilidadVinculoPricing", () => ({ comprobarVinculoClientePricing: disponibilidad }));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useForm } from "react-hook-form";
@@ -164,4 +166,14 @@ describe("persistencia exacta Pricing", () => {
     await act(async () => { expect(await result.current.vincularCrm("cot", { ...values, esProspecto: true })).toBe(true); });
     expect(m.rpc).not.toHaveBeenCalled(); expect(m.prospecto).toHaveBeenCalledTimes(1); expect(sello).toHaveBeenCalledWith("sello");
   });
+});
+
+it("COM-H14 evita crear el borrador si el vínculo está cerrado y admite reintento al activarse", async () => {
+  const { result } = montar();
+  const guardar = vi.fn().mockResolvedValue("cot");
+  disponibilidad.mockRejectedValueOnce(new Error("pendiente de activación"));
+  await expect(guardarPaso1Pricing(result.current.form, null, guardar)).rejects.toThrow("activación");
+  expect(guardar).not.toHaveBeenCalled();
+  await act(async () => { expect(await guardarPaso1Pricing(result.current.form, null, guardar)).toBe("cot"); });
+  expect(guardar).toHaveBeenCalledOnce();
 });

@@ -172,6 +172,8 @@ export function usePermissions() {
     canOverrideTarifaPricing,
     canEditCostosEmbarque,
     canEmitirFactura,
+    // Espejo de ROLES_COBRANZA_FISCAL de la Edge de correo.
+    canEnviarEstadoCuenta: canEmitirFactura || roleStr === "ejecutivo_cobranza",
     canCapturarFacturaProveedor,
     canSubirFacturaEntranteEmbarque,
     canAdjuntarXmlFacturaEntrante,

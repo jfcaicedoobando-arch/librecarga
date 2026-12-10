@@ -15,7 +15,8 @@
  * "Marítimo" — cae en "Otros" para no inflar una columna de modo con importes
  * cuyo modo real es desconocido.
  */
-import { tcDocumentoPorMoneda, type TcFallback } from "./estadoResultadosTc";
+import type { ResolverTc } from "./estadoResultadosTc";
+import { fechaFiscalFactura } from "../domain/fechaFiscalFactura";
 import { baseNcProveedor } from "@/lib/financial/baseNcProveedor";
 import { NotaCreditoSinDesgloseError } from "@/lib/financial/baseNotaCredito";
 import type {
@@ -61,14 +62,12 @@ export function ingresosDeFacturas(
   facturas: FacturaRow[],
   embPorExp: Map<string, EmbarqueER>,
   out: VentasBucket,
-  tc: TcFallback,
+  tc: ResolverTc,
 ): void {
   for (const f of facturas) {
     const emb = f.expediente ? embPorExp.get(f.expediente) : undefined;
     const id = `fact-${f.id}`;
-    const tipos = tcDocumentoPorMoneda(f.moneda, f.tipo_cambio, {
-      usd: emb?.tipo_cambio_usd ?? tc.usd, eur: emb?.tipo_cambio_eur ?? tc.eur,
-    });
+    const tipos = tc(fechaFiscalFactura(f), f.moneda, f.tipo_cambio, emb);
     out.embarques.push({
       id,
       modo: emb?.modo ?? MODO_DESCONOCIDO,
@@ -90,12 +89,12 @@ export function ingresosDeFacturas(
 export function ingresosDeNotas(
   ncs: NotaCreditoRow[],
   out: VentasBucket,
-  tc: TcFallback,
+  tc: ResolverTc,
   /**
    * BL-8: modo real del embarque de la factura padre (`factura_id` → modo).
    * Antes toda NC se contaba como "Marítimo" y desviaba el EERR por modo.
    */
-  modoPorFactura: ReadonlyMap<string, string> = new Map(),
+  embarquePorFactura: ReadonlyMap<string, EmbarqueER> = new Map(),
 ): void {
   const invalidas = ncs
     .filter((nc) => nc.subtotal === null || !Number.isFinite(nc.subtotal))
@@ -103,12 +102,10 @@ export function ingresosDeNotas(
   if (invalidas.length) throw new NotaCreditoSinDesgloseError(invalidas);
   for (const [indice, nc] of ncs.entries()) {
     const id = `nc-${nc.factura_id}-${indice}`;
-    const tipos = tcDocumentoPorMoneda(nc.moneda, nc.tipo_cambio, tc);
-    // Ola 9 · M6: usar el TC de la nota de crédito cuando exista; sólo caer al
-    // TC del mes si la NC no lo tiene capturado.
+    const tipos = tc(nc.fecha_emision, nc.moneda, nc.tipo_cambio, embarquePorFactura.get(nc.factura_id));
     out.embarques.push({
       id,
-      modo: modoPorFactura.get(nc.factura_id) ?? MODO_DESCONOCIDO,
+      modo: embarquePorFactura.get(nc.factura_id)?.modo ?? MODO_DESCONOCIDO,
       tipo_cambio_usd: tipos.usd,
       tipo_cambio_eur: tipos.eur,
     });
@@ -125,14 +122,12 @@ export function costosDeProveedorFacturas(
   pfacts: ProveedorFacturaRow[],
   embPorId: EmbarqueER[],
   out: CostosBucket,
-  tc: TcFallback,
+  tc: ResolverTc,
 ): void {
   for (const pf of pfacts) {
     const emb = pf.embarque_id ? embPorId.find((e) => e.id === pf.embarque_id) : undefined;
     const id = `pf-${pf.id}`;
-    const tipos = tcDocumentoPorMoneda(pf.moneda, pf.tipo_cambio_usd, {
-      usd: emb?.tipo_cambio_usd ?? tc.usd, eur: emb?.tipo_cambio_eur ?? tc.eur,
-    });
+    const tipos = tc(pf.fecha_emision, pf.moneda, pf.tipo_cambio_usd, emb);
     out.embarques.push({
       id,
       modo: emb?.modo ?? MODO_DESCONOCIDO,
@@ -163,7 +158,7 @@ export function costosDeNotasProveedor(
   /** `proveedor_factura_id` → `embarque_id` de la factura padre. */
   embPorFacturaProv: ReadonlyMap<string, string>,
   out: CostosBucket,
-  tc: TcFallback,
+  tc: ResolverTc,
 ): void {
   for (const nc of ncs) {
     const subtotal = baseNcProveedor(nc.subtotal);
@@ -174,9 +169,7 @@ export function costosDeNotasProveedor(
     const embId = embPorFacturaProv.get(nc.proveedor_factura_id);
     const emb = embId ? embPorId.find((e) => e.id === embId) : undefined;
     const id = `pnc-${nc.id}`;
-    const tipos = tcDocumentoPorMoneda(nc.moneda, nc.tipo_cambio, {
-      usd: emb?.tipo_cambio_usd ?? tc.usd, eur: emb?.tipo_cambio_eur ?? tc.eur,
-    });
+    const tipos = tc(nc.fecha, nc.moneda, nc.tipo_cambio, emb);
     out.embarques.push({
       id,
       modo: emb?.modo ?? MODO_DESCONOCIDO,

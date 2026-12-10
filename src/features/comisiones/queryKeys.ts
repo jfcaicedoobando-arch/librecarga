@@ -6,7 +6,9 @@ export const comisiones = {
     [...comisiones.liquidaciones(), "pendientes-tesoreria", organizationId] as const,
   liquidacion: (id: string) => ["comisiones", "liquidacion", id] as const,
   vendedorasConfig: (scope?: unknown) => ["comisiones", "vendedoras-config", ...(scope ? [scope] : [])] as const,
-  embarquesSinVendedora: () => ["comisiones", "embarques-sin-vendedora"] as const,
+  embarquesSinVendedora: (organizationId?: string | null) =>
+    ["comisiones", "embarques-sin-vendedora", ...(organizationId === undefined ? [] : [organizationId])] as const,
   usuariosVendedores: (scope?: unknown) => ["comisiones", "usuarios-vendedores", ...(scope ? [scope] : [])] as const,
-  recalculoPendiente: () => ["comisiones", "recalculo-pendiente"] as const,
+  recalculoPendiente: (organizationId?: string | null) =>
+    ["comisiones", "recalculo-pendiente", ...(organizationId === undefined ? [] : [organizationId])] as const,
 } as const;

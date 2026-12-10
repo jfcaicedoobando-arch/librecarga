@@ -6,7 +6,7 @@
  *  - Levanta `LC_DEMORAS_BLOQUEADAS` cuando hay conceptos en proforma/facturados o
  *    con match en `proveedor_facturas_conceptos`.
  *  - Filtra bloqueo por `estado_facturacion IN ('en_proforma','facturado')`.
- *  - Hace soft-delete (`SET deleted_at = now()`) — no `DELETE FROM ... origen = 'demoras_auto'`.
+ *  - Hace soft-delete y conserva la fecha de las filas que ya estaban en la papelera — no `DELETE FROM ... origen = 'demoras_auto'`.
  *  - Lee la moneda del costo desde `costeo_navieras_condiciones.moneda_demoras` en vez
  *    de hardcodear `'USD'::moneda` en el INSERT de `conceptos_costo`.
  *  - Mantiene el GRANT restrictivo (`authenticated`, `service_role`).
@@ -37,14 +37,17 @@ describe("Fase H — demoras seguras", () => {
   });
 
   it("usa soft-delete en conceptos_costo y conceptos_venta (no DELETE crudo)", () => {
-    expect(sql).toMatch(/UPDATE public\.conceptos_costo[\s\S]*SET deleted_at\s*=\s*now\(\)[\s\S]*origen\s*=\s*'demoras_auto'/);
-    expect(sql).toMatch(/UPDATE public\.conceptos_venta[\s\S]*SET deleted_at\s*=\s*now\(\)[\s\S]*origen\s*=\s*'demoras_auto'/);
+    for (const tabla of ["conceptos_costo", "conceptos_venta"]) {
+      const escrituras = sql.split(";").filter((stmt) => stmt.includes("UPDATE public." + tabla));
+      const archivo = escrituras.find((stmt) => /deleted_at\s*=\s*(?:now\(\)|COALESCE\(deleted_at,\s*now\(\)\))/.test(stmt));
+      expect(archivo).toMatch(/origen\s*=\s*'demoras_auto'/);
+    }
     expect(sql).not.toMatch(/DELETE\s+FROM\s+public\.conceptos_(costo|venta)/i);
   });
 
   it("lee moneda desde costeo_navieras_condiciones.moneda_demoras (no hardcode)", () => {
     expect(sql).toMatch(/moneda_demoras/);
-    expect(sql).toMatch(/COALESCE\(v_moneda_tier,'USD'\)::moneda/);
+    expect(sql).toMatch(/COALESCE\(v_moneda_tier,'USD'\)::(?:public\.)?moneda/);
   });
 
   it("mantiene GRANT restrictivo (authenticated, service_role)", () => {

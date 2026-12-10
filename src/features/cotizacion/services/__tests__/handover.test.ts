@@ -44,3 +44,10 @@ describe("proveedores del handover", () => {
     await expect(fetchHandoverProveedores("org1", "a1", null)).rejects.toThrow();
   });
 });
+
+it("COM-H06 encuentra el transportista del flete después de 200 recargos", async () => {
+  const recargo = { proveedor: "Cobrador", costeo_tarifa_id: "t", costeo_tarifa_recargo_id: "r" };
+  mock.setTableResultOnce("cotizacion_costos", { data: Array(200).fill(recargo), error: null });
+  mock.setTableResultOnce("cotizacion_costos", { data: [{ ...recargo, proveedor: "Transportista", costeo_tarifa_recargo_id: null }], error: null });
+  expect((await fetchHandoverProveedores("org", null, null, "cot")).transportista).toBe("Transportista");
+});

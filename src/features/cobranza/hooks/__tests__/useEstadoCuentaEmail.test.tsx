@@ -47,6 +47,16 @@ describe("useEstadoCuentaEmail", () => {
     expect(notifyError).not.toHaveBeenCalled();
   });
 
+  it("distingue el reintento ya entregado de un nuevo envío", async () => {
+    supabaseMock.functions.invoke.mockResolvedValue({ data: { ok: true, estado_envio: "ya_enviado", enviado_a: "cliente@example.test" } });
+    const { result } = renderHook(() => useEstadoCuentaEmail(), { wrapper: createWrapper() });
+    await act(async () => { await result.current.mutateAsync({ clienteId: "cli", requestId: "reintento" }); });
+    expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("cxc-estado-cuenta-enviar", expect.objectContaining({
+      body: expect.objectContaining({ solicitud_id: "reintento" }),
+    }));
+    expect(notifySuccess).toHaveBeenCalledWith(undefined, { title: "Este envío ya estaba confirmado", description: "cliente@example.test" });
+  });
+
   it("caso borde: sin contacto ni periodo (lista de campos opcionales vacía)", async () => {
     supabaseMock.functions.invoke.mockResolvedValue({
       data: { ok: true, enviado_a: "cliente@correo.mx" },

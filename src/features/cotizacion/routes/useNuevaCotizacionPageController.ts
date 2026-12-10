@@ -121,12 +121,10 @@ export function useNuevaCotizacionPageController() {
     organizationId,
     enabled: permitePrefill(tarifaPrefill, permitePrefillProspecto, w.cotizacionId),
   });
-  // Pricing aéreo: tarifa sugerida + peso real y volumen de la solicitud.
   const tarifaAerea = searchParams.get("tarifaAerea");
   const habilitarTarifaAerea = Boolean(tarifaAerea) && !w.cotizacionId && !borradorBloqueaEdicion;
   const prefillTarifa = usePrefillTarifaAerea(w.form, organizationId, tarifaAerea, searchParams.get("solicitud"),
     habilitarTarifaAerea);
-  // Clientes especiales: el tarifario manda el cliente junto con la tarifa nueva.
   const clientePrefill = searchParams.get("cliente");
   const clienteDisponible = permitePrecargarClienteDeFicha({
     params: searchParams, clientes, organizationId, error: catalogoClientes.isError,
@@ -169,6 +167,7 @@ export function useNuevaCotizacionPageController() {
   return {
     w: { ...w, isPending: w.isPending || borradorBloqueaEdicion },
     prefillTarifa,
+    bloqueoClientePricing: prefillPricing.bloqueoCliente,
     plantillaId: searchParams.get("plantilla"),
     clientes,
     catalogoClientes,

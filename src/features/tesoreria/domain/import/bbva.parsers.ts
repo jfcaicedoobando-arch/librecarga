@@ -38,11 +38,10 @@ export function esFechaValida(yyyy: number, mm: number, dd: number): boolean {
 
 export function parseFecha(raw: unknown): string | null {
   if (raw == null) return null;
-  if (raw instanceof Date) return isoUtcDay(raw);
-  if (typeof raw === "number") {
-    // Excel serial
-    const ms = (raw - 25569) * 86_400_000;
-    return isoUtcDay(new Date(ms));
+  if (raw instanceof Date || typeof raw === "number") {
+    const fecha = raw instanceof Date ? raw : new Date((raw - 25569) * 86_400_000);
+    if (!esFechaValida(fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, fecha.getUTCDate())) return null;
+    return isoUtcDay(fecha);
   }
   const s = String(raw).trim();
   if (!s) return null;
@@ -79,14 +78,23 @@ export function parseFecha(raw: unknown): string | null {
  */
 export function parseMonto(raw: unknown): number {
   if (raw == null || raw === "") return 0;
-  if (typeof raw === "number") return raw;
-  const s = String(raw).replace(/[$,\s]/g, "");
-  // paréntesis contables denotan cargo negativo: (1,234.56) → -1234.56
-  const isParen = /^\(.*\)$/.test(s);
-  const clean = s.replace(/[()]/g, "");
-  const n = Number(clean);
-  if (!Number.isFinite(n)) return NaN;
-  return isParen ? -Math.abs(n) : n;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+  const s = String(raw).trim();
+  if (!s) return 0;
+  const parentesis = s.startsWith("(") && s.endsWith(")");
+  const importe = (parentesis ? s.slice(1, -1).trim() : s).replace(/^([+-]?)\$\s*/, "$1");
+
+  let normalizado: string;
+  if (/^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/.test(importe)) {
+    normalizado = importe.replaceAll(",", "");
+  } else if (/^[+-]?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{1,2}$/.test(importe)) {
+    normalizado = importe.replaceAll(".", "").replace(",", ".");
+  } else {
+    return NaN;
+  }
+  const valor = Number(normalizado);
+  if (!Number.isFinite(valor)) return NaN;
+  return parentesis ? -Math.abs(valor) : valor;
 }
 
 export async function sha1(input: string): Promise<string> {

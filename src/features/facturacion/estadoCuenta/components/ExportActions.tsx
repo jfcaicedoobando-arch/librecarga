@@ -4,15 +4,16 @@
  */
 import { FileDown, Sheet } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { formatDate } from "@/lib/formatters";
 import { ExportFileButton } from "./ExportFileButton";
 import { ExportEmailButton } from "./ExportEmailButton";
 import { useExportActions } from "../hooks/useExportActions";
 import type { FacturaEstadoCuenta } from "../services/estadoCuenta";
+import { formatPeriodoFechas } from "@/lib/formatters";
 import { crearEstadoCuentaAlcance, type EstadoCuentaFiltrosExportacion } from "../services/estadoCuentaAlcance";
 
 interface Props extends EstadoCuentaFiltrosExportacion {
   clienteIds: string[];
+  puedeEnviarCorreo: boolean;
   rows: ReadonlyArray<FacturaEstadoCuenta>;
   desde?: string | null;
   hasta?: string | null;
@@ -28,14 +29,10 @@ function buildCsvTooltip(sinFilas: boolean): string {
   return sinFilas ? "Sin facturas para exportar" : "Descargar filas visibles en CSV";
 }
 
-function buildPeriodo(desde: string | null, hasta: string | null): string {
-  return desde && hasta ? `${formatDate(desde)} – ${formatDate(hasta)}` : (desde ?? "");
-}
-
-export function ExportActions({ clienteIds, rows, desde = "", hasta = "", ...filtros }: Props) {
+export function ExportActions({ clienteIds, puedeEnviarCorreo, rows, desde = null, hasta = null, ...filtros }: Props) {
   const alcance = crearEstadoCuentaAlcance({ desde, hasta, ...filtros });
   const { busy, onPdf, onCsv, soloUnCliente } = useExportActions(clienteIds, rows, alcance);
-  const periodo = buildPeriodo(desde, hasta);
+  const periodo = formatPeriodoFechas(desde, hasta);
   const sinFilas = rows.length === 0;
   const isBusy = busy !== null;
 
@@ -58,13 +55,13 @@ export function ExportActions({ clienteIds, rows, desde = "", hasta = "", ...fil
           onClick={onCsv}
           disabled={sinFilas || isBusy}
         />
-        {soloUnCliente && (
+        {soloUnCliente && puedeEnviarCorreo && (
           <ExportEmailButton
             clienteId={clienteIds[0]}
             clienteNombre={rows[0]?.cliente_nombre ?? null}
             periodo={periodo}
-            desde={desde ?? ""}
-            hasta={hasta ?? ""}
+            desde={desde}
+            hasta={hasta}
             rows={rows}
             sinFilas={sinFilas}
             busy={isBusy}

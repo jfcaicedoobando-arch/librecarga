@@ -24,13 +24,19 @@ export async function emailsPermitidosCliente(
       .from('contactos_cliente')
       .select('email')
       .eq('cliente_id', clienteId)
-      .not('email', 'is', null),
-    adminClient.from('clientes').select('email').eq('id', clienteId).maybeSingle(),
+      .is('deleted_at', null)
+      .not('email', 'is', null)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true }),
+    adminClient.from('clientes').select('email').eq('id', clienteId).is('deleted_at', null).maybeSingle(),
   ]);
 
+  if (contactos.error) throw contactos.error;
+  if (clienteRow.error) throw clienteRow.error;
+  if (!clienteRow.data) return new Set();
   const filas: { email?: string | null }[] = [
+    clienteRow.data,
     ...((contactos.data ?? []) as { email?: string | null }[]),
-    ...(clienteRow.data ? [clienteRow.data as { email?: string | null }] : []),
   ];
 
   return new Set(

@@ -26,6 +26,7 @@ export function clearAllEmbarqueDrafts(): void { clearPrefix("local", EMBARQUE_D
 export function clearSessionBrowserState(): void {
   clearPrefix("local", EMAILS_OCULTOS_PREFIX);
   clearPrefix("session", SUSTITUCION_PREFIX);
+  clearPrefix("local", "lc:pago-programado:");
   safeLocalStorage.removeItem(PORTAL_SOLICITUD_PREFS_KEY);
   safeLocalStorage.removeItem(STORAGE_KEYS.navRecents);
 }

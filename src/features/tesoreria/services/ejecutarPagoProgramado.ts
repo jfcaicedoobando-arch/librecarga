@@ -1,7 +1,7 @@
 /**
  * Q-15.2 · Ejecución transaccional de un pago programado: descuenta el saldo
  * de la cuenta bancaria, registra el movimiento bancario y aplica el pago a
- * la factura de proveedor vía RPC `ejecutar_pago_programado` (SECURITY DEFINER).
+ * la factura de proveedor. La firma revisada verifica la moneda bajo bloqueo.
  */
 import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,7 +24,7 @@ export interface EjecutarPagoProgramadoInput {
    * lugar de registrar el cargo dos veces (`idempotency_claim` en la RPC).
    */
   requestId?: string;
-  /** Moneda de la factura para preflight; la RPC obtiene la moneda bajo lock. */
+  /** Moneda vista por el usuario. Los clientes históricos pueden omitirla. */
   moneda?: string;
   proveedorNombre?: string | null;
 }
@@ -35,6 +35,33 @@ export interface EjecutarPagoProgramadoResultado {
   saldo_cuenta_restante: number | null;
 }
 
+function registrarPago(input: EjecutarPagoProgramadoInput, metodoPago: string, cuentaBancariaId: string | null) {
+  type Funciones = Database["public"]["Functions"];
+  const args = {
+    p_factura_id: input.facturaId,
+    p_cuenta_bancaria_id: cuentaBancariaId,
+    p_tipo_cambio: input.tipoCambio ?? undefined,
+    p_fecha: input.fecha,
+    p_monto: input.monto,
+    p_metodo_pago: metodoPago,
+    p_referencia: input.referencia ?? "",
+    p_request_id: input.requestId ?? undefined,
+  };
+  // SAFE-CAST: el generador omite NULL en la cuenta de efectivo y en los
+  // argumentos opcionales que la firma revisada requiere enviar explícitamente.
+  if (input.moneda === undefined) {
+    return supabase.rpc("ejecutar_pago_programado", args as Funciones["ejecutar_pago_programado"]["Args"]);
+  }
+  const revisado = {
+    ...args,
+    p_moneda_esperada: input.moneda,
+    p_tipo_cambio: input.tipoCambio ?? null,
+    p_request_id: input.requestId ?? null,
+  };
+  // SAFE-CAST: efectivo no usa cuenta y en MXN se envía un tipo de cambio nulo.
+  return supabase.rpc("ejecutar_pago_programado_revisado", revisado as Funciones["ejecutar_pago_programado_revisado"]["Args"]);
+}
+
 export async function ejecutarPagoProgramado(
   input: EjecutarPagoProgramadoInput,
 ): Promise<EjecutarPagoProgramadoResultado> {
@@ -42,26 +69,12 @@ export async function ejecutarPagoProgramado(
   const errores = erroresPagoProgramado({ ...input, metodoPago }, { moneda: input.moneda ?? "MXN" });
   if (Object.keys(errores).length > 0) throw new Error(Object.values(errores).join(" "));
   const cuentaBancariaId = esPagoEfectivo(metodoPago) ? null : input.cuentaBancariaId;
-  type Args = Database["public"]["Functions"]["ejecutar_pago_programado"]["Args"];
-  const args: Omit<Args, "p_cuenta_bancaria_id"> & { p_cuenta_bancaria_id: string | null } = {
-    p_factura_id: input.facturaId,
-    p_cuenta_bancaria_id: cuentaBancariaId,
-    p_tipo_cambio: input.tipoCambio ?? undefined,
-    p_fecha: input.fecha,
-    p_monto: input.monto,
-    p_metodo_pago: input.metodoPago ?? "Transferencia",
-    p_referencia: input.referencia ?? "",
-    p_request_id: input.requestId ?? undefined,
-  };
-  // SAFE-CAST: typegen omite la nulabilidad de argumentos SQL requeridos. La
-  // migración audit103_108 acepta NULL sólo para efectivo; el preflight exige
-  // banco en los demás medios. Se conserva NULL en JSON, no se omite el argumento.
-  const { data, error } = await supabase.rpc("ejecutar_pago_programado", args as Args);
+  const { data, error } = await registrarPago(input, metodoPago, cuentaBancariaId);
   if (error) throw error;
   // SAFE-CAST: la RPC devuelve `Json` en los tipos generados; el shape real lo
   // fija el contrato de `ejecutar_pago_programado` (ver mem://principles/safe-cast).
   const resultado = data as unknown as EjecutarPagoProgramadoResultado;
-  if (!resultado) return resultado;
+  if (!resultado?.pago_id) throw new Error("La respuesta no confirmó el pago registrado.");
   await registrarActividad({
     modulo: "tesoreria",
     accion: "Ejecutó pago programado",
@@ -74,7 +87,7 @@ export async function ejecutarPagoProgramado(
       cuenta_bancaria_id: cuentaBancariaId,
       tipo_cambio: input.tipoCambio ?? null,
       proveedor_nombre: input.proveedorNombre ?? null,
-      metodo_pago: input.metodoPago ?? "Transferencia",
+      metodo_pago: metodoPago,
       saldo_cuenta_restante: resultado.saldo_cuenta_restante,
     },
   });

@@ -13,8 +13,8 @@ interface Props {
   clienteId: string;
   clienteNombre: string | null;
   periodo: string;
-  desde: string;
-  hasta: string;
+  desde: string | null;
+  hasta: string | null;
   rows: ReadonlyArray<FacturaEstadoCuenta>;
   sinFilas: boolean;
   busy: boolean;

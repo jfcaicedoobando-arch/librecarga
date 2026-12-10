@@ -76,7 +76,7 @@ export function ClienteDetalleTabs({
   openEditContact,
   startDelete,
 }: Props) {
-  const { canEditExpediente } = usePermissions();
+  const { canEditExpediente, canEnviarEstadoCuenta } = usePermissions();
   // UX-04: la pestaña vive en la URL (?tab=) para que sobreviva a recargas y deep-links.
   const { activeTab, setActiveTab } = useTabsParam(CLIENTE_TABS, "informacion");
   return (
@@ -141,7 +141,7 @@ export function ClienteDetalleTabs({
       {/* Homologación con proveedor: el estado de cuenta vive dentro de la ficha,
           además de conservar su ruta dedicada para impresión/compartir. */}
       <TabsContent value="estado_cuenta" className="mt-4">
-        <EstadoCuentaModule clienteIds={[cliente.id]} facturaHrefBase="/facturacion" />
+        <EstadoCuentaModule clienteIds={[cliente.id]} facturaHrefBase="/facturacion" puedeEnviarCorreo={canEnviarEstadoCuenta} />
       </TabsContent>
 
       {/* Ola 4 — expediente documental del cliente, espejo del de proveedor. */}

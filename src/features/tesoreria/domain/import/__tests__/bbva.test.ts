@@ -12,6 +12,7 @@
  * No se mockea papaparse: corre real (ligero) para validar integración.
  */
 import { describe, it, expect } from "vitest";
+import { parseFecha } from "../bbva.parsers";
 import { parseEstadoCuentaBBVA } from "../bbva";
 
 function csvFile(name: string, body: string): File {
@@ -27,6 +28,36 @@ function csvFile(name: string, body: string): File {
 const HEADER = "FECHA,DESCRIPCION,REFERENCIA,CARGO,ABONO,SALDO";
 
 describe("parseEstadoCuentaBBVA", () => {
+  it.each([
+    ["01/01/2000", "2000-01-01"], ["31/12/2099", "2099-12-31"], ["29/02/2024", "2024-02-29"],
+    ["31/12/1999", null], ["01/01/2100", null],
+  ] as const)("aplica el mismo calendario a texto, fecha y serial Excel para %s", (texto, esperado) => {
+    const [d, m, y] = texto.split("/").map(Number);
+    const fecha = new Date(Date.UTC(y, m - 1, d));
+    const serial = fecha.getTime() / 86_400_000 + 25569;
+    for (const entrada of [texto, fecha, serial]) expect(parseFecha(entrada)).toBe(esperado);
+  });
+  it.each([0, NaN, Infinity, Number.MAX_VALUE, new Date(NaN)])("descarta la fecha Excel ilegible %s", (raw) => {
+    expect(parseFecha(raw)).toBeNull();
+  });
+
+  it("conserva cargo, abono y saldo con separadores de México y coma decimal", async () => {
+    const csv = [
+      "FECHA;DESCRIPCION;REFERENCIA;CARGO;ABONO;SALDO",
+      "01/05/2026;Retiro;R1;12,34;;87,66",
+      "01/05/2026;Depósito;R2;;1.234,50;1.322,16",
+      "01/05/2026;Retiro;R3;(1,234.50);;87.66",
+      "01/05/2026;Saldo ilegible;R4;1,25;;1.2,3.4",
+      "01/05/2026;Comisión;R5;.50;;87.16",
+    ].join("\n");
+    const { movimientos, ilegibles } = await parseEstadoCuentaBBVA(csvFile("importes.csv", csv));
+    expect(movimientos.map(({ cargo, abono, saldo }) => [cargo, abono, saldo])).toEqual([
+      [12.34, 0, 87.66], [0, 1234.5, 1322.16], [1234.5, 0, 87.66], [0.5, 0, 87.16],
+    ]);
+    expect(ilegibles).toHaveLength(1);
+    expect(ilegibles[0]).toMatchObject({ fila: 5, valor: expect.stringContaining("1.2,3.4") });
+  });
+
   it("parsea un CSV simple con cargo y abono", async () => {
     const csv = [
       "Estado de cuenta - BBVA",

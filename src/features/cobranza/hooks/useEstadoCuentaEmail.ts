@@ -3,20 +3,23 @@
  *
  * QW12 Tanda 3 — Quick Wins facturación.
  */
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { useMutationWithFeedback } from "@/hooks/shared/useMutationWithFeedback";
 import {
   enviarEstadoCuentaEmail,
 } from "@/features/cobranza/services/estadoCuentaService";
 
-;
-
 export function useEstadoCuentaEmail(options?: { onSuccess?: () => void }) {
   return useMutationWithFeedback({
     mutationFn: enviarEstadoCuentaEmail,
-    successTitle: "Estado de cuenta enviado",
-    successDescription: "El cliente recibirá un resumen por correo.",
     errorTitle: "No se pudo enviar el estado de cuenta",
     errorMethod: "ENVIAR_ESTADO_CUENTA_EMAIL",
-    onSuccess: options?.onSuccess,
+    onSuccess: (resultado) => {
+      notifySuccess(undefined, {
+        title: resultado.estado_envio === "ya_enviado" ? "Este envío ya estaba confirmado" : "Estado de cuenta enviado",
+        description: resultado.enviado_a,
+      });
+      options?.onSuccess?.();
+    },
   });
 }

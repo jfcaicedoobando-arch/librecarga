@@ -8,13 +8,13 @@ export type EstadoDemora = "pendiente" | "autorizada" | "rechazada";
 
 export interface FilaBandeja {
   id: string; autorizacion_estado?: string | null; deleted_at?: string | null;
-  moneda?: string | null; created_at?: string | null; embarque_id?: string | null;
+  moneda?: string | null; created_at?: string | null; updated_at?: string | null; embarque_id?: string | null;
   embarques?: { expediente?: string | null; cliente_nombre?: string | null } | null;
 }
 
 export interface DemoraBandeja {
   id: string; tipo: TipoConceptoDemora; estado: EstadoDemora; descripcion: string;
-  monto: number; moneda: string; fecha: string | null;
+  monto: number; moneda: string; revision: string; fecha: string | null;
   embarqueId: string; expediente: string; cliente: string;
 }
 
@@ -39,7 +39,7 @@ export function aDemoraBandeja(f: FilaBandeja, tipo: TipoConceptoDemora, descrip
   const expediente = f.embarques?.expediente?.trim() || (cliente ? `Borrador · ${cliente}` : "Borrador");
   return {
     id: f.id, tipo, estado, descripcion: formatearDescripcionDemora(descripcion), monto: Number(monto ?? 0),
-    moneda: f.moneda ?? "MXN", fecha: f.created_at ?? null, embarqueId: f.embarque_id,
+    moneda: f.moneda ?? "MXN", revision: f.updated_at ?? f.created_at ?? "", fecha: f.created_at ?? null, embarqueId: f.embarque_id,
     expediente, cliente,
   };
 }

@@ -16,6 +16,13 @@ export const formatDate = (
   }
 };
 
+export function formatPeriodoFechas(desde?: string | null, hasta?: string | null): string {
+  if (desde && hasta) return `${formatDate(desde)} al ${formatDate(hasta)}`;
+  if (desde) return `Desde ${formatDate(desde)}`;
+  if (hasta) return `Hasta ${formatDate(hasta)}`;
+  return "Histórico completo";
+}
+
 /**
  * Zona horaria de negocio. Sin fijarla, un usuario con la laptop en otra zona
  * (o un runner de CI en UTC) veía un día distinto al del listado. Se puede

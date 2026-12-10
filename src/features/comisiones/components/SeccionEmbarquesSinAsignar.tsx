@@ -12,6 +12,7 @@ interface VendedoraOpt { id: string; nombre: string }
 export function SeccionEmbarquesSinAsignar({ vendedoras }: { vendedoras: VendedoraOpt[] }) {
   const { data: embarques = [], isLoading, isError, isFetching, refetch } = useEmbarquesSinVendedora();
   const asignar = useAsignarVendedoraEmbarque();
+  const [visibles, setVisibles] = useState(50);
   const [sel, setSel] = useState<Record<string, string>>({});
 
   return (
@@ -28,7 +29,7 @@ export function SeccionEmbarquesSinAsignar({ vendedoras }: { vendedoras: Vendedo
           <EmptyStateInline icon={CheckCircle2} message="Todos los embarques tienen vendedora asignada." />
         ) : (
           <div className="space-y-1.5 max-h-[400px] overflow-y-auto">
-            {embarques.map((e) => (
+            {embarques.slice(0, visibles).map((e) => (
               <div key={e.id} className="flex items-center gap-2 border rounded p-2 text-sm">
                 <div className="flex-1">
                   <p className="font-mono text-xs">{e.expediente}</p>
@@ -56,6 +57,9 @@ export function SeccionEmbarquesSinAsignar({ vendedoras }: { vendedoras: Vendedo
             ))}
           </div>
         )}
+        {!isError && visibles < embarques.length && <Button size="sm" variant="outline" onClick={() => setVisibles(n => n + 50)}>
+          Mostrar más embarques
+        </Button>}
       </CardContent>
     </Card>
   );

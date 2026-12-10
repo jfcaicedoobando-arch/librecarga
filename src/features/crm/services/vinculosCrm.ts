@@ -1,3 +1,4 @@
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 /**
  * Vínculos muchos-a-muchos del CRM por objetos (Fase 2).
  * Cada vínculo es un par de ids; ligar dos veces es idempotente (upsert).
@@ -67,37 +68,32 @@ function aplanar<K extends string>(filas: ReadonlyArray<Record<K, Embebido>> | n
 }
 
 export async function contactosDeEmpresa(empresaId: string): Promise<RefRow[]> {
-  const { data, error } = await supabase.from("crm_empresa_contacto")
-    .select("crm_contactos(id, nombre)").eq("empresa_id", empresaId).limit(200);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("Vínculos CRM", (desde, hasta) => supabase.from("crm_empresa_contacto")
+    .select("crm_contactos(id, nombre)").eq("empresa_id", empresaId).order("contacto_id").range(desde, hasta), { lote: 200 });
   return aplanar(data, "crm_contactos");
 }
 
 export async function empresasDeContacto(contactoId: string): Promise<VinculoCrmRow[]> {
-  const { data, error } = await supabase.from("crm_empresa_contacto")
-    .select("crm_empresas(id, nombre, deleted_at)").eq("contacto_id", contactoId).limit(200);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("Vínculos CRM", (desde, hasta) => supabase.from("crm_empresa_contacto")
+    .select("crm_empresas(id, nombre, deleted_at)").eq("contacto_id", contactoId).order("empresa_id").range(desde, hasta), { lote: 200 });
   return aplanarEmpresas(data);
 }
 
 export async function oportunidadesDe(tipo: "empresa" | "contacto", id: string): Promise<RefRow[]> {
-  const { data, error } = tipo === "empresa"
-    ? await supabase.from("crm_oportunidad_empresa").select("crm_oportunidades(id, nombre)").eq("empresa_id", id).limit(200)
-    : await supabase.from("crm_oportunidad_contacto").select("crm_oportunidades(id, nombre)").eq("contacto_id", id).limit(200);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("Vínculos CRM", (desde, hasta) => tipo === "empresa"
+    ? supabase.from("crm_oportunidad_empresa").select("crm_oportunidades(id, nombre)").eq("empresa_id", id).order("oportunidad_id").range(desde, hasta)
+    : supabase.from("crm_oportunidad_contacto").select("crm_oportunidades(id, nombre)").eq("contacto_id", id).order("oportunidad_id").range(desde, hasta), { lote: 200 });
   return aplanar(data, "crm_oportunidades");
 }
 
 export async function empresasDeOportunidad(oportunidadId: string): Promise<VinculoCrmRow[]> {
-  const { data, error } = await supabase.from("crm_oportunidad_empresa")
-    .select("crm_empresas(id, nombre, deleted_at)").eq("oportunidad_id", oportunidadId).limit(200);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("Vínculos CRM", (desde, hasta) => supabase.from("crm_oportunidad_empresa")
+    .select("crm_empresas(id, nombre, deleted_at)").eq("oportunidad_id", oportunidadId).order("empresa_id").range(desde, hasta), { lote: 200 });
   return aplanarEmpresas(data);
 }
 
 export async function contactosDeOportunidad(oportunidadId: string): Promise<RefRow[]> {
-  const { data, error } = await supabase.from("crm_oportunidad_contacto")
-    .select("crm_contactos(id, nombre)").eq("oportunidad_id", oportunidadId).limit(200);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("Vínculos CRM", (desde, hasta) => supabase.from("crm_oportunidad_contacto")
+    .select("crm_contactos(id, nombre)").eq("oportunidad_id", oportunidadId).order("contacto_id").range(desde, hasta), { lote: 200 });
   return aplanar(data, "crm_contactos");
 }

@@ -7,10 +7,32 @@ SET LOCAL statement_timeout='30s';
 SET LOCAL lock_timeout='5s';
 CREATE TEMP TABLE _pricing_subtotal_source(encoded text NOT NULL);
 \copy pg_temp._pricing_subtotal_source(encoded) FROM PROGRAM 'base64 --wrap=0 supabase/migrations/20261010163000_pricing_subtotal_moneda_canonica.sql'
+CREATE TEMP TABLE _pricing_lineage_source(encoded text NOT NULL);
+\copy pg_temp._pricing_lineage_source(encoded) FROM PROGRAM 'base64 --wrap=0 supabase/migrations/20261010015800_pricing_cliente_linaje.sql'
 CREATE TEMP TABLE _pricing_subtotal_catalog_before AS
 SELECT (SELECT to_jsonb(p) FROM pg_proc p WHERE p.oid='public.trg_cotizacion_subtotal_server()'::regprocedure) AS function_catalog,
+       (SELECT to_jsonb(p) FROM pg_proc p WHERE p.oid='public.guard_cotizacion_origen_pricing()'::regprocedure) AS lineage_catalog,
        (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.oid) FROM pg_trigger t WHERE tgrelid='public.cotizaciones'::regclass) AS trigger_catalog;
 SAVEPOINT approved_source_variants;
+-- The installation preflight predates 0140 and pins its companion trigger.
+-- Reconstruct that one historical definition inside the rollback-only test.
+DO $historical$
+DECLARE v_bytes bytea; v_ddl text;
+BEGIN
+  IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.guard_cotizacion_origen_pricing()'::regprocedure)
+     IS DISTINCT FROM '5c5a7a6c7779d794dcb5d543379c5097' THEN
+    RAISE EXCEPTION 'Unexpected installed 0140 lineage trigger';
+  END IF;
+  SELECT decode(encoded,'base64') INTO STRICT v_bytes FROM pg_temp._pricing_lineage_source;
+  IF encode(sha256(v_bytes),'hex') <> '32fda9c758740c8b77345d6888eabc5bbf6eb52f0105ab2d20215a153e4e8ee6' THEN
+    RAISE EXCEPTION 'Historical lineage migration digest mismatch';
+  END IF;
+  v_ddl := substring(convert_from(v_bytes,'UTF8') FROM
+    '(?s)(CREATE OR REPLACE FUNCTION public\.guard_cotizacion_origen_pricing\(\).*?\$function\$;)');
+  IF v_ddl IS NULL THEN RAISE EXCEPTION 'Missing historical lineage trigger'; END IF;
+  EXECUTE v_ddl;
+END;
+$historical$;
 -- Remove only the two newly installed triggers while exercising installation
 -- preflight. ROLLBACK TO restores their exact original OIDs and definitions.
 DROP TRIGGER trg_cotizaciones_calcular_pricing_tc ON public.cotizaciones;
@@ -94,6 +116,7 @@ DECLARE b record;
 BEGIN
   SELECT * INTO STRICT b FROM pg_temp._pricing_subtotal_catalog_before;
   IF b.function_catalog IS DISTINCT FROM (SELECT to_jsonb(p) FROM pg_proc p WHERE p.oid='public.trg_cotizacion_subtotal_server()'::regprocedure)
+    OR b.lineage_catalog IS DISTINCT FROM (SELECT to_jsonb(p) FROM pg_proc p WHERE p.oid='public.guard_cotizacion_origen_pricing()'::regprocedure)
     OR b.trigger_catalog IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.oid) FROM pg_trigger t WHERE tgrelid='public.cotizaciones'::regclass) THEN
     RAISE EXCEPTION 'Test failed to restore exact original function/trigger catalogs';
   END IF;

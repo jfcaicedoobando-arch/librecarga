@@ -5,11 +5,6 @@ const mock = await vi.hoisted(async () => {
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 
-// Ola 5 · A22: el servicio consulta el TC DOF como respaldo de filas sin embarque.
-vi.mock("@/features/catalogos/services", () => ({
-  fetchExchangeRates: vi.fn(async () => ({ usdMxn: 18, eurMxn: 21, esFallback: false })),
-  EXCHANGE_RATES_FALLBACK: { usdMxn: 17.25, eurMxn: 18.5, esFallback: true },
-}));
 
 vi.mock("@/features/profit/domain/estadoResultados", () => ({
   buildEstadoResultados: vi.fn((emb, v, c) => ({ emb, v, c }))
@@ -19,6 +14,7 @@ import { fetchEstadoResultadosDevengado } from "../estadoResultadosDevengado";
 
 describe("estadoResultadosDevengado service", () => {
   beforeEach(() => {
+    mock.setTableResult("tipos_cambio_dof", { data: [{ fecha: "2024-01-01", usd_mxn: 18, eur_mxn: 21 }], error: null });
     mock.tableCalls.length = 0;
     mock.rpcCalls.length = 0;
   });
@@ -59,7 +55,7 @@ describe("estadoResultadosDevengado service", () => {
     });
     // nc1: nota de crédito -> bucket ventas, modo Marítimo, tc=1
     mock.setTableResult("factura_notas_credito", { 
-      data: [{ factura_id: "f1", monto: 100, conceptos: [{ cantidad: 1, precio_unitario: 100 }], moneda: "USD", updated_at: "2024-01-05" }],
+      data: [{ factura_id: "f1", monto: 100, conceptos: [{ cantidad: 1, precio_unitario: 100 }], moneda: "USD", fecha_emision: "2024-01-05" }],
       error: null 
     });
     // pf1: sin embarque_id -> fallback Marítimo, tc=1 (porque tipo_cambio_usd=null)
@@ -86,7 +82,7 @@ describe("estadoResultadosDevengado service", () => {
       error: null,
     });
     mock.setTableResult("factura_notas_credito", {
-      data: [{ factura_id: "f1", monto: 100, conceptos: [{ cantidad: 1, precio_unitario: 100 }], moneda: "EUR", updated_at: "2024-01-05" }],
+      data: [{ factura_id: "f1", monto: 100, conceptos: [{ cantidad: 1, precio_unitario: 100 }], moneda: "EUR", fecha_emision: "2024-01-05" }],
       error: null,
     });
     mock.setTableResult("proveedor_facturas", {

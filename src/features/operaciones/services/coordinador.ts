@@ -37,16 +37,19 @@ export async function asignarCoordinadorCliente(clienteId: string, coordinadorId
   if (error) throw error;
 }
 
-export async function reasignarCoordinadorHandover(cotizacionId: string, coordinadorId: string) {
+export async function reasignarCoordinadorHandover(cotizacionId: string, coordinadorId: string, previo: string | null, requestId: string) {
   const { error } = await supabase.rpc("reasignar_coordinador_handover", {
     p_cotizacion_id: cotizacionId, p_coordinador_id: coordinadorId,
+    p_coordinador_previo: previo ?? undefined, p_request_id: requestId,
   });
   if (error) throw error;
 }
 
 interface NombreUsuario { id: string; full_name?: string | null }
-/** Sólo nombres (sin email); si falla se muestran sin nombre en lugar de romper la ficha. */
+/** Sólo nombres públicos del directorio de la empresa. */
 async function fetchNombres(): Promise<NombreUsuario[]> {
   const { data, error } = await invokeUserManagement({ action: "list-nombres" });
-  return !error && Array.isArray(data) ? (data as NombreUsuario[]) : [];
+  if (error) throw error;
+  if (!Array.isArray(data)) throw new Error("El directorio de coordinadores no está disponible.");
+  return data as NombreUsuario[];
 }
