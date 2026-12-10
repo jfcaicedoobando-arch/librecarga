@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.crm_enviar_solicitud_pricing(p_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE v record; v_horas int; v_comp text; v_faltan text[] := '{}';
+DECLARE v record; v_horas int; v_comp text; v_faltan text[] := '{}'; v_peso text;
 BEGIN
   SELECT * INTO v FROM public.crm_solicitudes_pricing WHERE id = p_id AND deleted_at IS NULL FOR UPDATE;
   IF v.id IS NULL OR v.organization_id IS DISTINCT FROM public.org_scope() THEN
@@ -27,10 +27,18 @@ BEGIN
   IF coalesce(trim(v.commodity), '') = '' THEN v_faltan := v_faltan || 'Commodity'::text; END IF;
   IF v.tipo_carga IS NULL AND v.submodalidad IN ('FCL','Arrastre') THEN v_faltan := v_faltan || 'Tipo de contenedor'::text; END IF;
   IF v.cantidad IS NULL THEN v_faltan := v_faltan || 'Cantidad'::text; END IF;
-  IF v.estibable IS NULL THEN v_faltan := v_faltan || 'Estibable'::text; END IF;
-  IF coalesce(trim(v.peso), '') = '' THEN v_faltan := v_faltan || 'Peso'::text; END IF;
+  IF v.submodalidad IS DISTINCT FROM 'FCL' AND v.estibable IS NULL THEN v_faltan := v_faltan || 'Estibable'::text; END IF;
+  -- Mismo formato que leerPesoSolicitud. Una coma y tres decimales son ambiguos.
+  v_peso := regexp_replace(coalesce(v.peso, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g');
+  IF v_peso = '' THEN
+    v_faltan := v_faltan || 'Peso'::text;
+  ELSIF length(v_peso) > 300 OR v_peso !~ '[1-9]'
+    OR v_peso ~ '^[0-9]+,[0-9]{3}$'
+    OR v_peso !~ '^([0-9]+([.,][0-9]+)?|[.][0-9]+|[0-9]{1,3}(,[0-9]{3})+([.][0-9]+)?)$' THEN
+    RAISE EXCEPTION 'LC_PRICING_PESO_INVALIDO: escribe un peso positivo sin separadores ambiguos.' USING ERRCODE = '22023';
+  END IF;
   IF v.unidad_medida IS NULL THEN v_faltan := v_faltan || 'Unidad de medida'::text; END IF;
-  IF coalesce(trim(v.dimensiones), '') = '' THEN v_faltan := v_faltan || 'Dimensiones'::text; END IF;
+  IF v.submodalidad IS DISTINCT FROM 'FCL' AND coalesce(trim(v.dimensiones), '') = '' THEN v_faltan := v_faltan || 'Dimensiones'::text; END IF;
   IF coalesce(trim(v.origen), '') = '' THEN v_faltan := v_faltan || 'País de origen'::text; END IF;
   IF coalesce(trim(v.pol), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de origen' ELSE 'Puerto de origen' END; END IF;
   IF coalesce(trim(v.destino), '') = '' THEN v_faltan := v_faltan || 'País de destino'::text; END IF;

@@ -1,7 +1,6 @@
 /**
  * Cuerpo principal de `CotizacionDetalle`: banners, secciones de datos,
- * conceptos y tarjetas relacionadas. Extraído para bajar la complejidad
- * ciclomática de la ruta.
+ * conceptos y tarjetas relacionadas.
  */
 import { EnviarCotizacionDialog } from "@/features/cotizacion/components/detalle/EnviarCotizacionDialog";
 import { HistorialEnviosCard } from "@/features/cotizacion/components/detalle/HistorialEnviosCard";
@@ -46,7 +45,6 @@ export function CotizacionDetalleContenido({
   cotizacion, id, effectiveRole, embarquesVinculados, historialEnvios,
   totales, dialogos, acciones,
 }: Props) {
-
   const {
     tasaIva, conceptosVentaUSD, conceptosVentaMXN,
     totalUSD, totalMXN, conceptosDescartados,

@@ -8,6 +8,8 @@ import {
   type EjecutarPagoProgramadoInput,
 } from "@/features/tesoreria/services/ejecutarPagoProgramado";
 
+import { esPagoProgramadoRevertido } from "@/features/tesoreria/domain/intentoPagoProgramado";
+
 /** Ejecuta un pago programado: descuenta saldo de la cuenta y marca la factura. */
 export function useEjecutarPagoProgramado() {
   const qc = useQueryClient();
@@ -15,6 +17,13 @@ export function useEjecutarPagoProgramado() {
     mutationFn: (input: EjecutarPagoProgramadoInput) => ejecutarPagoProgramado(input),
     invalidate: [tesoreriaKeys.all, queryKeys.cxp.all, queryKeys.proveedorFacturas.all],
     onSuccess: () => { void invalidateSeguroFacturaDependencies(qc); },
+    onError: (error) => {
+      if (!esPagoProgramadoRevertido(error)) return;
+      for (const queryKey of [tesoreriaKeys.all, queryKeys.cxp.all, queryKeys.proveedorFacturas.all]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+      void invalidateSeguroFacturaDependencies(qc);
+    },
     successTitle: "Pago registrado y aplicado a la factura",
     errorTitle: "No se pudo ejecutar el pago",
     errorMethod: "FEATURES_TESORERIA_HOOKS_USEEJECUTARPAGOPROGRAMADO",

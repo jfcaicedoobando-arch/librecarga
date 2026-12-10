@@ -298,3 +298,5 @@ supabase/tests/brokers_tenant_scope.sql
 supabase/tests/factura_resico_totales_agrupados.sql
 supabase/tests/cotizacion_prospecto_origen_pricing.sql
 supabase/tests/umbrales_reconciliacion_atomicos.sql
+supabase/tests/brokers_paginas_totales.sql
+supabase/tests/pricing_fcl_peso_positivo.sql

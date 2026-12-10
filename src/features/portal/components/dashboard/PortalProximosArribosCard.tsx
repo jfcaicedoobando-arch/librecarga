@@ -6,8 +6,8 @@ import { Link } from "react-router";
 import { ROUTES } from "@/constants/routes";
 import { ModoIcon } from "@/components/shared/ModoIcon";
 import { formatDate } from "@/lib/formatters";
-import { differenceInCalendarDays } from "date-fns";
-import { parseDateOnlyLocal } from "@/lib/date/dateOnly";
+import { diffDiasCivilUtc } from "@/lib/date/dateOnly";
+import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { cn } from "@/lib/utils";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { useDrilldownRow } from "@/components/shared/dataTable/useDrilldownRow";
@@ -66,7 +66,8 @@ export function PortalProximosArribosCard({ items }: Props) {
 }
 
 function ArriboRow({ e }: { e: ArriboItem }) {
-  const dias = e.eta ? differenceInCalendarDays(parseDateOnlyLocal(e.eta), new Date()) : null;
+  const hoy = useDiaNegocio();
+  const dias = e.eta ? diffDiasCivilUtc(hoy, e.eta.slice(0, 10)) : null;
   const proximidad = dias === 0 ? "Hoy" : dias === 1 ? "Mañana"
     : dias !== null && dias > 0 ? `En ${dias} días` : null;
   const expediente = labelExpediente(e.expediente, e.id, e.estado);

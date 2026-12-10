@@ -28,6 +28,19 @@ BEGIN
  END;
  SELECT monto_total INTO amount_db FROM public.pagos_factura_lote WHERE id=(first_result->>'lote_id')::uuid;
  PERFORM pg_temp.assert(otro_intento_rechazado AND amount_db=1200,'un intento cambiado conserva el cobro original');
+ -- RF-001: incluso con huella completa, una aplicación anulada invalida la recuperación.
+ PERFORM pg_temp.as_postgres();
+ UPDATE public.pagos_factura SET estado_rep='Cancelado'
+   WHERE id=(first_result#>>'{pagos,0,pago_id}')::uuid;
+ PERFORM pg_temp.as_user(fx.admin_a);
+ BEGIN
+   PERFORM public.registrar_pago_cliente_lote(p);
+   RAISE EXCEPTION 'RF-001: confirmó un lote revertido';
+ EXCEPTION WHEN invalid_parameter_value THEN
+   IF SQLERRM NOT LIKE 'LC_COBRO_LOTE_REVERTIDO:%' THEN RAISE; END IF;
+ END;
+ PERFORM pg_temp.assert((SELECT count(*)=2 FROM public.pagos_factura WHERE lote_id=(first_result->>'lote_id')::uuid),
+                       'RF-001: no reinsertar al recuperar un lote anulado');
 END;
 $audit$;
 

@@ -8,7 +8,7 @@
  * Normaliza:
  *  - Fechas en DD/MM/YYYY (con o sin separador) o DD-MMM-YYYY → ISO YYYY-MM-DD.
  *  - Montos con comas / signos / paréntesis → number positivo.
- *  - Calcula `hash_dedupe = sha1(fecha|concepto|referencia|cargo|abono)` para
+ *  - Calcula una huella por fecha, concepto, referencia, cargo y abono para
  *    evitar duplicados al re-importar el mismo periodo. N32 (Ola 4): la 2ª+
  *    ocurrencia del mismo hash DENTRO del archivo recibe sufijo ordinal
  *    determinista, para no colapsar movimientos reales idénticos.
@@ -28,6 +28,7 @@ import {
   norm,
 } from "./bbva.parsers";
 import { sha1 } from "./bbva.parsers";
+import { PREFIJO_HUELLA_BBVA } from "./bbva.huella";
 import { clasificarFila, type ColIdx, type FilaDescartada, type MovimientoParseado } from "./bbva.filas";
 import { leerArchivoTexto } from "@/lib/io/readFileText";
 import { readWorkbook } from "@/lib/xlsx/readWorkbook";
@@ -95,7 +96,9 @@ async function desambiguarColisiones(
     vistos.set(m.hash_dedupe, n + 1);
     if (n === 0) continue;
     colisiones++;
-    m.hash_dedupe = await sha1(`${m.hash_dedupe}|fila-${n + 1}`);
+    const base = m.hash_dedupe;
+    const ordinal = await sha1(base + "|fila-" + (n + 1));
+    m.hash_dedupe = base.startsWith(PREFIJO_HUELLA_BBVA) ? PREFIJO_HUELLA_BBVA + ordinal : ordinal;
   }
   if (colisiones > 0) {
     logger.warn("bbva", "movimientos idénticos en el mismo archivo: se conservan con hash ordinal", { colisiones });
@@ -103,7 +106,7 @@ async function desambiguarColisiones(
   return movimientos;
 }
 
-async function filasAMovimientos(rows: string[][]): Promise<ResultadoParseoBbva> {
+async function filasAMovimientos(rows: string[][], csv = false): Promise<ResultadoParseoBbva> {
   const headerIdx = findHeaderRow(rows);
   if (headerIdx < 0) {
     throw new Error("No se encontraron encabezados FECHA / DESCRIPCION / CARGO en el archivo BBVA.");
@@ -127,7 +130,12 @@ async function filasAMovimientos(rows: string[][]): Promise<ResultadoParseoBbva>
   const ilegibles: FilaDescartada[] = [];
   let sinImporte = 0;
   for (let r = headerIdx + 1; r < rows.length; r++) {
-    const res = await clasificarFila(rows[r], idx, r + 1);
+    const fila = rows[r];
+    if (csv && fila.length !== headers.length && fila.some((valor) => valor.trim() !== "")) {
+      ilegibles.push({ fila: r + 1, motivo: "se esperaban " + headers.length + " campos y se encontraron " + fila.length, valor: "" });
+      continue;
+    }
+    const res = await clasificarFila(fila, idx, r + 1);
     if (res.tipo === "ok") movimientos.push(res.movimiento);
     else if (res.tipo === "ilegible") ilegibles.push(res.descarte);
     else if (res.tipo === "sin_importe") sinImporte++;
@@ -143,8 +151,22 @@ export async function parseEstadoCuentaBBVA(file: File): Promise<ResultadoParseo
   if (isCsv) {
     // N34 (Ola 4): tolera Windows-1252 (estados de cuenta Net Cash en es-MX).
     const text = (await leerArchivoTexto(file)).replace(/^\uFEFF/, "");
-    const { data } = Papa.parse<string[]>(text, { skipEmptyLines: true });
-    return filasAMovimientos(data);
+    const { data, errors } = Papa.parse<string[]>(text);
+    // La detección puede recurrir a coma cuando el archivo trae un preámbulo.
+    // En ese caso siguen siendo obligatorias una cabecera y filas del mismo ancho.
+    const erroresEstructura = errors.filter((error) => error.type !== "Delimiter");
+    if (erroresEstructura.length) {
+      return {
+        movimientos: [],
+        ilegibles: erroresEstructura.map((error) => ({
+          fila: (error.row ?? 0) + 1,
+          motivo: "sintaxis CSV inválida (" + error.message + ")",
+          valor: "",
+        })),
+        sinImporte: 0,
+      };
+    }
+    return filasAMovimientos(data, true);
   }
   const buf = await file.arrayBuffer();
   // Las fechas, importes y celdas vacías conservan el tipo leído de Excel.

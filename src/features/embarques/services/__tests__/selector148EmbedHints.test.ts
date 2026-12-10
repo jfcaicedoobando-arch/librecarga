@@ -77,10 +77,11 @@ describe("selector148: explicit original-FK embeds", () => {
     expect(await fetchConceptosCostoAbiertosDeProveedor("supplier-a", "org-a")).toEqual([
       { id: "cc-a", embarque_id: "ship-a", embarque_expediente: "EXP-A", concepto: "Flete", monto: 100, moneda: "MXN", fecha_vencimiento: null },
     ]);
-    const call = readCall("conceptos_costo", "id, embarque_id, concepto, monto, moneda, fecha_vencimiento, embarques(expediente, estado)", shipmentHint);
+    const call = readCall("conceptos_costo", "id, embarque_id, concepto, monto, moneda, fecha_vencimiento, embarques!inner(expediente, estado)", shipmentHint);
     expect(argsFor(call, "eq")).toEqual([["proveedor_id", "supplier-a"], ["estado_liquidacion", "Pendiente"], ["organization_id", "org-a"]]);
-    expect(argsFor(call, "is")).toEqual([["deleted_at", null]]);
-    expect(argsFor(call, "limit")).toEqual([[200]]);
+    expect(argsFor(call, "is")).toEqual([["deleted_at", null], ["embarques.deleted_at", null]]);
+    expect(argsFor(call, "not")).toEqual([["embarques.estado", "in", "(Cerrado,Cancelado)"]]);
+    expect(argsFor(call, "range")).toEqual([[0, 199]]);
   });
 
   it("retains inner-join semantics and the existing organization/deletion bounds in reconciliation", async () => {

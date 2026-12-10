@@ -1,4 +1,6 @@
+import { countInChunks } from "@/lib/supabase/chunkedIn";
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import {
   PORTAL_EMBARQUE_LIST_COLUMNS,
@@ -64,34 +66,21 @@ export async function fetchPortalEmbarque(id: string) {
   );
 }
 
-// Defecto 5: `unwrap` (no `unwrapOr`) para que un error de red/RLS llegue a la
-// UI como error y no como "este embarque no tiene eventos".
+// Un fallo en cualquier página debe llegar a la UI, sin presentar un expediente parcial.
 export async function fetchPortalEventos(embarqueId: string) {
-  const rows = await unwrap(
-    supabase
-      .from("eventos_embarque")
-      .select(PORTAL_EVENTO_COLUMNS)
-      .eq("embarque_id", embarqueId)
-      // v13.301.90 (Fase Q.1): ocultar eventos borrados al cliente.
-      .is("deleted_at", null)
-      .order("fecha", { ascending: false })
-      .limit(PORTAL_RELATED_MAX),
-  );
-  return rows ?? [];
+  return leerTodasLasPaginas("portal.eventos", (desde, hasta) =>
+    supabase.from("eventos_embarque").select(PORTAL_EVENTO_COLUMNS)
+      .eq("embarque_id", embarqueId).is("deleted_at", null)
+      .order("fecha", { ascending: false }).order("id").range(desde, hasta),
+    { lote: PORTAL_RELATED_MAX });
 }
 
 export async function fetchPortalDocumentos(embarqueId: string) {
-  const rows = await unwrap(
-    supabase
-      .from("documentos_embarque")
-      .select(PORTAL_DOCUMENTO_COLUMNS)
-      .eq("embarque_id", embarqueId)
-      // v13.301.90 (Fase Q.1): ocultar documentos borrados al cliente.
-      .is("deleted_at", null)
-      .order("created_at", { ascending: true })
-      .limit(PORTAL_RELATED_MAX),
-  );
-  return rows ?? [];
+  return leerTodasLasPaginas("portal.documentos", (desde, hasta) =>
+    supabase.from("documentos_embarque").select(PORTAL_DOCUMENTO_COLUMNS)
+      .eq("embarque_id", embarqueId).is("deleted_at", null)
+      .order("created_at", { ascending: true }).order("id").range(desde, hasta),
+    { lote: PORTAL_RELATED_MAX });
 }
 
 // Estados visibles para clientes en el portal. Borrador, Vencida y Cancelada se
@@ -104,6 +93,19 @@ export const PORTAL_COTIZACION_ESTADOS_VISIBLES = [
   "Rechazada",
   "En operación",
 ] as const;
+
+/** Propuestas que todavía admiten aceptación. El listado reciente tiene su propio límite. */
+export async function contarCotizacionesPendientes(clienteIds: string[], hoy: string) {
+  return countInChunks(clienteIds, async (ids) => {
+    const { count, error } = await supabase.from("cotizaciones")
+      .select("id", { count: "exact", head: true })
+      .in("cliente_id", ids).eq("estado", "Enviada").is("deleted_at", null)
+      .or("fecha_vigencia.is.null,fecha_vigencia.gte." + hoy);
+    if (error) throw error;
+    if (count == null) throw new Error("No se pudieron contar las cotizaciones pendientes.");
+    return count;
+  });
+}
 
 export async function fetchPortalCotizaciones(clienteIds: string[]) {
   if (!clienteIds.length) return [];

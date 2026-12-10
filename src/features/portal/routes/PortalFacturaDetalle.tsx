@@ -7,7 +7,8 @@ import { DetailHeader } from "@/components/shared/DetailHeader";
 import { FileText, FileCode2, Ship, AlertTriangle, Receipt } from "lucide-react";
 import EmptyState from "@/components/empty/EmptyState";
 
-import { usePortalFactura } from "@/features/portal/hooks";
+import { estadoConSaldoPortal } from "@/features/portal/domain/portalFacturaSaldo";
+import { usePortalFactura, usePortalResumenSaldoFactura } from "@/features/portal/hooks";
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { formatCurrency } from "@/lib/formatters";
 import { ROUTES } from "@/constants/routes";
@@ -20,10 +21,20 @@ import PortalFacturaPagosCard from "@/features/portal/components/factura/PortalF
 import { useDocumentTitle } from "@/hooks/shared";
 import { useVolver } from "@/hooks/shared/useVolver";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+
+function useEstadoVisible(factura: ReturnType<typeof usePortalFactura>["data"]) {
+  // La tarjeta de movimientos comparte esta consulta mediante la misma clave de React Query.
+  const resumen = usePortalResumenSaldoFactura(factura?.estado === "Pagada" ? factura.id : undefined);
+  if (!factura) return null;
+  const estado = estadoConSaldoPortal(factura.estado, resumen.isError ? null : resumen.data);
+  return estado && resolverEstadoFacturaCliente(estado, factura.fecha_vencimiento);
+}
+
 export default function PortalFacturaDetalle() {
   const { id } = useParams<{ id: string }>();
   const volver = useVolver(ROUTES.PORTAL_FACTURAS);
   const { data: factura, isLoading, isError, refetch } = usePortalFactura(id);
+  const estadoVisible = useEstadoVisible(factura);
   useRegisterBreadcrumbLabel(id, factura?.numero);
   useDocumentTitle(factura ? `Factura · ${factura.numero}` : "Factura");
 
@@ -55,9 +66,8 @@ export default function PortalFacturaDetalle() {
     );
   }
 
-  // B-083: misma clasificación que el estado de cuenta y la lista del portal.
-  const estadoVisible = resolverEstadoFacturaCliente(factura.estado, factura.fecha_vencimiento);
   const vencida = estadoVisible === "Vencida";
+  const expediente = factura.expediente || factura.embarque_expediente || "—";
 
   return (
     <PortalPageShell>
@@ -68,12 +78,12 @@ export default function PortalFacturaDetalle() {
         title={<span className="font-mono tabular-nums">{factura.numero}</span>}
         subtitle={
           <>
-            {factura.cliente_nombre} • Exp: <span className="font-mono">{factura.expediente || (factura as { embarque_expediente?: string | null }).embarque_expediente || "—"}</span>
+            {factura.cliente_nombre} • Exp: <span className="font-mono">{expediente}</span>
           </>
         }
         badge={
           <>
-            <StatusBadge domain="factura" status={estadoVisible} showIcon />
+            {estadoVisible && <StatusBadge domain="factura" status={estadoVisible} showIcon />}
             {vencida && <AlertTriangle className="h-4 w-4 text-destructive" />}
           </>
         }
@@ -119,7 +129,7 @@ export default function PortalFacturaDetalle() {
         )}
       </div>
 
-      <PortalFacturaResumenCard factura={factura} />
+      <PortalFacturaResumenCard factura={{ ...factura, expediente }} />
 
       <PortalFacturaConceptosTable
         snapshot={factura.snapshot_emision}

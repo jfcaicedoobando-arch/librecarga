@@ -1,6 +1,7 @@
 /**
  * Campos que llena el solicitante (formato de Sheets de Pricing).
  */
+import { errorPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 import { useMemo } from "react";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { usePuertos, useTiposContenedor } from "@/features/catalogos/hooks";
@@ -96,7 +97,7 @@ export function SolicitudPricingCampos({ datos, set, disabled }: Props) {
             onChange={(v) => { const n = aNumero(v); set("cantidad", n != null && n > 0 ? Math.trunc(n) : null); }} />
         )}
         <CampoSiNo id="pr-estibable" label="Estibable" required={!esFcl} {...d} value={datos.estibable} onChange={(v) => set("estibable", v)} />
-        <CampoTexto id="pr-peso" label="Peso" required {...d} value={datos.peso} onChange={txt("peso")} />
+        <CampoTexto id="pr-peso" label="Peso" required {...d} error={errorPesoSolicitud(datos.peso)} value={datos.peso} onChange={txt("peso")} />
         <CampoLista id="pr-unidad-medida" label="Unidad de medida" required {...d} value={datos.unidad_medida}
           opciones={unidadesMedidaCaptura(datos.unidad_medida)} onChange={(v) => set("unidad_medida", v)} />
         {aereo ? <CamposMedidasAereo datos={datos} set={set} disabled={disabled} />

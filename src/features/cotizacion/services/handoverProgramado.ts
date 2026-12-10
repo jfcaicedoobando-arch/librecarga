@@ -1,8 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { CAP_REPORTE_AMPLIO } from "@/constants/queryCaps";
 
-export const LLAVE_HANDOVER_PENDIENTE = ["cotizaciones", "handover-programado"] as const;
-
 export interface HandoverPendiente { cotizacionId: string; folio: string | null; fechaEstimada: string }
 
 /** Oportunidades con una cotización aceptada esperando el handover manual. */

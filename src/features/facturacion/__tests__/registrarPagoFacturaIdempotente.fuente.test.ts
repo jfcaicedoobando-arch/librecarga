@@ -45,6 +45,8 @@ describe("registrar_pago_factura_atomico · reintento con datos distintos", () =
 
   it("conserva la idempotencia del reintento idéntico (devuelve el pago existente)", () => {
     expect(fuente).toContain("v_reintento := true");
-    expect(fuente).toContain("WHERE client_request_id = p_client_request_id AND deleted_at IS NULL");
+    expect(fuente).toContain("WHERE client_request_id = p_client_request_id;");
+    expect(fuente).toContain("NOT public.pago_rep_anulado(estado_rep)");
+    expect(fuente).toContain("LC_COBRO_REVERTIDO");
   });
 });

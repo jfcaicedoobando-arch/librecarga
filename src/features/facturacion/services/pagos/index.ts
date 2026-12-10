@@ -32,9 +32,8 @@ export interface RegistrarPagoInput {
    */
   cuenta_bancaria_id?: string | null;
   /**
-   * BL-14: UUID generado por el dialog por intento de submit. La columna
-   * tiene índice UNIQUE parcial: un retry de red con el mismo UUID choca
-   * (23505) en vez de duplicar el cobro.
+   * UUID del intento. La RPC reconoce el mismo cobro, verifica su vigencia
+   * y rechaza los cambios de datos al reutilizar esta llave.
    */
   client_request_id?: string | null;
 }
@@ -55,14 +54,14 @@ export async function listarPagosFactura(facturaId: string): Promise<PagoFactura
 
 /**
  * Inserta un pago y devuelve el `id` recién creado (útil para encadenar el
- * timbrado del REP en facturas PPD). Devuelve `null` si Supabase no regresa
- * la fila (no debería suceder en producción, pero los tests con mocks viejos
- * pueden devolver `data: null`).
+ * timbrado del REP en facturas PPD). Si falta el identificador, el intento
+ * queda sin confirmar y se puede recuperar desde Cobranza.
  *
  * RG15 (Ola 3): además del id, reporta qué pasó con el abono bancario; antes
  * el fallo cross-moneda se tragaba en silencio (`logger.warn` y nada más).
  */
 export interface RegistrarPagoResult {
+  reintento?: boolean;
   pagoId: string | null;
   /** "creado" = abono en bbva_movimientos; "fallido" = se pidió cuenta pero no
    *  se generó (moneda distinta sin TC, o error de inserción);
@@ -94,10 +93,12 @@ export async function registrarPagoFactura(
     }),
   );
   // SAFE-CAST: contrato jsonb de la RPC (pago_id / movimiento_bancario).
-  const out = (res ?? {}) as { pago_id?: string; movimiento_bancario?: string };
+  const out = (res ?? {}) as { pago_id?: string; movimiento_bancario?: string; reintento?: boolean };
   const pagoId = out.pago_id ?? null;
   const movimientoBancario: RegistrarPagoResult["movimientoBancario"] =
     out.movimiento_bancario === "creado" ? "creado" : "no_aplica";
+  if (!pagoId) throw new Error("No se confirmó el cobro. Verifica el historial y reintenta con los mismos datos.");
+  if (out.reintento) return { pagoId, movimientoBancario, reintento: true };
   // P2-6 (R5): los pagos de cliente no aparecían en la bitácora/actividad
   // (sólo los de proveedor), así que la línea de tiempo quedaba incompleta.
   await registrarActividad({

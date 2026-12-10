@@ -1,9 +1,12 @@
+import { useMemo } from "react";
+import { abrirIntentoCobro } from "../domain/intentoCobro";
+import { cobrarFactura } from "../application/registrarCobro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
+import { estadoCuenta } from "../queryKeys";
 import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 import {
   listarPagosFactura,
-  registrarPagoFactura,
   eliminarPagoFactura,
   type RegistrarPagoInput,
 } from "@/features/facturacion/services/pagos";
@@ -33,6 +36,7 @@ export function usePagosFactura(facturaId: string | undefined, options: PagosFac
 
 function invalidarFacturasYPagos(qc: ReturnType<typeof useQueryClient>, facturaId: string) {
   qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
+  qc.invalidateQueries({ queryKey: estadoCuenta.all });
   qc.invalidateQueries({ queryKey: queryKeys.facturas.pagos(facturaId) });
   // Registrar/eliminar un pago impacta cartera vencida e ingresos cobrados
   // (Dashboard Ejecutivo, EERR, Presupuesto vs Real). v13.300.33.
@@ -47,10 +51,11 @@ function invalidarFacturasYPagos(qc: ReturnType<typeof useQueryClient>, facturaI
 // NOTA: el dialog `DialogRegistrarPago` ya muestra su propio toast de éxito
 // vía notifySuccess en el catch del componente. Aquí sólo añadimos onError
 // como red de seguridad para llamadas desde otros consumidores.
-export function useRegistrarPagoFactura() {
+export function useRegistrarPagoFactura(facturaId?: string) {
+  const apertura = useMemo(() => abrirIntentoCobro("individual", facturaId), [facturaId]);
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: RegistrarPagoInput) => registrarPagoFactura(input),
+    mutationFn: (input: RegistrarPagoInput) => cobrarFactura(apertura, input),
     onSuccess: (_d, vars) => invalidarFacturasYPagos(qc, vars.factura_id),
     onError: (error: Error) => {
       notifyError(undefined, { title: "No se pudo registrar pago", description: getErrorMessage(error), error, method: "REGISTER_PAYMENT" });

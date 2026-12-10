@@ -150,3 +150,46 @@ describe("fetchSinTrackingOperador", () => {
     expect(res[0].id).toBe("b");
   });
 });
+
+describe("RO-007 consultas completas del operador", () => {
+  beforeEach(() => mock.resetResults());
+  const activos = Array.from({ length: 200 }, (_, i) => ({ id: String(i), estado: "En Tránsito", eta: null }));
+
+  it("pagina 201 embarques, carga los documentos por lotes y contabiliza la página siguiente", async () => {
+    mock.setTableResultOnce("embarques", { data: activos, error: null });
+    mock.setTableResultOnce("embarques", { data: [{ id: "201" }], error: null });
+    const docs = Array.from({ length: 1000 }, () => ({ embarque_id: "0" }));
+    mock.setTableResultOnce("documentos_embarque", { data: docs, error: null });
+    mock.setTableResultOnce("documentos_embarque", { data: [{ embarque_id: "201" }], error: null });
+    mock.setTableResultOnce("documentos_embarque", { data: [{ embarque_id: "0" }], error: null });
+    const resultado = await fetchDocsFaltantesOperador(EMAIL);
+    expect(resultado.map((e) => [e.id, e.pendientes])).toEqual([["0", 1001], ["201", 1]]);
+    expect(mock.tableCalls[1].opArgs).toContainEqual([200, 399]);
+    expect(mock.tableCalls[1].opArgs).toContainEqual(["operador", EMAIL]);
+    expect(mock.tableCalls[3].opArgs).toContainEqual(["embarque_id", ["201"]]);
+    expect(mock.tableCalls[4].opArgs).toContainEqual([1000, 1999]);
+    for (const { opArgs } of mock.tableCalls) {
+      expect(opArgs).toContainEqual(["id"]);
+      expect(opArgs).toContainEqual(["deleted_at", null]);
+    }
+  });
+
+  it("consulta el último hito de un embarque después de mil eventos ajenos", async () => {
+    mock.setTableResult("embarques", { data: activos.slice(0, 2), error: null });
+    const fecha = new Date().toISOString();
+    mock.setTableResultOnce("eventos_embarque", {
+      data: Array.from({ length: 1000 }, () => ({ embarque_id: "0", fecha })), error: null,
+    });
+    mock.setTableResultOnce("eventos_embarque", { data: [{ embarque_id: "1", fecha }], error: null });
+    await expect(fetchSinTrackingOperador(EMAIL)).resolves.toEqual([]);
+    expect(mock.tableCalls[2].opArgs).toContainEqual(["fecha", { ascending: false }]);
+    expect(mock.tableCalls[2].opArgs).toContainEqual(["id"]);
+  });
+
+  it("propaga errores posteriores sin declarar que el tracking está al día", async () => {
+    mock.setTableResultOnce("embarques", { data: activos, error: null });
+    mock.setTableResultOnce("embarques", { data: null, error: new Error("segunda página") });
+    await expect(fetchSinTrackingOperador(EMAIL)).rejects.toThrow("segunda página");
+    expect(mock.tableCalls).toHaveLength(2);
+  });
+});

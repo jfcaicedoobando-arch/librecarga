@@ -6,7 +6,7 @@ import { queryKeys } from "@/lib/query";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import {
   fetchVendedorasConfig,
-  upsertVendedoraConfig,
+  crearVendedoraConfig,
   updateVendedoraConfig,
   fetchUsuariosVendedores,
   fetchEmbarquesSinVendedora,
@@ -52,16 +52,22 @@ export function useEmbarquesSinVendedora() {
   });
 }
 
-export function useUpsertVendedoraConfig() {
+export function useCrearVendedoraConfig() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (config: TablesInsert<"vendedora_config">) => upsertVendedoraConfig(config),
+    mutationFn: (config: TablesInsert<"vendedora_config">) => crearVendedoraConfig(config),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.comisiones.vendedorasConfig() });
       notifySuccess(undefined, { title: "Configuración de vendedora guardada" });
     },
     onError: (error: Error) => {
-      notifyError(undefined, { title: "No se pudo guardar configuración", description: getErrorMessage(error), error, method: "UPSERT_VENDEDORA_CONFIG" });
+      const duplicada = "code" in error && error.code === "23505";
+      if (duplicada) void qc.invalidateQueries({ queryKey: queryKeys.comisiones.vendedorasConfig() });
+      notifyError(undefined, {
+        title: duplicada ? "La vendedora ya está configurada" : "No se pudo guardar configuración",
+        description: duplicada ? "Revisa su porcentaje y estado en la lista de configuraciones." : getErrorMessage(error),
+        error, method: "UPSERT_VENDEDORA_CONFIG",
+      });
     },
   });
 }

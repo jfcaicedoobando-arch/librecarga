@@ -20,6 +20,9 @@ vi.mock("@/features/crm/components/objetos/EtiquetaEmpresaEliminada", () => ({
 vi.mock("@/features/crm/components/objetos/EtiquetaSolicitudRespondida", () => ({
   EtiquetaSolicitudRespondida: () => null,
 }));
+vi.mock("@/features/crm/components/objetos/EtiquetaHandoverPendiente", () => ({
+  EtiquetaHandoverPendiente: () => null,
+}));
 vi.mock("../OportunidadCard.parts", async (importOriginal) => {
   const { Profiler } = await import("react");
   const parts = await importOriginal<typeof import("../OportunidadCard.parts")>();

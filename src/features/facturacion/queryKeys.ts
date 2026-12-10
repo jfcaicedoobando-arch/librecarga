@@ -109,6 +109,7 @@ export const facturas = {
 } as const;
 
 export const estadoCuenta = {
+  all: ["estado-cuenta"] as const,
   list: (filters: {
     clienteIds: readonly string[];
     desde?: string | null;

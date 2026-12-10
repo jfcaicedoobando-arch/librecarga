@@ -186,3 +186,24 @@ describe("parseEstadoCuentaBBVA", () => {
     await expect(parseEstadoCuentaBBVA(csvFile("bbva.csv", csv))).rejects.toThrow(/MM\/DD\/AAAA/);
   });
 });
+
+describe("Estructura del extracto", () => {
+  it.each([
+    ['01/05/2026,Abono,REF,,12,34,112,34', /encontraron 8/],
+    ['01/05/2026,Abono,REF,,12', /encontraron 5/],
+    ['01/05/2026,Abono,REF,,40,"100', /sintaxis CSV/],
+  ])("descarta y explica la fila %s", async (fila, motivo) => {
+    const parsed = await parseEstadoCuentaBBVA(csvFile("columnas.csv", [HEADER, fila].join("\n")));
+    expect(parsed.movimientos).toEqual([]);
+    expect(parsed.ilegibles).toEqual([expect.objectContaining({ fila: 2, motivo: expect.stringMatching(motivo) })]);
+  });
+
+  it("conserva la precisión de cantidades válidas y rechaza un monto que perdería dígitos", async () => {
+    const csv = [HEADER, '01/05/2026,Abono,REF,,"12,34",112.34',
+      "02/05/2026,Fracción,R2,,0.004,112.344",
+      "03/05/2026,Desborde,R3,,9007199254740993,"].join("\n");
+    const parsed = await parseEstadoCuentaBBVA(csvFile("precision.csv", csv));
+    expect(parsed.movimientos.map((m) => [m.abono, m.saldo])).toEqual([[12.34, 112.34], [0.004, 112.344]]);
+    expect(parsed.ilegibles.map((f) => f.fila)).toEqual([4]);
+  });
+});

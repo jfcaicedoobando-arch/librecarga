@@ -97,6 +97,28 @@ BEGIN
       RAISE EXCEPTION 'LC_COBRO_LOTE_EN_PROCESO: Este cobro en lote ya está en proceso; verifica el historial antes de reintentar.'
         USING ERRCODE = '42501';
     END IF;
+    -- RF-001: la huella prueba la identidad de la solicitud, no la vigencia
+    -- del lote ni la de cada cobro. No restaurar un abono revertido.
+    PERFORM 1 FROM public.pagos_factura_lote l
+     WHERE l.id = (v_cached->>'lote_id')::uuid AND l.organization_id = v_org
+       AND l.cliente_id = v_cliente_id AND l.created_by = v_uid AND l.deleted_at IS NULL
+     FOR UPDATE;
+    IF NOT FOUND OR COALESCE(jsonb_array_length(v_cached->'pagos'), 0) < 2 THEN
+      RAISE EXCEPTION 'LC_COBRO_LOTE_REVERTIDO: Este lote ya no está vigente. Revisa el historial de cobros.'
+        USING ERRCODE = '22023';
+    END IF;
+    PERFORM 1
+      FROM public.pagos_factura p
+      JOIN jsonb_array_elements(v_cached->'pagos') r
+        ON p.id = (r->>'pago_id')::uuid AND p.factura_id = (r->>'factura_id')::uuid
+     WHERE p.lote_id = (v_cached->>'lote_id')::uuid AND p.organization_id = v_org
+       AND p.deleted_at IS NULL AND NOT public.pago_rep_anulado(p.estado_rep)
+     ORDER BY p.id FOR UPDATE OF p;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    IF v_n <> jsonb_array_length(v_cached->'pagos') THEN
+      RAISE EXCEPTION 'LC_COBRO_LOTE_REVERTIDO: Uno de los pagos del lote ya no está vigente. Revisa el historial de cobros.'
+        USING ERRCODE = '22023';
+    END IF;
     v_intento_anterior := v_cached->'intento';
     IF v_intento_anterior IS NULL THEN
       -- Antes de guardar la huella, recuperar sólo desde el lote y su reparto persistidos.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [13.824.116] - 2026-12-10
+
+- **Cobranza y Tesorería.** Los cobros inciertos se recuperan con su clave original. Los abonos nuevos requieren una cuenta activa y un pago programado revertido se identifica al reintentar. La revisión de extractos valida la estructura, distingue movimientos con campos parecidos y permite confirmar los decimales adicionales tal como se guardarán.
+- **Pricing, comisiones y compras.** Las solicitudes FCL se envían con la misma validación que presenta el formulario. Se interpretan pesos positivos y se conservan los archivos que faltan por adjuntar. El portal de brokers pagina sus registros y muestra totales completos. Las altas de comisiones preservan configuraciones existentes y CxP encuentra costos pendientes fuera de la primera página.
+- **Operaciones y portales.** El cliente puede consultar el saldo canónico, la moneda original de las notas de crédito, los REP cancelados y los expedientes vinculados. Los documentos, eventos y demoras se consultan por páginas. Los pendientes y arribos del tablero usan los recuentos y fechas correspondientes.
+
 ## [13.824.115] - 2026-12-10
 
 - **Tesorería y finanzas.** Los pagos programados recuperan el intento tras una respuesta perdida y validan el importe y la moneda. La importación bancaria reconoce la coma decimal. El estado de resultados usa el DOF histórico de la fecha fiscal cuando faltan las tasas del documento y del embarque.

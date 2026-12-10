@@ -4,6 +4,7 @@ const mock = await vi.hoisted(async () => {
   return createSupabaseMock();
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
+import { huellaHistoricaBbva, huellaMovimientoBbva } from "../../domain/import/bbva.huella";
 import { revisarImportacion } from "../revisionImportacion";
 const fila = { fecha: "2026-10-03", concepto: "Cobro", referencia: "R", cargo: 0, abono: 25, saldo: 100, hash_dedupe: "banco" };
 beforeEach(() => { mock.resetResults(); mock.tableCalls.length = 0; mock.rpcCalls.length = 0; mock.setTableResult("cuentas_bancarias", { data: { id: "cta", alias: "Operativa", banco: "Banorte", moneda: "MXN", activa: true }, error: null }); });
@@ -38,4 +39,26 @@ describe("Preflight: sólo lectura completa de la cuenta elegida", () => {
     mock.setTableResult("cuentas_bancarias", { data: null, error: { message: "sin acceso" } });
     await expect(revisarImportacion("cta", [fila])).rejects.toMatchObject({ message: "sin acceso" });
   });
+});
+
+it("distingue dos abonos con barras aun si uno se guardó con la huella histórica", async () => {
+  const primero = { ...fila, concepto: "SPEI|ACME", referencia: "REF" };
+  const segundo = { ...fila, concepto: "SPEI", referencia: "ACME|REF" };
+  const historica = await huellaHistoricaBbva(primero);
+  const huellaUno = await huellaMovimientoBbva(primero);
+  const huellaDos = await huellaMovimientoBbva(segundo);
+  expect(await huellaHistoricaBbva(segundo)).toBe(historica);
+  expect(huellaUno).not.toBe(huellaDos);
+  mock.setTableResultOnce("bbva_movimientos", { data: [{ hash_dedupe: huellaDos }], error: null });
+  mock.setTableResultOnce("bbva_movimientos", { data: [{ ...primero, hash_dedupe: historica }], error: null });
+  mock.setTableResultOnce("bbva_movimientos", { data: [], error: null });
+  const primerArchivo = await revisarImportacion("cta", [
+    { ...primero, hash_dedupe: huellaUno }, { ...segundo, hash_dedupe: huellaDos },
+  ]);
+  expect(primerArchivo.resumen.filas.map((movimiento) => movimiento.estado)).toEqual(["Duplicada", "Duplicada"]);
+  mock.setTableResultOnce("bbva_movimientos", { data: [], error: null });
+  mock.setTableResultOnce("bbva_movimientos", { data: [{ ...primero, hash_dedupe: historica }], error: null });
+  mock.setTableResultOnce("bbva_movimientos", { data: [], error: null });
+  const otroArchivo = await revisarImportacion("cta", [{ ...segundo, hash_dedupe: huellaDos }]);
+  expect(otroArchivo.resumen.nuevas).toBe(1);
 });

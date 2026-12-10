@@ -13,6 +13,7 @@ DECLARE
   v_mov_id uuid;
   v_resp jsonb;
   v_cached jsonb;
+  v_pago_revertido boolean;
   v_efectivo boolean := lower(btrim(COALESCE(p_metodo_pago, ''))) IN ('efectivo', '01');
   v_tc numeric;
 BEGIN
@@ -50,16 +51,22 @@ BEGIN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
     END IF;
     -- A replay confirms only the original payment, including legacy cached results.
-    IF NOT EXISTS (
-      SELECT 1 FROM public.pagos_proveedor p
+    -- La reversión bloquea la factura antes de modificar el pago.
+    SELECT p.deleted_at IS NOT NULL INTO v_pago_revertido
+      FROM public.pagos_proveedor p
       WHERE p.id = (v_cached->>'pago_id')::uuid AND p.organization_id = v_org
         AND p.proveedor_factura_id = p_factura_id AND p.monto = p_monto
         AND p.fecha_pago = p_fecha AND p.metodo_pago IS NOT DISTINCT FROM p_metodo_pago
         AND COALESCE(p.referencia, '') = COALESCE(p_referencia, '')
         AND p.cuenta_bancaria_id IS NOT DISTINCT FROM (CASE WHEN v_efectivo THEN NULL ELSE p_cuenta_bancaria_id END)
         AND p.tipo_cambio_usd IS NOT DISTINCT FROM (CASE WHEN v_factura.moneda = 'MXN' THEN NULL ELSE p_tipo_cambio END)
-    ) THEN
+    ;
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: El intento corresponde a otro pago. Verifica el registro original.' USING ERRCODE = '22023';
+    END IF;
+    IF v_pago_revertido THEN
+      RAISE EXCEPTION 'LC_PAGO_INTENTO_REVERTIDO: El pago de este intento ya fue revertido. Revisa el saldo antes de registrar un pago nuevo.'
+        USING ERRCODE = '22023';
     END IF;
     RETURN v_cached - 'organization_id';
   END IF;

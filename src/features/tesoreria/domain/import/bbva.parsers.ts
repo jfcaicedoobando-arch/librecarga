@@ -1,3 +1,5 @@
+import Decimal from "decimal.js";
+
 /**
  * Primitivas de parseo del estado de cuenta BBVA México.
  *
@@ -93,7 +95,9 @@ export function parseMonto(raw: unknown): number {
     return NaN;
   }
   const valor = Number(normalizado);
-  if (!Number.isFinite(valor)) return NaN;
+  // La columna SQL es numeric. Rechaza una entrada cuya representación
+  // como número JSON cambiaría el valor antes de llegar a la base.
+  if (!Number.isFinite(valor) || !new Decimal(normalizado).eq(valor)) return NaN;
   return parentesis ? -Math.abs(valor) : valor;
 }
 

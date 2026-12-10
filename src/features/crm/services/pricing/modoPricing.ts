@@ -1,3 +1,4 @@
+import { leerPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 /** Submodalidad e Incoterms por modo; espejo de `crm_enviar_solicitud_pricing` y su CHECK. */
 import { INCOTERMS_PRICING } from "./tiposPricing";
 
@@ -36,8 +37,8 @@ export function normalizarNumeroUN(v: string): string | null {
 
 /** Peso/medida (W/M) en LCL: el mayor entre toneladas y CBM; null si falta dato o la unidad no es de peso. */
 export function pesoMedidaWM(peso: string | null | undefined, unidad: string | null | undefined, cbm: number | null | undefined): number | null {
-  const n = Number(String(peso ?? "").replace(/,/g, ""));
-  if (!Number.isFinite(n) || n <= 0 || cbm == null) return null;
+  const n = leerPesoSolicitud(peso);
+  if (n == null || cbm == null) return null;
   const ton = unidad === "kg" ? n / 1000 : unidad === "t" ? n : unidad === "lb" ? (n * 0.45359237) / 1000 : null;
   return ton == null ? null : Math.max(ton, cbm);
 }

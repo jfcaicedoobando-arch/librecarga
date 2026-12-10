@@ -17,6 +17,7 @@ import {
 } from "@/features/dashboard/hooks";
 import { WidgetCard, Row } from "./MiOperacionWidgets";
 import { buildPendientes } from "./miOperacionUtils";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 
 interface Props {
@@ -33,16 +34,17 @@ export const MiOperacionSection = memo(function MiOperacionSection({
   isLoading,
 }: Props) {
   const navigate = useNavigate();
-  const { data: docs = [] as DocsFaltantesItem[], isLoading: loadingDocs } = useDocsFaltantesOperador();
-  const { data: sinTracking = [] as SinTrackingItem[], isLoading: loadingTracking } = useSinTrackingOperador();
-
-  const pendientes = buildPendientes(alertasDemora, proximosArribos).slice(0, MAX_ITEMS);
+  const documentos = useDocsFaltantesOperador();
+  const seguimiento = useSinTrackingOperador();
+  const docs = documentos.data ?? [];
+  const sinTracking = seguimiento.data ?? [];
+  const pendientes = buildPendientes(alertasDemora, proximosArribos);
   const docsTop: DocsFaltantesItem[] = docs.slice(0, MAX_ITEMS);
   const trackingTop: SinTrackingItem[] = sinTracking.slice(0, MAX_ITEMS);
 
-  const anyLoading = isLoading || loadingDocs || loadingTracking;
+  const anyLoading = isLoading || documentos.isLoading || seguimiento.isLoading;
   const totalCount = pendientes.length + docs.length + sinTracking.length;
-  if (!anyLoading && totalCount === 0) return null;
+  if (!anyLoading && totalCount === 0 && !documentos.isError && !seguimiento.isError) return null;
 
   return (
     <section className="space-y-3">
@@ -58,7 +60,7 @@ export const MiOperacionSection = memo(function MiOperacionSection({
           isLoading={isLoading}
           iconClass="text-warning"
         >
-          {pendientes.map((p) => (
+          {pendientes.slice(0, MAX_ITEMS).map((p) => (
             <Row
               key={p.id}
               onClick={() => navigate(`/embarques/${p.id}`)}
@@ -70,45 +72,63 @@ export const MiOperacionSection = memo(function MiOperacionSection({
           ))}
         </WidgetCard>
 
-        <WidgetCard
-          icon={FileWarning}
-          title="Docs faltantes"
-          count={docs.length}
-          empty="Sin documentación pendiente"
-          isLoading={loadingDocs}
-          iconClass="text-destructive"
-        >
-          {docsTop.map((d) => (
-            <Row
-              key={d.id}
-              onClick={() => navigate(`/embarques/${d.id}`)}
-              badge={`${d.pendientes}`}
-              badgeClass="bg-destructive"
-              title={d.expediente ?? "Sin folio"}
-              subtitle={toTitleCase(d.cliente_nombre)}
-            />
-          ))}
-        </WidgetCard>
+        {documentos.isError ? (
+          <ErrorStateInline
+            title="No pudimos consultar los documentos faltantes"
+            message="Vuelve a intentarlo para actualizar esta lista."
+            onRetry={() => void documentos.refetch()}
+            retrying={documentos.isFetching}
+          />
+        ) : (
+          <WidgetCard
+            icon={FileWarning}
+            title="Docs faltantes"
+            count={docs.length}
+            empty="Sin documentación pendiente"
+            isLoading={documentos.isLoading}
+            iconClass="text-destructive"
+          >
+            {docsTop.map((d) => (
+              <Row
+                key={d.id}
+                onClick={() => navigate(`/embarques/${d.id}`)}
+                badge={`${d.pendientes}`}
+                badgeClass="bg-destructive"
+                title={d.expediente ?? "Sin folio"}
+                subtitle={toTitleCase(d.cliente_nombre)}
+              />
+            ))}
+          </WidgetCard>
+        )}
 
-        <WidgetCard
-          icon={Radio}
-          title="Sin tracking reciente"
-          count={sinTracking.length}
-          empty="Tracking al día"
-          isLoading={loadingTracking}
-          iconClass="text-info"
-        >
-          {trackingTop.map((t) => (
-            <Row
-              key={t.id}
-              onClick={() => navigate(`/embarques/${t.id}`)}
-              badge={t.proximoArribo ? "ETA" : t.diasSinUpdate === null ? "—" : `${t.diasSinUpdate}d`}
-              badgeClass={t.proximoArribo ? "bg-warning" : "bg-muted-foreground"}
-              title={`${t.expediente}${t.proximoArribo ? " · Próximo a arribar" : ""}`}
-              subtitle={`${toTitleCase(t.cliente_nombre)} · ${t.estado}`}
-            />
-          ))}
-        </WidgetCard>
+        {seguimiento.isError ? (
+          <ErrorStateInline
+            title="No pudimos consultar los embarques sin tracking reciente"
+            message="Vuelve a intentarlo para actualizar esta lista."
+            onRetry={() => void seguimiento.refetch()}
+            retrying={seguimiento.isFetching}
+          />
+        ) : (
+          <WidgetCard
+            icon={Radio}
+            title="Sin tracking reciente"
+            count={sinTracking.length}
+            empty="Tracking al día"
+            isLoading={seguimiento.isLoading}
+            iconClass="text-info"
+          >
+            {trackingTop.map((t) => (
+              <Row
+                key={t.id}
+                onClick={() => navigate(`/embarques/${t.id}`)}
+                badge={t.proximoArribo ? "ETA" : t.diasSinUpdate === null ? "—" : `${t.diasSinUpdate}d`}
+                badgeClass={t.proximoArribo ? "bg-warning" : "bg-muted-foreground"}
+                title={`${t.expediente}${t.proximoArribo ? " · Próximo a arribar" : ""}`}
+                subtitle={`${toTitleCase(t.cliente_nombre)} · ${t.estado}`}
+              />
+            ))}
+          </WidgetCard>
+        )}
       </div>
     </section>
   );

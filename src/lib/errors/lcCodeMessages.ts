@@ -131,6 +131,22 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "La actualización del diagnóstico de baja no superó la verificación de integridad. Solicita una revisión técnica antes de volver a aplicarla.",
   LC_CARGO_FOB_AGENTE_ORG_MISMATCH:
     "El agente seleccionado para el cargo FOB pertenece a otra organización.",
+  LC_COBRO_CUENTA_INACTIVA:
+    "La cuenta bancaria seleccionada está inactiva. Elige una cuenta activa.",
+  LC_COBRO_LOTE_REVERTIDO:
+    "Uno o más pagos del lote ya no están vigentes. Consulta el historial de cobros.",
+  LC_COBRO_REVERTIDO:
+    "El cobro original ya no está vigente. Revisa el historial de pagos.",
+  LC_PAGO_INTENTO_REVERTIDO:
+    "El pago de este intento ya fue revertido. Revisa el saldo antes de registrar otro.",
+  LC_FECHA_INVALIDA:
+    "Revisa la fecha capturada y vuelve a intentarlo.",
+  LC_NO_ENCONTRADO:
+    "El registro solicitado ya no está disponible. Actualiza la pantalla.",
+  LC_PRICING_PESO_INVALIDO:
+    "Captura un peso mayor a cero con separadores numéricos inequívocos.",
+  LC_TARIFA_AUN_NO_VIGENTE:
+    "La tarifa de la cotización todavía no inicia. Consulta su fecha de vigencia.",
   LC_COBRO_LOTE_CUENTA_INACTIVA:
     "La cuenta bancaria del cobro en lote está inactiva. Elige una cuenta activa.",
   LC_CUENTA_INACTIVA:

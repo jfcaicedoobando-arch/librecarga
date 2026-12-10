@@ -12,7 +12,8 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { registrarActividad } from "@/services/bitacora/registrar";
-import { esEstadoNoVinculable } from "./sugerirEmbarques";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { ESTADOS_EMBARQUE_NO_VINCULABLES, esEstadoNoVinculable } from "./sugerirEmbarques";
 
 export interface ConceptoCostoAbierto {
   id: string;
@@ -39,17 +40,19 @@ export async function fetchConceptosCostoAbiertosDeProveedor(
   organizationId: string | null,
 ): Promise<ConceptoCostoAbierto[]> {
   if (!proveedorId) return [];
-  let q = supabase
-    .from("conceptos_costo")
-    .select("id, embarque_id, concepto, monto, moneda, fecha_vencimiento, embarques!conceptos_costo_embarque_id_fkey(expediente, estado)")
-    .eq("proveedor_id", proveedorId)
-    .eq("estado_liquidacion", "Pendiente")
-    .is("deleted_at", null)
-    .order("fecha_vencimiento", { ascending: true, nullsFirst: false })
-    .limit(200);
-  if (organizationId) q = q.eq("organization_id", organizationId);
-  const { data, error } = await q;
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("cxp.costosPendientesProveedor", (desde, hasta) => {
+    const query = supabase
+      .from("conceptos_costo")
+      .select("id, embarque_id, concepto, monto, moneda, fecha_vencimiento, embarques!conceptos_costo_embarque_id_fkey!inner(expediente, estado)")
+      .eq("proveedor_id", proveedorId)
+      .eq("estado_liquidacion", "Pendiente")
+      .is("deleted_at", null)
+      .is("embarques.deleted_at", null)
+      .not("embarques.estado", "in", "(" + ESTADOS_EMBARQUE_NO_VINCULABLES.join(",") + ")");
+    if (organizationId) query.eq("organization_id", organizationId);
+    return query.order("fecha_vencimiento", { ascending: true, nullsFirst: false })
+      .order("id").range(desde, hasta);
+  }, { lote: 200 });
   // SAFE-CAST: shape modelado por RowJoined a partir del select con embed.
   return ((data as unknown as RowJoined[] | null) ?? [])
     // Un embarque Cerrado o Cancelado no puede recibir costos nuevos

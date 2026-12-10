@@ -20,8 +20,8 @@ DO $historical$
 DECLARE v_bytes bytea; v_ddl text;
 BEGIN
   IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.guard_cotizacion_origen_pricing()'::regprocedure)
-     IS DISTINCT FROM '5c5a7a6c7779d794dcb5d543379c5097' THEN
-    RAISE EXCEPTION 'Unexpected installed 0140 lineage trigger';
+     IS DISTINCT FROM '8365b00de3ef48af9fd80f15b3879132' THEN
+    RAISE EXCEPTION 'Unexpected lineage trigger after 0148';
   END IF;
   SELECT decode(encoded,'base64') INTO STRICT v_bytes FROM pg_temp._pricing_lineage_source;
   IF encode(sha256(v_bytes),'hex') <> '32fda9c758740c8b77345d6888eabc5bbf6eb52f0105ab2d20215a153e4e8ee6' THEN

@@ -21,9 +21,9 @@ describe("brokerPortal service", () => {
   });
 
   it("llama cada RPC del portal de brokers y recorta espacios al solicitar empresa", async () => {
-    rpcMock.mockResolvedValueOnce({ data: [{ organizacion: "Org A", empresa: "Emp 1", contactos: [] }], error: null });
-    await expect(misEmpresas()).resolves.toHaveLength(1);
-    expect(rpcMock).toHaveBeenCalledWith("broker_mis_empresas");
+    rpcMock.mockResolvedValueOnce({ data: { total: 501, filas: [{ id: "e1", organizacion: "Org A", nombre: "Emp 1", estado: "Cliente", oportunidades: [] }] }, error: null });
+    await expect(misEmpresas(10)).resolves.toMatchObject({ total: 501, filas: [{ nombre: "Emp 1" }] });
+    expect(rpcMock).toHaveBeenCalledWith("broker_mis_empresas_pagina", { p_pagina: 10 });
 
     rpcMock.mockResolvedValueOnce({ data: [{ broker_id: "b1", organizacion: "Org A" }], error: null });
     await expect(misOrganizaciones()).resolves.toEqual([{ broker_id: "b1", organizacion: "Org A" }]);
@@ -43,13 +43,14 @@ describe("brokerPortal service", () => {
     await altaProspecto("b1", { ...empresaVacia(), nombre: "ACME" }, []);
     expect(rpcMock).toHaveBeenCalledWith("broker_alta_prospecto", expect.objectContaining({ p_broker_id: "b1" }));
 
-    rpcMock.mockResolvedValueOnce({ data: [], error: null });
-    await expect(misSolicitudes()).resolves.toEqual([]);
-    expect(rpcMock).toHaveBeenCalledWith("broker_mis_solicitudes");
+    rpcMock.mockResolvedValueOnce({ data: { total: 101, filas: [] }, error: null });
+    await expect(misSolicitudes(3)).resolves.toEqual({ total: 101, filas: [] });
+    expect(rpcMock).toHaveBeenCalledWith("broker_mis_solicitudes_pagina", { p_pagina: 3 });
 
-    rpcMock.mockResolvedValueOnce({ data: [], error: null });
-    await expect(misComisiones()).resolves.toEqual([]);
-    expect(rpcMock).toHaveBeenCalledWith("broker_mis_comisiones");
+    const totales = { pendiente: 5010, liquidado: 0, pagado: 0 };
+    rpcMock.mockResolvedValueOnce({ data: { total: 501, filas: [], totales }, error: null });
+    await expect(misComisiones(11)).resolves.toEqual({ total: 501, filas: [], totales });
+    expect(rpcMock).toHaveBeenCalledWith("broker_mis_comisiones_pagina", { p_pagina: 11 });
   });
 
   it("propaga errores RPC sin ocultarlos", async () => {

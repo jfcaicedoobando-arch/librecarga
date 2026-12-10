@@ -26,6 +26,12 @@ describe("pesoSolicitudAKg", () => {
     expect(pesoSolicitudAKg("2", "t")).toBe(2000);
     expect(pesoSolicitudAKg("100", "lb")).toBe(45.36);
   });
+  it("RC-002 conserva la coma decimal y omite el peso histórico ambiguo en el prellenado", () => {
+    expect(pesoSolicitudAKg("2,5", "kg")).toBe(2.5);
+    expect(pesoSolicitudAKg("2,5", "lb")).toBe(1.13);
+    expect(pesoSolicitudAKg("1,234.5", "t")).toBe(1234500);
+    expect(mapearSolicitudACotizacion({ peso: "2,500", unidad_medida: "kg" })).not.toHaveProperty("pesoKg");
+  });
   it("rechaza texto o cero", () => {
     expect(pesoSolicitudAKg("aprox", "kg")).toBeNull();
     expect(pesoSolicitudAKg("0", "kg")).toBeNull();

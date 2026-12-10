@@ -13,18 +13,15 @@ import { CheckCircle2, Clock, Receipt } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { PortalFacturaPagosLista, type PortalPagoFila } from "./PortalFacturaPagosLista";
-import {
-  PortalFacturaNotasCreditoLista,
-  type PortalNotaCreditoFila,
-} from "./PortalFacturaNotasCreditoLista";
+import { PortalFacturaPagosLista } from "./PortalFacturaPagosLista";
+import { PortalFacturaNotasCreditoLista } from "./PortalFacturaNotasCreditoLista";
 import { PortalFacturaTotales } from "./PortalFacturaTotales";
 
 interface Props {
   facturaId: string;
   totalFactura: number;
   moneda: string;
-  /** Estado de la factura: si es terminal (Pagada/Cancelada) el saldo es 0. */
+  /** Sólo Cancelada y Sustituida carecen de saldo por definición. */
   estadoFactura?: string | null;
 }
 
@@ -76,19 +73,14 @@ export default function PortalFacturaPagosCard({
             <EmptyStateInline icon={Receipt} message="Aún no se han registrado pagos para esta factura." />
           ) : (
             <PortalFacturaPagosLista
-              // SAFE-CAST: la consulta del portal ya devuelve estas columnas del REP.
-              pagos={pagos as unknown as PortalPagoFila[]}
+              pagos={pagos}
               moneda={moneda}
             />
           )}
         </EstadoMovimientos>
         <EstadoMovimientos consulta={consultaNotas} titulo="No pudimos consultar las notas de crédito">
           {notasCredito.length > 0 && (
-            <PortalFacturaNotasCreditoLista
-              // SAFE-CAST: la consulta del portal ya devuelve estas columnas anidadas.
-              notasCredito={notasCredito as unknown as PortalNotaCreditoFila[]}
-              moneda={moneda}
-            />
+            <PortalFacturaNotasCreditoLista notasCredito={notasCredito} />
           )}
         </EstadoMovimientos>
 

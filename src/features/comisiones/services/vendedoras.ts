@@ -20,14 +20,11 @@ const VENDEDORA_CONFIG_COLUMNS =
   "id, organization_id, user_id, porcentaje_default, activa, fecha_alta, created_at, updated_at";
 
 export async function fetchVendedorasConfig(conCorreos = false, organizationId?: string | null): Promise<VendedoraConfig[]> {
-  const query = supabase.from("vendedora_config").select(VENDEDORA_CONFIG_COLUMNS);
-  if (organizationId) query.eq("organization_id", organizationId);
-  const configs = (await unwrapOr(
-    query
-      .order("created_at", { ascending: false })
-      .limit(200),
-    [],
-  )) as VendedoraConfigRow[];
+  const configs = await leerTodasLasPaginas("comisiones.vendedorasConfig", (desde, hasta) => {
+    const query = supabase.from("vendedora_config").select(VENDEDORA_CONFIG_COLUMNS);
+    if (organizationId) query.eq("organization_id", organizationId);
+    return query.order("created_at", { ascending: false }).order("id").range(desde, hasta);
+  }, { lote: 200 });
   const map = await cargarIdentidadesVendedoras(configs.map((c) => c.user_id), conCorreos);
   return configs.map((c) => ({
     ...c,
@@ -38,13 +35,13 @@ export async function fetchVendedorasConfig(conCorreos = false, organizationId?:
 // Decisión: la config de % de comisión de la vendedora es un dato de
 // usuarios/roles, no un movimiento financiero en sí, así que se audita en el
 // módulo `usuarios`.
-export async function upsertVendedoraConfig(
+export async function crearVendedoraConfig(
   config: TablesInsert<"vendedora_config">,
 ): Promise<void> {
   await run(
     supabase
       .from("vendedora_config")
-      .upsert(config, { onConflict: "organization_id,user_id" }),
+      .insert(config),
   );
   await registrarActividad({
     modulo: "usuarios",

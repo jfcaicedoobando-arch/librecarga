@@ -6,6 +6,7 @@ vi.mock("@/features/crm/hooks", () => ({ useProximasActividades: () => ({ data: 
 vi.mock("@/features/crm/hooks/useCriteriosEtapa", () => ({ useAvanceCriterios: () => ({ data: new Map() }) }));
 vi.mock("@/features/crm/components/objetos/EtiquetaEmpresaEliminada", () => ({ EtiquetaEmpresaEliminada: () => null }));
 vi.mock("@/features/crm/components/objetos/EtiquetaSolicitudRespondida", () => ({ EtiquetaSolicitudRespondida: () => null }));
+vi.mock("@/features/crm/components/objetos/EtiquetaHandoverPendiente", () => ({ EtiquetaHandoverPendiente: () => null }));
 
 import OportunidadKanban from "../OportunidadKanban";
 

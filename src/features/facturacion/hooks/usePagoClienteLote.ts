@@ -5,8 +5,12 @@
  * Ola 6 · RG5-5: un SOLO aviso al usuario (antes salían dos toasts a la vez,
  * uno del REP dentro de mutationFn y otro del cobro en onSuccess).
  */
+import { useMemo } from "react";
+import { abrirIntentoCobro, ErrorIntentoCobro } from "../domain/intentoCobro";
+import { cobrarLote } from "../application/registrarCobro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
+import { estadoCuenta } from "../queryKeys";
 import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import {
@@ -15,7 +19,6 @@ import {
   type RepLoteResultado,
 } from "@/features/facturacion/services/repLote";
 import {
-  registrarPagoClienteLote,
   traducirErrorCobroLote,
   type CobroLoteResultado,
   type RegistrarCobroLoteInput,
@@ -26,14 +29,16 @@ export interface CobroLoteVars extends RegistrarCobroLoteInput {
   facturasConRep?: string[];
 }
 
-export function usePagoClienteLote() {
+export function usePagoClienteLote(clienteId?: string, open = true) {
+  const apertura = useMemo(() => abrirIntentoCobro("lote", open ? clienteId : undefined), [clienteId, open]);
   const qc = useQueryClient();
 
   return useMutation({
     mutationFn: async (
       vars: CobroLoteVars,
-    ): Promise<CobroLoteResultado & { rep: RepLoteResultado | null }> => {
-      const res = await registrarPagoClienteLote(vars);
+    ): Promise<CobroLoteResultado & { rep: RepLoteResultado | null; recuperado: boolean }> => {
+      const res = await cobrarLote(apertura, vars);
+      if (res.recuperado) return { ...res, rep: null };
       const conRep = vars.facturasConRep ?? [];
       const pagoIds = res.pagos
         .filter((p) => conRep.includes(p.factura_id))
@@ -44,6 +49,7 @@ export function usePagoClienteLote() {
     },
     onSuccess: (res, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
+      qc.invalidateQueries({ queryKey: estadoCuenta.all });
       qc.invalidateQueries({ queryKey: queryKeys.facturacion.all });
       qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
       qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
@@ -51,6 +57,11 @@ export function usePagoClienteLote() {
       qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
       invalidateProfitDependencies(qc);
 
+      if (res.recuperado) {
+        notifySuccess(undefined, { title: "Cobro en lote confirmado sin duplicarlo",
+          description: vars.facturasConRep?.length ? "Verifica los complementos en REP pendientes." : undefined });
+        return;
+      }
       const aplicadas = vars.renglones.filter((r) => r.monto > 0).length;
       const base = `Cobro aplicado a ${aplicadas} facturas`;
       const rep = res.rep;
@@ -70,7 +81,7 @@ export function usePagoClienteLote() {
     },
     onError: (error: Error) => {
       notifyError(undefined, {
-        title: traducirErrorCobroLote(error),
+        title: error instanceof ErrorIntentoCobro ? error.message : traducirErrorCobroLote(error),
         error,
         method: "REGISTRAR_PAGO_CLIENTE_LOTE",
       });

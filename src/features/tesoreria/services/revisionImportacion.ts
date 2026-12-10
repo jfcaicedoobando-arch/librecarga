@@ -1,3 +1,4 @@
+import { leerDuplicadosImportacion } from "./duplicadosImportacion";
 import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoParseado } from "@/features/tesoreria/domain/import/bbva";
 import {
@@ -9,18 +10,6 @@ export interface CuentaRevisionImportacion { id: string; alias: string; banco: s
 export interface RevisionImportacion { cuenta: CuentaRevisionImportacion; resumen: ResumenRevisionImportacion }
 const CHUNK = 500;
 const MAX_ESPEJOS = 20_000;
-
-async function leerHashesExistentes(cuentaId: string, movimientos: MovimientoParseado[]) {
-  const hashes = new Set<string>();
-  for (let inicio = 0; inicio < movimientos.length; inicio += CHUNK) {
-    const { data, error } = await supabase.from("bbva_movimientos").select("hash_dedupe")
-      .eq("cuenta_bancaria_id", cuentaId).is("deleted_at", null)
-      .in("hash_dedupe", movimientos.slice(inicio, inicio + CHUNK).map((m) => m.hash_dedupe));
-    if (error) throw error;
-    for (const m of data ?? []) hashes.add(m.hash_dedupe);
-  }
-  return hashes;
-}
 
 async function leerEspejos(cuentaId: string, desde: string, hasta: string): Promise<EspejoImportacion[]> {
   const espejos: EspejoImportacion[] = [];
@@ -46,7 +35,7 @@ export async function revisarImportacion(cuentaId: string, movimientos: Movimien
   if (!cuenta.activa) throw new Error("La cuenta elegida está inactiva. Selecciona una cuenta activa para revisar el archivo.");
   const fechas = movimientos.map((m) => m.fecha).sort();
   if (!fechas.length) throw new Error("No hay movimientos para revisar.");
-  const hashes = await leerHashesExistentes(cuentaId, movimientos);
+  const hashes = await leerDuplicadosImportacion(cuentaId, movimientos);
   const espejos = await leerEspejos(cuentaId, fechas[0], fechas.at(-1)!);
   return { cuenta, resumen: clasificarRevisionImportacion(movimientos, hashes, espejos) };
 }

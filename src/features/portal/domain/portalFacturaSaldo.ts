@@ -1,3 +1,5 @@
+import { esEstadoSinSaldo } from "@/lib/financial/saldoFactura";
+
 /** Agregado de saldo que devuelve la RPC del portal. */
 export interface PortalResumenSaldo {
   pagado?: number | null;
@@ -30,7 +32,7 @@ export function derivarSaldoPortal(
   numNotasVisibles: number,
   limiteRelacionados: number,
 ): PortalSaldoDerivado {
-  const terminal = estadoFactura === "Pagada" || estadoFactura === "Cancelada";
+  const terminal = esEstadoSinSaldo(estadoFactura);
   const num = (v: number | null | undefined): number => v ?? 0;
   return {
     totalPagado: resumen?.pagado ?? null,
@@ -45,4 +47,11 @@ export function derivarSaldoPortal(
 
 function num2bool(v: boolean | null | undefined): boolean {
   return v === true;
+}
+
+/** La etiqueta histórica no sustituye el saldo de la RPC ni confirma una liquidación. */
+export function estadoConSaldoPortal(estado: string, resumen?: PortalResumenSaldo | null): string | null {
+  if (estado !== "Pagada" || resumen?.liquidada) return estado;
+  if (resumen?.saldo == null) return null;
+  return (resumen.pagado ?? 0) > 0 || (resumen.notasCredito ?? 0) > 0 ? "Parcialmente pagada" : "Emitida";
 }

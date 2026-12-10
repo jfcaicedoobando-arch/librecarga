@@ -6,7 +6,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import type { MovimientoParseado } from "@/features/tesoreria/domain/import/bbva";
-import { unwrap } from "@/lib/supabase/response";
+import { leerDuplicadosImportacion } from "./duplicadosImportacion";
 import { toDbJson } from "@/lib/supabase/cast";
 import { bitacoraImportarMovimientos } from "./conciliacionBitacora";
 import { huellaEspejoImportacion, type FilaRevisionImportacion } from "@/features/tesoreria/domain/import/revisionImportacion";
@@ -92,30 +92,18 @@ export async function importarMovimientos(
     hash_dedupe: m.hash_dedupe,
     importado_por: userId,
   }));
-  const filasRevisadas = filasParaAbsorcion(payload, movimientos, revision);
-  const { vinculados, vistos } = await confirmarEspejos(cuentaBancariaId, filasRevisadas);
-  // Ola 11 · RNF-11: el UNIQUE pasó a índice parcial (sólo vivos,
-  // uq_bbva_movimientos_hash_dedupe_vivo) y un índice parcial no sirve de
-  // árbitro para ON CONFLICT vía PostgREST. Se deduplica contra los hashes
-  // VIVOS y se inserta el resto; un hash en papelera ya NO bloquea la
-  // re-importación. Una carrera entre importaciones simultáneas sigue
-  // protegida por el índice (23505 → error visible, no duplicado silencioso).
-  // A-7 (auditoría v14): con ~10k movimientos, un `.in()` con 10k hashes SHA-1
-  // (~410 KB en query string) revienta contra el proxy (400/414) y el insert
-  // masivo puede exceder límites de payload. Select e insert van troceados.
-  const hashes = payload.map((p) => p.hash_dedupe as string);
-  for (const trozo of trocear(hashes)) {
-    const existentes = await unwrap(
-      supabase
-        .from("bbva_movimientos")
-        .select("hash_dedupe")
-        .eq("cuenta_bancaria_id", cuentaBancariaId)
-        .is("deleted_at", null)
-        .in("hash_dedupe", trozo),
-    );
-    // Sin límite implícito: cada trozo devuelve a lo sumo CHUNK filas, así que
-    // el max-rows de PostgREST (1000) no puede truncar la deduplicación.
-    for (const e of existentes) vistos.add(e.hash_dedupe);
+  const vistos = await leerDuplicadosImportacion(cuentaBancariaId, movimientos);
+  const filasRevisadas = filasParaAbsorcion(payload, movimientos, revision)
+    .filter((fila) => !vistos.has(fila.hash_dedupe));
+  const resultado = filasRevisadas.length ? await confirmarEspejos(cuentaBancariaId, filasRevisadas)
+    : { vinculados: 0, vistos: new Set<string>() };
+  const vinculados = resultado.vinculados;
+  for (const hash of resultado.vistos) vistos.add(hash);
+  // La absorción cambia el hash del espejo. Se releen las huellas restantes
+  // antes del insert para contar correctamente los espejos y las carreras.
+  if (vinculados) {
+    const confirmados = await leerDuplicadosImportacion(cuentaBancariaId, movimientos);
+    for (const hash of confirmados) vistos.add(hash);
   }
   if (revision?.some((r) => r.espejo?.pago_proveedor_id && !vistos.has(r.movimiento.hash_dedupe))) {
     throw new Error("LC_IMPORTACION_REVISION_CAMBIO: no se pudo comprobar el egreso conciliado");

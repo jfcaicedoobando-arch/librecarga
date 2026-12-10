@@ -239,3 +239,13 @@ describe("AUD88/91: submit no persiste un cobro fiscalmente inválido", () => {
     expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ monto: 1, monto_aplicado_factura: 1, tipo_cambio: 18.1903 }));
   });
 });
+
+it("RF-001 un pago recuperado y confirmado no vuelve a pedir el timbrado del REP", async () => {
+  mutateAsync.mockResolvedValue({ pagoId: "p1", movimientoBancario: "creado", recuperado: true });
+  const cierre = vi.fn();
+  const { result } = renderHook(() => useRegistrarPagoSubmit(cierre), { wrapper });
+  await act(async () => { await result.current.submit({ ...baseArgs, esPpdTimbrada: true }); });
+  expect(emitirRep).not.toHaveBeenCalled();
+  expect(notifyInfo.mock.calls[0][1].description).toContain("REP pendientes");
+  expect(cierre).toHaveBeenCalledOnce();
+});

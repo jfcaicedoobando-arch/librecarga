@@ -1,3 +1,4 @@
+import { conBloqueoPago } from "@/lib/financial/bloqueoPago";
 import { z } from "zod";
 import { safeLocalStorage } from "@/lib/browserStorage";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
@@ -15,6 +16,13 @@ const schema = z.object({
 export type IntentoPagoProgramado = z.infer<typeof schema>;
 export type FormPago = IntentoPagoProgramado["form"];
 
+export function datosInicialesPagoProgramado(factura: { saldo: number; moneda: string; tipo_cambio_usd?: number | null }, fecha: string): FormPago {
+  return {
+    cuentaBancariaId: "", fecha, monto: factura.saldo, metodoPago: "Transferencia",
+    referencia: "", tipoCambio: factura.moneda === "MXN" ? null : factura.tipo_cambio_usd ?? null,
+  };
+}
+
 export function claveIntentoPago(facturaId: string) {
   const { userId, organizationId } = captureAuthDataScope();
   return userId && organizationId ? "lc:pago-programado:" + JSON.stringify([userId, organizationId, facturaId]) : null;
@@ -29,11 +37,6 @@ export function leerIntentoPago(clave: string | null, moneda?: string) {
     throw new Error("La moneda de la factura cambió. Verifica el pago original antes de registrar otro.");
   }
   return intento;
-}
-
-function conBloqueoPago<T>(clave: string, accion: () => T): Promise<T> {
-  if (!navigator.locks) throw new Error("Este navegador no permite coordinar el pago entre pestañas.");
-  return navigator.locks.request(clave, accion);
 }
 
 export function iniciarIntentoPago(clave: string, form: FormPago, ultimoConfirmado: string | null, moneda: string, requestId = newRequestId()) {
@@ -84,4 +87,9 @@ export function rechazoDefinitivoPago(error: unknown, recuperando = false): bool
     && ["P0001", "23514"].includes(String(error.code));
   const code = String(error.code);
   return code === "P0001" || code === "42501" || /^(22|23)[A-Z0-9]{3}$/.test(code);
+}
+
+export function esPagoProgramadoRevertido(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "message" in error
+    && String(error.message).startsWith("LC_PAGO_INTENTO_REVERTIDO:");
 }

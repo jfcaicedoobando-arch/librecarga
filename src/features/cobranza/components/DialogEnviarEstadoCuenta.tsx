@@ -47,10 +47,12 @@ export function DialogEnviarEstadoCuenta({
 }: Props) {
   const [email, setEmail] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [enviandoA, setEnviandoA] = useState("");
 
   const solicitud = usePayloadRequestId();
   const cerrar = () => {
     setEmail("");
+    setEnviandoA("");
     setMensaje("");
     solicitud.reset();
     onOpenChange(false);
@@ -73,11 +75,12 @@ export function DialogEnviarEstadoCuenta({
     onSuccess: cerrar,
   });
 
-  const { correo, emailValido, ayuda } = useDestinatario(clienteId, open, email);
+  const { correo, emailValido, ayuda } = useDestinatario(clienteId, open, isPending ? enviandoA : email);
   const puedeEnviar = !isPending && !!correo && emailValido;
 
   const handleEnviar = () => {
     if (!puedeEnviar) return;
+    setEnviandoA(correo);
     mutate({
       clienteId,
       requestId: solicitud.get(JSON.stringify([clienteId, desde, hasta, periodo, correo.toLowerCase(), mensaje.trim()])),
@@ -144,7 +147,8 @@ export function DialogEnviarEstadoCuenta({
             id="email-estado-cuenta"
             type="email"
             placeholder="contacto@cliente.com"
-            value={email}
+            value={isPending ? enviandoA : email}
+            disabled={isPending}
             aria-invalid={!emailValido || undefined}
             aria-describedby={emailValido ? "email-estado-cuenta-ayuda" : "email-estado-cuenta-error"}
             onChange={(e) => setEmail(e.target.value)}
@@ -164,6 +168,7 @@ export function DialogEnviarEstadoCuenta({
           <Label htmlFor="mensaje-estado-cuenta">Mensaje opcional</Label>
           <Textarea
             id="mensaje-estado-cuenta"
+            disabled={isPending}
             placeholder="Ej. Te comparto tu estado de cuenta al cierre del periodo. Quedo atento a cualquier duda."
             value={mensaje}
             onChange={(e) => setMensaje(e.target.value)}

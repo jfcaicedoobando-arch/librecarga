@@ -9,7 +9,10 @@ const { usePortalClientUsers } = vi.hoisted(() => ({ usePortalClientUsers: vi.fn
 
 vi.mock("@/features/portal/hooks/usePortalData", () => ({
   usePortalClientUsers,
-  usePortalFacturas: () => ({ data: [] }),
+  usePortalFacturas: () => ({ data: [
+    { id: "fac", numero: "F-103", estado: "Emitida", expediente: null, embarque_expediente: "ELIMP11371", total: 100, moneda: "MXN" },
+    { id: "own", numero: "F-104", estado: "Emitida", expediente: "IMP-4", embarque_expediente: null, total: 50, moneda: "MXN" },
+  ] }),
   usePortalCotizaciones: () => ({ data: [] }),
   usePortalEmbarques: () => ({ data: embarques }),
 }));
@@ -40,6 +43,19 @@ describe("Portal Embarques sin expediente", () => {
       const tarjeta = screen.getByRole("link", { name: `Ver embarque Sin folio (${embarque.id})` });
       expect(within(tarjeta).getByText(`${embarque.puerto_origen} → ${embarque.puerto_destino}`)).toBeInTheDocument();
     }
+  });
+
+  it("RO-004 busca por el expediente mostrado, propio o heredado, y por número", () => {
+    usePortalClientUsers.mockReturnValue({ data: [{ cliente_id: "cliente-1" }] });
+    render(<MemoryRouter><PortalFacturas /></MemoryRouter>);
+    const input = screen.getByPlaceholderText(/Buscar por número, expediente/);
+    fireEvent.change(input, { target: { value: "elimp11371" } });
+    expect(screen.getByText("F-103")).toBeVisible();
+    expect(screen.queryByText("F-104")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "imp-4" } });
+    expect(screen.getByText("F-104")).toBeVisible();
+    fireEvent.change(input, { target: { value: "f-103" } });
+    expect(screen.getByText("ELIMP11371")).toBeVisible();
   });
 
   it.each([

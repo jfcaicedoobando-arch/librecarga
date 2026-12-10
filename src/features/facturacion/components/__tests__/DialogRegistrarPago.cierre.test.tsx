@@ -6,11 +6,12 @@ import { clickFueraDelDialogo, esperarTickRadix } from "@/test/helpers/dialogOut
 import { DialogRegistrarPago } from "../DialogRegistrarPago";
 
 const mocks = vi.hoisted(() => ({
+  cuentas: [] as { id: string; banco: string; alias: string; moneda: string; activa: boolean }[],
   submit: vi.fn(), isPending: false, timbrandoRep: false, saldo: 116 as number | undefined, cargandoSaldo: false,
 }));
 vi.mock("@/features/catalogos/hooks", () => ({ useExchangeRates: () => ({ data: { usdMxn: 20, eurMxn: 22 } }) }));
 vi.mock("@/features/facturacion/hooks", () => ({ usePagosFactura: () => ({ data: [] }) }));
-vi.mock("@/features/tesoreria/hooks", () => ({ useCuentasBancarias: () => ({ data: [] }) }));
+vi.mock("@/features/tesoreria/hooks", () => ({ useCuentasBancarias: () => ({ data: mocks.cuentas }) }));
 vi.mock("@/features/facturacion/hooks/useSaldoFactura", () => ({
   useNotasCreditoAplicadas: () => ({ data: [] }),
   useSaldoFacturaServidor: () => ({ data: mocks.saldo, isLoading: mocks.cargandoSaldo }),
@@ -147,4 +148,23 @@ describe("AUD88/91: formulario de cobro", () => {
     expect(screen.queryByRole("option", { name: /99 - Por definir/ })).not.toBeInTheDocument();
     expect(mocks.submit).not.toHaveBeenCalled();
   });
+});
+
+it("RF-002 bloquea la cuenta retirada durante la captura, incluso al enviar con Enter", async () => {
+  mocks.cuentas = [{ id: "rf", alias: "Cobros RF", banco: "Banco", moneda: "MXN", activa: true }];
+  const dialogo = () => <TooltipProvider><DialogRegistrarPago open factura={factura} onOpenChange={vi.fn()} /></TooltipProvider>;
+  const vista = render(dialogo());
+  const selector = screen.getByRole("combobox", { name: /Cuenta donde entró/ });
+  fireEvent.keyDown(selector, { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: /Cobros RF/ }), { key: "Enter" });
+  await waitFor(() => expect(selector).toHaveTextContent("Cobros RF"));
+  mocks.cuentas = [];
+  vista.rerender(dialogo());
+  expect(screen.getByText(/ya no está disponible en MXN/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Registrar pago" })).toBeDisabled();
+  fireEvent.submit(screen.getByLabelText("Monto del pago").closest("form")!);
+  expect(mocks.submit).not.toHaveBeenCalled();
+  fireEvent.keyDown(selector, { key: "ArrowDown" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: /No registrar en banco/ }), { key: "Enter" });
+  expect(screen.getByRole("button", { name: "Registrar pago" })).toBeEnabled();
 });

@@ -26,6 +26,7 @@ export interface PagoFormValues {
 }
 
 interface CuentaCobro {
+  activa?: boolean;
   id: string;
   alias: string;
   banco: string;
@@ -74,7 +75,7 @@ function EstadoCuentas({ consulta, sinCuentas, moneda }: { consulta: ConsultaCue
 export function PagoFormFields({ values, onChange, consultaCuentas, tc }: Props) {
   // C4: sólo cuentas en la MISMA moneda del cobro. Antes se listaban todas y un
   // cobro en USD podía abonarse a una cuenta MXN con la cifra en dólares.
-  const cuentasCompatibles = (consultaCuentas.data ?? []).filter((c) => c.moneda === values.moneda);
+  const cuentasCompatibles = (consultaCuentas.data ?? []).filter((c) => c.moneda === values.moneda && c.activa !== false);
   const cuentaSel = cuentasCompatibles.find((c) => c.id === values.cuentaBancariaId) ?? null;
   const seleccionInvalida = Boolean(values.cuentaBancariaId) && !cuentaSel;
   return (
@@ -144,7 +145,7 @@ export function PagoFormFields({ values, onChange, consultaCuentas, tc }: Props)
         />
         {!consultaCuentas.isLoading && !consultaCuentas.isError && seleccionInvalida && (
           <p className="text-label text-destructive">
-            La cuenta elegida no es en {values.moneda}. Selecciona otra cuenta.
+            La cuenta elegida ya no está disponible en {values.moneda}. Selecciona otra cuenta o elige registrar sin banco.
           </p>
         )}
         <p className="text-label text-muted-foreground">

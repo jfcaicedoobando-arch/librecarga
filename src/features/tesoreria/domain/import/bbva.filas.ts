@@ -8,7 +8,8 @@
  * avisar. Ahora cada fila descartada se devuelve clasificada para que la UI
  * decida bloquear o advertir.
  */
-import { parseFecha, parseMonto, sha1 } from "./bbva.parsers";
+import { parseFecha, parseMonto } from "./bbva.parsers";
+import { huellaMovimientoBbva } from "./bbva.huella";
 
 export interface MovimientoParseado {
   fecha: string;             // ISO YYYY-MM-DD
@@ -107,9 +108,9 @@ export async function clasificarFila(
   }
   const { cargo, abono, saldo } = montos;
   if (cargo === 0 && abono === 0) return { tipo: "sin_importe" };
-  const hash = await sha1([fecha, concepto, referencia, cargo, abono].join("|"));
+  const movimiento = { fecha, concepto, referencia, cargo, abono, saldo };
   return {
     tipo: "ok",
-    movimiento: { fecha, concepto, referencia, cargo, abono, saldo, hash_dedupe: hash },
+    movimiento: { ...movimiento, hash_dedupe: await huellaMovimientoBbva(movimiento) },
   };
 }

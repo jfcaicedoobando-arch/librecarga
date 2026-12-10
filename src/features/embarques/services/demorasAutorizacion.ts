@@ -1,19 +1,22 @@
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import type { TipoConceptoDemora } from "../domain/demorasAutorizacion";
 
 const CAMPOS = "id, autorizacion_estado, deleted_at, moneda, updated_at, created_at";
 
 /** Lee sólo las demoras pendientes del embarque (costo y venta). */
 export async function fetchDemorasPendientes(embarqueId: string) {
-  const [costo, venta] = await Promise.all([
-    supabase.from("conceptos_costo").select(`${CAMPOS}, concepto, monto`)
-      .eq("embarque_id", embarqueId).eq("autorizacion_estado", "pendiente").is("deleted_at", null).limit(200),
-    supabase.from("conceptos_venta").select(`${CAMPOS}, descripcion, total`)
-      .eq("embarque_id", embarqueId).eq("autorizacion_estado", "pendiente").is("deleted_at", null).limit(200),
+  const [costos, ventas] = await Promise.all([
+    leerTodasLasPaginas("demoras.costos", (desde, hasta) =>
+      supabase.from("conceptos_costo").select(`${CAMPOS}, concepto, monto`)
+        .eq("embarque_id", embarqueId).eq("autorizacion_estado", "pendiente").is("deleted_at", null)
+        .order("created_at").order("id").range(desde, hasta), { lote: 200 }),
+    leerTodasLasPaginas("demoras.ventas", (desde, hasta) =>
+      supabase.from("conceptos_venta").select(`${CAMPOS}, descripcion, total`)
+        .eq("embarque_id", embarqueId).eq("autorizacion_estado", "pendiente").is("deleted_at", null)
+        .order("created_at").order("id").range(desde, hasta), { lote: 200 }),
   ]);
-  if (costo.error) throw costo.error;
-  if (venta.error) throw venta.error;
-  return { costos: costo.data ?? [], ventas: venta.data ?? [] };
+  return { costos, ventas };
 }
 
 export async function decidirDemora(input: {

@@ -2,24 +2,10 @@
 -- 1:1 con supabase/migrations/20260917182140_3783eacb-667c-4501-b6f6-b175b44e3bd8.sql.
 -- Al modificar: edita ESTE archivo y genera la migración con el mismo cuerpo.
 
-CREATE OR REPLACE FUNCTION public.registrar_pago_factura_atomico(
-  p_factura_id uuid,
-  p_fecha_pago date,
-  p_monto numeric,
-  p_moneda text,
-  p_tipo_cambio numeric,
-  p_monto_aplicado_factura numeric,
-  p_forma_pago text,
-  p_referencia text DEFAULT ''::text,
-  p_notas text DEFAULT ''::text,
-  p_diferencia_cambiaria_mxn numeric DEFAULT 0,
-  p_cuenta_bancaria_id uuid DEFAULT NULL,
-  p_client_request_id uuid DEFAULT NULL
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SET search_path = public
-AS $$
+CREATE OR REPLACE FUNCTION public.registrar_pago_factura_atomico(p_factura_id uuid, p_fecha_pago date, p_monto numeric, p_moneda text, p_tipo_cambio numeric, p_monto_aplicado_factura numeric, p_forma_pago text, p_referencia text DEFAULT ''::text, p_notas text DEFAULT ''::text, p_diferencia_cambiaria_mxn numeric DEFAULT 0, p_cuenta_bancaria_id uuid DEFAULT NULL::uuid, p_client_request_id uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_org uuid;
   v_pago_id uuid;
@@ -32,7 +18,7 @@ BEGIN
   -- cobro existente y REPARA su movimiento bancario; nunca 23505.
   IF p_client_request_id IS NOT NULL THEN
     SELECT id INTO v_pago_id FROM public.pagos_factura
-     WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
+     WHERE client_request_id = p_client_request_id;
     IF v_pago_id IS NOT NULL THEN
       v_reintento := true;
       PERFORM public._assert_pago_factura_mismo_payload(
@@ -40,7 +26,6 @@ BEGIN
         p_monto_aplicado_factura, p_forma_pago, p_cuenta_bancaria_id);
     END IF;
   END IF;
-
   IF v_pago_id IS NULL THEN
     SELECT organization_id INTO v_org FROM public.facturas
      WHERE id = p_factura_id AND deleted_at IS NULL;
@@ -62,7 +47,7 @@ BEGIN
       ) RETURNING id INTO v_pago_id;
     EXCEPTION WHEN unique_violation THEN
       SELECT id INTO v_pago_id FROM public.pagos_factura
-       WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
+       WHERE client_request_id = p_client_request_id;
       IF v_pago_id IS NULL THEN RAISE; END IF;
       v_reintento := true;
       PERFORM public._assert_pago_factura_mismo_payload(
@@ -70,7 +55,17 @@ BEGIN
         p_monto_aplicado_factura, p_forma_pago, p_cuenta_bancaria_id);
     END;
   END IF;
-
+  -- RF-001: la llave sigue siendo única tras la baja lógica. Una recuperación
+  -- no vuelve a aplicar el depósito ni intenta reparar un abono anulado.
+  IF v_reintento THEN
+    PERFORM 1 FROM public.pagos_factura
+     WHERE id = v_pago_id AND deleted_at IS NULL AND NOT public.pago_rep_anulado(estado_rep)
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_COBRO_REVERTIDO: El cobro original ya no está vigente. Revisa el historial de pagos.'
+        USING ERRCODE = '22023';
+    END IF;
+  END IF;
   -- El abono bancario vive en la MISMA transacción que el cobro: si no se
   -- puede registrar, el cobro tampoco se persiste (antes quedaba huérfano).
   SELECT cuenta_bancaria_id INTO p_cuenta_bancaria_id
@@ -87,7 +82,6 @@ BEGIN
         COALESCE(v_res->>'motivo', 'motivo desconocido') USING ERRCODE = 'P0001';
     END IF;
   END IF;
-
   RETURN jsonb_build_object(
     'pago_id', v_pago_id, 'movimiento_bancario', v_mov,
     'movimiento_id', v_mov_id, 'reintento', v_reintento);

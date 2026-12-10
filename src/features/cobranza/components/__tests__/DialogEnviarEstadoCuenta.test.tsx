@@ -5,9 +5,9 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import type { FacturaEstadoCuenta } from "@/features/facturacion/estadoCuenta/services/estadoCuenta";
 import { DialogEnviarEstadoCuenta } from "../DialogEnviarEstadoCuenta";
 
-const { enviar } = vi.hoisted(() => ({ enviar: vi.fn() }));
+const { enviar, transporte } = vi.hoisted(() => ({ enviar: vi.fn(), transporte: { pendiente: false } }));
 vi.mock("@/features/cobranza/hooks/useEstadoCuentaEmail", () => ({
-  useEstadoCuentaEmail: () => ({ mutate: enviar, isPending: false }),
+  useEstadoCuentaEmail: () => ({ mutate: enviar, isPending: transporte.pendiente }),
 }));
 
 vi.mock("@/features/facturacion/hooks/useContactosClienteParaEnvio", () => ({
@@ -80,4 +80,24 @@ describe("resumen para enviar el estado de cuenta", () => {
       contactoEmail: "principal@example.test", mensaje: undefined, requestId: expect.any(String),
     });
   });
+});
+
+it("RF-006 congela mensaje y destino hasta conocer el resultado del envío", () => {
+  const dialogo = () => <DialogEnviarEstadoCuenta open onOpenChange={vi.fn()} clienteId="c1"
+    clienteNombre="Cliente" periodo="Histórico" desde={null} hasta={null} rows={[]} />;
+  const vista = render(dialogo());
+  const destino = () => screen.getByLabelText(/Correo del destinatario/);
+  const mensaje = () => screen.getByLabelText("Mensaje opcional");
+  fireEvent.change(mensaje(), { target: { value: "Conciliación" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar estado de cuenta" }));
+  transporte.pendiente = true;
+  vista.rerender(dialogo());
+  expect(destino()).toBeDisabled();
+  expect(destino()).toHaveValue("principal@example.test");
+  expect(mensaje()).toBeDisabled();
+  transporte.pendiente = false;
+  vista.rerender(<DialogEnviarEstadoCuenta open onOpenChange={vi.fn()} clienteId="c1"
+    clienteNombre="Cliente" periodo="Histórico" desde={null} hasta={null} rows={[]} />);
+  expect(mensaje()).toHaveValue("Conciliación");
+  expect(destino()).toBeEnabled();
 });
