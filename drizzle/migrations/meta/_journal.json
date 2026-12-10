@@ -1037,6 +1037,13 @@
       "when": 1796883807200,
       "tag": "0147_0138_pago_programado_reintento",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796927170501,
+      "tag": "0148_cotizacion_tarifa_futura_handover_programado",
+      "breakpoints": true
     }
   ]
 }

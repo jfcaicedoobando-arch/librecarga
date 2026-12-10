@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters";
 import { formatFechaEs } from "@/lib/formatters/dates";
+import { EtiquetaHandoverPendiente } from "@/features/crm/components/objetos/EtiquetaHandoverPendiente";
 import type { CrmEtapaRow, CrmOportunidadRow } from "@/features/crm/hooks";
 
 export function OportunidadMobileCard({ oportunidad, etapas }: {
@@ -14,6 +15,7 @@ export function OportunidadMobileCard({ oportunidad, etapas }: {
         <div className="min-w-0">
           <p className="font-semibold text-body break-words">{oportunidad.nombre}</p>
           <p className="text-body-sm text-muted-foreground break-words">{oportunidad.cliente_nombre || "Sin cliente o prospecto"}</p>
+          <EtiquetaHandoverPendiente oportunidadId={oportunidad.id} />
         </div>
         <Badge variant="neutral">{etapa}</Badge>
       </div>

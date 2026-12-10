@@ -21,6 +21,7 @@ import type { ProximaActividad } from "@/features/crm/hooks";
 import type { CrmOportunidadRow } from "@/features/crm/hooks";
 import { EtiquetaEmpresaEliminada } from "@/features/crm/components/objetos/EtiquetaEmpresaEliminada";
 import { EtiquetaSolicitudRespondida } from "@/features/crm/components/objetos/EtiquetaSolicitudRespondida";
+import { EtiquetaHandoverPendiente } from "@/features/crm/components/objetos/EtiquetaHandoverPendiente";
 
 interface Props {
   op: CrmOportunidadRow;
@@ -138,6 +139,7 @@ const ContenidoTarjeta = memo(function ContenidoTarjeta({
       </Hint>
       <EtiquetaEmpresaEliminada oportunidadId={op.id} />
       <EtiquetaSolicitudRespondida oportunidadId={op.id} />
+      <EtiquetaHandoverPendiente oportunidadId={op.id} />
       {op.cliente_nombre ? (
         <Hint label={op.cliente_nombre}>
           <div className="text-body-sm text-muted-foreground line-clamp-1">{op.cliente_nombre}</div>

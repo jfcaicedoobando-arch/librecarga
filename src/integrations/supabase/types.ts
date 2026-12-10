@@ -3280,10 +3280,12 @@ export type Database = {
           evaluacion_fiscal: Json | null
           fecha_aceptacion: string | null
           fecha_envio: string | null
+          fecha_estimada_operacion: string | null
           fecha_rechazo: string | null
           fecha_vigencia: string | null
           folio: string
           frecuencia: string
+          handover_liberado_at: string | null
           id: string
           incoterm: Database["public"]["Enums"]["incoterm"]
           known_shipper: boolean | null
@@ -3298,6 +3300,7 @@ export type Database = {
           msds_archivo: string | null
           naviera_id: string | null
           notas: string | null
+          notificado_handover_at: string | null
           num_contenedores: number
           operador: string
           oportunidad_id: string | null
@@ -3386,10 +3389,12 @@ export type Database = {
           evaluacion_fiscal?: Json | null
           fecha_aceptacion?: string | null
           fecha_envio?: string | null
+          fecha_estimada_operacion?: string | null
           fecha_rechazo?: string | null
           fecha_vigencia?: string | null
           folio: string
           frecuencia?: string
+          handover_liberado_at?: string | null
           id?: string
           incoterm?: Database["public"]["Enums"]["incoterm"]
           known_shipper?: boolean | null
@@ -3404,6 +3409,7 @@ export type Database = {
           msds_archivo?: string | null
           naviera_id?: string | null
           notas?: string | null
+          notificado_handover_at?: string | null
           num_contenedores?: number
           operador?: string
           oportunidad_id?: string | null
@@ -3491,10 +3497,12 @@ export type Database = {
           evaluacion_fiscal?: Json | null
           fecha_aceptacion?: string | null
           fecha_envio?: string | null
+          fecha_estimada_operacion?: string | null
           fecha_rechazo?: string | null
           fecha_vigencia?: string | null
           folio?: string
           frecuencia?: string
+          handover_liberado_at?: string | null
           id?: string
           incoterm?: Database["public"]["Enums"]["incoterm"]
           known_shipper?: boolean | null
@@ -3509,6 +3517,7 @@ export type Database = {
           msds_archivo?: string | null
           naviera_id?: string | null
           notas?: string | null
+          notificado_handover_at?: string | null
           num_contenedores?: number
           operador?: string
           oportunidad_id?: string | null
@@ -11704,6 +11713,10 @@ export type Database = {
       }
       _cotizacion_es_autorizador: { Args: { p_org: string }; Returns: boolean }
       _cotizacion_margen_pct: { Args: { p_id: string }; Returns: number }
+      _cotizacion_tarifa_futura: {
+        Args: { p_tarifa_id: string }
+        Returns: boolean
+      }
       _crear_embarque_replicar_conceptos: {
         Args: {
           p_conceptos_venta: Json
@@ -13269,6 +13282,18 @@ export type Database = {
       costeo_tarifa_estado_actual: {
         Args: { p_estado: string; p_vigente_hasta: string }
         Returns: string
+      }
+      cotizacion_avisar_handover_programado: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cotizacion_pasar_a_handover: {
+        Args: { p_cotizacion_id: string }
+        Returns: undefined
+      }
+      cotizacion_programar_handover: {
+        Args: { p_cotizacion_id: string; p_fecha: string }
+        Returns: undefined
       }
       cotizacion_tiene_costos: {
         Args: { p_cotizacion_id: string }

@@ -80,7 +80,7 @@ export function tarifasCoincidentes(s: SolicitudBusqueda, tarifas: readonly Tari
     coincideExtremo(s.origen, s.pol, t.ruta?.origen) &&
     coincideExtremo(s.destino, s.pod, t.ruta?.destino) &&
     coincideContenedor(s, t.tipo) &&
-    (!t.vigente_hasta || t.vigente_hasta >= fecha) &&
-    (!t.vigente_desde || t.vigente_desde <= fecha),
+    // Tarifas que inician en el futuro también se pueden cotizar.
+    (!t.vigente_hasta || t.vigente_hasta >= fecha),
   ).sort((a, b) => puntajePuerto(s, a) - puntajePuerto(s, b) || a.flete_base - b.flete_base);
 }

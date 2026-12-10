@@ -100,7 +100,7 @@ describe("compatibilidad comercial del contenedor de Pricing", () => {
       tarifa("40HC", { id: "vencida", vigente_hasta: "2026-10-07" }),
       tarifa("40HC", { id: "futura", vigente_desde: "2026-10-20" }),
       tarifa("40HC", { id: "otra ruta", ruta: { origen: { name: "Busan" }, destino: { name: "Manzanillo" } } }),
-    ])).toEqual(["40HC"]);
+    ])).toEqual(["40HC", "futura"]);
   });
   it.each([
     ["20HC", "20'", "40HC"],
@@ -125,7 +125,8 @@ describe("compatibilidad comercial del contenedor de Pricing", () => {
     opciones.push(tarifa("40HC", { id: "vencida", vigente_hasta: "2026-10-07" }));
     opciones.push(tarifa("40HC", { id: "futura", vigente_desde: "2026-10-20" }));
     opciones.push(tarifa("40HC", { id: "otra ruta", ruta: { origen: { name: "Busan" }, destino: { name: "Manzanillo" } } }));
-    expect(ids({}, opciones)).toEqual(["11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "0"]);
+    expect(ids({}, opciones).filter((id) => id !== "futura")).toEqual(["11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "0"]);
+    expect(ids({}, opciones)).toContain("futura");
     expect(ids({ fecha_tentativa_carga: "2026-11-01" }, opciones)).toEqual([]);
   });
 });

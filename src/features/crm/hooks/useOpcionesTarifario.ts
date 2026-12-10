@@ -16,8 +16,8 @@ export function useOpcionesTarifario(s: SolicitudPricingRow) {
   const fecha = s.tarifa_tarifario_id ? hoy : fechaVigenciaCarga(s.fecha_tentativa_carga, hoy);
   const orgId = s.organization_id ?? null;
   const tarifas = useQuery({
-    queryKey: costeoQueryKeys.tarifario.tarifasPorFecha("vigentes", orgId, fecha === hoy ? undefined : fecha),
-    queryFn: () => listarTarifasTarifario("vigentes", fecha, orgId),
+    queryKey: costeoQueryKeys.tarifario.tarifasPorFecha("cotizables", orgId, fecha === hoy ? undefined : fecha),
+    queryFn: () => listarTarifasTarifario("cotizables", fecha, orgId),
   });
   const esFob = (s.incoterm ?? "").toUpperCase() === "FOB";
   const fob = useQuery({ queryKey: costeoQueryKeys.tarifario.cargos("fob"), queryFn: () => listarCargos("fob"), enabled: esFob });

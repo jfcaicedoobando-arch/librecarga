@@ -27,7 +27,7 @@ export async function listarTarifasAereasSugeridas(
     .eq("organization_id", organizationId).eq("modo", "Aéreo")
     .eq("aeropuerto_origen", origen).eq("aeropuerto_destino", destino)
     .eq("estado", "vigente").eq("estado_aprobacion", "vigente")
-    .lte("vigente_desde", hoy).or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`)
+    .or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`)
     .order("flete_base").limit(20);
   if (error) throw error;
   return (data ?? []).map((t) => ({

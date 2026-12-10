@@ -48,7 +48,7 @@ afterEach(() => { cleanup(); client.clear(); });
 describe("OpcionesTarifario", () => {
   it("consulta el tarifario marítimo para el día futuro de carga antes de filtrar opciones", async () => {
     montar({ fecha_tentativa_carga: "2099-12-10" });
-    await waitFor(() => expect(mocks.tarifas).toHaveBeenCalledWith("vigentes", "2099-12-10", "org1"));
+    await waitFor(() => expect(mocks.tarifas).toHaveBeenCalledWith("cotizables", "2099-12-10", "org1"));
   });
   it("separa etiquetas de ruta, agente, naviera, contenedor y flete sin alterar valores", async () => {
     montar();
@@ -66,7 +66,7 @@ describe("OpcionesTarifario", () => {
   it("comparte las claves de Costeo y omite cargos FOB si el incoterm no aplica", async () => {
     montar();
     await screen.findByRole("button", { name: "Usar esta opción" });
-    expect(client.getQueryData(costeo.tarifario.tarifas("vigentes", undefined, "org1"))).toEqual([tarifa]);
+    expect(client.getQueryData(costeo.tarifario.tarifas("cotizables", undefined, "org1"))).toEqual([tarifa]);
     expect(mocks.cargos).toHaveBeenCalledWith("locales");
     expect(mocks.cargos).not.toHaveBeenCalledWith("fob");
   });

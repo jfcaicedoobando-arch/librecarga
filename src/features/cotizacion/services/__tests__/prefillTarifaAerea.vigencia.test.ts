@@ -27,9 +27,9 @@ describe("relectura de la vigencia al abrir una cotización desde Pricing", () =
     m.desde = "2026-11-01"; m.hasta = "2026-12-09";
     await expect(fetchPrefillTarifaAerea("org", "tarifa", "solicitud")).rejects.toThrow("fecha tentativa de carga");
   });
-  it("rechaza la tarifa que todavía no inicia al cargar", async () => {
+  it("acepta la tarifa que todavía no inicia al cargar", async () => {
     m.desde = "2026-12-11";
-    await expect(fetchPrefillTarifaAerea("org", "tarifa", "solicitud")).rejects.toThrow("fecha tentativa de carga");
+    await expect(fetchPrefillTarifaAerea("org", "tarifa", "solicitud")).resolves.toMatchObject({ tarifaId: "tarifa" });
   });
   it.each([null, "2026-11-22"])("sin fecha futura (%s) exige vigencia al día de México", async (fecha) => {
     m.fecha = fecha; m.desde = "2026-11-01"; m.hasta = "2026-11-23";

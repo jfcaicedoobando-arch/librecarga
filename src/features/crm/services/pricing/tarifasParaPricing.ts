@@ -26,7 +26,6 @@ export async function listarTarifasParaPricing(organizationId: string | null): P
     .eq("organization_id", organizationId)
     .eq("estado", "vigente")
     .eq("estado_aprobacion", "vigente")
-    .lte("vigente_desde", hoy)
     .or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`)
     .order("flete_base", { ascending: true })
     .limit(100);

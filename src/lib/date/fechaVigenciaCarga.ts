@@ -9,6 +9,11 @@ export function fechaVigenciaCarga(fechaCarga: string | null | undefined, hoy = 
   return fecha > hoy ? fecha : hoy;
 }
 
+/** Se puede cotizar: no ha vencido en la fecha de carga, aunque su inicio sea futuro. */
+export function tarifaCotizable(tarifa: { vigente_hasta?: string | null }, fecha: string): boolean {
+  return !tarifa.vigente_hasta || tarifa.vigente_hasta >= fecha;
+}
+
 export function tarifaCubreCarga(
   tarifa: { vigente_desde?: string | null; vigente_hasta?: string | null }, fecha: string,
 ): boolean {

@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { BanderasAereas } from "@/features/cotizacion/domain/banderasAereas";
 import { pesoSolicitudAKg } from "@/features/cotizacion/domain/mapeoSolicitudCotizacion";
-import { fechaVigenciaCarga, tarifaCubreCarga } from "@/lib/date/fechaVigenciaCarga";
+import { fechaVigenciaCarga, tarifaCotizable } from "@/lib/date/fechaVigenciaCarga";
 import { tipoAvionCotizacion } from "@/features/costeo/domain/tipoAvionTarifa";
 
 export interface PrefillTarifaAerea {
@@ -68,7 +68,7 @@ export async function fetchPrefillTarifaAerea(organizationId: string, tarifaId: 
     throw new Error("La tarifa ya no está vigente; elige otra.");
   }
   if (!sol || sol.servicio !== modo) throw new Error("La solicitud ya no está disponible o es de otro modo.");
-  if (!tarifaCubreCarga(tar, fechaVigenciaCarga(sol.fecha_tentativa_carga))) {
+  if (!tarifaCotizable(tar, fechaVigenciaCarga(sol.fecha_tentativa_carga))) {
     throw new Error("La tarifa no cubre la fecha tentativa de carga; elige otra.");
   }
   return {

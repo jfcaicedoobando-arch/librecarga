@@ -5,7 +5,7 @@ import type { ProspectoMatch } from "@/features/crm/services/prospectoSearch";
 import { captureAuthOperationScope, AuthOperationChangedError } from "@/lib/auth/authOperationScope";
 import { fetchTarifasPricingOrganizacion } from "./tarifasPricingCotizacion";
 import type { MetadataRespuestaPricing } from "@/features/cotizacion/domain/respuestaPricing";
-import { fechaVigenciaCarga, tarifaCubreCarga } from "@/lib/date/fechaVigenciaCarga";
+import { fechaVigenciaCarga, tarifaCotizable } from "@/lib/date/fechaVigenciaCarga";
 
 export interface ContextoPricingParams {
   organizationId: string;
@@ -66,7 +66,7 @@ export async function fetchContextoPricingCotizacion(params: ContextoPricingPara
   scope.assertCurrent();
   const tarifa = tarifas[0];
   if (!tarifa) throw new Error("La tarifa de Pricing ya no está vigente; elige otra en la ruta.");
-  if (solicitud && !tarifaCubreCarga(tarifa, fechaVigenciaCarga(solicitud.fecha_tentativa_carga))) {
+  if (solicitud && !tarifaCotizable(tarifa, fechaVigenciaCarga(solicitud.fecha_tentativa_carga))) {
     throw new Error("La tarifa no cubre la fecha tentativa de carga; elige otra.");
   }
   if (solicitud && destinatario?.clienteId) {

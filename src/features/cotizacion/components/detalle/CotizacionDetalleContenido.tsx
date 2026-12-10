@@ -23,6 +23,7 @@ import { useClienteAutorizacion } from "@/features/cliente/hooks/useClienteAutor
 import { usePermissions } from "@/hooks/shared";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { CotizacionHandover } from "./CotizacionHandover";
+import { HandoverProgramadoCard } from "./HandoverProgramadoCard";
 import { CotizacionDetalleResumen } from "./CotizacionDetalleResumen";
 import { fiscalDetalleCotizacion } from "../../domain/fiscalDetalleCotizacion";
 import { faltaTarifaMaritimaFcl, type CotizacionDetalleContenidoProps as Props } from "./cotizacionDetalleContenido.types";
@@ -151,6 +152,7 @@ export function CotizacionDetalleContenido({
       {cotizacion.comentario_cliente && <ComentarioClienteCard texto={cotizacion.comentario_cliente} />}
       {cotizacion.notas && <NotasCard texto={cotizacion.notas} />}
 
+      <HandoverProgramadoCard cotizacion={cotizacion} puedeEditar={canWriteCotizaciones} />
       <CotizacionDetalleEmbarques
         embarques={embarquesVinculados}
         cotizacionEstado={cotizacion.estado}
@@ -159,7 +161,6 @@ export function CotizacionDetalleContenido({
       />
 
       <HistorialEnviosCard {...historialEnvios} />
-
       <VersionesCotizacionCard cotizacionId={cotizacion.id} estadoActual={cotizacion.estado} />
 
       <DialogConvertirProspecto

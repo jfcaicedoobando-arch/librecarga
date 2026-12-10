@@ -1,3 +1,4 @@
+import { hoyMx } from "@/lib/date/mx";
 /**
  * Opciones del tarifario que coinciden con la solicitud. Elegir una la guarda
  * en la solicitud y la marca respondida sin esperar a Pricing.
@@ -155,6 +156,7 @@ function ResumenTarifa({ tarifa: t }: Pick<CardProps, "tarifa">) {
       <div><span className="text-muted-foreground">Agente: </span>{t.agente?.nombre ?? "—"}<br /><span className="text-muted-foreground">Naviera: </span>{t.naviera?.name ?? "—"}</div>
       <div><span className="text-muted-foreground">Tipo de contenedor: </span>{t.tipo?.code ?? "—"}<br /><span className="text-muted-foreground">Flete base: </span>{formatCurrency(t.flete_base, t.moneda || "USD")}</div>
       <div><span className="text-muted-foreground">Vigencia hasta: </span>{t.vigente_hasta ? formatDate(t.vigente_hasta) : "—"}</div>
+      {t.vigente_desde && t.vigente_desde > hoyMx() && <div className="font-medium text-warning-foreground">Inicia {formatDate(t.vigente_desde)}</div>}
       <NotasTarifa notas={t.notas} />
     </>
   );

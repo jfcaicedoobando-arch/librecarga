@@ -50,7 +50,7 @@ export function entraAlTarifario(t: Pick<TarifaTarifario, "solicitud_pricing_id"
 }
 
 /** Filtro de vigencia de la vista 1 del tarifario. */
-export type FiltroVigencia = "vigentes" | "proximas" | "vencidas" | "todas";
+export type FiltroVigencia = "vigentes" | "proximas" | "vencidas" | "todas" | "cotizables";
 
 export const FILTROS_VIGENCIA: { valor: FiltroVigencia; etiqueta: string }[] = [
   { valor: "vigentes", etiqueta: "Vigentes hoy" },
@@ -82,6 +82,8 @@ export async function listarTarifasTarifario(
     if (organizationId) q = q.eq("organization_id", organizationId);
     if (filtro === "vigentes") {
       q = q.or(`vigente_desde.is.null,vigente_desde.lte.${hoy}`).or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`);
+    } else if (filtro === "cotizables") {
+      q = q.or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`);
     } else if (filtro === "proximas") {
       q = q.gt("vigente_desde", hoy);
     } else if (filtro === "vencidas") {
