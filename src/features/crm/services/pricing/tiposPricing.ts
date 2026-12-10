@@ -5,7 +5,12 @@
  */
 import type { Database } from "@/integrations/supabase/types";
 
-export type SolicitudPricingRow = Database["public"]["Tables"]["crm_solicitudes_pricing"]["Row"] & {
+export type SolicitudPricingRow = Omit<
+  Database["public"]["Tables"]["crm_solicitudes_pricing"]["Row"],
+  "estado_bandeja_pricing"
+> & {
+  // El campo calculado sirve para filtrar, pero no viene en una selección con `*`.
+  estado_bandeja_pricing?: string | null;
   cotizacion_finalizada?: { id: string; folio: string };
 };
 export type SolicitudPricingInsert = Database["public"]["Tables"]["crm_solicitudes_pricing"]["Insert"];

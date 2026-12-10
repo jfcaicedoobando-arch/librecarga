@@ -1539,6 +1539,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
+          demora_calculo_superado: boolean
           embarque_id: string
           estado_liquidacion: Database["public"]["Enums"]["estado_liquidacion"]
           fecha_pago: string | null
@@ -1567,6 +1568,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          demora_calculo_superado?: boolean
           embarque_id: string
           estado_liquidacion?: Database["public"]["Enums"]["estado_liquidacion"]
           fecha_pago?: string | null
@@ -1594,6 +1596,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          demora_calculo_superado?: boolean
           embarque_id?: string
           estado_liquidacion?: Database["public"]["Enums"]["estado_liquidacion"]
           fecha_pago?: string | null
@@ -1782,6 +1785,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
+          demora_calculo_superado: boolean
           descripcion: string
           embarque_id: string
           estado_facturacion: string
@@ -1812,6 +1816,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          demora_calculo_superado?: boolean
           descripcion: string
           embarque_id: string
           estado_facturacion?: string
@@ -1841,6 +1846,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          demora_calculo_superado?: boolean
           descripcion?: string
           embarque_id?: string
           estado_facturacion?: string
@@ -5456,8 +5462,9 @@ export type Database = {
           vence_at: string | null
           version: number
           volumen_cbm: number | null
+          estado_bandeja_pricing: string | null
         }
-        ComputedFields: never
+        ComputedFields: "estado_bandeja_pricing"
         Insert: {
           arrastre_puerto?: string | null
           asignada_a?: string | null
@@ -12619,7 +12626,10 @@ export type Database = {
         Args: {
           p_concepto_id: string
           p_decision: string
+          p_moneda_revisada: string
+          p_monto_revisado: number
           p_motivo?: string
+          p_revision: string
           p_tipo: string
         }
         Returns: Json
@@ -14076,6 +14086,20 @@ export type Database = {
         }
         Returns: Json
       }
+      ejecutar_pago_programado_revisado: {
+        Args: {
+          p_cuenta_bancaria_id: string
+          p_factura_id: string
+          p_fecha: string
+          p_metodo_pago: string
+          p_moneda_esperada: string
+          p_monto: number
+          p_referencia: string
+          p_request_id: string
+          p_tipo_cambio: number
+        }
+        Returns: Json
+      }
       eliminar_embarque_completo: {
         Args: { p_embarque_id: string }
         Returns: undefined
@@ -14253,6 +14277,14 @@ export type Database = {
       }
       es_admin_catalogo: { Args: { _uid: string }; Returns: boolean }
       es_escritor_financiero: { Args: { _uid: string }; Returns: boolean }
+      estado_bandeja_pricing: {
+        Args: {
+          "": Database["public"]["Tables"]["crm_solicitudes_pricing"]["Row"]
+        }
+        Returns: {
+          error: true
+        } & "the function public.estado_bandeja_pricing with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
       estado_cuenta_agregados: {
         Args: { p_cliente_ids: string[]; p_desde?: string; p_hasta?: string }
         Returns: Json
@@ -14615,6 +14647,10 @@ export type Database = {
       get_tracking_public: { Args: { p_token: string }; Returns: Json }
       get_user_context: { Args: Record<PropertyKey, never>; Returns: Json }
       get_user_org_ids: { Args: { _user_id: string }; Returns: string[] }
+      guardar_umbrales_reconciliacion: {
+        Args: { p_alerta: number; p_critica: number; p_org: string }
+        Returns: undefined
+      }
       has_any_role: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
@@ -15044,6 +15080,10 @@ export type Database = {
         Args: { p_fecha: string; p_org: string }
         Returns: Json
       }
+      pricing_vinculo_cliente_disponible: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       profit_por_cliente: {
         Args: {
           _cliente_id?: string
@@ -15191,7 +15231,12 @@ export type Database = {
         Returns: undefined
       }
       reasignar_coordinador_handover: {
-        Args: { p_coordinador_id: string; p_cotizacion_id: string }
+        Args: {
+          p_coordinador_id: string
+          p_coordinador_previo?: string
+          p_cotizacion_id: string
+          p_request_id: string
+        }
         Returns: undefined
       }
       reasignar_pago_factura: {
