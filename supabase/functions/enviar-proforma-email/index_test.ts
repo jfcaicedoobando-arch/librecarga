@@ -83,6 +83,7 @@ Deno.test("enviar-proforma-email: destinatariosAjenos rechaza correos fuera del 
         eq: () => chain,
         is: () => chain,
         not: () => chain,
+        order: () => chain,
         maybeSingle: () => {
           if (table === "proformas") {
             return Promise.resolve({ data: { organization_id: "org-1", cliente_id: "cli-1" }, error: null });
@@ -96,7 +97,7 @@ Deno.test("enviar-proforma-email: destinatariosAjenos rechaza correos fuera del 
           return Promise.resolve({ data: null, error: null });
         },
         then: (resolve: (v: unknown) => void) => {
-          if (table === "cliente_contactos") {
+          if (table === "contactos_cliente") {
             return Promise.resolve({ data: [{ email: "contacto@empresa.com" }], error: null }).then(resolve);
           }
           return Promise.resolve({ data: [], error: null }).then(resolve);
@@ -108,6 +109,8 @@ Deno.test("enviar-proforma-email: destinatariosAjenos rechaza correos fuera del 
 
   const ok = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-1", ["cliente@empresa.com"]);
   assertEquals(ok, null);
+  const contacto = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-1", ["contacto@empresa.com"]);
+  assertEquals(contacto, null);
 
   const ajeno = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-1", ["externo@otro.com"]);
   assertEquals(ajeno?.code, "DESTINATARIO_NO_PERMITIDO");

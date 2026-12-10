@@ -160,8 +160,17 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0135_pnl_y_demoras_consistencia.sql",
       "0136_money_audit_rbac_y_consistencia.sql",
       "0137_fix_0136_sql_guards.sql",
+      "0138_pago_programado_reintento.sql",
+      "0139_pricing_disponibilidad_vinculo_cliente.sql",
+      "0140_cotizacion_prospecto_origen_pricing.sql",
+      "0141_demora_decision_revisada.sql",
+      "0142_demoras_preservar_decisiones.sql",
+      "0143_handover_reasignacion_revisada.sql",
+      "0144_saldo_cartera_cliente.sql",
+      "0145_umbrales_reconciliacion_atomicos.sql",
+      "0146_pago_programado_moneda_revisada.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(115);
+    expect(readIsolatedDrizzleReplay().size).toBe(124);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

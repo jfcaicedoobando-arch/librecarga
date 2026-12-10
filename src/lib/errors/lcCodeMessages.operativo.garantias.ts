@@ -44,6 +44,7 @@ export const LC_CODE_MESSAGES_OPERATIVO_GARANTIAS: Record<string, string> = {
   LC_DEMORA_NO_AUTORIZADA:
     "Esta demora espera la autorización de un administrador; no se puede proformar ni pagar todavía.",
   LC_DEMORA_SIN_PERMISO: "Sólo un administrador de la empresa puede autorizar o rechazar demoras.",
+  LC_DEMORA_CAMBIO: "La demora cambió. Revisa el monto y la moneda actuales antes de confirmar.",
   LC_DEMORA_NO_PENDIENTE: "La demora ya fue atendida. Recarga para ver su estado actual.",
   LC_DEMORA_MOTIVO: "Escribe un motivo de rechazo de 5 a 500 caracteres.",
   LC_DEMORA_PARAMETROS: "Parámetros inválidos para registrar la decisión de la demora.",

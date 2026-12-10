@@ -45,7 +45,6 @@ export const FROZEN_CAST_DEBT: Readonly<Record<string, number>> = {
   "src/features/cliente/services/importLote.ts::Cliente[]": 1,
   "src/features/cliente/services/listado.ts::ClienteListadoRow[]": 1,
   "src/features/cliente/services/usuarios/index.ts::ClientUserEnriched[]": 1,
-  "src/features/comisiones/services/recalculoPendiente.ts::ComisionPendiente[]": 1,
   "src/features/comisiones/services/vendedoras.ts::Array<": 2,
   "src/features/comisiones/services/vendedoras.ts::VendedoraConfigRow[]": 1,
   "src/features/configuracion/hooks/useConfiguracionState.ts::Array<": 1,

@@ -10,6 +10,7 @@ Deno.test("cartera elige el correo principal y excluye los contactos archivados 
       return Response.json({ email: " Principal@Example.test " });
     }
     assert.equal(url.searchParams.get("cliente_id"), "eq.cli");
+    assert.equal(url.searchParams.get("order"), "created_at.asc,id.asc");
     const contactos = [
       { email: "archivado@example.test", deleted_at: "2026-10-01" },
       { email: "   ", deleted_at: null },
@@ -17,6 +18,9 @@ Deno.test("cartera elige el correo principal y excluye los contactos archivados 
     ];
     return Response.json(contactos.filter(c => c.deleted_at === null));
   };
-  const client = createClient("http://127.0.0.1:1", "mock", { global: { fetch } });
+  const client = createClient("http://127.0.0.1:1", "mock", {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    global: { fetch },
+  });
   assert.deepEqual([...await emailsPermitidosCliente(client, "cli")], ["principal@example.test", "activo@example.test"]);
 });

@@ -7,7 +7,7 @@ const { destinatariosAjenos } = (await import(/* @vite-ignore */ RUTA)) as { des
 function admin(opts: { proforma?: unknown; miembro?: unknown; contactos?: string[]; clienteEmail?: string | null }) {
   return { from(table: string) {
     const chain: Record<string, unknown> = {};
-    for (const k of ["select", "eq", "not"]) chain[k] = () => chain;
+    for (const k of ["select", "eq", "is", "not", "order"]) chain[k] = () => chain;
     chain.maybeSingle = async () => ({ data: table === "proformas" ? opts.proforma ?? null
       : table === "organization_members" ? opts.miembro ?? null
       : { email: opts.clienteEmail ?? null }, error: null });

@@ -70,12 +70,16 @@ Deno.test("defecto 9: un miembro de otra organización no pasa", async () => {
 
 Deno.test("el envío corregido llega al transportador y reintentar la misma intención confirma la entrega anterior", async () => {
   const entregas = new Map<string, unknown>();
-  const client = createClient("http://127.0.0.1:1", "mock", { global: { fetch: async (input) => {
+  const fetch = async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
     assertEquals(url.searchParams.get("status"), "eq.sent");
     const id = url.searchParams.get("message_id")!.slice(3);
     return Response.json(entregas.has(id) ? [{ status: "sent" }] : []);
-  } } });
+  };
+  const client = createClient("http://127.0.0.1:1", "mock", {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    global: { fetch },
+  });
   // La pasarela de entrega deduplica operaciones simultáneas por su clave.
   const enviar = async (_admin, args) => {
     entregas.set(args.idempotencyKey, args.templateData);
