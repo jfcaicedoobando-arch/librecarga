@@ -5,6 +5,7 @@ export const cotizaciones = {
   byOrg: (organizationId?: string | null) => ['cotizaciones', organizationId] as const,
   aceptadas: (organizationId?: string | null) => ['cotizaciones', 'aceptadas', organizationId] as const,
   detail: (id: string) => ['cotizaciones', id] as const,
+  handoverPendiente: ['cotizaciones', 'handover-programado'] as const,
   handover: (id: string, organizationId: string | null, updatedAt: string) =>
     ['cotizaciones', 'handover', organizationId, id, updatedAt] as const,
   coordinadores: (organizationId: string | null) => ['cotizaciones', 'coordinadores', organizationId] as const,
@@ -21,6 +22,7 @@ export const cotizaciones = {
   filtrosTarifa: (cotizacionId: string) =>
     ['cotizacion', cotizacionId, 'filtros-tarifa'] as const,
   envios: (cotizacionId?: string) => ['cotizacion-envios', cotizacionId] as const,
+  inicioTarifa: (tarifaId: string | null) => ['cotizacion', 'inicio-tarifa', tarifaId] as const,
   tarifaVinculadaRoot: ['cotizacion', 'tarifa-vinculada'] as const,
   tarifaVinculada: (tarifaId: string | null) => ['cotizacion', 'tarifa-vinculada', tarifaId] as const,
   opcionesPricing: (scope: PricingScopeKey, oportunidadId?: string | null, clienteId?: string | null) =>

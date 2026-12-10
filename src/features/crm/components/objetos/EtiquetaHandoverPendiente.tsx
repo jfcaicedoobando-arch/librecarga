@@ -1,13 +1,12 @@
 /** Bandera «Pendiente de handover» en tarjetas de oportunidad (amarilla / verde). */
-import { useQuery } from "@tanstack/react-query";
 import { hoyMx } from "@/lib/date/mx";
-import { formatFechaEs } from "@/lib/formatters/dates";
+import { formatFechaDia } from "@/lib/formatters/dates";
 import { cn } from "@/lib/utils";
 import { colorBanderaHandover } from "@/features/cotizacion/domain/handoverProgramado";
-import { fetchHandoversPendientes, LLAVE_HANDOVER_PENDIENTE } from "@/features/cotizacion/services/handoverProgramado";
+import { useHandoversPendientes } from "@/features/cotizacion/hooks/useHandoverProgramado";
 
 export function EtiquetaHandoverPendiente({ oportunidadId }: { oportunidadId: string }) {
-  const { data } = useQuery({ queryKey: LLAVE_HANDOVER_PENDIENTE, queryFn: fetchHandoversPendientes, staleTime: 30_000 });
+  const { data } = useHandoversPendientes();
   const p = data?.get(oportunidadId);
   if (!p) return null;
   const color = colorBanderaHandover(p.fechaEstimada, hoyMx());
@@ -21,7 +20,7 @@ export function EtiquetaHandoverPendiente({ oportunidadId }: { oportunidadId: st
           : "border border-warning bg-warning/10 text-warning-foreground",
       )}
     >
-      {color === "verde" ? "Listo para handover" : "Pendiente de handover"} · {formatFechaEs(p.fechaEstimada)}
+      {color === "verde" ? "Listo para handover" : "Pendiente de handover"} · {formatFechaDia(p.fechaEstimada)}
     </span>
   );
 }

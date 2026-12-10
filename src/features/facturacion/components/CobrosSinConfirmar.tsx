@@ -1,14 +1,9 @@
 import { useEffect, useReducer } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { queryKeys } from "@/lib/query";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
-import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
-import { estadoCuenta } from "../queryKeys";
-import { recuperarCobro } from "../application/registrarCobro";
-import { CAMBIO_COBRO, cobroRevertido, listarCobrosPendientes, type CobroPendiente } from "../domain/intentoCobro";
+import { useRecuperarCobro } from "../hooks/useRecuperarCobro";
+import { CAMBIO_COBRO, listarCobrosPendientes, type CobroPendiente } from "../domain/intentoCobro";
 
 function leerPendientes() {
   try { return listarCobrosPendientes(); } catch { return null; }
@@ -38,27 +33,10 @@ export function CobrosSinConfirmar({ permiteLote }: { permiteLote: boolean }) {
 }
 
 function Recuperar({ pendiente, permiteLote }: { pendiente: CobroPendiente; permiteLote: boolean }) {
-  const qc = useQueryClient();
+  const recuperar = useRecuperarCobro();
   const { datos } = pendiente;
   const lote = datos.tipo === "lote";
   const monto = lote ? datos.importe_recibido : datos.monto;
-  const recuperar = useMutation({
-    mutationFn: recuperarCobro,
-    retry: false,
-    onSuccess: () => notifySuccess(undefined, { title: "Cobro confirmado",
-      description: "Verifica el historial y, si corresponde, los complementos en REP pendientes." }),
-    onError: (error) => notifyError(undefined, {
-      title: cobroRevertido(error) ? "El cobro original fue revertido" : "No se pudo confirmar el cobro",
-      description: "Revisa el historial de pagos antes de registrar otro depósito.", error,
-    }),
-    onSettled: () => {
-      for (const queryKey of [estadoCuenta.all, queryKeys.facturas.all, queryKeys.facturacion.all,
-        queryKeys.cxc.all, queryKeys.bandejas.all, queryKeys.tesoreria.all, queryKeys.comisiones.all]) {
-        void qc.invalidateQueries({ queryKey });
-      }
-      invalidateProfitDependencies(qc);
-    },
-  });
   return <div className="mt-2 flex flex-wrap items-center gap-2">
     <span>{formatDate(datos.fecha_pago)} · {formatCurrency(monto, datos.moneda)} · {lote
       ? datos.renglones.length + " facturas" : "Una factura"} · {datos.referencia || "Sin referencia"}</span>

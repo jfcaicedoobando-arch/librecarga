@@ -149,10 +149,19 @@ function OpcionTarifarioCard({ tarifa: t, cargosFob, cargosLocales, puedeElegir,
   );
 }
 
+function PuertosTarifa({ tarifa: t }: Pick<CardProps, "tarifa">) {
+  return (
+    <div>
+      <span className="text-muted-foreground">Puerto de origen: </span>{t.ruta?.origen?.name ?? "—"}<br />
+      <span className="text-muted-foreground">Puerto de destino: </span>{t.ruta?.destino?.name ?? "—"}
+    </div>
+  );
+}
+
 function ResumenTarifa({ tarifa: t }: Pick<CardProps, "tarifa">) {
   return (
     <>
-      <div><span className="text-muted-foreground">Puerto de origen: </span>{t.ruta?.origen?.name ?? "—"}<br /><span className="text-muted-foreground">Puerto de destino: </span>{t.ruta?.destino?.name ?? "—"}</div>
+      <PuertosTarifa tarifa={t} />
       <div><span className="text-muted-foreground">Agente: </span>{t.agente?.nombre ?? "—"}<br /><span className="text-muted-foreground">Naviera: </span>{t.naviera?.name ?? "—"}</div>
       <div><span className="text-muted-foreground">Tipo de contenedor: </span>{t.tipo?.code ?? "—"}<br /><span className="text-muted-foreground">Flete base: </span>{formatCurrency(t.flete_base, t.moneda || "USD")}</div>
       <div><span className="text-muted-foreground">Vigencia hasta: </span>{t.vigente_hasta ? formatDate(t.vigente_hasta) : "—"}</div>

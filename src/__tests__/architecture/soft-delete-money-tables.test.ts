@@ -36,9 +36,9 @@ const CASOS: Array<{ file: string; tabla: string; minOcurrencias: number }> = [
   {
     // La deduplicación de la importación consulta hashes vivos: debe excluir
     // los borrados para que un hash en papelera no bloquee la re-importación.
-    file: "src/features/tesoreria/services/conciliacionImportar.ts",
+    file: "src/features/tesoreria/services/duplicadosImportacion.ts",
     tabla: "bbva_movimientos",
-    minOcurrencias: 1,
+    minOcurrencias: 2,
   },
   {
     // desconciliar/ignorar salieron a este archivo por el límite de 200 líneas.

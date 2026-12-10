@@ -51,6 +51,22 @@ function ResumenFiscalPdf({ cotizacion, tasaIva }: { cotizacion: CotizacionRow; 
 
 }
 
+function datosEncabezado(cotizacion: CotizacionRow, inicioTarifa?: string | null) {
+  return [
+    { label: "Estado", value: cotizacion.estado },
+    // W-12 (QA r2): `created_at.substring(0,10)` tomaba el día UTC (de 18:00 a
+    // 23:59 CDMX ya es "mañana"). `formatFechaDia` formatea en la TZ de negocio.
+    { label: "Fecha", value: formatFechaDia(cotizacion.created_at) },
+    ...(cotizacion.fecha_vigencia
+      ? [{ label: "Vigencia", value: formatDate(cotizacion.fecha_vigencia) }]
+      : []),
+    ...(inicioTarifa ? [{ label: "Tarifa válida desde", value: formatDate(inicioTarifa) }] : []),
+    ...(cotizacion.fecha_estimada_operacion
+      ? [{ label: "Operación estimada", value: formatDate(cotizacion.fecha_estimada_operacion) }]
+      : []),
+  ];
+}
+
 export function CotizacionDocument({ cotizacion, tasaIva = TASA_IVA, emisor, tiposContenedor = [], escalas, inicioTarifa }: Props) {
   const fiscal = fiscalCotizacionParaDocumento(cotizacion);
   const conFiscal = fiscal.estado === "confirmado" || fiscal.estado === "pendiente";
@@ -64,20 +80,6 @@ export function CotizacionDocument({ cotizacion, tasaIva = TASA_IVA, emisor, tip
 
   const resumenTotales = <ResumenFiscalPdf cotizacion={cotizacion} tasaIva={tasaIva} />;
 
-  const headerMeta = [
-    { label: "Estado", value: cotizacion.estado },
-    // W-12 (QA r2): `created_at.substring(0,10)` tomaba el día UTC (de 18:00 a
-    // 23:59 CDMX ya es "mañana"). `formatFechaDia` formatea en la TZ de negocio.
-    { label: "Fecha", value: formatFechaDia(cotizacion.created_at) },
-    ...(cotizacion.fecha_vigencia
-      ? [{ label: "Vigencia", value: formatDate(cotizacion.fecha_vigencia) }]
-      : []),
-    ...(inicioTarifa ? [{ label: "Tarifa válida desde", value: formatDate(inicioTarifa) }] : []),
-    ...(cotizacion.fecha_estimada_operacion
-      ? [{ label: "Operación estimada", value: formatDate(cotizacion.fecha_estimada_operacion) }]
-      : []),
-  ];
-
   return (
     <Document title={`${cotizacion.folio} - Cotización`} author={documentAuthor(emisor)}>
       <Page size="LETTER" style={styles.page}>
@@ -85,7 +87,7 @@ export function CotizacionDocument({ cotizacion, tasaIva = TASA_IVA, emisor, tip
           tipoDocumento="Cotización"
           folio={cotizacion.folio}
           emisor={emisor}
-          meta={headerMeta}
+          meta={datosEncabezado(cotizacion, inicioTarifa)}
         />
         <BillToBlock
           titulo={cotizacion.es_prospecto ? "Destinatario (Prospecto)" : "Destinatario"}

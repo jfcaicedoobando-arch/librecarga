@@ -1,10 +1,16 @@
-import { datosOriginales, destinoCobro } from "../domain/capturaCobro";
+import { capturaCobro, destinoCobro, type CapturaCobro } from "../domain/capturaCobro";
 import { abrirIntentoCobro, type CobroPendiente, ejecutarIntentoCobro, ErrorIntentoCobro } from "../domain/intentoCobro";
 import { registrarPagoFactura, type RegistrarPagoInput } from "../services/pagos";
 import { registrarPagoClienteLote, type RegistrarCobroLoteInput } from "../services/pagoClienteLote";
 
 type Apertura = ReturnType<typeof abrirIntentoCobro>;
 const SIN_CONFIRMACION = "No se confirmó el cobro. Consulta el historial y reintenta con los mismos datos.";
+
+function datosOriginales(p: RegistrarPagoInput | RegistrarCobroLoteInput): CapturaCobro {
+  if ("factura_id" in p) return capturaCobro.parse({ ...p, tipo: "individual" });
+  const renglones = p.renglones.filter(r => r.monto > 0).sort((a, b) => a.factura_id.localeCompare(b.factura_id));
+  return capturaCobro.parse({ ...p, renglones, tipo: "lote" });
+}
 
 export async function cobrarFactura(apertura: Apertura, datos: RegistrarPagoInput) {
   const { resultado, recuperado } = await ejecutarIntentoCobro(apertura, {
