@@ -2,6 +2,7 @@
  * Espejo en pantalla de los obligatorios de `crm_enviar_solicitud_pricing`
  * (la base decide). Opcionales: notas, delivery, fecha tentativa y adjuntos.
  */
+import { errorPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 import type { SolicitudPricingRow } from "./tiposPricing";
 import { faltantesCargaDetalle, requiereSubmodalidad } from "./modoPricing";
 import { faltantesTerrestre } from "./terrestrePricing";
@@ -20,6 +21,7 @@ const OBLIGATORIOS: Array<[keyof Datos, string]> = [
 ];
 
 export function camposFaltantesSolicitud(d: Datos): string[] {
+  const errorPeso = errorPesoSolicitud(d.peso);
   return OBLIGATORIOS.filter(([k]) => {
     if (k === "tipo_carga" && d.submodalidad !== "FCL" && d.submodalidad !== "Arrastre") return false;
     if ((k === "estibable" || k === "dimensiones") && d.submodalidad === "FCL") return false;
@@ -28,6 +30,7 @@ export function camposFaltantesSolicitud(d: Datos): string[] {
   }).map(([k, etiqueta]) => (d.servicio === "Terrestre" && (k === "pol" || k === "pod")
     ? (k === "pol" ? "Ciudad de origen" : "Ciudad de destino") : etiqueta))
     .concat(requiereSubmodalidad(d.servicio) && !d.submodalidad ? ["Submodalidad"] : [])
+    .concat(errorPeso ? [errorPeso] : [])
     .concat(faltantesCargaDetalle(d))
     .concat(faltantesTerrestre(d));
 }

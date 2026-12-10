@@ -6,6 +6,9 @@
 /** Mensajes amigables para los errores de la RPC. */
 export function traducirErrorCobroLote(error: Error): string {
   const m = error.message ?? "";
+  if (m.includes("LC_COBRO_LOTE_REVERTIDO")) {
+    return "El cobro en lote fue revertido. Revisa el historial de pagos.";
+  }
   if (m.includes("LC_COBRO_LOTE_SIN_ROL")) {
     return "No tienes permisos para registrar cobros en lote.";
   }

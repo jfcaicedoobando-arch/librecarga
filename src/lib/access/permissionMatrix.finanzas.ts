@@ -89,12 +89,17 @@ export const OPERAR_REFACTURACION: readonly AppRole[] = [
 // (`es_escritor_financiero`) lo autoriza a escribir en `pagos_factura`, así que
 // la UI ya no le esconde el botón (antes veía la factura pendiente sin poder
 // registrar el cobro que sí podía ejecutar).
-export const REGISTRAR_COBRO: readonly AppRole[] = [
+// La RPC de lotes permite sólo estos cinco roles exactos por organización.
+export const REGISTRAR_COBRO_LOTE: readonly AppRole[] = [
   "super_admin",
   "admin_org",
   "admin",
   "contador",
   "tesorero",
+];
+
+export const REGISTRAR_COBRO: readonly AppRole[] = [
+  ...REGISTRAR_COBRO_LOTE,
   "ejecutivo_cobranza",
 ];
 

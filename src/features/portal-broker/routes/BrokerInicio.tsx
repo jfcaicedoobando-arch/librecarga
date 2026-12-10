@@ -3,6 +3,7 @@
  * de sus oportunidades (sólo lectura).
  */
 import { Building2 } from "lucide-react";
+import PaginationControls from "@/components/shared/PaginationControls";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -13,8 +14,8 @@ import { useBrokerEmpresas } from "../hooks/useBrokerEmpresas";
 
 export default function BrokerInicio() {
   useDocumentTitle("Mis empresas");
-  const q = useBrokerEmpresas();
-  const empresas = q.data ?? [];
+  const { consulta: q, pagination } = useBrokerEmpresas();
+  const empresas = q.data?.filas ?? [];
 
   return (
     <>
@@ -61,6 +62,7 @@ export default function BrokerInicio() {
             ))}
           </div>
         )}
+        <PaginationControls {...pagination} />
       </CargaGuard>
     </>
   );

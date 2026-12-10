@@ -88,13 +88,13 @@ describe("Fase Q.1 — Portal cliente whitelist (v13.301.90)", () => {
   });
 
   it("fetchPortalEventos filtra deleted_at IS NULL", () => {
-    const m = queries.match(/fetchPortalEventos[\s\S]*?PORTAL_RELATED_MAX\)/);
+    const m = queries.match(/fetchPortalEventos[\s\S]*?\.range\(desde, hasta\)/);
     expect(m).toBeTruthy();
     expect(m![0]).toMatch(/\.is\(\s*"deleted_at"\s*,\s*null\s*\)/);
   });
 
   it("fetchPortalDocumentos filtra deleted_at IS NULL", () => {
-    const m = queries.match(/fetchPortalDocumentos[\s\S]*?PORTAL_RELATED_MAX\)/);
+    const m = queries.match(/fetchPortalDocumentos[\s\S]*?\.range\(desde, hasta\)/);
     expect(m).toBeTruthy();
     expect(m![0]).toMatch(/\.is\(\s*"deleted_at"\s*,\s*null\s*\)/);
   });

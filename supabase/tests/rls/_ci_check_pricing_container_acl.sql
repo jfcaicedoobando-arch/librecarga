@@ -1,6 +1,6 @@
 -- Run AFTER replay and BEFORE _ci_post_migrate.sql blanket grants.
 -- This assertion reads the actual migrated catalog, with no grants or fixtures.
--- The installer checkpoint uses the original body. The final replay uses 0108.
+-- The installer checkpoint uses the original body. The final replay includes the reviewed 0148 future-tariff change.
 \if :{?pricing_container_fase5}
 \else
   \set pricing_container_fase5 false
@@ -43,7 +43,7 @@ BEGIN
   v_hash := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_proc.prosrc,'UTF8')),'hex');
   IF v_hash IS DISTINCT FROM (
     CASE WHEN current_setting('lc.ci_pricing_container_fase5', true) = 'true'
-      THEN '4b2e920dddb02ae7d924be56d78875de6350311910d202d0c2fd9a8cf7c55bc1'
+      THEN '30d6b7f76dad6d6d262fd258a649f01d719ed1da0a43e56f6d579171d85df03e'
       ELSE '30f6bf09d3098b3494ca1655b3dac6cfa1f71e185d5fbff1fa4117735a77b97e'
     END
   ) THEN

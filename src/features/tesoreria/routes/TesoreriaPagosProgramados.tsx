@@ -1,5 +1,5 @@
 import { newRequestId } from "@/lib/idempotency";
-import { cambioMonedaFactura, claveIntentoPago, iniciarIntentoPago, leerIntentoPago, mismaCapturaPago, rechazoDefinitivoPago, terminarIntentoPago, type FormPago, type IntentoPagoProgramado } from "@/features/tesoreria/domain/intentoPagoProgramado";
+import { cambioMonedaFactura, claveIntentoPago, datosInicialesPagoProgramado, esPagoProgramadoRevertido, iniciarIntentoPago, leerIntentoPago, mismaCapturaPago, rechazoDefinitivoPago, terminarIntentoPago, type FormPago, type IntentoPagoProgramado } from "@/features/tesoreria/domain/intentoPagoProgramado";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
@@ -62,20 +62,28 @@ export default function TesoreriaPagosProgramados() {
     }
     setFacturaPago(f);
     setPendiente(previo);
-    const datosIniciales: FormPago = {
-      cuentaBancariaId: "",
-      fecha: todayLocalISO(),
-      monto: f.saldo,
-      metodoPago: "Transferencia",
-      referencia: "",
-      tipoCambio: f.moneda === "MXN" ? null : f.tipo_cambio_usd ?? null,
-    };
+    const datosIniciales = datosInicialesPagoProgramado(f, todayLocalISO());
     setFormInicial(datosIniciales);
     setForm(previo?.form ?? datosIniciales);
   };
 
   const setField = <K extends keyof FormPago>(key: K, value: FormPago[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+
+  const manejarFalloPago = async (error: unknown, intento: IntentoPagoProgramado | undefined,
+    clave: string, nuevaLlave: string, scope: ReturnType<typeof captureAuthOperationScope>) => {
+    if (!intento) notifyError(undefined, { title: "No se pudo preparar el pago", error });
+    if (intento && esPagoProgramadoRevertido(error)) {
+      await terminarIntentoPago(clave, intento.requestId, false);
+      if (scope.isCurrent()) { setPendiente(null); setFacturaPago(null); }
+      return;
+    }
+    if (intento && rechazoDefinitivoPago(error, intento.requestId !== nuevaLlave)) {
+      await terminarIntentoPago(clave, intento.requestId, false);
+      if (scope.isCurrent()) { ultimoConfirmado.current = intento.confirmadoAnterior; setPendiente(null); }
+    }
+    if (cambioMonedaFactura(error) && scope.isCurrent()) { setFacturaPago(null); void refetch(); }
+  };
 
   const handleEjecutar = async () => {
     if (envioEnCursoRef.current || !facturaPago) return;
@@ -99,19 +107,13 @@ export default function TesoreriaPagosProgramados() {
       await terminarIntentoPago(clave, intento.requestId, true);
       if (scope.isCurrent()) { setPendiente(null); setFacturaPago(null); }
     } catch (error) {
-      if (!intento) notifyError(undefined, { title: "No se pudo preparar el pago", error });
-      if (intento && rechazoDefinitivoPago(error, intento.requestId !== nuevaLlave)) {
-        await terminarIntentoPago(clave, intento.requestId, false);
-        if (scope.isCurrent()) { ultimoConfirmado.current = intento.confirmadoAnterior; setPendiente(null); }
-      }
-      if (cambioMonedaFactura(error) && scope.isCurrent()) { setFacturaPago(null); void refetch(); }
+      await manejarFalloPago(error, intento, clave, nuevaLlave, scope);
     } finally { envioEnCursoRef.current = false; }
   };
 
   const programables = useMemo(() => filtrarProgramables(data as FacturaProgramableRow[], filtro), [data, filtro]);
 
   const semanas = useMemo(() => agruparPorSemana(programables), [programables]);
-  // B-030: pendientes sin fecha efectiva — antes se descartaban en silencio.
   const sinFecha = useMemo(
     () => programables.filter((r) => !r.fecha_programada_pago && !r.fecha_vencimiento),
     [programables],

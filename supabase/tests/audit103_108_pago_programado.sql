@@ -105,6 +105,18 @@ BEGIN
     'FIN-H05 el saldo refleja un solo pago');
   PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.bbva_movimientos WHERE pago_proveedor_id = (result->>'pago_id')::uuid),
     'FIN-H05 el efectivo EUR no afecta el banco');
+  -- RFN-04. Reintentar después de una reversión conserva el saldo restituido.
+  PERFORM public.eliminar_pago_proveedor((result->>'pago_id')::uuid, 'Reversión de prueba');
+  BEGIN
+    PERFORM public.ejecutar_pago_programado_revisado(fx_fac, NULL, hoy, 1, 'Efectivo', 'FIN-H05', fx_req, 23.1, 'EUR');
+    RAISE EXCEPTION 'RFN-04 confirmó un pago revertido';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    PERFORM pg_temp.assert(SQLERRM LIKE 'LC_PAGO_INTENTO_REVERTIDO:%', 'RFN-04 identifica el intento revertido');
+  END;
+  PERFORM pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.pagos_proveedor WHERE proveedor_factura_id = fx_fac AND deleted_at IS NULL),
+    'RFN-04 no crea un pago nuevo al reintentar');
+  PERFORM pg_temp.assert((SELECT saldo = 2 FROM public.v_proveedor_facturas_saldo WHERE proveedor_factura_id = fx_fac),
+    'RFN-04 conserva el saldo restituido');
   PERFORM pg_temp.as_postgres();
   PERFORM pg_temp.assert(to_regprocedure('public.ejecutar_pago_programado(uuid,uuid,date,numeric,text,text,uuid)') IS NULL, 'AUD108 no old overload');
   PERFORM pg_temp.assert(NOT has_function_privilege('anon','public.ejecutar_pago_programado(uuid,uuid,date,numeric,text,text,uuid,numeric)','EXECUTE'), 'AUD108 anon has no execute');

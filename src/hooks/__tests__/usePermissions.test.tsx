@@ -77,6 +77,7 @@ describe("usePermissions", () => {
     expect(result.current.canEmitirFactura).toBe(true);
     expect(result.current.canCapturarFacturaProveedor).toBe(true);
     expect(result.current.canRegistrarCobro).toBe(true);
+    expect(result.current.canRegistrarCobroLote).toBe(true);
     expect(result.current.canPagarProveedor).toBe(false);
     // v13.489.0 — captura movimientos bancarios, pero no sube al buzón del embarque.
     expect(result.current.canCapturarMovimientoBancario).toBe(true);
@@ -110,6 +111,7 @@ describe("usePermissions", () => {
     mockUseAuth.mockReturnValue({ role: "ejecutivo_cobranza", effectiveRole: "ejecutivo_cobranza" } as Partial<ReturnType<typeof useAuth>> as ReturnType<typeof useAuth>);
     const { result } = renderHook(() => usePermissions());
     expect(result.current.canRegistrarCobro).toBe(true);
+    expect(result.current.canRegistrarCobroLote).toBe(false);
     expect(result.current.canEmitirFactura).toBe(false);
     expect(result.current.canCapturarFacturaProveedor).toBe(false);
     expect(result.current.canPagarProveedor).toBe(false);

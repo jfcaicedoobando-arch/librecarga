@@ -14,9 +14,9 @@
  * no `tracking_externo` (legacy reservada para integraciones automáticas).
  */
 import { supabase } from "@/integrations/supabase/client";
-import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { fetchInChunks } from "@/lib/supabase/chunkedIn";
 import { ESTADOS_ACTIVOS } from "@/features/embarques/constants/embarqueConstants";
-import { CAP_REPORTE } from "@/constants/queryCaps";
 import { diffDiasCalendario } from "@/lib/date/dateOnly";
 import { mxLocalToUtcIso } from "@/lib/date/mx";
 
@@ -42,28 +42,22 @@ const DIAS_TRACKING_ESTANCADO = 7;
 const DIAS_PRE_ARRIBO = 2;
 const DAY_MS = 86_400_000;
 
+function embarquesOperador(email: string, estados: readonly (typeof ESTADOS_ACTIVOS)[number][]) {
+  return leerTodasLasPaginas("operador.embarques", (desde, hasta) =>
+    supabase.from("embarques").select("id, expediente, cliente_nombre, estado, eta")
+      .eq("operador", email).in("estado", estados).is("deleted_at", null)
+      .order("id").range(desde, hasta), { lote: 200 });
+}
+
 export async function fetchDocsFaltantesOperador(email: string): Promise<DocsFaltantesItem[]> {
-  const { data: embarques, error } = await supabase
-    .from("embarques")
-    .select("id, expediente, cliente_nombre, estado, eta")
-    .eq("operador", email)
-    .in("estado", [...ESTADOS_ACTIVOS])
-    // Ola 4 · N26: excluir soft-deleted.
-    .is("deleted_at", null)
-    .limit(200);
-  if (error) throw error;
-  assertNotTruncated(embarques, 200, "operador.embarquesActivos");
-  if (!embarques || embarques.length === 0) return [];
-  const ids = embarques.map((e) => e.id);
-  const { data: docs, error: docsErr } = await supabase
-    .from("documentos_embarque")
-    .select("embarque_id, estado")
-    .in("embarque_id", ids)
-    .is("deleted_at", null)
-    .eq("estado", "Pendiente");
-  if (docsErr) throw docsErr;
+  const embarques = await embarquesOperador(email, ESTADOS_ACTIVOS);
+  const docs = await fetchInChunks(embarques.map((e) => e.id), (ids) =>
+    leerTodasLasPaginas("operador.documentos", (desde, hasta) =>
+      supabase.from("documentos_embarque").select("embarque_id, estado")
+        .in("embarque_id", ids).is("deleted_at", null).eq("estado", "Pendiente")
+        .order("id").range(desde, hasta)));
   const conteo = new Map<string, number>();
-  for (const d of docs ?? []) {
+  for (const d of docs) {
     conteo.set(d.embarque_id, (conteo.get(d.embarque_id) ?? 0) + 1);
   }
   return embarques
@@ -80,29 +74,14 @@ export async function fetchDocsFaltantesOperador(email: string): Promise<DocsFal
 }
 
 export async function fetchSinTrackingOperador(email: string): Promise<SinTrackingItem[]> {
-  const { data: embarques, error } = await supabase
-    .from("embarques")
-    .select("id, expediente, cliente_nombre, estado, eta")
-    .eq("operador", email)
-    .in("estado", ["En Tránsito"])
-    // Ola 4 · N26: excluir soft-deleted.
-    .is("deleted_at", null)
-    .limit(200);
-  if (error) throw error;
-  assertNotTruncated(embarques, 200, "operador.sinTracking");
-  if (!embarques || embarques.length === 0) return [];
-  const ids = embarques.map((e) => e.id);
-  const { data: eventos, error: eErr } = await supabase
-    .from("eventos_embarque")
-    .select("embarque_id, fecha").is("deleted_at", null)
-    .in("embarque_id", ids)
-    .order("fecha", { ascending: false })
-    // EC-05: límite defensivo (200 embarques x ~10 eventos esperados).
-    .limit(CAP_REPORTE);
-  if (eErr) throw eErr;
-  assertNotTruncated(eventos, 2000, "operador.eventosTracking");
+  const embarques = await embarquesOperador(email, ["En Tránsito"]);
+  const eventos = await fetchInChunks(embarques.map((e) => e.id), (ids) =>
+    leerTodasLasPaginas("operador.eventosTracking", (desde, hasta) =>
+      supabase.from("eventos_embarque").select("embarque_id, fecha")
+        .in("embarque_id", ids).is("deleted_at", null)
+        .order("fecha", { ascending: false }).order("id").range(desde, hasta)));
   const ultimo = new Map<string, string>();
-  for (const ev of eventos ?? []) {
+  for (const ev of eventos) {
     if (!ultimo.has(ev.embarque_id)) ultimo.set(ev.embarque_id, ev.fecha);
   }
   const ahoraDate = new Date();

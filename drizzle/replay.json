@@ -1168,5 +1168,37 @@
       "0147_0138_pago_programado_reintento.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0148_cotizacion_tarifa_futura_handover_programado.sql",
+    "sha256": "d2585b79c575c43b25ab1e6af4cca0e0042d375224e8a20a731049f8d05d1648",
+    "replays": [
+      "0148_cotizacion_tarifa_futura_handover_programado.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0149_reevaluar_abonos_y_pagos_programados.sql",
+    "sha256": "937a4fd482e4c1e5852ae6b2069fecddc4c85abf37fdacfd5afb16a664607613",
+    "replays": [
+      "0149_reevaluar_abonos_y_pagos_programados.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0150_broker_paginacion_y_totales.sql",
+    "sha256": "ecd236a675ba53219207a9904b8828915bfd7eddf320b279b42c0f668138d828",
+    "replays": [
+      "0150_broker_paginacion_y_totales.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0151_pricing_fcl_y_peso_validado.sql",
+    "sha256": "52fa3c213ea7eabf20f15e8346d1ddada3131067b99998871a27fa5d45ba71d6",
+    "replays": [
+      "0151_pricing_fcl_y_peso_validado.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

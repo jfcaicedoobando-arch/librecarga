@@ -141,6 +141,10 @@ export const HISTORY = [
   { file: '0145_umbrales_reconciliacion_atomicos.sql', sha256: 'c42eb9673a278c77c9b7af70f9ac8c24192b05c5567ef581b561b7442e5132e5', eligibleName: '20261210000700_replay_umbrales_reconciliacion_atomicos.sql' },
   { file: '0146_pago_programado_moneda_revisada.sql', sha256: 'fc8c2f7dc09ed4f6138ab301634691533fff5f3b75c4d09e2c6fefd8e286fb1b', eligibleName: '20261210000800_replay_pago_programado_moneda_revisada.sql' },
   { file: '0147_0138_pago_programado_reintento.sql', sha256: '1e8dd490037e3ce911844b656b96f86abb1bda91921d6bbd9419e6e0b9bc33a7', eligibleName: '20261210000900_replay_0138_pago_programado_reintento.sql' },
+  { file: '0148_cotizacion_tarifa_futura_handover_programado.sql', sha256: 'd2585b79c575c43b25ab1e6af4cca0e0042d375224e8a20a731049f8d05d1648', eligibleName: '20261210001000_replay_cotizacion_tarifa_futura_handover_programado.sql' },
+  { file: '0149_reevaluar_abonos_y_pagos_programados.sql', sha256: '937a4fd482e4c1e5852ae6b2069fecddc4c85abf37fdacfd5afb16a664607613', eligibleName: '20261210001100_replay_reevaluar_abonos_y_pagos_programados.sql' },
+  { file: '0150_broker_paginacion_y_totales.sql', sha256: 'ecd236a675ba53219207a9904b8828915bfd7eddf320b279b42c0f668138d828', eligibleName: '20261210001200_replay_broker_paginacion_y_totales.sql' },
+  { file: '0151_pricing_fcl_y_peso_validado.sql', sha256: '52fa3c213ea7eabf20f15e8346d1ddada3131067b99998871a27fa5d45ba71d6', eligibleName: '20261210001300_replay_pricing_fcl_y_peso_validado.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

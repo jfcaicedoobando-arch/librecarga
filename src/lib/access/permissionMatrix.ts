@@ -164,6 +164,7 @@ export {
 
   PAGAR_PROVEEDOR,
   REGISTRAR_COBRO,
+  REGISTRAR_COBRO_LOTE,
 } from "./permissionMatrix.finanzas";
 
 export {

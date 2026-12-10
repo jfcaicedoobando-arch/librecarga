@@ -173,6 +173,10 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0145_umbrales_reconciliacion_atomicos.sql", "c42eb9673a278c77c9b7af70f9ac8c24192b05c5567ef581b561b7442e5132e5"],
   ["0146_pago_programado_moneda_revisada.sql", "fc8c2f7dc09ed4f6138ab301634691533fff5f3b75c4d09e2c6fefd8e286fb1b"],
   ["0147_0138_pago_programado_reintento.sql", "1e8dd490037e3ce911844b656b96f86abb1bda91921d6bbd9419e6e0b9bc33a7"],
+  ["0148_cotizacion_tarifa_futura_handover_programado.sql", "d2585b79c575c43b25ab1e6af4cca0e0042d375224e8a20a731049f8d05d1648"],
+  ["0149_reevaluar_abonos_y_pagos_programados.sql", "937a4fd482e4c1e5852ae6b2069fecddc4c85abf37fdacfd5afb16a664607613"],
+  ["0150_broker_paginacion_y_totales.sql", "ecd236a675ba53219207a9904b8828915bfd7eddf320b279b42c0f668138d828"],
+  ["0151_pricing_fcl_y_peso_validado.sql", "52fa3c213ea7eabf20f15e8346d1ddada3131067b99998871a27fa5d45ba71d6"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {

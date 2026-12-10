@@ -6,7 +6,7 @@ import { DashboardSkeleton } from "@/components/shared/skeletons";
 import { SolicitarCotizacionDialog } from "@/features/portal/components/SolicitarCotizacionDialog";
 
 import {
-  usePortalCotizaciones,
+  usePortalCotizacionesPendientes,
   usePortalClientUsers,
   usePortalClienteName,
   usePortalContactoNombre,
@@ -39,7 +39,7 @@ export default function PortalDashboard() {
   const clientes = useMemo(() => opcionesSolicitante(clientUsers), [clientUsers]);
   const clienteIds = useMemo(() => clientes.map((c) => c.id), [clientes]);
   const { data: resumen, isLoading: loadingEmb, isError: errorEmb, refetch: refetchEmb } = usePortalDashboardKpis(clienteIds);
-  const { data: cotizaciones = [], isLoading: loadingCot, isError: errorCot, refetch: refetchCot } = usePortalCotizaciones(clienteIds);
+  const { data: cotizaciones, isLoading: loadingCot, isError: errorCot, refetch: refetchCot } = usePortalCotizacionesPendientes(clienteIds);
   // B-068/B-076: la tarjeta de Facturación Pendiente se alimenta del MISMO
   // agregado que el estado de cuenta del portal — saldo real por moneda
   // (incluye Parcialmente pagada y resta pagos + notas de crédito).
@@ -84,7 +84,7 @@ export default function PortalDashboard() {
       {cargando ? <DashboardSkeleton kpis={3} charts={2} /> : (
         <PortalDashboardDatos
           resumen={resumen} errorEmb={errorEmb} errorClientes={errorClientes}
-          cotizaciones={cotizaciones} saldos={saldos}
+          cotizaciones={errorClientes || errorCot ? null : cotizaciones ?? null} saldos={saldos}
         />
       )}
 
@@ -96,7 +96,7 @@ function PortalDashboardDatos({ resumen, errorEmb, errorClientes, cotizaciones, 
   resumen: ReturnType<typeof usePortalDashboardKpis>["data"];
   errorEmb: boolean;
   errorClientes: boolean;
-  cotizaciones: { estado: string }[];
+  cotizaciones: number | null;
   saldos: ReturnType<typeof useEstadoCuenta>;
 }) {
   const tieneDatos = !errorEmb || resumen !== undefined;
@@ -106,7 +106,7 @@ function PortalDashboardDatos({ resumen, errorEmb, errorClientes, cotizaciones, 
       <PortalKpiGrid
         values={{
           embarques: tieneDatos ? total : null,
-          cotizaciones: cotizaciones.filter((c) => c.estado === "Enviada").length,
+          cotizaciones,
           facturas: saldos.hasData ? saldos.kpis.facturasAdeudadas : null,
         }}
       />

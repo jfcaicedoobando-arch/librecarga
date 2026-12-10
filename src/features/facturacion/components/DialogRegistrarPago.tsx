@@ -116,9 +116,12 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       ...(k === "moneda" ? { cuentaBancariaId: "", tipoCambioManual: "" } : null),
     }));
 
+  const cuentaInvalida = Boolean(values.cuentaBancariaId) && !(cuentas.data ?? []).some(
+    (c) => c.id === values.cuentaBancariaId && c.moneda === values.moneda && c.activa !== false,
+  );
   const handleGuardar = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (invalido) return; // FE-03: defensa en el handler, no sólo botón deshabilitado
+    if (invalido || cuentaInvalida || isPending || timbrandoRep) return; // FE-03: defensa en el handler, no sólo botón deshabilitado
     submit({
       facturaId: factura.id,
       facturaNumero: factura.numero,
@@ -141,9 +144,6 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       consultas={{ cargandoSaldo, cargandoPagos, cargandoNotas, saldoServidor }} />
   );
 
-  // YG-04: hay datos capturados que se perderían al cerrar el modal. Se compara
-  // contra el baseline de apertura para no perder cambios de fecha, moneda,
-  // forma de pago o cuenta bancaria.
   const isDirty = pagoClienteSucio(values, baseline);
 
   const ocupado = isPending || timbrandoRep;
@@ -152,7 +152,7 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
       intentaTimbrarRep={esPpdTimbrada}
       ocupado={ocupado}
       timbrandoRep={timbrandoRep}
-      invalido={invalido}
+      invalido={invalido || cuentaInvalida}
       onCancel={() => onOpenChange(false)}
       formId={FORM_ID}
     />

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CarteraPendienteRow } from "../../types/bandejas";
 import Cartera from "../Cartera";
 
-const estado = vi.hoisted(() => ({ canRegistrarCobro: true }));
+const estado = vi.hoisted(() => ({ canRegistrarCobro: true, canRegistrarCobroLote: true }));
 vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => estado }));
 vi.mock("@/hooks/shared", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/hooks/shared")>(),
@@ -46,7 +46,7 @@ function montar() {
 
 describe("Cobranza en pantallas pequeñas", () => {
   it("permite preparar, desmarcar y limpiar un lote sin abrir el detalle por accidente", () => {
-    estado.canRegistrarCobro = true;
+    estado.canRegistrarCobro = estado.canRegistrarCobroLote = true;
     montar();
     const f1 = screen.getByRole("checkbox", { name: "Seleccionar factura F-1" });
     const f2 = screen.getByRole("checkbox", { name: "Seleccionar factura F-2" });
@@ -73,9 +73,18 @@ describe("Cobranza en pantallas pequeñas", () => {
   });
 
   it("mantiene la navegación y oculta la selección para roles de lectura", () => {
-    estado.canRegistrarCobro = false;
+    estado.canRegistrarCobro = estado.canRegistrarCobroLote = false;
     montar();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver factura F-1" })).toBeVisible();
   });
+});
+
+it("RF-003 ofrece al ejecutivo el acceso individual sin selección de lote", () => {
+  estado.canRegistrarCobro = true;
+  estado.canRegistrarCobroLote = false;
+  montar();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ver factura F-1" })).toBeVisible();
+  expect(screen.getByText(/Tu rol permite cobros individuales/)).toBeVisible();
 });

@@ -3,11 +3,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { lecturasAfectadasPorRep } from "./efectosRep";
 import { invalidarTrasRep } from "../hooks/invalidarRep";
 import { queryKeys } from "@/lib/query";
+import { estadoCuenta } from "../queryKeys";
 
 describe("REP operation read effects", () => {
   it("covers payment history, document, pending queue and financial read models", () => {
     expect(lecturasAfectadasPorRep("f1")).toEqual([
-      queryKeys.facturas.pagos("f1"), queryKeys.facturas.detail("f1"), queryKeys.facturas.all,
+      queryKeys.facturas.pagos("f1"), queryKeys.facturas.detail("f1"), queryKeys.facturas.all, estadoCuenta.all,
       queryKeys.facturacion.repPendientes, queryKeys.facturacion.bandejaPrefix(), queryKeys.bandejas.all,
       queryKeys.dashboardEjecutivo.all, queryKeys.presupuesto.all, queryKeys.profit.all, queryKeys.direccion.all,
     ]);

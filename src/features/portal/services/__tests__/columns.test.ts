@@ -6,6 +6,8 @@ import {
   PORTAL_DOCUMENTO_COLUMNS,
   PORTAL_COTIZACION_LIST_COLUMNS,
   PORTAL_FACTURA_LIST_COLUMNS,
+  PORTAL_NOTA_CREDITO_COLUMNS,
+  PORTAL_PAGO_FACTURA_COLUMNS,
 } from "../columns";
 
 function cols(s: string): string[] {
@@ -46,6 +48,11 @@ describe("Portal column constants", () => {
 
   it("PORTAL_COTIZACION_LIST_COLUMNS incluye embarque_id para resolver expediente", () => {
     expect(cols(PORTAL_COTIZACION_LIST_COLUMNS)).toContain("embarque_id");
+  });
+
+  it("RO-002/003 incluye divisa de las NC y estado del REP para los movimientos del portal", () => {
+    expect(cols(PORTAL_NOTA_CREDITO_COLUMNS)).toContain("moneda");
+    expect(cols(PORTAL_PAGO_FACTURA_COLUMNS)).toContain("estado_rep");
   });
 
   it("PORTAL_FACTURA_LIST_COLUMNS incluye totales y vencimiento", () => {

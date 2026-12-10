@@ -3,7 +3,8 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import PortalDashboard from "../PortalDashboard";
 
-const { consultarSaldos, reintentarSaldos, reintentarEmbarques } = vi.hoisted(() => ({
+const { pendientes, consultarSaldos, reintentarSaldos, reintentarEmbarques } = vi.hoisted(() => ({
+  pendientes: vi.fn().mockReturnValue({ data: 0 }),
   consultarSaldos: vi.fn(),
   reintentarSaldos: vi.fn(),
   reintentarEmbarques: vi.fn(),
@@ -15,7 +16,7 @@ vi.mock("@/features/portal/hooks", () => ({
   usePortalClienteName: () => ({ data: "Cliente QA" }),
   usePortalContactoNombre: () => ({}),
   usePortalOrgName: () => ({}),
-  usePortalCotizaciones: () => ({ data: [] }),
+  usePortalCotizacionesPendientes: pendientes,
   usePortalEmbarques: () => ({ data: [], refetch: reintentarEmbarques }),
   usePortalDashboardKpis: () => ({ data: { total: 0, arribos: [], recientes: [], distribucion: [] } }),
 }));
@@ -59,4 +60,19 @@ describe("Portal · saldos del cliente", () => {
     expect(saldos.getByRole("alert")).toHaveTextContent("Se muestran los saldos de la última consulta exitosa.");
     expect(saldos.getByText("1 factura por pagar")).toBeVisible();
   });
+});
+
+it("RO-009 diferencia una falla de lectura del conteo exacto y reintenta sólo cotizaciones", () => {
+  consultarSaldos.mockReturnValue({ hasData: true, kpis: kpis(0) });
+  const refetch = vi.fn();
+  pendientes.mockReturnValue({ data: undefined, isError: true, refetch });
+  const view = render(dashboard);
+  expect(screen.getByText("N/D")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(refetch).toHaveBeenCalledOnce();
+  pendientes.mockReturnValue({ data: 501 });
+  view.rerender(<MemoryRouter><PortalDashboard /></MemoryRouter>);
+  expect(screen.getByText("501")).toBeVisible();
+  expect(screen.queryByText("N/D")).not.toBeInTheDocument();
+  pendientes.mockReturnValue({ data: 0 });
 });

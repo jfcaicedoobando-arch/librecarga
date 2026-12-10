@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { defineColumns } from "@/components/shared/DataTable";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatDate } from "@/lib/formatters";
+import { formatoImporteRevision } from "../domain/import/importesRevision";
 import type { FilaRevisionImportacion } from "@/features/tesoreria/domain/import/revisionImportacion";
 
 export function columnasRevisionImportacion(moneda: string) {
@@ -11,9 +12,11 @@ export function columnasRevisionImportacion(moneda: string) {
       cell: ({ row }) => <div className="max-w-xs text-body-sm"><p>{row.original.movimiento.concepto}</p>
         <p className="text-muted-foreground">{row.original.movimiento.referencia || "Sin referencia"}</p></div> },
     { id: "cargo", header: "Cargo", accessorFn: (r) => r.movimiento.cargo, meta: { align: "right" },
-      cell: ({ row }) => <span className="tabular-nums">{formatCurrency(row.original.movimiento.cargo, moneda)}</span> },
+      cell: ({ row }) => <span className="tabular-nums">{formatoImporteRevision(row.original.movimiento.cargo, moneda)}</span> },
     { id: "abono", header: "Abono", accessorFn: (r) => r.movimiento.abono, meta: { align: "right" },
-      cell: ({ row }) => <span className="tabular-nums">{formatCurrency(row.original.movimiento.abono, moneda)}</span> },
+      cell: ({ row }) => <span className="tabular-nums">{formatoImporteRevision(row.original.movimiento.abono, moneda)}</span> },
+    { id: "saldo", header: "Saldo del extracto", accessorFn: (r) => r.movimiento.saldo, meta: { align: "right" },
+      cell: ({ row }) => <span className="tabular-nums">{formatoImporteRevision(row.original.movimiento.saldo, moneda)}</span> },
     { id: "estado", header: "Revisión", accessorFn: (r) => r.estado,
       cell: ({ row }) => <div className="text-body-sm space-y-1"><Badge variant="outline">{row.original.estado}</Badge>
         {row.original.espejo?.pago_proveedor_id && <p>Pago a proveedor ya conciliado</p>}

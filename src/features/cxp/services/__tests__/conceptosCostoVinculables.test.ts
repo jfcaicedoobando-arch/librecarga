@@ -61,6 +61,23 @@ describe("fetchConceptosCostoAbiertosDeProveedor", () => {
     expect(out.map((c) => c.id)).toEqual(["cc-1", "cc-4"]);
   });
 
+  it("RFN-06 filtra los embarques cerrados antes de paginar y alcanza un concepto entregado en la página siguiente", async () => {
+    const concepto = { embarque_id: "e", concepto: "Flete", monto: 10, moneda: "USD", fecha_vencimiento: null };
+    const porLiquidar = { expediente: "LIB-01", estado: "Por liquidar" };
+    const pag1 = Array.from({ length: 200 }, (_, i) => ({ ...concepto, id: "cc" + i, embarques: porLiquidar }));
+    const entregado = { ...concepto, id: "ultimo", embarques: { ...porLiquidar, estado: "Entregado" } };
+    mock.setTableResultOnce("conceptos_costo", { data: pag1, error: null });
+    mock.setTableResultOnce("conceptos_costo", { data: [entregado], error: null });
+    const out = await fetchConceptosCostoAbiertosDeProveedor("p", "org-a");
+    expect(out).toHaveLength(201);
+    expect(out.at(-1)?.id).toBe("ultimo");
+    for (const consulta of mock.tableCalls) {
+      expect(consulta.opArgs).toContainEqual(["embarques.estado", "in", "(Cerrado,Cancelado)"]);
+      expect(consulta.opArgs).toContainEqual(["embarques.deleted_at", null]);
+      expect(consulta.opArgs).toContainEqual(["organization_id", "org-a"]);
+    }
+  });
+
   it("lanza si Supabase devuelve error", async () => {
     mock.setTableResult("conceptos_costo", { data: null, error: { message: "boom" } });
     await expect(fetchConceptosCostoAbiertosDeProveedor("p", "o")).rejects.toThrow();

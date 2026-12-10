@@ -10,11 +10,12 @@ const SIN = "sin";
 
 interface Base { id: string; label: string; disabled?: boolean }
 
-export function CampoTexto({ id, label, value, onChange, disabled, type = "text", required }: Base & {
+export function CampoTexto({ id, label, value, onChange, disabled, type = "text", required, error }: Base & {
+  error?: string;
   value: string | number | null | undefined; onChange: (v: string) => void; type?: "text" | "number" | "date"; required?: boolean;
 }) {
   return (
-    <FormField label={label} htmlFor={id} required={required}>
+    <FormField label={label} htmlFor={id} required={required} error={error}>
       <Input aria-required={required || undefined} type={type} value={value ?? ""} disabled={disabled} maxLength={type === "text" ? 300 : undefined}
         onChange={(e) => onChange(e.target.value)} />
     </FormField>

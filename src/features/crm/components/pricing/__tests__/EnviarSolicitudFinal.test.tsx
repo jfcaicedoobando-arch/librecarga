@@ -70,6 +70,20 @@ describe("envío final después de revisar tarifario", () => {
     fireEvent.click(boton);
     await waitFor(() => expect(services.enviarSolicitud).toHaveBeenCalledWith("s1"));
   });
+  it("RC-001 permite enviar FCL sin Estibable ni Dimensiones con peso decimal", async () => {
+    render(<Vista fila={{ ...solicitud, estibable: null, dimensiones: null, peso: "2,5" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar a Pricing" }));
+    await waitFor(() => expect(services.enviarSolicitud).toHaveBeenCalledWith("s1"));
+  });
+
+  it("RC-002 bloquea el peso ambiguo antes de escribir la solicitud", () => {
+    render(<Vista fila={{ ...solicitud, peso: "2,500" }} />);
+    expect(screen.getByText(/Aclara el peso/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar a Pricing" })).toBeDisabled();
+    expect(services.actualizarSolicitud).not.toHaveBeenCalled();
+    expect(services.enviarSolicitud).not.toHaveBeenCalled();
+  });
+
   it("permite reintentar sin enviar ni declarar una ruta nueva si falla el tarifario", () => {
     tarifario.isError = true;
     const view = render(<Vista />);

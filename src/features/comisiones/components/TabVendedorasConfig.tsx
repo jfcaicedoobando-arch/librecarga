@@ -11,7 +11,7 @@ import {
 import { formatDate } from "@/lib/formatters";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import {
-  useVendedorasConfig, useUpsertVendedoraConfig, useUpdateVendedoraConfig,
+  useVendedorasConfig, useCrearVendedoraConfig, useUpdateVendedoraConfig,
 } from "@/features/comisiones/hooks";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -60,7 +60,7 @@ function AgregarVendedoraConfig({ vendedoras, estadoUsuarios, configs, cargandoC
   errorConfiguracion: boolean;
 }) {
   const { organizationId } = useOrganization();
-  const upsert = useUpsertVendedoraConfig();
+  const upsert = useCrearVendedoraConfig();
 
   const [nuevaVendedora, setNuevaVendedora] = useState("");
   const [nuevoPct, setNuevoPct] = useState("5");

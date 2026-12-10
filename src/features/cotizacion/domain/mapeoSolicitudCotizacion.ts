@@ -1,3 +1,4 @@
+import { leerPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 /**
  * Mapeo único Solicitud de Pricing → Cotización (tabla de formatos).
  * Sólo llena campos vacíos de la cotización: nunca pisa lo ya capturado.
@@ -30,8 +31,8 @@ const A_KG: Record<string, number> = { kg: 1, lb: 0.45359237, t: 1000, g: 0.001 
 
 /** Convierte el peso libre de la solicitud a kg; null si no es un número positivo. */
 export function pesoSolicitudAKg(peso?: string | null, unidad?: string | null): number | null {
-  const n = Number(String(peso ?? "").replace(/,/g, "").trim());
-  if (!Number.isFinite(n) || n <= 0) return null;
+  const n = leerPesoSolicitud(peso);
+  if (n == null) return null;
   const factor = A_KG[unidad ?? "kg"] ?? 1;
   // Es peso positivo en kg, no dinero: conserva la cuantización histórica a 0.01 kg.
   // eslint-disable-next-line no-restricted-syntax -- La regla monetaria no aplica a unidades físicas.

@@ -33,3 +33,23 @@ describe("Revisión de archivo bancario", () => {
     expect(cancelar).toHaveBeenCalledTimes(1); expect(confirmar).not.toHaveBeenCalled();
   });
 });
+
+it("muestra y confirma explícitamente las fracciones de centavo del abono, saldo y total", () => {
+  const confirmar = vi.fn();
+  const movimientos = [
+    { ...fila, abono: 0.004, saldo: 100.004 },
+    { ...fila, hash_dedupe: "otro", abono: 0.005, saldo: 100.009 },
+  ];
+  const fracciones = { ...revision, movimientos, resumen: clasificarRevisionImportacion(movimientos, new Set(), []) };
+  const { rerender } = render(<ImportacionRevisionDialog revision={fracciones} confirmando={false} onConfirm={confirmar} onCancel={vi.fn()} />);
+  expect(screen.getByText("MXN 0.004")).toBeVisible();
+  expect(screen.getByText("MXN 100.004")).toBeVisible();
+  expect(screen.getByText(/Totales del archivo:/)).toHaveTextContent("MXN 0.009");
+  const boton = screen.getByRole("button", { name: "Confirmar importación" });
+  expect(boton).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Revisé los decimales adicionales/ }));
+  fireEvent.click(boton);
+  expect(confirmar).toHaveBeenCalledOnce();
+  rerender(<ImportacionRevisionDialog revision={{ ...fracciones, archivo: "nuevo.csv" }} confirmando={false} onConfirm={confirmar} onCancel={vi.fn()} />);
+  expect(boton).toBeDisabled();
+});

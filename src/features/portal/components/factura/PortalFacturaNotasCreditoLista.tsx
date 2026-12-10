@@ -10,15 +10,14 @@ export interface PortalNotaCreditoFila {
   folio?: string | null;
   fecha_emision: string;
   monto: number | string;
+  moneda: string;
 }
 
 interface Props {
   notasCredito: readonly PortalNotaCreditoFila[];
-  /** Moneda de la factura. */
-  moneda: string;
 }
 
-export function PortalFacturaNotasCreditoLista({ notasCredito, moneda }: Props) {
+export function PortalFacturaNotasCreditoLista({ notasCredito }: Props) {
   return (
     <div className="border-t pt-3 space-y-2">
       <p className="text-body-sm font-medium text-muted-foreground flex items-center gap-1.5">
@@ -34,7 +33,7 @@ export function PortalFacturaNotasCreditoLista({ notasCredito, moneda }: Props) 
               </p>
             </div>
             <p className="text-body font-bold tabular-nums text-success shrink-0">
-              −{formatCurrency(Number(nc.monto), moneda)}
+              −{formatCurrency(Number(nc.monto), nc.moneda)}
             </p>
           </li>
         ))}

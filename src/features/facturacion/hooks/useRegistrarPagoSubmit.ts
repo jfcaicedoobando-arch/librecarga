@@ -41,7 +41,7 @@ export function useRegistrarPagoSubmit(
   contexto?: { facturaId?: string; open: boolean },
 ) {
   const qc = useQueryClient();
-  const registrar = useRegistrarPagoFactura();
+  const registrar = useRegistrarPagoFactura(contexto?.open ? contexto.facturaId : undefined);
   const { scope, capturar } = useFacturaAsyncScope(contexto?.facturaId, contexto?.open);
   const [timbrandoScope, setTimbrandoScope] = useState<typeof scope | null>(null);
   const timbrandoRep = timbrandoScope === scope;
@@ -126,7 +126,7 @@ export function useRegistrarPagoSubmit(
       return;
     }
     try {
-      const { pagoId, movimientoBancario } = await registrar.mutateAsync({
+      const { pagoId, movimientoBancario, recuperado } = await registrar.mutateAsync({
         factura_id: args.facturaId,
         fecha_pago: args.fecha,
         monto: args.monto,
@@ -141,6 +141,14 @@ export function useRegistrarPagoSubmit(
       });
       // registrarPagoFactura ya registra el evento registrar_pago. Emitir
       // "crear/facturas" aquí duplicaba el cobro y lo describía como factura.
+      if (recuperado) {
+        if (vigente()) {
+          notifyInfo(undefined, { title: "Cobro confirmado sin duplicarlo",
+            description: args.esPpdTimbrada ? "Revisa su complemento en REP pendientes antes de solicitar el timbrado." : undefined });
+          onSuccess();
+        }
+        return;
+      }
       notifySuccess(undefined, { title: "Pago registrado" });
       // RG15: el pago quedó, pero el abono al banco no se generó (cuenta de
       // otra moneda sin TC oficial, o fallo de inserción). Antes pasaba

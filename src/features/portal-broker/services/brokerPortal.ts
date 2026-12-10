@@ -2,20 +2,17 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ContactoBroker, EmpresaBroker } from "../domain/altaProspecto";
 import { payloadAlta } from "../domain/altaProspecto";
-import { agruparEmpresas } from "../domain/agruparEmpresas";
+import { paginaComisiones, paginaEmpresas, paginaSolicitudes } from "./paginasBroker";
+export type { SolicitudBroker, ComisionBrokerFila } from "./paginasBroker";
 
-export async function misEmpresas() {
-  const { data, error } = await supabase.rpc("broker_mis_empresas");
+export async function misEmpresas(pagina = 0) {
+  const { data, error } = await supabase.rpc("broker_mis_empresas_pagina", { p_pagina: pagina });
   if (error) throw error;
-  return agruparEmpresas(data ?? []);
+  return paginaEmpresas.parse(data);
 }
 
 export interface OrgBroker { broker_id: string; organizacion: string }
 export interface EmpresaEncontrada { empresa_id: string; nombre: string; tipo: string; etapa: string | null; es_mia: boolean }
-export interface SolicitudBroker {
-  id: string; empresa: string; organizacion: string; estado: string;
-  motivo: string | null; created_at: string; resuelto_at: string | null;
-}
 export interface PeticionEmpresa { rol_contacto: string; relacion: string; tiempo_cierre: string }
 
 export async function misOrganizaciones(): Promise<OrgBroker[]> {
@@ -46,20 +43,14 @@ export async function altaProspecto(brokerId: string, e: EmpresaBroker, c: reado
   if (error) throw error;
 }
 
-export async function misSolicitudes(): Promise<SolicitudBroker[]> {
-  const { data, error } = await supabase.rpc("broker_mis_solicitudes");
+export async function misSolicitudes(pagina = 0) {
+  const { data, error } = await supabase.rpc("broker_mis_solicitudes_pagina", { p_pagina: pagina });
   if (error) throw error;
-  return data ?? [];
+  return paginaSolicitudes.parse(data);
 }
 
-export interface ComisionBrokerFila {
-  id: string; organizacion: string; empresa: string; factura: string; fecha: string;
-  utilidad_mxn: number; porcentaje: number; comision_mxn: number; estado: string; pagada: boolean;
-  desglose: unknown;
-}
-
-export async function misComisiones(): Promise<ComisionBrokerFila[]> {
-  const { data, error } = await supabase.rpc("broker_mis_comisiones");
+export async function misComisiones(pagina = 0) {
+  const { data, error } = await supabase.rpc("broker_mis_comisiones_pagina", { p_pagina: pagina });
   if (error) throw error;
-  return data ?? [];
+  return paginaComisiones.parse(data);
 }

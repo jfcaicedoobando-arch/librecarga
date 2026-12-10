@@ -32,6 +32,7 @@ export default function PortalFacturas() {
   const facturasConEstado = useMemo(
     () => facturas.map((f) => ({
       ...f,
+      expedienteVisible: f.expediente || f.embarque_expediente || "",
       // B-083: misma clasificación que el estado de cuenta — una
       // Emitida/Parcialmente pagada ya vencida se muestra "Vencida".
       estadoVisible: resolverEstadoFacturaCliente(f.estado, f.fecha_vencimiento),
@@ -51,7 +52,7 @@ export default function PortalFacturas() {
         const q = search.toLowerCase();
         return (
           f.numero.toLowerCase().includes(q) ||
-          (f.expediente ?? "").toLowerCase().includes(q)
+          f.expedienteVisible.toLowerCase().includes(q)
         );
       }
       return true;
@@ -144,7 +145,7 @@ export default function PortalFacturas() {
                         )}
                       </div>
                       <p className="text-body-sm text-muted-foreground truncate">
-                        Exp: <span className="font-mono">{f.expediente || (f as { embarque_expediente?: string | null }).embarque_expediente || "—"}</span> • Emisión: {f.fecha_emision ? formatDate(f.fecha_emision) : "—"}
+                        Exp: <span className="font-mono">{f.expedienteVisible || "—"}</span> • Emisión: {f.fecha_emision ? formatDate(f.fecha_emision) : "—"}
                       </p>
                       <p className="text-label text-muted-foreground mt-0.5">
                         Vence: {f.fecha_vencimiento ? formatDate(f.fecha_vencimiento) : "—"}

@@ -6,6 +6,7 @@ import {
 } from "../services/brokerPortal";
 
 import { broker } from "../queryKeys";
+import { usePaginaBroker } from "./usePaginaBroker";
 
 export const useBrokerOrganizaciones = () =>
   useQuery({ queryKey: broker.organizaciones, queryFn: misOrganizaciones });
@@ -20,7 +21,7 @@ export function useBuscarEmpresaBroker(brokerId: string | null, texto: string) {
 }
 
 export const useMisSolicitudesBroker = () =>
-  useQuery({ queryKey: broker.solicitudes, queryFn: misSolicitudes, refetchInterval: 60_000 });
+  usePaginaBroker(broker.solicitudes, misSolicitudes);
 
 export const useSolicitarEmpresa = (brokerId: string | null) =>
   useMutationWithFeedback({
@@ -42,4 +43,4 @@ export const useAltaProspectoBroker = (brokerId: string | null) =>
   });
 
 export const useMisComisionesBroker = () =>
-  useQuery({ queryKey: broker.comisiones, queryFn: misComisiones, refetchInterval: 60_000 });
+  usePaginaBroker(broker.comisiones, misComisiones);

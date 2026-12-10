@@ -24,8 +24,8 @@ export async function fetchResumenSaldoFacturaPortal(
   });
   if (error) throw error;
   const fila = Array.isArray(data) ? data[0] : null;
-  if (!fila) return null;
-  const saldo = Number(fila.saldo ?? 0);
+  if (fila?.saldo == null || !Number.isFinite(Number(fila.saldo))) return null;
+  const saldo = Number(fila.saldo);
   return {
     total: Number(fila.total ?? 0),
     pagado: Number(fila.pagado ?? 0),

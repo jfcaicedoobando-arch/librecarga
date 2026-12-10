@@ -1,4 +1,5 @@
 import { queryKeys } from "@/lib/query";
+import { estadoCuenta } from "../queryKeys";
 
 /** Read models affected by REP state, owned by the operation coordinator.
  * Identity stays unchanged; pending/error reconciliation uses the same effects.
@@ -10,6 +11,7 @@ export function lecturasAfectadasPorRep(facturaId?: string) {
       ? [queryKeys.facturas.pagos(facturaId), queryKeys.facturas.detail(facturaId)]
       : [queryKeys.facturas.pagosAll]),
     queryKeys.facturas.all,
+    estadoCuenta.all,
     queryKeys.facturacion.repPendientes,
     queryKeys.facturacion.bandejaPrefix(),
     queryKeys.bandejas.all,

@@ -2,6 +2,8 @@
  * Archivos y capturas de una Solicitud a Pricing. Los ve quien solicita y
  * quien responde (misma organización); se puede adjuntar mientras no esté cancelada.
  */
+import { useRef, useSyncExternalStore } from "react";
+import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { AlertTriangle, CheckCircle2, FileText } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -80,8 +82,43 @@ function MsdsEstadoAlert({ isLoading, faltaMsds }: { isLoading: boolean; faltaMs
   );
 }
 
-export function AdjuntosSolicitudPricing({ organizationId, solicitudId, puedeAdjuntar, peligrosa }: Props) {
-  const { adjuntos, isLoading, isFetching, refetch, error, subir } = useAdjuntosSolicitudPricing(organizationId, solicitudId);
+export function AdjuntosSolicitudPricing(props: Props) {
+  const generacion = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
+  const identidad = JSON.stringify([props.organizationId, props.solicitudId, props.puedeAdjuntar, generacion]);
+  return <AdjuntosDeSolicitud key={identidad} {...props} />;
+}
+
+type PropsLote = Pick<ReturnType<typeof useAdjuntosSolicitudPricing>, "subir" | "pendientes" | "quitarPendiente">;
+
+function SelectorLote({ subir, pendientes, quitarPendiente, peligrosa }: PropsLote & Pick<Props, "peligrosa">) {
+  const enCurso = useRef(false);
+  const enviar = (archivos: File[]) => {
+    if (enCurso.current || !archivos.length) return;
+    enCurso.current = true;
+    subir.mutate(archivos, { onSettled: () => { enCurso.current = false; } });
+  };
+  if (!pendientes.length) return <>
+    {peligrosa && <SelectorMsdsPricing disabled={subir.isPending} onArchivo={(f) => enviar([f])} />}
+    <SelectorAdjuntos disabled={subir.isPending} onArchivos={enviar} />
+  </>;
+  return (
+    <div className="space-y-2">
+      <p role="status" className="text-body-sm">Archivos pendientes de subir ({pendientes.length})</p>
+      <ul>{pendientes.map((archivo, i) => (
+        <li className="flex items-center justify-between gap-2" key={i}>
+          <span className="min-w-0 break-all text-body-sm">{archivo.name}</span>
+          <Button type="button" variant="ghost" size="sm" aria-label={`Quitar ${archivo.name}`}
+            disabled={subir.isPending} onClick={() => quitarPendiente(i)}>Quitar</Button>
+        </li>
+      ))}</ul>
+      <Button type="button" variant="outline" disabled={subir.isPending}
+        onClick={() => enviar(pendientes)}>Reintentar pendientes</Button>
+    </div>
+  );
+}
+
+function AdjuntosDeSolicitud({ organizationId, solicitudId, puedeAdjuntar, peligrosa }: Props) {
+  const { adjuntos, isLoading, isFetching, refetch, error, subir, pendientes = [], quitarPendiente } = useAdjuntosSolicitudPricing(organizationId, solicitudId);
   const faltaMsds = peligrosa ? faltaMsdsPricing(true, adjuntos.map((a) => a.nombre)) : false;
 
   return (
@@ -92,10 +129,9 @@ export function AdjuntosSolicitudPricing({ organizationId, solicitudId, puedeAdj
           <div className="space-y-2">
             {error ? <p role="status">No se pudo verificar la hoja de seguridad (MSDS).</p>
               : <MsdsEstadoAlert isLoading={isLoading || isFetching} faltaMsds={faltaMsds} />}
-            {puedeAdjuntar && <SelectorMsdsPricing disabled={subir.isPending} onArchivo={(f) => subir.mutate([f])} />}
           </div>
         )}
-        {puedeAdjuntar && <SelectorAdjuntos disabled={subir.isPending} onArchivos={(f) => f.length && subir.mutate(f)} />}
+        {puedeAdjuntar && <SelectorLote peligrosa={peligrosa} subir={subir} pendientes={pendientes} quitarPendiente={quitarPendiente} />}
         {subir.isPending && <p className="text-body text-muted-foreground">Subiendo…</p>}
         {isLoading && <p role="status" className="text-body text-muted-foreground">Cargando archivos adjuntos…</p>}
         {error && <ErrorStateInline title="No se pudieron cargar los archivos" message="Reintenta para consultar los archivos adjuntos."

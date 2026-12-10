@@ -16,7 +16,8 @@ beforeEach(() => { mock.resetResults(); mock.tableCalls.length = 0; mock.rpcCall
 describe("Confirmación bancaria con vínculos revisados", () => {
   it("envía el candidato original y su huella completa; separa vínculo de duplicado", async () => {
     mock.setRpcResult("absorber_espejos_importacion", { data: { absorbidos: 1 }, error: null });
-    mock.setTableResult("bbva_movimientos", { data: [{ hash_dedupe: fila.hash_dedupe }], error: null });
+    mock.setTableResultOnce("bbva_movimientos", { data: [], error: null });
+    mock.setTableResultOnce("bbva_movimientos", { data: [{ hash_dedupe: fila.hash_dedupe }], error: null });
     const revision = clasificarRevisionImportacion([fila], new Set(), [espejo]);
     expect(await importarMovimientos("cta", [fila], "u1", revision.filas)).toEqual({ total: 1, nuevos: 0, duplicados: 0, vinculados: 1 });
     expect(mock.rpcCalls[0].args).toMatchObject({ p_filas: [{ espejo_revisado_id: "e1", espejo_revisado_huella: { cuenta_bancaria_id: "cta", hash_dedupe: "cobro-p1", pago_factura_id: "p1", fecha: "2026-10-02", cargo: 0, abono: 25 } }] });
@@ -46,7 +47,7 @@ describe("Confirmación bancaria con vínculos revisados", () => {
     const error = { code: "23514", message: "LC_IMPORTACION_REVISION_CAMBIO" };
     mock.setRpcResult("absorber_espejos_importacion", { data: null, error });
     await expect(importarMovimientos("cta", [fila], null, clasificarRevisionImportacion([fila], new Set(), []).filas)).rejects.toEqual(error);
-    expect(mock.tableCalls).toHaveLength(0);
+    expect(mock.tableCalls.some((c) => c.ops.includes("insert"))).toBe(false);
   });
   it("un fallo de dedupe impide tratar todos los movimientos como nuevos", async () => {
     mock.setTableResult("bbva_movimientos", { data: null, error: { message: "falló la lectura" } });
@@ -68,6 +69,7 @@ describe("Confirmación bancaria con vínculos revisados", () => {
     const nueva = { ...fila, hash_dedupe: "nuevo", abono: 10 };
     const causa = { message: "falló insert", code: "23514" };
     mock.setRpcResult("absorber_espejos_importacion", { data: { absorbidos: 1 }, error: null });
+    mock.setTableResultOnce("bbva_movimientos", { data: [], error: null });
     mock.setTableResultOnce("bbva_movimientos", { data: [{ hash_dedupe: "banco" }], error: null });
     mock.setTableResultOnce("bbva_movimientos", { data: null, error: causa });
     const revision = clasificarRevisionImportacion([fila, nueva], new Set(), [espejo]);

@@ -1,4 +1,3 @@
-/** Facturas emitidas con saldo pendiente. */
 import { errorCobroPuePrevio } from "@/features/facturacion/domain/pueCobroPrevio";
 import { useMemo, useState } from "react";
 import type { RowSelectionState } from "@/components/shared/dataTable/tanstackTypes";
@@ -19,7 +18,7 @@ import { CarteraKpis } from "./_sections/CarteraKpis";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { DialogRecordatorioCobranza, type FacturaRecordatorio } from "@/features/cobranza";
 import { rangoLabel } from "@/lib/ui/rangoFechasCopy";
-import { DialogCobroLoteCliente } from "@/features/facturacion";
+import { CobrosSinConfirmar, DialogCobroLoteCliente } from "@/features/facturacion";
 import { derivarLoteCobro, hayEnTramiteCancelacion, puedeSeleccionarCobro } from "./_sections/carteraLote";
 import { CarteraSelectionBar } from "./_sections/CarteraSelectionBar";
 import { usePermissions } from "@/hooks/shared/usePermissions";
@@ -32,10 +31,7 @@ export default function Cartera() {
   const [recordatorio, setRecordatorio] = useState<FacturaRecordatorio | null>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [loteOpen, setLoteOpen] = useState(false);
-  // RFE-04 (Ola 11): /cartera admite gerentes de sólo lectura, pero la RPC
-  // `registrar_pago_cliente_lote` rechaza con 42501 a quien no está en
-  // REGISTRAR_COBRO. No ofrecer selección ni botón a esos roles (patrón FE-10).
-  const { canRegistrarCobro } = usePermissions();
+  const { canRegistrarCobro, canRegistrarCobroLote } = usePermissions();
   const {
     data,
     truncado,
@@ -68,7 +64,11 @@ export default function Cartera() {
         title="Cobranza"
         description="Facturas vencidas y por vencer en los próximos 7 días. Cambia el filtro de urgencia para ver toda la cartera."
       />
-      {canRegistrarCobro && (
+      {canRegistrarCobro && <CobrosSinConfirmar permiteLote={canRegistrarCobroLote} />}
+      {canRegistrarCobro && !canRegistrarCobroLote && <p className="text-body-sm text-muted-foreground">
+        Abre cada factura para registrar su cobro. Tu rol permite cobros individuales.
+      </p>}
+      {canRegistrarCobroLote && (
         <CarteraSelectionBar
           total={selectedIds.length}
           lote={lote}
@@ -153,13 +153,13 @@ export default function Cartera() {
             emptyIcon={Inbox}
             emptyMessage={empty.message}
             emptyHint={empty.hint}
-            enableRowSelection={(row) => canRegistrarCobro && puedeSeleccionarCobro(row.original)}
-            rowSelection={canRegistrarCobro ? rowSelection : undefined}
-            onRowSelectionChange={canRegistrarCobro ? setRowSelection : undefined}
+            enableRowSelection={(row) => canRegistrarCobroLote && puedeSeleccionarCobro(row.original)}
+            rowSelection={canRegistrarCobroLote ? rowSelection : undefined}
+            onRowSelectionChange={canRegistrarCobroLote ? setRowSelection : undefined}
             mobileCard={(r) => (
               <CarteraMobileCard
                 row={r}
-                selection={canRegistrarCobro ? {
+                selection={canRegistrarCobroLote ? {
                   checked: !!rowSelection[r.factura_id],
                   disabled: !puedeSeleccionarCobro(r),
                   onChange: (checked) => setRowSelection((prev) => {
@@ -175,7 +175,7 @@ export default function Cartera() {
         </CardContent>
       </Card>
 
-      {lote && canRegistrarCobro && (
+      {lote && canRegistrarCobroLote && (
         <DialogCobroLoteCliente
           open={loteOpen}
           onOpenChange={setLoteOpen}

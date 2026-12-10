@@ -14,6 +14,7 @@ import { useEliminarPagoFactura } from "@/features/facturacion/hooks";
 import { MOTIVOS_CANCELACION_REP } from "@/constants/catalogosSAT";
 import { useRegistrarActividad } from "@/features/auditoria";
 import { queryKeys } from "@/lib/query";
+import { estadoCuenta } from "../queryKeys";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
 
 export interface PagoRepInfo {
@@ -63,6 +64,7 @@ export function useCancelarRepController(
 
   const invalidarQueries = useCallback(() => {
     qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
+    qc.invalidateQueries({ queryKey: estadoCuenta.all });
     qc.invalidateQueries({ queryKey: queryKeys.facturas.pagos(facturaId) });
     qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() });
   }, [qc, facturaId]);

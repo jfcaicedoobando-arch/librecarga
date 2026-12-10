@@ -40,10 +40,10 @@ export const PORTAL_FACTURA_DETAIL_COLUMNS =
   'id, numero, expediente, cliente_id, cliente_nombre, estado, moneda, subtotal, iva, total, tipo_cambio, fecha_emision, fecha_vencimiento, referencia_bl, notas, embarque_id, factura_pdf_url, factura_xml_url, snapshot_emision' as const;
 
 export const PORTAL_PAGO_FACTURA_COLUMNS =
-  'id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura, forma_pago, referencia, rep_pdf_url, rep_xml_url' as const;
+  'id, fecha_pago, monto, moneda, tipo_cambio, monto_aplicado_factura, forma_pago, referencia, estado_rep, rep_pdf_url, rep_xml_url' as const;
 
 // B-082: NC aplicadas visibles para el portal — la misma fuente que el estado
 // de cuenta. Sin `deleted_at`/`deleted_by` (convención Fase Q.1 del portal);
 // la query filtra `deleted_at IS NULL`.
 export const PORTAL_NOTA_CREDITO_COLUMNS =
-  'id, factura_id, folio, fecha_emision, monto, estado' as const;
+  'id, factura_id, folio, fecha_emision, monto, moneda, estado' as const;

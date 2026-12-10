@@ -27,6 +27,7 @@ export function clearSessionBrowserState(): void {
   clearPrefix("local", EMAILS_OCULTOS_PREFIX);
   clearPrefix("session", SUSTITUCION_PREFIX);
   clearPrefix("local", "lc:pago-programado:");
+  clearPrefix("local", "lc:cobro-cliente:");
   safeLocalStorage.removeItem(PORTAL_SOLICITUD_PREFS_KEY);
   safeLocalStorage.removeItem(STORAGE_KEYS.navRecents);
 }

@@ -1,3 +1,4 @@
+import { leerPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 /** Medidas de carga aérea: bultos × largo × ancho × alto (cm) → m³ y peso tasable. */
 import { pesoTasable } from "@/features/costeo/domain/tarifaPorPeso";
 
@@ -24,8 +25,8 @@ export function leerDimensiones(t: string | null | undefined): MedidasBultos {
 
 /** Peso real a kg según la unidad capturada. */
 export function pesoEnKg(peso: string | null | undefined, unidad: string | null | undefined): number | null {
-  const n = Number(String(peso ?? "").replace(/,/g, ""));
-  if (!Number.isFinite(n) || n <= 0) return null;
+  const n = leerPesoSolicitud(peso);
+  if (n == null) return null;
   return unidad === "kg" ? n : unidad === "t" ? n * 1000 : unidad === "lb" ? n * 0.45359237 : null;
 }
 

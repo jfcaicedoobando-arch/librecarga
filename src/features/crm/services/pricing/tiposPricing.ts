@@ -3,6 +3,7 @@
  * Los valores deben coincidir con los CHECK de `crm_solicitudes_pricing`
  * y `crm_pricing_opciones`.
  */
+import { AYUDA_PESO, errorPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 import type { Database } from "@/integrations/supabase/types";
 
 export type SolicitudPricingRow = Omit<
@@ -72,6 +73,7 @@ export const OPCION_VACIA: OpcionPricingForm = {
 export function mensajeErrorPricing(err: unknown): string {
   const msg = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? "");
   const mapa: Record<string, string> = {
+    LC_PRICING_PESO_INVALIDO: AYUDA_PESO,
     LC_PRICING_SOLO_GERENTE_OPS: "Solo el gerente de operaciones o un administrador puede hacer este cambio.",
     LC_PRICING_MOTIVO_REQUERIDO: "Escribe una justificación de al menos 10 caracteres.",
     LC_PRICING_PLAZO_NO_AMPLIABLE: "Solo se amplía el plazo de solicitudes especiales enviadas.",
@@ -99,7 +101,7 @@ export function aNumero(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-type DatosMinimosSolicitud = Pick<SolicitudPricingInsert, "servicio" | "origen" | "pol" | "destino" | "pod">;
+type DatosMinimosSolicitud = Pick<SolicitudPricingInsert, "servicio" | "origen" | "pol" | "destino" | "pod" | "peso">;
 
 /** Mismo criterio que la RPC de envío: servicio + origen/POL + destino/POD. */
 export function camposFaltantesSolicitud(d: DatosMinimosSolicitud): string[] {
@@ -107,6 +109,8 @@ export function camposFaltantesSolicitud(d: DatosMinimosSolicitud): string[] {
   if (!d.servicio) faltantes.push("modo de transporte");
   if (!(d.origen?.trim() || d.pol?.trim())) faltantes.push("origen (país o puerto)");
   if (!(d.destino?.trim() || d.pod?.trim())) faltantes.push("destino (país o puerto)");
+  const errorPeso = errorPesoSolicitud(d.peso);
+  if (errorPeso) faltantes.push(errorPeso);
   return faltantes;
 }
 

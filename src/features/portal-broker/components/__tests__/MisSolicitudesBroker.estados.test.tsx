@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import MisSolicitudesBroker from "../MisSolicitudesBroker";
 
 const { consulta } = vi.hoisted(() => ({ consulta: vi.fn() }));
-vi.mock("../../hooks/useBrokerPortal", () => ({ useMisSolicitudesBroker: consulta }));
+vi.mock("../../hooks/useBrokerPortal", () => ({ useMisSolicitudesBroker: () => ({
+  consulta: consulta(), pagination: { page: 0, totalPages: 1, onPageChange: vi.fn() },
+}) }));
 
 describe("Mis solicitudes del broker", () => {
   it("permite recuperar el seguimiento cuando falla la consulta inicial", () => {
@@ -21,8 +23,8 @@ describe("Mis solicitudes del broker", () => {
     expect(screen.getByRole("button", { name: "Reintentando…" })).toBeDisabled();
 
     consulta.mockReturnValue({
-      data: [{ id: "empresa", empresa: "Empresa local", organizacion: "Organización local",
-        created_at: "2026-11-01T12:00:00Z", estado: "autorizada" }],
+      data: { total: 1, filas: [{ id: "empresa", empresa: "Empresa local", organizacion: "Organización local",
+        created_at: "2026-11-01T12:00:00Z", estado: "autorizada" }] },
       isError: false, isFetching: false, refetch,
     });
     rerender(<MisSolicitudesBroker />);
@@ -38,7 +40,7 @@ describe("Mis solicitudes del broker", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Cargando solicitudes…");
     expect(screen.queryByText("Todavía no has enviado solicitudes.")).not.toBeInTheDocument();
 
-    consulta.mockReturnValue({ data: [], isLoading: false, isError: false });
+    consulta.mockReturnValue({ data: { total: 0, filas: [] }, isLoading: false, isError: false });
     rerender(<MisSolicitudesBroker />);
     expect(screen.getByText("Todavía no has enviado solicitudes.")).toBeVisible();
   });

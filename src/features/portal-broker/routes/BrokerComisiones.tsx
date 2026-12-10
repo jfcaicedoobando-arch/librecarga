@@ -13,7 +13,7 @@ import { useDocumentTitle } from "@/hooks/shared";
 import { formatDate } from "@/lib/formatters";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import type { ComisionBrokerFila } from "../services/brokerPortal";
-import { estatusVisible, totalesComisiones } from "../domain/totalesComisiones";
+import { estatusVisible } from "../domain/totalesComisiones";
 import { useMisComisionesBroker } from "../hooks/useBrokerPortal";
 import { DesgloseComisionBroker } from "../components/DesgloseComisionBroker";
 
@@ -54,9 +54,9 @@ function Total({ label, monto, isLoading }: { label: string; monto: number; isLo
 
 export default function BrokerComisiones() {
   useDocumentTitle("Mis comisiones");
-  const q = useMisComisionesBroker();
-  const filas = q.data ?? [];
-  const t = totalesComisiones(filas);
+  const { consulta: q, pagination } = useMisComisionesBroker();
+  const filas = q.data?.filas ?? [];
+  const t = q.data?.totales;
 
   return (
     <div className="space-y-4">
@@ -68,13 +68,14 @@ export default function BrokerComisiones() {
       <CargaGuard isLoading={q.isLoading} isError={q.isError} onRetry={q.refetch}
         errorTitle="No se pudieron cargar tus comisiones" errorDescription="Revisa tu conexión y vuelve a intentar.">
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
-          <Total label="Pendiente (devengada)" monto={t.pendiente} isLoading={q.isLoading} />
-          <Total label="Liquidada por pagar" monto={t.liquidado} isLoading={q.isLoading} />
-          <Total label="Pagada" monto={t.pagado} isLoading={q.isLoading} />
+          <Total label="Pendiente (devengada)" monto={t?.pendiente ?? 0} isLoading={!t} />
+          <Total label="Liquidada por pagar" monto={t?.liquidado ?? 0} isLoading={!t} />
+          <Total label="Pagada" monto={t?.pagado ?? 0} isLoading={!t} />
         </div>
         <ResponsiveDataTable
           columns={columns}
           data={filas}
+          pagination={pagination}
           isLoading={q.isLoading}
           rowKey={(f) => f.id}
           emptyState={(

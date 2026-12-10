@@ -17,7 +17,7 @@ vi.mock("@/features/admin/services/usuario/availableUsers", () => ({
 
 import { 
   fetchVendedorasConfig, 
-  upsertVendedoraConfig, 
+  crearVendedoraConfig,
   updateVendedoraConfig,
   fetchUsuariosVendedores,
   fetchEmbarquesSinVendedora,
@@ -54,6 +54,18 @@ describe("vendedoras service", () => {
     expect(resFail[0].estadoIdentidad).toBe("error_consulta");
   });
 
+  it("RFN-05 recupera la configuración inactiva después de la primera página", async () => {
+    const primera = Array.from({ length: 200 }, (_, i) => ({ id: "cfg" + i, user_id: "usr" + i }));
+    const inactiva = { id: "cfg201", user_id: "usr201", porcentaje_default: 8, activa: false };
+    mock.setTableResultOnce("vendedora_config", { data: primera, error: null });
+    mock.setTableResultOnce("vendedora_config", { data: [inactiva], error: null });
+    mockNombresUsuarios.mockResolvedValue([]);
+    const configs = await fetchVendedorasConfig(false, "org-prueba");
+    expect(configs).toHaveLength(201);
+    expect(configs.at(-1)).toMatchObject(inactiva);
+    expect(mock.tableCalls.map((c) => c.opArgs[c.ops.indexOf("range")])).toEqual([[0, 199], [200, 399]]);
+  });
+
   it("admin usa correo autorizado si falta full_name, sin convertir nombre en email", async () => {
     mock.setTableResult("organization_members", { data: [{ user_id: "u1", role: "vendedor" }], error: null });
     mockAvailableUsers.mockResolvedValue([{ id: "u1", full_name: null, email: "vendedora@example.test" }]);
@@ -77,10 +89,11 @@ describe("vendedoras service", () => {
     expect((await fetchUsuariosVendedores()).every((v) => !v.identidadResuelta)).toBe(true);
   });
 
-  it("upsertVendedoraConfig: hace upsert", async () => {
+  it("crearVendedoraConfig: inserta sin modificar una configuración previa", async () => {
     mock.setTableResult("vendedora_config", { data: [], error: null });
-    await upsertVendedoraConfig({ organization_id: "o1", user_id: "u1", porcentaje_default: 5 });
-    expect(mock.tableCalls[0].ops).toContain("upsert");
+    await crearVendedoraConfig({ organization_id: "o1", user_id: "u1", porcentaje_default: 5 });
+    expect(mock.tableCalls[0].ops).toContain("insert");
+    expect(mock.tableCalls[0].ops).not.toContain("upsert");
   });
 
   it("updateVendedoraConfig: hace update", async () => {
@@ -133,7 +146,7 @@ describe("vendedoras service", () => {
 
   it.each([
     ["fetchVendedorasConfig", fetchVendedorasConfig, []],
-    ["upsertVendedoraConfig", upsertVendedoraConfig, [{ organization_id: "o1" }]],
+    ["crearVendedoraConfig", crearVendedoraConfig, [{ organization_id: "o1" }]],
     ["updateVendedoraConfig", updateVendedoraConfig, ["id1", { activa: true }]],
     ["fetchUsuariosVendedores", fetchUsuariosVendedores, []],
     ["fetchEmbarquesSinVendedora", fetchEmbarquesSinVendedora, []],

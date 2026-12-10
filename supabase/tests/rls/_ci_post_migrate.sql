@@ -342,6 +342,11 @@ END $$;
 -- Restore only its two reviewed revocations after the blanket grants above.
 REVOKE ALL ON FUNCTION public.crm_vincular_cotizacion_cliente_pricing(uuid,uuid,uuid,uuid) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.guard_cotizacion_origen_pricing() FROM PUBLIC, anon, authenticated, service_role;
+-- 0148: conservar la ACL de los auxiliares internos tras el GRANT masivo del arnés.
+REVOKE ALL ON FUNCTION public._cotizacion_tarifa_futura(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._cotizacion_handover_programado_guard() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._embarque_tarifa_aun_no_vigente_guard() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cotizacion_avisar_handover_programado() FROM PUBLIC, anon, authenticated;
 -- This final assertion fails on any direct or inherited client EXECUTE leak.
 \ir _ci_check_pricing_lineage_acl.sql
 SELECT pg_temp._ci_check_crm_empresa_owner_acl();

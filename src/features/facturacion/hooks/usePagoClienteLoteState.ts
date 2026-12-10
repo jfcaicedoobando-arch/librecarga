@@ -40,7 +40,7 @@ interface Args {
 export function usePagoClienteLoteState(a: Args) {
   const consultaCuentas = useCuentasBancarias(true);
   const cuentas = consultaCuentas.data ?? [];
-  const registrar = usePagoClienteLote();
+  const registrar = usePagoClienteLote(a.clienteId, a.open);
   const abiertoRef = useRef(a.open);
   useEffect(() => { abiertoRef.current = a.open; return () => { abiertoRef.current = false; }; }, [a.open]);
   const facturasActuales = useRef(a.facturas);
@@ -64,7 +64,7 @@ export function usePagoClienteLoteState(a: Args) {
   // La preparación previa también forma parte del envío y debe bloquear cierre.
   const envioEnCurso = useRef(false);
   const [preparando, setPreparando] = useState(false);
-  // La llave identifica una apertura y se conserva al reintentar.
+  // La apertura propone una clave. La mutación recupera la anterior si la respuesta se perdió.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   // Un refetch de facturas conserva la captura y la llave de esta apertura.

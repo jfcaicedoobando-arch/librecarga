@@ -1,3 +1,4 @@
+import { entornoIntentoCobro } from "./entornoIntentoCobro";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -31,6 +32,8 @@ import {
 } from "@/features/facturacion/services/pagos";
 import { usePagosFactura, useRegistrarPagoFactura, useEliminarPagoFactura } from "../usePagosFactura";
 
+const pagoPrueba = { factura_id: "fac-1", monto: 200, moneda: "MXN" as const, fecha_pago: "2026-12-10",
+  forma_pago: "03", tipo_cambio: 1, monto_aplicado_factura: 200 };
 const mockListar = vi.mocked(listarPagosFactura);
 const mockRegistrar = vi.mocked(registrarPagoFactura);
 const mockEliminar = vi.mocked(eliminarPagoFactura);
@@ -46,6 +49,7 @@ function makeWrapper(qc = new QueryClient({ defaultOptions: { queries: { retry: 
 // Previene flakes bajo paralelismo pesado donde un mock resuelto en un test
 // contamina al siguiente si sólo se llamó clearAllMocks.
 beforeEach(() => {
+  entornoIntentoCobro();
   mockListar.mockReset();
   mockRegistrar.mockReset();
   mockEliminar.mockReset();
@@ -68,19 +72,19 @@ describe("usePagosFactura", () => {
 
 describe("useRegistrarPagoFactura", () => {
   it("happy path: llama registrarPagoFactura e invalida queries", async () => {
-    mockRegistrar.mockResolvedValue({ id: "p2" } as never);
-    const { result } = renderHook(() => useRegistrarPagoFactura(), { wrapper: makeWrapper() });
+    mockRegistrar.mockResolvedValue({ pagoId: "p2" } as never);
+    const { result } = renderHook(() => useRegistrarPagoFactura("fac-1"), { wrapper: makeWrapper() });
     await act(async () => {
-      await result.current.mutateAsync({ factura_id: "fac-1", monto: 200 } as never);
+      await result.current.mutateAsync(pagoPrueba);
     });
-    expect(mockRegistrar).toHaveBeenCalledWith({ factura_id: "fac-1", monto: 200 });
+    expect(mockRegistrar).toHaveBeenCalledWith({ ...pagoPrueba, client_request_id: expect.any(String) });
   });
 
   it("error path: mutation queda en error cuando el servicio falla", async () => {
     mockRegistrar.mockRejectedValue(new Error("DB error"));
-    const { result } = renderHook(() => useRegistrarPagoFactura(), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useRegistrarPagoFactura("fac-1"), { wrapper: makeWrapper() });
     await act(async () => {
-      result.current.mutate({ factura_id: "fac-1", monto: 200 } as never);
+      result.current.mutate(pagoPrueba);
     });
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 3000 });
   });
@@ -103,14 +107,19 @@ describe("Audit141: overdue count follows payment mutations", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const key = ["facturacion", "bandeja", "conteos", "org-A"];
     qc.setQueryData(key, { vencidas: 5 });
-    mockRegistrar.mockResolvedValue({ id: "p1" } as never);
+    const cartera = ["estado-cuenta", ["c1"], null, null, "MXN", true];
+    qc.setQueryData(cartera, []);
+    qc.setQueryData([...cartera, "kpis"], { adeudado_mxn: 100 });
+    mockRegistrar.mockResolvedValue({ pagoId: "p1" } as never);
     mockEliminar.mockResolvedValue(undefined as never);
-    const { result } = renderHook(() => ({ registrar: useRegistrarPagoFactura(), eliminar: useEliminarPagoFactura() }), { wrapper: makeWrapper(qc) });
+    const { result } = renderHook(() => ({ registrar: useRegistrarPagoFactura("fac-1"), eliminar: useEliminarPagoFactura() }), { wrapper: makeWrapper(qc) });
     await act(async () => {
-      if (operation === "registrar") await result.current.registrar.mutateAsync({ factura_id: "fac-1", monto: 200 } as never);
+      if (operation === "registrar") await result.current.registrar.mutateAsync(pagoPrueba);
       else await result.current.eliminar.mutateAsync({ id: "p1", facturaId: "fac-1" });
     });
     expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(cartera)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState([...cartera, "kpis"])?.isInvalidated).toBe(true);
     qc.clear();
   });
 });

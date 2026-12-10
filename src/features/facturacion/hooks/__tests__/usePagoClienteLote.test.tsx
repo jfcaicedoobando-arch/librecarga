@@ -4,8 +4,9 @@
  * Ola 6 · RG5-5: el cobro en lote debe emitir UN SOLO aviso al usuario,
  * incluso cuando además se timbran REPs (antes salían dos toasts a la vez).
  */
+import { entornoIntentoCobro } from "./entornoIntentoCobro";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 
@@ -41,7 +42,7 @@ function wrapper(qc: QueryClient) {
 const vars = {
   cliente_id: "cli-1",
   fecha_pago: "2026-08-11",
-  monto_total: 1000,
+  importe_recibido: 1000, forma_pago: "03", referencia: "SPEI-QA",
   moneda: "MXN",
   renglones: [
     { factura_id: "f1", monto: 600 },
@@ -55,12 +56,14 @@ function nuevoCliente() {
 }
 
 beforeEach(() => {
+  entornoIntentoCobro();
   registrarPagoClienteLote.mockReset();
   timbrarRepsSecuencial.mockReset();
   notifySuccess.mockReset();
   notifyWarning.mockReset();
   notifyError.mockReset();
   registrarPagoClienteLote.mockResolvedValue({
+    lote_id: "lote-1", monto_total: 1000,
     pagos: [
       { factura_id: "f1", pago_id: "p1" },
       { factura_id: "f2", pago_id: "p2" },
@@ -71,7 +74,7 @@ beforeEach(() => {
 describe("usePagoClienteLote (RG5-5)", () => {
   it("emite un solo aviso de éxito que incluye el resumen de REP", async () => {
     timbrarRepsSecuencial.mockResolvedValue({ ok: ["p1"], fallos: [] });
-    const { result } = renderHook(() => usePagoClienteLote(), {
+    const { result } = renderHook(() => usePagoClienteLote("cli-1"), {
       wrapper: wrapper(nuevoCliente()),
     });
 
@@ -87,7 +90,7 @@ describe("usePagoClienteLote (RG5-5)", () => {
       ok: [],
       fallos: [{ pagoId: "p1", mensaje: "sin certificado" }],
     });
-    const { result } = renderHook(() => usePagoClienteLote(), {
+    const { result } = renderHook(() => usePagoClienteLote("cli-1"), {
       wrapper: wrapper(nuevoCliente()),
     });
 
@@ -99,7 +102,7 @@ describe("usePagoClienteLote (RG5-5)", () => {
   });
 
   it("sin facturas PPD no timbra REP y avisa sólo del cobro", async () => {
-    const { result } = renderHook(() => usePagoClienteLote(), {
+    const { result } = renderHook(() => usePagoClienteLote("cli-1"), {
       wrapper: wrapper(nuevoCliente()),
     });
 
@@ -109,4 +112,26 @@ describe("usePagoClienteLote (RG5-5)", () => {
     expect(timbrarRepsSecuencial).not.toHaveBeenCalled();
     expect(notifySuccess.mock.calls[0][1].title).toBe("Cobro aplicado a 2 facturas");
   });
+});
+
+it("RF-001 y RF-004 recupera el lote tras recarga, actualiza la cartera y no duplica el REP", async () => {
+  const qc = nuevoCliente();
+  const cartera = ["estado-cuenta", ["cli-1"], null, null, "todas", false];
+  qc.setQueryData(cartera, []);
+  qc.setQueryData([...cartera, "kpis"], { adeudado_mxn: 1000 });
+  registrarPagoClienteLote.mockRejectedValueOnce(new TypeError("Respuesta perdida"));
+  const montar = () => renderHook(() => usePagoClienteLote("cli-1"), { wrapper: wrapper(qc) });
+  const primero = montar();
+  await act(async () => { await expect(primero.result.current.mutateAsync(vars as never)).rejects.toThrow("Recuperar cobro"); });
+  primero.unmount();
+  const segundo = montar();
+  await act(async () => { await segundo.result.current.mutateAsync({ ...vars, renglones: [...vars.renglones].reverse() } as never); });
+  const ids = registrarPagoClienteLote.mock.calls.map(([p]) => p.request_id);
+  expect(ids[0]).toBeTruthy();
+  expect(ids[1]).toBe(ids[0]);
+  expect(timbrarRepsSecuencial).not.toHaveBeenCalled();
+  expect(notifySuccess.mock.calls[0][1].description).toContain("REP pendientes");
+  expect(qc.getQueryState(cartera)?.isInvalidated).toBe(true);
+  expect(qc.getQueryState([...cartera, "kpis"])?.isInvalidated).toBe(true);
+  qc.clear();
 });

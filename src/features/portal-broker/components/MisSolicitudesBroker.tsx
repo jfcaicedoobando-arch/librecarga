@@ -1,4 +1,5 @@
 /** Estado de las peticiones del broker (pendiente / autorizada / rechazada). */
+import PaginationControls from "@/components/shared/PaginationControls";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -8,7 +9,8 @@ import { useMisSolicitudesBroker } from "../hooks/useBrokerPortal";
 const ETIQUETA: Record<string, string> = { pendiente: "Pendiente", autorizada: "Autorizada", rechazada: "Rechazada" };
 
 export default function MisSolicitudesBroker() {
-  const { data: filas = [], isLoading, isError, isFetching, refetch } = useMisSolicitudesBroker();
+  const { consulta: { data, isLoading, isError, isFetching, refetch }, pagination } = useMisSolicitudesBroker();
+  const filas = data?.filas ?? [];
   return (
     <section className="space-y-2">
       <h2 className="text-h4">Mis solicitudes</h2>
@@ -39,6 +41,7 @@ export default function MisSolicitudesBroker() {
               <Badge variant={s.estado === "autorizada" ? "secondary" : "outline"}>{ETIQUETA[s.estado] ?? s.estado}</Badge>
             </div>
           ))}
+          {!isError && <PaginationControls {...pagination} />}
         </CardContent>
       </Card>
     </section>

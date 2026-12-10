@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ consulta: vi.fn(), actualizar: vi.fn(), refetc
 vi.mock("@/lib/contexts/OrganizationContext", () => ({ useOrganization: () => ({ organizationId: "org-test" }) }));
 vi.mock("@/features/comisiones/hooks", () => ({
   useVendedorasConfig: mocks.consulta,
-  useUpsertVendedoraConfig: () => ({ mutate: vi.fn() }),
+  useCrearVendedoraConfig: () => ({ mutate: vi.fn() }),
   useUpdateVendedoraConfig: () => ({ mutate: mocks.actualizar }),
   useEmbarquesSinVendedora: () => ({ data: [] }),
   useAsignarVendedoraEmbarque: () => ({ mutate: vi.fn() }),

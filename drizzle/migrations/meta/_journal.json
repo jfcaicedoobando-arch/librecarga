@@ -1044,6 +1044,27 @@
       "when": 1796927170501,
       "tag": "0148_cotizacion_tarifa_futura_handover_programado",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796927171501,
+      "tag": "0149_reevaluar_abonos_y_pagos_programados",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796927172501,
+      "tag": "0150_broker_paginacion_y_totales",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796927173501,
+      "tag": "0151_pricing_fcl_y_peso_validado",
+      "breakpoints": true
     }
   ]
 }

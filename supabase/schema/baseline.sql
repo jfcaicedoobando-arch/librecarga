@@ -2793,7 +2793,11 @@ BEGIN
       OR TG_WHEN <> 'AFTER' OR TG_OP <> 'UPDATE' THEN
     RAISE EXCEPTION 'LC_SIN_PERMISO: contexto de handover inválido' USING ERRCODE = '42501';
   END IF;
-  IF NEW.autorizada_at IS NULL OR OLD.autorizada_at IS NOT NULL THEN RETURN NEW; END IF;
+  IF NEW.autorizada_at IS NULL THEN RETURN NEW; END IF;
+  IF OLD.autorizada_at IS NOT NULL
+     AND NOT (OLD.handover_liberado_at IS NULL AND NEW.handover_liberado_at IS NOT NULL) THEN RETURN NEW; END IF;
+  -- Tarifa que aún no inicia: el handover espera la liberación manual.
+  IF NEW.handover_liberado_at IS NULL AND public._cotizacion_tarifa_futura(NEW.tarifa_id) THEN RETURN NEW; END IF;
   IF EXISTS (SELECT 1 FROM cotizacion_handovers WHERE cotizacion_id = NEW.id) THEN RETURN NEW; END IF;
   PERFORM pg_advisory_xact_lock(hashtext('handover:' || NEW.organization_id::text));
   SELECT c.tipo_cliente, c.coordinador_logistico_id INTO v_tipo, v_fijo
@@ -2849,6 +2853,9 @@ DECLARE
   v_claims text := current_setting('request.jwt.claims', true);
   v_sub text := current_setting('request.jwt.claim.sub', true);
 BEGIN
+  IF NEW.handover_liberado_at IS NULL AND public._cotizacion_tarifa_futura(NEW.tarifa_id) THEN RETURN NEW; END IF;
+  IF EXISTS (SELECT 1 FROM public.embarques em WHERE em.cotizacion_id = NEW.id
+             AND em.deleted_at IS NULL AND em.estado::text <> 'Cancelado') THEN RETURN NEW; END IF;
   SELECT coordinador_id INTO v_coord FROM cotizacion_handovers WHERE cotizacion_id = NEW.id;
   -- El borrador se crea a nombre del coordinador del handover (o un gerente de
   -- operaciones), así aplica la misma cerradura de rol que el botón manual.
@@ -2893,6 +2900,19 @@ CREATE FUNCTION public._cotizacion_es_autorizador(p_org uuid) RETURNS boolean
     SELECT 1 FROM organization_members WHERE organization_id = p_org AND user_id = auth.uid()
       AND role IN ('admin','admin_org','gerente_comercial'))
 $$;
+CREATE FUNCTION public._cotizacion_handover_programado_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF (NEW.fecha_estimada_operacion IS DISTINCT FROM OLD.fecha_estimada_operacion
+      OR NEW.handover_liberado_at IS DISTINCT FROM OLD.handover_liberado_at
+      OR NEW.notificado_handover_at IS DISTINCT FROM OLD.notificado_handover_at)
+     AND current_setting('lc.handover_programado', true) IS DISTINCT FROM '1' THEN
+    RAISE EXCEPTION 'LC_SIN_PERMISO: el handover programado sólo cambia por su acción' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
 CREATE FUNCTION public._cotizacion_margen_pct(p_id uuid) RETURNS numeric
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -2962,6 +2982,13 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
+$$;
+CREATE FUNCTION public._cotizacion_tarifa_futura(p_tarifa_id uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT COALESCE((SELECT t.vigente_desde > public.fecha_negocio_mx()
+    FROM public.costeo_tarifas t WHERE t.id = p_tarifa_id), false);
 $$;
 CREATE FUNCTION public._cotizacion_vendedor_misma_org() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -5600,6 +5627,20 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+CREATE FUNCTION public._embarque_tarifa_aun_no_vigente_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE v_tarifa uuid; v_lib timestamptz;
+BEGIN
+  IF NEW.cotizacion_id IS NULL THEN RETURN NEW; END IF;
+  SELECT c.tarifa_id, c.handover_liberado_at INTO v_tarifa, v_lib
+    FROM public.cotizaciones c WHERE c.id = NEW.cotizacion_id;
+  IF v_lib IS NULL AND public._cotizacion_tarifa_futura(v_tarifa) THEN
+    RAISE EXCEPTION 'LC_TARIFA_AUN_NO_VIGENTE: la tarifa de la cotización aún no inicia' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END $$;
 CREATE FUNCTION public._embarque_vendedora_recalcular_comisiones() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -12820,6 +12861,7 @@ CREATE FUNCTION public.asegurar_movimiento_cobro_factura(p_pago_id uuid) RETURNS
 DECLARE
   v_pago pagos_factura%ROWTYPE;
   v_moneda_cuenta text;
+  v_activa boolean;
   v_concepto text;
   v_abono numeric;
   v_mov_id uuid;
@@ -12844,13 +12886,20 @@ BEGIN
   IF v_mov_id IS NOT NULL THEN
     RETURN jsonb_build_object('creado', false, 'motivo', 'ya_existe', 'movimiento_id', v_mov_id);
   END IF;
-  SELECT cb.moneda::text INTO v_moneda_cuenta
+  -- La repetición ya conciliada sale arriba. Un abono nuevo debe bloquear una cuenta vigente.
+  SELECT cb.moneda::text, cb.activa INTO v_moneda_cuenta, v_activa
     FROM public.cuentas_bancarias cb
    WHERE cb.id = v_pago.cuenta_bancaria_id
-     AND cb.organization_id = v_pago.organization_id;
+     AND cb.organization_id = v_pago.organization_id
+     AND cb.deleted_at IS NULL
+   FOR UPDATE;
   IF v_moneda_cuenta IS NULL THEN
     RAISE EXCEPTION 'LC_CUENTA_NO_ENCONTRADA: la cuenta bancaria del cobro no existe en esta organización'
       USING ERRCODE = '22023';
+  END IF;
+  IF v_activa IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'LC_COBRO_CUENTA_INACTIVA: la cuenta del cobro está inactiva. Selecciona una cuenta vigente.'
+      USING ERRCODE = '23514';
   END IF;
   IF v_moneda_cuenta <> v_pago.moneda::text AND COALESCE(v_pago.tipo_cambio, 0) <= 0 THEN
     RAISE EXCEPTION 'LC_PAGO_TC_REQUERIDO: captura el tipo de cambio del cobro para abonarlo en una cuenta en %', v_moneda_cuenta
@@ -15145,6 +15194,40 @@ CREATE FUNCTION public.broker_mis_comisiones() RETURNS TABLE(id uuid, organizaci
     LEFT JOIN public.liquidaciones_broker l ON l.id = c.liquidacion_id
    ORDER BY c.created_at DESC LIMIT 500
 $$;
+CREATE FUNCTION public.broker_mis_comisiones_pagina(p_pagina integer) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  WITH visibles AS MATERIALIZED (
+    SELECT c.id, c.created_at AS fecha, c.comision_mxn, c.estado::text AS estado,
+           coalesce(l.estado = 'Pagado', false) AS pagada
+      FROM public.comisiones_broker c
+      JOIN public.crm_brokers b ON b.id = c.broker_id AND b.organization_id = c.organization_id AND b.user_id = auth.uid()
+      JOIN public.facturas f ON f.id = c.factura_id AND f.organization_id = c.organization_id
+      LEFT JOIN public.liquidaciones_broker l ON l.id = c.liquidacion_id AND l.organization_id = c.organization_id
+  ), pagina AS (
+    SELECT * FROM visibles ORDER BY fecha DESC, id
+     LIMIT 50 OFFSET greatest(p_pagina, 0)::bigint * 50
+  ), detalle AS (
+    SELECT p.*, o.nombre AS organizacion, coalesce(cl.nombre, '') AS empresa,
+           concat(f.serie, f.numero) AS factura, c.utilidad_prorrateada_mxn AS utilidad_mxn,
+           c.porcentaje_aplicado AS porcentaje, c.desglose
+      FROM pagina p
+      JOIN public.comisiones_broker c ON c.id = p.id
+      JOIN public.organizations o ON o.id = c.organization_id
+      JOIN public.facturas f ON f.id = c.factura_id
+      LEFT JOIN public.clientes cl ON cl.id = f.cliente_id AND cl.organization_id = c.organization_id
+  )
+  SELECT jsonb_build_object(
+    'filas', coalesce((SELECT jsonb_agg(d ORDER BY d.fecha DESC, d.id) FROM detalle d), '[]'::jsonb),
+    'total', count(*),
+    'totales', jsonb_build_object(
+      'pendiente', coalesce(sum(comision_mxn) FILTER (WHERE estado = 'Devengada'), 0),
+      'liquidado', coalesce(sum(comision_mxn) FILTER (WHERE estado = 'Liquidada' AND NOT pagada), 0),
+      'pagado', coalesce(sum(comision_mxn) FILTER (WHERE estado = 'Liquidada' AND pagada), 0)
+    )
+  ) FROM visibles;
+$$;
 CREATE FUNCTION public.broker_mis_empresas() RETURNS TABLE(empresa_id uuid, empresa text, estado_crm text, organizacion text, oportunidad text, etapa text, etapa_tipo text, actualizado timestamp with time zone)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -15160,6 +15243,37 @@ CREATE FUNCTION public.broker_mis_empresas() RETURNS TABLE(empresa_id uuid, empr
    WHERE b.user_id = auth.uid() AND b.activo
    ORDER BY e.nombre
    LIMIT 500
+$$;
+CREATE FUNCTION public.broker_mis_empresas_pagina(p_pagina integer) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  WITH visibles AS MATERIALIZED (
+    SELECT e.id, e.nombre, e.estado_crm AS estado, e.organization_id, o.nombre AS organizacion
+      FROM public.crm_brokers b
+      JOIN public.crm_empresas e ON e.broker_id = b.id AND e.organization_id = b.organization_id AND e.deleted_at IS NULL
+      JOIN public.organizations o ON o.id = e.organization_id
+     WHERE b.user_id = auth.uid() AND b.activo
+  ), pagina AS (
+    SELECT * FROM visibles ORDER BY nombre, id
+     LIMIT 50 OFFSET greatest(p_pagina, 0)::bigint * 50
+  ), detalle AS (
+    SELECT p.id, p.nombre, p.estado, p.organizacion,
+           coalesce((
+             SELECT jsonb_agg(jsonb_build_object('nombre', op.nombre, 'etapa', coalesce(ep.nombre, 'Sin etapa'),
+                      'tipo', ep.tipo::text) ORDER BY op.nombre, op.id)
+               FROM public.crm_oportunidad_empresa oe
+               JOIN public.crm_oportunidades op ON op.id = oe.oportunidad_id
+                 AND op.organization_id = p.organization_id AND op.deleted_at IS NULL
+               LEFT JOIN public.crm_etapas_pipeline ep ON ep.id = op.etapa_id AND ep.organization_id = p.organization_id
+              WHERE oe.empresa_id = p.id
+           ), '[]'::jsonb) AS oportunidades
+      FROM pagina p
+  )
+  SELECT jsonb_build_object(
+    'filas', coalesce((SELECT jsonb_agg(d ORDER BY d.nombre, d.id) FROM detalle d), '[]'::jsonb),
+    'total', (SELECT count(*) FROM visibles)
+  );
 $$;
 CREATE FUNCTION public.broker_mis_organizaciones() RETURNS TABLE(broker_id uuid, organizacion text)
     LANGUAGE sql STABLE SECURITY DEFINER
@@ -15179,6 +15293,25 @@ CREATE FUNCTION public.broker_mis_solicitudes() RETURNS TABLE(id uuid, empresa t
     JOIN public.crm_empresas e ON e.id = s.empresa_id
     JOIN public.organizations o ON o.id = s.organization_id
    ORDER BY s.created_at DESC LIMIT 100
+$$;
+CREATE FUNCTION public.broker_mis_solicitudes_pagina(p_pagina integer) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  WITH visibles AS MATERIALIZED (
+    SELECT s.id, e.nombre AS empresa, o.nombre AS organizacion, s.estado, s.motivo, s.created_at, s.resuelto_at
+      FROM public.crm_broker_solicitudes s
+      JOIN public.crm_brokers b ON b.id = s.broker_id AND b.organization_id = s.organization_id AND b.user_id = auth.uid()
+      JOIN public.crm_empresas e ON e.id = s.empresa_id AND e.organization_id = s.organization_id
+      JOIN public.organizations o ON o.id = s.organization_id
+  ), pagina AS (
+    SELECT * FROM visibles ORDER BY created_at DESC, id
+     LIMIT 50 OFFSET greatest(p_pagina, 0)::bigint * 50
+  )
+  SELECT jsonb_build_object(
+    'filas', coalesce((SELECT jsonb_agg(p ORDER BY p.created_at DESC, p.id) FROM pagina p), '[]'::jsonb),
+    'total', (SELECT count(*) FROM visibles)
+  );
 $$;
 CREATE FUNCTION public.broker_solicitar_empresa(p_broker_id uuid, p_empresa_id uuid, p_rol_contacto text, p_relacion text, p_tiempo_cierre text) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
@@ -19212,6 +19345,81 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+CREATE FUNCTION public.cotizacion_avisar_handover_programado() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE v_n integer;
+BEGIN
+  PERFORM set_config('lc.handover_programado', '1', true);
+  WITH due AS (
+    SELECT c.id, c.organization_id, c.folio, c.oportunidad_id,
+           COALESCE(o.vendedor_id, c.vendedor_id) AS uid
+      FROM public.cotizaciones c
+      LEFT JOIN public.crm_oportunidades o ON o.id = c.oportunidad_id
+     WHERE c.fecha_estimada_operacion IS NOT NULL AND c.handover_liberado_at IS NULL
+       AND c.notificado_handover_at IS NULL AND c.deleted_at IS NULL AND c.estado = 'Aceptada'
+       AND c.fecha_estimada_operacion <= public.fecha_negocio_mx()
+       AND NOT public._cotizacion_tarifa_futura(c.tarifa_id)
+     LIMIT 500
+  ), ins AS (
+    INSERT INTO public.crm_notificaciones (organization_id, user_id, tipo, titulo, mensaje, link)
+    SELECT organization_id, uid, 'handover_programado',
+      'Ya puedes pasar a handover ' || COALESCE(folio, ''),
+      'Llegó la fecha estimada de operación; da clic en "Pasar a handover" en la cotización.',
+      '/cotizaciones/' || id
+      FROM due WHERE uid IS NOT NULL
+  )
+  UPDATE public.cotizaciones c SET notificado_handover_at = now() FROM due WHERE c.id = due.id;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  PERFORM set_config('lc.handover_programado', '', true);
+  RETURN v_n;
+END $$;
+CREATE FUNCTION public.cotizacion_pasar_a_handover(p_cotizacion_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE c public.cotizaciones;
+BEGIN
+  SELECT * INTO c FROM public.cotizaciones WHERE id = p_cotizacion_id AND deleted_at IS NULL FOR UPDATE;
+  IF c.id IS NULL THEN RAISE EXCEPTION 'LC_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
+  PERFORM public._assert_writer_cotizacion(c.organization_id);
+  IF c.estado <> 'Aceptada' OR c.autorizada_at IS NULL OR c.handover_liberado_at IS NOT NULL
+     OR c.fecha_estimada_operacion IS NULL THEN
+    RAISE EXCEPTION 'LC_ESTADO_INVALIDO: la cotización no está pendiente de handover' USING ERRCODE = 'P0001';
+  END IF;
+  IF public._cotizacion_tarifa_futura(c.tarifa_id) THEN
+    RAISE EXCEPTION 'LC_TARIFA_AUN_NO_VIGENTE: la tarifa de la cotización aún no inicia' USING ERRCODE = 'P0001';
+  END IF;
+  PERFORM set_config('lc.handover_programado', '1', true);
+  UPDATE public.cotizaciones SET handover_liberado_at = now() WHERE id = c.id;
+  PERFORM set_config('lc.handover_programado', '', true);
+END $$;
+CREATE FUNCTION public.cotizacion_programar_handover(p_cotizacion_id uuid, p_fecha date) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE c public.cotizaciones; v_inicio date;
+BEGIN
+  SELECT * INTO c FROM public.cotizaciones WHERE id = p_cotizacion_id AND deleted_at IS NULL FOR UPDATE;
+  IF c.id IS NULL THEN RAISE EXCEPTION 'LC_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
+  PERFORM public._assert_writer_cotizacion(c.organization_id);
+  IF c.estado <> 'Aceptada' OR c.handover_liberado_at IS NOT NULL THEN
+    RAISE EXCEPTION 'LC_ESTADO_INVALIDO: sólo cotizaciones aceptadas pendientes de handover' USING ERRCODE = 'P0001';
+  END IF;
+  SELECT vigente_desde INTO v_inicio FROM public.costeo_tarifas WHERE id = c.tarifa_id;
+  IF NOT public._cotizacion_tarifa_futura(c.tarifa_id) AND c.fecha_estimada_operacion IS NULL THEN
+    RAISE EXCEPTION 'LC_ESTADO_INVALIDO: la tarifa ya está vigente' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_fecha IS NULL OR (v_inicio IS NOT NULL AND p_fecha < v_inicio) THEN
+    RAISE EXCEPTION 'LC_FECHA_INVALIDA: la fecha estimada no puede ser anterior al inicio de la tarifa' USING ERRCODE = '22023';
+  END IF;
+  PERFORM set_config('lc.handover_programado', '1', true);
+  UPDATE public.cotizaciones SET fecha_estimada_operacion = p_fecha,
+    notificado_handover_at = CASE WHEN p_fecha IS DISTINCT FROM c.fecha_estimada_operacion THEN NULL ELSE notificado_handover_at END
+   WHERE id = c.id;
+  PERFORM set_config('lc.handover_programado', '', true);
+END $$;
 CREATE FUNCTION public.cotizacion_tiene_costos(p_cotizacion_id uuid) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public', 'pg_catalog'
@@ -21178,7 +21386,6 @@ BEGIN
   v_fecha_carga := greatest(public.fecha_negocio_mx(), v.fecha_tentativa_carga);
   SELECT * INTO t FROM public.costeo_tarifas
    WHERE id = p_tarifa_id AND organization_id = v.organization_id AND estado = 'vigente'
-     AND (vigente_desde IS NULL OR vigente_desde <= v_fecha_carga)
      AND (vigente_hasta IS NULL OR vigente_hasta >= v_fecha_carga);
   IF t.id IS NULL THEN RAISE EXCEPTION 'LC_TARIFA_NO_VIGENTE' USING ERRCODE = 'P0001'; END IF;
   PERFORM set_config('lc.pricing_rpc', '1', true);
@@ -21943,8 +22150,8 @@ END $$;
 CREATE FUNCTION public.crm_enviar_solicitud_pricing(p_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE v record; v_horas int; v_comp text; v_faltan text[] := '{}';
+    AS $_$
+DECLARE v record; v_horas int; v_comp text; v_faltan text[] := '{}'; v_peso text;
 BEGIN
   SELECT * INTO v FROM public.crm_solicitudes_pricing WHERE id = p_id AND deleted_at IS NULL FOR UPDATE;
   IF v.id IS NULL OR v.organization_id IS DISTINCT FROM public.org_scope() THEN
@@ -21967,10 +22174,18 @@ BEGIN
   IF coalesce(trim(v.commodity), '') = '' THEN v_faltan := v_faltan || 'Commodity'::text; END IF;
   IF v.tipo_carga IS NULL AND v.submodalidad IN ('FCL','Arrastre') THEN v_faltan := v_faltan || 'Tipo de contenedor'::text; END IF;
   IF v.cantidad IS NULL THEN v_faltan := v_faltan || 'Cantidad'::text; END IF;
-  IF v.estibable IS NULL THEN v_faltan := v_faltan || 'Estibable'::text; END IF;
-  IF coalesce(trim(v.peso), '') = '' THEN v_faltan := v_faltan || 'Peso'::text; END IF;
+  IF v.submodalidad IS DISTINCT FROM 'FCL' AND v.estibable IS NULL THEN v_faltan := v_faltan || 'Estibable'::text; END IF;
+  -- Mismo formato que leerPesoSolicitud. Una coma y tres decimales son ambiguos.
+  v_peso := regexp_replace(coalesce(v.peso, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g');
+  IF v_peso = '' THEN
+    v_faltan := v_faltan || 'Peso'::text;
+  ELSIF length(v_peso) > 300 OR v_peso !~ '[1-9]'
+    OR v_peso ~ '^[0-9]+,[0-9]{3}$'
+    OR v_peso !~ '^([0-9]+([.,][0-9]+)?|[.][0-9]+|[0-9]{1,3}(,[0-9]{3})+([.][0-9]+)?)$' THEN
+    RAISE EXCEPTION 'LC_PRICING_PESO_INVALIDO: escribe un peso positivo sin separadores ambiguos.' USING ERRCODE = '22023';
+  END IF;
   IF v.unidad_medida IS NULL THEN v_faltan := v_faltan || 'Unidad de medida'::text; END IF;
-  IF coalesce(trim(v.dimensiones), '') = '' THEN v_faltan := v_faltan || 'Dimensiones'::text; END IF;
+  IF v.submodalidad IS DISTINCT FROM 'FCL' AND coalesce(trim(v.dimensiones), '') = '' THEN v_faltan := v_faltan || 'Dimensiones'::text; END IF;
   IF coalesce(trim(v.origen), '') = '' THEN v_faltan := v_faltan || 'País de origen'::text; END IF;
   IF coalesce(trim(v.pol), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de origen' ELSE 'Puerto de origen' END; END IF;
   IF coalesce(trim(v.destino), '') = '' THEN v_faltan := v_faltan || 'País de destino'::text; END IF;
@@ -22004,7 +22219,7 @@ BEGIN
    WHERE om.organization_id = v.organization_id AND om.role IN ('ejecutivo_pricing','gerente_operaciones')
      AND om.user_id IN (SELECT public._crm_pricing_destinatarios_modo(v.organization_id, v.servicio));
   RETURN jsonb_build_object('id', v.id, 'ya_enviada', false);
-END $$;
+END $_$;
 CREATE FUNCTION public.crm_generar_liquidacion_broker(p_broker_id uuid, p_periodo text) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -23188,7 +23403,6 @@ BEGIN
   -- La nueva vinculación comparte la ventana inclusiva de la solicitud.
   v_fecha_carga := greatest(public.fecha_negocio_mx(), v_s.fecha_tentativa_carga);
   IF v_t.estado IS DISTINCT FROM 'vigente' OR v_t.estado_aprobacion IS DISTINCT FROM 'vigente'
-    OR (v_t.vigente_desde IS NOT NULL AND v_t.vigente_desde > v_fecha_carga)
     OR (v_t.vigente_hasta IS NOT NULL AND v_t.vigente_hasta < v_fecha_carga) THEN
     RAISE EXCEPTION 'LC_TARIFA_NO_VIGENTE' USING ERRCODE='22023';
   END IF;
@@ -25318,6 +25532,7 @@ DECLARE
   v_mov_id uuid;
   v_resp jsonb;
   v_cached jsonb;
+  v_pago_revertido boolean;
   v_efectivo boolean := lower(btrim(COALESCE(p_metodo_pago, ''))) IN ('efectivo', '01');
   v_tc numeric;
 BEGIN
@@ -25355,16 +25570,22 @@ BEGIN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
     END IF;
     -- A replay confirms only the original payment, including legacy cached results.
-    IF NOT EXISTS (
-      SELECT 1 FROM public.pagos_proveedor p
+    -- La reversión bloquea la factura antes de modificar el pago.
+    SELECT p.deleted_at IS NOT NULL INTO v_pago_revertido
+      FROM public.pagos_proveedor p
       WHERE p.id = (v_cached->>'pago_id')::uuid AND p.organization_id = v_org
         AND p.proveedor_factura_id = p_factura_id AND p.monto = p_monto
         AND p.fecha_pago = p_fecha AND p.metodo_pago IS NOT DISTINCT FROM p_metodo_pago
         AND COALESCE(p.referencia, '') = COALESCE(p_referencia, '')
         AND p.cuenta_bancaria_id IS NOT DISTINCT FROM (CASE WHEN v_efectivo THEN NULL ELSE p_cuenta_bancaria_id END)
         AND p.tipo_cambio_usd IS NOT DISTINCT FROM (CASE WHEN v_factura.moneda = 'MXN' THEN NULL ELSE p_tipo_cambio END)
-    ) THEN
+    ;
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: El intento corresponde a otro pago. Verifica el registro original.' USING ERRCODE = '22023';
+    END IF;
+    IF v_pago_revertido THEN
+      RAISE EXCEPTION 'LC_PAGO_INTENTO_REVERTIDO: El pago de este intento ya fue revertido. Revisa el saldo antes de registrar un pago nuevo.'
+        USING ERRCODE = '22023';
     END IF;
     RETURN v_cached - 'organization_id';
   END IF;
@@ -28859,7 +29080,6 @@ BEGIN
           AND o.deleted_at IS NULL AND o.cliente_id IS NULL
           AND (s.tarifa_tarifario_id = t.id OR t.solicitud_pricing_id = s.id)
           AND t.estado = 'vigente' AND t.estado_aprobacion = 'vigente'
-          AND (t.vigente_desde IS NULL OR t.vigente_desde <= greatest(public.fecha_negocio_mx(), s.fecha_tentativa_carga))
           AND (t.vigente_hasta IS NULL OR t.vigente_hasta >= greatest(public.fecha_negocio_mx(), s.fecha_tentativa_carga))
         FOR SHARE OF s, t, a, e;
       IF NOT FOUND THEN RAISE EXCEPTION 'LC_COT_PRICING_ORIGEN_INVALIDO' USING ERRCODE='22023'; END IF;
@@ -37339,6 +37559,28 @@ BEGIN
       RAISE EXCEPTION 'LC_COBRO_LOTE_EN_PROCESO: Este cobro en lote ya está en proceso; verifica el historial antes de reintentar.'
         USING ERRCODE = '42501';
     END IF;
+    -- RF-001: la huella prueba la identidad de la solicitud, no la vigencia
+    -- del lote ni la de cada cobro. No restaurar un abono revertido.
+    PERFORM 1 FROM public.pagos_factura_lote l
+     WHERE l.id = (v_cached->>'lote_id')::uuid AND l.organization_id = v_org
+       AND l.cliente_id = v_cliente_id AND l.created_by = v_uid AND l.deleted_at IS NULL
+     FOR UPDATE;
+    IF NOT FOUND OR COALESCE(jsonb_array_length(v_cached->'pagos'), 0) < 2 THEN
+      RAISE EXCEPTION 'LC_COBRO_LOTE_REVERTIDO: Este lote ya no está vigente. Revisa el historial de cobros.'
+        USING ERRCODE = '22023';
+    END IF;
+    PERFORM 1
+      FROM public.pagos_factura p
+      JOIN jsonb_array_elements(v_cached->'pagos') r
+        ON p.id = (r->>'pago_id')::uuid AND p.factura_id = (r->>'factura_id')::uuid
+     WHERE p.lote_id = (v_cached->>'lote_id')::uuid AND p.organization_id = v_org
+       AND p.deleted_at IS NULL AND NOT public.pago_rep_anulado(p.estado_rep)
+     ORDER BY p.id FOR UPDATE OF p;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    IF v_n <> jsonb_array_length(v_cached->'pagos') THEN
+      RAISE EXCEPTION 'LC_COBRO_LOTE_REVERTIDO: Uno de los pagos del lote ya no está vigente. Revisa el historial de cobros.'
+        USING ERRCODE = '22023';
+    END IF;
     v_intento_anterior := v_cached->'intento';
     IF v_intento_anterior IS NULL THEN
       -- Antes de guardar la huella, recuperar sólo desde el lote y su reparto persistidos.
@@ -37528,7 +37770,7 @@ BEGIN
   -- cobro existente y REPARA su movimiento bancario; nunca 23505.
   IF p_client_request_id IS NOT NULL THEN
     SELECT id INTO v_pago_id FROM public.pagos_factura
-     WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
+     WHERE client_request_id = p_client_request_id;
     IF v_pago_id IS NOT NULL THEN
       v_reintento := true;
       PERFORM public._assert_pago_factura_mismo_payload(
@@ -37557,13 +37799,24 @@ BEGIN
       ) RETURNING id INTO v_pago_id;
     EXCEPTION WHEN unique_violation THEN
       SELECT id INTO v_pago_id FROM public.pagos_factura
-       WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
+       WHERE client_request_id = p_client_request_id;
       IF v_pago_id IS NULL THEN RAISE; END IF;
       v_reintento := true;
       PERFORM public._assert_pago_factura_mismo_payload(
         v_pago_id, p_factura_id, p_fecha_pago, p_monto, p_moneda, p_tipo_cambio,
         p_monto_aplicado_factura, p_forma_pago, p_cuenta_bancaria_id);
     END;
+  END IF;
+  -- RF-001: la llave sigue siendo única tras la baja lógica. Una recuperación
+  -- no vuelve a aplicar el depósito ni intenta reparar un abono anulado.
+  IF v_reintento THEN
+    PERFORM 1 FROM public.pagos_factura
+     WHERE id = v_pago_id AND deleted_at IS NULL AND NOT public.pago_rep_anulado(estado_rep)
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_COBRO_REVERTIDO: El cobro original ya no está vigente. Revisa el historial de pagos.'
+        USING ERRCODE = '22023';
+    END IF;
   END IF;
   -- El abono bancario vive en la MISMA transacción que el cobro: si no se
   -- puede registrar, el cobro tampoco se persiste (antes quedaba huérfano).
@@ -44597,6 +44850,9 @@ CREATE TABLE public.cotizaciones (
     baterias_litio boolean,
     known_shipper boolean,
     tipo_aeronave text,
+    fecha_estimada_operacion date,
+    handover_liberado_at timestamp with time zone,
+    notificado_handover_at timestamp with time zone,
     CONSTRAINT cotizaciones_estado_revalidacion_chk CHECK ((estado_revalidacion = ANY (ARRAY['ninguna'::text, 'pendiente_reaprobacion'::text, 'reaprobada'::text, 'rechazada'::text]))),
     CONSTRAINT cotizaciones_peso_fisico_kg_valido CHECK (((peso_fisico_kg IS NULL) OR ((peso_fisico_kg >= (0)::numeric) AND (peso_fisico_kg < 'Infinity'::numeric) AND (peso_fisico_kg <> 'NaN'::numeric)))),
     CONSTRAINT cotizaciones_peso_nonneg CHECK ((peso_kg >= (0)::numeric)),
@@ -46822,6 +47078,7 @@ CREATE INDEX idx_cotizaciones_created_by ON public.cotizaciones USING btree (cre
 CREATE INDEX idx_cotizaciones_deleted_at ON public.cotizaciones USING btree (deleted_at) WHERE (deleted_at IS NOT NULL);
 CREATE INDEX idx_cotizaciones_duplicada_de ON public.cotizaciones USING btree (duplicada_de_id) WHERE (duplicada_de_id IS NOT NULL);
 CREATE INDEX idx_cotizaciones_folio_trgm ON public.cotizaciones USING gin (folio extensions.gin_trgm_ops);
+CREATE INDEX idx_cotizaciones_handover_programado ON public.cotizaciones USING btree (organization_id, fecha_estimada_operacion) WHERE ((fecha_estimada_operacion IS NOT NULL) AND (handover_liberado_at IS NULL));
 CREATE INDEX idx_cotizaciones_naviera_id ON public.cotizaciones USING btree (naviera_id);
 CREATE INDEX idx_cotizaciones_oportunidad ON public.cotizaciones USING btree (oportunidad_id);
 CREATE INDEX idx_cotizaciones_org ON public.cotizaciones USING btree (organization_id);
@@ -47204,11 +47461,12 @@ CREATE TRIGGER trg_costeo_tarifas_updated BEFORE UPDATE ON public.costeo_tarifas
 CREATE TRIGGER trg_cotizacion_autorizacion_guard BEFORE INSERT OR UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizacion_autorizacion_guard();
 CREATE TRIGGER trg_cotizacion_bloquear_cierre_con_embarque BEFORE UPDATE OF estado, deleted_at ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizacion_bloquear_cierre_con_embarque();
 CREATE TRIGGER trg_cotizacion_costos_invalidar_autorizacion AFTER INSERT OR DELETE OR UPDATE ON public.cotizacion_costos FOR EACH ROW EXECUTE FUNCTION public._cotizacion_costos_invalidar_autorizacion();
-CREATE TRIGGER trg_cotizacion_crear_handover AFTER UPDATE ON public.cotizaciones FOR EACH ROW WHEN (((old.autorizada_at IS NULL) AND (new.autorizada_at IS NOT NULL))) EXECUTE FUNCTION public._cotizacion_crear_handover();
+CREATE TRIGGER trg_cotizacion_crear_handover AFTER UPDATE ON public.cotizaciones FOR EACH ROW WHEN ((((old.autorizada_at IS NULL) AND (new.autorizada_at IS NOT NULL)) OR ((old.handover_liberado_at IS NULL) AND (new.handover_liberado_at IS NOT NULL)))) EXECUTE FUNCTION public._cotizacion_crear_handover();
+CREATE TRIGGER trg_cotizacion_handover_programado_guard BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizacion_handover_programado_guard();
 CREATE TRIGGER trg_cotizacion_oportunidad_misma_org BEFORE INSERT OR UPDATE OF oportunidad_id, organization_id ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizacion_oportunidad_misma_org();
 CREATE TRIGGER trg_cotizacion_plantillas_updated_at BEFORE UPDATE ON public.cotizacion_plantillas FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER trg_cotizacion_vendedor_misma_org BEFORE INSERT OR UPDATE OF vendedor_id, vendedor_email, organization_id ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizacion_vendedor_misma_org();
-CREATE TRIGGER trg_cotizacion_zz_embarque_al_aceptar AFTER UPDATE OF estado ON public.cotizaciones FOR EACH ROW WHEN (((new.estado = 'Aceptada'::public.estado_cotizacion) AND (old.estado IS DISTINCT FROM new.estado))) EXECUTE FUNCTION public._cotizacion_embarque_al_aceptar();
+CREATE TRIGGER trg_cotizacion_zz_embarque_al_aceptar AFTER UPDATE OF estado, handover_liberado_at ON public.cotizaciones FOR EACH ROW WHEN (((new.estado = 'Aceptada'::public.estado_cotizacion) AND ((old.estado IS DISTINCT FROM new.estado) OR ((old.handover_liberado_at IS NULL) AND (new.handover_liberado_at IS NOT NULL))))) EXECUTE FUNCTION public._cotizacion_embarque_al_aceptar();
 CREATE TRIGGER trg_cotizaciones_bloquear_envio_sin_importes BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_envio_sin_importes();
 CREATE TRIGGER trg_cotizaciones_calcular_pricing_tc BEFORE UPDATE OF tipo_cambio_usd ON public.cotizaciones FOR EACH ROW WHEN (((new.pricing_solicitud_id IS NOT NULL) AND (new.tipo_cambio_usd IS DISTINCT FROM old.tipo_cambio_usd))) EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
 CREATE TRIGGER trg_cotizaciones_envio_sin_oportunidad BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_envio_sin_oportunidad();
@@ -47265,6 +47523,7 @@ CREATE TRIGGER trg_efe_updated_at BEFORE UPDATE ON public.embarque_facturas_entr
 CREATE TRIGGER trg_efec_updated_at BEFORE UPDATE ON public.embarque_facturas_entrantes_conceptos FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER trg_embarque_contenedores_updated_at BEFORE UPDATE ON public.embarque_contenedores FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER trg_embarque_heredar_vendedora_cotizacion BEFORE INSERT ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._embarque_heredar_vendedora_cotizacion();
+CREATE TRIGGER trg_embarque_tarifa_aun_no_vigente BEFORE INSERT ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._embarque_tarifa_aun_no_vigente_guard();
 CREATE TRIGGER trg_embarque_transicion_valida BEFORE UPDATE OF estado ON public.embarques FOR EACH ROW WHEN ((old.estado IS DISTINCT FROM new.estado)) EXECUTE FUNCTION public.trg_fn_embarque_transicion_valida();
 CREATE TRIGGER trg_embarque_vendedora_recalcular_comisiones AFTER UPDATE OF vendedora_id ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._embarque_vendedora_recalcular_comisiones();
 CREATE TRIGGER trg_embarques_cancelacion_cxc_cxp BEFORE UPDATE OF estado ON public.embarques FOR EACH ROW EXECUTE FUNCTION public.embarques_assert_cancelacion_sin_cxc_cxp();
@@ -49067,9 +49326,13 @@ GRANT ALL ON FUNCTION public._cotizacion_embarque_al_aceptar() TO service_role;
 REVOKE ALL ON FUNCTION public._cotizacion_es_autorizador(p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._cotizacion_es_autorizador(p_org uuid) TO authenticated;
 GRANT ALL ON FUNCTION public._cotizacion_es_autorizador(p_org uuid) TO service_role;
+REVOKE ALL ON FUNCTION public._cotizacion_handover_programado_guard() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._cotizacion_handover_programado_guard() TO service_role;
 REVOKE ALL ON FUNCTION public._cotizacion_margen_pct(p_id uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._cotizacion_oportunidad_misma_org() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._cotizacion_oportunidad_misma_org() TO service_role;
+REVOKE ALL ON FUNCTION public._cotizacion_tarifa_futura(p_tarifa_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public._cotizacion_tarifa_futura(p_tarifa_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public._cotizacion_vendedor_misma_org() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._cotizaciones_bloquear_auto_aceptacion() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._cotizaciones_bloquear_auto_aceptacion() TO service_role;
@@ -49226,6 +49489,8 @@ GRANT ALL ON FUNCTION public._embarque_delta_tarifa_sustituida(p_cotizacion_id u
 REVOKE ALL ON FUNCTION public._embarque_heredar_vendedora_cotizacion() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._embarque_heredar_vendedora_cotizacion() TO authenticated;
 GRANT ALL ON FUNCTION public._embarque_heredar_vendedora_cotizacion() TO service_role;
+REVOKE ALL ON FUNCTION public._embarque_tarifa_aun_no_vigente_guard() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._embarque_tarifa_aun_no_vigente_guard() TO service_role;
 REVOKE ALL ON FUNCTION public._embarque_vendedora_recalcular_comisiones() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._embarque_vendedora_recalcular_comisiones() TO authenticated;
 GRANT ALL ON FUNCTION public._embarque_vendedora_recalcular_comisiones() TO service_role;
@@ -49635,15 +49900,24 @@ GRANT ALL ON FUNCTION public.broker_buscar_empresa(p_broker_id uuid, p_texto tex
 REVOKE ALL ON FUNCTION public.broker_mis_comisiones() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.broker_mis_comisiones() TO authenticated;
 GRANT ALL ON FUNCTION public.broker_mis_comisiones() TO service_role;
+REVOKE ALL ON FUNCTION public.broker_mis_comisiones_pagina(p_pagina integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.broker_mis_comisiones_pagina(p_pagina integer) TO authenticated;
+GRANT ALL ON FUNCTION public.broker_mis_comisiones_pagina(p_pagina integer) TO service_role;
 REVOKE ALL ON FUNCTION public.broker_mis_empresas() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.broker_mis_empresas() TO authenticated;
 GRANT ALL ON FUNCTION public.broker_mis_empresas() TO service_role;
+REVOKE ALL ON FUNCTION public.broker_mis_empresas_pagina(p_pagina integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.broker_mis_empresas_pagina(p_pagina integer) TO authenticated;
+GRANT ALL ON FUNCTION public.broker_mis_empresas_pagina(p_pagina integer) TO service_role;
 REVOKE ALL ON FUNCTION public.broker_mis_organizaciones() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.broker_mis_organizaciones() TO authenticated;
 GRANT ALL ON FUNCTION public.broker_mis_organizaciones() TO service_role;
 REVOKE ALL ON FUNCTION public.broker_mis_solicitudes() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.broker_mis_solicitudes() TO authenticated;
 GRANT ALL ON FUNCTION public.broker_mis_solicitudes() TO service_role;
+REVOKE ALL ON FUNCTION public.broker_mis_solicitudes_pagina(p_pagina integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.broker_mis_solicitudes_pagina(p_pagina integer) TO authenticated;
+GRANT ALL ON FUNCTION public.broker_mis_solicitudes_pagina(p_pagina integer) TO service_role;
 REVOKE ALL ON FUNCTION public.broker_solicitar_empresa(p_broker_id uuid, p_empresa_id uuid, p_rol_contacto text, p_relacion text, p_tiempo_cierre text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.broker_solicitar_empresa(p_broker_id uuid, p_empresa_id uuid, p_rol_contacto text, p_relacion text, p_tiempo_cierre text) TO authenticated;
 GRANT ALL ON FUNCTION public.broker_solicitar_empresa(p_broker_id uuid, p_empresa_id uuid, p_rol_contacto text, p_relacion text, p_tiempo_cierre text) TO service_role;
@@ -49825,6 +50099,14 @@ GRANT ALL ON FUNCTION public.costeo_tarifas_marcar_reemplazadas() TO service_rol
 REVOKE ALL ON FUNCTION public.costeo_tarifas_match_agente_org() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.costeo_tarifas_match_agente_org() TO authenticated;
 GRANT ALL ON FUNCTION public.costeo_tarifas_match_agente_org() TO service_role;
+REVOKE ALL ON FUNCTION public.cotizacion_avisar_handover_programado() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.cotizacion_avisar_handover_programado() TO service_role;
+REVOKE ALL ON FUNCTION public.cotizacion_pasar_a_handover(p_cotizacion_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.cotizacion_pasar_a_handover(p_cotizacion_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.cotizacion_pasar_a_handover(p_cotizacion_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.cotizacion_programar_handover(p_cotizacion_id uuid, p_fecha date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.cotizacion_programar_handover(p_cotizacion_id uuid, p_fecha date) TO authenticated;
+GRANT ALL ON FUNCTION public.cotizacion_programar_handover(p_cotizacion_id uuid, p_fecha date) TO service_role;
 REVOKE ALL ON FUNCTION public.cotizacion_tiene_costos(p_cotizacion_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cotizacion_tiene_costos(p_cotizacion_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.cotizacion_tiene_costos(p_cotizacion_id uuid) TO service_role;
