@@ -5,8 +5,17 @@ import { payloadAlta } from "../domain/altaProspecto";
 import { paginaComisiones, paginaEmpresas, paginaSolicitudes } from "./paginasBroker";
 export type { SolicitudBroker, ComisionBrokerFila } from "./paginasBroker";
 
+type RpcPaginaBroker = (
+  nombre: "broker_mis_empresas_pagina" | "broker_mis_solicitudes_pagina" | "broker_mis_comisiones_pagina",
+  args: { p_pagina: number },
+) => PromiseLike<{ data: unknown; error: unknown }>;
+
+// SAFE-CAST: 0150 defines these JSON RPCs; each response is validated by its page schema.
+const rpcPaginaBroker = (nombre: Parameters<RpcPaginaBroker>[0], pagina: number) =>
+  (supabase as unknown as { rpc: RpcPaginaBroker }).rpc(nombre, { p_pagina: pagina });
+
 export async function misEmpresas(pagina = 0) {
-  const { data, error } = await supabase.rpc("broker_mis_empresas_pagina", { p_pagina: pagina });
+  const { data, error } = await rpcPaginaBroker("broker_mis_empresas_pagina", pagina);
   if (error) throw error;
   return paginaEmpresas.parse(data);
 }
@@ -44,13 +53,13 @@ export async function altaProspecto(brokerId: string, e: EmpresaBroker, c: reado
 }
 
 export async function misSolicitudes(pagina = 0) {
-  const { data, error } = await supabase.rpc("broker_mis_solicitudes_pagina", { p_pagina: pagina });
+  const { data, error } = await rpcPaginaBroker("broker_mis_solicitudes_pagina", pagina);
   if (error) throw error;
   return paginaSolicitudes.parse(data);
 }
 
 export async function misComisiones(pagina = 0) {
-  const { data, error } = await supabase.rpc("broker_mis_comisiones_pagina", { p_pagina: pagina });
+  const { data, error } = await rpcPaginaBroker("broker_mis_comisiones_pagina", pagina);
   if (error) throw error;
   return paginaComisiones.parse(data);
 }
