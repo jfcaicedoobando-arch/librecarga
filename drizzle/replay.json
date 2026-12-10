@@ -1160,5 +1160,13 @@
       "0146_pago_programado_moneda_revisada.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0147_0138_pago_programado_reintento.sql",
+    "sha256": "1e8dd490037e3ce911844b656b96f86abb1bda91921d6bbd9419e6e0b9bc33a7",
+    "replays": [
+      "0147_0138_pago_programado_reintento.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
