@@ -24,6 +24,12 @@ function fixture() {
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
 describe("isolated Drizzle history is not deployment-eligible", () => {
+  it("preserva en 0147 la misma función de pago de 0138 salvo el salto de línea final", () => {
+    const original = read("drizzle/migrations/0138_pago_programado_reintento.sql");
+    const repetida = read("drizzle/migrations/0147_0138_pago_programado_reintento.sql");
+    expect(repetida + "\n").toBe(original);
+  });
+
   it("requires the pinned preimages and rejects a copy in deployable migrations", () => {
     const root = fixture();
     const preimages = join(root, "scripts/ci/drizzle-history/preconditions/authority-0092-0094.sql");
@@ -169,8 +175,9 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0144_saldo_cartera_cliente.sql",
       "0145_umbrales_reconciliacion_atomicos.sql",
       "0146_pago_programado_moneda_revisada.sql",
+      "0147_0138_pago_programado_reintento.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(124);
+    expect(readIsolatedDrizzleReplay().size).toBe(125);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

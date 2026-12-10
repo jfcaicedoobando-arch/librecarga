@@ -140,6 +140,7 @@ export const HISTORY = [
   { file: '0144_saldo_cartera_cliente.sql', sha256: '004b49c018a3a2d0e11d8421459e8ee95ada31a899e2ec986e89e244fe0425f9', eligibleName: '20261210000600_replay_saldo_cartera_cliente.sql' },
   { file: '0145_umbrales_reconciliacion_atomicos.sql', sha256: 'c42eb9673a278c77c9b7af70f9ac8c24192b05c5567ef581b561b7442e5132e5', eligibleName: '20261210000700_replay_umbrales_reconciliacion_atomicos.sql' },
   { file: '0146_pago_programado_moneda_revisada.sql', sha256: 'fc8c2f7dc09ed4f6138ab301634691533fff5f3b75c4d09e2c6fefd8e286fb1b', eligibleName: '20261210000800_replay_pago_programado_moneda_revisada.sql' },
+  { file: '0147_0138_pago_programado_reintento.sql', sha256: '1e8dd490037e3ce911844b656b96f86abb1bda91921d6bbd9419e6e0b9bc33a7', eligibleName: '20261210000900_replay_0138_pago_programado_reintento.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],
