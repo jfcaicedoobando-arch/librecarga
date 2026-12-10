@@ -27,6 +27,8 @@ interface Props {
   tasaIva?: number;
   emisor?: EmisorInfo;
   tiposContenedor?: ReadonlyArray<TipoContenedorCatalogo>;
+  /** Inicio de una tarifa que aún no está vigente (null = ya vigente). */
+  inicioTarifa?: string | null;
 }
 
 function documentAuthor(emisor?: EmisorInfo) {
@@ -49,7 +51,7 @@ function ResumenFiscalPdf({ cotizacion, tasaIva }: { cotizacion: CotizacionRow; 
 
 }
 
-export function CotizacionDocument({ cotizacion, tasaIva = TASA_IVA, emisor, tiposContenedor = [], escalas }: Props) {
+export function CotizacionDocument({ cotizacion, tasaIva = TASA_IVA, emisor, tiposContenedor = [], escalas, inicioTarifa }: Props) {
   const fiscal = fiscalCotizacionParaDocumento(cotizacion);
   const conFiscal = fiscal.estado === "confirmado" || fiscal.estado === "pendiente";
   const totales = calcularTotales(cotizacion.conceptos_venta, tasaIva);
@@ -69,6 +71,10 @@ export function CotizacionDocument({ cotizacion, tasaIva = TASA_IVA, emisor, tip
     { label: "Fecha", value: formatFechaDia(cotizacion.created_at) },
     ...(cotizacion.fecha_vigencia
       ? [{ label: "Vigencia", value: formatDate(cotizacion.fecha_vigencia) }]
+      : []),
+    ...(inicioTarifa ? [{ label: "Tarifa válida desde", value: formatDate(inicioTarifa) }] : []),
+    ...(cotizacion.fecha_estimada_operacion
+      ? [{ label: "Operación estimada", value: formatDate(cotizacion.fecha_estimada_operacion) }]
       : []),
   ];
 
