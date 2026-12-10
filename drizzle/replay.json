@@ -68,7 +68,7 @@
         "0009_proforma_siempre_cancelar.sql"
       ],
       "replaySha256": "91778a1962461638dad9f4587dbf7fa26a389200ee8688921087643f271e2691",
-      "preamble": "-- Replay de drizzle/migrations/0008 y 0009 (ya aplicadas en Lovable Cloud): proformas canceladas conservan histórico.\n"
+      "preamble": "-- Replay de drizzle/migrations/0008 y 0009 (ya aplicadas en Lovable Cloud): proformas canceladas conservan hist\u00f3rico.\n"
     }
   },
   {
@@ -1198,6 +1198,14 @@
     "sha256": "52fa3c213ea7eabf20f15e8346d1ddada3131067b99998871a27fa5d45ba71d6",
     "replays": [
       "0151_pricing_fcl_y_peso_validado.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0152_comprobacion_journal.sql",
+    "sha256": "b62fc1202cee4ab10201016a1a23dc60a5c698052ea7e8b0899bb63587648379",
+    "replays": [
+      "0152_comprobacion_journal.sql"
     ],
     "scope": "isolated-ci"
   }
