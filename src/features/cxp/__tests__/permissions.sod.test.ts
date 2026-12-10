@@ -65,8 +65,8 @@ describe("approval scope remains supplier-invoice-only", () => {
   it.each([null, undefined, "Contador", "unknown"])("does not grant approval to absent or invalid role %s", (role) => {
     expect(puedeAprobarEstaFactura({ role: role as AppRole, userId: USER, createdBy: USER })).toBe(false);
   });
-  it("leaves payment capability matrix unchanged", () => {
-    expect(PAGAR_PROVEEDOR).toEqual(["super_admin", "admin_org", "admin", "tesorero"]);
-    expect(hasRole(PAGAR_PROVEEDOR, "contador")).toBe(false);
+  it("payment matrix includes contador by business decision", () => {
+    expect(PAGAR_PROVEEDOR).toEqual(["super_admin", "admin_org", "admin", "contador", "tesorero"]);
+    expect(hasRole(PAGAR_PROVEEDOR, "contador")).toBe(true);
   });
 });

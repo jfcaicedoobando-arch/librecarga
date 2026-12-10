@@ -57,7 +57,7 @@ const casosRoles: [AppRole, string[]][] = [
   ["vendedor", ["cotizar"]],
   ["customer_service", ["cotizar"]],
   ["viewer", []],
-  ["contador", ["proforma", "emision", "captura-cxp", "cobranza"]],
+  ["contador", ["proforma", "emision", "captura-cxp", "pagos", "cobranza"]],
   ["tesorero", ["pagos", "cobranza"]],
   ["auxiliar_contable", ["captura-cxp"]],
   ["ejecutivo_cobranza", ["cobranza"]],
@@ -196,7 +196,7 @@ describe("primeros pasos: permisos concretos e intersección de visibilidad", ()
     const auxiliar = seleccionarPrimerosPasos(contexto("auxiliar_contable"));
     expect(auxiliar.tareas.find((t) => t.id === "captura-cxp")?.enlaces.map((e) => e.href))
       .toEqual(["/compras/por-capturar"]);
-    expect(ids(contexto("contador"))).not.toContain("pagos");
+    expect(ids(contexto("contador"))).toContain("pagos");
     expect(ids(contexto("tesorero"))).not.toContain("captura-cxp");
     expect(ids(contexto("ejecutivo_cobranza"))).not.toContain("emision");
   });

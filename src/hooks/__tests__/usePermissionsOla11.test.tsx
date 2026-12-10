@@ -47,11 +47,7 @@ describe("RFE-04 · gates de cobro y pago en lote", () => {
     expect(conRol(rol).current.canRegistrarCobro).toBe(true);
   });
 
-  it.each(["tesorero", "admin"])("%s sí puede pagar en lote", (rol) => {
+  it.each(["tesorero", "admin", "contador"])("%s sí puede pagar en lote", (rol) => {
     expect(conRol(rol).current.canPagarProveedor).toBe(true);
-  });
-
-  it("contador NO paga en lote (SoD: sólo tesorería dispersa)", () => {
-    expect(conRol("contador").current.canPagarProveedor).toBe(false);
   });
 });

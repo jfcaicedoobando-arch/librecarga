@@ -133,7 +133,7 @@ describe("Guía contextual conectada a permisos reales", () => {
 
   it.each([
     ["vendedor", "Preparar una cotización", "Revisar pagos a proveedores"],
-    ["contador", "Preparar la emisión de una factura", "Revisar pagos a proveedores"],
+    ["contador", "Revisar pagos a proveedores", "Preparar una cotización"],
     ["tesorero", "Revisar pagos a proveedores", "Preparar la emisión de una factura"],
     ["customer_service", "Preparar una cotización", "Capturar facturas de proveedor"],
     ["gerente_visor", "Consultar información", "Preparar una cotización"],

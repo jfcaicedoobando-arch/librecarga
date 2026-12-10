@@ -51,10 +51,12 @@ export const CAPTURAR_FACTURA_PROVEEDOR: readonly AppRole[] = [
   "auxiliar_contable",
 ];
 
+// Contador también paga (decisión del negocio, 2026-12-10); el servidor ya lo admite.
 export const PAGAR_PROVEEDOR: readonly AppRole[] = [
   "super_admin",
   "admin_org",
   "admin",
+  "contador",
   "tesorero",
 ];
 

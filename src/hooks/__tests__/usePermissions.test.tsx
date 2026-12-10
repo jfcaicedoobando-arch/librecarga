@@ -71,14 +71,14 @@ describe("usePermissions", () => {
   });
 
   // v13.54.0 — Bloque Q: separación de responsabilidades financieras
-  it("contador → emite, captura y cobra; NO paga proveedor", () => {
+  it("contador → emite, captura, cobra y paga proveedor", () => {
     mockUseAuth.mockReturnValue({ role: "contador", effectiveRole: "contador" } as Partial<ReturnType<typeof useAuth>> as ReturnType<typeof useAuth>);
     const { result } = renderHook(() => usePermissions());
     expect(result.current.canEmitirFactura).toBe(true);
     expect(result.current.canCapturarFacturaProveedor).toBe(true);
     expect(result.current.canRegistrarCobro).toBe(true);
     expect(result.current.canRegistrarCobroLote).toBe(true);
-    expect(result.current.canPagarProveedor).toBe(false);
+    expect(result.current.canPagarProveedor).toBe(true);
     // v13.489.0 — captura movimientos bancarios, pero no sube al buzón del embarque.
     expect(result.current.canCapturarMovimientoBancario).toBe(true);
     expect(result.current.canSubirFacturaEntranteEmbarque).toBe(false);
