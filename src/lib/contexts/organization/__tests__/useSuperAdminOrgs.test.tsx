@@ -34,3 +34,12 @@ it("un rechazo mantiene el tenant confirmado", async () => {
   expect(result.current.activeId).toBe("a");
   expect(result.current.loading).toBe(false);
 });
+
+it("TR116-001 al recuperar foco vuelve al selector si el servidor confirma otra organización", async () => {
+  rpc.get.mockResolvedValue("a");
+  const { result } = renderHook(() => useSuperAdminOrgs("admin"), { wrapper: createWrapper() });
+  await waitFor(() => expect(result.current.activeId).toBe("a"));
+  rpc.get.mockResolvedValueOnce("b");
+  act(() => { window.dispatchEvent(new Event("focus")); });
+  await waitFor(() => expect(result.current.activeId).toBeNull());
+});

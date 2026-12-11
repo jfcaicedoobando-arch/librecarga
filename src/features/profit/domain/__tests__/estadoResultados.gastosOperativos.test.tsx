@@ -48,7 +48,7 @@ describe("EERR Gastos Operativos separation", () => {
 
     render(<EstadoResultadosTable data={res} />);
     expect(screen.getAllByText("UTILIDAD BRUTA").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("TOTAL GASTOS OPERATIVOS")).toBeInTheDocument();
-    expect(screen.getByText("UTILIDAD OPERATIVA")).toBeInTheDocument();
+    expect(screen.getAllByText("TOTAL GASTOS OPERATIVOS")).toHaveLength(2);
+    expect(screen.getAllByText("UTILIDAD OPERATIVA")).toHaveLength(2);
   });
 });

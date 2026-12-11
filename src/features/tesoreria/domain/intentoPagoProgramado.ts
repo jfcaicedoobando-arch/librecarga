@@ -1,5 +1,8 @@
 import { conBloqueoPago } from "@/lib/financial/bloqueoPago";
 import { z } from "zod";
+import {
+  borrarMarcadorIntento, claveMarcadorIntento, guardarMarcadorIntento, leerMarcadorIntento,
+} from "@/lib/financial/marcadorIntento";
 import { safeLocalStorage } from "@/lib/browserStorage";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { newRequestId } from "@/lib/idempotency";
@@ -40,13 +43,24 @@ export function leerIntentoPago(clave: string | null, moneda?: string) {
 }
 
 export function iniciarIntentoPago(clave: string, form: FormPago, ultimoConfirmado: string | null, moneda: string, requestId = newRequestId()) {
-  return conBloqueoPago(clave, () => {
+  const scope = captureAuthDataScope();
+  return conBloqueoPago(clave, async () => {
+    scope.assertCurrent();
     const anterior = leerIntentoPago(clave, moneda);
-    if (anterior && "requestId" in anterior) return anterior;
+    if (anterior && "requestId" in anterior) {
+      const marcador = await claveMarcadorIntento(clave, { moneda: anterior.moneda, form: anterior.form });
+      scope.assertCurrent();
+      guardarMarcadorIntento(marcador, anterior.requestId);
+      return anterior;
+    }
     if ((anterior?.confirmado ?? null) !== ultimoConfirmado) {
       throw new Error("El pago se confirmó en otra pestaña. Revisa la factura y vuelve a abrirla para registrar un pago nuevo.");
     }
-    const intento = { requestId, moneda, confirmadoAnterior: ultimoConfirmado, form: { ...form } };
+    const marcador = await claveMarcadorIntento(clave, { moneda, form });
+    scope.assertCurrent();
+    const llave = leerMarcadorIntento(marcador) ?? requestId;
+    guardarMarcadorIntento(marcador, llave);
+    const intento = { requestId: llave, moneda, confirmadoAnterior: ultimoConfirmado, form: { ...form } };
     safeLocalStorage.setItem(clave, JSON.stringify(intento));
     const guardado = leerIntentoPago(clave);
     if (!guardado || !("requestId" in guardado) || guardado.requestId !== intento.requestId) {
@@ -62,10 +76,14 @@ export function mismaCapturaPago(a: FormPago, b: FormPago) {
 }
 
 export function terminarIntentoPago(clave: string, requestId: string, confirmado: boolean) {
-  return conBloqueoPago(clave, () => {
+  return conBloqueoPago(clave, async () => {
     const actual = leerIntentoPago(clave);
     if (!actual || !("requestId" in actual) || actual.requestId !== requestId) return;
-    // Once acknowledged, only the random identifier survives until sign-out.
+    const marcador = await claveMarcadorIntento(clave, { moneda: actual.moneda, form: actual.form });
+    borrarMarcadorIntento(marcador, requestId);
+    const vigente = leerIntentoPago(clave);
+    if (!vigente || !("requestId" in vigente) || vigente.requestId !== requestId) return;
+    // Al salir se descarta la captura privada. El marcador opaco sólo vive si faltó acuse.
     const conservar = confirmado ? requestId : actual.confirmadoAnterior;
     if (conservar) safeLocalStorage.setItem(clave, JSON.stringify({ confirmado: conservar }));
     else safeLocalStorage.removeItem(clave);

@@ -18,6 +18,15 @@ export interface PerfilCfdiOrigen {
 export const MENSAJE_PERFIL_CFDI_ORIGEN =
   "Revisa el emisor, el receptor y la credencial del ambiente en que se timbró la factura original.";
 
+export const MENSAJE_AMBIENTE_CFDI_ORIGEN =
+  "No se pudo verificar el ambiente de la factura original. Revisa el CFDI antes de emitir otro documento.";
+
+/** El ambiente también identifica a facturas históricas sin evaluación fiscal. */
+export function ambienteCfdiOrigen(factura: DatosFacturaOrigen, organizationId: string): FacturapiAmbiente | null {
+  if (factura.organization_id !== organizationId) return null;
+  return factura.ambiente === "sandbox" || factura.ambiente === "live" ? factura.ambiente : null;
+}
+
 function objeto(value: unknown): Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown> : {};
@@ -33,8 +42,8 @@ export function perfilCfdiOrigen(factura: DatosFacturaOrigen, organizationId: st
   const snapshot = objeto(factura.snapshot_emision);
   const emisor = objeto(snapshot.organizacion_snapshot);
   const receptor = objeto(snapshot.cliente_snapshot);
-  const ambiente = factura.ambiente;
-  if ((ambiente !== "sandbox" && ambiente !== "live") || factura.organization_id !== organizationId
+  const ambiente = ambienteCfdiOrigen(factura, organizationId);
+  if (!ambiente
     || snapshot.evaluacion_fiscal == null || emisor.id !== organizationId || receptor.id !== factura.cliente_id) {
     return "incompleto";
   }

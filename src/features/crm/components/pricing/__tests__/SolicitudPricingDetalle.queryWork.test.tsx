@@ -9,6 +9,11 @@ import type { TarifaRespuestaRow } from "@/features/crm/services/pricing/tarifas
 const mocks = vi.hoisted(() => ({ read: vi.fn(), role: "ejecutivo_pricing" }));
 vi.mock("@/features/crm/services/pricing/tarifasRespuesta", () => ({ listarTarifasRespuesta: mocks.read }));
 vi.mock("@/features/crm/hooks/usePricingCrm", () => ({ useOpcionesPricing: () => ({ data: [] }) }));
+vi.mock("@/features/crm/hooks/useEtapasPipeline", () => ({ useMotivosPerdida: () => ({ data: [] }) }));
+vi.mock(import("@/features/crm/services/pricing/recotizarPricing"), async (importOriginal) => ({
+  ...await importOriginal(),
+  leerCostoVsReal: async () => [],
+}));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ effectiveRole: mocks.role, user: { id: "u1" } }) }));
 vi.mock("../AccionesSolicitudPricing", () => ({
   AccionesSolicitudPricing: ({ numOpciones, puedeResponder }: { numOpciones: number; puedeResponder: boolean }) =>

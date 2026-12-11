@@ -108,6 +108,11 @@ describe("CotizacionDetalleAcciones — permisos espejo de las RPC", () => {
   }
 
   for (const rol of conCrearEmbarque) {
+    it(`RC116-004 · ${rol} espera a la liberación del handover antes de crear un embarque`, () => {
+      renderAcciones({ estado: "Aceptada", total: 1500, rol, handoverPendiente: true });
+      expect(screen.queryByRole("button", { name: /crear embarque/i })).not.toBeInTheDocument();
+    });
+
     it(`${rol} sí ve Crear embarque en Aceptada (la RPC lo autoriza)`, () => {
       renderAcciones({ estado: "Aceptada", total: 1500, rol });
       expect(screen.getByRole("button", { name: /crear embarque/i })).toBeInTheDocument();

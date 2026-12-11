@@ -4,6 +4,8 @@ import type { FacturaReferenciasInput } from "./domain/referenciasFacturaPreview
 export const facturacion = {
   /** Prefijo canónico del dominio (invalidación amplia). */
   all: ['facturacion'] as const,
+  destinosCobros: (org: string | null, usuario: string | null, ids: readonly string[]) =>
+    ["facturacion", "destinos-cobros", org, usuario, ids] as const,
   hueco: (organizationId?: string | null) => ['facturacion', 'hueco', organizationId] as const,
   huecoConteo: (organizationId: string | null) => ['facturacion', 'hueco', organizationId, 'count'] as const,
   proyeccion: (organizationId: string | null | undefined, mesKey: string) =>

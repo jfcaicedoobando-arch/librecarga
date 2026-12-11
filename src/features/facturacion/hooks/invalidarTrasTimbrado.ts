@@ -11,6 +11,7 @@
  * invalidaciones evita que se vuelva a olvidar.
  */
 import type { QueryClient } from "@tanstack/react-query";
+import { estadoCuenta } from "../queryKeys";
 import { queryKeys } from "@/lib/query";
 import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 
@@ -24,6 +25,7 @@ export async function invalidarTrasTimbrado(qc: QueryClient, facturaId?: string)
   qc.invalidateQueries({ queryKey: queryKeys.facturacion.repPendientes });
   // Aging CxC y cartera: el CFDI cancelado o con NC ya no es cobrable igual.
   qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
+  qc.invalidateQueries({ queryKey: estadoCuenta.all });
   qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
   invalidateProfitDependencies(qc);
   // La cabecera de una factura no enumera todos sus embarques. Refrescar esta

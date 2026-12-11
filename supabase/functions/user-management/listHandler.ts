@@ -7,7 +7,8 @@
  * roles operativos que sólo necesitan resolver nombres usan `list-nombres`
  * (ver `listNombresHandler.ts`), que no expone email ni señales de sesión.
  */
-import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { miembrosDirectorio } from "./miembrosDirectorio.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import type { HandlerCtx, AdminAccess } from "./types.ts";
 
@@ -70,10 +71,11 @@ export async function listarTodosLosUsuarios(
   const baseRows: AuthUserRow[] = [];
   const PER_PAGE = 1000;
   const MAX_PAGES = 20;
-  for (let page = 1; page <= MAX_PAGES; page++) {
+  for (let page = 1; page <= MAX_PAGES + 1; page++) {
     const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: PER_PAGE });
     if (error) throw error;
-    const pageUsers = (data?.users ?? []) as Array<{
+    if (!Array.isArray(data?.users) || (page > MAX_PAGES && data.users.length)) throw new Error("Directorio incompleto");
+    const pageUsers = data.users as Array<{
       id: string;
       email?: string;
       created_at: string;
@@ -106,11 +108,7 @@ export async function filtrarPorOrganizacion(
   orgId: string,
   baseRows: AuthUserRow[],
 ): Promise<AuthUserRow[]> {
-  const { data: members } = await adminClient
-    .from("organization_members")
-    .select("user_id")
-    .eq("organization_id", orgId);
-  const allowedIds = new Set(((members ?? []) as Array<{ user_id: string }>).map((m) => m.user_id));
+  const allowedIds = await miembrosDirectorio(adminClient, orgId);
   return baseRows.filter((u) => allowedIds.has(u.id));
 }
 
@@ -119,14 +117,7 @@ export async function listarUsuariosPorOrganizacion(
   adminClient: SupabaseClient,
   orgId: string,
 ): Promise<AuthUserRow[]> {
-  const { data: members, error: membersErr } = await adminClient
-    .from("organization_members")
-    .select("user_id")
-    .eq("organization_id", orgId);
-  if (membersErr) throw membersErr;
-  const userIds = Array.from(
-    new Set(((members ?? []) as Array<{ user_id: string }>).map((m) => m.user_id).filter(Boolean)),
-  );
+  const userIds = Array.from(await miembrosDirectorio(adminClient, orgId));
   const rows: AuthUserRow[] = [];
   const CHUNK_SIZE = 20;
   for (let i = 0; i < userIds.length; i += CHUNK_SIZE) {
@@ -134,7 +125,8 @@ export async function listarUsuariosPorOrganizacion(
     const fetched = await Promise.all(
       chunk.map((uid) => adminClient.auth.admin.getUserById(uid)),
     );
-    for (const res of fetched) {
+    for (const [index, res] of fetched.entries()) {
+      if (res.error) throw res.error;
       const u = res.data?.user as {
         id: string;
         email?: string;
@@ -145,7 +137,7 @@ export async function listarUsuariosPorOrganizacion(
         banned_until?: string | null;
         user_metadata?: { full_name?: string | null } | null;
       } | null | undefined;
-      if (!u) continue;
+      if (!u || u.id !== chunk[index]) throw new Error("Respuesta incompleta de Auth");
       rows.push({
         id: u.id,
         email: u.email ?? "",
@@ -177,9 +169,15 @@ export async function handleList(ctx: HandlerCtx, admin: AdminAccess): Promise<R
     return errorResponse(msg.replace(/^403:/, ""), 403, cors);
   }
 
-  const result = !admin.isGlobalAdmin && orgId
-    ? await listarUsuariosPorOrganizacion(adminClient, orgId)
-    : await listarTodosLosUsuarios(adminClient);
+  let result: AuthUserRow[];
+  try {
+    result = !admin.isGlobalAdmin && orgId
+      ? await listarUsuariosPorOrganizacion(adminClient, orgId)
+      : await listarTodosLosUsuarios(adminClient);
+  } catch {
+    log.finish(503, "directory_unavailable", { user_id: callerId, organization_id: orgId });
+    return errorResponse("No se pudo verificar el directorio de usuarios. Vuelve a intentarlo.", 503, cors);
+  }
 
   log.finish(200, "users_listed", {
     user_id: callerId,

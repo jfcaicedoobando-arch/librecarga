@@ -35,7 +35,7 @@ export function toMultimodoInitial(t: AgenteTarifaRow): Partial<TarifaMultimodoF
     vigente_desde: t.vigente_desde,
     vigente_hasta: t.vigente_hasta,
     transit_time_dias: t.transit_time_dias ?? null,
-    tramos: [],
+    tramos: (t.tramos ?? []).map(({ desde_kg, precio }) => ({ desde_kg, precio })),
   };
 }
 
@@ -48,6 +48,10 @@ export function recargosInicialesAgente(
     concepto: r.concepto,
     lado: r.lado === "origen" || r.lado === "destino" ? r.lado : undefined,
     monto: Number(r.monto),
+    ...(r.minimo != null ? { minimo: Number(r.minimo) } : {}),
+    ...(r.proveedor != null ? { proveedor: r.proveedor } : {}),
+    ...(r.ambito != null ? { ambito: r.ambito } : {}),
+    ...(r.aplica_impuesto != null ? { aplica_impuesto: r.aplica_impuesto } : {}),
     moneda: r.moneda ?? "USD",
     incluido_en_total: r.incluido_en_total ?? true,
     base: r.base === "por_embarque" ? "por_embarque" : "por_unidad",

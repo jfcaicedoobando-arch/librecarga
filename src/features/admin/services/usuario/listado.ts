@@ -3,6 +3,7 @@
  * con la edge function `user-management` (action: "list") para resolver
  * emails y fechas de alta de auth.
  */
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
 import type { AppRole } from "@/types/appRole";
@@ -102,15 +103,11 @@ export async function fetchUsuariosOrganizacion(orgId?: string | null): Promise<
   // Ola 3 · P2 (fail-closed): sin organización activa NO listamos nada. Antes
   // se omitía el filtro y el listado traía usuarios de todas las orgs.
   if (!orgId) throw new Error("LC_ORG_REQUERIDA");
-  const query = supabase
+  const members = await leerTodasLasPaginas<OrgMemberRow>("admin.usuarios", (desde, hasta) => supabase
     .from("organization_members")
     .select("user_id, role, created_at, organization_id, organizations(nombre)")
     .eq("organization_id", orgId)
-    .order("created_at", { ascending: false });
-  const { data: membersData, error: membersError } = await query;
-
-  if (membersError) throw membersError;
-  const members = (membersData ?? []) as OrgMemberRow[];
+    .order("created_at", { ascending: false }).order("user_id").range(desde, hasta));
   const { authMap, directoryFailed } = await cargarDirectorioAuth();
 
   const rows: UserRow[] = members.map((m) => ({
@@ -123,7 +120,7 @@ export async function fetchUsuariosOrganizacion(orgId?: string | null): Promise<
     organization_id: m.organization_id,
     organizacion_nombre: m.organizations?.nombre ?? "—",
   }));
-  if (directoryFailed) {
+  if (directoryFailed || rows.some((r) => r.email === UNRESOLVED_EMAIL)) {
     failedDirectoryResults.add(rows);
   }
   return rows;

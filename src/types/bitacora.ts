@@ -25,6 +25,8 @@ export interface FiltrosBitacora {
   modulo?: string;
   usuarioId?: string;
   entidadId?: string | null;
+  /** Historial completo de pagos de la factura de proveedor, incluidos los programados. */
+  historialPagoProveedor?: boolean;
   fechaDesde?: string;
   fechaHasta?: string;
   limite?: number;

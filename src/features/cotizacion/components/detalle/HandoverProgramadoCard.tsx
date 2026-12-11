@@ -1,8 +1,3 @@
-/**
- * Cotización aceptada con tarifa que aún no inicia: el comercial captura la
- * fecha estimada de operación y, desde el inicio de la tarifa, pasa a handover
- * manualmente. Todo se valida de nuevo en la base.
- */
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,19 +5,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatFechaDia } from "@/lib/formatters/dates";
 import { cn } from "@/lib/utils";
-import { fechaEstimadaValida } from "../../domain/handoverProgramado";
+import { fechaEstimadaValida, tarifaYaInicia } from "../../domain/handoverProgramado";
 import { useHandoverProgramado, type CotizacionProgramada } from "../../hooks/useHandoverProgramado";
+import { hoyMx } from "@/lib/date/mx";
 
 interface Props {
   cotizacion: CotizacionProgramada;
   puedeEditar: boolean;
 }
 
-export function HandoverProgramadoCard({ cotizacion, puedeEditar }: Props) {
-  const programacion = useHandoverProgramado(cotizacion);
-  if (!programacion) return null;
-  const { fecha, setFecha, fechaGuardada, inicioTarifa, color, puedePasar, guardar, pasar } = programacion;
+export function HandoverProgramadoCard(props: Props) {
+  return <Programacion key={props.cotizacion.id} {...props} />;
+}
 
+function Programacion({ cotizacion, puedeEditar }: Props) {
+  const datos = useHandoverProgramado(cotizacion);
+  if (!datos) return null;
+  const { estado, fechaGuardada, inicioTarifa, color, puedePasar } = datos;
+  if (estado.isError) return (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-body-sm">
+      No se pudo verificar la vigencia y el estado del handover.
+      <Button variant="outline" size="sm" loading={estado.isFetching} onClick={() => void estado.refetch()}>Reintentar</Button>
+    </div>
+  );
+  if (estado.isPending) return <p role="status">Verificando el handover…</p>;
   return (
     <Card className={cn(color === "verde" ? "border-2 border-success" : "border border-warning")}>
       <CardHeader>
@@ -32,23 +38,36 @@ export function HandoverProgramadoCard({ cotizacion, puedeEditar }: Props) {
         {inicioTarifa && <p className="text-body">Tarifa válida a partir del <strong>{formatFechaDia(inicioTarifa)}</strong>.</p>}
         {fechaGuardada && (
           <p className="text-body">Fecha estimada de operación: <strong>{formatFechaDia(fechaGuardada)}</strong>
-            {color === "verde" ? " — ya llegó, puedes pasarla a handover." : ""}</p>
+            {color === "verde" && puedePasar ? " — ya llegó, puedes pasarla a handover." : ""}</p>
         )}
-        {puedeEditar && (
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="space-y-1">
-              <Label htmlFor="fecha-estimada-operacion">Fecha estimada de operación</Label>
-              <Input id="fecha-estimada-operacion" type="date" value={fecha} min={inicioTarifa ?? undefined}
-                onChange={(e) => setFecha(e.target.value)} className="w-44" />
-            </div>
-            <Button variant="outline" disabled={!fechaEstimadaValida(fecha, inicioTarifa) || guardar.isPending}
-              onClick={() => guardar.mutate()}>Guardar fecha</Button>
-            <Button disabled={!puedePasar || pasar.isPending} onClick={() => pasar.mutate()}>
-              {puedePasar || !inicioTarifa ? "Pasar a handover" : `Disponible a partir del ${formatFechaDia(inicioTarifa)}`}
-            </Button>
-          </div>
-        )}
+        <p className="text-body-sm">Para crear el embarque, primero hay que pasar la cotización a handover.</p>
+        {puedeEditar && <Editor datos={datos} />}
       </CardContent>
     </Card>
+  );
+}
+
+function Editor({ datos }: { datos: NonNullable<ReturnType<typeof useHandoverProgramado>> }) {
+  const { fecha, setFecha, inicioTarifa, puedePasar, guardar, pasar, conflicto, descartar } = datos;
+  const ocupado = guardar.isPending || pasar.isPending || datos.estado.isFetching;
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      {conflicto && (
+        <div role="alert" className="w-full space-x-2">
+          La fecha guardada cambió. Tu captura sigue visible. Revisa la nueva fecha antes de editar.
+          <Button variant="outline" size="sm" onClick={descartar}>Usar fecha guardada</Button>
+        </div>
+      )}
+      <div className="space-y-1">
+        <Label htmlFor="fecha-estimada-operacion">Fecha estimada de operación</Label>
+        <Input id="fecha-estimada-operacion" type="date" value={fecha} min={inicioTarifa ?? undefined}
+          disabled={ocupado || conflicto} onChange={(e) => setFecha(e.target.value)} className="w-44" />
+      </div>
+      <Button variant="outline" disabled={ocupado || conflicto || !fechaEstimadaValida(fecha, inicioTarifa)}
+        onClick={() => guardar.mutate()}>Guardar fecha</Button>
+      <Button disabled={ocupado || !puedePasar} onClick={() => pasar.mutate()}>
+        {inicioTarifa && !tarifaYaInicia(inicioTarifa, hoyMx()) ? `Disponible a partir del ${formatFechaDia(inicioTarifa)}` : "Pasar a handover"}
+      </Button>
+    </div>
   );
 }

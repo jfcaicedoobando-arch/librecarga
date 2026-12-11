@@ -8,12 +8,14 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { LoadingState } from "@/components/shared/states/LoadingState";
 import { useAgenteContext } from "@/features/portal-agente/hooks";
 import { NuevaTarifaMultimodoDialog } from "@/features/costeo";
+import type { TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import type { TarifaMultimodoForm } from "@/features/costeo/domain/tarifaMultimodo";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   inicial?: Partial<TarifaMultimodoForm>;
+  recargosIniciales?: TarifaRecargoInput[];
   modo: "crear" | "duplicar";
 }
 
@@ -22,7 +24,7 @@ const TITULOS: Record<Props["modo"], string> = {
   duplicar: "Duplicar tarifa aérea o terrestre (nueva versión en borrador)",
 };
 
-export function AgenteTarifaMultimodoForm({ open, onOpenChange, inicial, modo }: Props) {
+export function AgenteTarifaMultimodoForm({ open, onOpenChange, inicial, modo, recargosIniciales }: Props) {
   const contexto = useAgenteContext();
   const ctx = contexto.data;
 
@@ -44,6 +46,7 @@ export function AgenteTarifaMultimodoForm({ open, onOpenChange, inicial, modo }:
       open={open}
       onOpenChange={onOpenChange}
       inicial={inicial}
+      recargosIniciales={recargosIniciales}
       agenteIdFijo={ctx.agenteId}
       agenteNombreFijo={ctx.agenteNombre}
       organizationIdOverride={ctx.organizationId}

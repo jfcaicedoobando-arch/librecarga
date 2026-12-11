@@ -42,3 +42,13 @@ describe("Origen traspaso: tres patas sin pago de factura", () => {
     expect(desconciliar).toHaveBeenCalledTimes(1);
   });
 });
+
+it("F116-001 muestra revisión en un lote conciliado sin confundirlo con un movimiento ignorado", () => {
+  const props = { tienePago: true, onVerPago: vi.fn(), onDesconciliar: vi.fn() };
+  const motivo = "Cobro eliminado (revisar lote: 1 cobro(s) vigente(s))";
+  const { rerender } = render(<EstadoConciliado {...props} tipo="lote_cobro" motivo={motivo} />);
+  expect(screen.getByRole("alert")).toHaveTextContent("el depósito conserva su importe completo");
+  expect(screen.getByRole("button", { name: "Ver detalle del pago" })).toBeEnabled();
+  rerender(<EstadoConciliado {...props} tipo="lote_cobro" motivo="" />);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

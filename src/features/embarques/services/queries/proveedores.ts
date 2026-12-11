@@ -4,20 +4,15 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { fetchCostosConFactura } from "@/features/embarques/services/costosConFactura";
-import { CAP_LISTA } from "@/constants/queryCaps";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 
 export async function fetchProveedoresForSelect(organizationId: string | null) {
-  // 12.34.0: .limit(CAP_LISTA) defensivo (evita cap silencioso de 1000 PostgREST).
-  let query = supabase
-    .from("proveedores")
-    .select("id, nombre")
-    .is("deleted_at", null)
-    .order("nombre")
-    .limit(CAP_LISTA);
-  if (organizationId) query = query.eq("organization_id", organizationId);
-  const { data, error } = await query;
-  if (error) throw error;
-  return data ?? [];
+  return leerTodasLasPaginas("embarques.proveedoresSelector", (desde, hasta) => {
+    let consulta = supabase.from("proveedores").select("id, nombre")
+      .is("deleted_at", null).order("nombre").order("id");
+    if (organizationId) consulta = consulta.eq("organization_id", organizationId);
+    return consulta.range(desde, hasta);
+  });
 }
 
 export interface ProveedorDelEmbarque {
@@ -32,14 +27,14 @@ export interface ProveedorDelEmbarque {
 export async function fetchProveedoresDelEmbarque(
   embarqueId: string,
 ): Promise<ProveedorDelEmbarque[]> {
-  const { data, error } = await supabase
-    .from("conceptos_costo")
-    .select("proveedor_id, proveedor_nombre")
-    .eq("embarque_id", embarqueId)
-    .is("deleted_at", null)
-    .limit(CAP_LISTA);
-  if (error) throw error;
-  return dedupeProveedores(data ?? []);
+  const data = await leerTodasLasPaginas("embarques.proveedoresDelEmbarque", (desde, hasta) =>
+    supabase
+      .from("conceptos_costo")
+      .select("proveedor_id, proveedor_nombre")
+      .eq("embarque_id", embarqueId)
+      .is("deleted_at", null)
+      .order("id").range(desde, hasta));
+  return dedupeProveedores(data);
 }
 
 /** Deduplica por id y ordena por nombre (locale MX). */
@@ -67,15 +62,15 @@ export async function fetchCostosProveedorEmbarque(
   embarqueId: string,
   proveedorId: string,
 ): Promise<Record<string, number>> {
-  const { data, error } = await supabase
-    .from("conceptos_costo")
-    .select("monto, moneda")
-    .eq("embarque_id", embarqueId)
-    .eq("proveedor_id", proveedorId)
-    .is("deleted_at", null)
-    .limit(CAP_LISTA);
-  if (error) throw error;
-  return sumarPorMoneda(data ?? []);
+  const data = await leerTodasLasPaginas("embarques.costosProveedor", (desde, hasta) =>
+    supabase
+      .from("conceptos_costo")
+      .select("monto, moneda")
+      .eq("embarque_id", embarqueId)
+      .eq("proveedor_id", proveedorId)
+      .is("deleted_at", null)
+      .order("id").range(desde, hasta));
+  return sumarPorMoneda(data);
 }
 
 /** Agrupa importes por moneda (helper puro, testeable). */
@@ -110,18 +105,18 @@ export async function fetchConceptosCostoEmbarqueProveedor(
   embarqueId: string,
   proveedorId: string,
 ): Promise<ConceptoCostoEmbarque[]> {
-  const { data, error } = await supabase
-    .from("conceptos_costo")
-    .select("id, concepto, monto, moneda")
-    .eq("embarque_id", embarqueId)
-    .eq("proveedor_id", proveedorId)
-    .eq("estado_liquidacion", "Pendiente")
-    .is("deleted_at", null)
-    .order("concepto")
-    .limit(200);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("embarques.conceptosCostoProveedor", (desde, hasta) =>
+    supabase
+      .from("conceptos_costo")
+      .select("id, concepto, monto, moneda")
+      .eq("embarque_id", embarqueId)
+      .eq("proveedor_id", proveedorId)
+      .eq("estado_liquidacion", "Pendiente")
+      .is("deleted_at", null)
+      .order("concepto")
+      .order("id").range(desde, hasta));
   const conFactura = await fetchCostosConFactura(embarqueId);
-  return (data ?? []).map((r) => ({
+  return data.map((r) => ({
     id: r.id,
     concepto: r.concepto ?? "Concepto sin nombre",
     monto: Number(r.monto ?? 0),

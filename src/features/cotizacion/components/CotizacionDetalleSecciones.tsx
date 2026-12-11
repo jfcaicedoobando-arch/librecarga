@@ -30,6 +30,7 @@ interface AccionesProps {
   cotizacionId: string;
   version?: number;
   tieneEmbarquesVinculados?: boolean;
+  handoverPendiente?: boolean;
   onCambiarEstado: (e: "Enviada" | "Aceptada" | "Rechazada") => void;
   onAbrirConvertir: () => void;
   total: number;
@@ -121,7 +122,7 @@ function estaFrenada(
 function resolverAcciones({ estado, total, rol, creadaPor, usuarioActual, esProspecto,
   requiereAutorizacionCliente = true, tieneEmbarquesVinculados = false,
   puedeAltaCliente = false, tieneOportunidad = false, autorizacionInterna = {}, fiscalPendiente = false,
-  faltaTarifaMaritima = false,
+  faltaTarifaMaritima = false, handoverPendiente,
 }: AccionesProps) {
   const base = accionesCotizacionPermitidas(estado, total, rol, { creadaPor, usuarioActual }, requiereAutorizacionCliente);
   // Fase 3b: un prospecto no sale de borrador; primero se da de alta como cliente.
@@ -136,7 +137,7 @@ function resolverAcciones({ estado, total, rol, creadaPor, usuarioActual, esPros
     puedeAltaCliente,
     tieneOportunidad,
     tieneVenta: Number(total) > 0,
-    puedeCrearEmbarque: acciones.crearEmbarque && !fiscalPendiente,
+    puedeCrearEmbarque: acciones.crearEmbarque && !fiscalPendiente && !handoverPendiente,
     puedeRecotizar: hasRole(APROBAR_TARIFA_COTIZACION, rol),
   });
 

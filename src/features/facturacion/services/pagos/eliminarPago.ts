@@ -37,6 +37,7 @@ export interface EliminarPagoResult {
   /** Movimientos importados del banco que se desvincularon y quedaron pendientes. */
   movimientosDesvinculados: number;
   yaEliminado: boolean;
+  lotePendienteRevision?: boolean;
 }
 
 /**
@@ -71,10 +72,12 @@ export async function eliminarPagoFactura(id: string): Promise<EliminarPagoResul
     movimientos_baja?: number;
     movimientos_desvinculados?: number;
     ya_eliminado?: boolean;
+    lote_pendiente_revision?: boolean;
   };
   return {
     movimientosBaja: res.movimientos_baja ?? 0,
     movimientosDesvinculados: res.movimientos_desvinculados ?? 0,
     yaEliminado: res.ya_eliminado === true,
+    ...(res.lote_pendiente_revision ? { lotePendienteRevision: true } : {}),
   };
 }

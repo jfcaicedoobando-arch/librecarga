@@ -15,7 +15,7 @@ export function fixtureRep(options: Options = {}) {
   };
   const tables: Record<string, Row[]> = {
     pagos_factura: [pago], user_roles: [], organization_members: [{ role: "contador" }],
-    facturas: [{ organization_id: "org-1", deleted_at: null, ...options.factura, id: "factura-1", cliente_id: "cliente-1", total: 1360, subtotal: 1200, iva: 160,
+    facturas: [{ organization_id: "org-1", ambiente: "sandbox", deleted_at: null, ...options.factura, id: "factura-1", cliente_id: "cliente-1", total: 1360, subtotal: 1200, iva: 160,
       moneda: "MXN", tipo_cambio: 1, metodo_pago: "PPD", facturapi_id: "factura-remota-1",
       uuid_fiscal: "11111111-2222-4333-8444-555555555555", rfc_cliente: "XAXX010101000" }],
     clientes: [{ id: "cliente-1", nombre: "LOGÍSTICA MONTERREY SA DE CV", rfc: "XAXX010101000", codigo_postal: "64000", regimen_fiscal: "601" }],

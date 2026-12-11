@@ -12775,6 +12775,16 @@ export type Database = {
           url: string
         }[]
       }
+      busqueda_global_en_org: {
+        Args: { limite: number; p_org: string; termino: string }
+        Returns: {
+          id: string
+          label: string
+          sublabel: string
+          tipo: string
+          url: string
+        }[]
+      }
       buzon_localizar_duplicado: {
         Args: {
           p_columna?: string
@@ -12922,6 +12932,14 @@ export type Database = {
       cartera_pendiente_total: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      catalogo_activar_en_org: {
+        Args: { p_activo: boolean; p_catalogo: string; p_item: string; p_org: string }
+        Returns: undefined
+      }
+      catalogo_desactivados_en_org: {
+        Args: { p_catalogo: string; p_org: string }
+        Returns: string[]
       }
       cerrar_cancelacion_factura_facturapi: {
         Args: {
@@ -13296,12 +13314,23 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      cotizacion_estado_handover_programado: {
+        Args: { p_cotizacion_id: string }
+        Returns: {
+          inicio: string
+          pendiente: boolean
+        }[]
+      }
       cotizacion_pasar_a_handover: {
         Args: { p_cotizacion_id: string }
         Returns: undefined
       }
       cotizacion_programar_handover: {
         Args: { p_cotizacion_id: string; p_fecha: string }
+        Returns: undefined
+      }
+      cotizacion_programar_handover_revisado: {
+        Args: { p_cotizacion_id: string; p_fecha: string; p_fecha_esperada?: string }
         Returns: undefined
       }
       cotizacion_tiene_costos: {
@@ -13683,6 +13712,19 @@ export type Database = {
           devengado_mxn: number
           liquidado_pendiente_mxn: number
           pagado_mxn: number
+        }[]
+      }
+      crm_brokers_liquidaciones_revision: {
+        Args: { p_org: string }
+        Returns: {
+          broker: string
+          broker_id: string
+          estado: string
+          id: string
+          periodo: string
+          recuperar_mxn: number
+          revision: boolean
+          total_mxn: number
         }[]
       }
       crm_brokers_recalcular_comisiones: {
@@ -15056,6 +15098,15 @@ export type Database = {
       portal_responder_proforma: {
         Args: { p_motivo?: string; p_proforma_id: string; p_respuesta: string }
         Returns: Json
+      }
+      portal_saldos_facturas_pagadas: {
+        Args: { p_factura_ids: string[] }
+        Returns: {
+          factura_id: string
+          notas_credito: number
+          pagado: number
+          saldo: number
+        }[]
       }
       portal_solicitar_cotizacion: {
         Args: {

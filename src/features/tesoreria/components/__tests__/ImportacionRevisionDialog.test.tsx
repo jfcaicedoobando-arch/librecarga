@@ -9,6 +9,23 @@ const revision: ImportacionPendiente = { archivo: "movimientos.csv", cuenta: { i
     hash_dedupe: "cobro-p1", pago_factura_id: "p1", fecha: fila.fecha, cargo: 0, abono: 25,
     pago_proveedor_id: null, estado_conciliacion: "Conciliado", referencia: null }]) };
 describe("Revisión de archivo bancario", () => {
+  it("FIN116-004 no confirma una diferencia contra un cobro existente", () => {
+    const confirmar = vi.fn();
+    const movimientos = [{ ...fila, abono: 25.004 }];
+    const espejo = revision.resumen.filas[0].espejo!;
+    const resumen = clasificarRevisionImportacion(movimientos, new Set(), [espejo]);
+    render(<ImportacionRevisionDialog
+      revision={{ ...revision, movimientos, resumen }}
+      confirmando={false} onConfirm={confirmar} onCancel={vi.fn()}
+    />);
+    expect(screen.getByRole("alert")).toHaveTextContent("difiere de un movimiento existente");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Revisé los decimales/ }));
+    const boton = screen.getByRole("button", { name: "Confirmar importación" });
+    expect(boton).toBeDisabled();
+    fireEvent.click(boton);
+    expect(confirmar).not.toHaveBeenCalled();
+  });
+
   it("muestra archivo, destino, fechas, montos y exige reconocer el vínculo", () => {
     const confirmar = vi.fn();
     render(<ImportacionRevisionDialog revision={revision} confirmando={false} onConfirm={confirmar} onCancel={vi.fn()} />);

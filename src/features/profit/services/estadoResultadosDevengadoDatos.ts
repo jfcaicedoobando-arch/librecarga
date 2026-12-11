@@ -97,7 +97,7 @@ export function construirEstadoDevengado(datos: DatosDevengados) {
   ingresosDeNotas(ncs, ventas, tc, embarquesNc);
   const costos: CostosBucket = { embarques: [], costos: [], gastosOperativos: [] };
   costosDeProveedorFacturas(pfacts, embPorId, costos, tc);
-  costosDeNotasProveedor(pncs, embPorId, embPorFacturaProv, costos, tc);
+  costosDeNotasProveedor(pncs, embPorId, { embarquesPorFactura: embPorFacturaProv, facturasDelMes: pfacts }, costos, tc);
   const resultado = buildEstadoResultados(
     [...ventas.embarques, ...costos.embarques], ventas.ventas, costos.costos, costos.gastosOperativos,
   );

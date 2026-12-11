@@ -1,7 +1,7 @@
 /** Servicio de brokers: listado (RLS) y alta por invitación (edge). */
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
-import { CAP_LISTA } from "@/constants/queryCaps";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { errorDeEdgeFunction } from "../usuario/mutaciones.errores";
 
 export interface BrokerFila {
@@ -23,14 +23,11 @@ export interface AltaBrokerInput {
 }
 
 export async function listarBrokers(organizationId: string): Promise<BrokerFila[]> {
-  const { data, error } = await supabase
+  return leerTodasLasPaginas("admin.brokers", (desde, hasta) => supabase
     .from("crm_brokers")
     .select("id, nombre, email, comision_pct, comision_kam_pct, activo, user_id, created_at")
     .eq("organization_id", organizationId)
-    .order("nombre")
-    .limit(CAP_LISTA);
-  if (error) throw error;
-  return (data ?? []) as BrokerFila[];
+    .order("nombre").order("id").range(desde, hasta), { lote: 500 });
 }
 
 export async function crearBroker(input: AltaBrokerInput): Promise<void> {
@@ -43,7 +40,10 @@ export async function crearBroker(input: AltaBrokerInput): Promise<void> {
 export interface ResumenComisionBroker {
   broker_id: string; broker: string; devengado_mxn: number; liquidado_pendiente_mxn: number; pagado_mxn: number;
 }
-export interface LiquidacionBroker { id: string; broker_id: string; periodo: string; total_mxn: number; estado: string }
+export interface LiquidacionBroker {
+  id: string; broker_id: string; broker: string; periodo: string; total_mxn: number; estado: string;
+  revision: boolean; recuperar_mxn: number;
+}
 
 export async function setPorcentajesBroker(id: string, brokerPct: number, kamPct: number | null): Promise<void> {
   const { error } = await supabase.rpc("crm_broker_set_porcentajes", {
@@ -60,21 +60,14 @@ export async function recalcularComisionesBroker(): Promise<number> {
 }
 
 export async function resumenComisionesBroker(): Promise<ResumenComisionBroker[]> {
-  const { data, error } = await supabase.rpc("crm_brokers_comisiones_resumen");
-  if (error) throw error;
-  return data ?? [];
+  return leerTodasLasPaginas("admin.comisionesBroker", (desde, hasta) => supabase
+    .rpc("crm_brokers_comisiones_resumen").order("broker").order("broker_id").range(desde, hasta), { lote: 500 });
 }
 
 export async function liquidacionesPendientesBroker(organizationId: string): Promise<LiquidacionBroker[]> {
-  const { data, error } = await supabase
-    .from("liquidaciones_broker")
-    .select("id, broker_id, periodo, total_mxn, estado")
-    .eq("organization_id", organizationId)
-    .eq("estado", "Pendiente")
-    .order("created_at")
-    .limit(200);
-  if (error) throw error;
-  return (data ?? []) as LiquidacionBroker[];
+  return leerTodasLasPaginas("admin.liquidacionesBroker", (desde, hasta) => supabase
+    .rpc("crm_brokers_liquidaciones_revision", { p_org: organizationId })
+    .order("periodo").order("id").range(desde, hasta), { lote: 200 });
 }
 
 export async function liquidarBroker(brokerId: string, periodo: string): Promise<void> {

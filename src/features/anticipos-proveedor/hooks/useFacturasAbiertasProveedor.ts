@@ -13,7 +13,7 @@ export function useFacturasAbiertasProveedor(proveedorId: string | null) {
     queryKey: cxpKeys.facturasAbiertasProveedor(proveedorId),
     queryFn: () => fetchFacturasCxP({ proveedor_id: proveedorId ?? undefined }),
     enabled: Boolean(proveedorId),
-    select: (rows) => rows.filter((f) => OPEN_ESTATUS.has(f.estatus) && f.saldo > 0.01),
+    select: (rows) => rows.filter((f) => OPEN_ESTATUS.has(f.estatus) && f.saldo > 0),
     staleTime: 15_000,
   });
 }

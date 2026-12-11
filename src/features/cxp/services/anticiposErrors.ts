@@ -18,6 +18,10 @@ interface RuleMatch {
 }
 
 const ERROR_RULES: readonly RuleMatch[] = [
+  { code: "LC_ANTICIPO_CUENTA_INACTIVA", message: "La cuenta bancaria está inactiva. Selecciona otra.", matches: (r) => r.includes("lc_anticipo_cuenta_inactiva") },
+  { code: "LC_ANTICIPO_REVERTIDO", message: "La operación se revirtió. Revisa el historial antes de continuar.", matches: (r) => r.includes("lc_anticipo_revertido") },
+  { code: "LC_ANTICIPO_INTENTO_DISTINTO", message: "La captura difiere de la original. Revisa el historial.", matches: (r) => r.includes("lc_anticipo_intento_distinto") },
+  { code: "LC_ANTICIPO_YA_DEVUELTO", message: "El proveedor ya devolvió el anticipo. Revisa los movimientos.", matches: (r) => r.includes("lc_anticipo_ya_devuelto") },
   { code: "LC_ANTICIPO_SIN_ROL", message: "Sólo administradores, contabilidad o tesorería pueden gestionar anticipos.", matches: (r) => r.includes("lc_anticipo_sin_rol") },
   { code: "LC_ANTICIPO_MONTO_INVALIDO", message: "El monto del anticipo debe ser mayor a cero.", matches: (r) => r.includes("lc_anticipo_monto_invalido") },
   { code: "LC_ANTICIPO_NO_EXISTE", message: "El anticipo no existe o fue eliminado.", matches: (r) => r.includes("lc_anticipo_no_existe") },

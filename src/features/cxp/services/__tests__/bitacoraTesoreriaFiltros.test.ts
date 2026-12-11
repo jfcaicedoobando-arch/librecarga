@@ -13,6 +13,16 @@ const entradas = [
 ];
 
 describe("bitacoraTesoreriaFiltros", () => {
+  it("FIN116-007 compara los días del calendario mexicano a ambos lados de medianoche", () => {
+    const eventos = ["2026-12-10T05:59:59Z", "2026-12-10T06:00:00Z"].map((created_at) => ({
+      accion: "pagar", created_at, usuario_email: "operador@example.invalid",
+    }));
+    const dia = (fecha: string) => filtrarOrdenarBitacoraTesoreria(eventos, {
+      ...FILTROS_BITACORA_TESORERIA_INICIALES, desde: fecha, hasta: fecha,
+    });
+    expect(dia("2026-12-09")).toEqual([eventos[0]]);
+    expect(dia("2026-12-10")).toEqual([eventos[1]]);
+  });
   it("ordena por fecha descendente por omisión", () => {
     const r = filtrarOrdenarBitacoraTesoreria(entradas, FILTROS_BITACORA_TESORERIA_INICIALES);
     expect(r.map((e) => e.created_at)).toEqual([

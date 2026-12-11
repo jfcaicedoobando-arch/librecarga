@@ -4,7 +4,11 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import type { NotaCreditoContext, ConceptoNC, ReferenciasEmbarque } from "./helpers.ts";
-import { MENSAJE_PERFIL_CFDI_ORIGEN, perfilCfdiOrigen, type PerfilCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
+import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";
+import {
+  ambienteCfdiOrigen, MENSAJE_AMBIENTE_CFDI_ORIGEN,
+  MENSAJE_PERFIL_CFDI_ORIGEN, perfilCfdiOrigen, type PerfilCfdiOrigen,
+} from "../_shared/perfilCfdiOrigen.ts";
 
 export type SupabaseLike = SupabaseClient;
 
@@ -202,7 +206,7 @@ export async function claimNotaCredito(supabase: SupabaseLike, notaCreditoId: st
 
 export type PreloadResult =
   | { ok: true; nc: NcRow; factura: FacturaRow; cliente: ClienteRow; email: string | null; referencias: ReferenciasEmbarque;
-    origen: PerfilCfdiOrigen | null }
+    origen: PerfilCfdiOrigen | null; ambiente: FacturapiAmbiente }
   | { ok: false; status: number; body: unknown };
 
 export async function preloadNcContext(
@@ -219,12 +223,14 @@ export async function preloadNcContext(
   const factura = await loadFactura(supabase, nc.factura_id, nc.organization_id);
   if (!factura) return { ok: false, status: 404, body: { error: "factura_not_found" } };
   if (!factura.uuid_fiscal) return { ok: false, status: 409, body: { error: "factura_sin_uuid", message: "La factura original no tiene UUID fiscal. Timbra la factura primero." } };
+  const ambiente = ambienteCfdiOrigen(factura, nc.organization_id);
+  if (!ambiente) return { ok: false, status: 409, body: { error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN } };
   const origen = perfilCfdiOrigen(factura, nc.organization_id);
   if (origen === "incompleto") return { ok: false, status: 409, body: { error: "perfil_cfdi_origen", message: MENSAJE_PERFIL_CFDI_ORIGEN } };
   const cliente = origen?.receptor ?? await loadCliente(supabase, factura.cliente_id);
   if (!cliente) return { ok: false, status: 404, body: { error: "cliente_not_found" } };
   const email = await loadEmailPrincipal(supabase, factura.cliente_id);
   const referencias = await loadReferenciasEmbarque(supabase, factura);
-  return { ok: true, nc, factura, cliente, email, referencias, origen };
+  return { ok: true, nc, factura, cliente, email, referencias, origen, ambiente };
 }
 

@@ -81,6 +81,9 @@ export async function importarMovimientos(
   revision?: FilaRevisionImportacion[],
 ): Promise<ImportarResultado> {
   if (movimientos.length === 0) return { total: 0, nuevos: 0, duplicados: 0 };
+  if (revision?.some((fila) => fila.estado === "Importe distinto")) {
+    throw new Error("El importe del archivo difiere de un movimiento existente. Resuelve la diferencia antes de importar.");
+  }
   const payload: TablesInsert<"bbva_movimientos">[] = movimientos.map((m) => ({
     cuenta_bancaria_id: cuentaBancariaId,
     fecha: m.fecha,

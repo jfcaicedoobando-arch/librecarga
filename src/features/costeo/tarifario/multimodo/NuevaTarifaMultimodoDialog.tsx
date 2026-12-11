@@ -38,6 +38,7 @@ const CAMPOS_REINICIADOS = [
 interface Props {
   open: boolean; onOpenChange: (o: boolean) => void;
   /** Valores iniciales (p. ej. respuesta aérea de una solicitud de Pricing). */
+  recargosIniciales?: TarifaRecargoInput[];
   inicial?: Partial<TarifaMultimodoForm>; onSaved?: () => void;
   organizationIdOverride?: string; agenteIdFijo?: string; agenteNombreFijo?: string; tituloOverride?: string;
 }
@@ -76,14 +77,14 @@ function AgenteMultimodoField({
 }
 
 export function NuevaTarifaMultimodoDialog({
-  open, onOpenChange, inicial, onSaved, organizationIdOverride, agenteIdFijo, agenteNombreFijo, tituloOverride,
+  open, onOpenChange, inicial, recargosIniciales, onSaved, organizationIdOverride, agenteIdFijo, agenteNombreFijo, tituloOverride,
 }: Props) {
   const base = useMemo<TarifaMultimodoForm>(
     () => ({ ...VACIO, ...inicial, ...(agenteIdFijo ? { agente_id: agenteIdFijo } : {}) }),
     [inicial, agenteIdFijo],
   );
   const [f, setF] = useState<TarifaMultimodoForm>(base);
-  const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
+  const [recargos, setRecargos] = useState<TarifaRecargoInput[]>(recargosIniciales ?? []);
   const [modoPendiente, setModoPendiente] = useState<TarifaMultimodoForm["modo"] | null>(null);
   const wasOpenRef = useRef(open);
   useEffect(() => {
@@ -91,10 +92,10 @@ export function NuevaTarifaMultimodoDialog({
     wasOpenRef.current = open;
     if (justOpened || !open) {
       setF(base);
-      setRecargos([]);
+      setRecargos(recargosIniciales ?? []);
       setModoPendiente(null);
     }
-  }, [open, base]);
+  }, [open, base, recargosIniciales]);
   const set = (p: Partial<TarifaMultimodoForm>) => setF((prev) => ({ ...prev, ...p }));
   const { organizationId: orgCtx } = useOrganization();
   const organizationId = organizationIdOverride ?? orgCtx;
@@ -130,7 +131,7 @@ export function NuevaTarifaMultimodoDialog({
   return (
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Plane} size="lg"
       title={tituloOverride ?? "Nueva tarifa aérea o terrestre"} description="Elige la moneda de la tarifa base. Los recargos locales se capturan en MXN y los internacionales en USD."
-      isDirty={f !== base || recargos.length > 0} busy={m.isPending} formId="tarifa-multimodo"
+      isDirty={f !== base || (recargosIniciales ? recargos !== recargosIniciales : recargos.length > 0)} busy={m.isPending} formId="tarifa-multimodo"
       onSubmit={(e) => { e.preventDefault(); if (!m.isPending && faltan.length === 0) m.mutate(); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={m.isPending} />

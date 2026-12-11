@@ -4,12 +4,39 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 
 export type { EntradaBitacora, FiltrosBitacora, CursorBitacora } from "@/types/bitacora";
 import type { CursorBitacora, EntradaBitacora, FiltrosBitacora } from "@/types/bitacora";
 
 const BITACORA_COLUMNS =
   "id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles, created_at" as const;
+
+async function leerHistorialPagoProveedor(facturaId: string, organizationId: string) {
+  const base = () => supabase.from("bitacora_actividad").select(BITACORA_COLUMNS)
+    .eq("organization_id", organizationId)
+    .order("created_at", { ascending: false }).order("id", { ascending: false });
+  const [manuales, programados] = await Promise.all([
+    leerTodasLasPaginas("bitacora.pagosProveedor", (inicio, fin) => base()
+      .eq("modulo", "cxp").eq("entidad_id", facturaId)
+      .in("accion", ["pagar", "editar_pago", "eliminar_pago"]).range(inicio, fin), { lote: 50 }),
+    leerTodasLasPaginas("bitacora.pagosProgramados", (inicio, fin) => base()
+      .eq("modulo", "tesoreria").eq("detalles->>factura_id", facturaId)
+      .eq("accion", "Ejecutó pago programado").range(inicio, fin), { lote: 50 }),
+  ]);
+  const pagosVistos = new Set<string>();
+  const unicos = programados.reverse().filter(({ entidad_id }) => {
+    if (!entidad_id) return true;
+    if (pagosVistos.has(entidad_id)) return false;
+    pagosVistos.add(entidad_id);
+    return true;
+  });
+  const datos = [
+    ...manuales,
+    ...unicos.map((fila) => ({ ...fila, accion: "pagar" })),
+  ] as EntradaBitacora[];
+  return { datos, total: datos.length, cursorSiguiente: null };
+}
 
 /** Aplica los filtros opcionales de la bitácora (extraído por complejidad). */
 function aplicarFiltrosBitacora<Q extends {
@@ -39,6 +66,10 @@ export async function fetchBitacora(filtros: FiltrosBitacora = {}): Promise<{
   /** QA B-27: cursor de la última fila; sirve para pedir la página siguiente. */
   cursorSiguiente: CursorBitacora | null;
 }> {
+  if (filtros.historialPagoProveedor) {
+    if (!filtros.entidadId || !filtros.organizationId) throw new Error("Falta la factura o la empresa activa.");
+    return leerHistorialPagoProveedor(filtros.entidadId, filtros.organizationId);
+  }
   const {
     limite = 50,
     pagina = 0,

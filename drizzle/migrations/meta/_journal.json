@@ -1072,6 +1072,13 @@
       "when": 1796933277226,
       "tag": "0152_comprobacion_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796933277227,
+      "tag": "0153_correcciones_auditoria_116",
+      "breakpoints": true
     }
   ]
 }

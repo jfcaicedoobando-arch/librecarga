@@ -19,17 +19,24 @@ import { EstadoConsultaCandidatos, type EstadoConsultaCandidatosProps } from "./
 export function EstadoConciliado({
   tienePago,
   tipo,
+  motivo,
   onVerPago,
   onDesconciliar,
 }: {
   tienePago: boolean;
   tipo?: TipoPagoDetalle;
+  motivo?: string | null;
   onVerPago: () => void;
   onDesconciliar: () => void;
 }) {
   return (
     <>
       <StatusBadge domain="conciliacion" status="Conciliado" />
+      {tipo === "lote_cobro" && motivo?.includes("revisar lote:") && (
+        <p role="alert" className="text-body-sm font-medium">
+          Revisa este lote. Se anuló una aplicación y el depósito conserva su importe completo.
+        </p>
+      )}
       {tienePago ? (
         <Button variant="outline" size="sm" onClick={onVerPago} className="w-full">
           <Eye className="h-4 w-4 mr-2" />
@@ -149,7 +156,7 @@ interface EstadoPanelProps extends ListaCandidatosProps {
 
 export function EstadoPanelConciliacion({ movimiento, refPago, onVerPago, onDesconciliar, ...candidatos }: EstadoPanelProps) {
   if (movimiento.estado_conciliacion === "Conciliado") return <EstadoConciliado
-    tienePago={!!refPago} tipo={refPago?.tipo} onVerPago={onVerPago} onDesconciliar={onDesconciliar} />;
+    motivo={movimiento.motivo_ignorar} tienePago={!!refPago} tipo={refPago?.tipo} onVerPago={onVerPago} onDesconciliar={onDesconciliar} />;
   if (movimiento.estado_conciliacion === "Ignorado") return <EstadoIgnorado motivo={movimiento.motivo_ignorar} onReactivar={onDesconciliar} />;
   return <ListaCandidatos {...candidatos} />;
 }

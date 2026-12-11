@@ -18,7 +18,11 @@ import { construirPagoContext, validarPagoContext } from "./etapaContexto.ts";
 import { emitirRepYPersistir } from "./etapaEmision.ts";
 import { verificarResumenProveedor } from "./resumenProveedor.ts";
 import type { JsonFn, UsuarioRep } from "./etapaResultado.ts";
-import { MENSAJE_PERFIL_CFDI_ORIGEN, perfilCfdiOrigen, type PerfilCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
+import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";
+import {
+  ambienteCfdiOrigen, MENSAJE_AMBIENTE_CFDI_ORIGEN,
+  MENSAJE_PERFIL_CFDI_ORIGEN, perfilCfdiOrigen, type PerfilCfdiOrigen,
+} from "../_shared/perfilCfdiOrigen.ts";
 import { emitirRepIsr } from "./emitirIsr.ts";
 
 /** Datos del SDK resueltos por organización (multi-tenant). */
@@ -39,6 +43,7 @@ export interface ArgsCasoUsoRep {
   resolverFacturapi: (
     organizationId: string,
     origen: PerfilCfdiOrigen | null,
+    ambiente: FacturapiAmbiente,
   ) => Promise<{ ok: true; data: FacturapiResuelto } | { ok: false; response: Response }>;
 }
 
@@ -54,11 +59,14 @@ export async function emitirRepCasoUso(args: ArgsCasoUsoRep): Promise<Response> 
   const etapaFactura = await cargarFacturaPpd(supabase, pago.factura_id, pago.organization_id, json);
   if (!etapaFactura.ok) return etapaFactura.response;
   const factura = etapaFactura.valor;
+  const ambiente = ambienteCfdiOrigen(factura, pago.organization_id);
+  if (!ambiente) return json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);
   const origen = perfilCfdiOrigen(factura, pago.organization_id);
   if (origen === "incompleto") return json({ error: "perfil_cfdi_origen", message: MENSAJE_PERFIL_CFDI_ORIGEN }, 409);
 
-  const sdk = await args.resolverFacturapi(pago.organization_id, origen);
+  const sdk = await args.resolverFacturapi(pago.organization_id, origen, ambiente);
   if (!sdk.ok) return sdk.response;
+  if (sdk.data.ambiente !== ambiente) return json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);
   const facturapi = sdk.data.client;
 
   // 3) Tratamiento fiscal autoritativo y datos del pago.

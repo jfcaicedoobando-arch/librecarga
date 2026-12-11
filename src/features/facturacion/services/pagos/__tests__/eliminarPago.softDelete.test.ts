@@ -37,6 +37,11 @@ beforeEach(() => {
 });
 
 describe("eliminarPagoFactura: precheck operativo subordinado a la RPC", () => {
+  it("F116-001 propaga la revisión cuando quedan aplicaciones vigentes del mismo depósito", async () => {
+    mock.rpc.mockResolvedValue({ data: { lote_pendiente_revision: true }, error: null });
+    await expect(eliminarPagoFactura("p-1")).resolves.toMatchObject({ lotePendienteRevision: true });
+  });
+
   it("delega un tombstone con UUID REP retenido y conserva la respuesta idempotente", async () => {
     Object.assign(mock.state.row!, { uuid_rep: "rep-historico", deleted_at: "2026-10-13T00:00:00Z" });
     await expect(eliminarPagoFactura("p-1")).resolves.toEqual(ZERO_RESULT);

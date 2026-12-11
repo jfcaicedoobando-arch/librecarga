@@ -12,7 +12,7 @@ export async function prepararDocumentoCotizacion(cotizacion: CotizacionRow, tas
     cargarEmisorDocumento(cotizacion.organization_id),
     fetchTiposContenedor(true).catch(() => []),
     cotizacion.modo === "Aéreo" ? fetchEscalasTarifa(cotizacion.tarifa_id).catch(() => undefined) : undefined,
-    cotizacion.modo === "Marítimo" ? fetchInicioTarifa(cotizacion.tarifa_id).catch(() => null) : null,
+    cotizacion.tarifa_id ? fetchInicioTarifa(cotizacion.tarifa_id) : null,
   ]);
   const inicioTarifa = tarifaYaInicia(inicio, hoyMx()) ? null : inicio;
   return {

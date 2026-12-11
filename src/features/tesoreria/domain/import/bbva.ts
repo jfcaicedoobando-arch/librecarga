@@ -112,6 +112,13 @@ async function filasAMovimientos(rows: string[][], csv = false): Promise<Resulta
     throw new Error("No se encontraron encabezados FECHA / DESCRIPCION / CARGO en el archivo BBVA.");
   }
   const headers = rows[headerIdx].map((c) => String(c ?? ""));
+  const normalizados = headers.map(norm);
+  for (const [nombre, alias] of [["cargo", HEADERS_CARGO], ["abono", HEADERS_ABONO], ["saldo", HEADERS_SALDO]] as const) {
+    const columnas = normalizados.filter((columna) => alias.includes(columna));
+    if (columnas.length > 1) {
+      throw new Error(`El archivo contiene varias columnas de ${nombre} (${columnas.join(", ")}). Deja sólo una y vuelve a importar.`);
+    }
+  }
   const idx: ColIdx = {
     fecha: findColIdx(headers, HEADERS_FECHA),
     conc: findColIdx(headers, HEADERS_CONCEPTO),

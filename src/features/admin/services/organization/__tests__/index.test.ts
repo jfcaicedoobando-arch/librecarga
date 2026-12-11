@@ -18,13 +18,14 @@ const validRow = {
 describe('organization/index', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('listActiveOrganizations filtra por activos y ordena por nombre con cap=500', async () => {
+  it('listActiveOrganizations filtra por activos y ordena por nombre con lotes de 500', async () => {
     mockSupabase.current = createSupabaseChainMock([validRow]);
     const result = await listActiveOrganizations();
     expect(mockSupabase.current.from).toHaveBeenCalledWith('organizations');
     expect(mockSupabase.current.eq).toHaveBeenCalledWith('activo', true);
     expect(mockSupabase.current.order).toHaveBeenCalledWith('nombre');
-    expect(mockSupabase.current.limit).toHaveBeenCalledWith(500);
+    expect(mockSupabase.current.order).toHaveBeenCalledWith('id');
+    expect(mockSupabase.current.range).toHaveBeenCalledWith(0, 499);
     expect(result).toHaveLength(1);
   });
 

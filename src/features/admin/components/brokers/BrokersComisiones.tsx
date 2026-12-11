@@ -1,5 +1,7 @@
 /** Comisiones de brokers: devengado por broker, liquidación mensual y pago. */
 import { useState } from "react";
+import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
+import SearchInput from "@/components/shared/SearchInput";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
@@ -7,7 +9,7 @@ import { moneyColumn } from "@/components/shared/dataTable/columnBuilders";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { hoyMx, ymMx } from "@/lib/date/mx";
-import type { ResumenComisionBroker } from "@/features/admin/services/brokers";
+import type { LiquidacionBroker, ResumenComisionBroker } from "@/features/admin/services/brokers";
 import {
   useLiquidacionesBroker, useLiquidarBroker, usePagarLiquidacionBroker, useRecalcularComisionesBroker, useResumenComisionesBroker,
 } from "@/features/admin/hooks/useBrokerComisiones";
@@ -19,10 +21,24 @@ export function BrokersComisiones() {
   const [pagar, setPagar] = useState<string | null>(null);
   const resumen = useResumenComisionesBroker();
   const liqs = useLiquidacionesBroker();
+  const [busqueda, setBusqueda] = useState("");
+  const filtro = busqueda.trim().toLocaleLowerCase("es");
+  const coincide = (fila: { broker: string }) => fila.broker.toLocaleLowerCase("es").includes(filtro);
+  const cartera = useLocalPagination((resumen.data ?? []).filter(coincide), 50);
+  const documentos = useLocalPagination((liqs.data ?? []).filter(coincide), 50);
   const liquidar = useLiquidarBroker();
   const pago = usePagarLiquidacionBroker();
   const recalcular = useRecalcularComisionesBroker();
-  const nombre = (id: string) => resumen.data?.find((r) => r.broker_id === id)?.broker ?? "";
+  const liquidaciones = defineColumns<LiquidacionBroker>([
+    { id: "broker", accessorKey: "broker", header: "Broker" },
+    { id: "periodo", accessorKey: "periodo", header: "Mes" },
+    moneyColumn({ id: "total", header: "Liquidación", accessor: (r) => Number(r.total_mxn) }),
+    { id: "estado", header: "Estado", cell: ({ row: { original: l } }) => {
+      if (l.estado === "Pagado") return "Pagada · Por recuperar " + mxn(l.recuperar_mxn);
+      if (l.revision) return "Revisar partidas antes de pagar";
+      return <Button size="sm" onClick={() => setPagar(l.id)}>Marcar pagada</Button>;
+    } },
+  ]);
   const columns = defineColumns<ResumenComisionBroker>([
     { id: "broker", accessorKey: "broker", header: "Broker" },
     moneyColumn({ id: "devengado", header: "Devengado", accessor: (r) => Number(r.devengado_mxn) }),
@@ -49,15 +65,19 @@ export function BrokersComisiones() {
         </label>
         </div>
       </div>
-      <DataTable columns={columns} data={resumen.data ?? []} rowKey={(r) => r.broker_id}
+      <SearchInput value={busqueda} placeholder="Buscar por broker…" aria-label="Buscar por broker"
+        onChange={(texto) => {
+          setBusqueda(texto);
+          cartera.pagination.onPageChange(1);
+          documentos.pagination.onPageChange(1);
+        }} />
+      <DataTable columns={columns} data={cartera.pageRows} pagination={cartera.pagination} rowKey={(r) => r.broker_id}
         isLoading={resumen.isLoading} isError={resumen.isError} onRetry={resumen.refetch}
-        emptyMessage="Aún no hay comisiones de brokers." />
-      {(liqs.data ?? []).map((l) => (
-        <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-body-sm">
-          <span>{nombre(l.broker_id)} · {l.periodo} · {mxn(l.total_mxn)}</span>
-          <Button size="sm" onClick={() => setPagar(l.id)}>Marcar pagada</Button>
-        </div>
-      ))}
+        emptyMessage={filtro ? "Ningún broker coincide con la búsqueda." : "Aún no hay comisiones de brokers."} />
+      <h4 className="text-h4">Liquidaciones pendientes y recuperaciones ({documentos.pagination.total})</h4>
+      <DataTable columns={liquidaciones} data={documentos.pageRows} pagination={documentos.pagination} rowKey={(r) => r.id}
+        isLoading={liqs.isLoading} isError={liqs.isError} onRetry={liqs.refetch}
+        emptyMessage="Sin liquidaciones pendientes ni recuperaciones." />
       <ReasonDialog open={!!pagar} onOpenChange={(o) => { if (!o) setPagar(null); }}
         title="Registrar pago de liquidación" description="Se registra con fecha de hoy."
         label="Referencia del pago" placeholder="SPEI / transferencia" confirmLabel="Marcar pagada" minLength={3}

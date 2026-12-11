@@ -11,6 +11,13 @@ const egreso = { ...fila(), cargo: 20, abono: 0 };
 const pago = espejo({ fecha: egreso.fecha, cargo: 20, abono: 0, hash_dedupe: "pago-cxp", pago_factura_id: null,
   pago_proveedor_id: "cxp", referencia: egreso.referencia });
 describe("Revisión sin mutaciones del estado de cuenta", () => {
+  it.each([[25, "Vinculable"], [25.004, "Importe distinto"], [25.006, "Nueva"]] as const)(
+    "FIN116-004 conserva la precisión de un abono de %s",
+    (abono, estado) => {
+      const revision = clasificarRevisionImportacion([{ ...fila(), abono }], new Set(), [espejo()]);
+      expect(revision.filas[0]).toMatchObject({ estado, movimiento: { abono } });
+    },
+  );
   it("distingue nueva, duplicada y vinculable sin duplicar importes", () => {
     const r = clasificarRevisionImportacion([fila("duplicada"), fila("vinculable"), { ...fila("nueva"), abono: 10 }], new Set(["duplicada"]), [espejo()]);
     expect(r.filas.map((f) => f.estado)).toEqual(["Duplicada", "Vinculable", "Nueva"]);

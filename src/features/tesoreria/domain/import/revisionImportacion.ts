@@ -16,7 +16,7 @@ export interface EspejoImportacion {
 }
 export interface FilaRevisionImportacion {
   movimiento: MovimientoParseado;
-  estado: "Nueva" | "Duplicada" | "Vinculable" | "Ambigua";
+  estado: "Nueva" | "Duplicada" | "Vinculable" | "Ambigua" | "Importe distinto";
   espejo: EspejoImportacion | null;
   coincidencias: number;
 }
@@ -54,6 +54,9 @@ export function clasificarRevisionImportacion(
           && e.fecha === movimiento.fecha && movimiento.referencia.trim() !== "" && e.referencia === movimiento.referencia
         : e.pago_factura_id && e.hash_dedupe.startsWith("cobro-")
           && Math.abs(diffDiasCalendario(e.fecha, movimiento.fecha)) <= 3));
+    if (matches.some((e) => e.cargo !== movimiento.cargo || e.abono !== movimiento.abono)) {
+      return { movimiento, estado: "Importe distinto", espejo: null, coincidencias: matches.length };
+    }
     if (matches.length === 1) {
       consumidos.add(matches[0].id);
       const espejo = matches[0];

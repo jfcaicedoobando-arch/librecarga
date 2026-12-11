@@ -3,8 +3,8 @@
  * Extraído de `index.ts` para mantener ambos archivos bajo 200 líneas.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrap } from "@/lib/supabase/response";
-import { CAP_LISTA } from "@/constants/queryCaps";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import type { TramoPeso } from "@/features/costeo/domain/tarifaPorPeso";
 
 export interface AgenteTarifaRow {
   id: string;
@@ -15,6 +15,7 @@ export interface AgenteTarifaRow {
   moneda: string;
   flete_base: number;
   minimo?: number | null;
+  tramos?: TramoPeso[];
   vigente_desde: string;
   vigente_hasta: string;
   estado: string;
@@ -57,6 +58,7 @@ type RawTarifaAgente = {
   aeropuerto_origen?: string | null; aeropuerto_destino?: string | null; aerolinea?: string | null; escalas?: string[] | null;
   origen_cp?: string | null; destino_cp?: string | null; origen_ciudad?: string | null; destino_ciudad?: string | null;
   submodalidad?: string | null; tipo_unidad?: string | null;
+  costeo_tarifa_tramos?: TramoPeso[] | null;
   costeo_agentes?: { nombre?: string } | null;
   navieras?: { name?: string } | null;
   tipos_contenedor?: { name?: string } | null;
@@ -104,7 +106,7 @@ function camposMultimodoTarifa(r: RawTarifaAgente) {
 
 /** Lista todas las tarifas del agente autenticado (cualquier estado_aprobacion). */
 export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
-  const data = await unwrap(
+  const data = await leerTodasLasPaginas("agente.tarifas", (desde, hasta) =>
     supabase
       .from("costeo_tarifas")
       .select(`
@@ -114,6 +116,7 @@ export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
       transit_time_dias, dias_libres_demoras, notas,
       aeropuerto_origen, aeropuerto_destino, aerolinea, escalas,
       origen_cp, destino_cp, origen_ciudad, destino_ciudad, submodalidad, tipo_unidad,
+      costeo_tarifa_tramos(desde_kg, precio),
       costeo_agentes:agente_id(nombre),
       navieras:naviera_id(name),
       tipos_contenedor:tipo_contenedor_id(name),
@@ -123,7 +126,7 @@ export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
       )
     `)
       .order("vigente_desde", { ascending: false })
-      .limit(CAP_LISTA),
+      .order("id").range(desde, hasta),
   );
   // SAFE-CAST: alias de relaciones — el cliente generado infiere never en joins anidados.
   return ((data ?? []) as unknown as RawTarifaAgente[]).map((r) => ({
@@ -133,6 +136,9 @@ export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
     tipo_contenedor_id: r.tipo_contenedor_id ?? "",
     moneda: r.moneda,
     flete_base: Number(r.flete_base) || 0,
+    tramos: (r.costeo_tarifa_tramos ?? [])
+      .map(({ desde_kg, precio }) => ({ desde_kg: Number(desde_kg), precio: Number(precio) }))
+      .sort((a, b) => a.desde_kg - b.desde_kg),
     vigente_desde: r.vigente_desde,
     vigente_hasta: r.vigente_hasta,
     estado: r.estado,

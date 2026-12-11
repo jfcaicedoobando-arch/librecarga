@@ -13,8 +13,7 @@ import { useCancelarRep } from "@/features/facturacion/hooks/useTimbrarRep";
 import { useEliminarPagoFactura } from "@/features/facturacion/hooks";
 import { MOTIVOS_CANCELACION_REP } from "@/constants/catalogosSAT";
 import { useRegistrarActividad } from "@/features/auditoria";
-import { queryKeys } from "@/lib/query";
-import { estadoCuenta } from "../queryKeys";
+import { invalidarTrasRep } from "./invalidarRep";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
 
 export interface PagoRepInfo {
@@ -63,10 +62,7 @@ export function useCancelarRepController(
   }, [pago?.id, resetear]);
 
   const invalidarQueries = useCallback(() => {
-    qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
-    qc.invalidateQueries({ queryKey: estadoCuenta.all });
-    qc.invalidateQueries({ queryKey: queryKeys.facturas.pagos(facturaId) });
-    qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() });
+    invalidarTrasRep(qc, facturaId);
   }, [qc, facturaId]);
 
   const confirmar = useCallback(async (): Promise<ResultadoCancelacionRep> => {

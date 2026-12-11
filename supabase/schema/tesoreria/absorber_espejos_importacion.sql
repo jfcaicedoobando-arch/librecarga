@@ -1,15 +1,10 @@
 -- Fuente canónica de public.absorber_espejos_importacion(uuid, jsonb).
 -- Auditoría40: ID y huella fijan el espejo revisado; firma/ACL conservadas.
 -- Validar todo el lote antes de escribir. Los egresos conciliados se omiten.
-CREATE OR REPLACE FUNCTION public.absorber_espejos_importacion(
-  p_cuenta_bancaria_id uuid,
-  p_filas jsonb
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+CREATE OR REPLACE FUNCTION public.absorber_espejos_importacion(p_cuenta_bancaria_id uuid, p_filas jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_org uuid;
   v_fila jsonb;
@@ -27,6 +22,7 @@ DECLARE
   v_total int;
   v_con_revision int;
   v_revisado boolean;
+  v_precision_distinta boolean;
   v_actualizados int;
   v_absorbidos int := 0;
 BEGIN
@@ -57,11 +53,10 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
   v_revisado := v_con_revision > 0;
-
   -- Serializar importaciones de esta cuenta. El lock también bloquea nuevas
   -- referencias FK a la cuenta durante la validación y absorción.
   PERFORM 1 FROM public.cuentas_bancarias
-   WHERE id = p_cuenta_bancaria_id AND organization_id = v_org AND deleted_at IS NULL
+   WHERE id = p_cuenta_bancaria_id AND organization_id = v_org AND deleted_at IS NULL AND activa IS TRUE
    FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'LC_IMPORTACION_REVISION_CAMBIO: la cuenta cambió; vuelve a revisar el archivo'
@@ -72,7 +67,6 @@ BEGIN
   PERFORM m.id FROM public.bbva_movimientos m
    WHERE m.cuenta_bancaria_id = p_cuenta_bancaria_id
    ORDER BY m.id FOR UPDATE;
-
   FOR v_fila IN
     SELECT value FROM jsonb_array_elements(COALESCE(p_filas, '[]'::jsonb))
       WITH ORDINALITY AS filas(value, orden) ORDER BY orden
@@ -90,10 +84,12 @@ BEGIN
      WHERE cuenta_bancaria_id = p_cuenta_bancaria_id
        AND hash_dedupe = v_hash AND deleted_at IS NULL;
     CONTINUE WHEN FOUND;
-
     -- Cobros dentro de la ventana habitual o egresos CxP ya conciliados
     -- con fecha y referencia exactas. Una fila existente sólo se usa una vez.
-    SELECT count(*), (array_agg(m.id ORDER BY m.id))[1] INTO v_cuantos, v_cand
+    SELECT count(*), (array_agg(m.id ORDER BY m.id))[1],
+           bool_or(m.cargo IS DISTINCT FROM COALESCE((v_fila->>'cargo')::numeric, 0)
+                OR m.abono IS DISTINCT FROM COALESCE((v_fila->>'abono')::numeric, 0))
+      INTO v_cuantos, v_cand, v_precision_distinta
       FROM public.bbva_movimientos m
      WHERE m.cuenta_bancaria_id = p_cuenta_bancaria_id
        AND m.organization_id = v_org AND m.deleted_at IS NULL
@@ -108,6 +104,10 @@ BEGIN
            AND m.cargo > 0 AND m.abono = 0 AND m.fecha = (v_fila->>'fecha')::date
            AND m.referencia = v_fila->>'referencia' AND m.referencia ~ '[^[:space:]]')
        );
+    IF v_precision_distinta THEN
+      RAISE EXCEPTION 'LC_IMPORTACION_PRECISION: el importe difiere del movimiento existente; resuelve la diferencia antes de importar'
+        USING ERRCODE = '23514';
+    END IF;
     IF v_revisado THEN
       IF jsonb_typeof(v_fila->'espejo_revisado_id') NOT IN ('null', 'string') THEN
         RAISE EXCEPTION 'LC_IMPORTACION_REVISION_INVALIDA: el identificador revisado no es válido'
@@ -159,7 +159,6 @@ BEGIN
     END IF;
     v_planes := v_planes || jsonb_build_array(jsonb_build_object('id', v_cand, 'fila', v_fila));
   END LOOP;
-
   -- TODAS las precondiciones están comprobadas. Aplicar sólo IDs planificados
   -- sin buscar un candidato alternativo ni modificar el vínculo con el pago.
   FOR v_plan IN

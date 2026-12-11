@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar
+
+- **Cobranza, Tesorería y anticipos.** La recuperación conserva el intento pendiente al volver a iniciar sesión, permite corregir rechazos confirmados y concilia las bajas de lotes con el banco. Los anticipos respetan el estado, la cuenta activa y el rol de la empresa. La importación bancaria avisa si hay columnas ambiguas o si el importe de un movimiento existente difiere del extracto.
+- **Facturación y finanzas.** Los documentos fiscales históricos conservan el ambiente de origen en REP y notas de crédito. El EERR registra cada nota en la categoría de la factura y muestra los resultados operativos en móvil. Presupuesto y bitácora consultan todas las filas pertinentes.
+- **Comercial, operaciones y portales.** Las liquidaciones cotejan sus partidas antes del pago. Las cotizaciones con tarifa futura pueden completar el handover antes de operar. Se conservan los tramos al duplicar tarifas y se usan saldos efectivos en el listado del portal. Los selectores y conteos recuperan resultados de todas las páginas.
+- **Administración.** Las operaciones protegidas validan la empresa esperada, la bitácora de cierre se escribe desde las transiciones autorizadas y una consulta incompleta de usuarios detiene las invitaciones.
+
 ## [13.824.116] - 2026-12-10
 
 - **Cobranza y Tesorería.** Los cobros inciertos se recuperan con su clave original. Los abonos nuevos requieren una cuenta activa y un pago programado revertido se identifica al reintentar. La revisión de extractos valida la estructura, distingue movimientos con campos parecidos y permite confirmar los decimales adicionales tal como se guardarán.

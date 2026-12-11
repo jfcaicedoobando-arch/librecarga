@@ -14,7 +14,7 @@ import { DENSITY_CELL } from "@/components/shared/dataTable/types";
 import { MODOS_COLUMNAS, type EstadoResultados, type FilaER, type TotalER } from "@/features/profit/domain/estadoResultados";
 import { MargenTexto } from "@/components/shared/MargenBadge";
 import { UMBRAL_MARGEN_OPERATIVO } from "@/lib/ui/margen";
-import { fmt } from "./EstadoResultadosTable.helpers";
+import { fmt, resultadosOperativos } from "./EstadoResultadosTable.helpers";
 import { EstadoResultadosMobile } from "./EstadoResultadosMobile";
 
 const CELL_PAD = DENSITY_CELL[TABLE_DENSITY.embebida];
@@ -81,11 +81,7 @@ function EmptyRow({ label }: { label: string }) {
 
 export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
   const incompleta = valuacionIncompleta(data);
-  const gastosOp = data.gastosOperativos ?? [];
-  const ceroTotal: TotalER = { porModo: { "Marítimo": 0, "Aéreo": 0, "Terrestre": 0, "Otros": 0 }, total: 0 };
-  const totalGastosOp = data.totalGastosOperativos ?? ceroTotal;
-  const utilidadOp = data.utilidadOperativa ?? data.utilidad;
-  const margenOp = data.margenOperativo ?? data.margen;
+  const { gastosOp, totalGastosOp, utilidadOp, margenOp } = resultadosOperativos(data);
   return (
     <>
       {!!data.valuacion?.referencias_dof?.length && <details className="text-sm text-muted-foreground">

@@ -107,7 +107,7 @@ describe("Estado de resultados: mobile/desktop breakdown parity", () => {
     const { container } = render(<EstadoResultadosTable data={data} />);
     expectAmounts(amounts(container, "UTILIDAD BRUTA"), data.utilidad);
     expect(within(amounts(container, "Margen %")).getAllByText("No calculable")).toHaveLength(5);
-    expect(within(mobile(container)).getByText("Sin registros.")).toBeInTheDocument();
+    expect(within(mobile(container)).getAllByText("Sin registros.")).toHaveLength(2);
   });
 
   it("keeps MXN and its full signed amount together and leaves room between labels and values", () => {
@@ -136,11 +136,27 @@ describe("Estado de resultados: mobile/desktop breakdown parity", () => {
   it("preserves empty-section messages and all mode rows for a zero report", () => {
     const data = buildEstadoResultados([], [], []);
     const { container } = render(<EstadoResultadosTable data={data} />);
-    expect(within(mobile(container)).getAllByText("Sin registros.")).toHaveLength(2);
+    expect(within(mobile(container)).getAllByText("Sin registros.")).toHaveLength(3);
     expectAmounts(amounts(container, "TOTAL INGRESOS"), data.totalIngresos);
     expectAmounts(amounts(container, "TOTAL COSTOS"), data.totalCostos);
     expectAmounts(amounts(container, "UTILIDAD BRUTA"), data.utilidad);
     expect(within(amounts(container, "Margen %")).getAllByText("No calculable")).toHaveLength(5);
+    expect(within(amounts(container, "Margen operativo %")).getAllByText("No calculable")).toHaveLength(5);
+  });
+
+  it("FIN116-002 muestra gastos, pérdida y margen operativos en la tarjeta móvil", () => {
+    const embarque = { id: "e", modo: "Terrestre", tipo_cambio_usd: null, tipo_cambio_eur: null };
+    const data = buildEstadoResultados(
+      [embarque],
+      [{ embarque_id: "e", descripcion: "Ventas", total: 1000, moneda: "MXN" }],
+      [],
+      [{ embarque_id: "e", concepto: "Administración", monto: 1500, moneda: "MXN" }],
+    );
+    const { container } = render(<EstadoResultadosTable data={data} />);
+    expectAmounts(amounts(container, "TOTAL GASTOS OPERATIVOS"), data.totalGastosOperativos!);
+    expectAmounts(amounts(container, "UTILIDAD OPERATIVA"), data.utilidadOperativa!);
+    expect(within(amounts(container, "Margen operativo %")).getAllByText(formatPercent(-50, 1)))
+      .toHaveLength(2);
   });
 
   it("keeps long labels accessible without truncation and accepts legacy data without valuation metadata", () => {

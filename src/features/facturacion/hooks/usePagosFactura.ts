@@ -10,7 +10,7 @@ import {
   eliminarPagoFactura,
   type RegistrarPagoInput,
 } from "@/features/facturacion/services/pagos";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 
 interface PagosFacturaOptions {
@@ -37,6 +37,7 @@ export function usePagosFactura(facturaId: string | undefined, options: PagosFac
 function invalidarFacturasYPagos(qc: ReturnType<typeof useQueryClient>, facturaId: string) {
   qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
   qc.invalidateQueries({ queryKey: estadoCuenta.all });
+  qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
   qc.invalidateQueries({ queryKey: queryKeys.facturas.pagos(facturaId) });
   // Registrar/eliminar un pago impacta cartera vencida e ingresos cobrados
   // (Dashboard Ejecutivo, EERR, Presupuesto vs Real). v13.300.33.
@@ -67,8 +68,13 @@ export function useEliminarPagoFactura() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (params: { id: string; facturaId: string }) => eliminarPagoFactura(params.id),
-    onSuccess: (_d, vars) => {
+    onSuccess: (res, vars) => {
       invalidarFacturasYPagos(qc, vars.facturaId);
+      if (res?.lotePendienteRevision) {
+        notifyWarning(undefined, { title: "Pago eliminado. Revisa el lote en Conciliación",
+          description: "El depósito conserva su importe porque aún hay cobros vigentes en el lote." });
+        return;
+      }
       notifySuccess(undefined, { title: "Pago eliminado" });
     },
     onError: (error: Error) => {

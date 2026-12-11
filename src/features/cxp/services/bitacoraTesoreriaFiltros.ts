@@ -6,6 +6,8 @@
  * fecha ascendente o descendente.
  */
 
+import { diaMx } from "@/lib/date/mx";
+
 export type TipoMovimientoBitacora = "todos" | "pagar" | "editar_pago" | "eliminar_pago";
 export type OrdenBitacora = "reciente" | "antiguo";
 
@@ -46,11 +48,6 @@ interface EntradaFiltrable {
   usuario_email: string;
 }
 
-/** Convierte un timestamp a fecha ISO (YYYY-MM-DD) para comparar rangos. */
-function fechaIso(createdAt: string): string {
-  return createdAt.slice(0, 10);
-}
-
 /** Lista ordenada de usuarios/operadores presentes en la bitácora. */
 export function usuariosBitacora<T extends EntradaFiltrable>(entradas: readonly T[]): string[] {
   const set = new Set<string>();
@@ -78,14 +75,14 @@ export function filtrarOrdenarBitacoraTesoreria<T extends EntradaFiltrable>(
   const filtradas = entradas.filter((e) => {
     if (filtros.tipo !== "todos" && e.accion !== filtros.tipo) return false;
     if (filtros.usuario !== "todos" && e.usuario_email !== filtros.usuario) return false;
-    const dia = fechaIso(e.created_at);
-    if (filtros.desde && dia < filtros.desde) return false;
-    if (filtros.hasta && dia > filtros.hasta) return false;
+    const dia = diaMx(e.created_at);
+    if (filtros.desde && (!dia || dia < filtros.desde)) return false;
+    if (filtros.hasta && (!dia || dia > filtros.hasta)) return false;
     return true;
   });
 
   const signo = filtros.orden === "reciente" ? -1 : 1;
-  return filtradas.sort((a, b) => signo * a.created_at.localeCompare(b.created_at));
+  return filtradas.sort((a, b) => signo * (Date.parse(a.created_at) - Date.parse(b.created_at)));
 }
 
 /** Descripción legible de los filtros aplicados (para el PDF exportado). */

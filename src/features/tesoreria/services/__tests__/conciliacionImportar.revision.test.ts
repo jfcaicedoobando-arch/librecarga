@@ -14,6 +14,15 @@ const espejo = { id: "e1", cuenta_bancaria_id: "cta", pago_factura_id: "p1", fec
   hash_dedupe: "cobro-p1", pago_proveedor_id: null, estado_conciliacion: "Conciliado", referencia: null };
 beforeEach(() => { mock.resetResults(); mock.tableCalls.length = 0; mock.rpcCalls.length = 0; bitacora.mockClear(); });
 describe("Confirmación bancaria con vínculos revisados", () => {
+  it("FIN116-004 impide escribir cuando detectó importes distintos", async () => {
+    const movimientos = [{ ...fila, abono: 25.004 }];
+    const revision = clasificarRevisionImportacion(movimientos, new Set(), [espejo]);
+    await expect(importarMovimientos("cta", movimientos, null, revision.filas))
+      .rejects.toThrow("difiere de un movimiento existente");
+    expect(mock.rpcCalls).toEqual([]);
+    expect(mock.tableCalls).toEqual([]);
+  });
+
   it("envía el candidato original y su huella completa; separa vínculo de duplicado", async () => {
     mock.setRpcResult("absorber_espejos_importacion", { data: { absorbidos: 1 }, error: null });
     mock.setTableResultOnce("bbva_movimientos", { data: [], error: null });

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getSuperAdminOrg, listActiveOrganizations, setSuperAdminOrg } from "@/services/organization";
 import { revokeAuthOperations, syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 import { logger } from "@/lib/observability/logger";
+import { anunciarCambioOrganizacion, useSincronizarOrganizacion } from "./useSincronizarOrganizacion";
 import type { Organization } from "./types";
 
 export function useSuperAdminOrgs(userId: string | null) {
@@ -61,6 +62,8 @@ export function useSuperAdminOrgs(userId: string | null) {
     setActiveId(confirmado);
   }, [queryClient, userId]);
 
+  useSincronizarOrganizacion(loadedFor === userId ? activeId : null, busy, aplicarConfirmacion);
+
   const cambiarTenant = useCallback(async (id: string | null): Promise<boolean> => {
     if (!userId || mountedFor.current !== userId || running.current || loadedFor !== userId) return false;
     if (id === activeId) return true;
@@ -72,13 +75,17 @@ export function useSuperAdminOrgs(userId: string | null) {
       await setSuperAdminOrg(id);
       if (running.current !== request) return false;
       aplicarConfirmacion(id);
+      anunciarCambioOrganizacion();
       return true;
     } catch (error) {
       if (running.current !== request) return false;
       const confirmado = await getSuperAdminOrg().catch(() => undefined);
       if (running.current !== request) return false;
       if (confirmado !== activeId) aplicarConfirmacion(confirmado ?? null);
-      if (confirmado === id) return true;
+      if (confirmado === id) {
+        anunciarCambioOrganizacion();
+        return true;
+      }
       if (confirmado === undefined) setError(true);
       notifyError(undefined, { title: "No se pudo confirmar el cambio de organización", error });
       return false;

@@ -4,6 +4,7 @@
  * Ola 6 · RG5-5: el cobro en lote debe emitir UN SOLO aviso al usuario,
  * incluso cuando además se timbran REPs (antes salían dos toasts a la vez).
  */
+import { clearSessionBrowserState } from "@/lib/auth/clearSessionDrafts";
 import { entornoIntentoCobro } from "./entornoIntentoCobro";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -114,7 +115,7 @@ describe("usePagoClienteLote (RG5-5)", () => {
   });
 });
 
-it("RF-001 y RF-004 recupera el lote tras recarga, actualiza la cartera y no duplica el REP", async () => {
+it.each([false, true])("RF-001 y F116-003 recupera un lote sin duplicar el REP, cierre de sesión %s", async (salir) => {
   const qc = nuevoCliente();
   const cartera = ["estado-cuenta", ["cli-1"], null, null, "todas", false];
   qc.setQueryData(cartera, []);
@@ -124,8 +125,9 @@ it("RF-001 y RF-004 recupera el lote tras recarga, actualiza la cartera y no dup
   const primero = montar();
   await act(async () => { await expect(primero.result.current.mutateAsync(vars as never)).rejects.toThrow("Recuperar cobro"); });
   primero.unmount();
+  if (salir) clearSessionBrowserState();
   const segundo = montar();
-  await act(async () => { await segundo.result.current.mutateAsync({ ...vars, renglones: [...vars.renglones].reverse() } as never); });
+  await act(async () => { await segundo.result.current.mutateAsync({ ...vars, request_id: crypto.randomUUID(), renglones: [...vars.renglones].reverse() } as never); });
   const ids = registrarPagoClienteLote.mock.calls.map(([p]) => p.request_id);
   expect(ids[0]).toBeTruthy();
   expect(ids[1]).toBe(ids[0]);

@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Bell, CheckCheck } from "lucide-react";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -15,7 +16,7 @@ import { formatDateTimeShort } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export function PortalNotificationsBell() {
-  const { data: items = [] } = useNotificacionesCliente();
+  const { data: items = [], isError, isLoading, isFetching, refetch } = useNotificacionesCliente();
   const marcar = useMarcarNotificacionLeida();
   const marcarTodas = useMarcarTodasLeidas();
   const navigate = useNavigate();
@@ -85,7 +86,16 @@ export function PortalNotificationsBell() {
           )}
         </div>
         <div className="max-h-80 overflow-y-auto">
-          {items.length === 0 ? (
+          {isError ? (
+            <ErrorStateInline
+              title="No se pudieron consultar las notificaciones"
+              message="Vuelve a intentarlo para ver tus avisos pendientes."
+              onRetry={() => void refetch()}
+              retrying={isFetching}
+            />
+          ) : isLoading ? (
+            <p role="status" className="px-4 py-8 text-center text-body-sm">Cargando notificaciones…</p>
+          ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
               <Bell className="h-6 w-6 text-muted-foreground/60" aria-hidden="true" />
               <p className="text-body-sm text-muted-foreground">
