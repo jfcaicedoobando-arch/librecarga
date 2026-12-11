@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { auditarIndiceReplayMirror, auditarReplayMirror, huellaDefinicion, indexarMigraciones, leerBaseline,
   type EntradaBaseline } from "../../../scripts/lib/replayMirror";
 import { aplicarReplayMirrorAuditoria } from "../../../scripts/lib/replayMirrorAuditoria";
+import { readIsolatedDrizzleReplay } from "../../../scripts/ci/drizzle-history/control.mjs";
 import { extraerFunciones } from "../../../scripts/lib/replayMirrorFunctions";
 import { normalizeSql } from "../../../scripts/lib/replayMirrorSql";
 
@@ -156,6 +157,9 @@ describe("ARQ04: baseline real del repositorio", () => {
 
   it("alinea ambas funciones de Auditoría con el replay efectivo sin excepciones", () => {
     const index = aplicarReplayMirrorAuditoria(indexarMigraciones(migrations), migrations);
+    const isolated = readIsolatedDrizzleReplay(root);
+    const forward = new Map([...isolated].filter(([file]) => Number(file.slice(0, 4)) > 124));
+    for (const [fnSig, def] of indexarMigraciones(forward)) index.set(fnSig, def);
     const result = auditarIndiceReplayMirror(mirrors, index, baseline);
     expect(result.violaciones).toEqual([]);
     expect(result.verificados).toBe(4);
