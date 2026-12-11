@@ -68,19 +68,18 @@ A08 incluye el inventario OID exacto de los 14 helpers privados y 56 comprobacio
 
 Las observaciones SQL, RLS y SSR no certifican el recorrido HTTP/JWT firmado ni un despliegue. Los criterios de estados existentes se conservan; las decisiones de negocio adicionales se documentan aparte del éxito de la regresión.
 
-## Actualización del companion de CI: preservación de ACL de margen
+## Preservación de ACL en el companion de CI
 
-El post-migrate actual difiere del companion previamente revisado únicamente en
-cuatro líneas: dos comentarios, un REVOKE de EXECUTE al helper de margen para
-`authenticated` y `service_role`, y la inclusión de su aserción owner-only.
-Estas líneas deshacen sólo los grants artificiales anteriores del harness.
-No modifican el cálculo, configuración comercial, migraciones ni permisos reales.
+El post-migrate conserva dos bloques revisados después de los grants de CI.
+El primero restaura la ACL owner-only del helper de margen e incluye su
+aserción. El segundo restaura las cuatro revocaciones de acceso a los
+auxiliares de tarifa futura y handover de 0148.
 
-La prueba de contrato retira ese bloque exacto y exige que los bytes restantes
-reproduzcan el SHA-256 anterior
-`13d2fb58654d82572996565b74fdb57245d43d22676b5838c92f918f3bedac18`.
+La prueba exige una aparición exacta de cada bloque. Al retirar ambos,
+los bytes restantes deben reproducir el SHA-256 revisado
+`b0f25c1df6be1b71984433718d35cf18191ad5d719aa00f97ba47d773fe66946`.
 El companion actual tiene SHA-256
-`5f22bbf9bbcd12da5a7041883054fcbde7e45a1bc3d8b28cd898c2d0b4e6aece`.
+`a5bc48e76bc0199e3683194f085393c8ece3240273df3006bca344eb0bf59108`.
 Su aserción transitiva `_ci_check_cotizacion_margen_acl.sql` también queda fijada
 por un hash único y una ruta explícita; cambiarla provoca rechazo del contrato.
 

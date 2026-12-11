@@ -177,16 +177,28 @@ class CiBoundaryTests(unittest.TestCase):
 
 
 class PostMigrateCompanionTests(unittest.TestCase):
-    def test_only_reviewed_owner_acl_restoration_changed(self):
+    def test_only_reviewed_acl_restorations_changed(self):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
-        delta=(b"-- 0031 keeps this data-by-ID helper owner-only; undo only the two grants\n"
-               b"-- introduced above, then reassert the same ACL checked before the harness.\n"
-               b"REVOKE EXECUTE ON FUNCTION public._cotizacion_margen_pct(uuid) FROM authenticated, service_role;\n"
-               b"\\ir _ci_check_cotizacion_margen_acl.sql\n")
-        self.assertEqual(source.count(delta),1)
-        self.assertEqual(hashlib.sha256(source.replace(delta,b'',1)).hexdigest(),
+        margin_delta = (
+            b"-- 0031 keeps this data-by-ID helper owner-only; undo only the two grants\n"
+            b"-- introduced above, then reassert the same ACL checked before the harness.\n"
+            b"REVOKE EXECUTE ON FUNCTION public._cotizacion_margen_pct(uuid) FROM authenticated, service_role;\n"
+            b"\\ir _ci_check_cotizacion_margen_acl.sql\n"
+        )
+        handover_delta = (
+            "-- 0148: conservar la ACL de los auxiliares internos tras el GRANT masivo del arnés.\n"
+            "REVOKE ALL ON FUNCTION public._cotizacion_tarifa_futura(uuid) FROM PUBLIC, anon, authenticated;\n"
+            "REVOKE ALL ON FUNCTION public._cotizacion_handover_programado_guard() FROM PUBLIC, anon, authenticated;\n"
+            "REVOKE ALL ON FUNCTION public._embarque_tarifa_aun_no_vigente_guard() FROM PUBLIC, anon, authenticated;\n"
+            "REVOKE ALL ON FUNCTION public.cotizacion_avisar_handover_programado() FROM PUBLIC, anon, authenticated;\n"
+        ).encode()
+        grant = source.index(b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public')
+        for delta in (margin_delta, handover_delta):
+            self.assertEqual(source.count(delta), 1)
+            self.assertLess(grant, source.index(delta))
+        preimage = source.replace(margin_delta, b'', 1).replace(handover_delta, b'', 1)
+        self.assertEqual(hashlib.sha256(preimage).hexdigest(),
                          'b0f25c1df6be1b71984433718d35cf18191ad5d719aa00f97ba47d773fe66946')
-        self.assertLess(source.index(b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public'),source.index(delta))
     def test_contract_includes_exact_transitive_support_and_rejects_mutation(self):
         contract,_=ci.load_contract()
         support=contract['candidate_post_migrate_support']

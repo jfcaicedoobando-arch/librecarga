@@ -8,7 +8,7 @@
   },
   "candidate_post_migrate": {
     "path": "supabase/tests/rls/_ci_post_migrate.sql",
-    "sha256": "14bcd538f530647e573377eb1b5f5c3505a9d417bae8b45642660b5715792177"
+    "sha256": "a5bc48e76bc0199e3683194f085393c8ece3240273df3006bca344eb0bf59108"
   },
   "candidate_rpc_md5": "f603355293c0d33598d12fdc44cb9b26",
   "files": {
@@ -22,9 +22,9 @@
     "scripts/ci/h14-integrity/scale-equivalence.sql": "a0d26352b08a1ff2923486223caa6e69e9e4e522e63f00a4b8fcddaf2c4cb3a4",
     "scripts/ci/h14-integrity/pre_migration_history.sql": "261e49ad1043c574c9dc30c84ac4e57ec7509927f434b6193fb35367bf9796d7",
     "scripts/ci/h14-integrity/ci_run.py": "f0311efb8434d5b1538fbe304b0af72e0db2975d98f13de4ba2b517d01214885",
-    "scripts/ci/h14-integrity/test_static.py": "ae0d2a7d998df12f3a45b26cb99f4516f1e6331fa1db0ba301b6b87a613435df",
+    "scripts/ci/h14-integrity/test_static.py": "0d5b5ca6e1043f9c7375eed6430a56eb784f5ca1394ed6d48f4d544d54ba1d0b",
     "supabase/migrations/20261103100000_h14_baja_embarque_integridad_financiera.sql": "e926236c6a54d353c905477677ae31f5ff1800caed1734c9cf2a65ee457c087e",
-    "supabase/tests/rls/_ci_post_migrate.sql": "14bcd538f530647e573377eb1b5f5c3505a9d417bae8b45642660b5715792177",
+    "supabase/tests/rls/_ci_post_migrate.sql": "a5bc48e76bc0199e3683194f085393c8ece3240273df3006bca344eb0bf59108",
     "scripts/ci/h14-integrity/reader-budget.sql": "f744ee012858e5875d06cbed9a82e2560d37293e3cf3fcd11e89c278aa66d0a4",
     "supabase/migrations/20261104020000_h14_diagnostico_baja_lectura_acotada.sql": "9a7c54759c63186421fa860d6ed2722f9cfd88c729edf6bd8a5f47f1f2a68ef7",
     "supabase/tests/rls/_ci_check_cotizacion_margen_acl.sql": "95fd982a53f76804dd0b4fe3ddeecac51b5d33f4654e833121b077ba0ba1daa5"
