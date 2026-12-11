@@ -2,8 +2,35 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { usePortalEmbarques, usePortalClientUsers } from "@/features/portal/hooks/usePortalData";
 import { calcularEstadoEmbarque } from "@/features/embarques/domain/embarque";
+import { parseDateOnlyLocal } from "@/lib/date/dateOnly";
 
 type EmbarqueRow = ReturnType<typeof usePortalEmbarques>["data"] extends ReadonlyArray<infer U> | undefined ? U : never;
+
+const ESTADOS_CERRADOS = new Set(["Entregado", "Cerrado", "Cancelado", "EIR", "Por liquidar"]);
+
+function etaTimestamp(eta: string | null | undefined): number | null {
+  const texto = eta?.trim();
+  if (!texto) return null;
+  const ts = parseDateOnlyLocal(texto).getTime();
+  return Number.isFinite(ts) ? ts : null;
+}
+
+function compararPorEtaPronta(
+  a: { row: EmbarqueRow; estadoVisual: string },
+  b: { row: EmbarqueRow; estadoVisual: string },
+): number {
+  const inactivoA = ESTADOS_CERRADOS.has(a.estadoVisual);
+  const inactivoB = ESTADOS_CERRADOS.has(b.estadoVisual);
+  if (inactivoA !== inactivoB) return inactivoA ? 1 : -1;
+
+  const tsA = etaTimestamp(a.row.eta);
+  const tsB = etaTimestamp(b.row.eta);
+  if (tsA === null && tsB === null) return 0;
+  if (tsA === null) return 1;
+  if (tsB === null) return -1;
+  // Activos: ETA más próxima primero; cerrados/entregados: más recientes primero.
+  return inactivoA ? tsB - tsA : tsA - tsB;
+}
 
 function embarqueMatchesSearch(e: EmbarqueRow, estadoVisual: string, q: string): boolean {
   const ruta = `${e.puerto_origen || ""} ${e.puerto_destino || ""} ${e.aeropuerto_origen || ""} ${e.aeropuerto_destino || ""} ${e.ciudad_origen || ""} ${e.ciudad_destino || ""}`.toLowerCase();
@@ -61,13 +88,17 @@ export function usePortalEmbarquesController() {
   }, [embarques]);
 
   const filtered = useMemo(() => {
-    return embarques.filter((e) => {
+    const q = search.toLowerCase();
+    const filtrados: Array<{ row: EmbarqueRow; estadoVisual: string }> = [];
+    for (const e of embarques) {
       const estadoVisual = calcularEstadoEmbarque(e.modo, e.tipo, e.etd, e.eta, e.estado);
-      if (filtroEstado !== "todos" && estadoVisual !== filtroEstado) return false;
-      if (filtroModo !== "todos" && e.modo !== filtroModo) return false;
-      if (!search) return true;
-      return embarqueMatchesSearch(e, estadoVisual, search.toLowerCase());
-    });
+      if (filtroEstado !== "todos" && estadoVisual !== filtroEstado) continue;
+      if (filtroModo !== "todos" && e.modo !== filtroModo) continue;
+      if (search && !embarqueMatchesSearch(e, estadoVisual, q)) continue;
+      filtrados.push({ row: e, estadoVisual });
+    }
+    filtrados.sort(compararPorEtaPronta);
+    return filtrados.map((item) => item.row);
   }, [embarques, search, filtroEstado, filtroModo]);
 
   const grouped = useMemo(() => {
