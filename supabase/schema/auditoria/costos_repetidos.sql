@@ -167,7 +167,7 @@ BEGIN
       SELECT e.*, CASE
           WHEN e.estado = 'En Tránsito' AND e.etd IS NULL THEN 'Embarque En Tránsito sin ETD'
           WHEN e.estado = 'En Tránsito' AND e.eta IS NULL THEN 'Embarque En Tránsito sin ETA'
-          WHEN e.estado IN ('Entregado','Cerrado') AND e.fecha_llegada_real IS NULL
+          WHEN e.estado = 'Entregado' AND e.fecha_llegada_real IS NULL
             THEN 'Embarque ' || e.estado::text || ' sin fecha de llegada real'
         END AS detalle
       FROM emb e
@@ -633,7 +633,9 @@ BEGIN
            COUNT(ec.id) AS n_sin_fechas
     FROM emb e
     JOIN embarque_contenedores ec ON ec.embarque_id = e.id AND ec.deleted_at IS NULL
-    WHERE e.estado::text IN ('Entregado','Cerrado')
+    WHERE e.modo = 'Marítimo'
+      AND COALESCE(e.tipo_servicio::text, e.tipo_carga::text, '') ILIKE 'FCL%'
+      AND e.estado::text = 'Entregado'
       AND (ec.fecha_descarga IS NULL OR ec.fecha_devolucion IS NULL)
     GROUP BY e.id, e.expediente, e.cliente_nombre, e.modo, e.estado, e.eta
   ),

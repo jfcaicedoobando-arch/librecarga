@@ -87,21 +87,40 @@ BEGIN
     END IF;
     IF v_prov_id IS NULL
        AND (v_costo.costeo_tarifa_id IS NOT NULL OR (v_prov_nombre = '' AND v_cot_tarifa_id IS NOT NULL)) THEN
-      SELECT p.id, p.nombre
-        INTO v_prov_id, v_tarifa_prov_nombre
-        FROM public.costeo_tarifas t
-        JOIN public.costeo_agentes ag
-          ON ag.id = t.agente_id
-         AND ag.organization_id = p_org
-        JOIN public.proveedores p
-          ON p.id = ag.proveedor_id
-         AND p.organization_id = p_org
-         AND p.deleted_at IS NULL
-       WHERE t.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
-         AND t.organization_id = p_org
-       LIMIT 1;
-      IF v_prov_id IS NOT NULL AND v_prov_nombre = '' THEN
-        v_prov_nombre := COALESCE(btrim(v_tarifa_prov_nombre), '');
+      IF v_prov_nombre = ''
+         OR EXISTS (
+           SELECT 1
+             FROM public.costeo_tarifas t2
+             JOIN public.costeo_agentes ag2
+               ON ag2.id = t2.agente_id
+              AND ag2.organization_id = p_org
+            WHERE t2.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+              AND t2.organization_id = p_org
+              AND upper(btrim(ag2.nombre)) = upper(v_prov_nombre)
+         )
+         OR NOT EXISTS (
+           SELECT 1
+             FROM public.costeo_tarifa_recargos rc
+            WHERE rc.tarifa_id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+              AND NULLIF(btrim(rc.proveedor), '') IS NOT NULL
+              AND upper(btrim(rc.proveedor)) = upper(v_prov_nombre)
+         ) THEN
+        SELECT p.id, p.nombre
+          INTO v_prov_id, v_tarifa_prov_nombre
+          FROM public.costeo_tarifas t
+          JOIN public.costeo_agentes ag
+            ON ag.id = t.agente_id
+           AND ag.organization_id = p_org
+          JOIN public.proveedores p
+            ON p.id = ag.proveedor_id
+           AND p.organization_id = p_org
+           AND p.deleted_at IS NULL
+         WHERE t.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+           AND t.organization_id = p_org
+         LIMIT 1;
+        IF v_prov_id IS NOT NULL THEN
+          v_prov_nombre := COALESCE(NULLIF(btrim(v_tarifa_prov_nombre), ''), v_prov_nombre);
+        END IF;
       END IF;
     END IF;
 

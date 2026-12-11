@@ -114,6 +114,8 @@ export interface TopTarifaRow {
   organization_id: string;
   agente_id: string;
   agente_nombre: string;
+  agente_proveedor_id?: string | null;
+  agente_proveedor_nombre?: string | null;
   dias_credito: number;
   naviera_id: string;
   naviera_nombre: string;

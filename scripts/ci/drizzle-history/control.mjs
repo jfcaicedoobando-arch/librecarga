@@ -147,6 +147,7 @@ export const HISTORY = [
   { file: '0151_pricing_fcl_y_peso_validado.sql', sha256: '52fa3c213ea7eabf20f15e8346d1ddada3131067b99998871a27fa5d45ba71d6', eligibleName: '20261210001300_replay_pricing_fcl_y_peso_validado.sql' },
   { file: '0152_comprobacion_journal.sql', sha256: 'b62fc1202cee4ab10201016a1a23dc60a5c698052ea7e8b0899bb63587648379', eligibleName: '20261210001400_replay_comprobacion_journal.sql' },
   { file: '0153_correcciones_auditoria_116.sql', sha256: '27fa30fd9027020c49bb26f9275b4fb96aadc61cd2192c85672292229d910d46', eligibleName: '20261210001500_replay_correcciones_auditoria_116.sql' },
+  { file: '0154_proveedor_agente_y_reglas_auditoria.sql', sha256: '7ef9e28d5fd99ccbec7ba68bc17cddd1f9f12b376b59c4b8999c9acc16fd1a29', eligibleName: '20261210001600_replay_proveedor_agente_y_reglas_auditoria.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

@@ -31,11 +31,45 @@ describe("buildCostosDesdeTarifa", () => {
     expect(filas[2].concepto).toBe("ISPS (destino)");
   });
 
-  it("respeta moneda USD y proveedor=naviera", () => {
+  it("respeta moneda USD y usa naviera_nombre como fallback sin agente", () => {
     const [primera] = buildCostosDesdeTarifa({ tarifa, recargos, markup: 0 });
     expect(primera.moneda).toBe("USD");
     expect(primera.proveedor).toBe("MSC");
     expect(primera.precio_venta).toBe(1000); // markup 0
+  });
+
+  it("prioriza agente_proveedor_nombre sobre agente_nombre y naviera_nombre, respetando recargo explícito", () => {
+    const conAgente = {
+      ...tarifa,
+      agente_nombre: "ORIENTAL INTERNATIONAL",
+      agente_proveedor_nombre: "ORIENTAL INTERNATIONAL LOGISTICS",
+    } as TopTarifaRow;
+    const filas = buildCostosDesdeTarifa({
+      tarifa: conAgente,
+      recargos: [
+        recargos[0],
+        { ...recargos[1], proveedor: "ZIM INTEGRATED" },
+      ],
+      markup: 0,
+    });
+    expect(filas[0].proveedor).toBe("ORIENTAL INTERNATIONAL LOGISTICS");
+    expect(filas[1].proveedor).toBe("ORIENTAL INTERNATIONAL LOGISTICS");
+    expect(filas[2].proveedor).toBe("ZIM INTEGRATED");
+  });
+
+  it("usa agente_nombre cuando agente_proveedor_nombre no viene poblado", () => {
+    const soloNombreAgente = {
+      ...tarifa,
+      agente_nombre: "SHENZHEN GOLDEN",
+      agente_proveedor_nombre: null,
+    } as TopTarifaRow;
+    const filas = buildCostosDesdeTarifa({
+      tarifa: soloNombreAgente,
+      recargos: [recargos[0]],
+      markup: 0,
+    });
+    expect(filas[0].proveedor).toBe("SHENZHEN GOLDEN");
+    expect(filas[1].proveedor).toBe("SHENZHEN GOLDEN");
   });
 
   it("aplica cantidad por defecto y permite override", () => {
