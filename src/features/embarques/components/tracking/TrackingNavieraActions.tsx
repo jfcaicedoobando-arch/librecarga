@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ExternalLink, Copy, Check, AlertCircle, Lightbulb } from "lucide-react";
 import { useNavieras } from "@/features/catalogos/hooks/useNavieras";
-import { resolverTrackingCarrier, type TrackingCarrier } from "@/features/embarques/domain/trackingCarrier";
+import {
+  resolverTrackingCarrier,
+  resolverUrlTrackingNaviera,
+  type TrackingCarrier,
+} from "@/features/embarques/domain/trackingCarrier";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 
 /**
@@ -67,19 +71,6 @@ function motivoTracking(
   return "La naviera no tiene un enlace de tracking configurado. Pídele al administrador que lo agregue en Configuración › Navieras.";
 }
 
-function resolveTrackingUrl(
-  navieras: Array<{ name: string; code: string; tracking_url_template: string | null }>,
-  naviera: string | null,
-  referencia: string | null,
-  esMaritimo: boolean,
-): string | null {
-  if (!esMaritimo || !naviera || !referencia) return null;
-  const row = navieras.find((n) => n.name === naviera || n.code === naviera);
-  const template = row?.tracking_url_template ?? null;
-  if (!template) return null;
-  return template.replace("{BL}", encodeURIComponent(referencia.trim()));
-}
-
 function AbrirTracking({ esMaritimo, trackingUrl, carrier, motivoId }: {
   esMaritimo: boolean; trackingUrl: string | null; carrier: string | null; motivoId: string;
 }) {
@@ -104,7 +95,7 @@ export function TrackingNavieraActions(props: Props) {
   // Sin transportista aplicable (Terrestre): el seguimiento es manual.
   if (!info) return null;
   const { esMaritimo, carrier, referencia, refLabel } = info;
-  const trackingUrl = resolveTrackingUrl(navieras, props.naviera, referencia, esMaritimo);
+  const trackingUrl = resolverUrlTrackingNaviera(navieras, props.naviera, referencia, esMaritimo);
 
   const handleCopy = async () => {
     if (!referencia) return;
