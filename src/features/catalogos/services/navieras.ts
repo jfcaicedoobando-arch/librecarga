@@ -6,7 +6,7 @@ import { fromDb } from "@/lib/supabase/cast";
 import { unwrap, run } from "@/lib/supabase/response";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { registrarActividad } from "@/services/bitacora/registrar";
-import { LIMITE_CATALOGOS, type Naviera } from "./catalogosTypes";
+import { LIMITE_CATALOGOS, type Naviera, type NavieraPayload } from "./catalogosTypes";
 import { fetchDesactivadosOrg, setActivoOrg } from "./catalogoOrgVisibilidad";
 
 export async function fetchNavieras(includeInactive = false): Promise<Naviera[]> {
@@ -21,7 +21,7 @@ export async function fetchNavieras(includeInactive = false): Promise<Naviera[]>
 }
 
 /** P2-1: devuelve el id creado para que el alta rápida lo seleccione. */
-export async function insertNaviera(input: { code: string; name: string }): Promise<{ id: string }> {
+export async function insertNaviera(input: NavieraPayload): Promise<{ id: string }> {
   return await unwrap(supabase.from("navieras").insert(input).select("id").single());
 }
 
@@ -40,13 +40,13 @@ export async function deleteNaviera(id: string): Promise<void> {
  * se registran en bitácora desde `createCatalogHooks` (hook compartido); no
  * se duplica aquí. `updateNaviera` no pasa por ese hook, así que se registra.
  */
-export async function updateNaviera(id: string, input: { code: string; name: string }): Promise<void> {
+export async function updateNaviera(id: string, input: NavieraPayload): Promise<void> {
   await run(supabase.from("navieras").update(input).eq("id", id));
   await registrarActividad({
     modulo: "catalogos",
     accion: "editar_navieras",
     entidadId: id,
     entidadNombre: input.name,
-    detalles: { code: input.code },
+    detalles: { code: input.code, tracking_url_template: input.tracking_url_template ?? null },
   });
 }

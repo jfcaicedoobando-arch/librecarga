@@ -36,10 +36,59 @@ function limpiarPointerEventsSiNoHayOverlay(): void {
   });
 }
 
+function esUrlHttpOpcional(valor: string): boolean {
+  const limpia = valor.trim();
+  if (!limpia) return true;
+  try {
+    const { protocol } = new URL(limpia);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function TrackingUrlField({
+  value,
+  disabled,
+  valida,
+  onChange,
+}: {
+  value: string;
+  disabled: boolean;
+  valida: boolean;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="naviera-tracking-url">URL de tracking (opcional)</Label>
+      <Input
+        id="naviera-tracking-url"
+        type="url"
+        placeholder="https://.../track?bl={BL}"
+        disabled={disabled}
+        value={value}
+        aria-invalid={!valida || undefined}
+        aria-describedby={!valida ? "naviera-tracking-url-err" : "naviera-tracking-url-help"}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {!valida ? (
+        <p id="naviera-tracking-url-err" className="text-body-sm text-destructive">
+          Usa una URL válida que comience con http:// o https://.
+        </p>
+      ) : (
+        <p id="naviera-tracking-url-help" className="text-body-sm text-muted-foreground">
+          Si la URL acepta el BL, incluye {"{BL}"} donde va el número de documento.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function NavieraFormDialog({ open, onOpenChange, naviera, nombreInicial, onGuardado }: Props) {
   const { agregarNaviera, editarNaviera } = useAdminNavieras();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
   const codeRef = useRef<HTMLInputElement>(null);
   const esEdicion = !!naviera;
 
@@ -47,6 +96,7 @@ export function NavieraFormDialog({ open, onOpenChange, naviera, nombreInicial, 
     if (!open) return;
     setCode(naviera?.code ?? "");
     setName(naviera?.name ?? nombreInicial ?? "");
+    setTrackingUrl(naviera?.tracking_url_template ?? "");
     const timer = requestAnimationFrame(() => codeRef.current?.focus());
     return () => cancelAnimationFrame(timer);
   }, [open, naviera, nombreInicial]);
@@ -56,14 +106,23 @@ export function NavieraFormDialog({ open, onOpenChange, naviera, nombreInicial, 
     if (!v) limpiarPointerEventsSiNoHayOverlay();
   };
 
-  const puede = code.trim().length > 0 && name.trim().length > 0;
+  const urlLimpia = trackingUrl.trim();
+  const urlValida = esUrlHttpOpcional(trackingUrl);
+  const puede = code.trim().length > 0 && name.trim().length > 0 && urlValida;
   const pendiente = agregarNaviera.isPending || editarNaviera.isPending;
-  const isDirty = code !== (naviera?.code ?? "") || name !== (naviera?.name ?? nombreInicial ?? "");
+  const isDirty =
+    code !== (naviera?.code ?? "")
+    || name !== (naviera?.name ?? nombreInicial ?? "")
+    || trackingUrl !== (naviera?.tracking_url_template ?? "");
 
   const handleGuardar = (e?: React.FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
     if (!puede || pendiente) return;
-    const payload = { code: code.trim().toUpperCase(), name: name.trim() };
+    const payload = {
+      code: code.trim().toUpperCase(),
+      name: name.trim(),
+      tracking_url_template: urlLimpia || null,
+    };
     if (esEdicion && naviera) {
       editarNaviera.mutate(
         { id: naviera.id, ...payload },
@@ -120,6 +179,12 @@ export function NavieraFormDialog({ open, onOpenChange, naviera, nombreInicial, 
             onChange={(e) => setName(e.target.value)}
           />
         </div>
+        <TrackingUrlField
+          value={trackingUrl}
+          disabled={pendiente}
+          valida={urlValida}
+          onChange={setTrackingUrl}
+        />
       </div>
     </FormDialogShell>
   );

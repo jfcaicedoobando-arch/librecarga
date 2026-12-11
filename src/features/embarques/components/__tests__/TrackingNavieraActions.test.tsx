@@ -53,4 +53,40 @@ describe("TrackingNavieraActions", () => {
       abrir.mockRestore();
     }
   });
+
+  it("abre la URL de tracking de TS Lines aunque no esté capturada aún en BD", () => {
+    catalogo.useNavieras.mockReturnValue({
+      data: [{ name: "TS Lines", code: "TSLY", tracking_url_template: null }],
+    });
+    const abrir = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      render(<TrackingNavieraActions {...props} naviera="ts lines" blMaster="TSBL12345" />);
+      fireEvent.click(screen.getByRole("button", { name: /Abrir tracking de ts lines/i }));
+      expect(abrir).toHaveBeenCalledWith(
+        "http://tslines.container-tracking.org/",
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } finally {
+      abrir.mockRestore();
+    }
+  });
+
+  it("prioriza el enlace de tracking guardado en BD por encima del default", () => {
+    catalogo.useNavieras.mockReturnValue({
+      data: [{ name: "TS Lines", code: "TSLY", tracking_url_template: "https://custom.tslines.test/?bl={BL}" }],
+    });
+    const abrir = vi.spyOn(window, "open").mockReturnValue(null);
+    try {
+      render(<TrackingNavieraActions {...props} naviera="TS Lines" blMaster="TSBL12345" />);
+      fireEvent.click(screen.getByRole("button", { name: /Abrir tracking de TS Lines/ }));
+      expect(abrir).toHaveBeenCalledWith(
+        "https://custom.tslines.test/?bl=TSBL12345",
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } finally {
+      abrir.mockRestore();
+    }
+  });
 });

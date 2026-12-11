@@ -22,6 +22,12 @@ export interface Naviera {
   tracking_url_template: string | null;
 }
 
+export interface NavieraPayload {
+  code: string;
+  name: string;
+  tracking_url_template?: string | null;
+}
+
 export interface Puerto {
   id: string;
   code: string;
