@@ -24,19 +24,55 @@ describe("AUD106/122/125 · costo documental sin impuestos", () => {
     { subtotal: 0, monto: 16 }, // corrección exclusiva de impuestos
   ])("revierte base $subtotal sin confundir crédito total $monto", ({ subtotal, monto }) => {
     const out = bucket();
-    costosDeNotasProveedor(mapProveedorNotaCreditoRows([{ id: "n", proveedor_factura_id: "f", subtotal, monto, moneda: "MXN" }]), [], new Map(), out, tc);
+    costosDeNotasProveedor(mapProveedorNotaCreditoRows([{ id: "n", proveedor_factura_id: "f", subtotal, monto, moneda: "MXN" }]), [], { embarquesPorFactura: new Map() }, out, tc);
     expect(buildEstadoResultados(out.embarques, [], out.costos).totalCostos.total).toBeCloseTo(-subtotal);
   });
   it("EUR/EUR revierte 20 y conserva la deuda nominal independiente", () => {
     const out = bucket();
     const [nc] = mapProveedorNotaCreditoRows([{ id: "n", proveedor_factura_id: "f", subtotal: 1, monto: 1, moneda: "EUR", tipo_cambio: null, tipo_cambio_mxn: 20 }]);
-    costosDeNotasProveedor([nc], [embarque], new Map([["f", "e"]]), out, tc);
+    costosDeNotasProveedor([nc], [embarque], { embarquesPorFactura: new Map([["f", "e"]]) }, out, tc);
     expect(nc.monto).toBe(1);
     expect(buildEstadoResultados(out.embarques, [], out.costos).totalCostos.total).toBe(-20);
   });
+  it.each([true, false])("FIN116-001 acredita administración, factura del mismo periodo %s", (mismoPeriodo) => {
+    const out: CostosBucket = { ...bucket(), gastosOperativos: [] };
+    const origen = {
+      id: "f",
+      subtotal: 500,
+      moneda: "MXN",
+      proveedores: { categoria: "GastoOperativo" },
+      presupuesto_categorias: { nombre: "Administración" },
+    };
+    const facturas = mismoPeriodo ? mapProveedorFacturaRows([origen]) : [];
+    costosDeProveedorFacturas(facturas, [], out, tc);
+    const notas = mapProveedorNotaCreditoRows([{
+      id: "n",
+      proveedor_factura_id: "f",
+      subtotal: 5,
+      monto: 5.8,
+      moneda: "EUR",
+      fecha: "2026-12-01",
+      tipo_cambio_mxn: 20,
+      ...(mismoPeriodo ? {} : { proveedor_facturas: origen }),
+    }]);
+    costosDeNotasProveedor(notas, [], { embarquesPorFactura: new Map(), facturasDelMes: facturas }, out, tc);
+    expect(out.costos).toEqual([]);
+    const estado = buildEstadoResultados(
+      [...out.embarques, embarque],
+      [{ embarque_id: embarque.id, descripcion: "Ventas", total: 1000, moneda: "MXN" }],
+      out.costos,
+      out.gastosOperativos,
+    );
+    expect(estado.utilidad.total).toBe(1000);
+    expect(estado.margen.total).toBe(100);
+    expect(estado.gastosOperativos).toEqual([
+      expect.objectContaining({ concepto: "Administración", total: mismoPeriodo ? 400 : -100 }),
+    ]);
+    expect(estado.utilidadOperativa?.total).toBe(mismoPeriodo ? 600 : 1100);
+  });
   it("legacy sin base queda señalado y nunca revierte el total bruto", () => {
     const out = bucket();
-    costosDeNotasProveedor(mapProveedorNotaCreditoRows([{ id: "legacy", proveedor_factura_id: "f", monto: 116, moneda: "MXN" }]), [], new Map(), out, tc);
+    costosDeNotasProveedor(mapProveedorNotaCreditoRows([{ id: "legacy", proveedor_factura_id: "f", monto: 116, moneda: "MXN" }]), [], { embarquesPorFactura: new Map() }, out, tc);
     expect(out.costos).toEqual([]);
     expect(out.notasSinBase).toEqual(["legacy"]);
     const estado = { ...buildEstadoResultados([], [], []), notas_proveedor_sin_base: out.notasSinBase };

@@ -44,8 +44,8 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir-rep", async (req) => {
     usuario: { id: auth.userId, email: auth.email },
     json,
     // Multi-tenant: el cliente del SDK se crea aquí (adaptador) por organización.
-    resolverFacturapi: async (organizationId, origen) => {
-      const resolved = await getFacturapiClient(supabase, organizationId, origen?.ambiente);
+    resolverFacturapi: async (organizationId, origen, ambiente) => {
+      const resolved = await getFacturapiClient(supabase, organizationId, ambiente);
       if (!resolved.ok) {
         return {
           ok: false as const,

@@ -9,16 +9,27 @@
  * Nunca se modifica el catálogo global.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrapOr, run } from "@/lib/supabase/response";
+import { AuthOperationChangedError } from "@/lib/auth/authOperationScope";
+import { organizacionEsperada } from "@/lib/auth/organizacionEsperada";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { run } from "@/lib/supabase/response";
 
 export type CatalogoOrg = "puertos" | "navieras" | "tipos_contenedor";
 
 /** IDs del catálogo que esta empresa tiene apagados. */
 export async function fetchDesactivadosOrg(catalogo: CatalogoOrg): Promise<Set<string>> {
-  const filas = await unwrapOr(
-    supabase.from("catalogo_org_desactivado").select("item_id").eq("catalogo", catalogo),
-    [] as { item_id: string }[],
-  );
+  const org = organizacionEsperada();
+  if (org.plataforma) {
+    if (!org.id) throw new AuthOperationChangedError();
+    const { data, error } = await supabase.rpc("catalogo_desactivados_en_org", { p_catalogo: catalogo, p_org: org.id });
+    org.comprobar(error);
+    if (error) throw error;
+    return new Set(data ?? []);
+  }
+  const filas = await leerTodasLasPaginas("catalogos.desactivados", (desde, hasta) =>
+    supabase.from("catalogo_org_desactivado").select("item_id").eq("catalogo", catalogo)
+      .order("item_id").range(desde, hasta));
+  org.comprobar();
   return new Set(filas.map((f) => f.item_id));
 }
 
@@ -31,6 +42,16 @@ export async function setActivoOrg(
   itemId: string,
   activo: boolean,
 ): Promise<void> {
+  const org = organizacionEsperada();
+  if (org.plataforma) {
+    if (!org.id) throw new AuthOperationChangedError();
+    const { error } = await supabase.rpc("catalogo_activar_en_org", {
+      p_org: org.id, p_catalogo: catalogo, p_item: itemId, p_activo: activo,
+    });
+    org.comprobar(error);
+    if (error) throw error;
+    return;
+  }
   if (activo) {
     await run(
       supabase.from("catalogo_org_desactivado").delete().eq("catalogo", catalogo).eq("item_id", itemId),

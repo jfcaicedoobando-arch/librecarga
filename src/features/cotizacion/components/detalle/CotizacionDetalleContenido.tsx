@@ -1,7 +1,3 @@
-/**
- * Cuerpo principal de `CotizacionDetalle`: banners, secciones de datos,
- * conceptos y tarjetas relacionadas.
- */
 import { EnviarCotizacionDialog } from "@/features/cotizacion/components/detalle/EnviarCotizacionDialog";
 import { HistorialEnviosCard } from "@/features/cotizacion/components/detalle/HistorialEnviosCard";
 import SeccionCostosInternosPLUnificado from "@/features/cotizacion/components/SeccionCostosInternosPLUnificado";
@@ -22,6 +18,7 @@ import { useClienteAutorizacion } from "@/features/cliente/hooks/useClienteAutor
 import { usePermissions } from "@/hooks/shared";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { CotizacionHandover } from "./CotizacionHandover";
+import { useEstadoProgramacion } from "../../hooks/useHandoverProgramado";
 import { HandoverProgramadoCard } from "./HandoverProgramadoCard";
 import { CotizacionDetalleResumen } from "./CotizacionDetalleResumen";
 import { fiscalDetalleCotizacion } from "../../domain/fiscalDetalleCotizacion";
@@ -55,6 +52,7 @@ export function CotizacionDetalleContenido({
     abrirDialogConvertir, handleConvertir, convertirProspecto, navigate, aceptar,
   } = acciones;
   const { user } = useAuth();
+  const { pendiente } = useEstadoProgramacion(cotizacion);
   const {
     canAltaCliente, canCrearEmbarqueDesdeCotizacion, canWriteCotizaciones, canViewCostsOfCotizacion,
   } = usePermissions();
@@ -93,7 +91,10 @@ export function CotizacionDetalleContenido({
           numContenedores={cotizacion.num_contenedores}
           cotizacionId={id}
           {...datosAutorizacion(cotizacion, autorizacion.esEspecial)}
-          tieneEmbarquesVinculados={embarquesVinculados.length > 0 || !!cotizacion.embarque_id}
+          operacion={{
+            tieneEmbarquesVinculados: embarquesVinculados.length > 0 || !!cotizacion.embarque_id,
+            handoverPendiente: pendiente,
+          }}
           onCambiarEstado={handleCambiarEstado}
           onAbrirConvertir={abrirDialogConvertir}
           total={Math.max(totalUSD, totalMXN)}
@@ -154,7 +155,7 @@ export function CotizacionDetalleContenido({
       <CotizacionDetalleEmbarques
         embarques={embarquesVinculados}
         cotizacionEstado={cotizacion.estado}
-        puedeCrearEmbarque={canCrearEmbarqueDesdeCotizacion}
+        puedeCrearEmbarque={canCrearEmbarqueDesdeCotizacion && !pendiente}
         puedeVerEmbarque={hasRouteAccess(effectiveRole, "/embarques/:id")}
       />
 

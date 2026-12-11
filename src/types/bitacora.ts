@@ -5,12 +5,12 @@
 
 export interface EntradaBitacora {
   id: string;
-  usuario_id: string;
+  usuario_id: string | null;
   usuario_email: string;
   accion: string;
   modulo: string;
   entidad_id: string | null;
-  entidad_nombre: string;
+  entidad_nombre: string | null;
   detalles: Record<string, unknown>;
   created_at: string;
 }
@@ -25,6 +25,8 @@ export interface FiltrosBitacora {
   modulo?: string;
   usuarioId?: string;
   entidadId?: string | null;
+  /** Historial completo de pagos de la factura de proveedor, incluidos los programados. */
+  historialPagoProveedor?: boolean;
   fechaDesde?: string;
   fechaHasta?: string;
   limite?: number;

@@ -22,7 +22,8 @@ export const cotizaciones = {
   filtrosTarifa: (cotizacionId: string) =>
     ['cotizacion', cotizacionId, 'filtros-tarifa'] as const,
   envios: (cotizacionId?: string) => ['cotizacion-envios', cotizacionId] as const,
-  inicioTarifa: (tarifaId: string | null) => ['cotizacion', 'inicio-tarifa', tarifaId] as const,
+  estadoHandover: (id: string, tarifaId: string | null, updatedAt?: string) =>
+    ['cotizaciones', 'estado-handover', id, tarifaId, updatedAt] as const,
   tarifaVinculadaRoot: ['cotizacion', 'tarifa-vinculada'] as const,
   tarifaVinculada: (tarifaId: string | null) => ['cotizacion', 'tarifa-vinculada', tarifaId] as const,
   opcionesPricing: (scope: PricingScopeKey, oportunidadId?: string | null, clienteId?: string | null) =>

@@ -2,6 +2,7 @@
  * Hook de pago en lote a proveedor (v13.445.0).
  * Invalida CxP, bandejas y tesorería (el lote genera un movimiento bancario).
  */
+import { conIntentoPagoLote } from "../domain/intentoPagoLote";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
@@ -15,7 +16,7 @@ import { traducirErrorPagoProveedor } from "@/features/cxp/services/pagosProveed
 export function usePagoProveedorLote() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: RegistrarPagoLoteInput) => registrarPagoProveedorLote(input),
+    mutationFn: (input: RegistrarPagoLoteInput) => conIntentoPagoLote(input, registrarPagoProveedorLote),
     onSuccess: (_id, vars) => {
       void invalidateSeguroFacturaDependencies(qc);
       qc.invalidateQueries({ queryKey: queryKeys.cxp.all });

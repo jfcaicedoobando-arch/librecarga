@@ -19,6 +19,20 @@ interface Props {
 }
 const FORM_ID = "form-importacion-revision";
 
+function AvisosRevision({ requiereRevision, hayImporteDistinto }: {
+  requiereRevision: boolean;
+  hayImporteDistinto: boolean;
+}) {
+  return <>
+    {requiereRevision && <p className="text-body-sm text-muted-foreground">
+      Consulta «Coincidencias que requieren revisión» antes de confirmar.
+    </p>}
+    {hayImporteDistinto && <p role="alert" className="text-body-sm text-destructive">
+      Un importe del archivo difiere de un movimiento existente. Resuelve la diferencia antes de importar.
+    </p>}
+  </>;
+}
+
 export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, onCancel }: Props) {
   const [coincidenciasRevisadas, setCoincidenciasRevisadas] = useState(false);
   const [precisionConfirmada, setPrecisionConfirmada] = useState(false);
@@ -31,7 +45,8 @@ export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, on
   if (!revision) return null;
   const { cuenta, resumen: r } = revision;
   const requiereRevision = r.vinculables > 0 || r.ambiguas > 0;
-  const bloqueado = confirmando || (requiereRevision && !coincidenciasRevisadas)
+  const hayImporteDistinto = r.filas.some((fila) => fila.estado === "Importe distinto");
+  const bloqueado = confirmando || hayImporteDistinto || (requiereRevision && !coincidenciasRevisadas)
     || (importes.precisionAdicional && !precisionConfirmada);
   return <FormDialogShell open onOpenChange={(open) => { if (!open && !confirmando) onCancel(); }}
     icon={FileSpreadsheet} title="Revisar importación bancaria" size="xl" formId={FORM_ID}
@@ -47,9 +62,7 @@ export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, on
         {r.filas.length} filas: {r.nuevas} nuevas{r.ambiguas > 0 && ` (con coincidencia ambigua: ${r.ambiguas})`},
         {" "}{r.duplicadas} duplicadas y {r.vinculables} vinculables.
       </p>
-      {requiereRevision && <p className="text-body-sm text-muted-foreground">
-        Consulta «Coincidencias que requieren revisión» antes de confirmar.
-      </p>}
+      <AvisosRevision requiereRevision={requiereRevision} hayImporteDistinto={hayImporteDistinto} />
       <p className="text-body-sm tabular-nums">
         Totales del archivo: cargos {formatoImporteRevision(importes.cargos, cuenta.moneda)}
         {" · "}abonos {formatoImporteRevision(importes.abonos, cuenta.moneda)}

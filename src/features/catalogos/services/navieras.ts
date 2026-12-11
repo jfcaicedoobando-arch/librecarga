@@ -3,18 +3,18 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { fromDb } from "@/lib/supabase/cast";
-import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
-import { warnIfTruncated } from "@/lib/supabase/assertNotTruncated";
+import { unwrap, run } from "@/lib/supabase/response";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { LIMITE_CATALOGOS, type Naviera } from "./catalogosTypes";
 import { fetchDesactivadosOrg, setActivoOrg } from "./catalogoOrgVisibilidad";
 
 export async function fetchNavieras(includeInactive = false): Promise<Naviera[]> {
-  // 12.34.0: .limit(CAP_LISTA) defensivo (evita el cap silencioso de 1000 de PostgREST).
-  let query = supabase.from("navieras").select("*").order("name").limit(LIMITE_CATALOGOS);
-  if (!includeInactive) query = query.eq("activo", true);
-  const rows = fromDb<Naviera[]>(await unwrapOr(query, []));
-  warnIfTruncated(rows, LIMITE_CATALOGOS, "catalogos.fetchNavieras");
+  const rows = fromDb<Naviera[]>(await leerTodasLasPaginas("catalogos.navieras", (desde, hasta) => {
+    let query = supabase.from("navieras").select("*").order("name").order("id");
+    if (!includeInactive) query = query.eq("activo", true);
+    return query.range(desde, hasta);
+  }, { lote: LIMITE_CATALOGOS }));
   const apagados = await fetchDesactivadosOrg("navieras");
   if (!includeInactive) return rows.filter((r) => !apagados.has(r.id));
   return rows.map((r) => ({ ...r, activoOrg: r.activo && !apagados.has(r.id) }));

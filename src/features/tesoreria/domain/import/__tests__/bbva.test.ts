@@ -29,6 +29,13 @@ const HEADER = "FECHA,DESCRIPCION,REFERENCIA,CARGO,ABONO,SALDO";
 
 describe("parseEstadoCuentaBBVA", () => {
   it.each([
+    ["FECHA,CONCEPTO,CARGO,ABONO,DEPÓSITO,SALDO", "09/12/2026,A,,50,,100", "09/12/2026,B,,,200,300", "abono"],
+    ["FECHA,CONCEPTO,CARGO,RETIRO,ABONO,SALDO", "09/12/2026,A,50,,,100", "09/12/2026,B,,20,,80", "cargo"],
+  ])("FIN116-005 detiene el archivo con columnas monetarias ambiguas", async (encabezado, filaA, filaB, tipo) => {
+    await expect(parseEstadoCuentaBBVA(csvFile("columnas.csv", [encabezado, filaA, filaB].join("\n"))))
+      .rejects.toThrow(`varias columnas de ${tipo}`);
+  });
+  it.each([
     ["01/01/2000", "2000-01-01"], ["31/12/2099", "2099-12-31"], ["29/02/2024", "2024-02-29"],
     ["31/12/1999", null], ["01/01/2100", null],
   ] as const)("aplica el mismo calendario a texto, fecha y serial Excel para %s", (texto, esperado) => {

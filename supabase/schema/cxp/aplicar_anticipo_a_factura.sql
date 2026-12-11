@@ -1,9 +1,8 @@
 -- Reconstruction from verified audit135 report. No historical dates are rewritten.
-CREATE OR REPLACE FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date DEFAULT NULL::date, p_request_id uuid DEFAULT NULL::uuid)
-RETURNS public.anticipos_aplicaciones
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
+CREATE OR REPLACE FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date DEFAULT NULL::date, p_request_id uuid DEFAULT NULL::uuid) RETURNS public.anticipos_aplicaciones
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_ant public.anticipos_proveedor;
   v_fact public.proveedor_facturas;
@@ -48,15 +47,31 @@ BEGIN
     SELECT * INTO v_ap FROM public.anticipos_aplicaciones
      WHERE id = (v_cached->>'aplicacion_id')::uuid
        AND organization_id = v_ant.organization_id;
-    IF v_ap.id IS NOT NULL THEN
-      RETURN v_ap;
+    IF NOT FOUND OR v_ap.deleted_at IS NOT NULL OR NOT EXISTS (
+      SELECT 1 FROM public.pagos_proveedor pp
+      WHERE pp.id = v_ap.pago_proveedor_id AND pp.deleted_at IS NULL
+        AND pp.organization_id = v_ant.organization_id AND pp.es_anticipo_aplicado
+        AND pp.proveedor_factura_id = v_ap.proveedor_factura_id
+    ) THEN
+      RAISE EXCEPTION 'LC_ANTICIPO_REVERTIDO: La aplicación se revirtió. Revisa el saldo actualizado.'
+        USING ERRCODE = '23514';
     END IF;
+    IF v_ap.anticipo_id IS DISTINCT FROM p_anticipo_id OR v_ap.proveedor_factura_id IS DISTINCT FROM p_factura_id
+       OR v_ap.monto_aplicado IS DISTINCT FROM p_monto
+       OR (p_fecha_aplicacion IS NOT NULL AND v_ap.fecha_aplicacion IS DISTINCT FROM p_fecha_aplicacion) THEN
+      RAISE EXCEPTION 'LC_ANTICIPO_INTENTO_DISTINTO: Los datos no coinciden con la aplicación original.'
+        USING ERRCODE = '22023';
+    END IF;
+    RETURN v_ap;
   END IF;
   IF v_ant.estado = 'cancelado' THEN
     RAISE EXCEPTION 'LC_ANTICIPO_YA_CANCELADO: El anticipo está cancelado.';
   END IF;
-  IF v_ant.saldo_disponible + 0.01 < p_monto THEN
-    RAISE EXCEPTION 'LC_ANTICIPO_SIN_SALDO: Saldo disponible (%.4f) insuficiente para aplicar %.4f.',
+  IF v_ant.estado = 'devuelto' THEN
+    RAISE EXCEPTION 'LC_ANTICIPO_YA_DEVUELTO: El anticipo fue devuelto y no admite nuevas aplicaciones.' USING ERRCODE = '23514';
+  END IF;
+  IF v_ant.estado NOT IN ('disponible', 'aplicado_parcial') OR COALESCE(v_ant.saldo_disponible, 0) < p_monto THEN
+    RAISE EXCEPTION 'LC_ANTICIPO_SIN_SALDO: Saldo disponible (%) insuficiente para aplicar %.',
       v_ant.saldo_disponible, p_monto;
   END IF;
   p_fecha_aplicacion := COALESCE(p_fecha_aplicacion, public.fecha_negocio_mx());

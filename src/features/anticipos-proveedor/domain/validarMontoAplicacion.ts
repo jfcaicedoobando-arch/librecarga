@@ -37,7 +37,7 @@ export function validarMontoAplicacion(
       },
     };
   }
-  if (montoNum > disponible + 0.01) {
+  if (montoNum > disponible) {
     return {
       ok: false,
       error: {

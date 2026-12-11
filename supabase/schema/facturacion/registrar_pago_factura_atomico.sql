@@ -1,5 +1,5 @@
 -- Fuente canónica de public.registrar_pago_factura_atomico(...) y su comparador de payload.
--- 1:1 con supabase/migrations/20260917182140_3783eacb-667c-4501-b6f6-b175b44e3bd8.sql.
+-- Contrato efectivo del registro atómico actualizado en Drizzle 0153.
 -- Al modificar: edita ESTE archivo y genera la migración con el mismo cuerpo.
 
 CREATE OR REPLACE FUNCTION public.registrar_pago_factura_atomico(p_factura_id uuid, p_fecha_pago date, p_monto numeric, p_moneda text, p_tipo_cambio numeric, p_monto_aplicado_factura numeric, p_forma_pago text, p_referencia text DEFAULT ''::text, p_notas text DEFAULT ''::text, p_diferencia_cambiaria_mxn numeric DEFAULT 0, p_cuenta_bancaria_id uuid DEFAULT NULL::uuid, p_client_request_id uuid DEFAULT NULL::uuid) RETURNS jsonb
@@ -13,6 +13,7 @@ DECLARE
   v_mov text := 'no_aplica';
   v_mov_id uuid;
   v_reintento boolean := false;
+  v_referencia text;
 BEGIN
   -- D2: idempotencia por client_request_id. Un reintento de red devuelve el
   -- cobro existente y REPARA su movimiento bancario; nunca 23505.
@@ -58,12 +59,18 @@ BEGIN
   -- RF-001: la llave sigue siendo única tras la baja lógica. Una recuperación
   -- no vuelve a aplicar el depósito ni intenta reparar un abono anulado.
   IF v_reintento THEN
-    PERFORM 1 FROM public.pagos_factura
+    SELECT referencia INTO v_referencia FROM public.pagos_factura
      WHERE id = v_pago_id AND deleted_at IS NULL AND NOT public.pago_rep_anulado(estado_rep)
      FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'LC_COBRO_REVERTIDO: El cobro original ya no está vigente. Revisa el historial de pagos.'
         USING ERRCODE = '22023';
+    END IF;
+    -- F116-008. La referencia identifica el depósito. Las notas descriptivas
+    -- no se actualizan al reintentar ni forman parte de la identidad económica.
+    IF btrim(COALESCE(v_referencia, '')) IS DISTINCT FROM btrim(COALESCE(p_referencia, '')) THEN
+      RAISE EXCEPTION 'LC_PAGO_REINTENTO_DISTINTO: la referencia no coincide con el cobro registrado. Revisa el historial antes de capturar otro depósito.'
+        USING ERRCODE = 'P0001';
     END IF;
   END IF;
   -- El abono bancario vive en la MISMA transacción que el cobro: si no se
@@ -71,7 +78,16 @@ BEGIN
   SELECT cuenta_bancaria_id INTO p_cuenta_bancaria_id
     FROM public.pagos_factura WHERE id = v_pago_id;
   IF p_cuenta_bancaria_id IS NOT NULL THEN
-    v_res := public.asegurar_movimiento_cobro_factura(v_pago_id);
+    BEGIN
+      v_res := public.asegurar_movimiento_cobro_factura(v_pago_id);
+    EXCEPTION WHEN SQLSTATE '22023' OR check_violation THEN
+      -- F116-004. Si se está reparando el espejo, el cobro original persiste.
+      IF v_reintento THEN
+        RAISE EXCEPTION 'LC_COBRO_REPARACION_PENDIENTE: el cobro existe, pero su movimiento bancario requiere revisión. Consulta el historial antes de reintentar.'
+          USING ERRCODE = 'P0001';
+      END IF;
+      RAISE;
+    END;
     v_mov_id := NULLIF(v_res->>'movimiento_id', '')::uuid;
     IF (v_res->>'creado')::boolean IS TRUE OR v_res->>'motivo' = 'ya_existe' THEN
       v_mov := 'creado';

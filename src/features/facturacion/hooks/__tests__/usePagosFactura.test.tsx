@@ -21,6 +21,7 @@ vi.mock("@/lib/query", () => ({
     presupuesto: { all: ["presupuesto"] },
     profit: { all: ["profit"] },
     cxc: { all: ["cxc"] },
+    tesoreria: { all: ["tesoreria"] },
     bandejas: { carteraPendiente: ["bandeja", "cartera-pendiente"] },
   },
 }));
@@ -106,6 +107,8 @@ describe("Audit141: overdue count follows payment mutations", () => {
   it.each(["registrar", "eliminar"] as const)("%s invalidates the cached organization count", async (operation) => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const key = ["facturacion", "bandeja", "conteos", "org-A"];
+    const banco = ["saldos-cuentas", "movimientos", "conciliacion-resumen"].map(k => ["tesoreria", k, "a"]);
+    banco.forEach(k => qc.setQueryData(k, { previo: true }));
     qc.setQueryData(key, { vencidas: 5 });
     const cartera = ["estado-cuenta", ["c1"], null, null, "MXN", true];
     qc.setQueryData(cartera, []);
@@ -117,6 +120,7 @@ describe("Audit141: overdue count follows payment mutations", () => {
       if (operation === "registrar") await result.current.registrar.mutateAsync(pagoPrueba);
       else await result.current.eliminar.mutateAsync({ id: "p1", facturaId: "fac-1" });
     });
+    for (const k of banco) expect(qc.getQueryState(k)?.isInvalidated).toBe(true);
     expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
     expect(qc.getQueryState(cartera)?.isInvalidated).toBe(true);
     expect(qc.getQueryState([...cartera, "kpis"])?.isInvalidated).toBe(true);

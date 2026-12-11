@@ -31,6 +31,7 @@
   "supabase/tests/rls/_ci_preserve_coordinador_acl.sql": "Undo only artificial blanket grants on both Drizzle0040 trigger functions and assert their private boundary",
   "supabase/tests/rls/_ci_preserve_pricing_fase6_acl.sql": "Undo only CI blanket grants on Pricing version rows and private helpers, then recheck the product ACLs",
   "supabase/tests/rls/_ci_preserve_auditoria_47_acl.sql": "Restore the reviewed execution privileges for the Pricing readers, delay trigger and financial RPCs after CI grants access to all functions",
+  "supabase/tests/rls/_ci_preserve_auditoria_116_acl.sql": "Restore the reviewed shipment history and RPC privileges after CI blanket grants in database-full.sh and local-verify.sh",
   "supabase/tests/rls/_ci_check_facturas_filtros_acl.sql": "Drizzle0066 invoker function metadata and product EXECUTE grants checked by rls-prepare-db.sh and local-verify.sh before blanket CI grants",
   "supabase/tests/rls/_ci_check_broker_trigger_acl.sql": "Drizzle0067 private broker trigger ACL boundary checked before and after blanket CI grants in _ci_post_migrate.sql and included by broker_trigger_acl guard",
   "supabase/tests/rls/_ci_check_broker_helper_acl.sql": "Historical Drizzle0062/0064 owner-only broker lookup helpers checked before and after undoing only artificial CI EXECUTE grants",

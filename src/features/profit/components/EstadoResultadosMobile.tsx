@@ -3,7 +3,7 @@ import { MargenTexto } from "@/components/shared/MargenBadge";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { UMBRAL_MARGEN_OPERATIVO } from "@/lib/ui/margen";
 import { MODOS_COLUMNAS, type EstadoResultados, type FilaER, type TotalER } from "../domain/estadoResultados";
-import { fmt } from "./EstadoResultadosTable.helpers";
+import { fmt, resultadosOperativos } from "./EstadoResultadosTable.helpers";
 
 function MobileValue({ label, children, total = false }: {
   label: string;
@@ -71,7 +71,8 @@ function MobileSection({ label, filas, total, totalLabel }: {
   );
 }
 
-function MobileMargin({ margen, ingresos, incompleta }: {
+function MobileMargin({ label, margen, ingresos, incompleta }: {
+  label: string;
   margen: TotalER;
   ingresos: TotalER;
   incompleta: boolean;
@@ -80,7 +81,7 @@ function MobileMargin({ margen, ingresos, incompleta }: {
     ? "No disponible"
     : ingreso === 0 ? "No calculable" : <MargenTexto pct={pct} umbrales={UMBRAL_MARGEN_OPERATIVO} />;
   return (
-    <MobileValues label="Margen %" variant="muted">
+    <MobileValues label={label} variant="muted">
       {MODOS_COLUMNAS.map((modo) => (
         <MobileValue key={modo} label={modo}>{value(margen.porModo[modo], ingresos.porModo[modo])}</MobileValue>
       ))}
@@ -90,6 +91,7 @@ function MobileMargin({ margen, ingresos, incompleta }: {
 }
 
 export function EstadoResultadosMobile({ data, incompleta }: { data: EstadoResultados; incompleta: boolean }) {
+  const { gastosOp, totalGastosOp, utilidadOp, margenOp } = resultadosOperativos(data);
   return (
     <>
       <MobileSection label="Ingresos" filas={data.ingresos} total={data.totalIngresos}
@@ -97,7 +99,11 @@ export function EstadoResultadosMobile({ data, incompleta }: { data: EstadoResul
       <MobileSection label="Costos" filas={data.costos} total={data.totalCostos}
         totalLabel={incompleta ? "COSTOS PARCIALES" : "TOTAL COSTOS"} />
       <MobileAmounts label="UTILIDAD BRUTA" fila={data.utilidad} variant="primary" noDisponible={incompleta} />
-      <MobileMargin margen={data.margen} ingresos={data.totalIngresos} incompleta={incompleta} />
+      <MobileMargin label="Margen %" margen={data.margen} ingresos={data.totalIngresos} incompleta={incompleta} />
+      <MobileSection label="Gastos operativos" filas={gastosOp} total={totalGastosOp}
+        totalLabel={incompleta ? "GASTOS OPERATIVOS PARCIALES" : "TOTAL GASTOS OPERATIVOS"} />
+      <MobileAmounts label="UTILIDAD OPERATIVA" fila={utilidadOp} variant="primary" noDisponible={incompleta} />
+      <MobileMargin label="Margen operativo %" margen={margenOp} ingresos={data.totalIngresos} incompleta={incompleta} />
     </>
   );
 }

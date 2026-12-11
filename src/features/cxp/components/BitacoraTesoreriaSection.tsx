@@ -16,6 +16,8 @@ import { BitacoraTesoreriaFila } from "./BitacoraTesoreriaSection.fila";
 import { BitacoraTesoreriaToolbar } from "./BitacoraTesoreriaToolbar";
 import { BitacoraTesoreriaExportButtons } from "./BitacoraTesoreriaExportButtons";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { Landmark, FilterX } from "lucide-react";
 import { filasBitacoraExport } from "@/features/cxp/services/bitacoraTesoreriaExport";
 import {
@@ -26,8 +28,6 @@ import {
   usuariosBitacora,
   type FiltrosBitacoraTesoreria,
 } from "@/features/cxp/services/bitacoraTesoreriaFiltros";
-
-const ACCIONES = ["pagar", "editar_pago", "eliminar_pago"] as const;
 
 interface Props {
   facturaId: string;
@@ -40,10 +40,11 @@ interface Props {
 export function BitacoraTesoreriaSection({
   facturaId, monedaFactura, folio, proveedor,
 }: Props) {
-  const { data, isLoading, isPlaceholderData } = useBitacora({
+  const { organizationId } = useOrgActiva();
+  const { data, isLoading, isPlaceholderData, isError, isFetching, refetch } = useBitacora({
     entidadId: facturaId,
-    acciones: [...ACCIONES],
-    limite: 50,
+    organizationId,
+    historialPagoProveedor: true,
   });
   const { data: cuentas = [] } = useCuentasBancarias(false);
   const [filtros, setFiltros] = useState<FiltrosBitacoraTesoreria>(
@@ -79,7 +80,13 @@ export function BitacoraTesoreriaSection({
 
   // useBitacora conserva temporalmente las filas de la entidad anterior.
   // Nunca se exportan con el ID y la identidad de la factura recién elegida.
-  if (isLoading || isPlaceholderData) return <ListSkeleton rows={3} />;
+  if (!organizationId || isLoading || isPlaceholderData) return <ListSkeleton rows={3} />;
+  if (isError) return <ErrorStateInline
+    title="No se pudo consultar la bitácora de tesorería"
+    message="Reintenta para cargar el historial completo de la factura."
+    onRetry={() => void refetch()}
+    retrying={isFetching}
+  />;
 
   const vacioPorFiltros = entradas.length > 0 && visibles.length === 0;
 

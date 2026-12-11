@@ -84,13 +84,14 @@ export async function fetchCierreLog(embarqueId: string): Promise<CierreLogEntry
     .eq("entidad_id", embarqueId)
     .eq("modulo", "embarques");
   if (organizacion) consultaBitacora = consultaBitacora.eq("organization_id", organizacion);
-  const { data: bitacora } = await consultaBitacora
+  const { data: bitacora, error: errorBitacora } = await consultaBitacora
     .in("accion", ["cambiar_estado", "cerrar_embarque", "cerrar_embarque_forzado",
       "cerrar_embarque_automatico", "reabrir_embarque"])
     .order("created_at", { ascending: false })
     // L1 (auditoría 3-3): desempate estable.
     .order("id", { ascending: false });
 
+  if (errorBitacora) throw new Error(errorBitacora.message);
   const eventos = (bitacora ?? []) as Array<{
     id: string;
     usuario_id: string | null;

@@ -3,6 +3,7 @@
  * Los hooks consumen este servicio en lugar de importar `supabase` directamente.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { unwrapOr, run } from "@/lib/supabase/response";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -15,17 +16,17 @@ export async function fetchNotificaciones(
   userId: string,
   organizationId?: string | null,
 ): Promise<NotificacionInterna[]> {
-  let query = supabase
-    .from("notificaciones_internas")
-    .select("*")
-    .eq("usuario_id", userId);
-  if (organizationId) {
-    query = query.eq("organization_id", organizationId);
-  }
-  return unwrapOr(
-    query.order("created_at", { ascending: false }).range(0, MAX_RECIENTES - 1),
-    [],
-  );
+  const consulta = () => {
+    let query = supabase.from("notificaciones_internas").select("*").eq("usuario_id", userId);
+    if (organizationId) query = query.eq("organization_id", organizationId);
+    return query.order("created_at", { ascending: false }).order("id");
+  };
+  const recientes = await unwrapOr(consulta().range(0, MAX_RECIENTES - 1), []);
+  if (recientes.length < MAX_RECIENTES) return recientes;
+  const pendientes = await leerTodasLasPaginas("notificaciones.internasPendientes", (desde, hasta) =>
+    consulta().eq("leida", false).range(desde, hasta));
+  const visibles = new Set(recientes.map((aviso) => aviso.id));
+  return [...recientes, ...pendientes.filter((aviso) => !visibles.has(aviso.id))];
 }
 
 export async function marcarLeida(id: string): Promise<void> {

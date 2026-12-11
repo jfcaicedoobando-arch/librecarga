@@ -300,3 +300,11 @@ supabase/tests/cotizacion_prospecto_origen_pricing.sql
 supabase/tests/umbrales_reconciliacion_atomicos.sql
 supabase/tests/brokers_paginas_totales.sql
 supabase/tests/pricing_fcl_peso_positivo.sql
+supabase/tests/f116_cobros_banco_lote.sql
+supabase/tests/fin116_importacion_precision_cuenta.sql
+supabase/tests/op116_agente_tramos.sql
+supabase/tests/op116_cierre_anticipos.sql
+supabase/tests/op116_portal_saldos.sql
+supabase/tests/rc116_handover_diferido.sql
+supabase/tests/rc116_liquidacion_broker_integridad.sql
+supabase/tests/tr116_organizacion_esperada.sql

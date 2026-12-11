@@ -19,7 +19,7 @@ import { makeJson } from "../_shared/response.ts";
 import { esIdempotencyKeyEnUso } from "../_shared/timbradoPendiente.ts";
 import { cuerpoRateLimit, esRateLimitFacturapi } from "../_shared/facturapiRateLimit.ts";
 import { esRechazoDefinitivoPreTimbrado } from "../_shared/facturapiErrorClasificacion.ts";
-import { MENSAJE_PERFIL_CFDI_ORIGEN, verificarLlaveCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
+import { MENSAJE_AMBIENTE_CFDI_ORIGEN, MENSAJE_PERFIL_CFDI_ORIGEN, verificarLlaveCfdiOrigen } from "../_shared/perfilCfdiOrigen.ts";
 import { calcularTotalesNotaFiscal } from "./cuadreIsr.ts";
 import { emitirNotaCreditoIsr } from "./emitirIsr.ts";
 import { exigirInvoices, esContratoSdkError, cuerpoContratoSdk } from "../_shared/facturapiSdk.ts";
@@ -127,8 +127,11 @@ async function prepararNota(supabase: SupabaseClient, notaId: string, usuarioId:
     return json({ error: "forbidden" }, 403);
   }
 
-  const resolved = await getFacturapiClient(supabase, nc.organization_id, origen?.ambiente);
+  const resolved = await getFacturapiClient(supabase, nc.organization_id, pre.ambiente);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
+  if (resolved.data.ambiente !== pre.ambiente) {
+    return json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);
+  }
   if (origen && !(await verificarLlaveCfdiOrigen(origen, resolved.data))) {
     return json({ error: "perfil_cfdi_origen", message: MENSAJE_PERFIL_CFDI_ORIGEN }, 409);
   }

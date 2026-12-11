@@ -30,7 +30,7 @@ import {
   useCancelarNotaCredito,
 } from "../useNotaCreditoFacturapi";
 import { queryKeys } from "@/lib/query";
-import { facturas as facturasKeys } from "@/features/facturacion/queryKeys";
+import { facturas as facturasKeys, estadoCuenta } from "@/features/facturacion/queryKeys";
 
 function wrapper(qc: QueryClient) {
   return ({ children }: { children: React.ReactNode }) => (
@@ -141,6 +141,8 @@ describe("AUD141: notas de crédito refrescan contadores y cartera", () => {
       });
       const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
       const keys = [
+        estadoCuenta.list({ clienteIds: ["c1"], moneda: "EUR" }),
+        estadoCuenta.kpis({ clienteIds: ["c1"], moneda: "EUR" }),
         queryKeys.facturacion.bandejaConteos("org-audit141"),
         queryKeys.facturas.cobranza({ moneda: "EUR" }),
         queryKeys.facturas.cobranza({ kpis: true, moneda: "EUR" }),

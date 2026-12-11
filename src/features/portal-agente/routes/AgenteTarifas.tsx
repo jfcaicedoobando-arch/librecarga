@@ -15,7 +15,7 @@ import { useAgenteTarifas } from "@/features/portal-agente/hooks";
 import { AgenteTarifaForm } from "@/features/portal-agente/components/AgenteTarifaForm";
 import { AgenteTarifaMultimodoForm } from "@/features/portal-agente/components/AgenteTarifaMultimodoForm";
 import { Plus, Plane, FileSpreadsheet } from "lucide-react";
-import type { TarifaInput } from "@/features/costeo/services/tarifas";
+import type { TarifaInput, TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import type { TarifaMultimodoForm } from "@/features/costeo/domain/tarifaMultimodo";
 import { fetchRecargosDeTarifa } from "@/features/costeo/services/topTarifas";
 import type { AgenteTarifaRow } from "@/features/portal-agente/services";
@@ -52,7 +52,7 @@ export default function AgenteTarifas() {
     }, { replace: true });
   };
   const [editor, setEditor] = useState<EditorState>({ open: false, modo: "crear" });
-  const [multimodo, setMultimodo] = useState<{ open: boolean; modo: "crear" | "duplicar"; inicial?: Partial<TarifaMultimodoForm> }>({ open: false, modo: "crear" });
+  const [multimodo, setMultimodo] = useState<{ open: boolean; modo: "crear" | "duplicar"; inicial?: Partial<TarifaMultimodoForm>; recargos?: TarifaRecargoInput[] }>({ open: false, modo: "crear" });
   const [tarifaEnCarga, setTarifaEnCarga] = useState<string | null>(null);
   const solicitud = useRef(0);
   useEffect(() => () => { solicitud.current += 1; }, []);
@@ -69,20 +69,18 @@ export default function AgenteTarifas() {
   }, [tarifas, filtro, clasificadas]);
 
   const abrirTarifa = useCallback(async function cargarTarifa(t: AgenteTarifaRow, modo: "editar" | "duplicar") {
-    if (t.modo === "Aéreo" || t.modo === "Terrestre") {
-      setMultimodo({ open: true, modo: "duplicar", inicial: toMultimodoInitial(t) });
-      return;
-    }
     const pedido = ++solicitud.current;
     setTarifaEnCarga(t.id);
     const editar = modo === "editar";
     try {
       const rows = await fetchRecargosDeTarifa(t.id);
       if (solicitud.current !== pedido) return;
-      setEditor({
-        open: true, modo, tarifaId: editar ? t.id : undefined,
-        initial: toInitial(t, recargosInicialesAgente(rows, editar)),
-      });
+      const recargos = recargosInicialesAgente(rows, editar);
+      if (t.modo === "Aéreo" || t.modo === "Terrestre") {
+        setMultimodo({ open: true, modo: "duplicar", inicial: toMultimodoInitial(t), recargos });
+        return;
+      }
+      setEditor({ open: true, modo, tarifaId: editar ? t.id : undefined, initial: toInitial(t, recargos) });
     } catch (error: unknown) {
       if (solicitud.current !== pedido) return;
       notifyError(undefined, editar ? {
@@ -99,10 +97,11 @@ export default function AgenteTarifas() {
     }
   }, []);
 
-  const nuevaTarifa = () => {
+  const nuevaTarifa = (multimodal: boolean) => {
     solicitud.current += 1;
     setTarifaEnCarga(null);
-    setEditor({ open: true, modo: "crear" });
+    if (multimodal) setMultimodo({ open: true, modo: "crear" });
+    else setEditor({ open: true, modo: "crear" });
   };
 
   const columns = useMemo(
@@ -122,10 +121,10 @@ export default function AgenteTarifas() {
         description="Tarifas marítimas, aéreas y terrestres que has subido. Quedan en borrador hasta que operaciones las aprueba."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setMultimodo({ open: true, modo: "crear" })}>
+            <Button variant="outline" onClick={() => nuevaTarifa(true)}>
               <Plane className="size-4 mr-1" /> Aérea / Terrestre
             </Button>
-            <Button onClick={nuevaTarifa}>
+            <Button onClick={() => nuevaTarifa(false)}>
               <Plus className="h-4 w-4 mr-1" /> Nueva tarifa
             </Button>
           </div>
@@ -161,7 +160,7 @@ export default function AgenteTarifas() {
         isLoading={isLoading}
         emptyState={tarifas.length === 0
           ? <EmptyStateInline message="Aún no has registrado tarifas."
-              action={{ label: "Nueva tarifa", onClick: nuevaTarifa }} />
+              action={{ label: "Nueva tarifa", onClick: () => nuevaTarifa(false) }} />
           : <EmptyStateInline message="No hay tarifas en este estado."
               action={{ label: "Ver todas las tarifas", onClick: () => setFiltro("todas") }} />}
         mobileCard={(t) => (
@@ -189,6 +188,7 @@ export default function AgenteTarifas() {
           onOpenChange={(o) => setMultimodo((s) => ({ ...s, open: o }))}
           modo={multimodo.modo}
           inicial={multimodo.inicial}
+          recargosIniciales={multimodo.recargos}
         />
       )}
     </div>

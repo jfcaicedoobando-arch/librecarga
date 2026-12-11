@@ -8,12 +8,10 @@
 -- Idempotente por (cuenta_bancaria_id, hash_dedupe) WHERE deleted_at IS NULL.
 -- Fail-closed en moneda: sin tipo de cambio no se abona nada.
 
-CREATE OR REPLACE FUNCTION public.asegurar_movimiento_cobro_factura(p_pago_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.asegurar_movimiento_cobro_factura(p_pago_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_pago pagos_factura%ROWTYPE;
   v_moneda_cuenta text;
@@ -28,7 +26,12 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_NO_ENCONTRADO: el cobro no existe o fue eliminado'
       USING ERRCODE = '22023';
   END IF;
-  PERFORM public._assert_writer(v_pago.organization_id);
+  -- F116-002. Excepción acotada al tesorero de la organización activa.
+  IF NOT COALESCE(v_pago.organization_id = public.org_scope()
+     AND public.rls_tenant_scope_ok(v_pago.organization_id)
+     AND public.has_org_role(auth.uid(), v_pago.organization_id, 'tesorero'::public.app_role), false) THEN
+    PERFORM public._assert_writer(v_pago.organization_id);
+  END IF;
   IF v_pago.cuenta_bancaria_id IS NULL THEN
     RETURN jsonb_build_object('creado', false, 'motivo', 'sin_cuenta_bancaria');
   END IF;
@@ -109,7 +112,7 @@ BEGIN
   );
   RETURN jsonb_build_object('creado', true, 'movimiento_id', v_mov_id, 'abono', v_abono);
 END;
-$function$;
+$$;
 
 REVOKE ALL ON FUNCTION public.asegurar_movimiento_cobro_factura(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.asegurar_movimiento_cobro_factura(uuid) TO authenticated, service_role;

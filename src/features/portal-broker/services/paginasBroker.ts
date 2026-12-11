@@ -21,7 +21,7 @@ export const paginaEmpresas = z.object({ total, filas: z.array(empresa).max(FILA
 export const paginaSolicitudes = z.object({ total, filas: z.array(solicitud).max(FILAS_BROKER) });
 export const paginaComisiones = z.object({
   total, filas: z.array(comision).max(FILAS_BROKER),
-  totales: z.object({ pendiente: z.number(), liquidado: z.number(), pagado: z.number() }),
+  totales: z.object({ pendiente: z.number(), liquidado: z.number(), pagado: z.number(), recuperar: z.number().optional() }),
 });
 export type SolicitudBroker = z.infer<typeof solicitud>;
 export type ComisionBrokerFila = z.infer<typeof comision>;

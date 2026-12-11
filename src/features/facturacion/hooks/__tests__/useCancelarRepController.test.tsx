@@ -90,7 +90,7 @@ describe("useCancelarRepController", () => {
     expect(cancelarMutateAsync).toHaveBeenCalledWith({ pagoId: "pago-1", motivo: "02" });
     expect(eliminarMutateAsync).toHaveBeenCalledWith({ id: "pago-1", facturaId: "fac-1" });
     expect(registrarActividadMutate).toHaveBeenCalledTimes(2);
-    expect(spy).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledWith({ queryKey: ["tesoreria"] });
     qc.clear();
   });
 

@@ -7,8 +7,8 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { fromDb } from "@/lib/supabase/cast";
-import { unwrapOr, run } from "@/lib/supabase/response";
-import { warnIfTruncated } from "@/lib/supabase/assertNotTruncated";
+import { run } from "@/lib/supabase/response";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { LIMITE_CATALOGOS, type TipoContenedor } from "./catalogosTypes";
 import { fetchDesactivadosOrg, setActivoOrg } from "./catalogoOrgVisibilidad";
 import {
@@ -19,10 +19,11 @@ import {
 export async function fetchTiposContenedor(
   includeInactive = false,
 ): Promise<TipoContenedorCanonico[]> {
-  let query = supabase.from("tipos_contenedor").select("*").order("name").limit(LIMITE_CATALOGOS);
-  if (!includeInactive) query = query.eq("activo", true);
-  const rows = fromDb<TipoContenedor[]>(await unwrapOr(query, []));
-  warnIfTruncated(rows, LIMITE_CATALOGOS, "catalogos.fetchTiposContenedor");
+  const rows = fromDb<TipoContenedor[]>(await leerTodasLasPaginas("catalogos.tipos_contenedor", (desde, hasta) => {
+    let query = supabase.from("tipos_contenedor").select("*").order("name").order("id");
+    if (!includeInactive) query = query.eq("activo", true);
+    return query.range(desde, hasta);
+  }, { lote: LIMITE_CATALOGOS }));
   const apagados = await fetchDesactivadosOrg("tipos_contenedor");
   // La vista de administración debe seguir viendo TODOS los registros (para
   // poder desactivar el duplicado); sólo la lista de selección se colapsa.

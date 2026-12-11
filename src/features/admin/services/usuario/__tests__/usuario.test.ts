@@ -18,9 +18,7 @@ const mock = await vi.hoisted(async () => {
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 
-// Ruido de CI: los casos de edge caída / motivo no catalogado provocan a
-// propósito avisos del logger. Mock LOCAL (no global de consola); las
-// aserciones del fallback (UNRESOLVED_EMAIL, throw) se conservan intactas.
+// Sólo se simula el logger local. Las pruebas comprueban el rechazo y el correo de respaldo.
 const { loggerMock } = vi.hoisted(() => ({
   loggerMock: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -132,6 +130,7 @@ describe("services/usuario", () => {
   });
 
   it("createUserViaEdgeFunction manda organization_id a la edge function (Q-05)", async () => {
+    mock.invoke.mockResolvedValueOnce({ data: [{ id: "u1", email: "previo@example.invalid" }], error: null });
     mock.invoke.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
     mock.setTableResult("organization_members", {
       data: [{ user_id: "u1", role: "tesorero", created_at: "2026-01-01", organization_id: "org1", organizations: null }],
@@ -157,12 +156,22 @@ describe("services/usuario", () => {
     ).rejects.toThrow(/no quedó asignado/);
   });
 
-
   it("createUserViaEdgeFunction lanza si body trae error", async () => {
     mock.invoke.mockResolvedValue({ data: { error: "bad" }, error: null });
     await expect(
       createUserViaEdgeFunction({ email: "a", password: "x", role: "admin", orgId: "org1" }),
     ).rejects.toThrow();
+  });
+
+  it("TR116-002 · una respuesta parcial no permite invitar antes de verificar los correos", async () => {
+    mock.setTableResult("organization_members", { data: [{ user_id: "u1" }, { user_id: "u2" }], error: null });
+    const params = { email: "yaexiste@example.invalid", role: "viewer", orgId: "org1" };
+    const usuarios = [{ id: "u1", email: "primero@example.invalid" }];
+    mock.invoke.mockResolvedValueOnce({ data: usuarios, error: null });
+    await expect(createUserViaEdgeFunction(params)).rejects.toThrow(/directorio/i);
+    mock.invoke.mockResolvedValueOnce({ data: [...usuarios, { id: "u2", email: params.email }], error: null });
+    await expect(createUserViaEdgeFunction(params)).rejects.toThrow(/ya existe/i);
+    expect(mock.invoke.mock.calls.map((c) => c[1].body.action)).toEqual(["list", "list"]);
   });
 
   it("createUserViaEdgeFunction aborta si el directorio de auth no cargó (Ola 4 · N13)", async () => {

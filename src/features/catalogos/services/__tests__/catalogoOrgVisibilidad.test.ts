@@ -25,6 +25,8 @@ import { fetchDesactivadosOrg, setActivoOrg } from "../catalogoOrgVisibilidad";
 function eqChain(result: { data: unknown; error: unknown }) {
   const chain = {
     eq: vi.fn(() => chain),
+    order: vi.fn(() => chain),
+    range: vi.fn(() => Promise.resolve(result)),
     then: (res: (v: unknown) => unknown) => Promise.resolve(result).then(res),
   };
   return chain;

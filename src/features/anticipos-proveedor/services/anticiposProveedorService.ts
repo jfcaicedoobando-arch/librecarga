@@ -6,6 +6,7 @@
  * + anticipos ligados a un embarque).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { unwrapOr } from "@/lib/supabase/response";
 import {
   registrarAnticipo,
@@ -137,18 +138,11 @@ export async function fetchAplicadoEnEmbarque(
   embarqueId: string,
 ): Promise<Record<string, number>> {
   if (!embarqueId) return {};
-  const query = supabase
-    .from("anticipos_aplicaciones")
-    .select("anticipo_id, monto_aplicado, proveedor_facturas:proveedor_factura_id ( embarque_id )")
-    .is("deleted_at", null);
-
-  // SAFE-CAST: la relación embebida `proveedor_facturas(embarque_id)` no está
-  // en los tipos generados; el reduce siguiente consume exactamente esta forma.
-  const rows = (await unwrapOr(query, [])) as unknown as Array<{
-    anticipo_id: string;
-    monto_aplicado: number;
-    proveedor_facturas: { embarque_id: string | null } | null;
-  }>;
+  const rows = await leerTodasLasPaginas("anticipos.aplicadoEnEmbarque", (desde, hasta) =>
+    supabase.from("anticipos_aplicaciones")
+      .select("anticipo_id, monto_aplicado, proveedor_facturas:proveedor_factura_id!inner(embarque_id)")
+      .eq("proveedor_facturas.embarque_id", embarqueId)
+      .is("deleted_at", null).order("id").range(desde, hasta));
 
   return rows.reduce<Record<string, number>>((acc, r) => {
     if (r.proveedor_facturas?.embarque_id !== embarqueId) return acc;

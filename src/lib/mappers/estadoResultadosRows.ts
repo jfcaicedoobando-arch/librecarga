@@ -38,7 +38,13 @@ export interface NotaCreditoRow {
   tipo_cambio: number | null;
 }
 
-export interface ProveedorFacturaRow {
+export interface ClasificacionGastoProveedor {
+  proveedor_categoria?: string | null;
+  categoria_nombre?: string | null;
+  categoria_tipo_contable?: string | null;
+}
+
+export interface ProveedorFacturaRow extends ClasificacionGastoProveedor {
   id: string;
   embarque_id: string | null;
   /** BL-06: base sin IVA para el EERR devengado (total incluye IVA). */
@@ -47,12 +53,9 @@ export interface ProveedorFacturaRow {
   fecha_emision: string;
   tipo_cambio_usd: number | null;
   categoria_presupuesto_id?: string | null;
-  proveedor_categoria?: string | null;
-  categoria_nombre?: string | null;
-  categoria_tipo_contable?: string | null;
 }
 
-/** EERR-NCP: nota de crédito de proveedor aplicada (resta costo del mes). */
+/** Nota aplicada que revierte la sección contable de la factura de origen. */
 export interface ProveedorNotaCreditoRow {
   subtotal: number | null;
   id: string;
@@ -62,6 +65,7 @@ export interface ProveedorNotaCreditoRow {
   /** `proveedor_notas_credito.fecha` (DATE de negocio). */
   fecha: string;
   tipo_cambio: number | null;
+  clasificacionOrigen?: ClasificacionGastoProveedor;
 }
 
 
@@ -99,23 +103,27 @@ export function mapNotaCreditoRows(data: unknown): NotaCreditoRow[] {
   }));
 }
 
+function clasificacionGastoProveedor(factura: RawRow): ClasificacionGastoProveedor {
+  const proveedor = factura.proveedores as RawRow | null | undefined;
+  const categoria = factura.presupuesto_categorias as RawRow | null | undefined;
+  return {
+    proveedor_categoria: nullableStr(proveedor?.categoria),
+    categoria_nombre: nullableStr(categoria?.nombre),
+    categoria_tipo_contable: nullableStr(categoria?.tipo_contable),
+  };
+}
+
 export function mapProveedorFacturaRows(data: unknown): ProveedorFacturaRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => {
-    const prov = (r.proveedores ?? null) as RawRow | null;
-    const cat = (r.presupuesto_categorias ?? null) as RawRow | null;
-    return {
-      id: str(r.id),
-      embarque_id: nullableStr(r.embarque_id),
-      subtotal: num(r.subtotal),
-      moneda: str(r.moneda),
-      fecha_emision: str(r.fecha_emision),
-      tipo_cambio_usd: nullableNum(r.tipo_cambio_usd),
-      categoria_presupuesto_id: nullableStr(r.categoria_presupuesto_id),
-      proveedor_categoria: prov ? nullableStr(prov.categoria) : null,
-      categoria_nombre: cat ? nullableStr(cat.nombre) : null,
-      categoria_tipo_contable: cat ? nullableStr(cat.tipo_contable) : null,
-    };
-  });
+  return ((data ?? []) as RawRow[]).map((r) => ({
+    id: str(r.id),
+    embarque_id: nullableStr(r.embarque_id),
+    subtotal: num(r.subtotal),
+    moneda: str(r.moneda),
+    fecha_emision: str(r.fecha_emision),
+    tipo_cambio_usd: nullableNum(r.tipo_cambio_usd),
+    categoria_presupuesto_id: nullableStr(r.categoria_presupuesto_id),
+    ...clasificacionGastoProveedor(r),
+  }));
 }
 
 export function mapEmbarqueERRows(data: unknown): EmbarqueER[] {
@@ -140,13 +148,17 @@ export function mapEmbarqueERConExpediente(
 }
 
 export function mapProveedorNotaCreditoRows(data: unknown): ProveedorNotaCreditoRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => ({
-    id: str(r.id),
-    proveedor_factura_id: str(r.proveedor_factura_id),
-    subtotal: baseNcProveedor(r.subtotal),
-    monto: num(r.monto),
-    moneda: str(r.moneda),
-    fecha: str(r.fecha),
-    tipo_cambio: valuacionNcProveedor(r, (r.proveedor_facturas ?? {}) as RawRow),
-  }));
+  return ((data ?? []) as RawRow[]).map((r) => {
+    const origen = r.proveedor_facturas as RawRow | null | undefined;
+    return {
+      id: str(r.id),
+      proveedor_factura_id: str(r.proveedor_factura_id),
+      subtotal: baseNcProveedor(r.subtotal),
+      monto: num(r.monto),
+      moneda: str(r.moneda),
+      fecha: str(r.fecha),
+      tipo_cambio: valuacionNcProveedor(r, origen ?? {}),
+      ...(origen && { clasificacionOrigen: clasificacionGastoProveedor(origen) }),
+    };
+  });
 }

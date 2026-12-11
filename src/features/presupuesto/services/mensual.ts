@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { CAP_LISTA } from "@/constants/queryCaps";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 
 export type PresupuestoMensualRow = Tables<"presupuesto_mensual">;
 
@@ -15,18 +16,12 @@ export async function fetchPresupuestoMensualAnio(
 ): Promise<PresupuestoMensualRow[]> {
   const desde = `${anio}-01`;
   const hasta = `${anio}-12`;
-  let q = supabase
-    .from("presupuesto_mensual")
-    .select("*")
-    .gte("periodo", desde)
-    .lte("periodo", hasta)
-    .limit(CAP_LISTA);
-  // Filtro explícito por organización — consistente con el resto del módulo
-  // y defensa en profundidad además de RLS.
-  if (organizationId) q = q.eq("organization_id", organizationId);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data ?? []) as PresupuestoMensualRow[];
+  return leerTodasLasPaginas("presupuesto.mensual", (inicio, fin) => {
+    let q = supabase.from("presupuesto_mensual").select("*")
+      .gte("periodo", desde).lte("periodo", hasta);
+    if (organizationId) q = q.eq("organization_id", organizationId);
+    return q.order("id").range(inicio, fin);
+  }, { lote: CAP_LISTA });
 }
 
 export interface UpsertCeldaParams {

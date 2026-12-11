@@ -2,6 +2,7 @@
  * Servicio Organization — listado de organizaciones activas (usado por super-admin).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { CAP_LISTA } from "@/constants/queryCaps";
 
 export interface OrganizationRow {
@@ -44,14 +45,12 @@ function parseOrganizationRows(data: unknown): OrganizationRow[] {
 }
 
 export async function listActiveOrganizations(): Promise<OrganizationRow[]> {
-  const { data, error } = await supabase
+  const data = await leerTodasLasPaginas("organizations.activas", (desde, hasta) => supabase
     .from("organizations")
     .select("id,nombre,rfc,logo_url,plan,activo")
     .eq("activo", true)
-    .order("nombre")
-    .limit(CAP_LISTA);
-  if (error) throw error;
-  return parseOrganizationRows(data ?? []);
+    .order("nombre").order("id").range(desde, hasta), { lote: CAP_LISTA });
+  return parseOrganizationRows(data);
 }
 
 /**

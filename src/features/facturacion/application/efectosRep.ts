@@ -12,6 +12,8 @@ export function lecturasAfectadasPorRep(facturaId?: string) {
       : [queryKeys.facturas.pagosAll]),
     queryKeys.facturas.all,
     estadoCuenta.all,
+    queryKeys.tesoreria.all,
+    queryKeys.cxc.all,
     queryKeys.facturacion.repPendientes,
     queryKeys.facturacion.bandejaPrefix(),
     queryKeys.bandejas.all,

@@ -26,6 +26,7 @@ import type {
 } from "@/features/profit/domain/estadoResultados";
 import type {
   FacturaRow,
+  ClasificacionGastoProveedor,
   NotaCreditoRow,
   ProveedorFacturaRow,
   ProveedorNotaCreditoRow,
@@ -46,7 +47,7 @@ export interface CostosBucket {
   gastosOperativos?: ConceptoCostoER[];
 }
 
-export function esGastoOperativoProveedor(pf: ProveedorFacturaRow): boolean {
+export function esGastoOperativoProveedor(pf: ClasificacionGastoProveedor): boolean {
   if (pf.proveedor_categoria === "GastoOperativo") return true;
   if (pf.categoria_tipo_contable === "Administracion") return true;
   const nombre = (pf.categoria_nombre ?? "")
@@ -57,6 +58,9 @@ export function esGastoOperativoProveedor(pf: ProveedorFacturaRow): boolean {
   return nombre === "administracion";
 }
 
+function categoriaGastoOperativo(factura: ClasificacionGastoProveedor): string {
+  return factura.categoria_nombre?.trim() || "Gastos de administración";
+}
 
 export function ingresosDeFacturas(
   facturas: FacturaRow[],
@@ -138,7 +142,7 @@ export function costosDeProveedorFacturas(
     const destino = esGastoOp ? out.gastosOperativos! : out.costos;
     destino.push({
       embarque_id: id,
-      concepto: esGastoOp ? (pf.categoria_nombre?.trim() || "Gastos de administración") : "Facturas de proveedor",
+      concepto: esGastoOp ? categoriaGastoOperativo(pf) : "Facturas de proveedor",
       // BL-06: base SIN IVA (el IVA acreditable no es costo operativo).
       monto: Number(pf.subtotal),
       moneda: String(pf.moneda),
@@ -147,26 +151,27 @@ export function costosDeProveedorFacturas(
 }
 
 /**
- * EERR-NCP (v13.823.246): las notas de crédito de proveedor aplicadas del mes
- * se restan del costo. El encabezado del servicio devengado ya prometía
- * "menos notas de crédito proveedor aplicadas", pero nunca se restaban y el
- * costo quedaba inflado.
+ * Restar la base fiscal de la nota en la sección de su factura, aunque
+ * la factura de origen corresponda a otro mes.
  */
 export function costosDeNotasProveedor(
   ncs: ProveedorNotaCreditoRow[],
   embPorId: EmbarqueER[],
-  /** `proveedor_factura_id` → `embarque_id` de la factura padre. */
-  embPorFacturaProv: ReadonlyMap<string, string>,
+  origenes: {
+    embarquesPorFactura: ReadonlyMap<string, string>;
+    facturasDelMes?: readonly ProveedorFacturaRow[];
+  },
   out: CostosBucket,
   tc: ResolverTc,
 ): void {
+  const clasificacionPorId = new Map(origenes.facturasDelMes?.map((factura) => [factura.id, factura]));
   for (const nc of ncs) {
     const subtotal = baseNcProveedor(nc.subtotal);
     if (subtotal === null) {
       (out.notasSinBase ??= []).push(nc.id);
       continue;
     }
-    const embId = embPorFacturaProv.get(nc.proveedor_factura_id);
+    const embId = origenes.embarquesPorFactura.get(nc.proveedor_factura_id);
     const emb = embId ? embPorId.find((e) => e.id === embId) : undefined;
     const id = `pnc-${nc.id}`;
     const tipos = tc(nc.fecha, nc.moneda, nc.tipo_cambio, emb);
@@ -176,9 +181,12 @@ export function costosDeNotasProveedor(
       tipo_cambio_usd: tipos.usd,
       tipo_cambio_eur: tipos.eur,
     });
-    out.costos.push({
+    const clasificacion = nc.clasificacionOrigen ?? clasificacionPorId.get(nc.proveedor_factura_id);
+    const esGastoOp = !!clasificacion && esGastoOperativoProveedor(clasificacion);
+    const destino = esGastoOp && out.gastosOperativos ? out.gastosOperativos : out.costos;
+    destino.push({
       embarque_id: id,
-      concepto: "Notas de crédito de proveedor",
+      concepto: esGastoOp && clasificacion ? categoriaGastoOperativo(clasificacion) : "Notas de crédito de proveedor",
       monto: -subtotal,
       moneda: String(nc.moneda),
     });

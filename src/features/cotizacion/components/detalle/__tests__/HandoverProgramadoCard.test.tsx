@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/query";
 import { cotizaciones } from "../../../queryKeys";
 import { EtiquetaHandoverPendiente } from "@/features/crm/components/objetos/EtiquetaHandoverPendiente";
 import { HandoverProgramadoCard } from "../HandoverProgramadoCard";
@@ -9,7 +10,7 @@ const { inicio, programar, pasar, pendientes } = vi.hoisted(() => ({
   inicio: vi.fn(), programar: vi.fn(), pasar: vi.fn(), pendientes: vi.fn(),
 }));
 vi.mock("../../../services/handoverProgramado", () => ({
-  fetchInicioTarifa: inicio, programarHandover: programar, pasarAHandover: pasar,
+  fetchEstadoHandover: inicio, programarHandover: programar, pasarAHandover: pasar,
   fetchHandoversPendientes: pendientes,
 }));
 vi.mock("@/lib/date/mx", async (original) => ({
@@ -21,14 +22,17 @@ const aceptada = { id: "cot", estado: "Aceptada", tarifa_id: "tar" };
 function montar(cotizacion: typeof aceptada & { fecha_estimada_operacion?: string; handover_liberado_at?: string }, puedeEditar = true) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const invalidar = vi.spyOn(qc, "invalidateQueries");
-  render(<QueryClientProvider client={qc}>
+  const vista = render(<QueryClientProvider client={qc}>
     <HandoverProgramadoCard cotizacion={cotizacion} puedeEditar={puedeEditar} />
   </QueryClientProvider>);
-  return { qc, invalidar };
+  const actualizar = (id: string, estimada: string) => vista.rerender(<QueryClientProvider client={qc}>
+    <HandoverProgramadoCard cotizacion={{ ...cotizacion, id, fecha_estimada_operacion: estimada }} puedeEditar={puedeEditar} />
+  </QueryClientProvider>);
+  return { qc, invalidar, actualizar };
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  inicio.mockResolvedValue("2026-12-12");
+  inicio.mockResolvedValue({ inicio: "2026-12-12", pendiente: true });
   pendientes.mockResolvedValue(new Map([["op", { fechaEstimada: "2026-12-15" }]]));
   programar.mockResolvedValue(undefined);
   pasar.mockResolvedValue(undefined);
@@ -37,25 +41,26 @@ beforeEach(() => {
 it("con tarifa futura valida la fecha y refresca cotizaciones y pendientes al guardar", async () => {
   const { qc, invalidar } = montar(aceptada);
   const campo = await screen.findByLabelText("Fecha estimada de operación");
-  expect(qc.getQueryData(cotizaciones.inicioTarifa("tar"))).toBe("2026-12-12");
+  expect(qc.getQueryData(cotizaciones.estadoHandover("cot", "tar"))).toEqual({ inicio: "2026-12-12", pendiente: true });
   const guardar = screen.getByRole("button", { name: "Guardar fecha" });
   fireEvent.change(campo, { target: { value: "2026-12-11" } });
   expect(guardar).toBeDisabled();
   fireEvent.change(campo, { target: { value: "2026-12-12" } });
   expect(screen.getByRole("button", { name: /Disponible a partir del/ })).toBeDisabled();
   fireEvent.click(guardar);
-  await waitFor(() => expect(programar).toHaveBeenCalledWith("cot", "2026-12-12"));
+  await waitFor(() => expect(programar).toHaveBeenCalledWith("cot", "2026-12-12", null));
   expect(invalidar).toHaveBeenCalledWith({ queryKey: cotizaciones.all });
   expect(invalidar).toHaveBeenCalledWith({ queryKey: cotizaciones.handoverPendiente });
   expect(pasar).not.toHaveBeenCalled();
 });
 
 it("permite la liberación manual desde el inicio de la tarifa con fecha guardada", async () => {
-  inicio.mockResolvedValue("2026-12-10");
+  inicio.mockResolvedValue({ inicio: "2026-12-10", pendiente: true });
   const { invalidar } = montar({ ...aceptada, fecha_estimada_operacion: "2026-12-15" });
   await screen.findByText(/Tarifa válida a partir/);
   fireEvent.click(screen.getByRole("button", { name: "Pasar a handover" }));
   await waitFor(() => expect(pasar).toHaveBeenCalledWith("cot"));
+  expect(invalidar).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.byCotizacion("cot") });
   expect(invalidar).toHaveBeenCalledWith({ queryKey: cotizaciones.all });
   expect(invalidar).toHaveBeenCalledWith({ queryKey: cotizaciones.handoverPendiente });
 });
@@ -81,4 +86,48 @@ it("comparte la clave de pendientes con CRM y muestra la fecha estimada sólo en
   expect(await screen.findByTestId("bandera-handover")).toHaveTextContent("Pendiente de handover · 15/12/2026");
   expect(pendientes).toHaveBeenCalledOnce();
   expect(qc.getQueryData(cotizaciones.handoverPendiente)).toEqual(new Map([["op", { fechaEstimada: "2026-12-15" }]]));
+});
+
+it("RC116-003 · ya vigente y aún sin fecha permite reanudar el traspaso", async () => {
+  inicio.mockResolvedValue({ inicio: "2026-12-10", pendiente: true });
+  montar(aceptada);
+  expect(await screen.findByLabelText("Fecha estimada de operación")).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Pasar a handover" })).toBeDisabled();
+});
+
+it("RC116-007 · bloquea mientras consulta o falla y permite volver a consultar", async () => {
+  inicio.mockRejectedValueOnce(new Error("No hay conexión"));
+  montar({ ...aceptada, fecha_estimada_operacion: "2026-12-15" });
+  expect(screen.getByRole("status")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Pasar a handover" })).toBeNull();
+  expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo verificar");
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(await screen.findByLabelText("Fecha estimada de operación")).toHaveValue("2026-12-15");
+  expect(pasar).not.toHaveBeenCalled();
+});
+
+it("RC116-008 · separa capturas por documento y actualiza una fecha limpia", async () => {
+  const { actualizar } = montar(aceptada);
+  const input = () => screen.findByLabelText("Fecha estimada de operación");
+  fireEvent.change(await input(), { target: { value: "2026-12-14" } });
+  actualizar("otra", "2026-12-15");
+  expect(await input()).toHaveValue("2026-12-15");
+  actualizar("otra", "2026-12-16");
+  expect(await input()).toHaveValue("2026-12-16");
+  fireEvent.change(await input(), { target: { value: "2026-12-18" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar fecha" }));
+  await waitFor(() => expect(programar).toHaveBeenCalledWith("otra", "2026-12-18", "2026-12-16"));
+});
+
+it("RC116-008 · una actualización concurrente exige reconciliar la captura antes de guardar", async () => {
+  const { actualizar } = montar({ ...aceptada, fecha_estimada_operacion: "2026-12-15" });
+  const campo = await screen.findByLabelText("Fecha estimada de operación");
+  fireEvent.change(campo, { target: { value: "2026-12-19" } });
+  actualizar("cot", "2026-12-16");
+  expect(campo).toHaveValue("2026-12-19");
+  expect(screen.getByRole("alert")).toHaveTextContent("La fecha guardada cambió");
+  expect(screen.getByRole("button", { name: "Guardar fecha" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Usar fecha guardada" }));
+  expect(campo).toHaveValue("2026-12-16");
+  expect(programar).not.toHaveBeenCalled();
 });

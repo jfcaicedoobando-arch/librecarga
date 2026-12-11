@@ -7,6 +7,7 @@
  * Extraído de `features/admin/services/members.ts` en v13.56.2 — auditoría
  * arquitectónica (paso 6: eliminar acoplamiento `comisiones → admin`).
  */
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
 
@@ -30,12 +31,12 @@ export async function fetchAvailableUsers(): Promise<UserOption[]> {
  * manage members"); la RPC provision_organization valida de todas formas.
  */
 export async function fetchAvailableUsersSinMembresia(): Promise<UserOption[]> {
-  const [users, { data: miembros, error }] = await Promise.all([
+  const [users, miembros] = await Promise.all([
     fetchAvailableUsers(),
-    supabase.from("organization_members").select("user_id"),
+    leerTodasLasPaginas("admin.membresias", (desde, hasta) => supabase.from("organization_members")
+      .select("user_id").order("user_id").range(desde, hasta)),
   ]);
-  if (error) throw error;
-  const asignados = new Set((miembros ?? []).map((m) => m.user_id as string));
+  const asignados = new Set(miembros.map((m) => m.user_id));
   return users.filter((u) => !asignados.has(u.id));
 }
 

@@ -5,9 +5,10 @@ import { fixtureRep } from "./fixturesOrquestacion_test_support.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-async function execute(options: Parameters<typeof fixtureRep>[0] = {}) {
+async function execute(options: Parameters<typeof fixtureRep>[0] = {}, forzar?: "sandbox" | "live" | "sin_llave") {
   const fixture = fixtureRep(options);
   const perfiles: unknown[] = [];
+  const ambientes: string[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = () => {
     fixture.events.push("xml");
@@ -18,13 +19,15 @@ async function execute(options: Parameters<typeof fixtureRep>[0] = {}) {
       supabase: fixture.supabase as unknown as ArgsCasoUsoRep["supabase"],
       admin: fixture.supabase as unknown as ArgsCasoUsoRep["admin"],
       pagoId: "pago-1", usuario: { id: "usuario-1" }, json,
-      resolverFacturapi: async (org, origen) => {
+      resolverFacturapi: async (org, origen, ambiente) => {
         assertEquals(org, "org-1");
         perfiles.push(origen);
-        return { ok: true, data: { client: fixture.client, apiKey: "sk_test_mock", ambiente: "sandbox" } };
+        ambientes.push(ambiente);
+        if (forzar === "sin_llave") return { ok: false, response: json({ error: "org_facturapi_not_configured" }, 412) };
+        return { ok: true, data: { client: fixture.client, apiKey: "sk_test_mock", ambiente: forzar ?? ambiente } };
       },
     });
-    return { ...fixture, perfiles, response, body: await response.json() };
+    return { ...fixture, perfiles, ambientes, response, body: await response.json() };
   } finally { globalThis.fetch = originalFetch; }
 }
 
@@ -105,3 +108,25 @@ for (const factura of [{ deleted_at: "2026-10-01T00:00:00Z" }, { organization_id
     assertEquals(r.patches, []);
   });
 }
+
+for (const ambiente of ["sandbox", "live"]) {
+  Deno.test(`F116-010 REP histórico conserva el ambiente ${ambiente} sin inventar un perfil`, async () => {
+    const r = await execute({ factura: { ambiente, evaluacion_fiscal: null } });
+    assertEquals(r.ambientes, [ambiente]);
+    assertEquals(r.perfiles, [null]);
+    assertEquals(r.response.status, 200);
+    assertEquals(r.payloads.length, 1);
+  });
+}
+
+Deno.test("F116-010 REP sin ambiente, sin credencial o con SDK de otro entorno no prepara ni emite", async () => {
+  for (const [ambiente, forzar, estado] of [[null, undefined, 409], ["otro", undefined, 409],
+    ["live", "sandbox", 409], ["sandbox", "sin_llave", 412]] as const) {
+    const r = await execute({ factura: { ambiente, evaluacion_fiscal: null } }, forzar);
+    assertEquals(r.response.status, estado);
+    assertEquals(r.ambientes, forzar ? [ambiente] : []);
+    assertEquals(r.events, []);
+    assertEquals(r.payloads, []);
+    assertEquals(r.patches, []);
+  }
+});

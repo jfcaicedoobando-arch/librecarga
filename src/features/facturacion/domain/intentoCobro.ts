@@ -2,6 +2,9 @@ import { z } from "zod";
 import { getStorageRef, safeLocalStorage } from "@/lib/browserStorage";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { conBloqueoPago } from "@/lib/financial/bloqueoPago";
+import {
+  borrarMarcadorIntento, claveMarcadorIntento, guardarMarcadorIntento, leerMarcadorIntento,
+} from "@/lib/financial/marcadorIntento";
 import { newRequestId } from "@/lib/idempotency";
 import { capturaCobro, destinoCobro, type CapturaCobro } from "./capturaCobro";
 
@@ -65,19 +68,37 @@ type Solicitud<T> = {
   enviar: (id: string) => Promise<T>;
 };
 
-export function listarCobrosPendientes(): CobroPendiente[] {
+export function leerCobrosPendientes() {
   const { userId, organizationId } = captureAuthDataScope();
-  const storage = getStorageRef("local");
-  if (!userId || !organizationId || !storage) return [];
-  const prefijo = PREFIJO + JSON.stringify([userId, organizationId]).slice(0, -1) + ",";
   const lista: CobroPendiente[] = [];
-  for (let i = 0; i < storage.length; i++) {
-    const clave = storage.key(i);
-    if (!clave?.startsWith(prefijo)) continue;
-    const p = leer(clave).pendiente;
-    if (p && clave === abrirIntentoCobro(p.datos.tipo, destinoCobro(p.datos))?.clave) lista.push(p);
+  if (!userId || !organizationId) return { lista, ilegibles: false };
+  const storage = getStorageRef("local");
+  if (!storage) return { lista, ilegibles: true };
+  const prefijo = PREFIJO + JSON.stringify([userId, organizationId]).slice(0, -1) + ",";
+  let ilegibles = false;
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const clave = storage.key(i);
+      if (!clave?.startsWith(prefijo)) continue;
+      try {
+        const p = leer(clave).pendiente;
+        if (!p) continue;
+        const destino = PREFIJO + JSON.stringify([userId, organizationId, p.datos.tipo, destinoCobro(p.datos)]);
+        if (clave === destino) lista.push(p);
+        else ilegibles = true;
+      } catch {
+        // Conservar la clave dañada para bloquear sólo su captura.
+        ilegibles = true;
+      }
+    }
+  } catch {
+    ilegibles = true;
   }
-  return lista;
+  return { lista, ilegibles };
+}
+
+export function listarCobrosPendientes() {
+  return leerCobrosPendientes().lista;
 }
 
 export function cobroRevertido(error: unknown) {
@@ -91,16 +112,25 @@ function rechazoSeguro(error: unknown, recuperando: boolean) {
   if (!error || typeof error !== "object" || !("code" in error)) return false;
   const mensaje = "message" in error ? String(error.message) : "";
   if (cobroRevertido(error)) return true;
-  if (/INTENTO_DISTINTO|EN_PROCESO|IDEMPOTENCIA/.test(mensaje)) return false;
-  if (recuperando) return /^LC_COBRO_(CUENTA_INACTIVA|LOTE_(EXCEDE_SALDO|CUENTA_INACTIVA|CUENTA_INVALIDA|FACTURA_INVALIDA)):/.test(mensaje);
-  return /^(P0001|42501|(?:22|23)[A-Z0-9]{3})$/.test(String(error.code));
+  if (/INTENTO_DISTINTO|EN_PROCESO|IDEMPOTENCIA|REPARACION_PENDIENTE/.test(mensaje)) return false;
+  const codigo = String(error.code);
+  if (codigo === "55P03") return !recuperando && mensaje.startsWith("LC_EMBARQUE_EN_USO:");
+  if (recuperando) {
+    // Sólo rechazos posteriores al lookup/claim. Una reparación bancaria
+    // fallida sobre un pago ya aplicado se identifica por separado en SQL.
+    if (codigo === "23514") return /^LC_(PAGO_SOBREPAGO|COBRO_CUENTA_INACTIVA):/.test(mensaje);
+    if (codigo === "22023") return /^LC_(CUENTA_NO_ENCONTRADA|PAGO_(TC_REQUERIDO|CRUCE_NO_SOPORTADO)):/.test(mensaje);
+    if (codigo === "42501") return mensaje.startsWith("LC_COBRO_LOTE_FECHA_PREVIA_EMISION:");
+    return codigo === "P0001" && /^LC_(PAGO_EXCEDE_SALDO|COBRO_LOTE_(EXCEDE_SALDO|CUENTA_(DIVISA|INACTIVA|INVALIDA)|FACTURA_INVALIDA)):/.test(mensaje);
+  }
+  return /^(P0001|42501|(?:22|23)[A-Z0-9]{3})$/.test(codigo);
 }
 
 function sinRespuesta(error: unknown) {
   return error instanceof TypeError || (error instanceof Error && !("code" in error));
 }
 
-async function enviar<T>(apertura: NonNullable<Apertura>, solicitud: Solicitud<T>) {
+function validarIntento(apertura: NonNullable<Apertura>, datos: CapturaCobro) {
   const { scope, clave, confirmado } = apertura;
   scope.assertCurrent();
   const estado = leer(clave);
@@ -111,20 +141,35 @@ async function enviar<T>(apertura: NonNullable<Apertura>, solicitud: Solicitud<T
   if (apertura.recuperarId && anterior?.id !== apertura.recuperarId) {
     throw new ErrorIntentoCobro("Este intento ya se resolvió. Consulta el historial de pagos.");
   }
-  if (anterior && JSON.stringify(anterior.datos) !== JSON.stringify(solicitud.contenido)) {
+  if (anterior && JSON.stringify(anterior.datos) !== JSON.stringify(datos)) {
     throw new ErrorIntentoCobro("Hay otro cobro por confirmar. En Cobranza, usa Recuperar cobro antes de cambiar la captura.");
   }
+  return anterior;
+}
+
+async function enviar<T>(apertura: NonNullable<Apertura>, solicitud: Solicitud<T>) {
+  const { scope, clave, confirmado } = apertura;
+  const datos = solicitud.contenido;
+  const anterior = validarIntento(apertura, datos);
+  const marcador = await claveMarcadorIntento(clave, {
+    ...datos, referencia: datos.referencia.trim(), notas: datos.tipo === "lote" ? datos.notas : undefined,
+  });
+  scope.assertCurrent();
+  const previo = anterior?.id ?? leerMarcadorIntento(marcador);
   const candidato = solicitud.propuesto;
-  const id = anterior?.id ?? (candidato && candidato !== confirmado ? candidato : newRequestId());
+  const id = previo ?? (candidato && candidato !== confirmado ? candidato : newRequestId());
+  guardarMarcadorIntento(marcador, id);
   guardar(clave, { confirmado, pendiente: { id, datos: solicitud.contenido } });
   try {
     const resultado = await solicitud.enviar(id);
     scope.assertCurrent();
     guardar(clave, { confirmado: id, pendiente: null });
-    return { resultado, recuperado: !!anterior };
+    borrarMarcadorIntento(marcador, id);
+    return { resultado, recuperado: !!previo };
   } catch (error) {
-    if (scope.isCurrent() && rechazoSeguro(error, !!anterior)) {
+    if (scope.isCurrent() && rechazoSeguro(error, !!previo)) {
       guardar(clave, { confirmado, pendiente: null });
+      borrarMarcadorIntento(marcador, id);
     } else if (scope.isCurrent() && sinRespuesta(error)) {
       throw new ErrorIntentoCobro("No se confirmó la respuesta del cobro. En Cobranza, usa Recuperar cobro para verificarlo.", { cause: error });
     }

@@ -71,6 +71,7 @@ export default function BrokerComisiones() {
           <Total label="Pendiente (devengada)" monto={t?.pendiente ?? 0} isLoading={!t} />
           <Total label="Liquidada por pagar" monto={t?.liquidado ?? 0} isLoading={!t} />
           <Total label="Pagada" monto={t?.pagado ?? 0} isLoading={!t} />
+          {t?.recuperar !== undefined && <Total label="Por recuperar de lo pagado" monto={t.recuperar} isLoading={false} />}
         </div>
         <ResponsiveDataTable
           columns={columns}

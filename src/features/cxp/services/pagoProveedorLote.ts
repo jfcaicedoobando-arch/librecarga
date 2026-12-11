@@ -13,8 +13,12 @@ import { roundMoney as round2 } from "@/lib/financial/financialUtils";
 import { validarFechaPago } from "@/lib/financial/validarFechaPago";
 import { todayLocalISO } from "@/lib/date/today";
 import { ordenarFifo } from "@/lib/domain/fifoVencimiento";
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
+import { normalizarLoteProveedor } from "../domain/normalizarLoteProveedor";
+import type { RegistrarPagoLoteInput, RenglonLote } from "../domain/pagoLoteContrato";
 import { verificarAprobacionLote } from "./pagoProveedorLotePreflight";
 
+export type { RegistrarPagoLoteInput, RenglonLote } from "../domain/pagoLoteContrato";
 
 export interface FacturaLoteCandidata {
   factura_id: string;
@@ -24,27 +28,6 @@ export interface FacturaLoteCandidata {
   fecha_emision?: string | null;
   saldo: number;
   estado_aprobacion?: string | null;
-}
-
-export interface RenglonLote {
-  factura_id: string;
-  monto: number;
-}
-
-export interface RegistrarPagoLoteInput {
-  proveedor_id: string;
-  fecha_pago: string;
-  moneda: string;
-  tipo_cambio_usd?: number | null;
-  metodo_pago: string;
-  referencia: string;
-  cuenta_bancaria_id: string | null;
-  notas?: string;
-  /** Ola 11 · RNF-05 (espejo RG4-5): importe real de la transferencia; debe cuadrar exacto con el reparto. */
-  importe_recibido: number;
-  /** BL-02 (espejo RNF-01 de CxC): llave de idempotencia por intento de submit. */
-  request_id?: string | null;
-  renglones: RenglonLote[];
 }
 
 export { round2 };
@@ -173,14 +156,10 @@ export function validarLote(
 
 /** Registra el lote de forma atómica (N pagos + 1 movimiento bancario). */
 export async function registrarPagoProveedorLote(input: RegistrarPagoLoteInput): Promise<string> {
+  const scope = captureAuthDataScope();
   await verificarAprobacionLote(input.renglones.filter((r) => r.monto > 0).map((r) => r.factura_id), input.proveedor_id, input.moneda);
-  const payload = {
-    ...input,
-    // Ola 11 · RNF-05: la RPC valida que el reparto cuadre con la transferencia.
-    importe_recibido: round2(input.importe_recibido),
-    tipo_cambio_usd: input.tipo_cambio_usd && input.tipo_cambio_usd > 0 ? input.tipo_cambio_usd : null,
-    renglones: input.renglones.filter((r) => r.monto > 0).map((r) => ({ ...r, monto: round2(r.monto) })),
-  };
+  scope.assertCurrent();
+  const payload = normalizarLoteProveedor(input);
   // Ola 12 · RFE-08: se retira el guard de 10 minutos (espejo RG4-12). Ver
   // pagoClienteLote.ts: la deduplicación real es la idempotencia server-side
   // de la RPC (RNF-01); el guard rechazaba lotes legítimos.

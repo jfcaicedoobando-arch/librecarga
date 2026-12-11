@@ -1,0 +1,31 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { BrokersComisiones } from "../BrokersComisiones";
+
+vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
+  useResumenComisionesBroker: () => ({
+    data: Array.from({ length: 501 }, (_, i) => ({
+      broker_id: String(i), broker: "Broker " + i, devengado_mxn: i === 500 ? 10 : 0, liquidado_pendiente_mxn: 0, pagado_mxn: 0,
+    })),
+  }),
+  useLiquidacionesBroker: () => ({
+    data: Array.from({ length: 201 }, (_, i) => ({
+      id: String(i), broker: i === 200 ? "Broker 500" : "Broker " + i,
+      estado: "Pendiente", periodo: "2026-12", total_mxn: i + 1, revision: i === 200,
+    })),
+  }),
+  useLiquidarBroker: () => ({}),
+  usePagarLiquidacionBroker: () => ({}),
+  useRecalcularComisionesBroker: () => ({}),
+}));
+
+it("RC116-002/005 · encuentra la última liquidación en revisión sin ofrecer pagarla", async () => {
+  render(<BrokersComisiones />);
+  expect(screen.getByText(/pendientes y recuperaciones \(201\)/)).toBeVisible();
+  expect(screen.queryByText("Broker 500")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Buscar por broker"), { target: { value: "Broker 500" } });
+  expect(await screen.findByText("Revisar partidas antes de pagar")).toBeVisible();
+  expect(screen.getAllByText("Broker 500")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Marcar pagada" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Liquidar mes" })).toBeEnabled();
+});

@@ -1,7 +1,21 @@
 import { exigirValuacionCompleta } from "../domain/valuacion";
 import { avisoNcProveedorSinBase } from "@/lib/financial/baseNcProveedor";
 import { formatCurrency } from "@/lib/formatters";
-import type { EstadoResultados, ModoColumna } from "@/features/profit/domain/estadoResultados";
+import type { EstadoResultados, ModoColumna, TotalER } from "@/features/profit/domain/estadoResultados";
+
+const CERO_OPERATIVO: TotalER = {
+  porModo: { "Marítimo": 0, "Aéreo": 0, "Terrestre": 0, "Otros": 0 },
+  total: 0,
+};
+
+export function resultadosOperativos(data: EstadoResultados) {
+  return {
+    gastosOp: data.gastosOperativos ?? [],
+    totalGastosOp: data.totalGastosOperativos ?? CERO_OPERATIVO,
+    utilidadOp: data.utilidadOperativa ?? data.utilidad,
+    margenOp: data.margenOperativo ?? data.margen,
+  };
+}
 
 export function fmt(n: number): string {
   if (n === 0) return "—";

@@ -46,6 +46,12 @@ function saldoClass(liquidada: boolean) {
   return `text-base font-semibold tabular-nums ${liquidada ? "text-success" : "text-accent"}`;
 }
 
+function mensajeBaja(lote?: string | null) {
+  return lote
+    ? "Este pago pertenece a un lote. Si quedan cobros vigentes, revisa el depósito completo en Conciliación. Al eliminar el último, se retira el abono generado o se libera el depósito importado."
+    : "¿Estás seguro? Esto recalculará el estado de la factura.";
+}
+
 export function FacturaPagosSection({
   facturaId, facturaNumero, organizationId, clienteNombre, rfcCliente, totalFactura, moneda, canEdit, estadoFactura, soloLectura,
 }: Props) {
@@ -166,7 +172,7 @@ export function FacturaPagosSection({
         confirmLabel="Eliminar"
         isPending={eliminar.isPending}
         onConfirm={handleEliminar}
-        description="¿Estás seguro? Esto recalculará el estado de la factura."
+        description={mensajeBaja(pagos.find(p => p.id === pagoAEliminar)?.lote_id)}
       />
 
       <DialogPreviewCfdiPdf

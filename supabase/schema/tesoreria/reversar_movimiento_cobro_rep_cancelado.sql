@@ -8,17 +8,16 @@
 --  * el "movimiento del sistema" se distingue por la columna `origen`, no por
 --    el prefijo del hash_dedupe.
 
-CREATE OR REPLACE FUNCTION public.reversar_movimiento_cobro_rep_cancelado(p_pago_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.reversar_movimiento_cobro_rep_cancelado(p_pago_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_mov bbva_movimientos%ROWTYPE;
   v_motivo text := 'REP cancelado: el cobro se anuló';
   v_accion text;
   v_lote uuid;
-  v_vigentes integer;
+  v_org uuid;
   v_es_espejo boolean;
 BEGIN
   SELECT * INTO v_mov
@@ -27,47 +26,16 @@ BEGIN
      AND deleted_at IS NULL
    ORDER BY importado_en NULLS LAST, id
    LIMIT 1;
-
   IF NOT FOUND THEN
-    SELECT lote_id INTO v_lote FROM pagos_factura WHERE id = p_pago_id;
+    -- Cobro en lote: el movimiento espejo cuelga del lote.
+    SELECT lote_id, organization_id INTO v_lote, v_org FROM public.pagos_factura WHERE id = p_pago_id;
     IF v_lote IS NULL THEN
       RETURN jsonb_build_object('reversado', false, 'motivo', 'sin_movimiento');
     END IF;
-
-    SELECT * INTO v_mov
-      FROM bbva_movimientos
-     WHERE pago_factura_lote_id = v_lote
-       AND deleted_at IS NULL
-     ORDER BY importado_en NULLS LAST, id
-     LIMIT 1;
-    IF NOT FOUND THEN
-      RETURN jsonb_build_object('reversado', false, 'motivo', 'sin_movimiento');
-    END IF;
-
-    SELECT COUNT(*) INTO v_vigentes
-      FROM pagos_factura pf
-     WHERE pf.lote_id = v_lote
-       AND pf.deleted_at IS NULL
-       AND NOT public.pago_rep_anulado(pf.estado_rep);
-
-    IF v_vigentes > 0 THEN
-      UPDATE bbva_movimientos
-         SET motivo_ignorar = v_motivo || ' (revisar lote: ' || v_vigentes || ' cobro(s) vigente(s))'
-       WHERE id = v_mov.id;
-      PERFORM public.registrar_bitacora(
-        'tesoreria', 'revisar_movimiento_lote_rep_cancelado', v_mov.id,
-        COALESCE(v_mov.concepto, ''),
-        jsonb_build_object('pago_factura_id', p_pago_id, 'lote_id', v_lote,
-                           'cobros_vigentes', v_vigentes, 'motivo', v_motivo),
-        v_mov.organization_id, auth.uid()
-      );
-      RETURN jsonb_build_object('reversado', false, 'motivo', 'lote_con_cobros_vigentes',
-                                'movimiento_id', v_mov.id, 'cobros_vigentes', v_vigentes);
-    END IF;
+    RETURN public._revisar_lote_cobro(v_lote, v_org, p_pago_id, v_motivo);
   END IF;
-
+  -- Espejo generado por el sistema => soft-delete.
   v_es_espejo := COALESCE(v_mov.origen, 'estado_cuenta') = 'sistema';
-
   IF v_es_espejo THEN
     UPDATE bbva_movimientos
        SET deleted_at = now(),
@@ -76,14 +44,15 @@ BEGIN
      WHERE id = v_mov.id;
     v_accion := 'reversar_movimiento_cobro_rep_cancelado';
   ELSE
+    -- Línea real del estado de cuenta: el dinero existe, sólo se desvincula.
     UPDATE bbva_movimientos
        SET pago_factura_id = NULL,
            estado_conciliacion = 'Pendiente',
+           conciliado_por = NULL, conciliado_at = NULL,
            motivo_ignorar = v_motivo
      WHERE id = v_mov.id;
     v_accion := 'desvincular_movimiento_cobro_rep_cancelado';
   END IF;
-
   PERFORM public.registrar_bitacora(
     'tesoreria',
     v_accion,
@@ -99,10 +68,9 @@ BEGIN
     v_mov.organization_id,
     auth.uid()
   );
-
   RETURN jsonb_build_object('reversado', true, 'movimiento_id', v_mov.id, 'accion', v_accion);
 END;
-$function$;
+$$;
 
 REVOKE ALL ON FUNCTION public.reversar_movimiento_cobro_rep_cancelado(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.reversar_movimiento_cobro_rep_cancelado(uuid) TO service_role;
