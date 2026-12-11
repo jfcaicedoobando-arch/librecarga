@@ -9,6 +9,7 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import type { TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import type { ModoRecargo } from "@/features/costeo/domain/conceptosRecargo";
 import { ambitoDeRecargo, monedaDeAmbito, type AmbitoRecargo } from "@/features/costeo/domain/ambitoRecargo";
+import { useStableRowKeys, transferObjectRowKey } from "@/hooks/shared";
 import { TarifaRecargoFila } from "./TarifaRecargoFila";
 
 interface Props {
@@ -30,13 +31,18 @@ const BLOQUES: { ambito: AmbitoRecargo; titulo: string }[] = [
 export function TarifaRecargosEditor({ value, onChange, mostrarErrores = false, modo = "Marítimo", moneda = "USD" }: Props) {
   const filas = value.map((r) => {
     const ambito = ambitoDeRecargo(r, moneda);
-    return { ...r, ambito, moneda: monedaDeAmbito(ambito) };
+    const mon = monedaDeAmbito(ambito);
+    if (r.ambito === ambito && r.moneda === mon) return r;
+    const normalizada = { ...r, ambito, moneda: mon };
+    transferObjectRowKey(r, normalizada);
+    return normalizada;
   });
   const update = (i: number, patch: Partial<TarifaRecargoInput>) =>
     onChange(filas.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  const remove = (i: number) => onChange(filas.filter((_, idx) => idx !== i));
+  const { getKey, handleUpdate } = useStableRowKeys(value, update);
+  const remove = (i: number) => onChange(value.filter((_, idx) => idx !== i));
   const add = (ambito: AmbitoRecargo) =>
-    onChange([...filas, {
+    onChange([...value, {
       concepto: "", monto: 0, lado: ambito === "local" ? "destino" : "origen",
       incluido_en_total: true, base: "por_unidad", ambito, moneda: monedaDeAmbito(ambito), aplica_impuesto: false,
     }]);
@@ -58,8 +64,8 @@ export function TarifaRecargosEditor({ value, onChange, mostrarErrores = false, 
               <EmptyStateInline message="Sin recargos en este bloque." className="py-3" />
             )}
             {indices.map((i) => (
-              <TarifaRecargoFila key={i} r={filas[i]} i={i} modo={modo}
-                mostrarErrores={mostrarErrores} update={update} remove={remove} />
+              <TarifaRecargoFila key={getKey(value[i])} r={filas[i]} i={i} modo={modo}
+                mostrarErrores={mostrarErrores} update={handleUpdate} remove={remove} />
             ))}
           </div>
         );

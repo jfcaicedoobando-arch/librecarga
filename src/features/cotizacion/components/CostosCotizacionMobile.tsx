@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { Textarea } from "@/components/ui/textarea";
-import { MONTO_MAX } from "@/lib/validation/limitesNumericos";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { calcularMargen, calcularUtilidad } from "@/lib/financial/financialUtils";
 import { ProfitBadge } from "./ProfitBadge";
@@ -20,10 +20,10 @@ export function CostosCotizacionMobile({ filas, moneda, canEdit, onUpdate }: {
       <p className="text-body-sm text-muted-foreground">Cantidad: <span className="tabular-nums">{formatNumber(f.cantidad)}</span></p>
       <div className="grid grid-cols-2 gap-3 text-body-sm">
         <div><span className="text-label text-muted-foreground">Costo unitario</span>
-          {canEdit ? <Input type="number" value={f.costo_unitario || ""} onChange={(e) => onUpdate(i, "costo_unitario", e.target.value)} min={0} max={MONTO_MAX} step={0.01} className="tabular-nums" aria-label={`Costo unitario de ${f.concepto}`} /> : <p className="tabular-nums">{formatCurrency(f.costo_unitario, moneda)}</p>}
+          {canEdit ? <NumericInput decimals maxDecimals={2} value={f.costo_unitario} onChange={(n) => onUpdate(i, "costo_unitario", String(n))} className="h-9" aria-label={`Costo unitario de ${f.concepto}`} /> : <p className="tabular-nums">{formatCurrency(f.costo_unitario, moneda)}</p>}
         </div>
         <div><span className="text-label text-muted-foreground">Venta total</span>
-          {canEdit ? <Input type="number" value={f.venta || ""} onChange={(e) => onUpdate(i, "venta", e.target.value)} min={0} max={MONTO_MAX} step={0.01} className="tabular-nums" aria-label={`Venta total de ${f.concepto}`} /> : <p className="tabular-nums">{formatCurrency(f.venta, moneda)}</p>}
+          {canEdit ? <NumericInput decimals maxDecimals={2} value={f.venta} onChange={(n) => onUpdate(i, "venta", String(n))} className="h-9" aria-label={`Venta total de ${f.concepto}`} /> : <p className="tabular-nums">{formatCurrency(f.venta, moneda)}</p>}
         </div>
         <div><span className="text-label text-muted-foreground">Costo total</span><p className="tabular-nums">{formatCurrency(costo, moneda)}</p></div>
         <div><span className="text-label text-muted-foreground">Utilidad</span><p className="tabular-nums">{formatCurrency(utilidad, moneda)}</p></div>

@@ -29,8 +29,7 @@ export function transferObjectRowKey(from: object | undefined, to: object): void
 /**
  * Mantiene estable la `key` de React cuando un padre actualiza inmutablemente
  * un elemento de `rows` vía `onUpdate(index, ...)`, evitando que la fila se
- * desmonte tras cada pulsación (pérdida de foco y cierre de estado local como
- * el cuadro de notas).
+ * desmonte tras cada pulsación o pierda estado local al editar/borrar filas.
  */
 export function useStableRowKeys<
   T extends object & { id?: string },

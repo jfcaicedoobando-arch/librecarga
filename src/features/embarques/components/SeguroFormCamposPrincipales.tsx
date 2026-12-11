@@ -3,6 +3,7 @@
  * número de póliza, vigencia, moneda y prima.
  */
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -52,10 +53,10 @@ export function SeguroFormCamposPrincipales({ form, setField }: Props) {
       </div>
       <div>
         <Label htmlFor="seguro-prima">Prima (costo) *</Label>
-        <Input id="seguro-prima" name="prima" aria-required type="number" inputMode="decimal" min={0} step={0.01} value={form.prima}
+        <NumericInput id="seguro-prima" name="prima" decimals maxDecimals={2} aria-required value={form.prima}
           aria-invalid={form.prima < 0 || undefined}
           aria-describedby={form.prima < 0 ? "seguro-prima-error" : undefined}
-          onChange={(e) => setField("prima", Number(e.target.value))} />
+          onChange={(n) => setField("prima", n)} className="h-10" />
         {form.prima < 0 && (
           <p id="seguro-prima-error" className="text-body-sm text-destructive mt-1">La prima no puede ser negativa.</p>
         )}

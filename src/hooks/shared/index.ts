@@ -19,4 +19,5 @@ export * from './useCargaExpirada';
 export { useVolver } from "./useVolver";
 export { useRecentPages } from "./useRecentPages";
 export { useLocalPagination } from "./useLocalPagination";
+export { useStableRowKeys, transferObjectRowKey } from "./useStableRowKeys";
 export type { ChipItem } from "./useTableFilters";

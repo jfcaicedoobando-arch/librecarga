@@ -9,7 +9,7 @@ import { calcTotalsPL, type FilaCostoLocal } from "./costosPLTypes";
 import type { CostosAutoSync } from "@/features/cotizacion/hooks/wizard/useCostosAutoSync";
 import { esCostoAutoGenerado, esCostoAutoTarifa, marcarEditadaAMano } from "@/features/cotizacion/domain/costosAutoGenerados";
 import { destinoDe, etiquetaRutaCompleta, origenDe } from "@/features/costeo";
-import { transferObjectRowKey } from "@/features/cotizacion/hooks/useStableRowKeys";
+import { transferObjectRowKey } from "@/hooks/shared";
 
 /** Campos cuya edición manual desvincula la fila de su origen automático. */
 const CAMPOS_DESVINCULAN = new Set<keyof FilaCostoLocal>([

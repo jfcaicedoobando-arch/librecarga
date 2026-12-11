@@ -4,6 +4,7 @@
  */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Tags } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -103,7 +104,7 @@ export default function SeccionTarifasInformativas({ tarifas, onChange, validar 
                 </div>
                 <div className="col-span-6 md:col-span-2">
                   <label className="text-body-sm text-muted-foreground">Precio</label>
-                  <Input {...validarCampo("precio")} type="number" min={0} step="0.01" value={t.precio} onChange={(e) => update(idx, { precio: parseFloat(e.target.value) || 0 })} className="h-9" aria-label={`Precio de la tarifa ${idx + 1}`} />
+                  <NumericInput {...validarCampo("precio")} decimals maxDecimals={2} value={t.precio} onChange={(n) => update(idx, { precio: n })} className="h-9" aria-label={`Precio de la tarifa ${idx + 1}`} />
                   {errorCampo("precio")}
                 </div>
                 <div className="col-span-6 md:col-span-2">

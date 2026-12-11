@@ -36,7 +36,7 @@ it("enfoca y explica la suma inválida sin registrar una póliza", () => {
   fireEvent.change(screen.getByRole("textbox", { name: /Aseguradora/ }), { target: { value: "Aseguradora de prueba" } });
   fireEvent.change(screen.getByRole("textbox", { name: /Número de póliza/ }), { target: { value: "POL-QA" } });
   fireEvent.click(screen.getByRole("button", { name: "Registrar póliza" }));
-  const suma = screen.getByRole("spinbutton", { name: "Suma asegurada" });
+  const suma = screen.getByRole("textbox", { name: "Suma asegurada" });
   expect(suma).toHaveFocus();
   expect(suma).toHaveAttribute("aria-invalid", "true");
   expect(suma).toHaveAccessibleDescription("Captura una suma asegurada mayor a cero.");

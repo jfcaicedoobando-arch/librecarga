@@ -3,6 +3,7 @@
  * asegurada, deducible), cobertura, certificado, contacto y notas.
  */
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/shared/NumericInput";
 import type { Ref } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,10 +24,10 @@ export function SeguroFormCamposAdicionales({ form, setField, sumaRequerida, sum
     <>
       <div>
         <Label htmlFor="seguro-suma">Suma asegurada</Label>
-        <Input id="seguro-suma" ref={sumaRef} type="number" min={0} step={0.01} value={form.suma_asegurada}
+        <NumericInput id="seguro-suma" ref={sumaRef} decimals maxDecimals={2} value={form.suma_asegurada}
           aria-required={sumaRequerida || undefined} aria-invalid={sumaInvalida || undefined}
           aria-describedby={sumaRequerida ? "seguro-suma-requisito" : undefined}
-          onChange={(e) => setField("suma_asegurada", Number(e.target.value))} />
+          onChange={(n) => setField("suma_asegurada", n)} className="h-10" />
         {sumaRequerida && (
           <p id="seguro-suma-requisito" role={sumaInvalida ? "alert" : undefined}
             className={sumaInvalida ? "text-body-sm text-destructive mt-1" : "text-body-sm text-muted-foreground mt-1"}>
@@ -39,8 +40,8 @@ export function SeguroFormCamposAdicionales({ form, setField, sumaRequerida, sum
       </div>
       <div>
         <Label htmlFor="seguro-deducible">Deducible</Label>
-        <Input id="seguro-deducible" type="number" min={0} step={0.01} value={form.deducible}
-          onChange={(e) => setField("deducible", Number(e.target.value))} />
+        <NumericInput id="seguro-deducible" decimals maxDecimals={2} value={form.deducible}
+          onChange={(n) => setField("deducible", n)} className="h-10" />
         {form.deducible < 0 && (
           <p className="text-body-sm text-destructive mt-1">El deducible no puede ser negativo.</p>
         )}

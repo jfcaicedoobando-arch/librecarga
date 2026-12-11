@@ -32,6 +32,7 @@ import {
   TIPO_IVA_FRONTERA,
 } from "@/lib/financial/ivaFrontera";
 import type { ConceptoNotaCredito } from "@/features/facturacion/services/notasCredito";
+import { useStableRowKeys } from "@/hooks/shared";
 
 interface Props {
   conceptos: ConceptoNotaCredito[];
@@ -94,6 +95,7 @@ function TratamientoSelect({
 export function NotaCreditoConceptosEditor(props: Props) {
   const { conceptos, monedaFactura, onAdd, onUpdate, onRemove } = props;
   const fronteraHabilitada = useIvaFronteraHabilitada();
+  const { getKey, handleUpdate } = useStableRowKeys(conceptos, onUpdate);
   return (
 
     <div className="space-y-2">
@@ -105,14 +107,14 @@ export function NotaCreditoConceptosEditor(props: Props) {
       </div>
       <div className="space-y-2">
         {conceptos.map((c, i) => (
-          <fieldset key={i} className="grid min-w-0 grid-cols-12 gap-2 items-end border rounded-md p-2">
+          <fieldset key={getKey(c)} className="grid min-w-0 grid-cols-12 gap-2 items-end border rounded-md p-2">
             <legend className="px-1 text-body-sm font-medium">Concepto {i + 1}</legend>
             <div className="col-span-12 sm:col-span-5 space-y-1">
               <Label htmlFor={`nc-descripcion-${i}`} size="sm">Descripción</Label>
               <Input
                 id={`nc-descripcion-${i}`}
                 value={c.descripcion}
-                onChange={(e) => onUpdate(i, { descripcion: e.target.value })}
+                onChange={(e) => handleUpdate(i, { descripcion: e.target.value })}
                 placeholder="Descripción del concepto"
                 aria-label={`Descripción del concepto ${i + 1}`}
               />
@@ -124,7 +126,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
                 aria-label="Cantidad"
                 decimals
                 value={c.cantidad || 0}
-                onChange={(n) => onUpdate(i, { cantidad: n })}
+                onChange={(n) => handleUpdate(i, { cantidad: n })}
                 className="h-10"
               />
             </div>
@@ -135,7 +137,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
                 aria-label="Precio unitario"
                 decimals
                 value={c.precio_unitario || 0}
-                onChange={(n) => onUpdate(i, { precio_unitario: n })}
+                onChange={(n) => handleUpdate(i, { precio_unitario: n })}
                 className="h-10"
               />
             </div>
@@ -156,7 +158,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
                 concepto={c}
                 indice={i}
                 fronteraHabilitada={fronteraHabilitada}
-                onUpdate={onUpdate}
+                onUpdate={handleUpdate}
               />
             ) : (
               <p className="col-span-11 text-label text-muted-foreground">

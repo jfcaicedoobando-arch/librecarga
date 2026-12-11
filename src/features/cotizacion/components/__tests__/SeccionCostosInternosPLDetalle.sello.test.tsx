@@ -205,13 +205,13 @@ describe("guardado rápido de costos con sello optimista", () => {
     abrirEdicion();
     snapshot = { costos: COSTOS_600, updatedAt: S1 };
     rerender(vista());
-    expect(escritorio().getByLabelText(/costo unitario de flete/i)).toHaveValue(500);
+    expect(escritorio().getByLabelText(/costo unitario de flete/i)).toHaveValue("500");
     fireEvent.click(screen.getByRole("button", { name: /cancelar edición/i }));
     // Fuera de edición hay varios "600" (fila y totales): se comprueba el campo
     // concreto reabriendo la captura.
     await waitFor(() => {
       abrirEdicion();
-      expect(escritorio().getByLabelText(/costo unitario de flete/i)).toHaveValue(600);
+      expect(escritorio().getByLabelText(/costo unitario de flete/i)).toHaveValue("600");
     });
   });
 
@@ -256,8 +256,8 @@ describe("guardado rápido de costos con sello optimista", () => {
       ["Notas de Flete", "Entrega en Apodaca"],
     ]) fireEvent.change(movil.getByLabelText(label), { target: { value } });
     // Cambiar de layout no crea una segunda captura ni pierde el estado compartido.
-    expect(escritorio().getByLabelText("Costo unitario de Flete")).toHaveValue(600);
-    expect(escritorio().getByLabelText("Venta total de Flete")).toHaveValue(850);
+    expect(escritorio().getByLabelText("Costo unitario de Flete")).toHaveValue("600");
+    expect(escritorio().getByLabelText("Venta total de Flete")).toHaveValue("850");
     guardar();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
     expect(mutateAsync.mock.calls[0][0]).toMatchObject({ expectedUpdatedAt: S0, costos: [{
@@ -275,7 +275,7 @@ describe("guardado rápido de costos con sello optimista", () => {
     fireEvent.change(movil.getByLabelText("Notas de Flete"), { target: { value: "Descartar" } });
     fireEvent.click(screen.getByRole("button", { name: /cancelar edición/i }));
     abrirEdicion();
-    expect(movil.getByLabelText("Costo unitario de Flete")).toHaveValue(500);
+    expect(movil.getByLabelText("Costo unitario de Flete")).toHaveValue("500");
     expect(escritorio().getByLabelText("Notas de Flete")).toHaveValue("nota previa");
     expect(mutateAsync).not.toHaveBeenCalled();
   });

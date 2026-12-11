@@ -9,7 +9,7 @@ import { FilaCostoLocalRow } from "./costosLocal/FilaCostoLocalRow";
 import { COL_COSTO, COSTO_GRID_MIN_W } from "./costosLocal/columnasCosto";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { cn } from "@/lib/utils";
-import { useStableRowKeys } from "@/features/cotizacion/hooks/useStableRowKeys";
+import { useStableRowKeys } from "@/hooks/shared";
 
 function getGlobalIndex(filas: { moneda: string }[], moneda: string, localIdx: number) {
   let count = 0;

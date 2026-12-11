@@ -69,7 +69,7 @@ describe("alta de tarifas aéreas o terrestres", () => {
       agente_id: "a1", origen: "MEX", destino: "LAX", flete_base: 20,
       vigente_desde: "2026-11-20", vigente_hasta: "2026-12-20",
     });
-    fireEvent.change(screen.getByRole("spinbutton", { name: /Precio base por kg/ }), { target: { value: "30" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Precio base por kg/ }), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     const descarte = screen.getByRole("alertdialog", { name: "¿Descartar los cambios?" });
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -88,8 +88,8 @@ describe("alta de tarifas aéreas o terrestres", () => {
     expect(screen.getByRole("button", { name: "Abrir calendario de vigencia desde" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Abrir calendario de vigencia hasta" })).toBeVisible();
     expect(screen.getByText("Precio por kg (MXN)")).toBeVisible();
-    const desde = screen.getByRole("spinbutton", { name: "Desde kg, rango 1" });
-    const segundo = screen.getByRole("spinbutton", { name: "Desde kg, rango 2" });
+    const desde = screen.getByRole("textbox", { name: "Desde kg, rango 1" });
+    const segundo = screen.getByRole("textbox", { name: "Desde kg, rango 2" });
     expect(desde).toHaveAccessibleDescription("Ya existe otro rango desde 100 kg.");
     expect(segundo).toHaveAccessibleDescription("Ya existe otro rango desde 100 kg.");
     fireEvent.change(segundo, { target: { value: "120" } });
