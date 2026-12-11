@@ -2,17 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WizardSection } from "@/components/shared/WizardSection";
 import { AlertTriangle, Plus } from "lucide-react";
-
-const rowKeys = new WeakMap<object, string>();
-function getRowKey(row: object & { id?: string }): string {
-  if (row.id) return row.id;
-  let k = rowKeys.get(row);
-  if (!k) {
-    k = crypto.randomUUID();
-    rowKeys.set(row, k);
-  }
-  return k;
-}
+import { useStableRowKeys } from "@/features/cotizacion/hooks/useStableRowKeys";
 import type { ReactNode } from "react";
 
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/hooks";
@@ -51,6 +41,8 @@ export default function SeccionConceptosVentaCotizacion({
   totalUSD, subtotalMXN, ivaMXN, totalMXN, resumenFiscal,
 }: Props) {
   const tasaIva = useTasaIVA();
+  const { getKey: getKeyUSD, handleUpdate: handleUpdateUSD } = useStableRowKeys(conceptosUSD, actualizarConceptoUSD);
+  const { getKey: getKeyMXN, handleUpdate: handleUpdateMXN } = useStableRowKeys(conceptosMXN, actualizarConceptoMXN);
   const hayIvaUSD = conceptosUSD.some(c => resolverTasaConcepto(c, tasaIva) > 0);
   // P2-6.3: la nota de IVA se calcula con la tasa vigente y sólo se muestra
   // cuando algún concepto realmente causa IVA (antes decía "16%" siempre).
@@ -99,11 +91,11 @@ export default function SeccionConceptosVentaCotizacion({
 
           {conceptosUSD.map((c, i) => (
             <ConceptoRowUSD
-              key={getRowKey(c)}
+              key={getKeyUSD(c)}
               concepto={c}
               index={i}
               total={conceptosUSD.length}
-              actualizar={actualizarConceptoUSD}
+              actualizar={handleUpdateUSD}
               eliminar={eliminarConceptoUSD}
               tasaIva={tasaIva}
             />
@@ -152,11 +144,11 @@ export default function SeccionConceptosVentaCotizacion({
           )}
           {conceptosMXN.map((c, i) => (
             <ConceptoRowMXN
-              key={getRowKey(c)}
+              key={getKeyMXN(c)}
               concepto={c}
               index={i}
               total={conceptosMXN.length + 1}
-              actualizar={actualizarConceptoMXN}
+              actualizar={handleUpdateMXN}
               eliminar={eliminarConceptoMXN}
               tasaIva={tasaIva}
             />

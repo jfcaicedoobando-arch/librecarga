@@ -9,17 +9,7 @@ import { FilaCostoLocalRow } from "./costosLocal/FilaCostoLocalRow";
 import { COL_COSTO, COSTO_GRID_MIN_W } from "./costosLocal/columnasCosto";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { cn } from "@/lib/utils";
-
-const filaKeys = new WeakMap<object, string>();
-function getFilaKey(fila: object & { id?: string }): string {
-  if (fila.id) return fila.id;
-  let k = filaKeys.get(fila);
-  if (!k) {
-    k = crypto.randomUUID();
-    filaKeys.set(fila, k);
-  }
-  return k;
-}
+import { useStableRowKeys } from "@/features/cotizacion/hooks/useStableRowKeys";
 
 function getGlobalIndex(filas: { moneda: string }[], moneda: string, localIdx: number) {
   let count = 0;
@@ -70,6 +60,7 @@ function EncabezadoColumnas() {
 
 export default function TablaCostosLocal({ filas, filasMoneda, moneda, title, icon, totales, onUpdate, onAdd, onRemove }: Props) {
   const hayFilas = filasMoneda.length > 0;
+  const { getKey, handleUpdate } = useStableRowKeys(filas, onUpdate);
 
   return (
     <WizardSection
@@ -91,11 +82,11 @@ export default function TablaCostosLocal({ filas, filasMoneda, moneda, title, ic
         )}
         {filasMoneda.map((fila, idx) => (
           <FilaCostoLocalRow
-            key={getFilaKey(fila)}
+            key={getKey(fila)}
             fila={fila}
             gi={getGlobalIndex(filas, moneda, idx)}
             moneda={moneda}
-            onUpdate={onUpdate}
+            onUpdate={handleUpdate}
             onRemove={onRemove}
           />
         ))}

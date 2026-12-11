@@ -9,6 +9,7 @@ import { calcTotalsPL, type FilaCostoLocal } from "./costosPLTypes";
 import type { CostosAutoSync } from "@/features/cotizacion/hooks/wizard/useCostosAutoSync";
 import { esCostoAutoGenerado, esCostoAutoTarifa, marcarEditadaAMano } from "@/features/cotizacion/domain/costosAutoGenerados";
 import { destinoDe, etiquetaRutaCompleta, origenDe } from "@/features/costeo";
+import { transferObjectRowKey } from "@/features/cotizacion/hooks/useStableRowKeys";
 
 /** Campos cuya edición manual desvincula la fila de su origen automático. */
 const CAMPOS_DESVINCULAN = new Set<keyof FilaCostoLocal>([
@@ -39,11 +40,15 @@ export default function SeccionCostosInternosPLLocal({ filas, setFilas, sincroni
   const updateFila = (globalIdx: number, field: keyof FilaCostoLocal, value: string | number | boolean) => {
     setFilas(prev => {
       const copy = [...prev];
-      const editada = { ...copy[globalIdx], [field]: value };
+      const anterior = copy[globalIdx];
+      if (!anterior) return prev;
+      const editada = { ...anterior, [field]: value };
       // Q2/Q6: editar a mano una fila auto-generada la desvincula del Paso 1;
       // así el aviso de "costos desactualizados" no bloquea el avance ni el
       // recálculo pisa lo que el usuario acaba de capturar.
-      copy[globalIdx] = CAMPOS_DESVINCULAN.has(field) ? marcarEditadaAMano(editada) : editada;
+      const final = CAMPOS_DESVINCULAN.has(field) ? marcarEditadaAMano(editada) : editada;
+      transferObjectRowKey(anterior, final);
+      copy[globalIdx] = final;
       return copy;
     });
   };
