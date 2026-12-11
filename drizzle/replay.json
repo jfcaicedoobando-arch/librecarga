@@ -1216,5 +1216,13 @@
       "0153_correcciones_auditoria_116.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0154_proveedor_agente_y_reglas_auditoria.sql",
+    "sha256": "7ef9e28d5fd99ccbec7ba68bc17cddd1f9f12b376b59c4b8999c9acc16fd1a29",
+    "replays": [
+      "0154_proveedor_agente_y_reglas_auditoria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

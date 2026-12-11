@@ -21,7 +21,8 @@ export interface BuildCostosDesdeTarifaArgs {
   tarifa: Pick<
     TopTarifaRow,
     "id" | "flete_base" | "naviera_nombre" | "tipo_contenedor_nombre"
-  >;
+  > &
+    Partial<Pick<TopTarifaRow, "agente_nombre" | "agente_proveedor_nombre">>;
   recargos: CosteoTarifaRecargo[];
   /** Markup decimal aplicado a costo para sugerir precio_venta (0.15 = 15%). */
   markup: number;
@@ -122,7 +123,11 @@ export function buildCostosDesdeTarifa({
   modo = "Marítimo",
 }: BuildCostosDesdeTarifaArgs): FilaCostoLocal[] {
   const filas: FilaCostoLocal[] = [];
-  const proveedor = tarifa.naviera_nombre ?? "";
+  const proveedor =
+    tarifa.agente_proveedor_nombre?.trim() ||
+    tarifa.agente_nombre?.trim() ||
+    tarifa.naviera_nombre?.trim() ||
+    "";
   // LCL por m³, FCL por contenedor (AUD-LCL-1); Aéreo por kg; Terrestre por viaje.
   const { concepto: conceptoFlete, unidad } = fleteSegunModo(modo, tipoEmbarque, tarifa.tipo_contenedor_nombre);
 

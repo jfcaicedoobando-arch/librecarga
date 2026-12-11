@@ -11226,6 +11226,8 @@ export type Database = {
         Row: {
           agente_id: string | null
           agente_nombre: string | null
+          agente_proveedor_id: string | null
+          agente_proveedor_nombre: string | null
           dias_credito: number | null
           dias_libres_almacenaje_lcl: number | null
           dias_libres_demoras: number | null
@@ -14635,6 +14637,8 @@ export type Database = {
         Returns: {
           agente_id: string | null
           agente_nombre: string | null
+          agente_proveedor_id: string | null
+          agente_proveedor_nombre: string | null
           dias_credito: number | null
           dias_libres_almacenaje_lcl: number | null
           dias_libres_demoras: number | null
@@ -14692,6 +14696,8 @@ export type Database = {
         Returns: {
           agente_id: string | null
           agente_nombre: string | null
+          agente_proveedor_id: string | null
+          agente_proveedor_nombre: string | null
           dias_credito: number | null
           dias_libres_almacenaje_lcl: number | null
           dias_libres_demoras: number | null
