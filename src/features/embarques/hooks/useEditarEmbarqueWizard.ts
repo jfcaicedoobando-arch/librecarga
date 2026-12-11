@@ -17,7 +17,7 @@ import { STEP_LABELS } from "@/features/embarques/domain/embarqueWizardConstants
 import { notifyError } from "@/lib/ui/appFeedback";
 import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 import { useMargenMinimo } from "@/features/configuracion/hooks/useMargenMinimo";
-import { puedeAutorizarMargenBajo } from "@/lib/domain/margenMinimo";
+import { puedeAutorizarMargenBajoEmbarque } from "@/lib/domain/margenMinimo";
 import type { PropuestaRevisionFiscalEmbarque } from "../services/evaluacionFiscalEmbarque";
 import { useVolverAlDetalleEmbarque } from "./useNavegacionEdicionEmbarque";
 import { useConfirmacionesGuardarEmbarque } from "./useConfirmacionesGuardarEmbarque";
@@ -150,7 +150,7 @@ export function useEditarEmbarqueWizard(id: string | undefined) {
         setCurrentStep,
         volverAlDetalle,
         margenMinimoPct,
-        puedeAutorizarMargen: puedeAutorizarMargenBajo(effectiveRole),
+        puedeAutorizarMargen: puedeAutorizarMargenBajoEmbarque(effectiveRole),
         signal: operacion.signal,
         confirmar: confirmaciones.confirmarMargen,
         solicitarRevisionFiscal: confirmaciones.solicitarRevisionFiscal,
