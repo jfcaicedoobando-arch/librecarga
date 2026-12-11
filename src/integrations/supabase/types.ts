@@ -12162,6 +12162,15 @@ export type Database = {
         Args: { p_nombre: string; p_org: string }
         Returns: string
       }
+      _revisar_lote_cobro: {
+        Args: {
+          p_lote_id: string
+          p_motivo: string
+          p_org: string
+          p_pago_id: string
+        }
+        Returns: Json
+      }
       _rfc_valido: {
         Args: { p_permitir_generico?: boolean; p_rfc: string }
         Returns: boolean
@@ -12934,7 +12943,12 @@ export type Database = {
         Returns: number
       }
       catalogo_activar_en_org: {
-        Args: { p_activo: boolean; p_catalogo: string; p_item: string; p_org: string }
+        Args: {
+          p_activo: boolean
+          p_catalogo: string
+          p_item: string
+          p_org: string
+        }
         Returns: undefined
       }
       catalogo_desactivados_en_org: {
@@ -13330,7 +13344,11 @@ export type Database = {
         Returns: undefined
       }
       cotizacion_programar_handover_revisado: {
-        Args: { p_cotizacion_id: string; p_fecha: string; p_fecha_esperada?: string }
+        Args: {
+          p_cotizacion_id: string
+          p_fecha: string
+          p_fecha_esperada?: string
+        }
         Returns: undefined
       }
       cotizacion_tiene_costos: {
