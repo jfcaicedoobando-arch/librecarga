@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WizardSection } from "@/components/shared/WizardSection";
 import { AlertTriangle, Plus } from "lucide-react";
-import { useStableRowKeys } from "@/features/cotizacion/hooks/useStableRowKeys";
+import { useStableRowKeys } from "@/hooks/shared";
 import type { ReactNode } from "react";
 
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/hooks";

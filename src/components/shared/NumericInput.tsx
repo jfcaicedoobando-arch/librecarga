@@ -16,6 +16,8 @@ interface NumericInputProps {
   name?: string;
   "aria-label"?: string;
   "aria-describedby"?: string;
+  "aria-required"?: boolean;
+  "aria-invalid"?: boolean;
 }
 
 
@@ -79,3 +81,61 @@ const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(
 NumericInput.displayName = "NumericInput";
 
 export { NumericInput };
+
+interface NullableNumericInputProps extends Omit<NumericInputProps, "value" | "onChange"> {
+  value: number | null | undefined;
+  onChange: (n: number | null) => void;
+}
+
+/** Variante de `NumericInput` para campos opcionales donde vacío representa `null`. */
+export const NullableNumericInput = forwardRef<HTMLInputElement, NullableNumericInputProps>(
+  ({ value, onChange, decimals = false, maxDecimals = 4, className, disabled, placeholder, ...rest }, ref) => {
+    const normalizedProp = value ?? null;
+    const toText = (n: number | null): string => (n === null ? "" : String(n));
+    const [text, setText] = useState<string>(toText(normalizedProp));
+    const textRef = useRef(text);
+    textRef.current = text;
+
+    useEffect(() => {
+      const t = textRef.current;
+      const current = t === "" ? null : t === "." ? 0 : Number(t);
+      if (current !== normalizedProp) setText(toText(normalizedProp));
+    }, [normalizedProp]);
+
+    const regex = decimals ? new RegExp(`^\\d{0,12}(\\.\\d{0,${maxDecimals}})?$`) : /^\d{0,12}$/;
+
+    return (
+      <Input
+        ref={ref}
+        {...rest}
+        type="text"
+        inputMode={decimals ? "decimal" : "numeric"}
+        value={text}
+        disabled={disabled}
+        placeholder={placeholder ?? ""}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (!regex.test(v)) return;
+          setText(v);
+          if (v === "") {
+            onChange(null);
+            return;
+          }
+          const n = v === "." ? 0 : Number(v);
+          if (Number.isFinite(n)) onChange(n);
+        }}
+        onBlur={() => {
+          if (text === "" || text === ".") {
+            setText("");
+            if (text === ".") onChange(null);
+            return;
+          }
+          const n = Number(text);
+          setText(Number.isFinite(n) ? String(n) : "");
+        }}
+        className={cn("h-10 text-right tabular-nums", className)}
+      />
+    );
+  },
+);
+NullableNumericInput.displayName = "NullableNumericInput";

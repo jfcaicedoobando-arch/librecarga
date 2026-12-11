@@ -12,6 +12,7 @@ import { CopiaContenedorRow } from "./duplicarEmbarque/CopiaContenedorRow";
 import { useDuplicarEmbarqueDialog } from "@/features/embarques/hooks/useDuplicarEmbarqueDialog";
 import { MAX_COPIAS } from "./duplicarEmbarque/types";
 import type { EmbarqueRow } from "@/features/embarques/hooks";
+import { useStableRowKeys } from "@/hooks/shared";
 
 interface Props {
   embarque: EmbarqueRow;
@@ -25,6 +26,7 @@ export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }:
     copias, isDirty, validationError, isPending,
     handleAgregar, handleQuitar, updateCampo, handleConfirmar,
   } = useDuplicarEmbarqueDialog({ embarque, open, onOpenChange });
+  const { getKey, handleUpdate } = useStableRowKeys(copias, updateCampo);
 
   return (
     <FormDialogShell
@@ -53,13 +55,13 @@ export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }:
         )}
         {copias.map((copia, idx) => (
           <CopiaContenedorRow
-            key={idx}
+            key={getKey(copia)}
             idx={idx}
             copia={copia}
             tiposContenedor={tiposContenedor}
             canRemove={copias.length > 1}
             disabled={isPending}
-            onChange={(campo, value) => updateCampo(idx, campo, value)}
+            onChange={(campo, value) => handleUpdate(idx, campo, value)}
             onRemove={() => handleQuitar(idx)}
           />
         ))}

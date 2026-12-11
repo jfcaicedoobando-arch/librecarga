@@ -4,6 +4,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput, NullableNumericInput } from "@/components/shared/NumericInput";
 import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -157,9 +158,9 @@ export function NuevaTarifaMultimodoDialog({
             <SelectContent>{MONEDAS_TARIFA_MULTIMODO.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
           </Select></div>
         <div><Label htmlFor="mm-flete">{porKg ? `Precio base por kg (${f.moneda}) *` : `Precio por viaje (${f.moneda}) *`}</Label>
-          <Input id="mm-flete" type="number" min={0} step="0.01" value={f.flete_base} onChange={(e) => set({ flete_base: Number(e.target.value) })} /></div>
+          <NumericInput id="mm-flete" decimals maxDecimals={2} value={f.flete_base} onChange={(n) => set({ flete_base: n })} className="h-10" /></div>
         <div><Label htmlFor="mm-min">Mínimo por embarque ({f.moneda})</Label>
-          <Input id="mm-min" type="number" min={0} step="0.01" value={f.minimo ?? ""} onChange={(e) => set({ minimo: e.target.value === "" ? null : Number(e.target.value) })} /></div>
+          <NullableNumericInput id="mm-min" decimals maxDecimals={2} value={f.minimo} onChange={(n) => set({ minimo: n })} /></div>
         <div><Label htmlFor="mm-vigente-desde">Vigente desde *</Label>
           <DatePickerMx id="mm-vigente-desde" aria-label="Vigente desde" calendarLabel="Abrir calendario de vigencia desde"
             value={f.vigente_desde} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
@@ -167,7 +168,7 @@ export function NuevaTarifaMultimodoDialog({
           <DatePickerMx id="mm-vigente-hasta" aria-label="Vigente hasta" calendarLabel="Abrir calendario de vigencia hasta"
             value={f.vigente_hasta} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
         <div><Label htmlFor="mm-tt">Tiempo de tránsito (días)</Label>
-          <Input id="mm-tt" type="number" min={0} value={f.transit_time_dias ?? ""} onChange={(e) => set({ transit_time_dias: e.target.value === "" ? null : Number(e.target.value) })} /></div>
+          <NullableNumericInput id="mm-tt" value={f.transit_time_dias} onChange={(n) => set({ transit_time_dias: n })} /></div>
       </FormDialogSection>
       {porKg && (
         <FormDialogSection title="Precios por rango de peso" description="Se aplica el rango más alto que no exceda el peso tasable." cols={1}>

@@ -21,6 +21,7 @@ import type { Moneda } from "@/types/db";
 import { useIvaFronteraHabilitada } from "@/features/configuracion";
 import { AVISO_IVA_FRONTERA_DESHABILITADO } from "@/lib/financial/ivaFrontera";
 import { subtotalLinea } from "@/lib/financial/financialUtils";
+import { useStableRowKeys } from "@/hooks/shared";
 
 interface Props {
   conceptos: ConceptoManualInput[];
@@ -45,6 +46,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
   const update = (idx: number, patch: Partial<ConceptoManualInput>) => {
     onChange(conceptos.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
   };
+  const { getKey, handleUpdate } = useStableRowKeys(conceptos, update);
   const add = () => {
     cantidadTrasAgregar.current = conceptos.length + 1;
     onChange([
@@ -81,14 +83,14 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
           {conceptos.map((c, idx) => {
             const importe = subtotalLinea(Number(c.cantidad || 0), Number(c.precio_unitario || 0));
             return (
-              <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 px-3 py-3 items-end">
+              <div key={getKey(c)} className="grid grid-cols-1 sm:grid-cols-12 gap-3 px-3 py-3 items-end">
                 <div className="min-w-0 sm:col-span-8">
                   <label className="block text-label text-muted-foreground mb-1" htmlFor={`concepto-descripcion-${idx}`}>Descripción</label>
                   <Input
                     ref={idx === conceptos.length - 1 ? descripcionUltimoConcepto : undefined}
                     id={`concepto-descripcion-${idx}`}
                     value={c.descripcion}
-                    onChange={(e) => update(idx, { descripcion: e.target.value })}
+                    onChange={(e) => handleUpdate(idx, { descripcion: e.target.value })}
                     placeholder="Ej. Anticipo servicios logísticos"
                     className="h-9"
                     aria-label={`Descripción del concepto ${idx + 1}`}
@@ -99,7 +101,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
                   <Input
                     id={`concepto-clave-${idx}`}
                     value={c.clave_sat ?? ""}
-                    onChange={(e) => update(idx, { clave_sat: e.target.value })}
+                    onChange={(e) => handleUpdate(idx, { clave_sat: e.target.value })}
                     placeholder="78101800"
                     className="h-9 font-mono text-body-sm"
                     aria-label={`Clave SAT del concepto ${idx + 1}`}
@@ -112,7 +114,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
                     decimals
                     maxDecimals={6}
                     value={c.cantidad || 0}
-                    onChange={(n) => update(idx, { cantidad: n })}
+                    onChange={(n) => handleUpdate(idx, { cantidad: n })}
                     className="h-9"
                   />
                 </div>
@@ -122,7 +124,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
                     aria-label={`Precio unitario del concepto ${idx + 1}`}
                     decimals
                     value={c.precio_unitario || 0}
-                    onChange={(n) => update(idx, { precio_unitario: n })}
+                    onChange={(n) => handleUpdate(idx, { precio_unitario: n })}
                     className="h-9"
                   />
                 </div>
@@ -130,7 +132,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
                   <span className="block text-label text-muted-foreground mb-1">IVA</span>
                   <Select
                     value={c.tipo_iva ?? "gravado_16"}
-                    onValueChange={(v) => update(idx, { tipo_iva: v as TipoIvaConcepto })}
+                    onValueChange={(v) => handleUpdate(idx, { tipo_iva: v as TipoIvaConcepto })}
                   >
                     <SelectTrigger className="h-9" aria-label={`IVA del concepto ${idx + 1}`}><SelectValue /></SelectTrigger>
                     <SelectContent>
