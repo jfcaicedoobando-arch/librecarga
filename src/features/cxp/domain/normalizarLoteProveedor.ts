@@ -1,5 +1,5 @@
 import { roundMoney as round2 } from "@/lib/financial/financialUtils";
-import type { RegistrarPagoLoteInput } from "../services/pagoProveedorLote";
+import type { RegistrarPagoLoteInput } from "./pagoLoteContrato";
 
 /** Mismos centavos, tipo de cambio y renglones en el marcador y el payload de la RPC. */
 export function normalizarLoteProveedor(input: RegistrarPagoLoteInput) {

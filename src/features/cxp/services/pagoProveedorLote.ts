@@ -15,8 +15,10 @@ import { todayLocalISO } from "@/lib/date/today";
 import { ordenarFifo } from "@/lib/domain/fifoVencimiento";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { normalizarLoteProveedor } from "../domain/normalizarLoteProveedor";
+import type { RegistrarPagoLoteInput, RenglonLote } from "../domain/pagoLoteContrato";
 import { verificarAprobacionLote } from "./pagoProveedorLotePreflight";
 
+export type { RegistrarPagoLoteInput, RenglonLote } from "../domain/pagoLoteContrato";
 
 export interface FacturaLoteCandidata {
   factura_id: string;
@@ -26,27 +28,6 @@ export interface FacturaLoteCandidata {
   fecha_emision?: string | null;
   saldo: number;
   estado_aprobacion?: string | null;
-}
-
-export interface RenglonLote {
-  factura_id: string;
-  monto: number;
-}
-
-export interface RegistrarPagoLoteInput {
-  proveedor_id: string;
-  fecha_pago: string;
-  moneda: string;
-  tipo_cambio_usd?: number | null;
-  metodo_pago: string;
-  referencia: string;
-  cuenta_bancaria_id: string | null;
-  notas?: string;
-  /** Ola 11 · RNF-05 (espejo RG4-5): importe real de la transferencia; debe cuadrar exacto con el reparto. */
-  importe_recibido: number;
-  /** BL-02 (espejo RNF-01 de CxC): llave de idempotencia por intento de submit. */
-  request_id?: string | null;
-  renglones: RenglonLote[];
 }
 
 export { round2 };

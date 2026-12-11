@@ -23,4 +23,6 @@ export const LC_CODE_MESSAGES_PORTAL: Record<string, string> = {
     "El puerto de origen y destino deben ser distintos. Elige dos puertos diferentes.",
   LC_PORTAL_PUERTO_INVALIDO:
     "Uno de los puertos elegidos no está disponible. Vuelve a seleccionarlo del catálogo o escribe un nombre distinto.",
+  LC_PORTAL_LOTE_EXCEDIDO:
+    "Consulta hasta 200 facturas por lote.",
 };

@@ -16,6 +16,8 @@ export const LC_CODE_MESSAGES_BROKER: Record<string, string> = {
   LC_BROKER_SIN_DEVENGADO: "Este broker no tiene comisiones devengadas en ese mes.",
   LC_BROKER_PAGO_DATOS: "Indica la fecha y la referencia del pago.",
   LC_BROKER_LIQUIDACION_NO_PENDIENTE: "Esa liquidación ya fue pagada o no existe.",
+  LC_BROKER_LIQUIDACION_REVISAR:
+    "La liquidación del broker requiere revisión. Consulta el detalle de los pagos antes de continuar.",
   LC_BROKER_PCT_NO_AUTORIZADO: "Sólo administración o gerencia comercial pueden cambiar los porcentajes.",
   LC_BROKER_PCT_INVALIDO: "Los porcentajes deben estar entre 0 y 100.",
 };

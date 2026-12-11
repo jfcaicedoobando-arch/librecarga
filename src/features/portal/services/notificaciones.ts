@@ -12,11 +12,11 @@ export async function fetchNotificacionesCliente(): Promise<NotificacionCliente[
     .select("id, tipo, titulo, mensaje, url, leida_at, embarque_id, factura_id, created_at")
     .order("created_at", { ascending: false }).order("id");
   const recientes = await unwrapOr(consulta().limit(limite), []);
-  if (recientes.length < limite) return recientes as NotificacionCliente[];
+  if (recientes.length < limite) return recientes;
   const pendientes = await leerTodasLasPaginas("portal.notificacionesPendientes", (desde, hasta) =>
     consulta().is("leida_at", null).range(desde, hasta));
   const visibles = new Set(recientes.map((aviso) => aviso.id));
-  return [...recientes, ...pendientes.filter((aviso) => !visibles.has(aviso.id))] as NotificacionCliente[];
+  return [...recientes, ...pendientes.filter((aviso) => !visibles.has(aviso.id))];
 }
 
 export async function marcarNotificacionLeida(id: string): Promise<void> {

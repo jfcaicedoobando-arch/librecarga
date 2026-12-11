@@ -3,7 +3,7 @@
  * Encapsula la tabla `bitacora_actividad` para que los hooks no manejen SQL.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 
 export type { EntradaBitacora, FiltrosBitacora, CursorBitacora } from "@/types/bitacora";
@@ -11,6 +11,14 @@ import type { CursorBitacora, EntradaBitacora, FiltrosBitacora } from "@/types/b
 
 const BITACORA_COLUMNS =
   "id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles, created_at" as const;
+
+function mapearEntrada(fila: Pick<Tables<"bitacora_actividad">, keyof EntradaBitacora>): EntradaBitacora {
+  const { detalles } = fila;
+  return {
+    ...fila,
+    detalles: detalles && typeof detalles === "object" && !Array.isArray(detalles) ? detalles : {},
+  };
+}
 
 async function leerHistorialPagoProveedor(facturaId: string, organizationId: string) {
   const base = () => supabase.from("bitacora_actividad").select(BITACORA_COLUMNS)
@@ -34,7 +42,7 @@ async function leerHistorialPagoProveedor(facturaId: string, organizationId: str
   const datos = [
     ...manuales,
     ...unicos.map((fila) => ({ ...fila, accion: "pagar" })),
-  ] as EntradaBitacora[];
+  ].map(mapearEntrada);
   return { datos, total: datos.length, cursorSiguiente: null };
 }
 
@@ -109,7 +117,7 @@ export async function fetchBitacora(filtros: FiltrosBitacora = {}): Promise<{
 
   const { data, error, count } = await query;
   if (error) throw error;
-  const datos = (data ?? []) as EntradaBitacora[];
+  const datos = (data ?? []).map(mapearEntrada);
   const ultima = datos.length > 0 ? datos[datos.length - 1] : null;
   return {
     datos,

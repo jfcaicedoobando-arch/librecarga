@@ -19,7 +19,7 @@ const baseProps = {
   numContenedores: 1,
   cotizacionId: "c1",
   version: 1,
-  tieneEmbarquesVinculados: false,
+  operacion: { tieneEmbarquesVinculados: false },
   onCambiarEstado: vi.fn(),
   onAbrirConvertir: vi.fn(),
 };
@@ -109,7 +109,7 @@ describe("CotizacionDetalleAcciones — permisos espejo de las RPC", () => {
 
   for (const rol of conCrearEmbarque) {
     it(`RC116-004 · ${rol} espera a la liberación del handover antes de crear un embarque`, () => {
-      renderAcciones({ estado: "Aceptada", total: 1500, rol, handoverPendiente: true });
+      renderAcciones({ estado: "Aceptada", total: 1500, rol, operacion: { handoverPendiente: true } });
       expect(screen.queryByRole("button", { name: /crear embarque/i })).not.toBeInTheDocument();
     });
 

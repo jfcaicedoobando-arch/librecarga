@@ -5,7 +5,7 @@ import {
   borrarMarcadorIntento, claveMarcadorIntento, guardarMarcadorIntento, leerMarcadorIntento,
 } from "@/lib/financial/marcadorIntento";
 import { normalizarLoteProveedor } from "./normalizarLoteProveedor";
-import type { RegistrarPagoLoteInput } from "../services/pagoProveedorLote";
+import type { RegistrarPagoLoteInput } from "./pagoLoteContrato";
 
 function rechazoConfirmado(error: unknown, recuperando: boolean) {
   if (!error || typeof error !== "object" || !("code" in error)) return false;

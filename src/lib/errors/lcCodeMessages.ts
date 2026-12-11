@@ -159,4 +159,18 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "No hay una organización activa para registrar el traspaso.",
   LC_TRASPASO_SIN_PERMISO:
     "Tu rol no tiene permiso para registrar traspasos entre cuentas.",
+  LC_ACTIVO_REQUERIDO:
+    "Indica si el elemento del catálogo debe quedar activo o inactivo en esta organización.",
+  LC_ANTICIPO_CUENTA_INACTIVA:
+    "La cuenta bancaria del anticipo está inactiva. Elige una cuenta activa.",
+  LC_ANTICIPO_INTENTO_DISTINTO:
+    "Los datos del anticipo o de su aplicación difieren del registro original. Revisa el historial antes de continuar.",
+  LC_ANTICIPO_REVERTIDO:
+    "El anticipo o su aplicación ya no está vigente. Revisa el historial y el saldo actualizado.",
+  LC_IMPORTACION_CUENTA_INACTIVA:
+    "La cuenta bancaria está inactiva. Elige una cuenta activa para la importación.",
+  LC_IMPORTACION_PRECISION:
+    "El importe difiere del movimiento existente. Resuelve la diferencia antes de importar.",
+  LC_ORG_CAMBIO:
+    "La organización activa cambió. Vuelve a seleccionarla antes de continuar.",
 };

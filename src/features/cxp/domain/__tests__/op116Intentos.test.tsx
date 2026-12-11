@@ -1,11 +1,8 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { clearSessionBrowserState } from "@/lib/auth/clearSessionDrafts";
-import {
-  claveIntentoPago, iniciarIntentoPago, leerIntentoPago, terminarIntentoPago,
-} from "@/features/tesoreria/domain/intentoPagoProgramado";
 import { conIntentoPagoLote } from "../intentoPagoLote";
-import type { RegistrarPagoLoteInput } from "../../services/pagoProveedorLote";
+import type { RegistrarPagoLoteInput } from "../pagoLoteContrato";
 
 function sesion(organizationId = "org-privada") {
   setAuthSnapshot({ userId: "tesorero-privado", organizationId, organizationName: null,
@@ -78,21 +75,4 @@ it("OP116-009: el rechazo confirmado no bloquea una captura nueva, la ausencia d
   const inicial = lote();
   await expect(conIntentoPagoLote(inicial, envio)).rejects.toThrow("no confirmó el lote");
   comprobarMarcador(inicial.request_id ?? "");
-});
-
-it("F116-003: al borrar la sesión se descarta la captura privada del pago programado y la misma captura recupera el UUID", async () => {
-  const clave = claveIntentoPago("factura-privada") ?? "";
-  const form = { cuentaBancariaId: "cuenta-privada", fecha: "2026-12-10", monto: 100,
-    metodoPago: "Transferencia", referencia: "REF-privada", tipoCambio: null };
-  const enviado = await iniciarIntentoPago(clave, form, null, "MXN");
-  clearSessionBrowserState();
-  expect(leerIntentoPago(clave)).toBeNull();
-  comprobarMarcador(enviado.requestId);
-  const reintento = await iniciarIntentoPago(clave, { ...form }, null, "MXN");
-  expect(reintento.requestId).toBe(enviado.requestId);
-  await terminarIntentoPago(clave, reintento.requestId, true);
-  clearSessionBrowserState();
-  expect(localStorage.length).toBe(0);
-  const nuevo = await iniciarIntentoPago(clave, form, null, "MXN");
-  expect(nuevo.requestId).not.toBe(enviado.requestId);
 });

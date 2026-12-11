@@ -90,9 +90,11 @@ export function CotizacionDetalleContenido({
           esProspecto={cotizacion.es_prospecto}
           numContenedores={cotizacion.num_contenedores}
           cotizacionId={id}
-          handoverPendiente={pendiente}
           {...datosAutorizacion(cotizacion, autorizacion.esEspecial)}
-          tieneEmbarquesVinculados={embarquesVinculados.length > 0 || !!cotizacion.embarque_id}
+          operacion={{
+            tieneEmbarquesVinculados: embarquesVinculados.length > 0 || !!cotizacion.embarque_id,
+            handoverPendiente: pendiente,
+          }}
           onCambiarEstado={handleCambiarEstado}
           onAbrirConvertir={abrirDialogConvertir}
           total={Math.max(totalUSD, totalMXN)}

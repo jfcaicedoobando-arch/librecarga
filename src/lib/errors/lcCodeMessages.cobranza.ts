@@ -37,4 +37,10 @@ export const LC_CODE_MESSAGES_COBRANZA: Record<string, string> = {
     "No se pudo registrar el movimiento bancario del cobro, así que el cobro tampoco se guardó. Revisa la cuenta bancaria seleccionada y vuelve a intentarlo.",
   LC_MOVIMIENTO_NO_CREADO:
     "El cobro se registró, pero no se pudo crear su movimiento bancario. Verifica la cuenta bancaria y vuelve a guardar para generarlo.",
+  LC_COBRO_LOTE_INVALIDO:
+    "El cobro no pertenece a un lote válido. Revisa el historial de la factura.",
+  LC_COBRO_REPARACION_PENDIENTE:
+    "El cobro existe y su movimiento bancario requiere revisión. Consulta el historial antes de reintentar.",
+  LC_PAGO_CAMBIO:
+    "El cobro cambió. Revisa el historial antes de continuar.",
 };

@@ -12,14 +12,17 @@ const filtros = { entidadId: "factura-a", organizationId: "org-a", historialPago
 const tabla = "bitacora_actividad";
 
 function evento(id: string, accion: string, entidad_id = "factura-a") {
-  return { id, accion, entidad_id, created_at: "2026-12-10T18:00:00Z" };
+  return {
+    id, accion, entidad_id, created_at: "2026-12-10T18:00:00Z",
+    modulo: "cxp", usuario_email: "contador@example.test", usuario_id: null, entidad_nombre: null, detalles: null,
+  };
 }
 
 beforeEach(() => mock.resetResults());
 
 it("FIN116-008/009 recupera pagos después de la fila 50 y conserva un evento por pago programado", async () => {
   const manuales = Array.from({ length: 50 }, (_, i) => evento(String(i), "pagar"));
-  const baja = evento("51", "eliminar_pago");
+  const baja = { ...evento("51", "eliminar_pago"), detalles: { monto: 100 } };
   mock.setTableResultOnce(tabla, { data: manuales, error: null });
   mock.setTableResultOnce(tabla, { data: [
     evento("reintento", "Ejecutó pago programado", "pago-1"),
@@ -32,6 +35,7 @@ it("FIN116-008/009 recupera pagos después de la fila 50 y conserva un evento po
   expect(res.datos.filter((fila) => fila.entidad_id === "pago-1"))
     .toEqual([expect.objectContaining({ id: "original", accion: "pagar" })]);
   expect(res.datos).toContainEqual(baja);
+  expect(res.datos[0]).toEqual({ ...manuales[0], detalles: {} });
   const [primera, programados, segunda] = mock.tableCalls.map(({ ops, opArgs }) => (
     opArgs.filter((_, i) => ops[i] === "eq" || ops[i] === "range")
   ));

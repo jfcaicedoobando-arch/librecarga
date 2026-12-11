@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearCacheSeguroFactura } from "@/test/helpers/seguroFacturaCache";
+import { getAuthSnapshot, setAuthSnapshot } from "@/lib/auth/authSnapshot";
 
 const svc = vi.hoisted(() => ({ crearPago: vi.fn(), editarPago: vi.fn(), borrarPago: vi.fn(), lote: vi.fn(), cerrar: vi.fn(), crearNc: vi.fn(), aprobarNc: vi.fn(), aplicarNc: vi.fn(), cancelarNc: vi.fn() }));
 vi.mock("@/features/cxp/services", () => ({ registrarPagoProveedor: svc.crearPago, actualizarPagoProveedor: svc.editarPago, eliminarPagoProveedor: svc.borrarPago, listarPagosProveedor: vi.fn() }));
@@ -64,11 +65,28 @@ describe("movimientos CxP refrescan P&L sin modificar su aritmética", () => {
     expectInvalidada();
   });
   it("pago en lote conserva cada asignación documental", async () => {
+    const sesionAnterior = getAuthSnapshot();
+    const bloqueoAnterior = Object.getOwnPropertyDescriptor(navigator, "locks");
+    Object.defineProperty(navigator, "locks", { configurable: true, value: {
+      request: (_clave: string, fn: () => unknown) => Promise.resolve().then(fn),
+    } });
+    setAuthSnapshot({ userId: "operador", organizationId: "org-a", organizationName: null,
+      email: null, role: "contador", effectiveRole: "contador" });
+    svc.lote.mockResolvedValueOnce("lote-a");
     const { result } = renderHook(useOperaciones, { wrapper });
-    const input = { proveedor_id: "proveedor-a", fecha_pago: "2026-10-08", moneda: "MXN", metodo_pago: "Efectivo", referencia: "prueba", cuenta_bancaria_id: null, importe_recibido: 100, renglones: [{ factura_id: "factura-a", monto: 60 }, { factura_id: "factura-b", monto: 40 }] };
-    await act(async () => { await result.current.lote.mutateAsync(input); });
-    expect(svc.lote).toHaveBeenCalledWith(input);
-    expectInvalidada();
+    const input = { proveedor_id: "proveedor-a", fecha_pago: "2026-10-08", moneda: "MXN", metodo_pago: "Efectivo",
+      referencia: "prueba", cuenta_bancaria_id: null, importe_recibido: 100, request_id: crypto.randomUUID(),
+      renglones: [{ factura_id: "factura-a", monto: 60 }, { factura_id: "factura-b", monto: 40 }] };
+    try {
+      await act(async () => { await result.current.lote.mutateAsync(input); });
+      expect(svc.lote).toHaveBeenCalledWith(input);
+      expectInvalidada();
+    } finally {
+      localStorage.clear();
+      setAuthSnapshot(sesionAnterior);
+      if (bloqueoAnterior) Object.defineProperty(navigator, "locks", bloqueoAnterior);
+      else Reflect.deleteProperty(navigator, "locks");
+    }
   });
   it("cierre sin pago refresca el pago de ajuste sin cambiar motivo ni comentario", async () => {
     const { result } = renderHook(useOperaciones, { wrapper });

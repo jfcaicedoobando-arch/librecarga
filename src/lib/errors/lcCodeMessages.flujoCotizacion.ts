@@ -22,4 +22,8 @@ export const LC_CODE_MESSAGES_FLUJO_COTIZACION: Record<string, string> = {
   LC_PRICING_PLAZO_NO_AMPLIABLE: "Solo se amplía el plazo de solicitudes especiales enviadas.",
   LC_PRICING_PLAZO_FUERA_DE_TIEMPO: "Ya pasaron las 8 horas para ampliar el plazo.",
   LC_PRICING_HORAS_INVALIDAS: "El nuevo plazo debe ser mayor a 48 h y hasta 720 h.",
+  LC_FECHA_HANDOVER_CAMBIO:
+    "Otra persona actualizó la fecha del handover. Revisa la fecha guardada antes de continuar.",
+  LC_HANDOVER_PENDIENTE:
+    "Libera el handover antes de crear o confirmar el embarque.",
 };

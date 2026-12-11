@@ -91,9 +91,10 @@ describe("Fase P.1 — Anticipos a proveedor", () => {
     }
   });
 
-  it("valida saldo disponible con tolerancia 0.01 al aplicar", () => {
+  it("sólo aplica anticipos vigentes y hasta el saldo disponible", () => {
     const { body } = extractBaselineFunction("aplicar_anticipo_a_factura");
-    expect(body).toMatch(/saldo_disponible \+ 0\.01 < p_monto/);
+    expect(body).toMatch(/v_ant\.estado NOT IN \('disponible', 'aplicado_parcial'\)/);
+    expect(body).toMatch(/COALESCE\(v_ant\.saldo_disponible, 0\) < p_monto/);
     expect(body).toMatch(/LC_ANTICIPO_SIN_SALDO/);
   });
 
