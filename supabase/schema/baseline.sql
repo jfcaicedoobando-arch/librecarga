@@ -1409,7 +1409,7 @@ BEGIN
       SELECT e.*, CASE
           WHEN e.estado = 'En Tránsito' AND e.etd IS NULL THEN 'Embarque En Tránsito sin ETD'
           WHEN e.estado = 'En Tránsito' AND e.eta IS NULL THEN 'Embarque En Tránsito sin ETA'
-          WHEN e.estado IN ('Entregado','Cerrado') AND e.fecha_llegada_real IS NULL
+          WHEN e.estado = 'Entregado' AND e.fecha_llegada_real IS NULL
             THEN 'Embarque ' || e.estado::text || ' sin fecha de llegada real'
         END AS detalle
       FROM emb e
@@ -3252,21 +3252,40 @@ BEGIN
     END IF;
     IF v_prov_id IS NULL
        AND (v_costo.costeo_tarifa_id IS NOT NULL OR (v_prov_nombre = '' AND v_cot_tarifa_id IS NOT NULL)) THEN
-      SELECT p.id, p.nombre
-        INTO v_prov_id, v_tarifa_prov_nombre
-        FROM public.costeo_tarifas t
-        JOIN public.costeo_agentes ag
-          ON ag.id = t.agente_id
-         AND ag.organization_id = p_org
-        JOIN public.proveedores p
-          ON p.id = ag.proveedor_id
-         AND p.organization_id = p_org
-         AND p.deleted_at IS NULL
-       WHERE t.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
-         AND t.organization_id = p_org
-       LIMIT 1;
-      IF v_prov_id IS NOT NULL AND v_prov_nombre = '' THEN
-        v_prov_nombre := COALESCE(btrim(v_tarifa_prov_nombre), '');
+      IF v_prov_nombre = ''
+         OR EXISTS (
+           SELECT 1
+             FROM public.costeo_tarifas t2
+             JOIN public.costeo_agentes ag2
+               ON ag2.id = t2.agente_id
+              AND ag2.organization_id = p_org
+            WHERE t2.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+              AND t2.organization_id = p_org
+              AND upper(btrim(ag2.nombre)) = upper(v_prov_nombre)
+         )
+         OR NOT EXISTS (
+           SELECT 1
+             FROM public.costeo_tarifa_recargos rc
+            WHERE rc.tarifa_id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+              AND NULLIF(btrim(rc.proveedor), '') IS NOT NULL
+              AND upper(btrim(rc.proveedor)) = upper(v_prov_nombre)
+         ) THEN
+        SELECT p.id, p.nombre
+          INTO v_prov_id, v_tarifa_prov_nombre
+          FROM public.costeo_tarifas t
+          JOIN public.costeo_agentes ag
+            ON ag.id = t.agente_id
+           AND ag.organization_id = p_org
+          JOIN public.proveedores p
+            ON p.id = ag.proveedor_id
+           AND p.organization_id = p_org
+           AND p.deleted_at IS NULL
+         WHERE t.id = COALESCE(v_costo.costeo_tarifa_id, v_cot_tarifa_id)
+           AND t.organization_id = p_org
+         LIMIT 1;
+        IF v_prov_id IS NOT NULL THEN
+          v_prov_nombre := COALESCE(NULLIF(btrim(v_tarifa_prov_nombre), ''), v_prov_nombre);
+        END IF;
       END IF;
     END IF;
     IF COALESCE(v_costo.unidad_medida, 'Contenedor') = 'BL' OR v_n = 0 THEN
@@ -14145,7 +14164,7 @@ BEGIN
       SELECT e.*, CASE
           WHEN e.estado = 'En Tránsito' AND e.etd IS NULL THEN 'Embarque En Tránsito sin ETD'
           WHEN e.estado = 'En Tránsito' AND e.eta IS NULL THEN 'Embarque En Tránsito sin ETA'
-          WHEN e.estado IN ('Entregado','Cerrado') AND e.fecha_llegada_real IS NULL
+          WHEN e.estado = 'Entregado' AND e.fecha_llegada_real IS NULL
             THEN 'Embarque ' || e.estado::text || ' sin fecha de llegada real'
         END AS detalle
       FROM emb e
@@ -14611,7 +14630,9 @@ BEGIN
            COUNT(ec.id) AS n_sin_fechas
     FROM emb e
     JOIN embarque_contenedores ec ON ec.embarque_id = e.id AND ec.deleted_at IS NULL
-    WHERE e.estado::text IN ('Entregado','Cerrado')
+    WHERE e.modo = 'Marítimo'
+      AND COALESCE(e.tipo_servicio::text, e.tipo_carga::text, '') ILIKE 'FCL%'
+      AND e.estado::text = 'Entregado'
       AND (ec.fecha_descarga IS NULL OR ec.fecha_devolucion IS NULL)
     GROUP BY e.id, e.expediente, e.cliente_nombre, e.modo, e.estado, e.eta
   ),
@@ -28991,6 +29012,48 @@ CREATE TABLE public.navieras (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     tracking_url_template text
 );
+CREATE TABLE public.proveedores (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    nombre text NOT NULL,
+    tipo public.tipo_proveedor,
+    pais text,
+    rfc text DEFAULT ''::text NOT NULL,
+    contacto text DEFAULT ''::text NOT NULL,
+    email text DEFAULT ''::text NOT NULL,
+    telefono text DEFAULT ''::text NOT NULL,
+    moneda_preferida public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    origen_proveedor public.origen_proveedor,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    categoria public.categoria_proveedor DEFAULT 'Logistico'::public.categoria_proveedor,
+    subtipo_gasto public.subtipo_gasto_operativo,
+    cp text,
+    direccion text,
+    ciudad text,
+    estado text,
+    regimen_fiscal text,
+    banco text,
+    clabe text,
+    banco_pais text,
+    swift_bic text,
+    iban text,
+    aba_routing text,
+    banco_direccion text,
+    banco_intermediario text,
+    banco_intermediario_swift text,
+    beneficiario text,
+    referencia_pago text,
+    dias_credito integer DEFAULT 0 NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    estado_alta text DEFAULT 'aprobado'::text NOT NULL,
+    aprobado_por uuid,
+    aprobado_at timestamp with time zone,
+    CONSTRAINT proveedores_categoria_check CHECK ((((categoria = 'Logistico'::public.categoria_proveedor) AND (tipo IS NOT NULL)) OR ((categoria = 'GastoOperativo'::public.categoria_proveedor) AND (subtipo_gasto IS NOT NULL)))),
+    CONSTRAINT proveedores_dias_credito_check CHECK ((dias_credito >= 0)),
+    CONSTRAINT proveedores_estado_alta_chk CHECK ((estado_alta = ANY (ARRAY['provisional'::text, 'aprobado'::text])))
+);
 CREATE TABLE public.puertos (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     code text NOT NULL,
@@ -29050,9 +29113,12 @@ CREATE VIEW public.costeo_tarifas_vigentes_v WITH (security_invoker='on') AS
     pd.country AS puerto_destino_country,
     demora.moneda AS naviera_demora_moneda,
     demora.desde_dia AS naviera_demora_desde_dia,
-    demora.hasta_dia AS naviera_demora_hasta_dia
-   FROM ((((((((public.costeo_tarifas t
+    demora.hasta_dia AS naviera_demora_hasta_dia,
+    a.proveedor_id AS agente_proveedor_id,
+    p.nombre AS agente_proveedor_nombre
+   FROM (((((((((public.costeo_tarifas t
      JOIN public.costeo_agentes a ON ((a.id = t.agente_id)))
+     LEFT JOIN public.proveedores p ON (((p.id = a.proveedor_id) AND (p.deleted_at IS NULL))))
      JOIN public.navieras n ON ((n.id = t.naviera_id)))
      JOIN public.costeo_rutas r ON ((r.id = t.ruta_id)))
      JOIN public.puertos po ON ((po.id = r.puerto_origen_id)))
@@ -46381,48 +46447,6 @@ CREATE TABLE public.proveedor_facturas_conceptos (
     ieps numeric DEFAULT 0 NOT NULL,
     updated_at timestamp with time zone DEFAULT now()
 );
-CREATE TABLE public.proveedores (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    nombre text NOT NULL,
-    tipo public.tipo_proveedor,
-    pais text,
-    rfc text DEFAULT ''::text NOT NULL,
-    contacto text DEFAULT ''::text NOT NULL,
-    email text DEFAULT ''::text NOT NULL,
-    telefono text DEFAULT ''::text NOT NULL,
-    moneda_preferida public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    origen_proveedor public.origen_proveedor,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    categoria public.categoria_proveedor DEFAULT 'Logistico'::public.categoria_proveedor,
-    subtipo_gasto public.subtipo_gasto_operativo,
-    cp text,
-    direccion text,
-    ciudad text,
-    estado text,
-    regimen_fiscal text,
-    banco text,
-    clabe text,
-    banco_pais text,
-    swift_bic text,
-    iban text,
-    aba_routing text,
-    banco_direccion text,
-    banco_intermediario text,
-    banco_intermediario_swift text,
-    beneficiario text,
-    referencia_pago text,
-    dias_credito integer DEFAULT 0 NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    estado_alta text DEFAULT 'aprobado'::text NOT NULL,
-    aprobado_por uuid,
-    aprobado_at timestamp with time zone,
-    CONSTRAINT proveedores_categoria_check CHECK ((((categoria = 'Logistico'::public.categoria_proveedor) AND (tipo IS NOT NULL)) OR ((categoria = 'GastoOperativo'::public.categoria_proveedor) AND (subtipo_gasto IS NOT NULL)))),
-    CONSTRAINT proveedores_dias_credito_check CHECK ((dias_credito >= 0)),
-    CONSTRAINT proveedores_estado_alta_chk CHECK ((estado_alta = ANY (ARRAY['provisional'::text, 'aprobado'::text])))
-);
 CREATE TABLE public.provisioning_log (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid NOT NULL,
@@ -50840,6 +50864,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.costeo_tarifa_recargos TO auth
 GRANT ALL ON TABLE public.costeo_tarifa_recargos TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.navieras TO authenticated;
 GRANT ALL ON TABLE public.navieras TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.proveedores TO authenticated;
+GRANT ALL ON TABLE public.proveedores TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.puertos TO authenticated;
 GRANT ALL ON TABLE public.puertos TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.tipos_contenedor TO authenticated;
@@ -52073,8 +52099,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.proveedor_documentos TO authen
 GRANT ALL ON TABLE public.proveedor_documentos TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.proveedor_facturas_conceptos TO authenticated;
 GRANT ALL ON TABLE public.proveedor_facturas_conceptos TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.proveedores TO authenticated;
-GRANT ALL ON TABLE public.proveedores TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.provisioning_log TO authenticated;
 GRANT ALL ON TABLE public.provisioning_log TO service_role;
 GRANT ALL ON TABLE public.ratelimit_buckets TO service_role;
