@@ -9,9 +9,13 @@ DECLARE
 BEGIN
   SELECT array_agg(attname::text ORDER BY attnum) INTO v_last
   FROM (SELECT attname,attnum FROM pg_attribute WHERE attrelid=v_oid
-        AND attnum>0 AND NOT attisdropped ORDER BY attnum DESC LIMIT 3) c;
+        AND attnum > (
+          SELECT attnum FROM pg_attribute
+          WHERE attrelid=v_oid AND attname='puerto_destino_country' AND NOT attisdropped
+        )
+        AND NOT attisdropped ORDER BY attnum ASC LIMIT 3) c;
   IF v_last IS DISTINCT FROM ARRAY['naviera_demora_moneda','naviera_demora_desde_dia','naviera_demora_hasta_dia'] THEN
-    RAISE EXCEPTION 'AUD147: day-6 metadata must be appended';
+    RAISE EXCEPTION 'AUD147: day-6 metadata must remain appended after puerto_destino_country';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid=v_oid AND 'security_invoker=on'=ANY(reloptions)) THEN
     RAISE EXCEPTION 'AUD147: view security_invoker must be preserved';
