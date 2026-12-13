@@ -9,7 +9,7 @@ import type { MovimientoParseado } from "@/features/tesoreria/domain/import/bbva
 import { leerDuplicadosImportacion } from "./duplicadosImportacion";
 import { toDbJson } from "@/lib/supabase/cast";
 import { bitacoraImportarMovimientos } from "./conciliacionBitacora";
-import { huellaEspejoImportacion, type FilaRevisionImportacion } from "@/features/tesoreria/domain/import/revisionImportacion";
+import { esEgresoConciliado, huellaEspejoImportacion, type FilaRevisionImportacion } from "@/features/tesoreria/domain/import/revisionImportacion";
 
 export interface ImportarResultado {
   total: number;
@@ -108,7 +108,7 @@ export async function importarMovimientos(
     const confirmados = await leerDuplicadosImportacion(cuentaBancariaId, movimientos);
     for (const hash of confirmados) vistos.add(hash);
   }
-  if (revision?.some((r) => r.espejo?.pago_proveedor_id && !vistos.has(r.movimiento.hash_dedupe))) {
+  if (revision?.some((r) => r.espejo && esEgresoConciliado(r.espejo) && !vistos.has(r.movimiento.hash_dedupe))) {
     throw new Error("LC_IMPORTACION_REVISION_CAMBIO: no se pudo comprobar el egreso conciliado");
   }
   const nuevosPayload = payload.filter((p) => {

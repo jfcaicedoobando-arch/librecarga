@@ -1086,6 +1086,13 @@
       "when": 1797025000000,
       "tag": "0154_proveedor_agente_y_reglas_auditoria",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797123600000,
+      "tag": "0155_correcciones_auditoria_38",
+      "breakpoints": true
     }
   ]
 }

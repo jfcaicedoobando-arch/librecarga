@@ -70,12 +70,10 @@ END;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION public.auditoria_embarques_org(p_organization_id uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.auditoria_embarques_org(p_organization_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_result jsonb;
   v_margen_min_pct numeric;
@@ -90,9 +88,7 @@ BEGIN
   IF p_organization_id IS NULL THEN
     RAISE EXCEPTION 'p_organization_id es obligatorio';
   END IF;
-
   PERFORM public._assert_internal_reader(p_organization_id);
-
   SELECT u.margen_min_pct, u.dias_prof_venc, u.dias_huerfano,
          u.dias_borrador_abandonado, u.dias_cxc_vencida,
          u.dias_cxp_captura, u.dias_cxp_vencida
@@ -100,7 +96,6 @@ BEGIN
          v_dias_borrador_abandonado, v_dias_cxc_vencida,
          v_dias_cxp_captura, v_dias_cxp_vencida
     FROM public._audit_embarques_umbrales(p_organization_id) u;
-
   WITH
   emb AS (
     SELECT id, expediente, cliente_nombre, modo, estado, etd, eta,
@@ -380,17 +375,25 @@ BEGIN
     WHERE m.n_costos > 0 AND m.n_ventas = 0
   ),
   proforma_pend AS (
-    SELECT p.embarque_id, p.id AS proforma_id, p.numero, p.created_at
+    SELECT p.embarque_id, p.id AS proforma_id, p.numero, p.created_at,
+           CASE WHEN p.total_usd = 0 THEN p.total_mxn
+                ELSE p.total_mxn + public.a_mxn(p.total_usd, 'USD', e.tipo_cambio_usd, e.tipo_cambio_eur)
+            END AS monto_mxn
     FROM proformas p
-    WHERE p.embarque_id IN (SELECT id FROM emb)
+    JOIN emb e ON e.id = p.embarque_id
+    WHERE p.organization_id = p_organization_id
       AND p.deleted_at IS NULL
       AND p.estado_proforma = 'pendiente'
       AND COALESCE(p.estado_aprobacion, 'aprobada') <> 'borrador'
-      AND COALESCE(p.total_mxn, 0) > 0
-      AND EXISTS (
+      AND (p.total_mxn > 0 OR p.total_usd > 0)
+      AND p.consolidada_en IS NULL
+      AND (EXISTS (
         SELECT 1 FROM conceptos_venta cv
         WHERE cv.proforma_id = p.id AND cv.deleted_at IS NULL
-      )
+      ) OR EXISTS (
+        SELECT 1 FROM proforma_conceptos_consolidados pc
+        WHERE pc.proforma_id = p.id AND pc.organization_id = p_organization_id
+      ))
       AND p.created_at < (now() - (v_dias_prof_venc || ' days')::interval)
   ),
   hall_proforma_vencida AS (
@@ -398,7 +401,9 @@ BEGIN
       'embarque_id', e.id, 'expediente', e.expediente,
       'cliente_nombre', e.cliente_nombre, 'modo', e.modo::text, 'estado', e.estado::text, 'eta', e.eta,
       'regla', 'proforma_vencida', 'severidad', 'alto',
-      'detalle', 'Proforma ' || pp.numero || ' lleva más de ' || v_dias_prof_venc || ' días sin facturar',
+      'detalle', 'Proforma ' || pp.numero || ' lleva más de ' || v_dias_prof_venc || ' días sin facturar'
+        || CASE WHEN pp.monto_mxn IS NULL THEN '. Falta tipo de cambio para valuar el saldo.' ELSE '' END,
+      'monto_mxn', pp.monto_mxn,
       'documentos_faltantes', '[]'::jsonb
     ) AS h
     FROM emb e
@@ -613,7 +618,7 @@ BEGIN
     FROM emb e
     JOIN embarque_contenedores ec ON ec.embarque_id = e.id AND ec.deleted_at IS NULL
     WHERE e.modo = 'Marítimo'
-      AND COALESCE(e.tipo_carga::text, '') ILIKE 'FCL%'
+      AND COALESCE(e.tipo_servicio::text, e.tipo_carga::text, '') ILIKE 'FCL%'
       AND e.estado::text IN ('En Tránsito','En Aduana','Llegada','Arribo','Entregado')
       AND (ec.peso_kg IS NULL OR ec.peso_kg <= 0 OR ec.volumen_m3 IS NULL OR ec.volumen_m3 <= 0)
     GROUP BY e.id, e.expediente, e.cliente_nombre, e.modo, e.estado, e.eta
@@ -673,6 +678,7 @@ BEGIN
     UNION ALL SELECT h FROM hall_tipo_cambio_faltante
     UNION ALL SELECT h FROM hall_venta_descuadrada
     UNION ALL SELECT h FROM hall_contenedores_descuadrados
+    UNION ALL SELECT h FROM jsonb_array_elements(public._audit_costos_repetidos(p_organization_id)) AS costos(h)
   )
   SELECT public._audit_embarques_agregar(
     (SELECT COALESCE(jsonb_agg(h), '[]'::jsonb) FROM todos),
@@ -687,10 +693,9 @@ BEGIN
     )
   )
   INTO v_result;
-
   RETURN v_result;
 END;
-$function$
+$$;
 ;
 
 REVOKE ALL ON FUNCTION public.auditoria_embarques_org(uuid) FROM PUBLIC;

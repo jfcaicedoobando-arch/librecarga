@@ -12,6 +12,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables, TablesInsert } from "@/integrations/supabase/types";
+import { esRfcGenerico } from "@/lib/validation/rfcMx";
 import { normalizarRazonSocial } from "@/lib/text/razonSocial";
 import { IMPORT_LOTE_TAMANO } from "@/lib/csv/importLimits";
 import {
@@ -24,6 +25,10 @@ import { getErrorMessage } from "@/lib/errors";
 
 type Cliente = Tables<"clientes">;
 
+function claveCliente(nombre: string, rfc?: string | null): string {
+  return claveImport(nombre, esRfcGenerico(rfc) ? null : rfc);
+}
+
 async function clavesExistentes(
   clientes: readonly TablesInsert<"clientes">[],
 ): Promise<Set<string>> {
@@ -32,14 +37,14 @@ async function clavesExistentes(
     ...new Set(
       clientes
         .map((c) => (c.rfc ?? "").trim().toUpperCase())
-        .filter((r) => r !== ""),
+        .filter((r) => r !== "" && !esRfcGenerico(r)),
     ),
   ];
   const nombres = [
     ...new Set(clientes.map((c) => normalizarRazonSocial(c.nombre))),
   ];
   const agregar = (rows: { nombre: string; rfc: string | null }[]): void => {
-    for (const r of rows) claves.add(claveImport(r.nombre, r.rfc));
+    for (const r of rows) claves.add(claveCliente(r.nombre, r.rfc));
   };
   for (const trozo of enTrozos(rfcs)) {
     const { data, error } = await supabase
@@ -76,7 +81,7 @@ export async function createClientesLote(
   const existentes = await clavesExistentes(normalizados);
   const { unicos, omitidos } = separarDuplicados(
     normalizados,
-    (c) => claveImport(c.nombre, c.rfc),
+    (c) => claveCliente(c.nombre, c.rfc),
     existentes,
   );
 

@@ -82,6 +82,7 @@ export function RefacturarPasoActual({ w }: { w: RefacturarWizard }) {
   return (
     <PasoReasignarPago
       pagos={w.pagos}
+      monedaOriginal={s.original?.moneda}
       pagoSeleccionadoId={w.pagoSeleccionadoId}
       onSeleccionarPago={w.setPagoSeleccionadoId}
       facturaNueva={s.facturaNueva}

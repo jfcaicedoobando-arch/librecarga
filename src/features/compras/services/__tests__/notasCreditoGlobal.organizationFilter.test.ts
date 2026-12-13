@@ -19,7 +19,7 @@ describe("listarNotasCreditoGlobal · organization filter", () => {
   beforeEach(() => { mockRef.current = createSupabaseMock(); });
 
   it("notas de crédito: aplica .eq(organization_id, ...) cuando se pasa organizationId", async () => {
-    mockRef.current!.setTableResult("proveedor_notas_credito", { data: [], error: null });
+    mockRef.current!.setTableResult("proveedor_notas_credito", { data: [], count: 0, error: null });
     await listarNotasCreditoGlobal({}, "org-1");
     const call = mockRef.current!.tableCalls.find((c) => c.table === "proveedor_notas_credito");
     expect(call).toBeDefined();
@@ -28,7 +28,7 @@ describe("listarNotasCreditoGlobal · organization filter", () => {
   });
 
   it("notas de crédito: no agrega .eq(organization_id) cuando organizationId es null/undefined", async () => {
-    mockRef.current!.setTableResult("proveedor_notas_credito", { data: [], error: null });
+    mockRef.current!.setTableResult("proveedor_notas_credito", { data: [], count: 0, error: null });
     await listarNotasCreditoGlobal({});
     const call = mockRef.current!.tableCalls.find((c) => c.table === "proveedor_notas_credito");
     const eqCalls = call!.opArgs.filter((_, i) => call!.ops[i] === "eq");

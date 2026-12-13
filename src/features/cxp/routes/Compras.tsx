@@ -1,4 +1,5 @@
 /** Dashboard de compras, aprobaciones, pagos y antigüedad de saldos. */
+import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaProveedor";
 import { useMemo, useState } from "react";
 import { ShoppingCart, Plus, Inbox, ShieldCheck, Landmark, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export default function Compras() {
   const [openNueva, setOpenNueva] = useState(false);
 
   const metrics = useMemo(() => {
-    const conSaldo = cxp.filter((f) => f.saldo > 0.01);
+    const conSaldo = cxp.filter(facturaProveedorConSaldo);
     const porAprobarPorMoneda = new Map<string, number>();
     for (const factura of cxp) {
       if (factura.estado_aprobacion !== "pendiente") continue;
@@ -82,13 +83,13 @@ export default function Compras() {
   const importesPorPagar: Array<[number, string]> = [
     [kpis.por_pagar_mxn, "MXN"], [kpis.por_pagar_usd, "USD"], [kpis.por_pagar_eur, "EUR"],
   ];
-  const listar = (xs: Array<[number, string]>, compacto = true, minimo = 0.01) =>
+  const listar = (xs: Array<[number, string]>, compacto = true, minimo = 0) =>
     xs.filter(([m]) => m > minimo)
       .map(([m, cur]) => (compacto ? formatCurrencyCompact(m, cur) : formatCurrency(m, cur)))
       .join(" · ");
   const importesAprobacion = rotulosPorAprobar(metrics.porAprobarImportes, pendientesAprob);
-  const hayVencido = importesVencidos.some(([m]) => m > 0.01);
-  const hayPorVencer7d = importes7d.some(([m]) => m > 0.01);
+  const hayVencido = importesVencidos.some(([m]) => m > 0);
+  const hayPorVencer7d = importes7d.some(([m]) => m > 0);
 
   return (
     <PageContainer>

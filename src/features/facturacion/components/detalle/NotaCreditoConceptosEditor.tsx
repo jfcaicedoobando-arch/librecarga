@@ -125,6 +125,7 @@ export function NotaCreditoConceptosEditor(props: Props) {
                 id={`nc-cantidad-${i}`}
                 aria-label="Cantidad"
                 decimals
+                maxDecimals={6}
                 value={c.cantidad || 0}
                 onChange={(n) => handleUpdate(i, { cantidad: n })}
                 className="h-10"

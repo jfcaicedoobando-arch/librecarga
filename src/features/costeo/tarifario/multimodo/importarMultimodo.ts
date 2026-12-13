@@ -34,9 +34,27 @@ function campo(h: string): string | null {
   return mapa.find(([p]) => n.startsWith(p))?.[1] ?? null;
 }
 
+/** Importes textuales de Excel con convención decimal explícita o inequívoca. */
+function importeDeTexto(valor: string): number {
+  const bruto = valor.replace(/^\$\s*/, "").replace(/^\+/, "");
+  const texto = /^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(bruto) ? bruto.replace(/\s/g, "") : bruto;
+  if (/^[.,]\d+$/.test(texto)) return Number("0" + texto.replace(",", "."));
+  if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(texto)) return Number(texto.replaceAll(".", "").replace(",", "."));
+  if (/^\d{1,3}(?:,\d{3})+\.\d+$/.test(texto) || /^\d{1,3}(?:,\d{3}){2,}$/.test(texto)) {
+    return Number(texto.replaceAll(",", ""));
+  }
+  if (/^\d{1,3},\d{3}$/.test(texto) || !/^\d+(?:[.,]\d+)?$/.test(texto)) return NaN;
+  return Number(texto.replace(",", "."));
+}
+
+function diasTransito(valor: unknown): number | null {
+  const dias = numero(valor);
+  return dias === null || (Number.isInteger(dias) && dias >= 0) ? dias : NaN;
+}
+
 function numero(v: unknown): number | null {
   if (v === null || v === undefined || txt(v) === "") return null;
-  const n = typeof v === "number" ? v : Number(txt(v).replace(/[$,\s]/g, ""));
+  const n = typeof v === "number" ? v : importeDeTexto(txt(v));
   return Number.isFinite(n) ? n : NaN;
 }
 
@@ -86,8 +104,8 @@ function convertir(r: Record<string, unknown>, agentes: Agentes): { form?: Tarif
   if (!MONEDAS_TARIFA_MULTIMODO.includes(moneda)) return { error: "Moneda debe ser USD o MXN" };
   const flete = numero(r.flete);
   const minimo = numero(r.minimo);
-  const dias = numero(r.dias);
-  if (flete === null || [flete, minimo, dias].some(Number.isNaN)) return { error: "Precio, mínimo o días no son números" };
+  const dias = diasTransito(r.dias);
+  if (flete === null || [flete, minimo, dias].some(Number.isNaN)) return { error: "Precio, mínimo o días inválidos. Escribe los miles sin separador si el importe es ambiguo." };
   const tramos = rangosPeso(r.rangos);
   if (tramos === null) return { error: "Rangos de peso: usa el formato 45:4.5; 100:3.9" };
   const form: TarifaMultimodoForm = {

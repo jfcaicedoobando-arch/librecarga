@@ -17,11 +17,16 @@ import { useAgenteEmbarques } from "@/features/portal-agente/hooks";
 import { useDocumentTitle } from "@/hooks/shared";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 import { etiquetaRutaTexto } from "@/features/costeo";
+import { getOrigen, getDestino } from "@/lib/formatters/places";
 import { formatFechaDia } from "@/lib/formatters/dates";
 import { etiquetaExpedienteAgente } from "./_sections/agenteEmbarqueLabels";
 import { calcularEstadoEmbarque } from "@/features/embarques/domain/embarque";
 
 type EmbarqueAgente = ReturnType<typeof useAgenteEmbarques>["data"] extends readonly (infer U)[] | undefined ? U : never;
+
+function rutaVisible(e: EmbarqueAgente): string {
+  return etiquetaRutaTexto(getOrigen(e), getDestino(e));
+}
 
 function estadoVisible(e: EmbarqueAgente): string {
   return calcularEstadoEmbarque(e.modo, e.tipo, e.etd, e.eta, e.estado, e.fecha_llegada_real);
@@ -61,9 +66,9 @@ export default function AgenteEmbarques() {
       {
         id: "ruta",
         header: "Ruta",
-        accessorFn: (e) => etiquetaRutaTexto(e.puerto_origen, e.puerto_destino),
+        accessorFn: rutaVisible,
         meta: { className: "text-xs" },
-        cell: ({ row }) => etiquetaRutaTexto(row.original.puerto_origen, row.original.puerto_destino),
+        cell: ({ row }) => rutaVisible(row.original),
       },
       {
         id: "bl_master",
@@ -136,7 +141,7 @@ export default function AgenteEmbarques() {
               <span className="font-medium break-words">{etiquetaExpedienteAgente(e.expediente, e.id)}</span>
               <StatusBadge domain="embarque" status={estadoVisible(e)} />
             </div>
-            <p className="text-body-sm break-words">{etiquetaRutaTexto(e.puerto_origen, e.puerto_destino)}</p>
+            <p className="text-body-sm break-words">{rutaVisible(e)}</p>
             <p className="text-xs text-muted-foreground tabular-nums">
               {e.modo} · ETD {formatFechaDia(e.etd)} · ETA {formatFechaDia(e.eta)}
             </p>

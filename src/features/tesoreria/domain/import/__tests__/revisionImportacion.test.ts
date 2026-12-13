@@ -18,6 +18,27 @@ describe("Revisión sin mutaciones del estado de cuenta", () => {
       expect(revision.filas[0]).toMatchObject({ estado, movimiento: { abono } });
     },
   );
+  it("FIN-01 reconoce el depósito de lote y el egreso de proveedor con su vínculo original", () => {
+    const cliente = espejo({ pago_factura_id: null, pago_factura_lote_id: "lc", hash_dedupe: "cobro-lote-lc" });
+    const proveedor = { ...pago, pago_proveedor_id: null, pago_proveedor_lote_id: "lp" };
+    expect(clasificarRevisionImportacion([fila()], new Set(), [cliente]).filas[0]).toMatchObject({ estado: "Vinculable", espejo: cliente });
+    expect(clasificarRevisionImportacion([egreso], new Set(), [proveedor]).filas[0]).toMatchObject({ estado: "Duplicada", espejo: proveedor });
+  });
+  it("FIN-02 conserva el ingreso para la referencia exacta en ambos órdenes", () => {
+    const correcto = fila("correcto"), ajeno = { ...fila("ajeno"), referencia: "OTRO" };
+    for (const filas of [[correcto, ajeno], [ajeno, correcto]]) {
+      const revision = clasificarRevisionImportacion(filas, new Set(), [espejo({ referencia: " R " })]);
+      expect(revision.filas.find(f => f.movimiento === correcto)?.estado).toBe("Vinculable");
+      expect(revision.filas.find(f => f.movimiento === ajeno)?.estado).toBe("Nueva");
+    }
+  });
+  it("FIN-02 reserva el depósito referenciado antes de aplicar el criterio histórico sin referencia", () => {
+    const sinReferencia = { ...fila("sin"), referencia: "" };
+    const exacto = espejo({ id: "con", referencia: "R" });
+    const heredado = espejo({ id: "sin", referencia: null });
+    const revision = clasificarRevisionImportacion([sinReferencia, fila("con")], new Set(), [heredado, exacto]);
+    expect(revision.filas.map((f) => f.espejo?.id)).toEqual(["sin", "con"]);
+  });
   it("distingue nueva, duplicada y vinculable sin duplicar importes", () => {
     const r = clasificarRevisionImportacion([fila("duplicada"), fila("vinculable"), { ...fila("nueva"), abono: 10 }], new Set(["duplicada"]), [espejo()]);
     expect(r.filas.map((f) => f.estado)).toEqual(["Duplicada", "Vinculable", "Nueva"]);

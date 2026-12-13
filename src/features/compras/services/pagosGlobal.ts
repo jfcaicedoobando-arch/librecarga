@@ -9,10 +9,10 @@
  * y `proveedorId`/`search` se resuelven server-side antes del `.limit()`
  * para no perder resultados en silencio.
  */
+import { historicoCompleto, paginaConConteo } from "./historicoCompleto";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { resolverFacturaIdsPorBusqueda } from "./facturaSearchHelper";
-import { ilikePattern, orIlike } from "@/lib/search/ilike";
+import { filtrosBusquedaFactura, RELACIONES_BUSQUEDA_FACTURA } from "./facturaSearchHelper";
 
 export interface PagoProveedorRow {
   id: string;
@@ -43,7 +43,6 @@ export interface ListarPagosFiltros {
 
 /** P2-9: tamaño de página al recorrer el histórico completo (sin tope silencioso). */
 const CHUNK = 1000;
-const MAX_CHUNKS = 20;
 
 export interface PaginaPagos {
   rows: PagoProveedorRow[];
@@ -59,6 +58,7 @@ export async function listarPagosProveedorGlobalPagina(
   organizationId?: string | null,
   range: { from: number; to: number } = { from: 0, to: CHUNK - 1 },
 ): Promise<PaginaPagos> {
+  const busqueda = filtros.search?.trim();
   let q = supabase
     .from("pagos_proveedor")
     .select(
@@ -68,12 +68,13 @@ export async function listarPagosProveedorGlobalPagina(
       proveedor_facturas!inner(
         folio_interno, folio_proveedor, total, proveedor_id,
         proveedores(nombre)
-      )
+      )${busqueda ? RELACIONES_BUSQUEDA_FACTURA : ""}
       `,
       { count: "exact" },
     )
     .is("deleted_at", null)
     .order("fecha_pago", { ascending: false })
+    .order("id")
     .range(range.from, range.to);
 
   if (organizationId) q = q.eq("organization_id", organizationId);
@@ -85,12 +86,14 @@ export async function listarPagosProveedorGlobalPagina(
   // directamente como filtro de igualdad de la tabla raíz.
   if (filtros.proveedorId) q = q.eq("proveedor_facturas.proveedor_id", filtros.proveedorId);
 
-  if (filtros.search) {
-    const term = filtros.search.trim();
-    const ids = await resolverFacturaIdsPorBusqueda(term);
-    q = ids.length > 0
-      ? q.or(`${orIlike(["referencia"], term)},proveedor_factura_id.in.(${ids.join(",")})`)
-      : q.ilike("referencia", ilikePattern(term));
+  if (busqueda) {
+    const condiciones = filtrosBusquedaFactura(["referencia"], busqueda);
+    q = q.is("por_folio.deleted_at", null)
+      .or(condiciones.folios, { referencedTable: "por_folio" })
+      .is("por_nombre.deleted_at", null)
+      .is("por_nombre.proveedor.deleted_at", null)
+      .ilike("por_nombre.proveedor.nombre", condiciones.nombre)
+      .or(condiciones.operacion);
   }
 
   const { data, error, count } = await q;
@@ -137,27 +140,16 @@ export async function listarPagosProveedorGlobalPagina(
     proveedor_nombre: r.proveedor_facturas?.proveedores?.nombre ?? null,
   }));
 
-  return { rows, count: count ?? rows.length };
+  return paginaConConteo(rows, count);
 }
 
 /**
- * Recorre todas las páginas (tope defensivo de 20k filas) para KPIs y CSV.
+ * Recorre todas las páginas para KPIs y CSV.
  * Mantiene la firma histórica: devuelve el arreglo completo.
  */
 export async function listarPagosProveedorGlobal(
   filtros: ListarPagosFiltros = {},
   organizationId?: string | null,
 ): Promise<PagoProveedorRow[]> {
-  const todas: PagoProveedorRow[] = [];
-  for (let i = 0; i < MAX_CHUNKS; i++) {
-    const from = i * CHUNK;
-    const { rows, count } = await listarPagosProveedorGlobalPagina(
-      filtros,
-      organizationId,
-      { from, to: from + CHUNK - 1 },
-    );
-    todas.push(...rows);
-    if (rows.length < CHUNK || todas.length >= count) break;
-  }
-  return todas;
+  return historicoCompleto((range) => listarPagosProveedorGlobalPagina(filtros, organizationId, range), CHUNK);
 }

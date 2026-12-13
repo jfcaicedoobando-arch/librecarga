@@ -163,11 +163,11 @@ describe("useAuditoriaEjecutivo", () => {
       h({ embarque_id: "2", regla: "margen_bajo", monto_mxn: 5000 }),
       h({ embarque_id: "3", regla: "proforma_vencida", monto_mxn: 2500 }),
       h({ embarque_id: "4", regla: "docs_faltantes", monto_mxn: 99999 }), // ignorada
-      h({ embarque_id: "5", regla: "margen_negativo", monto_mxn: -300 }), // clampeado a 0
+      h({ embarque_id: "5", regla: "margen_negativo", monto_mxn: -300 }), // magnitud de la pérdida
     ]);
     const { result } = renderHook(() => useAuditoriaEjecutivo());
-    expect(result.current.riesgoFinancieroMxn).toBe(17500);
-    expect(result.current.riesgoPorRegla.margen_negativo).toBe(10000);
+    expect(result.current.riesgoFinancieroMxn).toBe(17800);
+    expect(result.current.riesgoPorRegla.margen_negativo).toBe(10300);
     expect(result.current.riesgoPorRegla.margen_bajo).toBe(5000);
     expect(result.current.riesgoPorRegla.proforma_vencida).toBe(2500);
     expect(result.current.riesgoPorRegla.docs_faltantes).toBeUndefined();

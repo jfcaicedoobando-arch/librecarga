@@ -14,6 +14,23 @@ beforeEach(() => {
 });
 
 describe("TrackingNavieraActions", () => {
+  it("OPE-03 espera el catálogo de TS Lines y permite reintentar antes de abrir", () => {
+    const refetch = vi.fn();
+    const tarjeta = <TrackingNavieraActions {...props} naviera="TS Lines" blMaster="TSBL38" />;
+    catalogo.useNavieras.mockReturnValue({ isLoading: true, refetch });
+    const { rerender } = render(tarjeta);
+    expect(screen.getByRole("button", { name: /Abrir tracking/ })).toBeDisabled();
+    expect(screen.getByText(/Consultando el enlace/)).toBeVisible();
+    catalogo.useNavieras.mockReturnValue({ isError: true, refetch });
+    rerender(<TrackingNavieraActions {...props} naviera="TS Lines" blMaster="TSBL38" />);
+    expect(screen.getByRole("button", { name: /Abrir tracking/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(refetch).toHaveBeenCalledOnce();
+    catalogo.useNavieras.mockReturnValue({ data: [], refetch });
+    rerender(<TrackingNavieraActions {...props} naviera="TS Lines" blMaster="TSBL38" />);
+    expect(screen.getByRole("button", { name: /Abrir tracking/ })).toBeEnabled();
+  });
+
   it("muestra junto a las acciones cómo corregir la referencia faltante", () => {
     render(<TrackingNavieraActions {...props} />);
     const copiar = screen.getByRole("button", { name: "Copiar BL Master" });

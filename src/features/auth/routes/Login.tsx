@@ -6,6 +6,7 @@ import { AuthCard } from "@/features/auth/components/AuthCard";
 import { ForgotPasswordDialog } from "@/features/auth/components/ForgotPasswordDialog";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 import { SignupForm } from "@/features/auth/components/SignupForm";
+import { LEGAL_CONTENT_APPROVED } from "@/features/legal";
 
 type TabKey = "login" | "signup";
 
@@ -24,7 +25,7 @@ const SUBTITULOS_AUDIENCIA: Record<string, string> = {
 export default function Login() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { state } = useLocation();
-  const tab: TabKey = searchParams.get("tab") === "signup" ? "signup" : "login";
+  const tab: TabKey = LEGAL_CONTENT_APPROVED && searchParams.get("tab") === "signup" ? "signup" : "login";
   const [forgotOpen, setForgotOpen] = useState(searchParams.get("recuperar") === "1");
   const [lastEmail, setLastEmail] = useState("");
   const subtituloAudiencia = SUBTITULOS_AUDIENCIA[searchParams.get("audiencia") ?? ""];
@@ -69,6 +70,8 @@ export default function Login() {
             </div>
             <LoginForm onForgotPassword={() => setForgotOpen(true)} onEmailChange={setLastEmail} />
           </div>
+        ) : !LEGAL_CONTENT_APPROVED ? (
+          <LoginForm onForgotPassword={() => setForgotOpen(true)} onEmailChange={setLastEmail} />
         ) : (
         <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4 h-auto p-1">

@@ -38,10 +38,10 @@ describe("Confirmación bancaria con vínculos revisados", () => {
     await importarMovimientos("cta", [fila], null, clasificarRevisionImportacion([fila], new Set(), []).filas);
     expect(mock.rpcCalls[0].args).toMatchObject({ p_filas: [{ espejo_revisado_id: null, espejo_revisado_huella: null }] });
   });
-  it("omite el pago ya conciliado solamente cuando la RPC confirma la huella", async () => {
+  it.each([false, true])("omite el pago ya conciliado sólo cuando la RPC confirma su huella (lote %s)", async (lote) => {
     const egreso = { ...fila, cargo: 20, abono: 0 };
     const pago = { ...espejo, fecha: egreso.fecha, cargo: 20, abono: 0, hash_dedupe: "pago-cxp",
-      pago_factura_id: null, pago_proveedor_id: "cxp", referencia: egreso.referencia };
+      pago_factura_id: null, pago_proveedor_id: lote ? null : "cxp", pago_proveedor_lote_id: lote ? "lp" : null, referencia: egreso.referencia };
     const revision = clasificarRevisionImportacion([egreso], new Set(), [pago]);
     mock.setTableResult("bbva_movimientos", { data: [], error: null });
     mock.setRpcResult("absorber_espejos_importacion", { data: { absorbidos: 0, egresos_duplicados: [] }, error: null });
@@ -49,7 +49,7 @@ describe("Confirmación bancaria con vínculos revisados", () => {
     mock.setRpcResult("absorber_espejos_importacion", { data: { absorbidos: 0, egresos_duplicados: [egreso.hash_dedupe] }, error: null });
     expect(await importarMovimientos("cta", [egreso], "u1", revision.filas)).toEqual({ total: 1, nuevos: 0, duplicados: 1 });
     expect(mock.rpcCalls[0].args).toMatchObject({ p_filas: [{ espejo_revisado_id: pago.id,
-      espejo_revisado_huella: { pago_proveedor_id: pago.pago_proveedor_id, estado_conciliacion: pago.estado_conciliacion, referencia: "R" } }] });
+      espejo_revisado_huella: { pago_proveedor_id: pago.pago_proveedor_id, pago_proveedor_lote_id: pago.pago_proveedor_lote_id, estado_conciliacion: pago.estado_conciliacion, referencia: "R" } }] });
     expect(mock.tableCalls.some((c) => c.ops.includes("insert"))).toBe(false);
   });
   it("una carrera rechazada por SQL no inicia inserts", async () => {

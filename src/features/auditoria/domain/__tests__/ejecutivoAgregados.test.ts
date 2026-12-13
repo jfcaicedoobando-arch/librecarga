@@ -27,7 +27,7 @@ const h = (over: Partial<HallazgoAuditoria>): HallazgoAuditoria =>
 describe("ejecutivoAgregados", () => {
   it("agregarPendientes pondera severidad y filtra riesgo financiero", () => {
     const out = agregarPendientes([
-      h({ severidad: "critico", regla: "margen_negativo", monto_mxn: 1000 }),
+      h({ severidad: "critico", regla: "margen_negativo", monto_mxn: -1000 }),
       h({ severidad: "alto", regla: "margen_bajo", monto_mxn: 500 }),
       h({ severidad: "medio", regla: "fechas", monto_mxn: 9999 }), // no es regla financiera
       h({ severidad: "critico", regla: "proforma_vencida", monto_mxn: -300 }), // negativo -> 0

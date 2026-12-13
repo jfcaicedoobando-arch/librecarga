@@ -43,6 +43,12 @@ beforeEach(() => {
 });
 
 describe("createClientesLote", () => {
+  it.each(["XEXX010101000", "XAXX010101000"])("COM-12 deduplica por nombre cuando el RFC es %s", async rfc => {
+    existentesMock.mockResolvedValueOnce({ data: [{ nombre: "ANTERIOR", rfc }], error: null });
+    const result = await createClientesLote(["Anterior", "A", "B", "A"].map(nombre => ({ nombre, rfc })));
+    expect(result.creados.map(c => c.nombre)).toEqual(["A", "B"]);
+    expect(result.omitidos).toBe(2);
+  });
   it("agrupa en lotes de IMPORT_LOTE_TAMANO con un solo insert por lote", async () => {
     const { creados } = await createClientesLote(filas(IMPORT_LOTE_TAMANO + 5));
     expect(insertMock).toHaveBeenCalledTimes(2);

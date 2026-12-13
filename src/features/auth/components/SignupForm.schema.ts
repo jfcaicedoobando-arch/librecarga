@@ -9,7 +9,7 @@ import { COPY_VALIDACION } from "@/lib/copy/publicoCopy";
  */
 export const signupSchema = z
   .object({
-    name: z.string().min(1, COPY_VALIDACION.nombreRequerido),
+    name: z.string().trim().min(1, COPY_VALIDACION.nombreRequerido),
     company: z
       .string()
       .trim()

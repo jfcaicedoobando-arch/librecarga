@@ -29,6 +29,17 @@ describe('auditoria/revisiones', () => {
     expect(result).toEqual(rows);
   });
 
+  it("AUD-06 devuelve la revisión 5001 con orden total", async () => {
+    const rows = Array.from({ length: 5001 }, (_, i) => ({ id: String(i) }));
+    const chain = createSupabaseChainMock([]);
+    chain.range.mockImplementation((desde: number, hasta: number) =>
+      Promise.resolve({ data: rows.slice(desde, hasta + 1), error: null }));
+    mockSupabase.current = chain;
+    expect(await fetchAuditoriaRevisiones("org-1")).toEqual(rows);
+    expect(chain.range).toHaveBeenLastCalledWith(5000, 5999);
+    expect(chain.order).toHaveBeenCalledWith("id");
+  });
+
   it('fetchAuditoriaRevisiones rechaza si falta organizationId', async () => {
     mockSupabase.current = createSupabaseChainMock([]);
     await expect(fetchAuditoriaRevisiones('')).rejects.toThrow('LC_ORG_REQUERIDA');

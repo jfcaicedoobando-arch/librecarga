@@ -1,6 +1,6 @@
 import { createRef, useState, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import DialogDuplicarEmbarque from "../DialogDuplicarEmbarque";
 import { SeguroFormCamposPrincipales } from "../SeguroFormCamposPrincipales";
 import { SeguroFormCamposAdicionales } from "../SeguroFormCamposAdicionales";
@@ -14,8 +14,9 @@ vi.mock("react-router", async (importOriginal) => {
 vi.mock("@/features/catalogos/hooks", () => ({
   useTiposContenedor: () => ({ data: [{ id: "tc1", code: "40HC", name: "40' High Cube" }] }),
 }));
+const mutacion = vi.hoisted(() => vi.fn(async () => []));
 vi.mock("@/features/embarques/hooks", () => ({
-  useDuplicarEmbarque: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDuplicarEmbarque: () => ({ mutateAsync: mutacion, isPending: false }),
 }));
 vi.mock("@/components/shared/FormDialogShell", () => ({
   FormDialogShell: ({ children, footer, open }: { children: ReactNode; footer: ReactNode; open: boolean }) =>
@@ -79,6 +80,38 @@ describe("embarques · claves estables al duplicar y decimales en póliza", () =
     const sobreviviente = screen.getByLabelText("Peso en kilogramos de la copia 1");
     expect(sobreviviente).toBe(segundaPeso);
     expect(sobreviviente).toHaveValue("250.");
+  });
+
+  it("OPE-05 valida ISO y envía la numeración capturada", async () => {
+    mutacion.mockClear();
+    render(<DialogDuplicarEmbarque embarque={embarqueStub} open onOpenChange={vi.fn()} />);
+    const numero = screen.getByLabelText("Número de contenedor de la copia 1");
+    expect(numero).toHaveValue("");
+    fireEvent.change(numero, { target: { value: "MSCU-COPIA1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Duplicar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("cuatro letras");
+    expect(mutacion).not.toHaveBeenCalled();
+    fireEvent.change(numero, { target: { value: "fscu1234567" } });
+    fireEvent.click(screen.getByRole("button", { name: "Duplicar" }));
+    await waitFor(() => expect(mutacion).toHaveBeenCalledWith(expect.objectContaining({
+      copias: [expect.objectContaining({ num_contenedor: "FSCU1234567" })],
+    })));
+  });
+
+  it("OPE-06 conserva la captura en una recarga y reinicia al cambiar de expediente o reabrir", () => {
+    const dialogo = (id: string, open: boolean) =>
+      <DialogDuplicarEmbarque embarque={{ ...embarqueStub, id }} open={open} onOpenChange={vi.fn()} />;
+    const { rerender } = render(dialogo("A", true));
+    const numero = () => screen.getByLabelText("Número de contenedor de la copia 1");
+    fireEvent.change(numero(), { target: { value: "FSCU1234567" } });
+    rerender(dialogo("A", true));
+    expect(numero()).toHaveValue("FSCU1234567");
+    rerender(dialogo("B", true));
+    expect(numero()).toHaveValue("");
+    fireEvent.change(numero(), { target: { value: "FSCU1234568" } });
+    rerender(dialogo("B", false));
+    rerender(dialogo("B", true));
+    expect(numero()).toHaveValue("");
   });
 
   it("permite capturar decimales como 12.05 en prima, suma asegurada y deducible", () => {

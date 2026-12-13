@@ -57,7 +57,7 @@ export function validarMontoAplicacion(
       },
     };
   }
-  if (montoNum > tope + 0.01) {
+  if (montoNum > tope) {
     return {
       ok: false,
       error: {

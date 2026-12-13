@@ -29,7 +29,7 @@ export {
 
 export async function fetchPortalEmbarques(clienteIds: string[], pagina?: number) {
   if (!clienteIds.length) return [];
-  let consulta = embarquesPortal(clienteIds).order("created_at", { ascending: false }).order("id");
+  let consulta = embarquesPortal(clienteIds).order("portal_orden_eta").order("id");
   if (pagina === undefined) consulta = consulta.limit(PORTAL_LIST_MAX);
   else consulta = consulta.range(pagina * TAMANO_PAGINA_EMBARQUES, (pagina + 1) * TAMANO_PAGINA_EMBARQUES - 1);
   return unwrapOr(consulta, []);

@@ -118,7 +118,7 @@ function rechazoSeguro(error: unknown, recuperando: boolean) {
   if (recuperando) {
     // Sólo rechazos posteriores al lookup/claim. Una reparación bancaria
     // fallida sobre un pago ya aplicado se identifica por separado en SQL.
-    if (codigo === "23514") return /^LC_(PAGO_SOBREPAGO|COBRO_CUENTA_INACTIVA):/.test(mensaje);
+    if (codigo === "23514") return /^LC_(PAGO_SOBREPAGO|PAGO_FACTURA_NO_VIVA|COBRO_CUENTA_INACTIVA):/.test(mensaje);
     if (codigo === "22023") return /^LC_(CUENTA_NO_ENCONTRADA|PAGO_(TC_REQUERIDO|CRUCE_NO_SOPORTADO)):/.test(mensaje);
     if (codigo === "42501") return mensaje.startsWith("LC_COBRO_LOTE_FECHA_PREVIA_EMISION:");
     return codigo === "P0001" && /^LC_(PAGO_EXCEDE_SALDO|COBRO_LOTE_(EXCEDE_SALDO|CUENTA_(DIVISA|INACTIVA|INVALIDA)|FACTURA_INVALIDA)):/.test(mensaje);

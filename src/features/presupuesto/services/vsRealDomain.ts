@@ -115,18 +115,22 @@ export function construirFila(
 export function construirFilaHuerfanos(
   realPorCat: Map<string, number>,
   catIds: Set<string>,
+  presupPorCat = new Map<string, number>(),
 ): FilaVsReal | null {
   let realHuerfano = 0;
   for (const [catId, monto] of realPorCat) {
     if (!catIds.has(catId)) realHuerfano += monto;
   }
-  if (realHuerfano === 0) return null;
+  const presupuestos = [...presupPorCat].filter(([id]) => !catIds.has(id));
+  if (realHuerfano === 0 && presupuestos.length === 0) return null;
+  const presupuesto = presupuestos.reduce((suma, [, monto]) => suma + monto, 0);
   return {
     categoria_id: "__huerfanas__",
     categoria_nombre: "Sin categoría / inactivas",
-    presupuesto_mxn: 0,
+    ...(presupuestos.length > 0 ? { presupuesto_capturado: true } : {}),
+    presupuesto_mxn: presupuesto,
     real_mxn: realHuerfano,
-    variacion_mxn: realHuerfano,
-    cumplimiento_pct: 0,
+    variacion_mxn: realHuerfano - presupuesto,
+    cumplimiento_pct: presupuesto > 0 ? realHuerfano / presupuesto * 100 : 0,
   };
 }

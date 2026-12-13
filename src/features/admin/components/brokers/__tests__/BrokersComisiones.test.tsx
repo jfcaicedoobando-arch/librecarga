@@ -19,6 +19,17 @@ vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
   useRecalcularComisionesBroker: () => ({}),
 }));
 
+it("COM-09 navega con los controles reales hasta los últimos brokers y liquidaciones", () => {
+  render(<BrokersComisiones />);
+  expect(screen.getByText("Página 1 de 11")).toBeVisible();
+  const finales = screen.getAllByRole("button", { name: "Última página" });
+  fireEvent.click(finales[0]);
+  fireEvent.click(finales[1]);
+  expect(screen.getByText("Página 11 de 11")).toBeVisible();
+  expect(screen.getByText("Página 5 de 5")).toBeVisible();
+  expect(screen.getAllByText("Broker 500")).toHaveLength(2);
+});
+
 it("RC116-002/005 · encuentra la última liquidación en revisión sin ofrecer pagarla", async () => {
   render(<BrokersComisiones />);
   expect(screen.getByText(/pendientes y recuperaciones \(201\)/)).toBeVisible();

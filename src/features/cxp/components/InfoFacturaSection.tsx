@@ -3,6 +3,7 @@
  * v13.350.0 — Los adjuntos del CFDI se movieron a la pestaña "Documentos"
  * (`DocumentosProveedorSection`) para dar paridad con facturas emitidas.
  */
+import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaProveedor";
 import { Building2 } from "lucide-react";
 import { useLocation } from "react-router";
 import { DocumentoSectionTitle } from "@/components/shared/documento/DocumentoSectionTitle";
@@ -56,7 +57,7 @@ export function InfoFacturaSection({ factura: f }: Props) {
         <ProgramacionPagoRow
           facturaId={f.id}
           fechaProgramada={f.fecha_programada_pago}
-          saldo={f.saldo}
+          yaSaldada={!facturaProveedorConSaldo(f)}
           autoFocus={location.hash === "#programacion-pago"}
         />
       </div>

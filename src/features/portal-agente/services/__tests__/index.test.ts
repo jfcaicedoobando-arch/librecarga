@@ -182,6 +182,10 @@ describe("portal-agente/services/index · scoping y errores", () => {
       });
       const embarques = await fetchAgenteEmbarques();
       expect(mock.tableCalls[0].table).toBe("embarques");
+      const seleccion = mock.tableCalls[0].opArgs[mock.tableCalls[0].ops.indexOf("select")][0];
+      for (const campo of ["puerto_origen", "puerto_destino", "aeropuerto_origen", "aeropuerto_destino", "ciudad_origen", "ciudad_destino"]) {
+        expect(seleccion).toContain(campo);
+      }
       // No debe llamarse a `.eq()` con un agente_id/org arbitrario del cliente:
       // el aislamiento lo garantiza RLS server-side, no un filtro manual acá.
       expect(mock.tableCalls[0].ops).not.toContain("eq");

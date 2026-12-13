@@ -76,14 +76,15 @@ export function AccionesProforma({ proforma, downloadingId, onDescargar }: Props
         clienteId: proforma.cliente_id,
         clienteNombre: proforma.cliente_nombre,
         montoAdicionalMxn: Number(proforma.total_mxn ?? 0),
+        montoAdicionalUsd: Number(proforma.total_usd ?? 0),
       });
       if (resultado?.rebasa) {
         setCreditoAlerta(resultado);
         return;
       }
     } catch (err) {
-      // Falla silenciosa: no bloqueamos la conversión por un error de validación.
       notifyError(undefined, { title: "No se pudo validar el límite de crédito", error: err });
+      if (proforma.total_usd) return;
     } finally {
       consultaCreditoActiva.current = false;
       setVerificandoCredito(false);
@@ -175,7 +176,7 @@ export function AccionesProforma({ proforma, downloadingId, onDescargar }: Props
           <AlertaLimiteCreditoDialog
             resultado={creditoAlerta}
             clienteNombre={proforma.cliente_nombre}
-            montoNuevaFactura={Number(proforma.total_mxn ?? 0)}
+            montoNuevaFactura={creditoAlerta ? creditoAlerta.totalProyectadoMxn - creditoAlerta.exposicion.enUsoMxn : 0}
             onOpenChange={(o) => { if (!o) setCreditoAlerta(null); }}
             onConfirm={onConfirmarExceso}
           />

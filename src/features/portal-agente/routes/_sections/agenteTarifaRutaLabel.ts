@@ -20,7 +20,7 @@ function rutaMultimodoInitial(t: AgenteTarifaRow, esTerrestre: boolean) {
   };
 }
 
-export function toMultimodoInitial(t: AgenteTarifaRow): Partial<TarifaMultimodoForm> {
+export function toMultimodoInitial(t: AgenteTarifaRow) {
   const esTerrestre = t.modo === "Terrestre";
   return {
     modo: esTerrestre ? "Terrestre" : "Aéreo",
@@ -36,7 +36,7 @@ export function toMultimodoInitial(t: AgenteTarifaRow): Partial<TarifaMultimodoF
     vigente_hasta: t.vigente_hasta,
     transit_time_dias: t.transit_time_dias ?? null,
     tramos: (t.tramos ?? []).map(({ desde_kg, precio }) => ({ desde_kg, precio })),
-  };
+  } satisfies Partial<TarifaMultimodoForm>;
 }
 
 export function recargosInicialesAgente(

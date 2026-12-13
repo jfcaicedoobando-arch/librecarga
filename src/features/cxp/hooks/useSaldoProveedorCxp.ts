@@ -2,6 +2,7 @@
  * Saldo abierto agregado de un proveedor en una moneda dada (v13.393.0).
  * Alimenta la vista previa del impacto del pago en el saldo del proveedor.
  */
+import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaProveedor";
 import { useQuery } from "@tanstack/react-query";
 import { fetchFacturasCxP } from "@/features/cxp/services";
 import { cxp as cxpKeys } from "@/features/cxp/queryKeys";
@@ -33,7 +34,7 @@ export function useSaldoProveedorCxp(
       const abiertas = rows.filter(
         (f) =>
           ESTATUS_ABIERTOS.has(f.estatus) &&
-          f.saldo > 0.01 &&
+          facturaProveedorConSaldo(f) &&
           (!moneda || f.moneda === moneda),
       );
       return {

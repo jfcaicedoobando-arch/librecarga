@@ -12,6 +12,7 @@ DECLARE
   hallazgo jsonb;
   total bigint;
   detalle_hash text;
+  snapshot uuid;
 BEGIN
   SELECT * INTO STRICT fx FROM pg_temp.seed_org_pair('SIDEBAR-CONTEOS');
   INSERT INTO public.clientes (id, organization_id, nombre, email)
@@ -48,11 +49,31 @@ BEGIN
     concat(hallazgo->>'embarque_id', '|', hallazgo->>'regla', '|', hallazgo->>'detalle')
   );
   INSERT INTO public.auditoria_revisiones (organization_id, embarque_id, regla, detalle, detalle_hash,
-    accion_tomada, revisado_por, revisado_por_email)
+    accion_tomada, revisado_por, revisado_por_email, estado_revision)
   VALUES (fx.org_a, embarque, hallazgo->>'regla', hallazgo->>'detalle', detalle_hash,
-    'Verificado', fx.admin_a, 'sidebar-conteos-a@test.local');
+    'Verificado', fx.admin_a, 'sidebar-conteos-a@test.local', 'pendiente');
+  IF public.auditoria_pendientes_count() IS DISTINCT FROM total THEN
+    RAISE EXCEPTION 'AUD-05: asignar no debe retirar el hallazgo';
+  END IF;
+  snapshot := public.auditoria_capturar_snapshot(fx.org_a);
+  IF (SELECT total_pendientes FROM public.auditoria_snapshots WHERE id = snapshot)
+       IS DISTINCT FROM total::int THEN
+    RAISE EXCEPTION 'AUD-05: el snapshot omitió el hallazgo asignado';
+  END IF;
+  UPDATE public.auditoria_revisiones SET estado_revision = 'en_progreso'
+  WHERE organization_id = fx.org_a AND embarque_id = embarque;
+  IF public.auditoria_pendientes_count() IS DISTINCT FROM total THEN
+    RAISE EXCEPTION 'AUD-05: iniciar revisión no debe retirar el hallazgo';
+  END IF;
+  UPDATE public.auditoria_revisiones SET estado_revision = 'revisado'
+  WHERE organization_id = fx.org_a AND embarque_id = embarque;
   IF public.auditoria_pendientes_count() IS DISTINCT FROM total - 1 THEN
     RAISE EXCEPTION 'Una revisión histórica debe retirar exactamente su hallazgo';
+  END IF;
+  snapshot := public.auditoria_capturar_snapshot(fx.org_a);
+  IF (SELECT total_pendientes FROM public.auditoria_snapshots WHERE id = snapshot)
+       IS DISTINCT FROM (total - 1)::int THEN
+    RAISE EXCEPTION 'AUD-05: el snapshot debe excluir el hallazgo revisado';
   END IF;
   IF public.cxp_por_pagar_count() IS DISTINCT FROM 1::bigint
     OR public.cxp_por_pagar_count() IS DISTINCT FROM (SELECT count(*) FROM public.cxp_por_pagar()) THEN

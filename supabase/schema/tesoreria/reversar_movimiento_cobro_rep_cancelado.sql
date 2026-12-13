@@ -35,7 +35,13 @@ BEGIN
     RETURN public._revisar_lote_cobro(v_lote, v_org, p_pago_id, v_motivo);
   END IF;
   -- Espejo generado por el sistema => soft-delete.
-  v_es_espejo := COALESCE(v_mov.origen, 'estado_cuenta') = 'sistema';
+  -- Las absorciones antiguas conservaban origen=sistema; la bitácora prueba que la fila fue leída del banco.
+  v_es_espejo := v_mov.origen = 'sistema' AND NOT EXISTS (
+    SELECT 1 FROM public.bitacora_actividad b WHERE b.organization_id = v_mov.organization_id
+      AND b.entidad_id = v_mov.id AND b.accion = 'absorber_espejo_cobro_importacion'
+      AND b.detalles->>'hash_dedupe' = v_mov.hash_dedupe
+      AND b.detalles->>'cuenta_bancaria_id' = v_mov.cuenta_bancaria_id::text
+  );
   IF v_es_espejo THEN
     UPDATE bbva_movimientos
        SET deleted_at = now(),
@@ -46,7 +52,7 @@ BEGIN
   ELSE
     -- Línea real del estado de cuenta: el dinero existe, sólo se desvincula.
     UPDATE bbva_movimientos
-       SET pago_factura_id = NULL,
+       SET origen = 'estado_cuenta', pago_factura_id = NULL,
            estado_conciliacion = 'Pendiente',
            conciliado_por = NULL, conciliado_at = NULL,
            motivo_ignorar = v_motivo

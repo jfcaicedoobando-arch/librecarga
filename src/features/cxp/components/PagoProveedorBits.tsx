@@ -3,6 +3,7 @@
  * v13.303.95 · Rediseño alineado al design language del detalle CxP:
  * chip-folio inline + dot de estado + KPI grid con énfasis en Saldo.
  */
+import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaProveedor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { EstadoAprobacionDot } from "./EstadoAprobacionDot";
 import type { Moneda } from "./PagoProveedorFormBody.types";
 
 export function PagoFacturaHeaderInfo({ factura }: { factura: FacturaCxP }) {
-  const conSaldo = factura.saldo > 0.01;
+  const conSaldo = facturaProveedorConSaldo(factura);
   const vencida = factura.dias_vencido > 0;
   return (
     <div className="space-y-2.5 short:space-y-2 -mt-1">

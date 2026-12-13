@@ -18,13 +18,22 @@ describe("useLocalPagination", () => {
     expect(result.current.pageRows).toEqual(makeItems(25));
     expect(result.current.pagination.totalPages).toBe(3);
 
-    act(() => result.current.pagination.onPageChange(2));
-    expect(result.current.pagination.page).toBe(2);
+    act(() => result.current.pagination.onPageChange(1));
+    expect(result.current.pagination.page).toBe(1);
     expect(result.current.pageRows[0]).toBe(26);
 
     act(() => result.current.pagination.onPageSizeChange?.(50));
-    expect(result.current.pagination.page).toBe(1);
+    expect(result.current.pagination.page).toBe(0);
     expect(result.current.pageRows).toHaveLength(50);
+  });
+
+  it("COM-09 alcanza la fila 51 y regresa a las primeras 50", () => {
+    const { result } = renderHook(() => useLocalPagination(makeItems(51), 50));
+    expect(result.current.pagination.page).toBe(0);
+    act(() => result.current.pagination.onPageChange(1));
+    expect(result.current.pageRows).toEqual([51]);
+    act(() => result.current.pagination.onPageChange(0));
+    expect(result.current.pageRows).toEqual(makeItems(50));
   });
 
   it("clamps safePage when filtered items shrink", () => {
@@ -33,10 +42,10 @@ describe("useLocalPagination", () => {
       { initialProps: { items: makeItems(60) } },
     );
     act(() => result.current.pagination.onPageChange(3));
-    expect(result.current.pagination.page).toBe(3);
+    expect(result.current.pagination.page).toBe(2);
 
     rerender({ items: makeItems(12) });
-    expect(result.current.pagination.page).toBe(1);
+    expect(result.current.pagination.page).toBe(0);
     expect(result.current.pageRows).toHaveLength(12);
   });
 });

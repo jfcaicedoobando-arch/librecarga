@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { TarifaRecargosEditor } from "../TarifaRecargosEditor";
 import { TramosPesoEditor } from "@/features/costeo/tarifario/multimodo/TramosPesoEditor";
 import type { TarifaRecargoInput } from "@/features/costeo/services/tarifas";
-import type { TramoPeso } from "@/features/costeo/domain/tarifaPorPeso";
+import type { TramoPesoCaptura } from "@/features/costeo/domain/tarifaMultimodo";
 
 function RecargosHarness() {
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([
@@ -33,7 +33,7 @@ function RecargosHarness() {
 }
 
 function TramosHarness() {
-  const [tramos, setTramos] = useState<TramoPeso[]>([
+  const [tramos, setTramos] = useState<TramoPesoCaptura[]>([
     { desde_kg: 45, precio: 10 },
     { desde_kg: 100, precio: 8 },
   ]);

@@ -1,7 +1,7 @@
 /** Filas de costo desde una tarifa aérea/terrestre: flete real + recargos. */
 import type { FilaCostoLocal } from "@/features/cotizacion/types";
 import type { CosteoTarifaRecargo } from "@/features/costeo/types";
-import { roundMoney } from "@/lib/financial/financialUtils";
+import Decimal from "decimal.js";
 import { NOTA_AUTO_TARIFA } from "./costosAutoGenerados";
 import { filasDesdeRecargos, monedaRecargo } from "./buildCostosDesdeTarifa";
 import { fleteMultimodo, type TarifaMultimodoCosteo } from "./fleteMultimodo";
@@ -13,7 +13,7 @@ export function buildCostosMultimodo(args: {
   carga: { pesoKg: number; volumenM3: number; viajes: number };
 }): FilaCostoLocal[] {
   const { tarifa, recargos, markup, carga } = args;
-  const factor = 1 + (Number.isFinite(markup) && markup >= 0 ? markup : 0);
+  const factor = new Decimal(1).plus(Number.isFinite(markup) && markup >= 0 ? markup : 0);
   const flete = fleteMultimodo(tarifa, carga);
   const filas: FilaCostoLocal[] = [];
   if (flete) {
@@ -23,7 +23,7 @@ export function buildCostosMultimodo(args: {
       proveedor: tarifa.proveedor,
       cantidad: flete.cantidad,
       costo_unitario: flete.costo_unitario,
-      precio_venta: roundMoney(flete.costo_unitario * factor),
+      precio_venta: new Decimal(flete.costo_unitario).times(factor).toNumber(),
       unidad_medida: flete.unidad,
       aplica_iva: false,
       notas: NOTA_AUTO_TARIFA,

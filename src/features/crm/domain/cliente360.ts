@@ -19,6 +19,10 @@ export interface Cliente360TotalesMoneda {
   totalGanado: number;
 }
 
+export function importeGanado(o: { valor_real?: number | string | null; monto_estimado: number | string | null }): number {
+  return Number(o.valor_real ?? o.monto_estimado ?? 0) || 0;
+}
+
 export function computeCliente360Totals(
   oportunidades: OportunidadCliente360Row[],
   etapaTipos: Map<string, EtapaTipo>,
@@ -29,9 +33,8 @@ export function computeCliente360Totals(
     const entry = porMoneda.get(moneda) ?? { moneda, totalAbierto: 0, totalGanado: 0 };
     const t = o.etapa_id ? etapaTipos.get(o.etapa_id) : undefined;
     const monto = Number(o.monto_estimado ?? 0) || 0;
-    const realOrEst = Number(o.valor_real ?? o.monto_estimado ?? 0) || 0;
     if (t === "abierta") entry.totalAbierto += monto;
-    if (t === "ganada") entry.totalGanado += realOrEst;
+    if (t === "ganada") entry.totalGanado += importeGanado(o);
     porMoneda.set(moneda, entry);
   }
   return Array.from(porMoneda.values()).sort((a, b) => a.moneda.localeCompare(b.moneda));

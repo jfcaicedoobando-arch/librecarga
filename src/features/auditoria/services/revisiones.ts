@@ -1,9 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { AuditoriaRevision, HallazgoAuditoria } from "@/features/auditoria/types";
 import { run, unwrap, unwrapOr } from "@/lib/supabase/response";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { registrarActividad } from "@/services/bitacora/registrar";
-
-const ROW_LIMIT = 5000;
 
 /**
  * M-7: sin filtro de ventana `created_at`. La deduplicación de hallazgos es
@@ -15,17 +14,14 @@ export async function fetchAuditoriaRevisiones(
   organizationId: string,
 ): Promise<AuditoriaRevision[]> {
   if (!organizationId) throw new Error("LC_ORG_REQUERIDA");
-  const data = await unwrapOr(
+  return leerTodasLasPaginas("auditoria.revisiones", (desde, hasta) =>
     supabase
       .from("auditoria_revisiones")
       .select("*")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
-      .limit(ROW_LIMIT),
-    [],
-  );
-  // SAFE-CAST: fila devuelve columnas del DTO ya declarado; la generic inferencia cae en never con .select("*").
-  return data as unknown as AuditoriaRevision[];
+      .order("id")
+      .range(desde, hasta));
 }
 
 export interface UpsertRevisionInput {

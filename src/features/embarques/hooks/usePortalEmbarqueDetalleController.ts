@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Anchor, Building2, ClipboardList, Flag, Ship, type LucideIcon } from "lucide-react";
-import { parseISO, differenceInDays } from "date-fns";
+import { diffDiasCivilUtc } from "@/lib/date/dateOnly";
+import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import {
   usePortalEmbarque,
   usePortalEventos,
@@ -64,14 +65,13 @@ export function usePortalEmbarqueDetalleController(id: string | undefined) {
     return PORTAL_EMBARQUE_PROGRESS_STEPS.findIndex((s) => s.key === estadoVisual);
   }, [estadoVisual]);
 
+  const hoy = useDiaNegocio();
+  const eta = embarque?.eta;
   const diasParaEta = useMemo(() => {
-    if (!embarque?.eta) return null;
-    try {
-      return differenceInDays(parseISO(embarque.eta), new Date());
-    } catch {
-      return null;
-    }
-  }, [embarque]);
+    if (!eta) return null;
+    const dias = diffDiasCivilUtc(hoy, eta.slice(0, 10));
+    return Number.isFinite(dias) ? dias : null;
+  }, [hoy, eta]);
 
   const docsValidados = useMemo(
     () =>

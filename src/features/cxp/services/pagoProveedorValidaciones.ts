@@ -15,6 +15,7 @@ import {
   validarCuenta,
   validarDiferenciaCambiaria,
 } from "./pagoProveedorReglas";
+import { saldoProveedorLiquidado } from "./estadoFacturaProveedor";
 import { calcularAvisosPago } from "./pagoProveedorAvisos";
 
 export { calcularAvisosPago } from "./pagoProveedorAvisos";
@@ -40,7 +41,7 @@ export function validarPagoProveedor(a: ValidarPagoInput): ResultadoValidacionPa
   // factura eternamente abierta en aging. Se bloquea el pago y se dirige al
   // cierre explícito existente ("Cerrar sin pago" en el detalle), que marca
   // la factura como pagada con motivo de ajuste.
-  if (disponible <= TOLERANCIA) {
+  if (saldoProveedorLiquidado(disponible, factura.total - disponible)) {
     return {
       error:
         "La factura sólo tiene un residuo de redondeo (≤ $0.01). " +

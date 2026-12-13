@@ -3,6 +3,11 @@ import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import Login from "../Login";
 
+const legal = vi.hoisted(() => ({ approved: false }));
+vi.mock("@/features/legal", () => ({
+  get LEGAL_CONTENT_APPROVED() { return legal.approved; },
+}));
+
 vi.mock("@/features/auth/services", () => ({
   requestPasswordReset: vi.fn(),
   resolveLandingRoute: vi.fn(),
@@ -24,7 +29,14 @@ describe("Acceso de primer uso", () => {
     expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   });
 
+  it("oculta el registro incluso con el enlace directo mientras se revisan los textos", () => {
+    render(<MemoryRouter initialEntries={["/login?tab=signup"]}><Login /></MemoryRouter>);
+    expect(screen.queryByRole("tab", { name: "Crear agencia" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
+  });
+
   it("conserva el destino al cambiar a registro y regresar a acceso", () => {
+    legal.approved = true;
     render(<MemoryRouter initialEntries={[{ pathname: "/login", state: { from: { pathname: "/cotizaciones" } } }]}>
       <Login /><Destino />
     </MemoryRouter>);
@@ -32,6 +44,7 @@ describe("Acceso de primer uso", () => {
     expect(screen.getByRole("textbox", { name: "Nombre completo" })).toBeVisible();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Iniciar sesión" }), { button: 0 });
     expect(screen.getByLabelText("Destino posterior")).toHaveTextContent("/cotizaciones");
+    legal.approved = false;
   });
 
   it("abre el formulario desde el enlace de recuperación sin enviar correo", () => {

@@ -308,3 +308,7 @@ supabase/tests/op116_portal_saldos.sql
 supabase/tests/rc116_handover_diferido.sql
 supabase/tests/rc116_liquidacion_broker_integridad.sql
 supabase/tests/tr116_organizacion_esperada.sql
+supabase/tests/auditoria38_fin_bancos.sql
+supabase/tests/auditoria38_operaciones.sql
+supabase/tests/auditoria38_reporte.sql
+supabase/tests/audit38_comercial_tarifa_portal.sql

@@ -35,7 +35,7 @@ export async function fetchEtapaTipos(): Promise<Map<string, EtapaTipo>> {
 export async function fetchForecast(desde?: string, hasta?: string, etapas?: Promise<EtapasAnalitica>): Promise<ForecastResumen> {
   let q = supabase
     .from("crm_oportunidades")
-    .select("id, monto_estimado, probabilidad, fecha_estimada_cierre, vendedor_email, etapa_id, moneda")
+    .select("id, monto_estimado, valor_real, probabilidad, fecha_estimada_cierre, vendedor_email, etapa_id, moneda")
     .is("deleted_at", null);
   if (desde) q = q.gte("fecha_estimada_cierre", desde);
   if (hasta) q = q.lte("fecha_estimada_cierre", hasta);
