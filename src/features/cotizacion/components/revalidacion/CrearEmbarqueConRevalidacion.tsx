@@ -20,10 +20,11 @@ import { useFiltrosTarifaCotizacion } from "@/features/cotizacion/hooks/useFiltr
 
 interface Props {
   cotizacionId: string;
+  tarifaOriginalId?: string | null;
   numContenedores: number;
 }
 
-export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores }: Props) {
+export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores, tarifaOriginalId }: Props) {
   const {
     resultado,
     modalOpen,
@@ -40,7 +41,7 @@ export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores }: 
     handleTarifaElegida,
     handleSolicitarReaprobacion,
     handleCrearConReaprobacion,
-  } = useCrearEmbarqueConRevalidacion(cotizacionId);
+  } = useCrearEmbarqueConRevalidacion(cotizacionId, tarifaOriginalId);
 
   // #3: el buscador arranca acotado a la ruta y tipo de contenedor de la
   // cotización; la base rechaza cualquier sustituta incompatible.

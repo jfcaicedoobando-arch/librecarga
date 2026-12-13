@@ -21,7 +21,17 @@ import {
   type Attempt,
   mapHttpError,
   buildFailure,
+  mensajeLimite,
 } from "./parsePdfInvoice.errors";
+
+const pausaPorOrganizacion = new Map<string, number>();
+
+function esperaSegundos(response: Response): number {
+  const valor = response.headers?.get("Retry-After")?.trim();
+  if (!valor) return 60;
+  const segundos = /^\d+$/.test(valor) ? Number(valor) : Math.ceil((Date.parse(valor) - Date.now()) / 1000);
+  return Number.isFinite(segundos) && segundos >= 0 ? segundos : 60;
+}
 
 async function invokeOnce(
   file: File,
@@ -46,9 +56,15 @@ async function invokeOnce(
     if (error) {
       if (error instanceof FunctionsHttpError) {
         const m = await mapHttpError(error);
+        if (m.status === 429) {
+          const retryAfterSeconds = esperaSegundos(error.context);
+          const hasta = Date.now() + retryAfterSeconds * 1000;
+          pausaPorOrganizacion.set(organizationId, Math.max(hasta, pausaPorOrganizacion.get(organizationId) ?? 0));
+          return { ok: false, phase: "response", status: 429, message: m.message, cause: error, retryable: false, retryAfterSeconds };
+        }
         // 401: el token pudo expirar mientras se subía el PDF; se reintenta con
         // sesión refrescada antes de rendirse.
-        const retryable = m.status !== null && [401, 408, 429, 500, 502, 503, 504].includes(m.status);
+        const retryable = m.status !== null && [401, 408, 500, 502, 503, 504].includes(m.status);
         return { ok: false, phase: "response", status: m.status, message: m.message, cause: error, retryable };
       }
       if (error instanceof FunctionsRelayError) {
@@ -75,6 +91,7 @@ async function invokeWithRetry(
 ): Promise<{ data: CfdiParsedResponse; latencyMs: number; attempts: number }> {
   const t0 = performance.now();
   let last: Attempt | null = null;
+  let attempts = 0;
   let tokenAnterior: string | undefined;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     // R192-01: el primer envío usa la credencial vigente que ya tiene la app.
@@ -92,6 +109,10 @@ async function invokeWithRetry(
       );
     }
     tokenAnterior = token;
+    const restante = (pausaPorOrganizacion.get(organizationId) ?? 0) - Date.now();
+    if (restante > 0) throw new Error(mensajeLimite(Math.ceil(restante / 1000)));
+    pausaPorOrganizacion.delete(organizationId);
+    attempts = attempt;
     const r = await invokeOnce(file, categorias, token, organizationId);
     if (r.ok && r.data) {
       return { data: r.data, latencyMs: Math.round(performance.now() - t0), attempts: attempt };
@@ -100,7 +121,7 @@ async function invokeWithRetry(
     if (!r.retryable || attempt === MAX_ATTEMPTS) break;
     await new Promise<void>((res) => setTimeout(res, BACKOFF_MS));
   }
-  throw buildFailure(file, last, Math.round(performance.now() - t0));
+  throw buildFailure(file, last, Math.round(performance.now() - t0), attempts);
 }
 
 

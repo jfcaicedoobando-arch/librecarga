@@ -89,6 +89,13 @@ describe("resolverReaprobacion", () => {
 });
 
 describe("crearEmbarqueBorradorConDecision", () => {
+  it("conserva el código SQL para diagnosticar cambios entre validación y creación", async () => {
+    const error = { code: "P0001", message: "LC_TARIFA_APLICADA_INVALIDA" };
+    mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", { data: null, error });
+    await expect(crearEmbarqueBorradorConDecision("cot-1", "refrescada", "tar-1", {}))
+      .rejects.toMatchObject(error);
+  });
+
   it("devuelve el id del embarque y manda los 4 parámetros", async () => {
     mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", {
       data: "emb-42",

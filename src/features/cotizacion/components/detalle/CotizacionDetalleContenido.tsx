@@ -81,9 +81,7 @@ export function CotizacionDetalleContenido({
         <SinDesgloseBanner onCargarCostos={() => navigate(`/cotizaciones/${cotizacion.id}/editar`)} />
       )}
 
-      {/* v13.823.355 (YAGNI r2 · P1): las acciones de captura (incluido "Editar")
-          son de ventas/operación. Con `canEdit` (que incluye finanzas)
-          contador/tesorero veían "Editar" y el guardado fallaba con 42501. */}
+      {/* Editar exige permisos de captura. El permiso general incluye finanzas y fallaría con 42501. */}
       {canWriteCotizaciones && (
         <CotizacionDetalleAcciones
           estado={cotizacion.estado}
@@ -92,6 +90,7 @@ export function CotizacionDetalleContenido({
           cotizacionId={id}
           {...datosAutorizacion(cotizacion, autorizacion.esEspecial)}
           operacion={{
+            tarifaOriginalId: cotizacion.tarifa_id,
             tieneEmbarquesVinculados: embarquesVinculados.length > 0 || !!cotizacion.embarque_id,
             handoverPendiente: pendiente,
           }}

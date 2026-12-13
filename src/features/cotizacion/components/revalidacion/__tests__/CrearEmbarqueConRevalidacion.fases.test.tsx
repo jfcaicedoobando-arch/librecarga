@@ -43,7 +43,8 @@ vi.mock("@/features/cotizacion/hooks/candadoCostosAviso", () => ({
 vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
 
 vi.mock("@/features/costeo/components/BuscarTarifaDialog", () => ({
-  BuscarTarifaDialog: () => null,
+  BuscarTarifaDialog: ({ open, onElegir }: { open: boolean; onElegir: (row: { id: string }) => void }) =>
+    open ? <button onClick={() => onElegir({ id: "tar-1" })}>Seleccionar tar-1</button> : null,
 }));
 
 import { CrearEmbarqueConRevalidacion } from "@/features/cotizacion/components/revalidacion/CrearEmbarqueConRevalidacion";
@@ -65,6 +66,29 @@ describe("CrearEmbarqueConRevalidacion · fases separadas", () => {
     notifyError.mockReset();
     verificarCostosOAvisar.mockReset();
     verificarCostosOAvisar.mockResolvedValue(true);
+  });
+
+  it("impide refrescar sin tarifa vigente o sustituir por la misma tarifa vencida", async () => {
+    revalidarTarifa.mockResolvedValue({ ...SIN_CAMBIOS, severidad: "informativa",
+      reaprobacion_vigente: true, tarifa_vigente: false, tarifa_id_vigente: null });
+    renderConQueryClient(<CrearEmbarqueConRevalidacion cotizacionId="cot-1" numContenedores={1} tarifaOriginalId="tar-1" />);
+    fireEvent.click(screen.getByRole("button", { name: /crear embarque/i }));
+    expect(await screen.findByRole("button", { name: /con tarifa vigente/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /elegir otra tarifa/i }));
+    fireEvent.click(await screen.findByText("Seleccionar tar-1"));
+    expect(await screen.findByRole("button", { name: /con re-aprobación/i })).toBeEnabled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("envía una sola sustitución cuando la tarifa elegida es distinta", async () => {
+    revalidarTarifa.mockResolvedValue({ ...SIN_CAMBIOS, severidad: "informativa", tarifa_id_vigente: "tar-2" });
+    mutateAsync.mockResolvedValue("emb-1");
+    renderConQueryClient(<CrearEmbarqueConRevalidacion cotizacionId="cot-1" numContenedores={1} tarifaOriginalId="tar-2" />);
+    fireEvent.click(screen.getByRole("button", { name: /crear embarque/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /elegir otra tarifa/i }));
+    fireEvent.click(await screen.findByText("Seleccionar tar-1"));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ decision: "sustituida", tarifaIdAplicada: "tar-1" }));
   });
 
   it("si la revalidación funciona y falla la creación, NO muestra el aviso de revalidación", async () => {

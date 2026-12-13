@@ -6,6 +6,7 @@ import type { ResultadoRevalidacion } from "@/features/cotizacion/domain/revalid
 function baseRes(over: Partial<ResultadoRevalidacion> = {}): ResultadoRevalidacion {
   return {
     tarifa_vigente: true,
+    tarifa_id_vigente: "tar-1",
     agente_sin_cupo: false,
     severidad: "informativa",
     cambios: [

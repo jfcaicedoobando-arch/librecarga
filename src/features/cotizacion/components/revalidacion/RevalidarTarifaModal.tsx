@@ -30,6 +30,14 @@ interface Props {
 const fmtMoney = (n: number | null, moneda: "USD" | "MXN"): string =>
   n == null ? "—" : formatCurrency(n, moneda);
 
+function descripcionAcciones(description: string, esBloqueante: boolean, puedeRefrescar: boolean) {
+  if (esBloqueante) return description;
+  const aviso = puedeRefrescar
+    ? "Las opciones Crear embarque confirman la creación con esos costos."
+    : "No hay una tarifa vigente para actualizar los costos.";
+  return `${description} ${aviso}`;
+}
+
 export function RevalidarTarifaModal({
   open, onOpenChange, resultado,
   onMantener, onRefrescar, onSustituir, onSolicitarReaprobacion,
@@ -39,6 +47,7 @@ export function RevalidarTarifaModal({
   const { severidad, cambios, tarifa_vigente, umbral_pct, max_delta_pct } = resultado;
   const esBloqueante = severidad === "bloqueante";
   const reaprobada = resultado.reaprobacion_vigente === true;
+  const puedeRefrescar = tarifa_vigente && Boolean(resultado.tarifa_id_vigente);
 
   const title = (
     <span className="flex items-center gap-2">
@@ -51,7 +60,7 @@ export function RevalidarTarifaModal({
         ? "Tarifa requiere re-aprobación de ventas"
         : reaprobada
           ? "Ventas ya re-aprobó esta tarifa"
-          : "Cambios menores en la tarifa vigente"}
+          : puedeRefrescar ? "Cambios menores en la tarifa vigente" : "Tarifa vigente no disponible"}
     </span>
   );
 
@@ -67,7 +76,7 @@ export function RevalidarTarifaModal({
       onOpenChange={onOpenChange}
       icon={ShieldCheck}
       title={title}
-      description={esBloqueante ? description : `${description} Las opciones Crear embarque confirman la creación con esos costos.`}
+      description={descripcionAcciones(description, esBloqueante, puedeRefrescar)}
       size="2xl"
       // Mientras se crea el embarque o se solicita la re-aprobación no se
       // permite cerrar con ESC / clic fuera / botón X (el shell marca aria-busy).
@@ -101,7 +110,7 @@ export function RevalidarTarifaModal({
                   Elegir otra tarifa…
                 </Button>
               )}
-              <Button onClick={onRefrescar} disabled={loading}>
+              <Button onClick={onRefrescar} disabled={loading || !puedeRefrescar}>
                 <RefreshCw className="h-4 w-4 mr-2" aria-hidden />
                 Crear embarque con tarifa vigente
               </Button>

@@ -12,6 +12,24 @@ vi.mock("@/services/bitacora/registrar", () => ({ registrarActividad: vi.fn() })
 import { createDocumentoEmbarqueRow } from "@/features/embarques/services/documentos";
 
 describe("createDocumentoEmbarqueRow", () => {
+  it.each([true, false])("verifica la respuesta perdida sin repetir el alta, confirmada=%s", async (confirmada) => {
+    mock.resetResults();
+    const id = crypto.randomUUID();
+    const uuid = vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(id);
+    mock.setTableResultOnce("documentos_embarque", { data: null, error: { code: "", message: "TypeError: Failed to fetch" } });
+    mock.setTableResultOnce("documentos_embarque", { data: confirmada ? { id } : null, error: null });
+    try {
+      const envio = createDocumentoEmbarqueRow({ embarqueId: "e1", nombre: "BL" });
+      if (confirmada) await expect(envio).resolves.toBeUndefined();
+      else await expect(envio).rejects.toThrow("actualiza la lista");
+      expect(mock.tableCalls.map(c => c.ops)).toEqual([["insert"], ["select", "eq", "eq", "is"]]);
+      expect(mock.tableCalls[0].opArgs[0][0]).toMatchObject({ id, embarque_id: "e1" });
+      expect(mock.tableCalls[1].opArgs).toEqual([["id"], ["embarque_id", "e1"], ["id", id], ["deleted_at", null]]);
+    } finally {
+      uuid.mockRestore();
+    }
+  });
+
   it("nombre repetido da mensaje en español y no se manda a Sentry", async () => {
     mock.setTableResult("documentos_embarque", {
       data: null,

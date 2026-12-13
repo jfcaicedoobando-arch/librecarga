@@ -95,9 +95,12 @@ export async function createDocumentoEmbarqueRow(params: {
   nombre: string;
   notas?: string;
 }): Promise<void> {
-  const { error } = await supabase
+  // Si se pierde la respuesta, sólo este UUID permite confirmar nuestro propio INSERT.
+  const id = crypto.randomUUID();
+  const { error, status } = await supabase
     .from("documentos_embarque")
     .insert({
+      id,
       embarque_id: params.embarqueId,
       nombre: params.nombre,
       estado: "Pendiente",
@@ -109,7 +112,14 @@ export async function createDocumentoEmbarqueRow(params: {
       `Este embarque ya tiene un documento llamado «${params.nombre}». Usa otro nombre o sube el archivo en el documento que ya existe.`,
     );
   }
-  if (error) throw error;
+  if (error) {
+    if (status !== 0 && (error.code || !/failed to fetch|network|load failed/i.test(error.message))) throw error;
+    const confirmacion = await supabase.from("documentos_embarque").select("id")
+      .eq("embarque_id", params.embarqueId).eq("id", id).is("deleted_at", null).maybeSingle();
+    if (confirmacion.error || confirmacion.data?.id !== id) {
+      throw new Error("No pudimos confirmar el registro. Revisa tu conexión y actualiza la lista de documentos antes de reintentar.", { cause: error });
+    }
+  }
   await registrarActividad({
     modulo: 'documentos',
     accion: 'agregar_documento_checklist',
