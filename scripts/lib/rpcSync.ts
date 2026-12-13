@@ -54,15 +54,28 @@ export function analyzeBody(body: string): RpcFinding["signals"] {
   const hasIdsVar = /\b(v_[a-z_]*(?:incoming|keep|existing|input|payload)[a-z_]*_ids?)\b/i.test(body);
   const capturePriorIds = capturesFromPayload && hasIdsVar;
 
-  // Señal 2: INSERT ... RETURNING id INTO <var>.
-  const insertRe = /INSERT\s+INTO[\s\S]{0,400}?RETURNING\s+id\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
-  const inserts = [...body.matchAll(insertRe)];
+  // Los INSERT de bitácora o revisión fiscal pueden convivir con un
+  // sincronizador. El borrado por complemento sólo alcanza su propia tabla.
+  const complementStatements = body.split(";").filter((statement) =>
+    /NOT\s*\(\s*id\s*=\s*ANY\s*\(|\bid\s+NOT\s+IN\s*\(/i.test(statement));
+  const table = (name: string) => name.toLowerCase().replace(/^public\./, "");
+  const complementTables = new Set(complementStatements.flatMap((statement) =>
+    [...statement.matchAll(/\b(?:UPDATE|DELETE\s+FROM)\s+([a-zA-Z_][\w.]*)/gi)]
+      .map((match) => table(match[1]))));
+
+  const insertRe = /INSERT\s+INTO\s+([a-zA-Z_][\w.]*)[^;]{0,400}?RETURNING\s+id\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+  const canScope = complementStatements.length > 0
+    && complementTables.size > 0
+    && complementStatements.every((statement) =>
+      /\b(?:UPDATE|DELETE\s+FROM)\s+[a-zA-Z_][\w.]*/i.test(statement));
+  const inserts = [...body.matchAll(insertRe)]
+    .filter((m) => !canScope || complementTables.has(table(m[1])));
   const insertReturningId = inserts.length > 0;
 
   // Señal 2b: ¿hay array_append(<array>, <var>) después de cada insert?
   let appendAfterInsert = true;
   for (const m of inserts) {
-    const varName = m[1];
+    const varName = m[2];
     const after = body.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 400);
     const appended = new RegExp(`array_append\\s*\\([^)]*,\\s*${varName}\\b`, "i").test(after);
     if (!appended) {
