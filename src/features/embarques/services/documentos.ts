@@ -115,7 +115,7 @@ export async function createDocumentoEmbarqueRow(params: {
   if (error) {
     if (status !== 0 && (error.code || !/failed to fetch|network|load failed/i.test(error.message))) throw error;
     const confirmacion = await supabase.from("documentos_embarque").select("id")
-      .eq("embarque_id", params.embarqueId).eq("id", id).maybeSingle();
+      .eq("embarque_id", params.embarqueId).eq("id", id).is("deleted_at", null).maybeSingle();
     if (confirmacion.error || confirmacion.data?.id !== id) {
       throw new Error("No pudimos confirmar el registro. Revisa tu conexión y actualiza la lista de documentos antes de reintentar.", { cause: error });
     }

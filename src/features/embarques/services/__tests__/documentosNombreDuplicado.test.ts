@@ -22,9 +22,9 @@ describe("createDocumentoEmbarqueRow", () => {
       const envio = createDocumentoEmbarqueRow({ embarqueId: "e1", nombre: "BL" });
       if (confirmada) await expect(envio).resolves.toBeUndefined();
       else await expect(envio).rejects.toThrow("actualiza la lista");
-      expect(mock.tableCalls.map(c => c.ops)).toEqual([["insert"], ["select", "eq", "eq"]]);
+      expect(mock.tableCalls.map(c => c.ops)).toEqual([["insert"], ["select", "eq", "eq", "is"]]);
       expect(mock.tableCalls[0].opArgs[0][0]).toMatchObject({ id, embarque_id: "e1" });
-      expect(mock.tableCalls[1].opArgs).toEqual([["id"], ["embarque_id", "e1"], ["id", id]]);
+      expect(mock.tableCalls[1].opArgs).toEqual([["id"], ["embarque_id", "e1"], ["id", id], ["deleted_at", null]]);
     } finally {
       uuid.mockRestore();
     }
