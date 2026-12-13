@@ -20,6 +20,7 @@ export interface Attempt {
   message: string;
   cause: unknown;
   retryable: boolean;
+  retryAfterSeconds?: number;
 }
 
 export async function mapHttpError(err: FunctionsHttpError): Promise<{ status: number | null; message: string }> {
@@ -58,13 +59,17 @@ function mensajeAmigable(last: Attempt | null, fallaDeRed: boolean, serviceUnava
     return "Tu sesión expiró. Vuelve a iniciar sesión y sube el PDF de nuevo.";
   }
   if (last?.status === 429) {
-    return "El servicio de IA está recibiendo demasiadas solicitudes. Espera un minuto e intenta de nuevo, o usa Captura manual.";
+    return mensajeLimite(last.retryAfterSeconds ?? 60);
   }
   if (last?.status === 200) return "No se pudieron extraer los datos de este PDF. Revisa que sea legible o usa Captura manual.";
   return "No se pudo leer la factura PDF. Intenta de nuevo o usa Captura manual.";
 }
 
-export function buildFailure(file: File, last: Attempt | null, latencyMs: number): CfdiUploadError {
+export function mensajeLimite(seconds: number): string {
+  return `El servicio de IA está recibiendo demasiadas solicitudes. Espera ${seconds} s para reintentar o usa Captura manual.`;
+}
+
+export function buildFailure(file: File, last: Attempt | null, latencyMs: number, attemptCount = MAX_ATTEMPTS): CfdiUploadError {
   const online = typeof navigator !== "undefined" ? navigator.onLine : true;
   const serviceUnavailable = last?.phase === "request" && last?.status === null;
   const fallaDeRed = esFallaDeRed(last, online);
@@ -73,7 +78,7 @@ export function buildFailure(file: File, last: Attempt | null, latencyMs: number
   const err = new CfdiUploadError(
     friendlyMessage,
     {
-      attemptCount: MAX_ATTEMPTS,
+      attemptCount,
       latencyMs,
       online,
       xmlSize: file.size,

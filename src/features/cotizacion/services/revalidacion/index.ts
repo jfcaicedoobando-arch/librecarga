@@ -125,7 +125,7 @@ export async function crearEmbarqueBorradorConDecision(
       p_delta_jsonb: deltaJsonb,
     },
   );
-  if (error) throw new Error(error.message);
+  if (error) throw Object.assign(new Error(error.message), error);
   if (!data) throw new Error("La función no devolvió un embarque");
   return data as string;
 }

@@ -86,6 +86,7 @@ export function CotizacionDetalleContenido({
           contador/tesorero veían "Editar" y el guardado fallaba con 42501. */}
       {canWriteCotizaciones && (
         <CotizacionDetalleAcciones
+          tarifaOriginalId={cotizacion.tarifa_id}
           estado={cotizacion.estado}
           esProspecto={cotizacion.es_prospecto}
           numContenedores={cotizacion.num_contenedores}

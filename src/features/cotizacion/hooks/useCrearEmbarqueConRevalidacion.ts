@@ -12,11 +12,11 @@ import {
 } from "@/features/cotizacion/hooks/useRevalidacionTarifa";
 import { revalidarTarifa } from "@/features/cotizacion/services/revalidacion";
 import type { ResultadoRevalidacion, DecisionTarifa } from "@/features/cotizacion/domain/revalidacionTarifa";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
 import { verificarCostosOAvisar } from "@/features/cotizacion/hooks/candadoCostosAviso";
 import { esErrorDeEsquemaBD } from "@/features/cotizacion/domain/erroresEsquemaBD";
 
-export function useCrearEmbarqueConRevalidacion(cotizacionId: string) {
+export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOriginalId?: string | null) {
   const navigate = useNavigate();
   const [revalidando, setRevalidando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoRevalidacion | null>(null);
@@ -122,10 +122,10 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string) {
       cambios: resultado?.cambios ?? [],
     });
 
-  const handleRefrescar = () =>
-    ejecutarCreacion("refrescada", resultado?.tarifa_id_vigente ?? null, {
-      cambios: resultado?.cambios ?? [],
-    });
+  const handleRefrescar = () => {
+    if (!resultado?.tarifa_vigente || !resultado.tarifa_id_vigente) return;
+    return ejecutarCreacion("refrescada", resultado.tarifa_id_vigente, { cambios: resultado.cambios });
+  };
 
   // R201-COT-02: ventas ya re-aprobó este delta; operaciones crea el embarque
   // con la decisión `reaprobada_ventas` en vez de volver a pedir aprobación.
@@ -143,6 +143,11 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string) {
 
   const handleTarifaElegida = (row: { id: string }) => {
     setBuscarOpen(false);
+    if (!row.id || row.id === resultado?.tarifa_id_vigente || row.id === tarifaOriginalId) {
+      setModalOpen(true);
+      notifyWarning(undefined, { title: "Elige una tarifa distinta de la cotizada para sustituirla." });
+      return;
+    }
     void ejecutarCreacion("sustituida", row.id, { cambios: resultado?.cambios ?? [] });
   };
 

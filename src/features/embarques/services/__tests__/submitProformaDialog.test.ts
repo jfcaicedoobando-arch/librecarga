@@ -43,6 +43,20 @@ describe("submitProformaDialog", () => {
     expect(conceptos.map(c => c.tipo_iva)).toEqual(["gravado_16", "gravado_8", "tasa_0", "exento", "no_objeto"]);
   });
 
+  it.each(["pendiente", "rechazada"])("bloquea demora %s antes de la RPC", async (estado) => {
+    const params = makeParams();
+    params.conceptosSeleccionados[0].autorizacion_estado = estado;
+    await expect(submitProformaDialog(params)).rejects.toThrow("Desmarca el concepto");
+    expect(params.crearProformaMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("impide incluir un concepto que desapareció de la selección visible", async () => {
+    const params = makeParams();
+    params.seleccionados.add("otro");
+    await expect(submitProformaDialog(params)).rejects.toThrow("Los conceptos cambiaron");
+    expect(params.crearProformaMutateAsync).not.toHaveBeenCalled();
+  });
+
   it("rechaza gravado con IVA apagado antes de crear, sin inferir No objeto", async () => {
     const params = makeParams();
     params.conceptosSeleccionados[0].aplica_iva = false;

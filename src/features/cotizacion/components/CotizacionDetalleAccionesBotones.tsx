@@ -87,10 +87,11 @@ export function AccionesBorradorOEnviada({
 }
 
 export function AccionCrearEmbarque({
-  cotizacionId, numContenedores,
-}: { cotizacionId: string; numContenedores: number }) {
+  cotizacionId, numContenedores, tarifaOriginalId,
+}: { cotizacionId: string; tarifaOriginalId?: string | null; numContenedores: number }) {
   return (
     <CrearEmbarqueConRevalidacion
+      tarifaOriginalId={tarifaOriginalId}
       cotizacionId={cotizacionId}
       numContenedores={numContenedores}
     />

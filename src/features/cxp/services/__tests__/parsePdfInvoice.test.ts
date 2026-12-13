@@ -43,6 +43,23 @@ describe("parsePdfInvoice", () => {
     ensureFreshSessionMock.mockResolvedValue("token-1");
   });
 
+  it.each(["90", new Date(90_000).toUTCString()])("respeta Retry-After %s por organización sin reenviar el PDF", async (valor) => {
+    vi.setSystemTime(0);
+    invokeMock.mockResolvedValueOnce({ error: new FunctionsHttpError(new Response("{}", {
+      status: 429, headers: { "Retry-After": valor },
+    })) }).mockResolvedValue({ data: { cfdi: {} } });
+    await expect(parsePdfInvoice(pdf(), [], "org-limite")).rejects.toMatchObject({
+      context: { attemptCount: 1, lastStatus: 429 },
+    });
+    vi.advanceTimersByTime(89_000);
+    await expect(parsePdfInvoice(pdf(), [], "org-limite")).rejects.toThrow("Captura manual");
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    await parsePdfInvoice(pdf(), [], ORG_PRINCIPAL);
+    vi.advanceTimersByTime(1000);
+    await parsePdfInvoice(pdf(), [], "org-limite");
+    expect(invokeMock).toHaveBeenCalledTimes(3);
+  });
+
   it("envía la organización activa en el header y no en el FormData", async () => {
     const payload = { cfdi: { uuid: "" }, ai: { categoria_id: null, notas: "" } };
     invokeMock.mockResolvedValue({ data: payload, error: null });

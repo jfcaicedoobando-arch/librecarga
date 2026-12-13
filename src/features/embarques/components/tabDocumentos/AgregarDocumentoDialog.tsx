@@ -11,8 +11,7 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import type { DocumentoEmbarqueRow } from "@/features/embarques/hooks";
 import { useCreateDocumentoEmbarque } from "@/features/embarques/hooks";
 import { getDocsForMode } from "@/features/embarques/constants/embarqueConstants";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
-import { getErrorMessage } from "@/lib/errors";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 
 const OTRO_VALUE = "__otro__";
@@ -34,6 +33,7 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
   const nombreRef = useRef<HTMLInputElement>(null);
   const faltaTipo = intentoGuardar && !nombreSel;
   const faltaNombre = intentoGuardar && nombreSel === OTRO_VALUE && !nombreLibre.trim();
+  const enviando = useRef(false);
   const createDoc = useCreateDocumentoEmbarque();
 
   const sugerencias = useMemo(() => {
@@ -66,13 +66,17 @@ export function AgregarDocumentoDialog({ open, onOpenChange, embarqueId, modo, d
       (nombreSel === OTRO_VALUE ? nombreRef.current : tipoRef.current)?.focus();
       return;
     }
+    if (enviando.current) return;
+    enviando.current = true;
     try {
       await createDoc.mutateAsync({ embarqueId, nombre: nombreFinal, notas: notasNuevo.trim() || undefined });
       notifySuccess(undefined, { title: "Documento agregado" });
       resetForm();
       onOpenChange(false);
-    } catch (err) {
-      notifyError(undefined, { title: "No se pudo agregar el documento", description: getErrorMessage(err), error: err, method: "HANDLE_CREAR" });
+    } catch {
+      // useCreateDocumentoEmbarque ya muestra y registra el error. Conserva el formulario.
+    } finally {
+      enviando.current = false;
     }
   };
 

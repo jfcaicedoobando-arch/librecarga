@@ -91,12 +91,27 @@ function construirNotasFinales(
   return notasFinal;
 }
 
+function validarSeleccion(conceptosSeleccionados: ConceptoVenta[], seleccionados: Set<string>) {
+  const bloqueada = conceptosSeleccionados.find((c) =>
+    c.autorizacion_estado === "pendiente" || c.autorizacion_estado === "rechazada");
+  if (bloqueada) {
+    throw new ProformaValidationError(
+      `${bloqueada.descripcion || "Demora"} requiere autorización de un administrador. Desmarca el concepto o solicita autorización antes de generar la proforma.`,
+    );
+  }
+  if (seleccionados.size !== conceptosSeleccionados.length || conceptosSeleccionados.some(c => !seleccionados.has(c.id))) {
+    throw new ProformaValidationError("Los conceptos cambiaron. Vuelve a abrir la proforma y revisa la selección.");
+  }
+}
+
 export async function submitProformaDialog(params: SubmitProformaParams): Promise<void> {
   const {
     embarque, conceptosSeleccionados, seleccionados,
     notas, diasCredito, filtroContenedor, contenedores, totales, tasaIva,
     crearProformaMutateAsync, fetchClienteParaPdfCached,
   } = params;
+
+  validarSeleccion(conceptosSeleccionados, seleccionados);
 
   // Tratamiento de IVA desconocido ≠ no gravado: se exige decisión explícita.
   const pendientes = conceptosSeleccionados.filter(tratamientoIvaPendiente);
