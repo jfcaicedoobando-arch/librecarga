@@ -102,7 +102,6 @@ export const FROZEN_CAST_DEBT: Readonly<Record<string, number>> = {
   "src/features/dashboard/domain/parsers/dashboard.ts::Array<": 3,
   "src/features/dashboard/hooks/useDashboardData.ts::AlertaDemora[]": 1,
   "src/features/dashboard/hooks/useDashboardData.ts::ProximoArribo[]": 1,
-  "src/features/dashboard/services/embarquesPendientesAdmin.ts::Array<": 1,
   "src/features/dashboardEjecutivo/services/agregador.ts::Array<": 1,
   "src/features/embarques/components/contenedores/SeccionContenedoresReadonly.tsx::Contenedor[]": 1,
   "src/features/embarques/components/OrigenCostosSection.tsx::DeltaConcepto[]": 1,
