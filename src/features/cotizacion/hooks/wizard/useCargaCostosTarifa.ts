@@ -62,6 +62,7 @@ function identificarTarifaCosteo(multimodo: TarifaMultimodoCosteo | null, tarifa
 /** Una instancia por wizard para selección, precarga y recálculo. */
 export function useCargaCostosTarifa({ getValues, captura, markup, setFilas }: Args) {
   const [estado, setEstado] = useState<EstadoCarga>();
+  const [firmaAplicada, setFirmaAplicada] = useState<string>();
   const solicitudVigente = useRef<{ firma: string } | null>(null);
   const markupVigente = useRef(markup);
   const firmaActual = firmaTarifa(captura, markup);
@@ -92,8 +93,9 @@ export function useCargaCostosTarifa({ getValues, captura, markup, setFilas }: A
         setEstado(undefined);
       }
     };
-    const finalizarCarga = (nuevas: FilaCostoLocal[] = []) => {
-      if (nuevas.length > 0) {
+    const finalizarCarga = (nuevas?: FilaCostoLocal[]) => {
+      if (nuevas) {
+        setFirmaAplicada(solicitud.firma);
         setFilas(prev => vigente() && (!soloSiVacio || prev.length === 0)
           ? reemplazarCostosAutoTarifa(prev, nuevas)
           : prev);
@@ -136,5 +138,6 @@ export function useCargaCostosTarifa({ getValues, captura, markup, setFilas }: A
     }
   }, [getValues, setFilas]);
 
-  return { cargar, fase: estado?.firma === firmaActual ? estado.fase : undefined, firmaActual };
+  const cambioCaptura = firmaAplicada !== undefined && firmaAplicada !== firmaActual;
+  return { cargar, fase: estado?.firma === firmaActual ? estado.fase : undefined, firmaActual, cambioCaptura };
 }

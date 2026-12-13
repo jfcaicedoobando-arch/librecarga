@@ -9,6 +9,16 @@ const aereo = {
 };
 
 describe("prepararMultimodo", () => {
+  it.each([["1,25", 1.25], ["1.234,50", 1234.5], ["1,234.50", 1234.5], ["3.1234", 3.1234], [".50", 0.5], ["1 234,50", 1234.5], [5.1234, 5.1234]])(
+    "COM-01 conserva el importe %s en flete y mínimo", (valor, esperado) => {
+      const result = prepararMultimodo([{ ...aereo, "Precio base": valor, Mínimo: valor }], agentes);
+      expect(result.errores).toEqual([]);
+      expect(result.tarifas[0].form).toMatchObject({ flete_base: esperado, minimo: esperado });
+    });
+  it("COM-01 rechaza un importe ambiguo en lugar de asumir miles", () => {
+    expect(prepararMultimodo([{ ...aereo, "Precio base": "1,250" }], agentes).errores[0]).toContain("ambiguo");
+    expect(prepararMultimodo([{ ...aereo, "Días de tránsito": "1,5" }], agentes).tarifas).toHaveLength(0);
+  });
   it("convierte una tarifa aérea con IATA en mayúsculas, fechas y rangos ordenados", () => {
     const r = prepararMultimodo([aereo], agentes);
     expect(r.errores).toEqual([]);

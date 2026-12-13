@@ -21,10 +21,16 @@ const embarquesMock = [
     modo: "Aéreo",
     estado: "En Puerto",
     bl_master: "MASTER-999",
-    puerto_origen: "Shanghái",
-    puerto_destino: "Ensenada",
+    puerto_origen: null,
+    puerto_destino: null,
+    aeropuerto_origen: "MEX",
+    aeropuerto_destino: "LAX",
     etd: null,
     eta: null,
+  },
+  {
+    id: "t38", expediente: "TER38", modo: "Terrestre", estado: "Confirmado",
+    ciudad_origen: "Puebla", ciudad_destino: "Toluca", etd: null, eta: null,
   },
 ];
 
@@ -38,6 +44,13 @@ vi.mock("@/features/portal-agente/hooks", () => ({
 }));
 
 describe("AgenteEmbarques — formateo de fechas date-only (TZ México)", () => {
+  it("OPE-04 muestra la ruta marítima, aérea y terrestre", () => {
+    render(<MemoryRouter><AgenteEmbarques /></MemoryRouter>);
+    for (const ruta of ["Busan → Manzanillo", "MEX → LAX", "Puebla → Toluca"]) {
+      expect(screen.getByText(ruta)).toBeInTheDocument();
+    }
+  });
+
   it("muestra el día exacto de la fecha almacenada sin correrla por zona horaria", () => {
     render(<MemoryRouter><AgenteEmbarques /></MemoryRouter>);
 

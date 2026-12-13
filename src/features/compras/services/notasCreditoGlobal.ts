@@ -5,10 +5,10 @@
  * defensa en profundidad y `proveedorId`/`search` se resuelven server-side
  * antes del `.limit()` para no perder resultados en silencio.
  */
+import { historicoCompleto, paginaConConteo } from "./historicoCompleto";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { resolverFacturaIdsPorBusqueda } from "./facturaSearchHelper";
-import { orIlike } from "@/lib/search/ilike";
+import { filtrosBusquedaFactura, RELACIONES_BUSQUEDA_FACTURA } from "./facturaSearchHelper";
 import { equivalenteNotaCredito, type ContextoFacturaNotaCredito } from "@/lib/financial/notaCreditoEquivalente";
 
 export interface NotaCreditoRow {
@@ -42,7 +42,6 @@ export interface ListarNotasFiltros {
 
 /** P2-9: página al recorrer el histórico completo (sin tope silencioso). */
 const CHUNK = 1000;
-const MAX_CHUNKS = 20;
 
 export interface PaginaNotasCredito {
   rows: NotaCreditoRow[];
@@ -67,6 +66,7 @@ export async function listarNotasCreditoGlobalPagina(
   organizationId?: string | null,
   range: { from: number; to: number } = { from: 0, to: CHUNK - 1 },
 ): Promise<PaginaNotasCredito> {
+  const busqueda = filtros.search?.trim();
   let q = supabase
     .from("proveedor_notas_credito")
     .select(
@@ -76,12 +76,13 @@ export async function listarNotasCreditoGlobalPagina(
       proveedor_facturas!inner(
         folio_interno, folio_proveedor, proveedor_id, moneda, tipo_cambio_usd,
         proveedores(nombre)
-      )
+      )${busqueda ? RELACIONES_BUSQUEDA_FACTURA : ""}
       `,
       { count: "exact" },
     )
     .is("deleted_at", null)
     .order("fecha", { ascending: false })
+    .order("id")
     .range(range.from, range.to);
 
   if (organizationId) q = q.eq("organization_id", organizationId);
@@ -91,13 +92,14 @@ export async function listarNotasCreditoGlobalPagina(
   if (filtros.moneda) q = q.eq("moneda", filtros.moneda);
   if (filtros.proveedorId) q = q.eq("proveedor_facturas.proveedor_id", filtros.proveedorId);
 
-  if (filtros.search) {
-    const term = filtros.search.trim();
-    const ids = await resolverFacturaIdsPorBusqueda(term);
-    const orBase = orIlike(["folio_nc", "descripcion"], term);
-    q = ids.length > 0
-      ? q.or(`${orBase},proveedor_factura_id.in.(${ids.join(",")})`)
-      : q.or(orBase);
+  if (busqueda) {
+    const condiciones = filtrosBusquedaFactura(["folio_nc", "descripcion"], busqueda);
+    q = q.is("por_folio.deleted_at", null)
+      .or(condiciones.folios, { referencedTable: "por_folio" })
+      .is("por_nombre.deleted_at", null)
+      .is("por_nombre.proveedor.deleted_at", null)
+      .ilike("por_nombre.proveedor.nombre", condiciones.nombre)
+      .or(condiciones.operacion);
   }
 
   const { data, error, count } = await q;
@@ -145,24 +147,13 @@ export async function listarNotasCreditoGlobalPagina(
     proveedor_nombre: r.proveedor_facturas?.proveedores?.nombre ?? null,
   }));
 
-  return { rows, count: count ?? rows.length };
+  return paginaConConteo(rows, count);
 }
 
-/** Recorre todas las páginas (tope defensivo 20k) para KPIs y exportación CSV. */
+/** Recorre todas las páginas para KPIs y exportación CSV. */
 export async function listarNotasCreditoGlobal(
   filtros: ListarNotasFiltros = {},
   organizationId?: string | null,
 ): Promise<NotaCreditoRow[]> {
-  const todas: NotaCreditoRow[] = [];
-  for (let i = 0; i < MAX_CHUNKS; i++) {
-    const from = i * CHUNK;
-    const { rows, count } = await listarNotasCreditoGlobalPagina(
-      filtros,
-      organizationId,
-      { from, to: from + CHUNK - 1 },
-    );
-    todas.push(...rows);
-    if (rows.length < CHUNK || todas.length >= count) break;
-  }
-  return todas;
+  return historicoCompleto((range) => listarNotasCreditoGlobalPagina(filtros, organizationId, range), CHUNK);
 }

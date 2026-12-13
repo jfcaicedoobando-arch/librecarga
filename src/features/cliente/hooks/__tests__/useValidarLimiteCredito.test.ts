@@ -13,6 +13,9 @@ vi.mock("@/features/cliente/services/crud", () => ({
 import { useValidarLimiteCredito } from "../useValidarLimiteCredito";
 import { fetchExposicionCreditoCliente } from "@/features/cliente/services/crud";
 
+vi.mock("@/features/catalogos/services/tipoCambioDof", () => ({ fetchTcDofPorFecha: vi.fn() }));
+import { fetchTcDofPorFecha } from "@/features/catalogos/services/tipoCambioDof";
+
 const mockFetch = fetchExposicionCreditoCliente as unknown as ReturnType<typeof vi.fn>;
 
 const baseExp = {
@@ -29,6 +32,19 @@ const baseExp = {
 describe("useValidarLimiteCredito", () => {
   beforeEach(() => mockFetch.mockReset());
 
+  it.each([[100, 0, 2900], [100, 50, 2950]])("FIN-03 proyecta el bloque USD %s y MXN %s", async (usd, mxn, proyectado) => {
+    mockFetch.mockResolvedValue({ ...baseExp, enUsoMxn: 900, limiteMxn: 1000 });
+    vi.mocked(fetchTcDofPorFecha).mockResolvedValue({ usdMxn: 20, eurMxn: null, fecha: "2026-12-10", exacto: true });
+    const { result } = renderHook(() => useValidarLimiteCredito());
+    await expect(result.current({ clienteId: "c1", montoAdicionalMxn: mxn, montoAdicionalUsd: usd }))
+      .resolves.toMatchObject({ rebasa: true, totalProyectadoMxn: proyectado });
+  });
+  it("FIN-03 requiere cotización vigente para evaluar USD en un cliente con límite", async () => {
+    mockFetch.mockResolvedValue(baseExp);
+    vi.mocked(fetchTcDofPorFecha).mockResolvedValue(null);
+    const { result } = renderHook(() => useValidarLimiteCredito());
+    await expect(result.current({ clienteId: "c1", montoAdicionalMxn: 50, montoAdicionalUsd: 100 })).rejects.toThrow("USD/MXN");
+  });
   it("marca rebasa=true cuando enUso + adicional > limite", async () => {
     mockFetch.mockResolvedValue(baseExp);
     const { result } = renderHook(() => useValidarLimiteCredito());

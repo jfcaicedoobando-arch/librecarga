@@ -36,7 +36,7 @@ export default function DialogDuplicarEmbarque({ embarque, open, onOpenChange }:
       isDirty={isDirty}
       icon={Copy}
       title={`Duplicar embarque ${embarque.expediente}`}
-      description="Se crearán nuevos embarques con los mismos datos (cliente, ruta, contenedores hijos, conceptos de venta/costo, documentos). Los conceptos asignados a un contenedor específico mantienen su asignación al contenedor copiado."
+      description="Cada copia recibe un expediente nuevo y conserva cliente, ruta y conceptos por contenedor. Captura el número del primer contenedor y los totales de la copia. Los demás contenedores quedan por numerar. Los documentos y el BL House pertenecen al expediente original."
       size="3xl"
       footer={
         <>

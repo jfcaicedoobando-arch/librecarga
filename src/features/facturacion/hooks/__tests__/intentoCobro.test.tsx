@@ -33,6 +33,14 @@ describe("RF-001 recuperación de cobros por organización y depósito", () => {
     expect(nuevo.resultado).not.toBe(propuesto);
   });
 
+  it.each(["Cancelada", "Sustituida"])("FIN-09 libera el pendiente tras el rechazo definitivo de factura %s", async (estado) => {
+    await expect(ejecutarIntentoCobro(abrir(), intento(incierto))).rejects.toThrow(/respuesta/);
+    const error = { code: "23514", message: "LC_PAGO_FACTURA_NO_VIVA: la factura está en estado " + estado };
+    const enviar = vi.fn(async () => { throw error; });
+    await expect(ejecutarIntentoCobro(abrir(), intento(enviar))).rejects.toEqual(error);
+    expect(enviar).toHaveBeenCalledWith(propuesto);
+    expect(abrir()?.pendiente).toBe(false);
+  });
   it("serializa dos pestañas y la captura obsoleta no registra otro depósito", async () => {
     const enviar = vi.fn(ok);
     const [uno, dos] = await Promise.allSettled([

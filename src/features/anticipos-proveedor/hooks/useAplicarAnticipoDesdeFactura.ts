@@ -98,7 +98,7 @@ export function useAplicarAnticipoDesdeFactura({
   const montoNum = parseMonto(monto, NaN);
   /** MNY P2.6: aviso visible en vez de borrar la captura del usuario. */
   const excedeTope =
-    tope.tope !== null && Number.isFinite(montoNum) && montoNum > tope.tope + 0.005;
+    tope.tope !== null && Number.isFinite(montoNum) && montoNum > tope.tope;
 
   const desajuste = useMemo(
     () =>

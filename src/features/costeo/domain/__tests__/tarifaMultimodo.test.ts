@@ -9,6 +9,11 @@ const aereo: TarifaMultimodoForm = {
 };
 
 describe("tarifa aérea/terrestre", () => {
+  it("COM-04 exige completar los rangos nuevos y admite un cero explícito", () => {
+    expect(faltantesTarifaMultimodo({ ...aereo, tramos: [{ desde_kg: 45, precio: null }] })).toContain("Precio por kg en cada rango");
+    expect(faltantesTarifaMultimodo({ ...aereo, tramos: [{ desde_kg: 45, precio: 0 }] })).toEqual([]);
+    expect(() => payloadTarifaMultimodo({ ...aereo, tramos: [{ desde_kg: 45, precio: null }] })).toThrow("Precio por kg");
+  });
   it.each(["PAX", "CAO"] as const)("guarda %s en las notas de la respuesta aérea", (tipo_aeronave) => {
     expect(payloadTarifaMultimodo({ ...aereo, tipo_aeronave }).notas).toBe(`Tipo de avión: ${tipo_aeronave}`);
   });

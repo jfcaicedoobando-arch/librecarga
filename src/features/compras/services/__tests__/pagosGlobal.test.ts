@@ -33,7 +33,7 @@ describe("listarPagosProveedorGlobal", () => {
   beforeEach(() => {
     mock.tableCalls.length = 0;
     mock.resetResults();
-    mock.setTableResult("pagos_proveedor", { data: SAMPLE, error: null });
+    mock.setTableResult("pagos_proveedor", { data: SAMPLE, count: SAMPLE.length, error: null });
   });
 
   it("mapea las filas anidadas al DTO plano", async () => {

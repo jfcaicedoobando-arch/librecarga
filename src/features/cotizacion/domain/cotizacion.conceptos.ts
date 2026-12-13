@@ -32,6 +32,16 @@ export interface ConceptoVentaPrellenado {
   notas?: string;
 }
 
+function cantidadVenta(c: FilaCostoLocal) {
+  // La venta de embarque admite al menos una unidad. Conservar los kg en el
+  // costo y en la descripción del servicio, sin facturar un kilo completo.
+  if (c.unidad_medida === "kg" && c.cantidad > 0 && c.cantidad < 1) {
+    return { descripcion: `${c.concepto} (${c.cantidad} kg)`, unidad_medida: "embarque",
+      cantidad: 1, precio_unitario: subtotalLinea(c.cantidad, c.precio_venta) };
+  }
+  return { descripcion: c.concepto, unidad_medida: c.unidad_medida, cantidad: c.cantidad, precio_unitario: c.precio_venta };
+}
+
 /**
  * A partir de las filas de costos internos del wizard, construye los conceptos de venta
  * pre-llenados, separados por moneda.
@@ -61,10 +71,7 @@ export function buildConceptosFromCostos(
       const subtotal = subtotalLinea(c.cantidad, c.precio_venta);
       return {
         origen_costo_id: c.origen_venta_id ?? undefined,
-        descripcion: c.concepto,
-        unidad_medida: c.unidad_medida,
-        cantidad: c.cantidad,
-        precio_unitario: c.precio_venta,
+        ...cantidadVenta(c),
         moneda: "USD" as const,
         aplica_iva: tieneIva,
         total: tieneIva ? calcularTotalConIVA(subtotal, tasaAplicar) : subtotal,
@@ -92,10 +99,7 @@ export function buildConceptosFromCostos(
       const subtotal = subtotalLinea(c.cantidad, c.precio_venta);
       return {
         origen_costo_id: c.origen_venta_id ?? undefined,
-        descripcion: c.concepto,
-        unidad_medida: c.unidad_medida,
-        cantidad: c.cantidad,
-        precio_unitario: c.precio_venta,
+        ...cantidadVenta(c),
         moneda: "MXN" as const,
         aplica_iva: tieneIva,
         total: tieneIva ? calcularTotalConIVA(subtotal, tasaAplicar) : subtotal,

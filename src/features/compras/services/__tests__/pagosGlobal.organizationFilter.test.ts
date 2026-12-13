@@ -19,7 +19,7 @@ describe("listarPagosProveedorGlobal · organization filter", () => {
   beforeEach(() => { mockRef.current = createSupabaseMock(); });
 
   it("pagos globales: aplica .eq(organization_id, ...) cuando se pasa organizationId", async () => {
-    mockRef.current!.setTableResult("pagos_proveedor", { data: [], error: null });
+    mockRef.current!.setTableResult("pagos_proveedor", { data: [], count: 0, error: null });
     await listarPagosProveedorGlobal({}, "org-1");
     const call = mockRef.current!.tableCalls.find((c) => c.table === "pagos_proveedor");
     expect(call).toBeDefined();
@@ -28,7 +28,7 @@ describe("listarPagosProveedorGlobal · organization filter", () => {
   });
 
   it("pagos globales: no agrega .eq(organization_id) cuando organizationId es null/undefined", async () => {
-    mockRef.current!.setTableResult("pagos_proveedor", { data: [], error: null });
+    mockRef.current!.setTableResult("pagos_proveedor", { data: [], count: 0, error: null });
     await listarPagosProveedorGlobal({});
     const call = mockRef.current!.tableCalls.find((c) => c.table === "pagos_proveedor");
     const eqCalls = call!.opArgs.filter((_, i) => call!.ops[i] === "eq");

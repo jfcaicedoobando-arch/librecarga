@@ -94,6 +94,10 @@ describe("pagoProveedorValidaciones", () => {
     expect(validarPagoProveedor(base({ factura: { ...factura, saldo: 0 } })).error).toMatch(/saldo/);
   });
 
+  it("FIN-04 permite pagar una deuda íntegra de un centavo", () => {
+    const f = { ...factura, saldo: 0.01, total: 0.01, subtotal: 0.01, iva: 0 };
+    expect(validarPagoProveedor(base({ factura: f, montoTexto: "0.01", monto: 0.01, montoEnMonedaFactura: 0.01 })).error).toBeNull();
+  });
   it("EC-12: residuo de redondeo (≤ $0.01) dirige al cierre explícito, no a un pago impagable", () => {
     const r = validarPagoProveedor(base({ factura: { ...factura, saldo: 0.01 } }));
     expect(r.error).toMatch(/residuo de redondeo/);

@@ -15,7 +15,7 @@ import { formatFechaEs } from "@/lib/formatters";
 interface Props {
   facturaId: string;
   fechaProgramada: string | null;
-  saldo: number;
+  yaSaldada: boolean;
   /** La bandeja de Tesorería enlaza directamente esta captura de fecha. */
   autoFocus?: boolean;
 }
@@ -30,12 +30,11 @@ function formatoBonito(iso: string | null): string | null {
   return formatFechaEs(iso, { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export function ProgramacionPagoRow({ facturaId, fechaProgramada, saldo, autoFocus = false }: Props) {
+export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, autoFocus = false }: Props) {
   const [valor, setValor] = useState<string>(formatoLocal(fechaProgramada));
   useEffect(() => setValor(formatoLocal(fechaProgramada)), [fechaProgramada]);
 
   const prog = useProgramarPagoProveedor();
-  const yaSaldada = saldo <= 0.01;
   const bonita = formatoBonito(fechaProgramada);
   const dirty = valor !== formatoLocal(fechaProgramada);
 

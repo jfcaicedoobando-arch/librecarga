@@ -69,7 +69,7 @@ BEGIN
    ORDER BY m.id FOR UPDATE;
   FOR v_fila IN
     SELECT value FROM jsonb_array_elements(COALESCE(p_filas, '[]'::jsonb))
-      WITH ORDINALITY AS filas(value, orden) ORDER BY orden
+      WITH ORDINALITY AS filas(value, orden) ORDER BY NULLIF(btrim(value->>'referencia'), '') IS NULL, orden
   LOOP
     v_hash := v_fila->>'hash_dedupe';
     IF jsonb_typeof(v_fila) <> 'object' OR NULLIF(v_hash, '') IS NULL
@@ -90,20 +90,27 @@ BEGIN
            bool_or(m.cargo IS DISTINCT FROM COALESCE((v_fila->>'cargo')::numeric, 0)
                 OR m.abono IS DISTINCT FROM COALESCE((v_fila->>'abono')::numeric, 0))
       INTO v_cuantos, v_cand, v_precision_distinta
-      FROM public.bbva_movimientos m
+      FROM (
+        SELECT m.*, dense_rank() OVER (ORDER BY
+          (NULLIF(btrim(m.referencia), '') IS NOT NULL AND btrim(m.referencia) = COALESCE(btrim(v_fila->>'referencia'), '')) DESC
+        ) AS prioridad
+        FROM public.bbva_movimientos m
      WHERE m.cuenta_bancaria_id = p_cuenta_bancaria_id
        AND m.organization_id = v_org AND m.deleted_at IS NULL
        AND NOT (m.id = ANY(v_usados))
        AND round(m.cargo, 2) = round(COALESCE((v_fila->>'cargo')::numeric, 0), 2)
        AND round(m.abono, 2) = round(COALESCE((v_fila->>'abono')::numeric, 0), 2)
        AND (
-         (m.pago_proveedor_id IS NULL AND m.hash_dedupe LIKE 'cobro-%'
-           AND m.pago_factura_id IS NOT NULL AND abs(m.fecha - (v_fila->>'fecha')::date) <= 3)
+         (m.hash_dedupe LIKE 'cobro-%' AND (m.pago_factura_id IS NOT NULL OR m.pago_factura_lote_id IS NOT NULL)
+           AND abs(m.fecha - (v_fila->>'fecha')::date) <= 3
+           AND (NULLIF(btrim(m.referencia), '') IS NULL OR NULLIF(btrim(v_fila->>'referencia'), '') IS NULL
+                OR btrim(m.referencia) = btrim(v_fila->>'referencia')))
          OR
-         (m.pago_proveedor_id IS NOT NULL AND m.estado_conciliacion = 'Conciliado'
+         ((m.pago_proveedor_id IS NOT NULL OR m.pago_proveedor_lote_id IS NOT NULL) AND m.estado_conciliacion = 'Conciliado'
            AND m.cargo > 0 AND m.abono = 0 AND m.fecha = (v_fila->>'fecha')::date
            AND m.referencia = v_fila->>'referencia' AND m.referencia ~ '[^[:space:]]')
-       );
+       )
+      ) m WHERE m.prioridad = 1;
     IF v_precision_distinta THEN
       RAISE EXCEPTION 'LC_IMPORTACION_PRECISION: el importe difiere del movimiento existente; resuelve la diferencia antes de importar'
         USING ERRCODE = '23514';
@@ -139,6 +146,9 @@ BEGIN
       IF v_mov.cuenta_bancaria_id IS DISTINCT FROM (v_huella->>'cuenta_bancaria_id')::uuid
          OR v_mov.hash_dedupe IS DISTINCT FROM v_huella->>'hash_dedupe'
          OR v_mov.pago_factura_id IS DISTINCT FROM (v_huella->>'pago_factura_id')::uuid
+         OR v_mov.pago_factura_lote_id IS DISTINCT FROM (v_huella->>'pago_factura_lote_id')::uuid
+         OR v_mov.pago_proveedor_lote_id IS DISTINCT FROM (v_huella->>'pago_proveedor_lote_id')::uuid
+         OR (v_huella ? 'referencia' AND v_mov.referencia IS DISTINCT FROM v_huella->>'referencia')
          OR v_mov.fecha IS DISTINCT FROM (v_huella->>'fecha')::date
          OR v_mov.cargo IS DISTINCT FROM (v_huella->>'cargo')::numeric
          OR v_mov.abono IS DISTINCT FROM (v_huella->>'abono')::numeric THEN
@@ -147,7 +157,7 @@ BEGIN
       END IF;
     END IF;
     v_usados := array_append(v_usados, v_cand);
-    IF v_mov.pago_proveedor_id IS NOT NULL THEN
+    IF v_mov.pago_proveedor_id IS NOT NULL OR v_mov.pago_proveedor_lote_id IS NOT NULL THEN
       IF NOT v_revisado OR v_mov.pago_proveedor_id IS DISTINCT FROM (v_huella->>'pago_proveedor_id')::uuid
          OR v_mov.estado_conciliacion::text IS DISTINCT FROM v_huella->>'estado_conciliacion'
          OR v_mov.referencia IS DISTINCT FROM v_huella->>'referencia' THEN
@@ -169,13 +179,14 @@ BEGIN
     v_cand := (v_plan->>'id')::uuid;
     UPDATE public.bbva_movimientos
        SET hash_dedupe = v_fila->>'hash_dedupe',
+           origen = 'estado_cuenta',
            fecha = (v_fila->>'fecha')::date,
            concepto = COALESCE(NULLIF(v_fila->>'concepto', ''), concepto),
            referencia = COALESCE(NULLIF(v_fila->>'referencia', ''), referencia),
            saldo = COALESCE((v_fila->>'saldo')::numeric, saldo)
      WHERE id = v_cand AND organization_id = v_org
        AND cuenta_bancaria_id = p_cuenta_bancaria_id AND deleted_at IS NULL
-       AND hash_dedupe LIKE 'cobro-%' AND pago_factura_id IS NOT NULL;
+       AND hash_dedupe LIKE 'cobro-%' AND (pago_factura_id IS NOT NULL OR pago_factura_lote_id IS NOT NULL);
     GET DIAGNOSTICS v_actualizados = ROW_COUNT;
     IF v_actualizados <> 1 THEN
       RAISE EXCEPTION 'LC_IMPORTACION_REVISION_CAMBIO: no se pudo conservar el espejo revisado; vuelve a revisar el archivo'

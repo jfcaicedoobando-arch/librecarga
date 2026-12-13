@@ -30,6 +30,13 @@ function row(partial: Partial<OportunidadRow> = {}): OportunidadRow {
   };
 }
 
+it.each([[7350, 7350], [0, 0], [null, 10000]])("COM-11 ganado usa el cierre real %s en todos los agregados", (real, esperado) => {
+  const r = computeForecast([row({ etapa_id: "ganada-1", monto_estimado: 10000, valor_real: real })], etapaTipos);
+  expect(r.totalesPorMoneda[0].totalGanado).toBe(esperado);
+  expect(r.porMes[0].ganado).toBe(esperado);
+  expect(r.porVendedor[0].ganado).toBe(esperado);
+});
+
 function totalesDe(r: ReturnType<typeof computeForecast>, moneda = "MXN") {
   return (
     r.totalesPorMoneda.find((t) => t.moneda === moneda) ?? {

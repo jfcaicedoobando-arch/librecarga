@@ -9,7 +9,7 @@ import type { CosteoTarifaRecargo, TopTarifaRow } from "@/features/costeo/types"
 import { firmaCapturaPricing } from "../guardarPaso1Pricing";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
-const m = vi.hoisted(() => ({ save: vi.fn(), rpc: vi.fn(), notify: vi.fn(), fetch: vi.fn(), recargos: vi.fn(), next: vi.fn(), stamp: vi.fn() }));
+const m = vi.hoisted(() => ({ save: vi.fn(), rpc: vi.fn(), notify: vi.fn(), fetch: vi.fn(), multimodo: vi.fn(), recargos: vi.fn(), next: vi.fn(), stamp: vi.fn() }));
 vi.mock("@/features/cotizacion/services", () => ({ savePaso1: m.save }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: m.rpc } }));
 vi.mock("@/lib/query/queryClient", () => ({ queryClient: {} }));
@@ -20,6 +20,7 @@ vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: m.notify, notifyWarning: m
 vi.mock("@/lib/ui/appFeedback.notices", () => ({ notifyWarning: m.notify }));
 vi.mock("@/features/catalogos/hooks", () => ({ useTiposContenedor: () => ({ data: [{ id: "20", name: "20DRY" }, { id: "40", name: "40DRY" }] }) }));
 vi.mock("@/features/cotizacion/hooks/useTarifaVinculada", () => ({ useTarifaVinculada: () => ({ data: tarifa }) }));
+vi.mock("@/features/cotizacion/services/tarifaMultimodoVinculada", () => ({ fetchTarifaMultimodoVinculada: m.multimodo }));
 vi.mock("@/features/cotizacion/services/tarifaVinculada", () => ({ fetchTarifaVinculada: m.fetch }));
 vi.mock("@/features/costeo/services/topTarifas", () => ({ fetchRecargosDeTarifa: m.recargos }));
 vi.mock("@/features/configuracion/hooks/useConfiguracion", () => ({ useConfigValue: () => 0.15 }));
@@ -125,6 +126,28 @@ describe("Pricing, invalidación y autosync montados juntos", () => {
     render(<Wizard />); apply("CIF");
     act(() => current.form.setValue("tipoContenedor", "40"));
     expect(current.form.getValues("tarifaId")).toBeNull(); expect(current.form.getValues("pricingSolicitudId")).toBeNull();
+  });
+  it("COM-03 el recálculo por peso permanece pendiente si una lectura falla", async () => {
+    const aire = { id: "air", modo: "Aéreo", moneda: "USD", proveedor: "Agente", unidad_flete: "kg", tramos: [], flete_base: 4 };
+    m.multimodo.mockResolvedValue(aire);
+    render(<Wizard values={{ ...initial, modo: "Aéreo", incoterm: "CPT", tarifaId: "air", pesoKg: 0.5 }} />);
+    await waitFor(() => expect(current.filas[0]?.cantidad).toBe(0.5));
+    expect(current.sync.desajuste).toBeNull();
+    act(() => current.form.setValue("pesoKg", 0.75));
+    expect(current.sync.desajuste).toBe("tarifa_cantidad");
+    m.multimodo.mockRejectedValueOnce(new Error("sin conexión"));
+    act(() => current.sync.recalcular());
+    await waitFor(() => expect(current.sync.errorCargaTarifa).toBe(true));
+    expect(current.sync.desajuste).toBe("tarifa_cantidad");
+    act(() => current.sync.recalcular());
+    await waitFor(() => expect(current.filas[0]?.cantidad).toBe(0.75));
+    expect(current.sync.desajuste).toBeNull();
+  });
+  it("COM-08 una tarifa sin cargos sustituye sus predecesoras y conserva los costos manuales", async () => {
+    render(<Wizard costos={[automatico, manual]} />);
+    apply("FOB");
+    elegir({ ...tarifa, id: "tarifa-sin-costo", flete_base: 0 });
+    await waitFor(() => expect(current.filas).toEqual([manual]));
   });
   it("cambio de cliente continúa limpiando identidad", () => {
     render(<Wizard />); apply("CIF");

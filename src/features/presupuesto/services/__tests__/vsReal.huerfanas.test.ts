@@ -18,6 +18,7 @@ vi.mock("../mensual", () => ({
   fetchPresupuestoMensualAnio: vi.fn().mockResolvedValue([]),
 }));
 
+import { fetchPresupuestoMensualAnio } from "../mensual";
 import { fetchPresupuestoVsReal } from "../vsReal";
 
 describe("fetchPresupuestoVsReal — categorías huérfanas (Fase 3)", () => {
@@ -39,6 +40,15 @@ describe("fetchPresupuestoVsReal — categorías huérfanas (Fase 3)", () => {
     expect(huerfanas).toBeDefined();
     expect(huerfanas!.real_mxn).toBe(1234);
     expect(res.total_real_mxn).toBe(1734);
+  });
+
+  it.each([80, 0])("COM-05 conserva presupuesto histórico de categoría inactiva con gasto %i", async (gasto) => {
+    vi.mocked(fetchPresupuestoMensualAnio).mockResolvedValueOnce([{ id: "p", categoria_id: "inactiva",
+      organization_id: "org-1", periodo: "2026-06", monto_mxn: 100 } as Awaited<ReturnType<typeof fetchPresupuestoMensualAnio>>[number]]);
+    mock.setTableResult("proveedor_facturas", { data: gasto ? [{ categoria_presupuesto_id: "inactiva", subtotal: gasto, moneda: "MXN" }] : [], error: null });
+    const res = await fetchPresupuestoVsReal("2026-06", "org-1");
+    expect(res).toMatchObject({ total_presupuesto_mxn: 100, total_real_mxn: gasto, variacion_neta_mxn: gasto - 100 });
+    expect(res.filas.find(f => f.categoria_id === "__huerfanas__")).toMatchObject({ presupuesto_capturado: true, cumplimiento_pct: gasto });
   });
 
   it("sin huérfanos NO agrega la fila sintética", async () => {

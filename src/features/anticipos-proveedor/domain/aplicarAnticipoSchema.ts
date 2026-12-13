@@ -46,7 +46,7 @@ export function buildSchema(
       });
       return;
     }
-    if (v.monto > limite + 0.01) {
+    if (v.monto > limite) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["monto"],

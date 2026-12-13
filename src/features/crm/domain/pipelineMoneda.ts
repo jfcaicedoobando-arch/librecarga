@@ -13,6 +13,7 @@ export interface TipoCambioPipeline {
   usdMxn: number;
   eurMxn: number;
   esFallback?: boolean;
+  eurEsFallback?: boolean;
 }
 
 export interface ImporteMoneda {
@@ -41,7 +42,7 @@ export function sumarPipelineMxn(
 ): SumaPipelineMxn {
   let mxn = 0;
   let sinConvertir = 0;
-  let hayExtranjera = false;
+  let tasaDeRespaldo = false;
 
   for (const item of items) {
     const monto = Number(item.monto ?? 0);
@@ -51,7 +52,8 @@ export function sumarPipelineMxn(
       mxn += monto;
       continue;
     }
-    hayExtranjera = true;
+    const respaldo = moneda === "EUR" ? (tc?.eurEsFallback ?? tc?.esFallback) : tc?.esFallback;
+    if (respaldo) tasaDeRespaldo = true;
     const rate = tcDe(moneda, tc);
     if (rate === null) {
       sinConvertir += 1;
@@ -60,6 +62,6 @@ export function sumarPipelineMxn(
     mxn += monto * rate;
   }
 
-  const estimado = hayExtranjera && (sinConvertir > 0 || tc?.esFallback === true);
+  const estimado = sinConvertir > 0 || tasaDeRespaldo;
   return { mxn: roundMoney(mxn), estimado, sinConvertir };
 }

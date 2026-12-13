@@ -2,6 +2,7 @@
  * Lógica pura del forecast/reportes del CRM, extraída de `useForecastReportes`
  * para poder testearla sin tocar Supabase.
  */
+import { importeGanado } from "./cliente360";
 import { applyDelta, classifyEtapa, makeBucket } from "./forecastBuckets";
 
 export type EtapaTipo = "abierta" | "ganada" | "perdida";
@@ -32,6 +33,7 @@ export interface ForecastResumen {
 
 export interface OportunidadRow {
   monto_estimado: number | string | null;
+  valor_real?: number | string | null;
   probabilidad: number | string | null;
   fecha_estimada_cierre: string | null;
   vendedor_email: string | null;
@@ -72,7 +74,8 @@ export function computeForecast(
     const ponderado = monto * prob;
     const tipo = r.etapa_id ? etapaTipos.get(r.etapa_id) : undefined;
     const { abierta, ganada } = classifyEtapa(tipo);
-    const delta = { abierta, ganada, monto, ponderado };
+    const montoGanado = importeGanado(r);
+    const delta = { abierta, ganada, monto: ganada ? montoGanado : monto, ponderado };
     const moneda = r.moneda || "MXN";
 
     const t = totales.get(moneda) ?? { moneda, totalPipeline: 0, totalPonderado: 0, totalGanado: 0 };
@@ -80,7 +83,7 @@ export function computeForecast(
       t.totalPipeline += monto;
       t.totalPonderado += ponderado;
     }
-    if (ganada) t.totalGanado += monto;
+    if (ganada) t.totalGanado += montoGanado;
     totales.set(moneda, t);
 
     const mk = `${mesKey(r.fecha_estimada_cierre)}|${moneda}`;

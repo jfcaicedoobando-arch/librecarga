@@ -6,6 +6,7 @@ import { PackageCheck, Anchor, Wallet, ChevronRight } from "lucide-react";
 import { useEmbarquesPendientesAdmin } from "@/features/dashboard/hooks/useEmbarquesPendientesAdmin";
 import { DrilldownRow } from "@/components/shared/dataTable/DrilldownRow";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 
 interface Props {
   enabled: boolean;
@@ -19,8 +20,19 @@ const BADGE_ESTADO_PENDIENTE: Record<string, string> = {
 };
 
 export function EmbarquesPendientesAdminCard({ enabled }: Props) {
-  const { data, isLoading } = useEmbarquesPendientesAdmin(enabled);
+  const { data, isLoading, isError, refetch } = useEmbarquesPendientesAdmin(enabled);
   if (!enabled) return null;
+
+  if (isError && !data) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Embarques pendientes administrativos</CardTitle></CardHeader>
+        <CardContent>
+          <ErrorStateInline message="No se pudieron consultar los embarques pendientes." onRetry={() => void refetch()} />
+        </CardContent>
+      </Card>
+    );
+  }
 
   const entregados = data?.entregadosCount ?? 0;
   const eir = data?.eirCount ?? 0;

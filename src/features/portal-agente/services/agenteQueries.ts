@@ -112,12 +112,16 @@ export interface AgenteEmbarqueRow {
   bl_master: string | null;
   puerto_origen: string | null;
   puerto_destino: string | null;
+  aeropuerto_origen: string | null;
+  aeropuerto_destino: string | null;
+  ciudad_origen: string | null;
+  ciudad_destino: string | null;
   etd: string | null;
   eta: string | null;
 }
 
 const AGENTE_EMBARQUES_SELECT =
-  "id, expediente, modo, tipo, estado, fecha_llegada_real, bl_master, puerto_origen, puerto_destino, etd, eta";
+  "id, expediente, modo, tipo, estado, fecha_llegada_real, bl_master, puerto_origen, puerto_destino, aeropuerto_origen, aeropuerto_destino, ciudad_origen, ciudad_destino, etd, eta";
 
 /**
  * Tamaño de lote de lectura. NO es un cap: se piden lotes consecutivos hasta

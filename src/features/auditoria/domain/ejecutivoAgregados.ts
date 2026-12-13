@@ -80,7 +80,7 @@ export function agregarPendientes(pendientes: HallazgoAuditoria[]): AgregadoBase
     out.porSeveridad[h.severidad]++;
     out.porRegla[h.regla]++;
     if (REGLAS_FINANCIERAS.includes(h.regla) && typeof h.monto_mxn === "number") {
-      const monto = Math.max(0, h.monto_mxn);
+      const monto = h.regla === "margen_negativo" ? Math.abs(h.monto_mxn) : Math.max(0, h.monto_mxn);
       out.riesgoFinancieroMxn += monto;
       out.riesgoPorRegla[h.regla] = (out.riesgoPorRegla[h.regla] ?? 0) + monto;
     }

@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.117] - 2026-12-12
+
+- **Tesorería y facturación.** La conciliación reconoce lotes y referencias exactas. Cancelar un REP conserva el depósito respaldado por el extracto. Las proformas incluyen USD al evaluar el límite de crédito.
+- **Comercial y operaciones.** Los decimales de las tarifas se conservan, el portal ordena por ETA antes de paginar y duplicar un embarque genera un expediente propio. Compras busca y totaliza todas las operaciones coincidentes.
+- **Auditoría.** El riesgo incluye las pérdidas, las proformas vencidas en USD aparecen en el reporte y asignar un hallazgo lo mantiene pendiente hasta su cierre.
+
 - **Cobranza, Tesorería y anticipos.** La recuperación conserva el intento pendiente al volver a iniciar sesión, permite corregir rechazos confirmados y concilia las bajas de lotes con el banco. Los anticipos respetan el estado, la cuenta activa y el rol de la empresa. La importación bancaria avisa si hay columnas ambiguas o si el importe de un movimiento existente difiere del extracto.
 - **Facturación y finanzas.** Los documentos fiscales históricos conservan el ambiente de origen en REP y notas de crédito. El EERR registra cada nota en la categoría de la factura y muestra los resultados operativos en móvil. Presupuesto y bitácora consultan todas las filas pertinentes.
 - **Comercial, operaciones y portales.** Las liquidaciones cotejan sus partidas antes del pago. Las cotizaciones con tarifa futura pueden completar el handover antes de operar. Se conservan los tramos al duplicar tarifas y se usan saldos efectivos en el listado del portal. Los selectores y conteos recuperan resultados de todas las páginas.

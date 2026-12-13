@@ -149,10 +149,15 @@ export function reemplazarCostosAutoFleteLcl(
 export function desajusteCantidadTarifa(
   filas: FilaCostoLocal[],
   cantidadEsperada: number,
+  cambioCapturaPeso = false,
 ): boolean {
   const qty = Number.isFinite(cantidadEsperada) && cantidadEsperada >= 1 ? cantidadEsperada : 1;
-  // Recargos "por embarque" van siempre con cantidad 1 (unidad "embarque").
-  return filas.some((f) => esCostoAutoTarifa(f) && f.unidad_medida !== "embarque" && Number(f.cantidad) !== qty);
+  return filas.some((fila) => {
+    if (!esCostoAutoTarifa(fila) || fila.unidad_medida === "embarque") return false;
+    // El peso tasable puede incluir peso volumétrico o un escalón superior.
+    if (fila.unidad_medida === "kg") return cambioCapturaPeso;
+    return Number(fila.cantidad) !== qty;
+  });
 }
 
 /**

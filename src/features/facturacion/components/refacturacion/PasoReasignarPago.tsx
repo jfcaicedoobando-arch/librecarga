@@ -15,6 +15,7 @@ import type { FacturaRefacturacionEstado } from "@/features/facturacion/services
 
 interface Props {
   pagos: PagoRefacturacion[];
+  monedaOriginal: string | null | undefined;
   pagoSeleccionadoId: string | null;
   onSeleccionarPago: (id: string) => void;
   facturaNueva: FacturaRefacturacionEstado | null;
@@ -87,7 +88,9 @@ export function PasoReasignarPago(props: Props) {
                     <Badge variant="outline">{formatFechaEs(p.fecha_pago)}</Badge>
                   </div>
                   <p className="text-body-sm text-muted-foreground">
-                    Aplicado a la factura: {formatCurrency(Number(p.monto_aplicado_factura ?? 0), p.moneda)}
+                    Aplicado a la factura: {props.monedaOriginal
+                      ? formatCurrency(Number(p.monto_aplicado_factura ?? 0), props.monedaOriginal)
+                      : "Moneda de factura no disponible"}
                     {p.uuid_rep ? " · REP cancelado" : ""}
                   </p>
                 </button>

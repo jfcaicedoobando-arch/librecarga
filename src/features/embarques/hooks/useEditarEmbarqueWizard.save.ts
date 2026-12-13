@@ -52,22 +52,23 @@ interface Deps {
   signal: AbortSignal;
 }
 
-/** Margen en USD (misma conversión que el paso de costos) o mensaje si falta T/C. */
-function resumenMargenBajo(deps: Deps): string | null {
+/** La aprobación comercial exige que pueda calcularse el porcentaje. */
+async function validarMargenMinimo(deps: Deps): Promise<boolean> {
   const t = totalesMargenUSD(
     deps.conceptosVenta, deps.conceptosCosto,
     deps.methods.getValues("tipoCambioUSD"), deps.methods.getValues("tipoCambioEUR"),
   );
-  if (!t) return "No se puede calcular el margen estimado: hay montos en otra moneda y falta el tipo de cambio.";
+  if (!t) {
+    notifyError(undefined, {
+      title: "Falta el tipo de cambio",
+      description: "Captura el tipo de cambio para calcular el margen estimado antes de guardar.",
+      method: "HANDLE_SAVE",
+    });
+    return false;
+  }
   const ev = evaluarMargenMinimo(t.ventaUSD, t.costoUSD, deps.margenMinimoPct);
-  if (!ev.debajoDelMinimo) return null;
-  return `El margen estimado (${ev.margenPct.toFixed(2)}%) queda por debajo del mínimo (${ev.minimoPct}%).`;
-}
-
-/** Sólo valida si el margen queda POR DEBAJO del mínimo; por encima no pide nada. */
-async function validarMargenMinimo(deps: Deps): Promise<boolean> {
-  const resumen = resumenMargenBajo(deps);
-  if (!resumen) return true;
+  if (!ev.debajoDelMinimo) return true;
+  const resumen = `El margen estimado (${ev.margenPct.toFixed(2)}%) queda por debajo del mínimo (${ev.minimoPct}%).`;
   if (!deps.puedeAutorizarMargen) {
     notifyError(undefined, {
       title: "Requiere autorización comercial",

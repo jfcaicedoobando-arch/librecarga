@@ -8,6 +8,7 @@ import type { ProformaDetalleFull } from "../../services";
 
 const aprobarAjuste = vi.fn();
 const convertir = vi.fn();
+const validarCredito = vi.fn();
 vi.mock("../../hooks/useConsolidacionProforma", () => ({
   useAprobarAjusteConsolidacion: () => ({ puedeAprobar: true, aprobar: aprobarAjuste, isPending: false }),
 }));
@@ -16,10 +17,10 @@ vi.mock("@/hooks/shared", () => ({ usePermissions: () => ({ canEmitirFactura: tr
 vi.mock("@/features/proformas/hooks/useConvertirProformaDirecto", () => ({ useConvertirProformaDirecto: () => ({ convertir }) }));
 vi.mock("@/features/proformas/hooks/useAprobarProformaInterna", () => ({ useAprobarProformaInterna: () => ({ aprobar: vi.fn() }) }));
 vi.mock("@/features/cliente/hooks/useClienteAutorizacion", () => ({ useClienteAutorizacion: () => ({ autorizacion: { requiereAutorizacionProforma: false } }) }));
-vi.mock("@/features/cliente/hooks/useValidarLimiteCredito", () => ({ useValidarLimiteCredito: () => vi.fn(), registrarExcesoCredito: vi.fn() }));
+vi.mock("@/features/cliente/hooks/useValidarLimiteCredito", () => ({ useValidarLimiteCredito: () => validarCredito, registrarExcesoCredito: vi.fn() }));
 vi.mock("@/features/proformas/components/EnviarProformaDialog", () => ({ EnviarProformaDialog: () => null }));
 vi.mock("@/features/proformas/components/RespuestaClienteManualDialog", () => ({ RespuestaClienteManualDialog: () => null }));
-vi.mock("@/features/proformas/components/AlertaLimiteCreditoDialog", () => ({ AlertaLimiteCreditoDialog: () => null }));
+vi.mock("@/features/proformas/components/AlertaLimiteCreditoDialog", () => ({ AlertaLimiteCreditoDialog: ({ resultado, montoNuevaFactura }: { resultado: unknown; montoNuevaFactura: number }) => resultado ? <span>Proyectado {montoNuevaFactura}</span> : null }));
 vi.mock("@/features/proformas/components/RefacturarProformaAccion", () => ({ RefacturarProformaAccion: () => null }));
 vi.mock("@/components/shared/BadgeClienteDeCasa", () => ({ BadgeClienteDeCasa: () => null }));
 vi.mock("@/components/shared/DetalleActionBar", () => ({ DetalleActionBar: ({ primary, secondary }: { primary: { label: string; onClick: () => void } | null; secondary: { id: string; label: string }[] }) => <>{primary && <button onClick={primary.onClick}>{primary.label}</button>}{secondary.map(i => <button key={i.id}>{i.label}</button>)}</> }));
@@ -33,6 +34,32 @@ describe("detalle histórico cancelado", () => {
     expect(screen.queryByRole("button", { name: "Aprobar internamente" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Crear borrador de factura" })).toBeNull();
     expect(screen.queryByText(/Aprueba internamente para continuar/)).toBeNull();
+  });
+});
+
+describe("FIN-03: conversión con exposición en USD", () => {
+  const proforma: ProformaDetalleFull = { ...makeProforma({ cliente_id: "cliente-credito", estado_proforma: "pendiente",
+    estado_cliente: "aceptada", total_mxn: 50, total_usd: 100 }),
+    facturas: null, facturas_asociadas: [], cliente_full: null, embarque_full: null, envios: [],
+  };
+
+  it("envía ambos bloques y presenta el adicional convertido antes de crear borradores", async () => {
+    convertir.mockClear();
+    validarCredito.mockResolvedValueOnce({ rebasa: true, exposicion: { enUsoMxn: 900 }, totalProyectadoMxn: 2950 });
+    render(<AccionesProforma proforma={proforma} downloadingId={null} onDescargar={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Crear borrador de factura" }));
+    expect(await screen.findByText("Proyectado 2050")).toBeInTheDocument();
+    expect(validarCredito).toHaveBeenCalledWith(expect.objectContaining({ montoAdicionalMxn: 50, montoAdicionalUsd: 100 }));
+    expect(convertir).not.toHaveBeenCalled();
+  });
+  it("detiene la conversión si falta la paridad para evaluar el límite", async () => {
+    convertir.mockClear();
+    validarCredito.mockRejectedValueOnce(new Error("Falta el tipo de cambio USD/MXN"));
+    render(<AccionesProforma proforma={proforma} downloadingId={null} onDescargar={vi.fn()} />);
+    const boton = screen.getByRole("button", { name: "Crear borrador de factura" });
+    fireEvent.click(boton);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Crear borrador de factura" })).toBeEnabled());
+    expect(convertir).not.toHaveBeenCalled();
   });
 });
 

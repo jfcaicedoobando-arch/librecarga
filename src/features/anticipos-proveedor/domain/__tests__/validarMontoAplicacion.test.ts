@@ -47,6 +47,10 @@ describe("aplicarAnticipoSchema · tope entre monedas", () => {
     fechaAplicacion: "2026-09-16",
   };
 
+  it.each([[5, 5, true], [5, 5.01, false], [0, 0.01, false]])("FIN-06 tope %s, monto %s en USD", (tope, monto, ok) => {
+    expect(buildSchema(200, "USD", Number(tope)).safeParse({ ...datos, monto }).success).toBe(ok);
+    expect(validarMontoAplicacion({ ...base, monedaFactura: "MXN", montoNum: Number(monto), tope: Number(tope) }).ok).toBe(ok);
+  });
   it("no acepta 100 USD contra 100 EUR sin convertir (tope 86.68)", () => {
     const res = buildSchema(1000, "USD", 86.68).safeParse({ ...datos, monto: 100 });
     expect(res.success).toBe(false);

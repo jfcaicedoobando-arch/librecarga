@@ -54,6 +54,14 @@ describe("rpcSync auditor", () => {
     expect(findings).toHaveLength(0);
   });
 
+  it("separa la revisión fiscal de la tabla sincronizada", () => {
+    const registrarRevisionFiscal = "INSERT INTO public.revisiones_fiscales(motivo) VALUES ('prueba') RETURNING id INTO v_revision;";
+    const combina = (sql: string) => sql.replace("-- loop", registrarRevisionFiscal)
+      .replace("  INSERT INTO t", "  " + registrarRevisionFiscal + "\n  INSERT INTO t");
+    expect(auditSql("mig.sql", combina(FIXED))).toHaveLength(0);
+    expect(auditSql("mig.sql", combina(VULNERABLE))[0]?.severity).toBe("CRITICAL");
+  });
+
   it("ignora funciones sin ninguna señal", () => {
     expect(auditSql("mig.sql", BENIGN)).toHaveLength(0);
   });

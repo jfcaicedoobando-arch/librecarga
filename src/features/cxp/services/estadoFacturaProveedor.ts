@@ -9,6 +9,10 @@ export function saldoProveedorLiquidado(saldo: number, cobertura: number): boole
   return saldo <= 0 || (saldo <= SALDO_TOLERANCIA_MXN && cobertura > 0);
 }
 
+export function facturaProveedorConSaldo(f: { saldo: number; pagado: number; notas_credito: number }) {
+  return f.saldo > 0 && !saldoProveedorLiquidado(f.saldo, f.pagado + f.notas_credito);
+}
+
 /** Recalcular explícitamente permite reabrir tras reversar la última aplicación. */
 export function decidirEstadoFactura(
   estadoActual: EstadoFacturaProveedor,

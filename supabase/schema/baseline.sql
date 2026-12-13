@@ -10567,7 +10567,7 @@ BEGIN
    ORDER BY m.id FOR UPDATE;
   FOR v_fila IN
     SELECT value FROM jsonb_array_elements(COALESCE(p_filas, '[]'::jsonb))
-      WITH ORDINALITY AS filas(value, orden) ORDER BY orden
+      WITH ORDINALITY AS filas(value, orden) ORDER BY NULLIF(btrim(value->>'referencia'), '') IS NULL, orden
   LOOP
     v_hash := v_fila->>'hash_dedupe';
     IF jsonb_typeof(v_fila) <> 'object' OR NULLIF(v_hash, '') IS NULL
@@ -10588,20 +10588,27 @@ BEGIN
            bool_or(m.cargo IS DISTINCT FROM COALESCE((v_fila->>'cargo')::numeric, 0)
                 OR m.abono IS DISTINCT FROM COALESCE((v_fila->>'abono')::numeric, 0))
       INTO v_cuantos, v_cand, v_precision_distinta
-      FROM public.bbva_movimientos m
+      FROM (
+        SELECT m.*, dense_rank() OVER (ORDER BY
+          (NULLIF(btrim(m.referencia), '') IS NOT NULL AND btrim(m.referencia) = COALESCE(btrim(v_fila->>'referencia'), '')) DESC
+        ) AS prioridad
+        FROM public.bbva_movimientos m
      WHERE m.cuenta_bancaria_id = p_cuenta_bancaria_id
        AND m.organization_id = v_org AND m.deleted_at IS NULL
        AND NOT (m.id = ANY(v_usados))
        AND round(m.cargo, 2) = round(COALESCE((v_fila->>'cargo')::numeric, 0), 2)
        AND round(m.abono, 2) = round(COALESCE((v_fila->>'abono')::numeric, 0), 2)
        AND (
-         (m.pago_proveedor_id IS NULL AND m.hash_dedupe LIKE 'cobro-%'
-           AND m.pago_factura_id IS NOT NULL AND abs(m.fecha - (v_fila->>'fecha')::date) <= 3)
+         (m.hash_dedupe LIKE 'cobro-%' AND (m.pago_factura_id IS NOT NULL OR m.pago_factura_lote_id IS NOT NULL)
+           AND abs(m.fecha - (v_fila->>'fecha')::date) <= 3
+           AND (NULLIF(btrim(m.referencia), '') IS NULL OR NULLIF(btrim(v_fila->>'referencia'), '') IS NULL
+                OR btrim(m.referencia) = btrim(v_fila->>'referencia')))
          OR
-         (m.pago_proveedor_id IS NOT NULL AND m.estado_conciliacion = 'Conciliado'
+         ((m.pago_proveedor_id IS NOT NULL OR m.pago_proveedor_lote_id IS NOT NULL) AND m.estado_conciliacion = 'Conciliado'
            AND m.cargo > 0 AND m.abono = 0 AND m.fecha = (v_fila->>'fecha')::date
            AND m.referencia = v_fila->>'referencia' AND m.referencia ~ '[^[:space:]]')
-       );
+       )
+      ) m WHERE m.prioridad = 1;
     IF v_precision_distinta THEN
       RAISE EXCEPTION 'LC_IMPORTACION_PRECISION: el importe difiere del movimiento existente; resuelve la diferencia antes de importar'
         USING ERRCODE = '23514';
@@ -10637,6 +10644,9 @@ BEGIN
       IF v_mov.cuenta_bancaria_id IS DISTINCT FROM (v_huella->>'cuenta_bancaria_id')::uuid
          OR v_mov.hash_dedupe IS DISTINCT FROM v_huella->>'hash_dedupe'
          OR v_mov.pago_factura_id IS DISTINCT FROM (v_huella->>'pago_factura_id')::uuid
+         OR v_mov.pago_factura_lote_id IS DISTINCT FROM (v_huella->>'pago_factura_lote_id')::uuid
+         OR v_mov.pago_proveedor_lote_id IS DISTINCT FROM (v_huella->>'pago_proveedor_lote_id')::uuid
+         OR (v_huella ? 'referencia' AND v_mov.referencia IS DISTINCT FROM v_huella->>'referencia')
          OR v_mov.fecha IS DISTINCT FROM (v_huella->>'fecha')::date
          OR v_mov.cargo IS DISTINCT FROM (v_huella->>'cargo')::numeric
          OR v_mov.abono IS DISTINCT FROM (v_huella->>'abono')::numeric THEN
@@ -10645,7 +10655,7 @@ BEGIN
       END IF;
     END IF;
     v_usados := array_append(v_usados, v_cand);
-    IF v_mov.pago_proveedor_id IS NOT NULL THEN
+    IF v_mov.pago_proveedor_id IS NOT NULL OR v_mov.pago_proveedor_lote_id IS NOT NULL THEN
       IF NOT v_revisado OR v_mov.pago_proveedor_id IS DISTINCT FROM (v_huella->>'pago_proveedor_id')::uuid
          OR v_mov.estado_conciliacion::text IS DISTINCT FROM v_huella->>'estado_conciliacion'
          OR v_mov.referencia IS DISTINCT FROM v_huella->>'referencia' THEN
@@ -10667,13 +10677,14 @@ BEGIN
     v_cand := (v_plan->>'id')::uuid;
     UPDATE public.bbva_movimientos
        SET hash_dedupe = v_fila->>'hash_dedupe',
+           origen = 'estado_cuenta',
            fecha = (v_fila->>'fecha')::date,
            concepto = COALESCE(NULLIF(v_fila->>'concepto', ''), concepto),
            referencia = COALESCE(NULLIF(v_fila->>'referencia', ''), referencia),
            saldo = COALESCE((v_fila->>'saldo')::numeric, saldo)
      WHERE id = v_cand AND organization_id = v_org
        AND cuenta_bancaria_id = p_cuenta_bancaria_id AND deleted_at IS NULL
-       AND hash_dedupe LIKE 'cobro-%' AND pago_factura_id IS NOT NULL;
+       AND hash_dedupe LIKE 'cobro-%' AND (pago_factura_id IS NOT NULL OR pago_factura_lote_id IS NOT NULL);
     GET DIAGNOSTICS v_actualizados = ROW_COUNT;
     IF v_actualizados <> 1 THEN
       RAISE EXCEPTION 'LC_IMPORTACION_REVISION_CAMBIO: no se pudo conservar el espejo revisado; vuelve a revisar el archivo'
@@ -11488,6 +11499,10 @@ DECLARE
   v_revision_id uuid;
   v_lineas_guardadas jsonb;
   v_lineas_confirmadas jsonb;
+  v_importes_antes jsonb;
+  v_importes_despues jsonb;
+  v_tc_usd numeric;
+  v_tc_eur numeric;
 BEGIN
   SELECT * INTO v_embarque_actual
     FROM embarques
@@ -11520,6 +11535,17 @@ BEGIN
     NULLIF(p_embarque->>'cotizacion_id','')::uuid,
     p_conceptos_costo
   );
+  IF v_embarque_actual.estado NOT IN ('Borrador', 'Cotización') THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_array(lado, moneda, monto) ORDER BY lado, moneda, monto), '[]'::jsonb)
+      INTO v_importes_antes
+      FROM (
+        SELECT 'venta' AS lado, moneda, total AS monto FROM public.conceptos_venta
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+        UNION ALL
+        SELECT 'costo', moneda, monto FROM public.conceptos_costo
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+      ) importes;
+  END IF;
   v_plan_fiscal := public._isr_plan_revision_embarque(p_embarque_id, v_cliente_nuevo, p_conceptos_venta);
   IF v_plan_fiscal IS NOT NULL OR v_confirmacion_fiscal IS NOT NULL THEN
     IF v_org_id IS DISTINCT FROM public.org_scope() OR NOT public.has_any_role_in_org_exact(auth.uid(),
@@ -11735,6 +11761,29 @@ BEGIN
         WHERE pfc.concepto_costo_id = conceptos_costo.id
      )
      AND NOT (id = ANY(v_incoming_costo_ids));
+  IF v_importes_antes IS NOT NULL THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_array(lado, moneda, monto) ORDER BY lado, moneda, monto), '[]'::jsonb)
+      INTO v_importes_despues
+      FROM (
+        SELECT 'venta' AS lado, moneda, total AS monto FROM public.conceptos_venta
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+        UNION ALL
+        SELECT 'costo', moneda, monto FROM public.conceptos_costo
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+      ) importes;
+    SELECT tipo_cambio_usd, tipo_cambio_eur INTO v_tc_usd, v_tc_eur FROM public.embarques WHERE id = p_embarque_id;
+    IF (v_importes_antes IS DISTINCT FROM v_importes_despues
+        OR v_tc_usd IS DISTINCT FROM v_embarque_actual.tipo_cambio_usd
+        OR v_tc_eur IS DISTINCT FROM v_embarque_actual.tipo_cambio_eur)
+       AND EXISTS (
+         SELECT 1 FROM jsonb_array_elements(v_importes_despues) fila
+         WHERE (fila->>1 <> 'USD' AND NOT (COALESCE(v_tc_usd, 0) > 0 AND v_tc_usd < 'Infinity'::numeric))
+            OR (fila->>1 = 'EUR' AND NOT (COALESCE(v_tc_eur, 0) > 0 AND v_tc_eur < 'Infinity'::numeric))
+       ) THEN
+      RAISE EXCEPTION 'LC_MARGEN_TC_REQUERIDO: captura los tipos de cambio para calcular el margen.'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
   v_resp := jsonb_build_object('ok', true, 'embarque_id', p_embarque_id);
   PERFORM public.idempotency_store(p_request_id, v_resp);
   RETURN v_resp;
@@ -14014,7 +14063,10 @@ BEGIN
         WHERE r.organization_id = p_organization_id
           AND r.embarque_id = (h.j->>'embarque_id')::uuid
           AND r.regla = (h.j->>'regla')
-          AND r.detalle = (h.j->>'detalle')
+          AND r.estado_revision = 'revisado'
+          AND r.detalle_hash = public._auditoria_hallazgo_hash(
+            concat(h.j->>'embarque_id', '|', h.j->>'regla', '|', h.j->>'detalle')
+          )
      )
   )
   SELECT
@@ -14377,17 +14429,25 @@ BEGIN
     WHERE m.n_costos > 0 AND m.n_ventas = 0
   ),
   proforma_pend AS (
-    SELECT p.embarque_id, p.id AS proforma_id, p.numero, p.created_at
+    SELECT p.embarque_id, p.id AS proforma_id, p.numero, p.created_at,
+           CASE WHEN p.total_usd = 0 THEN p.total_mxn
+                ELSE p.total_mxn + public.a_mxn(p.total_usd, 'USD', e.tipo_cambio_usd, e.tipo_cambio_eur)
+            END AS monto_mxn
     FROM proformas p
-    WHERE p.embarque_id IN (SELECT id FROM emb)
+    JOIN emb e ON e.id = p.embarque_id
+    WHERE p.organization_id = p_organization_id
       AND p.deleted_at IS NULL
       AND p.estado_proforma = 'pendiente'
       AND COALESCE(p.estado_aprobacion, 'aprobada') <> 'borrador'
-      AND COALESCE(p.total_mxn, 0) > 0
-      AND EXISTS (
+      AND (p.total_mxn > 0 OR p.total_usd > 0)
+      AND p.consolidada_en IS NULL
+      AND (EXISTS (
         SELECT 1 FROM conceptos_venta cv
         WHERE cv.proforma_id = p.id AND cv.deleted_at IS NULL
-      )
+      ) OR EXISTS (
+        SELECT 1 FROM proforma_conceptos_consolidados pc
+        WHERE pc.proforma_id = p.id AND pc.organization_id = p_organization_id
+      ))
       AND p.created_at < (now() - (v_dias_prof_venc || ' days')::interval)
   ),
   hall_proforma_vencida AS (
@@ -14395,7 +14455,9 @@ BEGIN
       'embarque_id', e.id, 'expediente', e.expediente,
       'cliente_nombre', e.cliente_nombre, 'modo', e.modo::text, 'estado', e.estado::text, 'eta', e.eta,
       'regla', 'proforma_vencida', 'severidad', 'alto',
-      'detalle', 'Proforma ' || pp.numero || ' lleva más de ' || v_dias_prof_venc || ' días sin facturar',
+      'detalle', 'Proforma ' || pp.numero || ' lleva más de ' || v_dias_prof_venc || ' días sin facturar'
+        || CASE WHEN pp.monto_mxn IS NULL THEN '. Falta tipo de cambio para valuar el saldo.' ELSE '' END,
+      'monto_mxn', pp.monto_mxn,
       'documentos_faltantes', '[]'::jsonb
     ) AS h
     FROM emb e
@@ -14610,7 +14672,7 @@ BEGIN
     FROM emb e
     JOIN embarque_contenedores ec ON ec.embarque_id = e.id AND ec.deleted_at IS NULL
     WHERE e.modo = 'Marítimo'
-      AND COALESCE(e.tipo_carga::text, '') ILIKE 'FCL%'
+      AND COALESCE(e.tipo_servicio::text, e.tipo_carga::text, '') ILIKE 'FCL%'
       AND e.estado::text IN ('En Tránsito','En Aduana','Llegada','Arribo','Entregado')
       AND (ec.peso_kg IS NULL OR ec.peso_kg <= 0 OR ec.volumen_m3 IS NULL OR ec.volumen_m3 <= 0)
     GROUP BY e.id, e.expediente, e.cliente_nombre, e.modo, e.estado, e.eta
@@ -14670,6 +14732,7 @@ BEGIN
     UNION ALL SELECT h FROM hall_tipo_cambio_faltante
     UNION ALL SELECT h FROM hall_venta_descuadrada
     UNION ALL SELECT h FROM hall_contenedores_descuadrados
+    UNION ALL SELECT h FROM jsonb_array_elements(public._audit_costos_repetidos(p_organization_id)) AS costos(h)
   )
   SELECT public._audit_embarques_agregar(
     (SELECT COALESCE(jsonb_agg(h), '[]'::jsonb) FROM todos),
@@ -14702,6 +14765,7 @@ CREATE FUNCTION public.auditoria_pendientes_count() RETURNS bigint
     FROM public.auditoria_revisiones r
     WHERE r.organization_id = (SELECT public.current_user_org_id())
       AND r.embarque_id = (h->>'embarque_id')::uuid
+      AND r.estado_revision = 'revisado'
       AND r.regla = h->>'regla'
       AND r.detalle_hash = public._auditoria_hallazgo_hash(
         concat(h->>'embarque_id', '|', h->>'regla', '|', h->>'detalle')
@@ -25231,11 +25295,17 @@ $$;
 CREATE FUNCTION public.duplicar_embarque_completo(p_embarque_origen_id uuid, p_copias jsonb, p_request_id uuid DEFAULT NULL::uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
+    AS $_$
 DECLARE
   origen embarques%ROWTYPE;
   copia jsonb;
   nuevo_id uuid;
+  nuevo_expediente text;
+  hijo record;
+  hijo_id uuid;
+  peso_principal numeric;
+  volumen_principal numeric;
+  piezas_principal integer;
   creados jsonb := '[]'::jsonb;
   v_resp jsonb;
   v_mapping jsonb;
@@ -25249,8 +25319,15 @@ BEGIN
     ARRAY['admin','operador','contador']::public.app_role[], origen.organization_id) THEN
     RAISE EXCEPTION 'Permisos insuficientes' USING ERRCODE = '42501';
   END IF;
+  IF jsonb_typeof(p_copias) IS DISTINCT FROM 'array' OR jsonb_array_length(p_copias) NOT BETWEEN 1 AND 5 THEN
+    RAISE EXCEPTION 'Captura entre 1 y 5 copias.' USING ERRCODE = '23514';
+  END IF;
   FOR copia IN SELECT * FROM jsonb_array_elements(p_copias)
   LOOP
+    IF COALESCE(copia->>'num_contenedor', '') !~ '^[A-Z]{4}[0-9]{7}$' THEN
+      RAISE EXCEPTION 'Captura un número de contenedor de cuatro letras y siete dígitos.' USING ERRCODE = '23514';
+    END IF;
+    nuevo_expediente := public.generar_expediente(origen.tipo::text);
     INSERT INTO embarques (
       expediente, estado, cliente_id, cliente_nombre, modo, tipo, incoterm,
       bl_master, bl_house, naviera, puerto_origen, puerto_destino,
@@ -25261,9 +25338,9 @@ BEGIN
       tipo_cambio_usd, tipo_cambio_eur,
       contenedor, tipo_contenedor, peso_kg, volumen_m3, piezas, organization_id
     ) VALUES (
-      origen.expediente, 'Confirmado', origen.cliente_id, origen.cliente_nombre,
+      nuevo_expediente, 'Confirmado', origen.cliente_id, origen.cliente_nombre,
       origen.modo, origen.tipo, origen.incoterm,
-      origen.bl_master, origen.bl_house, origen.naviera,
+      origen.bl_master, NULL, origen.naviera,
       origen.puerto_origen, origen.puerto_destino,
       origen.aeropuerto_origen, origen.aeropuerto_destino,
       origen.ciudad_origen, origen.ciudad_destino,
@@ -25277,31 +25354,47 @@ BEGIN
       (copia->>'peso_kg')::numeric, (copia->>'volumen_m3')::numeric, (copia->>'piezas')::int,
       origen.organization_id
     ) RETURNING id INTO nuevo_id;
-    WITH inserted AS (
-      INSERT INTO embarque_contenedores (
+    -- Los identificadores físicos del origen son únicos. La captura identifica
+    -- al primer contenedor. Los demás se conservan como renglones por asignar.
+    v_mapping := '{}'::jsonb;
+    FOR hijo IN
+      SELECT ec.*, row_number() OVER w AS posicion,
+             sum(ec.peso_kg) OVER () AS peso_total,
+             sum(ec.volumen_m3) OVER () AS volumen_total,
+             sum(ec.piezas) OVER () AS piezas_total
+      FROM public.embarque_contenedores ec
+      WHERE ec.embarque_id = p_embarque_origen_id AND ec.deleted_at IS NULL
+      WINDOW w AS (ORDER BY ec.orden, ec.created_at, ec.id)
+      ORDER BY ec.orden, ec.created_at, ec.id
+    LOOP
+      IF hijo.posicion = 1 THEN
+        peso_principal := (copia->>'peso_kg')::numeric - (hijo.peso_total - hijo.peso_kg);
+        volumen_principal := (copia->>'volumen_m3')::numeric - (hijo.volumen_total - hijo.volumen_m3);
+        piezas_principal := (copia->>'piezas')::integer - (hijo.piezas_total - hijo.piezas);
+        IF least(peso_principal, volumen_principal, piezas_principal) < 0 THEN
+          RAISE EXCEPTION 'Los totales de la copia deben cubrir las medidas de los contenedores secundarios.' USING ERRCODE = '23514';
+        END IF;
+      END IF;
+      INSERT INTO public.embarque_contenedores (
         embarque_id, organization_id, numero_contenedor, tipo_contenedor,
-        bl_house, peso_kg, volumen_m3, piezas, orden
-      )
-      SELECT
-        nuevo_id, origen.organization_id, numero_contenedor, tipo_contenedor,
-        bl_house, peso_kg, volumen_m3, piezas, orden
-      FROM embarque_contenedores
-      WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL
-      RETURNING id, orden
-    ),
-    paired AS (
-      SELECT
-        old.id AS old_id,
-        new.id AS new_id
-      FROM (
-        SELECT id, orden FROM embarque_contenedores
-        WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL
-      ) old
-      JOIN inserted new ON new.orden = old.orden
-    )
-    SELECT COALESCE(jsonb_object_agg(old_id::text, new_id), '{}'::jsonb)
-    INTO v_mapping
-    FROM paired;
+        peso_kg, volumen_m3, piezas, orden
+      ) VALUES (
+        nuevo_id, origen.organization_id,
+        CASE WHEN hijo.posicion = 1 THEN copia->>'num_contenedor' ELSE '' END,
+        CASE WHEN hijo.posicion = 1 THEN copia->>'tipo_contenedor' ELSE hijo.tipo_contenedor END,
+        CASE WHEN hijo.posicion = 1 THEN peso_principal ELSE hijo.peso_kg END,
+        CASE WHEN hijo.posicion = 1 THEN volumen_principal ELSE hijo.volumen_m3 END,
+        CASE WHEN hijo.posicion = 1 THEN piezas_principal ELSE hijo.piezas END,
+        hijo.posicion
+      ) RETURNING id INTO hijo_id;
+      v_mapping := v_mapping || jsonb_build_object(hijo.id::text, hijo_id);
+    END LOOP;
+    IF v_mapping = '{}'::jsonb AND origen.modo = 'Marítimo' AND origen.tipo_servicio = 'FCL' THEN
+      INSERT INTO public.embarque_contenedores (
+        embarque_id, organization_id, numero_contenedor, tipo_contenedor, peso_kg, volumen_m3, piezas
+      ) VALUES (nuevo_id, origen.organization_id, copia->>'num_contenedor', copia->>'tipo_contenedor',
+                (copia->>'peso_kg')::numeric, (copia->>'volumen_m3')::numeric, (copia->>'piezas')::integer);
+    END IF;
     INSERT INTO conceptos_venta (
       embarque_id, descripcion, cantidad, precio_unitario, moneda, total,
       organization_id, contenedor_id, aplica_iva, tipo_iva
@@ -25333,12 +25426,12 @@ BEGIN
     WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL;
     INSERT INTO notas_embarque (embarque_id, contenido, tipo, organization_id)
     VALUES (nuevo_id, 'Embarque duplicado desde ' || origen.expediente, 'sistema', origen.organization_id);
-    creados := creados || jsonb_build_object('id', nuevo_id, 'expediente', origen.expediente);
+    creados := creados || jsonb_build_object('id', nuevo_id, 'expediente', nuevo_expediente);
   END LOOP;
   PERFORM public.idempotency_store(p_request_id, creados);
   RETURN creados;
 END;
-$$;
+$_$;
 CREATE FUNCTION public.duplicar_factura_para_refacturacion(p_caso_id uuid) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -33707,6 +33800,109 @@ BEGIN
     'conceptos', v_conceptos
   );
 END $$;
+CREATE TABLE public.embarques (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    expediente text,
+    cliente_id uuid NOT NULL,
+    cliente_nombre text DEFAULT ''::text NOT NULL,
+    modo public.modo_transporte NOT NULL,
+    tipo public.tipo_operacion NOT NULL,
+    shipper text DEFAULT ''::text NOT NULL,
+    consignatario text DEFAULT ''::text NOT NULL,
+    descripcion_mercancia text DEFAULT ''::text NOT NULL,
+    peso_kg numeric DEFAULT 0 NOT NULL,
+    volumen_m3 numeric DEFAULT 0 NOT NULL,
+    piezas integer DEFAULT 0 NOT NULL,
+    incoterm public.incoterm DEFAULT 'FOB'::public.incoterm NOT NULL,
+    estado public.estado_embarque DEFAULT 'Confirmado'::public.estado_embarque NOT NULL,
+    operador text DEFAULT ''::text NOT NULL,
+    puerto_origen text,
+    puerto_destino text,
+    naviera text,
+    bl_master text,
+    bl_house text,
+    tipo_servicio public.tipo_servicio_maritimo,
+    contenedor text,
+    tipo_contenedor text,
+    aeropuerto_origen text,
+    aeropuerto_destino text,
+    aerolinea text,
+    mawb text,
+    hawb text,
+    ciudad_origen text,
+    ciudad_destino text,
+    transportista text,
+    carta_porte text,
+    etd date,
+    eta date,
+    fecha_llegada_real date,
+    fecha_creacion timestamp with time zone DEFAULT now() NOT NULL,
+    tipo_cambio_usd numeric,
+    tipo_cambio_eur numeric,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    tipo_carga text DEFAULT 'Carga General'::text NOT NULL,
+    msds_archivo text,
+    agente text,
+    cotizacion_id uuid,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    tiene_proforma boolean DEFAULT false NOT NULL,
+    etd_original date,
+    eta_original date,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    created_by uuid,
+    created_by_email text,
+    vendedora_id uuid,
+    tarifa_id uuid,
+    carta_garantia boolean DEFAULT false NOT NULL,
+    dias_libres_destino integer DEFAULT 0 NOT NULL,
+    dias_almacenaje integer DEFAULT 0 NOT NULL,
+    seguro boolean DEFAULT false NOT NULL,
+    valor_seguro_usd numeric(14,2),
+    notas text,
+    cerrado_at timestamp with time zone,
+    cerrado_por uuid,
+    cerrado_snapshot jsonb,
+    reabierto_at timestamp with time zone,
+    reabierto_por uuid,
+    reabierto_motivo text,
+    tarifa_id_original uuid,
+    tarifa_id_aplicada uuid,
+    tarifa_delta_jsonb jsonb,
+    tarifa_decision text,
+    tarifa_revalidada_en timestamp with time zone,
+    tarifa_revalidada_por uuid,
+    facturado_historico boolean DEFAULT false NOT NULL,
+    cobro_cliente_status text DEFAULT 'pendiente'::text NOT NULL,
+    cobro_cliente_actualizado_at timestamp with time zone,
+    agente_id uuid,
+    naviera_id uuid,
+    sin_comision boolean,
+    puerto_origen_id uuid,
+    puerto_destino_id uuid,
+    CONSTRAINT embarques_cobro_cliente_status_check CHECK ((cobro_cliente_status = ANY (ARRAY['pendiente'::text, 'parcial'::text, 'pagado'::text]))),
+    CONSTRAINT embarques_eta_after_etd CHECK (((etd IS NULL) OR (eta IS NULL) OR (eta >= etd))),
+    CONSTRAINT embarques_medidas_no_negativas CHECK (((COALESCE(peso_kg, (0)::numeric) >= (0)::numeric) AND (COALESCE(volumen_m3, (0)::numeric) >= (0)::numeric) AND (COALESCE(piezas, 0) >= 0))),
+    CONSTRAINT embarques_peso_kg_nonneg CHECK ((peso_kg >= (0)::numeric)),
+    CONSTRAINT embarques_piezas_nonneg CHECK ((piezas >= 0)),
+    CONSTRAINT embarques_puertos_distintos_chk CHECK (((puerto_origen_id IS NULL) OR (puerto_destino_id IS NULL) OR (puerto_origen_id <> puerto_destino_id))),
+    CONSTRAINT embarques_tarifa_decision_chk CHECK (((tarifa_decision IS NULL) OR (tarifa_decision = ANY (ARRAY['sin_cambios'::text, 'mantenida_por_operaciones'::text, 'refrescada'::text, 'sustituida'::text, 'reaprobada_ventas'::text])))),
+    CONSTRAINT embarques_tc_eur_pos CHECK ((tipo_cambio_eur > (0)::numeric)),
+    CONSTRAINT embarques_tc_usd_pos CHECK ((tipo_cambio_usd > (0)::numeric)),
+    CONSTRAINT embarques_volumen_nonneg CHECK ((volumen_m3 >= (0)::numeric))
+);
+CREATE FUNCTION public.portal_orden_eta(fila public.embarques) RETURNS integer[]
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO ''
+    AS $$
+  SELECT ARRAY[
+    cerrada::integer,
+    (fila.eta IS NULL)::integer,
+    CASE WHEN cerrada THEN DATE '2000-01-01' - fila.eta ELSE fila.eta - DATE '2000-01-01' END
+  ]
+  FROM (SELECT fila.estado IN ('Entregado', 'Cerrado', 'Cancelado', 'EIR', 'Por liquidar') AS cerrada) AS prioridad;
+$$;
 CREATE FUNCTION public.portal_responder_cotizacion(p_cotizacion_id uuid, p_respuesta text, p_comentario text DEFAULT ''::text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -40141,7 +40337,13 @@ BEGIN
     RETURN public._revisar_lote_cobro(v_lote, v_org, p_pago_id, v_motivo);
   END IF;
   -- Espejo generado por el sistema => soft-delete.
-  v_es_espejo := COALESCE(v_mov.origen, 'estado_cuenta') = 'sistema';
+  -- Las absorciones antiguas conservaban origen=sistema; la bitácora prueba que la fila fue leída del banco.
+  v_es_espejo := v_mov.origen = 'sistema' AND NOT EXISTS (
+    SELECT 1 FROM public.bitacora_actividad b WHERE b.organization_id = v_mov.organization_id
+      AND b.entidad_id = v_mov.id AND b.accion = 'absorber_espejo_cobro_importacion'
+      AND b.detalles->>'hash_dedupe' = v_mov.hash_dedupe
+      AND b.detalles->>'cuenta_bancaria_id' = v_mov.cuenta_bancaria_id::text
+  );
   IF v_es_espejo THEN
     UPDATE bbva_movimientos
        SET deleted_at = now(),
@@ -40152,7 +40354,7 @@ BEGIN
   ELSE
     -- Línea real del estado de cuenta: el dinero existe, sólo se desvincula.
     UPDATE bbva_movimientos
-       SET pago_factura_id = NULL,
+       SET origen = 'estado_cuenta', pago_factura_id = NULL,
            estado_conciliacion = 'Pendiente',
            conciliado_por = NULL, conciliado_at = NULL,
            motivo_ignorar = v_motivo
@@ -44971,7 +45173,7 @@ END) STORED,
     costeo_tarifa_id uuid,
     costeo_tarifa_recargo_id uuid,
     origen_venta_id uuid,
-    CONSTRAINT cotizacion_costos_cantidad_pos CHECK ((cantidad >= (1)::numeric)),
+    CONSTRAINT cotizacion_costos_cantidad_pos CHECK (((cantidad >= (1)::numeric) OR ((unidad_medida = 'kg'::text) AND (cantidad > (0)::numeric)))),
     CONSTRAINT cotizacion_costos_costo_unit_nonneg CHECK ((costo_unitario >= (0)::numeric)),
     CONSTRAINT cotizacion_costos_moneda_check CHECK ((moneda = ANY (ARRAY['USD'::text, 'MXN'::text]))),
     CONSTRAINT cotizacion_costos_precio_venta_nonneg CHECK ((precio_venta >= (0)::numeric))
@@ -45815,98 +46017,6 @@ CREATE TABLE public.embarque_revisiones_fiscales (
     CONSTRAINT embarque_revisiones_fiscales_motivo_check CHECK (((length(btrim(motivo)) >= 10) AND (length(btrim(motivo)) <= 500)))
 );
 ALTER TABLE ONLY public.embarque_revisiones_fiscales FORCE ROW LEVEL SECURITY;
-CREATE TABLE public.embarques (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    expediente text,
-    cliente_id uuid NOT NULL,
-    cliente_nombre text DEFAULT ''::text NOT NULL,
-    modo public.modo_transporte NOT NULL,
-    tipo public.tipo_operacion NOT NULL,
-    shipper text DEFAULT ''::text NOT NULL,
-    consignatario text DEFAULT ''::text NOT NULL,
-    descripcion_mercancia text DEFAULT ''::text NOT NULL,
-    peso_kg numeric DEFAULT 0 NOT NULL,
-    volumen_m3 numeric DEFAULT 0 NOT NULL,
-    piezas integer DEFAULT 0 NOT NULL,
-    incoterm public.incoterm DEFAULT 'FOB'::public.incoterm NOT NULL,
-    estado public.estado_embarque DEFAULT 'Confirmado'::public.estado_embarque NOT NULL,
-    operador text DEFAULT ''::text NOT NULL,
-    puerto_origen text,
-    puerto_destino text,
-    naviera text,
-    bl_master text,
-    bl_house text,
-    tipo_servicio public.tipo_servicio_maritimo,
-    contenedor text,
-    tipo_contenedor text,
-    aeropuerto_origen text,
-    aeropuerto_destino text,
-    aerolinea text,
-    mawb text,
-    hawb text,
-    ciudad_origen text,
-    ciudad_destino text,
-    transportista text,
-    carta_porte text,
-    etd date,
-    eta date,
-    fecha_llegada_real date,
-    fecha_creacion timestamp with time zone DEFAULT now() NOT NULL,
-    tipo_cambio_usd numeric,
-    tipo_cambio_eur numeric,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    tipo_carga text DEFAULT 'Carga General'::text NOT NULL,
-    msds_archivo text,
-    agente text,
-    cotizacion_id uuid,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    tiene_proforma boolean DEFAULT false NOT NULL,
-    etd_original date,
-    eta_original date,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    created_by uuid,
-    created_by_email text,
-    vendedora_id uuid,
-    tarifa_id uuid,
-    carta_garantia boolean DEFAULT false NOT NULL,
-    dias_libres_destino integer DEFAULT 0 NOT NULL,
-    dias_almacenaje integer DEFAULT 0 NOT NULL,
-    seguro boolean DEFAULT false NOT NULL,
-    valor_seguro_usd numeric(14,2),
-    notas text,
-    cerrado_at timestamp with time zone,
-    cerrado_por uuid,
-    cerrado_snapshot jsonb,
-    reabierto_at timestamp with time zone,
-    reabierto_por uuid,
-    reabierto_motivo text,
-    tarifa_id_original uuid,
-    tarifa_id_aplicada uuid,
-    tarifa_delta_jsonb jsonb,
-    tarifa_decision text,
-    tarifa_revalidada_en timestamp with time zone,
-    tarifa_revalidada_por uuid,
-    facturado_historico boolean DEFAULT false NOT NULL,
-    cobro_cliente_status text DEFAULT 'pendiente'::text NOT NULL,
-    cobro_cliente_actualizado_at timestamp with time zone,
-    agente_id uuid,
-    naviera_id uuid,
-    sin_comision boolean,
-    puerto_origen_id uuid,
-    puerto_destino_id uuid,
-    CONSTRAINT embarques_cobro_cliente_status_check CHECK ((cobro_cliente_status = ANY (ARRAY['pendiente'::text, 'parcial'::text, 'pagado'::text]))),
-    CONSTRAINT embarques_eta_after_etd CHECK (((etd IS NULL) OR (eta IS NULL) OR (eta >= etd))),
-    CONSTRAINT embarques_medidas_no_negativas CHECK (((COALESCE(peso_kg, (0)::numeric) >= (0)::numeric) AND (COALESCE(volumen_m3, (0)::numeric) >= (0)::numeric) AND (COALESCE(piezas, 0) >= 0))),
-    CONSTRAINT embarques_peso_kg_nonneg CHECK ((peso_kg >= (0)::numeric)),
-    CONSTRAINT embarques_piezas_nonneg CHECK ((piezas >= 0)),
-    CONSTRAINT embarques_puertos_distintos_chk CHECK (((puerto_origen_id IS NULL) OR (puerto_destino_id IS NULL) OR (puerto_origen_id <> puerto_destino_id))),
-    CONSTRAINT embarques_tarifa_decision_chk CHECK (((tarifa_decision IS NULL) OR (tarifa_decision = ANY (ARRAY['sin_cambios'::text, 'mantenida_por_operaciones'::text, 'refrescada'::text, 'sustituida'::text, 'reaprobada_ventas'::text])))),
-    CONSTRAINT embarques_tc_eur_pos CHECK ((tipo_cambio_eur > (0)::numeric)),
-    CONSTRAINT embarques_tc_usd_pos CHECK ((tipo_cambio_usd > (0)::numeric)),
-    CONSTRAINT embarques_volumen_nonneg CHECK ((volumen_m3 >= (0)::numeric))
-);
 CREATE VIEW public.embarques_interno_v WITH (security_invoker='true') AS
  SELECT id,
     organization_id,
@@ -51119,6 +51229,164 @@ REVOKE ALL ON FUNCTION public.portal_obtener_proforma_por_token(p_token uuid) FR
 GRANT ALL ON FUNCTION public.portal_obtener_proforma_por_token(p_token uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.portal_obtener_proforma_por_token(p_token uuid) TO anon;
 GRANT ALL ON FUNCTION public.portal_obtener_proforma_por_token(p_token uuid) TO service_role;
+GRANT INSERT,DELETE,UPDATE ON TABLE public.embarques TO anon;
+GRANT INSERT,DELETE,UPDATE ON TABLE public.embarques TO authenticated;
+GRANT ALL ON TABLE public.embarques TO service_role;
+GRANT SELECT(id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(id) ON TABLE public.embarques TO anon;
+GRANT SELECT(expediente) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(expediente) ON TABLE public.embarques TO anon;
+GRANT SELECT(cliente_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cliente_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(cliente_nombre) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cliente_nombre) ON TABLE public.embarques TO anon;
+GRANT SELECT(modo) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(modo) ON TABLE public.embarques TO anon;
+GRANT SELECT(tipo) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tipo) ON TABLE public.embarques TO anon;
+GRANT SELECT(shipper) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(shipper) ON TABLE public.embarques TO anon;
+GRANT SELECT(consignatario) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(consignatario) ON TABLE public.embarques TO anon;
+GRANT SELECT(descripcion_mercancia) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(descripcion_mercancia) ON TABLE public.embarques TO anon;
+GRANT SELECT(peso_kg) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(peso_kg) ON TABLE public.embarques TO anon;
+GRANT SELECT(volumen_m3) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(volumen_m3) ON TABLE public.embarques TO anon;
+GRANT SELECT(piezas) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(piezas) ON TABLE public.embarques TO anon;
+GRANT SELECT(incoterm) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(incoterm) ON TABLE public.embarques TO anon;
+GRANT SELECT(estado) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(estado) ON TABLE public.embarques TO anon;
+GRANT SELECT(operador) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(operador) ON TABLE public.embarques TO anon;
+GRANT SELECT(puerto_origen) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(puerto_origen) ON TABLE public.embarques TO anon;
+GRANT SELECT(puerto_destino) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(puerto_destino) ON TABLE public.embarques TO anon;
+GRANT SELECT(naviera) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(naviera) ON TABLE public.embarques TO anon;
+GRANT SELECT(bl_master) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(bl_master) ON TABLE public.embarques TO anon;
+GRANT SELECT(bl_house) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(bl_house) ON TABLE public.embarques TO anon;
+GRANT SELECT(tipo_servicio) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tipo_servicio) ON TABLE public.embarques TO anon;
+GRANT SELECT(contenedor) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(contenedor) ON TABLE public.embarques TO anon;
+GRANT SELECT(tipo_contenedor) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tipo_contenedor) ON TABLE public.embarques TO anon;
+GRANT SELECT(aeropuerto_origen) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(aeropuerto_origen) ON TABLE public.embarques TO anon;
+GRANT SELECT(aeropuerto_destino) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(aeropuerto_destino) ON TABLE public.embarques TO anon;
+GRANT SELECT(aerolinea) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(aerolinea) ON TABLE public.embarques TO anon;
+GRANT SELECT(mawb) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(mawb) ON TABLE public.embarques TO anon;
+GRANT SELECT(hawb) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(hawb) ON TABLE public.embarques TO anon;
+GRANT SELECT(ciudad_origen) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(ciudad_origen) ON TABLE public.embarques TO anon;
+GRANT SELECT(ciudad_destino) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(ciudad_destino) ON TABLE public.embarques TO anon;
+GRANT SELECT(transportista) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(transportista) ON TABLE public.embarques TO anon;
+GRANT SELECT(carta_porte) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(carta_porte) ON TABLE public.embarques TO anon;
+GRANT SELECT(etd) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(etd) ON TABLE public.embarques TO anon;
+GRANT SELECT(eta) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(eta) ON TABLE public.embarques TO anon;
+GRANT SELECT(fecha_llegada_real) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(fecha_llegada_real) ON TABLE public.embarques TO anon;
+GRANT SELECT(fecha_creacion) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(fecha_creacion) ON TABLE public.embarques TO anon;
+GRANT SELECT(tipo_cambio_usd) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tipo_cambio_usd) ON TABLE public.embarques TO anon;
+GRANT SELECT(tipo_cambio_eur) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tipo_cambio_eur) ON TABLE public.embarques TO anon;
+GRANT SELECT(created_at) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(created_at) ON TABLE public.embarques TO anon;
+GRANT SELECT(updated_at) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(updated_at) ON TABLE public.embarques TO anon;
+GRANT SELECT(tipo_carga) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tipo_carga) ON TABLE public.embarques TO anon;
+GRANT SELECT(msds_archivo) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(msds_archivo) ON TABLE public.embarques TO anon;
+GRANT SELECT(agente) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(agente) ON TABLE public.embarques TO anon;
+GRANT SELECT(cotizacion_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cotizacion_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(organization_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(organization_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(tiene_proforma) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tiene_proforma) ON TABLE public.embarques TO anon;
+GRANT SELECT(etd_original) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(etd_original) ON TABLE public.embarques TO anon;
+GRANT SELECT(eta_original) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(eta_original) ON TABLE public.embarques TO anon;
+GRANT SELECT(deleted_at) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(deleted_at) ON TABLE public.embarques TO anon;
+GRANT SELECT(deleted_by) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(deleted_by) ON TABLE public.embarques TO anon;
+GRANT SELECT(created_by) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(created_by) ON TABLE public.embarques TO anon;
+GRANT SELECT(vendedora_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(vendedora_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(tarifa_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tarifa_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(carta_garantia) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(carta_garantia) ON TABLE public.embarques TO anon;
+GRANT SELECT(dias_libres_destino) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(dias_libres_destino) ON TABLE public.embarques TO anon;
+GRANT SELECT(dias_almacenaje) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(dias_almacenaje) ON TABLE public.embarques TO anon;
+GRANT SELECT(seguro) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(seguro) ON TABLE public.embarques TO anon;
+GRANT SELECT(valor_seguro_usd) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(valor_seguro_usd) ON TABLE public.embarques TO anon;
+GRANT SELECT(notas) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(notas) ON TABLE public.embarques TO anon;
+GRANT SELECT(cerrado_at) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cerrado_at) ON TABLE public.embarques TO anon;
+GRANT SELECT(cerrado_por) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cerrado_por) ON TABLE public.embarques TO anon;
+GRANT SELECT(reabierto_at) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(reabierto_at) ON TABLE public.embarques TO anon;
+GRANT SELECT(reabierto_por) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(reabierto_por) ON TABLE public.embarques TO anon;
+GRANT SELECT(tarifa_id_original) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tarifa_id_original) ON TABLE public.embarques TO anon;
+GRANT SELECT(tarifa_id_aplicada) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tarifa_id_aplicada) ON TABLE public.embarques TO anon;
+GRANT SELECT(tarifa_decision) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tarifa_decision) ON TABLE public.embarques TO anon;
+GRANT SELECT(tarifa_revalidada_en) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tarifa_revalidada_en) ON TABLE public.embarques TO anon;
+GRANT SELECT(tarifa_revalidada_por) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(tarifa_revalidada_por) ON TABLE public.embarques TO anon;
+GRANT SELECT(facturado_historico) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(facturado_historico) ON TABLE public.embarques TO anon;
+GRANT SELECT(cobro_cliente_status) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cobro_cliente_status) ON TABLE public.embarques TO anon;
+GRANT SELECT(cobro_cliente_actualizado_at) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(cobro_cliente_actualizado_at) ON TABLE public.embarques TO anon;
+GRANT SELECT(agente_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(agente_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(naviera_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(naviera_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(sin_comision) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(sin_comision) ON TABLE public.embarques TO anon;
+GRANT SELECT(puerto_origen_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(puerto_origen_id) ON TABLE public.embarques TO anon;
+GRANT SELECT(puerto_destino_id) ON TABLE public.embarques TO authenticated;
+GRANT SELECT(puerto_destino_id) ON TABLE public.embarques TO anon;
+REVOKE ALL ON FUNCTION public.portal_orden_eta(fila public.embarques) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.portal_orden_eta(fila public.embarques) TO authenticated;
+GRANT ALL ON FUNCTION public.portal_orden_eta(fila public.embarques) TO service_role;
 REVOKE ALL ON FUNCTION public.portal_responder_cotizacion(p_cotizacion_id uuid, p_respuesta text, p_comentario text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.portal_responder_cotizacion(p_cotizacion_id uuid, p_respuesta text, p_comentario text) TO authenticated;
 GRANT ALL ON FUNCTION public.portal_responder_cotizacion(p_cotizacion_id uuid, p_respuesta text, p_comentario text) TO service_role;
@@ -51875,161 +52143,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.embarque_garantias_historial T
 GRANT ALL ON TABLE public.embarque_garantias_historial TO service_role;
 GRANT SELECT ON TABLE public.embarque_revisiones_fiscales TO authenticated;
 GRANT SELECT ON TABLE public.embarque_revisiones_fiscales TO service_role;
-GRANT INSERT,DELETE,UPDATE ON TABLE public.embarques TO anon;
-GRANT INSERT,DELETE,UPDATE ON TABLE public.embarques TO authenticated;
-GRANT ALL ON TABLE public.embarques TO service_role;
-GRANT SELECT(id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(id) ON TABLE public.embarques TO anon;
-GRANT SELECT(expediente) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(expediente) ON TABLE public.embarques TO anon;
-GRANT SELECT(cliente_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cliente_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(cliente_nombre) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cliente_nombre) ON TABLE public.embarques TO anon;
-GRANT SELECT(modo) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(modo) ON TABLE public.embarques TO anon;
-GRANT SELECT(tipo) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tipo) ON TABLE public.embarques TO anon;
-GRANT SELECT(shipper) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(shipper) ON TABLE public.embarques TO anon;
-GRANT SELECT(consignatario) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(consignatario) ON TABLE public.embarques TO anon;
-GRANT SELECT(descripcion_mercancia) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(descripcion_mercancia) ON TABLE public.embarques TO anon;
-GRANT SELECT(peso_kg) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(peso_kg) ON TABLE public.embarques TO anon;
-GRANT SELECT(volumen_m3) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(volumen_m3) ON TABLE public.embarques TO anon;
-GRANT SELECT(piezas) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(piezas) ON TABLE public.embarques TO anon;
-GRANT SELECT(incoterm) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(incoterm) ON TABLE public.embarques TO anon;
-GRANT SELECT(estado) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(estado) ON TABLE public.embarques TO anon;
-GRANT SELECT(operador) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(operador) ON TABLE public.embarques TO anon;
-GRANT SELECT(puerto_origen) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(puerto_origen) ON TABLE public.embarques TO anon;
-GRANT SELECT(puerto_destino) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(puerto_destino) ON TABLE public.embarques TO anon;
-GRANT SELECT(naviera) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(naviera) ON TABLE public.embarques TO anon;
-GRANT SELECT(bl_master) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(bl_master) ON TABLE public.embarques TO anon;
-GRANT SELECT(bl_house) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(bl_house) ON TABLE public.embarques TO anon;
-GRANT SELECT(tipo_servicio) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tipo_servicio) ON TABLE public.embarques TO anon;
-GRANT SELECT(contenedor) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(contenedor) ON TABLE public.embarques TO anon;
-GRANT SELECT(tipo_contenedor) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tipo_contenedor) ON TABLE public.embarques TO anon;
-GRANT SELECT(aeropuerto_origen) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(aeropuerto_origen) ON TABLE public.embarques TO anon;
-GRANT SELECT(aeropuerto_destino) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(aeropuerto_destino) ON TABLE public.embarques TO anon;
-GRANT SELECT(aerolinea) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(aerolinea) ON TABLE public.embarques TO anon;
-GRANT SELECT(mawb) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(mawb) ON TABLE public.embarques TO anon;
-GRANT SELECT(hawb) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(hawb) ON TABLE public.embarques TO anon;
-GRANT SELECT(ciudad_origen) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(ciudad_origen) ON TABLE public.embarques TO anon;
-GRANT SELECT(ciudad_destino) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(ciudad_destino) ON TABLE public.embarques TO anon;
-GRANT SELECT(transportista) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(transportista) ON TABLE public.embarques TO anon;
-GRANT SELECT(carta_porte) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(carta_porte) ON TABLE public.embarques TO anon;
-GRANT SELECT(etd) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(etd) ON TABLE public.embarques TO anon;
-GRANT SELECT(eta) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(eta) ON TABLE public.embarques TO anon;
-GRANT SELECT(fecha_llegada_real) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(fecha_llegada_real) ON TABLE public.embarques TO anon;
-GRANT SELECT(fecha_creacion) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(fecha_creacion) ON TABLE public.embarques TO anon;
-GRANT SELECT(tipo_cambio_usd) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tipo_cambio_usd) ON TABLE public.embarques TO anon;
-GRANT SELECT(tipo_cambio_eur) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tipo_cambio_eur) ON TABLE public.embarques TO anon;
-GRANT SELECT(created_at) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(created_at) ON TABLE public.embarques TO anon;
-GRANT SELECT(updated_at) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(updated_at) ON TABLE public.embarques TO anon;
-GRANT SELECT(tipo_carga) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tipo_carga) ON TABLE public.embarques TO anon;
-GRANT SELECT(msds_archivo) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(msds_archivo) ON TABLE public.embarques TO anon;
-GRANT SELECT(agente) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(agente) ON TABLE public.embarques TO anon;
-GRANT SELECT(cotizacion_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cotizacion_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(organization_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(organization_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(tiene_proforma) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tiene_proforma) ON TABLE public.embarques TO anon;
-GRANT SELECT(etd_original) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(etd_original) ON TABLE public.embarques TO anon;
-GRANT SELECT(eta_original) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(eta_original) ON TABLE public.embarques TO anon;
-GRANT SELECT(deleted_at) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(deleted_at) ON TABLE public.embarques TO anon;
-GRANT SELECT(deleted_by) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(deleted_by) ON TABLE public.embarques TO anon;
-GRANT SELECT(created_by) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(created_by) ON TABLE public.embarques TO anon;
-GRANT SELECT(vendedora_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(vendedora_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(tarifa_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tarifa_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(carta_garantia) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(carta_garantia) ON TABLE public.embarques TO anon;
-GRANT SELECT(dias_libres_destino) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(dias_libres_destino) ON TABLE public.embarques TO anon;
-GRANT SELECT(dias_almacenaje) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(dias_almacenaje) ON TABLE public.embarques TO anon;
-GRANT SELECT(seguro) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(seguro) ON TABLE public.embarques TO anon;
-GRANT SELECT(valor_seguro_usd) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(valor_seguro_usd) ON TABLE public.embarques TO anon;
-GRANT SELECT(notas) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(notas) ON TABLE public.embarques TO anon;
-GRANT SELECT(cerrado_at) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cerrado_at) ON TABLE public.embarques TO anon;
-GRANT SELECT(cerrado_por) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cerrado_por) ON TABLE public.embarques TO anon;
-GRANT SELECT(reabierto_at) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(reabierto_at) ON TABLE public.embarques TO anon;
-GRANT SELECT(reabierto_por) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(reabierto_por) ON TABLE public.embarques TO anon;
-GRANT SELECT(tarifa_id_original) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tarifa_id_original) ON TABLE public.embarques TO anon;
-GRANT SELECT(tarifa_id_aplicada) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tarifa_id_aplicada) ON TABLE public.embarques TO anon;
-GRANT SELECT(tarifa_decision) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tarifa_decision) ON TABLE public.embarques TO anon;
-GRANT SELECT(tarifa_revalidada_en) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tarifa_revalidada_en) ON TABLE public.embarques TO anon;
-GRANT SELECT(tarifa_revalidada_por) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(tarifa_revalidada_por) ON TABLE public.embarques TO anon;
-GRANT SELECT(facturado_historico) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(facturado_historico) ON TABLE public.embarques TO anon;
-GRANT SELECT(cobro_cliente_status) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cobro_cliente_status) ON TABLE public.embarques TO anon;
-GRANT SELECT(cobro_cliente_actualizado_at) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(cobro_cliente_actualizado_at) ON TABLE public.embarques TO anon;
-GRANT SELECT(agente_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(agente_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(naviera_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(naviera_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(sin_comision) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(sin_comision) ON TABLE public.embarques TO anon;
-GRANT SELECT(puerto_origen_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(puerto_origen_id) ON TABLE public.embarques TO anon;
-GRANT SELECT(puerto_destino_id) ON TABLE public.embarques TO authenticated;
-GRANT SELECT(puerto_destino_id) ON TABLE public.embarques TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.embarques_interno_v TO authenticated;
 GRANT ALL ON TABLE public.embarques_interno_v TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.eventos_embarque TO anon;

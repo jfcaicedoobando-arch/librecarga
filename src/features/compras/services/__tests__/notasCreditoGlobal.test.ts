@@ -33,7 +33,7 @@ describe("listarNotasCreditoGlobal", () => {
   beforeEach(() => {
     mock.tableCalls.length = 0;
     mock.resetResults();
-    mock.setTableResult("proveedor_notas_credito", { data: SAMPLE, error: null });
+    mock.setTableResult("proveedor_notas_credito", { data: SAMPLE, count: SAMPLE.length, error: null });
   });
 
   it("mapea el DTO plano con proveedor y factura", async () => {
@@ -49,7 +49,7 @@ describe("listarNotasCreditoGlobal", () => {
     mock.setTableResult("proveedor_notas_credito", { data: [{
       ...SAMPLE[0], monto: "2000", tipo_cambio: 20,
       proveedor_facturas: { ...SAMPLE[0].proveedor_facturas, moneda: "USD", tipo_cambio_usd: 20 },
-    }], error: null });
+    }], count: 1, error: null });
     const [r] = await listarNotasCreditoGlobal();
     expect(r).toMatchObject({ monto: 2000, moneda: "MXN", tipo_cambio: 20, factura_moneda: "USD", factura_tipo_cambio: 20, monto_en_moneda_factura: 100 });
     const select = mock.tableCalls[0].opArgs[mock.tableCalls[0].ops.indexOf("select")][0];
@@ -62,7 +62,7 @@ describe("listarNotasCreditoGlobal", () => {
     mock.setTableResult("proveedor_notas_credito", { data: [{
       ...SAMPLE[0], monto: "2000", tipo_cambio: null,
       proveedor_facturas: { ...SAMPLE[0].proveedor_facturas, moneda: "USD", tipo_cambio_usd: 20 },
-    }], error: null });
+    }], count: 1, error: null });
     const [r] = await listarNotasCreditoGlobal();
     expect(r.monto).toBe(2000);
     expect(r.monto_en_moneda_factura).toBeNull();
@@ -71,7 +71,7 @@ describe("listarNotasCreditoGlobal", () => {
     mock.setTableResult("proveedor_notas_credito", { data: [{
       ...SAMPLE[0], monto: "2000", tipo_cambio: 25,
       proveedor_facturas: { ...SAMPLE[0].proveedor_facturas, moneda: "USD", tipo_cambio_usd: 20 },
-    }], error: null });
+    }], count: 1, error: null });
     expect((await listarNotasCreditoGlobal())[0]).toMatchObject({ tipo_cambio: 25, factura_tipo_cambio: 20, monto_en_moneda_factura: 80 });
   });
 

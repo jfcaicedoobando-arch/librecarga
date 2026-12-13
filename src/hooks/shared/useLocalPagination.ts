@@ -12,25 +12,25 @@ export function useLocalPagination<T>(
   defaultPageSize = 25,
   pageSizeOptions: number[] = DEFAULT_PAGE_SIZE_OPTIONS,
 ): { pageRows: T[]; pagination: DataTablePagination } {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(defaultPageSize);
 
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const safePage = Math.min(page, totalPages);
+  const safePage = Math.min(page, totalPages - 1);
 
   const pageRows = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
+    const start = safePage * pageSize;
     return items.slice(start, start + pageSize);
   }, [items, safePage, pageSize]);
 
   const pagination = useMemo<DataTablePagination>(() => ({
     page: safePage,
     totalPages,
-    onPageChange: (next) => setPage(Math.min(Math.max(1, next), totalPages)),
+    onPageChange: (next) => setPage(Math.min(Math.max(0, next), totalPages - 1)),
     pageSize,
     onPageSizeChange: (nextSize) => {
       setPageSize(nextSize);
-      setPage(1);
+      setPage(0);
     },
     pageSizeOptions,
     total: items.length,

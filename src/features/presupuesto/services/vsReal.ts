@@ -106,7 +106,7 @@ export async function fetchPresupuestoVsReal(
 
   // Fase 3 (alta #6): gasto real con categoría inactiva/eliminada no debe
   // desaparecer silenciosamente. Se agrega fila sintética "Sin categoría".
-  const filaHuerfanos = construirFilaHuerfanos(realPorCat, catIds);
+  const filaHuerfanos = construirFilaHuerfanos(realPorCat, catIds, presupPorCat);
   if (filaHuerfanos) filas.push(filaHuerfanos);
 
   const total_presupuesto = filas.reduce((a, f) => a + f.presupuesto_mxn, 0);

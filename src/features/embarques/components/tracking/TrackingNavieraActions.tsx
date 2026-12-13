@@ -95,7 +95,7 @@ export function TrackingNavieraActions(props: Props) {
   // Sin transportista aplicable (Terrestre): el seguimiento es manual.
   if (!info) return null;
   const { esMaritimo, carrier, referencia, refLabel } = info;
-  const trackingUrl = resolverUrlTrackingNaviera(navieras, props.naviera, referencia, esMaritimo);
+  const trackingUrl = isLoading || isError ? null : resolverUrlTrackingNaviera(navieras, props.naviera, referencia, esMaritimo);
 
   const handleCopy = async () => {
     if (!referencia) return;

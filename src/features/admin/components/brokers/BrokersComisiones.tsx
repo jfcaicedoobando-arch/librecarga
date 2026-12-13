@@ -68,8 +68,8 @@ export function BrokersComisiones() {
       <SearchInput value={busqueda} placeholder="Buscar por broker…" aria-label="Buscar por broker"
         onChange={(texto) => {
           setBusqueda(texto);
-          cartera.pagination.onPageChange(1);
-          documentos.pagination.onPageChange(1);
+          cartera.pagination.onPageChange(0);
+          documentos.pagination.onPageChange(0);
         }} />
       <DataTable columns={columns} data={cartera.pageRows} pagination={cartera.pagination} rowKey={(r) => r.broker_id}
         isLoading={resumen.isLoading} isError={resumen.isError} onRetry={resumen.refetch}

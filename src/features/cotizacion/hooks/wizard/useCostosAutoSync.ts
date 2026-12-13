@@ -69,7 +69,7 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
   const { data: tarifa } = useTarifaVinculada(precargar && modo === "Marítimo" ? tarifaId : null);
   const { data: proveedores = [] } = useProveedoresLite(precargar && tipoEmbarque === "LCL");
   const markup = useConfigValue<number>("cotizaciones", "markup_default_maritimo", 0.15);
-  const { cargar, fase, firmaActual } = useCargaCostosTarifa({ getValues, captura, markup, setFilas });
+  const { cargar, fase, firmaActual, cambioCaptura } = useCargaCostosTarifa({ getValues, captura, markup, setFilas });
 
   const cantidad = Math.max(1, Number(numContenedores) || 1);
   const precargadaRef = useRef<string | null>(null);
@@ -115,10 +115,10 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
   const desajuste: DesajusteCostos | null = useMemo(() => {
     // P1-3/P2-5: cada fila automática debe pertenecer a la tarifa vigente.
     if (costosAutoDeOtraTarifa(filas, tarifaId).length > 0) return "tarifa_distinta";
-    if (tarifaId && desajusteCantidadTarifa(filas, cantidad)) return "tarifa_cantidad";
+    if (tarifaId && desajusteCantidadTarifa(filas, cantidad, cambioCaptura)) return "tarifa_cantidad";
     if (fleteLclDesactualizado(filas, filasLclEsperadas)) return "flete_lcl";
     return null;
-  }, [tarifaId, filas, cantidad, filasLclEsperadas]);
+  }, [tarifaId, filas, cantidad, cambioCaptura, filasLclEsperadas]);
 
   useEffect(() => {
     onDesajusteChange?.(precargar ? desajuste : null);

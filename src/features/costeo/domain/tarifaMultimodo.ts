@@ -1,5 +1,6 @@
-import type { TramoPeso } from "./tarifaPorPeso";
 import { notasTipoAvion, type TipoAvion } from "./tipoAvionTarifa";
+
+export interface TramoPesoCaptura { desde_kg: number; precio: number | null }
 
 export type ModoNoMaritimo = "Aéreo" | "Terrestre";
 export const SUBMODALIDADES_TERRESTRE = ["FTL", "LTL", "Arrastre"] as const;
@@ -15,7 +16,7 @@ export interface TarifaMultimodoForm {
   submodalidad: string; tipo_unidad: string;
   flete_base: number; minimo: number | null;
   vigente_desde: string; vigente_hasta: string; transit_time_dias: number | null;
-  tramos: TramoPeso[];
+  tramos: TramoPesoCaptura[];
   /** Aéreo: aeropuertos IATA de conexión separados por coma; vacío = directo. */
   escalas?: string;
   tipo_aeronave?: TipoAvion | null;
@@ -58,7 +59,8 @@ export function faltantesTarifaMultimodo(f: TarifaMultimodoForm): string[] {
   if (!f.vigente_desde || !f.vigente_hasta || f.vigente_hasta < f.vigente_desde) out.push("Vigencia");
   const desdes = f.tramos.map((t) => t.desde_kg);
   if (new Set(desdes).size !== desdes.length) out.push("Rangos de peso repetidos");
-  if (f.tramos.some((t) => t.desde_kg < 0 || t.precio < 0)) out.push("Rangos con valores negativos");
+  if (f.tramos.some((t) => t.precio === null)) out.push("Precio por kg en cada rango");
+  if (f.tramos.some((t) => t.desde_kg < 0 || (t.precio ?? 0) < 0)) out.push("Rangos con valores negativos");
   return out;
 }
 
@@ -69,6 +71,7 @@ function lugar(valor: string): { cp: string | null; ciudad: string | null } {
 
 /** Payload para `crear_tarifa_con_recargos_rpc`. */
 export function payloadTarifaMultimodo(f: TarifaMultimodoForm): Record<string, unknown> {
+  if (usaTramos(f) && f.tramos.some(t => t.precio === null)) throw new Error("Precio por kg en cada rango");
   const base = {
     modo: f.modo, agente_id: f.agente_id, moneda: f.moneda, flete_base: f.flete_base, minimo: f.minimo,
     vigente_desde: f.vigente_desde, vigente_hasta: f.vigente_hasta, transit_time_dias: f.transit_time_dias,

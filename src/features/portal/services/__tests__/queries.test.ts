@@ -50,6 +50,14 @@ describe("portal/queries", () => {
     expect(mock.tableCalls[0].table).toBe("embarques");
   });
 
+  it("COM-06 aplica prioridad ETA e ID en el servidor antes del rango", async () => {
+    await fetchPortalEmbarques(["c1"], 1);
+    const { ops, opArgs } = mock.tableCalls[0];
+    const ordenes = opArgs.filter((_, index) => ops[index] === "order");
+    expect(ordenes).toEqual([["portal_orden_eta"], ["id"]]);
+    expect(ops.indexOf("range")).toBeGreaterThan(ops.lastIndexOf("order"));
+    expect(opArgs[ops.indexOf("range")]).toEqual([50, 99]);
+  });
   it("fetchPortalEmbarque: consulta tabla embarques por id", async () => {
     mock.setTableResult("embarques", { data: { id: "e1" }, error: null });
     const r = await fetchPortalEmbarque("e1");

@@ -1,10 +1,8 @@
 -- Espejo R4: borrador explícito y snapshot comercial, sin backfill histórico.
-CREATE OR REPLACE FUNCTION public.actualizar_embarque_completo(p_embarque_id uuid, p_embarque jsonb, p_conceptos_venta jsonb DEFAULT '[]'::jsonb, p_conceptos_costo jsonb DEFAULT '[]'::jsonb, p_request_id uuid DEFAULT NULL::uuid, p_expected_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.actualizar_embarque_completo(p_embarque_id uuid, p_embarque jsonb, p_conceptos_venta jsonb DEFAULT '[]'::jsonb, p_conceptos_costo jsonb DEFAULT '[]'::jsonb, p_request_id uuid DEFAULT NULL::uuid, p_expected_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_org_id uuid;
   v_resp jsonb;
@@ -21,6 +19,10 @@ DECLARE
   v_revision_id uuid;
   v_lineas_guardadas jsonb;
   v_lineas_confirmadas jsonb;
+  v_importes_antes jsonb;
+  v_importes_despues jsonb;
+  v_tc_usd numeric;
+  v_tc_eur numeric;
 BEGIN
   SELECT * INTO v_embarque_actual
     FROM embarques
@@ -53,6 +55,17 @@ BEGIN
     NULLIF(p_embarque->>'cotizacion_id','')::uuid,
     p_conceptos_costo
   );
+  IF v_embarque_actual.estado NOT IN ('Borrador', 'Cotización') THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_array(lado, moneda, monto) ORDER BY lado, moneda, monto), '[]'::jsonb)
+      INTO v_importes_antes
+      FROM (
+        SELECT 'venta' AS lado, moneda, total AS monto FROM public.conceptos_venta
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+        UNION ALL
+        SELECT 'costo', moneda, monto FROM public.conceptos_costo
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+      ) importes;
+  END IF;
   v_plan_fiscal := public._isr_plan_revision_embarque(p_embarque_id, v_cliente_nuevo, p_conceptos_venta);
   IF v_plan_fiscal IS NOT NULL OR v_confirmacion_fiscal IS NOT NULL THEN
     IF v_org_id IS DISTINCT FROM public.org_scope() OR NOT public.has_any_role_in_org_exact(auth.uid(),
@@ -268,10 +281,33 @@ BEGIN
         WHERE pfc.concepto_costo_id = conceptos_costo.id
      )
      AND NOT (id = ANY(v_incoming_costo_ids));
+  IF v_importes_antes IS NOT NULL THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_array(lado, moneda, monto) ORDER BY lado, moneda, monto), '[]'::jsonb)
+      INTO v_importes_despues
+      FROM (
+        SELECT 'venta' AS lado, moneda, total AS monto FROM public.conceptos_venta
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+        UNION ALL
+        SELECT 'costo', moneda, monto FROM public.conceptos_costo
+        WHERE embarque_id = p_embarque_id AND deleted_at IS NULL
+      ) importes;
+    SELECT tipo_cambio_usd, tipo_cambio_eur INTO v_tc_usd, v_tc_eur FROM public.embarques WHERE id = p_embarque_id;
+    IF (v_importes_antes IS DISTINCT FROM v_importes_despues
+        OR v_tc_usd IS DISTINCT FROM v_embarque_actual.tipo_cambio_usd
+        OR v_tc_eur IS DISTINCT FROM v_embarque_actual.tipo_cambio_eur)
+       AND EXISTS (
+         SELECT 1 FROM jsonb_array_elements(v_importes_despues) fila
+         WHERE (fila->>1 <> 'USD' AND NOT (COALESCE(v_tc_usd, 0) > 0 AND v_tc_usd < 'Infinity'::numeric))
+            OR (fila->>1 = 'EUR' AND NOT (COALESCE(v_tc_eur, 0) > 0 AND v_tc_eur < 'Infinity'::numeric))
+       ) THEN
+      RAISE EXCEPTION 'LC_MARGEN_TC_REQUERIDO: captura los tipos de cambio para calcular el margen.'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
   v_resp := jsonb_build_object('ok', true, 'embarque_id', p_embarque_id);
   PERFORM public.idempotency_store(p_request_id, v_resp);
   RETURN v_resp;
 END;
-$function$;
+$$;
 REVOKE ALL ON FUNCTION public.actualizar_embarque_completo(uuid, jsonb, jsonb, jsonb, uuid, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.actualizar_embarque_completo(uuid, jsonb, jsonb, jsonb, uuid, timestamptz) TO authenticated, service_role;

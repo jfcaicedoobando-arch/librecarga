@@ -10,6 +10,7 @@
  *   - `full`     → chip + banda + 4 KPIs (Total, Pagado, Saldo, Moneda).
  *   - `compact`  → chip + banda + 3 KPIs (sin Pagado). Ideal para confirmaciones.
  */
+import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaProveedor";
 import { formatCurrency, formatTipoCambio } from "@/lib/formatters";
 import type { FacturaCxP } from "@/features/cxp/services";
 import { Kpi } from "./DialogDetallePagosProveedor.parts";
@@ -25,7 +26,7 @@ interface Props {
 }
 
 export function FacturaContextoBand({ factura, variant = "full", emphasis = "saldo" }: Props) {
-  const vencida = factura.dias_vencido > 0 && factura.saldo > 0.01;
+  const vencida = factura.dias_vencido > 0 && facturaProveedorConSaldo(factura);
   const cancelada = factura.estado === "Cancelada";
   const moneda = factura.moneda;
   const tcInfo = factura.tipo_cambio_usd > 0 && moneda !== "MXN"
@@ -70,7 +71,7 @@ export function FacturaContextoBand({ factura, variant = "full", emphasis = "sal
         <Kpi
           label="Saldo pendiente"
           value={formatCurrency(factura.saldo, moneda)}
-          tone={factura.saldo > 0.01 ? "warn" : "default"}
+          tone={facturaProveedorConSaldo(factura) ? "warn" : "default"}
           emphasis={emphasis === "saldo"}
         />
         <Kpi label="Moneda" value={tcInfo} />

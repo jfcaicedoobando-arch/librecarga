@@ -58,3 +58,25 @@ describe('guardar borrador de 3.62% con mínimo 9%', () => {
     expect(m.update).not.toHaveBeenCalled();
   });
 });
+
+describe('OPE-10 autorización de margen operativo', () => {
+  it('pide la paridad para una mezcla USD/MXN sin ofrecer confirmación', async () => {
+    const input = deps('En Tránsito');
+    input.puedeAutorizarMargen = true;
+    input.confirmar = vi.fn(() => true);
+    input.conceptosCosto = input.conceptosCosto.map(c => ({ ...c, moneda: 'MXN' }));
+    await ejecutarGuardarEmbarque(input);
+    expect(input.confirmar).not.toHaveBeenCalled();
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({ title: 'Falta el tipo de cambio' }));
+  });
+
+  it('permite aprobar el porcentaje calculado en una operación homogénea USD', async () => {
+    const input = deps('En Tránsito');
+    input.puedeAutorizarMargen = true;
+    input.confirmar = vi.fn(() => true);
+    await ejecutarGuardarEmbarque(input);
+    expect(input.confirmar).toHaveBeenCalledWith(expect.stringContaining('3.62%'));
+    expect(m.update).toHaveBeenCalledOnce();
+  });
+});

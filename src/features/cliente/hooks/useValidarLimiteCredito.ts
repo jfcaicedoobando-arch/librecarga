@@ -13,6 +13,9 @@
  * ```
  */
 import { useCallback } from "react";
+import Decimal from "decimal.js";
+import { fetchTcDofPorFecha } from "@/features/catalogos/services/tipoCambioDof";
+import { hoyMx } from "@/lib/date/hoyMx";
 import {
   fetchExposicionCreditoCliente,
   type ExposicionCreditoCliente,
@@ -23,6 +26,7 @@ export interface ValidarLimiteInput {
   clienteId: string;
   clienteNombre?: string | null;
   montoAdicionalMxn: number;
+  montoAdicionalUsd?: number;
 }
 
 export interface ValidarLimiteResultado {
@@ -39,8 +43,15 @@ export function useValidarLimiteCredito() {
       const exposicion = await fetchExposicionCreditoCliente(input.clienteId);
       if (!exposicion || exposicion.limiteMxn == null) return null;
 
-      const montoAdicional = Math.max(0, Number(input.montoAdicionalMxn) || 0);
-      const total = exposicion.enUsoMxn + montoAdicional;
+      let montoAdicional = new Decimal(input.montoAdicionalMxn);
+      if (input.montoAdicionalUsd) {
+        const tc = await fetchTcDofPorFecha(hoyMx());
+        if (!tc || !Number.isFinite(tc.usdMxn) || tc.usdMxn <= 0) {
+          throw new Error("Falta el tipo de cambio USD/MXN para evaluar el límite de crédito.");
+        }
+        montoAdicional = montoAdicional.plus(new Decimal(input.montoAdicionalUsd).times(tc.usdMxn));
+      }
+      const total = Decimal.max(0, montoAdicional).plus(exposicion.enUsoMxn).toDecimalPlaces(2).toNumber();
       const excedente = Math.max(0, total - exposicion.limiteMxn);
       const rebasa = total > exposicion.limiteMxn;
 

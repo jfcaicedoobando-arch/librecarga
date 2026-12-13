@@ -81,6 +81,20 @@ describe("alta de tarifas aéreas o terrestres", () => {
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
+  it("COM-04/07 los rangos nuevos requieren precio y conservan umbral y precio fraccionarios", () => {
+    mostrar();
+    fireEvent.click(screen.getByRole("button", { name: /Usar rangos estándar/ }));
+    const kg = screen.getByRole("textbox", { name: "Desde kg, rango 1" });
+    const precio = screen.getByRole("textbox", { name: "Precio por kg, rango 1" });
+    expect(precio).toHaveValue("");
+    fireEvent.change(kg, { target: { value: "45.5" } });
+    fireEvent.change(precio, { target: { value: "3.1234" } });
+    fireEvent.blur(kg);
+    fireEvent.blur(precio);
+    expect(kg).toHaveValue("45.5");
+    expect(precio).toHaveValue("3.1234");
+  });
+
   it("nombra las dos fechas y localiza todos los tramos repetidos", () => {
     mostrar({ moneda: "MXN", tramos: [{ desde_kg: 100, precio: 20 }, { desde_kg: 100, precio: 30 }] });
     expect(screen.getByRole("textbox", { name: "Vigente desde" })).toBeVisible();

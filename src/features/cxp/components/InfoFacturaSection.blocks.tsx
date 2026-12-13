@@ -3,6 +3,7 @@
  * complejidad ciclomática del componente principal por debajo de 16.
  * v13.307.17
  */
+import { facturaProveedorConSaldo } from "@/features/cxp/services/estadoFacturaProveedor";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatters/dates";
@@ -25,7 +26,7 @@ function EmbarqueValor({ f }: { f: FacturaCxP }) {
 
 function VencimientoValor({ f }: { f: FacturaCxP }) {
   if (!f.fecha_vencimiento) return null;
-  const overdue = f.dias_vencido > 0 && f.saldo > 0.01;
+  const overdue = f.dias_vencido > 0 && facturaProveedorConSaldo(f);
   return (
     <span className="inline-flex items-center gap-2">
       <span>{formatDate(f.fecha_vencimiento)}</span>
