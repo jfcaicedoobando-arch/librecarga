@@ -28,9 +28,9 @@ interface AccionesProps {
   esProspecto: boolean;
   numContenedores: number;
   cotizacionId: string;
-  tarifaOriginalId?: string | null;
   version?: number;
   operacion?: {
+    tarifaOriginalId?: string | null;
     tieneEmbarquesVinculados?: boolean;
     handoverPendiente?: boolean;
   };
@@ -87,7 +87,7 @@ export function CotizacionDetalleAcciones(props: AccionesProps) {
       {mostrarConvertirCliente && (
         <Button size="sm" onClick={onAbrirConvertir}>Convertir a Cliente</Button>
       )}
-      {mostrarCrearEmbarque && <AccionCrearEmbarque tarifaOriginalId={props.tarifaOriginalId} cotizacionId={cotizacionId} numContenedores={numContenedores} />}
+      {mostrarCrearEmbarque && <AccionCrearEmbarque tarifaOriginalId={props.operacion?.tarifaOriginalId} cotizacionId={cotizacionId} numContenedores={numContenedores} />}
       {mostrarFaltaVenta && (
         <span className="self-center text-body-sm text-muted-foreground">
           Para crear el embarque falta capturar los conceptos de venta con importe (total en $0.00).
