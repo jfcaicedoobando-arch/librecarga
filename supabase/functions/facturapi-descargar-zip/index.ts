@@ -160,7 +160,7 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
   // RLS de `facturapi_credenciales` sólo permite leer a admin/contador. La
   // autorización del usuario ya se validó arriba.
   const resolved = await getFacturapiClient(
-    adminClient as unknown as Parameters<typeof getFacturapiClient>[0],
+    adminClient,
     orgId,
   );
   if (!resolved.ok) {
@@ -197,4 +197,3 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
     }, 502);
   }
 }));
-

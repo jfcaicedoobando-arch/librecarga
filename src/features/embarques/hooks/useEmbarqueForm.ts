@@ -143,7 +143,7 @@ export function useEmbarqueForm() {
       const opts = { shouldValidate: true, shouldDirty: true } as const;
       const updates = buildVincularCotizacionUpdates(cot);
       for (const [field, value] of updates) {
-        methods.setValue(field, value as never, opts);
+        methods.setValue(field, value, opts);
       }
       vincularSnapshotRef.current = Object.fromEntries(updates);
       methods.trigger();
@@ -160,7 +160,7 @@ export function useEmbarqueForm() {
         methods.getValues(),
       );
       for (const [field, value] of updates) {
-        methods.setValue(field, value as never, opts);
+        methods.setValue(field, value, opts);
       }
       if (modo === "limpiar") vincularSnapshotRef.current = {};
       methods.trigger();

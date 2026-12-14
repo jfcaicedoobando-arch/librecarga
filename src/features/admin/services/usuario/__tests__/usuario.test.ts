@@ -149,7 +149,8 @@ describe("services/usuario", () => {
   });
 
   it("createUserViaEdgeFunction falla si la membresía no quedó creada (Q-05)", async () => {
-    mock.invoke.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    mock.invoke.mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: { user: { id: "u1" } }, error: null });
     mock.setTableResult("organization_members", { data: null, error: null });
     await expect(
       createUserViaEdgeFunction({ email: "a@b.com", password: "xx", role: "viewer", orgId: "o1" }),

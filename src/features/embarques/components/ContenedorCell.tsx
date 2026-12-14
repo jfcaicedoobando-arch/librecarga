@@ -3,14 +3,14 @@ import { Hint } from "@/components/shared/Hint";
 import {
   Tooltip, TooltipContent, TooltipTrigger, TooltipProvider,
 } from "@/components/ui/tooltip";
-import type { EmbarqueRow } from "@/features/embarques/hooks";
+import type { EmbarqueListadoRow } from "../types/embarque";
 import { derivarEstadoContenedor } from "@/features/embarques/utils/estadoContenedorCell";
 import { PLACEHOLDER_VACIO } from "@/lib/formatters";
 
 export interface ContenedorInfo { count: number; primero: string; incompletos?: number }
 
 interface ContenedorCellProps {
-  embarque: EmbarqueRow;
+  embarque: EmbarqueListadoRow;
   info?: ContenedorInfo;
 }
 

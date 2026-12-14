@@ -1,3 +1,4 @@
+import { leerDestinatarios } from "../_shared/destinatariosEmail.ts";
 /**
  * Helpers para `enviar-factura-email`. Extraído del handler principal para
  * respetar el límite `max-lines` del linter y facilitar tests unitarios.
@@ -135,7 +136,7 @@ export async function signUrl(
 }
 
 function dedupFacturaRecipients(rawDest: unknown, rawCc: unknown) {
-  const destinatarios = Array.isArray(rawDest) ? (rawDest as Destinatario[]) : [];
+  const destinatarios = leerDestinatarios(rawDest);
   const vistos = new Set<string>();
   const validRecipients: Destinatario[] = [];
   for (const d of destinatarios) {
@@ -263,4 +264,3 @@ export async function prepareAttachments(
   ]);
   return { pdfPath, xmlPath, pdfLink, xmlLink };
 }
-

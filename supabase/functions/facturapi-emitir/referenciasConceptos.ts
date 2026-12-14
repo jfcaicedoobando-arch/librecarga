@@ -25,7 +25,7 @@ export async function cargarReferenciasConceptos(
     message: "No se pudieron leer las referencias de los conceptos. Intenta de nuevo antes de timbrar.",
   }, 500);
 
-  const porId = new Map((data as EmbarqueReferencias[] | null ?? []).map((e) => [e.id, e]));
+  const porId = new Map((data ?? []).map((e) => [e.id, e]));
   return conceptos.map((c) => ({
     ...c,
     // Un origen ausente/inaccesible o una línea manual no toma el primero.

@@ -28,5 +28,5 @@ export async function fetchEventosEmbarque(embarqueId: string): Promise<EventoEm
     // B-24: tabla append-only; sin límite la query crece sin tope.
     .limit(EVENTOS_LIMIT);
   if (error) throw error;
-  return (data ?? []) as EventoEmbarqueRow[];
+  return data ?? [];
 }

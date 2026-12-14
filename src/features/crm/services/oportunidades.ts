@@ -36,7 +36,7 @@ export async function listOportunidades(p: ListOportunidadesParams): Promise<{ d
   const { data, count, error } = await aplicarFiltrosOportunidades(base, p)
     .range(from, from + p.pageSize - 1);
   if (error) throw error;
-  return { data: (data ?? []) as CrmOportunidadRow[], count: count ?? 0 };
+  return { data: data ?? [], count: count ?? 0 };
 }
 
 /**
@@ -57,7 +57,7 @@ export async function listOportunidadesTodas(
         .order("id", { ascending: false }),
       params,
     // SAFE-CAST: el builder de Supabase es thenable con la forma { data, error }; el tipo generado no lo expresa.
-    ).range(desde, hasta) as unknown as PromiseLike<{ data: CrmOportunidadRow[] | null; error: { message: string } | null }>,
+    ).range(desde, hasta),
   );
 }
 
@@ -78,5 +78,5 @@ export async function getOportunidad(id: string): Promise<CrmOportunidadRow | nu
   });
   if (error) throw error;
   // SAFE-CAST: conserva el contrato existente del detalle con proyección COLS, enriquecido sólo con el nombre leído.
-  return { ...oportunidad, vendedor_externo: vendedorExterno ?? null } as CrmOportunidadRow;
+  return { ...oportunidad, vendedor_externo: vendedorExterno ?? null };
 }

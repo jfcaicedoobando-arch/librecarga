@@ -2,7 +2,6 @@ import { resumenDimensionesAereas } from "../medidasAereas";
 import { pesoTasable } from "@/features/costeo/domain/tarifaPorPeso";
 import { hoyMx, parseLocalMx } from "@/lib/date/mx";
 import { diffDiasCalendario, parseDateOnlyLocal } from "@/lib/date/dateOnly";
-import type { ConceptoVentaCotizacion } from '@/features/cotizacion/types';
 import type { CotizacionFormValues } from '@/features/cotizacion/types';
 import {
   partesCliente,
@@ -106,7 +105,7 @@ export function buildPaso1Data(
     peso_kg: peso,
     volumen_m3: volumen,
     piezas,
-    conceptos_venta: [] as ConceptoVentaCotizacion[],
+    conceptos_venta: [],
     subtotal: 0,
     moneda: monedaPaso1(values, sinImportes, monedaOpts),
     vigencia_dias: vigenciaDias(values.validezPropuesta),

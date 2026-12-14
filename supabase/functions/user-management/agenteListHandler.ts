@@ -60,9 +60,7 @@ export async function handleListAgentes(ctx: HandlerCtx): Promise<Response> {
   if (error) throw error;
 
   const rows = await Promise.all(
-    ((links ?? []) as Array<{
-      id: string; user_id: string; agente_id: string; organization_id: string; created_at: string;
-    }>).map(async (l) => {
+    (links ?? []).map(async (l) => {
       const { data: u } = await adminClient.auth.admin.getUserById(l.user_id);
       return {
         id: l.id,

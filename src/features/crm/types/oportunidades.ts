@@ -6,7 +6,14 @@
 import type { Database } from "@/integrations/supabase/types";
 import type { Moneda } from "@/types/db";
 
-export type CrmOportunidadRow = Database["public"]["Tables"]["crm_oportunidades"]["Row"] & {
+export type CrmOportunidadRow = Pick<Database["public"]["Tables"]["crm_oportunidades"]["Row"],
+   | "id" | "nombre" | "cliente_id" | "cliente_nombre" | "lead_id" | "vendedor_id" | "vendedor_email"
+   | "etapa_id" | "monto_estimado" | "valor_real" | "moneda" | "probabilidad" | "fecha_estimada_cierre"
+   | "fecha_cierre_real" | "motivo_perdida_id" | "modo" | "tipo_carga" | "origen" | "destino"
+   | "puerto_origen_id" | "puerto_destino_id" | "notas" | "monto_meta" | "fecha_meta_cierre"
+   | "compromiso_nota" | "margen_pct" | "margen_autorizado_por" | "margen_autorizado_at"
+   | "riesgos_objeciones" | "cotizacion_ganadora_id" | "embarque_ganador_id" | "created_at" | "updated_at"
+> & {
   /** Sólo lectura: nombre del broker de la empresa, no una asignación editable. */
   vendedor_externo?: string | null;
 };
@@ -46,4 +53,3 @@ export type OportunidadInput = {
   margen_pct?: number | null;
   riesgos_objeciones?: string | null;
 };
-

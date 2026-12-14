@@ -7,7 +7,6 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { usePuertos } from "@/features/catalogos/hooks";
-import type { PuertoOption } from "@/features/catalogos";
 import { hoyMx } from "@/lib/date/mx";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
@@ -68,7 +67,7 @@ function SesionSolicitudPricing({ open, onOpenChange, oportunidadId, clienteNomb
   Props & { organizationId?: string | null; userId?: string }) {
   const guardar = useGuardarSolicitud();
   const { data: catalogo = [] } = usePuertos();
-  const puertos = catalogo as PuertoOption[];
+  const puertos = catalogo;
   const [datos, setDatos] = useState<DatosSolicitud>(() => inicial(userId ?? "", clienteNombre, solicitud, prefillRutaDesdeOportunidad(puertos, oportunidadPrefill)));
   const [sucio, setSucio] = useState(false);
   const prefillPuertosAplicado = useRef(Boolean(solicitud) || puertos.length > 0);

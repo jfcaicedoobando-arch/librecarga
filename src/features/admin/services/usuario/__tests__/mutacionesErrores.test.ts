@@ -26,6 +26,14 @@ describe("errorDeEdgeFunction", () => {
     expect(err.message).toBe("Organización destino no encontrada");
   });
 
+  it("solo interpreta motivos de texto dentro de un objeto del proveedor", async () => {
+    for (const body of ["null", "42", "[]", '{"error":{}}']) {
+      expect((await errorDeEdgeFunction(httpError(body), "fallback")).message).toBe("fallback");
+    }
+    const error = await errorDeEdgeFunction(httpError('{"message":"Sin sesión activa"}'), "fallback");
+    expect(error.message).toBe("Sin sesión activa");
+  });
+
   it("usa el fallback cuando el cuerpo es HTML de gateway", async () => {
     const err = await errorDeEdgeFunction(httpError("<!DOCTYPE html><html>522</html>"), "fallback");
     expect(err.message).toBe("fallback");

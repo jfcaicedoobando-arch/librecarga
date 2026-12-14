@@ -22,18 +22,14 @@ export interface NavieraCondicionConNombre extends CosteoNavieraCondicion {
 export async function fetchCondicionesNaviera(
   organizationId: string,
 ): Promise<NavieraCondicionConNombre[]> {
-  type Row = CosteoNavieraCondicion & {
-    naviera: { name: string; code: string } | null;
-    proveedor: { nombre: string } | null;
-  };
   const data = await unwrapOr(
     supabase
       .from("costeo_navieras_condiciones")
       .select("*, naviera:navieras(name, code), proveedor:proveedores(nombre)")
       .eq("organization_id", organizationId),
-    [] as Row[],
+    [],
   );
-  return (data as Row[]).map((r) => ({
+  return data.map((r) => ({
     ...r,
     naviera_nombre: r.naviera?.name ?? "",
     naviera_code: r.naviera?.code ?? "",
@@ -96,7 +92,7 @@ export async function fetchDemorasTramos(
       .eq("naviera_condicion_id", navieraCondicionId)
       .order("tipo_contenedor_id")
       .order("desde_dia"),
-    [] as DemorasTramo[],
+    [],
   ) as Promise<DemorasTramo[]>;
 }
 
@@ -146,7 +142,7 @@ export async function fetchTiposContenedorParaDemoras(): Promise<TipoContenedorO
       .select("id, code, name")
       .in("code", CODES_DEMORAS)
       .order("code"),
-    [] as TipoContenedorOpcion[],
+    [],
   ) as Promise<TipoContenedorOpcion[]>;
 }
 

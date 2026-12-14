@@ -66,7 +66,7 @@ async function insertarContenedores(
     .insert(rows)
     .select();
   if (error) throw traducirErrorContenedorDuplicado(error);
-  return (data ?? []) as EmbarqueContenedor[];
+  return data ?? [];
 }
 
 export async function crearMuchos(
@@ -134,7 +134,7 @@ export async function sincronizarContenedores(
     p_contenedores: toDbJson(payload),
   });
   if (error) throw traducirErrorContenedorDuplicado(error);
-  const resultado = ((data ?? []) as unknown) as EmbarqueContenedor[];
+  const resultado = data ?? [];
   await registrarBitacoraEmbarque({
     accion: "Sincronizó contenedores de embarque",
     entidadId: embarqueId,

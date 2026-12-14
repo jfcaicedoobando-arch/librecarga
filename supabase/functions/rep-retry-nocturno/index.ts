@@ -73,7 +73,7 @@ async function ejecutar(admin: SupabaseClient): Promise<Response> {
 
   if (error) return jsonResponse({ error: "query_failed", detail: error.message }, 500);
 
-  const rows = (pendientes ?? []) as PagoPendiente[];
+  const rows = pendientes ?? [];
   const alertas = rows
     .filter((r) => r.pago_id && r.factura_id)
     .map((r) => {

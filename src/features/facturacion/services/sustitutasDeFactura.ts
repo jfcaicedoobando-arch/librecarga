@@ -11,7 +11,7 @@ export interface SustitutaCandidata {
   id: string;
   numero: string | null;
   serie: string | null;
-  folio_fiscal: string | null;
+  folio_fiscal: number | null;
   uuid_fiscal: string | null;
   estado: string | null;
   facturapi_id: string | null;
@@ -24,5 +24,5 @@ export async function listarSustitutas(facturaId: string): Promise<SustitutaCand
     .eq("sustituye_a", facturaId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []) as SustitutaCandidata[];
+  return data ?? [];
 }

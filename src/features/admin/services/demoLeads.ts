@@ -28,5 +28,5 @@ export async function fetchDemoLeads(): Promise<DemoLead[]> {
     .order("created_at", { ascending: false })
     .limit(CAP_LISTA);
   if (error) throw new Error(error.message);
-  return (data ?? []) as DemoLead[];
+  return data ?? [];
 }

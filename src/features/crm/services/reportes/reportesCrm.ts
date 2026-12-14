@@ -36,7 +36,7 @@ export async function listTableros(): Promise<CrmTableroRow[]> {
     .order("orden", { ascending: true })
     .order("created_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as CrmTableroRow[];
+  return data ?? [];
 }
 
 export async function crearTablero(nombre: string): Promise<string> {
@@ -90,7 +90,7 @@ export async function listReportes(tableroId: string): Promise<CrmReporteRow[]> 
     .order("posicion", { ascending: true })
     .order("created_at", { ascending: true });
   if (error) throw error;
-  return ((data ?? []) as ReporteDbRow[]).map(mapReporte);
+  return (data ?? []).map(mapReporte);
 }
 
 export async function crearReporte(tableroId: string, input: ReporteInput): Promise<void> {

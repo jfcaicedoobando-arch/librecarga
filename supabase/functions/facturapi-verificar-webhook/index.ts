@@ -39,6 +39,7 @@ import {
   metadatosErrorFacturapi,
   normalizarErrorFacturapi,
 } from "../_shared/facturapiErrorNormalizado.ts";
+import { leerWebhooks } from "./respuesta.ts";
 import type { FacturapiWebhookRemoto } from "../_shared/facturapiSdk.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -67,9 +68,7 @@ async function listarWebhooksRemotos(apiKey: string): Promise<FacturapiWebhookRe
       data: { message: detalle || res.statusText },
     });
   }
-  const cuerpo = await res.json() as { data?: FacturapiWebhookRemoto[] } | FacturapiWebhookRemoto[];
-  if (Array.isArray(cuerpo)) return cuerpo;
-  return cuerpo.data ?? [];
+  return leerWebhooks(await res.json());
 }
 
 /**
@@ -178,7 +177,7 @@ Deno.serve(wrapEdgeHandler("facturapi-verificar-webhook", async (req) => {
     remotos,
     urlsAceptadas,
     ambiente === "live" ? row?.webhook_id_live : row?.webhook_id_sandbox,
-  ) as FacturapiWebhookRemoto | null;
+  );
 
   const diagnostico = compararConfigRemota({
     ambiente,

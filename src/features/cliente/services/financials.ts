@@ -22,13 +22,6 @@ export interface ClienteFinancials {
   embarquesSinTc: number;
 }
 
-interface ProfitRow {
-  cliente_id: string;
-  venta_mxn: number | null;
-  costo_mxn: number | null;
-  embarques_sin_tc: number | null;
-}
-
 /** Suma facturado/pendiente en MXN y cuenta las facturas sin TC confiable. */
 function totalizarFacturas(filas: readonly FacturaEstadoCuenta[]) {
   const facturado: number[] = [];
@@ -84,7 +77,7 @@ export async function fetchClienteFinancials(
   }
   if (errP) throw errP;
 
-  const filas = (profitData as ProfitRow[] | null) ?? [];
+  const filas = (profitData) ?? [];
   const fila = filas.find((r) => r.cliente_id === clienteId) ?? filas[0];
 
   const ventaMXN = Number(fila?.venta_mxn ?? 0);

@@ -58,7 +58,9 @@ export type DesvincularModo = "limpiar" | "conservar" | "solo-conceptos";
  */
 export type VincularSnapshot = Partial<Record<keyof EmbarqueFormValues, unknown>>;
 
-type FieldUpdate = [keyof EmbarqueFormValues, unknown];
+export type FieldUpdate = {
+  [K in keyof EmbarqueFormValues]-?: [K, EmbarqueFormValues[K]];
+}[keyof EmbarqueFormValues];
 
 const norm = (s: string) => s.trim().toLowerCase();
 const esModoMaritimo = (m: string) => ["maritimo", "marítimo"].includes(norm(m));

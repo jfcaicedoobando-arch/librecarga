@@ -25,8 +25,8 @@ export interface AdminOrgActivity {
 export interface AdminRecentOrg {
   id: string;
   nombre: string;
-  plan: string;
-  created_at: string;
+  plan: string | null;
+  created_at: string | null;
 }
 
 export async function fetchAdminOrgActivity(): Promise<AdminOrgActivity[]> {
@@ -35,7 +35,7 @@ export async function fetchAdminOrgActivity(): Promise<AdminOrgActivity[]> {
   // (escaneo completo + conteo en JS) — fallaba por timeout al crecer la DB.
   const { data, error } = await supabase.rpc("fn_admin_org_activity");
   if (error) throw error;
-  return ((data ?? []) as Array<{ id: string; nombre: string; embarques: number; cotizaciones: number }>).map((r) => ({
+  return (data ?? []).map((r) => ({
     id: r.id,
     nombre: r.nombre,
     embarques: Number(r.embarques) || 0,
@@ -50,14 +50,7 @@ export async function fetchAdminRecentOrgs(limit = 5): Promise<AdminRecentOrg[]>
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data ?? []) as AdminRecentOrg[];
-}
-
-interface PlatformStatsRow {
-  total_orgs: number | string | null;
-  total_users: number | string | null;
-  total_embarques: number | string | null;
-  total_cotizaciones: number | string | null;
+  return data ?? [];
 }
 
 const num = (v: number | string | null | undefined): number => Number(v ?? 0) || 0;
@@ -65,7 +58,7 @@ const num = (v: number | string | null | undefined): number => Number(v ?? 0) ||
 export async function fetchAdminDashboardStats(): Promise<AdminOrgStats> {
   const { data, error } = await supabase.rpc("fn_admin_platform_stats");
   if (error) throw error;
-  const row = ((data ?? []) as PlatformStatsRow[])[0];
+  const row = (data ?? [])[0];
   return {
     totalOrgs: num(row?.total_orgs),
     totalUsers: num(row?.total_users),
@@ -84,7 +77,7 @@ interface OrgCountsRow {
 async function fetchOrgCounts(orgId: string): Promise<OrgCountsRow | undefined> {
   const { data, error } = await supabase.rpc("fn_admin_org_counts", { _org: orgId });
   if (error) throw error;
-  return ((data ?? []) as OrgCountsRow[])[0];
+  return (data ?? [])[0];
 }
 
 export const countOrgMembers = async (orgId: string) => num((await fetchOrgCounts(orgId))?.miembros);

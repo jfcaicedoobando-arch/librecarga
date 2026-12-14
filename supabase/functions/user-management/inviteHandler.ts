@@ -94,7 +94,7 @@ function validarInvitacion(
     log.finish(400, "validation_failed", { user_id: callerId });
     return { error: errorResponse("Correo no válido", 400, cors) };
   }
-  if (!role || !(VALID_ROLES as readonly string[]).includes(role)) {
+  if (!role || !VALID_ROLES.some(permitido => permitido === role)) {
     log.finish(400, "invalid_role", { user_id: callerId, payload: { role } });
     return { error: errorResponse(`Rol no soportado: ${role ?? "(vacío)"}`, 400, cors) };
   }

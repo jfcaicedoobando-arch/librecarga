@@ -55,7 +55,7 @@ export interface FiltrosMovimientos {
 const BBVA_MOVIMIENTO_COLUMNS =
   // MNY-01: `pago_factura_lote_id` es necesario para abrir el detalle de un
   // depósito de cliente que cubre varias facturas (cobro en lote).
-  "id, organization_id, cuenta_bancaria_id, fecha, concepto, referencia, cargo, abono, saldo, hash_dedupe, estado_conciliacion, pago_factura_id, pago_factura_lote_id, pago_proveedor_id, pago_proveedor_lote_id, anticipo_proveedor_id, traspaso_id, motivo_ignorar, conciliado_por, conciliado_at, importado_por, importado_en";
+  "id, organization_id, cuenta_bancaria_id, fecha, concepto, referencia, cargo, abono, saldo, hash_dedupe, estado_conciliacion, pago_factura_id, pago_factura_lote_id, pago_proveedor_id, pago_proveedor_lote_id, anticipo_proveedor_id, traspaso_id, motivo_ignorar, conciliado_por, conciliado_at, importado_por, importado_en, origen, deleted_at, deleted_by";
 
 // FIX C3 (S6-05): bbva_movimientos es append-only; es la primera tabla que
 // supera 1000 filas en una org activa.
@@ -72,7 +72,7 @@ export async function listarMovimientos(f: FiltrosMovimientos): Promise<Movimien
   if (f.estado && f.estado !== "todos") q = q.eq("estado_conciliacion", f.estado);
   if (f.desde) q = q.gte("fecha", f.desde);
   if (f.hasta) q = q.lte("fecha", f.hasta);
-  const filas = (await unwrapOr(q, [] as MovimientoBBVA[])) as MovimientoBBVA[];
+  const filas = await unwrapOr(q, []);
   return assertNotTruncated(filas, LIMITE_MOVIMIENTOS, "tesoreria.listarMovimientos");
 }
 

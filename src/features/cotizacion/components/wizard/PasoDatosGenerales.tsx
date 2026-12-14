@@ -155,7 +155,7 @@ export default function PasoDatosGenerales({ w, clientes, catalogoClientes, onTa
       {avisoIncotermCBlock}
 
       {/* Cierre */}
-      <SeccionCierreCotizacion form={form as never} complete={status.cierre} />
+      <SeccionCierreCotizacion form={form} complete={status.cierre} />
     </>
   );
 }

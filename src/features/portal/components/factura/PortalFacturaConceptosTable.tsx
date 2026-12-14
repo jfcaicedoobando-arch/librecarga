@@ -4,15 +4,7 @@ import { DetailTableHead } from "@/components/shared/DetailTable";
 import { formatCurrency } from "@/lib/formatters";
 import { Receipt } from "lucide-react";
 
-interface ConceptoSnapshot {
-  descripcion?: string;
-  concepto?: string;
-  cantidad?: number;
-  precio_unitario?: number;
-  precio?: number;
-  importe?: number;
-  total?: number;
-}
+import { conceptosDeSnapshot } from "@/lib/financial/conceptosSnapshot";
 
 interface Props {
   snapshot: unknown;
@@ -21,19 +13,8 @@ interface Props {
   pdfDisponible: boolean;
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null;
-}
-
-function parseConceptos(snapshot: unknown): ConceptoSnapshot[] {
-  if (!isRecord(snapshot)) return [];
-  const list = snapshot.conceptos;
-  if (!Array.isArray(list)) return [];
-  return list.filter(isRecord) as ConceptoSnapshot[];
-}
-
 export default function PortalFacturaConceptosTable({ snapshot, moneda, pdfDisponible }: Props) {
-  const conceptos = parseConceptos(snapshot);
+  const conceptos = conceptosDeSnapshot(snapshot);
 
   if (conceptos.length === 0) {
     return (

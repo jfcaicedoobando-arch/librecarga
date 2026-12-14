@@ -144,9 +144,9 @@ export async function cargarPendientes(
   }
 
   const repartido = repartirRoundRobin(
-    (pendientes ?? []) as FacturaPendiente[],
-    (ncPendientes ?? []) as NotaCreditoPendiente[],
-    (repPendientes ?? []) as RepPendiente[],
+    pendientes ?? [],
+    ncPendientes ?? [],
+    repPendientes ?? [],
     PRESUPUESTO_GLOBAL,
   );
 

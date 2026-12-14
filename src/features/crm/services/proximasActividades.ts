@@ -25,5 +25,5 @@ export async function fetchProximasActividades(
     .order("fecha_programada", { ascending: true, nullsFirst: false })
     .limit(CAP_LISTA);
   if (error) throw error;
-  return buildProximasMap((data ?? []) as ProximaActividad[]);
+  return buildProximasMap(data ?? []);
 }

@@ -1,3 +1,4 @@
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -5,11 +6,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency } from "@/lib/formatters";
 import { TratamientoIvaProforma } from "./TratamientoIvaProforma";
-import type { Tables } from "@/types/db";
 import type { TotalesProforma } from "./PasoSeleccionConceptos";
 
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 interface ConceptoRowProps {
   c: ConceptoVenta;

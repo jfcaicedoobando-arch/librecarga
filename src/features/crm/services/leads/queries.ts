@@ -53,7 +53,7 @@ export async function listLeads(filtros: LeadFiltros): Promise<LeadsResultado> {
 
   const { data, count, error } = await q;
   if (error) throw error;
-  return { data: (data ?? []) as CrmLeadRow[], count: count ?? 0 };
+  return { data: data ?? [], count: count ?? 0 };
 }
 
 export async function getLead(id: string): Promise<CrmLeadRow | null> {
@@ -66,7 +66,7 @@ export async function getLead(id: string): Promise<CrmLeadRow | null> {
     .is("deleted_at", null)
     .maybeSingle();
   if (error) throw error;
-  return (data ?? null) as CrmLeadRow | null;
+  return data ?? null;
 }
 
 /**

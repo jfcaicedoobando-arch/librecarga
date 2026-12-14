@@ -14,7 +14,6 @@ import {
   useCondicionNavieraMutations,
   useProveedoresNaviera,
 } from "@/features/costeo/hooks/useNavieraCondiciones";
-import type { ProveedorOpcion } from "@/features/costeo/services/agentes";
 import type {
   CosteoNavieraCondicion,
   NavieraCondicionInput,
@@ -106,7 +105,7 @@ export function NavieraCondicionForm({
     >
       <NavieraProveedorField
         proveedorFijo={proveedorFijo}
-        proveedores={proveedores as ProveedorOpcion[]}
+        proveedores={proveedores}
         value={form.proveedor_id}
         faltaProveedor={faltaProveedor}
         onChange={(v) => setForm((actual) => ({ ...actual, proveedor_id: v }))}
@@ -174,4 +173,3 @@ export function NavieraCondicionForm({
     </form>
   );
 }
-

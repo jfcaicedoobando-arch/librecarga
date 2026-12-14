@@ -1,3 +1,4 @@
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatCurrency } from "@/lib/formatters";
@@ -9,7 +10,6 @@ import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { TotalesFiscalesProforma } from "@/features/proformas";
 import { leerFiscalProforma } from "@/features/proformas/domain";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 interface Props {
   conceptosSeleccionados: ConceptoVenta[];

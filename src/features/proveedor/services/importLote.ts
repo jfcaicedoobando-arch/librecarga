@@ -71,7 +71,7 @@ async function insertarLote(
 ): Promise<void> {
   const { data, error } = await supabase.from("proveedores").insert(lote).select();
   if (!error) {
-    confirmarAltas((data ?? []) as Proveedor[]);
+    confirmarAltas(data ?? []);
     return;
   }
   // 23505 = unique_violation (proveedores_org_rfc_unique): reintento fila a fila

@@ -190,10 +190,8 @@ export async function loadEmbarqueIdsPorFacturaProveedor(
       .in("id", lote)
       .is("deleted_at", null),
   )) ?? []);
-  for (const row of (data ?? []) as { id: string; embarque_id: string | null }[]) {
+  for (const row of data ?? []) {
     if (row.embarque_id) out.set(row.id, row.embarque_id);
   }
   return out;
 }
-
-

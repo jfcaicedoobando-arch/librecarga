@@ -1,3 +1,4 @@
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { useCallback, useMemo } from "react";
 import { Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,6 @@ import { ResumenConceptosVentaTotales } from "./ResumenConceptosVentaTotales";
 import { FiscalEmbarqueGuardado } from "./FiscalEmbarqueGuardado";
 import { EstadoConceptoBadge, type EstadoConcepto } from "./estadoConceptoBadge";
 import { agruparPorContenedor } from "@/features/embarques/domain/conceptosPorContenedor";
-import type { Tables } from "@/types/db";
 import type { EmbarqueContenedor } from "@/features/embarques/types/contenedor";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -21,7 +21,6 @@ import { esConceptoElegibleProforma } from "@/features/embarques/domain/concepto
 import { sumarConceptosVentaPorMoneda } from "./resumenConceptosVenta.helpers";
 import { detalleConceptosEnFactura, esEstadoEnFactura } from "./estadoConceptoFactura";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 interface Props {
   conceptos: ConceptoVenta[];

@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 import type { CfdiConceptoParsed } from "../services/parseCfdi.types";
 import { parseMonto } from "@/lib/format/parseMonto";
 import { sumarConceptos } from "./cuadreConceptos";
@@ -34,7 +35,7 @@ export function edicionConceptosResumen(
     subtotalNuevo, impuestosGlobales, nuevo, globalInvalido,
     hayRenglonEnCero: lineas.some((l) => l.monto === 0),
     cambia: Math.abs(subtotalNuevo - anterior.subtotal) > 0.005,
-    cambiaImportes: (Object.keys(anterior) as Array<keyof ImportesFacturaConceptos>)
+    cambiaImportes: clavesPropias(anterior)
       .some((campo) => Math.abs(anterior[campo] - nuevo[campo]) > 0.005),
   };
 }

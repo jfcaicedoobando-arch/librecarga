@@ -51,18 +51,7 @@ export async function fetchFacturasListado(f: FacturasListadoFilters): Promise<F
       p_limit: pageSize,
     }),
   );
-  const rows = (data ?? []) as Array<{
-    id: string; numero: string; cliente_nombre: string; expediente: string;
-    total: number; moneda: FacturaRow["moneda"]; fecha_emision: string;
-    fecha_vencimiento: string; estado: FacturaRow["estado"];
-    proforma_id: string | null; proforma_numero: string | null;
-    factura_pdf_url: string | null; factura_xml_url: string | null;
-    ambiente: FacturaRow["ambiente"];
-    acuse_cancelacion_status: string | null;
-    cancellation_status: string | null;
-    enviada_cliente_at: string | null;
-    total_count: number | string;
-  }>;
+  const rows = data ?? [];
   const count = rows.length > 0 ? Number(rows[0].total_count) : 0;
   const items: FacturaListItem[] = rows.map((r) => ({
     id: r.id,
@@ -95,5 +84,3 @@ export async function fetchFacturas(organizationId: string | null): Promise<Fact
   const { data } = await fetchFacturasListado({ organizationId, page: 0, pageSize: 5000 });
   return data;
 }
-
-

@@ -95,7 +95,7 @@ export async function cargarFacturas(
   if (soloSinVerificar) q = q.is("uuid_estatus_sat", null);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as FilaFactura[];
+  return data ?? [];
 }
 
 /**
@@ -120,7 +120,7 @@ export async function cargarFacturasPorAntiguedadVerificacion(
     .order("uuid_verificado_fecha", { ascending: true, nullsFirst: true })
     .limit(limite);
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as FilaFactura[];
+  return data ?? [];
 }
 
 /**

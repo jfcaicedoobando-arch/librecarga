@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { decimalPersistido as decimal } from "@/lib/financial/decimalPersistido";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DimensionLCL, DimensionAerea } from "@/features/cotizacion/hooks";
 import { itemsBanderasAereas, type BanderasAereas } from "@/features/cotizacion/domain/banderasAereas";
@@ -71,12 +73,16 @@ function CondicionesAereasGuardadas({ cotizacion }: { cotizacion: Props["cotizac
   );
 }
 
+const bulto = z.object({ piezas: decimal, ancho_cm: decimal, alto_cm: decimal, largo_cm: decimal });
+const lcl = bulto.extend({ volumen_m3: decimal }).array();
+const aerea = bulto.extend({ peso_volumetrico_kg: decimal }).array();
+
 export default function SeccionMercanciaCotizacionDetalle({ cotizacion }: Props) {
   const esMaritimo = cotizacion.modo === 'Marítimo';
   const esAereo = cotizacion.modo === 'Aéreo';
   const esLCL = esMaritimo && cotizacion.tipo_embarque === 'LCL';
-  const dimensiones: DimensionLCL[] = Array.isArray(cotizacion.dimensiones_lcl) ? cotizacion.dimensiones_lcl as DimensionLCL[] : [];
-  const dimensionesAereas: DimensionAerea[] = Array.isArray(cotizacion.dimensiones_aereas) ? cotizacion.dimensiones_aereas as DimensionAerea[] : [];
+  const dimensiones: DimensionLCL[] = lcl.safeParse(cotizacion.dimensiones_lcl).data ?? [];
+  const dimensionesAereas: DimensionAerea[] = aerea.safeParse(cotizacion.dimensiones_aereas).data ?? [];
 
   return (
     <Card>

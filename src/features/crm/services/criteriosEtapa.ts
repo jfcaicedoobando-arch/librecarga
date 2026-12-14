@@ -139,14 +139,9 @@ export async function fetchAvanceCriterios(
   oportunidadIds: string[],
 ): Promise<Map<string, AvanceCriterios>> {
   if (oportunidadIds.length === 0) return new Map();
-  const rows = (await unwrap(
+  const rows = await unwrap(
     supabase.rpc("crm_criterios_avance", { p_oportunidad_ids: oportunidadIds }),
-  )) as {
-    oportunidad_id: string;
-    total: number;
-    cumplidos: number;
-    obligatorios_pendientes: number;
-  }[] | null;
+  );
   const map = new Map<string, AvanceCriterios>();
   for (const r of rows ?? []) {
     map.set(r.oportunidad_id, {

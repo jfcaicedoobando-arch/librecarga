@@ -4,6 +4,8 @@
  * `proveedores/{proveedor_id}/...`; la tabla `proveedor_documentos` guarda los
  * metadatos (tipo, vigencia, notas) con RLS por organización.
  */
+import { z } from "zod";
+import { TIPOS_DOCUMENTO_PROVEEDOR } from "@/features/proveedor/domain/documentosProveedor";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
 import { uploadFile, getSignedUrl } from "@/services/storage";
@@ -31,7 +33,8 @@ export async function fetchProveedorDocumentos(
       .order("created_at", { ascending: false }),
     [],
   );
-  return (filas ?? []) as DocumentoProveedor[];
+  const tipo = z.enum(TIPOS_DOCUMENTO_PROVEEDOR);
+  return (filas ?? []).map((r) => ({ ...r, tipo: tipo.parse(r.tipo) }));
 }
 
 /** Reexportado: la limpieza del nombre vive en el dominio compartido. */

@@ -71,5 +71,5 @@ export async function fetchReportesResumen(filtros: RentabilidadFiltros): Promis
 
 export async function fetchOperadoresDistintos(): Promise<string[]> {
   const rows = await unwrapOr(supabase.rpc("operadores_distintos"), []);
-  return (rows as Array<{ operador: string }>).map((r) => r.operador);
+  return rows.map((r) => r.operador);
 }

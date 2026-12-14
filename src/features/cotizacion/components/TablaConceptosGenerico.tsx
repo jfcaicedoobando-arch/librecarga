@@ -14,7 +14,7 @@ import { ConceptosCotizacionMobile } from "./ConceptosCotizacionMobile";
 
 interface Props {
   moneda: "USD" | "MXN";
-  conceptos: ConceptoVentaCotizacion[];
+  conceptos: readonly ConceptoVentaCotizacion[];
   /** Para MXN: subtotal, iva y total pre-calculados */
   subtotal?: number;
   iva?: number;
@@ -143,4 +143,3 @@ function AvisoSinIva({ pendientes }: { pendientes: boolean }) {
     </span>
   );
 }
-

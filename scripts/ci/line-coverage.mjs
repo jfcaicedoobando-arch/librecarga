@@ -79,7 +79,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
     execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','related','--run','--coverage',
       '--coverage.reporter=lcov','--coverage.thresholds.lines=0','--coverage.thresholds.branches=0',
       '--coverage.thresholds.statements=0','--coverage.thresholds.functions=0',
-      ...changed.map(c=>'--coverage.include='+c.file),...changed.map(c=>c.file)],{stdio:'inherit'});
+      ...changed.map(c=>'--coverage.include='+c.file),...changed.map(c=>c.file)],{stdio:'inherit',env:{...process.env,LC_PR_COVERAGE:'1'}});
   }
   const path=lc?'coverage/lcov.info':'reports/coverage/lcov.info';
   const score=verify(readFileSync(path,'utf8'),changed,lc?0:Number(readFileSync('scripts/ci/coverage-floor.txt','utf8')));

@@ -4,17 +4,17 @@
  * existen conceptos de venta pendientes sin asignar. Permite asignar los
  * conceptos pendientes al borrador o eliminarlo.
  */
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { ProformaConFactura } from "@/features/proformas/services";
-import type { Tables } from "@/types/db";
 import { useAsignarConceptosProforma } from "@/features/embarques/hooks/useAsignarConceptosProforma";
 
 interface Props {
   proformaBorrador: ProformaConFactura;
-  conceptosPendientes: Tables<"conceptos_venta">[];
+  conceptosPendientes: ConceptoVenta[];
   embarqueId: string;
   onEliminarBorrador: () => void;
 }

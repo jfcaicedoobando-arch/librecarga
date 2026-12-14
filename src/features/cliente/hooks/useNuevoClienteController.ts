@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/errors";
 import { useCreateCliente } from "@/features/cliente/hooks/useClientes";
@@ -124,7 +125,7 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
   };
 
   const hayCambios = clienteCreado !== null || csfFile !== null ||
-    (Object.keys(EMPTY_CLIENTE) as Array<keyof ClienteForm>).some((campo) => form[campo] !== EMPTY_CLIENTE[campo]);
+    clavesPropias(EMPTY_CLIENTE).some((campo) => form[campo] !== EMPTY_CLIENTE[campo]);
 
   return {
     form,

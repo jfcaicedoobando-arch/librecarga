@@ -21,27 +21,12 @@ import { MoneyCell } from "@/components/shared/MoneyCell";
 import {
   ConceptosMobileList,
   ConceptosDesktopTable,
-  type ConceptoRow,
 } from "./FacturaConceptosRows";
 import { retencionesConcepto } from "../../utils/retencionesConcepto";
 import { sumarMontos } from "@/lib/financial/financialUtils";
 import { tipoIvaDesdeSnapshot } from "@/features/facturacion/utils/tipoIvaSnapshot";
 
-interface ImpuestoSnapshot {
-  type?: string;
-  rate?: number;
-  factor?: string;
-  /** Retención: NO es un traslado, no clasifica el tratamiento del renglón. */
-  withholding?: boolean;
-}
-
-interface ConceptoSnapshot extends ConceptoRow {
-  /** Snapshot Facturapi: `product.taxes: [{ type, rate, factor }]` */
-  product?: { taxes?: ImpuestoSnapshot[]; taxability?: string | null };
-  taxes?: ImpuestoSnapshot[];
-  /** ObjetoImp SAT ("01" = no objeto de impuesto). */
-  taxability?: string | null;
-}
+import { conceptosDeSnapshot, type ConceptoSnapshot } from "@/lib/financial/conceptosSnapshot";
 
 interface Props {
   snapshot: unknown;
@@ -68,23 +53,8 @@ interface Props {
   total?: number;
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null;
-}
-
-function parseConceptos(snapshot: unknown): ConceptoSnapshot[] {
-  if (!isRecord(snapshot)) return [];
-  const list = snapshot.conceptos;
-  if (!Array.isArray(list)) return [];
-  return list.filter(isRecord) as ConceptoSnapshot[];
-}
-
-/**
- * Régimen IVA del renglón. P2-IVA: se delega en un helper puro que usa la tasa
- * exacta, ignora retenciones y respeta ObjetoImp 01; `null` = "No disponible".
- */
 function inferirTipoIva(c: ConceptoSnapshot): TipoIvaConcepto | null {
-  return tipoIvaDesdeSnapshot(c) as TipoIvaConcepto | null;
+  return tipoIvaDesdeSnapshot(c);
 }
 
 function TotalesFooter({ subtotal, iva, total, moneda, retIsr, retIva }: { subtotal: number; iva: number; total: number; moneda: string; retIsr: number; retIva: number }) {
@@ -114,7 +84,7 @@ export function FacturaConceptosTable({ snapshot, moneda, conceptos: propConcept
         embarque_id: c.embarque_id ?? null,
         embarque_expediente: c.embarque_expediente ?? null,
       }))
-    : parseConceptos(snapshot);
+    : conceptosDeSnapshot(snapshot);
   const retenciones = conceptos.map(retencionesConcepto);
   const totalesRet = { retIsr: retIsr ?? sumarMontos(retenciones.map((r) => r.isr)),
     retIva: retIva ?? sumarMontos(retenciones.map((r) => r.iva)) };

@@ -62,7 +62,8 @@ it("mantiene el filtro REP y el orden permitido ante valores de URL desconocidos
 it("busca y pagina el histórico de REP en PostgREST, incluso después de la fila 500", async () => {
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{
     id: "rep-501", factura_id: "factura", factura_numero: "F-501",
-    folio_rep: "REP-501", uuid_rep: "100%_histórico",
+    cliente_nombre: "ACME", fecha_pago: "2026-10-10", moneda: "MXN", monto: 100,
+    timbrado_rep_en: null, rep_cancellation_status: null, folio_rep: "REP-501", uuid_rep: "100%_histórico",
   }]), { headers: { "content-type": "application/json", "content-range": "500-500/525" } }));
   const result = await fetchRepsHistorico("org-a", { ...params, search: "100%_histórico", sortKey: "estado" });
   expect(result).toMatchObject({ count: 525, rows: [{ id: "rep-501", factura_numero: "F-501" }] });

@@ -1,3 +1,4 @@
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,7 +14,6 @@ import { ListFilter, TriangleAlert } from "lucide-react";
 import type { FiltroContenedor } from "@/features/embarques/domain/conceptosPorContenedor";
 import type { Tables } from "@/types/db";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 type EmbarqueContenedor = Tables<"embarque_contenedores">;
 
 export interface TotalesProforma {

@@ -5,16 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CRM_ACTIVIDADES_COLUMNS_MIN } from "./crmActividadesColumns";
 import { filtroResponsable } from "./actividadesQueryHelpers";
 import { filtroVendedor } from "./scopePersonal";
-import {
-  isoDaysFromNow,
-  computePipelinePonderado,
-  computeTopDeals,
-  computeEmbudo,
-  type OpRow,
-  type EtapaRow,
-  type TopDeal,
-  type EmbudoRow,
-} from "@/features/crm/domain/dashboardAggregates";
+import { isoDaysFromNow, computePipelinePonderado, computeTopDeals, computeEmbudo, type OpRow, type TopDeal, type EmbudoRow } from "@/features/crm/domain/dashboardAggregates";
 import { todayLocalISO } from "@/lib/date/today";
 import { limitesDiaMx, mxAddDaysIso } from "@/lib/date/mx";
 import { LEAD_ESTADOS_ETAPA_LEAD } from "@/features/crm/domain/leads/etapas";
@@ -166,7 +157,7 @@ export async function fetchCrmDashboard(
   // Defecto 2: antes cualquier error (RLS, red) se leía como `?? 0` / lista
   // vacía y el tablero mostraba ceros creíbles. Ahora se propaga.
   assertSinErrores([leadsCountQ, actsPendQ, misActsQ, cerrandoQ, leadsViejosQ, etapasQ]);
-  const etapas = (etapasQ.data ?? []) as EtapaRow[];
+  const etapas = etapasQ.data ?? [];
 
   return {
     kpis: {

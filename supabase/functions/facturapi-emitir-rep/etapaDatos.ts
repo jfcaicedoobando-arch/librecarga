@@ -71,15 +71,14 @@ export async function cargarFacturaPpd(
   organizationId: string,
   json: JsonFn,
 ): Promise<Etapa<FacturaRep>> {
-  const { data: factura, error: fErr } = await supabase
+  const { data: f, error: fErr } = await supabase
     .from("facturas")
     .select(COLS_FACTURA)
     .eq("id", facturaId)
     .eq("organization_id", organizationId)
     .is("deleted_at", null)
     .maybeSingle();
-  if (fErr || !factura) return etapaCorte(json({ error: "factura_not_found", detail: fErr?.message }, 404));
-  const f = factura as unknown as FacturaRep;
+  if (fErr || !f) return etapaCorte(json({ error: "factura_not_found", detail: fErr?.message }, 404));
   if (!f.uuid_fiscal) {
     return etapaCorte(json({ error: "factura_no_timbrada", message: "La factura original no está timbrada." }, 409));
   }
@@ -149,7 +148,7 @@ export async function cargarDatosPago(
   const refs = await resolverReferenciasEmbarque(supabase, factura);
 
   return etapaOk({
-    cliente: cliente as unknown as DatosPagoRep["cliente"],
+    cliente,
     emailContacto: (contactoData as { email?: string | null } | null)?.email ?? null,
     parcialidad,
     refs,

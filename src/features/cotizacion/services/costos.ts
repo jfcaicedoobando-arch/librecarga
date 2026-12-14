@@ -155,5 +155,5 @@ export async function fetchCotizacionCostosForEmbarque(
     .is("deleted_at", null)
     .eq("cotizacion_id", cotizacionId);
   if (error) throw new Error(error.message);
-  return (data ?? []) as CotizacionCostoLookup[];
+  return data ?? [];
 }

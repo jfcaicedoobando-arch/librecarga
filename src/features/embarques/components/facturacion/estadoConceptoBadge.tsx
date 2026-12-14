@@ -2,9 +2,9 @@
  * Estado visual de conceptos: la bandera persistida reserva el concepto,
  * mientras la factura vinculada distingue preparación, emisión y terminales.
  */
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { CheckCircle2, Clock, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Tables } from "@/types/db";
 import { estadoFacturaConcepto, type EstadoConcepto, type FacturaConcepto, type ProformaConcepto } from "./estadoConceptoFactura";
 export type { EstadoConcepto } from "./estadoConceptoFactura";
 
@@ -13,7 +13,6 @@ export type { EstadoConcepto } from "./estadoConceptoFactura";
  * el concepto todavía no puede pasar a proforma. Es señal de presentación: en
  * BD `estado_facturacion` sigue siendo `pendiente`.
  */
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 /**
  * Mapa `conceptoId → estado visual`, sin cambiar reserva ni elegibilidad.

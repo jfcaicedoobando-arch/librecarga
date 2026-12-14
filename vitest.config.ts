@@ -78,7 +78,8 @@ export default defineConfig({
       reporter: ["text", "text-summary", "json", "json-summary", "lcov", "html"],
       reportsDirectory: "./coverage",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: [
+      // El control de líneas nuevas incluye explícitamente cada módulo modificado, incluso rutas y columnas.
+      exclude: process.env.LC_PR_COVERAGE === "1" ? ["**/node_modules/**"] : [
         "node_modules/",
         "src/test/",
         "src/**/*.test.{ts,tsx}",

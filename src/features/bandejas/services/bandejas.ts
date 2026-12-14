@@ -10,7 +10,7 @@ export async function fetchCxpPorCapturar(): Promise<CxpPorCapturarRow[]> {
   if (error) throw error;
   // Ola 4 · N43: la RPC lleva LIMIT 500; sin esto los KPIs mentían en silencio.
   assertNotTruncated(data, 500, "bandejas.cxpPorCapturar");
-  const rows = (data ?? []) as CxpPorCapturarRow[];
+  const rows = data ?? [];
   const referencias = await fetchInChunks(rows.map((r) => r.embarque_id), async (ids) => {
     const resultado = await supabase.from("embarques")
       .select("id, expediente, estado, cotizacion:cotizaciones!embarques_cotizacion_id_fkey(folio, deleted_at)")
@@ -32,7 +32,7 @@ export async function fetchCxpPorPagar(): Promise<CxpPorPagarRow[]> {
   if (error) throw error;
   // Ola 4 · N43: la RPC lleva LIMIT 500; sin esto los KPIs mentían en silencio.
   assertNotTruncated(data, 500, "bandejas.cxpPorPagar");
-  return (data ?? []) as CxpPorPagarRow[];
+  return data ?? [];
 }
 
 export async function fetchCxpPorPagarCount(): Promise<number> {
@@ -68,7 +68,7 @@ export async function fetchCarteraPendiente(): Promise<CarteraPendienteResultado
   ]);
   if (lista.error) throw lista.error;
   if (conteo.error) throw conteo.error;
-  const rows = (lista.data ?? []) as CarteraPendienteRow[];
+  const rows = lista.data ?? [];
   const fiscales = await fetchInChunks(rows.map((r) => r.factura_id), async (ids) => {
     const result = await supabase.from("facturas").select("id, metodo_pago, uuid_fiscal")
       .in("id", ids).is("deleted_at", null);

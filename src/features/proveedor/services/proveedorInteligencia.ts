@@ -2,6 +2,7 @@
  * Wrapper tipado de la RPC `proveedor_inteligencia` (Ola 4).
  * Mapea el jsonb de la RPC al shape del dominio, sin `any`.
  */
+import { esRegistro, filasDeRegistros } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   AlertasProveedor,
@@ -15,8 +16,8 @@ import type {
 
 type Raw = Record<string, unknown>;
 
-const obj = (v: unknown): Raw => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : {});
-const arr = (v: unknown): Raw[] => (Array.isArray(v) ? (v as Raw[]) : []);
+const obj = (v: unknown): Raw => esRegistro(v) ? v : {};
+const arr = filasDeRegistros;
 const num = (v: unknown): number => Number(v ?? 0) || 0;
 const nullableNum = (v: unknown): number | null => (v == null ? null : Number(v));
 const str = (v: unknown): string => String(v ?? "");

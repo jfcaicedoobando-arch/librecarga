@@ -38,7 +38,7 @@ export function mapearPagos(pagos: PagoCrudo[]): PagoRefacturacion[] {
     estado_rep: p.estado_rep ?? null,
     rep_cancelado_en: p.rep_cancelado_en ?? null,
     rep_cancellation_status: p.rep_cancellation_status ?? null,
-  })) as PagoRefacturacion[];
+  }));
 }
 
 /** Extrae los datos fiscales del cliente destino elegido. */

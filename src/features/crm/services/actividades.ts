@@ -77,7 +77,7 @@ export async function listActividades(p: ListActividadesParams): Promise<{ data:
   q = q.range(from, from + p.pageSize - 1);
   const { data, count, error } = await q;
   if (error) throw error;
-  return { data: (data ?? []) as CrmActividadRow[], count: count ?? 0 };
+  return { data: data ?? [], count: count ?? 0 };
 }
 
 export async function countActividadesVencidas(userId: string, email?: string | null): Promise<number> {
@@ -113,6 +113,6 @@ export async function listActividadesVencidas(userId: string, limit: number, ema
       .or(filtroResponsable(userId, email))
       .order("fecha_programada", { ascending: true })
       .limit(limit),
-    [] as ActividadVencida[],
-  ) as Promise<ActividadVencida[]>;
+    [],
+  );
 }

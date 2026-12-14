@@ -14,7 +14,13 @@ export async function fetchGarantiasEmbarque(embarqueId: string): Promise<Garant
     .eq("embarque_id", embarqueId)
     .is("deleted_at", null);
   if (error) throw error;
-  return (data ?? []) as GarantiaContenedor[];
+  return (data ?? []).map((row): GarantiaContenedor => {
+    const { estado } = row;
+    if (estado !== "pendiente" && estado !== "depositado" && estado !== "liberado" && estado !== "retenido") {
+      throw new Error("Estado de garantía desconocido.");
+    }
+    return { ...row, estado };
+  });
 }
 
 export interface UpdateGarantiaInput {
@@ -69,4 +75,3 @@ export async function refrescarGarantiasDesdeTarifa(embarqueId: string): Promise
   });
   return filasActualizadas;
 }
-

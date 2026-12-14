@@ -1,8 +1,6 @@
-import type { Tables } from "@/integrations/supabase/types";
+import type { EmbarqueListadoRow as EmbarqueRow } from "../../types/embarque";
 import { fetchEmbarquesPaginados, type EmbarquesPaginadosFilters } from "./paginados";
 import { embarqueListRowsSchema } from "./embarqueRowSchema";
-
-type EmbarqueRow = Tables<"embarques">;
 
 /**
  * Trae TODOS los embarques que cumplen los filtros (sin paginar), iterando

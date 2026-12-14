@@ -12,17 +12,11 @@ import { unwrapOr } from "@/lib/supabase/response";
 import { fetchNombresUsuarios } from "@/features/admin/services/usuario/availableUsers";
 import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario";
 import { roleSatisfies } from "@/lib/auth/roleHierarchy";
-import type { AppRole } from "@/types/appRole";
 
 export interface ResponsableOption {
   id: string;
   email: string;
   role: string;
-}
-
-interface OrgMemberRoleRow {
-  user_id: string;
-  role: AppRole;
 }
 
 export async function fetchMiembrosAsignables(
@@ -36,7 +30,7 @@ export async function fetchMiembrosAsignables(
       .select("user_id, role")
       .eq("organization_id", organizationId),
     [],
-  )) as OrgMemberRoleRow[];
+  ));
 
   const elegibles = members.filter((m) => roleSatisfies("operador", m.role));
   if (elegibles.length === 0) return [];

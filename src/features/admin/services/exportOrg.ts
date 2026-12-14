@@ -80,7 +80,7 @@ export async function fetchOrganizationExport(
         }
         throw new Error(`${table}: ${error.message}`);
       }
-      const page = (data ?? []) as Record<string, unknown>[];
+      const page = data ?? [];
       allRows.push(...page);
       onProgress?.({ step: i + 1, total, current: table, rows: allRows.length });
       if (page.length < PAGE) aborted = true;

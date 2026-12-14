@@ -54,8 +54,8 @@ export async function tieneAlgunRol(
   const { data: rolesData } = await adminClient.from("user_roles").select("role").eq("user_id", callerId);
   const { data: orgRoles } = await adminClient.from("organization_members").select("role").eq("user_id", callerId);
   const roles = [
-    ...((rolesData ?? []) as Array<{ role: string }>).map((r) => r.role),
-    ...((orgRoles ?? []) as Array<{ role: string }>).map((r) => r.role),
+    ...(rolesData ?? []).map((r) => r.role),
+    ...(orgRoles ?? []).map((r) => r.role),
   ];
   return roles.some((r) => allowedRoles.has(r));
 }
@@ -75,16 +75,7 @@ export async function listarTodosLosUsuarios(
     const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: PER_PAGE });
     if (error) throw error;
     if (!Array.isArray(data?.users) || (page > MAX_PAGES && data.users.length)) throw new Error("Directorio incompleto");
-    const pageUsers = data.users as Array<{
-      id: string;
-      email?: string;
-      created_at: string;
-      last_sign_in_at?: string | null;
-      email_confirmed_at?: string | null;
-      confirmed_at?: string | null;
-      banned_until?: string | null;
-      user_metadata?: { full_name?: string | null } | null;
-    }>;
+    const pageUsers = data.users;
     for (const u of pageUsers) {
       baseRows.push({
         id: u.id,

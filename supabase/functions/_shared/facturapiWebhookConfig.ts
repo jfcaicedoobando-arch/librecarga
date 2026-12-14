@@ -170,14 +170,14 @@ function mismaUrl(a: string, b: string): boolean {
  * Elige, de los webhooks remotos, el que apunta a esta organización. Acepta
  * varias URLs válidas (la simple y la aislada por ambiente).
  */
-export function elegirWebhookRemoto(
-  remotos: readonly { id: string; url?: string }[],
+export function elegirWebhookRemoto<T extends { id: string; url?: string }>(
+  remotos: readonly T[],
   urlEsperada: string | readonly string[],
   webhookIdGuardado?: string | null,
-): { id: string; url?: string } | null {
-  const aceptadas = Array.isArray(urlEsperada) ? urlEsperada : [urlEsperada as string];
+): T | null {
+  const aceptadas = urlsAceptadasDe(urlEsperada);
   const porUrl = remotos.find(
-    (w) => typeof w.url === "string" && aceptadas.some((u) => mismaUrl(w.url as string, u)),
+    ({ url }) => typeof url === "string" && aceptadas.some((u) => mismaUrl(url, u)),
   );
   if (porUrl) return porUrl;
   if (webhookIdGuardado) {
@@ -199,7 +199,7 @@ const MSG: Record<EstadoWebhook, string> = {
 };
 
 function urlsAceptadasDe(urlEsperada: string | readonly string[]): readonly string[] {
-  return Array.isArray(urlEsperada) ? urlEsperada as readonly string[] : [urlEsperada as string];
+  return typeof urlEsperada === "string" ? [urlEsperada] : urlEsperada;
 }
 
 function estadoDeConfig(

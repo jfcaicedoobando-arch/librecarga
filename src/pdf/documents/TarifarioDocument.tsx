@@ -27,13 +27,13 @@ function rutaDe(t: TarifaInformativa): string {
 
 function columnas(): PdfColumn<TarifaInformativa>[] {
   return [
-    { key: "modo", title: "Modo", cellStyle: { width: 60, fontSize: 9 } as never, render: (r) => r.modo },
-    { key: "modalidad", title: "Modalidad / Equipo", cellStyle: { width: 90, fontSize: 9 } as never,
+    { key: "modo", title: "Modo", cellStyle: { width: 60, fontSize: 9 }, render: (r) => r.modo },
+    { key: "modalidad", title: "Modalidad / Equipo", cellStyle: { width: 90, fontSize: 9 },
       render: (r) => r.modalidad_equipo || r.tipo_contenedor || "—" },
     { key: "ruta", title: "Ruta", cellStyle: styles.cellDesc, render: (r) => rutaDe(r) },
-    { key: "unidad", title: "Unidad", cellStyle: { width: 70, fontSize: 9 } as never, render: (r) => r.unidad_medida },
+    { key: "unidad", title: "Unidad", cellStyle: { width: 70, fontSize: 9 }, render: (r) => r.unidad_medida },
     { key: "precio", title: "Precio", cellStyle: styles.cellNumWide, render: (r) => formatCurrency(r.precio, r.moneda) },
-    { key: "notas", title: "Notas", cellStyle: { width: 160, fontSize: 9 } as never, render: (r) => r.notas || "—" },
+    { key: "notas", title: "Notas", cellStyle: { width: 160, fontSize: 9 }, render: (r) => r.notas || "—" },
   ];
 }
 

@@ -39,5 +39,5 @@ export async function precargarPagoRep(
   if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
     return { response: json({ error: "forbidden" }, 403) };
   }
-  return { pago: pago as unknown as PagoRep };
+  return { pago };
 }

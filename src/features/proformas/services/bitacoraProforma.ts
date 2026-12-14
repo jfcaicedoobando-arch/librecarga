@@ -1,3 +1,4 @@
+import { registroOpcional } from "@/lib/domain/registros";
 /**
  * Lectura focalizada de la bitácora de actividad de una proforma.
  * Une entradas por `entidad_id` (UUID de la proforma) para el feed del detalle.
@@ -19,5 +20,5 @@ export async function fetchBitacoraProforma(
     .order("created_at", { ascending: false })
     .limit(limite);
   if (error) throw error;
-  return (data ?? []) as EntradaBitacora[];
+  return (data ?? []).map((r) => ({ ...r, detalles: registroOpcional(r.detalles) ?? {} }));
 }

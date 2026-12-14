@@ -28,8 +28,8 @@ function envelopeIssue(batch: Row, request: CoverageRequest, queryId: QueryId): 
     cause('INVALID_OBSERVATION', 'Respuesta de lectura inválida.', queryId));
   return null;
 }
-function validRows(rows: readonly unknown[], spec: QuerySpec, organizationId: string): Row[] | null {
-  if (rows.length > spec.limit || (spec.fixedRows !== undefined && rows.length !== spec.fixedRows)) return null;
+function validRows(rows: unknown, spec: QuerySpec, organizationId: string): Row[] | null {
+  if (!Array.isArray(rows) || rows.length > spec.limit || (spec.fixedRows !== undefined && rows.length !== spec.fixedRows)) return null;
   const parsed: Row[] = []; const keys = new Set<string>();
   for (const row of rows) {
     if (record(row) && row.organization_id !== undefined && row.organization_id !== organizationId) return null;
@@ -55,9 +55,9 @@ function toObservation(row: Row, rowIndex: number, queryId: QueryId, batch: Row,
   const relatedCurrency = spec.relatedCurrency ? row[spec.relatedCurrency] as string : null;
   const counts = selectCounts(row, spec.counts); const dates = selectDates(row, spec.dates);
   if (queryId === '04-close-history') {
-    const config = row.close_config as readonly { value: string }[] | null;
+    const config = Array.isArray(row.close_config) ? row.close_config : null;
     counts.close_config_rows = config?.length ?? 0;
-    dates.configured_close_through = config?.length === 1 ? config[0].value : null;
+    dates.configured_close_through = config?.length === 1 && record(config[0]) && typeof config[0].value === 'string' ? config[0].value : null;
   }
   return { queryId, rowIndex, observedAt: batch.observedAt as string, businessDate: batch.businessDate as string,
     scope: relatedCurrency ? 'currency-pair' : currency ? 'currency' : 'organization-context', currency, relatedCurrency,
@@ -68,7 +68,7 @@ function parseBatch(batch: Row, request: CoverageRequest, queryId: QueryId): Par
   const invalid = envelopeIssue(batch, request, queryId);
   if (invalid) return invalid;
   const spec = QUERY_SPECS[queryId];
-  const rows = validRows(batch.rows as unknown[], spec, request.organizationId);
+  const rows = validRows(batch.rows, spec, request.organizationId);
   if (rows === null) return rejected(queryId, 'invalid',
     cause('INVALID_OBSERVATION', 'Filas inválidas, duplicadas, fuera de límite o con organización discordante.', queryId));
   if (queryId === '04-close-history' && rows[0].database_date !== batch.businessDate) return rejected(queryId, 'invalid',
@@ -93,11 +93,13 @@ function selectQuery(batches: readonly unknown[], queryId: QueryId, request: Cov
 }
 export function parseObservations(batches: unknown, request: CoverageRequest): ParsedInventory {
   const result: ParsedInventory = { observations: [], sources: [], causes: [], observedAt: [] };
+  let input: unknown[];
   if (!Array.isArray(batches) || batches.length > 64) {
     result.causes.push(cause('INVALID_OBSERVATION', 'Lista de observaciones inválida o fuera de límite.'));
-    batches = [];
+    input = [];
+  } else {
+    input = batches;
   }
-  const input = batches as unknown[];
   if (input.some((batch) => !record(batch) || !QUERY_IDS.includes(batch.queryId as QueryId))) {
     result.causes.push(cause('INVALID_OBSERVATION', 'Se descartó una consulta no reconocida.'));
   }

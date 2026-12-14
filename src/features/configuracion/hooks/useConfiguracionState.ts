@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 import { useState, useEffect, useMemo } from "react";
 import { useConfiguracion, useUpdateConfiguracion, type ConfigItem } from "./useConfiguracion";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
@@ -45,7 +46,7 @@ const CLAVES_EMPRESA = {
   email: "email",
   telefono: "telefono",
 } satisfies Record<keyof ConfigState, string>;
-const CAMPOS = Object.keys(CLAVES_EMPRESA) as Array<keyof ConfigState>;
+const CAMPOS = clavesPropias(CLAVES_EMPRESA);
 
 interface EdicionEmpresa {
   organizationId: string | null;

@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Ola 4 — Alta/edición de un contacto del proveedor.
  * Mismo shell de formulario que el resto del ERP.
@@ -36,7 +37,7 @@ export function ContactoProveedorDialog({
 }: Props) {
   const inicial = contacto ? contactoAForm(contacto) : CONTACTO_PROVEEDOR_VACIO;
   const [form, setForm] = useState<ContactoProveedorForm>(inicial);
-  const isDirty = (Object.keys(inicial) as Array<keyof ContactoProveedorForm>)
+  const isDirty = clavesPropias(inicial)
     .some((campo) => inicial[campo] !== form[campo]);
   const [validar, setValidar] = useState(false);
   const error = validar ? errorContactoProveedor(form) : null;

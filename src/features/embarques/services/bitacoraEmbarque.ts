@@ -1,3 +1,4 @@
+import { registroOpcional } from "@/lib/domain/registros";
 /**
  * Lecturas focalizadas de la bitácora de actividad para un embarque concreto.
  * Une registros por `entidad_id` (UUID) o `entidad_nombre` (expediente) para
@@ -27,5 +28,5 @@ export async function fetchBitacoraEmbarque(
     .order("id", { ascending: false })
     .limit(limite);
   if (error) throw error;
-  return (data ?? []) as EntradaBitacora[];
+  return (data ?? []).map((r) => ({ ...r, detalles: registroOpcional(r.detalles) ?? {} }));
 }

@@ -1,3 +1,4 @@
+import { esRegistro, registroOpcional } from "@/lib/domain/registros";
 import { olvidarEmbarqueInterno } from "./internoEmbarque";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -70,10 +71,13 @@ export async function fetchCierreLog(embarqueId: string): Promise<CierreLogEntry
     // L1 (auditoría 3-3): desempate estable.
     .order("id", { ascending: false });
   if (error) throw new Error(error.message);
-  const principal = (((data as unknown) as CierreLogEntry[]) ?? []).map((e) => ({
-    ...e,
-    origen: "log" as const,
-  }));
+  const principal = (data ?? []).map((e): CierreLogEntry => {
+    const { accion } = e;
+    if (accion !== "cerrar" && accion !== "cerrar_forzado" && accion !== "cerrar_automatico" && accion !== "reabrir") {
+      throw new Error("Acción de cierre desconocida.");
+    }
+    return { ...e, accion, snapshot: registroOpcional(e.snapshot), origen: "log" };
+  });
 
   // Fallback: cierres/reaperturas históricos registrados solo en bitácora
   // (antes de que existiera cierre_embarque_log o ejecutados con UPDATE directo de estado).
@@ -92,22 +96,16 @@ export async function fetchCierreLog(embarqueId: string): Promise<CierreLogEntry
     .order("id", { ascending: false });
 
   if (errorBitacora) throw new Error(errorBitacora.message);
-  const eventos = (bitacora ?? []) as Array<{
-    id: string;
-    usuario_id: string | null;
-    usuario_email: string | null;
-    accion: string;
-    detalles: Record<string, unknown> | null;
-    created_at: string;
-  }>;
+  const eventos = bitacora ?? [];
   const emails = new Map(eventos.filter((row) => row.usuario_id && row.usuario_email?.trim())
     .map((row) => [row.usuario_id, row.usuario_email]));
   const fallback: CierreLogEntry[] = [];
   for (const row of eventos) {
     if (row.accion !== "cambiar_estado") continue;
-    const det = (row.detalles ?? {}) as { estado_nuevo?: string; estado_anterior?: string };
-    const nuevo = (det.estado_nuevo ?? "").toLowerCase();
-    const anterior = (det.estado_anterior ?? "").toLowerCase();
+    const det = row.detalles;
+    if (!esRegistro(det)) continue;
+    const nuevo = typeof det.estado_nuevo === "string" ? det.estado_nuevo.toLowerCase() : "";
+    const anterior = typeof det.estado_anterior === "string" ? det.estado_anterior.toLowerCase() : "";
     let accion: "cerrar" | "reabrir" | null = null;
     if (nuevo === "cerrado") accion = "cerrar";
     else if (anterior === "cerrado") accion = "reabrir";

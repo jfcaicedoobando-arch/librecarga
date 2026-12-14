@@ -179,6 +179,6 @@ export async function fetchConceptosConsolidados(
 ): Promise<ProformaConceptoConsolidadoRow[]> {
   return unwrapOr(
     supabase.from("proforma_conceptos_consolidados").select("*").is("deleted_at", null).eq("proforma_id", proformaId),
-    [] as ProformaConceptoConsolidadoRow[],
-  ) as Promise<ProformaConceptoConsolidadoRow[]>;
+    [],
+  );
 }

@@ -1,4 +1,5 @@
 /** Textos de solo lectura para las versiones anteriores y la regla de quién puede recotizar. */
+import { esRegistro } from "@/lib/domain/registros";
 import { formatCurrencySafe } from "@/lib/formatters/numbers";
 import type { SolicitudPricingRow } from "./tiposPricing";
 
@@ -6,7 +7,7 @@ type Registro = Record<string, unknown>;
 const txt = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
 export const MINIMO_MOTIVO_RECOTIZAR = 5;
 
-export const listaRegistros = (v: unknown): Registro[] => (Array.isArray(v) ? (v as Registro[]) : []);
+export const listaRegistros = (v: unknown): Registro[] => Array.isArray(v) ? v.filter(esRegistro) : [];
 
 export function puedeRecotizar(s: Pick<SolicitudPricingRow, "estado">, esPricing: boolean): boolean {
   return esPricing && (s.estado === "respondida" || s.estado === "cotizada");

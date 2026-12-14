@@ -28,7 +28,7 @@ async function comprobarDestinoOrganizacion(
     });
     return errorResponse(mensajeSeguro(null), 500, cors);
   }
-  const orgs = ((membresias ?? []) as Array<{ organization_id: string }>).map((m) => m.organization_id);
+  const orgs = (membresias ?? []).map((m) => m.organization_id);
   if (!orgs.includes(orgId)) {
     log.finish(403, "cross_org_blocked", { user_id: callerId, payload: { target_user_id: user_id } });
     return errorResponse("El usuario no pertenece a tu organización", 403, cors);

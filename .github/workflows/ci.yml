@@ -112,7 +112,10 @@ jobs:
       - name: Audit dependencies
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/ci/dependencies.mjs
+        run: |-
+          node scripts/ci/dependencies.mjs
+          node --test scripts/ci/casts.check.mjs
+          node scripts/ci/casts.mjs
       - name: Build and output guards
         run: |-
           bun run build --manifest

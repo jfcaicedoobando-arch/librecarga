@@ -80,7 +80,7 @@ export async function fetchCliente360(clienteId: string): Promise<Cliente360Resu
   const tipoEtapa = new Map(
     (etapasR.data ?? []).map((e) => [e.id, e.tipo as EtapaTipo]),
   );
-  const oportunidades = (opsR.data ?? []) as Cliente360Oportunidad[];
+  const oportunidades = opsR.data ?? [];
   const totales = computeCliente360Totals(totalesR.data ?? [], tipoEtapa);
 
   return {

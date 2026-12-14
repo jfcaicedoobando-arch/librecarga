@@ -18,16 +18,8 @@ import {
   type FacturaComparable,
 } from "./xmlSat.ts";
 
-interface SupabaseMin {
-  from: (t: string) => {
-    select: (c: string) => {
-      eq: (c: string, v: string) => {
-        eq: (c: string, v: string) => { order: (c: string, o: { ascending: boolean }) => PromiseLike<{ data: unknown; error: unknown }> };
-      };
-    };
-    update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => PromiseLike<{ error: unknown }> };
-  };
-}
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+type SupabaseMin = Pick<SupabaseClient, "from">;
 
 export interface XmlVerificado extends CfdiMeta {
   disponible: boolean;
@@ -67,6 +59,15 @@ interface PagoRow {
   moneda: string | null;
   estado_rep: string | null;
   rep_cancellation_status: string | null;
+}
+
+function esPagoRow(p: unknown): p is PagoRow {
+  if (!p || typeof p !== "object" || !("id" in p) || typeof p.id !== "string" || !p.id) return false;
+  const campos: Record<string, unknown> = { ...p };
+  return ["facturapi_rep_id", "facturapi_rep_pendiente_id", "uuid_rep", "serie_rep",
+    "fecha_pago", "moneda", "estado_rep", "rep_cancellation_status"]
+    .every(k => campos[k] === null || typeof campos[k] === "string")
+    && ["folio_rep", "monto"].every(k => campos[k] === null || Number.isFinite(campos[k]));
 }
 
 const REP_FETCH_TIMEOUT_MS = 15_000;
@@ -208,14 +209,17 @@ export async function verificarReps(
   facturaId: string,
   organizationId: string,
 ): Promise<RepVerificado[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("pagos_factura")
     .select("id, facturapi_rep_id, facturapi_rep_pendiente_id, uuid_rep, serie_rep, folio_rep, fecha_pago, monto, moneda, estado_rep, rep_cancellation_status")
     .eq("factura_id", facturaId)
     .eq("organization_id", organizationId)
     .order("fecha_pago", { ascending: true });
+  if (error || !Array.isArray(data) || !data.every(esPagoRow)) {
+    throw new Error("No se pudieron verificar los pagos de la factura");
+  }
   // P0-C: un claim PENDING sólo se verifica si dejó id remoto del intento.
-  const pagos = ((data ?? []) as PagoRow[]).filter(
+  const pagos = data.filter(
     (p) => !!p.facturapi_rep_id
       && (!p.facturapi_rep_id.startsWith("PENDING:") || !!p.facturapi_rep_pendiente_id),
   );

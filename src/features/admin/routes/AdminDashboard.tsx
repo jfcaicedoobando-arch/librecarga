@@ -104,7 +104,7 @@ export default function AdminDashboard() {
                 >
                   <div className="min-w-0">
                     <div className="text-body font-medium truncate">{o.nombre}</div>
-                    <div className="text-body-sm text-muted-foreground">{o.plan} · {formatDate(o.created_at)}</div>
+                    <div className="text-body-sm text-muted-foreground">{o.plan ?? "Sin plan"} · {o.created_at ? formatDate(o.created_at) : "—"}</div>
                   </div>
                   <ArrowRight className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 </Link>

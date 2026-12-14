@@ -97,7 +97,7 @@ export async function createClientesLote(
         `Se importaron ${creados.length} de ${unicos.length} clientes; el siguiente lote falló: ${getErrorMessage(error)}`,
       );
     }
-    creados.push(...((data ?? []) as Cliente[]));
+    creados.push(...(data ?? []));
     onProgreso?.(creados.length);
   }
   return { creados, omitidos: omitidos.length };

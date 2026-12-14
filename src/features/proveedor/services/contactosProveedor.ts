@@ -28,7 +28,7 @@ export async function fetchProveedorContactos(
       .order("nombre", { ascending: true }),
     [],
   );
-  return (filas ?? []) as ContactoProveedor[];
+  return filas ?? [];
 }
 
 function aFila(form: ContactoProveedorForm) {
@@ -76,7 +76,7 @@ export async function actualizarContactoProveedor(input: {
     .update(aFila(input.form))
     .eq("id", input.id);
   if (input.expectedUpdatedAt) query = query.eq("updated_at", input.expectedUpdatedAt);
-  const filas = primeraFila((await unwrap(query.select("id"))) as Array<{ id: string }> | null);
+  const filas = primeraFila(await unwrap(query.select("id")));
   if (!filas) {
     if (input.expectedUpdatedAt) throw conflictoConcurrenciaError();
     throw new Error("No se guardaron los cambios: el contacto ya no existe o no tienes permiso.");

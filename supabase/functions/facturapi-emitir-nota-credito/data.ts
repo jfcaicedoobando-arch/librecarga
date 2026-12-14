@@ -3,7 +3,8 @@
  * Aíslan ramas/`??` para reducir la complejidad ciclomática del handler.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import type { NotaCreditoContext, ConceptoNC, ReferenciasEmbarque } from "./helpers.ts";
+import type { NotaCreditoContext, ReferenciasEmbarque } from "./helpers.ts";
+import { conceptosNotaCredito } from "./conceptos.ts";
 import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";
 import {
   ambienteCfdiOrigen, MENSAJE_AMBIENTE_CFDI_ORIGEN,
@@ -150,14 +151,14 @@ export function buildNcContextFromRows(
   const usoCfdi = nc.uso_cfdi ?? (fiscal ? "G02" : factura.uso_cfdi ?? cliente.uso_cfdi_default ?? "G02");
   const formaPago = nc.forma_pago ?? factura.forma_pago ?? "";
   const moneda = nc.moneda ?? "MXN";
-  const conceptos = (Array.isArray(nc.conceptos) ? nc.conceptos : []) as ConceptoNC[];
+  const conceptos = conceptosNotaCredito(nc.conceptos);
   return {
     serie: nc.serie ?? null,
     uso_cfdi: usoCfdi,
     forma_pago: formaPago,
     moneda,
     tipo_cambio: Number(nc.tipo_cambio ?? 1),
-    uuid_factura_relacionada: factura.uuid_fiscal as string,
+    uuid_factura_relacionada: factura.uuid_fiscal ?? "",
     receptor: receptorNc(factura, cliente, email),
     conceptos,
     referencias,
@@ -233,4 +234,3 @@ export async function preloadNcContext(
   const referencias = await loadReferenciasEmbarque(supabase, factura);
   return { ok: true, nc, factura, cliente, email, referencias, origen, ambiente };
 }
-

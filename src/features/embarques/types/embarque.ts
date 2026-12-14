@@ -12,10 +12,21 @@
  * leyéndolos. Lectura escrita debe hacerse vía `useContenedoresEmbarque` y los
  * servicios en `src/services/embarque/contenedores/`.
  */
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 
 export type EmbarqueRow = Tables<"embarques">;
+type FilaListado = Database["public"]["Functions"]["embarques_listado"]["Returns"][number];
+export type EmbarqueListadoRow = Pick<EmbarqueRow, Extract<keyof FilaListado, keyof EmbarqueRow>>
+  & Pick<FilaListado, "tiene_proforma"> & Partial<Pick<EmbarqueRow, "fecha_llegada_real">>;
+
 export type ConceptoVentaRow = Tables<"conceptos_venta">;
+/** Columnas públicas usadas por el wizard y la pestaña de facturación. */
+export type ConceptoVentaFacturacion = Pick<ConceptoVentaRow,
+  | "id" | "embarque_id" | "descripcion" | "cantidad" | "precio_unitario" | "total" | "moneda"
+  | "organization_id" | "created_at" | "estado_facturacion" | "autorizacion_estado" | "proforma_id"
+  | "aplica_iva" | "tasa_iva_aplicada" | "tipo_iva" | "contenedor_id" | "evaluacion_fiscal"
+  | "tasa_ret_isr" | "monto_ret_isr" | "origen" | "cotizacion_concepto_origen_id"
+>;
 export type ConceptoCostoRow = Tables<"conceptos_costo">;
 export type DocumentoEmbarqueRow = Tables<"documentos_embarque">;
 export type NotaEmbarqueRow = Tables<"notas_embarque">;

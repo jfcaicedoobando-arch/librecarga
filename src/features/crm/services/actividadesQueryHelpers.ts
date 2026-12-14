@@ -3,7 +3,6 @@
  * Extraído de `actividades.ts` (Power of 10 — límite de líneas por archivo).
  */
 import { quoteOrValue } from "@/lib/search/ilike";
-import type { CrmActividadRow } from "./actividades";
 
 /**
  * B-055: hay actividades legadas con sólo `responsable_email` (sin id).
@@ -21,7 +20,7 @@ export const filtroResponsable = (userId: string, email?: string | null) =>
     : `responsable_id.eq.${userId}`;
 
 /** Resultado vacío: filtro personal sin sesión resuelta (falla cerrado). */
-export const SIN_RESULTADOS = { data: [] as CrmActividadRow[], count: 0 };
+export const SIN_RESULTADOS = { data: [], count: 0 };
 
 export interface FiltrableQuery<T> {
   or: (expr: string) => T;

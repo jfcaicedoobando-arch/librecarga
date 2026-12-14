@@ -37,7 +37,7 @@ export async function buscarGlobal(
     throw error;
   }
 
-  return (data ?? []) as GlobalSearchRpcRow[];
+  return data ?? [];
 }
 
 /** Crea una signed URL para un documento del bucket `documentos`. */

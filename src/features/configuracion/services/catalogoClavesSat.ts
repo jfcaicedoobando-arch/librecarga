@@ -34,7 +34,7 @@ export async function fetchCatalogoClavesSat(): Promise<CatalogoClaveRow[]> {
   return (await unwrapOr(
     supabase.from("catalogo_claves_sat").select(COLUMNS).order("patron", { ascending: true }),
     [],
-  )) as CatalogoClaveRow[];
+  ));
 }
 
 export async function insertCatalogoClaveSat(

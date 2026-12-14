@@ -127,5 +127,5 @@ export async function actualizarResponsableOperativoEmbarque(
 export async function listarUsuariosOrgEmbarque(): Promise<Array<{ user_id: string; nombre: string; role: string }>> {
   const { data, error } = await supabase.rpc("crm_usuarios_org");
   if (error) return [];
-  return (data ?? []) as Array<{ user_id: string; nombre: string; role: string }>;
+  return data ?? [];
 }

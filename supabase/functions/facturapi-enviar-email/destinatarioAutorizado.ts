@@ -30,7 +30,7 @@ async function fetchContactosYCliente(supabase: SbClient, clienteId: string) {
   const clientePromise = supabase.from("clientes").select("email").eq("id", clienteId).maybeSingle();
 
   const [contactosRes, clienteRes] = await Promise.all([contactosPromise, clientePromise]);
-  const contactos = ((contactosRes?.data ?? []) as Array<{ email: string | null; tipo: string | null }>)
+  const contactos = (contactosRes?.data ?? [])
     .filter((c) => c.email && c.email.includes("@"));
   const facturacion = contactos.find((c) => {
     const t = (c.tipo ?? "").toLowerCase().trim();
@@ -119,4 +119,3 @@ export async function resolverDestinatarioAutorizado(args: {
     ),
   };
 }
-

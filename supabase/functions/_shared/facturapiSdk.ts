@@ -6,7 +6,7 @@
  * typecheck de Deno no los resuelve desde `npm:` — el paquete SÍ tiene tipos,
  * simplemente no son visibles aquí. Antes cada edge function hacía su propio
  * cast anónimo (`client as { invoices: { create: ... } }`), duplicando la forma
- * del SDK en una decena de archivos. Este módulo centraliza esos casts en un
+ * del SDK en una decena de archivos. Este módulo reúne las operaciones en un
  * solo lugar tipado y validado en runtime.
  *
  * Alcance deliberado (YAGNI): sólo las operaciones que el ERP usa hoy.
@@ -103,14 +103,30 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
 }
 
 /**
- * Convierte el cliente opaco en la superficie tipada. Valida en runtime que el
+ * Valida el cliente opaco en la superficie tipada. Valida en runtime que el
  * namespace `invoices` exista: cualquier otra forma significa que el SDK cambió.
  */
-export function asFacturapiApi(client: unknown): FacturapiApi {
-  if (!esObjeto(client) || !esObjeto(client.invoices)) {
-    throw new FacturapiSdkContratoError("invoices");
+function validarSdk(client: unknown): asserts client is FacturapiApi {
+  if (!esObjeto(client)) throw new FacturapiSdkContratoError("invoices");
+  const operaciones = {
+    invoices: ["create", "retrieve", "list", "cancel", "paymentSummary"],
+    webhooks: ["list", "retrieve"],
+  };
+  for (const [nombre, metodos] of Object.entries(operaciones)) {
+    const ns = client[nombre];
+    if (nombre === "webhooks" && ns === undefined) continue;
+    if (!esObjeto(ns) || Array.isArray(ns)) throw new FacturapiSdkContratoError(nombre);
+    for (const metodo of metodos) {
+      if (ns[metodo] !== undefined && typeof ns[metodo] !== "function") {
+        throw new FacturapiSdkContratoError(nombre + "." + metodo);
+      }
+    }
   }
-  return client as unknown as FacturapiApi;
+}
+
+export function asFacturapiApi(client: unknown): FacturapiApi {
+  validarSdk(client);
+  return client;
 }
 
 /**
@@ -122,7 +138,7 @@ export function exigirOperacion<T extends (...args: never[]) => unknown>(
   operacion: FacturapiOperacion,
 ): T {
   const [namespace, metodo] = operacion.split(".") as [keyof FacturapiApi, string];
-  const ns = (api as unknown as Record<string, unknown>)[namespace];
+  const ns: unknown = api[namespace];
   if (!esObjeto(ns)) throw new FacturapiSdkContratoError(namespace);
   const fn = ns[metodo];
   if (typeof fn !== "function") throw new FacturapiSdkContratoError(operacion);

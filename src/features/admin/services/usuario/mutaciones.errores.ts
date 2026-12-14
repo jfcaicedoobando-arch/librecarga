@@ -45,8 +45,9 @@ export function traducirMensajeEdge(mensaje: string): string {
 
 function extraerDeCuerpo(texto: string): string | null {
   try {
-    const parsed = JSON.parse(texto) as { error?: unknown; message?: unknown };
-    const valor = parsed.error ?? parsed.message;
+    const parsed: unknown = JSON.parse(texto);
+    if (!parsed || typeof parsed !== "object") return null;
+    const valor = ("error" in parsed ? parsed.error : null) ?? ("message" in parsed ? parsed.message : null);
     return typeof valor === "string" && valor.trim() ? valor.trim() : null;
   } catch {
     // Cuerpo no-JSON (HTML de gateway, texto plano): sólo sirve si es corto.

@@ -4,6 +4,7 @@
  * Extraído de `useDialogGenerarProformaController.ts` para mantener el hook
  * controlador bajo el límite Power-of-10 (≤200 líneas).
  */
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import type { Tables } from "@/integrations/supabase/types";
 import type { calcularTotalesProforma } from "@/features/proformas/domain";
 import type { FiltroContenedor } from "@/features/embarques/domain/conceptosPorContenedor";
@@ -30,7 +31,6 @@ type ClienteParaPdf = Pick<
   "nombre" | "rfc" | "direccion" | "ciudad" | "estado" | "cp"
 > | null;
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 type EmbarqueRow = Tables<"embarques">;
 type TotalesProforma = ReturnType<typeof calcularTotalesProforma>;
 type CrearProformaArgs = Parameters<

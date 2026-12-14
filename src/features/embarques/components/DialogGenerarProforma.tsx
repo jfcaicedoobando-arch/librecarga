@@ -1,3 +1,4 @@
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { useNavigate } from "react-router";
 import { FileSpreadsheet } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
@@ -11,7 +12,6 @@ import type { FiltroContenedor } from "@/features/embarques/domain/conceptosPorC
 import { useDestinoEdicionEmbarque } from "../hooks/useNavegacionEdicionEmbarque";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 
-type ConceptoVenta = Tables<'conceptos_venta'>;
 type EmbarqueRow = Tables<'embarques'>;
 
 interface Props {

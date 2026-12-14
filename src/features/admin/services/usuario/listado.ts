@@ -3,6 +3,7 @@
  * con la edge function `user-management` (action: "list") para resolver
  * emails y fechas de alta de auth.
  */
+import { usuarioDirectorio, type ListUsersRow } from "@/services/userManagement/directorioSchemas";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
@@ -36,17 +37,6 @@ interface OrgMemberRow {
   organizations: { nombre: string | null } | null;
 }
 
-interface ListUsersRow {
-  id: string;
-  email: string;
-  created_at: string;
-  last_sign_in_at?: string | null;
-  email_confirmed_at?: string | null;
-  banned_until?: string | null;
-  /** VB-15: la edge function expone `user_metadata.full_name` (opcional). */
-  full_name?: string | null;
-}
-
 /** Deriva el estado de invitación a partir de las señales de auth. */
 export function derivarEstado(row: ListUsersRow | undefined, ahora = Date.now()): EstadoInvitacion {
   if (!row) return "desconocido";
@@ -78,8 +68,8 @@ async function cargarDirectorioAuth(): Promise<{
     if (fnError) {
       directoryFailed = true;
       logger.warn("fetchUsuariosOrganizacion", "user-management invoke error:", fnError);
-    } else if (Array.isArray(usersData)) {
-      (usersData as ListUsersRow[]).forEach((u) => {
+    } else {
+      usuarioDirectorio.array().parse(usersData).forEach((u) => {
         authMap[u.id] = u;
       });
     }

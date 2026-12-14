@@ -7,6 +7,7 @@
  * Los archivos adjuntos (MSDS / documentos paso 3) NO se persisten — no son
  * serializables; al restaurar se avisa que deben re-adjuntarse.
  */
+import { borradorEmbarque } from "./validarBorrador";
 import { safeLocalStorage } from "@/lib/browserStorage";
 import type { EmbarqueFormValues } from "@/features/embarques/domain/mappers/embarque";
 import type { ConceptoVentaLocal, ConceptoCostoLocal } from "@/types/concepto";
@@ -35,17 +36,6 @@ export interface StoredEmbarqueDraft {
   tabId?: string;
 }
 
-interface RawDraftShape {
-  savedAt?: unknown;
-  version?: unknown;
-  values?: EmbarqueFormValues;
-  currentStep?: unknown;
-  conceptosVenta?: unknown;
-  conceptosCosto?: unknown;
-  cotizacionVinculadaId?: unknown;
-  tabId?: unknown;
-}
-
 /** Aviso fijo: los adjuntos nunca sobreviven al borrador. */
 const AVISO_ADJUNTOS = "Los archivos adjuntos (MSDS y documentos) — vuelve a subirlos";
 
@@ -53,28 +43,14 @@ export function loadEmbarqueDraft(userId: string, organizationId?: string | null
   const raw = safeLocalStorage.getItem(embarqueDraftKey(userId, organizationId));
   if (!raw) return null;
   try {
-    const parsedUnknown: unknown = JSON.parse(raw);
-    if (!parsedUnknown || typeof parsedUnknown !== "object" || typeof (parsedUnknown as RawDraftShape).savedAt !== "number") {
-      return null;
-    }
-    const bag = parsedUnknown as RawDraftShape;
-    if (bag.version !== 1 || !bag.values) return null;
-    const savedAtNum = bag.savedAt as number;
+    const bag = borradorEmbarque.parse(JSON.parse(raw));
+    const savedAtNum = bag.savedAt;
     const ahora = Date.now();
     if (ahora - savedAtNum > DRAFT_TTL_MS || savedAtNum > ahora + CLOCK_SKEW_MS) {
       safeLocalStorage.removeItem(embarqueDraftKey(userId, organizationId));
       return null;
     }
-    return {
-      version: 1,
-      savedAt: savedAtNum,
-      values: bag.values,
-      currentStep: typeof bag.currentStep === "number" && bag.currentStep >= 1 ? bag.currentStep : 1,
-      conceptosVenta: Array.isArray(bag.conceptosVenta) ? (bag.conceptosVenta as ConceptoVentaLocal[]) : [],
-      conceptosCosto: Array.isArray(bag.conceptosCosto) ? (bag.conceptosCosto as ConceptoCostoLocal[]) : [],
-      cotizacionVinculadaId: typeof bag.cotizacionVinculadaId === "string" ? bag.cotizacionVinculadaId : null,
-      tabId: typeof bag.tabId === "string" ? bag.tabId : undefined,
-    };
+    return bag;
   } catch {
     return null;
   }
@@ -94,9 +70,7 @@ export function embarqueDraftTieneContenido(values: EmbarqueFormValues, concepto
     "incoterm", "tipoCarga", "msdsArchivo", "subiendoMsds", "navieraId",
     "agenteId", "cartaGarantia", "diasLibresDestino", "diasAlmacenaje", "seguro",
   ]);
-  // SAFE-CAST: sólo se recorren claves para detectar captura real.
-  const v = values as unknown as Record<string, unknown>;
-  return Object.entries(v).some(([clave, valor]) => {
+  return Object.entries(values).some(([clave, valor]) => {
     if (sinSeñal.has(clave)) return false;
     if (typeof valor === "string") return valor.trim().length > 0;
     if (typeof valor === "boolean") return valor;

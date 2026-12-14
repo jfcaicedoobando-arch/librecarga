@@ -63,7 +63,7 @@ export async function actualizarCuenta(
 ): Promise<CuentaBancaria> {
   let query = supabase.from("cuentas_bancarias").update(patch).eq("id", id);
   if (expectedUpdatedAt) query = query.eq("updated_at", expectedUpdatedAt);
-  const filas = primeraFila((await unwrap(query.select())) as CuentaBancaria[] | null);
+  const filas = primeraFila(await unwrap(query.select()));
   if (!filas) {
     if (expectedUpdatedAt) throw conflictoConcurrenciaError();
     throw new Error("No se guardaron los cambios: la cuenta ya no existe o no tienes permiso.");

@@ -36,7 +36,7 @@ export function filtrarProgramables(data: FacturaProgramableRow[], filtro: Filtr
       return fecha >= hoy && fecha <= limite;
     });
   }
-  return rows as FacturaProgramable[];
+  return rows;
 }
 
 export function buildPagosProgramadosColumns(
@@ -138,4 +138,3 @@ export function buildPagosProgramadosColumns(
     },
   ]);
 }
-

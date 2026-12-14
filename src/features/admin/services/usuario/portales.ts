@@ -6,6 +6,7 @@
  * `organization_members`). Aquí leemos `client_users` / `agente_users` y
  * resolvemos el email vía la edge `user-management` action `list`.
  */
+import { correosPortal } from "@/services/userManagement/directorioSchemas";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
 import { UNRESOLVED_EMAIL } from "./constants";
@@ -45,7 +46,7 @@ async function fetchPortalEmailMap(userIds: string[]): Promise<Record<string, st
       return emailMap;
     }
     if (Array.isArray(data)) {
-      (data as Array<{ id: string; email: string }>).forEach((u) => {
+      correosPortal.parse(data).forEach((u) => {
         emailMap[u.id] = u.email;
       });
     }
@@ -70,14 +71,7 @@ export async function fetchUsuariosPortalCliente(
     .order("created_at", { ascending: false });
   const { data, error } = await query;
   if (error) throw error;
-  type Row = {
-    id: string;
-    user_id: string;
-    cliente_id: string;
-    created_at: string | null;
-    clientes: { nombre: string | null } | null;
-  };
-  const rows = (data ?? []) as Row[];
+  const rows = data ?? [];
   const emailMap = await fetchPortalEmailMap(rows.map((r) => r.user_id));
   return rows.map((r) => ({
     id: r.id,
@@ -101,14 +95,7 @@ export async function fetchUsuariosPortalAgente(
     .order("created_at", { ascending: false });
   const { data, error } = await query;
   if (error) throw error;
-  type Row = {
-    id: string;
-    user_id: string;
-    agente_id: string;
-    created_at: string;
-    costeo_agentes: { nombre: string | null } | null;
-  };
-  const rows = (data ?? []) as Row[];
+  const rows = data ?? [];
   const emailMap = await fetchPortalEmailMap(rows.map((r) => r.user_id));
   return rows.map((r) => ({
     id: r.id,

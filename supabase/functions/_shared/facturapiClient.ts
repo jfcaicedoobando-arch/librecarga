@@ -41,8 +41,7 @@
 // pero están declarados para resolución de bundler/Node y el typecheck de Deno
 // no los alcanza desde el especificador `npm:`. De ahí el `@ts-ignore` y el
 // modelado como objeto opaco: la superficie tipada que usa el ERP vive en
-// `_shared/facturapiSdk.ts` (un solo lugar con los casts del SDK).
-// @ts-ignore -- typings del paquete no resolubles desde el especificador `npm:` en Deno.
+// `_shared/facturapiSdk.ts` (validación de operaciones).
 import FacturapiDefault from "npm:facturapi@6.1.0";
 import {
   resolveFacturapiKey, facturapiResolverClient, type FacturapiAmbiente, type FacturapiResolveResult,
@@ -56,13 +55,16 @@ type FacturapiCtorType = new (apiKey: string) => FacturapiClient;
 
 // Algunos empaquetados exponen el ctor como `default.default` (CJS/ESM interop).
 // Normalizamos aquí para tener una sola forma de instanciarlo.
-const RawDefault = FacturapiDefault as unknown as
-  | FacturapiCtorType
-  | { default?: FacturapiCtorType };
-const FacturapiCtor: FacturapiCtorType =
-  (typeof RawDefault === "function"
-    ? RawDefault
-    : (RawDefault?.default ?? (RawDefault as unknown as FacturapiCtorType)));
+function esConstructor(valor: unknown): valor is FacturapiCtorType {
+  return typeof valor === "function" && !!valor.prototype;
+}
+
+function crearCliente(apiKey: string): FacturapiClient {
+  const raw: unknown = FacturapiDefault;
+  const FacturapiCtor = raw && typeof raw === "object" && "default" in raw ? raw.default : raw;
+  if (!esConstructor(FacturapiCtor)) throw new Error("Constructor de FacturAPI no disponible");
+  return new FacturapiCtor(apiKey);
+}
 
 const clientCache = new Map<string, FacturapiClient>();
 
@@ -92,7 +94,7 @@ export async function getFacturapiClient(
 
   let client = clientCache.get(apiKey);
   if (!client) {
-    client = new FacturapiCtor(apiKey);
+    client = crearCliente(apiKey);
     clientCache.set(apiKey, client);
   }
 

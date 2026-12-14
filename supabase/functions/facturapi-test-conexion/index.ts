@@ -51,8 +51,10 @@ function buildSupabaseLike(sbAdmin: SupabaseClient, cred: CredRow, ambiente: "sa
         eq: () => ({ maybeSingle: () => Promise.resolve({ data: fakeRow, error: null }) }),
       }),
     }),
-    rpc: (fn: string, args: Record<string, unknown>) =>
-      sbAdmin.rpc(fn, args) as unknown as Promise<{ data: string | null; error: unknown }>,
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      const { data, error } = await sbAdmin.rpc(fn, args);
+      return { data: typeof data === "string" ? data : null, error };
+    },
   };
 }
 

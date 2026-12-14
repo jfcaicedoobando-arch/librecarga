@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { AuditoriaSnapshot } from "@/features/auditoria/types";
 import { registrarActividad } from "@/services/bitacora/registrar";
@@ -32,7 +33,8 @@ export async function fetchAuditoriaSnapshots(
   if (opts.organizationId) q = q.eq("organization_id", opts.organizationId);
   const { data, error } = await q;
   if (error) throw error;
-  return (data ?? []) as AuditoriaSnapshot[];
+  const conteos = z.record(z.string(), z.number().int().nonnegative());
+  return (data ?? []).map((r) => ({ ...r, por_regla: conteos.parse(r.por_regla) }));
 }
 
 /**

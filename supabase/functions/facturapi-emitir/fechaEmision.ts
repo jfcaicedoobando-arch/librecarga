@@ -105,5 +105,5 @@ export async function realinearFechaEmision(
     detalles: { fecha_anterior: fechaAnterior, fecha_nueva: hoy, moneda: factura.moneda ?? "MXN" },
   });
 
-  return data as unknown as FacturaRow;
+  return data;
 }
