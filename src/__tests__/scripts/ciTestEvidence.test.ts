@@ -27,6 +27,14 @@ const makeReport = (index: number) => ({
 const source = (file: string) => fs.readFileSync(file, "utf8");
 
 describe("CI catalog: effective discovery", () => {
+  it("registers the two reviewed Playwright visual suites", () => {
+    for (const name of ["shared-ui", "calendarios"]) {
+      expect(catalog.entries).toContainEqual({
+        path: `e2e/visual/specs/${name}.spec.ts`, lane: "playwright-visual", mode: "manual",
+        sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
+      });
+    }
+  });
   it("covers the actual normal selector exactly, including script tests and excluding perf", () => {
     const split = splitTestsByEnvironment(process.cwd());
     const actual = [...split.node, ...split.jsdom].filter(path => !esArchivoPerf(path));
