@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 import { es } from "react-day-picker/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -38,7 +38,7 @@ interface DateTimePickerMxProps {
  * DateTime picker localizado para México (`DD/MM/AAAA HH:MM`).
  *
  * v13.614.0 — se captura con teclado numérico (máscara dirigida por dígitos) y
- * comparte los aceleradores de `DatePickerMx`: `T` = hoy, `+`/`-` sobre el
+ * comparte los aceleradores de `DatePickerMx`: `T` = hoy, `↑`/`↓` sobre el
  * segmento activo (día, mes, año, hora o minuto), `←`/`→` para cambiar de
  * segmento y `F4` para abrir el calendario.
  */
@@ -50,10 +50,9 @@ export function DateTimePickerMx({
   const horaId = `${autoErrorId}-hora`;
   const errorId = id ? `${id}-error` : autoErrorId;
   const avisoId = `${id ?? autoErrorId}-aviso`;
-  const [open, setOpen] = useState(false);
   const {
-    text, invalid, inputRef, iso, hora, commit, handleChange, handlePaste, emitir, limpiar,
-  } = useDateTimePickerMxValor(value, onChange);
+    text, invalid, open, setOpen, inputRef, iso, hora, commit, handleChange, handlePaste, emitir, limpiar,
+  } = useDateTimePickerMxValor(value, onChange, disabled);
 
   const showError = invalid || !!errorText;
   const aviso = !showError && avisarInhabil && iso ? motivoInhabilMx(iso) : null;
@@ -86,6 +85,7 @@ export function DateTimePickerMx({
           onPaste={handlePaste}
 
           onKeyDown={(e) => {
+            if (disabled) return;
             if (e.key === "Escape" && open) {
               e.preventDefault();
               e.stopPropagation();
@@ -104,8 +104,8 @@ export function DateTimePickerMx({
             }
             manejarAtajosSegmento(e, {
               patron: PATRON_FECHA_HORA,
-              base: iso,
-              aplicar: (nuevoIso) => emitirFecha(nuevoIso),
+              base: iso ? `${iso}T${hora}` : "",
+              aplicar: (nuevoIso) => nuevoIso.includes("T") ? emitir(nuevoIso) : emitirFecha(nuevoIso),
               inputRef,
               disabled,
             });
@@ -137,7 +137,7 @@ export function DateTimePickerMx({
         )}
 
         <Popover
-          open={open}
+          open={open && !disabled}
           onOpenChange={(o) => {
             if (disabled) return;
             setOpen(o);
@@ -161,6 +161,7 @@ export function DateTimePickerMx({
             <Calendar
               mode="single"
               selected={isoToDate(iso)}
+              defaultMonth={isoToDate(iso)}
               onSelect={(d) => emitirFecha(d ? dateToIso(d) : "")}
               modifiers={avisarInhabil ? { inhabil: (d: Date) => esDiaInhabilMx(dateToIso(d)) } : undefined}
               modifiersClassNames={avisarInhabil ? { inhabil: "text-warning" } : undefined}

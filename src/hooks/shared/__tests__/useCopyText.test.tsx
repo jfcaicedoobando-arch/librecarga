@@ -4,10 +4,8 @@ import { renderHook, act } from "@testing-library/react";
 const successMock = vi.fn();
 const errorMock = vi.fn();
 
-vi.mock("sonner", () => ({
-  toast: { success: (...a: unknown[]) => successMock(...a), error: vi.fn() },
-}));
 vi.mock("@/lib/ui/appFeedback", () => ({
+  notifySuccess: (...a: unknown[]) => successMock(...a),
   notifyError: (...a: unknown[]) => errorMock(...a),
 }));
 
@@ -35,7 +33,7 @@ describe("useCopyText", () => {
     });
     expect(ok).toBe(true);
     expect(copyFnMock).toHaveBeenCalledWith("hola");
-    expect(successMock).toHaveBeenCalledWith("Copiado al portapapeles");
+    expect(successMock).toHaveBeenCalledWith(undefined, { title: "Copiado al portapapeles" });
   });
 
   it("usa successMessage custom", async () => {
@@ -43,7 +41,7 @@ describe("useCopyText", () => {
     await act(async () => {
       await result.current("x", { successMessage: "UUID copiado" });
     });
-    expect(successMock).toHaveBeenCalledWith("UUID copiado");
+    expect(successMock).toHaveBeenCalledWith(undefined, { title: "UUID copiado" });
   });
 
   it("notifica error cuando la copia falla", async () => {

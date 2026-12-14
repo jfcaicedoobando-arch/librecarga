@@ -3,15 +3,7 @@
  * Uso: `bun run audit:arch`.
  */
 import { runArchAudit, MAX_LINES } from "./lib/arch";
-
-/** Deuda histórica de archivos > 200 líneas brutas (ESLint max-lines: 250 efectivas). */
-const OVERSIZED_BASELINE = new Set<string>([
-  "src/features/costeo/routes/CosteoTarifas.tsx",
-  "src/features/costeo/services/tarifas/queries.ts",
-  "src/components/ui/date-picker-mx-helpers.ts",
-  "src/features/embarques/services/seguros.ts",
-  "src/features/proformas/services/queries.ts",
-]);
+import { OVERSIZED_BASELINE } from "./lib/archBaselines";
 
 function header(title: string) {
   console.log(`\n${"=".repeat(64)}\n${title}\n${"=".repeat(64)}`);

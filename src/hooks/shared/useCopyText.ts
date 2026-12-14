@@ -1,12 +1,11 @@
 import { useCallback } from "react";
 import { useCopyToClipboard } from "usehooks-ts";
-import { toast } from "sonner";
-import { notifyError } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 
 /**
  * Hook DRY para copiar texto al portapapeles con toast de feedback.
  * Envuelve `useCopyToClipboard` de `usehooks-ts` y aplica nuestros
- * helpers estándar de notificación (`sonner` + `notifyError`).
+ * helpers estándar de notificación (`notifySuccess` y `notifyError`).
  *
  * Uso:
  *   const copy = useCopyText();
@@ -27,7 +26,7 @@ export function useCopyText() {
       } = opts;
       const ok = await copyFn(text);
       if (ok) {
-        toast.success(successMessage);
+        notifySuccess(undefined, { title: successMessage });
       } else {
         notifyError(undefined, { title: errorTitle, method });
       }

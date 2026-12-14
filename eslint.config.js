@@ -687,11 +687,8 @@ export default tseslint.config(
       "**/*.test.ts",
       "**/*.test.tsx",
       // Wrappers autorizados de `sonner` — la implementación de referencia.
-      "src/lib/ui/appFeedback.ts",
       "src/lib/ui/appFeedback.notices.ts",
       "src/lib/ui/__tests__/**",
-      "src/hooks/shared/useToast.ts",
-      "src/hooks/shared/useCopyText.ts",
       // Toaster primitive. El diálogo usa feedback inline, no Sonner directo.
       "src/components/ui/sonner.tsx",
       // ── SONNER-LEGACY (Ola B · burn-down completo v13.320.15) ─────────────

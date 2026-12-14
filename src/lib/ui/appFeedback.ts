@@ -20,21 +20,13 @@
  *   - success   → sonner.success ("Ver detalles" si hay debug)
  *   - info      → sonner.info ("Ver detalles" si hay debug)
  */
-import { toast as sonnerToast } from "sonner";
 import { buildErrorReport } from "./errorReport";
-import { openErrorReport, rememberErrorReport, offerErrorRecovery } from "@/lib/diagnostics/errorDetailsStore";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
-import { notifyWarning } from "./appFeedback.notices";
+import { emitirToastError, notifyWarning } from "./appFeedback.notices";
 import { shouldReportToSentry } from "./appFeedback.sentry";
 import { sanitizeToastText } from "./sanitizeToastText";
-import { errorToastIdentity, resetToastDedupeState } from "./appFeedback.dedupe";
-import { scopedReportAction } from "@/lib/diagnostics/errorReportScope";
 import type { AnyToastFn, ErrorNotifyOptions } from "./appFeedback.types";
 
-
-/** Q-08 · ids de los toasts de error vivos, para poder descartar SÓLO errores
- *  al cambiar de ruta sin borrar confirmaciones de éxito. */
-const ERROR_TOAST_IDS = new Set<string>();
 
 export * from "./appFeedback.types";
 export * from "./appFeedback.sentry";
@@ -51,36 +43,6 @@ function tituloPorDefecto(step: number | undefined, stepLabel: string | undefine
   return "Error";
 }
 
-
-/** Emisión del toast de error (id estable y acción "Ver detalles").
- *  Extraída de `notifyError` para respetar el tope de complejidad. */
-function emitirToastError(args: {
-  opts: ErrorNotifyOptions;
-  computedTitle: string;
-  description: string | undefined;
-  debug: ReturnType<typeof buildErrorReport>;
-}) {
-  const { opts, computedTitle, description, debug } = args;
-  const { action } = opts;
-  // Identity includes operation/entity; repeated failures update their report.
-  const errorToastId = errorToastIdentity(opts, computedTitle);
-  // Updating a toast keeps the newest report instead of suppressing it.
-  rememberErrorReport(debug);
-  ERROR_TOAST_IDS.add(errorToastId);
-  // Validation also has route/version/message and can be shared as JSON.
-  const detallesAction = { label: "Ver detalles", onClick: () => openErrorReport(debug) };
-  sonnerToast.error(computedTitle, {
-    description,
-    // Replace the same operation without suppressing its newest diagnostic.
-    id: errorToastId,
-    duration: 8000,
-    // Q-08: si hay acción primaria (Reintentar), "Ver detalles" baja a secundaria.
-    action: action ? { ...action, onClick: scopedReportAction(debug, action.onClick) } : detallesAction,
-    cancel: action ? detallesAction : undefined,
-    onDismiss: () => { ERROR_TOAST_IDS.delete(errorToastId); offerErrorRecovery(debug); },
-    onAutoClose: () => { ERROR_TOAST_IDS.delete(errorToastId); offerErrorRecovery(debug); },
-  });
-}
 
 function originalDescription(opts: ErrorNotifyOptions): string | undefined {
   return opts.description ?? opts.message ?? (opts.errors ? Object.values(opts.errors)[0] : undefined);
@@ -149,17 +111,4 @@ export function notifyError(_toast: AnyToastFn | undefined, opts: ErrorNotifyOpt
   }
 }
 
-/** Toasts no bloqueantes (aviso / éxito / info) — ver `appFeedback.notices`. */
-export { notifyWarning, notifySuccess, notifyInfo } from "./appFeedback.notices";
-
-
-/** Descarta SÓLO los toasts de error vivos (p. ej. al cambiar de ruta, Q-08).
- *  Las confirmaciones de éxito/aviso sobreviven a la navegación para que el
- *  usuario alcance a leer "Guardado correctamente" tras un redirect.
- *  Punto único de acceso a `sonner` para no importarlo desde componentes. */
-export function dismissAllToasts() {
-  for (const id of ERROR_TOAST_IDS) sonnerToast.dismiss(id);
-  ERROR_TOAST_IDS.clear();
-  resetToastDedupeState();
-  offerErrorRecovery();
-}
+export { dismissAllToasts, notifyWarning, notifySuccess, notifyInfo } from "./appFeedback.notices";
