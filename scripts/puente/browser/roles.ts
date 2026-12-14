@@ -21,5 +21,5 @@ const source = await result.outputs[0].text();
 if (source.split("Deno.serve(").length !== 2) throw Error("Revisar entrada workspace-invites");
 await Bun.write(
   resolve(import.meta.dir, "../../../test-results/puente-browser/roles.mjs"),
-  source.replace("Deno.serve(", 'Deno.serve({hostname:"127.0.0.1",port:58542},'),
+  source.replace("Deno.serve(", 'Deno.serve({hostname:"127.0.0.1",port:0,onListen:({port})=>console.error("PUENTE_LISTO "+port)},'),
 );

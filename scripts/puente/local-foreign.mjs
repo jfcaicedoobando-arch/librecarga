@@ -1,3 +1,4 @@
+import { assertPosting } from "./local-posting.mjs";
 // Tras local-review-collection.mjs cancel. --prepare sólo captura la fuente, sin llamar a ninguna Edge.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -114,6 +115,7 @@ assert.equal(sql("lc", "SELECT status FROM lp_outbox WHERE id='" + event + "'"),
 assert.equal(status(), retryOnly ? "approved" : "pending");
 if (!retryOnly) {
   const queued = await balances();
+  assertPosting(event, null);
   assert.deepEqual(queued.actual, prior.actual, "Recibir no debe contabilizar");
   assert.equal(queued.expected.cxp - queued.actual.cxp, 37000);
   assert.equal(queued.expected.costs - queued.actual.costs, 37000);
@@ -130,6 +132,7 @@ await edge("sync");
 await edge("sync");
 const ack = sql("lc", "SELECT poliza_id FROM lp_outbox WHERE id='" + event + "' AND status='approved'");
 assert.equal(ack, receipt.poliza);
+assertPosting(event, 37000);
 assert.equal(sql("lp", "SELECT count(*) FROM lc_proposals WHERE company_id='" + company + "' AND kind='purchase' AND source='" + invoice + "' AND poliza_id IS NOT NULL"), "1");
 const after = await balances();
 assert.deepEqual(after.actual, after.expected);

@@ -96,7 +96,7 @@ test('La transición sólo usa la rama inicial mientras falte el puente en main'
 
 test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', async()=>{
   const {verify}=await import('./line-coverage.mjs');
-  for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9]]){
+  for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9],['src/facturacion.ts',9],['src/cfdi.ts',9],['src/bancos.ts',9],['src/types/poliza.ts',9]]){
     const lines=Array.from({length:10},(_,i)=>i+1);
     const report=n=>'SF:'+file+'\n'+lines.map(i=>'DA:'+i+','+Number(i<=n)).join('\n')+'\nDA:15,1\nend_of_record\n';
     assert.ok(verify(report(limit),[{file,lines}],0)>limit*10);
@@ -117,6 +117,41 @@ test('Cada oleada compara la base real y la pareja recíproca, sin aceptar otra 
     local.body='';
     await assert.rejects(run);
   }
+});
+
+test('El filtro de superadmin requiere el término exacto en el listado de cada ERP',async()=>{
+  const {matchesDirectoryQuery: matches}=await import('../puente/admin/directory-query.mjs');
+  const term='fab534ed';
+  assert.ok(matches('lc',{action:'adminList',search:term},term));
+  assert.ok(matches('lp',{p_query:term,p_state:'all'},term));
+  assert.equal(matches('lp',{p_company:'pc_adm_'+term,p_query:''},term),false);
+  assert.equal(matches('lp',{p_company:'pc_adm_'+term,p_query:term},term),false);
+  assert.equal(matches('lc',{action:'adminList',search:'',org:term},term),false);
+  assert.equal(matches('lp',{p_query:term+'a'},term),false);
+  assert.equal(matches('lc',{action:'adminDetail',search:term},term),false);
+  assert.equal(matches('lc',{action:'adminList',search:''},term),false);
+});
+
+test('Arranque local de permisos admite avisos fragmentados y protege el diagnóstico', async()=>{
+  const {waitForRolePort}=await import('../puente/browser/role-port.mjs');
+  const {EventEmitter}=await import('node:events');
+  const {PassThrough}=await import('node:stream');
+  function child(){return Object.assign(new EventEmitter(),{stderr:new PassThrough()})}
+  const ok=child(), ready=waitForRolePort(ok);
+  ok.stderr.write('PUENTE_LIS');
+  ok.stderr.write('TO 432');
+  ok.stderr.write('10\n');
+  assert.equal(await ready,43210);
+  for(const port of [0,58441,65536]){
+    const invalid=child(), response=waitForRolePort(invalid);
+    invalid.stderr.write('PUENTE_LISTO '+port+'\n');
+    await assert.rejects(response,/inválido/);
+  }
+  const busy=child(), listening=waitForRolePort(busy);
+  busy.stderr.write('AddrInUse contenido-sensible');
+  busy.emit('close',1);
+  await assert.rejects(listening,e=>/puerto ocupado/.test(e.message)&&!e.message.includes('sensible'));
+  await assert.rejects(waitForRolePort(child(),20),/sin aviso/);
 });
 
 test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{

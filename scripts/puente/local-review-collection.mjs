@@ -1,3 +1,4 @@
+import { assertPosting } from "./local-posting.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { call, fixture, login } from "./local-fixtures.mjs";
@@ -53,6 +54,7 @@ async function approve(kind, source) {
   );
   if (event.status !== "approved") {
     assert.equal(event.status, "pending", kind + " " + event.reason);
+    assertPosting(event.id, null);
     const result = spawnSync("bun", ["tests/librecarga-cobro-e2e.ts"], {
       cwd: paq,
       encoding: "utf8",
@@ -75,6 +77,11 @@ async function approve(kind, source) {
     }
   }
   await edge("sync");
+  if (phase !== "cancel") {
+    assertPosting(event.id, kind === "rep" ? 8 : 58, kind === "receipt" ? 1 : 0);
+    await edge("sync");
+    assertPosting(event.id, kind === "rep" ? 8 : 58, kind === "receipt" ? 1 : 0);
+  }
   assert.equal(sql("lc", "SELECT status FROM public.lp_outbox WHERE id='" + event.id + "'"), "approved");
 }
 if (phase === "receipt") {
