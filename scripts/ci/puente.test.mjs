@@ -125,6 +125,8 @@ test('El filtro de superadmin requiere el término exacto en el listado de cada 
   assert.ok(matches('lc',{action:'adminList',search:term},term));
   assert.ok(matches('lp',{p_query:term,p_state:'all'},term));
   assert.equal(matches('lp',{p_company:'pc_adm_'+term,p_query:''},term),false);
+  assert.equal(matches('lp',{p_company:'pc_adm_'+term,p_query:term},term),false);
+  assert.equal(matches('lc',{action:'adminList',search:'',org:term},term),false);
   assert.equal(matches('lp',{p_query:term+'a'},term),false);
   assert.equal(matches('lc',{action:'adminDetail',search:term},term),false);
   assert.equal(matches('lc',{action:'adminList',search:''},term),false);
