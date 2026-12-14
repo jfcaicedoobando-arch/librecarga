@@ -33,7 +33,7 @@ function runKnip(directory, include) {
   });
 }
 
-const compiler = dependency(require, "eslint-plugin-react-compiler");
+const compiler = dependency(require, "eslint-plugin-react-hooks");
 const babel = dependency(compiler.require, "@babel/core");
 const semver = babel.require("semver");
 const queryTools = dependency(require, "@tanstack/react-query-devtools");
@@ -78,7 +78,7 @@ test("security patches resolve through consumers within their declared families"
   assert.ok(semver.satisfies(seroval.manifest.version, "~1.6.8"));
 });
 
-test("Zod 4 application validation and the compiler's Zod 3 remain independent", () => {
+test("Application and React Hooks both resolve patched Zod 4", () => {
   const { z } = require("zod");
   const invoice = z.object({
     currency: z.enum(["MXN", "USD"]),
@@ -89,7 +89,7 @@ test("Zod 4 application validation and the compiler's Zod 3 remain independent",
   assert.equal(invoice.safeParse({ currency: "EUR", lines: [{ amount: -1 }] }).success, false);
   assert.equal(invoice.safeParse({ currency: "MXN", lines: Array(4).fill({ amount: 1 }) }).success, false);
   const compilerZod = dependency(compiler.require, "zod");
-  assert.equal(compilerZod.manifest.version.split(".")[0], "3");
+  assert.equal(compilerZod.manifest.version, dependency(require, "zod").manifest.version);
   assert.ok(semver.satisfies(compilerZod.manifest.version, compiler.manifest.dependencies.zod));
   assert.equal(compiler.require("zod").z.string().parse("compiler"), "compiler");
 });
@@ -142,7 +142,7 @@ test("the compiler's Babel preserves private methods and source-map provenance",
     configFile: false,
     babelrc: false,
     sourceMaps: true,
-    plugins: [compiler.require.resolve("@babel/plugin-proposal-private-methods")],
+    plugins: [require.resolve("@babel/plugin-transform-private-methods")],
   });
   const module = { exports: {} };
   vm.runInNewContext(output.code, { module }, { timeout: 1000 });

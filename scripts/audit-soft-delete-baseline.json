@@ -1,12 +1,4 @@
 {
   "_doc": "Deuda histórica de lecturas sin filtro `deleted_at IS NULL`. Sólo puede bajar. Regenerar con `bun run audit:soft-delete -- --update` SÓLO al corregir entradas.",
-  "deuda": [
-    "src/features/cxp/services/facturasEntrantesCaptura.ts::embarque_facturas_entrantes",
-    "src/features/cxp/services/pagoProveedorMovimiento.ts::proveedor_facturas",
-    "src/features/cxp/services/programarPagoProveedor.ts::proveedor_facturas",
-    "src/features/facturacion/estadoCuenta/services/clienteFicha.ts::clientes",
-    "src/features/facturacion/services/detail.ts::facturas",
-    "src/features/facturacion/services/detail.ts::proformas",
-    "src/features/facturacion/services/refacturacion.ts::facturas"
-  ]
+  "deuda": []
 }

@@ -89,7 +89,10 @@ export async function authenticate(req: Request, log?: Logger): Promise<AuthCont
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anonKey || !serviceRoleKey) throw new Error("500:Servicio de acceso no configurado");
 
+  // Cada invocación recibe su propio token. Ninguna sesión o temporizador debe sobrevivirla.
+  const auth = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
   const anonClient = createClient(supabaseUrl, anonKey, {
+    auth,
     global: { headers: { Authorization: authHeader } },
   });
 
@@ -99,7 +102,7 @@ export async function authenticate(req: Request, log?: Logger): Promise<AuthCont
 
   logger.setUserId(userId);
 
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const adminClient = createClient(supabaseUrl, serviceRoleKey, { auth });
   return { userId, email, authHeader, anonClient, adminClient };
 }
 

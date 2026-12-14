@@ -39,6 +39,22 @@ export function secretosDeCredencial(
 }
 
 
+function objeto(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+// Los eventos antiguos pueden carecer de id. La deduplicación usa entonces la huella del cuerpo.
+function esEvento(value: unknown): value is FacturapiWebhookEvent {
+  if (!objeto(value) || typeof value.type !== "string" || !value.type.trim()) return false;
+  if (value.id != null && typeof value.id !== "string") return false;
+  if (value.data === undefined) return true;
+  if (!objeto(value.data)) return false;
+  const obj = value.data.object;
+  if (obj === undefined) return true;
+  if (!objeto(obj)) return false;
+  return ["id", "uuid", "status", "cancellation_status"].every(k => obj[k] == null || typeof obj[k] === "string");
+}
+
 export interface EventoValidado {
   event: FacturapiWebhookEvent;
   /** Ambiente del secret que validó la firma, o "legacy". */
@@ -65,7 +81,9 @@ export async function validarEvento(
   }
   if (!origen) return jsonResponse({ error: "invalid_signature" }, 401);
   try {
-    return { event: JSON.parse(rawBody) as FacturapiWebhookEvent, origen };
+    const event: unknown = JSON.parse(rawBody);
+    if (!esEvento(event)) return jsonResponse({ error: "invalid_event" }, 400);
+    return { event, origen };
   } catch {
     return jsonResponse({ error: "invalid_json" }, 400);
   }

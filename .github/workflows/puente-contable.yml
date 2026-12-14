@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'codex/puente-contable' && github.head_ref == 'codex/ci-homologacion')
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && ((github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable') || (startsWith(github.head_ref, 'codex/deuda-0') && (github.base_ref == 'codex/ci-homologacion' || startsWith(github.base_ref, 'codex/deuda-0')))))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

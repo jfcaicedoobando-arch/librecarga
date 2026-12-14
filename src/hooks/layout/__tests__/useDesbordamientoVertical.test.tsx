@@ -12,7 +12,6 @@ function Caja({ scrollHeight, clientHeight }: { scrollHeight: number; clientHeig
         Object.defineProperty(el, "clientHeight", { value: clientHeight, configurable: true });
         // El test necesita inyectar el nodo con medidas simuladas; la regla del
         // compilador no aplica a este ref de prueba.
-        // eslint-disable-next-line react-compiler/react-compiler
         ref.current = el;
       }}
       data-testid="caja"

@@ -21,7 +21,7 @@ export async function programarPagoProveedor(
   });
   if (error) throw error;
   const { data: factura } = await supabase
-    .from("proveedor_facturas")
+    .from("proveedor_facturas") // SOFT-DELETE-OK: Sólo folio para bitácora después del RPC que verifica vigencia y permisos.
     .select("folio_interno")
     .eq("id", facturaId)
     .maybeSingle();

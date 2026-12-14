@@ -84,11 +84,12 @@ async function monedaDeCuenta(cuentaId: string, organizationId: string): Promise
   }
 }
 
-async function describirFactura(facturaId: string): Promise<string> {
+async function describirFactura(facturaId: string, organizationId: string): Promise<string> {
   const { data } = await supabase
-    .from("proveedor_facturas")
+    .from("proveedor_facturas") // SOFT-DELETE-OK: Sólo descripción de un pago ya registrado. No decide vigencia ni importes.
     .select("folio_proveedor, folio_interno, proveedores(nombre)")
     .eq("id", facturaId)
+    .eq("organization_id", organizationId)
     .maybeSingle();
   const folio = data?.folio_proveedor || data?.folio_interno || "s/folio";
   // SAFE-CAST: embed 1-1 validado por el FK proveedor_facturas.proveedor_id.
@@ -111,7 +112,7 @@ export async function crearMovimientoBancarioPago(
   let monedaCuenta: string;
   try {
     [concepto, monedaCuenta] = await Promise.all([
-      describirFactura(input.facturaId),
+      describirFactura(input.facturaId, input.organizationId),
       monedaDeCuenta(input.cuentaBancariaId, input.organizationId),
     ]);
   } catch (e) {
