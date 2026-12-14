@@ -6814,8 +6814,9 @@ export type Database = {
           valor_seguro_usd: number | null
           vendedora_id: string | null
           volumen_m3: number
+          portal_orden_eta: number[] | null
         }
-        ComputedFields: never
+        ComputedFields: "portal_orden_eta"
         Insert: {
           aerolinea?: string | null
           aeropuerto_destino?: string | null
@@ -11270,6 +11271,13 @@ export type Database = {
         ComputedFields: never
         Relationships: [
           {
+            foreignKeyName: "costeo_agentes_proveedor_id_fkey"
+            columns: ["agente_proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "costeo_rutas_puerto_destino_id_fkey"
             columns: ["puerto_destino_id"]
             isOneToOne: false
@@ -15106,6 +15114,15 @@ export type Database = {
       portal_obtener_proforma_por_token: {
         Args: { p_token: string }
         Returns: Json
+      }
+      portal_orden_eta: {
+        Args: {
+          fila: Omit<
+            Database["public"]["Tables"]["embarques"]["Row"],
+            Database["public"]["Tables"]["embarques"]["ComputedFields"]
+          >
+        }
+        Returns: number[]
       }
       portal_responder_cotizacion: {
         Args: {
