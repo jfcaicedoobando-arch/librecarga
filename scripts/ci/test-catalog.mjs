@@ -66,9 +66,11 @@ export function classifyFiles(files, guards, sqlSupport) {
     let mode = 'automatic';
     let reason;
     if (file.startsWith('supabase/tests/') && file.endsWith('.sql')) {
-      const matches = [guards.includes(file), /^supabase\/tests\/rls\/test_rls_[^/]+\.sql$/.test(file), Object.hasOwn(sqlSupport, file)];
+      // Las suites del puente también se incluyen en el manifiesto de regresión completa.
+      const bridgeSuite = /^supabase\/tests\/librepaq_[a-z0-9_]+\.sql$/.test(file);
+      const matches = [guards.includes(file) || bridgeSuite, /^supabase\/tests\/rls\/test_rls_[^/]+\.sql$/.test(file), Object.hasOwn(sqlSupport, file)];
       if (matches.filter(Boolean).length !== 1) throw new Error(`Unclassified or multiply classified SQL: ${file}`);
-      lane = matches[0] ? 'sql-guards' : matches[1] ? 'sql-rls' : 'sql-support';
+      lane = bridgeSuite ? 'sql-puente-contable' : matches[0] ? 'sql-guards' : matches[1] ? 'sql-rls' : 'sql-support';
       if (matches[2]) {
         mode = 'support'; reason = sqlSupport[file];
         if (typeof reason !== 'string' || !reason.trim()) throw new Error(`Missing SQL support rationale: ${file}`);
@@ -78,6 +80,7 @@ export function classifyFiles(files, guards, sqlSupport) {
       if (file === 'scripts/ci/selector148/tests/profile.test.cjs') lane = 'node-selector148';
       else if (file === 'scripts/ci/post-deploy-smoke.test.mjs') lane = 'node-post-deploy-smoke';
       else if (file === 'scripts/ci/verify-sentry-sourcemaps.test.mjs') lane = 'node-sentry-sourcemaps';
+      else if (file === 'scripts/puente/local-evidence.test.mjs') lane = 'node-puente-contable';
       else if (file === 'scripts/ci/package-scripts.test.mjs') lane = 'node-package-scripts';
       else if (file === 'scripts/tests/dependency-security.test.mjs'
         || file === 'scripts/tests/supabase-sdk-contracts.test.mjs'

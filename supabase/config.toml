@@ -104,3 +104,6 @@ project_id = "eorqadkulqtneqjbsblk"
     verify_jwt = false
   [functions.verificar-uuid-sat]
     verify_jwt = true
+
+  [functions.librepaq-sync]
+    verify_jwt = false

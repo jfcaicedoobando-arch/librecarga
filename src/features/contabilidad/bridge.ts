@@ -1,0 +1,110 @@
+import { formatCurrency } from "@/lib/formatters";
+export { bridge, type BridgeAction } from "./services/bridge";
+
+export const requiresConnection = (name: string) => ["Equivalencias", "Conciliación"].includes(name);
+
+export interface Operation {
+  id: string;
+  version?: number;
+  origin_state?: string | null;
+  origin_day?: string | null;
+  cancelled_on?: string | null;
+  kind: string;
+  source: string;
+  reference?: string;
+  amount?: string;
+  currency?: string;
+  status: string;
+  attempts: number;
+  reason: string | null;
+  poliza_id: string | null;
+  created_at: string;
+}
+export interface Overview {
+  canManage: boolean;
+  link: { company: string; rfc: string; cutoff: string; state: string } | null;
+  events: Operation[];
+  total: number;
+  historyTotal: number;
+  history: Array<{ action: string; event_id?: string; reason?: string; created_at: string; actor?: string }>;
+}
+export interface Catalog {
+  accounts: Array<{ id: string; code: string; name: string }>;
+  segments: Array<{ id: string; code: string; name: string }>;
+  parties: Array<{ id: string; rfc: string; nombre: string }>;
+  mappings: Array<{ key: string; account_id?: string; segment_id?: string }>;
+}
+export interface Detail {
+  state?: string;
+  cancelledOn?: string;
+  reclassifiedOn?: string;
+  paymentOn?: string;
+  reference: string;
+  date: string;
+  amount: number;
+  currency: string;
+  rate: number | null;
+  uuid?: string;
+  relatedUuid?: string;
+  openAmount?: number;
+  bankId?: string;
+  issue?: string;
+  category?: string;
+  method?: string;
+  allocations?: Array<{ shipmentId: string; reference: string; mode: string; amount: number }>;
+  applications?: Array<{ id: string; uuid?: string; applied: number; currency: string }>;
+}
+export const metricKeys = ["cxc", "cxp", "banks", "revenue", "costs"] as const;
+export const metrics: Record<(typeof metricKeys)[number], string> = {
+  cxc: "Cuentas por cobrar",
+  cxp: "Cuentas por pagar",
+  banks: "Bancos",
+  revenue: "Ingresos facturados del mes",
+  costs: "Costos facturados del mes",
+};
+type Balances = Record<keyof typeof metrics, number | null>;
+export type Comparison = { actual: Balances; expected: Balances };
+export function difference(left: number | null, right: number | null) {
+  if (left == null || right == null) return null;
+  return (Math.round(left * 100) - Math.round(right * 100)) / 100;
+}
+export function money(value: number | null, currency = "MXN") {
+  if (value == null) return "N/D";
+  return formatCurrency(value, currency);
+}
+const labels: Record<string, string> = {
+  active: "Activa",
+  paused: "Pausada",
+  connecting: "Vinculación pendiente",
+  revoked: "Revocada",
+  queued: "En cola",
+  retry: "Reintento pendiente",
+  sending: "Enviando",
+  failed: "Falló el envío",
+  blocked: "Requiere revisión",
+  pending: "Por aprobar",
+  linked: "Cotejado",
+  approved: "Aprobado",
+  rejected: "Rechazado",
+  superseded: "Sustituido",
+  sale: "Venta",
+  purchase: "Compra",
+  sale_credit: "NC cliente",
+  purchase_credit: "NC proveedor",
+  receipt: "Cobro",
+  payment: "Pago",
+  rep: "REP",
+  advance: "Anticipo",
+  advance_refund: "Devolución",
+  advance_apply: "Aplicación",
+  adjustment: "Ajuste",
+  transfer: "Traspaso",
+  commission: "Comisión",
+  commission_payment: "Liquidación",
+  insurance: "Seguro",
+  accrual_cost: "Provisión de costo",
+  accrual_income: "Provisión de ingreso",
+};
+export function label(key: string) {
+  return labels[key] ?? key;
+}

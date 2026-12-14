@@ -103,7 +103,7 @@ const buildContador: Builder = ({ sistemaItems }) => [
 const buildTesorero: Builder = ({ sistemaItems }) => [
   { label: "Inicio", items: SIDEBAR_DASHBOARD_ITEMS },
   { label: "Compras (CxP)", items: filterCompras(COMPRAS_TESORERO) },
-  { label: "Dinero", items: filterDinero(DINERO_FULL) },
+  { label: "Dinero", items: filterDinero(DINERO_FULL.filter(url => url !== "/contabilidad/librepaq")) },
   { label: "Ventas (CxC)", items: filterVentas(["/cobranza", "/comisiones", "/cobranza/aging"]) },
   { label: "Análisis", items: SIDEBAR_ANALISIS_ITEMS },
   { label: "Sistema", items: filterSistema(sistemaItems, ["/ayuda", "/bitacora"]) },

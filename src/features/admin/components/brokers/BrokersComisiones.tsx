@@ -79,7 +79,7 @@ export function BrokersComisiones() {
         isLoading={liqs.isLoading} isError={liqs.isError} onRetry={liqs.refetch}
         emptyMessage="Sin liquidaciones pendientes ni recuperaciones." />
       <ReasonDialog open={!!pagar} onOpenChange={(o) => { if (!o) setPagar(null); }}
-        title="Registrar pago de liquidación" description="Se registra con fecha de hoy."
+        title="Registrar pago de liquidación" description="Se registra con fecha de hoy. Para vincular el cargo en LibrePaq usa la referencia exacta del estado de cuenta."
         label="Referencia del pago" placeholder="SPEI / transferencia" confirmLabel="Marcar pagada" minLength={3}
         pending={pago.isPending}
         onConfirm={async (ref) => {

@@ -76,6 +76,8 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "El timbrado sigue pendiente de confirmación. Recupera el intento antes de volver a emitir.",
   LC_ISR_RESULTADO_INVALIDO:
     "El resultado del timbrado requiere revisión. Consulta el intento desde Facturación.",
+  LC_ANTICIPO_FECHA_BANCO:
+    "Verifica la fecha del saldo inicial de la cuenta. El movimiento del anticipo debe ser de ese día o posterior.",
   LC_ANTICIPO_APLICACION_INCONSISTENTE:
     "No se pudo confirmar la aplicación del anticipo. Revisa el vínculo entre factura, pago y anticipo antes de continuar.",
   LC_ANTICIPO_MOVIMIENTO_INCONSISTENTE:

@@ -1,0 +1,148 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import LibrePaq from "../LibrePaq";
+import { difference } from "../bridge";
+import { getRouteExcludedRoles, hasRouteAccess } from "@/lib/access/roleRouteMatrix";
+
+const mock = vi.hoisted(() => ({ invoke: vi.fn(), org: "empresa-a" }));
+vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: mock.org }) }));
+vi.mock("@/lib/auth/authOperationScope", () => ({
+  captureAuthOperationScope: () => ({ organizationId: mock.org, assertCurrent: vi.fn() }),
+}));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: mock.invoke } } }));
+vi.mock("@/hooks/shared/useDocumentTitle", () => ({ useDocumentTitle: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  mock.invoke.mockReset();
+});
+function renderModule(manage: boolean, state = "paused") {
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const amounts = { cxc: 10, cxp: 20, banks: 30, revenue: 40, costs: 50 };
+  mock.invoke.mockImplementation((_name, { body }) => {
+    if (body.action === "status") {
+      return {
+        data: {
+          canManage: manage,
+          link: { state, rfc: "XAXX010101000", cutoff: "2026-01-01", company: "LP-A" },
+          events: [{ id: "e1", kind: "sale", source: "F001", status: "rejected", reason: "Falta equivalencia" }],
+          history: [],
+          total: 1,
+          historyTotal: 0,
+        },
+      };
+    }
+    if (body.action === "reconciliation" && !body.metric) {
+      return { data: { actual: amounts, expected: { ...amounts, cxc: 10.01 } } };
+    }
+    if (body.metric === "cxc") {
+      return { data: [{ event_id: "e1", poliza_id: "pol_101", amount: 10, code: "105", shipment: "AEL001" }] };
+    }
+    if (body.metric === "costs") {
+      return { data: [
+        { reference: "Flete", uuid: "EXT-LC-" + "A".repeat(64) },
+        { reference: "Nacional", uuid: "42d86516-0d06-4a3e-b909-73040db29149" },
+      ] };
+    }
+    if (body.metric === "exceptions") {
+      return { data: [{ kind: "sale", status: "rejected", reason: "Falta equivalencia" }] };
+    }
+    if (body.action === "detail") {
+      return {
+        data: { date: "2026-02-04", reference: "F001", amount: 10.01, currency: "MXN", rate: 1, uuid: "ABC-UUID" },
+      };
+    }
+    return { data: { count: 1 } };
+  });
+  return render(
+    <QueryClientProvider client={cache}>
+      <LibrePaq />
+    </QueryClientProvider>,
+  );
+}
+describe("Contabilidad · LibrePaq", () => {
+  it("limita la ruta a los perfiles autorizados", () => {
+    const path = "/contabilidad/librepaq";
+    expect(hasRouteAccess("contador", path)).toBe(true);
+    expect(hasRouteAccess("admin", path)).toBe(true);
+    expect(hasRouteAccess("tesorero", path)).toBe(false);
+    expect(getRouteExcludedRoles(path)).toContain("auxiliar_contable");
+  });
+  it("conserva centavos y distingue falta de saldo de cero", () => {
+    expect(difference(10.01, 10)).toBe(0.01);
+    expect(difference(0.1, 0.2)).toBe(-0.1);
+    expect(difference(0, null)).toBeNull();
+    expect(difference(0, 0)).toBe(0);
+  });
+  it.each(["revoked", "active"])("relee la vinculación tras una sincronización fallida (%s)", async (state) => {
+    renderModule(true, "active");
+    const sync = await screen.findByRole("button", { name: "Sincronizar ahora" });
+    mock.invoke.mockImplementation((_name, { body }) => body.action === "status"
+      ? { data: { canManage: true, link: { state, company: "LP-A" }, events: [], history: [], total: 0 } }
+      : { error: new Error("Error de sincronización") });
+    fireEvent.click(sync);
+    expect(await screen.findByText("No se pudo consultar LibrePaq.")).toBeInTheDocument();
+    expect(mock.invoke.mock.calls.filter(([, args]) => args.body.action === "status")).toHaveLength(2);
+    if (state === "revoked") {
+      expect(await screen.findByRole("button", { name: "Vincular empresa" })).toBeInTheDocument();
+      expect(sync).not.toBeInTheDocument();
+    } else {
+      expect(sync).toBeEnabled();
+      expect(screen.queryByRole("button", { name: "Vincular empresa" })).toBeNull();
+    }
+  });
+  it("A17 conserva el corte de la vinculación anterior al reconectar", async () => {
+    renderModule(true, "revoked");
+    const cutoff = await screen.findByLabelText("Fecha de corte");
+    expect(cutoff).toHaveValue("2026-01-01");
+    expect(cutoff).toHaveAttribute("readonly");
+    const code = "f".repeat(32);
+    fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
+    await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", {
+      body: { action: "connect", org: "empresa-a", code, cutoff: "2026-01-01" },
+    }));
+  });
+  it("el contador puede consultar la conexión pausada sin activarla", async () => {
+    renderModule(false);
+    expect(await screen.findByRole("button", { name: "Sincronizar ahora" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Activar sincronización" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Desvincular empresa" })).toBeNull();
+  });
+  it("preparar históricos no activa la sincronización y permite revisar el documento", async () => {
+    renderModule(true);
+    fireEvent.click(await screen.findByRole("button", { name: /Preparar históricos/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Venta · F001/ }));
+    expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
+    expect(mock.invoke.mock.calls.some(([, options]) => options.body.action === "resume")).toBe(false);
+    expect(mock.invoke.mock.calls.every(([, options]) => options.body.org === "empresa-a")).toBe(true);
+  });
+  it("exige confirmación al desvincular", async () => {
+    renderModule(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Desvincular empresa" }));
+    expect(mock.invoke).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar desvinculación" }));
+    await waitFor(() =>
+      expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", { body: { action: "revoke", org: "empresa-a" } })
+    );
+  });
+  it("distingue la referencia interna de una compra extranjera del UUID fiscal", async () => {
+    renderModule(false, "active");
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Conciliación" }), { button: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: "Costos facturados del mes" }));
+    expect(await screen.findByText("Documento extranjero sin CFDI")).toBeInTheDocument();
+    expect(screen.queryByText(/UUID EXT-LC-/)).toBeNull();
+    expect(screen.getByText("UUID 42d86516-0d06-4a3e-b909-73040db29149")).toBeInTheDocument();
+  });
+  it("permite investigar excepciones, auxiliar, expediente y UUID del origen", async () => {
+    renderModule(false, "active");
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Conciliación" }), { button: 0 });
+    expect(await screen.findByText(/Falta equivalencia/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cuentas por cobrar" }));
+    expect(await screen.findByText(/pol_101/)).toBeInTheDocument();
+    expect(screen.getByText(/AEL001/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ver movimiento de LibreCarga" }));
+    expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
+  });
+});

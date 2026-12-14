@@ -30,6 +30,19 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
     expect(repetida + "\n").toBe(original);
   });
 
+  it("conserva el crédito de 0156 y encadena el puente después de la migración oficial", () => {
+    const { entries } = JSON.parse(read("drizzle/migrations/meta/_journal.json"));
+    expect(entries[156]).toMatchObject({ idx: 156, when: 1797261289507, tag: "0156_credito_saldo_redondeo_centavos" });
+    const snapshot = (idx: number) => JSON.parse(read("drizzle/migrations/meta/" + String(idx).padStart(4, "0") + "_snapshot.json"));
+    expect(snapshot(156).id).toBe("c79cc4f9-77d4-4067-9e74-4d479d331418");
+    for (let idx = 156; idx <= 175; idx++) {
+      expect(entries[idx].idx).toBe(idx);
+      expect(entries[idx].when).toBeGreaterThan(entries[idx - 1].when);
+      expect(snapshot(idx).prevId).toBe(snapshot(idx - 1).id);
+      if (idx > 156) expect(entries[idx].tag).toMatch(new RegExp("^0" + idx + "_librepaq_"));
+    }
+  });
+
   it("requires the pinned preimages and rejects a copy in deployable migrations", () => {
     const root = fixture();
     const preimages = join(root, "scripts/ci/drizzle-history/preconditions/authority-0092-0094.sql");
@@ -184,8 +197,28 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0153_correcciones_auditoria_116.sql",
       "0154_proveedor_agente_y_reglas_auditoria.sql",
       "0155_correcciones_auditoria_38.sql",
+      "0156_credito_saldo_redondeo_centavos.sql",
+      "0157_librepaq_integracion.sql",
+      "0158_librepaq_fuentes.sql",
+      "0159_librepaq_pdf_extranjero.sql",
+      "0160_librepaq_redondeo_documento.sql",
+      "0161_librepaq_baja_fiscal.sql",
+      "0162_librepaq_apertura.sql",
+      "0163_librepaq_parciales.sql",
+      "0164_librepaq_rep_lote.sql",
+      "0165_librepaq_ajustes_y_reproceso.sql",
+      "0166_librepaq_terceros.sql",
+      "0167_librepaq_valuacion_pagos.sql",
+      "0168_librepaq_fechas.sql",
+      "0169_librepaq_liquidaciones.sql",
+      "0170_librepaq_origen_fechas_y_divisas.sql",
+      "0171_librepaq_centavo_anticipo.sql",
+      "0172_librepaq_integridad_contable.sql",
+      "0173_librepaq_recuperacion.sql",
+      "0174_librepaq_bancos_sin_saldo.sql",
+      "0175_librepaq_relectura.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(133);
+    expect(readIsolatedDrizzleReplay().size).toBe(153);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

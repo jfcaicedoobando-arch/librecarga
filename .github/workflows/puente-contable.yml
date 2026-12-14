@@ -1,0 +1,99 @@
+name: LibreCarga y LibrePaq · integración aislada
+
+on:
+  workflow_dispatch:
+    inputs:
+      librecarga_sha:
+        description: SHA completo revisado de LibreCarga (vacío para main)
+        type: string
+        required: false
+      librepaq_sha:
+        description: SHA completo revisado de hlopezb83/LibrePaq
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  laboratorio:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LC_SHA: ${{ inputs.librecarga_sha || github.sha }}
+      LP_SHA: ${{ inputs.librepaq_sha }}
+    steps:
+      - name: Exigir revisiones inmutables
+        run: |
+          [[ "$LC_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$LP_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - name: LibreCarga
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.LC_SHA }}
+          path: LibreCarga
+          fetch-depth: 0
+          persist-credentials: false
+      - name: LibrePaq
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: hlopezb83/LibrePaq
+          ref: ${{ env.LP_SHA }}
+          path: LibrePaq
+          token: ${{ secrets.LIBREPAQ_CI_READ_TOKEN || github.token }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar ambos árboles
+        run: |
+          test "$(git -C LibreCarga rev-parse HEAD)" = "$LC_SHA"
+          test "$(git -C LibrePaq rev-parse HEAD)" = "$LP_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: LibreCarga/.node-version
+          package-manager-cache: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.8
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: "1.4.3"
+      - name: Dependencias de LibrePaq
+        working-directory: LibrePaq
+        run: bun install --frozen-lockfile --ignore-scripts
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: LibreCarga/.bun-version
+      - name: Dependencias de LibreCarga, navegador e imágenes
+        working-directory: LibreCarga
+        run: |
+          bash scripts/ci/install.sh
+          bun run e2e:install
+          node scripts/puente/ci-images.mjs both
+      - name: Actualización, instalación limpia, API y recorridos en Chromium
+        working-directory: LibreCarga
+        id: lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/puente/local-loopback.mjs &
+          proxy=$!
+          trap 'kill "$proxy" 2>/dev/null || true' EXIT
+          node scripts/puente/local-evidence.mjs --run --direct --out evidencia-puente
+          node scripts/puente/browser/run.mjs --run
+          node scripts/puente/browser/cutoffs.mjs
+          node scripts/puente/regresion19/run.mjs
+          node scripts/puente/regresion17/run.mjs
+          node scripts/puente/regresion15/run.mjs
+      - name: Validar y resumir resultados
+        if: always() && steps.lab.outcome != 'skipped'
+        working-directory: LibreCarga
+        run: node scripts/puente/ci-report.mjs
+      - name: Conservar únicamente el resumen sin documentos ni trazas
+        if: always() && hashFiles('LibreCarga/evidencia-puente/ci.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: puente-contable-${{ github.run_id }}-${{ github.run_attempt }}
+          path: LibreCarga/evidencia-puente/ci.json
+          if-no-files-found: error
+          retention-days: 7

@@ -87,6 +87,7 @@ const MATRIX = {
   "/cotizaciones/plantillas": COTIZACIONES_ROLES,
   "/reportes/rentabilidad": REPORTES_ROLES,
   "/reportes/cierre-mensual": REPORTES_ROLES,
+  "/contabilidad/librepaq": ["admin","admin_org","super_admin","contador"],
   "/reportes/cartera": REPORTES_ROLES,
   "/crm": CRM_ROLES,
   "/bitacora": BITACORA_ROLES,
@@ -132,6 +133,7 @@ export const ROLE_ROUTE_MATRIX: Readonly<Record<RouteAccessKey, readonly AppRole
  * satisfagan un rol lógico (ej. `viewer`) vía `anyRoleSatisfies`.
  */
 const EXCLUDED_BY_ROUTE: Partial<Record<RouteAccessKey, readonly AppRole[]>> = Object.freeze({
+  "/contabilidad/librepaq": ["auxiliar_contable"],
   "/embarques": ["vendedor"],
   "/embarques/nuevo": ["vendedor"],
   "/embarques/:id": ["vendedor"],

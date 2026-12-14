@@ -1,0 +1,170 @@
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { captureEdgeException, initSentryEdge } from "../_shared/sentry.ts";
+import { authenticate } from "../_shared/auth.ts";
+import { authorizeOrgRole } from "../_shared/authAuthorization.ts";
+import { buildCors } from "../_shared/cors.ts";
+import { timingSafeEqual } from "../_shared/timingSafe.ts";
+import { connect, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
+import { synchronize, synchronizeAll } from "./delivery.ts";
+
+type Input = {
+  action: string;
+  org: string;
+  code?: string;
+  cutoff?: string;
+  period?: string;
+  page?: number;
+  historyPage?: number;
+  id?: string;
+  metric?: string;
+};
+const management = new Set(["connect", "pause", "resume", "revoke", "seed"]);
+async function status(db: SupabaseClient, org: string, input: Input, canManage: boolean) {
+  const start = (value?: number) => Number.isSafeInteger(value) && value! > 0 ? value! * 50 : 0;
+  const offset = start(input.page);
+  const historyOffset = start(input.historyPage);
+  const [link, queue, history] = await Promise.all([
+    db.from("lp_connections").select("company,rfc,cutoff,state").eq("org", org).maybeSingle(),
+    db.from("lp_outbox").select(
+      "id,kind,source,status,version,attempts,reason,poliza_id,created_at,reference:payload->>reference,amount:payload->>amount,currency:payload->>currency,origin_state:payload->>state,origin_day:payload->>date,cancelled_on:payload->>cancelledOn,allocations:payload->allocations",
+      { count: "exact" },
+    )
+      .eq("org", org).order("version", { ascending: false }).range(offset, offset + 49),
+    db.from("lp_history").select("event_id,action,reason,actor,created_at", { count: "exact" }).eq("org", org)
+      .order("id", { ascending: false }).range(historyOffset, historyOffset + 49),
+  ]);
+  return {
+    link: requireResult(link),
+    events: requireResult(queue),
+    history: requireResult(history),
+    total: queue.count,
+    historyTotal: history.count,
+    canManage,
+  };
+}
+async function userRequest(req: Request, input: Input) {
+  const { org, action } = input;
+  const { userId, adminClient: db, anonClient } = await authenticate(req);
+  if (!org || requireResult(await anonClient.rpc("org_scope")) !== org) {
+    throw new SyncError("Organización inválida.", 403);
+  }
+  const canManage = await authorizeOrgRole(db, userId, org, ["admin", "admin_org"]);
+  if (!canManage && (management.has(action) || !await authorizeOrgRole(db, userId, org, ["contador"]))) {
+    throw new SyncError("Requiere permisos de contabilidad.", 403);
+  }
+  if (action === "status") return status(db, org, input, canManage);
+  if (action === "connect") return connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
+  const link: Link | null = requireResult(
+    await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
+  );
+  if (!link || !link.company || link.state === "revoked") throw new SyncError("Vincula la empresa.", 409);
+  return linkedRequest(db, input, link, userId);
+}
+
+async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userId: string) {
+  const { org, action } = input;
+  if (action === "revoke" && link.company) {
+    try {
+      await request(link, "connections/" + encodeURIComponent(link.company), undefined, "DELETE");
+    } catch (error) {
+      if (!(error instanceof SyncError && error.message === "LC_NOT_CONNECTED")) throw error;
+    }
+  } else if (action !== "pause" && link.rfc !== await fiscalRfc(db, org)) {
+    throw new SyncError("Cambió el RFC de la empresa.", 409);
+  }
+  if (["revoke", "pause", "resume"].includes(action)) {
+    const state = action === "revoke" ? "revoked" : action === "resume" ? "active" : "paused";
+    requireResult(
+      await db.from("lp_connections").update({
+        state,
+        modified_by: userId,
+        modified_at: new Date().toISOString(),
+        ...(state === "revoked" ? { credential: null } : {}),
+      }).eq("org", org).eq("state", link.state).eq("modified_at", link.modified_at).select("org").single(),
+    );
+    return { state };
+  }
+  return movementRequest(db, input, link);
+}
+
+async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
+  const { org, action } = input;
+  if (action === "catalogs") return request(link, "catalogs");
+  if (action === "detail" && input.id) {
+    const row = requireResult(
+      await db.from("lp_outbox").select("kind,source,payload").eq("org", org).eq("id", input.id).single(),
+    );
+    if (!row) throw new SyncError("Movimiento inexistente.", 404);
+    const item = row.payload ?? requireResult(
+      await db.rpc("lp_source", {
+        p_org: org,
+        p_kind: row.kind,
+        p_source: row.source,
+        p_cutoff: link.cutoff,
+      }),
+    );
+    return Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_") && key !== "xml"));
+  }
+  if (action === "seed") {
+    if (link.state !== "paused") throw new SyncError("Pausa antes de preparar históricos.", 409);
+    return { count: requireResult(await db.rpc("lp_seed", { p_org: org, p_cutoff: link.cutoff })) };
+  }
+  if (action === "sync") return synchronize(db, link);
+  if (action === "retry" && input.id) return retry(db, org, input.id);
+  if (action === "reconciliation" && input.period && /^\d{4}-\d\d-\d\d$/.test(input.period)) {
+    if (input.metric) {
+      return request(link, "reconciliation", { period: input.period, metric: input.metric, page: input.page });
+    }
+    const actual = await request(link, "reconciliation", { period: input.period });
+    const expected = requireResult(await db.rpc("lp_balances", { p_org: org, p_period: input.period }));
+    return { actual, expected };
+  }
+  throw new SyncError("Acción inválida.", 400);
+}
+async function retry(db: SupabaseClient, org: string, id: string) {
+  const row = requireResult(
+    await db.from("lp_outbox").select("id,kind,source,status").eq("org", org)
+      .eq("id", id).in("status", ["failed", "blocked", "rejected", "retry"]).single(),
+  );
+  if (!row) throw new SyncError("Movimiento no disponible para reprocesar.", 409);
+  if (row.status === "failed" || row.status === "retry") {
+    requireResult(
+      await db.from("lp_outbox").update({ attempts: 0, status: "retry", next_attempt: new Date().toISOString() })
+        .eq("id", row.id).eq("org", org).eq("status", row.status),
+    );
+  } else {
+    requireResult(await db.rpc("lp_enqueue", { p_org: org, p_kind: row.kind, p_source: row.source }));
+  }
+  return { queued: true };
+}
+initSentryEdge("librepaq-sync");
+Deno.serve(async (req: Request) => {
+  const headers = buildCors(req);
+  const json = (body: unknown, status = 200) =>
+    Response.json(body, { status, headers: { ...headers, "Cache-Control": "no-store" } });
+  if (req.method === "OPTIONS") return new Response(null, { headers });
+  if (req.method !== "POST") return json({ error: "POST" }, 405);
+  try {
+    const input = await req.json().catch(() => null);
+    if (!input?.action) return json({ error: "Solicitud inválida." }, 400);
+    if (input.action !== "cron") return json(await userRequest(req, input));
+    const secret = Deno.env.get("CRON_SECRET");
+    if (!secret || !timingSafeEqual(secret, req.headers.get("X-Cron-Secret") ?? "")) {
+      return json({ error: "Acceso denegado." }, 401);
+    }
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    return json(await synchronizeAll(db));
+  } catch (error) {
+    const status = error instanceof SyncError ? error.status
+      : error instanceof Error && error.message.startsWith("401:") ? 401 : 503;
+    if (status >= 500) {
+      // No enviar documentos, credenciales, respuestas de la contraparte ni identificadores fiscales.
+      await captureEdgeException(new Error("Fallo de sincronización con LibrePaq"), { fn: "librepaq-sync" });
+    }
+    if (error instanceof SyncError) return json({ error: error.message }, status);
+    return json(
+      { error: status === 401 ? "Inicia sesión." : "Integración temporalmente no disponible." },
+      status,
+    );
+  }
+});

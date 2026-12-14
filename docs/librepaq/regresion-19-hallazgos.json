@@ -1,0 +1,140 @@
+{
+  "bases": {
+    "lc": "419427c55fd1ce06a40ea04d4e68e1dc5f589a60",
+    "lp": "9fbf7b1ba2259c624c7633b20dfb9cc284f72f9a"
+  },
+  "scripts": {
+    "comisiones.mjs": "781e9e7406830c7221f4506d1523a8b33b386596663053bcc0dd7cdbb0997e40",
+    "compras/valuacion.mjs": "bf2dffc6e0b9c389043eddd982ef0f2a15f3f3a08ca9eb83965b54081e1cb53d",
+    "fecha-interfaz.mjs": "16a1e03cac4355135cc6ebf2b9861e6551170b0d240eda3349463e4a196f6911",
+    "fechas/fechas.mjs": "8e01d7079fe934fe14e14d5a6d5a08225b581cd7f0ab439e8173d0f41df36987",
+    "interfaz.mjs": "b062706782d79495efcacff536ece00ee52877e6cab529241137c3f2f399ff64",
+    "recorrido.mjs": "aaed8e4f585432b611ae67eeaa78b1c3f5742ee69511fc9d85903221c896b7b1",
+    "run.mjs": "4466de059b3fc2f21578d109bfcbccf1c5587cac8999a7b543cbc9ab4ffecb09",
+    "ventas/fiscales.mjs": "60027af9cdcf451b9b2b30a1d023a01ba470c534697faf19200825c503518e14",
+    "ventas/lab.mjs": "0cdeba2248a13eb96a48615138e0127556a54d57bbce4640123d2aaaca7c694e",
+    "ventas/sustitucion.mjs": "5a84236da570903065d25334af2feaec69f6790e32223203d598f84c429564c8",
+    "ventas/terceros.mjs": "245669a9e1ab49a4b135c34f56b8e757d2e6d10ce3ca923da988d6a6bfd8575d"
+  },
+  "estado": "aprobado",
+  "resultados": [
+    {
+      "nombre": "ventas/fiscales",
+      "hallazgos": [
+        "FIN-01",
+        "FIN-02"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "FIN-01 y FIN-02 · Métodos cotejados, cartera PPD $232. PUE sin banco al facturar, cobro único y enlace $0."
+      ]
+    },
+    {
+      "nombre": "fechas/fechas",
+      "hallazgos": [
+        "FIN-03",
+        "FIN-06",
+        "FIN-07"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "FIN-03 · depósito del 11, desvinculación el 16 y cuatro cortes por 58 MXN.",
+        "FIN-06 · Eliminación por RPC y aprobación de la reversión. CxP coincide en ambos cortes. [39717.66,41567.66]",
+        "FIN-07 · NC nacional conserva noviembre y revierte en diciembre.",
+        "FIN-07 · NC extranjera conserva noviembre y revierte en diciembre."
+      ]
+    },
+    {
+      "nombre": "compras/valuacion",
+      "hallazgos": [
+        "FIN-05",
+        "FIN-08",
+        "FIN-09",
+        "TES-01"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "FIN-05 19.5 OK",
+        "FIN-05 17.5 OK",
+        "FIN-05 parcialidades y retroactividad 1 factura 18.5 OK",
+        "FIN-05 parcialidades y retroactividad 2 facturas 18.5 OK",
+        "FIN-05 parcialidades y retroactividad 1 factura 19.5 OK",
+        "FIN-08 USD 100 18.5 Banco USD OK",
+        "FIN-08 MXN 1950 19.5 Banco MXN OK",
+        "FIN-08 USD 100 19.5 Banco USD OK",
+        "FIN-08 USD 100 17.5 Banco USD OK",
+        "TES-01 MXN 1950 19.5 Banco USD OK",
+        "TES-01 USD 100 19.5 Banco MXN OK",
+        "FIN-09 [ 50, 1950 ] OK",
+        "FIN-09 [ 50.01, 1949.99 ] OK",
+        "FIN-09 [ 50.01, 100.01, 150.01, 1699.97 ] OK",
+        "FIN-09 [ 50, 1950 ] OK"
+      ]
+    },
+    {
+      "nombre": "ventas/terceros",
+      "hallazgos": [
+        "LOG-01"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "LOG-01 · DTA completo y mixto. Coinciden ingresos propios y CxC, con el saldo de terceros separado."
+      ]
+    },
+    {
+      "nombre": "ventas/sustitucion",
+      "hallazgos": [
+        "LOG-02"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "LOG-02 · Sustitución ausente y relación incorrecta bloqueadas. Con relación 04 se vincula sin duplicar."
+      ]
+    },
+    {
+      "nombre": "comisiones",
+      "hallazgos": [
+        "COM-01"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "COM-01 vendedor-transferencia 300 banco una vez, pasivo aplicado y tránsito en cero",
+        "COM-01 broker 500 banco una vez, pasivo aplicado y tránsito en cero",
+        "COM-01 vendedor-efectivo 200 sin cartola"
+      ]
+    },
+    {
+      "nombre": "recorrido",
+      "hallazgos": [
+        "FIN-04",
+        "CIE-01"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "FIN-04 la interfaz, el motor y el servidor impiden anticipar el devengo del 24 al 2.",
+        "CIE-01 decisión histórica conservada, excepción resuelta en los dos cierres y una sola aprobación."
+      ]
+    },
+    {
+      "nombre": "interfaz",
+      "hallazgos": [
+        "UI-01",
+        "UI-02",
+        "UI-03",
+        "UI-04",
+        "UI-05",
+        "FIN-02"
+      ],
+      "estado": "aprobado",
+      "detalle": [
+        "UI-05 · Apertura, foco visible y retorno con teclado en escritorio y móvil.",
+        "UI-01 · Alta del REP el 13 y baja aprobada el 16 en ambos sistemas. Reversión registrada.",
+        "UI-03 · Actualizar saldos y Reintentar auxiliar recuperan el mismo concepto, página y corte.",
+        "FIN-02 · Avisa y bloquea banco como enlace PUE. Acepta la cuenta de tránsito sin guardar cambios.",
+        "UI-04 · El borrador sobrevive a Configuración y se limpia al cerrar la revisión.",
+        "UI-02 · Al desaparecer la propuesta 26 se cierra el detalle y se vuelven a consultar las 25 pendientes."
+      ]
+    }
+  ],
+  "hallazgos": 19
+}

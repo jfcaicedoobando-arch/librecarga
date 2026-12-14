@@ -1,0 +1,57 @@
+import { chromium } from "playwright";
+import { login } from "../local-fixtures.mjs";
+import { checkNetwork, serve, startRoles, url } from "./apps.mjs";
+
+export async function runLocal(test) {
+  checkNetwork();
+  const stops = [];
+  let browser;
+  try {
+    stops.push(await startRoles());
+    for (const key of ["lc", "lp"]) stops.push(await serve(key));
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--host-resolver-rules=MAP lc.localhost 127.0.0.1, MAP lp.localhost 127.0.0.1, MAP * ~NOTFOUND",
+      ],
+    });
+    async function open(key, role, route, width = 1440) {
+      const origin = url(key);
+      const session = await login(key, role);
+      const ctx = await browser.newContext({
+        serviceWorkers: "block",
+        viewport: { width, height: 960 },
+        timezoneId: "America/Mexico_City",
+        storageState: {
+          cookies: [],
+          origins: [{
+            origin,
+            localStorage: [{ name: "sb-" + key + "-auth-token", value: JSON.stringify(session) }],
+          }],
+        },
+      });
+      await ctx.route("**/*", (r) => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+      await ctx.routeWebSocket("**/*", (socket) => socket.close());
+      const page = await ctx.newPage();
+      const errors = [], api = [], issues = [];
+      page.setDefaultTimeout(18000);
+      page.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
+      page.on("response", (r) => {
+        const path = new URL(r.url()).pathname;
+        if (/^\/(rest|auth|functions|storage)\//.test(path)) {
+          api.push([r.request().method(), path, r.status()]);
+        }
+        if (r.status() >= 400) issues.push([path, r.status()]);
+      });
+      const go = (path) => page.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 30000 });
+      await go(route);
+      return { page, api, issues, errors, go, close: () => ctx.close() };
+    }
+    await test(open);
+  } finally {
+    if (browser) await browser.close();
+    for (const stop of stops) stop();
+  }
+}

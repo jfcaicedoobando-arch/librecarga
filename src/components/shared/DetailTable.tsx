@@ -15,7 +15,7 @@
  * con markup propio (grupos, subtotales, filas editables, colspans, etc.).
  */
 import type React from "react";
-import { TableHead, TableRow, TableCell } from "@/components/ui/table";
+import { Table, TableBody, TableCaption, TableHeader, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { ROW_HOVER, ROW_HOVER_NONE } from "@/components/shared/dataTable/tableTokens";
 import type { TableDensity } from "@/components/shared/dataTable/types";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,24 @@ const DETAIL_TABLE_EMPTY_MIN_H: Record<DetailTableDensity, string> = {
   compact: "h-24",
   comfortable: "h-32",
 };
+
+/** Tabla de desglose con nombre accesible y desplazamiento horizontal. */
+export function DetailTable({ caption, header, children, className }: {
+  caption: string;
+  header: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Table className={className}>
+      <TableCaption className="sr-only">{caption}</TableCaption>
+      <TableHeader>
+        <DetailTableRow hoverable={false}>{header}</DetailTableRow>
+      </TableHeader>
+      <TableBody>{children}</TableBody>
+    </Table>
+  );
+}
 
 /** Encabezado de columna: mayúsculas suaves + muted, igual que `DataTable`. */
 export function DetailTableHead({

@@ -78,6 +78,7 @@ export const SIDEBAR_DINERO_ITEMS: SidebarItem[] = [
   { title: "Cuentas bancarias", url: "/tesoreria/cuentas", icon: Wallet },
   { title: "Pagos", url: "/tesoreria/pagos", icon: ArrowRightLeft },
   { title: "Estado de cuenta", url: "/tesoreria/estado-cuenta", icon: FileText },
+  { title: "Contabilidad · LibrePaq", url: "/contabilidad/librepaq", icon: BookOpen },
 
   { title: "Flujo proyectado", url: "/tesoreria/flujo", icon: TrendingUp },
 ];

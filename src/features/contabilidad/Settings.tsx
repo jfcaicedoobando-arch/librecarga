@@ -1,0 +1,94 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { todayLocalISO } from "@/lib/date/today";
+import type { Overview } from "./bridge";
+import type { BridgeRun } from "./LibrePaq";
+
+export function Settings({ result, busy, run }: { result: Overview; busy: boolean; run: BridgeRun }) {
+  const [code, setCode] = useState("");
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
+  const link = result.link;
+  const originalCutoff = link?.company && link.state === "revoked" && link.cutoff;
+  const connected = link && ["paused", "active"].includes(link.state);
+  return (
+    <>
+      {connected
+        ? (
+          <>
+            <p>Empresa en LibrePaq · {link.company}</p>
+            <p className="text-sm text-muted-foreground">
+              Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
+            </p>
+            {result.canManage && link.state === "paused" && (
+              <Button
+                disabled={busy}
+                onClick={() => run.mutate({ action: "seed" })}
+              >
+                Preparar históricos y saldos abiertos
+              </Button>
+            )}
+            {result.canManage && (
+              <div className="space-y-2">
+                {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => confirmRevoke ? run.mutate({ action: "revoke" }) : setConfirmRevoke(true)}
+                >
+                  {confirmRevoke ? "Confirmar desvinculación" : "Desvincular empresa"}
+                </Button>
+                {confirmRevoke && (
+                  <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>Cancelar</Button>
+                )}
+              </div>
+            )}
+          </>
+        )
+        : result.canManage
+        ? (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              run.mutate({ action: "connect", options: { code: code.trim(), cutoff: originalCutoff || cutoff } });
+            }}
+          >
+            <label className="block">
+              Código temporal de LibrePaq
+              <Input
+                aria-label="Código temporal de LibrePaq"
+                type="password"
+                required
+                autoComplete="off"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <label className="block">
+              Fecha de corte
+              <Input
+                aria-label="Fecha de corte"
+                type="date"
+                required
+                max={todayLocalISO()}
+                readOnly={!!originalCutoff}
+                value={originalCutoff || cutoff}
+                onChange={(e) => setCutoff(e.target.value)}
+              />
+            </label>
+            {originalCutoff && (
+              <p className="text-sm">Al volver a vincular se conserva el corte original para proteger el historial.</p>
+            )}
+            <p className="text-sm text-muted-foreground">
+              Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para
+              revisar los históricos.
+            </p>
+            <Button disabled={busy} type="submit">Vincular empresa</Button>
+          </form>
+        )
+        : <p>Un administrador debe vincular la empresa.</p>}
+    </>
+  );
+}

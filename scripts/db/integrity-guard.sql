@@ -69,15 +69,29 @@ where n.nspname = 'public'
 union all
 
 -- 3) Tablas con RLS activo y sin políticas (bloqueo total silencioso)
-select 'rls_sin_politicas',
+select case when service_bridge or internal_bridge then 'librepaq_acceso_interno' else 'rls_sin_politicas' end,
        c.relname,
        ''
 from pg_class c
 join pg_namespace n on n.oid = c.relnamespace
+cross join lateral (select
+  c.relname in ('lp_connections','lp_outbox','lp_history') as service_bridge,
+  c.relname in ('lp_supplier_credit_ends','lp_before_cancellation') as internal_bridge
+) flags
 where n.nspname = 'public'
   and c.relkind = 'r'
-  and c.relrowsecurity
-  and not exists (select 1 from pg_policy q where q.polrelid = c.oid)
+  and case when service_bridge or internal_bridge then
+    -- En estas tablas sólo se permite el acceso interno. Una policy o un
+    -- privilegio de cliente, incluso a una sola columna, es una regresión.
+    not c.relrowsecurity or exists (select 1 from pg_policy q where q.polrelid = c.oid)
+    or exists (
+      select from (values ('anon'),('authenticated'),('service_role')) as roles(actor)
+      where (actor <> 'service_role' or internal_bridge)
+        and (has_any_column_privilege(actor,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+          or has_table_privilege(actor,c.oid,'DELETE,TRUNCATE,TRIGGER,MAINTAIN'))
+    )
+  else c.relrowsecurity and not exists (select 1 from pg_policy q where q.polrelid = c.oid)
+  end
 
 
 union all

@@ -8,6 +8,7 @@
   "supabase/tests/rls/_ci_check_pricing_container_acl.sql": "Pre-forward ACL check in rls-prepare-db.sh",
   "supabase/tests/rls/_ci_check_pricing_fase6_acl.sql": "Product Pricing ACL assertions after isolated Drizzle 0110–0113 and after restoring privileges changed by CI blanket grants",
   "supabase/tests/rls/_ci_check_pricing_lineage_acl.sql": "Pre-forward ACL check in rls-prepare-db.sh",
+  "supabase/tests/rls/_ci_check_librepaq_acl.sql": "Tablas privadas del puente antes y después de preparar los permisos del arnés RLS",
   "supabase/tests/rls/_ci_check_service_role_only.sql": "Pre-forward ACL check in rls-prepare-db.sh",
   "supabase/tests/rls/_ci_drift.sql": "Replay drift preflight in rls-prepare-db.sh",
   "supabase/tests/rls/_ci_exempt_tables.sql": "Explicit table exclusions consumed by RLS preflights",

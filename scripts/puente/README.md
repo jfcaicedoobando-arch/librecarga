@@ -1,0 +1,124 @@
+# Integración contable en aislamiento
+
+Para las pruebas de las aplicaciones en Chromium, ver [escenarios de navegador](../../docs/librepaq/localhost.md). Ejecutarlas después del recorrido completo, ya que agregan dos facturas de prueba y sus pólizas al catálogo local.
+
+El laboratorio conecta LibreCarga y LibrePaq mediante dos gateways, dos bases PostgreSQL 17, dos GoTrue, dos PostgREST, dos Storage y dos Edge Runtime. Las imágenes se usan con `--pull=never`. Cada contenedor pertenece exclusivamente a la red interna Docker `pc-puente-interno`. Las tareas de pg_cron están suspendidas desde el arranque de los servidores. Las claves y las identidades del laboratorio son sintéticas y conocidas.
+
+Desde el worktree de LibreCarga, sitúa el de LibrePaq como directorio hermano. Ejecuta `node scripts/puente/local-loopback.mjs` en una terminal dedicada. Publica sólo en 127.0.0.1 y transporta las conexiones por el canal local Docker. Mantén esa terminal abierta durante la prueba.
+
+```sh
+node scripts/puente/local-services.mjs core
+node scripts/puente/local-replay.mjs lc --base
+node scripts/puente/local-replay.mjs lp --base
+node scripts/puente/local-check.mjs --base
+node scripts/puente/local-independent.mjs --base
+node scripts/puente/local-replay.mjs lc
+node scripts/puente/local-replay.mjs lp
+bun run scripts/puente/bundle-edges.ts
+node scripts/puente/local-services.mjs edge
+node scripts/puente/local-check.mjs
+node scripts/puente/local-fixtures.mjs lc lp
+node scripts/puente/local-storage.mjs
+node scripts/puente/local-sql.mjs
+node scripts/puente/local-integration.mjs --lost-ack --correction
+node scripts/puente/local-boundaries.mjs
+node scripts/puente/local-contract.mjs
+node scripts/puente/local-sale.mjs
+node scripts/puente/local-collection.mjs receipt
+node scripts/puente/local-review-collection.mjs receipt
+node scripts/puente/local-collection.mjs rep
+node scripts/puente/local-review-collection.mjs rep
+node scripts/puente/local-collection.mjs cancel
+node scripts/puente/local-review-collection.mjs cancel
+node scripts/puente/local-foreign.mjs
+node scripts/puente/local-foreign-integrity.mjs
+node scripts/puente/local-regression.mjs
+bun scripts/puente/local-adjustment.mjs
+bun scripts/puente/local-rounding.mjs
+bun scripts/puente/local-rounding.mjs --last-cent
+node scripts/puente/local-independent.mjs
+```
+
+Las dos ejecuciones de `local-independent.mjs` usan una empresa sin LibreCarga. La primera guarda tres comprobantes y una póliza antes de migrar. La segunda comprueba los mismos registros y genera otra póliza cuando otra empresa ya sincronizó. El control del PDF incluye una desactivación dentro de una transacción que se revierte al terminar.
+
+| Servicio | LibreCarga | LibrePaq |
+| --- | --- | --- |
+| API de prueba | http://127.0.0.1:58431 | http://127.0.0.1:58441 |
+| PostgreSQL | 127.0.0.1:58432 | 127.0.0.1:58442 |
+
+## Gasto internacional sin XML
+
+El caso PC-FOREIGN-827 parte del estado final de PC724. En una instalación limpia prueba la recepción sin adjunto vinculado, la recuperación al adjuntar, un corte de la respuesta del gateway, la revisión y la aprobación. El segundo comando comprueba el archivo inmutable, MIME, huella, permisos, concurrencia y guardas de aprobación. Usa el PDF sintético creado por el primer comando. Tras aprobar se pueden repetir ambos comandos para comprobar la idempotencia.
+
+## Evidencia por comprobación
+
+La opción predeterminada muestra las etapas y sus comandos. Se puede consultar el plan mientras otro equipo trabaja con el laboratorio.
+
+~~~sh
+node scripts/puente/local-evidence.mjs --plan --direct
+~~~
+
+Para ejecutar desde cero se necesitan las imágenes locales de ambos proyectos, Node, Git, Bun, las dependencias de ambos worktrees y la terminal de loopback ya abierta. El ejecutor comprueba que los doce nombres del laboratorio estén disponibles antes de crear recursos. El directorio indicado debe ser nuevo y su padre debe existir. Si se omite el directorio, usa una carpeta temporal y muestra su ubicación.
+
+~~~sh
+node scripts/puente/local-evidence.mjs --run --direct --out ./evidencia-puente
+~~~
+
+El archivo **resultado.json** guarda los SHA de Git, las huellas de los ejecutores, el comando de cada etapa, el tiempo, el código de salida y las huellas de las salidas. Se actualiza después de cada comando. Al primer fallo registra la etapa y deja las restantes pendientes. La prueba de cobro sigue la factura PPD local. Alterna el registro de LC y la revisión contable de LP para el cobro, el REP y su cancelación. El timbrado y su cancelación usan respuestas fiscales sintéticas.
+
+## Replay directo independiente
+
+~~~sh
+node scripts/puente/local-replay-direct.mjs --plan
+node scripts/puente/local-replay-direct.mjs --run
+~~~
+
+La ejecución directa usa nombres con UUID, una red interna sin puertos publicados y dos catálogos PostgreSQL 17 efímeros con Auth y Storage. No requiere el puente loopback. Cada catálogo arranca vacío y recibe todo el historial de su worktree en una pasada. Las dos suites SQL de negocio terminan con ROLLBACK. Al terminar, el ejecutor retira los recursos temporales identificados por su UUID y etiqueta. Los historiales emiten el recuento y una huella SHA-256 del listado ordenado de rutas y huellas SQL. Al seleccionar la opción **--direct** del ejecutor principal, éste comprueba que ambas huellas coincidan entre la instalación directa y la actualización desde las versiones anteriores.
+
+El replay inicial fija los SHA `5a6474a1126d` y `9fbf7b1ba225`. El siguiente paso comprueba las huellas guardadas y aplica las migraciones adicionales de cada worktree. LibreCarga usa el squash, las listas de excepciones y el orden de Drizzle de su CI. También usa el propietario postgres y las ACL iniciales del squash. La imagen instala pgcrypto en extensions, por lo que el laboratorio resuelve la llamada histórica `public.gen_random_bytes` con el mismo generador nativo.
+
+El historial de LibrePaq requiere tres ajustes de compatibilidad en una instalación nueva. El ejecutor los aplica sólo en el laboratorio y conserva los archivos originales.
+
+- La migración 20261029 presupone tablas creadas fuera de banda. El laboratorio anticipa sus tres definiciones de 20261223.
+- La migración 20261109 menciona dos columnas FIEL inexistentes en su GRANT y 20261112 identifica ese error. El laboratorio usa exclusivamente el GRANT corregido antes de continuar con el resto del archivo.
+- La migración `20261226000001_pr7_review_parity_fixes.sql` presupone un segundo trigger de partida doble, `trg_enforce_poliza_movements_double_entry`. Sin el ajuste, el replay de Git se detuvo en esa instrucción después de 57 migraciones. El ejecutor condiciona únicamente la desactivación y reactivación de ese trigger a su existencia. Comprueba antes y después que `trg_enforce_poliza_balanced` esté activo y ejecute `enforce_poliza_balanced()`. La prueba de empresa independiente comprueba el orden persistido de cada cargo y abono con `line_position`.
+
+La huella identifica los archivos originales del repositorio. El informe también guarda la huella del ejecutor con esos ajustes. El laboratorio rechaza números de versión duplicados aunque los nombres SQL difieran. La integración usa las migraciones Drizzle `0157` a `0175` en LibreCarga y la serie `20261227000001` a `20261227000028` (sin versión 16) en LibrePaq.
+
+El módulo `local-fixtures.mjs` exporta `login`, `call` y `fixture`. Los usuarios de prueba son lc-admin y lc-admin-b en LibreCarga, y lp-owner, lp-contador y lp-owner-b en LibrePaq. Cada empresa usa el mismo RFC sintético con un propietario distinto. Para inspeccionar una base, usa `docker exec -it pc-lc-db psql -U postgres -d postgres` o el contenedor `pc-lp-db`.
+
+La prueba de pérdida del acuse se ejecuta al entregar por primera vez el devengo. La prueba de corrección edita el concepto de origen mediante la RPC del embarque, verifica la reversión y termina dando de baja ese concepto de prueba. Ejecuta ambas en una instalación limpia. Para repetir desde cero conservando la evidencia anterior, termina las operaciones en curso, ejecuta `node scripts/puente/local-checkpoint.mjs nombre` y repite la secuencia desde `local-services.mjs core`. Un contenedor con etiqueta ajena o un nombre de checkpoint ocupado interrumpe el procedimiento antes de detener servicios.
+
+## Regresión de los 19 hallazgos
+
+Tras ejecutar `local-evidence.mjs --run --direct` con éxito, mantener el laboratorio en marcha y ejecutar desde LibreCarga los tres comandos siguientes.
+
+```powershell
+node scripts/puente/browser/run.mjs --run
+node scripts/puente/browser/cutoffs.mjs
+node scripts/puente/regresion19/run.mjs
+```
+
+El primero crea dos gastos sintéticos, descarga los PDF y verifica las aprobaciones en Chromium. El segundo consulta ocho fechas de corte. El tercero comprueba las migraciones finales, vuelve a probar ventas, compras y tesorería en transacciones con reversión, crea una pareja de empresas sintéticas para probar los acuses y la deja en pausa. El resumen se guarda en `test-results/puente-browser/regresion19.json`. Ver [matriz y límites](../../docs/librepaq/regresion-19.md).
+
+### Integridad contable posterior a la aprobación
+
+Después de preparar ambos árboles y ejecutar el recorrido de navegador, ejecutar en serie `node scripts/puente/regresion17/run.mjs`. Usa el mismo embarque y el mismo diario de demostración que regresion19. El recorrido de red crea otra empresa aislada, verifica la edición de concepto, la reconexión y los acuses, y deja su enlace en pausa. El [informe A01–A17](../../docs/librepaq/regresion-17.md) describe la preparación y el alcance.
+
+## Regresión de cierre
+
+Después de A01–A17 ejecuta `node scripts/puente/regresion15/run.mjs`. Conserva ambos árboles como hermanos, las dos compilaciones de navegador y las empresas de la demo. El ejecutor comprueba el aislamiento de los servicios y exige PostgreSQL 17 con las tareas de cron suspendidas. Incluye 15 hallazgos y dos controles de LibrePaq sin conexión. Consulta la [matriz AF-01 a AF-15](../../docs/librepaq/regresion-15.md) y el resultado local `test-results/puente-regresion15/resultado.json`.
+
+## Pruebas en GitHub Actions
+
+En un PR a `main`, LibreCarga valida el catálogo y las pruebas de evidencias sin credenciales. Si cambian las migraciones, las pruebas SQL o `scripts/puente/`, el trabajo **SQL and RLS** también reconstruye LibreCarga en un PostgreSQL 17 nuevo y ejecuta las pruebas `supabase/tests/librepaq_*.sql`. Para repetir sólo esta parte desde LibreCarga con Docker local, ejecuta los siguientes comandos.
+
+```sh
+node --test scripts/puente/local-evidence.test.mjs
+node scripts/puente/ci-images.mjs lc
+node scripts/puente/local-replay-direct.mjs --run --lc
+```
+
+Para validar las dos revisiones juntas, una vez disponible el workflow en `main`, abre **Actions → LibreCarga y LibrePaq · integración aislada → Run workflow**. Selecciona `main` como rama del workflow e indica los SHA completos de los dos commits revisados que incluyen el puente. Si dejas vacío `librecarga_sha` se usa el commit de `main` al iniciar la ejecución. El segundo repositorio es `hlopezb83/LibrePaq`. Si es privado, configura en LibreCarga el secreto `LIBREPAQ_CI_READ_TOKEN` con acceso de lectura a los contenidos de ese repositorio. Sólo se usa en el checkout.
+
+El laboratorio crea servicios temporales con datos de prueba. Ejecuta en orden la actualización desde las bases de referencia, la comparación contra instalaciones limpias, Chromium, los ocho cortes, las 19 regresiones, A01–A17 y AF-01–AF-15. Un paso fallido impide dar por aprobado el recorrido. El artefacto `puente-contable` conserva durante siete días un resumen de revisiones y cobertura en `ci.json`. El paso fallido se identifica en el registro del trabajo. No se publican documentos ni volcados de las bases.

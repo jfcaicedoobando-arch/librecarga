@@ -41,7 +41,7 @@ BEGIN
        AND fa.deleted_at IS NULL
        AND fa.estado IN ('Emitida','Vencida','Parcialmente pagada','Pagada')
   LOOP
-    v_saldo := GREATEST(0, public.saldo_factura(f.id));
+    v_saldo := GREATEST(0, ROUND(public.saldo_factura(f.id), 2));
     IF v_saldo <= 0 THEN
       CONTINUE;
     END IF;

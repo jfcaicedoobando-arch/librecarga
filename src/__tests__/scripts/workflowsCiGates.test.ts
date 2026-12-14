@@ -8,8 +8,38 @@ const gate=(jobs:unknown)=>spawnSync(process.execPath,["scripts/ci/result.mjs"],
 describe("single CI workflow",()=> {
   it("retires every previous wrapper and local action",()=> {
     expect(readdirSync(".github/workflows").filter(name=>/\.ya?ml$/.test(name)).sort())
-      .toEqual(["ci.yml", "nightly-full-verification.yml", "sentry-sourcemaps.yml"]);
+      .toEqual(["ci.yml", "nightly-full-verification.yml", "puente-contable.yml", "sentry-sourcemaps.yml"]);
     for(const name of ["setup-bun","setup-pg-client"]) expect(existsSync(`.github/actions/${name}/action.yml`)).toBe(false);
+  });
+  it("executes independent bridge checks in ordinary CI", () => {
+    expect(readFileSync("scripts/ci/offline.sh", "utf8")).toContain("node --test scripts/puente/local-evidence.test.mjs");
+    expect(readFileSync("scripts/ci/detect-areas.sh", "utf8")).toContain("^scripts/puente/");
+    expect(ci).toContain("node scripts/puente/ci-images.mjs lc");
+    expect(ci).toContain("node scripts/puente/local-replay-direct.mjs --run --lc");
+    expect(ci).not.toContain("LIBREPAQ_CI_READ_TOKEN");
+  });
+  it("isolates the manual two-repository run and only publishes the CI summary", () => {
+    const lab = readFileSync(".github/workflows/puente-contable.yml", "utf8");
+    const triggers = lab.split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
+    expect(triggers?.match(/^ {2}[\w-]+:/gm)).toEqual(["  workflow_dispatch:"]);
+    expect(lab).toContain("if: github.ref == 'refs/heads/main'");
+    expect(lab).toContain("contents: read");
+    expect(lab).not.toMatch(/: write|pull_request_target|continue-on-error/);
+    expect(lab.match(/persist-credentials: false/g)).toHaveLength(2);
+    expect(lab.match(/\^\[0-9a-f\]\{40\}\$/g)).toHaveLength(2);
+    expect(lab.match(/secrets\./g)).toHaveLength(1);
+    for (const line of lab.split("\n").filter(line => line.includes("uses:"))) {
+      expect(line).toMatch(/uses: [\w/-]+@[a-f0-9]{40}\s*$/);
+    }
+    const commands = ["local-evidence.mjs --run --direct", "browser/run.mjs --run", "browser/cutoffs.mjs",
+      "regresion19/run.mjs", "regresion17/run.mjs", "ci-report.mjs"];
+    let previous = -1;
+    for (const command of commands) {
+      const index = lab.indexOf("node scripts/puente/" + command);
+      expect(index).toBeGreaterThan(previous);
+      previous = index;
+    }
+    expect(lab).toContain("path: LibreCarga/evidencia-puente/ci.json");
   });
   it("keeps source map upload outside automatic CI and restricted to main", () => {
     const maps = readFileSync(".github/workflows/sentry-sourcemaps.yml", "utf8");

@@ -102,6 +102,8 @@ END $$;
 -- falla con "permission denied". RLS sigue siendo el único gate de aislamiento.
 -- ============================================================================
 \ir _ci_selector148_capture_acl.sql
+\ir _ci_check_librepaq_acl.sql
+SELECT pg_temp.librepaq_private_tables();
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
@@ -111,6 +113,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 -- solo llegan a anon los GRANTs explícitos de las migraciones (p.ej.
 -- demo_leads). USAGE en el schema se conserva.
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+-- Reponer las ACL que se acaban de comprobar antes del GRANT general.
+REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;
+REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
 -- Restore the historical helper boundary; never change product definitions.

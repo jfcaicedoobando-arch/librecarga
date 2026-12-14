@@ -94,6 +94,7 @@ export const ROUTES = {
   REPORTES: "/reportes",
   REPORTES_RENTABILIDAD: "/reportes/rentabilidad",
   REPORTES_CIERRE_MENSUAL: "/reportes/cierre-mensual",
+  CONTABILIDAD_LIBREPAQ: "/contabilidad/librepaq",
   REPORTES_CARTERA: "/reportes/cartera",
 
   // CRM

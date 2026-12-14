@@ -45,6 +45,20 @@ describe("CI catalog: effective discovery", () => {
     expect(sql).not.toMatch(/^COMMIT;/m);
   });
 
+  it("classifies the bridge SQL and offline evidence as automatic checks", () => {
+    for (const name of ["apertura", "fuentes", "rep_lote"]) {
+      const file = "supabase/tests/librepaq_" + name + ".sql";
+      expect(catalog.entries).toContainEqual(expect.objectContaining({
+        path: file, lane: "sql-puente-contable", mode: "automatic",
+      }));
+      expect(source(file)).toMatch(/^ROLLBACK;\s*$/m);
+      expect(source(file)).not.toMatch(/^COMMIT;/m);
+    }
+    expect(catalog.entries).toContainEqual(expect.objectContaining({
+      path: "scripts/puente/local-evidence.test.mjs", lane: "node-puente-contable", mode: "automatic",
+    }));
+  });
+
   it("routes handover behavior to guards and checks product ACL before harness grants", () => {
     const guard = "supabase/tests/cotizacion_handover_tenant_scope.sql";
     const acl = "supabase/tests/rls/_ci_check_handover_tenant_acl.sql";
