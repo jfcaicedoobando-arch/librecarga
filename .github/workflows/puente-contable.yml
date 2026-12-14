@@ -1,6 +1,16 @@
 name: LibreCarga y LibrePaq · integración aislada
 
 on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_call:
+    inputs:
+      librecarga_sha:
+        required: true
+        type: string
+      librepaq_sha:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       librecarga_sha:
@@ -17,13 +27,19 @@ permissions:
 
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'codex/puente-contable' && github.head_ref == 'codex/ci-homologacion')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
+      PUENTE_CASES: ${{ github.workspace }}/casos-puente.txt
       LC_SHA: ${{ inputs.librecarga_sha || github.sha }}
       LP_SHA: ${{ inputs.librepaq_sha }}
     steps:
+      - name: Resolver main de LibrePaq una vez por noche
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "LP_SHA=$(gh api repos/hlopezb83/LibrePaq/commits/main --jq .sha)" >> "$GITHUB_ENV"
       - name: Exigir revisiones inmutables
         run: |
           [[ "$LC_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -41,7 +57,6 @@ jobs:
           repository: hlopezb83/LibrePaq
           ref: ${{ env.LP_SHA }}
           path: LibrePaq
-          token: ${{ secrets.LIBREPAQ_CI_READ_TOKEN || github.token }}
           fetch-depth: 0
           persist-credentials: false
       - name: Verificar ambos árboles

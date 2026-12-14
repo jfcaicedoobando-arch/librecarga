@@ -12,7 +12,8 @@ const required17 = series("A", 17);
 
 const adminChecks = ["permisos", "suspension", "reintentos", "escritorio", "movil", "soporte", "contabilidad"];
 
-export function summarize({ api, ui, r19, r17, r15, admin }, lc, lp) {
+export const expectedCases = [...series("H",13),...[10,11,13,15,16,22,23,30].map(day=>"cut-"+day)];
+export function summarize({ api, ui, r19, r17, r15, admin, cases }, lc, lp) {
   const stages = api?.etapas ?? [];
   const browser = ui?.pruebas ?? [];
   const previous = r19?.resultados ?? [];
@@ -26,7 +27,8 @@ export function summarize({ api, ui, r19, r17, r15, admin }, lc, lp) {
     [api, ui, admin].every(report => report?.commits?.libreCarga === lc && report?.commits?.librePaq === lp) &&
     [r19, r17, r15].every(report => report?.bases?.lc === lc && report?.bases?.lp === lp);
   const installation = stages.at(-1)?.coincideConActualizacion === true;
-  const complete = revisions && installation &&
+  const confirmed = expectedCases.filter(id=>cases?.includes(id));
+  const complete = confirmed.length===expectedCases.length && revisions && installation &&
     [api, ui, r19, r17, r15, admin].every(report => report?.estado === "aprobado") &&
     admin.pruebas?.length === adminChecks.length && admin.diarioIntacto === true &&
     adminChecks.every((nombre, i) => admin.pruebas[i]?.nombre === nombre && admin.pruebas[i]?.estado === "aprobado") &&
@@ -42,6 +44,7 @@ export function summarize({ api, ui, r19, r17, r15, admin }, lc, lp) {
   return {
     estado: complete ? "aprobado" : "fallido",
     libreCarga: lc, librePaq: lp, revisionesCoinciden: revisions, instalacionCoincide: installation,
+    casos: confirmed,
     etapas: passed(stages), navegador: passed(browser), administracion: passed(admin?.pruebas ?? []),
     hallazgos19: required19.filter(id => ids19.has(id)).length,
     hallazgos15: required15.filter(id => ids15.has(id)).length,
@@ -51,6 +54,7 @@ export function summarize({ api, ui, r19, r17, r15, admin }, lc, lp) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const read = file => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
   const report = summarize({
+    cases: fs.existsSync(process.env.PUENTE_CASES || "") ? fs.readFileSync(process.env.PUENTE_CASES,"utf8").trim().split(/\r?\n/) : [],
     api: read("evidencia-puente/resultado.json"),
     ui: read("test-results/puente-browser/resultado.json"),
     r19: read("test-results/puente-browser/regresion19.json"),

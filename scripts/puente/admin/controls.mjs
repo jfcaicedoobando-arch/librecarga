@@ -1,3 +1,4 @@
+import { verified } from "../evidence-case.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { call } from "../local-fixtures.mjs";
@@ -55,6 +56,7 @@ export async function suspension(t) {
   assert.equal(ok(await customer("sync")).delivered, 1);
   assert.equal((await detail("lp")).queued, 0, "el panel receptor ya ve la entrega");
   assert.equal((await detail("lc")).pending, (await detail("lp")).pending, "mismo corte en ambos paneles");
+  verified("H08");
   assert.equal(lc(`SELECT status FROM lp_outbox WHERE id='${received}'`), "rejected");
   assert.equal(lp(`SELECT count(*) FROM lc_proposals WHERE id='${queued}'`), "1");
   checkMetadata([await detail("lp"), await detail("lc")]);
@@ -104,6 +106,7 @@ export async function retries(t) {
   const empty = ok(await customer("sync"));
   assert.equal(empty.outstanding, 1);
   assert.equal(lastSuccess(), before, "un lote vacío no registra una entrega correcta");
+  verified("H06");
   assert.equal(ok(await action("lc", "retry")).retried, 1);
   assert.equal(ok(await customer("sync")).delivered, 1);
   for (const side of ["lp", "lc"]) assert.equal((await detail(side)).failed, 0);

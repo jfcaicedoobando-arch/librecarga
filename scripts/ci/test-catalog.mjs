@@ -80,7 +80,7 @@ export function classifyFiles(files, guards, sqlSupport) {
       if (file === 'scripts/ci/selector148/tests/profile.test.cjs') lane = 'node-selector148';
       else if (file === 'scripts/ci/post-deploy-smoke.test.mjs') lane = 'node-post-deploy-smoke';
       else if (file === 'scripts/ci/verify-sentry-sourcemaps.test.mjs') lane = 'node-sentry-sourcemaps';
-      else if (file === 'scripts/puente/local-evidence.test.mjs') lane = 'node-puente-contable';
+      else if (file === 'scripts/puente/local-evidence.test.mjs' || file === 'scripts/ci/puente.test.mjs') lane = 'node-puente-contable';
       else if (file === 'scripts/ci/package-scripts.test.mjs') lane = 'node-package-scripts';
       else if (file === 'scripts/tests/dependency-security.test.mjs'
         || file === 'scripts/tests/supabase-sdk-contracts.test.mjs'
@@ -303,4 +303,3 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } else throw new Error('Usage: node scripts/ci/test-catalog.mjs --output FILE | --list LANE | --run {node-demo-durable-owner|node-demo-wire-lab|node-demo-authority-contract|node-demo-authority-bridge} CATALOG.json | --verify-rls FILE | --verify-prefreeze FILE');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-

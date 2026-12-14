@@ -2,8 +2,10 @@
 name: CI
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
     branches:
       - main
+      - codex/puente-contable
   push:
     branches:
       - main
@@ -76,11 +78,12 @@ jobs:
   quality:
     name: Types and build
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -104,12 +107,19 @@ jobs:
         run: bun run typecheck
       - name: Dependency contracts
         run: bun run test:dependencies
+      - name: Audit dependencies
+        run: node scripts/ci/dependencies.mjs
       - name: Build and output guards
         run: |-
           bun run build --manifest
           bash scripts/check-bundle-size.sh
           node scripts/check-login-bundle-size.mjs
           bash scripts/check-sourcemaps.sh
+      - name: Cobertura de líneas nuevas
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/line-coverage.mjs --lc
   pdf:
     name: Real PDF regressions
     runs-on: ubuntu-24.04
@@ -308,6 +318,105 @@ jobs:
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
       - name: Final changed content
         run: python3 scripts/ci/gitleaks_snapshot.py
+  bridge-plan:
+    name: Selección de revisiones
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.13.0'
+          package-manager-cache: false
+      - run: node --test scripts/ci/puente.test.mjs
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/puente-plan.mjs
+  bridge:
+    name: Puente · ${{ matrix.slot }}
+    needs: bridge-plan
+    if: needs.bridge-plan.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.bridge-plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LC_SHA: ${{ matrix.lc }}
+      LP_SHA: ${{ matrix.lp }}
+      SLOT: ${{ matrix.slot }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: jfcaicedoobando-arch/librecarga
+          ref: ${{ matrix.lc }}
+          path: LibreCarga
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: hlopezb83/LibrePaq
+          ref: ${{ matrix.lp }}
+          path: LibrePaq
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: LibreCarga/.node-version
+          package-manager-cache: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.8
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.3'
+      - working-directory: LibrePaq
+        run: bun install --frozen-lockfile --ignore-scripts
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: LibreCarga/.bun-version
+      - name: Contrato HTTP y movimientos reales entre dos ERP locales
+        working-directory: LibreCarga
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$LC_SHA"
+          test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
+          bash scripts/ci/install.sh
+          bun run e2e:install
+          node scripts/puente/ci-images.mjs both
+          node scripts/puente/local-loopback.mjs &
+          proxy=$!
+          trap 'kill "$proxy" 2>/dev/null || true' EXIT
+          node scripts/puente/local-evidence.mjs --run --out evidencia-puente
+          node scripts/puente/browser/run.mjs --run
+          node scripts/puente/browser/cutoffs.mjs
+          node ../control/scripts/ci/puente-verify.mjs report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: puente-${{ github.run_id }}-${{ matrix.slot }}
+          path: LibreCarga/evidencia-puente/${{ matrix.slot }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+  full-pilot:
+    needs: bridge-plan
+    if: github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable' && needs.bridge-plan.result == 'success'
+    uses: ./.github/workflows/puente-contable.yml
+    with:
+      librecarga_sha: ${{ fromJSON(needs.bridge-plan.outputs.matrix)[1].lc }}
+      librepaq_sha: ${{ fromJSON(needs.bridge-plan.outputs.matrix)[1].lp }}
   result:
     name: CI
     needs:
@@ -319,6 +428,9 @@ jobs:
       - database
       - edge
       - secrets
+      - bridge-plan
+      - bridge
+      - full-pilot
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -326,11 +438,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Exigir el piloto completo en la homologación
+        env:
+          EXPECTED: ${{ github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable' }}
+          RESULT: ${{ needs.full-pilot.result }}
+        run: |
+          if [[ "$EXPECTED" == true ]]; then test "$RESULT" = success; else test "$RESULT" = skipped; fi
       - name: Require expected jobs
         env:
           RESULTS: ${{ toJSON(needs) }}
@@ -345,6 +464,21 @@ jobs:
       - name: Verify every test file and case
         if: needs.tests.result == 'success'
         run: node scripts/ci/verify-test-evidence.mjs reports/ci-evidence ${{ needs.changes.outputs.shards }}
+      - name: Descargar resultados del puente
+        if: needs.bridge.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: puente-${{ github.run_id }}-*
+          path: reports/bridge
+          merge-multiple: true
+      - name: Comprobar compatibilidad y vigencia
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ needs.bridge-plan.outputs.matrix }}
+          PLAN_RESULT: ${{ needs.bridge-plan.result }}
+          BRIDGE_RESULT: ${{ needs.bridge.result }}
+        run: node scripts/ci/puente-verify.mjs gate
   lint:
     name: ESLint and unused code
     runs-on: ubuntu-24.04
@@ -387,4 +521,3 @@ jobs:
           bun run audit:no-env
           bun run audit:soft-delete
           bun run audit:sonner
-

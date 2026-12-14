@@ -1408,5 +1408,13 @@
       "0177_librepaq_pendientes_cierre.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0178_duplicar_cotizacion_folio_prospecto.sql",
+    "sha256": "74aec3ec5ed46f112311c0a9947f7675e5f0a9e790bb619f8ba34b956653aee7",
+    "replays": [
+      "0178_duplicar_cotizacion_folio_prospecto.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
