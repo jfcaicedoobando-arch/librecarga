@@ -76,7 +76,7 @@ from pg_class c
 join pg_namespace n on n.oid = c.relnamespace
 cross join lateral (select
   c.relname in ('lp_connections','lp_outbox','lp_history') as service_bridge,
-  c.relname in ('lp_supplier_credit_ends','lp_before_cancellation') as internal_bridge
+  c.relname in ('lp_supplier_credit_ends','lp_before_cancellation','lp_admin_alerts','lp_admin_log') as internal_bridge
 ) flags
 where n.nspname = 'public'
   and c.relkind = 'r'
