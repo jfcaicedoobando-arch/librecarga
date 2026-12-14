@@ -129,7 +129,7 @@ jobs:
         with:
           pattern: vitest-evidence-*
           path: reports/ci-evidence
-          merge-multiple: true
+          merge-multiple: false
       - name: Cobertura de líneas nuevas
         if: github.event_name == 'pull_request'
         env:
@@ -485,7 +485,7 @@ jobs:
         with:
           pattern: vitest-evidence-*
           path: reports/ci-evidence
-          merge-multiple: true
+          merge-multiple: false
       - name: Verify every test file and case
         if: needs.tests.result == 'success'
         run: node scripts/ci/verify-test-evidence.mjs reports/ci-evidence ${{ needs.changes.outputs.shards }}

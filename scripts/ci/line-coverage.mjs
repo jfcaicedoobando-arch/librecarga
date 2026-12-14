@@ -81,18 +81,24 @@ function shardFile(directory,index,attempt){
 export function mergeShardCoverage(directory,{shards,attemptByShard},read=f=>readFileSync(f,'utf8')){
   assert.ok(Number.isSafeInteger(shards)&&shards>0&&attemptByShard.length===shards,'Grupos incompletos');
   return Array.from({length:shards},(_,i)=>{
-    const data=read(shardFile(directory,i+1,attemptByShard[i]));
+    const attempt=attemptByShard[i];
+    const artifact=resolve(directory,'vitest-evidence-'+(i+1)+'-attempt-'+attempt);
+    const data=read(shardFile(artifact,i+1,attempt));
     assert.ok(/^SF:/m.test(data)&&data.trimEnd().endsWith('end_of_record'),'LCOV incompleto en grupo '+(i+1));
     return data;
   }).join('\n');
 }
 
+export function shardArgs(shard,changed){
+  assert.match(shard,/^[1-9]\d*\/[1-9]\d*$/);
+  const args=['node_modules/vitest/vitest.mjs','run','--shard='+shard];
+  if(changed.length)args.push('--coverage','--coverage.reporter=lcovonly',...changed.map(c=>'--coverage.include='+c.file));
+  return args;
+}
+
 function runShard(changed){
   const {CI_TEST_SHARD,CI_EVIDENCE_DIR,GITHUB_RUN_ATTEMPT}=process.env;
-  assert.match(CI_TEST_SHARD,/^[1-9]\d*\/[1-9]\d*$/);
-  const args=['node_modules/vitest/vitest.mjs','run','--shard='+CI_TEST_SHARD];
-  if(changed.length)args.push('--coverage','--coverage.reporter=lcovonly',...changed.map(c=>'--coverage.include='+c.file));
-  execFileSync(process.execPath,args,{stdio:'inherit',env:{...process.env,LC_PR_COVERAGE:'1'}});
+  execFileSync(process.execPath,shardArgs(CI_TEST_SHARD,changed),{stdio:'inherit',env:{...process.env,LC_PR_COVERAGE:'1'}});
   if(changed.length)copyFileSync('coverage/lcov.info',shardFile(CI_EVIDENCE_DIR,CI_TEST_SHARD.split('/')[0],GITHUB_RUN_ATTEMPT));
 }
 

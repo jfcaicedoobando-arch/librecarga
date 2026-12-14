@@ -58,7 +58,10 @@ describe("single CI workflow",()=> {
     expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}");
   });
   it("requires full unit execution with an exact evidence union",()=> {
-    expect(ci).toContain("bun run test -- --shard=${{ matrix.shard }}/${{ needs.changes.outputs.shards }}");
+    expect(ci).toContain("CI_TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.shards }}");
+    expect(ci).toContain("run: node scripts/ci/line-coverage.mjs --lc --shard");
+    expect(ci).toContain("node scripts/ci/line-coverage.mjs --lc --merge");
+    expect(ci.match(/path: reports\/ci-evidence\s+merge-multiple: false/g)).toHaveLength(2);
     expect(ci).toContain("fail-fast: false");
     expect(ci).toContain("if-no-files-found: error");
     expect(ci).toContain("node scripts/ci/verify-test-evidence.mjs reports/ci-evidence");

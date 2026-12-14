@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emitsRuntime, mergeShardCoverage, verify } from './line-coverage.mjs';
+import { emitsRuntime, mergeShardCoverage, shardArgs, verify } from './line-coverage.mjs';
 
 const file = 'src/shared/engine/contratos.ts';
 const contract = [
@@ -44,7 +44,7 @@ test('combina aciertos de grupos distintos y conserva el último intento por gru
     return ['SF:'+file,'DA:1,'+Number(first),'DA:2,'+Number(!first),'end_of_record'].join('\n');
   });
   assert.ok(files[0].endsWith('lines-1-attempt-1.lcov'));
-  assert.ok(files[1].endsWith('lines-2-attempt-3.lcov'));
+  assert.ok(files[1].replaceAll('\\','/').endsWith('vitest-evidence-2-attempt-3/lines-2-attempt-3.lcov'));
   assert.equal(verify(result,[{file,lines:[1,2]}],0),100);
   assert.throws(()=>verify(result.split('end_of_record')[0],[{file,lines:[1,2]}],0),/mínimo 90/);
 });
@@ -54,4 +54,13 @@ test('rechaza muestras ausentes, intentos inválidos y archivos truncados', () =
   assert.throws(()=>collect([1]),/Grupos incompletos/);
   assert.throws(()=>collect([null,1]),/regular expression/);
   assert.throws(()=>collect([1,2]),/incompleto/);
+});
+
+test('los módulos modificados acotan la medición, el grupo conserva todas las pruebas', () => {
+  const full=['node_modules/vitest/vitest.mjs','run','--shard=7/14'];
+  assert.deepEqual(shardArgs('7/14',[]),full);
+  assert.deepEqual(shardArgs('7/14',[{file}]),[
+    ...full,'--coverage','--coverage.reporter=lcovonly','--coverage.include='+file,
+  ]);
+  assert.throws(()=>shardArgs('7/14 --retry',[]));
 });
