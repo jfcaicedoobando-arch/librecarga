@@ -59,24 +59,6 @@
       "dependencies": []
     },
     {
-      "key": "function:_embarque_aplicar_tarifa_decidida:c.tarifa_id",
-      "signature": "public._embarque_aplicar_tarifa_decidida(uuid, uuid, uuid)",
-      "definition_sha256": "9ed61c1dcf1d10db807c27a927e5af6a5c76a3a342a815b7f7ed71eebf0f0bf6",
-      "source": "supabase/schema/embarques/_embarque_aplicar_tarifa_decidida.sql",
-      "reason": "La referencia está en SELECT c.tarifa_id FROM public.cotizaciones c, que sí tiene tarifa_id. El mismo alias c se reutiliza después para conceptos_costo y el regex pierde el primer FROM tras la lista INTO. Se conservan las guardas de equivalencia, organización y conceptos aceptados y el EXECUTE privado.",
-      "required_columns": [
-        {
-          "table": "cotizaciones",
-          "column": "tarifa_id"
-        },
-        {
-          "table": "cotizaciones",
-          "column": "organization_id"
-        }
-      ],
-      "dependencies": []
-    },
-    {
       "key": "function:crm_reporte_datos:e.letra_empresa_crm",
       "signature": "public.crm_reporte_datos(uuid)",
       "definition_sha256": "7b81aef62fefbb472e4d3d87ed0a556122b32faaa635cd8d4271715222dab8f0",

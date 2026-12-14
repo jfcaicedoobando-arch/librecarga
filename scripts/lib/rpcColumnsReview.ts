@@ -22,7 +22,7 @@ export type ReviewInventory = { allow: string[]; reviewed: ReviewedReference[] }
 const digestPattern = /^[a-f0-9]{64}$/;
 const keyPattern = /^function:([a-z_][a-z0-9_]*):[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/;
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
-const pin = (value: unknown): value is DefinitionPin => record(value)
+const pin = (value: unknown): value is DefinitionPin & Record<string, unknown> => record(value)
   && typeof value.signature === "string" && /^public\.[a-z_][a-z0-9_]*\([^;]*\)$/.test(value.signature)
   && typeof value.definition_sha256 === "string" && digestPattern.test(value.definition_sha256);
 
