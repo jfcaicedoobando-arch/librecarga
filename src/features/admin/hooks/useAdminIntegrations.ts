@@ -27,14 +27,18 @@ export function useIntegrationControls() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [reason, setReason] = useState("");
   const client = useQueryClient();
+  // Una respuesta perdida puede ocultar una acción ya aplicada. Mostrar el
+  // error en el diálogo y consultar el estado real antes de otra confirmación.
+  const refreshAfterAction = async () => {
+    setPending(null);
+    setReason("");
+    await client.invalidateQueries({ queryKey: admin.integrations });
+  };
   const operation = useMutation({
     mutationFn: controlIntegration,
     retry: false,
-    onSettled: async () => {
-      setPending(null);
-      setReason("");
-      await client.invalidateQueries({ queryKey: admin.integrations });
-    },
+    onSuccess: refreshAfterAction,
+    onError: refreshAfterAction,
   });
   return { pending, setPending, operation, reason, setReason };
 }

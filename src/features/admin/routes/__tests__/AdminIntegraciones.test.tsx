@@ -67,6 +67,20 @@ describe("Integraciones del superadmin", () => {
     expect(detail.getByRole("button", { name: "Reintentar fallos técnicos" })).toBeDisabled();
   });
 
+  it("al perder el acuse muestra el error y actualiza el estado sin repetir la acción", async () => {
+    directory();
+    const detail = await open();
+    fireEvent.click(detail.getByRole("button", { name: "Suspender envíos" }));
+    fireEvent.change(detail.getByLabelText("Motivo"), { target: { value: "Mantenimiento" } });
+    invoke.mockResolvedValueOnce({ data: null, error: new Error("sin respuesta") });
+    fireEvent.click(detail.getByRole("button", { name: "Confirmar suspensión" }));
+    expect(await detail.findByRole("alert")).toHaveTextContent("Actualiza el estado antes de reintentar");
+    expect(detail.queryByLabelText("Motivo")).toBeNull();
+    const actions = invoke.mock.calls.map(([, args]) => args.body.action);
+    expect(actions.filter(action => action === "adminSuspend")).toHaveLength(1);
+    expect(actions.slice(-2).sort()).toEqual(["adminDetail", "adminList"]);
+  });
+
   it("una suspensión de LibrePaq y la pausa del cliente no se pueden levantar desde LibreCarga", async () => {
     directory("paused", false, true);
     const detail = await open();
