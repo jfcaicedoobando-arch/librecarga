@@ -51,16 +51,26 @@ for (const status of ["BORRADOR", "REVISADA", "APROBADA"]) {
  'status',(select review_status from polizas where id='test_draft'),'movs',(select json_agg(jsonb_build_object('account_id',account_id,'poliza_id',m.poliza_id,'cargo',cargo,'abono',abono,
  'polizas',jsonb_build_object('company_id',p.company_id,'ejercicio',ejercicio,'periodo',periodo,'origin',origin))) from poliza_movements m join polizas p on p.id=m.poliza_id where p.company_id='${companyId}' and ejercicio=2026 and p.periodo<=10))`,
   ));
-  const report = (rows) =>
-    computeFinancialStatementsData({ id: companyId }, snap.accounts, rows, 2026, 10).trialBalance.find((a) =>
-      a.id === "pc_libre_gasto"
-    ).periodCharges;
+  const report = (rows) => computeFinancialStatementsData({ id: companyId }, snap.accounts, rows, 2026, 10);
+  const before = report(snap.movs.filter((m) => m.poliza_id !== "test_draft"));
+  const after = report(snap.movs);
+  const movement = (data, account) => data.trialBalance.find((row) => row.id === account);
+  const expense = (data) => movement(data, "pc_libre_gasto").periodCharges;
+  const cash = (data) => movement(data, "pc_libre_caja").periodCredits;
+  assert.equal(snap.status, status);
   assert.equal(snap.resumen, 123);
-  assert.equal(report(snap.movs), 123);
+  assert.equal(expense(before), 0);
+  assert.equal(expense(after), snap.resumen);
+  assert.equal(cash(after) - cash(before), snap.resumen);
+  assert.equal(after.incomeStatement.periodTotals.totalGastos, snap.resumen);
+  assert.equal(after.incomeStatement.utilidadNeta - before.incomeStatement.utilidadNeta, -snap.resumen);
+  assert.equal(after.balanceSheet.totalActivo - before.balanceSheet.totalActivo, -snap.resumen);
+  assert.equal(after.balanceSheet.totalActivo, after.balanceSheet.totalPasivoMasCapital);
   log("NATIVO-" + status, {
     registrado: snap.status,
     resumen: snap.resumen,
-    antes: report(snap.movs.filter((m) => m.poliza_id !== "test_draft")),
-    despues: report(snap.movs),
+    antes: expense(before),
+    despues: expense(after),
+    utilidad: after.incomeStatement.utilidadNeta,
   });
 }

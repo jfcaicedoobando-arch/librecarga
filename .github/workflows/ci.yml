@@ -123,7 +123,9 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/ci/line-coverage.mjs --lc
+        run: |-
+          node --test scripts/ci/runtime-coverage.check.mjs
+          node scripts/ci/line-coverage.mjs --lc
   pdf:
     name: Real PDF regressions
     runs-on: ubuntu-24.04
