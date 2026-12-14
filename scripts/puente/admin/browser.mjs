@@ -26,7 +26,18 @@ async function control(view, key, width, t, out) {
       const retained = await search.inputValue({ timeout: 1000 }).catch(() => null) === t.slug;
       throw new Error(`Faltó respuesta filtrada en ${key}, ancho ${width}, filtro conservado ${retained}`, { cause: error });
     }),
-    search.fill(t.slug),
+    (async () => {
+      await search.fill(t.slug);
+      if (origin || width !== 1440) return;
+      // Al recuperar el foco Supabase vuelve a comprobar el perfil. Un rol intermedio
+      // desmontaba el directorio antes de consultar la búsqueda recién escrita.
+      const [profile] = await Promise.all([
+        page.waitForResponse(r => r.request().method() === "GET" &&
+          new URL(r.url()).pathname.endsWith("/user_profiles")),
+        page.evaluate(() => window.dispatchEvent(new Event("visibilitychange"))),
+      ]);
+      assert.equal(profile.status(), 200);
+    })(),
   ]);
   assert.equal(filtered.status(), 200);
   assert.equal(await search.inputValue(), t.slug);
