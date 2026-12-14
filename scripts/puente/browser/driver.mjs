@@ -7,8 +7,9 @@ export async function runLocal(test) {
   const stops = [];
   let browser;
   try {
-    stops.push(await startRoles());
-    for (const key of ["lc", "lp"]) stops.push(await serve(key));
+    const roles = await startRoles();
+    stops.push(roles.stop);
+    for (const key of ["lc", "lp"]) stops.push(await serve(key, roles.port));
     browser = await chromium.launch({
       headless: true,
       args: [

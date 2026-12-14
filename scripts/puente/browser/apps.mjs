@@ -1,3 +1,4 @@
+import { waitForRolePort } from "./role-port.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -76,7 +77,7 @@ export async function startRoles() {
     "--cached-only",
     "--no-prompt",
     "--allow-env",
-    "--allow-net=127.0.0.1:58542,127.0.0.1:58441",
+    "--allow-net=127.0.0.1:0,127.0.0.1:58441",
     path.join(out, "roles.mjs"),
   ], {
     windowsHide: true,
@@ -91,27 +92,14 @@ export async function startRoles() {
     },
   });
   try {
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(Error("Sin respuesta de la función de permisos")), 15000);
-      deno.once("error", reject);
-      deno.once("exit", () => {
-        clearTimeout(timer);
-        reject(Error("No se inició la función de permisos"));
-      });
-      deno.stderr.on("data", (chunk) => {
-        if (String(chunk).includes("Listening on")) {
-          clearTimeout(timer);
-          resolve();
-        }
-      });
-    });
-    return () => deno.kill();
+    const port = await waitForRolePort(deno);
+    return { port, stop: () => deno.kill() };
   } catch (err) {
     deno.kill();
     throw err;
   }
 }
-export async function serve(key) {
+export async function serve(key, rolePort) {
   const folder = path.join(out, key);
   assert.equal(JSON.parse(fs.readFileSync(path.join(folder, "puente-local.json"), "utf8")).origin, url(key));
   const server = http.createServer((req, res) => {
@@ -128,7 +116,7 @@ export async function serve(key) {
       const roles = key === "lp" && route.pathname === "/functions/v1/workspace-invites";
       const target = http.request({
         host: "127.0.0.1",
-        port: roles ? 58542 : projects[key].gateway,
+        port: roles ? rolePort : projects[key].gateway,
         method: req.method,
         path: route.pathname + route.search,
         headers: req.headers,

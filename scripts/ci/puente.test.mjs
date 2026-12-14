@@ -132,6 +132,28 @@ test('El filtro de superadmin requiere el término exacto en el listado de cada 
   assert.equal(matches('lc',{action:'adminList',search:''},term),false);
 });
 
+test('Arranque local de permisos admite avisos fragmentados y protege el diagnóstico', async()=>{
+  const {waitForRolePort}=await import('../puente/browser/role-port.mjs');
+  const {EventEmitter}=await import('node:events');
+  const {PassThrough}=await import('node:stream');
+  function child(){return Object.assign(new EventEmitter(),{stderr:new PassThrough()})}
+  const ok=child(), ready=waitForRolePort(ok);
+  ok.stderr.write('PUENTE_LIS');
+  ok.stderr.write('TO 432');
+  ok.stderr.write('10\n');
+  assert.equal(await ready,43210);
+  for(const port of [0,58441,65536]){
+    const invalid=child(), response=waitForRolePort(invalid);
+    invalid.stderr.write('PUENTE_LISTO '+port+'\n');
+    await assert.rejects(response,/inválido/);
+  }
+  const busy=child(), listening=waitForRolePort(busy);
+  busy.stderr.write('AddrInUse contenido-sensible');
+  busy.emit('close',1);
+  await assert.rejects(listening,e=>/puerto ocupado/.test(e.message)&&!e.message.includes('sensible'));
+  await assert.rejects(waitForRolePort(child(),20),/sin aviso/);
+});
+
 test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
   const current=pr(target,lp,8,'');
   current.head.ref='codex/puente-contable';
