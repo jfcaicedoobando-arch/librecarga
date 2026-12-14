@@ -10,12 +10,15 @@ async function control(view, key, width, t, out) {
   const origin = key === "lc";
   const search = origin ? page.getByLabel("Buscar organización o RFC") : page.locator("#admin-integrations-search");
   const openDetail = button(page, (origin ? "Ver integración de " : "Ver detalle de ") + t.name);
-  // Esperar a la consulta filtrada, aunque la fila ya estuviera en la primera página.
-  const filtered = page.waitForResponse(response =>
-    response.url().includes(origin ? "/librepaq-sync" : "/lc_admin_panel") &&
-    response.request().method() === "POST" && response.request().postData()?.includes(t.slug));
-  await search.fill(t.slug);
-  assert.equal((await filtered).status(), 200);
+  // Separar el arranque de la aplicación de la espera por la consulta filtrada.
+  await search.waitFor({ state: "visible", timeout: 40000 });
+  const [filtered] = await Promise.all([
+    page.waitForResponse(response =>
+      response.url().includes(origin ? "/librepaq-sync" : "/lc_admin_panel") &&
+      response.request().method() === "POST" && response.request().postData()?.includes(t.slug)),
+    search.fill(t.slug),
+  ]);
+  assert.equal(filtered.status(), 200);
   await page.getByRole("button", { name: origin ? /^Ver integración de / : /^Ver detalle de / })
     .nth(1).waitFor({ state: "hidden" });
   await openDetail.waitFor();

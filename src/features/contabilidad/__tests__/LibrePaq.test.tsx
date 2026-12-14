@@ -34,7 +34,7 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
       };
     }
     if (body.action === "reconciliation" && !body.metric) {
-      return { data: { actual: amounts, expected: { ...amounts, cxc: 10.01 } } };
+      return { data: { originPending: 3, actual: amounts, expected: { ...amounts, cxc: 10.01 } } };
     }
     if (body.metric === "cxc") {
       return { data: [{ event_id: "e1", poliza_id: "pol_101", amount: 10, code: "105", shipment: "AEL001" }] };
@@ -45,6 +45,10 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
         { reference: "Nacional", uuid: "42d86516-0d06-4a3e-b909-73040db29149" },
       ] };
     }
+    if (body.metric === "origin") {
+      return { data: [{ event_id: "e3", kind: "accrual_income", reference: "EXP-03", status: "queued" }] };
+    }
+    if (body.action === "sync") return { data: { delivered: 0, failed: 0, outstanding: 1 } };
     if (body.metric === "exceptions") {
       return { data: [{ kind: "sale", status: "rejected", reason: "Falta equivalencia" }] };
     }
@@ -149,6 +153,21 @@ describe("Contabilidad · LibrePaq", () => {
     expect(await screen.findByText("Documento extranjero sin CFDI")).toBeInTheDocument();
     expect(screen.queryByText(/UUID EXT-LC-/)).toBeNull();
     expect(screen.getByText("UUID 42d86516-0d06-4a3e-b909-73040db29149")).toBeInTheDocument();
+  });
+  it("distingue los envíos sin acuse de las propuestas recibidas al cierre", async () => {
+    renderModule(false, "active");
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Conciliación" }), { button: 0 });
+    expect(await screen.findByText("Envíos sin acuse en LibreCarga (3)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ver envíos sin acuse" }));
+    expect(await screen.findByText(/EXP-03/)).toBeInTheDocument();
+    expect(screen.queryByText(/Falta equivalencia/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Revisar pendientes de cierre" }));
+    expect(await screen.findByText(/Falta equivalencia/)).toBeInTheDocument();
+  });
+  it("una ejecución sin envíos conserva la advertencia de fallos pendientes", async () => {
+    renderModule(true, "active");
+    fireEvent.click(await screen.findByRole("button", { name: "Sincronizar ahora" }));
+    expect(await screen.findByText(/Queda 1 envío fallido/)).toBeInTheDocument();
   });
   it("permite investigar excepciones, auxiliar, expediente y UUID del origen", async () => {
     renderModule(false, "active");

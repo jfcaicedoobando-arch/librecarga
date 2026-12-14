@@ -6,6 +6,7 @@ import { platformRequest } from "./platform.ts";
 import { buildCors } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { connect, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
+import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
 
 type Input = {
@@ -48,7 +49,12 @@ async function userRequest(req: Request, input: Input) {
   if (typeof action === "string" && action.startsWith("admin")) return platformRequest(db, userId, input);
   const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
-  if (action === "connect") return connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
+  if (action === "connect") {
+    const result = await connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
+    const current = await db.from("lp_connections").select("*").eq("org", org).maybeSingle();
+    if (current.data?.state === "paused") await publishStatus(db, current.data);
+    return result;
+  }
   const link: Link | null = requireResult(
     await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
   );
@@ -69,14 +75,15 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
   }
   if (["revoke", "pause", "resume"].includes(action)) {
     const state = action === "revoke" ? "revoked" : action === "resume" ? "active" : "paused";
-    requireResult(
+    const updated = requireResult(
       await db.from("lp_connections").update({
         state,
         modified_by: userId,
         modified_at: new Date().toISOString(),
         ...(state === "revoked" ? { credential: null } : {}),
-      }).eq("org", org).eq("state", link.state).eq("modified_at", link.modified_at).select("org").single(),
+      }).eq("org", org).eq("state", link.state).eq("modified_at", link.modified_at).select("*").single(),
     );
+    if (state !== "revoked") await publishStatus(db, updated);
     return { state };
   }
   return movementRequest(db, input, link);
@@ -107,12 +114,18 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
   if (action === "sync") return synchronize(db, link);
   if (action === "retry" && input.id) return retry(db, org, input.id);
   if (action === "reconciliation" && input.period && /^\d{4}-\d\d-\d\d$/.test(input.period)) {
+    if (input.metric === "origin") {
+      const page = input.page ?? 0;
+      if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
+      return requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: input.period, p_page: page })).rows;
+    }
     if (input.metric) {
       return request(link, "reconciliation", { period: input.period, metric: input.metric, page: input.page });
     }
     const actual = await request(link, "reconciliation", { period: input.period });
     const expected = requireResult(await db.rpc("lp_balances", { p_org: org, p_period: input.period }));
-    return { actual, expected };
+    const pending = requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: input.period }));
+    return { actual, expected, originPending: pending.count };
   }
   throw new SyncError("Acción inválida.", 400);
 }

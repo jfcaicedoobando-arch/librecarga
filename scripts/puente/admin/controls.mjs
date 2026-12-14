@@ -53,6 +53,8 @@ export async function suspension(t) {
   assert.equal((await customer("sync")).status, 409);
   ok(await customer("resume"));
   assert.equal(ok(await customer("sync")).delivered, 1);
+  assert.equal((await detail("lp")).queued, 0, "el panel receptor ya ve la entrega");
+  assert.equal((await detail("lc")).pending, (await detail("lp")).pending, "mismo corte en ambos paneles");
   assert.equal(lc(`SELECT status FROM lp_outbox WHERE id='${received}'`), "rejected");
   assert.equal(lp(`SELECT count(*) FROM lc_proposals WHERE id='${queued}'`), "1");
   checkMetadata([await detail("lp"), await detail("lc")]);
@@ -93,4 +95,16 @@ export async function retries(t) {
   assert.equal(lp(`SELECT count(*) FROM lc_proposals WHERE id='${failed}'`), "1");
   ok(await action("lc", "diagnose"));
   for (const side of ["lp", "lc"]) assert.ok(!(await detail(side)).alerts.includes("delivery_failed"));
+
+  // Fallo agotado antes de alcanzar al receptor. Un acuse perdido sí se recuperaría al leer cambios.
+  const exhausted = enqueue();
+  lc(`UPDATE lp_outbox SET attempts=8, status='failed', reason='LC_UNAVAILABLE' WHERE id='${exhausted}'`);
+  const lastSuccess = () => lc(`SELECT last_success_at FROM lp_connections WHERE org='${org}'`);
+  const before = lastSuccess();
+  const empty = ok(await customer("sync"));
+  assert.equal(empty.outstanding, 1);
+  assert.equal(lastSuccess(), before, "un lote vacío no registra una entrega correcta");
+  assert.equal(ok(await action("lc", "retry")).retried, 1);
+  assert.equal(ok(await customer("sync")).delivered, 1);
+  for (const side of ["lp", "lc"]) assert.equal((await detail(side)).failed, 0);
 }

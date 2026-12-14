@@ -27,6 +27,10 @@ async function focus(lp) {
     if (viewport.width === 390) await lp.go("/integraciones/librecarga");
     const row = button(page, /^Revisar UI-/).first();
     await row.waitFor();
+    assert.ok(await row.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && el.closest("table").parentElement.scrollLeft === 0;
+    }), "Detalle visible sin desplazamiento horizontal");
     assert.match(await row.getAttribute("aria-label"), /Aprobada .*versión \d+/);
     await keyboard(page, row);
     const region = detail(page), close = button(region, "Cerrar detalle");
@@ -97,6 +101,12 @@ async function journal(page) {
   await page.getByLabel("Saldo al cierre del día").fill(day);
   await page.getByRole("table", { name: /2026-11-30/ }).waitFor();
   await page.getByText("Pendientes de revisión en LibrePaq").waitFor();
+  const initialViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 910 });
+  const delta = page.getByRole("table", { name: /2026-11-30/ }).locator("tbody tr:first-child td:last-child");
+  assert.ok(await delta.evaluate(el => el.getBoundingClientRect().right <= innerWidth &&
+    el.closest("table").parentElement.scrollWidth <= el.closest("table").parentElement.clientWidth));
+  if (initialViewport) await page.setViewportSize(initialViewport);
   const costs = button(page, "Costos facturados del mes");
   const refresh = button(page, "Actualizar saldos");
   const retry = button(page, "Reintentar auxiliar");
@@ -154,6 +164,13 @@ async function draft(page) {
   await page.getByText(/Equivalencias configuradas/).waitFor();
   const key = page.locator("[list=lc-claves]");
   const account = page.getByLabel("Cuenta afectable de LibrePaq");
+  await key.fill(" mode:Aéreo ");
+  await page.getByLabel("Segmento de negocio").waitFor();
+  await key.blur();
+  assert.equal(await key.inputValue(), "mode:Aéreo");
+  const keys = await page.locator("#lc-claves option").evaluateAll(opts => opts.map(o => o.value));
+  assert.ok(keys.includes("mode:Aéreo") && keys.includes("mode:Marítimo"));
+  assert.ok(!keys.includes("party:supplier:83380000-0000-4000-8000-000000000721"));
   await key.fill("clearing:receipt");
   await account.selectOption("pc_collection_bank");
   await page.getByRole("alert").filter({ hasText: "La cuenta de enlace PUE" }).waitFor();

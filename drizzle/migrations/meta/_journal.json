@@ -1240,6 +1240,13 @@
       "when": 1797273000000,
       "tag": "0176_librepaq_administracion",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1797273600000,
+      "tag": "0177_librepaq_pendientes_cierre",
+      "breakpoints": true
     }
   ]
 }

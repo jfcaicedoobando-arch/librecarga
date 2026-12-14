@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { probe, record, recordFailure, refreshAlerts } from "./monitor.ts";
+import { probe, publishStatus, record, recordFailure, refreshAlerts } from "./monitor.ts";
 import { type Link, request, requireResult, SyncError } from "./client.ts";
 import type { BridgeEvent, SourceData, SourceKind } from "./contract.ts";
 import { snapshotPdf, sourceForDelivery } from "./sources.ts";
@@ -145,10 +145,22 @@ export async function synchronize(db: SupabaseClient, initial: Link, scheduled =
       if (scheduled) return result;
       throw new SyncError("La integración cambió durante el envío. La cola se conserva.", 409);
     }
-    await record(db, link, result.failed
-      ? { error_code: "LC_DELIVERY_FAILED" }
-      : { last_success_at: new Date().toISOString() });
-    return { delivered: result.delivered, failed: result.failed };
+    const counts = requireResult(await db.rpc("lp_technical_counts", { p_org: link.org }));
+    const updated = await record(db, link, {
+      error_code: counts.failed > 0 ? "LC_DELIVERY_FAILED" : null,
+      ...(result.delivered > 0 && !result.failed && !counts.failed
+        ? { last_success_at: new Date().toISOString() }
+        : {}),
+    });
+    // El primer contacto autoriza el envío. Publicar los conteos del lote ya confirmado.
+    if (updated && (result.delivered || result.failed)) {
+      await publishStatus(db, updated);
+    }
+    return {
+      delivered: result.delivered,
+      failed: result.failed,
+      ...(counts.failed > 0 ? { outstanding: counts.failed } : {}),
+    };
   } finally {
     if (!scheduled) await refreshAlerts(db, initial.org);
   }
@@ -161,6 +173,6 @@ export async function synchronizeAll(db: SupabaseClient) {
   await refreshAlerts(db, null);
   return {
     companies: rows.length,
-    failed: results.filter((r) => r.status === "rejected" || r.value.failed).length,
+    failed: results.filter((r) => r.status === "rejected" || r.value.failed || ("outstanding" in r.value && r.value.outstanding)).length,
   };
 }

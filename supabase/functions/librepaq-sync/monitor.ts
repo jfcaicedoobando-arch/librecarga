@@ -86,3 +86,12 @@ export async function probe(db: SupabaseClient, link: Link): Promise<Link> {
 export async function refreshAlerts(db: SupabaseClient, org: string | null) {
   requireResult(await db.rpc("lp_refresh_alerts", { p_org: org }));
 }
+
+/** La operación ya quedó confirmada. Un fallo del aviso no debe repetirla. */
+export async function publishStatus(db: SupabaseClient, link: Link) {
+  try {
+    await probe(db, link);
+  } catch {
+    // probe registra el fallo técnico. El siguiente ciclo volverá a consultar al receptor.
+  }
+}

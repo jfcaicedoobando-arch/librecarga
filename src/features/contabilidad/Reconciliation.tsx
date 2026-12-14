@@ -39,9 +39,16 @@ export function Reconciliation({ org }: { org: string }) {
         Actualizar saldos
       </Button>
       {result.error && <p role="alert">{result.error.message}</p>}
+      {!!result.data?.originPending && (
+        <div role="status" className="space-y-2 rounded-md border border-amber-400 p-3 text-sm">
+          <p className="font-semibold">Envíos sin acuse en LibreCarga ({result.data.originPending})</p>
+          <p>Revisa la cola antes del cierre, incluso si los saldos coinciden. Un envío en tránsito puede estar en revisión en LibrePaq.</p>
+          <Button variant="outline" onClick={() => setMetric("origin")}>Ver envíos sin acuse</Button>
+        </div>
+      )}
       {result.data && (
         <DetailTable
-          className="text-right text-sm tabular-nums [&_td]:px-3"
+          className="text-right text-sm tabular-nums sm:[&_td]:px-3 max-sm:block max-sm:[&_thead]:sr-only max-sm:[&_tbody]:block"
           caption={`Conciliación de saldos en pesos al ${period}`}
           header={
             <>
@@ -56,8 +63,8 @@ export function Reconciliation({ org }: { org: string }) {
             const left = result.data.expected[key], right = result.data.actual[key];
             const delta = difference(left, right);
             return (
-              <DetailTableRow key={key}>
-                <th scope="row" className="p-3 text-left">
+              <DetailTableRow key={key} className="max-sm:grid max-sm:grid-cols-2 max-sm:items-center max-sm:gap-2 max-sm:py-3 max-sm:[&_td]:break-words">
+                <th scope="row" className="text-left sm:p-3">
                   <button
                     type="button"
                     className="text-primary underline"
@@ -67,9 +74,18 @@ export function Reconciliation({ org }: { org: string }) {
                     {metrics[key]}
                   </button>
                 </th>
-                <td>{money(left)}</td>
-                <td>{money(right)}</td>
-                <td className={delta !== 0 ? "text-destructive font-semibold" : ""}>{money(delta)}</td>
+                <td className="max-sm:text-left">
+                  <span className="block text-xs text-muted-foreground sm:hidden" aria-hidden>LibreCarga</span>
+                  {money(left)}
+                </td>
+                <td>
+                  <span className="block text-xs text-muted-foreground sm:hidden" aria-hidden>LibrePaq</span>
+                  {money(right)}
+                </td>
+                <td className="max-sm:col-start-2 max-sm:row-start-1">
+                  <span className="block text-xs text-muted-foreground sm:hidden" aria-hidden>Diferencia</span>
+                  <span className={delta != null && delta !== 0 ? "text-destructive font-semibold" : ""}>{money(delta)}</span>
+                </td>
               </DetailTableRow>
             );
           })}
@@ -84,7 +100,7 @@ export function Reconciliation({ org }: { org: string }) {
     </section>
   );
 }
-type Metric = keyof typeof metrics | "exceptions";
+type Metric = keyof typeof metrics | "exceptions" | "origin";
 interface JournalLine {
   code?: string;
   amount?: number;
@@ -120,12 +136,12 @@ function Journal({ org, metric, period }: { org: string; metric: Metric; period:
   return (
     <div className="space-y-3">
       <SectionHeading as="h3" variant="subsection">
-        {metric === "exceptions"
+        {metric === "origin" ? "Envíos sin acuse en LibreCarga" : metric === "exceptions"
           ? "Pendientes de revisión en LibrePaq"
           : "Auxiliar de LibrePaq · " + metrics[metric]}
       </SectionHeading>
       {!rows.length && <p>Sin registros para esta consulta.</p>}
-      {rows.slice(0, 50).map((line, i) => <JournalEntry key={page + "-" + i} org={org} line={line} />)}
+      {rows.slice(0, 50).map((line, i) => <JournalEntry key={line.event_id + "-" + page + "-" + i} org={org} line={line} />)}
       <div className="flex gap-2">
         <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anteriores</Button>
         <Button variant="outline" disabled={rows.length <= 50} onClick={() => setPage(page + 1)}>

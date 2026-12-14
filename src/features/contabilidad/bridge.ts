@@ -63,7 +63,7 @@ export const metrics: Record<(typeof metricKeys)[number], string> = {
   costs: "Costos facturados del mes",
 };
 type Balances = Record<keyof typeof metrics, number | null>;
-export type Comparison = { actual: Balances; expected: Balances };
+export type Comparison = { actual: Balances; expected: Balances; originPending?: number };
 export function difference(left: number | null, right: number | null) {
   if (left == null || right == null) return null;
   return (Math.round(left * 100) - Math.round(right * 100)) / 100;

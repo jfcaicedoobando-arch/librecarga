@@ -17,7 +17,11 @@ const sync = async (page) => {
   assert.equal(response.status(), 200);
   const data = await response.json();
   assert.equal(data.failed, 0);
-  await page.getByText(/entregados y 0 con incidencias/).waitFor();
+  assert.ok(Number.isInteger(data.delivered) && data.delivered >= 0);
+  const message = data.delivered === 0
+    ? "Sin envíos nuevos en este intento."
+    : data.delivered + " entregados y 0 con incidencias en este intento.";
+  await page.getByRole("status").filter({ hasText: message }).waitFor();
 };
 await runLocal(async (open) => {
   const lc = await open("lc", "lc-admin", "/contabilidad/librepaq");

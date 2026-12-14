@@ -46,7 +46,7 @@ function useBridgePages() {
 }
 
 type BridgeRequest = { action: BridgeAction; options?: Record<string, unknown> };
-type BridgeResponse = { count?: number; delivered?: number; failed?: number };
+type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number };
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
 function CompanyBridge({ org }: { org: string }) {
@@ -149,7 +149,17 @@ function Feedback({ run }: { run: BridgeRun }) {
         </p>
       )}
       {run.data?.delivered != null && (
-        <p role="status">{run.data.delivered} entregados y {run.data.failed} con incidencias.</p>
+        <p role="status">
+          {run.data.delivered === 0 && run.data.failed === 0
+            ? "Sin envíos nuevos en este intento."
+            : `${run.data.delivered} entregados y ${run.data.failed} con incidencias en este intento.`}
+          {run.data.outstanding ? (
+            <strong className="block text-destructive">
+              {run.data.outstanding === 1 ? "Queda 1 envío fallido" : `Quedan ${run.data.outstanding} envíos fallidos`}.
+              {" "}Revisa la pestaña Movimientos.
+            </strong>
+          ) : null}
+        </p>
       )}
     </>
   );

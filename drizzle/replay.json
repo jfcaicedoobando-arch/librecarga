@@ -1400,5 +1400,13 @@
       "0176_librepaq_administracion.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0177_librepaq_pendientes_cierre.sql",
+    "sha256": "35af65dd9474ca663ff386fcb376d184c667ebda42fe6899f39eb095e739dab6",
+    "replays": [
+      "0177_librepaq_pendientes_cierre.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
