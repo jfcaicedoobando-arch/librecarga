@@ -1,3 +1,4 @@
+import { matchesDirectoryQuery } from "./directory-query.mjs";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { forbidden, lp, ok } from "./fixtures.mjs";
@@ -10,17 +11,26 @@ async function control(view, key, width, t, out) {
   const origin = key === "lc";
   const search = origin ? page.getByLabel("Buscar organización o RFC") : page.locator("#admin-integrations-search");
   const openDetail = button(page, (origin ? "Ver integración de " : "Ver detalle de ") + t.name);
-  // Separar el arranque de la aplicación de la espera por la consulta filtrada.
-  await search.waitFor({ state: "visible", timeout: 40000 });
+  const items = page.getByRole("button", { name: origin ? /^Ver integración de / : /^Ver detalle de / });
+  // Una primera pintura del campo no garantiza que la sesión y el directorio hayan terminado de cargar.
+  await items.first().waitFor({ state: "visible", timeout: 40000 });
+  await search.waitFor({ state: "visible" });
   const [filtered] = await Promise.all([
-    page.waitForResponse(response =>
-      response.url().includes(origin ? "/librepaq-sync" : "/lc_admin_panel") &&
-      response.request().method() === "POST" && response.request().postData()?.includes(t.slug)),
+    page.waitForResponse(response => {
+      const request = response.request();
+      if (request.method() !== "POST") return false;
+      const path = new URL(response.url()).pathname;
+      if (!path.endsWith(origin ? "/librepaq-sync" : "/lc_admin_panel")) return false;
+      return matchesDirectoryQuery(key, request.postDataJSON(), t.slug);
+    }).catch(async error => {
+      const retained = await search.inputValue({ timeout: 1000 }).catch(() => null) === t.slug;
+      throw new Error(`Faltó respuesta filtrada en ${key}, ancho ${width}, filtro conservado ${retained}`, { cause: error });
+    }),
     search.fill(t.slug),
   ]);
   assert.equal(filtered.status(), 200);
-  await page.getByRole("button", { name: origin ? /^Ver integración de / : /^Ver detalle de / })
-    .nth(1).waitFor({ state: "hidden" });
+  assert.equal(await search.inputValue(), t.slug);
+  await items.nth(1).waitFor({ state: "hidden" });
   await openDetail.waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "Ancho " + key);
   await page.screenshot({ path: join(out, key + "-" + width + ".png"), animations: "disabled" });

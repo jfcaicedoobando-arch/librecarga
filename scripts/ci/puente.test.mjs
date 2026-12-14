@@ -119,6 +119,17 @@ test('Cada oleada compara la base real y la pareja recíproca, sin aceptar otra 
   }
 });
 
+test('El filtro de superadmin requiere el término exacto en el listado de cada ERP',async()=>{
+  const {matchesDirectoryQuery: matches}=await import('../puente/admin/directory-query.mjs');
+  const term='fab534ed';
+  assert.ok(matches('lc',{action:'adminList',search:term},term));
+  assert.ok(matches('lp',{p_query:term,p_state:'all'},term));
+  assert.equal(matches('lp',{p_company:'pc_adm_'+term,p_query:''},term),false);
+  assert.equal(matches('lp',{p_query:term+'a'},term),false);
+  assert.equal(matches('lc',{action:'adminDetail',search:term},term),false);
+  assert.equal(matches('lc',{action:'adminList',search:''},term),false);
+});
+
 test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
   const current=pr(target,lp,8,'');
   current.head.ref='codex/puente-contable';
