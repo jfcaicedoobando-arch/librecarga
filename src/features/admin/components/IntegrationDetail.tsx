@@ -44,6 +44,10 @@ function details(item: Integration) {
   ];
 }
 
+function commandsFor(item: Integration): Command[] {
+  return ["adminDiagnose", "adminRetry", item.suspended ? "adminResume" : "adminSuspend"];
+}
+
 type Controls = ReturnType<typeof useIntegrationControls>;
 function Actions({ item, controls }: { item: Integration; controls: Controls }) {
   const { pending, setPending, operation, reason, setReason } = controls;
@@ -51,6 +55,7 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
   const linked = item.state === "active" || item.state === "paused";
   const canRetry = item.state === "active" && !item.suspended && !item.remoteSuspended && item.retryable > 0;
   const busy = operation.isPending;
+  const canSubmit = !busy && pending?.revision === item.revision && reason.trim().length >= 5;
   const start = (action: Command) => {
     if (busy) return;
     operation.reset();
@@ -60,19 +65,16 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
     <>
       {linked && !pending && (
         <div className="flex flex-wrap gap-2">
-          <Button disabled={busy} variant="outline" onClick={() => start("adminDiagnose")}>
-            Ejecutar diagnóstico
-          </Button>
-          <Button disabled={busy || !canRetry} variant="outline" onClick={() => start("adminRetry")}>
-            Reintentar fallos técnicos
-          </Button>
-          <Button
-            disabled={busy}
-            variant={item.suspended ? "default" : "destructive"}
-            onClick={() => start(item.suspended ? "adminResume" : "adminSuspend")}
-          >
-            {item.suspended ? "Reanudar envíos" : "Suspender envíos"}
-          </Button>
+          {commandsFor(item).map(action => (
+            <Button
+              key={action}
+              disabled={busy || (action === "adminRetry" && !canRetry)}
+              variant={action === "adminSuspend" ? "destructive" : action === "adminResume" ? "default" : "outline"}
+              onClick={() => start(action)}
+            >
+              {commands[action].label}
+            </Button>
+          ))}
         </div>
       )}
       {pending && (
@@ -80,7 +82,7 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
           className="space-y-3 rounded-lg border p-3 text-body"
           onSubmit={event => {
             event.preventDefault();
-            if (busy || pending.revision !== item.revision || reason.trim().length < 5) return;
+            if (!canSubmit) return;
             operation.mutate({ ...pending, org, reason: reason.trim() });
           }}
         >
@@ -102,10 +104,7 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
             <Button type="button" disabled={busy} variant="outline" onClick={() => { setReason(""); setPending(null); }}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={busy || pending.revision !== item.revision || reason.trim().length < 5}
-            >
+            <Button type="submit" disabled={!canSubmit}>
               {busy ? "Procesando…" : commands[pending.action].confirm}
             </Button>
           </div>
@@ -116,20 +115,14 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
 }
 
 function Feedback({ operation }: { operation: Controls["operation"] }) {
-  const result = operation.data;
-  return (
-    <>
-      {operation.error && <p role="alert">{operation.error.message}</p>}
-      {result && (
-        <p role="status" className="text-body">
-          {result.retried ? `Envíos devueltos a la cola: ${result.retried}.`
-            : result.diagnosis === "OK" ? "Acción registrada. Conexión verificada."
-            : result.diagnosis ? "Acción registrada. No se pudo verificar la conexión. " + result.diagnosis
-            : "La solicitud ya se había registrado."}
-        </p>
-      )}
-    </>
-  );
+  if (operation.error) return <p role="alert">{operation.error.message}</p>;
+  if (!operation.data) return null;
+  const { retried, diagnosis } = operation.data;
+  const message = retried ? `Envíos devueltos a la cola: ${retried}.`
+    : diagnosis === "OK" ? "Acción registrada. Conexión verificada."
+    : diagnosis ? "Acción registrada. No se pudo verificar la conexión. " + diagnosis
+    : "La solicitud ya se había registrado.";
+  return <p role="status" className="text-body">{message}</p>;
 }
 
 function History({ data }: { data: Awaited<ReturnType<typeof loadIntegration>> }) {

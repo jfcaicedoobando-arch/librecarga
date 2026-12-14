@@ -8,6 +8,7 @@
  */
 import { LC_CODE_MESSAGES_OPERATIVO } from "./lcCodeMessages.operativo";
 import { LC_CODE_MESSAGES_FINANCIERO } from "./lcCodeMessages.financiero";
+import { LC_CODE_MESSAGES_LIBREPAQ } from "./lcCodeMessages.librepaq";
 import { LC_CODE_MESSAGES_PAGOS } from "./lcCodeMessages.pagos";
 import { LC_CODE_MESSAGES_TESORERIA } from "./lcCodeMessages.tesoreria";
 import { LC_CODE_MESSAGES_COBRANZA } from "./lcCodeMessages.cobranza";
@@ -22,6 +23,7 @@ import { LC_CODE_MESSAGES_FLUJO_COTIZACION } from "./lcCodeMessages.flujoCotizac
 export const LC_CODE_MESSAGES: Record<string, string> = {
   ...LC_CODE_MESSAGES_OPERATIVO,
   ...LC_CODE_MESSAGES_FINANCIERO,
+  ...LC_CODE_MESSAGES_LIBREPAQ,
   ...LC_CODE_MESSAGES_PAGOS,
   ...LC_CODE_MESSAGES_TESORERIA,
   ...LC_CODE_MESSAGES_COBRANZA,

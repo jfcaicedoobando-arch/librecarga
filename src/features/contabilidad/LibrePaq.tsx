@@ -1,7 +1,7 @@
 import { formatFechaHoraTexto } from "@/lib/formatters";
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -45,6 +45,10 @@ function useBridgePages() {
   return { tab, setTab, page, setPage, pages, reset };
 }
 
+type BridgeRequest = { action: BridgeAction; options?: Record<string, unknown> };
+type BridgeResponse = { count?: number; delivered?: number; failed?: number };
+export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
+
 function CompanyBridge({ org }: { org: string }) {
   const { tab, setTab, page, setPage, pages, reset } = useBridgePages();
   const queries = useQueryClient();
@@ -55,8 +59,7 @@ function CompanyBridge({ org }: { org: string }) {
     retry: false,
   });
   const run = useMutation({
-    mutationFn: ({ action, options }: { action: BridgeAction; options?: Record<string, unknown> }) =>
-      bridge<{ count?: number; delivered?: number; failed?: number }>(org, action, options),
+    mutationFn: ({ action, options }: BridgeRequest) => bridge<BridgeResponse>(org, action, options),
     onSuccess: async (_, variables) => {
       reset();
       if (variables.action === "seed") setTab("Movimientos");
@@ -92,10 +95,7 @@ function CompanyBridge({ org }: { org: string }) {
         <ConnectionSummary link={link} total={result.total} canManage={result.canManage} run={run} />
       )}
       <Feedback run={run} />
-      <Tabs
-        value={visibleTab}
-        onValueChange={setTab}
-      >
+      <Tabs value={visibleTab} onValueChange={setTab}>
         <Navigation connected={!!connected} />
         <TabsContent value="Configuración" className="max-w-xl space-y-4 pt-4">
           <Settings key={link?.state} result={result} busy={busy} run={run} />
@@ -137,16 +137,6 @@ function CompanyBridge({ org }: { org: string }) {
   );
 }
 
-export type BridgeRun = Pick<
-  ReturnType<
-    typeof useMutation<
-      { count?: number; delivered?: number; failed?: number },
-      Error,
-      { action: BridgeAction; options?: Record<string, unknown> }
-    >
-  >,
-  "mutate" | "isPending" | "error" | "data"
->;
 function Feedback({ run }: { run: BridgeRun }) {
   const busy = run.isPending;
   return (

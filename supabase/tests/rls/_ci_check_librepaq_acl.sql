@@ -9,6 +9,10 @@ DECLARE
   principal text;
   permission text;
 BEGIN
+  IF EXISTS (SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^lp_'
+    AND (has_function_privilege('anon',oid,'EXECUTE') OR has_function_privilege('authenticated',oid,'EXECUTE'))) THEN
+    RAISE EXCEPTION 'Acceso directo inesperado de cliente a una función interna de LibrePaq';
+  END IF;
   FOREACH item IN ARRAY tables LOOP
     target := format('public.%I',item)::regclass;
     IF NOT EXISTS (SELECT FROM pg_class WHERE oid=target AND relkind='r' AND relrowsecurity)
