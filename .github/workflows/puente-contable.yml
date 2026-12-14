@@ -83,7 +83,9 @@ jobs:
         working-directory: LibreCarga
         run: |
           bash scripts/ci/install.sh
-          bun run e2e:install
+          # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.
+          node node_modules/playwright/cli.js install chromium
+          node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
           node scripts/puente/ci-images.mjs both
       - name: Actualización, instalación limpia, API y recorridos en Chromium
         working-directory: LibreCarga
