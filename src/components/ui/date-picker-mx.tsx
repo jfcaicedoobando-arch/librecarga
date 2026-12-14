@@ -158,8 +158,8 @@ export function DatePickerMx({
           marcarInhabiles={avisarInhabil}
           min={calendarMin ?? min}
           max={calendarMax ?? max}
-          open={open}
-          disabled={disabled}
+          open={open && !readOnly && !disabled}
+          disabled={disabled || readOnly}
           setOpen={setOpen}
           onPick={onPick}
           onClear={onCalendarClear}

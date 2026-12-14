@@ -1,28 +1,6 @@
-/**
- * Shim de compatibilidad sobre Sonner.
- *
- * v12.16.0 — El stack shadcn/Radix `useToast` fue retirado. Para no tocar los
- * ~70 call sites existentes (`const { toast } = useToast(); toast({...})`),
- * exportamos un `toast()` con la MISMA firma legacy `{ title, description,
- * variant }` que internamente delega en `sonner`.
- *
- * v13.140.x — Política canónica de toasts:
- *  - Mensajes generales de feature → `useToast()` + helpers de
- *    `@/lib/ui/appFeedback` (`notifyError`, `notifySuccess`,
- *    `notifyWarning`).
- *  - Toasts minimalistas/silenciados del CRM → `crmToast` en
- *    `@/features/crm/lib/crmToast`.
- *  - **No** importes `toast` directamente desde `sonner` en features. La
- *    única razón válida para importar `sonner` es dentro de los shims
- *    anteriores. Esto garantiza estilos uniformes, manejo único de
- *    debug/`ErrorDetailsDialog` y traducciones consistentes.
- */
-
-import { toast as sonnerToast } from "sonner";
+/** Compatibilidad con las vistas que llaman toast({ title, description, variant }). */
 import type { ReactNode } from "react";
-import { openErrorReport, rememberErrorReport } from "@/lib/diagnostics/errorDetailsStore";
-import { buildErrorReport } from "@/lib/ui/errorReport";
-import { sanitizeToastText } from "@/lib/ui/sanitizeToastText";
+import { dismissToast, emitirAvisoCompatible } from "@/lib/ui/appFeedback.notices";
 import type { ErrorReport } from "@/lib/ui/errorReport";
 
 type Variant = "default" | "destructive" | "warning" | "success";
@@ -47,36 +25,13 @@ function toReactString(node: ReactNode): string | undefined {
 
 function toast(props: LegacyToastProps) {
   const { title, description, variant = "default", duration, debug } = props;
-  const t = sanitizeToastText(toReactString(title)) ?? "";
-  const d = sanitizeToastText(toReactString(description));
-  const report = debug ?? (variant === "destructive"
-    ? buildErrorReport({ title: t, description: d, method: "LEGACY_TOAST" }) : undefined);
-  if (report) rememberErrorReport(report);
-
-  const action = report
-    ? { label: "Ver detalles", onClick: () => openErrorReport(report) }
-    : undefined;
-
-  const base = { description: d, duration: report ? Infinity : duration, action };
-
-  let id: string | number;
-  switch (variant) {
-    case "destructive":
-      id = sonnerToast.error(t, base);
-      break;
-    case "warning":
-      id = sonnerToast.warning(t, base);
-      break;
-    case "success":
-      id = sonnerToast.success(t, base);
-      break;
-    default:
-      id = sonnerToast(t, base);
-  }
+  const id = emitirAvisoCompatible({
+    variant, title: toReactString(title) ?? "", description: toReactString(description), duration, debug,
+  });
 
   return {
     id: String(id),
-    dismiss: () => sonnerToast.dismiss(id),
+    dismiss: () => dismissToast(id),
     update: () => {
       /* no-op: sonner gestiona el ciclo de vida. */
     },
@@ -86,7 +41,7 @@ function toast(props: LegacyToastProps) {
 function useToast() {
   return {
     toast,
-    dismiss: (toastId?: string | number) => sonnerToast.dismiss(toastId),
+    dismiss: dismissToast,
     toasts: [],
   };
 }

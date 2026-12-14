@@ -21,9 +21,7 @@ export const PAGES_COMPONENTS_BASELINE: ReadonlySet<string> = new Set<string>([
 ]);
 
 /** Archivos productivos > 200 líneas pendientes de split (Power of 10 #1). */
-export const OVERSIZED_BASELINE: ReadonlySet<string> = new Set<string>([
-  "src/components/ui/date-picker-mx-helpers.ts",
-]);
+export const OVERSIZED_BASELINE: ReadonlySet<string> = new Set<string>();
 
 /** Todos los baselines, para pruebas de contrato. */
 export const ARCH_BASELINES = {

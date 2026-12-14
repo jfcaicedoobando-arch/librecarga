@@ -3,7 +3,7 @@
  * Regresión de la baseline SONNER-LEGACY.
  *
  * Compara los archivos que hoy importan `sonner` directo contra la allowlist
- * declarada en `eslint.config.js` (bloque `no-raw-table-and-sonner`). Falla
+ * declarada en `eslint.config.js` (bloque `no-direct-sonner`). Falla
  * si:
  *   - Existe un archivo importando `sonner` que NO está en la allowlist
  *     (fuga: alguien escribió un import crudo sin actualizar la baseline).
@@ -44,15 +44,11 @@ function listFilesImportingSonner(): string[] {
 
 function parseAllowlist(): string[] {
   const cfg = readFileSync(resolve(ROOT, "eslint.config.js"), "utf8");
-  // Sólo nos interesa la sección SONNER-LEGACY del bloque `no-raw-table-and-sonner`
-  // (arriba de esa marca hay exclusiones de `no-raw-table` que no aplican a sonner).
+  // Sólo nos interesa la sección SONNER-LEGACY del bloque `no-direct-sonner`
   const paths = sonnerLegacyPaths(cfg);
   // Wrappers autorizados adicionales (siempre válidos).
   const wrappers = [
-    "src/lib/ui/appFeedback.ts",
     "src/lib/ui/appFeedback.notices.ts",
-    "src/hooks/shared/useToast.ts",
-    "src/hooks/shared/useCopyText.ts",
     "src/components/ui/sonner.tsx",
   ];
   return [...new Set([...paths, ...wrappers])].sort();

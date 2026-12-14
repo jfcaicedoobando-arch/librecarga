@@ -6,6 +6,8 @@
  * meses cortos incluidos).
  */
 
+import { MIN_YEAR, MAX_YEAR } from "./date-picker-mx-helpers";
+
 export type SegmentoTipo = "dia" | "mes" | "anio" | "hora" | "minuto";
 
 export interface PatronSegmento {
@@ -90,6 +92,15 @@ export function ajustarFechaIso(iso: string, tipo: SegmentoTipo, delta: number):
   if (!/^\d{4}-\d{2}-\d{2}$/.test(head)) return iso;
   const [anio, mes, dia] = head.split("-").map(Number);
 
+  if (tipo === "hora" || tipo === "minuto") {
+    const reloj = iso.slice(10).match(/^T(\d{2}):(\d{2})$/);
+    if (!reloj) return head;
+    // La captura es una fecha y hora local. UTC permite sumar sin aplicar la zona del navegador.
+    const minutos = Number(reloj[2]) + delta * (tipo === "hora" ? 60 : 1);
+    const d = new Date(Date.UTC(anio, mes - 1, dia, Number(reloj[1]), minutos));
+    if (d.getUTCFullYear() < MIN_YEAR || d.getUTCFullYear() > MAX_YEAR) return iso;
+    return d.toISOString().slice(0, 16);
+  }
   if (tipo === "dia") {
     const d = new Date(Date.UTC(anio, mes - 1, dia + delta, 12));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;

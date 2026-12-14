@@ -1,5 +1,5 @@
 import { Toaster as SonnerToaster } from "sonner";
-import { toast as sonnerToast } from "sonner";
+import { dismissToast } from "@/lib/ui/appFeedback.notices";
 import { useEffect } from "react";
 import { useTheme } from "@/lib/contexts/ThemeContext";
 import { subscribeErrorReportScope } from "@/lib/diagnostics/errorReportScope";
@@ -8,7 +8,7 @@ import "./toast.css";
 /** Sonner handles lifecycle/animation; one scoped stylesheet owns the layout. */
 export function Toaster() {
   const { theme } = useTheme();
-  useEffect(() => subscribeErrorReportScope(() => { sonnerToast.dismiss(); }), []);
+  useEffect(() => subscribeErrorReportScope(() => { dismissToast(); }), []);
   return (
     <SonnerToaster
       theme={theme}

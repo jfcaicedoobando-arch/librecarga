@@ -33,6 +33,13 @@ export function useDatePickerMxValor({
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Si se pierde el permiso se descarta el borrador antes de pintar el control bloqueado.
+  if ((readOnly || disabled) && (open || invalid || text !== isoToDisplay(value))) {
+    setOpen(false);
+    setText(isoToDisplay(value));
+    setInvalid(false);
+  }
+
   useEffect(() => {
     if (document.activeElement !== inputRef.current) {
       setText(isoToDisplay(value));
@@ -55,6 +62,7 @@ export function useDatePickerMxValor({
   }, [allowClear, min, max, onChange, value]);
 
   const commit = useCallback((raw: string) => {
+    if (readOnly || disabled) return;
     const trimmed = raw.trim();
     if (!trimmed) {
       setInvalid(false);
@@ -73,7 +81,7 @@ export function useDatePickerMxValor({
     setInvalid(true);
     // B-038: texto no parseable — purgar valor previo para no dejar ISO stale.
     if (value && allowClear) onChange("");
-  }, [allowClear, emitIfValid, onChange, value]);
+  }, [allowClear, disabled, emitIfValid, onChange, readOnly, value]);
 
   const colocarCaret = (pos: number) => {
     requestAnimationFrame(() => {

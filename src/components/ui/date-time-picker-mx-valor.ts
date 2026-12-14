@@ -41,10 +41,18 @@ export function parsearFechaHora(texto: string): string | null {
   return `${iso}T${String(hh).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
 }
 
-export function useDateTimePickerMxValor(value: string, onChange: (v: string) => void) {
+export function useDateTimePickerMxValor(value: string, onChange: (v: string) => void, disabled: boolean) {
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => valorADisplay(value));
   const [invalid, setInvalid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Si se pierde el permiso se descarta el borrador antes de pintar el control bloqueado.
+  if ((disabled) && (open || invalid || text !== valorADisplay(value))) {
+    setOpen(false);
+    setText(valorADisplay(value));
+    setInvalid(false);
+  }
 
   useEffect(() => {
     if (document.activeElement !== inputRef.current) {
@@ -60,6 +68,7 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
   }, [onChange, value]);
 
   const commit = useCallback((raw: string) => {
+    if (disabled) return;
     const trimmed = raw.trim();
     if (!trimmed) {
       setInvalid(false);
@@ -70,9 +79,10 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
     if (v) { emitir(v); return; }
     setInvalid(true);
     if (value) onChange("");
-  }, [emitir, onChange, value]);
+  }, [disabled, emitir, onChange, value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return;
     const masked = aplicarMascaraFechaHora(e.target.value);
     setText(masked);
     if (invalid) setInvalid(false);
@@ -89,6 +99,7 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
    * aceptar fecha con o sin hora, ISO, texto con ruido o sólo dígitos.
    */
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
     e.preventDefault();
     const pegado = e.clipboardData.getData("text");
     if (!pegado.trim()) return;
@@ -112,7 +123,7 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
   const hora = value.slice(11, 16) || HORA_DEFAULT;
 
   return {
-    text, invalid, inputRef, iso, hora, commit, handleChange, handlePaste, emitir, limpiar,
+    text, invalid, open, setOpen, inputRef, iso, hora, commit, handleChange, handlePaste, emitir, limpiar,
   };
 
 }
