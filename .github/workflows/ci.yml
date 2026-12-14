@@ -118,7 +118,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |-
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then export BASE_SHA="$(git rev-parse HEAD^)"; fi
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse HEAD^)"
+            export BASE_SHA
+          fi
           node scripts/ci/dependencies.mjs
           node --test scripts/ci/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
           node scripts/ci/casts.mjs
