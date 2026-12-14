@@ -40,7 +40,7 @@ export function Reconciliation({ org }: { org: string }) {
       </Button>
       {result.error && <p role="alert">{result.error.message}</p>}
       {!!result.data?.originPending && (
-        <div role="status" className="space-y-2 rounded-md border border-amber-400 p-3 text-sm">
+        <div role="status" className="space-y-2 rounded-md border border-warning/60 p-3 text-sm">
           <p className="font-semibold">Envíos sin acuse en LibreCarga ({result.data.originPending})</p>
           <p>Revisa la cola antes del cierre, incluso si los saldos coinciden. Un envío en tránsito puede estar en revisión en LibrePaq.</p>
           <Button variant="outline" onClick={() => setMetric("origin")}>Ver envíos sin acuse</Button>

@@ -113,22 +113,25 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
   }
   if (action === "sync") return synchronize(db, link);
   if (action === "retry" && input.id) return retry(db, org, input.id);
-  if (action === "reconciliation" && input.period && /^\d{4}-\d\d-\d\d$/.test(input.period)) {
-    if (input.metric === "origin") {
-      const page = input.page ?? 0;
-      if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
-      return requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: input.period, p_page: page })).rows;
-    }
-    if (input.metric) {
-      return request(link, "reconciliation", { period: input.period, metric: input.metric, page: input.page });
-    }
-    const actual = await request(link, "reconciliation", { period: input.period });
-    const expected = requireResult(await db.rpc("lp_balances", { p_org: org, p_period: input.period }));
-    const pending = requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: input.period }));
-    return { actual, expected, originPending: pending.count };
-  }
+  if (action === "reconciliation") return reconcile(db, link, input);
   throw new SyncError("Acción inválida.", 400);
 }
+
+async function reconcile(db: SupabaseClient, link: Link, input: Input) {
+  const { org, period, metric } = input;
+  if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
+  if (metric === "origin") {
+    const page = input.page ?? 0;
+    if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new SyncError("Página inválida.", 400);
+    return requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period, p_page: page })).rows;
+  }
+  if (metric) return request(link, "reconciliation", { period, metric, page: input.page });
+  const actual = await request(link, "reconciliation", { period });
+  const expected = requireResult(await db.rpc("lp_balances", { p_org: org, p_period: period }));
+  const pending = requireResult(await db.rpc("lp_closing_origin", { p_org: org, p_period: period }));
+  return { actual, expected, originPending: pending.count };
+}
+
 async function retry(db: SupabaseClient, org: string, id: string) {
   const row = requireResult(
     await db.from("lp_outbox").select("id,kind,source,status").eq("org", org)

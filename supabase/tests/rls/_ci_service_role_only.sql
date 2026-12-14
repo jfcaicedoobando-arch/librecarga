@@ -250,6 +250,7 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.lp_claim(uuid)'),
   ('public.lp_ack(uuid, jsonb)'),
   ('public.lp_balances(uuid, date)'),
+  ('public.lp_closing_origin(uuid, date, integer)'),
   ('public.lp_seed(uuid, date)'),
   ('public.lp_source(uuid, text, text, date)'),
   -- 0175: métricas y controles administrativos exclusivos de la Edge.

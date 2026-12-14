@@ -133,6 +133,29 @@ async function exchange(db: SupabaseClient, link: Link) {
   return { delivered, failed, interrupted };
 }
 
+async function recordDelivery(
+  db: SupabaseClient,
+  link: Link,
+  result: { delivered: number; failed: number },
+) {
+  const counts = requireResult(await db.rpc("lp_technical_counts", { p_org: link.org }));
+  const updated = await record(db, link, {
+    error_code: counts.failed > 0 ? "LC_DELIVERY_FAILED" : null,
+    ...(result.delivered > 0 && !result.failed && !counts.failed
+      ? { last_success_at: new Date().toISOString() }
+      : {}),
+  });
+  // El primer contacto autoriza el envío. Publicar los conteos del lote ya confirmado.
+  if (updated && (result.delivered || result.failed)) {
+    await publishStatus(db, updated);
+  }
+  return {
+    delivered: result.delivered,
+    failed: result.failed,
+    ...(counts.failed > 0 ? { outstanding: counts.failed } : {}),
+  };
+}
+
 export async function synchronize(db: SupabaseClient, initial: Link, scheduled = false) {
   try {
     const link = await probe(db, initial);
@@ -145,22 +168,7 @@ export async function synchronize(db: SupabaseClient, initial: Link, scheduled =
       if (scheduled) return result;
       throw new SyncError("La integración cambió durante el envío. La cola se conserva.", 409);
     }
-    const counts = requireResult(await db.rpc("lp_technical_counts", { p_org: link.org }));
-    const updated = await record(db, link, {
-      error_code: counts.failed > 0 ? "LC_DELIVERY_FAILED" : null,
-      ...(result.delivered > 0 && !result.failed && !counts.failed
-        ? { last_success_at: new Date().toISOString() }
-        : {}),
-    });
-    // El primer contacto autoriza el envío. Publicar los conteos del lote ya confirmado.
-    if (updated && (result.delivered || result.failed)) {
-      await publishStatus(db, updated);
-    }
-    return {
-      delivered: result.delivered,
-      failed: result.failed,
-      ...(counts.failed > 0 ? { outstanding: counts.failed } : {}),
-    };
+    return await recordDelivery(db, link, result);
   } finally {
     if (!scheduled) await refreshAlerts(db, initial.org);
   }
