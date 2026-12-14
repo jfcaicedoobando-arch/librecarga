@@ -40,7 +40,9 @@ BEGIN
     RAISE EXCEPTION 'Rol insuficiente para duplicar cotizaciones' USING ERRCODE = '42501';
   END IF;
 
-  v_folio := public.siguiente_folio_cotizacion();
+  v_folio := CASE WHEN (SELECT es_prospecto FROM public.cotizaciones WHERE id = p_id) IS TRUE
+    THEN public.siguiente_folio_cotizacion_prospecto()
+    ELSE public.siguiente_folio_cotizacion() END;
 
   INSERT INTO public.cotizaciones (
     id, folio, organization_id, duplicada_de_id,
