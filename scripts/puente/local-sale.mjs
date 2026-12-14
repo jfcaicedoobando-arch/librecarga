@@ -1,3 +1,4 @@
+import { assertPosting } from "./local-posting.mjs";
 // Caso integral repetible. No lee configuración remota ni utiliza credenciales de usuario.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -97,6 +98,7 @@ assert.equal(received.xml, xml);
 const period = "2026-11-30";
 const totals = async () => run("reconciliation", { period });
 if (received.status === "pending") {
+  assertPosting(event, null);
   const prior = await totals();
   assert.equal(prior.expected.revenue - prior.actual.revenue, 100);
   assert.equal(prior.expected.cxc - prior.actual.cxc, 116);
@@ -129,6 +131,7 @@ assert.equal(after.status, "approved");
 assert.ok(after.poliza);
 const acuse = sql("lc", "SELECT poliza_id FROM public.lp_outbox WHERE id='" + event + "' AND status='approved'");
 assert.equal(acuse, after.poliza);
+assertPosting(event, 116);
 const report = await totals();
 assert.equal(report.actual.revenue, 100);
 assert.equal(report.actual.cxc, 116);
