@@ -149,6 +149,7 @@ describe("crearMovimientoBancarioPago legado · cuenta disponible antes del carg
     cuenta!.moneda = monedaCuenta;
     await expect(crearMovimientoBancarioPago({ ...INPUT, moneda, monto, tipoCambioUsd })).resolves.toEqual({ ok: true });
     expect(mock.insert).toHaveBeenCalledOnce();
+    expect(mock.factura.eq).toHaveBeenCalledWith("organization_id", INPUT.organizationId);
     expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({
       organization_id: INPUT.organizationId,
       cuenta_bancaria_id: INPUT.cuentaBancariaId,

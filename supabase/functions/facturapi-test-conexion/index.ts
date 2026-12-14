@@ -36,11 +36,7 @@ interface CredRow {
   facturapi_org_id: string | null;
 }
 
-interface FacturapiOrg {
-  id?: string;
-  legal_name?: string;
-  name?: string;
-}
+import { parseFacturapiOrg, type FacturapiOrg } from "./organization.ts";
 
 interface FacturapiHttpError extends Error {
   status?: number;
@@ -73,7 +69,11 @@ async function readFacturapiDetail(res: Response): Promise<unknown> {
   const text = await res.text();
   if (!text) return { message: res.statusText };
   try {
-    return JSON.parse(text) as unknown;
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && "message" in parsed && typeof parsed.message === "string") {
+      return { message: parsed.message };
+    }
+    return { message: res.statusText };
   } catch {
     return { message: text };
   }
@@ -102,7 +102,7 @@ async function fetchFacturapiOrg(apiKey: string, facturapiOrgId: string | null, 
     throw toFacturapiError(res, detail);
   }
 
-  return await res.json() as FacturapiOrg;
+  return parseFacturapiOrg(await res.json());
 }
 
 // REF-08: se eliminó `withTimeout` (rechazaba la promesa a los 15 s pero el
@@ -210,4 +210,3 @@ Deno.serve(wrapEdgeHandler("facturapi-test-conexion", async (req) => {
 
   return await runTest(body, auth.adminClient, json);
 }));
-

@@ -3,7 +3,6 @@ import { builtinRules } from "eslint/use-at-your-own-risk";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
-import reactCompiler from "eslint-plugin-react-compiler";
 import tseslint from "typescript-eslint";
 import { listFeatures, crossFeaturePatterns } from "./scripts/lib/features.mjs";
 
@@ -197,32 +196,17 @@ export default tseslint.config(
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
-      "react-compiler": reactCompiler,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
       // 13.274.0 — Estándares React 19. RTC-02: el plugin de build del
       // Compiler se retiró (Ola 11); esta regla queda sólo como guardia
       // estática de "rules of react".
-      // Paso 14 de la auditoría: las 3 violaciones históricas
-      // (`useSafeNavigate`, `sidebar`, `PlantillaSelector`) ya no existen; una
-      // corrida completa sin caché dio 0 incidencias, así que warn→error para
-      // bloquear la regresión.
-      "react-compiler/react-compiler": "error",
+      // Los diagnósticos del compilador están integrados en react-hooks 7.
       // Power of 10 §5 — dependencias completas en hooks evitan stale closures.
       "react-hooks/exhaustive-deps": "error",
-      // Reglas React 19 (`eslint-plugin-react-hooks` v7 "Rules of React"):
-      // desactivadas de golpe (84 hits históricos) para no bloquear CI hoy.
-      // Se activarán por dominio conforme se refactorice. Al tocar un archivo
-      // legacy, considera activar la regla localmente con /* eslint-enable */
-      // y arreglar los hits del archivo.
-      "react-hooks/set-state-in-effect": "off",
-      "react-hooks/purity": "off",
-      "react-hooks/refs": "off",
-      "react-hooks/static-components": "off",
-      "react-hooks/immutability": "off",
-      "react-hooks/incompatible-library": "off",
-      "react-hooks/preserve-manual-memoization": "off",
+      // El inventario de incidencias previas se limita a las siete reglas que estaban deshabilitadas.
+      "react-hooks/incompatible-library": "error",
 
 
       // ESLint 10 — `no-useless-assignment` nuevo en recomendado. Genera ruido

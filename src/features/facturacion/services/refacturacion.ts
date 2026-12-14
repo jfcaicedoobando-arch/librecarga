@@ -132,7 +132,7 @@ export async function obtenerEstadoFacturaRefacturacion(
   facturaId: string,
 ): Promise<FacturaRefacturacionEstado | null> {
   const { data, error } = await supabase
-    .from("facturas")
+    .from("facturas") // SOFT-DELETE-OK: Estado y UUID históricos. Se proyecta deleted_at para impedir nuevas acciones.
     .select(
       "id, numero, estado, uuid_fiscal, cliente_nombre, rfc_cliente, total, moneda, cancellation_status, deleted_at",
     )

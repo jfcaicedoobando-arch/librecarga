@@ -17,6 +17,7 @@ async function folioDocumentoEntrante(documentoId: string): Promise<string | nul
       .from("embarque_facturas_entrantes")
       .select("folio_detectado, nombre_archivo")
       .eq("id", documentoId)
+      .is("deleted_at", null)
       .maybeSingle();
     return data?.folio_detectado ?? data?.nombre_archivo ?? null;
   } catch {

@@ -1,0 +1,769 @@
+{
+  "src/components/shared/bitacora/VirtualTimeline.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/components/shared/dataTable/useVirtualTableState.ts": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/components/shared/dialogs/CambiarPasswordDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/shared/documento/DocumentoTabs.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/shared/DoubleConfirmDeleteDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/shared/FormDialogShell.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/shared/MobileFiltersSheet.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/components/shared/ReasonDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/shared/states/LoadingState.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/ui/month-picker-mx-panel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/ui/sidebar.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/features/admin/components/NuevaOrganizacionDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/admin/components/TabSeguridadGlobal.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/admin/hooks/useAdminOrgInfo.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/anticipos-proveedor/components/AplicarAnticipoDialog.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/anticipos-proveedor/components/RegistrarAnticipoDialog.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/anticipos-proveedor/components/VincularEmbarqueAnticipoDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/anticipos-proveedor/hooks/useAplicarAnticipoDesdeFactura.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/anticipos-proveedor/hooks/useRegistrarAnticipoDefaults.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/auditoria/components/MarcarRevisadosBulkDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/auditoria/hooks/useAsignarResponsableController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/auditoria/hooks/useMarcarRevisadoController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/auth/components/ForgotPasswordDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/auth/components/SignupForm.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/auth/routes/ResetPassword.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/bandejas/components/MarcarCapturadaDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/bandejas/components/PreviaFacturaEntranteSheet.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/bandejas/routes/_sections/ProgramarPagoDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/catalogos/components/NavieraFormDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cliente/components/DialogContacto.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cliente/hooks/useRentabilidadClientes.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cobranza/hooks/useRecordatorioDialogScope.ts": {
+    "react-hooks/refs": {
+      "count": 6
+    }
+  },
+  "src/features/comisiones/components/DialogGenerarLiquidacion.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/CierrePeriodoCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/FacturapiCredencialesCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/FacturapiOnboardingWizard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/MargenMinimoCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/TabComercial.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/TabCompras.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/components/TabOperaciones.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/hooks/useConfiguracionState.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/configuracion/hooks/usePruebaFacturapiAmbiente.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/costeo/components/DemorasTarifaEditor.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/costeo/components/NavieraCondicionesDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/components/ConfirmSinDesgloseDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/components/DialogConvertirProspecto.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/components/SeccionCostosInternosPLDetalle.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/components/wizard/TipoCambioCotizacionCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/components/__tests__/SeccionMercanciaMaritimaFCL.containerCatalog.test.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/components/__tests__/TarifaVinculadaPanel.queryStates.test.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/hooks/usePaso1ProgressNavigation.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/hooks/wizard/useCotizacionDirtyState.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/hooks/wizard/useCotizacionWizardForm.ts": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/hooks/wizard/usePrefillContextoPricing.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cotizacion/routes/useDraftRestore.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/features/cotizacion/routes/useNuevaCotizacionPageController.ts": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 3
+    }
+  },
+  "src/features/crm/components/actividades/ActividadNotasSheet.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/ActividadMobileCard.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/CrmCommandPalette.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/DialogMotivoPerdida.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/NuevaActividadDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/NuevoLeadDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/PlantillaSelector.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/pricing/CamposCargaDetalle.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/QuickAddMenu.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/quickCreate/QuickCreateActividadDialog.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/features/crm/components/reportes/ReporteEditorDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/reportes/TableroDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/components/scoring/CortesScoringEditor.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/hooks/useLeadEditForm.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/hooks/useLeadIcpForm.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/crm/hooks/useOportunidadForm.ts": {
+    "react-hooks/refs": {
+      "count": 11
+    }
+  },
+  "src/features/cxp/components/CfdiConceptoIaRow.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 4
+    }
+  },
+  "src/features/cxp/components/DialogDetallePagosProveedor.aprobardialogs.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/components/DialogEditarConceptosFactura.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/components/DialogNuevaFacturaProveedor.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/components/ProgramacionPagoRow.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useAutocargaEntrante.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useCapturaEntranteWiring.ts": {
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useCargaCfdi.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useCategoriaCogsBuzon.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/cxp/hooks/useCorregirEntranteForm.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useEditarFacturaProveedorForm.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useHerenciaEntrante.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useNuevaFacturaProveedorForm.state.ts": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/features/cxp/hooks/useNuevaFacturaProveedorForm.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/usePagoLoteState.ts": {
+    "react-hooks/refs": {
+      "count": 5
+    }
+  },
+  "src/features/cxp/hooks/usePagoProveedorForm.estado.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/usePrefillVinculosEntrante.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/cxp/hooks/useSubirEntranteForm.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/components/DialogSeguroForm.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/components/stepDatosRuta/StepDatosRutaFechas.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/components/stepDatosRuta/__tests__/AgenteNavieraHeredados.test.tsx": {
+    "react-hooks/incompatible-library": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/components/TabTracking.tsx": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "src/features/embarques/components/tracking/FaseNodo.tsx": {
+    "react-hooks/static-components": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/components/tracking/TimelineEventoItem.tsx": {
+    "react-hooks/static-components": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/hooks/useBorradorNotaEmbarque.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/hooks/useDialogGenerarProformaController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/hooks/useEditarEmbarqueWizard.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/hooks/useEmbarqueSubmitOrchestrator.ts": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/hooks/useHidratacionEditarEmbarque.ts": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "src/features/embarques/hooks/useNuevoEmbarquePageController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/embarques/hooks/useNuevoEmbarqueWizard.ts": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/features/embarques/hooks/wizard/useEmbarqueDraftAutosave.ts": {
+    "react-hooks/refs": {
+      "count": 5
+    }
+  },
+  "src/features/embarques/routes/DemorasPendientes.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/expediente/components/SubirDocumentoDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/components/detalle/ClaimPendingBanner.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/components/detalle/FacturaDatosFiscalesCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/components/DialogEnviarCfdi.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/facturacion/components/DialogPreviewCfdiPdf.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/hooks/useCancelarFacturaController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/facturacion/hooks/useCancelarRepController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/hooks/useNotaCreditoDraft.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/hooks/usePagoClienteLoteState.ts": {
+    "react-hooks/refs": {
+      "count": 5
+    }
+  },
+  "src/features/facturacion/hooks/useRefacturacion.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/hooks/useRefacturarWizard.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/facturacion/hooks/useRegistrarPagoInit.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/facturacion/hooks/useSustitucionState.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/facturacion/hooks/useTabProyeccionController.ts": {
+    "react-hooks/refs": {
+      "count": 3
+    }
+  },
+  "src/features/facturacion/hooks/useTimbradoScope.ts": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "src/features/facturacion/hooks/useTimbrarFacturaDialog.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/portal/components/EmbarqueCard.tsx": {
+    "react-hooks/static-components": {
+      "count": 1
+    }
+  },
+  "src/features/portal/components/perfil/EditarContactoDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/portal/components/SolicitarCotizacionDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/portal/hooks/usePortalEmbarquesController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/portal-broker/hooks/usePaginaBroker.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/presupuesto/components/DialogCategoria.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/profit/hooks/usePeriodoMesUrl.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proformas/components/AccionesProforma.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/proformas/hooks/useEmailsOcultos.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proformas/hooks/usePortalProforma.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proveedor/components/ContactoProveedorDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proveedor/components/ProveedorMovimientosTable.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proveedor/components/ProveedorOperacionesTable.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proveedor/hooks/useEditarProveedorController.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/proveedor/routes/Proveedores.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/reportes/cartera/hooks/useCarteraPdfExport.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/search/components/GlobalSearch.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/tesoreria/components/ImportacionRevisionDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/tesoreria/hooks/useImportarEstadoCuenta.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/tesoreria/hooks/useTraspasoForm.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/tesoreria/routes/TesoreriaPagosProgramados.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/hooks/shared/useCargaExpirada.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/hooks/shared/useDirtyGuard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/hooks/shared/useListPageState.ts": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/hooks/shared/useRecentPages.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/hooks/shared/useStableRowKeys.ts": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "src/lib/contexts/organization/useSuperAdminOrgs.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  }
+}

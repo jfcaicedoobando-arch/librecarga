@@ -3,16 +3,19 @@
  * respuesta al shape que consume el frontend (`CfdiParsedResponse`).
  */
 
+import { parseInvoiceArguments, object, type GeminiExtracted } from "./invoice-data.ts";
+export type { GeminiExtracted } from "./invoice-data.ts";
+
 export interface Categoria { id: string; nombre: string }
 
 export function parseCategoriasJson(raw: string | null): Categoria[] {
   if (!raw || raw.length > 65_536) return [];
   try {
-    const parsed = JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((c: unknown) => typeof (c as Categoria)?.id === "string" && typeof (c as Categoria)?.nombre === "string")
-      .slice(0, 200) as Categoria[];
+      .filter((c: unknown): c is Categoria => object(c) && typeof c.id === "string" && typeof c.nombre === "string")
+      .slice(0, 200);
   } catch {
     return [];
   }
@@ -86,25 +89,6 @@ interface GeminiCallParams {
   categorias: Categoria[];
 }
 
-export interface GeminiExtracted {
-  invoice_number: string;
-  invoice_number_confidence: string;
-  issue_date: string;
-  currency: string;
-  exchange_rate_usd: number;
-  subtotal: number;
-  tax_total: number;
-  retention_total: number;
-  total: number;
-  supplier_name: string;
-  supplier_tax_id: string;
-  customer_name: string;
-  customer_tax_id: string;
-  line_items: Array<{ description: string; quantity?: number; unit_price?: number; amount: number; tax?: number }>;
-  categoria_id: string;
-  notas: string;
-}
-
 export async function callGeminiExtract(p: GeminiCallParams): Promise<GeminiExtracted> {
   const catsBlock = p.categorias.length
     ? `\n\nCategorías contables disponibles (id | nombre):\n${p.categorias.slice(0, 100).map(c => `${c.id} | ${c.nombre}`).join("\n")}\n\nDevuelve el id que mejor matchea, o vacío si nada matchea claramente.`
@@ -159,56 +143,11 @@ export async function callGeminiExtract(p: GeminiCallParams): Promise<GeminiExtr
     if (!call?.function?.arguments) {
       throw Object.assign(new Error("La IA no devolvió los campos extraídos"), { status: 502 });
     }
-    const args = JSON.parse(call.function.arguments) as Partial<GeminiExtracted>;
-    return normalize(args);
+    return parseInvoiceArguments(call.function.arguments);
   } finally {
     clearTimeout(timeoutId);
   }
 }
-
-/** Texto recortado y sin espacios sobrantes (nunca `undefined`). */
-function txt(v: unknown, max = 500): string {
-  return String(v ?? "").trim().slice(0, max);
-}
-
-/** Número seguro: cualquier valor no numérico cae a 0. */
-function num(v: unknown): number {
-  return Number(v) || 0;
-}
-
-function normalizeLineItems(items: unknown): GeminiExtracted["line_items"] {
-  if (!Array.isArray(items)) return [];
-  return items.map((l) => ({
-    description: txt((l as { description?: unknown })?.description, 500),
-    quantity: num((l as { quantity?: unknown })?.quantity) || undefined,
-    unit_price: num((l as { unit_price?: unknown })?.unit_price) || undefined,
-    amount: num((l as { amount?: unknown })?.amount),
-    tax: num((l as { tax?: unknown })?.tax),
-  }));
-}
-
-function normalize(a: Partial<GeminiExtracted>): GeminiExtracted {
-  const confianza = txt(a.invoice_number_confidence ?? "baja", 10).toLowerCase();
-  return {
-    invoice_number: txt(a.invoice_number, 100),
-    invoice_number_confidence: confianza === "alta" ? "alta" : "baja",
-    issue_date: txt(a.issue_date, 10),
-    currency: txt(a.currency ?? "USD", 3).toUpperCase(),
-    exchange_rate_usd: num(a.exchange_rate_usd),
-    subtotal: num(a.subtotal),
-    tax_total: num(a.tax_total),
-    retention_total: num(a.retention_total),
-    total: num(a.total),
-    supplier_name: txt(a.supplier_name, 300),
-    supplier_tax_id: txt(a.supplier_tax_id, 50),
-    customer_name: txt(a.customer_name, 300),
-    customer_tax_id: txt(a.customer_tax_id, 50),
-    line_items: normalizeLineItems(a.line_items),
-    categoria_id: txt(a.categoria_id, 64),
-    notas: txt(a.notas, 300),
-  };
-}
-
 
 /**
  * Mapea el resultado de Gemini al shape `CfdiParsedResponse` que consume el

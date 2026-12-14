@@ -5,7 +5,8 @@
  * el del ambiente declarado en la URL aislada (`&amb=`). Nunca el opuesto.
  */
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { ambienteDeUrl, secretosDeCredencial } from "./secretos.ts";
+import { computeSignatureBytes } from "../_shared/facturapi-webhook/helpers.ts";
+import { ambienteDeUrl, secretosDeCredencial, validarEvento } from "./secretos.ts";
 
 const u = (qs: string) => new URL(`https://p.supabase.co/functions/v1/facturapi-webhook${qs}`);
 
@@ -62,4 +63,24 @@ Deno.test("index.ts valida el &amb antes de resolver secretos", async () => {
     src.includes("secretosDeCredencial(cred, ambienteUrl)"),
     "la firma debe validarse contra el secret del ambiente resuelto",
   );
+});
+
+Deno.test("la firma y la estructura se validan antes de publicar un evento", async () => {
+  const secret = "local-ficticio";
+  const decode = async (value: unknown, bad = false) => {
+    const raw = JSON.stringify(value);
+    const bytes = new TextEncoder().encode(raw);
+    return validarEvento(bytes, raw, bad ? "incorrecta" : await computeSignatureBytes(bytes, secret),
+      [{ origen: "sandbox", secret }]);
+  };
+  for (const value of [null, [], { type: "" }, { type: "invoice", data: [] },
+    { type: "receipt", data: { object: { id: 9 } } }]) {
+    const result = await decode(value);
+    assert(result instanceof Response);
+    assertEquals(result.status, 400);
+  }
+  const event = { type: "invoice.status_updated", id: "evt_1", data: { object: { id: "f1" } } };
+  assertEquals(await decode(event), { event, origen: "sandbox" });
+  const bad = await decode(null, true);
+  assert(bad instanceof Response && bad.status === 401);
 });

@@ -63,7 +63,7 @@ const COLUMNS = [
 
 export async function fetchFacturaById(id: string): Promise<FacturaDetalle | null> {
   const { data, error } = await supabase
-    .from("facturas")
+    .from("facturas") // SOFT-DELETE-OK: Detalle por id también en papelera. deleted_at determina si admite acciones.
     .select(COLUMNS)
     .eq("id", id)
     .maybeSingle();
@@ -77,7 +77,7 @@ export async function fetchFacturaById(id: string): Promise<FacturaDetalle | nul
   let sustituida_por_ref: FacturaDetalle["sustituida_por_ref"] = null;
   if (sustituidaPorId) {
     const { data: ref, error: refError } = await supabase
-      .from("facturas")
+      .from("facturas") // SOFT-DELETE-OK: Folio de la sustituta para trazabilidad histórica, incluso tras una baja.
       .select("id, numero, estado")
       .eq("id", sustituidaPorId)
       .maybeSingle();
@@ -90,7 +90,7 @@ export async function fetchFacturaById(id: string): Promise<FacturaDetalle | nul
   let proformas: FacturaDetalle["proformas"] = null;
   if (proformaId) {
     const { data: pf, error: pfError } = await supabase
-      .from("proformas")
+      .from("proformas") // SOFT-DELETE-OK: Número de la proforma registrada al facturar, aunque ya no esté activa.
       .select("numero")
       .eq("id", proformaId)
       .maybeSingle();

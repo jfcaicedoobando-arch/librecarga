@@ -6,6 +6,8 @@ on:
     branches:
       - main
       - codex/puente-contable
+      - codex/ci-homologacion
+      - "codex/deuda-0[1-6]"
   push:
     branches:
       - main
@@ -108,6 +110,8 @@ jobs:
       - name: Dependency contracts
         run: bun run test:dependencies
       - name: Audit dependencies
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/ci/dependencies.mjs
       - name: Build and output guards
         run: |-
@@ -412,7 +416,7 @@ jobs:
           retention-days: 7
   full-pilot:
     needs: bridge-plan
-    if: github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable' && needs.bridge-plan.result == 'success'
+    if: ((github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable') || (startsWith(github.head_ref, 'codex/deuda-0') && (github.base_ref == 'codex/ci-homologacion' || startsWith(github.base_ref, 'codex/deuda-0')))) && needs.bridge-plan.result == 'success'
     uses: ./.github/workflows/puente-contable.yml
     with:
       librecarga_sha: ${{ fromJSON(needs.bridge-plan.outputs.matrix)[1].lc }}
@@ -446,7 +450,7 @@ jobs:
           package-manager-cache: false
       - name: Exigir el piloto completo en la homologación
         env:
-          EXPECTED: ${{ github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable' }}
+          EXPECTED: ${{ ((github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable') || (startsWith(github.head_ref, 'codex/deuda-0') && (github.base_ref == 'codex/ci-homologacion' || startsWith(github.base_ref, 'codex/deuda-0')))) }}
           RESULT: ${{ needs.full-pilot.result }}
         run: |
           if [[ "$EXPECTED" == true ]]; then test "$RESULT" = success; else test "$RESULT" = skipped; fi

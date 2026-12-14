@@ -21,7 +21,7 @@ export async function fetchClienteFichaEstadoCuenta(
   clienteId: string,
 ): Promise<ClienteFichaEstadoCuenta> {
   const { data, error } = await supabase
-    .from("clientes")
+    .from("clientes") // SOFT-DELETE-OK: Cabecera de estados históricos, sin ampliar la lista de operaciones vigentes.
     .select("id, organization_id, nombre, rfc, direccion, ciudad, estado, dias_credito, limite_credito_mxn")
     .eq("id", clienteId)
     .maybeSingle();
