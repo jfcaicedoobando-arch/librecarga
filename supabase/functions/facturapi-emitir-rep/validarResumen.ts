@@ -11,10 +11,14 @@ export function esResumenPago(r: unknown): r is ResumenRemoto {
     || (r.total != null && !Number.isFinite(r.total))
     || (r.currency != null && (typeof r.currency !== "string" || !r.currency.trim()))
     || (r.uuid != null && typeof r.uuid !== "string")) return false;
-  if (r.taxes == null) return true;
-  if (!Array.isArray(r.taxes)) return false;
+  return impuestosValidos(r.taxes);
+}
+
+function impuestosValidos(taxes: unknown): boolean {
+  if (taxes == null) return true;
+  if (!Array.isArray(taxes)) return false;
   const grupos = new Set<string>();
-  for (const t of r.taxes) {
+  for (const t of taxes) {
     if (!registro(t) || (t.type !== "IVA" && t.type !== "ISR")
       || !Number.isFinite(t.base) || !Number.isFinite(t.rate)
       || (t.withholding !== undefined && typeof t.withholding !== "boolean")) return false;

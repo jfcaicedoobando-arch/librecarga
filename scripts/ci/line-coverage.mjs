@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, appendFileSync, copyFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -71,10 +71,45 @@ export function verify(input,changed,floor,_historical=false,read=file=>readFile
   }
   return percentage;
 }
+function shardFile(directory,index,attempt){
+  assert.match(String(attempt),/^[1-9]\d*$/);
+  return resolve(directory,'lines-'+index+'-attempt-'+attempt+'.lcov');
+}
+
+// El verificador de Vitest valida identidad, revisión, cantidad y último intento de cada grupo.
+// Se combinan los aciertos por archivo y línea, sin promediar porcentajes parciales.
+export function mergeShardCoverage(directory,{shards,attemptByShard},read=f=>readFileSync(f,'utf8')){
+  assert.ok(Number.isSafeInteger(shards)&&shards>0&&attemptByShard.length===shards,'Grupos incompletos');
+  return Array.from({length:shards},(_,i)=>{
+    const data=read(shardFile(directory,i+1,attemptByShard[i]));
+    assert.ok(/^SF:/m.test(data)&&data.trimEnd().endsWith('end_of_record'),'LCOV incompleto en grupo '+(i+1));
+    return data;
+  }).join('\n');
+}
+
+function runShard(changed){
+  const {CI_TEST_SHARD,CI_EVIDENCE_DIR,GITHUB_RUN_ATTEMPT}=process.env;
+  assert.match(CI_TEST_SHARD,/^[1-9]\d*\/[1-9]\d*$/);
+  const args=['node_modules/vitest/vitest.mjs','run','--shard='+CI_TEST_SHARD];
+  if(changed.length)args.push('--coverage','--coverage.reporter=lcovonly',...changed.map(c=>'--coverage.include='+c.file));
+  execFileSync(process.execPath,args,{stdio:'inherit',env:{...process.env,LC_PR_COVERAGE:'1'}});
+  if(changed.length)copyFileSync('coverage/lcov.info',shardFile(CI_EVIDENCE_DIR,CI_TEST_SHARD.split('/')[0],GITHUB_RUN_ATTEMPT));
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const changed=changes(process.env.BASE_SHA).filter(({file})=>emitsRuntime(file, readFileSync(file,'utf8')));
   const lc=process.argv.includes('--lc');
-  if(lc){
+  if(lc&&process.argv.includes('--shard')){
+    runShard(changed);
+    process.exit(0);
+  }
+  let combined;
+  if(lc&&process.argv.includes('--merge')&&changed.length){
+    const { verifyEvidence }=await import('./verify-test-evidence.mjs');
+    const dir='reports/ci-evidence';
+    combined=mergeShardCoverage(dir,verifyEvidence(dir,Number(process.env.CI_SHARD_COUNT)));
+  }
+  if(lc&&!combined){
     if(!changed.length){console.log('Sin cambios ejecutables en src.');process.exit(0)}
     execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','related','--run','--coverage',
       '--coverage.reporter=lcov','--coverage.thresholds.lines=0','--coverage.thresholds.branches=0',
@@ -82,7 +117,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
       ...changed.map(c=>'--coverage.include='+c.file),...changed.map(c=>c.file)],{stdio:'inherit',env:{...process.env,LC_PR_COVERAGE:'1'}});
   }
   const path=lc?'coverage/lcov.info':'reports/coverage/lcov.info';
-  const score=verify(readFileSync(path,'utf8'),changed,lc?0:Number(readFileSync('scripts/ci/coverage-floor.txt','utf8')));
+  const score=verify(combined??readFileSync(path,'utf8'),changed,lc?0:Number(readFileSync('scripts/ci/coverage-floor.txt','utf8')));
   const summary='Cobertura '+(lc?'de módulos modificados':'histórica LCOV')+' '+score.toFixed(2)+'% · '+changed.length+' archivos productivos modificados.';
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');

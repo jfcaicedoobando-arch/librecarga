@@ -19,12 +19,7 @@ export interface DraftPatch {
   dias_libres_override?: number | null;
 }
 
-export interface EditableRow extends EmbarqueContenedor {
-  // SAFE-CAST: columnas nuevas (13.66.11) aún no regeneradas en supabase/types.ts.
-  fecha_descarga: string | null;
-  fecha_devolucion: string | null;
-  dias_libres_override: number | null;
-}
+export type EditableRow = EmbarqueContenedor;
 
 export interface DemorasColumnsDeps {
   canEdit: boolean;

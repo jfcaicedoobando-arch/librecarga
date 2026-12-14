@@ -67,16 +67,16 @@ async function cargarDirectorioAuth(): Promise<{
     const { data: usersData, error: fnError } = await invokeUserManagement({ action: "list" });
     if (fnError) {
       directoryFailed = true;
-      logger.warn("fetchUsuariosOrganizacion", "user-management invoke error:", fnError);
+      logger.warn("fetchUsuariosOrganizacion", "El servicio de usuarios no está disponible.");
     } else {
       usuarioDirectorio.array().parse(usersData).forEach((u) => {
         authMap[u.id] = u;
       });
     }
-  } catch (err) {
+  } catch {
     // Mantenemos la tabla funcional con placeholder UNRESOLVED_EMAIL.
     directoryFailed = true;
-    logger.warn("fetchUsuariosOrganizacion", "user-management threw:", err);
+    logger.warn("fetchUsuariosOrganizacion", "No se pudo verificar el directorio de usuarios.");
   }
   return { authMap, directoryFailed };
 }

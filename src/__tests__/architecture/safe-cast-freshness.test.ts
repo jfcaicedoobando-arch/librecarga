@@ -57,15 +57,7 @@ function candidateIdentifiers(window: string): string[] {
  * que borrar su entrada aquí (el test avisa si una entrada quedó obsoleta).
  * Clave: `<ruta relativa>::<identificador>`.
  */
-const BASELINE = new Set<string>([
-  "src/features/embarques/components/_sections/tabDemorasColumns.tsx::fecha_descarga",
-  // v13.342.0: `reabrir_embarque` ya está tipado en types.ts y el cast se eliminó.
-  // v13.624.7: `estado_cliente` ya está tipado; el cast de AccionesProforma
-  // (hoy `accionesProformaFlags.ts`) se eliminó.
-
-  "src/features/proformas/domain/proformaClienteEstado.ts::estado_cliente",
-  "src/features/proformas/services/portalPublico.ts::portal_responder_por_token",
-]);
+const BASELINE = new Set<string>();
 
 function detectarObsoletos(): { key: string; detalle: string }[] {
   const types = readFileSync(TYPES_PATH, "utf8");
@@ -118,4 +110,3 @@ describe("architecture: marcadores SAFE-CAST no caducados", () => {
     ).toEqual([]);
   });
 });
-

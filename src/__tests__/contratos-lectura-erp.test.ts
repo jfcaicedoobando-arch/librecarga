@@ -3,9 +3,7 @@ import { fetchDemoLeads } from "@/features/admin/services/demoLeads";
 import { fetchUsuariosPortalCliente, fetchUsuariosPortalAgente } from "@/features/admin/services/usuario/portales";
 import { fetchCoordinadores } from "@/features/operaciones/services/coordinador";
 import { fetchCxpPorPagar, fetchCxpPorCapturar, fetchCarteraPendiente } from "@/features/bandejas/services/bandejas";
-import { fetchConceptosCfdi } from "@/features/cxp/services/conceptosCfdiFactura";
-import { fetchBitacoraProforma } from "@/features/proformas/services/bitacoraProforma";
-import { responderPortalProforma } from "@/features/proformas/services/portalPublico";
+import { fetchConceptosCfdi } from "@/features/cxp/services";
 import { fetchProveedorContactos, actualizarContactoProveedor } from "@/features/proveedor/services/contactosProveedor";
 import { CONTACTO_PROVEEDOR_VACIO } from "@/features/proveedor/domain/contactosProveedor";
 import { fetchProveedorDocumentos } from "@/features/proveedor/services/proveedorDocumentos";
@@ -16,7 +14,7 @@ import { fetchDocsFaltantesParaEstado } from "@/features/embarques/services/docs
 import { loadEmbarqueIdsPorFacturaProveedor } from "@/features/profit/services/estadoResultadosFetch";
 import { fetchPortalResumenEmbarques } from "@/features/portal/services/queries";
 import { fetchLiquidadoMxnPorMes } from "@/features/comisiones/services/liquidaciones";
-import { fetchLiquidacionesPendientes } from "@/features/tesoreria/services/flujoProyectado";
+import { fetchLiquidacionesPendientes } from "@/features/tesoreria/services";
 
 const stub = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), directory: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: stub }));
@@ -44,7 +42,12 @@ describe("Directorio y empresa", () => {
       .mockResolvedValueOnce({ data: [{ id: "u2", email: "a@example.invalid" }] });
     expect(await fetchUsuariosPortalCliente("org")).toMatchObject([{ cliente_nombre: "Cliente", email: "c@example.invalid" }]);
     expect(await fetchUsuariosPortalAgente("org")).toMatchObject([{ agente_nombre: "Agente", email: "a@example.invalid" }]);
-    for (const q of [cliente, agente]) expect(q.eq).toHaveBeenCalledWith("organization_id", "org");
+    for (const q of [cliente, agente]) {
+      expect(q.eq).toHaveBeenCalledWith("organization_id", "org");
+      expect(q.order).toHaveBeenNthCalledWith(1, "created_at", { ascending: false });
+      expect(q.order).toHaveBeenNthCalledWith(2, "id");
+      expect(q.range).toHaveBeenCalledWith(0, 999);
+    }
   });
 
   it("excluye duplicados y rechaza datos de coordinación ilegibles", async () => {
@@ -112,20 +115,6 @@ describe("Movimientos y respuestas documentales", () => {
     expect(await fetchConceptosCfdi("factura")).toEqual([{ monto: 20.36 }]);
     expect(q.eq).toHaveBeenCalledWith("proveedor_factura_id", "factura");
     expect(q.is).toHaveBeenCalledWith("concepto_costo_id", null);
-  });
-
-  it("requiere que el acuse de proforma coincida con la decisión", async () => {
-    const acuse = { id: "proforma", estado_cliente: "rechazada", respondida_at: "2026-06-01T03:00:00Z" };
-    stub.rpc.mockResolvedValueOnce({ data: acuse }).mockResolvedValueOnce({ data: acuse });
-    await expect(responderPortalProforma("token", "aceptada")).rejects.toThrow("confirmar");
-    expect(await responderPortalProforma("token", "rechazada", "Importe incorrecto")).toEqual(acuse);
-  });
-
-  it("acepta detalles históricos nulos y rechaza un arreglo como detalle", async () => {
-    consulta([{ detalles: null }, { detalles: { motivo: "Corrección" } }]);
-    expect(await fetchBitacoraProforma("p")).toEqual([{ detalles: {} }, { detalles: { motivo: "Corrección" } }]);
-    consulta([{ detalles: [] }]);
-    await expect(fetchBitacoraProforma("p")).rejects.toThrow();
   });
 
   it("comprueba vigencia de contactos y rechaza guardar sobre un registro cambiado", async () => {

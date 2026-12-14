@@ -27,6 +27,12 @@ export interface AuthUserRow {
   full_name: string | null;
 }
 
+// user_metadata admite cualquier JSON. Un nombre inválido no debe interrumpir
+// la verificación de otros usuarios ni exponer metadatos ajenos al contrato.
+function nombreDirectorio(valor: unknown): string | null {
+  return typeof valor === "string" ? valor : null;
+}
+
 export async function resolveOrgScope(
   adminClient: SupabaseClient,
   userId: string,
@@ -81,7 +87,7 @@ export async function listarTodosLosUsuarios(
         id: u.id,
         email: u.email ?? "",
         created_at: u.created_at,
-        full_name: u.user_metadata?.full_name ?? null,
+        full_name: nombreDirectorio(u.user_metadata?.full_name),
         // Q-05b: permiten distinguir "Invitación pendiente" de "Activo".
         last_sign_in_at: u.last_sign_in_at ?? null,
         email_confirmed_at: u.email_confirmed_at ?? u.confirmed_at ?? null,
@@ -118,22 +124,13 @@ export async function listarUsuariosPorOrganizacion(
     );
     for (const [index, res] of fetched.entries()) {
       if (res.error) throw res.error;
-      const u = res.data?.user as {
-        id: string;
-        email?: string;
-        created_at: string;
-        last_sign_in_at?: string | null;
-        email_confirmed_at?: string | null;
-        confirmed_at?: string | null;
-        banned_until?: string | null;
-        user_metadata?: { full_name?: string | null } | null;
-      } | null | undefined;
+      const u = res.data?.user;
       if (!u || u.id !== chunk[index]) throw new Error("Respuesta incompleta de Auth");
       rows.push({
         id: u.id,
         email: u.email ?? "",
         created_at: u.created_at,
-        full_name: u.user_metadata?.full_name ?? null,
+        full_name: nombreDirectorio(u.user_metadata?.full_name),
         last_sign_in_at: u.last_sign_in_at ?? null,
         email_confirmed_at: u.email_confirmed_at ?? u.confirmed_at ?? null,
         banned_until: u.banned_until ?? null,
