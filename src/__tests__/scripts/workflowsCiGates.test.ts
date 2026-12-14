@@ -18,16 +18,18 @@ describe("single CI workflow",()=> {
     expect(ci).toContain("node scripts/puente/local-replay-direct.mjs --run --lc");
     expect(ci).not.toContain("LIBREPAQ_CI_READ_TOKEN");
   });
-  it("isolates the manual two-repository run and only publishes the CI summary", () => {
+  it("isolates the paired pilot, nightly and manual two-repository runs and only publishes the CI summary", () => {
     const lab = readFileSync(".github/workflows/puente-contable.yml", "utf8");
     const triggers = lab.split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
-    expect(triggers?.match(/^ {2}[\w-]+:/gm)).toEqual(["  workflow_dispatch:"]);
+    expect(triggers?.match(/^ {2}[\w-]+:/gm)).toEqual(["  schedule:", "  workflow_call:", "  workflow_dispatch:"]);
     expect(lab).toContain("if: github.ref == 'refs/heads/main'");
     expect(lab).toContain("contents: read");
     expect(lab).not.toMatch(/: write|pull_request_target|continue-on-error/);
     expect(lab.match(/persist-credentials: false/g)).toHaveLength(2);
     expect(lab.match(/\^\[0-9a-f\]\{40\}\$/g)).toHaveLength(2);
-    expect(lab.match(/secrets\./g)).toHaveLength(1);
+    expect(lab).not.toContain("secrets.");
+    expect(lab).toContain("PUENTE_CASES");
+    expect(ci).toContain("puente-verify.mjs gate");
     for (const line of lab.split("\n").filter(line => line.includes("uses:"))) {
       expect(line).toMatch(/uses: [\w/-]+@[a-f0-9]{40}\s*$/);
     }
@@ -51,7 +53,7 @@ describe("single CI workflow",()=> {
   it("uses read-only credentials and immutable external action references",()=> {
     expect(ci).toContain("contents: read");
     expect(ci).not.toMatch(/(?:contents|actions|pull-requests): write|pull_request_target|secrets\./);
-    for(const line of ci.split("\n").filter(line=>line.includes("uses:"))) expect(line).toMatch(/uses: [\w/-]+@[a-f0-9]{40}\s*$/);
+    for(const line of ci.split("\n").filter(line=>line.includes("uses:") && line.trim() !== "uses: ./.github/workflows/puente-contable.yml")) expect(line).toMatch(/uses: [\w/-]+@[a-f0-9]{40}\s*$/);
     expect(ci).toContain("persist-credentials: false");
     expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}");
   });
@@ -85,4 +87,3 @@ describe("final required check fails closed",()=> {
     for(const value of ["",undefined,"False","unknown"]) expect(gate({...required,changes:{result:"success",outputs:{database:value,edge:"false"}}}).status).not.toBe(0);
   });
 });
-

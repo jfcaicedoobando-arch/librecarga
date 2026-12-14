@@ -1,3 +1,4 @@
+import { verified } from "../evidence-case.mjs";
 // Ejecutar desde los dos árboles hermanos del laboratorio. Esta prueba crea una empresa sintética independiente.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -78,6 +79,7 @@ assert.equal((await closing("exceptions")).length, 0);
 console.log("Primera entrega",await sync());
 assert.equal((await closing()).originPending, 0);
 assert.equal((await closing("origin")).length, 0);
+  verified("H04");
 assert.equal((await closing("exceptions")).length, 3);
 const e=await evt(early);
 assert.equal(e.status,"pending");assert.equal(e.data.date,day);assert.equal(count(),0);

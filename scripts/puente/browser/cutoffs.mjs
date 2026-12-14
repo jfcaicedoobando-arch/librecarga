@@ -1,3 +1,4 @@
+import { verified } from "../evidence-case.mjs";
 // En el laboratorio ya poblado por run.mjs. Sólo consulta saldos y el auxiliar.
 import assert from "node:assert/strict";
 import { sql } from "../local-docker.mjs";
@@ -38,7 +39,7 @@ await runLocal(async (open) => {
       revenue: 100,
     }, "Importes inesperados para las operaciones de prueba del " + period);
     await page.getByRole("table", { name: "Conciliación de saldos en pesos al " + period }).waitFor();
-    console.log(period, JSON.stringify(actual));
+    verified("cut-" + day);
   }
   const table = page.getByRole("table", { name: "Conciliación de saldos en pesos al 2026-11-30" });
   await table.getByRole("button", { name: "Costos facturados del mes" }).click();

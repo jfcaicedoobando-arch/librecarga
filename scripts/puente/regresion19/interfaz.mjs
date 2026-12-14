@@ -1,3 +1,4 @@
+import { verified } from "../evidence-case.mjs";
 // Ejecutar con Node después de browser/run.mjs --built. Sólo consulta datos del laboratorio.
 // Las únicas simulaciones son dos errores del auxiliar y lecturas de una bandeja concurrente.
 import assert from "node:assert/strict";
@@ -168,8 +169,10 @@ async function draft(page) {
   await page.getByLabel("Segmento de negocio").waitFor();
   await key.blur();
   assert.equal(await key.inputValue(), "mode:Aéreo");
+  verified("H11");
   const keys = await page.locator("#lc-claves option").evaluateAll(opts => opts.map(o => o.value));
   assert.ok(keys.includes("mode:Aéreo") && keys.includes("mode:Marítimo"));
+  verified("H10");
   assert.ok(!keys.includes("party:supplier:83380000-0000-4000-8000-000000000721"));
   await key.fill("clearing:receipt");
   await account.selectOption("pc_collection_bank");
@@ -237,8 +240,10 @@ await runLocal(async open => {
   try {
     await button(lc.page, "Sincronizar ahora").waitFor();
     await focus(lp);
+  verified("H12");
     await receipts(lc.page, lp.page);
     await journal(lc.page);
+  verified("H13");
     await draft(lp.page);
     await pagination(lp.page);
     assert.deepEqual([lp.errors, lc.errors], [[], []]);

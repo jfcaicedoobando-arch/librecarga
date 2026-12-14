@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { summarize } from "./ci-report.mjs";
+import { summarize, expectedCases } from "./ci-report.mjs";
 import { checks, fingerprints } from "./local-evidence.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +60,7 @@ test("la evidencia cruzada rechaza resultados parciales, otros commits y regresi
   const commits = { libreCarga: lc, librePaq: lp };
   const estado = "aprobado";
   const report = {
+    cases: [...expectedCases],
     api: { estado, commits, etapas: checks(true).map(([nombre]) => ({ nombre, estado, coincideConActualizacion: true })) },
     ui: { estado, commits, polizasAntes: 0, polizasDespues: 2,
       pruebas: ["link", "foreign", "foreign", "isolation", "reconcile"].map(nombre => ({ nombre, estado, detalle: "privado" })) },
@@ -82,6 +83,8 @@ test("la evidencia cruzada rechaza resultados parciales, otros commits y regresi
   assert.equal(summarize(report, lp, lc).estado, "fallido");
   for (const key of Object.keys(report)) assert.equal(summarize({...report, [key]: null}, lc, lp).estado, "fallido");
   for (const mutate of [
+    r => r.cases.splice(0, 1),
+    r => r.cases.pop(),
     r => r.api.etapas.pop(),
     r => { r.api.etapas.at(-1).coincideConActualizacion = false; },
     r => r.ui.pruebas.splice(1, 1),
