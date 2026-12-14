@@ -1093,6 +1093,13 @@
       "when": 1797123600000,
       "tag": "0155_correcciones_auditoria_38",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797261289507,
+      "tag": "0156_credito_saldo_redondeo_centavos",
+      "breakpoints": true
     }
   ]
 }
