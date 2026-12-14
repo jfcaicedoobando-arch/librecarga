@@ -1247,6 +1247,13 @@
       "when": 1797273600000,
       "tag": "0177_librepaq_pendientes_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1797280276193,
+      "tag": "0178_duplicar_cotizacion_folio_prospecto",
+      "breakpoints": true
     }
   ]
 }
