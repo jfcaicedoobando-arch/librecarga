@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Cable, RefreshCw } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -10,10 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebounce, useDocumentTitle } from "@/hooks/shared";
 import { formatFechaHoraTexto } from "@/lib/formatters";
-import { admin } from "../queryKeys";
+import { useAdminIntegrations } from "../hooks/useAdminIntegrations";
 import { IntegrationDetail } from "../components/IntegrationDetail";
 import { IntegrationStatus } from "../components/IntegrationStatus";
-import { loadIntegrations } from "../services/integraciones";
 
 const filters = {
   all: "Todos los estados",
@@ -33,12 +32,7 @@ export default function AdminIntegraciones() {
   const search = useDebounce(term.trim(), 300);
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(0);
-  const q = useQuery({
-    queryKey: admin.integrationsList(search, filter, page),
-    queryFn: () => loadIntegrations(search, filter, page),
-    refetchInterval: 60_000,
-    retry: false,
-  });
+  const q = useAdminIntegrations(search, filter, page);
   const summary = q.data?.summary;
   const total = q.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / 25));
@@ -83,8 +77,8 @@ export default function AdminIntegraciones() {
             <KpiCard label="Con incidencias" value={summary.errors} variant={summary.errors ? "destructive" : "default"} />
             <KpiCard label="En cola" value={summary.queued} variant="info" />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <h2 className="font-semibold">Directorio de integraciones ({total})</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-body">
+            <SectionHeading>Directorio de integraciones ({total})</SectionHeading>
             <p className="text-muted-foreground">
               Última sincronización exitosa · {formatFechaHoraTexto(summary.lastSuccessAt)}
             </p>
@@ -93,9 +87,9 @@ export default function AdminIntegraciones() {
           {!!q.data.rows.length && (
             <ul className="divide-y rounded-lg border bg-card">
               {q.data.rows.map(item => (
-                <li key={item.org} className="grid min-w-0 items-center gap-3 p-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
+                <li key={item.org} className="grid min-w-0 items-center gap-3 p-4 text-body sm:grid-cols-2 lg:grid-cols-5">
                   <div className="min-w-0 break-words">
-                    <h3 className="font-semibold">{item.name}</h3>
+                    <SectionHeading as="h3" variant="subsection">{item.name}</SectionHeading>
                     <span className="font-mono text-muted-foreground">{item.rfc}</span>
                   </div>
                   <IntegrationStatus item={item} />
@@ -120,7 +114,7 @@ export default function AdminIntegraciones() {
             </ul>
           )}
           {(pages > 1 || page > 0) && (
-            <nav aria-label="Páginas de integraciones" className="flex flex-wrap items-center justify-end gap-2 text-sm">
+            <nav aria-label="Páginas de integraciones" className="flex flex-wrap items-center justify-end gap-2 text-body">
               <Button variant="outline" disabled={!page} onClick={() => setPage(Math.max(0, Math.min(page - 1, pages - 1)))}>
                 Anterior
               </Button>

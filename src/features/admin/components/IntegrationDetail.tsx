@@ -1,11 +1,10 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { formatFechaHoraTexto } from "@/lib/formatters";
-import { admin } from "../queryKeys";
-import { alerts, controlIntegration, loadIntegration, type Command, type Integration } from "../services/integraciones";
+import { useIntegrationControls, useIntegrationDetail } from "../hooks/useAdminIntegrations";
+import { alerts, type Command, type Integration, type loadIntegration } from "../services/integraciones";
 import { IntegrationStatus } from "./IntegrationStatus";
 
 const commands = {
@@ -31,8 +30,6 @@ const commands = {
   },
 };
 
-type Pending = { action: Command; revision: number; requestId: string };
-
 function details(item: Integration) {
   return [
     ["Último intento", formatFechaHoraTexto(item.lastAttemptAt)],
@@ -47,23 +44,7 @@ function details(item: Integration) {
   ];
 }
 
-function useControls() {
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [reason, setReason] = useState("");
-  const client = useQueryClient();
-  const operation = useMutation({
-    mutationFn: controlIntegration,
-    retry: false,
-    onSettled: async () => {
-      setPending(null);
-      setReason("");
-      await client.invalidateQueries({ queryKey: admin.integrations });
-    },
-  });
-  return { pending, setPending, operation, reason, setReason };
-}
-
-type Controls = ReturnType<typeof useControls>;
+type Controls = ReturnType<typeof useIntegrationControls>;
 function Actions({ item, controls }: { item: Integration; controls: Controls }) {
   const { pending, setPending, operation, reason, setReason } = controls;
   const org = item.org;
@@ -96,14 +77,14 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
       )}
       {pending && (
         <form
-          className="space-y-3 rounded-lg border p-3 text-sm"
+          className="space-y-3 rounded-lg border p-3 text-body"
           onSubmit={event => {
             event.preventDefault();
             if (busy || pending.revision !== item.revision || reason.trim().length < 5) return;
             operation.mutate({ ...pending, org, reason: reason.trim() });
           }}
         >
-          <h3 className="font-semibold">{commands[pending.action].label} · {item.rfc}</h3>
+          <SectionHeading as="h3" variant="subsection">{commands[pending.action].label} · {item.rfc}</SectionHeading>
           <p>{commands[pending.action].description}</p>
           <label htmlFor="integration-reason" className="font-medium">Motivo</label>
           <Textarea
@@ -130,7 +111,6 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
           </div>
         </form>
       )}
-
     </>
   );
 }
@@ -141,14 +121,13 @@ function Feedback({ operation }: { operation: Controls["operation"] }) {
     <>
       {operation.error && <p role="alert">{operation.error.message}</p>}
       {result && (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-body">
           {result.retried ? `Envíos devueltos a la cola: ${result.retried}.`
             : result.diagnosis === "OK" ? "Acción registrada. Conexión verificada."
             : result.diagnosis ? "Acción registrada. No se pudo verificar la conexión. " + result.diagnosis
             : "La solicitud ya se había registrado."}
         </p>
       )}
-
     </>
   );
 }
@@ -156,8 +135,8 @@ function Feedback({ operation }: { operation: Controls["operation"] }) {
 function History({ data }: { data: Awaited<ReturnType<typeof loadIntegration>> }) {
   return (
     <>
-      <section className="text-sm">
-        <h3 className="font-semibold">Alertas</h3>
+      <section className="text-body">
+        <SectionHeading as="h3" variant="subsection">Alertas</SectionHeading>
         {!data.alerts.length && <p className="text-muted-foreground">Sin alertas registradas.</p>}
         {data.alerts.map(row => (
           <p key={row.openedAt + row.code} className="border-b py-2">
@@ -166,31 +145,25 @@ function History({ data }: { data: Awaited<ReturnType<typeof loadIntegration>> }
           </p>
         ))}
       </section>
-      <section className="text-sm">
-        <h3 className="font-semibold">Bitácora administrativa</h3>
+      <section className="text-body">
+        <SectionHeading as="h3" variant="subsection">Bitácora administrativa</SectionHeading>
         {!data.history.length && <p className="text-muted-foreground">Sin acciones registradas.</p>}
         {data.history.map(row => (
           <div key={row.at + row.actor} className="space-y-1 break-words border-b py-2">
             <p>{commands[row.action].label} · {formatFechaHoraTexto(row.at)} {row.retried > 0 && `· ${row.retried} envíos`}</p>
             <p>{row.reason}</p>
-            <p className="text-xs break-all text-muted-foreground">Responsable · {row.actor}</p>
+            <p className="text-body-sm break-all text-muted-foreground">Responsable · {row.actor}</p>
           </div>
         ))}
       </section>
-
     </>
   );
 }
 
 export function IntegrationDetail({ org, close }: { org: string; close: () => void }) {
-  const controls = useControls();
+  const controls = useIntegrationControls();
   const busy = controls.operation.isPending;
-  const q = useQuery({
-    queryKey: admin.integration(org),
-    queryFn: () => loadIntegration(org),
-    retry: false,
-    refetchInterval: 60_000,
-  });
+  const q = useIntegrationDetail(org);
   const item = q.data?.item;
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
@@ -210,8 +183,8 @@ export function IntegrationDetail({ org, close }: { org: string; close: () => vo
         {item && q.isSuccess && (
           <>
             <IntegrationStatus item={item} />
-            {item.errorCode && <p className="text-sm break-all">Último error · {item.errorCode}</p>}
-            <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-3">
+            {item.errorCode && <p className="text-body break-all">Último error · {item.errorCode}</p>}
+            <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-body sm:grid-cols-3">
               {details(item).map(([key, value]) => (
                 <div key={key}>
                   <dt className="text-muted-foreground">{key}</dt>
