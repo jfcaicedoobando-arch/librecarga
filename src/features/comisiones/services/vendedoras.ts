@@ -72,7 +72,7 @@ export async function fetchUsuariosVendedores(conCorreos = false, organizationId
     query,
     [],
   );
-  const rows = (data as Array<{ user_id: string; role: string }>)
+  const rows = data
     .filter((r) => r.role === "vendedor" || r.role === "admin");
   const ids = Array.from(new Set(rows.map((r) => r.user_id)));
   const map = await cargarIdentidadesVendedoras(ids, conCorreos);
@@ -84,7 +84,7 @@ export async function fetchUsuariosVendedores(conCorreos = false, organizationId
 
 export interface EmbarqueSinVendedora {
   id: string;
-  expediente: string;
+  expediente: string | null;
   cliente_nombre: string;
   fecha_creacion: string;
 }
@@ -99,11 +99,7 @@ export async function fetchEmbarquesSinVendedora(orgId?: string | null): Promise
     if (orgId) query.eq("organization_id", orgId);
     return query.order("created_at", { ascending: false }).order("id").range(desde, hasta);
   });
-  const rows = data as Array<{
-    id: string; expediente: string; cliente_nombre: string; created_at: string;
-    sin_comision: boolean | null;
-    clientes?: { sin_comision: boolean | null } | null;
-  }>;
+  const rows = data;
   return rows
     // Herencia del cliente: si el cliente es cuenta directa y el embarque no
     // fuerza "sí genera", tampoco es un pendiente.

@@ -21,8 +21,8 @@ import { matchConceptoVenta } from "@/features/cotizacion/utils/matchConceptoVen
  */
 export function mapearCostosAFilas(
   costos: CostoCotizacion[],
-  conceptosUSD: ConceptoVentaCotizacion[],
-  conceptosMXN: ConceptoVentaCotizacion[],
+  conceptosUSD: readonly ConceptoVentaCotizacion[],
+  conceptosMXN: readonly ConceptoVentaCotizacion[],
 ): FilaCostoDetalle[] {
   return costos.map((c) => {
     // Fuente única de venta: el `precio_venta` persistido en el costo. El match
@@ -56,8 +56,8 @@ export function mapearCostosAFilas(
 
 /** Cotización sin costos capturados: se siembran filas desde los conceptos de venta. */
 export function mapearConceptosAFilas(
-  conceptosUSD: ConceptoVentaCotizacion[],
-  conceptosMXN: ConceptoVentaCotizacion[],
+  conceptosUSD: readonly ConceptoVentaCotizacion[],
+  conceptosMXN: readonly ConceptoVentaCotizacion[],
 ): FilaCostoDetalle[] {
   const fromUSD: FilaCostoDetalle[] = conceptosUSD.map((c) => ({
     concepto: c.descripcion, moneda: "USD" as const, proveedor: "", cantidad: c.cantidad,

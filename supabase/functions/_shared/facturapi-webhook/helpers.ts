@@ -260,7 +260,7 @@ export async function computeSignatureBytes(bytes: Uint8Array, secret: string): 
     false,
     ["sign"],
   );
-  const sig = await crypto.subtle.sign("HMAC", key, bytes as unknown as BufferSource);
+  const sig = await crypto.subtle.sign("HMAC", key, Uint8Array.from(bytes));
   return Array.from(new Uint8Array(sig))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");

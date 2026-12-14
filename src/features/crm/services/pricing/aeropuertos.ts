@@ -15,5 +15,5 @@ export async function buscarAeropuertos(texto: string): Promise<Aeropuerto[]> {
     .or(`iata.ilike.${q}%,ciudad.ilike.%${q}%,nombre.ilike.%${q}%`)
     .order("hub_carga", { ascending: false }).order("iata").limit(30);
   if (error) throw error;
-  return (data ?? []) as Aeropuerto[];
+  return data ?? [];
 }

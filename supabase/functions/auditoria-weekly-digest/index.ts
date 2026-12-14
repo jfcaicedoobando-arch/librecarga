@@ -215,7 +215,7 @@ Deno.serve(wrapEdgeHandler("auditoria-weekly-digest", async (req) => {
 
     const { data: orgs } = await admin.from("organizations").select("id, nombre").eq("activo", true);
     const resultados: ProcessResult[] = [];
-    for (const org of (orgs ?? []) as OrgRow[]) {
+    for (const org of (orgs ?? [])) {
       resultados.push(await processOrg(admin, org, lovableKey, resendKey));
     }
 

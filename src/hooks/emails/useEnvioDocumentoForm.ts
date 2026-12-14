@@ -18,7 +18,7 @@ export type Contacto = ContactoClienteEmail;
 const EMPTY_CONTACTOS: readonly Contacto[] = Object.freeze([]);
 
 export interface EnvioFormState {
-  contactos: Contacto[];
+  contactos: readonly Contacto[];
   loadingContactos: boolean;
   errorContactos: boolean;
   reintentarContactos: () => void;
@@ -81,7 +81,7 @@ export function useEnvioDocumentoForm(
       return contactos;
     },
   });
-  const contactos = (data ?? EMPTY_CONTACTOS) as Contacto[];
+  const contactos = (data ?? EMPTY_CONTACTOS);
 
   const [seleccionados, setSeleccionados] = useState<Record<string, boolean>>({});
   const [emailManual, setEmailManual] = useState("");

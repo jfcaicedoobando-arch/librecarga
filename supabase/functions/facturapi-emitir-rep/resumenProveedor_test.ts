@@ -236,3 +236,18 @@ Deno.test("SF437186: captured provider balance1.95 preserves the guard, exact di
   assertEquals(rows[0].detalles, { moneda: "USD", divergencias, local: body.local, proveedor: recorded });
   assertEquals(creates, 0);
 });
+
+Deno.test("Cuerpo incompleto, impuestos duplicados o importes no finitos impiden timbrar", async () => {
+  const impuesto = { type: "IVA" as const, base: 5000, rate: 0.16 };
+  const bien = { installment: 1, last_balance: 11600, amount: 5800, currency: "MXN" };
+  for (const respuesta of [
+    {}, { ...bien, amount: NaN }, { ...bien, last_balance: Infinity },
+    { ...bien, taxes: [{ ...impuesto, base: NaN }] },
+    { ...bien, taxes: [impuesto, impuesto] },
+  ]) {
+    const r = await correr(ctxBase(), respuesta);
+    assertEquals(r?.status, 503);
+    assertEquals((await r!.json()).error, COD_REP_RESUMEN_NO_DISPONIBLE);
+    assertEquals(dbFake.filas[0].accion, "facturapi_rep_resumen_no_disponible");
+  }
+});

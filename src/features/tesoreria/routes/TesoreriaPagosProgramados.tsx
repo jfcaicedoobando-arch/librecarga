@@ -7,7 +7,6 @@ import { useFiltroUrl } from "@/hooks/shared/useFiltroUrl";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useOptimisticSearchParams } from "nuqs/adapters/react-router/v8";
-import type { FacturaProgramableRow } from "@/features/tesoreria/services/pagosProgramados";
 import { agruparPorSemana, puedeEjecutarPago, type FacturaProgramable } from "@/features/tesoreria/domain/pagosProgramados";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -111,7 +110,7 @@ export default function TesoreriaPagosProgramados() {
     } finally { envioEnCursoRef.current = false; }
   };
 
-  const programables = useMemo(() => filtrarProgramables(data as FacturaProgramableRow[], filtro), [data, filtro]);
+  const programables = useMemo(() => filtrarProgramables(data, filtro), [data, filtro]);
 
   const semanas = useMemo(() => agruparPorSemana(programables), [programables]);
   const sinFecha = useMemo(

@@ -1,7 +1,7 @@
 import { useState, useCallback, type SetStateAction } from "react";
 import { useForm } from "react-hook-form";
 import type { NavigateFunction } from "react-router";
-import type { ConceptoVentaCotizacion, CotizacionRow, CreateCotizacionInput } from "@/features/cotizacion/hooks/useCotizaciones";
+import type { CotizacionRow, CreateCotizacionInput } from "@/features/cotizacion/hooks/useCotizaciones";
 import type { CostoCotizacion } from "@/features/cotizacion/hooks/useCotizacionCostos";
 import type { FilaCostoLocal } from "@/features/cotizacion/types";
 import { buildPaso1Data as buildPaso1Mapper } from "@/features/cotizacion/domain/mappers/cotizacion";
@@ -95,7 +95,7 @@ export function useCotizacionWizardForm({ navigate, toast, userEmail, clientes, 
     defaultValues: buildCotizacionDefaultValues(initialData),
   });
 
-  const initialConceptosVenta = initialData?.conceptos_venta as ConceptoVentaCotizacion[] | undefined;
+  const initialConceptosVenta = initialData?.conceptos_venta;
   const initialUSD = initialConceptosVenta?.filter(c => c.moneda === "USD") ?? [];
   const initialMXN = initialConceptosVenta?.filter(c => c.moneda === "MXN") ?? [];
 

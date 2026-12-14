@@ -16,7 +16,7 @@ export interface EmbarqueMobileCardData {
   etd: Parameters<typeof calcularEstadoEmbarque>[2];
   eta: Parameters<typeof calcularEstadoEmbarque>[3];
   estado: Parameters<typeof calcularEstadoEmbarque>[4];
-  fecha_llegada_real: Parameters<typeof calcularEstadoEmbarque>[5];
+  fecha_llegada_real?: Parameters<typeof calcularEstadoEmbarque>[5];
   expediente: string | null;
   cliente_nombre: string | null;
   puerto_origen?: string | null;

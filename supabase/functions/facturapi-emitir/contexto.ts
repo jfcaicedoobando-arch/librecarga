@@ -77,7 +77,7 @@ async function cargarConceptosVigentes(
     .is("deleted_at", null);
   if (conErr) return jsonResponse({ error: "conceptos_query_failed", detail: conErr.message }, 500);
 
-  const filas = (conceptos ?? []) as ConceptoRow[];
+  const filas = conceptos ?? [];
   if (filas.length === 0) {
     return jsonResponse({ error: "sin_conceptos", message: "La factura no tiene conceptos vigentes; no se puede timbrar." }, 422);
   }

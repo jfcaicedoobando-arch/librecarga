@@ -61,12 +61,14 @@ export function warnIfTruncated(
  *   if (error) throw error;
  *   assertNotTruncated(data, LIMITE, "modulo.consulta");
  */
+export function assertNotTruncated<T>(rows: T[] | null | undefined, limite: number, contexto: string): T[];
+export function assertNotTruncated<T>(rows: readonly T[] | null | undefined, limite: number, contexto: string): readonly T[];
 export function assertNotTruncated<T>(
   rows: readonly T[] | null | undefined,
   limite: number,
   contexto: string,
-): T[] {
-  const data = (rows ?? []) as T[];
+): readonly T[] {
+  const data = rows ?? [];
   if (limite > 0 && data.length >= limite) {
     throw new ResultadoTruncadoError(contexto, limite);
   }

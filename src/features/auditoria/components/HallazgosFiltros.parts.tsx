@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Sub-componentes de `HallazgosFiltros` extraídos para mantener el archivo
  * principal ≤200 LOC (Power of 10).
@@ -41,7 +42,7 @@ export function HallazgosFiltrosSelects(p: SelectsProps) {
         <SelectTrigger className="w-[200px] h-8 text-body-sm" aria-label="Filtrar por regla"><SelectValue placeholder="Regla" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="todas">Todas las reglas</SelectItem>
-          {(Object.keys(reglaLabel) as ReglaAuditoria[]).map((r) => (
+          {clavesPropias(reglaLabel).map((r) => (
             <SelectItem key={r} value={r}>{reglaLabel[r]}</SelectItem>
           ))}
         </SelectContent>

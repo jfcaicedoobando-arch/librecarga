@@ -6,12 +6,8 @@ import {
 } from "@/lib/domain/versionadoCotizacion";
 import { sumarMontos } from "@/lib/financial/financialUtils";
 
-export interface DeltaConcepto {
-  concepto: string;
-  moneda?: string;
-  monto_anterior?: number;
-  monto_actual?: number | null;
-}
+import { deltaAplicado, type DeltaAplicado as DeltaConcepto } from "../domain/deltaTarifas";
+export type { DeltaConcepto };
 
 /**
  * El snapshot de costos se sella tras aplicar la tarifa y contiene importes
@@ -19,10 +15,7 @@ export interface DeltaConcepto {
  * informativa entre tarifas (unitarios y nombres del tarifario).
  */
 export function obtenerDeltaAplicado(raw: unknown): DeltaConcepto[] {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return [];
-  const payload = raw as { costos_refrescados?: unknown; cambios?: unknown };
-  if (Array.isArray(payload.costos_refrescados)) return payload.costos_refrescados as DeltaConcepto[];
-  return Array.isArray(payload.cambios) ? payload.cambios as DeltaConcepto[] : [];
+  return deltaAplicado(raw);
 }
 
 /**
@@ -194,4 +187,3 @@ export function agruparRealesFacturados(
   }
   return Array.from(map.values());
 }
-

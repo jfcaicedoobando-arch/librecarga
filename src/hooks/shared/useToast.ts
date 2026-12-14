@@ -87,7 +87,7 @@ function useToast() {
   return {
     toast,
     dismiss: (toastId?: string | number) => sonnerToast.dismiss(toastId),
-    toasts: [] as Array<{ id: string }>,
+    toasts: [],
   };
 }
 

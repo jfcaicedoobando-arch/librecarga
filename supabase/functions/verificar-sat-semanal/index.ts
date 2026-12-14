@@ -66,7 +66,14 @@ async function seleccionarLoteSemanal(admin: SupabaseClient): Promise<string[]> 
     p_max_orgs: MAX_ORGS,
   });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as { organization_id: string }[]).map((r) => r.organization_id);
+  if (!Array.isArray(data)) throw new Error("Lote de organizaciones inválido");
+  return data.map((r: unknown) => {
+    if (!r || typeof r !== "object" || !("organization_id" in r)
+      || typeof r.organization_id !== "string" || !r.organization_id.trim()) {
+      throw new Error("Organización inválida en el lote semanal");
+    }
+    return r.organization_id;
+  });
 }
 
 async function avisarCanceladas(

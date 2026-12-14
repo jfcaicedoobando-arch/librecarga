@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database, Tables } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
 import { escapeIlike } from "@/lib/search/ilike";
 import { fromDbChecked } from "@/lib/supabase/cast";
 
-type EmbarqueRow = Tables<"embarques">;
+import type { EmbarqueListadoRow as EmbarqueRow } from "../../types/embarque";
 
 /**
  * Whitelist de columnas server-side ordenables. Evita inyección y garantiza
@@ -93,7 +93,7 @@ async function consultarPagina(
   if (f.agruparExpedientes === undefined) {
     const { data, error } = await supabase.rpc("embarques_listado", args);
     if (error) throw error;
-    return { rows: (data ?? []) as Array<FilaConExtras> };
+    return { rows: data ?? [] };
   }
 
   const { data, error } = await supabase.rpc("embarques_listado_pagina", {
@@ -159,7 +159,7 @@ function parsePagina(pagina: PaginaRpc | { rows: FilaConExtras[] }): EmbarquesPa
       total_count: _tc, filas_expediente: _fe,
       ...clean
     } = r;
-    return clean as EmbarqueRow;
+    return clean;
   });
 
   return {

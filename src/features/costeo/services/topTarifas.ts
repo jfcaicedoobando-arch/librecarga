@@ -6,6 +6,7 @@
  * conjunto de IDs equivalentes y fusiona resultados de forma determinista, así
  * el ID elegido en el selector nunca cambia el resultado.
  */
+import { validarTarifaVigente, validarRecargo } from "./validarTarifaVigente";
 import { supabase } from "@/integrations/supabase/client";
 import type { TopTarifaRow, CosteoTarifaRecargo } from "@/features/costeo/types";
 import { calcularTotalComparableTarifa } from "@/features/costeo/domain/totalComparable";
@@ -55,7 +56,7 @@ async function rpcTopTarifas(
     p_organization_id: p.organizationId ?? undefined,
   });
   if (error) throw error;
-  return (data ?? []) as TopTarifaRow[];
+  return (data ?? []).map(validarTarifaVigente);
 }
 
 export async function fetchTopTarifas(p: TopTarifasParams): Promise<TopTarifaRow[]> {
@@ -104,7 +105,7 @@ export async function fetchRecargosDeTarifa(tarifaId: string): Promise<CosteoTar
     .eq("tarifa_id", tarifaId)
     .order("concepto");
   if (error) throw error;
-  return (data ?? []) as CosteoTarifaRecargo[];
+  return (data ?? []).map(validarRecargo);
 }
 
 /** Varias tarifas vigentes, sin duplicados y en el orden de los IDs pedidos. */
@@ -123,7 +124,7 @@ export async function fetchTarifasVigentesPorIds(ids: readonly string[]): Promis
       supabase.from("costeo_tarifas_vigentes_v").select("*").in("id", lote)
         .order("id").range(desde, hasta),
     );
-    for (const fila of filas as TopTarifaRow[]) porId.set(fila.id, fila);
+    for (const fila of filas.map(validarTarifaVigente)) porId.set(fila.id, fila);
   }
   return unicos.flatMap((id) => {
     const fila = porId.get(id);

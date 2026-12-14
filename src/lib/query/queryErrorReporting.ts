@@ -109,15 +109,13 @@ export function reportQueryError(
   reportCaughtError(normalized, tags, meta);
 }
 
-const rootOf = (k: unknown): string | undefined => {
-  const arr = k as unknown[] | undefined;
+const rootOf = (arr: unknown): string | undefined => {
   if (!Array.isArray(arr) || arr.length === 0) return undefined;
   const v = arr[0];
   return typeof v === "string" ? v : undefined;
 };
 
-export const opOf = (k: unknown): string | undefined => {
-  const arr = k as unknown[] | undefined;
+export const opOf = (arr: unknown): string | undefined => {
   if (!Array.isArray(arr) || arr.length < 2) return undefined;
   const v = arr[1];
   return typeof v === "string" ? v : undefined;

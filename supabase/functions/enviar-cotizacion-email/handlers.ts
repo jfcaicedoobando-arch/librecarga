@@ -17,7 +17,7 @@ export const SIGNED_URL_TTL = 60 * 60 * 24 * 7; // 7 días
 
 import {
   BUCKET_PDF, buildTemplateData, parseSendBody, resolverEjecutivo, resolverPdfPath,
-  type AdminClient, type Cotizacion, type Destinatario, type SendBodyParsed,
+  type AdminClient, type Cotizacion, type SendBodyParsed,
 } from './sendHelpers.ts';
 
 
@@ -207,8 +207,8 @@ async function validarEnvio(
     return jsonResponse({ error: 'Tu rol no puede enviar cotizaciones' }, 403, cors);
   }
   const permitidos = cot.cliente_id
-    ? await emailsPermitidosCliente(admin as never, cot.cliente_id)
-    : await emailsPermitidosProspecto(admin as never, cot.organization_id, cot.oportunidad_id, cot.prospecto_email);
+    ? await emailsPermitidosCliente(admin, cot.cliente_id)
+    : await emailsPermitidosProspecto(admin, cot.organization_id, cot.oportunidad_id, cot.prospecto_email);
   const ajenos = [...parsed.validRecipients.map((d) => d.email), ...parsed.ccEmails]
     .filter((e) => !permitidos.has(e.trim().toLowerCase()));
   if (ajenos.length > 0) {
@@ -275,4 +275,3 @@ export async function handleSend(params: SendParams): Promise<Response> {
     pdf_link: pdfLink, pdf_link_expires_at: pdfLinkExpiraEn,
   }, 200, cors);
 }
-

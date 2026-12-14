@@ -48,5 +48,5 @@ export function resolverEstadoFacturaCliente(
 export const NC_CLIENTE_ESTADOS_VIGENTES = ["Timbrada", "Aplicada"] as const;
 
 export function esNcClienteVigente(estado: string | null | undefined): boolean {
-  return NC_CLIENTE_ESTADOS_VIGENTES.includes(estado as never);
+  return NC_CLIENTE_ESTADOS_VIGENTES.some((vigente) => vigente === estado);
 }

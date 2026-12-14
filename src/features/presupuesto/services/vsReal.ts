@@ -96,7 +96,17 @@ export async function fetchPresupuestoVsReal(
 
   const presupPorCat = mapPresupuestoPorCategoria(presupuestoAnio, periodo);
   const { porCategoria: realPorCat, sinTc: gastosSinTc } = agregarGastosCxP(gastosCxP.data ?? []);
-  const notas = mapNcsCxP(ncsCxP.data ?? []);
+  const notas: NcCxPRow[] = (ncsCxP.data ?? []).map((nc) => {
+    const factura = nc.proveedor_facturas;
+    return {
+      categoria_presupuesto_id: factura?.categoria_presupuesto_id ?? null,
+      monto: nc.monto,
+      moneda: nc.moneda ?? null,
+      subtotal: nc.subtotal ?? null,
+      tipo_cambio_usd: valuacionNcProveedor(nc, factura ?? {}),
+      paridad_propia: true,
+    };
+  });
   const ncsSinTc = restarNotasCreditoCxP(notas, realPorCat);
   const notasSinBase = notas.filter((nc) => baseNcProveedor(nc.subtotal) === null).length;
   aplicarLiquidacionesComisiones(realPorCat, cats, liquidaciones.data ?? []);
@@ -132,20 +142,4 @@ export async function fetchPresupuestoVsReal(
     real_truncado: realTruncado,
     notas_proveedor_sin_base_count: notasSinBase,
   };
-}
-
-/** Aplana el embed `proveedor_facturas!inner` de la consulta de NCs. */
-function mapNcsCxP(data: unknown[]): NcCxPRow[] {
-  return (data as Array<Record<string, unknown>>).map((r) => {
-    const pf = (r.proveedor_facturas ?? {}) as Record<string, unknown>;
-    return {
-      categoria_presupuesto_id: (pf.categoria_presupuesto_id as string | null) ?? null,
-      monto: r.monto as number | string,
-      moneda: (r.moneda as string | null) ?? null,
-      subtotal: (r.subtotal as number | string | null) ?? null,
-      tipo_cambio_usd: valuacionNcProveedor(r, pf),
-      paridad_propia: true,
-
-    };
-  });
 }

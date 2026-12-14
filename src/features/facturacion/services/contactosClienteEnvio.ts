@@ -50,12 +50,7 @@ export async function fetchContactosClienteEnvio(
   ]);
 
   const contactos: ContactoEnvio[] = (
-    (contactosRes.error ? [] : contactosRes.data ?? []) as Array<{
-      id: string;
-      nombre: string | null;
-      email: string | null;
-      tipo: string | null;
-    }>
+    (contactosRes.error ? [] : contactosRes.data ?? [])
   )
     .filter((c) => c.email && c.email.includes("@"))
     .map((c) => {

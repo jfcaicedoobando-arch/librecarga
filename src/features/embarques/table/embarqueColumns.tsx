@@ -7,7 +7,7 @@ import {
   statusColumn, clientColumn, dateColumn,
 } from "@/components/shared/dataTable/columnBuilders";
 import { calcularEstadoEmbarque } from "../domain/embarque";
-import type { EmbarqueRow } from "../types/embarque";
+import type { EmbarqueListadoRow as EmbarqueRow } from "../types/embarque";
 import { getOrigen, getDestino, shortName, PLACEHOLDER_VACIO } from "@/lib/formatters";
 import { ModoIcon } from "@/components/shared/ModoIcon";
 import { sortByNumber } from "@/components/shared/dataTable/sortingFns";

@@ -16,7 +16,7 @@ export async function fetchComentariosByRevision(
     .limit(CAP_LISTA);
   if (error) throw error;
   assertNotTruncated(data, 500, "auditoria.comentarios");
-  return (data ?? []) as AuditoriaComentario[];
+  return data ?? [];
 }
 
 export async function insertComentario(input: {

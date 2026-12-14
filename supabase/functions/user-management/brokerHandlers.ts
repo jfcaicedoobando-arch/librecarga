@@ -25,7 +25,7 @@ async function cuentaExistente(
   if (!userId) return { userId: null, bloqueada: false };
   const { data: roles, error: rolesError } = await adminClient.from("user_roles").select("role").eq("user_id", userId);
   if (rolesError) throw rolesError;
-  const lista = ((roles ?? []) as { role: string }[]).map((r) => r.role);
+  const lista = (roles ?? []).map((r) => r.role);
   const { data: miembros, error: miembrosError } = await adminClient
     .from("organization_members").select("organization_id").eq("user_id", userId).limit(1);
   if (miembrosError) throw miembrosError;

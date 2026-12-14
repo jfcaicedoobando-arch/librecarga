@@ -2,6 +2,7 @@
  * Scorecard de salud de un proveedor — wrapper de la RPC `proveedor_salud`.
  * Devuelve métricas de gasto, saldo, puntualidad de pagos, NC y embarques activos.
  */
+import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface SaludProveedorMensual {
@@ -29,8 +30,7 @@ export async function fetchProveedorSalud(proveedorId: string): Promise<SaludPro
     p_proveedor_id: proveedorId,
   });
   if (error) throw error;
-  // SAFE-CAST: la RPC retorna jsonb tipado como `Json`; mapeamos al shape conocido.
-  const raw = (data ?? {}) as Record<string, unknown>;
+  const raw = registroOpcional(data) ?? {};
   return {
     facturas_12m: Number(raw.facturas_12m ?? 0),
     monto_12m: Number(raw.monto_12m ?? 0),
@@ -41,20 +41,15 @@ export async function fetchProveedorSalud(proveedorId: string): Promise<SaludPro
     notas_credito_monto: Number(raw.notas_credito_monto ?? 0),
     embarques_activos: Number(raw.embarques_activos ?? 0),
     tc: (() => {
-      // SAFE-CAST: llave nueva del payload jsonb (R3FE-01).
-      const t = (raw.tc ?? {}) as Record<string, unknown>;
+      const t = registroOpcional(raw.tc) ?? {};
       return {
         usd_mxn: t.usd_mxn == null ? null : Number(t.usd_mxn),
         eur_mxn: t.eur_mxn == null ? null : Number(t.eur_mxn),
         faltante: t.faltante === true,
       };
     })(),
-    mensual: Array.isArray(raw.mensual)
-      ? (raw.mensual as Array<Record<string, unknown>>).map((m) => ({
-          mes: String(m.mes ?? ""),
-          monto: Number(m.monto ?? 0),
-          facturas: Number(m.facturas ?? 0),
-        }))
-      : [],
+    mensual: filasDeRegistros(Array.isArray(raw.mensual) ? raw.mensual : []).map((m) => ({
+      mes: String(m.mes ?? ""), monto: Number(m.monto ?? 0), facturas: Number(m.facturas ?? 0),
+    })),
   };
 }

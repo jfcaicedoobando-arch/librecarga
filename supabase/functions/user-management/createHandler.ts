@@ -57,7 +57,7 @@ export async function handleCreate(ctx: HandlerCtx, admin: AdminAccess): Promise
   const { email, password, role, organization_id: orgIdPayload } = body as {
     email: string; password: string; role?: string; organization_id?: string;
   };
-  if (!role || !(VALID_ROLES as readonly string[]).includes(role)) {
+  if (!role || !VALID_ROLES.some(permitido => permitido === role)) {
     log.finish(400, "invalid_role", { user_id: callerId, payload: { role } });
     return errorResponse(`Rol no soportado: ${role ?? "(vacío)"}`, 400, cors);
   }

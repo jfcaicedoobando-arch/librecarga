@@ -12,16 +12,10 @@ import { usePortalProforma } from "@/features/proformas/hooks/usePortalProforma"
 import { PortalProformaResumen } from "@/features/proformas/components/portal/PortalProformaResumen";
 import { PortalProformaAcciones } from "@/features/proformas/components/portal/PortalProformaAcciones";
 
-import { formatFechaHora } from "@/lib/formatters";
 import { LoadingState } from "@/components/shared/states/LoadingState";
 import { AvisoAccionable } from "@/components/shared/states/AvisoAccionable";
 import { COPY_ENLACE, COPY_PASOS } from "@/lib/copy/publicoCopy";
 
-function fechaMx(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const s = formatFechaHora(iso, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  return s === "-" ? "—" : s;
-}
 
 type PortalState = ReturnType<typeof usePortalProforma>;
 
@@ -55,12 +49,12 @@ function ContenidoPortal({ state }: { state: PortalState }) {
     );
   }
 
-  if (data?.proforma && data.estado_link === "expirado") {
+  if (data?.estado_link === "expirado") {
     return (
       <AvisoAccionable
         icon={<Clock className="h-5 w-5" />}
         titulo="Este enlace ya venció"
-        descripcion={`El enlace de tu proforma venció el ${fechaMx(data.proforma.token_expira_at)}.`}
+        descripcion="Solicita a tu ejecutivo un enlace vigente para revisar la proforma."
         pasos={COPY_PASOS.enlaceVencido}
       />
     );
@@ -97,9 +91,7 @@ function ContenidoPortal({ state }: { state: PortalState }) {
   return (
     <>
       <PortalProformaResumen proforma={data.proforma} conceptos={data.conceptos} />
-      {data.estado_link === "activo" && (
-        <PortalProformaAcciones submitting={submitting} onResponder={responder} error={null} />
-      )}
+      <PortalProformaAcciones submitting={submitting} onResponder={responder} error={null} />
     </>
   );
 }

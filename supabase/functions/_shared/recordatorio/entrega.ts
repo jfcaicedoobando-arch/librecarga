@@ -24,7 +24,7 @@ export async function sendRecordatorio(
     recipientEmail: destinatario,
     messageId,
     idempotencyKey: messageId,
-    templateData: templateData as unknown as Record<string, unknown>,
+    templateData: { ...templateData },
   });
   if (!envio.ok) {
     throw new Error(`Error al enviar correo: ${envio.error ?? 'desconocido'}`);

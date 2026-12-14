@@ -35,12 +35,12 @@ export async function fetchAdminGlobalUsers(): Promise<GlobalUserRow[]> {
       .from("organization_members")
       .select("user_id, role, organization_id")
       .order("user_id"),
-  )) as Array<{ user_id: string; role: string; organization_id: string }>;
+  ));
 
   const orgs = (await unwrapOr(
     supabase.from("organizations").select("id, nombre"),
     [],
-  )) as Array<{ id: string; nombre: string }>;
+  ));
   const orgMap: Record<string, string> = {};
   orgs.forEach((o) => { orgMap[o.id] = o.nombre; });
 
@@ -68,7 +68,7 @@ export async function fetchOrgMembers(orgId: string): Promise<OrgMemberRow[]> {
       .eq("organization_id", orgId)
       .order("created_at"),
     [],
-  )) as Array<{ id: string; user_id: string; role: AppRole }>;
+  ));
 
   const emailMap: Record<string, string> = {};
   try {

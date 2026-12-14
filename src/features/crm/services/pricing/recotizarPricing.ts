@@ -24,7 +24,7 @@ export async function leerCostoVsReal(ids: string[]): Promise<FilaCostoReal[]> {
   if (!ids.length) return [];
   const { data, error } = await supabase.rpc("crm_pricing_costo_vs_real", { p_solicitud_ids: ids });
   if (error) throw error;
-  return (data ?? []) as FilaCostoReal[];
+  return data ?? [];
 }
 
 /** Solicitudes respondidas (base de la comparación), paginadas y filtrables. */

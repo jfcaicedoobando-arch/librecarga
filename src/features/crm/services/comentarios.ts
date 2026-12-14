@@ -29,7 +29,7 @@ export async function fetchComentariosOportunidad(
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data ?? []) as ComentarioRow[];
+  return data ?? [];
 }
 
 export async function crearComentarioOportunidad(input: {

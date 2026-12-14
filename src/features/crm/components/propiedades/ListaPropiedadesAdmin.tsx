@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Lista de propiedades de un objeto + alta rápida (solo súper administrador).
  */
@@ -34,7 +35,7 @@ export function ListaPropiedadesAdmin({ objeto }: { objeto: ObjetoCrm }) {
         <Select value={tipo} onValueChange={(v) => setTipo(v as TipoPropiedad)}>
           <SelectTrigger className="h-9 w-56" aria-label="Tipo de propiedad"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {(Object.keys(ETIQUETA_TIPO) as TipoPropiedad[]).map((t) => (
+            {clavesPropias(ETIQUETA_TIPO).map((t) => (
               <SelectItem key={t} value={t}>{ETIQUETA_TIPO[t]}</SelectItem>
             ))}
           </SelectContent>

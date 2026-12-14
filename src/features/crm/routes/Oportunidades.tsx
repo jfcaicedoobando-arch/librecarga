@@ -21,7 +21,7 @@ import NuevaOportunidadDialog from "@/features/crm/components/NuevaOportunidadDi
 import OportunidadesTabsView from "./OportunidadesTabsView";
 import { type OportunidadesFiltros } from "@/features/crm/components/oportunidadesFiltersTypes";
 import { parseOportunidadesUrl, serializeOportunidadesUrl, URL_STATE_DEFAULT, type OportunidadesUrlState } from "./oportunidadesUrlState";
-import { useOportunidades, useEtapasPipeline, type CrmEtapaRow } from "@/features/crm/hooks";
+import { useOportunidades, useEtapasPipeline } from "@/features/crm/hooks";
 import { useMoverOportunidadEtapa } from "@/features/crm/hooks/useMoverOportunidadEtapa";
 import { useVendedoresDisponibles } from "@/features/crm/hooks/useOportunidadesFiltrado";
 import { useOportunidadesFiltrosServidor, useExportarOportunidades } from "./useOportunidadesFiltrosServidor";
@@ -89,7 +89,7 @@ export default function Oportunidades() {
     perdidaPendiente, cerrarPerdida, confirmarPerdida, moviendo,
     reaperturaPendiente, cerrarReapertura, confirmarReapertura,
   } = useMoverOportunidadEtapa({
-    etapas: etapas as CrmEtapaRow[],
+    etapas: etapas,
     oportunidades: ops,
   });
 
@@ -148,7 +148,7 @@ export default function Oportunidades() {
         onFiltrosChange={setFiltros}
         filtersOpen={filtersOpen}
         onFiltersOpenChange={setFiltersOpen}
-        etapas={etapas as CrmEtapaRow[]}
+        etapas={etapas}
         vendedores={vendedores}
         activos={activos}
         clienteIdFiltro={clienteIdFiltro}
@@ -162,7 +162,7 @@ export default function Oportunidades() {
         isError={isError}
         isLoading={isLoading || actualizandoResultados}
         refetch={refetch}
-        etapas={etapas as CrmEtapaRow[]}
+        etapas={etapas}
         ops={actualizandoResultados ? [] : ops}
         onMover={handleMover}
         puedeMover={(o) => canGestionarOportunidad(o.vendedor_id)}

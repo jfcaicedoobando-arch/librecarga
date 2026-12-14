@@ -56,8 +56,8 @@ async function buildContexto(adminClient: ReturnType<typeof authenticate> extend
     adminClient.from("documentos_embarque").select("nombre, estado, archivo").eq("embarque_id", embarqueId).is("deleted_at", null).limit(40),
   ]);
 
-  const cvList = (cv ?? []) as Array<{ estado_facturacion: string }>;
-  const docList: DocumentoCtx[] = ((docs ?? []) as Array<{ nombre: string; estado: string; archivo: string | null }>).map((d) => ({
+  const cvList = cv ?? [];
+  const docList: DocumentoCtx[] = (docs ?? []).map((d) => ({
     nombre: d.nombre,
     estado: d.estado,
     tiene_archivo: Boolean(d.archivo),
@@ -74,10 +74,10 @@ async function buildContexto(adminClient: ReturnType<typeof authenticate> extend
     conceptos_venta_pendientes: cvList.filter((c) => c.estado_facturacion === "pendiente").length,
     conceptos_venta_facturados: cvList.filter((c) => c.estado_facturacion === "facturado").length,
     conceptos_costo_total: (cc ?? []).length,
-    facturas: ((facturas ?? []) as Array<{ numero: string; estado: string; total: number; moneda: string }>).map((f) => ({
+    facturas: (facturas ?? []).map((f) => ({
       folio: f.numero, estado: f.estado, total: Number(f.total ?? 0), moneda: f.moneda ?? "MXN",
     })),
-    proformas: ((proformas ?? []) as Array<{ numero: string | null; estado_proforma: string | null }>).map((p) => ({
+    proformas: (proformas ?? []).map((p) => ({
       folio: p.numero ?? "—",
       estado: p.estado_proforma ?? "—",
     })),

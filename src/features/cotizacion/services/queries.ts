@@ -43,29 +43,24 @@ export async function generarFolioCotizacion(): Promise<string> {
   return data;
 }
 
-
-
-// ─── Aplanado de fila de listado ────────────────────────────────────────────
-type RawListRow = Record<string, unknown> & {
-  cotizacion_costos?: Array<{ count: number }>;
-  costeo_tarifas?: { vigente_hasta?: string | null } | null;
-};
-
 /**
  * Aplana `cotizacion_costos: [{count: N}]` → `cotizacion_costos_count: N` y
  * `costeo_tarifas.vigente_hasta` → `tarifa_vigente_hasta`, tal como consumen
  * las columnas del listado (`cotizacionesColumns.tsx`, `estadoVigenciaCell.tsx`).
  * Usado por `fetchCotizacionesPaginadas` (YG-03).
  */
-export function flattenCotizacionListRow(data: unknown): CotizacionListItem[] {
-  const rows = (data as RawListRow[] | null) ?? [];
+type FilaCotizacion = Omit<CotizacionListItem, "cotizacion_costos_count" | "tarifa_vigente_hasta"> & {
+  cotizacion_costos?: { count: number }[];
+  costeo_tarifas?: { vigente_hasta?: string | null } | null;
+};
+
+export function flattenCotizacionListRow(data: FilaCotizacion[] | null): CotizacionListItem[] {
+  const rows = data ?? [];
   return rows.map((r) => ({
     ...r,
     cotizacion_costos_count: r.cotizacion_costos?.[0]?.count ?? 0,
     tarifa_vigente_hasta: r.costeo_tarifas?.vigente_hasta ?? null,
-    // SAFE-CAST: los embebidos `cotizacion_costos(count)` y `costeo_tarifas`
-    // no existen en el schema generado; ya quedaron aplanados arriba.
-  })) as unknown as CotizacionListItem[];
+  }));
 }
 
 // ─── Queries ────────────────────────────────────────────────────────────────
@@ -84,20 +79,7 @@ export async function fetchCotizaciones(organizationId: string | null) {
     .limit(CAP_POSTGREST);
   if (organizationId) query = query.eq("organization_id", organizationId);
   const data = await unwrap(query);
-  // Aplanamos `cotizacion_costos: [{count: N}]` → `cotizacion_costos_count: N`
-  // para consumir más cómodo en el listado.
-  type RawRow = Record<string, unknown> & {
-    cotizacion_costos?: Array<{ count: number }>;
-    costeo_tarifas?: { vigente_hasta?: string | null } | null;
-  };
-  // SAFE-CAST: Supabase tipa la respuesta como filas de la tabla, pero el join
-  // `cotizacion_costos(count)` agrega un array virtual que no aparece en el
-  // schema generado. Lo aplanamos a `RawRow` para consumir el conteo.
-  const flattened = (data as unknown as RawRow[] | null ?? []).map((r) => ({
-    ...r,
-    cotizacion_costos_count: r.cotizacion_costos?.[0]?.count ?? 0,
-    tarifa_vigente_hasta: r.costeo_tarifas?.vigente_hasta ?? null,
-  }));
+  const flattened = flattenCotizacionListRow(data);
   return fromDbChecked<Array<CotizacionRow & { cotizacion_costos_count: number; tarifa_vigente_hasta: string | null }>>(
     flattened,
     cotizacionRowsDbSchema,
@@ -163,4 +145,3 @@ export async function fetchCotizacionFolio(cotizacionId: string): Promise<string
   );
   return (data as { folio: string } | null)?.folio ?? null;
 }
-

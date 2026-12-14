@@ -21,7 +21,7 @@ describe('auditoria/snapshots', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetchAuditoriaSnapshots filtra por rango de días y cap en 2000', async () => {
-    const rows = [{ fecha: '2023-01-01' }];
+    const rows = [{ fecha: '2023-01-01', por_regla: { prueba: 0 } }];
     mockSupabase.current = withRpc(rows);
     const result = await fetchAuditoriaSnapshots(30);
     expect(mockSupabase.current.from).toHaveBeenCalledWith('auditoria_snapshots');
@@ -32,6 +32,11 @@ describe('auditoria/snapshots', () => {
     expect(mockSupabase.current.order).toHaveBeenCalledWith('fecha', { ascending: true });
     expect(mockSupabase.current.limit).toHaveBeenCalledWith(2000);
     expect(result).toEqual(rows);
+  });
+
+  it('rechaza conteos que falsearían la auditoría', async () => {
+    mockSupabase.current = withRpc([{ fecha: '2023-01-01', por_regla: { prueba: -1 } }]);
+    await expect(fetchAuditoriaSnapshots(30)).rejects.toThrow();
   });
 
   it('fetchAuditoriaSnapshots lanza ante error de Supabase', async () => {

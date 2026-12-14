@@ -1,6 +1,7 @@
 /**
  * Servicio de usuarios de cliente (portal): listado enriquecido, invitación y revocación.
  */
+import { usuariosCliente } from "@/services/userManagement/directorioSchemas";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
 import { registrarActividad } from "@/services/bitacora/registrar";
@@ -20,7 +21,7 @@ export interface ClientUserEnriched {
 export async function fetchClientUsers(clienteId: string): Promise<ClientUserEnriched[]> {
   const { data, error } = await invokeUserManagement({ action: "list-clients", cliente_id: clienteId });
   if (error) throw error;
-  return (data ?? []) as ClientUserEnriched[];
+  return usuariosCliente.parse(data ?? []);
 }
 
 export interface InviteClientUserParams {

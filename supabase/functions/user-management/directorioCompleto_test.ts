@@ -1,11 +1,15 @@
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { handleList } from "./listHandler.ts";
+import { handleList, listarTodosLosUsuarios, listarUsuariosPorOrganizacion } from "./listHandler.ts";
 import { miembrosDirectorio } from "./miembrosDirectorio.ts";
 import type { HandlerCtx } from "./types.ts";
 
 function simular(n: number, fallaAuth = false, fallaMembresias = false) {
   const filas = Array.from({ length: n }, (_, i) => ({ user_id: "u" + i }));
+  const usuario = (id: string) => ({
+    id, email: id + "@example.invalid", created_at: "2026-10-01T00:00:00Z",
+    user_metadata: { full_name: id === "u0" ? "Alicia" : { dato: "desconocido" } },
+  });
   const adminClient = {
     from: () => ({
       select() { return this; },
@@ -17,9 +21,10 @@ function simular(n: number, fallaAuth = false, fallaMembresias = false) {
       }),
     }),
     auth: { admin: {
+      listUsers: () => Promise.resolve({ data: { users: filas.map((fila) => usuario(fila.user_id)) }, error: null }),
       getUserById: (id: string) => Promise.resolve(id === "u1" && fallaAuth
         ? { data: { user: null }, error: { status: 503, message: "Fallo interno sin exponer" } }
-        : { data: { user: { id, email: id + "@example.invalid" } }, error: null }),
+        : { data: { user: usuario(id) }, error: null }),
     } },
   } as unknown as SupabaseClient;
   return adminClient;
@@ -46,4 +51,13 @@ Deno.test("TR116-005: lee las membresías posteriores a la fila 10000", async ()
 
 Deno.test("TR116-005: una segunda página fallida invalida el conjunto", async () => {
   await assertRejects(() => miembrosDirectorio(simular(1001, false, true), "org-1"));
+});
+
+Deno.test("Los nombres de Auth no textuales no rompen el directorio global ni el de empresa", async () => {
+  const client = simular(2);
+  for (const filas of [await listarTodosLosUsuarios(client), await listarUsuariosPorOrganizacion(client, "org-1")]) {
+    assertEquals(filas.map((u) => [u.id, u.full_name, u.email]), [
+      ["u0", "Alicia", "u0@example.invalid"], ["u1", null, "u1@example.invalid"],
+    ]);
+  }
 });

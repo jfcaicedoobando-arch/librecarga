@@ -33,16 +33,16 @@ const FAMILIAS: Familia[] = ["factura", "nc", "rep"];
 
 function colasPorOrg(pendientes: Pendientes): Map<string, ColasOrg> {
   const facturas = agruparPorOrg(pendientes.facturas);
-  const ncs = agruparPorOrg(pendientes.notasCredito as unknown as FacturaPendiente[]);
-  const reps = agruparPorOrg(pendientes.reps as unknown as FacturaPendiente[]);
+  const ncs = agruparPorOrg(pendientes.notasCredito);
+  const reps = agruparPorOrg(pendientes.reps);
   const orgIds = [...new Set<string>([...facturas.keys(), ...ncs.keys(), ...reps.keys()])];
 
   const colas = new Map<string, ColasOrg>();
   for (const orgId of orgIds) {
     colas.set(orgId, {
       factura: facturas.get(orgId) ?? [],
-      nc: (ncs.get(orgId) ?? []) as unknown as NotaCreditoPendiente[],
-      rep: (reps.get(orgId) ?? []) as unknown as RepPendiente[],
+      nc: ncs.get(orgId) ?? [],
+      rep: reps.get(orgId) ?? [],
     });
   }
   return colas;

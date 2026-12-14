@@ -41,7 +41,7 @@ export async function fetchProformasListas(orgId: string): Promise<FilaProformaL
     .order("created_at", { ascending: false })
     .limit(CAP_LISTA);
   if (error) throw error;
-  return (data ?? []) as FilaProformaLista[];
+  return data ?? [];
 }
 
 export async function fetchProformasListasCount(orgId: string): Promise<number> {

@@ -1,11 +1,13 @@
 /**
  * Servicio CRM — Presupuesto mensual y metas de actividad (Etapa 3 CRM Hunter).
  */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, run } from "@/lib/supabase/response";
 import type { Moneda } from "@/types/db";
 
-export type PeriodoMeta = "semanal" | "dia_30" | "dia_60" | "dia_90" | "trimestre";
+const periodoMeta = z.enum(["semanal", "dia_30", "dia_60", "dia_90", "trimestre"]);
+export type PeriodoMeta = z.infer<typeof periodoMeta>;
 
 export const PERIODOS_META: { value: PeriodoMeta; label: string }[] = [
   { value: "semanal", label: "Semanal" },
@@ -34,7 +36,7 @@ export async function fetchPresupuestoAnio(anio: number): Promise<PresupuestoMes
       .eq("anio", anio)
       .order("mes", { ascending: true }),
   );
-  return (data ?? []) as PresupuestoMes[];
+  return data ?? [];
 }
 
 export async function upsertPresupuestoMes(params: {
@@ -64,7 +66,7 @@ export async function fetchMetasActividad(): Promise<MetaActividad[]> {
       .from("crm_metas_actividad")
       .select("id, periodo, icp_validados, contactadas, reuniones, cotizaciones"),
   );
-  return (data ?? []) as MetaActividad[];
+  return (data ?? []).map((r) => ({ ...r, periodo: periodoMeta.parse(r.periodo) }));
 }
 
 export async function upsertMetaActividad(params: {

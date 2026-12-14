@@ -1,3 +1,4 @@
+import { parseAlertas, parseProximos } from "../domain/parsers/alertasOperativas";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
@@ -78,12 +79,12 @@ export function useDashboardData() {
     Array.from(new Map((rows ?? []).map((r) => [r.id, r])).values());
 
   const alertasDemora = useMemo<AlertaDemora[]>(
-    () => dedupeById((stats?.alertasDemora as AlertaDemora[]) ?? []),
+    () => dedupeById(parseAlertas(stats?.alertasDemora)),
     [stats],
   );
 
   const proximosArribos = useMemo<ProximoArribo[]>(
-    () => dedupeById((stats?.proximosArribos as ProximoArribo[]) ?? []),
+    () => dedupeById(parseProximos(stats?.proximosArribos)),
     [stats],
   );
 

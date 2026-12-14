@@ -40,7 +40,7 @@ export function trackNavEvent(evento: NavTrackEvent): void {
         item_title: evento.item_title,
         section_label: evento.section_label ?? null,
         role: evento.role ?? null,
-      } as never)
+      })
       .then(
         () => undefined,
         () => undefined,

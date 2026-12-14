@@ -6,22 +6,7 @@ import type { CosteoRuta } from "@/features/costeo/types";
 import { todayLocalISO } from "@/lib/date/today";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
-import {
-  agregarTarifasRuta,
-  type TarifaRutaAgregable,
-} from "@/features/costeo/utils/rutaTarifasAgregado";
-
-interface RawPuertoRuta {
-  name: string;
-  code: string | null;
-  country: string | null;
-}
-
-interface RawRuta extends CosteoRuta {
-  puerto_origen?: RawPuertoRuta | null;
-  puerto_destino?: RawPuertoRuta | null;
-  costeo_tarifas?: TarifaRutaAgregable[] | null;
-}
+import { agregarTarifasRuta } from "@/features/costeo/utils/rutaTarifasAgregado";
 
 export async function fetchCosteoRutas(organizationId: string): Promise<CosteoRuta[]> {
   const { data, error } = await supabase
@@ -32,7 +17,7 @@ export async function fetchCosteoRutas(organizationId: string): Promise<CosteoRu
     .eq("organization_id", organizationId);
   if (error) throw error;
   const hoyIso = todayLocalISO();
-  return ((data ?? []) as RawRuta[]).map((r) => ({
+  return (data ?? []).map((r) => ({
     ...r,
     puerto_origen_nombre: r.puerto_origen?.name,
     puerto_origen_code: r.puerto_origen?.code ?? null,

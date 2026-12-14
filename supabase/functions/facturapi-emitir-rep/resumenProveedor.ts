@@ -35,6 +35,7 @@ import {
   type ResumenPagoSdk,
 } from "./paridadResumen.ts";
 import type { PagoContext } from "./helpers.ts";
+import { esResumenPago } from "./validarResumen.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 
 
@@ -69,10 +70,6 @@ export async function conTimeout<T>(promesa: Promise<T>, ms = TIMEOUT_RESUMEN_MS
 
 /** Tolerancia monetaria documentada: un centavo. */
 export const TOLERANCIA_RESUMEN = 0.01;
-
-interface ClienteResumen {
-  invoices: { paymentSummary: (id: string, params: { amount: number }) => Promise<ResumenRemoto> };
-}
 
 export interface ResumenRemoto extends ResumenPagoSdk {
   currency?: string | null;
@@ -168,8 +165,10 @@ export async function verificarResumenProveedor(args: ArgsVerificacion): Promise
   try {
     // El único punto de contacto con el SDK v5 pasa por el adaptador tipado,
     // que valida que la operación exista antes de invocarla.
-    const invoices = exigirInvoices(args.facturapi) as unknown as ClienteResumen["invoices"];
-    resumen = await conTimeout(invoices.paymentSummary(idRemoto, { amount: local.amount }));
+    const invoices = exigirInvoices(args.facturapi, "paymentSummary");
+    const respuesta: unknown = await conTimeout(invoices.paymentSummary(idRemoto, { amount: local.amount }));
+    if (!esResumenPago(respuesta)) throw new Error("Resumen de pago inválido");
+    resumen = respuesta;
   } catch (err) {
 
     await bitacora("facturapi_rep_resumen_no_disponible", {

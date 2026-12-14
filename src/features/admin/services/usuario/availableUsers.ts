@@ -7,6 +7,7 @@
  * Extraído de `features/admin/services/members.ts` en v13.56.2 — auditoría
  * arquitectónica (paso 6: eliminar acoplamiento `comisiones → admin`).
  */
+import { nombresDirectorio, usuarioDisponible } from "@/services/userManagement/directorioSchemas";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
@@ -20,7 +21,7 @@ export interface UserOption {
 export async function fetchAvailableUsers(): Promise<UserOption[]> {
   const { data, error } = await invokeUserManagement({ action: "list" });
   if (error) throw error;
-  return Array.isArray(data) ? (data as UserOption[]) : [];
+  return usuarioDisponible.array().parse(data ?? []);
 }
 
 /**
@@ -53,6 +54,5 @@ export interface NombreUsuario {
 export async function fetchNombresUsuarios(): Promise<NombreUsuario[]> {
   const { data, error } = await invokeUserManagement({ action: "list-nombres" });
   if (error) throw error;
-  return Array.isArray(data) ? (data as NombreUsuario[]) : [];
+  return nombresDirectorio.parse(data ?? []);
 }
-

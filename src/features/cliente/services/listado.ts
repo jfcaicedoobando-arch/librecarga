@@ -28,24 +28,6 @@ export interface ClienteListItem {
   deuda_pendiente: number;
 }
 
-interface ClienteListadoRow {
-  id: string;
-  nombre: string;
-  rfc: string | null;
-  ciudad: string | null;
-  estado: string | null;
-  contacto: string | null;
-  telefono: string | null;
-  email: string | null;
-  dias_credito: number | null;
-  limite_credito_mxn: number | string | null;
-  saldo_pendiente_mxn: number | string | null;
-  total_embarques: number | string;
-  total_cotizaciones: number | string;
-  deuda_pendiente: number | string;
-  total_count: number | string;
-}
-
 export async function fetchClientesPaginados({
   search,
   page,
@@ -64,7 +46,7 @@ export async function fetchClientesPaginados({
     }),
   );
 
-  const rows = (data ?? []) as ClienteListadoRow[];
+  const rows = data ?? [];
 
   const count = rows.length > 0 ? Number(rows[0].total_count) : 0;
   const mapped: ClienteListItem[] = rows.map((r) => ({

@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { reglaShortLabel } from "@/features/auditoria/constants/auditoriaConfig";
@@ -15,7 +16,7 @@ export function EjecutivoPorReglaGrid({ porRegla }: Props) {
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {(Object.keys(porRegla) as ReglaAuditoria[]).map((r) => (
+          {clavesPropias(porRegla).map((r) => (
             <KpiCard
               key={r}
               label={reglaShortLabel(r)}

@@ -1,3 +1,4 @@
+import { makeTopRow } from "./tarifaVigente.fixture";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { from } = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
@@ -15,7 +16,7 @@ function consulta(falloLote = -1, duplicarPrimerLote = false) {
       in: vi.fn((_column: string, values: string[]) => { ids = values; registro.ids = values; return q; }),
       order: vi.fn().mockReturnThis(),
       range: vi.fn((desde: number, hasta: number) => {
-        const rows = duplicarPrimerLote && n === 0 ? Array.from({ length: 1000 }, () => ({ id: ids[0] })) : [...ids].reverse().map((id) => ({ id }));
+        const rows = duplicarPrimerLote && n === 0 ? Array.from({ length: 1000 }, () => makeTopRow({ id: ids[0] })) : [...ids].reverse().map((id) => makeTopRow({ id }));
         return Promise.resolve({ data: rows.slice(desde, hasta + 1), error: n === falloLote ? { message: "falló lote" } : null });
       }),
     };

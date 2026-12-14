@@ -79,6 +79,7 @@ jobs:
         run: bash scripts/ci/lint-workflows.sh
   quality:
     name: Types and build
+    needs: [changes, tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -112,20 +113,31 @@ jobs:
       - name: Audit dependencies
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/ci/dependencies.mjs
+        run: |-
+          node scripts/ci/dependencies.mjs
+          node --test scripts/ci/casts.check.mjs
+          node scripts/ci/casts.mjs
       - name: Build and output guards
         run: |-
           bun run build --manifest
           bash scripts/check-bundle-size.sh
           node scripts/check-login-bundle-size.mjs
           bash scripts/check-sourcemaps.sh
+      - name: Descargar cobertura de pruebas unitarias
+        if: github.event_name == 'pull_request'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: vitest-evidence-*
+          path: reports/ci-evidence
+          merge-multiple: false
       - name: Cobertura de líneas nuevas
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_SHARD_COUNT: ${{ needs.changes.outputs.shards }}
         run: |-
           node --test scripts/ci/runtime-coverage.check.mjs
-          node scripts/ci/line-coverage.mjs --lc
+          node scripts/ci/line-coverage.mjs --lc --merge
   pdf:
     name: Real PDF regressions
     runs-on: ubuntu-24.04
@@ -180,7 +192,7 @@ jobs:
     name: Unit tests ${{ matrix.shard }}/${{ needs.changes.outputs.shards }}
     needs: changes
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       max-parallel: 14
@@ -190,6 +202,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -211,17 +224,21 @@ jobs:
         run: bash scripts/ci/install.sh
       - name: Complete unit suite
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          NODE_OPTIONS: --max-old-space-size=8192
           CI_EVIDENCE_DIR: reports/ci-evidence
           CI_TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.shards }}
           CI_TEST_MAX_PARALLEL: ${{ needs.changes.outputs.shards }}
           CI_CACHE_HIT: ${{ steps.deps.outputs.cache-hit == 'true' }}
-        run: bun run test -- --shard=${{ matrix.shard }}/${{ needs.changes.outputs.shards }}
+        run: node scripts/ci/line-coverage.mjs --lc --shard
       - name: Test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: vitest-evidence-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
-          path: reports/ci-evidence/*.json
+          path: |-
+            reports/ci-evidence/*.json
+            reports/ci-evidence/*.lcov
           if-no-files-found: error
           retention-days: 7
   database:
@@ -468,7 +485,7 @@ jobs:
         with:
           pattern: vitest-evidence-*
           path: reports/ci-evidence
-          merge-multiple: true
+          merge-multiple: false
       - name: Verify every test file and case
         if: needs.tests.result == 'success'
         run: node scripts/ci/verify-test-evidence.mjs reports/ci-evidence ${{ needs.changes.outputs.shards }}

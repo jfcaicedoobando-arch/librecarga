@@ -1,9 +1,8 @@
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { Badge } from "@/components/ui/badge";
 import { etiquetaTratamientoFila, tratamientoIvaPendiente } from "@/lib/financial/etiquetaTratamientoFila";
 import { ivaDeFila } from "@/features/embarques/domain/ivaConceptoVenta";
-import type { Tables } from "@/types/db";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 /** Mostrar el tratamiento guardado; apagar un traslado no lo convierte en exento/no objeto. */
 export function TratamientoIvaProforma({ concepto, ivaActivo }: {

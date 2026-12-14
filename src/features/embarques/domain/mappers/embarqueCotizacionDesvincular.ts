@@ -4,9 +4,7 @@
  * dentro del límite de 200 líneas (regla Power of 10).
  */
 import type { EmbarqueFormValues } from "./embarqueFromDb";
-import type { DesvincularModo, VincularSnapshot } from "./embarqueCotizacion";
-
-type FieldUpdate = [keyof EmbarqueFormValues, unknown];
+import type { DesvincularModo, VincularSnapshot, FieldUpdate } from "./embarqueCotizacion";
 
 const DESVINCULAR_DEFAULTS: Array<FieldUpdate> = [
   ["clienteId", ""],

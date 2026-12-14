@@ -22,8 +22,8 @@ import type { EstadoCotizacion } from "@/features/cotizacion/services/mutations/
 
 interface Props {
   cotizacionId: string;
-  conceptosUSD: ConceptoVentaCotizacion[];
-  conceptosMXN: ConceptoVentaCotizacion[];
+  conceptosUSD: readonly ConceptoVentaCotizacion[];
+  conceptosMXN: readonly ConceptoVentaCotizacion[];
   conceptosDescartados?: number;
   /**
    * v13.823.164 — Sello (`cotizaciones.updated_at`) de los datos abiertos para

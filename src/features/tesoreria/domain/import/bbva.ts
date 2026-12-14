@@ -45,7 +45,7 @@ export interface ResultadoParseoBbva {
   sinImporte: number;
 }
 
-function findHeaderRow(rows: string[][]): number {
+function findHeaderRow(rows: unknown[][]): number {
   for (let i = 0; i < Math.min(rows.length, 40); i++) {
     const ups = rows[i].map((c) => norm(String(c ?? "")));
     const hasFecha = ups.some((c) => HEADERS_FECHA.includes(c));
@@ -62,7 +62,7 @@ function findHeaderRow(rows: string[][]): number {
  * el archivo casi seguro viene en MM/DD y seguir importaría fechas cambiadas
  * silenciosamente en todas las filas con día ≤12.
  */
-function detectarFormatoMmDd(rows: string[][], colFecha: number, desdeFila: number): boolean {
+function detectarFormatoMmDd(rows: unknown[][], colFecha: number, desdeFila: number): boolean {
   let total = 0;
   let sospechosas = 0;
   for (let r = desdeFila; r < rows.length; r++) {
@@ -106,7 +106,7 @@ async function desambiguarColisiones(
   return movimientos;
 }
 
-async function filasAMovimientos(rows: string[][], csv = false): Promise<ResultadoParseoBbva> {
+async function filasAMovimientos(rows: unknown[][], csv = false): Promise<ResultadoParseoBbva> {
   const headerIdx = findHeaderRow(rows);
   if (headerIdx < 0) {
     throw new Error("No se encontraron encabezados FECHA / DESCRIPCION / CARGO en el archivo BBVA.");
@@ -138,7 +138,7 @@ async function filasAMovimientos(rows: string[][], csv = false): Promise<Resulta
   let sinImporte = 0;
   for (let r = headerIdx + 1; r < rows.length; r++) {
     const fila = rows[r];
-    if (csv && fila.length !== headers.length && fila.some((valor) => valor.trim() !== "")) {
+    if (csv && fila.length !== headers.length && fila.some((valor) => String(valor ?? "").trim() !== "")) {
       ilegibles.push({ fila: r + 1, motivo: "se esperaban " + headers.length + " campos y se encontraron " + fila.length, valor: "" });
       continue;
     }
@@ -177,6 +177,6 @@ export async function parseEstadoCuentaBBVA(file: File): Promise<ResultadoParseo
   }
   const buf = await file.arrayBuffer();
   // Las fechas, importes y celdas vacías conservan el tipo leído de Excel.
-  const rows = await readWorkbook(buf, { layout: "rows" }) as string[][];
+  const rows = await readWorkbook(buf, { layout: "rows" });
   return filasAMovimientos(rows);
 }

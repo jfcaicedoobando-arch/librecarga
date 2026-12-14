@@ -53,7 +53,7 @@ export async function sugerirEmbarquesParaProveedor(
     _limit: limit,
   });
   if (error) throw error;
-  return (data ?? []) as EmbarqueSugerido[];
+  return data ?? [];
 }
 
 /**

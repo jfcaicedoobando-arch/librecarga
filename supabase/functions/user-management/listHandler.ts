@@ -27,6 +27,12 @@ export interface AuthUserRow {
   full_name: string | null;
 }
 
+// user_metadata admite cualquier JSON. Un nombre inválido no debe interrumpir
+// la verificación de otros usuarios ni exponer metadatos ajenos al contrato.
+function nombreDirectorio(valor: unknown): string | null {
+  return typeof valor === "string" ? valor : null;
+}
+
 export async function resolveOrgScope(
   adminClient: SupabaseClient,
   userId: string,
@@ -54,8 +60,8 @@ export async function tieneAlgunRol(
   const { data: rolesData } = await adminClient.from("user_roles").select("role").eq("user_id", callerId);
   const { data: orgRoles } = await adminClient.from("organization_members").select("role").eq("user_id", callerId);
   const roles = [
-    ...((rolesData ?? []) as Array<{ role: string }>).map((r) => r.role),
-    ...((orgRoles ?? []) as Array<{ role: string }>).map((r) => r.role),
+    ...(rolesData ?? []).map((r) => r.role),
+    ...(orgRoles ?? []).map((r) => r.role),
   ];
   return roles.some((r) => allowedRoles.has(r));
 }
@@ -75,22 +81,13 @@ export async function listarTodosLosUsuarios(
     const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: PER_PAGE });
     if (error) throw error;
     if (!Array.isArray(data?.users) || (page > MAX_PAGES && data.users.length)) throw new Error("Directorio incompleto");
-    const pageUsers = data.users as Array<{
-      id: string;
-      email?: string;
-      created_at: string;
-      last_sign_in_at?: string | null;
-      email_confirmed_at?: string | null;
-      confirmed_at?: string | null;
-      banned_until?: string | null;
-      user_metadata?: { full_name?: string | null } | null;
-    }>;
+    const pageUsers = data.users;
     for (const u of pageUsers) {
       baseRows.push({
         id: u.id,
         email: u.email ?? "",
         created_at: u.created_at,
-        full_name: u.user_metadata?.full_name ?? null,
+        full_name: nombreDirectorio(u.user_metadata?.full_name),
         // Q-05b: permiten distinguir "Invitación pendiente" de "Activo".
         last_sign_in_at: u.last_sign_in_at ?? null,
         email_confirmed_at: u.email_confirmed_at ?? u.confirmed_at ?? null,
@@ -127,22 +124,13 @@ export async function listarUsuariosPorOrganizacion(
     );
     for (const [index, res] of fetched.entries()) {
       if (res.error) throw res.error;
-      const u = res.data?.user as {
-        id: string;
-        email?: string;
-        created_at: string;
-        last_sign_in_at?: string | null;
-        email_confirmed_at?: string | null;
-        confirmed_at?: string | null;
-        banned_until?: string | null;
-        user_metadata?: { full_name?: string | null } | null;
-      } | null | undefined;
+      const u = res.data?.user;
       if (!u || u.id !== chunk[index]) throw new Error("Respuesta incompleta de Auth");
       rows.push({
         id: u.id,
         email: u.email ?? "",
         created_at: u.created_at,
-        full_name: u.user_metadata?.full_name ?? null,
+        full_name: nombreDirectorio(u.user_metadata?.full_name),
         last_sign_in_at: u.last_sign_in_at ?? null,
         email_confirmed_at: u.email_confirmed_at ?? u.confirmed_at ?? null,
         banned_until: u.banned_until ?? null,

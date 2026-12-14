@@ -2,6 +2,7 @@
  * Servicio de proveedores: lectura paginada, detalle y mutaciones.
  * Extraído de `index.ts` (Auditoría Paso 2: purga de barrels).
  */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate, Enums } from "@/integrations/supabase/types";
 import { fromDb } from "@/lib/supabase/cast";
@@ -16,6 +17,7 @@ type TipoProveedor = Enums<"tipo_proveedor">;
 type CategoriaProveedor = Enums<"categoria_proveedor">;
 type SubtipoGasto = Enums<"subtipo_gasto_operativo">;
 
+const origenProveedor = z.enum(["Nacional", "Extranjero"]).nullable();
 const PROVEEDOR_DETAIL_COLUMNS =
   "id, nombre, tipo, rfc, contacto, telefono, email, moneda_preferida, dias_credito, origen_proveedor, pais, categoria, subtipo_gasto, organization_id, cp, direccion, ciudad, estado, regimen_fiscal, banco, clabe, banco_pais, swift_bic, iban, aba_routing, banco_direccion, banco_intermediario, banco_intermediario_swift, beneficiario, referencia_pago, estado_alta, created_at, updated_at" as const;
 
@@ -61,22 +63,7 @@ export async function fetchProveedoresPaginados(
     p_limit: pageSize,
     p_origen: origen && origen !== "todos" ? origen : undefined,
   }));
-  const rows = (data ?? []) as Array<{
-    id: string;
-    nombre: string;
-    tipo: TipoProveedor | null;
-    rfc: string | null;
-    contacto: string | null;
-    moneda_preferida: Proveedor["moneda_preferida"];
-    pais: string | null;
-    origen_proveedor: "Nacional" | "Extranjero" | null;
-    categoria: CategoriaProveedor | null;
-    subtipo_gasto: SubtipoGasto | null;
-    estado_alta?: string | null;
-    total_operaciones: number | string;
-    monto_pendiente: number | string;
-    total_count: number | string;
-  }>;
+  const rows = data ?? [];
 
   if (rows.length === 0 && page > 0) {
     const { count } = await fetchProveedoresPaginados({ ...params, page: 0, pageSize: 1 });
@@ -90,7 +77,7 @@ export async function fetchProveedoresPaginados(
     rfc: r.rfc ?? "",
     contacto: r.contacto ?? "",
     moneda_preferida: r.moneda_preferida,
-    origen_proveedor: r.origen_proveedor ?? null,
+    origen_proveedor: origenProveedor.parse(r.origen_proveedor ?? null),
     categoria: r.categoria,
     subtipo_gasto: r.subtipo_gasto ?? null,
     estado_alta: r.estado_alta ?? null,

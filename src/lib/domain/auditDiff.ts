@@ -47,7 +47,7 @@ export function diffFields<T extends object>(
   if (!before) return [];
   const beforeRec = before as Record<string, unknown>;
   const afterRec = after as Record<string, unknown>;
-  const keys = (fields ?? (Object.keys(after) as Array<keyof T & string>)) as ReadonlyArray<string>;
+  const keys = fields ?? Object.keys(after);
   const out: FieldDiff[] = [];
   for (const k of keys) {
     const a = beforeRec[k];

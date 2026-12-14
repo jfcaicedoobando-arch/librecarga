@@ -23,7 +23,7 @@ export function normalizeConceptoNombre(s: string | null | undefined): string {
  * normalizada. Devuelve `undefined` cuando no hay match (sin adivinar).
  */
 export function matchConceptoVenta<T extends { descripcion: string }>(
-  conceptos: T[],
+  conceptos: readonly T[],
   concepto: string,
 ): T | undefined {
   const objetivo = normalizeConceptoNombre(concepto);

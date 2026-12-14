@@ -1,3 +1,4 @@
+import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +9,7 @@ import { Ship, StickyNote, Check } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
 
 interface Props {
-  form: UseFormReturn<Record<string, unknown>>;
+  form: UseFormReturn<CotizacionFormValues>;
   complete: boolean;
 }
 
@@ -18,13 +19,13 @@ interface Props {
  * Extraído en v13.142.2 para cumplir el límite Power of 10 de 200 líneas.
  */
 export default function SeccionCierreCotizacion({ form, complete }: Props) {
-  const tipoEmbarque = form.watch("tipoEmbarque") as string;
-  const modo = form.watch("modo") as string;
+  const tipoEmbarque = form.watch("tipoEmbarque");
+  const modo = form.watch("modo");
   // BL-COT-04: el número de contenedores es un dato exclusivo de Marítimo FCL.
   // Antes se pedía también en aéreo/terrestre/multimodal y se guardaba un 1
   // inventado que luego llegaba al embarque.
   const pideContenedores = modo === "Marítimo" && tipoEmbarque === "FCL";
-  const errorContenedores = (form.formState.errors.numContenedores?.message ?? null) as string | null;
+  const errorContenedores = (form.formState.errors.numContenedores?.message ?? null);
   const defaultOpen = pideContenedores ? ["num-embarques", "notas"] : ["notas"];
   return (
     <div id="seccion-cierre" className="scroll-mt-4">
@@ -50,7 +51,7 @@ export default function SeccionCierreCotizacion({ form, complete }: Props) {
               <Input
                 id="cot-num-contenedores"
                 type="number" min={1}
-                value={(form.watch("numContenedores") as number) || ""}
+                value={(form.watch("numContenedores")) || ""}
                 aria-invalid={!!errorContenedores}
                 onChange={(e) => {
                   // Sin coerción silenciosa: lo capturado es lo que se guarda y

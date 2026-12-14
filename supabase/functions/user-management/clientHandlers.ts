@@ -225,9 +225,7 @@ export async function handleListClients(ctx: HandlerCtx): Promise<Response> {
   if (linksErr) throw linksErr;
 
   const rows = await Promise.all(
-    ((links ?? []) as Array<{
-      id: string; user_id: string; cliente_id: string; organization_id: string; created_at: string;
-    }>).map(async (l) => {
+    (links ?? []).map(async (l) => {
       const { data: u } = await adminClient.auth.admin.getUserById(l.user_id);
       return {
         id: l.id,

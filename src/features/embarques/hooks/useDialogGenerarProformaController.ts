@@ -4,6 +4,7 @@
  * El submit completo (crear proforma + generar PDF) vive en
  * `submitProformaDialog.ts` para mantener este hook bajo Power-of-10 (≤200 líneas).
  */
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useTasaIVA } from "@/features/catalogos/hooks/useTasaIVA";
 import { useCrearProforma } from "@/features/embarques/hooks/useProformas";
@@ -29,7 +30,6 @@ import {
 
 import type { Tables } from "@/integrations/supabase/types";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 type EmbarqueRow = Tables<"embarques">;
 
 export type PasoProformaDialog = "seleccion" | "confirmacion";

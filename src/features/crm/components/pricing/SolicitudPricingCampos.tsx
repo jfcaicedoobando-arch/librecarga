@@ -5,7 +5,6 @@ import { errorPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 import { useMemo } from "react";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { usePuertos, useTiposContenedor } from "@/features/catalogos/hooks";
-import type { PuertoOption } from "@/features/catalogos";
 import { useUsuariosOrgCrm } from "@/features/crm/hooks/usePricingCrm";
 import { paisesDePuertos, puertoTrasCambioPais } from "@/features/crm/services/pricing/puertosPorPais";
 import { CampoPuerto } from "./CampoPuerto";
@@ -42,9 +41,10 @@ export function SolicitudPricingCampos({ datos, set, disabled }: Props) {
     () => tiposContenedor.map((t) => ({ value: t.name, label: t.name })),
     [tiposContenedor],
   );
-  const puertos = catalogo as PuertoOption[];
+  const puertos = catalogo;
   const paises = useMemo(() => paisesDePuertos(puertos), [puertos]);
-  const txt = (campo: keyof DatosSolicitud) => (v: string) => set(campo, (v || null) as never);
+  type CampoTexto = { [K in keyof DatosSolicitud]-?: string | null extends DatosSolicitud[K] ? K : never }[keyof DatosSolicitud];
+  const txt = (campo: CampoTexto) => (v: string) => set(campo, v || null);
   const d = { disabled };
   /** Cambio de país: limpia el puerto de ese extremo si ya no pertenece al país. */
   const cambiarPais = (campoPais: "origen" | "destino", campoPuerto: "pol" | "pod") => (v: string | null) => {
@@ -70,7 +70,7 @@ export function SolicitudPricingCampos({ datos, set, disabled }: Props) {
         <CampoLista id="pr-solicitante" label="Solicitante" required {...d} value={datos.solicitante_id}
           opciones={usuarios.map((u) => ({ value: u.user_id, label: u.nombre }))}
           onChange={(v) => v && set("solicitante_id", v)} />
-        <CampoTexto id="pr-fecha" label="Fecha" type="date" required {...d} value={datos.fecha} onChange={txt("fecha")} />
+        <CampoTexto id="pr-fecha" label="Fecha" type="date" required {...d} value={datos.fecha} onChange={(v) => set("fecha", v)} />
         <CampoTexto id="pr-cliente" label="Cliente" required {...d} value={datos.cliente} onChange={txt("cliente")} />
         <CampoLista id="pr-servicio" label="Modo de transporte" required {...d} value={datos.servicio}
           opciones={SERVICIOS_PRICING} onChange={cambiarModo} />

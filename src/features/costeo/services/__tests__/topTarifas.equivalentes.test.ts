@@ -1,3 +1,4 @@
+import { makeTopRow } from "./tarifaVigente.fixture";
 import { describe, it, expect, beforeEach } from "vitest";
 
 const mock = await vi.hoisted(async () => {
@@ -16,8 +17,8 @@ describe("fetchTopTarifas con IDs equivalentes", () => {
   it("consulta todos los IDs, deduplica y ordena por total", async () => {
     mock.setRpcResult("get_top_tarifas", {
       data: [
-        { id: "t2", total_comparable: 2000, dias_credito: 0, dias_libres_demoras: 7 },
-        { id: "t1", total_comparable: 1000, dias_credito: 0, dias_libres_demoras: 7 },
+        makeTopRow({ id: "t2", flete_base: 2000, total_comparable: 2000, dias_credito: 0, dias_libres_demoras: 7 }),
+        makeTopRow({ id: "t1", flete_base: 1000, total_comparable: 1000, dias_credito: 0, dias_libres_demoras: 7 }),
       ],
       error: null,
     });

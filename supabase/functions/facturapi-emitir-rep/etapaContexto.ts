@@ -60,9 +60,7 @@ export function construirPagoContext(args: {
   const { factura, pago, fiscal, datos } = args;
   return {
     receptor: receptorDe(factura, datos),
-    fecha_pago: typeof pago.fecha_pago === "string"
-      ? pago.fecha_pago
-      : new Date(pago.fecha_pago as unknown as string).toISOString(),
+    fecha_pago: typeof pago.fecha_pago === "string" ? pago.fecha_pago : "",
     forma_pago: pago.forma_pago ?? "",
     moneda: pago.moneda ?? "MXN",
     tipo_cambio: Number(pago.tipo_cambio ?? 1),

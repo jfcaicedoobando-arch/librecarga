@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
 import { parseCsf } from "@/features/cliente/services/csf";
 import { getErrorMessage } from "@/lib/errors";
@@ -46,7 +47,7 @@ export function useLecturaCsfCliente(setForm: Dispatch<SetStateAction<ClienteFor
       if (request !== parseRequest.current) return;
       const extraidos = camposExtraidosClienteCsf(datos);
       setForm((prev) => ({ ...prev, ...extraidos }));
-      setCamposCsf(new Set(Object.keys(extraidos) as Array<keyof ClienteForm>));
+      setCamposCsf(new Set(clavesPropias(extraidos)));
       setLecturaCsf("leida");
       notifySuccess(undefined, { title: "Datos extraídos", description: "Revisa la información antes de continuar." });
     } catch (error: unknown) {

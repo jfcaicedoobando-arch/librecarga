@@ -1,3 +1,4 @@
+import { leerDestinatarios } from "../_shared/destinatariosEmail.ts";
 /**
  * Helpers de `handleSend` extraídos de `handlers.ts` para respetar el límite de
  * 250 líneas por archivo (Power of 10 · regla de tamaño).
@@ -5,7 +6,7 @@
  * Contiene el saneado del body, la resolución server-side del PDF (W-02) y del
  * ejecutivo desde la sesión (W-04).
  */
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { isEmail } from './emailValidation.ts';
 
 export const BUCKET_PDF = 'cotizaciones-pdf';
@@ -49,7 +50,7 @@ function saneaTotal(valor: unknown): string | undefined {
 }
 
 function dedupRecipients(rawDest: unknown, rawCc: unknown) {
-  const destinatarios = Array.isArray(rawDest) ? (rawDest as Destinatario[]) : [];
+  const destinatarios = leerDestinatarios(rawDest);
   const vistos = new Set<string>();
   const validRecipients: Destinatario[] = [];
   for (const d of destinatarios) {

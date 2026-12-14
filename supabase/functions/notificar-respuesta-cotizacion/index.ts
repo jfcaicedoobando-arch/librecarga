@@ -11,7 +11,6 @@ import {
   jsonResponse,
   parseInput,
   sendToRecipients,
-  type Recipient,
 } from "./helpers.ts";
 
 
@@ -94,7 +93,7 @@ Deno.serve(
       return badRequest("No se pudieron resolver destinatarios", 500, cors);
     }
 
-    const recipients = (operadores ?? []) as Recipient[];
+    const recipients = operadores ?? [];
     if (recipients.length === 0) return jsonResponse({ sent: 0 }, 200, cors);
 
     // R3 · P3: freno de frecuencia DESPUÉS de autorizar acceso a la cotización.

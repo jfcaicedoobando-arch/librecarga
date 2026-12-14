@@ -2,7 +2,7 @@
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { nombreServicio, serviciosDesglose } from "../domain/tabuladorBroker";
 
-const usd = (n: number) => formatCurrency(Number(n), "USD");
+const usd = (n: number | undefined) => n == null ? "—" : formatCurrency(n, "USD");
 
 export function DesgloseComisionBroker({ desglose }: { desglose: unknown }) {
   const servicios = serviciosDesglose(desglose);
@@ -13,7 +13,7 @@ export function DesgloseComisionBroker({ desglose }: { desglose: unknown }) {
         <li key={s.servicio}>
           <span className="font-medium">{nombreServicio(s.servicio)}</span>
           <span className="block text-muted-foreground">
-            Ganancia {usd(s.ganancia_usd)} − retención {usd(s.retencion_usd)} = base {usd(s.base_usd)} × {Number(s.pct)}%
+            Ganancia {usd(s.ganancia_usd)} − retención {usd(s.retencion_usd)} = base {usd(s.base_usd)} × {s.pct ?? "—"}%
             {s.minimo_aplicado ? ` · mínimo ${usd(s.minimo_usd)}` : ""} → {usd(s.comision_usd)}
           </span>
         </li>

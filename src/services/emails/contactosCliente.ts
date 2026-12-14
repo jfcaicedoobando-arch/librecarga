@@ -25,7 +25,7 @@ export async function fetchContactosClienteConEmail(
 
   const contactos = (contactosData ?? []).filter(
     (c) => c.email && EMAIL_RE.test(c.email),
-  ) as ContactoClienteEmail[];
+  );
 
   const out: ContactoClienteEmail[] = [];
   const emailPrincipal = clienteData?.email?.trim();

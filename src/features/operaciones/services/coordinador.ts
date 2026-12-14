@@ -1,3 +1,4 @@
+import { nombresDirectorio } from "@/services/userManagement/directorioSchemas";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import { invokeUserManagement } from "@/services/userManagement";
@@ -51,5 +52,5 @@ async function fetchNombres(): Promise<NombreUsuario[]> {
   const { data, error } = await invokeUserManagement({ action: "list-nombres" });
   if (error) throw error;
   if (!Array.isArray(data)) throw new Error("El directorio de coordinadores no está disponible.");
-  return data as NombreUsuario[];
+  return nombresDirectorio.parse(data);
 }

@@ -70,7 +70,7 @@ export function SeccionContenedoresReadonly({ embarqueId }: Props) {
   const edicion = useDestinoEdicionEmbarque(embarqueId, 2);
   const irAEditar = () => navigate(edicion.to, { state: edicion.state });
 
-  const lista = contenedores as Contenedor[];
+  const lista = contenedores;
   // v13.823.341 — un renglón sin número no es un contenedor operativo: el
   // borrador lo crea como marcador. Antes el título decía "Contenedores (1)"
   // con número vacío y peso/piezas en cero.

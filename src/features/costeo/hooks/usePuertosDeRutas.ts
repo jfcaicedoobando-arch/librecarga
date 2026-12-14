@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { usePuertos } from "@/features/catalogos/hooks";
-import type { PuertoOption } from "@/features/catalogos";
 import { useCosteoRutas } from "@/features/costeo/hooks/useCosteoRutas";
 import { destinosDeOrigen, origenesDeRutas } from "@/features/costeo/utils/puertosDeRutas";
 
@@ -14,7 +13,7 @@ export function usePuertosDeRutas(origenId: string) {
   const isLoading = !isError && !disponibles;
   const isRetrying = fuentes.some((fuente) => fuente.isError && fuente.isFetching);
   const actualizando = disponibles && fuentes.some((fuente) => fuente.isFetching);
-  const lista = catalogo.data as PuertoOption[] | undefined;
+  const lista = catalogo.data;
 
   // La caché sigue disponible durante un refresco sano. Si falla una fuente,
   // no acredita la elegibilidad: bloquear opciones y resultados hasta recuperar.

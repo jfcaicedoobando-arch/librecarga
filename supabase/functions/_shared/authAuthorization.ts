@@ -153,7 +153,7 @@ export async function authorizeOrgRole(
     .from("user_roles")
     .select("role")
     .eq("user_id", userId)
-    .in("role", ["admin", ...rolesPermitidos] as string[])
+    .in("role", ["admin", ...rolesPermitidos])
     .maybeSingle();
   assertAuthQueryOk(globalError, "authorizeOrgRole", "user_roles");
   return !!globalRole;

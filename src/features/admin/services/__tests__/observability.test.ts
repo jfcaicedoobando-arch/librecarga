@@ -63,11 +63,15 @@ describe("fetchAlertasPendingCount", () => {
 
 describe("fetchAlertasSistema", () => {
   it("filtra acknowledged_at IS NULL por defecto", async () => {
-    const q = chainResolve({ data: [{ id: "a" }], error: null });
+    const q = chainResolve({ data: [{ id: "a", payload: null }], error: null });
     fromMock.mockReturnValue(q);
     const out = await fetchAlertasSistema();
-    expect(out).toEqual([{ id: "a" }]);
+    expect(out).toEqual([{ id: "a", payload: null }]);
     expect(q.is).toHaveBeenCalledWith("acknowledged_at", null);
+  });
+  it("rechaza payloads no estructurados de la consulta", async () => {
+    fromMock.mockReturnValue(chainResolve({ data: [{ id: "a", payload: [] }], error: null }));
+    await expect(fetchAlertasSistema()).rejects.toThrow(/formato inválido/);
   });
   it("incluye acknowledged cuando se pide", async () => {
     const q = chainResolve({ data: [], error: null });

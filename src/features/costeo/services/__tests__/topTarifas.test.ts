@@ -1,3 +1,4 @@
+import { makeTopRow } from "./tarifaVigente.fixture";
 import { describe, it, expect, beforeEach } from "vitest";
 
 const mock = await vi.hoisted(async () => {
@@ -16,7 +17,7 @@ beforeEach(() => {
 describe("costeo/services/topTarifas", () => {
   it("fetchTopTarifas invoca RPC get_top_tarifas con parámetros mapeados", async () => {
     mock.setRpcResult("get_top_tarifas", {
-      data: [{ tarifa_id: "t1", total_usd: 1000 }],
+      data: [makeTopRow({ id: "t1" })],
       error: null,
     });
     const res = await fetchTopTarifas({
@@ -42,7 +43,8 @@ describe("costeo/services/topTarifas", () => {
   });
 
   it("fetchRecargosDeTarifa filtra por tarifa_id y ordena por concepto", async () => {
-    mock.setTableResult("costeo_tarifa_recargos", { data: [{ id: "r1", concepto: "BAF" }], error: null });
+    mock.setTableResult("costeo_tarifa_recargos", { data: [{ id: "r1", concepto: "BAF", tarifa_id: "t1", monto: 20,
+      moneda: "USD", incluido_en_total: true, lado: "origen" }], error: null });
     const res = await fetchRecargosDeTarifa("t1");
     const call = mock.tableCalls.find((c) => c.table === "costeo_tarifa_recargos");
     expect(call?.ops).toContain("eq");

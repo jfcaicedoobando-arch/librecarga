@@ -8,6 +8,7 @@
  *    mantenida_por_operaciones, reaprobada_ventas)
  *  - Snapshot del delta capturado al momento de la conversión
  */
+import { cambiosInformativos as extraerCambios, type CambioTarifa as DeltaConcepto } from "../domain/deltaTarifas";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GitBranch } from "lucide-react";
@@ -29,15 +30,6 @@ const DECISION_LABEL: Record<string, { label: string; variant: BadgeVariant }> =
   reaprobada_ventas:         { label: "Re-aprobada por ventas",         variant: "default"   },
 };
 
-interface DeltaConcepto {
-  concepto?: string;
-  moneda?: string;
-  monto_anterior?: number | null;
-  monto_actual?: number | null;
-  delta_abs?: number | null;
-  delta_pct?: number | null;
-  motivo?: string;
-}
 
 interface Props {
   tarifaIdOriginal: string | null | undefined;
@@ -47,12 +39,6 @@ interface Props {
   revalidadaEn: string | null | undefined;
 }
 
-/** Extrae el array de cambios del JSONB, sin importar si viene plano u envuelto. */
-function extraerCambios(deltaJsonb: unknown): DeltaConcepto[] {
-  if (Array.isArray(deltaJsonb)) return deltaJsonb as DeltaConcepto[];
-  const obj = deltaJsonb as { cambios?: DeltaConcepto[] } | null;
-  return obj?.cambios ?? [];
-}
 
 function DeltaTable({ cambios }: { cambios: DeltaConcepto[] }) {
   const sufijo = cambios.length === 1 ? "" : "s";

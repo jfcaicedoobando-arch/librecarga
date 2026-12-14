@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Tesorería › Pagos (libro maestro).
  *
@@ -77,7 +78,7 @@ export default function TesoreriaPagos() {
         onValueChange={(v) => actualizarFiltros({ vista: v as VistaLibroPagos })}
       >
         <TabsList>
-          {(Object.keys(VISTA_LABELS) as VistaLibroPagos[]).map((v) => (
+          {clavesPropias(VISTA_LABELS).map((v) => (
             <TabsTrigger key={v} value={v}>{VISTA_LABELS[v]}</TabsTrigger>
           ))}
         </TabsList>

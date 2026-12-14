@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 import type { CsfParsedData } from "@/features/cliente/services/csf";
 import { cpLooksValid, emailLooksValid, rfcLooksValid } from "@/features/cliente/components/nuevoClienteValidators";
 import { normalizarRazonSocial } from "@/lib/text/razonSocial";
@@ -23,10 +24,10 @@ const VALIDAR_FORMATO = {
 } as const;
 
 export function revisarPaso1Cliente(form: ClienteForm) {
-  const faltantes = (Object.keys(REQUERIDOS_PASO_1) as Array<keyof typeof REQUERIDOS_PASO_1>)
+  const faltantes = clavesPropias(REQUERIDOS_PASO_1)
     .filter((key) => !form[key].trim())
     .map((key) => REQUERIDOS_PASO_1[key]);
-  const invalidos = (Object.keys(VALIDAR_FORMATO) as Array<keyof typeof VALIDAR_FORMATO>)
+  const invalidos = clavesPropias(VALIDAR_FORMATO)
     .filter((key) => Boolean(form[key].trim()) && !VALIDAR_FORMATO[key](form[key]))
     .map((key) => REQUERIDOS_PASO_1[key]);
   return { faltantes, invalidos };

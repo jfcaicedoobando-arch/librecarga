@@ -20,5 +20,5 @@ export async function fetchClientesFiscalOpts(): Promise<ClienteFiscalOpt[]> {
     .order("nombre")
     .limit(CAP_REPORTE);
   if (error) throw error;
-  return (data ?? []) as ClienteFiscalOpt[];
+  return data ?? [];
 }

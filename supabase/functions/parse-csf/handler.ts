@@ -138,7 +138,7 @@ async function processCsf(req: Request, cors: Record<string, string>, log: Retur
   for (let i = 0; i < bytes.length; i += CHUNK) {
     binary += String.fromCharCode.apply(
       null,
-      bytes.subarray(i, i + CHUNK) as unknown as number[],
+      Array.from(bytes.subarray(i, i + CHUNK)),
     );
   }
   const base64 = btoa(binary);

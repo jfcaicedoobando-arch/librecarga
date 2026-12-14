@@ -1,27 +1,26 @@
 /** Texto de los resultados del diagnóstico de cierre. */
+import { z } from "zod";
+import { decimalPersistido as decimal } from "@/lib/financial/decimalPersistido";
+import { esRegistro } from "@/lib/domain/registros";
 import Decimal from "decimal.js";
 import { roundMoney } from "@/lib/financial/financialUtils";
 import { formatCurrencySafe } from "@/lib/formatters";
 const fmtMoney = (n: unknown, moneda = "MXN"): string => formatCurrencySafe(n, moneda);
 
 export const pick = (d: unknown, key: string): unknown =>
-  d && typeof d === "object" ? (d as Record<string, unknown>)[key] : undefined;
+  esRegistro(d) ? d[key] : undefined;
 
-interface SaldoPorMoneda {
-  moneda?: string;
-  total?: number;
-  pagado?: number;
-  saldo?: number;
-  notas_credito?: number;
-  facturas_pendientes?: number;
-  facturas_sin_cobertura?: number;
-  pagos_sin_tipo_cambio?: number;
-  notas_sin_tipo_cambio?: number;
-  reparto_proporcional?: boolean;
-}
+const saldoMoneda = z.object({
+  moneda: z.string().optional(), total: decimal.optional(), pagado: decimal.optional(),
+  saldo: decimal.optional(), notas_credito: decimal.optional(), facturas_pendientes: decimal.optional(),
+  facturas_sin_cobertura: decimal.optional(), pagos_sin_tipo_cambio: decimal.optional(),
+  notas_sin_tipo_cambio: decimal.optional(), reparto_proporcional: z.boolean().optional(),
+});
+type SaldoPorMoneda = z.infer<typeof saldoMoneda>;
 function readPorMoneda(d: unknown): SaldoPorMoneda[] | null {
   const arr = pick(d, "por_moneda");
-  return Array.isArray(arr) ? (arr as SaldoPorMoneda[]) : null;
+  const result = saldoMoneda.array().safeParse(arr);
+  return result.success ? result.data : null;
 }
 
 function fmtSaldoPorMoneda(rows: SaldoPorMoneda[], umbral = 0.01, sinCobertura = false): string | null {

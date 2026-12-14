@@ -81,7 +81,7 @@ async function loadFacturasVivas(
     p_hasta: hasta ?? null,
   });
   if (error) throw new Error(`Error al leer facturas: ${error.message}`);
-  return (data ?? []) as FacturaCliente[];
+  return data ?? [];
 }
 
 // M9: los totales viven en `totales.ts` (lógica pura, agrupada por moneda y

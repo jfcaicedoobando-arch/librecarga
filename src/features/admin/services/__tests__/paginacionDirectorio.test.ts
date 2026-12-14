@@ -16,7 +16,9 @@ const { consulta, tablas, fallo } = vi.hoisted(() => {
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: consulta } }));
 vi.mock("@/services/userManagement/invoke", () => ({
-  invokeUserManagement: async () => ({ data: [{ id: "10000" }, { id: "libre" }], error: null }),
+  invokeUserManagement: async () => ({ data: [
+    { id: "10000", email: "ocupado@example.com" }, { id: "libre", email: "libre@example.com" },
+  ], error: null }),
 }));
 
 describe("Directorios completos", () => {
@@ -32,7 +34,7 @@ describe("Directorios completos", () => {
 
   it("TR116-005 · excluye al usuario con la membresía 10001 y conserva al disponible", async () => {
     tablas.organization_members = Array.from({ length: 10001 }, (_, i) => ({ user_id: String(i) }));
-    expect(await fetchAvailableUsersSinMembresia()).toEqual([{ id: "libre" }]);
+    expect(await fetchAvailableUsersSinMembresia()).toEqual([{ id: "libre", email: "libre@example.com" }]);
   });
 
   it("TR116-005 · no ofrece una selección incompleta si falla una página de membresías", async () => {

@@ -58,7 +58,7 @@ function calcRango(preset: Preset): { desde: Date | null; hasta: Date | null } {
 
 function detectarPreset(desdeIso: string | null, hastaIso: string | null): Preset {
   if (!desdeIso && !hastaIso) return "todo";
-  for (const p of ["mes", "mes_pasado", "trimestre", "ejercicio"] as Preset[]) {
+  for (const p of ["mes", "mes_pasado", "trimestre", "ejercicio"] as const) {
     const r = calcRango(p);
     if (r.desde && r.hasta && isoOf(r.desde) === desdeIso && isoOf(r.hasta) === hastaIso) {
       return p;

@@ -53,7 +53,7 @@ export async function validarReinvitacionPortal(
     .select("role")
     .eq("user_id", userId);
   if (rolesError) throw rolesError;
-  const listaRoles = ((roles ?? []) as { role: string }[]).map((r) => r.role);
+  const listaRoles = (roles ?? []).map((r) => r.role);
   // Cualquier rol de staff/plataforma bloquea la re-invitación.
   if (listaRoles.some((r) => !ROLES_PORTAL.includes(r))) return LC_CUENTA_NO_REINVITABLE;
 
@@ -63,7 +63,7 @@ export async function validarReinvitacionPortal(
       .select("organization_id")
       .eq("user_id", userId);
     if (vinculosError) throw vinculosError;
-    const ajeno = ((vinculos ?? []) as { organization_id: string }[]).some(
+    const ajeno = (vinculos ?? []).some(
       (v) => v.organization_id !== organizationId,
     );
     if (ajeno) return LC_CUENTA_NO_REINVITABLE;

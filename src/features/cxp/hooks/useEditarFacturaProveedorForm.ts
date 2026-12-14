@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Hook controller para DialogEditarFacturaProveedor.
  * Precarga el formulario desde la fila completa (incluye subtotal/iva/retenciones
@@ -128,7 +129,7 @@ export function useEditarFacturaProveedorForm({ factura, onDone }: UseEditarPara
 
   const hayCambios = useMemo(() => {
     if (!initial || !values) return false;
-    return (Object.keys(initial) as Array<keyof FacturaFormValues>).some(
+    return clavesPropias(initial).some(
       (k) => initial[k] !== values[k],
     );
   }, [initial, values]);
@@ -139,7 +140,7 @@ export function useEditarFacturaProveedorForm({ factura, onDone }: UseEditarPara
     if (values.moneda !== initial?.moneda && (factura.pagado > 0 || factura.notas_credito > 0)) {
       next.moneda = "La moneda no puede cambiar mientras haya pagos, notas de crédito o anticipos aplicados.";
     }
-    if (Object.keys(next).length > 0) {
+    if (clavesPropias(next).length > 0) {
       setErrors(next);
       notifyError(undefined, { title: "Revisa los campos marcados", method: "FEATURES_CXP_HOOKS_USEEDITARFACTURAPROVEEDORFORM_1" });
       return;

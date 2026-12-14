@@ -6,6 +6,7 @@
  * anti-join contra `factura_envios`); el envío por correo sigue
  * disponible desde el detalle de la factura.
  */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { FECHA_INICIO_TIMBRADO_SISTEMA } from "@/features/facturacion/domain/facturaFlags";
 import { warnIfTruncated } from "@/lib/supabase/assertNotTruncated";
@@ -99,12 +100,7 @@ export async function fetchPagosRepPendientes(
     .range(range.from, range.to);
   if (error) throw error;
   if (count === null) throw new Error("La bandeja REP no recibió el total filtrado.");
-  type Row = {
-    id: string; factura_id: string; fecha_pago: string;
-    monto: number; moneda: string; estado_rep: string;
-    facturas: { numero: string; cliente_nombre: string } | null;
-  };
-  const rows = ((data ?? []) as Row[]).map((r) => ({
+  const rows = (data ?? []).map((r) => ({
     id: r.id,
     factura_id: r.factura_id,
     factura_numero: r.facturas?.numero ?? "—",
@@ -117,19 +113,13 @@ export async function fetchPagosRepPendientes(
   return { rows, count };
 }
 
-export interface FilaRepHistorico {
-  id: string;
-  factura_id: string;
-  factura_numero: string;
-  cliente_nombre: string;
-  fecha_pago: string;
-  monto: number;
-  moneda: string;
-  folio_rep: string;
-  uuid_rep: string | null;
-  timbrado_rep_en: string | null;
-  rep_cancellation_status: string | null;
-}
+const filaRepHistorico = z.object({
+  id: z.string(), factura_id: z.string(), factura_numero: z.string(), cliente_nombre: z.string(),
+  fecha_pago: z.string(), monto: z.number(), moneda: z.string(), folio_rep: z.string(),
+  uuid_rep: z.string().nullable(), timbrado_rep_en: z.string().nullable(),
+  rep_cancellation_status: z.string().nullable(),
+});
+export type FilaRepHistorico = z.infer<typeof filaRepHistorico>;
 
 const SORT_REP_HISTORICO = {
   folio_rep: "folio_rep",
@@ -161,5 +151,5 @@ export async function fetchRepsHistorico(
     .range(range.from, range.to);
   if (error) throw error;
   if (count === null) throw new Error("La bandeja de REPs históricos no recibió el total filtrado.");
-  return { rows: (data ?? []) as FilaRepHistorico[], count };
+  return { rows: filaRepHistorico.array().parse(data ?? []), count };
 }

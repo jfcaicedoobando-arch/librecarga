@@ -81,5 +81,5 @@ export async function fetchConceptosCfdi(facturaId: string): Promise<ConceptoCfd
     .is("concepto_costo_id", null)
     .order("created_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as ConceptoCfdiRow[];
+  return data ?? [];
 }

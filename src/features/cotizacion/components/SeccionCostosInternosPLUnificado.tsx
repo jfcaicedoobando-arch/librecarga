@@ -18,8 +18,8 @@ interface PropsLocal {
 interface PropsDetalle {
   tipo: "detalle";
   cotizacionId: string;
-  conceptosUSD: ConceptoVentaCotizacion[];
-  conceptosMXN: ConceptoVentaCotizacion[];
+  conceptosUSD: readonly ConceptoVentaCotizacion[];
+  conceptosMXN: readonly ConceptoVentaCotizacion[];
   conceptosDescartados?: number;
   /** Sello optimista de la cotización abierta (ver componente de detalle). */
   cotizacionUpdatedAt?: string | null;

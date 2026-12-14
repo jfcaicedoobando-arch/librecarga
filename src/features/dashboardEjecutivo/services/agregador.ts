@@ -1,4 +1,4 @@
-import { fetchEstadoResultadosDevengado, fetchEstadoResultadosDevengadoAnual } from "@/features/profit/services/estadoResultadosDevengado";
+import { type ResumenDevengadoMes, fetchEstadoResultadosDevengado, fetchEstadoResultadosDevengadoAnual } from "@/features/profit/services/estadoResultadosDevengado";
 import { fetchEstadoResultadosMes } from "@/features/profit/services/estadoResultados";
 import type { FuenteEERR } from "@/features/profit/domain/fuenteEerr";
 import { fetchPresupuestoVsReal } from "@/features/presupuesto/services";
@@ -39,7 +39,7 @@ async function fetchTendencia12m(
 ): Promise<PuntoEERR[]> {
   const years = Array.from(new Set(meses.map((m) => m.year)));
   const results = await Promise.all(
-    years.map(async (y) => {
+    years.map(async (y): Promise<ResumenDevengadoMes[]> => {
       if (fuente === "facturas") {
         const mesesYear = meses.filter((mes) => mes.year === y).map((mes) => mes.month);
         return fetchEstadoResultadosDevengadoAnual({
@@ -53,7 +53,7 @@ async function fetchTendencia12m(
   );
   const porYearMes = new Map<string, { ingresos: number; costos: number; sinBase: number; valuacion?: PuntoEERR["valuacion"] }>();
   years.forEach((y, i) => {
-    for (const row of results[i] as Array<{ mes: number; ingresos_mxn: number | string; costos_mxn: number | string; notas_proveedor_sin_base_count?: number; valuacion?: PuntoEERR["valuacion"] }>) {
+    for (const row of results[i]) {
       porYearMes.set(`${y}-${String(row.mes).padStart(2, "0")}`, {
         ingresos: Number(row.ingresos_mxn) || 0,
         costos: Number(row.costos_mxn) || 0,

@@ -3,6 +3,7 @@
  * Lee las RPC `crm_higiene_pipeline` y `crm_higiene_oportunidades`, que ya
  * respetan RLS del usuario (SECURITY INVOKER).
  */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 
 import type { HigieneResumen, HigieneOportunidad } from "../types/higiene";
@@ -30,6 +31,6 @@ export async function fetchHigieneResumen(): Promise<HigieneResumen> {
 export async function fetchHigieneOportunidades(): Promise<HigieneOportunidad[]> {
   const { data, error } = await supabase.rpc("crm_higiene_oportunidades");
   if (error) throw error;
-  return (data ?? []) as HigieneOportunidad[];
+  const estado = z.enum(["en_tiempo", "por_vencer", "vencida"]);
+  return (data ?? []).map((r) => ({ ...r, estado_higiene: estado.parse(r.estado_higiene) }));
 }
-

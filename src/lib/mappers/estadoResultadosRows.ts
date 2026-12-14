@@ -1,10 +1,4 @@
-/**
- * Mappers de filas crudas de Supabase → tipos de dominio para el
- * Estado de Resultados Devengado. Centraliza los casts de boundary
- * (categoría MEDIUM por política de cast-audit, aceptable sólo en
- * `lib/mappers/*`) para que `services/estadoResultadosDevengado.ts`
- * quede libre de `as Tables<X>` / `as X[]`.
- */
+import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { baseNcProveedor, valuacionNcProveedor } from "@/lib/financial/baseNcProveedor";
 import { num, str } from "./_helpers";
 import { baseNotaCreditoSinImpuestos } from "@/lib/financial/baseNotaCredito";
@@ -78,7 +72,7 @@ const nullableStr = (v: unknown): string | null =>
   v === null || v === undefined ? null : str(v);
 
 export function mapFacturaRows(data: unknown): FacturaRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => ({
+  return filasDeRegistros(data).map((r) => ({
     id: str(r.id),
     expediente: nullableStr(r.expediente),
     subtotal: num(r.subtotal),
@@ -91,7 +85,7 @@ export function mapFacturaRows(data: unknown): FacturaRow[] {
 }
 
 export function mapNotaCreditoRows(data: unknown): NotaCreditoRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => ({
+  return filasDeRegistros(data).map((r) => ({
     id: str(r.id),
     folio: nullableStr(r.folio),
     monto: num(r.monto),
@@ -104,8 +98,8 @@ export function mapNotaCreditoRows(data: unknown): NotaCreditoRow[] {
 }
 
 function clasificacionGastoProveedor(factura: RawRow): ClasificacionGastoProveedor {
-  const proveedor = factura.proveedores as RawRow | null | undefined;
-  const categoria = factura.presupuesto_categorias as RawRow | null | undefined;
+  const proveedor = registroOpcional(factura.proveedores);
+  const categoria = registroOpcional(factura.presupuesto_categorias);
   return {
     proveedor_categoria: nullableStr(proveedor?.categoria),
     categoria_nombre: nullableStr(categoria?.nombre),
@@ -114,7 +108,7 @@ function clasificacionGastoProveedor(factura: RawRow): ClasificacionGastoProveed
 }
 
 export function mapProveedorFacturaRows(data: unknown): ProveedorFacturaRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => ({
+  return filasDeRegistros(data).map((r) => ({
     id: str(r.id),
     embarque_id: nullableStr(r.embarque_id),
     subtotal: num(r.subtotal),
@@ -127,7 +121,7 @@ export function mapProveedorFacturaRows(data: unknown): ProveedorFacturaRow[] {
 }
 
 export function mapEmbarqueERRows(data: unknown): EmbarqueER[] {
-  return ((data ?? []) as RawRow[]).map((r) => ({
+  return filasDeRegistros(data).map((r) => ({
     id: str(r.id),
     modo: str(r.modo),
     tipo_cambio_usd: nullableNum(r.tipo_cambio_usd),
@@ -138,7 +132,7 @@ export function mapEmbarqueERRows(data: unknown): EmbarqueER[] {
 export function mapEmbarqueERConExpediente(
   data: unknown,
 ): Array<EmbarqueER & { expediente: string | null }> {
-  return ((data ?? []) as RawRow[]).map((r) => ({
+  return filasDeRegistros(data).map((r) => ({
     id: str(r.id),
     modo: str(r.modo),
     tipo_cambio_usd: nullableNum(r.tipo_cambio_usd),
@@ -148,8 +142,8 @@ export function mapEmbarqueERConExpediente(
 }
 
 export function mapProveedorNotaCreditoRows(data: unknown): ProveedorNotaCreditoRow[] {
-  return ((data ?? []) as RawRow[]).map((r) => {
-    const origen = r.proveedor_facturas as RawRow | null | undefined;
+  return filasDeRegistros(data).map((r) => {
+    const origen = registroOpcional(r.proveedor_facturas);
     return {
       id: str(r.id),
       proveedor_factura_id: str(r.proveedor_factura_id),

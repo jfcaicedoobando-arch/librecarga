@@ -201,14 +201,13 @@ export async function verificarDocumentos(
   );
   if (!resolved.ok) return { xml: null, reps: [], divergencias: [] };
   const apiKey = resolved.data.apiKey;
-  const sb = supabase as unknown as Parameters<typeof verificarReps>[0];
   const xml = await verificarXmlFactura(apiKey, factura.facturapi_id, {
     uuid_fiscal: factura.uuid_fiscal,
     total: factura.total,
     moneda: factura.moneda,
     rfc_cliente: factura.rfc_cliente,
   });
-  const reps = await verificarReps(sb, apiKey, factura.id, factura.organization_id);
+  const reps = await verificarReps(supabase, apiKey, factura.id, factura.organization_id);
   const divergencias = divergenciasDocumentales(xml, reps);
   await registrarBitacoraEdge(supabase, {
     organizationId: factura.organization_id,

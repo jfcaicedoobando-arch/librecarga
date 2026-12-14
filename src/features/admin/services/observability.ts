@@ -2,6 +2,7 @@
  * Servicio Admin — Alertas de sistema y app logs.
  * Lectura RLS-aware (super_admin ve todo, admin org ve su scope).
  */
+import { registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import { ilikePattern } from "@/lib/search/ilike";
 import type { Database } from "@/integrations/supabase/types";
@@ -34,7 +35,7 @@ export async function fetchAlertasSistema(includeAcknowledged = false): Promise<
   if (!includeAcknowledged) q = q.is("acknowledged_at", null);
   const { data, error } = await q;
   if (error) throw error;
-  return (data ?? []) as AlertaSistema[];
+  return (data ?? []).map((r) => ({ ...r, payload: registroOpcional(r.payload) }));
 }
 
 export async function reconocerAlerta(input: { id: string; userId: string | null }): Promise<void> {
@@ -82,7 +83,7 @@ export async function fetchAppLogs(args: AppLogsQueryInput): Promise<AppLogsQuer
   q = q.range(fromIdx, fromIdx + pageSize - 1);
   const { data, error, count } = await q;
   if (error) throw new Error(error.message);
-  return { rows: (data ?? []) as AppLogRow[], total: count ?? 0 };
+  return { rows: data ?? [], total: count ?? 0 };
 }
 
 export async function fetchAppLogsFnList(): Promise<string[]> {

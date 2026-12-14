@@ -99,7 +99,7 @@ export async function updateCliente(
       : { ...updates, nombre: normalizarRazonSocial(updates.nombre) };
   let query = supabase.from("clientes").update(payload).eq("id", id);
   if (expectedUpdatedAt) query = query.eq("updated_at", expectedUpdatedAt);
-  const rows = (await unwrap(query.select())) as Cliente[] | null;
+  const rows = (await unwrap(query.select()));
   if (!rows || rows.length === 0) {
     if (expectedUpdatedAt) throw conflictoConcurrenciaError();
     throw new Error("No se guardaron los cambios del cliente: no tienes permiso o el cliente ya no existe.");
@@ -114,4 +114,3 @@ export async function updateCliente(
   });
   return actualizado;
 }
-

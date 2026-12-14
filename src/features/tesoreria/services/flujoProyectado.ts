@@ -35,7 +35,7 @@ export type {
 export async function fetchLiquidacionesPendientes(
   organizationId?: string | null,
 ): Promise<LiquidacionRow[]> {
-  return (await leerTodasLasPaginas<LiquidacionRow>(
+  return leerTodasLasPaginas<LiquidacionRow>(
     "tesoreria.liquidacionesPendientes",
     (desde, hasta) => {
       let q = supabase
@@ -49,10 +49,9 @@ export async function fetchLiquidacionesPendientes(
         .neq("estado", "Cancelada");
       if (organizationId) q = q.eq("organization_id", organizationId);
       return q.order("id", { ascending: true }).range(desde, hasta);
-      // SAFE-CAST: LiquidacionRow declara sólo las columnas seleccionadas.
     },
     { lote: CAP_POSTGREST },
-  )) as LiquidacionRow[];
+  );
 }
 
 

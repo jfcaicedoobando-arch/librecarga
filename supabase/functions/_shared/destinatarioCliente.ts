@@ -36,7 +36,7 @@ export async function emailsPermitidosCliente(
   if (!clienteRow.data) return new Set();
   const filas: { email?: string | null }[] = [
     clienteRow.data,
-    ...((contactos.data ?? []) as { email?: string | null }[]),
+    ...(contactos.data ?? []),
   ];
 
   return new Set(

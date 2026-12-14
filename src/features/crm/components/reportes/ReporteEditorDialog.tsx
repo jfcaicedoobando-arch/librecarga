@@ -1,3 +1,4 @@
+import { clavesPropias } from "@/lib/domain/clavesPropias";
 /**
  * Editor de un reporte dinámico (crear/editar). Solo lo abre el súper
  * administrador. El filtro por etapa y vendedor aplica a Oportunidades.
@@ -61,7 +62,7 @@ function initialReporteValues(reporte?: CrmReporteRow | null): typeof VACIO {
 
 function computeReporteIsDirty(f: typeof VACIO, reporte?: CrmReporteRow | null): boolean {
   const base = initialReporteValues(reporte);
-  return (Object.keys(VACIO) as Array<keyof typeof VACIO>).some((k) => f[k] !== base[k]);
+  return clavesPropias(VACIO).some((k) => f[k] !== base[k]);
 }
 
 export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, onGuardar }: Props) {

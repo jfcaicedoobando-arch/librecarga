@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router";
 import { Building2, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,10 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { createClientesLote } from "@/features/cliente/services";
 import { notifySuccess } from "@/lib/ui/appFeedback";
-import {
-  buildClientesColumns,
-  type ClienteRow,
-} from "@/features/cliente/components/clientesTableConfig";
+import { buildClientesColumns } from "@/features/cliente/components/clientesTableConfig";
 import { ClienteMobileCard } from "@/features/cliente/components/ClienteMobileCard";
 import { ClientesPageActions } from "@/features/cliente/components/ClientesPageActions";
 import EmptyState from "@/components/empty/EmptyState";
@@ -110,7 +106,7 @@ export default function Clientes() {
           ) : (
             <ResponsiveDataTable
               columns={columns}
-              data={clientes as ClienteRow[]}
+              data={clientes}
               isLoading={isLoading}
               emptyMessage={search ? `Sin resultados para «${search}»` : "No hay clientes registrados"}
               emptyState={

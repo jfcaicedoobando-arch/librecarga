@@ -52,7 +52,7 @@ export async function fetchPortalResumenEmbarques(clienteIds: string[], hoy: str
       .gt("eta", hoy).lte("eta", hasta).order("eta").order("id").limit(5), []),
   ]);
   if (distribucion.error) throw distribucion.error;
-  return { distribucion: (distribucion.data ?? []) as { estado: string; total: number }[], recientes, arribos };
+  return { distribucion: distribucion.data ?? [], recientes, arribos };
 }
 
 export async function fetchPortalEmbarque(id: string) {

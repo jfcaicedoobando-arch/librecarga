@@ -15,7 +15,7 @@ import {
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 
 interface Props {
-  contactos: ContactoClienteEmail[];
+  contactos: readonly ContactoClienteEmail[];
   loadingContactos: boolean;
   seleccionados: Record<string, boolean>;
   onToggle: (id: string, v: boolean) => void;

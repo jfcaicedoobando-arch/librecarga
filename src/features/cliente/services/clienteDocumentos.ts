@@ -4,6 +4,8 @@
  * `documentos` bajo `clientes/{cliente_id}/...` y la tabla
  * `cliente_documentos` guarda los metadatos con RLS por organización.
  */
+import { z } from "zod";
+import { TIPOS_DOCUMENTO_CLIENTE } from "@/features/cliente/domain/documentosCliente";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
 import { uploadFile, getSignedUrl } from "@/services/storage";
@@ -31,7 +33,8 @@ export async function fetchClienteDocumentos(
       .order("created_at", { ascending: false }),
     [],
   );
-  return (filas ?? []) as DocumentoCliente[];
+  const tipo = z.enum(TIPOS_DOCUMENTO_CLIENTE);
+  return (filas ?? []).map((r) => ({ ...r, tipo: tipo.parse(r.tipo) }));
 }
 
 export interface SubirDocumentoClienteInput {

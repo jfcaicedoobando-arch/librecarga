@@ -32,7 +32,19 @@ describe("estados del enlace público de proforma", () => {
   it("ofrece reintentar cuando falla el servicio y carga la misma proforma", async () => {
     mocks.rpc
       .mockResolvedValueOnce({ data: null, error: { message: "Detalle interno" } })
-      .mockResolvedValueOnce({ data: { estado_link: "activo", proforma: { id: "demo" } }, error: null });
+      .mockResolvedValueOnce({
+        data: {
+          estado_link: "activo", conceptos: [],
+          proforma: {
+            id: "demo", numero: "PF-1", cliente_nombre: "Prueba", expediente: null,
+            moneda: "MXN", subtotal: 100, iva: 16, total: 116,
+            subtotal_mxn: 100, iva_mxn: 16, total_mxn: 116, subtotal_usd: null, iva_usd: null, total_usd: null,
+            estado_cliente: "pendiente", aceptada_at: null, rechazada_at: null, motivo_rechazo: null,
+            created_at: "2026-01-01", token_expira_at: null,
+          },
+        },
+        error: null,
+      });
     render(<PortalProforma />);
     expect(await screen.findByText(/El servicio no está disponible/)).toBeInTheDocument();
     expect(screen.queryByText("Detalle interno")).not.toBeInTheDocument();
@@ -43,6 +55,14 @@ describe("estados del enlace público de proforma", () => {
       ["portal_obtener_proforma_por_token", { p_token: "synthetic" }],
       ["portal_obtener_proforma_por_token", { p_token: "synthetic" }],
     ]);
+  });
+
+  it("bloquea aceptar la proforma cuando el RPC devuelve importes incompletos", async () => {
+    mocks.rpc.mockResolvedValue({ data: { estado_link: "activo", proforma: { id: "demo" } }, error: null });
+    render(<PortalProforma />);
+    expect(await screen.findByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    expect(screen.queryByText("Detalle de importes")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aceptar proforma" })).toBeNull();
   });
 
   it("pide un enlace nuevo cuando el servicio indica token inválido", async () => {

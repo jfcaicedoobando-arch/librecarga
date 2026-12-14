@@ -8,8 +8,8 @@ import { logger } from "@/lib/observability/logger";
 import { parseNumeroFiscal } from "@/lib/domain/facturaConceptos";
 
 export interface ConceptosTotales {
-  conceptosVentaUSD: ConceptoVentaCotizacion[];
-  conceptosVentaMXN: ConceptoVentaCotizacion[];
+  conceptosVentaUSD: readonly ConceptoVentaCotizacion[];
+  conceptosVentaMXN: readonly ConceptoVentaCotizacion[];
   totalUSD: number;
   /** VIS-CE-251-06: desglose USD (antes sólo se calculaba para MXN). */
   subtotalUSD: number;
@@ -23,7 +23,7 @@ export interface ConceptosTotales {
  * Fallback canónico congelado. Misma referencia en cada acceso → memos descendentes
  * permanecen estables cuando el payload está vacío o corrupto.
  */
-const EMPTY_CONCEPTOS: ConceptoVentaCotizacion[] = Object.freeze<ConceptoVentaCotizacion[]>([]) as ConceptoVentaCotizacion[];
+const EMPTY_CONCEPTOS: readonly ConceptoVentaCotizacion[] = Object.freeze<ConceptoVentaCotizacion[]>([]);
 
 export const EMPTY_TOTALES: ConceptosTotales = Object.freeze({
   conceptosVentaUSD: EMPTY_CONCEPTOS,
@@ -34,7 +34,7 @@ export const EMPTY_TOTALES: ConceptosTotales = Object.freeze({
   subtotalMXN: 0,
   ivaMXN: 0,
   totalMXN: 0,
-}) as ConceptosTotales;
+});
 
 /**
  * M11 — Normaliza una fila cruda a concepto tipado.

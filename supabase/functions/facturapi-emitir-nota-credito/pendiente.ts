@@ -32,7 +32,7 @@ export async function registrarNcPendiente(
   args: Args,
 ): Promise<{ body: Record<string, unknown>; status: number }> {
   const res = await marcarTimbradoPendiente({
-    supabase: args.supabase as unknown as Parameters<typeof marcarTimbradoPendiente>[0]["supabase"],
+    supabase: args.supabase,
     tabla: "factura_notas_credito",
     id: args.notaCreditoId,
     claimCol: "facturapi_id",

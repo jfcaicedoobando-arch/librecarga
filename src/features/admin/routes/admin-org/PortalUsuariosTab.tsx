@@ -24,7 +24,7 @@ export function PortalUsuariosTab({ tipo }: Props) {
   const clienteQuery = useUsuariosPortalCliente({ enabled: tipo === "cliente" });
   const agenteQuery = useUsuariosPortalAgente({ enabled: tipo === "agente" });
   const query = tipo === "cliente" ? clienteQuery : agenteQuery;
-  const data = (query.data ?? []) as Array<PortalClienteUserRow | PortalAgenteUserRow>;
+  const data = query.data ?? [];
   const [busqueda, setBusqueda] = useState("");
   const termino = busqueda.trim().toLocaleLowerCase("es-MX");
   const visibles = data.filter((u) => {

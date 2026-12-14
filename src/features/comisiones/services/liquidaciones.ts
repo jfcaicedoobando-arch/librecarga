@@ -142,7 +142,7 @@ export async function fetchLiquidadoMxnPorMes(periodo?: string): Promise<number>
   const desde = `${mes}-01`;
   const hasta = `${String(m === 12 ? anio + 1 : anio).padStart(4, "0")}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
 
-  const rows = (await unwrapOr(
+  const rows = await unwrapOr(
     supabase
       .from("liquidaciones_comision")
       .select("total_mxn").is("deleted_at", null)
@@ -151,7 +151,7 @@ export async function fetchLiquidadoMxnPorMes(periodo?: string): Promise<number>
       .lt("fecha_pago", hasta)
       .limit(CAP_LISTA),
     [],
-  )) as { total_mxn: number | null }[];
+  );
 
   // RN-BL-3: es un KPI de dinero; si PostgREST truncó, el total sería una
   // cifra muda más baja que la real. Mejor error visible que número falso.
@@ -162,4 +162,3 @@ export async function fetchLiquidadoMxnPorMes(periodo?: string): Promise<number>
     .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
     .toNumber();
 }
-

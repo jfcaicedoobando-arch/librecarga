@@ -48,8 +48,8 @@ export async function descargarAcuse(
 }
 
 /** Agrupa las facturas pendientes por organization_id para reutilizar cliente. */
-export function agruparPorOrg(facturas: FacturaPendiente[]): Map<string, FacturaPendiente[]> {
-  const map = new Map<string, FacturaPendiente[]>();
+export function agruparPorOrg<T extends { organization_id: string }>(facturas: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
   for (const f of facturas) {
     const list = map.get(f.organization_id);
     if (list) list.push(f);

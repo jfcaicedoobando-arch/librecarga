@@ -153,3 +153,21 @@ describe("embarqueDraftTieneContenido", () => {
     ).toBe(true);
   });
 });
+
+it("restaura retenciones, vínculos de contenedor y evaluación fiscal sin perder renglones", () => {
+  const venta = {
+    id: 1, concepto: "Flete", moneda: "USD", precioUnitario: 100.1, cantidad: 2,
+    tasaRetIsr: 0.0125, evaluacionFiscal: { regimen: "626" }, tipoIva: "tasa_0",
+  };
+  const costo = { id: 2, concepto: "Flete", monto: 97, moneda: "USD", proveedorId: "prov", contenedorId: "c-1" };
+  const draft = draftValido({ conceptosVenta: [venta], conceptosCosto: [costo] });
+  window.localStorage.setItem(embarqueDraftKey(USER), JSON.stringify(draft));
+  expect(loadEmbarqueDraft(USER)).toEqual(draft);
+});
+
+it("no restaura un embarque con costos corruptos como si el margen fuera válido", () => {
+  const draft = { ...draftValido(), conceptosCosto: [{ id: 1, monto: "inválido" }] };
+  window.localStorage.setItem(embarqueDraftKey(USER), JSON.stringify(draft));
+  expect(loadEmbarqueDraft(USER)).toBeNull();
+  expect(window.localStorage.getItem(embarqueDraftKey(USER))).not.toBeNull();
+});

@@ -54,11 +54,14 @@ describe("fetchEmbarqueConceptosCosto", () => {
   });
 
   it("returns rows from supabase", async () => {
-    const row = { id: "c1", embarque_id: EMBARQUE_ID, concepto: "Almacenaje", monto: 500 };
+    const row = { id: "c1", embarque_id: EMBARQUE_ID, concepto: "Almacenaje", monto: 500, contenedor_id: "cont-1" };
     mock.setTableResult("conceptos_costo", { data: [row], error: null });
     const result = await fetchEmbarqueConceptosCosto(EMBARQUE_ID);
     expect(result).toHaveLength(1);
     expect(result[0]?.concepto).toBe("Almacenaje");
+    expect(result[0]?.contenedor_id).toBe("cont-1");
+    const call = mock.tableCalls.find((c) => c.table === "conceptos_costo");
+    expect(call?.opArgs[call.ops.indexOf("select")]?.[0]).toContain("contenedor_id");
   });
 
   it("throws when fetchEmbarqueConceptosCosto supabase errors", async () => {

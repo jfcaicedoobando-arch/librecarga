@@ -8,7 +8,7 @@ import { fetchTarifaVinculada } from "@/features/cotizacion/services/tarifaVincu
 import { buildCostosMultimodo } from "@/features/cotizacion/domain/buildCostosMultimodo";
 import type { TarifaMultimodoCosteo } from "@/features/cotizacion/domain/fleteMultimodo";
 import { fetchTarifaMultimodoVinculada } from "@/features/cotizacion/services/tarifaMultimodoVinculada";
-import type { CotizacionFormValues, DimensionAerea, FilaCostoLocal } from "@/features/cotizacion/types";
+import type { CotizacionFormValues, FilaCostoLocal } from "@/features/cotizacion/types";
 import { resumenDimensionesAereas } from "@/features/cotizacion/domain/medidasAereas";
 import { esIncotermSinFleteVenta } from "@/features/cotizacion/utils/incotermRules";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
@@ -45,7 +45,7 @@ function capturarCosteoTarifa(getValues: Args["getValues"], seleccionada?: TopTa
   const [tarifaId, modo, incoterm, tipoEmbarque, numContenedores] = valores;
   if (!tarifaId || !MODOS_CON_TARIFA.has(modo) || esIncotermSinFleteVenta(incoterm, modo)) return null;
   if (seleccionada && seleccionada.id !== tarifaId) return null;
-  const dims = (valores[10] as DimensionAerea[] | undefined) ?? [];
+  const dims = (valores[10]) ?? [];
   const volumenM3 = modo === "Aéreo"
     ? (resumenDimensionesAereas(dims).volumenM3 || Number(valores[9]) || 0)
     : Number(valores[9]) || 0;

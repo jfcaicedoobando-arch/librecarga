@@ -35,7 +35,7 @@ export function PortIdSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const { data: catalogo = [] } = usePuertos();
-  const lista = puertos ?? (catalogo as PuertoOption[]);
+  const lista = puertos ?? (catalogo);
 
   const disponibles = useMemo(
     () => lista

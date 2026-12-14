@@ -75,8 +75,8 @@ function partesMercanciaBase(d: CotizacionInitialData) {
 }
 
 function partesMercanciaMedidas(d: CotizacionInitialData) {
-  const dimsLcl = (d.dimensiones_lcl as DimensionLCL[]) ?? [];
-  const dimsAer = (d.dimensiones_aereas as DimensionAerea[]) ?? [];
+  const dimsLcl = (d.dimensiones_lcl) ?? [];
+  const dimsAer = (d.dimensiones_aereas) ?? [];
   return {
     dimensionesLCL: dimsLcl.length ? dimsLcl : [DEFAULT_DIM_LCL],
     dimensionesAereas: dimsAer.length ? dimsAer : [DEFAULT_DIM_AEREA],

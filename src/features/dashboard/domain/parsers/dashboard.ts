@@ -7,6 +7,7 @@
  * preservar la resiliencia visual del dashboard.
  */
 
+import { esRegistro, filasDeRegistros } from "@/lib/domain/registros";
 import {
   EMPTY_ARRIBOS,
   EMPTY_CONTEO,
@@ -91,7 +92,7 @@ export function parseResumenMesSiguiente(stats: DashboardStats): ResumenFacturac
 import { parseEmbarqueConProfitRaw } from "./dashboardProfit";
 
 export function parseEmbarquesMesSiguiente(stats: DashboardStats): EmbarqueMesSiguiente[] {
-  const raw = (stats?.embarquesMesSiguiente as Array<Record<string, unknown>>) ?? [];
+  const raw = filasDeRegistros(stats?.embarquesMesSiguiente);
   return raw.map((r) => ({
     ...parseEmbarqueConProfitRaw(r),
     facturado: Boolean(r.facturado ?? false),
@@ -99,7 +100,7 @@ export function parseEmbarquesMesSiguiente(stats: DashboardStats): EmbarqueMesSi
 }
 
 export function parseProfitArribosEsteMes(stats: DashboardStats): EmbarqueConProfit[] {
-  const raw = (stats?.profitArribosEsteMes as Array<Record<string, unknown>>) ?? [];
+  const raw = filasDeRegistros(stats?.profitArribosEsteMes);
   return raw.map(parseEmbarqueConProfitRaw);
 }
 
@@ -122,8 +123,8 @@ export type EmbarqueEirLite = {
 export function parseEmbarquesEir(stats: DashboardStats): EmbarqueEirLite[] {
   const raw = stats?.embarquesEir;
   if (!Array.isArray(raw)) return [];
-  return (raw as Array<Record<string, unknown>>)
-    .filter((r) => r && typeof r.id === "string")
+  return raw.filter(esRegistro)
+    .filter((r) => typeof r.id === "string")
     .map((r) => ({
       id: String(r.id),
       operador: r.operador == null ? null : String(r.operador),

@@ -4,6 +4,7 @@
  *
  * R4-10: delega al dominio sin overrides booleanos de IVA en ninguna moneda.
  */
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import {
   calcularTotalesProforma as calcularTotalesDominio,
   type TotalesProforma,
@@ -12,9 +13,7 @@ import {
   filtrarPorContenedor,
   type FiltroContenedor,
 } from "@/features/embarques/domain/conceptosPorContenedor";
-import type { Tables } from "@/integrations/supabase/types";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 export type { TotalesProforma };
 

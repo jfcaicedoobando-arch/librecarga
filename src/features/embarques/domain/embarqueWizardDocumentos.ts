@@ -17,7 +17,7 @@ export function validateArchivo(file: DocumentoArchivoValidacion): string | null
       maxMb: MAX_FILE_SIZE_MB,
     });
   }
-  if (file.type && !ALLOWED_MIME_TYPES.includes(file.type as never)) {
+  if (file.type && !ALLOWED_MIME_TYPES.some((tipo) => tipo === file.type)) {
     return getMessage("3.documento.badFormat", { nombre: file.nombre });
   }
   return null;

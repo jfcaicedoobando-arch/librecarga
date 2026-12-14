@@ -7,10 +7,13 @@ import type { OptimisticUpdate } from "./mutationFeedbackTypes";
 
 export function toKeyArray(k: QueryKey | QueryKey[] | undefined): QueryKey[] {
   if (!k) return [];
-  // Un QueryKey es un readonly array; distinguimos "array de keys" cuando el
-  // primer elemento es a su vez array.
-  if (Array.isArray(k) && k.length > 0 && Array.isArray(k[0])) return k as QueryKey[];
-  return [k as QueryKey];
+  // Una clave compuesta puede comenzar con un array sin ser una lista de claves.
+  const keys: QueryKey[] = [];
+  for (const key of k) {
+    if (!Array.isArray(key)) return [k];
+    keys.push(key);
+  }
+  return keys.length ? keys : [k];
 }
 
 export function toOptimisticArray<TVariables>(

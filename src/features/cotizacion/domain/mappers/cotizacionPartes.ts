@@ -5,7 +5,6 @@ import { columnasBanderasAereas } from "@/features/cotizacion/domain/banderasAer
  * cambios de comportamiento.
  */
 import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
-import type { DimensionLCL, DimensionAerea } from "@/features/cotizacion/types";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 
 /**
@@ -44,7 +43,7 @@ function partesMercanciaMaritimo(v: CotizacionFormValues) {
     tipo_embarque: esMaritimo ? v.tipoEmbarque : "FCL",
     tipo_contenedor: esFcl ? v.tipoContenedor : null,
     tipo_peso: esFcl ? v.tipoPeso : "Peso Normal",
-    dimensiones_lcl: (esLcl ? v.dimensionesLCL : []) as DimensionLCL[],
+    dimensiones_lcl: (esLcl ? v.dimensionesLCL : []),
     dias_libres_destino: esFcl ? v.diasLibresDestino : 0,
     dias_almacenaje: esLcl ? v.diasAlmacenaje : 0,
     carta_garantia: esFcl ? v.cartaGarantia : false,
@@ -66,7 +65,7 @@ export function partesMercancia(v: CotizacionFormValues) {
     descripcion_mercancia: (v.descripcionMercancia?.trim() || v.descripcionAdicional?.trim() || v.sectorEconomico),
     descripcion_adicional: v.descripcionAdicional,
     sector_economico: v.sectorEconomico,
-    dimensiones_aereas: (esAereo ? v.dimensionesAereas : []) as DimensionAerea[],
+    dimensiones_aereas: (esAereo ? v.dimensionesAereas : []),
     peso_fisico_kg: esAereo && v.pesoKg > 0 ? v.pesoKg : null,
     ...columnasBanderasAereas(esAereo, v.banderasAereas),
     // BL-COT-04: fuera del marítimo no hay contenedores; antes se persistía el

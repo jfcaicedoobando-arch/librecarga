@@ -92,8 +92,8 @@ export async function limpiarArchivosHuerfanosSeguro(
         .is("deleted_at", null)
         .in(columna, pendientes);
       if (error) return;
-      for (const fila of (data ?? []) as Array<Record<string, unknown>>) {
-        const p = fila[columna];
+      for (const fila of (data ?? [])) {
+        const p = "archivo_path" in fila ? fila.archivo_path : fila.xml_path;
         if (typeof p === "string" && p) referenciados.add(p);
       }
     }

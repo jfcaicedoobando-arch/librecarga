@@ -17,7 +17,6 @@ import {
   buildBucketEntry,
   calcularSaldoFactura,
   diasParaVencer,
-  type FacturaRow,
 } from "./helpers.ts";
 
 interface Body { organization_id?: string }
@@ -117,7 +116,7 @@ Deno.serve(wrapEdgeHandler("cxc-recordatorios", async (req) => {
 
     const buckets: Record<string, Array<Record<string, unknown>>> = { "T-3": [], "T+7": [], "T+15": [] };
 
-    for (const f of (data ?? []) as FacturaRow[]) {
+    for (const f of (data ?? [])) {
       const saldo = calcularSaldoFactura(f);
       if (saldo <= 0.01) continue;
       const dias = diasParaVencer(f.fecha_vencimiento, hoy);

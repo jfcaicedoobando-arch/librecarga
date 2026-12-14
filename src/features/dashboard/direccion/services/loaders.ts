@@ -157,7 +157,7 @@ export async function loadCarteraAbierta(orgId: string | null): Promise<{
   });
   const ids = facturas.map((f) => f.id);
   if (ids.length === 0) {
-    return { facturas: [] as FacturaRow[], pagos: [] as PagoRow[], ncs: [] as NotaCreditoRow[] };
+    return { facturas: [], pagos: [], ncs: [] };
   }
   // Canon de Cobranza: saldo = total − pagos − NC Timbradas/Aplicadas vigentes.
   // Borrador/Aprobada/Cancelada y NC eliminadas no restan.

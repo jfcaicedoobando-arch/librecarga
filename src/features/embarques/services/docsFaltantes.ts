@@ -13,5 +13,5 @@ export async function fetchDocsFaltantesParaEstado(
     p_estado_destino: estadoDestino,
   });
   if (error) throw error;
-  return (data as string[] | null) ?? [];
+  return data ?? [];
 }

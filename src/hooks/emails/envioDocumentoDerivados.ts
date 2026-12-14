@@ -12,7 +12,7 @@ export interface DestinatarioEnvio {
 
 /** Une contactos seleccionados + correos manuales, deduplicando por email. */
 export function computeDestinatarios(
-  contactos: ContactoClienteEmail[],
+  contactos: readonly ContactoClienteEmail[],
   seleccionados: Record<string, boolean>,
   emailsManuales: string[],
 ): DestinatarioEnvio[] {

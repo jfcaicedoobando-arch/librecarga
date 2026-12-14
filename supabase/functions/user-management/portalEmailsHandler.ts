@@ -61,8 +61,8 @@ export async function handleListPortalEmails(
       }
     });
   };
-  collect(clientRes.data as Link[] | null);
-  collect(agenteRes.data as Link[] | null);
+  collect(clientRes.data);
+  collect(agenteRes.data);
 
   const out: { id: string; email: string }[] = [];
   await Promise.all(

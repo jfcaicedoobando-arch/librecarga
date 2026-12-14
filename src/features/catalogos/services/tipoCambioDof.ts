@@ -26,7 +26,7 @@ export async function fetchHistorialTcDof(limite = 60): Promise<TipoCambioDof[]>
     .order("fecha", { ascending: false })
     .limit(Math.min(Math.max(limite, 1), 365));
   const rows = await unwrapOr(query, []);
-  return (rows ?? []) as TipoCambioDof[];
+  return rows ?? [];
 }
 
 /** TC DOF vigente en una fecha (`exacto: false` = último publicado antes de ella). */

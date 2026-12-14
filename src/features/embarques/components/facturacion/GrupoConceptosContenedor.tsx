@@ -3,16 +3,15 @@
  * bloque por contenedor (o por "Cargos generales del BL") con su mini-tabla
  * y subtotales. Sólo se usa cuando el embarque tiene ≥2 contenedores reales.
  */
+import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
 import { formatCurrency } from "@/lib/formatters";
 import { EstadoConceptoBadge, type EstadoConcepto } from "./estadoConceptoBadge";
-import type { Tables } from "@/types/db";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { TratamientoIvaBadge } from "./TratamientoIvaBadge";
 
-type ConceptoVenta = Tables<"conceptos_venta">;
 
 interface Props {
   titulo: string;

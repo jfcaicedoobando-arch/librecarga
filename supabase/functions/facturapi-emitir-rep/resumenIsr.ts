@@ -88,9 +88,7 @@ export async function consultarImpuestosResumenIsr(args: {
   if (facturaId && /^[A-Za-z0-9_-]{1,150}$/.test(facturaId)) {
     let resumen: ResumenIsrRemoto;
     try {
-      const invoices = exigirInvoices(facturapi) as unknown as {
-        paymentSummary: (id: string, opts: { amount: number }) => Promise<ResumenIsrRemoto>;
-      };
+      const invoices = exigirInvoices(facturapi, "paymentSummary");
       resumen = await conTimeout(invoices.paymentSummary(facturaId, { amount: documento.amount }));
     } catch {
       return { response: json({ error: COD_REP_RESUMEN_NO_DISPONIBLE, message: MSG_REP_RESUMEN_NO_DISPONIBLE, retryable: true }, 503) };

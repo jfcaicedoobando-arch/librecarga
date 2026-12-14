@@ -27,12 +27,12 @@ export async function emailsPermitidosProspecto(
       const { data: links, error: e3 } = await admin.from('crm_oportunidad_contacto')
         .select('contacto_id').eq('oportunidad_id', oportunidadId).eq('organization_id', org);
       if (e3) throw e3;
-      const ids = ((links ?? []) as { contacto_id: string }[]).map((l) => l.contacto_id);
+      const ids = (links ?? []).map((l) => l.contacto_id);
       if (ids.length > 0) {
         const { data: cs, error: e4 } = await admin.from('crm_contactos')
           .select('email').in('id', ids).eq('organization_id', org).is('deleted_at', null);
         if (e4) throw e4;
-        for (const c of (cs ?? []) as { email?: string | null }[]) correos.push(c.email);
+        for (const c of cs ?? []) correos.push(c.email);
       }
     }
   }

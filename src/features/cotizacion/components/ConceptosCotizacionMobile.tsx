@@ -6,7 +6,7 @@ import { etiquetaTratamientoFila } from "@/lib/financial/etiquetaTratamientoFila
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/hooks";
 
 export function ConceptosCotizacionMobile({ conceptos, moneda, tasaIva }: {
-  conceptos: ConceptoVentaCotizacion[];
+  conceptos: readonly ConceptoVentaCotizacion[];
   moneda: "USD" | "MXN";
   tasaIva: number;
 }) {
