@@ -15,7 +15,7 @@ import { Route, Navigate } from "react-router";
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
 import { RedirectPreserveSearch } from "@/routes/RedirectPreserveSearch";
 import {
-  Dashboard, Operaciones, Reportes, ReportesCartera, CierreMensual, Bitacora,
+  Dashboard, Operaciones, Reportes, ReportesCartera, CierreMensual, LibrePaq, Bitacora,
   Papelera, Idempotencia, Auditoria, SentryDiagnostico,
   Embarques, EmbarqueDetalle, DemorasPendientes, NuevoEmbarque, EditarEmbarque,
   Cotizaciones, NuevaCotizacion, NuevaCotizacionInformativa, CotizacionDetalle, EditarCotizacion, CotizacionPlantillas, PdfPreviewCotizacion,
@@ -145,6 +145,7 @@ export const appRoutes = (
     {import.meta.env.DEV && <Route path="/dev/pdf-preview/cotizacion/:id" element={guarded("/dev/pdf-preview/cotizacion/:id", <PdfPreviewCotizacion />)} />}
     <Route path="/reportes/rentabilidad" element={guarded("/reportes/rentabilidad", <Reportes />)} />
     <Route path="/reportes/cierre-mensual" element={guarded("/reportes/cierre-mensual", <CierreMensual />)} />
+    <Route path="/contabilidad/librepaq" element={guarded("/contabilidad/librepaq", <LibrePaq />)} />
     <Route path="/reportes/cartera" element={guarded("/reportes/cartera", <ReportesCartera />)} />
     <Route path="/reportes" element={<Navigate to="/reportes/rentabilidad" replace />} />
     <Route path="/rentabilidad" element={<Navigate to="/reportes/rentabilidad" replace />} />

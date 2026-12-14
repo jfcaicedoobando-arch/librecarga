@@ -14,6 +14,7 @@
 -- ============================================================================
 
 \ir _ci_exempt_tables.sql
+\ir _ci_check_librepaq_acl.sql
 
 DO $$
 
@@ -24,6 +25,7 @@ DECLARE
   missing_rls text := '';
   -- Whitelist centralizada en _ci_exempt_tables.sql (categoría 'sin-rls').
   whitelist text[] := pg_temp.tablas_exentas('sin-rls');
+  private_tables text[] := pg_temp.librepaq_private_tables();
 
 BEGIN
   -- 1) Tablas con RLS pero sin policies
@@ -37,6 +39,7 @@ BEGIN
        AND NOT EXISTS (
          SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid
        )
+       AND c.relname <> ALL(private_tables)
        AND c.relname <> ALL(whitelist)
   LOOP
     missing_policies := missing_policies || E'\n  - ' || rec.relname;
@@ -64,5 +67,5 @@ BEGIN
       coalesce(nullif(missing_rls, ''), E'\n  (ninguna)');
   END IF;
 
-  RAISE NOTICE '✓ RLS coverage OK — todas las tablas en public tienen RLS + al menos 1 policy';
+  RAISE NOTICE '✓ RLS coverage OK — políticas de negocio y denegación de acceso a tablas privadas comprobadas';
 END $$;

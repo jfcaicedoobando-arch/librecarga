@@ -9,6 +9,7 @@ import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
 const AdminLayout = lazy(() => import("@/features/admin/components/AdminLayout").then(({ AdminLayout }) => ({ default: AdminLayout })));
 const AdminDashboard = lazy(() => import("@/features/admin/routes/AdminDashboard"));
 const AdminOrganizaciones = lazy(() => import("@/features/admin/routes/AdminOrganizaciones"));
+const AdminIntegraciones = lazy(() => import("@/features/admin/routes/AdminIntegraciones"));
 const AdminOrgDetalle = lazy(() => import("@/features/admin/routes/AdminOrgDetalle"));
 
 const AdminConfiguracion = lazy(() => import("@/features/admin/routes/AdminConfiguracion"));
@@ -26,6 +27,7 @@ export const adminRoutes = (
   >
     <Route path="/admin" element={<AdminDashboard />} />
     <Route path="/admin/organizaciones" element={<AdminOrganizaciones />} />
+    <Route path="/admin/integraciones" element={<AdminIntegraciones />} />
     <Route path="/admin/organizaciones/:id" element={<AdminOrgDetalle />} />
     
     <Route path="/admin/auditoria" element={<AdminAuditoriaPlataforma />} />

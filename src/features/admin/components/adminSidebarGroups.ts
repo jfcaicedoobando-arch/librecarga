@@ -7,6 +7,7 @@
 import {
   LayoutDashboard,
   Building2,
+  Cable,
   Settings,
   Activity,
   ShieldCheck,
@@ -30,6 +31,7 @@ export const adminGroups: AdminSidebarGroup[] = [
     items: [
       { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
       { title: "Organizaciones", url: "/admin/organizaciones", icon: Building2 },
+      { title: "Integraciones", url: "/admin/integraciones", icon: Cable },
       { title: "Auditoría plataforma", url: "/admin/auditoria", icon: ShieldCheck },
       { title: "Leads demo", url: "/admin/demo-leads", icon: Users2 },
       { title: "Diagnóstico", url: "/admin/diagnostico", icon: Activity },

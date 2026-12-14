@@ -67,3 +67,6 @@ node --test scripts/ci/verify-sentry-sourcemaps.test.mjs
 set -euo pipefail
 node --test scripts/ci/package-scripts.test.mjs
 )
+
+# Contrato del laboratorio cruzado, sin Docker ni acceso al otro repositorio.
+node --test scripts/puente/local-evidence.test.mjs

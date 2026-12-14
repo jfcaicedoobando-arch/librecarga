@@ -1,0 +1,565 @@
+{
+  "inicio": "2026-12-13T20:26:18.013Z",
+  "commits": {
+    "libreCarga": "419427c55fd1ce06a40ea04d4e68e1dc5f589a60",
+    "librePaq": "9fbf7b1ba2259c624c7633b20dfb9cc284f72f9a"
+  },
+  "scripts": {
+    "bundle-edges.ts": "999e336ff6fc291022ce536081db849784c5f97824ef27fd9e8823734f5b14f4",
+    "local-adjustment.mjs": "b80d3b3261917b9f4d5ad3729635119f6829a56c6e291148d2c574695337969f",
+    "local-boundaries.mjs": "d6ee70a922ec002cfa7739dc3ed2c0b7c3570095cb49eb3e353cf0a06666b733",
+    "local-check.mjs": "f2c3180f2a515923fe36559374ae6066917c921cf4bb8fe08370891764e9cc52",
+    "local-checkpoint.mjs": "2be1047a3409979828c801bd141cb7325352c74bbbb07727a68b7c4f48f57f00",
+    "local-collection.mjs": "ba388b2f54fe02a33766d8465f5c19755b468aac68506ff7777d64a5bac01401",
+    "local-config.mjs": "8f781af2a00cf63ee8e2f70a664eca18d4a70023a7ce7152a8bc27cfa43fbeba",
+    "local-contract.mjs": "813188fbcf078a5a09b88aaa34273553cf1882625bf5ca8bb64d204698eb8c7c",
+    "local-correction.mjs": "97a2cd2d72569f06f95b3e4a61c9a422992e31d2212f572de2842d43d936f4eb",
+    "local-docker.mjs": "136374432eb0d804466cac9154abcf0110ffac33d4c3eac5f2423d9d55e57b61",
+    "local-evidence.mjs": "54828edb69b8bc32d7e47ede42d3182a40ded062f5201c650d70ee2d3c10e515",
+    "local-evidence.test.mjs": "150b6f9d48c7da77a89a7725ff78434f4fd1c39dc97576744e27656ffd2f0a03",
+    "local-fixtures.mjs": "36b46a8f52b7ed5b1e9e9024948f051c037e6f4a635a7aa6cd44db2e331c63d7",
+    "local-foreign-integrity.mjs": "3fcf4966f445d8154a22d29cca2f36f656e1e17d326d4dcda09c1d46b6303ffe",
+    "local-foreign.mjs": "defdfcfeaeceea23307db50dbf938e396d8c9fbc99b96a45a46de7c516c1fa6e",
+    "local-gateway.mjs": "2b9efa4a43c9656dd233d4767f04a17326d8899ec449c2ac5c97320a913205bb",
+    "local-independent.mjs": "2ae9ba092e47ee13955daccc1290e50c703c527a5a8fa0194f94e4948aad5e08",
+    "local-integration.mjs": "95be6196abdad9decf2bd7fc0d98fbb26b41d274b467a2a82fc1accfb3946216",
+    "local-loopback.mjs": "c1cbfb43cfc1ec6b40dfe7f2e4ab36a3b4d75ece5c7d608107f90bbb58cce33c",
+    "local-regression.mjs": "dbc47953222f0383f7a6fac62e6ba34de0407529b706a67fb3ae236c8b4f7679",
+    "local-replay-direct.mjs": "8bc66ba23049668c5632a964ccae3cd55917b3da5575e524c571a49bc2cf0681",
+    "local-replay.mjs": "efd130d8feaa4d4c392c1eb07a4a83520fb2e7d18df4ee7ae449b5415d8319ae",
+    "local-review-collection.mjs": "85cf433fa8315ab95e7ddac1490a3e2899c018f6284c4d4f1b781e356a235d91",
+    "local-review.mjs": "89511c0bcaf35bbd19f70678e31f4baea6d82e19bf666d26c7c918e8cce3384f",
+    "local-rounding.mjs": "77c5220b36004674d9ad612e4b65f84e942fac0bd8e0a8d31a0205027fdab1b2",
+    "local-sale.mjs": "ce96aa8c372110b884972761a38b939771e13372ea02618b4d9aeaf0ff21252b",
+    "local-services.mjs": "3cb5c124832d2193621c80a11112c2c7a1bf7d92982a8023125a979e081dfcd7",
+    "local-sql.mjs": "5fc1e1a861b510562d3fcae8423c4e0be7f935f7e6f4e7ccdc99625e8b012fb0",
+    "local-storage.mjs": "0babc58e8d42662f2d749fc39ff66fe6845edc81748264812424897e3c48b294"
+  },
+  "etapas": [
+    {
+      "nombre": "Plataforma local LC y LP",
+      "comando": [
+        "node",
+        "scripts/puente/local-services.mjs",
+        "core"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:26:18.016Z",
+      "fin": "2026-12-13T20:26:40.059Z",
+      "duracionMs": 22043,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Catálogo anterior de LibreCarga",
+      "comando": [
+        "node",
+        "scripts/puente/local-replay.mjs",
+        "lc",
+        "--base"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:26:40.062Z",
+      "fin": "2026-12-13T20:26:53.711Z",
+      "duracionMs": 13649,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "8a01e9af9edc7e9878ba04991049b67cde1eba39f6537bdc5c1ae504415ec08b",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "historiales": {
+        "lc": {
+          "archivos": 485,
+          "sha256": "1e644123fa4739d92d73c0a3f881d72643b264c8d66d8ad9d806371c15d2e9df"
+        }
+      }
+    },
+    {
+      "nombre": "Catálogo anterior de LibrePaq",
+      "comando": [
+        "node",
+        "scripts/puente/local-replay.mjs",
+        "lp",
+        "--base"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:26:53.713Z",
+      "fin": "2026-12-13T20:26:55.403Z",
+      "duracionMs": 1690,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "3dd1d50379706d51926de19a540d7604e8931b81cf3054b97f9ca1fe7353bfe2",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "historiales": {
+        "lp": {
+          "archivos": 58,
+          "sha256": "ff5ac10568a2c0b5426eb96ef29e92739e706699345934ae418af33ce1985f90"
+        }
+      }
+    },
+    {
+      "nombre": "Comprobación de ambos catálogos anteriores",
+      "comando": [
+        "node",
+        "scripts/puente/local-check.mjs",
+        "--base"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:26:55.405Z",
+      "fin": "2026-12-13T20:26:58.157Z",
+      "duracionMs": 2752,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "4a9c590dae033b4f0f4768c0c0877171826e75db935f73c5ffdb373f824772b9",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Empresa independiente antes de instalar el puente",
+      "comando": [
+        "node",
+        "scripts/puente/local-independent.mjs",
+        "--base"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:26:58.159Z",
+      "fin": "2026-12-13T20:26:59.332Z",
+      "duracionMs": 1173,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "74096a67b2cd52c0be35e6591039f6349e96ef2e7e0b37782c2053657b16f141",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Migraciones del puente en LibreCarga",
+      "comando": [
+        "node",
+        "scripts/puente/local-replay.mjs",
+        "lc"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:26:59.333Z",
+      "fin": "2026-12-13T20:27:02.215Z",
+      "duracionMs": 2882,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "fa6efdbae5a4b8c22c46ecec0b061d4ed5d6cc2c5b3711e5aa8a6544ba6d6f01",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "historiales": {
+        "lc": {
+          "archivos": 500,
+          "sha256": "621819095f163be07c6c1e16ca0071ba6bb6f56c3a65ad049440851f99323f89"
+        }
+      }
+    },
+    {
+      "nombre": "Migraciones del puente en LibrePaq",
+      "comando": [
+        "node",
+        "scripts/puente/local-replay.mjs",
+        "lp"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:02.217Z",
+      "fin": "2026-12-13T20:27:03.275Z",
+      "duracionMs": 1058,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "d1a092f01757fdfabcf740e2d307b48810c9f15eab0d127c17003e52b1e29680",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "historiales": {
+        "lp": {
+          "archivos": 76,
+          "sha256": "0c8e6c889a9136fb5beb260185128b7bec4cabbcd2d1e7d7bc6bc21df6190676"
+        }
+      }
+    },
+    {
+      "nombre": "Empaquetado local de las dos Edge",
+      "comando": [
+        "bun",
+        "run",
+        "scripts/puente/bundle-edges.ts"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:03.277Z",
+      "fin": "2026-12-13T20:27:03.489Z",
+      "duracionMs": 212,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "0527691547f6eb7a7cd35e9bde216fc53f163ef34b403618f700e2aa61c92ab4",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Inicio de las Edge locales",
+      "comando": [
+        "node",
+        "scripts/puente/local-services.mjs",
+        "edge"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:03.490Z",
+      "fin": "2026-12-13T20:27:04.568Z",
+      "duracionMs": 1078,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Red interna, servicios y catálogos finales",
+      "comando": [
+        "node",
+        "scripts/puente/local-check.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:04.570Z",
+      "fin": "2026-12-13T20:27:07.569Z",
+      "duracionMs": 2999,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "116111ce69421f9c6108c0368002367a5203edd8d1c86b4152021f9bd9656e0a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Usuarios, organizaciones y empresas sintéticas",
+      "comando": [
+        "node",
+        "scripts/puente/local-fixtures.mjs",
+        "lc",
+        "lp"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:07.570Z",
+      "fin": "2026-12-13T20:27:09.298Z",
+      "duracionMs": 1728,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "25bca6c3fd14b91a39cffa7978df77094b04dacdd709827a58b17d444dad092e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "XML privado en ambos Storage",
+      "comando": [
+        "node",
+        "scripts/puente/local-storage.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:09.300Z",
+      "fin": "2026-12-13T20:27:10.222Z",
+      "duracionMs": 922,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "977ce0269e738e5201a1a72874bd5cdb1cc4e444204fbdbba7c22ad2c6eae598",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Fuentes de LC y recepción de LP en PostgreSQL",
+      "comando": [
+        "node",
+        "scripts/puente/local-sql.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:10.224Z",
+      "fin": "2026-12-13T20:27:13.793Z",
+      "duracionMs": 3569,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "3b7c35f0ee959eee88da7ad3bd6e3b31e70c73a3b235b98db5ebcda50d2675cf",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Devengo, pérdida de acuse, reintentos, corrección y reversión",
+      "comando": [
+        "node",
+        "scripts/puente/local-integration.mjs",
+        "--lost-ack",
+        "--correction"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:13.795Z",
+      "fin": "2026-12-13T20:27:19.829Z",
+      "duracionMs": 6034,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "c77f508eb06ecbc0a1e18e65f18075f3c19b6288f4961c7af544c4d7c8029f9b",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Permisos de vinculación, fecha de corte, RFC y revocación",
+      "comando": [
+        "node",
+        "scripts/puente/local-boundaries.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:19.831Z",
+      "fin": "2026-12-13T20:27:22.392Z",
+      "duracionMs": 2561,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "e95c44cc803786ab435b78ae0bc97f09984cb15454a8ab2b7b9faa2bf091dd55",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Contrato HTTP y ejecución programada",
+      "comando": [
+        "node",
+        "scripts/puente/local-contract.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:22.394Z",
+      "fin": "2026-12-13T20:27:24.616Z",
+      "duracionMs": 2222,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "d1d9723be56294244fd41ad43e0e6801c1fb6bff086d8e698d8fb30323e635a0",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Factura de venta, XML, póliza y conciliación",
+      "comando": [
+        "node",
+        "scripts/puente/local-sale.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:24.618Z",
+      "fin": "2026-12-13T20:27:28.463Z",
+      "duracionMs": 3845,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "f80d8a48fc9903310b9cab645567e34d155d4d8ff8bcfbb28b25a0d58ddb54d8",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Cobro en LibreCarga",
+      "comando": [
+        "node",
+        "scripts/puente/local-collection.mjs",
+        "receipt"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:28.465Z",
+      "fin": "2026-12-13T20:27:30.630Z",
+      "duracionMs": 2165,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "dc0866b4b14930afac2c46515d82916a458b821d59daf584c1465d0e08433a66",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Revisión de Cobro en LibrePaq",
+      "comando": [
+        "node",
+        "scripts/puente/local-review-collection.mjs",
+        "receipt"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:30.632Z",
+      "fin": "2026-12-13T20:27:33.392Z",
+      "duracionMs": 2760,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "4519be2bc613eccd09b8966bbb918e7a1d4ac8e129b1372bf2e42059f6e7de9a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "REP en LibreCarga",
+      "comando": [
+        "node",
+        "scripts/puente/local-collection.mjs",
+        "rep"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:33.394Z",
+      "fin": "2026-12-13T20:27:35.596Z",
+      "duracionMs": 2202,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "4f8ecaebc8b7f7d335e371f5467747dc30d53881c36ac391ab9b591204614af3",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Revisión de REP en LibrePaq",
+      "comando": [
+        "node",
+        "scripts/puente/local-review-collection.mjs",
+        "rep"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:35.598Z",
+      "fin": "2026-12-13T20:27:38.229Z",
+      "duracionMs": 2631,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "af7cbb357afd3ea58c5703031104b394efd097df23cf29b24072b653f690f642",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Cancelación del REP en LibreCarga",
+      "comando": [
+        "node",
+        "scripts/puente/local-collection.mjs",
+        "cancel"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:38.231Z",
+      "fin": "2026-12-13T20:27:40.418Z",
+      "duracionMs": 2187,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "450e63b9e9a2a63348a0de30090ea2d7f1642b13fee5622b1f62658aef1124e5",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Revisión de Cancelación del REP en LibrePaq",
+      "comando": [
+        "node",
+        "scripts/puente/local-review-collection.mjs",
+        "cancel"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:40.420Z",
+      "fin": "2026-12-13T20:27:45.044Z",
+      "duracionMs": 4624,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "074520ecdc1e2fa966156c082a822897c1cda9ef2f9061022d47bcd484e40a1c",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Gasto extranjero sin XML, PDF privado, aprobación y acuse",
+      "comando": [
+        "node",
+        "scripts/puente/local-foreign.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:45.045Z",
+      "fin": "2026-12-13T20:27:51.515Z",
+      "duracionMs": 6470,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "ed1c4eaa996edd95ba620ed9baef4fe727a25714e9b5ae54aa711ce1757ac0b3",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Integridad, aislamiento y reenvío del PDF extranjero",
+      "comando": [
+        "node",
+        "scripts/puente/local-foreign-integrity.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:51.517Z",
+      "fin": "2026-12-13T20:27:53.708Z",
+      "duracionMs": 2191,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "bf268c250e2310785a18d0008debe616e91b2f2aff925a4a95e6c5acab8d09a6",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Cancelación confirmada, UUID y reversión",
+      "comando": [
+        "node",
+        "scripts/puente/local-regression.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:53.709Z",
+      "fin": "2026-12-13T20:27:55.452Z",
+      "duracionMs": 1743,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "b534b31930d64af27bb985d2a2ab5b8479f3d92b7a61431962b3dc0c4bccee66",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Cierre sin desembolso en MXN y USD",
+      "comando": [
+        "bun",
+        "scripts/puente/local-adjustment.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:55.454Z",
+      "fin": "2026-12-13T20:27:56.620Z",
+      "duracionMs": 1166,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "be8284793c86f4ff95dfcc44f7cc1528bf7d6c04d44ad56b749bfec69ec5e402",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Redondeo y reenvío de pagos retroactivos",
+      "comando": [
+        "bun",
+        "scripts/puente/local-rounding.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:56.622Z",
+      "fin": "2026-12-13T20:27:57.817Z",
+      "duracionMs": 1195,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "263a0fcc66aa2cd67e464c156198190f18e4727e7a1b367cd3ca25710d1c74b1",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Última parcialidad de 0.29 USD a 18.50",
+      "comando": [
+        "bun",
+        "scripts/puente/local-rounding.mjs",
+        "--last-cent"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:57.819Z",
+      "fin": "2026-12-13T20:27:59.009Z",
+      "duracionMs": 1190,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "21e2319ec6e2c28fa304e2b8648bc544b6c2fb393d2e224e4a2d4dc959d0de61",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Empresa independiente tras sincronizar otra empresa",
+      "comando": [
+        "node",
+        "scripts/puente/local-independent.mjs"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:27:59.010Z",
+      "fin": "2026-12-13T20:28:00.717Z",
+      "duracionMs": 1707,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "3646992462d625994ddbb64e0beb3ca2198bb175cbe5a81ca5202395d53a793c",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "nombre": "Replay directo en dos PostgreSQL nuevos",
+      "comando": [
+        "node",
+        "scripts/puente/local-replay-direct.mjs",
+        "--run"
+      ],
+      "estado": "aprobado",
+      "inicio": "2026-12-13T20:28:00.719Z",
+      "fin": "2026-12-13T20:28:45.835Z",
+      "duracionMs": 45116,
+      "codigo": 0,
+      "senal": null,
+      "stdoutSha256": "b40bd072cdcc15ca4e7c1d40e4a8c7666df0141405d927aa3036202c5e7687a7",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "historiales": {
+        "lc": {
+          "archivos": 500,
+          "sha256": "621819095f163be07c6c1e16ca0071ba6bb6f56c3a65ad049440851f99323f89"
+        },
+        "lp": {
+          "archivos": 76,
+          "sha256": "0c8e6c889a9136fb5beb260185128b7bec4cabbcd2d1e7d7bc6bc21df6190676"
+        }
+      },
+      "coincideConActualizacion": true
+    }
+  ],
+  "fin": "2026-12-13T20:28:45.840Z",
+  "estado": "aprobado"
+}

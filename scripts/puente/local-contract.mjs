@@ -1,0 +1,126 @@
+// Sólo después de local-integration.mjs. La salida nunca contiene las claves del laboratorio.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { call, fixture, login } from "./local-fixtures.mjs";
+import { cronSecret } from "./local-services.mjs";
+import { docker, net, paq, root, sql } from "./local-docker.mjs";
+
+const { org, company } = fixture;
+assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
+const contract = (dir, fn) =>
+  readFileSync(join(dir, "supabase/functions", fn, "contract.ts"), "utf8").replaceAll("\r\n", "\n");
+assert.equal(contract(root, "librepaq-sync"), contract(paq, "librecarga"));
+const pdfReader = (dir, fn) => readFileSync(join(dir, "supabase/functions", fn, "pdf.ts"), "utf8").replaceAll("\r\n", "\n");
+assert.equal(pdfReader(root, "librepaq-sync"), pdfReader(paq, "librecarga"));
+assert.equal(sql("lc", "SELECT schedule FROM cron.job WHERE jobname='librepaq-sync'"), "*/5 * * * *");
+assert.equal(sql("lc", "SHOW cron.launch_active_jobs"), "off");
+const trigger = (secret) =>
+  call("lc", "/functions/v1/librepaq-sync", {
+    method: "POST",
+    body: { action: "cron" },
+    headers: { "X-Cron-Secret": secret },
+  });
+assert.equal((await trigger("")).status, 401);
+const token = sql("lc", "SELECT credential FROM public.lp_connections WHERE state='active' AND org='" + org + "'");
+if (!token) throw Error("Falta la vinculación de la empresa sintética A.");
+const api = (path, body) =>
+  call("lp", "/functions/v1/librecarga/v1/" + path, { method: body ? "POST" : "GET", body, token });
+const accountant = await login("lp", "lp-contador");
+const other = await login("lp", "lp-owner-b");
+const count = () => Number(sql("lp", "SELECT count(*) FROM public.polizas WHERE company_id='" + company + "'"));
+const before = count();
+const make = (kind, data = {}) => ({
+  id: randomUUID(),
+  source: randomUUID(),
+  org,
+  kind,
+  version: 1,
+  data: { date: "2027-03-15", currency: "MXN", amount: 80, rate: 1, reference: "LAB", state: "active", ...data },
+});
+const sample = make("advance", { bankId: "test-bank" });
+assert.equal((await api("events", { ...sample, org: fixture.otherOrg })).status, 422);
+assert.equal((await api("events", { ...sample, kind: "unknown" })).status, 422);
+assert.equal((await api("events", { ...sample, data: { ...sample.data, date: "2027-02-29" } })).status, 422);
+for (const field of ["paymentOn", "reclassifiedOn", "cancelledOn"]) {
+  assert.equal((await api("events", { ...sample, data: { ...sample.data, [field]: "2027-02-29" } })).status, 422);
+}
+const concurrent = await Promise.all([api("events", sample), api("events", sample)]);
+for (const result of concurrent) {
+  assert.equal(result.status, 200);
+  assert.equal(result.data.status, "pending");
+}
+assert.deepEqual(concurrent[0].data, concurrent[1].data);
+const ack = await api("events/" + sample.id);
+assert.deepEqual(ack.data, concurrent[0].data);
+assert.equal((await api("events", { ...sample, data: { ...sample.data, amount: 81 } })).status, 409);
+assert.equal((await api("events/" + randomUUID())).status, 404);
+const review = (key) =>
+  call("lp", "/rest/v1/rpc/lc_review", {
+    token: key,
+    method: "POST",
+    body: {
+      p_company: company,
+      p_event: sample.id,
+      p_action: "reject",
+      p_reason: "Falta el estado de cuenta",
+      p_poliza: null,
+      p_movements: null,
+      p_cfdi: null,
+    },
+  });
+assert.ok((await review(other.access_token)).status >= 400);
+assert.equal((await review(accountant.access_token)).data.status, "rejected");
+assert.equal((await api("events", sample)).data.status, "rejected");
+const next = { ...sample, id: randomUUID(), version: 3 };
+assert.equal((await api("events", next)).data.status, "pending");
+assert.equal((await api("events", { ...sample, id: randomUUID(), version: 2 })).data.status, "superseded");
+assert.equal((await api("events/" + next.id)).data.status, "pending");
+const seq = await api("changes?since=0");
+assert.ok(seq.data.some((row) => row.event_id === sample.id && row.status === "rejected"));
+assert.ok(seq.data.every((row, index) => !index || row.seq > seq.data[index - 1].seq));
+
+const kinds = [
+  "sale",
+  "purchase",
+  "sale_credit",
+  "purchase_credit",
+  "receipt",
+  "payment",
+  "rep",
+  "advance",
+  "advance_refund",
+  "advance_apply",
+  "adjustment",
+  "transfer",
+  "commission",
+  "commission_payment",
+  "insurance",
+  "accrual_cost",
+  "accrual_income",
+];
+const rows = kinds.map((kind) => make(kind, { issue: "Diagnóstico de laboratorio", state: "pending" }));
+// Simula la reanudación de instantáneas ya materializadas, con los identificadores del outbox.
+const payload = JSON.stringify(rows).replaceAll("'", "''");
+sql(
+  "lc",
+  "INSERT INTO public.lp_outbox(id,org,kind,source,payload) SELECT id,org,kind,source,data FROM " +
+    "jsonb_to_recordset('" + payload + "'::jsonb) as t(id uuid,org uuid,kind text,source text,data jsonb)",
+);
+const cron = await trigger(cronSecret);
+assert.equal(cron.status, 200);
+assert.equal(cron.data.failed, 0);
+assert.ok(cron.data.companies > 0);
+const ids = rows.map((row) => "'" + row.id + "'").join(",");
+for (const [db, table] of [["lc", "lp_outbox"], ["lp", "lc_proposals"]]) {
+  assert.equal(
+    Number(sql(db, "SELECT count(*) FROM public." + table + " WHERE id IN (" + ids + ") AND status='blocked'")),
+    kinds.length,
+  );
+}
+assert.equal((await trigger(cronSecret)).data.failed, 0);
+assert.equal(count(), before);
+console.log(
+  "Contrato v1 · 17 clases de eventos, programación, acuses, permisos, colisión, rechazo y versiones. Diario intacto.",
+);

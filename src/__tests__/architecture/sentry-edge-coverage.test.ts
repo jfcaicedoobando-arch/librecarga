@@ -20,6 +20,7 @@ const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions");
 
 const MANUAL_COVERAGE: string[] = [
   "supabase/functions/demo-access/index.ts",
+  "supabase/functions/librepaq-sync/index.ts",
 ];
 
 // Sincronizado con CRITICAL en sentry-edge-wrapping.test.ts.

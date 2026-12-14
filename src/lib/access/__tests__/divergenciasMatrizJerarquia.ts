@@ -8,6 +8,9 @@
  * propósito. Ver `roleRouteMatrix.semantica.test.ts`.
  */
 export const DIVERGENCIAS_MATRIZ_VS_JERARQUIA: readonly string[] = [
+  // El router excluye al auxiliar y separa administración técnica de operación del cliente.
+  "/contabilidad/librepaq|auxiliar_contable",
+  "/contabilidad/librepaq|super_admin",
   "/embarques|vendedor",
   "/embarques|tesorero",
   "/embarques|auxiliar_contable",

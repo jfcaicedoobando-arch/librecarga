@@ -76,6 +76,9 @@ export function DialogRegistrarPagoLiquidacion({
       <div className="space-y-1">
         <Label htmlFor="pago-liq-referencia">Referencia</Label>
         <Input id="pago-liq-referencia" value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="No. operación o cheque" />
+        {metodo !== "Efectivo" && (
+          <p className="text-sm text-muted-foreground">Para vincular el cargo en LibrePaq usa la referencia exacta del estado de cuenta.</p>
+        )}
       </div>
     </FormDialogShell>
   );

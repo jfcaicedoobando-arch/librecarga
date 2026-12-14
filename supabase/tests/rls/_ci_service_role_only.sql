@@ -244,5 +244,18 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.cliente_requiere_autorizacion(uuid, text)'),
   ('public.convertir_proformas_a_factura_check_embarque_vivo(uuid[])'),
   ('public.embarque_operativo_completo(uuid)'),
-  ('public.enforce_revalidacion_sin_cambios(uuid)');
+  ('public.enforce_revalidacion_sin_cambios(uuid)'),
+  -- LibrePaq. La Edge procesa la cola y los saldos con service_role.
+  ('public.lp_enqueue(uuid, text, text)'),
+  ('public.lp_claim(uuid)'),
+  ('public.lp_ack(uuid, jsonb)'),
+  ('public.lp_balances(uuid, date)'),
+  ('public.lp_closing_origin(uuid, date, integer)'),
+  ('public.lp_seed(uuid, date)'),
+  ('public.lp_source(uuid, text, text, date)'),
+  -- 0175: métricas y controles administrativos exclusivos de la Edge.
+  ('public.lp_technical_counts(uuid)'),
+  ('public.lp_refresh_alerts(uuid)'),
+  ('public.lp_admin_read(uuid, uuid, text, text, integer)'),
+  ('public.lp_admin_action(uuid, uuid, bigint, uuid, text, text)');
 

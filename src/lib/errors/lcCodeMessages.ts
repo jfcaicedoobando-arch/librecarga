@@ -8,6 +8,7 @@
  */
 import { LC_CODE_MESSAGES_OPERATIVO } from "./lcCodeMessages.operativo";
 import { LC_CODE_MESSAGES_FINANCIERO } from "./lcCodeMessages.financiero";
+import { LC_CODE_MESSAGES_LIBREPAQ } from "./lcCodeMessages.librepaq";
 import { LC_CODE_MESSAGES_PAGOS } from "./lcCodeMessages.pagos";
 import { LC_CODE_MESSAGES_TESORERIA } from "./lcCodeMessages.tesoreria";
 import { LC_CODE_MESSAGES_COBRANZA } from "./lcCodeMessages.cobranza";
@@ -22,6 +23,7 @@ import { LC_CODE_MESSAGES_FLUJO_COTIZACION } from "./lcCodeMessages.flujoCotizac
 export const LC_CODE_MESSAGES: Record<string, string> = {
   ...LC_CODE_MESSAGES_OPERATIVO,
   ...LC_CODE_MESSAGES_FINANCIERO,
+  ...LC_CODE_MESSAGES_LIBREPAQ,
   ...LC_CODE_MESSAGES_PAGOS,
   ...LC_CODE_MESSAGES_TESORERIA,
   ...LC_CODE_MESSAGES_COBRANZA,
@@ -76,6 +78,8 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "El timbrado sigue pendiente de confirmación. Recupera el intento antes de volver a emitir.",
   LC_ISR_RESULTADO_INVALIDO:
     "El resultado del timbrado requiere revisión. Consulta el intento desde Facturación.",
+  LC_ANTICIPO_FECHA_BANCO:
+    "Verifica la fecha del saldo inicial de la cuenta. El movimiento del anticipo debe ser de ese día o posterior.",
   LC_ANTICIPO_APLICACION_INCONSISTENTE:
     "No se pudo confirmar la aplicación del anticipo. Revisa el vínculo entre factura, pago y anticipo antes de continuar.",
   LC_ANTICIPO_MOVIMIENTO_INCONSISTENTE:

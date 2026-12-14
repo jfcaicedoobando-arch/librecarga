@@ -1,0 +1,74 @@
+{
+  "inicio": "2026-12-13T18:26:29.525Z",
+  "commits": {
+    "libreCarga": "419427c55fd1ce06a40ea04d4e68e1dc5f589a60",
+    "librePaq": "9fbf7b1ba2259c624c7633b20dfb9cc284f72f9a"
+  },
+  "sitios": [
+    "http://lc.localhost:58531",
+    "http://lp.localhost:58541"
+  ],
+  "scripts": {
+    "apps.mjs": "8aa7c43c7456450a8a9b62ddf99b145df972a691f45c3fd6558f221310d8ec51",
+    "driver.mjs": "9dd6f2c479ead9096c8bd13aca56afb5d4b3779256186e4ae4e0dc4c8fe67a92",
+    "foreign.mjs": "ec35b22a6088f01e217d2a08d8a477833e1e899a0206a6d07809d78e01672974",
+    "invoice.mjs": "a266640a618c29056d349466b1eecf7f39bf529b7749717c0c0ed7edacabbd3e",
+    "isolation.mjs": "568779077d8be1d8c0ee82d2a8768eab66444d8277bbe8961dc96f895cc20278",
+    "link.mjs": "3b890e81da62c4aeacdc7509fb4e958e69505e225b4a2a676efeb094a1500b86",
+    "reconcile.mjs": "55f7f8648ff1d8c602c31825d8bec743074a51238fcfbed35f2c7a6d34960c29",
+    "roles.ts": "8533aeabdd44c9ead4f9428822960c31ddc793b83be04dc2ad32043c95bf9d70",
+    "run.mjs": "31f3bd8e78451c956d58bf4daa73554e532e7947911d5c7d7008c58d438b2605"
+  },
+  "pruebas": [
+    {
+      "nombre": "link",
+      "estado": "aprobado",
+      "detalle": [
+        "Vinculación con código temporal, pausa inicial y activación reales",
+        "Estado actualizado en LibrePaq true Código consumido oculto true",
+        "Estado después de revocar revoked Vincular visible: true",
+        "Revocación de B verificada. A continúa activa."
+      ]
+    },
+    {
+      "nombre": "foreign",
+      "estado": "aprobado",
+      "detalle": [
+        "Factura en LibreCarga UI-6429A69F",
+        "Sin PDF, bloqueada sin asiento",
+        "PDF idéntico al original",
+        "Aprobación, acuse y reintentos. Sin XML, una póliza 2|2283.83|2283.83"
+      ]
+    },
+    {
+      "nombre": "foreign",
+      "estado": "aprobado",
+      "detalle": [
+        "Factura en LibreCarga UI-84FD8C1D",
+        "Sin PDF, bloqueada sin asiento",
+        "PDF idéntico al original",
+        "Aprobación, acuse y reintentos. Sin XML, una póliza 2|2283.83|2283.83"
+      ]
+    },
+    {
+      "nombre": "isolation",
+      "estado": "aprobado",
+      "detalle": [
+        "Móvil independiente. Acceso directo bloqueado y diario disponible, sin consultas al puente",
+        "Cambio de empresa en el mismo despacho. Se ocultan propuestas y navegación de A"
+      ]
+    },
+    {
+      "nombre": "reconcile",
+      "estado": "aprobado",
+      "detalle": [
+        "Cierre al 2026-11-30 LibreCarga { cxc: 116, cxp: 41567.66, banks: 58, costs: 41567.66, revenue: 100 } LibrePaq { cxc: 116, cxp: 41567.66, banks: 58, costs: 41567.66, revenue: 100 }",
+        "Cinco métricas conciliadas al centavo"
+      ]
+    }
+  ],
+  "polizasAntes": 11,
+  "polizasDespues": 13,
+  "fin": "2026-12-13T18:27:54.137Z",
+  "estado": "aprobado"
+}

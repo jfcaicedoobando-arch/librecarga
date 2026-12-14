@@ -102,6 +102,14 @@ END $$;
 -- falla con "permission denied". RLS sigue siendo el único gate de aislamiento.
 -- ============================================================================
 \ir _ci_selector148_capture_acl.sql
+\ir _ci_check_librepaq_acl.sql
+SELECT pg_temp.librepaq_private_tables();
+
+-- Las funciones internas del puente no otorgaban EXECUTE ni a service_role.
+-- Conservar esa distinción antes de aplicar los permisos masivos del arnés.
+CREATE TEMP TABLE _ci_lp_functions AS
+  SELECT oid::regprocedure AS fn, has_function_privilege('service_role',oid,'EXECUTE') AS server_access
+  FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^lp_' AND prokind='f';
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
@@ -111,8 +119,18 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 -- solo llegan a anon los GRANTs explícitos de las migraciones (p.ej.
 -- demo_leads). USAGE en el schema se conserva.
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+-- Reponer las ACL que se acaban de comprobar antes del GRANT general.
+REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;
+REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
+DO $lp_restore$
+DECLARE item record;
+BEGIN
+  FOR item IN SELECT fn FROM pg_temp._ci_lp_functions WHERE NOT server_access LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated, service_role',item.fn);
+  END LOOP;
+END $lp_restore$;
 -- Restore the historical helper boundary; never change product definitions.
 REVOKE EXECUTE ON FUNCTION public._broker_actual(uuid) FROM authenticated, service_role;
 REVOKE EXECUTE ON FUNCTION public._broker_de_pago(uuid, uuid, uuid) FROM authenticated, service_role;
@@ -203,6 +221,16 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+
+-- Tras el re-cierre, cada función debe conservar el permiso real de la migración.
+DO $lp_verify$
+BEGIN
+  IF EXISTS (SELECT FROM pg_temp._ci_lp_functions
+    WHERE has_function_privilege('authenticated',fn,'EXECUTE')
+       OR has_function_privilege('service_role',fn,'EXECUTE') IS DISTINCT FROM server_access) THEN
+    RAISE EXCEPTION 'CI alteró los permisos de ejecución de LibrePaq';
+  END IF;
+END $lp_verify$;
 
 -- ============================================================================
 -- FIX2 B-1: re-cierre de las columnas internas de `public.embarques`.

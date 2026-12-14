@@ -213,7 +213,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.database == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -250,6 +250,10 @@ jobs:
           bun run audit:rpc-sync
       - name: Disposable database and RLS
         run: bash scripts/db/local-verify.sh --no-behavioral
+      - name: PostgreSQL 17 y regresiones de LibrePaq
+        run: |
+          node scripts/puente/ci-images.mjs lc
+          node scripts/puente/local-replay-direct.mjs --run --lc
   edge:
     name: Edge types and tests
     needs: changes

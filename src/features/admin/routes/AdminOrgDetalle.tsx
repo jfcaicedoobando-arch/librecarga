@@ -1,4 +1,5 @@
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Building2, Users, Ship, UserCheck, ClipboardList } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
@@ -89,6 +90,9 @@ export default function AdminOrgDetalle() {
         <KpiCard label="Cotizaciones" value={cotizacionCount} icon={ClipboardList} variant="destructive" iconVariant="chip" />
       </div>
 
+      <Button asChild variant="outline">
+        <Link to={"/admin/integraciones?org=" + org.id}>Ver integración con LibrePaq</Link>
+      </Button>
       <OrgDatosGeneralesCard
         org={org}
         planes={planes}

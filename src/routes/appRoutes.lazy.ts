@@ -22,6 +22,7 @@ export const Operaciones = lazy(() => import("@/features/operaciones/routes/Oper
 export const Reportes = lazy(() => import("@/features/reportes/routes/Reportes"));
 export const ReportesCartera = lazy(() => import("@/features/reportes/cartera/routes/ReportesCartera"));
 export const CierreMensual = lazy(() => import("@/features/reportes/routes/CierreMensual"));
+export const LibrePaq = lazy(() => import("@/features/contabilidad/LibrePaq"));
 export const Bitacora = lazy(() => import("@/features/dashboard/routes/Bitacora"));
 
 export const Papelera = lazy(() => import("@/features/admin/routes/Papelera"));
