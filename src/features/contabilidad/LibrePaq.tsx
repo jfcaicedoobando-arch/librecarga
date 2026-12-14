@@ -89,26 +89,7 @@ function CompanyBridge({ org }: { org: string }) {
   return (
     <div className="space-y-4">
       {connected && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-          <div>
-            <strong>{link.rfc} · {label(link.state)}</strong>
-            <p className="text-sm">Desde {link.cutoff} · {result.total} eventos</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {result.canManage && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => run.mutate({ action: link.state === "active" ? "pause" : "resume" })}
-              >
-                {link.state === "active" ? "Pausar" : "Activar sincronización"}
-              </Button>
-            )}
-            <Button disabled={busy || link.state !== "active"} onClick={() => run.mutate({ action: "sync" })}>
-              Sincronizar ahora
-            </Button>
-          </div>
-        </div>
+        <ConnectionSummary link={link} total={result.total} canManage={result.canManage} run={run} />
       )}
       <Feedback run={run} />
       <Tabs
@@ -181,5 +162,42 @@ function Feedback({ run }: { run: BridgeRun }) {
         <p role="status">{run.data.delivered} entregados y {run.data.failed} con incidencias.</p>
       )}
     </>
+  );
+}
+
+function ConnectionSummary({ link, total, canManage, run }: {
+  link: NonNullable<Overview["link"]>;
+  total: number;
+  canManage: boolean;
+  run: BridgeRun;
+}) {
+  const busy = run.isPending;
+  const suspension = [link.suspended && "LibreCarga", link.remote_suspended && "LibrePaq"].filter(Boolean).join(" y ");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+      <div>
+        <strong>{link.rfc} · {label(link.state)}</strong>
+        <p className="text-sm">Desde {link.cutoff} · {total} eventos</p>
+        {suspension && (
+          <p role="status" className="mt-2 text-sm font-medium">
+            Envíos suspendidos por {suspension}. Los movimientos en cola se conservan.
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {canManage && (
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => run.mutate({ action: link.state === "active" ? "pause" : "resume" })}
+          >
+            {link.state === "active" ? "Pausar" : "Activar sincronización"}
+          </Button>
+        )}
+        <Button disabled={busy || link.state !== "active" || !!suspension} onClick={() => run.mutate({ action: "sync" })}>
+          Sincronizar ahora
+        </Button>
+      </div>
+    </div>
   );
 }

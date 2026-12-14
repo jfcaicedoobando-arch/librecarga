@@ -10,7 +10,7 @@ import type { AppRole } from "@/types/appRole";
  * (`filterSectionsByRole`) nunca deja pasar uno que la matriz prohíbe.
  */
 const deps = { crmItems: SIDEBAR_CRM_ITEMS, sistemaItems: SIDEBAR_SISTEMA_ITEMS };
-const roles: AppRole[] = [...Object.keys(ROLE_BUILDERS) as AppRole[], "super_admin"];
+const roles = Object.keys(ROLE_BUILDERS) as AppRole[];
 
 describe("sidebar ↔ roleRouteMatrix", () => {
   it.each(roles)("los ítems visibles para %s tienen acceso permitido en la matriz", (role) => {

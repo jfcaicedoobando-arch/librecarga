@@ -95,6 +95,7 @@ describe("routes/adminRoutes", () => {
     const paths = collectPaths(adminRoutes);
     expect(paths).toContain("/admin");
     expect(paths).toContain("/admin/organizaciones");
+    expect(paths).toContain("/admin/integraciones");
     expect(paths).toContain("/admin/organizaciones/:id");
     expect(paths).toContain("/admin/configuracion");
     expect(paths).toContain("/admin/diagnostico");

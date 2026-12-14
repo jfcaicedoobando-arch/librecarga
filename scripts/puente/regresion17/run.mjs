@@ -13,7 +13,10 @@ const digest = (s) => createHash("sha256").update(s).digest("hex");
 const base = path.join(root, "scripts/puente/regresion17");
 const output = path.join(root, "test-results/puente-regresion17");
 mkdirSync(output, { recursive: true });
-const report = { inicio: new Date().toISOString(), estado: "en curso", migraciones: {}, pruebas: [] };
+const head = (cwd) =>
+  execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8", windowsHide: true }).trim();
+const report = { inicio: new Date().toISOString(), bases: { lc: head(root), lp: head(paq) },
+  estado: "en curso", migraciones: {}, pruebas: [] };
 const save = () => writeFileSync(path.join(output, "resultado.json"), JSON.stringify(report, null, 2) + "\n");
 for (
   const [key, repo, files] of [

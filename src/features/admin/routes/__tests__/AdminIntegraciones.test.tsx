@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import AdminIntegraciones from "../AdminIntegraciones";
+
+const invoke = vi.hoisted(() => vi.fn());
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
+vi.mock("@/lib/auth/authOperationScope", () => ({
+  captureAuthOperationScope: () => ({ organizationId: "otra", assertCurrent: vi.fn() }),
+}));
+vi.mock("@/hooks/shared", () => ({ useDocumentTitle: vi.fn(), useDebounce: (value: string) => value }));
+
+afterEach(() => {
+  cleanup();
+  invoke.mockReset();
+});
+
+function directory(state = "active", suspended = false, remoteSuspended = false) {
+  let current = {
+    org: "empresa", name: "Transportes Sierra", rfc: "BNO020202BB2", revision: 2,
+    state, suspended, remoteSuspended, queued: 8, failed: 3, retryable: 2, alerts: ["delivery_failed"],
+  };
+  invoke.mockImplementation((_name, { body }) => {
+    if (body.action === "adminList") {
+      return { data: {
+        rows: body.search === "ZZZ" ? [] : [current], total: body.search === "ZZZ" ? 0 : 1,
+        summary: { linked: 1, active: 1, paused: 0, errors: 1, queued: 8, suspended: 0 },
+      } };
+    }
+    if (body.action === "adminDetail") return { data: { item: current, history: [], alerts: [] } };
+    if (body.action === "adminSuspend") current = { ...current, suspended: true, revision: current.revision + 1 };
+    return { data: { ok: true, diagnosis: "OK" } };
+  });
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  render(
+    <MemoryRouter initialEntries={["/admin/integraciones"]}>
+      <QueryClientProvider client={cache}><AdminIntegraciones /></QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+async function open() {
+  fireEvent.click(await screen.findByRole("button", { name: "Ver integración de Transportes Sierra" }));
+  const modal = within(screen.getByRole("dialog"));
+  await modal.findByText("Bitácora administrativa");
+  return modal;
+}
+
+describe("Integraciones del superadmin", () => {
+  it("consulta indicadores por organización y exige confirmación y motivo sin cambiar el contexto activo", async () => {
+    directory();
+    const detail = await open();
+    expect(detail.getByText("Hay envíos fallidos")).toBeInTheDocument();
+    expect(detail.queryByText("Desvincular empresa")).toBeNull();
+    expect(detail.queryByText("Aprobar")).toBeNull();
+    fireEvent.click(detail.getByRole("button", { name: "Suspender envíos" }));
+    const confirm = detail.getByRole("button", { name: "Confirmar suspensión" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(detail.getByLabelText("Motivo"), { target: { value: "Incidente operativo" } });
+    fireEvent.click(confirm);
+    await detail.findByRole("button", { name: "Reanudar envíos" });
+    expect(invoke.mock.calls.filter(([, args]) => args.body.action === "adminSuspend")).toHaveLength(1);
+    expect(invoke).toHaveBeenCalledWith("librepaq-sync", { body: {
+      action: "adminSuspend", org: "empresa", revision: 2, requestId: expect.any(String), reason: "Incidente operativo",
+    } });
+    expect(detail.getByRole("button", { name: "Reintentar fallos técnicos" })).toBeDisabled();
+  });
+
+  it("una suspensión de LibrePaq y la pausa del cliente no se pueden levantar desde LibreCarga", async () => {
+    directory("paused", false, true);
+    const detail = await open();
+    expect(detail.getByText("Pausa del cliente")).toBeInTheDocument();
+    expect(detail.getByText("Suspensión de LibrePaq")).toBeInTheDocument();
+    expect(detail.queryByRole("button", { name: "Reanudar envíos" })).toBeNull();
+    expect(detail.getByRole("button", { name: "Reintentar fallos técnicos" })).toBeDisabled();
+    fireEvent.click(detail.getByRole("button", { name: "Ejecutar diagnóstico" }));
+    fireEvent.click(detail.getByRole("button", { name: "Cancelar" }));
+    expect(invoke.mock.calls.map(([, args]) => args.body.action)).toEqual(["adminList", "adminDetail"]);
+  });
+
+  it("una organización revocada conserva historial, la búsqueda no recicla datos de otra empresa", async () => {
+    directory("revoked");
+    const detail = await open();
+    expect(detail.queryByText("Ejecutar diagnóstico")).toBeNull();
+    fireEvent.click(detail.getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.change(screen.getByLabelText("Buscar organización o RFC"), { target: { value: "ZZZ" } });
+    expect(await screen.findByText("Sin conexiones para esta búsqueda.")).toBeInTheDocument();
+    expect(screen.queryByText("Transportes Sierra")).toBeNull();
+  });
+});

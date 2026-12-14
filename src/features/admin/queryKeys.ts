@@ -19,6 +19,10 @@ export const planes = {
 } as const;
 
 export const admin = {
+  integrations: ['admin', 'integrations'] as const,
+  integrationsList: (search: string, filter: string, page: number) =>
+    ['admin', 'integrations', 'list', search, filter, page] as const,
+  integration: (org: string) => ['admin', 'integrations', 'detail', org] as const,
   organizations: ['admin-organizations'] as const,
   organizationsStats: ['admin-organizations', 'stats'] as const,
   allUsers: ['admin-all-users'] as const,

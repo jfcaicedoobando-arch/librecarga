@@ -85,6 +85,7 @@ jobs:
           node scripts/puente/regresion19/run.mjs
           node scripts/puente/regresion17/run.mjs
           node scripts/puente/regresion15/run.mjs
+          node scripts/puente/admin/run.mjs
       - name: Validar y resumir resultados
         if: always() && steps.lab.outcome != 'skipped'
         working-directory: LibreCarga

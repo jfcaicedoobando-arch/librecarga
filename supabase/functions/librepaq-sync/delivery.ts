@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
-import { fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
+import { probe, record, recordFailure, refreshAlerts } from "./monitor.ts";
+import { type Link, request, requireResult, SyncError } from "./client.ts";
 import type { BridgeEvent, SourceData, SourceKind } from "./contract.ts";
 import { snapshotPdf, sourceForDelivery } from "./sources.ts";
 import { isPurchase } from "./purchaseAttachment.ts";
@@ -41,6 +42,12 @@ async function send(db: SupabaseClient, link: Link, row: Row, data: SourceData, 
     if (!original) throw new SyncError("LC_PDF_ORIGINAL_CHANGED", 409);
     pdf = original;
   }
+  // Una suspensión puede llegar mientras se prepara el documento o se recupera su PDF.
+  const live = requireResult(
+    await db.from("lp_connections").select("org").eq("org", link.org).eq("state", "active")
+      .eq("revision", link.revision).eq("suspended", false).eq("remote_suspended", false).maybeSingle(),
+  );
+  if (!live) throw new SyncError("LC_PAUSED", 409);
   return await postEvent(link, {
     id: row.id,
     org: link.org,
@@ -55,7 +62,7 @@ async function send(db: SupabaseClient, link: Link, row: Row, data: SourceData, 
 // Mantiene un único archivo de hasta 10 MiB en vuelo por instancia de Edge,
 // incluso cuando varias empresas sincronizan al mismo tiempo.
 let pendingPurchase: Promise<unknown> = Promise.resolve();
-export function deliver(db: SupabaseClient, link: Link, row: Row): Promise<boolean> {
+export function deliver(db: SupabaseClient, link: Link, row: Row): Promise<boolean | null> {
   if (!isPurchase(row.kind)) return deliverRow(db, link, row);
   const task = pendingPurchase.then(() => deliverRow(db, link, row));
   pendingPurchase = task.catch(() => undefined);
@@ -80,6 +87,19 @@ async function deliverRow(db: SupabaseClient, link: Link, row: Row) {
     requireResult(await update({ status: ack.status, reason: ack.reason, poliza_id: ack.poliza_id }));
     return true;
   } catch (error) {
+    if (error instanceof SyncError && ["LC_SUSPENDED", "LC_PAUSED"].includes(error.message)) {
+      // Conserva la instantánea, la identidad y el presupuesto de reintentos.
+      requireResult(
+        await update({
+          status: "retry",
+          attempts: Math.max(0, row.attempts - 1),
+          next_attempt: new Date().toISOString(),
+          reason: error.message,
+        }),
+      );
+      if (error.message === "LC_SUSPENDED") await record(db, link, { remote_suspended: true });
+      return null;
+    }
     const stop = row.attempts >= 8 ||
       (error instanceof SyncError && [400, 409, 413, 422].includes(error.status));
     const delay = Math.min(3600, 30 * 2 ** Math.min(row.attempts, 7));
@@ -93,47 +113,52 @@ async function deliverRow(db: SupabaseClient, link: Link, row: Row) {
     return false;
   }
 }
-export async function synchronize(db: SupabaseClient, link: Link) {
-  if (link.state !== "active") throw new SyncError("La sincronización está pausada.", 409);
-  if (link.rfc !== await fiscalRfc(db, link.org)) {
-    throw new SyncError("Cambió el RFC fiscal. Revisa la vinculación.", 409);
-  }
+async function exchange(db: SupabaseClient, link: Link) {
   let cursor = link.cursor_seq;
   for (let page = 0; page < 5; page++) {
-    const changes = await request(link, "changes?since=" + cursor).catch(async (error: unknown) => {
-      // La empresa revocó la integración en LibrePaq. No acceder a la cola
-      // ni borrar una credencial renovada en paralelo con esta consulta.
-      if (error instanceof SyncError && error.status === 403 && error.message === "LC_NOT_CONNECTED") {
-        requireResult(
-          await db.from("lp_connections").update({
-            state: "revoked",
-            credential: null,
-            // La baja proviene de LibrePaq. No heredar la identidad del último editor local.
-            modified_by: null,
-            modified_at: new Date().toISOString(),
-          }).eq("org", link.org).eq("state", "active").eq("modified_at", link.modified_at),
-        );
-        throw new SyncError("LibrePaq revocó la conexión. Vuelve a vincular la empresa.", 409);
-      }
-      throw error;
-    });
+    const changes = await request(link, "changes?since=" + cursor);
     if (!changes.length) break;
     requireResult(await db.rpc("lp_ack", { p_org: link.org, p_changes: changes }));
     cursor = changes.at(-1).seq;
     if (changes.length < 250) break;
   }
   const rows: Row[] = requireResult(await db.rpc("lp_claim", { p_org: link.org }));
-  let delivered = 0;
+  let delivered = 0, failed = 0, interrupted = false;
   for (let i = 0; i < rows.length; i += 5) {
     const batch = await Promise.all(rows.slice(i, i + 5).map((row) => deliver(db, link, row)));
     delivered += batch.filter(Boolean).length;
+    failed += batch.filter((ok) => ok === false).length;
+    if (batch.includes(null)) interrupted = true;
   }
-  return { delivered, failed: rows.length - delivered };
+  return { delivered, failed, interrupted };
 }
+
+export async function synchronize(db: SupabaseClient, initial: Link, scheduled = false) {
+  try {
+    const link = await probe(db, initial);
+    if (link.state !== "active" || link.suspended || link.remote_suspended) {
+      if (scheduled) return { delivered: 0, failed: 0 };
+      throw new SyncError("La sincronización está pausada o suspendida.", 409);
+    }
+    const result = await exchange(db, link).catch((error) => recordFailure(db, link, error));
+    if (result.interrupted) {
+      if (scheduled) return result;
+      throw new SyncError("La integración cambió durante el envío. La cola se conserva.", 409);
+    }
+    await record(db, link, result.failed
+      ? { error_code: "LC_DELIVERY_FAILED" }
+      : { last_success_at: new Date().toISOString() });
+    return { delivered: result.delivered, failed: result.failed };
+  } finally {
+    if (!scheduled) await refreshAlerts(db, initial.org);
+  }
+}
+
 export async function synchronizeAll(db: SupabaseClient) {
   const rows: Link[] =
-    requireResult(await db.from("lp_connections").select("*").eq("state", "active").order("org")) ?? [];
-  const results = await Promise.allSettled(rows.map((link) => synchronize(db, link)));
+    requireResult(await db.from("lp_connections").select("*").in("state", ["active", "paused"]).order("org")) ?? [];
+  const results = await Promise.allSettled(rows.map((link) => synchronize(db, link, true)));
+  await refreshAlerts(db, null);
   return {
     companies: rows.length,
     failed: results.filter((r) => r.status === "rejected" || r.value.failed).length,

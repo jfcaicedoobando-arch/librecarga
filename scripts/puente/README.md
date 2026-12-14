@@ -83,7 +83,7 @@ El historial de LibrePaq requiere tres ajustes de compatibilidad en una instalac
 - La migración 20261109 menciona dos columnas FIEL inexistentes en su GRANT y 20261112 identifica ese error. El laboratorio usa exclusivamente el GRANT corregido antes de continuar con el resto del archivo.
 - La migración `20261226000001_pr7_review_parity_fixes.sql` presupone un segundo trigger de partida doble, `trg_enforce_poliza_movements_double_entry`. Sin el ajuste, el replay de Git se detuvo en esa instrucción después de 57 migraciones. El ejecutor condiciona únicamente la desactivación y reactivación de ese trigger a su existencia. Comprueba antes y después que `trg_enforce_poliza_balanced` esté activo y ejecute `enforce_poliza_balanced()`. La prueba de empresa independiente comprueba el orden persistido de cada cargo y abono con `line_position`.
 
-La huella identifica los archivos originales del repositorio. El informe también guarda la huella del ejecutor con esos ajustes. El laboratorio rechaza números de versión duplicados aunque los nombres SQL difieran. La integración usa las migraciones Drizzle `0157` a `0175` en LibreCarga y la serie `20261227000001` a `20261227000028` (sin versión 16) en LibrePaq.
+La huella identifica los archivos originales del repositorio. El informe también guarda la huella del ejecutor con esos ajustes. El laboratorio rechaza números de versión duplicados aunque los nombres SQL difieran. La integración usa las migraciones Drizzle `0157` a `0176` en LibreCarga y la serie `20261227000001` a `20261227000028` (sin versión 16) en LibrePaq.
 
 El módulo `local-fixtures.mjs` exporta `login`, `call` y `fixture`. Los usuarios de prueba son lc-admin y lc-admin-b en LibreCarga, y lp-owner, lp-contador y lp-owner-b en LibrePaq. Cada empresa usa el mismo RFC sintético con un propietario distinto. Para inspeccionar una base, usa `docker exec -it pc-lc-db psql -U postgres -d postgres` o el contenedor `pc-lp-db`.
 
@@ -109,6 +109,14 @@ Después de preparar ambos árboles y ejecutar el recorrido de navegador, ejecut
 
 Después de A01–A17 ejecuta `node scripts/puente/regresion15/run.mjs`. Conserva ambos árboles como hermanos, las dos compilaciones de navegador y las empresas de la demo. El ejecutor comprueba el aislamiento de los servicios y exige PostgreSQL 17 con las tareas de cron suspendidas. Incluye 15 hallazgos y dos controles de LibrePaq sin conexión. Consulta la [matriz AF-01 a AF-15](../../docs/librepaq/regresion-15.md) y el resultado local `test-results/puente-regresion15/resultado.json`.
 
+## Administración de las integraciones
+
+Al terminar las series anteriores, ejecuta `node scripts/puente/admin/run.mjs` desde LibreCarga. Usa las compilaciones de Chromium y los dos entornos locales. No ejecutes otros recorridos al mismo tiempo. El ensayo crea su propia empresa y organización, compara todas las pólizas y sus partidas antes y después e interrumpe a propósito un solo acuse del gateway interno.
+
+La prueba de permisos utiliza sesiones reales de GoTrue de usuarios sintéticos, incluidos dos administradores de plataforma con un segundo rol empresarial. Las pruebas de suspensión y reintento comprueban los dos sentidos, el seguimiento de alertas, la revisión del contador y los comandos repetidos. Chromium recorre ambos paneles en 1440 y 390 píxeles y comprueba la restricción durante Modo Soporte.
+
+El resultado y las capturas se guardan en `test-results/puente-admin/`. El informe de CI requiere las siete etapas y la conservación del diario. Las capturas permanecen en el equipo local. El contenedor efímero de PostgreSQL de LibreCarga se inicia con `autovacuum=off` para que las estadísticas de Auth permanezcan estables durante la comparación del catálogo de las migraciones PNL.
+
 ## Pruebas en GitHub Actions
 
 En un PR a `main`, LibreCarga valida el catálogo y las pruebas de evidencias sin credenciales. Si cambian las migraciones, las pruebas SQL o `scripts/puente/`, el trabajo **SQL and RLS** también reconstruye LibreCarga en un PostgreSQL 17 nuevo y ejecuta las pruebas `supabase/tests/librepaq_*.sql`. Para repetir sólo esta parte desde LibreCarga con Docker local, ejecuta los siguientes comandos.
@@ -121,4 +129,4 @@ node scripts/puente/local-replay-direct.mjs --run --lc
 
 Para validar las dos revisiones juntas, una vez disponible el workflow en `main`, abre **Actions → LibreCarga y LibrePaq · integración aislada → Run workflow**. Selecciona `main` como rama del workflow e indica los SHA completos de los dos commits revisados que incluyen el puente. Si dejas vacío `librecarga_sha` se usa el commit de `main` al iniciar la ejecución. El segundo repositorio es `hlopezb83/LibrePaq`. Si es privado, configura en LibreCarga el secreto `LIBREPAQ_CI_READ_TOKEN` con acceso de lectura a los contenidos de ese repositorio. Sólo se usa en el checkout.
 
-El laboratorio crea servicios temporales con datos de prueba. Ejecuta en orden la actualización desde las bases de referencia, la comparación contra instalaciones limpias, Chromium, los ocho cortes, las 19 regresiones, A01–A17 y AF-01–AF-15. Un paso fallido impide dar por aprobado el recorrido. El artefacto `puente-contable` conserva durante siete días un resumen de revisiones y cobertura en `ci.json`. El paso fallido se identifica en el registro del trabajo. No se publican documentos ni volcados de las bases.
+El laboratorio crea servicios temporales con datos de prueba. Ejecuta en orden la actualización desde las bases de referencia, la comparación contra instalaciones limpias, Chromium, los ocho cortes, las 19 regresiones, A01–A17, AF-01–AF-15 y la serie administrativa. Un paso fallido impide dar por aprobado el recorrido. El artefacto `puente-contable` conserva durante siete días un resumen de revisiones y cobertura en `ci.json`. El paso fallido se identifica en el registro del trabajo. No se publican documentos ni volcados de las bases.

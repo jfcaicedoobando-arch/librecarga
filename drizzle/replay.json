@@ -1392,5 +1392,13 @@
       "0175_librepaq_relectura.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0176_librepaq_administracion.sql",
+    "sha256": "600b3e3015eeb818ce4b22b953dcd6b60df834713a25a6a9f05cf70edfd84639",
+    "replays": [
+      "0176_librepaq_administracion.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

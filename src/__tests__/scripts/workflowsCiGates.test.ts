@@ -32,7 +32,7 @@ describe("single CI workflow",()=> {
       expect(line).toMatch(/uses: [\w/-]+@[a-f0-9]{40}\s*$/);
     }
     const commands = ["local-evidence.mjs --run --direct", "browser/run.mjs --run", "browser/cutoffs.mjs",
-      "regresion19/run.mjs", "regresion17/run.mjs", "ci-report.mjs"];
+      "regresion19/run.mjs", "regresion17/run.mjs", "regresion15/run.mjs", "admin/run.mjs", "ci-report.mjs"];
     let previous = -1;
     for (const command of commands) {
       const index = lab.indexOf("node scripts/puente/" + command);

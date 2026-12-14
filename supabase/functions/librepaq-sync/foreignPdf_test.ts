@@ -17,6 +17,7 @@ const link: Link = {
   credential: "synthetic",
   modified_at: "",
   state: "active",
+  revision: 1, suspended: false, remote_suspended: false,
   cursor_seq: 0,
 };
 const row = { id, kind: "purchase" as const, source, version: 1, attempts: 1, payload: null };
@@ -70,8 +71,9 @@ function setup() {
       },
     },
     from: (name: string) => {
-      assert.equal(name, "lp_outbox");
+      assert.ok(["lp_outbox", "lp_connections"].includes(name));
       return {
+        select: () => ({ eq() { return this; }, maybeSingle: () => ({ data: { org } }) }),
         update: (change: Record<string, unknown>) => {
           writes.push(change);
           const query = {
@@ -168,10 +170,8 @@ Deno.test("Un PDF sin soporte verificable se envía a revisión sin huella", asy
 Deno.test("Otros eventos no exportan el identificador privado ni leen el PDF", async () => {
   const f = setup();
   const cases = [
-    ["purchase", "cancelled", true],
-    ["purchase", "excluded", true],
-    ["payment", "active", true],
-    ["purchase", "excluded", false],
+    ["purchase", "cancelled", true], ["purchase", "excluded", true],
+    ["payment", "active", true], ["purchase", "excluded", false],
   ] as const;
   for (const [kind, state, foreign] of cases) {
     Object.assign(f.config.raw, { state, foreign });

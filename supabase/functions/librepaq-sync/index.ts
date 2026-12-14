@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { captureEdgeException, initSentryEdge } from "../_shared/sentry.ts";
 import { authenticate } from "../_shared/auth.ts";
-import { authorizeOrgRole } from "../_shared/authAuthorization.ts";
+import { customerAccess } from "./access.ts";
+import { platformRequest } from "./platform.ts";
 import { buildCors } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { connect, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
@@ -18,13 +19,12 @@ type Input = {
   id?: string;
   metric?: string;
 };
-const management = new Set(["connect", "pause", "resume", "revoke", "seed"]);
 async function status(db: SupabaseClient, org: string, input: Input, canManage: boolean) {
   const start = (value?: number) => Number.isSafeInteger(value) && value! > 0 ? value! * 50 : 0;
   const offset = start(input.page);
   const historyOffset = start(input.historyPage);
   const [link, queue, history] = await Promise.all([
-    db.from("lp_connections").select("company,rfc,cutoff,state").eq("org", org).maybeSingle(),
+    db.from("lp_connections").select("company,rfc,cutoff,state,suspended,remote_suspended").eq("org", org).maybeSingle(),
     db.from("lp_outbox").select(
       "id,kind,source,status,version,attempts,reason,poliza_id,created_at,reference:payload->>reference,amount:payload->>amount,currency:payload->>currency,origin_state:payload->>state,origin_day:payload->>date,cancelled_on:payload->>cancelledOn,allocations:payload->allocations",
       { count: "exact" },
@@ -45,13 +45,8 @@ async function status(db: SupabaseClient, org: string, input: Input, canManage: 
 async function userRequest(req: Request, input: Input) {
   const { org, action } = input;
   const { userId, adminClient: db, anonClient } = await authenticate(req);
-  if (!org || requireResult(await anonClient.rpc("org_scope")) !== org) {
-    throw new SyncError("Organización inválida.", 403);
-  }
-  const canManage = await authorizeOrgRole(db, userId, org, ["admin", "admin_org"]);
-  if (!canManage && (management.has(action) || !await authorizeOrgRole(db, userId, org, ["contador"]))) {
-    throw new SyncError("Requiere permisos de contabilidad.", 403);
-  }
+  if (typeof action === "string" && action.startsWith("admin")) return platformRequest(db, userId, input);
+  const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
   if (action === "connect") return connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
   const link: Link | null = requireResult(
@@ -69,7 +64,7 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
     } catch (error) {
       if (!(error instanceof SyncError && error.message === "LC_NOT_CONNECTED")) throw error;
     }
-  } else if (action !== "pause" && link.rfc !== await fiscalRfc(db, org)) {
+  } else if (!["pause", "sync"].includes(action) && link.rfc !== await fiscalRfc(db, org)) {
     throw new SyncError("Cambió el RFC de la empresa.", 409);
   }
   if (["revoke", "pause", "resume"].includes(action)) {

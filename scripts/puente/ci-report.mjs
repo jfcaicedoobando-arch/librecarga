@@ -10,7 +10,9 @@ const required19 = [...series("FIN-", 9), "TES-01", "LOG-01", "LOG-02", "COM-01"
 const required15 = series("AF-", 15);
 const required17 = series("A", 17);
 
-export function summarize({ api, ui, r19, r17, r15 }, lc, lp) {
+const adminChecks = ["permisos", "suspension", "reintentos", "escritorio", "movil", "soporte", "contabilidad"];
+
+export function summarize({ api, ui, r19, r17, r15, admin }, lc, lp) {
   const stages = api?.etapas ?? [];
   const browser = ui?.pruebas ?? [];
   const previous = r19?.resultados ?? [];
@@ -21,11 +23,13 @@ export function summarize({ api, ui, r19, r17, r15 }, lc, lp) {
   const ids19 = new Set(previous.filter(row => row.estado === "aprobado").flatMap(row => row.hallazgos));
   const ids17 = new Set(current.filter(row => row.estado === "aprobada").flatMap(row => row.ids));
   const revisions = [lc, lp].every(sha => /^[0-9a-f]{40}$/.test(sha)) &&
-    [api, ui].every(report => report?.commits?.libreCarga === lc && report?.commits?.librePaq === lp) &&
-    r19?.bases?.lc === lc && r19?.bases?.lp === lp && r15?.bases?.lc === lc && r15?.bases?.lp === lp;
+    [api, ui, admin].every(report => report?.commits?.libreCarga === lc && report?.commits?.librePaq === lp) &&
+    [r19, r17, r15].every(report => report?.bases?.lc === lc && report?.bases?.lp === lp);
   const installation = stages.at(-1)?.coincideConActualizacion === true;
   const complete = revisions && installation &&
-    [api, ui, r19, r17, r15].every(report => report?.estado === "aprobado") &&
+    [api, ui, r19, r17, r15, admin].every(report => report?.estado === "aprobado") &&
+    admin.pruebas?.length === adminChecks.length && admin.diarioIntacto === true &&
+    adminChecks.every((nombre, i) => admin.pruebas[i]?.nombre === nombre && admin.pruebas[i]?.estado === "aprobado") &&
     stages.length === expected.length && passed(stages) === stages.length &&
     expected.every(([name], index) => stages[index].nombre === name) &&
     browser.map(row => row.nombre).join(",") === "link,foreign,foreign,isolation,reconcile" &&
@@ -38,7 +42,7 @@ export function summarize({ api, ui, r19, r17, r15 }, lc, lp) {
   return {
     estado: complete ? "aprobado" : "fallido",
     libreCarga: lc, librePaq: lp, revisionesCoinciden: revisions, instalacionCoincide: installation,
-    etapas: passed(stages), navegador: passed(browser),
+    etapas: passed(stages), navegador: passed(browser), administracion: passed(admin?.pruebas ?? []),
     hallazgos19: required19.filter(id => ids19.has(id)).length,
     hallazgos15: required15.filter(id => ids15.has(id)).length,
     hallazgos17: required17.filter(id => ids17.has(id)).length,
@@ -52,6 +56,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     r19: read("test-results/puente-browser/regresion19.json"),
     r15: read("test-results/puente-regresion15/resultado.json"),
     r17: read("test-results/puente-regresion17/resultado.json"),
+    admin: read("test-results/puente-admin/resultado.json"),
   }, process.env.LC_SHA, process.env.LP_SHA);
   fs.writeFileSync("evidencia-puente/ci.json", JSON.stringify(report, null, 2) + "\n");
   console.log(report);

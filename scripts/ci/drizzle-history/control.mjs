@@ -169,6 +169,7 @@ export const HISTORY = [
   { file: '0173_librepaq_recuperacion.sql', sha256: '82ed1a204386b001a3926290ff971131485f41fc05fb90f20dcdc453b4e7824c', eligibleName: '20261214180000_replay_librepaq_recuperacion.sql' },
   { file: '0174_librepaq_bancos_sin_saldo.sql', sha256: '07e6f6dc29c3c47a3a5f65a5ec61e40576b114b6788f639100970ea808f6d558', eligibleName: '20261214181000_replay_librepaq_bancos_sin_saldo.sql' },
   { file: '0175_librepaq_relectura.sql', sha256: '0aaf3ac1f2786b4422b4deb1059479d70b3c3b15b47f883e79dae1e4e1437aea', eligibleName: '20261214182000_replay_librepaq_relectura.sql' },
+  { file: '0176_librepaq_administracion.sql', sha256: '600b3e3015eeb818ce4b22b953dcd6b60df834713a25a6a9f05cf70edfd84639', eligibleName: '20261214183000_replay_librepaq_administracion.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

@@ -17,7 +17,7 @@ afterEach(() => {
   cleanup();
   mock.invoke.mockReset();
 });
-function renderModule(manage: boolean, state = "paused") {
+function renderModule(manage: boolean, state = "paused", suspended = false, remote = false) {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const amounts = { cxc: 10, cxp: 20, banks: 30, revenue: 40, costs: 50 };
   mock.invoke.mockImplementation((_name, { body }) => {
@@ -25,7 +25,7 @@ function renderModule(manage: boolean, state = "paused") {
       return {
         data: {
           canManage: manage,
-          link: { state, rfc: "XAXX010101000", cutoff: "2026-01-01", company: "LP-A" },
+          link: { state, rfc: "XAXX010101000", cutoff: "2026-01-01", company: "LP-A", suspended, remote_suspended: remote },
           events: [{ id: "e1", kind: "sale", source: "F001", status: "rejected", reason: "Falta equivalencia" }],
           history: [],
           total: 1,
@@ -66,8 +66,23 @@ describe("Contabilidad · LibrePaq", () => {
     const path = "/contabilidad/librepaq";
     expect(hasRouteAccess("contador", path)).toBe(true);
     expect(hasRouteAccess("admin", path)).toBe(true);
+    expect(hasRouteAccess("admin_org", path)).toBe(true);
+    expect(hasRouteAccess("super_admin", path)).toBe(false);
+    expect(getRouteExcludedRoles(path)).toContain("super_admin");
+    expect(hasRouteAccess("super_admin", "/admin/integraciones")).toBe(true);
+    expect(hasRouteAccess("admin_org", "/admin/integraciones")).toBe(false);
+    expect(hasRouteAccess("contador", "/admin/integraciones")).toBe(false);
     expect(hasRouteAccess("tesorero", path)).toBe(false);
     expect(getRouteExcludedRoles(path)).toContain("auxiliar_contable");
+  });
+  it.each(["LibreCarga", "LibrePaq"])("conserva la revisión durante la suspensión de %s", async (platform) => {
+    renderModule(true, "active", platform === "LibreCarga", platform === "LibrePaq");
+    expect(await screen.findByText(new RegExp("Envíos suspendidos por " + platform))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sincronizar ahora" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Desvincular empresa" })).toBeEnabled();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Movimientos" }), { button: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: /Venta · F001/ }));
+    expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
   });
   it("conserva centavos y distingue falta de saldo de cero", () => {
     expect(difference(10.01, 10)).toBe(0.01);

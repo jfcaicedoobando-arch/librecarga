@@ -65,7 +65,10 @@ export async function startDb(key) {
   ensureNet();
   service(key, "db", { POSTGRES_PASSWORD: password, JWT_SECRET: jwtSecret },
     [],
-    ["postgres", "-D", "/etc/postgresql", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "cron.launch_active_jobs=off"]);
+    ["postgres", "-D", "/etc/postgresql", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "cron.launch_active_jobs=off",
+      // El replay de LC compara pg_class completo antes y después de las migraciones PNL.
+      // Un autoanalyze paralelo de Auth cambia reltuples durante esa comprobación.
+      ...(key === "lc" ? ["-c", "autovacuum=off"] : [])]);
   await waitUntil(() => docker(["exec",containerName(key, "db"),"pg_isready","-h","127.0.0.1","-U","supabase_admin"], {ignore:true}).status === 0, key + " PostgreSQL", 180);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

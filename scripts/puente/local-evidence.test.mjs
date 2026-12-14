@@ -63,6 +63,9 @@ test("la evidencia cruzada rechaza resultados parciales, otros commits y regresi
     api: { estado, commits, etapas: checks(true).map(([nombre]) => ({ nombre, estado, coincideConActualizacion: true })) },
     ui: { estado, commits, polizasAntes: 0, polizasDespues: 2,
       pruebas: ["link", "foreign", "foreign", "isolation", "reconcile"].map(nombre => ({ nombre, estado, detalle: "privado" })) },
+    admin: { estado, commits: { ...commits }, diarioIntacto: true,
+      pruebas: ["permisos", "suspension", "reintentos", "escritorio", "movil", "soporte", "contabilidad"]
+        .map(nombre => ({ nombre, estado, detalle: "privado" })) },
     r19: { estado, bases: { lc, lp }, resultados: [{ estado, hallazgos: [
       "FIN-01", "FIN-02", "FIN-03", "FIN-04", "FIN-05", "FIN-06", "FIN-07", "FIN-08", "FIN-09",
       "LOG-01", "LOG-02", "TES-01", "COM-01", "CIE-01", "UI-01", "UI-02", "UI-03", "UI-04", "UI-05",
@@ -71,7 +74,7 @@ test("la evidencia cruzada rechaza resultados parciales, otros commits y regresi
       { estado, nombre: "aplicacion", ids: Array.from({ length: 15 }, (_, i) => "AF-" + String(i + 1).padStart(2, "0")) },
       ...["independiente", "independiente-ui", "devolucion", "baja-sin-acuse", "traspaso"].map(nombre => ({ nombre, estado, ids: [] })),
     ] },
-    r17: { estado, pruebas: [{ estado: "aprobada", ids: Array.from({ length: 17 }, (_, i) => "A" + String(i + 1).padStart(2, "0")) }] },
+    r17: { estado, bases: { lc, lp }, pruebas: [{ estado: "aprobada", ids: Array.from({ length: 17 }, (_, i) => "A" + String(i + 1).padStart(2, "0")) }] },
   };
   const result = summarize(report, lc, lp);
   assert.equal(result.estado, estado);
@@ -83,12 +86,18 @@ test("la evidencia cruzada rechaza resultados parciales, otros commits y regresi
     r => { r.api.etapas.at(-1).coincideConActualizacion = false; },
     r => r.ui.pruebas.splice(1, 1),
     r => { r.ui.polizasDespues++; },
+    r => { r.admin.diarioIntacto = false; },
+    r => { r.admin.commits.librePaq = lc; },
+    r => { r.admin.pruebas.splice(1, 1); },
+    r => { r.admin.pruebas[2].nombre = "soporte"; },
+    r => { r.admin.pruebas[0].estado = "fallido"; },
     r => { r.r19.resultados[0].hallazgos[0] = "FIN-99"; },
     r => { r.r15.pruebas[0].ids.pop(); },
     r => { r.r15.pruebas.pop(); },
     r => { r.r15.bases.lp = lc; },
     r => { r.r15.pruebas[1].estado = "fallido"; },
     r => { r.r17.pruebas[0].ids[0] = "A02"; },
+    r => { r.r17.bases.lc = lp; },
     r => { r.r17.pruebas[0].estado = "fallida"; },
   ]) {
     const copy = structuredClone(report);

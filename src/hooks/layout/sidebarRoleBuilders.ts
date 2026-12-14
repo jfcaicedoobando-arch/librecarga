@@ -166,6 +166,7 @@ export const ROLE_BUILDERS: Record<string, Builder> = {
   gerente_operaciones: buildGerenteOperaciones,
   admin: buildAdmin,
   admin_org: buildAdmin,
+  super_admin: (deps) => filterSectionsByRole(buildAdmin(deps), "super_admin"),
 };
 
 export function buildDefaultSections(deps: BuilderDeps): SidebarSection[] {

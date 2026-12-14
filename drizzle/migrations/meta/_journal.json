@@ -1233,6 +1233,13 @@
       "when": 1797272400000,
       "tag": "0175_librepaq_relectura",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1797273000000,
+      "tag": "0176_librepaq_administracion",
+      "breakpoints": true
     }
   ]
 }

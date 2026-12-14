@@ -115,7 +115,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 -- Reponer las ACL que se acaban de comprobar antes del GRANT general.
 REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;
-REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation FROM authenticated,service_role;
+REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
 -- Restore the historical helper boundary; never change product definitions.

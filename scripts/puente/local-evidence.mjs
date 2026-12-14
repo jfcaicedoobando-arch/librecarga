@@ -102,7 +102,17 @@ function runChecks(stages, out) {
   const manifest = path.join(target, "resultado.json");
   const save = () => {
     fs.writeFileSync(manifest + ".tmp", JSON.stringify(report, null, 2) + "\n", "utf8");
-    fs.renameSync(manifest + ".tmp", manifest);
+    // Windows puede retener el archivo unos milisegundos durante una lectura simultánea.
+    // Conservar el reemplazo atómico y propagar cualquier bloqueo persistente.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.renameSync(manifest + ".tmp", manifest);
+        break;
+      } catch (error) {
+        if (process.platform !== "win32" || !["EPERM", "EBUSY"].includes(error.code) || attempt >= 10) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      }
+    }
   };
   save();
   const forward = {};

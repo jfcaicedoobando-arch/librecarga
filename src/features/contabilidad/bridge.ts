@@ -22,7 +22,7 @@ export interface Operation {
 }
 export interface Overview {
   canManage: boolean;
-  link: { company: string; rfc: string; cutoff: string; state: string } | null;
+  link: { company: string; rfc: string; cutoff: string; state: string; suspended?: boolean; remote_suspended?: boolean } | null;
   events: Operation[];
   total: number;
   historyTotal: number;

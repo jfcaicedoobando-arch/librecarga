@@ -8,7 +8,17 @@ const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
 // También permite probar los candidatos sobre la versión anterior sin instalar cambios.
 const oldLc = db("lc","SELECT to_regprocedure('public.lp_enrich_dates(uuid,text,text,date,jsonb)') IS NULL") === "t";
 const lc = oldLc ? read("../../../../drizzle/migrations/0168_librepaq_fechas.sql") : "";
-const lp = db("lp","SELECT strpos(prosrc,'LC_REVERSAL_DATE_MISSING') FROM pg_proc WHERE proname='lc_review'") === "0"
+// Desde la migración 25 la RPC pública comprueba el rol y delega la revisión.
+// Nunca sustituir ese control de acceso por la versión histórica durante el ensayo.
+const review = db("lp", `SELECT CASE
+  WHEN strpos(prosrc,'lc_customer_review(')>0 THEN 'delegated'
+  WHEN strpos(prosrc,'LC_REVERSAL_DATE_MISSING')>0 THEN 'current'
+  ELSE 'legacy' END FROM pg_proc WHERE oid='public.lc_review(text,uuid,text,text,jsonb,jsonb,jsonb)'::regprocedure`);
+if (review === "delegated") {
+  assert.equal(db("lp", `SELECT strpos(prosrc,'LC_REVERSAL_DATE_MISSING')>0 FROM pg_proc
+    WHERE oid='public.lc_customer_review(text,uuid,text,text,jsonb,jsonb,jsonb)'::regprocedure`), "t");
+}
+const lp = review === "legacy"
   ? read("../../../../../LibrePaq/supabase/migrations/20261227000017_librecarga_fechas_efectivas.sql") : "";
 const setup = lc + `
 CREATE FUNCTION pg_temp.snapshot(o uuid,k text,s text,c date) RETURNS jsonb LANGUAGE sql STABLE AS $$

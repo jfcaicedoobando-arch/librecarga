@@ -8,6 +8,10 @@ export interface Link {
   credential: string;
   modified_at: string;
   state: string;
+  revision: number;
+  suspended: boolean;
+  remote_suspended: boolean;
+  last_success_at?: string | null;
   cursor_seq: number;
   recovery_id?: string | null;
 }
