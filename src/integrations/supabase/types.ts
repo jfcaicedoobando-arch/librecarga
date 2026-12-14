@@ -8292,6 +8292,310 @@ export type Database = {
         }
         Relationships: []
       }
+      lp_admin_alerts: {
+        Row: {
+          code: string
+          id: number
+          opened_at: string
+          org: string
+          resolved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          id?: never
+          opened_at?: string
+          org: string
+          resolved_at?: string | null
+        }
+        Update: {
+          code?: string
+          id?: never
+          opened_at?: string
+          org?: string
+          resolved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_admin_alerts_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "lp_connections"
+            referencedColumns: ["org"]
+          },
+        ]
+      }
+      lp_admin_log: {
+        Row: {
+          action: string
+          actor: string
+          created_at: string
+          org: string
+          reason: string
+          request_id: string
+          retried: number
+          revision: number
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          created_at?: string
+          org: string
+          reason: string
+          request_id: string
+          retried?: number
+          revision: number
+        }
+        Update: {
+          action?: string
+          actor?: string
+          created_at?: string
+          org?: string
+          reason?: string
+          request_id?: string
+          retried?: number
+          revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_admin_log_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "lp_connections"
+            referencedColumns: ["org"]
+          },
+        ]
+      }
+      lp_before_cancellation: {
+        Row: {
+          kind: string
+          org: string
+          original: NonNullable<Json>
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          org: string
+          original: NonNullable<Json>
+          source: string
+        }
+        Update: {
+          kind?: string
+          org?: string
+          original?: NonNullable<Json>
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_before_cancellation_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "lp_connections"
+            referencedColumns: ["org"]
+          },
+        ]
+      }
+      lp_connections: {
+        Row: {
+          company: string | null
+          credential: string | null
+          cursor_seq: number
+          cutoff: string
+          error_code: string | null
+          last_attempt_at: string | null
+          last_contact_at: string | null
+          last_success_at: string | null
+          modified_at: string
+          modified_by: string | null
+          observed_since: string
+          org: string
+          recovery_id: string | null
+          remote_blocked: number | null
+          remote_pending: number | null
+          remote_rejected: number | null
+          remote_suspended: boolean
+          revision: number
+          rfc: string
+          state: string
+          suspended: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          company?: string | null
+          credential?: string | null
+          cursor_seq?: number
+          cutoff: string
+          error_code?: string | null
+          last_attempt_at?: string | null
+          last_contact_at?: string | null
+          last_success_at?: string | null
+          modified_at?: string
+          modified_by?: string | null
+          observed_since?: string
+          org: string
+          recovery_id?: string | null
+          remote_blocked?: number | null
+          remote_pending?: number | null
+          remote_rejected?: number | null
+          remote_suspended?: boolean
+          revision?: number
+          rfc: string
+          state: string
+          suspended?: boolean
+        }
+        Update: {
+          company?: string | null
+          credential?: string | null
+          cursor_seq?: number
+          cutoff?: string
+          error_code?: string | null
+          last_attempt_at?: string | null
+          last_contact_at?: string | null
+          last_success_at?: string | null
+          modified_at?: string
+          modified_by?: string | null
+          observed_since?: string
+          org?: string
+          recovery_id?: string | null
+          remote_blocked?: number | null
+          remote_pending?: number | null
+          remote_rejected?: number | null
+          remote_suspended?: boolean
+          revision?: number
+          rfc?: string
+          state?: string
+          suspended?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_connections_org_fkey"
+            columns: ["org"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lp_history: {
+        Row: {
+          action: string
+          actor: string | null
+          created_at: string
+          event_id: string | null
+          id: number
+          org: string
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: never
+          org: string
+          reason?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: never
+          org?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_history_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "lp_connections"
+            referencedColumns: ["org"]
+          },
+        ]
+      }
+      lp_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          kind: string
+          next_attempt: string
+          org: string
+          payload: Json | null
+          poliza_id: string | null
+          reason: string | null
+          seq: number
+          source: string
+          status: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind: string
+          next_attempt?: string
+          org: string
+          payload?: Json | null
+          poliza_id?: string | null
+          reason?: string | null
+          seq?: number
+          source: string
+          status?: string
+          version?: never
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          next_attempt?: string
+          org?: string
+          payload?: Json | null
+          poliza_id?: string | null
+          reason?: string | null
+          seq?: number
+          source?: string
+          status?: string
+          version?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_outbox_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "lp_connections"
+            referencedColumns: ["org"]
+          },
+        ]
+      }
+      lp_supplier_credit_ends: {
+        Row: {
+          effective: string
+          note_id: string
+          org: string
+          was_applied: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          effective: string
+          note_id: string
+          org: string
+          was_applied: boolean
+        }
+        Update: {
+          effective?: string
+          note_id?: string
+          org?: string
+          was_applied?: boolean
+        }
+        Relationships: []
+      }
       nav_events: {
         Row: {
           created_at: string
@@ -11361,6 +11665,51 @@ export type Database = {
           organization_id: string | null
           reabierto_motivo: string | null
           tarifa_delta_jsonb: Json | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      lp_financial_sources: {
+        Row: {
+          amount: number | null
+          currency: string | null
+          day: string | null
+          details: Json | null
+          doc_rate: number | null
+          id: string | null
+          kind: string | null
+          organization_id: string | null
+          reference: string | null
+          state: string | null
+          variant: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      lp_financial_sources_before_dates: {
+        Row: {
+          amount: number | null
+          currency: string | null
+          day: string | null
+          details: Json | null
+          doc_rate: number | null
+          id: string | null
+          kind: string | null
+          organization_id: string | null
+          reference: string | null
+          state: string | null
+          variant: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      lp_paid_commissions: {
+        Row: {
+          amount: number | null
+          day: string | null
+          org: string | null
+          ref: string | null
+          source: string | null
         }
         ComputedFields: never
         Relationships: []
@@ -14947,6 +15296,213 @@ export type Database = {
           p_user_agent?: string
         }
         Returns: string
+      }
+      lp_ack: { Args: { p_changes: Json; p_org: string }; Returns: undefined }
+      lp_adjustment: {
+        Args: { p_org: string; p_source: string; result: Json }
+        Returns: Json
+      }
+      lp_admin_action: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_org: string
+          p_reason: string
+          p_request: string
+          p_revision: number
+        }
+        Returns: Json
+      }
+      lp_admin_read: {
+        Args: {
+          p_actor: string
+          p_filter: string
+          p_org: string
+          p_page: number
+          p_search: string
+        }
+        Returns: Json
+      }
+      lp_applications: {
+        Args: { is_lot: boolean; k: string; p_org: string; source_id: string }
+        Returns: Json
+      }
+      lp_balances: { Args: { p_org: string; p_period: string }; Returns: Json }
+      lp_bank_at: {
+        Args: { as_of: string; bank: string; p_org: string }
+        Returns: number
+      }
+      lp_bank_opening: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+          result: Json
+        }
+        Returns: Json
+      }
+      lp_cancellation: {
+        Args: { p_kind: string; p_org: string; p_source: string; result: Json }
+        Returns: Json
+      }
+      lp_capture_row: { Args: { p_table: string; r: Json }; Returns: undefined }
+      lp_claim: {
+        Args: { p_org: string }
+        Returns: {
+          attempts: number
+          created_at: string
+          id: string
+          kind: string
+          next_attempt: string
+          org: string
+          payload: Json | null
+          poliza_id: string | null
+          reason: string | null
+          seq: number
+          source: string
+          status: string
+          version: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "lp_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      lp_closing_origin: {
+        Args: { p_org: string; p_page?: number; p_period: string }
+        Returns: Json
+      }
+      lp_customs_category: { Args: { label: string }; Returns: string }
+      lp_day: { Args: { t: string }; Returns: string }
+      lp_document_split: {
+        Args: { doc: string; face: number; k: string; p_org: string }
+        Returns: Json
+      }
+      lp_document_split_gross: {
+        Args: { doc: string; face: number; k: string; p_org: string }
+        Returns: Json
+      }
+      lp_enqueue: {
+        Args: { p_kind: string; p_org: string; p_source: string }
+        Returns: undefined
+      }
+      lp_enrich_dates: {
+        Args: {
+          base: Json
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_enrich_fx: {
+        Args: {
+          base: Json
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_enrich_fx_before_0170: {
+        Args: {
+          base: Json
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_identify_commission: {
+        Args: { base: Json; p_org: string; p_source: string }
+        Returns: Json
+      }
+      lp_open_at: {
+        Args: { as_of: string; doc: string; k: string; p_org: string }
+        Returns: number
+      }
+      lp_rate: {
+        Args: { currency: string; documented: number; fiscal_day: string }
+        Returns: number
+      }
+      lp_refresh_alerts: { Args: { p_org: string }; Returns: undefined }
+      lp_rep_lote: {
+        Args: {
+          p_cutoff: string
+          p_org: string
+          p_source: string
+          result: Json
+        }
+        Returns: Json
+      }
+      lp_seed: { Args: { p_cutoff: string; p_org: string }; Returns: number }
+      lp_source: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_base: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_fin19: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_integrity: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_recovery: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_with_pdf: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_technical_counts: { Args: { p_org: string }; Returns: Json }
+      lp_technical_failures: {
+        Args: { p_org: string }
+        Returns: {
+          id: string
+          retryable: boolean
+        }[]
       }
       marcar_facturas_vencidas: {
         Args: Record<PropertyKey, never>
