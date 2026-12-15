@@ -29,10 +29,19 @@ BEGIN
  ${ack("blocked")}
  UPDATE cfdi_documents SET xml_raw=replace(xml_raw,'TipoRelacion="01"','TipoRelacion="04"')
    WHERE company_id=l.company_id AND uuid=evt->>'uuid';
+ -- La relación 04 sola no prueba la baja del documento original.
+${ack("blocked")}
+ INSERT INTO cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+   receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,status_sat,metodo_pago)
+ SELECT gen_random_uuid()::text,company_id,previous,fecha-interval '1 day',tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+   receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,replace(replace(xml_raw,relation,''),uuid,previous),'VIGENTE',metodo_pago
+ FROM cfdi_documents WHERE company_id=l.company_id AND uuid=evt->>'uuid';
+ ${ack("blocked")}
+ UPDATE cfdi_documents SET status_sat='CANCELADO' WHERE company_id=l.company_id AND uuid=previous;
  ${ack("linked")}
  IF before_count<>(SELECT count(*) FROM polizas WHERE company_id=l.company_id) THEN
    RAISE EXCEPTION 'Se duplicó la póliza';
  END IF;
 END $$; SELECT true`);
 assert.equal(result,"t");
-console.log("LOG-02 · Sustitución ausente y relación incorrecta bloqueadas. Con relación 04 se vincula sin duplicar.");
+console.log("LOG-02 · Sustitución ausente y relación incorrecta bloqueadas. Con relación 04 y original cancelado se vincula sin duplicar.");
