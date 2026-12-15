@@ -5,6 +5,7 @@
  * `solicitar_reaprobacion_tarifa`, `resolver_reaprobacion_tarifa`) y traduce
  * el JSON crudo de Supabase a tipos de dominio.
  */
+import { toDbJson } from "@/lib/supabase/cast";
 import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import { tcEmbarque } from "../tcEmbarque";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,17 +108,13 @@ export async function crearEmbarqueBorradorConDecision(
   tarifaIdAplicada: string | null,
   deltaJsonb: unknown,
 ): Promise<string> {
-  // SAFE-CAST: nueva sobrecarga de la RPC con 4 args.
-  const { data, error } = await (supabase.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>)(
+  const { data, error } = await supabase.rpc(
     "crear_embarque_borrador_desde_cotizacion",
     {
       p_cotizacion_id: cotizacionId,
       p_decision: decision,
-      p_tarifa_id_aplicada: tarifaIdAplicada,
-      p_delta_jsonb: deltaJsonb,
+      p_tarifa_id_aplicada: tarifaIdAplicada ?? undefined,
+      p_delta_jsonb: toDbJson(deltaJsonb),
     },
   );
   if (error) {
@@ -127,5 +124,5 @@ export async function crearEmbarqueBorradorConDecision(
     throw Object.assign(fallo, error);
   }
   if (!data) throw new Error("La función no devolvió un embarque");
-  return data as string;
+  return data;
 }
