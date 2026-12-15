@@ -104,7 +104,7 @@ export function classifyFiles(files, guards, sqlSupport) {
       else if (/^(src|scripts)\//.test(file) && normal.test(file) && !perf.test(file)) lane = 'vitest-normal';
       else if (file.startsWith('src/') && perf.test(file)) { lane = 'vitest-perf'; mode = 'manual'; }
       else if (/^tests\/pdf\/.+\.test\.tsx$/.test(file)) {
-        lane = 'pdf-real'; mode = file === 'tests/pdf/carteraPagination.test.tsx' ? 'automatic' : 'manual';
+        lane = 'pdf-real'; mode = 'automatic';
       } else if (/^supabase\/functions\/.+_test\.ts$/.test(file)) {
         lane = file.endsWith('/smoke_test.ts') ? 'deno-smoke' : 'deno';
         if (lane === 'deno-smoke') mode = 'manual';

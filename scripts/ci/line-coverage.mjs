@@ -27,7 +27,7 @@ export const production = file=>/^src\/.*\.tsx?$/.test(file)&&!/(?:\/(?:__tests_
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:64e6});
 
 export function changes(base){
-  if(!base||/^0+$/.test(base))return [];
+  assert.ok(base && !/^0+$/.test(base), 'Falta una base válida para calcular cobertura');
   assert.match(base,/^[a-f0-9]{40}$/);
   const files=git('diff','--name-only','--no-renames','--diff-filter=AM','-z',base,'HEAD','--','src').split('\0').filter(production);
   return files.map(file=>{
@@ -103,7 +103,13 @@ function runShard(changed){
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  const changed=changes(process.env.BASE_SHA).filter(({file})=>emitsRuntime(file, readFileSync(file,'utf8')));
+  const shard=process.argv.includes('--shard');
+  const push=shard && ['push','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME);
+  if(!shard && !process.argv.includes('--merge')) {
+    assert.ok(!git('status','--porcelain','--','src').trim(), 'Hay cambios sin commit en src');
+  }
+  const changed=(push ? [] : changes(process.env.BASE_SHA)).filter(({file})=>emitsRuntime(file, readFileSync(file,'utf8')));
+  console.log('Archivos ejecutables modificados:', changed.length);
   const lc=process.argv.includes('--lc');
   if(lc&&process.argv.includes('--shard')){
     runShard(changed);

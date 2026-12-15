@@ -192,6 +192,21 @@ class PostMigrateCompanionTests(unittest.TestCase):
             "REVOKE ALL ON FUNCTION public._embarque_tarifa_aun_no_vigente_guard() FROM PUBLIC, anon, authenticated;\n"
             "REVOKE ALL ON FUNCTION public.cotizacion_avisar_handover_programado() FROM PUBLIC, anon, authenticated;\n"
         ).encode()
+        # Bloques revisados del puente, en su posición respecto de los permisos masivos.
+        bridge = (
+            "\\ir _ci_check_librepaq_acl.sql\nSELECT pg_temp.librepaq_private_tables();\n\n-- Las funciones internas del puente no otorgaban EXECUTE ni a service_role.\n-- Conservar esa distinción antes de aplicar los permisos masivos del arnés.\nCREATE TEMP TABLE _ci_lp_functions AS\n  SELECT oid::regprocedure AS fn, has_function_privilege('service_role',oid,'EXECUTE') AS server_access\n  FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^lp_' AND prokind='f';\n".encode(),
+            "-- Reponer las ACL que se acaban de comprobar antes del GRANT general.\nREVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;\nREVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log FROM authenticated,service_role;\n".encode(),
+            "DO $lp_restore$\nDECLARE item record;\nBEGIN\n  FOR item IN SELECT fn FROM pg_temp._ci_lp_functions WHERE NOT server_access LOOP\n    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated, service_role',item.fn);\n  END LOOP;\nEND $lp_restore$;\n".encode(),
+            "-- Tras el re-cierre, cada función debe conservar el permiso real de la migración.\nDO $lp_verify$\nBEGIN\n  IF EXISTS (SELECT FROM pg_temp._ci_lp_functions\n    WHERE has_function_privilege('authenticated',fn,'EXECUTE')\n       OR has_function_privilege('service_role',fn,'EXECUTE') IS DISTINCT FROM server_access) THEN\n    RAISE EXCEPTION 'CI alteró los permisos de ejecución de LibrePaq';\n  END IF;\nEND $lp_verify$;\n\n".encode(),
+        )
+        for block in bridge:
+            self.assertEqual(source.count(block), 1)
+        self.assertLess(source.index(bridge[0]), source.index(b'GRANT ALL ON ALL TABLES'))
+        self.assertLess(source.index(b'GRANT ALL ON ALL TABLES'), source.index(bridge[1]))
+        for block in bridge[2:]:
+            self.assertLess(source.index(b'GRANT EXECUTE ON ALL FUNCTIONS'), source.index(block))
+        for block in bridge:
+            source = source.replace(block, b'', 1)
         grant = source.index(b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public')
         for delta in (margin_delta, handover_delta):
             self.assertEqual(source.count(delta), 1)
@@ -207,6 +222,16 @@ class PostMigrateCompanionTests(unittest.TestCase):
         with patch.object(ci,'digest',side_effect=lambda path: '0'*64 if Path(path)==ci.ROOT/support['path'] else actual_digest(path)):
             with self.assertRaisesRegex(RuntimeError,'Runtime file changed'):
                 ci.load_contract()
+    def test_bridge_support_is_pinned_and_not_replayed(self):
+        path = 'supabase/tests/rls/_ci_check_librepaq_acl.sql'
+        contract, _ = ci.load_contract()
+        self.assertNotIn(path, contract['bundle_paths'])
+        self.assertFalse(ci.permitted_source(path))
+        original = ci.digest
+        with patch.object(ci, 'digest', side_effect=lambda p: '0'*64 if Path(p)==ci.ROOT/path else original(p)):
+            with self.assertRaisesRegex(RuntimeError, 'Runtime file changed'):
+                ci.load_contract()
+
     def test_modern_companion_is_not_replayed_on_historical_base(self):
         self.assertFalse(ci.permitted_source('supabase/tests/rls/_ci_post_migrate.sql'))
         self.assertFalse(ci.permitted_source('supabase/tests/rls/_ci_check_cotizacion_margen_acl.sql'))

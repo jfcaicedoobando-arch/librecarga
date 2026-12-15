@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emitsRuntime, mergeShardCoverage, shardArgs, verify } from './line-coverage.mjs';
+import { changes, emitsRuntime, mergeShardCoverage, shardArgs, verify } from './line-coverage.mjs';
 
 const file = 'src/shared/engine/contratos.ts';
 const contract = [
@@ -63,4 +63,10 @@ test('los módulos modificados acotan la medición, el grupo conserva todas las 
     ...full,'--coverage','--coverage.reporter=lcovonly','--coverage.include='+file,
   ]);
   assert.throws(()=>shardArgs('7/14 --retry',[]));
+});
+
+test('rechaza bases ausentes, nulas o inexistentes y permite un diff vacío válido', async () => {
+  const {execFileSync} = await import('node:child_process');
+  for (const base of [undefined, '', '0'.repeat(40), 'invalida', 'f'.repeat(40)]) assert.throws(()=>changes(base));
+  assert.deepEqual(changes(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()),[]);
 });
