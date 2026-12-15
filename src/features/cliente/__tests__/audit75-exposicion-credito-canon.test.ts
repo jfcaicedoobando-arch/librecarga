@@ -5,8 +5,8 @@ const { full: sql } = extractBaselineFunction("get_exposicion_credito_cliente");
 const acl = extractBaselineAclLines("get_exposicion_credito_cliente").join("\n");
 
 describe("AUD75: exposición de crédito usa saldo canónico", () => {
-  it("cuenta únicamente después de descartar saldo cero y no duplica la fórmula financiera", () => {
-    expect(sql).toMatch(/v_saldo := GREATEST\(0, public\.saldo_factura\(f\.id\)\);\s+IF v_saldo <= 0 THEN\s+CONTINUE;\s+END IF;\s+v_facturas := v_facturas \+ 1;/);
+  it("redondea a centavos antes de descartar el saldo cero y contar y no duplica la fórmula financiera", () => {
+    expect(sql).toMatch(/v_saldo := GREATEST\(0, ROUND\(public\.saldo_factura\(f\.id\), 2\)\);\s+IF v_saldo <= 0 THEN\s+CONTINUE;\s+END IF;\s+v_facturas := v_facturas \+ 1;/);
     expect(sql).not.toContain("SUM(p.monto_aplicado_factura)");
     expect(sql).not.toContain("nc_aplicadas_en_moneda_factura");
   });
