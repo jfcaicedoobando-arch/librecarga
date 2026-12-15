@@ -32,17 +32,9 @@ export async function guardarConClaim(
     }
   }
 
-  // Un acuse perdido o un webhook concurrente pueden haber completado la misma operación.
-  try {
-    const { data, error } = await supabase.from("facturas").select("facturapi_id,uuid_fiscal")
-      .eq("id", facturaId).eq("organization_id", organizationId).is("deleted_at", null).maybeSingle();
-    if (!error && data?.facturapi_id === cambios.facturapi_id &&
-      data?.uuid_fiscal?.toUpperCase() === cambios.uuid_fiscal.toUpperCase()) return null;
-    if (!error && data && data.facturapi_id !== claim.claimTag) perdido = true;
-  } catch {
-    // El CAS inferior sigue protegiendo cualquier timbrado concurrente.
-  }
-
+  const estado = await verificarRegistro({ supabase, facturaId, claim, organizationId }, cambios);
+  if (estado === "confirmado") return null;
+  if (estado === "perdido") perdido = true;
   if (!perdido) {
     try {
       // Recuperar timbrado consulta primero este id y luego external_id. Nunca soltar el claim.
@@ -60,4 +52,21 @@ export async function guardarConClaim(
     pg_code: diagnosticos.has(codigo) ? codigo : undefined,
     message: "El CFDI se timbró, pero no se confirmó su registro. No vuelvas a timbrar. Usa 'Recuperar timbrado' para sincronizarlo.",
   }, perdido ? 409 : 500);
+}
+
+async function verificarRegistro(
+  { supabase, facturaId, claim, organizationId }: Contexto,
+  cambios: Identidad,
+) {
+  // Un acuse perdido o un webhook concurrente pueden haber completado la misma operación.
+  try {
+    const { data, error } = await supabase.from("facturas").select("facturapi_id,uuid_fiscal")
+      .eq("id", facturaId).eq("organization_id", organizationId).is("deleted_at", null).maybeSingle();
+    if (!error && data?.facturapi_id === cambios.facturapi_id &&
+      data?.uuid_fiscal?.toUpperCase() === cambios.uuid_fiscal.toUpperCase()) return "confirmado";
+    if (!error && data && data.facturapi_id !== claim.claimTag) return "perdido";
+  } catch {
+    // El CAS inferior sigue protegiendo cualquier timbrado concurrente.
+  }
+  return "incierto";
 }

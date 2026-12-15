@@ -89,6 +89,12 @@ interface GeminiCallParams {
   categorias: Categoria[];
 }
 
+function esperaProveedor(res: Response): number {
+  const raw = res.headers.get("Retry-After")?.trim() ?? "";
+  const seconds = /^\d+$/.test(raw) ? Number(raw) : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 60;
+}
+
 export async function callGeminiExtract(p: GeminiCallParams): Promise<GeminiExtracted> {
   const catsBlock = p.categorias.length
     ? `\n\nCategorías contables disponibles (id | nombre):\n${p.categorias.slice(0, 100).map(c => `${c.id} | ${c.nombre}`).join("\n")}\n\nDevuelve el id que mejor matchea, o vacío si nada matchea claramente.`
@@ -133,10 +139,8 @@ export async function callGeminiExtract(p: GeminiCallParams): Promise<GeminiExtr
         throw Object.assign(new Error("Sin créditos de IA disponibles. Añade créditos para procesar el PDF."), { status: 402 });
       }
       if (res.status === 429) {
-        const raw = res.headers.get("Retry-After")?.trim() ?? "";
-        const seconds = /^\d+$/.test(raw) ? Number(raw) : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
         throw Object.assign(new Error("Demasiadas solicitudes a la IA."), {
-          status: 429, retryAfter: Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 60,
+          status: 429, retryAfter: esperaProveedor(res),
         });
       }
       throw Object.assign(new Error(`La IA respondió HTTP ${res.status}: ${body.slice(0, 300)}`), { status: 502 });

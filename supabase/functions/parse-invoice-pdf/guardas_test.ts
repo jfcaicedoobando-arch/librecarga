@@ -5,6 +5,7 @@
  * fail-closed ANTES de leer multipart/PDF o llamar a Gemini.
  */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { invoiceFixture } from "./invoice.fixture.ts";
 import { RL_ORG, RL_USUARIO } from "./guardas.ts";
 
 const SUPABASE_URL = "https://mock.supabase.test";
@@ -228,24 +229,7 @@ Deno.test("parse-invoice-pdf: flujo completo autorizado extrae PDF con Gemini y 
           message: {
             tool_calls: [{
               function: {
-                arguments: JSON.stringify({
-                  invoice_number: "INV-2026-01",
-                  invoice_number_confidence: "alta",
-                  issue_date: "2026-12-01",
-                  currency: "USD",
-                  exchange_rate_usd: 0,
-                  subtotal: 1000,
-                  tax_total: 0,
-                  retention_total: 0,
-                  total: 1000,
-                  supplier_name: "HK LS LIMITED",
-                  supplier_tax_id: "HK12345",
-                  customer_name: "MI EMPRESA",
-                  customer_tax_id: "",
-                  line_items: [{ description: "Ocean Freight", quantity: 1, unit_price: 1000, amount: 1000, tax: 0 }],
-                  categoria_id: "",
-                  notas: "Flete marítimo",
-                }),
+                arguments: JSON.stringify(invoiceFixture),
               },
             }],
           },
