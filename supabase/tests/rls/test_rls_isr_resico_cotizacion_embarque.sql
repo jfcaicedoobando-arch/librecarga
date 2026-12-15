@@ -49,8 +49,8 @@ BEGIN
   PERFORM pg_temp.assert(r#>>'{snapshot,estado}'='confirmado','batch confirmed');
   PERFORM pg_temp.assert((r#>>'{snapshot,bloques,0,total}')::numeric=230.42 AND (r#>>'{snapshot,bloques,1,total}')::numeric=11475,'exact groups separated currencies');
   PERFORM pg_temp.assert(NOT(r#>'{conceptos,0,evaluacion_fiscal}' ? 'emisor'),'batch privacy');
-  INSERT INTO public.cotizaciones(id,folio,organization_id,cliente_id,modo,tipo,conceptos_venta)
-    VALUES(cotizacion,'RESICO-STAGE3',org_a,cliente,'Terrestre','Nacional',lineas);
+  INSERT INTO public.cotizaciones(id,folio,organization_id,cliente_id,modo,tipo,tipo_cambio_usd,conceptos_venta)
+    VALUES(cotizacion,'RESICO-STAGE3',org_a,cliente,'Terrestre','Nacional',20,lineas);
   SELECT evaluacion_fiscal,conceptos_venta INTO saved,lineas FROM public.cotizaciones WHERE id=cotizacion;
   PERFORM pg_temp.assert(saved->>'estado'='confirmado','automatic persisted enrollment');
   PERFORM pg_temp.assert(saved#>>'{bloques,0,total}'='230.42','persisted total');
@@ -61,6 +61,13 @@ BEGIN
   PERFORM set_config('lc.cot_autorizacion','1',true);
   UPDATE public.cotizaciones SET autorizada_at=now(),autorizada_por=usuario WHERE id=cotizacion;
   PERFORM set_config('lc.cot_autorizacion','',true);
+  -- La aprobación comercial no sustituye el TC de las líneas MXN y USD.
+  bloqueado:=false;
+  BEGIN
+    UPDATE public.cotizaciones SET estado='Enviada',tipo_cambio_usd=NULL WHERE id=cotizacion;
+  EXCEPTION WHEN raise_exception THEN bloqueado:=SQLERRM LIKE 'LC_COT_TC_REQUERIDO:%';
+  END;
+  PERFORM pg_temp.assert(bloqueado,'mixed currency approval still requires exchange rate');
   UPDATE public.cotizaciones SET estado='Enviada' WHERE id=cotizacion;
   SELECT evaluacion_fiscal INTO r FROM public.cotizaciones WHERE id=cotizacion;
   PERFORM pg_temp.assert(r=saved,'sending preserves approved snapshot');
