@@ -109,6 +109,13 @@ async function main() {
       ['ps','-a','--filter','name=^/elogistix-verify-db$','--format','{{.Names}}'],{encoding:'utf8'}).trim())
       errors.push('El contenedor elogistix-verify-db está ocupado.');
   }
+  if ((full && c.bridge) || mode==='doctor') {
+    try {
+      const peer=(...args)=>git('-C','../LibrePaq',...args);
+      if (peer('status','--porcelain') || peer('rev-parse','HEAD')!==peer('rev-parse','origin/main'))
+        errors.push('Usa una copia limpia y actualizada de ../LibrePaq');
+    } catch { errors.push('No se puede verificar ../LibrePaq contra origin/main'); }
+  }
   if (errors.length) throw Error(errors.join('\n'));
   if (full) await command(join(dir,'install.log'),['bash','scripts/ci/install.sh'],env);
   if (mode==='doctor') await command(join(dir,'lock.log'),['bun','install','--frozen-lockfile','--ignore-scripts','--dry-run'],env);

@@ -37,7 +37,7 @@ export function tools({edge,database,bridge}, mode) {
   const all = mode === 'doctor';
   const list = [['node','--version','v'+pkg.engines.node],['bun','--version',pkg.engines.bun],
     ['git','--version'],['bash','--version'],['python3','--version']];
-  if (edge || bridge || all) list.push(['deno','--version','deno 2.9.8']);
+  if (edge || (bridge && mode!=='fast') || all) list.push(['deno','--version','deno 2.9.8']);
   if (mode !== 'fast') {
     list.push(['pdfinfo','-v'],['pdftotext','-v'],['gitleaks','version','8.24.3']);
     if ((database || all) && process.env.LC_PG_LOCAL==='1') list.push(['initdb','--version'],['pg_ctl','--version']);
@@ -54,7 +54,7 @@ export function tools({edge,database,bridge}, mode) {
   }
   for (const file of ['node_modules/vitest/vitest.mjs','node_modules/typescript/bin/tsc','bun.lock'])
     if (!existsSync(file)) missing.push(file+' · ejecuta bun install --frozen-lockfile');
-  if ((bridge || all) && mode !== 'fast' && !existsSync('../LibrePaq/node_modules'))
+  if ((bridge || all) && mode !== 'fast' && (!existsSync('../LibrePaq/node_modules') || !existsSync('../LibrePaq/supabase/functions/librecarga/index.ts')))
     missing.push('Prepara ../LibrePaq en main con sus dependencias');
   return missing;
 }

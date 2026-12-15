@@ -3,13 +3,14 @@ import { dirname, resolve } from "node:path";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 
-const workspace = resolve(import.meta.dir, "../../..");
+const local = resolve(import.meta.dir, "../..");
+const workspace = dirname(local);
 for (const [name, repo, fn] of [["lp", "LibrePaq", "librecarga"], ["lc", "LibreCarga", "librepaq-sync"]]) {
-  const root = resolve(workspace, repo);
+  const root = name === "lc" ? local : resolve(workspace, repo);
   const dir = resolve(workspace, "edge-" + name);
   await mkdir(dir, { recursive: true });
   const entry = resolve(root, "supabase/functions", fn, "index.ts");
-  if (!await Bun.file(entry).exists()) continue;
+  if (!await Bun.file(entry).exists()) throw new Error("Falta la función " + fn + " en " + root);
   const resolveLocal = createRequire(resolve(root, "package.json"));
   const bundle = await Bun.build({
     entrypoints: [entry],
