@@ -3,14 +3,6 @@ name: LibreCarga y LibrePaq · integración aislada
 on:
   schedule:
     - cron: '0 8 * * *'
-  workflow_call:
-    inputs:
-      librecarga_sha:
-        required: true
-        type: string
-      librepaq_sha:
-        required: true
-        type: string
   workflow_dispatch:
     inputs:
       librecarga_sha:
@@ -27,7 +19,7 @@ permissions:
 
 jobs:
   laboratorio:
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && ((github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable') || (startsWith(github.head_ref, 'codex/deuda-0') && (github.base_ref == 'codex/ci-homologacion' || startsWith(github.base_ref, 'codex/deuda-0')))))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

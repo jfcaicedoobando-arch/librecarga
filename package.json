@@ -34,7 +34,6 @@
     "test": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run",
     "ci:fast": "bash scripts/ci-fast.sh",
     "test:ci": "bun run test",
-    "test:shard": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run",
     "test:watch": "vitest",
     "test:fast": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run --exclude='**/canaries/**' --exclude='**/pdfLeak*' --exclude='src/**/*.perf.test.tsx' --exclude='src/**/*.perf.ts'",
     "test:perf": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run --config vitest.perf.config.ts",

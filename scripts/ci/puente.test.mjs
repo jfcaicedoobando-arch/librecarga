@@ -73,25 +73,15 @@ test('Reintento limitado a descargas transitorias, jamás ante errores permanent
   await assert.rejects(pullImage('otro:latest',()=>({status:0})));
 });
 
-test('La transición sólo usa la rama inicial mientras falte el puente en main', async()=>{
-  const bootstrap='codex/puente-contable';
-  const current=pr(source,lc,648,'');
-  current.head.ref=bootstrap;
-  let history=[];
-  const get=async(repo,path)=>{
-    assert.equal(repo,target);
-    if(path==='commits/main')return {sha:base};
-    if(path==='commits/'+bootstrap)return {sha:lp};
-    assert.ok(path.endsWith('20261227000001_librecarga.sql'));
-    return history;
-  };
-  assert.equal(await stableRevision('lc',current,false,get),lp);
-  assert.equal(await stableRevision('lc',undefined,true,get),lp);
-  assert.equal(await stableRevision('lc',{...current,number:1234},false,get),base);
-  history=[{sha:base}];
-  assert.equal(await stableRevision('lc',current,false,get),base);
-  history=null;
-  await assert.rejects(stableRevision('lc',current,false,get));
+test('La revisión estable exige SHA completo del main del otro ERP', async()=>{
+  for (const local of ['lc','lp']) {
+    assert.equal(await stableRevision(local,async(repo,path)=>{
+      assert.equal(repo,local==='lc'?target:source);
+      assert.equal(path,'commits/main');
+      return {sha:base};
+    }),base);
+    await assert.rejects(stableRevision(local,async()=>({sha:'bad'})));
+  }
 });
 
 test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', async()=>{
@@ -104,19 +94,14 @@ test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', as
   }
 });
 
-test('Cada oleada compara la base real y la pareja recíproca, sin aceptar otra base',async()=>{
-  for (const ref of ['codex/ci-homologacion','codex/deuda-03']) {
-    const local=pr(source,lc,650,link(target,10)), peer=pr(target,lp,10,link(source,650));
-    local.base.ref=peer.base.ref=ref;
-    local.head.ref='codex/deuda-01';
-    const get=async(repo,path)=>{assert.equal(repo,target);return path==='commits/'+ref?{sha:base}:peer};
-    const run=()=>resolvePlan(source,{pull_request:local},lc,get,()=>true);
-    assert.deepEqual(await run(),[{lc,lp:base,slot:'stable'},{lc,lp,slot:'paired'}]);
-    peer.base.ref='main';
-    await assert.rejects(run);
-    local.body='';
-    await assert.rejects(run);
-  }
+test('Los dos PR deben apuntar a main',async()=>{
+  const local=pr(source,lc,650,link(target,10)), peer=pr(target,lp,10,link(source,650));
+  const get=async(_,path)=>path==='commits/main'?{sha:base}:peer;
+  const run=()=>resolvePlan(source,{pull_request:local},lc,get,()=>true);
+  peer.base.ref='otra';
+  await assert.rejects(run);
+  local.base.ref='otra';
+  await assert.rejects(run);
 });
 
 test('El filtro de superadmin requiere el término exacto en el listado de cada ERP',async()=>{
@@ -175,17 +160,4 @@ test('La vigencia exige el último CI del PR y del commit incluso con eventos en
     assert.throws(()=>latestSuccessfulRun([current,{...current,...change}],request,target));
   }
   assert.throws(()=>latestSuccessfulRun([other,{...current,head_sha:lc}],request,target));
-});
-
-test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', async()=>{
-  const current=pr(target,lp,8,'');
-  current.head.ref='codex/puente-contable';
-  const get=async(repo,path)=>{
-    assert.equal(repo,source);
-    if(path==='commits/main') return {sha:base};
-    assert.equal(path,'commits?sha='+base+'&per_page=1&path=drizzle/migrations/0157_librepaq_integracion.sql');
-    return [{sha:lc}];
-  };
-  assert.equal(await stableRevision('lp',current,false,get),base);
-  assert.equal(await stableRevision('lp',undefined,true,get),base);
 });

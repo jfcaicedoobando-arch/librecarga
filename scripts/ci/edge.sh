@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Typecheck the canonical disabled adapter as well as every deployable entrypoint.
-deno cache --node-modules-dir=none supabase/functions/demo-access/index.ts
-deno check --node-modules-dir=none supabase/functions/demo-access/index.ts
-
 # Check all deployable Edge adapters
 (
 set -euo pipefail

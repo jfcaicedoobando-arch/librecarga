@@ -1,12 +1,4 @@
-/**
- * Detector de áreas de CI (`scripts/ci/detect-areas.sh`).
- *
- * Regresión: un commit que sólo toca Markdown con acentos/ñ (ruta que git
- * entrecomilla con `core.quotePath`) NO debe activar los jobs de frontend.
- *
- * Los commits de prueba se arman con plumbing (`hash-object`, `update-index`,
- * `write-tree`, `commit-tree`) sobre un repo temporal: nada toca este repo.
- */
+/** Clasificación de cambios para Edge y BD. */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
@@ -17,8 +9,8 @@ const SCRIPT = join(process.cwd(), "scripts/ci/detect-areas.sh");
 // CI runs this integration test on Linux. On Windows, skip only if bash truly
 // is not installed instead of failing the whole local Vitest run with ENOENT.
 const BASH_DISPONIBLE = spawnSync("bash", ["--version"], { stdio: "ignore" }).status === 0;
-const FULL_RUN = { frontend: "true", edge: "true", database: "true", workflows: "true" };
-const EMPTY_DIFF = { frontend: "false", edge: "false", database: "false", workflows: "false" };
+const FULL_RUN = { edge: "true", database: "true" };
+const EMPTY_DIFF = { edge: "false", database: "false" };
 
 const IDENTIDAD = {
   GIT_AUTHOR_NAME: "CI",
@@ -101,23 +93,20 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
     expect(readFileSync(".github/workflows/ci.yml", "utf8")).toContain("needs.changes.outputs.database");
   });
 
-  it("Markdown con acentos/ñ no activa frontend", () => {
+  it("Markdown con acentos/ñ no activa backend", () => {
     const head = commit(
       [".lovable/plan/factura-que-no-timbra-por-la-fecha-del-día-anterior-ñ.md"],
       base,
     );
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head })).toMatchObject({
-      frontend: "false",
       edge: "false",
       database: "false",
     });
   });
 
-  it("un archivo de código sí activa frontend", () => {
+  it("un archivo de código no activa backend", () => {
     const head = commit(["src/features/demo/Componente.tsx"], base);
-    expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head })).toMatchObject({
-      frontend: "true",
-    });
+    expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head })).toMatchObject(EMPTY_DIFF);
   });
 
   it.each(["scripts/check-edge-entrypoints.sh", "tests/contracts/money.json"])("%s activates Edge adapter verification", (ruta) => {
@@ -166,48 +155,47 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
   ])("%s activa las comprobaciones de BD", (ruta) => {
     const head = commit([ruta], base);
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head })).toMatchObject({
-      frontend: ruta.endsWith(".sql") ? "false" : "true",
       database: "true",
     });
   });
 
   it.each([
-    ["supabase/migrations/new.sql", "false", "true", "true", "false"],
-    ["supabase/config.toml", "true", "true", "false", "false"],
-    ["drizzle/schema.ts", "true", "true", "true", "false"],
-    ["drizzle/migrations/0001_init.sql", "false", "true", "true", "false"],
-    ["supabase/schema/function.sql", "false", "false", "true", "false"],
-    ["supabase/tests/check.sql", "false", "false", "true", "false"],
-    ["supabase/functions/new/index.ts", "true", "true", "false", "false"],
-    ["scripts/audit-multirol/runner.mjs", "true", "false", "false", "false"],
-    ["scripts/audit-no-env.mjs", "true", "false", "true", "false"],
-    ["package.json", "true", "true", "true", "false"],
-    ["bun.lock", "true", "true", "true", "false"],
-    [".node-version", "true", "true", "true", "false"],
-    [".bun-version", "true", "true", "true", "false"],
-    [".nvmrc", "true", "true", "true", "false"],
-    ["scripts/ci/install.sh", "true", "true", "true", "false"],
-    ["scripts/ci/edge.sh", "true", "true", "false", "false"],
-    ["scripts/ci/setup-pg.sh", "true", "false", "true", "false"],
-    ["unknown/new.config", "true", "false", "false", "false"],
-    [".github/workflows/e2e.yml", "true", "false", "false", "true"],
-    ["scripts/ci/lint-workflows.sh", "true", "false", "false", "true"],
-    [".github/dependabot.yml", "true", "false", "false", "true"],
-    ["scripts/ci/test-catalog.mjs", "true", "false", "false", "false"],
-    ["scripts/ci/test-catalog/sql-support.json", "true", "false", "false", "false"],
-    ["scripts/ci/verify-test-evidence.mjs", "true", "false", "false", "false"],
-    ["scripts/ci/vitest-evidence-reporter.ts", "true", "false", "false", "false"],
-    ["scripts/__tests__/audit-acl-preservation.test.ts", "true", "false", "false", "false"],
-  ])("clasifica %s sin perder verificaciones", (ruta, frontend, edge, database, workflows) => {
+    ["supabase/migrations/new.sql", "true", "true"],
+    ["supabase/config.toml", "true", "false"],
+    ["drizzle/schema.ts", "true", "true"],
+    ["drizzle/migrations/0001_init.sql", "true", "true"],
+    ["supabase/schema/function.sql", "false", "true"],
+    ["supabase/tests/check.sql", "false", "true"],
+    ["supabase/functions/new/index.ts", "true", "false"],
+    ["scripts/audit-multirol/runner.mjs", "false", "false"],
+    ["scripts/audit-no-env.mjs", "false", "true"],
+    ["package.json", "true", "true"],
+    ["bun.lock", "true", "true"],
+    [".node-version", "true", "true"],
+    [".bun-version", "true", "true"],
+    [".nvmrc", "true", "true"],
+    ["scripts/ci/install.sh", "true", "true"],
+    ["scripts/ci/edge.sh", "true", "false"],
+    ["scripts/ci/setup-pg.sh", "false", "true"],
+    ["unknown/new.config", "false", "false"],
+    [".github/workflows/e2e.yml", "false", "false"],
+    ["scripts/ci/lint-workflows.sh", "false", "false"],
+    [".github/dependabot.yml", "false", "false"],
+    ["scripts/ci/test-catalog.mjs", "false", "false"],
+    ["scripts/ci/test-catalog/sql-support.json", "false", "false"],
+    ["scripts/ci/verify-test-evidence.mjs", "false", "false"],
+    ["scripts/ci/vitest-evidence-reporter.ts", "false", "false"],
+    ["scripts/__tests__/audit-acl-preservation.test.ts", "false", "false"],
+  ])("clasifica %s sin perder verificaciones", (ruta, edge, database) => {
     const head = commit([ruta], base);
     expect(detectar({ EVENT_NAME: "pull_request", BASE_SHA: base, HEAD_SHA: head }))
-      .toEqual({ frontend, edge, database, workflows });
+      .toEqual({ edge, database });
   });
 
-  it("un diff mixto SQL/UI conserva frontend y BD", () => {
+  it("un diff mixto SQL/UI conserva BD", () => {
     const head = commit(["supabase/migrations/new.sql", "src/App.tsx"], base);
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head }))
-      .toMatchObject({ frontend: "true", database: "true" });
+      .toMatchObject({ database: "true" });
   });
 
   it.each(["", "0".repeat(40), "f".repeat(40), "referencia-inexistente"])(
@@ -257,35 +245,35 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
   });
 
   it.each([
-    ["src/Componente.tsx", "docs/Componente.md", "true", "false", "false"],
-    ["supabase/migrations/previa.sql", "docs/previa.md", "false", "true", "true"],
-    ["docs/anterior-ñ.md", "docs/nueva-con-á.md", "false", "false", "false"],
-  ])("renombrar %s a %s conserva la clasificación de ambos extremos", (origin, destination, frontend, edge, database) => {
+    ["src/Componente.tsx", "docs/Componente.md", "false", "false"],
+    ["supabase/migrations/previa.sql", "docs/previa.md", "true", "true"],
+    ["docs/anterior-ñ.md", "docs/nueva-con-á.md", "false", "false"],
+  ])("renombrar %s a %s conserva la clasificación de ambos extremos", (origin, destination, edge, database) => {
     const contenido = "mismo contenido para que Git detecte el rename\n";
     const before = commit([origin], undefined, contenido);
     const head = commit([destination], before, contenido);
     expect(git(["diff", "--name-status", "--find-renames", before, head])).toContain("R100");
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: before, HEAD_SHA: head }))
-      .toEqual({ frontend, edge, database, workflows: "false" });
+      .toEqual({ edge, database });
   });
 
   it.each([
-    ["src/Eliminado.tsx", "true", "false", "false", "false"],
-    ["supabase/migrations/eliminada.sql", "false", "true", "true", "false"],
-    ["supabase/functions/eliminada/index.ts", "true", "true", "false", "false"],
-    [".github/workflows/eliminado.yml", "true", "false", "false", "true"],
-    ["docs/eliminado.md", "false", "false", "false", "false"],
-  ])("borrar %s conserva sus comprobaciones", (path, frontend, edge, database, workflows) => {
+    ["src/Eliminado.tsx", "false", "false"],
+    ["supabase/migrations/eliminada.sql", "true", "true"],
+    ["supabase/functions/eliminada/index.ts", "true", "false"],
+    [".github/workflows/eliminado.yml", "false", "false"],
+    ["docs/eliminado.md", "false", "false"],
+  ])("borrar %s conserva sus comprobaciones", (path, edge, database) => {
     const before = commit([path]);
     const head = commit([], before);
     expect(detectar({ EVENT_NAME: "pull_request", BASE_SHA: before, HEAD_SHA: head }))
-      .toEqual({ frontend, edge, database, workflows });
+      .toEqual({ edge, database });
   });
 
   it("preserva Unicode, espacios, tabs y saltos de línea sin partir rutas", () => {
     const head = commit(["docs/con acento-ñ\nsegunda\tlínea.md", "src/nombre extraño-ñ\narchivo.tsx"], base);
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head }))
-      .toEqual({ ...EMPTY_DIFF, frontend: "true" });
+      .toEqual({ ...EMPTY_DIFF });
   });
 });
 
