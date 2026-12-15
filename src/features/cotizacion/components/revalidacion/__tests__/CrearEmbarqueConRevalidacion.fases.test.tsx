@@ -49,6 +49,10 @@ vi.mock("@/features/costeo/components/BuscarTarifaDialog", () => ({
 
 import { CrearEmbarqueConRevalidacion } from "@/features/cotizacion/components/revalidacion/CrearEmbarqueConRevalidacion";
 
+const guardarTc = vi.hoisted(() => vi.fn());
+vi.mock("@/features/cotizacion/services/tcEmbarque", () => ({ tcEmbarque: guardarTc }));
+vi.mock("@/features/catalogos/hooks", () => ({ useTcDofPorFecha: () => ({ data: { usdMxn: 18.5, fecha: "2026-12-14" } }) }));
+
 const SIN_CAMBIOS = {
   tarifa_vigente: true,
   agente_sin_cupo: false,
@@ -66,6 +70,20 @@ describe("CrearEmbarqueConRevalidacion · fases separadas", () => {
     notifyError.mockReset();
     verificarCostosOAvisar.mockReset();
     verificarCostosOAvisar.mockResolvedValue(true);
+  });
+
+  it("captura la paridad y revalida antes de crear", async () => {
+    revalidarTarifa.mockRejectedValueOnce(new Error("LC_COT_TC_REQUERIDO")).mockResolvedValue(SIN_CAMBIOS);
+    renderConQueryClient(<CrearEmbarqueConRevalidacion cotizacionId="cot-1" numContenedores={1} tarifaOriginalId="tar-1" />);
+    fireEvent.click(screen.getByRole("button", { name: /crear embarque/i }));
+    const guardar = await screen.findByRole("button", { name: /Guardar y revalidar/i });
+    expect(guardar).toBeDisabled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Traer TC DOF/i }));
+    fireEvent.click(guardar);
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(guardarTc).toHaveBeenCalledWith("cot-1", 18.5);
+    expect(revalidarTarifa).toHaveBeenCalledTimes(2);
   });
 
   it("impide refrescar sin tarifa vigente o sustituir por la misma tarifa vencida", async () => {

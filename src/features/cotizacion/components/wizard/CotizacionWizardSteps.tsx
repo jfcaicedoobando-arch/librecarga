@@ -68,7 +68,7 @@ export function CotizacionWizardSteps({ w, clientes, catalogoClientes, esMaritim
   const monedaElegida = useWatch({ control, name: "monedaTarifa" });
   const monedaTarifa = tarifaId && !pricingSolicitudId ? monedaElegida : null;
   const monedaCanonica = monedaObjetivoCotizacion(tarifaId, monedaElegida, pricingSolicitudId, monedaCrm);
-  const requiereTipoCambio = requiereTipoCambioCotizacion(w.conceptosUSD, w.conceptosMXN, monedaCanonica, monedaTarifa);
+  const requiereTipoCambio = requiereTipoCambioCotizacion(w.conceptosUSD, w.conceptosMXN, monedaCanonica, monedaTarifa, w.costosInternos);
   const conceptosVenta = [...w.conceptosUSD, ...w.conceptosMXN];
 
   if (w.currentStep === 1) {

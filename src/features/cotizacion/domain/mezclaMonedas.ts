@@ -20,6 +20,27 @@ export function monedaObjetivoCotizacion(tarifaId: string | null | undefined, mo
   return null;
 }
 
+export interface CostoCambio {
+  moneda?: string | null;
+  costo_total?: number | null;
+  costo_unitario?: number | null;
+  cantidad?: number | null;
+  deleted_at?: string | null;
+}
+
+export function mezclaParaEmbarque(usd: readonly ConceptoConTotal[], mxn: readonly ConceptoConTotal[], costos: readonly CostoCambio[]) {
+  const monedas = new Set<string>();
+  const efectivo = (c: ConceptoConTotal) => Boolean(Number(c.total) || Number(c.cantidad) * Number(c.precio_unitario));
+  if (usd.some(efectivo)) monedas.add("USD");
+  if (mxn.some(efectivo)) monedas.add("MXN");
+  for (const c of costos) {
+    if (!c.deleted_at && (Number(c.costo_total) || Number(c.costo_unitario) * Number(c.cantidad))) {
+      monedas.add((c.moneda ?? "MXN").trim().toUpperCase());
+    }
+  }
+  return monedas.size > 1;
+}
+
 function sumaPositiva(conceptos: ReadonlyArray<ConceptoConTotal>): number {
   return conceptos.reduce((s, c) => s + (Number(c?.total) || 0), 0);
 }
@@ -38,7 +59,9 @@ export function requiereTipoCambioCotizacion(
   conceptosMXN: ReadonlyArray<ConceptoConTotal>,
   monedaCanonica?: string | null,
   monedaTarifa?: string | null,
+  costos: readonly CostoCambio[] = [],
 ): boolean {
+  if (mezclaParaEmbarque(conceptosUSD, conceptosMXN, costos)) return true;
   if (monedaTarifa === "MXN") return true;
   if (monedaTarifa === "USD") return conceptosMXN.some((c) => importeVentaSinIva(c) > 0);
   if (monedaCanonica === "MXN") return conceptosUSD.some((c) => importeVentaSinIva(c) > 0);

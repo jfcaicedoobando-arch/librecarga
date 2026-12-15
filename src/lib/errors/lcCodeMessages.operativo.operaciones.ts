@@ -79,7 +79,7 @@ export const LC_CODE_MESSAGES_OPERATIVO_OPERACIONES: Record<string, string> = {
     "Selecciona una tarifa del mismo tipo o recotiza.",
   LC_COT_TC_REQUERIDO:
     "La cotización tiene importes en más de una moneda y le falta el tipo de cambio. " +
-    "Captúralo en la cotización antes de crear el embarque.",
+    "En el paso 3 captura la paridad. Si ya está aceptada, usa Crear embarque para completarla.",
   LC_COT_CONTENEDORES_REQUERIDOS:
     "La cotización es marítima FCL y no indica cuántos contenedores. " +
     "Captura el número de contenedores (1 o más) antes de crear el embarque.",

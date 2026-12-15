@@ -9,6 +9,7 @@
  *
  * La lógica de estado/mutations vive en `useCrearEmbarqueConRevalidacion`.
  */
+import { CapturarTcEmbarque } from "./CapturarTcEmbarque";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Hint } from "@/components/shared/Hint";
@@ -26,6 +27,7 @@ interface Props {
 
 export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores, tarifaOriginalId }: Props) {
   const {
+    capturaTc, setCapturaTc,
     resultado,
     modalOpen,
     setModalOpen,
@@ -71,6 +73,9 @@ export function CrearEmbarqueConRevalidacion({ cotizacionId, numContenedores, ta
         </Button>
       </Hint>
 
+      {capturaTc === cotizacionId && (
+        <CapturarTcEmbarque key={cotizacionId} id={cotizacionId} cerrar={() => setCapturaTc(null)} continuar={handleClick} />
+      )}
       <RevalidarTarifaModal
         open={modalOpen}
         onOpenChange={setModalOpen}
