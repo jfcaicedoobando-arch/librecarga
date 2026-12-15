@@ -9,16 +9,44 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Tables } from '@/integrations/supabase/types';
 import { queryKeys } from '@/lib/query';
 import { actualizarEmbarqueRpc, type ActualizarEmbarqueRpcInput } from '@/features/embarques/services';
+import { useRef } from 'react';
+import { captureAuthDataScope } from '@/lib/auth/authOperationScope';
+import { classifyError } from '@/lib/observability/classifyError';
 import { newRequestId } from '@/lib/idempotency';
 import { invalidateProfitDependencies } from '@/features/profit/hooks/invalidateProfitDependencies';
+
+import { RevisionEmbarqueRequerida } from '../../domain/revisionEmbarqueRequerida';
 
 type EmbarqueRow = Tables<'embarques'>;
 
 export function useUpdateEmbarque() {
   const queryClient = useQueryClient();
+  const pendiente = useRef<{ id: string; firma: string; requestId: string; isCurrent: () => boolean } | null>(null);
   return useMutation({
+    retry: false,
+    networkMode: 'always', // No encolar escrituras para otra sesión al recuperar conexión.
     mutationFn: async (input: ActualizarEmbarqueRpcInput) => {
-      await actualizarEmbarqueRpc({ ...input, requestId: input.requestId ?? newRequestId() });
+      const scope = captureAuthDataScope();
+      const firma = JSON.stringify(input);
+      const previo = pendiente.current;
+      if (previo && !previo.isCurrent()) {
+        throw new RevisionEmbarqueRequerida();
+      }
+      if (previo?.id === input.id && previo.firma !== firma) {
+        throw new RevisionEmbarqueRequerida();
+      }
+      // El RPC devuelve el resultado almacenado para esta llave antes de aplicar el UPDATE.
+      const requestId = previo?.id === input.id ? previo.requestId : input.requestId ?? newRequestId();
+      try {
+        await actualizarEmbarqueRpc({ ...input, requestId });
+      } catch (error) {
+        if (scope.isCurrent() && classifyError(error).kind === 'network') {
+          pendiente.current = { id: input.id, firma, requestId, isCurrent: scope.isCurrent };
+        }
+        throw error;
+      }
+      scope.assertCurrent();
+      pendiente.current = null;
       return { id: input.id } as EmbarqueRow;
     },
     onSuccess: (embarqueActualizado) => {

@@ -152,6 +152,15 @@ describe("proforma mutations refresh mounted consumers with fresh caches", () =>
     expect(result.current.views.data).toEqual(converted);
   });
 
+  it("refresca el borrador creado por otro usuario al agotar el reintento 55P03", async () => {
+    const h = setup(before, converted);
+    services.convertir.mockRejectedValueOnce({ code: "55P03", message: "busy" });
+    const { result } = renderHook(() => ({ mutation: useConvertirProformaDirecto(), views: h.useConsumers() }), { wrapper: h.wrapper });
+    act(() => convert(result.current.mutation.convertir));
+    await waitFor(() => expect(result.current.views.data).toEqual(converted));
+    expect(services.convertir).toHaveBeenCalledOnce();
+  });
+
   it("releases conversion pending after a refetch error and exposes the observer error with retained data", async () => {
     const h = setup(before, converted);
     const error = new Error("synthetic read failure");

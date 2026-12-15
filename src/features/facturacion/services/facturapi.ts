@@ -1,3 +1,4 @@
+import { TimbradoRecuperacionError } from "../services/timbradoRecuperacion";
 import { supabase } from "@/integrations/supabase/client";
 import {
   FacturapiError,
@@ -27,6 +28,9 @@ export async function emitirFacturapi(facturaId: string): Promise<TimbradoRespue
   );
   if (error) {
     const body = await parseFunctionError(error);
+    if (body.error === "db_update_failed" || body.error === "claim_perdido") {
+      throw new TimbradoRecuperacionError(body.error, body.pg_code);
+    }
     throw toReadableError(error, body, "No se pudo timbrar la factura.");
   }
   // Orden seguro: error → pendiente (202, sin UUID) → éxito. Un 2xx que no

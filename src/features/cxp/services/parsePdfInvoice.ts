@@ -33,6 +33,11 @@ function esperaSegundos(response: Response): number {
   return Number.isFinite(segundos) && segundos >= 0 ? segundos : 60;
 }
 
+function fuenteLimite(response: Response): Attempt["limitSource"] {
+  const source = response.headers?.get("X-RateLimit-Source");
+  return source === "quota" || source === "provider" ? source : "unknown";
+}
+
 async function invokeOnce(
   file: File,
   categorias: { id: string; nombre: string }[],
@@ -58,9 +63,10 @@ async function invokeOnce(
         const m = await mapHttpError(error);
         if (m.status === 429) {
           const retryAfterSeconds = esperaSegundos(error.context);
+          const limitSource = fuenteLimite(error.context);
           const hasta = Date.now() + retryAfterSeconds * 1000;
           pausaPorOrganizacion.set(organizationId, Math.max(hasta, pausaPorOrganizacion.get(organizationId) ?? 0));
-          return { ok: false, phase: "response", status: 429, message: m.message, cause: error, retryable: false, retryAfterSeconds };
+          return { ok: false, phase: "response", status: 429, message: m.message, cause: error, retryable: false, retryAfterSeconds, limitSource };
         }
         // 401: el token pudo expirar mientras se subía el PDF; se reintenta con
         // sesión refrescada antes de rendirse.
@@ -110,7 +116,7 @@ async function invokeWithRetry(
     }
     tokenAnterior = token;
     const restante = (pausaPorOrganizacion.get(organizationId) ?? 0) - Date.now();
-    if (restante > 0) throw new Error(mensajeLimite(Math.ceil(restante / 1000)));
+    if (restante > 0) throw Object.assign(new Error(mensajeLimite(Math.ceil(restante / 1000))), { expected: true });
     pausaPorOrganizacion.delete(organizationId);
     attempts = attempt;
     const r = await invokeOnce(file, categorias, token, organizationId);
@@ -134,7 +140,7 @@ export async function parsePdfInvoice(
     category: "pdf_ia",
     message: "parse_invoice_pdf.start",
     level: "info",
-    data: { pdf_size: file.size, pdf_name: file.name, categorias_count: categorias.length },
+    data: { pdf_size: file.size, categorias_count: categorias.length },
   });
 
   const { data, latencyMs, attempts } = await invokeWithRetry(file, categorias, organizationId);

@@ -21,6 +21,7 @@ export interface Attempt {
   cause: unknown;
   retryable: boolean;
   retryAfterSeconds?: number;
+  limitSource?: "quota" | "provider" | "unknown";
 }
 
 export async function mapHttpError(err: FunctionsHttpError): Promise<{ status: number | null; message: string }> {
@@ -59,7 +60,9 @@ function mensajeAmigable(last: Attempt | null, fallaDeRed: boolean, serviceUnava
     return "Tu sesión expiró. Vuelve a iniciar sesión y sube el PDF de nuevo.";
   }
   if (last?.status === 429) {
-    return mensajeLimite(last.retryAfterSeconds ?? 60);
+    const seconds = last.retryAfterSeconds ?? 60;
+    if (last.limitSource === "quota") return `Alcanzaste el límite de lecturas de PDF. Espera ${seconds} s o usa Captura manual.`;
+    return mensajeLimite(seconds);
   }
   if (last?.status === 200) return "No se pudieron extraer los datos de este PDF. Revisa que sea legible o usa Captura manual.";
   return "No se pudo leer la factura PDF. Intenta de nuevo o usa Captura manual.";
@@ -90,13 +93,23 @@ export function buildFailure(file: File, last: Attempt | null, latencyMs: number
     },
     last?.cause ?? null,
   );
+  return reportFailure(err, last, fallaDeRed, serviceUnavailable);
+}
+
+function reportFailure(err: CfdiUploadError, last: Attempt | null, fallaDeRed: boolean, serviceUnavailable: boolean) {
+  const { xmlSize, latencyMs, attemptCount, online } = err.context;
+  if (last?.status === 429 && last.limitSource === "quota") {
+    return Object.assign(err, { expected: true });
+  }
   reportCaughtError(err, {
     feature: "pdf_ia_upload",
     op: "parse_invoice_pdf",
     phase: err.context.phase,
     functionName: "parse-invoice-pdf",
     error_kind: fallaDeRed ? "network" : undefined,
-  }, { pdf_size: file.size, latency_ms: latencyMs, service_unavailable: serviceUnavailable, network_failure: fallaDeRed, ...err.context },
+    ...(last?.status === 429 ? { http_status: "429", limit_source: last.limitSource ?? "unknown" } : {}),
+  }, { pdf_size: xmlSize, latency_ms: latencyMs, service_unavailable: serviceUnavailable, network_failure: fallaDeRed,
+    attemptCount, online, lastStatus: last?.status, retry_after_seconds: last?.retryAfterSeconds },
   // Sentry JAVASCRIPT-REACT-82: saturación pasajera del servicio de IA, no falla del ERP.
   last?.status === 429 ? "warning" : undefined);
 

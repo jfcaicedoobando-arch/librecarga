@@ -179,7 +179,7 @@ function deriveActionFlags(
     puedeEditarBorrador,
     puedeEliminarBorrador: esBorrador && canEdit,
     puedeTimbrarDesdeSistema: (!fiscalConfirmada || esBorrador) && esFacturaVigenteParaOperar(f)
-      && sinTimbrar && esCreadaConCapacidadTimbrado(f.fecha_emision),
+      && !f.facturapi_id?.startsWith("PENDING:") && sinTimbrar && esCreadaConCapacidadTimbrado(f.fecha_emision),
     ...deriveFiscalFlags(f, canEdit, sinTimbrar, estaCancelada),
     puedeRegistrarPago: puedeCobrarse(f, ctx, canRegistrarCobro, estaCancelada),
     repPendiente: (ctx.pagosRepPendientes ?? 0) > 0,

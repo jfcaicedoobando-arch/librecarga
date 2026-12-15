@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { FacturaDetalle } from "../../../types/detalle";
 import type { ReactNode } from "react";
 
@@ -26,6 +26,18 @@ describe("recuperación de claim en detalle histórico", () => {
     expect(screen.getByRole("status").textContent).toContain("operaciones deshabilitadas");
     expect(mocks.recuperar).not.toHaveBeenCalled();
   });
+  it("A3 activa la recuperación a los tres minutos sin recargar ni reenviar", () => {
+    vi.useFakeTimers();
+    try {
+      render(<FacturaDetalleBanners factura={{ ...factura(null), facturapi_claim_at: new Date().toISOString() }} />);
+      const boton = screen.getByRole("button", { name: "Verificar y recuperar" });
+      expect(boton).toBeDisabled();
+      act(() => { vi.advanceTimersByTime(180_000); });
+      expect(boton).toBeEnabled();
+      expect(mocks.recuperar).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("vigente conserva recuperación", async () => {
     render(<FacturaDetalleBanners factura={factura(null)} />);
     fireEvent.click(screen.getByRole("button", { name: "Verificar y recuperar" }));

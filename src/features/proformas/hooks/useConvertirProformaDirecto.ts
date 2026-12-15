@@ -29,7 +29,19 @@ export function useConvertirProformaDirecto() {
   const qc = useQueryClient();
   const solicitud = usePayloadRequestId();
 
+  const actualizarVistas = () => Promise.all([
+    qc.invalidateQueries({ queryKey: queryKeys.proformas.all }),
+    qc.invalidateQueries({ queryKey: queryKeys.facturas.all }),
+    qc.invalidateQueries({ queryKey: queryKeys.embarques.all }),
+    qc.invalidateQueries({ queryKey: queryKeys.embarques.fullRoot }),
+    qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() }),
+    qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() }),
+    qc.invalidateQueries({ queryKey: queryKeys.bandejas.carteraPendiente }),
+    qc.invalidateQueries({ queryKey: queryKeys.embarques.singleRoot }),
+  ]);
+
   const mutation = useMutation({
+    retry: false,
     mutationKey: queryKeys.proformas.convertirDirecto,
     mutationFn: async (input: ConvertirDirectoInput) => {
       if (!input.proformaIds.length) {
@@ -77,19 +89,20 @@ export function useConvertirProformaDirecto() {
           description: `Borrador ${r.facturaNumero.startsWith("BORRADOR-") ? "sin folio" : r.facturaNumero} (${r.moneda}) listo. El folio interno se asignará al timbrar.`,
         });
       }
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: queryKeys.proformas.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.facturas.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.embarques.all }),
-        qc.invalidateQueries({ queryKey: queryKeys.embarques.fullRoot }),
-        qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta() }),
-        qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() }),
-        qc.invalidateQueries({ queryKey: queryKeys.bandejas.carteraPendiente }),
-        qc.invalidateQueries({ queryKey: queryKeys.embarques.singleRoot }),
-      ]);
+      await actualizarVistas();
     },
-    onError: (err) =>
-      notifyError(undefined, { error: err, title: "Convertir proforma a factura" }),
+    onError: async (err) => {
+      if (err && typeof err === "object" && "code" in err && err.code === "55P03") {
+        notifyError(undefined, {
+          error: err,
+          title: "Otra operación mantiene el registro ocupado",
+          description: "Revisa Facturación antes de reintentar. Si ya existe el borrador, continúa desde ahí.",
+        });
+        await actualizarVistas();
+        return;
+      }
+      notifyError(undefined, { error: err, title: "Convertir proforma a factura" });
+    },
   });
 
   return {

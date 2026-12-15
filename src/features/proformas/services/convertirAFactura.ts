@@ -1,3 +1,4 @@
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 /**
  * Conversión Proforma(s) → Factura (borrador).
  * Llama al RPC `convertir_proformas_a_factura` (Fase 1/2 del flujo lineal
@@ -60,8 +61,8 @@ export async function convertirProformaAFactura(
   if (!params.proformaIds.length) {
     throw new Error("Selecciona al menos una proforma");
   }
-  const { data, error } = await supabase.rpc("convertir_proformas_a_factura", {
-    p_proforma_ids: params.proformaIds,
+  const payload = {
+    p_proforma_ids: [...params.proformaIds],
     p_serie_id: params.serieId,
     p_metodo_pago: params.metodoPago,
     p_forma_pago: params.formaPago,
@@ -69,7 +70,18 @@ export async function convertirProformaAFactura(
     p_dias_credito: params.diasCredito ?? undefined,
     p_notas: params.notas ?? undefined,
     p_request_id: params.requestId ?? undefined,
-  });
+  };
+  const scope = captureAuthOperationScope();
+  const convertir = () => supabase.rpc("convertir_proformas_a_factura", payload);
+  let result = await convertir();
+  // 55P03 abortó la transacción. Repetir una sola vez con la misma clave
+  // y datos. Una respuesta de red incierta no demuestra rollback.
+  if (result.error?.code === "55P03" && payload.p_request_id) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    scope.assertCurrent();
+    result = await convertir();
+  }
+  const { data, error } = result;
   if (error) throw error;
   // SAFE-CAST: el RPC devuelve SETOF facturas; extraemos id, numero y moneda.
   const rows = (data ?? []) as unknown as Array<{ id: string; numero: string; moneda: Moneda }>;

@@ -1,6 +1,7 @@
 /**
  * Mutación: crear factura manual + (opcional) timbrar al instante.
  */
+import { TimbradoRecuperacionError } from "../services/timbradoRecuperacion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { notifySuccess, notifyInfo } from "@/lib/ui/appFeedback";
 import {
@@ -27,6 +28,7 @@ export interface CrearFacturaManualVars {
 export function useCrearFacturaManual() {
   const qc = useQueryClient();
   return useMutation({
+    retry: false,
     mutationKey: queryKeys.facturacion.facturaManual,
     mutationFn: async (vars: CrearFacturaManualVars) => {
       // Validar antes de cualquier INSERT: una combinación ya inválida no debe crear un borrador residual.
@@ -76,7 +78,8 @@ export function useCrearFacturaManual() {
     },
     onError: (err: Error) => {
       notifyError(undefined, {
-        title: "No se pudo completar la facturación", description: getErrorMessage(err),
+        title: err instanceof TimbradoRecuperacionError ? "Factura guardada · verifica el timbrado" : "No se pudo completar la facturación",
+        description: getErrorMessage(err),
         error: err,
         method: "FEATURES_FACTURACION_HOOKS_USECREARFACTURAMANUAL_1",
       });

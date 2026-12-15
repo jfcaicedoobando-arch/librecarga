@@ -96,10 +96,10 @@ describe("resolver Pricing real con I/O sustituido", () => {
     expect(m.calls.some((x) => x.table === "crm_solicitudes_pricing")).toBe(false);
   });
   it.each(["cancelada", "borrador", "enviada"])("rechaza solicitud %s", async (estado) => {
-    m.rows.crm_solicitudes_pricing = [{ ...solicitud, estado }]; await expect(fetchContextoPricingCotizacion(params)).rejects.toThrow("solicitud");
+    m.rows.crm_solicitudes_pricing = [{ ...solicitud, estado }]; await expect(fetchContextoPricingCotizacion(params)).rejects.toMatchObject({ expected: true, message: expect.stringContaining("solicitud") });
   });
   it("rechaza solicitud de otra oportunidad", async () => {
-    m.rows.crm_solicitudes_pricing = [{ ...solicitud, oportunidad_id: "otra" }]; await expect(fetchContextoPricingCotizacion(params)).rejects.toThrow("no corresponde");
+    m.rows.crm_solicitudes_pricing = [{ ...solicitud, oportunidad_id: "otra" }]; await expect(fetchContextoPricingCotizacion(params)).rejects.toMatchObject({ expected: true, message: expect.stringContaining("no corresponde") });
   });
   it("rechaza tarifa ajena pero permite respuesta ligada", async () => {
     m.rows.crm_solicitudes_pricing = [{ ...solicitud, tarifa_tarifario_id: null }];

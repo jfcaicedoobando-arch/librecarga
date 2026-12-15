@@ -1,3 +1,4 @@
+import { TimbradoRecuperacionError } from "../../services/timbradoRecuperacion";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
@@ -40,6 +41,17 @@ describe("useFacturaManualSubmit", () => {
     validarLimiteMock.mockReset();
     registrarExcesoMock.mockReset();
     notifyErrorMock.mockReset();
+  });
+
+  it("A3 cierra la captura manual guardada para impedir reenvío tras timbrar", async () => {
+    const close = vi.fn();
+    const { result } = renderHook(() => useFacturaManualSubmit({
+      buildInput: () => ({ input: baseInput() }), puedeGuardar: true, puedeTimbrar: true, onSuccess: close,
+    }));
+    await act(async () => result.current.handleSubmit(true));
+    act(() => mutateMock.mock.calls[0][1].onError(new TimbradoRecuperacionError("db_update_failed")));
+    expect(close).toHaveBeenCalledOnce();
+    expect(mutateMock).toHaveBeenCalledOnce();
   });
 
   it("useFacturaManualSubmit ignora envío cuando puedeGuardar es falso o timbrar sin permiso", async () => {

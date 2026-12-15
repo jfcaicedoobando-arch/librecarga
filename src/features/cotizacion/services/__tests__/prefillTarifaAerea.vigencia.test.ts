@@ -25,7 +25,7 @@ describe("relectura de la vigencia al abrir una cotización desde Pricing", () =
   });
   it("rechaza la tarifa si la carga se movió después de su vencimiento", async () => {
     m.desde = "2026-11-01"; m.hasta = "2026-12-09";
-    await expect(fetchPrefillTarifaAerea("org", "tarifa", "solicitud")).rejects.toThrow("fecha tentativa de carga");
+    await expect(fetchPrefillTarifaAerea("org", "tarifa", "solicitud")).rejects.toMatchObject({ expected: true, message: expect.stringContaining("fecha tentativa de carga") });
   });
   it("acepta la tarifa que todavía no inicia al cargar", async () => {
     m.desde = "2026-12-11";

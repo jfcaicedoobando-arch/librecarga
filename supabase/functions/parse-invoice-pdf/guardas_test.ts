@@ -176,6 +176,9 @@ Deno.test("B-3: check_ratelimit error falla cerrado 503 y límite excedido respo
     rlMode = "limited";
     const r429 = await handler(pdfMultipartRequest());
     assertEquals(r429.status, 429);
+    assertEquals(r429.headers.get("Retry-After"), "120");
+    assertEquals(r429.headers.get("X-RateLimit-Source"), "quota");
+    assertEquals(r429.headers.get("Access-Control-Expose-Headers")?.includes("Retry-After"), true);
     assertEquals((await r429.json()).error, "Demasiadas solicitudes de parseo con IA. Intenta más tarde.");
     assertEquals(geminiCalled, false);
   });
@@ -259,5 +262,26 @@ Deno.test("parse-invoice-pdf: flujo completo autorizado extrae PDF con Gemini y 
     assertEquals(body.cfdi.moneda, "USD");
     assertEquals(body.cfdi.total, 1000);
     assertEquals(body.cfdi.conceptos.length, 1);
+  });
+});
+
+Deno.test("9Y: comunica la pausa de la IA sin volver a enviar el documento", async () => {
+  let calls = 0;
+  await withMockedRuntime((url) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-cxp" });
+    if (url.pathname === "/rest/v1/user_roles") return jsonRes([]);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes([{ role: "contador" }]);
+    if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: true });
+    if (url.hostname === "ai.gateway.lovable.dev") {
+      calls++;
+      return new Response("", { status: 429, headers: { "Retry-After": "175" } });
+    }
+    throw new Error("Unexpected fetch");
+  }, async (handler) => {
+    const res = await handler(pdfMultipartRequest());
+    assertEquals(res.status, 429);
+    assertEquals(res.headers.get("Retry-After"), "175");
+    assertEquals(res.headers.get("X-RateLimit-Source"), "provider");
+    assertEquals(calls, 1);
   });
 });

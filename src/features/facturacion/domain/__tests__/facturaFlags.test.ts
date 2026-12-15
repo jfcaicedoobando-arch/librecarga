@@ -22,6 +22,11 @@ describe("deriveFacturaFlags", () => {
   });
 
 
+  it("A3 impide retimbrar ante reserva pendiente incluso sin evaluación fiscal", () => {
+    const flags = deriveFacturaFlags({ deleted_at: null, estado: "Borrador", facturapi_id: "PENDING:intento", fecha_emision: POST }, true);
+    expect(flags.puedeTimbrarDesdeSistema).toBe(false);
+  });
+
   it("Borrador sin facturapi_id + canEdit + fecha post-corte → editable, eliminable y timbrable", () => {
     expect(
       deriveFacturaFlags(

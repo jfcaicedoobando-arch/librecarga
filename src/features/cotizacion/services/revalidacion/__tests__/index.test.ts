@@ -105,6 +105,19 @@ describe("crearEmbarqueBorradorConDecision", () => {
       .rejects.toMatchObject(error);
   });
 
+  it.each([
+    ["P0001", "LC_COT_TC_REQUERIDO: monedas mixtas", true],
+    ["P0001", "LC_COT_TC_REQUERIDO_DESCONOCIDO", false],
+    ["P0001", "LC_COT_VENTA_NO_REFLEJADA", false],
+    ["42501", "LC_COT_TC_REQUERIDO", false],
+  ] as const)("clasifica solo reglas conocidas %s %s", async (code, message, expected) => {
+    const error = { code, message };
+    mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", { data: null, error });
+    const fallo = await crearEmbarqueBorradorConDecision("cot-1", "sin_cambios", null, {}).catch(e => e);
+    expect(fallo).toMatchObject(error);
+    expect(fallo.expected === true).toBe(expected);
+  });
+
   it("devuelve el id del embarque y manda los 4 parámetros", async () => {
     mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", {
       data: "emb-42",

@@ -12,7 +12,8 @@
  * banner en notas de crédito, que reclaman su fila con el mismo patrón
  * PENDING:<uuid> (Ola 4 · N1) y también pueden quedar huérfanas.
  */
-import { useState } from "react";
+import { invalidarTrasTimbrado } from "../../hooks/invalidarTrasTimbrado";
+import { useEffect, useState } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -49,12 +50,19 @@ export function ClaimPendingBanner({ facturaId, facturapiId, facturapiClaimAt, n
   const [loading, setLoading] = useState(false);
   const qc = useQueryClient();
 
-  if (!facturapiId?.startsWith("PENDING:")) return null;
+  const pending = facturapiId?.startsWith("PENDING:");
+  const [, actualizar] = useState(0);
+  const disponible = facturapiClaimAt ? Date.parse(facturapiClaimAt) + 180_000 : 0;
+  useEffect(() => {
+    const demora = disponible - Date.now();
+    if (!pending || !(demora > 0)) return;
+    const timer = setTimeout(() => actualizar(n => n + 1), demora);
+    return () => clearTimeout(timer);
+  }, [pending, disponible]);
+  if (!pending) return null;
 
   const esNc = !!notaCreditoId;
-  const edadMs = facturapiClaimAt ? Date.now() - new Date(facturapiClaimAt).getTime() : 0;
-  const edadMin = Math.floor(edadMs / 60_000);
-  const puedeIntentar = edadMin >= 3;
+  const puedeIntentar = !(disponible > Date.now());
 
   const onRecuperar = async () => {
     if (soloLectura) return;
@@ -74,7 +82,8 @@ export function ClaimPendingBanner({ facturaId, facturapiId, facturapiClaimAt, n
           method: "ClaimPendingBanner.onRecuperar",
         });
       } else notifyInfo(undefined, { title: info.titulo, description });
-      await qc.invalidateQueries({ queryKey: facturasKeys.detail(facturaId) });
+      if (outcome === "promovido") await invalidarTrasTimbrado(qc, facturaId);
+      else await qc.invalidateQueries({ queryKey: facturasKeys.detail(facturaId) });
       if (esNc) {
         await qc.invalidateQueries({ queryKey: facturasKeys.notasCredito(facturaId) });
       }
@@ -95,8 +104,8 @@ export function ClaimPendingBanner({ facturaId, facturapiId, facturapiClaimAt, n
       <AlertTitle>Timbrado en proceso interrumpido</AlertTitle>
       <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>
-          {esNc ? "Esta nota de crédito" : "Esta factura"} quedó reservada hace {edadMin} min sin confirmación de FacturAPI.
-          {" "}Verifica si el CFDI se emitió y reconcilia el estado.
+          {esNc ? "Esta nota de crédito" : "Esta factura"} tiene un timbrado por confirmar. No vuelvas a timbrar.
+          {" "}{puedeIntentar ? "Verifica si el CFDI se emitió." : "Podrás verificarlo tres minutos después del intento."}
         </span>
         {!soloLectura && <Hint label={!puedeIntentar ? "Espera al menos 3 minutos desde el intento de timbrado." : undefined}>
           <Button loading={loading}

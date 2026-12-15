@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { TimbradoRecuperacionError } from "../../services/timbradoRecuperacion";
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -85,6 +86,13 @@ describe('explicit confirmation retains its original scope (real React Query, sy
     const scope = m.update.mock.calls[0][3]; expect(scope.organizationId).toBe('org-A'); expect(scope.borrador).toBe(true);
     expect(m.defaults.mock.calls[0][0]).toBe('client-A'); expect(m.defaults.mock.calls[0][2].authScope).toBe(scope.authScope);
     expect(notifySuccess).toHaveBeenCalledTimes(2); h.unmount();
+  });
+  it('A3 closes without sending or success when the CFDI needs recovery', async () => {
+    m.emit.mockRejectedValue(new TimbradoRecuperacionError("db_update_failed")); const h = setup();
+    act(() => h.result.current.setEnviarEmail(true)); await act(() => h.result.current.onConfirm());
+    await waitFor(() => expect(h.close).toHaveBeenCalledOnce());
+    expect(m.defaults).not.toHaveBeenCalled(); expect(m.email).not.toHaveBeenCalled();
+    expect(notifySuccess).not.toHaveBeenCalled(); h.unmount();
   });
   it('preserves pending 202, closes without defaults or email', async () => {
     m.emit.mockResolvedValue({ pendiente: true, message: 'Procesando' }); const h = setup();

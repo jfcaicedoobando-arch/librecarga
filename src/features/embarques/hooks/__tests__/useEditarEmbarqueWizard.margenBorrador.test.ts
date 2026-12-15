@@ -27,6 +27,16 @@ beforeEach(() => {
   vi.clearAllMocks(); m.update.mockResolvedValue(undefined); m.consultar.mockResolvedValue({ estado: 'pendiente' });
 });
 describe('guardar borrador de 3.62% con mínimo 9%', () => {
+  it('A1 conserva el formulario y no registra éxito al perder el acuse', async () => {
+    const input = deps();
+    m.update.mockRejectedValueOnce({ message: 'TypeError: Failed to fetch (local)' });
+    await ejecutarGuardarEmbarque(input);
+    expect(m.update).toHaveBeenCalledOnce();
+    expect(m.notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({ title: 'Guardado sin confirmar' }));
+    expect(m.notifySuccess).not.toHaveBeenCalled();
+    expect(input.registrarActividad.mutate).not.toHaveBeenCalled();
+    expect(input.volverAlDetalle).not.toHaveBeenCalled();
+  });
   it('coordinación guarda si el servidor ya implementa la aprobación', async () => {
     const input = deps();
     await ejecutarGuardarEmbarque(input);

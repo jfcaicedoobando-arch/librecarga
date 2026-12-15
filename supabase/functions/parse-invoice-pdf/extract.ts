@@ -133,7 +133,11 @@ export async function callGeminiExtract(p: GeminiCallParams): Promise<GeminiExtr
         throw Object.assign(new Error("Sin créditos de IA disponibles. Añade créditos para procesar el PDF."), { status: 402 });
       }
       if (res.status === 429) {
-        throw Object.assign(new Error("Demasiadas solicitudes a la IA. Espera unos segundos e intenta de nuevo."), { status: 429 });
+        const raw = res.headers.get("Retry-After")?.trim() ?? "";
+        const seconds = /^\d+$/.test(raw) ? Number(raw) : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
+        throw Object.assign(new Error("Demasiadas solicitudes a la IA."), {
+          status: 429, retryAfter: Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 60,
+        });
       }
       throw Object.assign(new Error(`La IA respondió HTTP ${res.status}: ${body.slice(0, 300)}`), { status: 502 });
     }

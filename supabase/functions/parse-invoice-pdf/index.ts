@@ -98,7 +98,10 @@ async function handle(
   // Autorizar ANTES de leer el multipart / arrayBuffer / base64: si no, un
   // usuario sin rol podría forzar el buffer y la conversión de 10 MB.
   const rechazo = await autorizarYLimitar(auth, cors, log, leerOrgHeader(req));
-  if (rechazo) return rechazo;
+  if (rechazo) {
+    if (rechazo.status === 429) rechazo.headers.set("X-RateLimit-Source", "quota");
+    return rechazo;
+  }
 
   const leido = await leerPdfDelRequest(req, cors);
   if (leido instanceof Response) return leido;
@@ -122,8 +125,14 @@ async function handle(
       categorias,
     });
   } catch (e) {
-    const err = e as { message?: string; status?: number };
+    const err = e as { message?: string; status?: number; retryAfter?: number };
     const status = err.status ?? 502;
+    if (status === 429) {
+      log.finish(429, "ai_rate_limited");
+      return errorResponse("Límite de solicitudes de IA alcanzado; intenta más tarde.", 429, {
+        ...cors, "Retry-After": String(err.retryAfter ?? 60), "X-RateLimit-Source": "provider",
+      });
+    }
     log.error("gemini_extract_failed", {
       status_code: status,
       payload: {
@@ -132,9 +141,7 @@ async function handle(
       },
     });
     return errorResponse(
-      status === 429
-        ? "Límite de solicitudes de IA alcanzado; intenta más tarde."
-        : "La IA no pudo procesar el PDF.",
+      "La IA no pudo procesar el PDF.",
       status,
       cors,
     );
@@ -158,7 +165,7 @@ async function handle(
 Deno.serve(wrapEdgeHandler("parse-invoice-pdf", async (req) => {
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
-  const cors = buildCors(req);
+  const cors = { ...buildCors(req), "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Source" };
   const log = createLogger(req, "parse-invoice-pdf");
   try {
     return await handle(req, cors, log);

@@ -172,6 +172,23 @@ describe("useCreateEmbarque", () => {
 });
 
 describe("useUpdateEmbarque", () => {
+  it("A1 reserva la llave tras perder el acuse y sólo permite recuperar la misma captura", async () => {
+    const { wrapper, qc } = makeWrapper();
+    qc.setDefaultOptions({ mutations: { retry: 2, retryDelay: 0 } });
+    const rpc = vi.mocked(actualizarEmbarqueRpc);
+    rpc.mockClear().mockRejectedValueOnce({ message: "TypeError: Failed to fetch (local)" });
+    const { result } = renderHook(() => useUpdateEmbarque(), { wrapper });
+    const input = { id: "emb-1", embarque: {}, conceptosVenta: [], conceptosCosto: [], expectedUpdatedAt: "v1" };
+    await expect(result.current.mutateAsync(input)).rejects.toMatchObject({ message: expect.stringContaining("fetch") });
+    await expect(result.current.mutateAsync({ ...input, contenedores: [] })).rejects.toThrow("sin confirmar");
+    expect(rpc).toHaveBeenCalledOnce();
+    await result.current.mutateAsync({ ...input });
+    await result.current.mutateAsync(input);
+    const ids = rpc.mock.calls.map(([args]) => args.requestId);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toEqual(ids[0]);
+    expect(ids[2]).not.toEqual(ids[0]);
+  });
   it("envía los contenedores dentro de la RPC e invalida las queries", async () => {
     const { wrapper, spy } = makeWrapper();
     const { result } = renderHook(() => useUpdateEmbarque(), { wrapper });

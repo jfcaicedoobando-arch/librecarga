@@ -1,3 +1,4 @@
+import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
 /** Aplica una sola vez la tarifa aérea o terrestre elegida en Pricing con el peso real y volumen de la solicitud. */
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -24,10 +25,10 @@ export function usePrefillTarifaAerea(
   const q = useQuery({
     queryKey: cotizaciones.prefillTarifaAerea(organizationId, tarifaId, solicitudId),
     queryFn: () => fetchPrefillTarifaAerea(organizationId!, tarifaId!, solicitudId!),
-    enabled: activo, retry: false,
+    enabled: activo, retry: false, staleTime: 0, refetchOnMount: "always",
   });
   useEffect(() => {
-    if (!activo || hecho.current || q.isError) return;
+    if (!activo || hecho.current || q.isFetching || q.isError) return;
     const p = q.data;
     if (!p) return;
     hecho.current = true;
@@ -45,11 +46,13 @@ export function usePrefillTarifaAerea(
     acotarVigencia(form, p.vigenteHasta);
     if (p.modo === "Aéreo") form.setValue("banderasAereas", p.banderasAereas, OPTS);
     form.setValue("tarifaId", p.tarifaId, OPTS); // al final: dispara la carga automática de costos
-  }, [activo, q.data, q.isError, form]);
+  }, [activo, q.data, q.isError, q.isFetching, form]);
 
-  if (!activo || q.data) return null;
+  if (!activo) return null;
   if (q.isError) {
+    if (q.error instanceof ValidacionPricing) return { estado: "validacion", mensaje: q.error.message } as const;
     return { estado: "error", reintentando: q.isFetching, reintentar: () => void q.refetch() } as const;
   }
+  if (q.data && !q.isFetching) return null;
   return { estado: "cargando" } as const;
 }

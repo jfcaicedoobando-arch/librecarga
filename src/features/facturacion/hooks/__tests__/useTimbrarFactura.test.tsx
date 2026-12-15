@@ -1,3 +1,4 @@
+import { TimbradoRecuperacionError } from "../../services/timbradoRecuperacion";
 import { CancelacionContratoError } from "../../services/cancelacionErrorWire";
 /**
  * @vitest-environment jsdom
@@ -71,6 +72,19 @@ beforeEach(() => {
 });
 
 describe("useTimbrarFactura", () => {
+  it("A3 refresca el detalle y bloquea el reintento automático tras el timbrado", async () => {
+    emitirFacturapi.mockRejectedValue(new TimbradoRecuperacionError("db_update_failed"));
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: 2, retryDelay: 0 } } });
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useTimbrarFactura(), { wrapper: wrapper(qc) });
+    result.current.mutate("fac-1");
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(emitirFacturapi).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ queryKey: facturasKeys.detail("fac-1") });
+    expect(notifyWarning).toHaveBeenCalledWith(undefined, expect.objectContaining({ description: expect.stringContaining("No vuelvas a timbrar") }));
+    qc.clear();
+  });
+
   it("onSuccess: muestra serie/folio e invalida facturas.all", async () => {
     emitirFacturapi.mockResolvedValue({ uuid: "ABCDEF12-XYZ", serie: "F", folio: 42 });
     const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });

@@ -1,3 +1,4 @@
+import { TimbradoRecuperacionError } from "../services/timbradoRecuperacion";
 import { useRef, useState } from "react";
 import { useCrearFacturaManual } from "./useCrearFacturaManual";
 import { useValidarLimiteCredito, registrarExcesoCredito, type ValidarLimiteResultado } from "@/features/cliente/hooks/useValidarLimiteCredito";
@@ -36,6 +37,10 @@ export function useFacturaManualSubmit(p: {
     fase.current = "guardando"; setOcupado(true);
     crear.mutate(captura.current, {
       onSuccess: () => { resetCaptura(); p.onSuccess(); },
+      onError: (error) => {
+        // La captura ya se guardó. Cerrar evita repetir el alta y la emisión.
+        if (error instanceof TimbradoRecuperacionError) { resetCaptura(); p.onSuccess(); }
+      },
       onSettled: liberar,
     });
   };

@@ -71,13 +71,7 @@ function NuevaCotizacionScope() {
 
       {w.currentStep === 1 && prefillTarifa && (
         <PageContainer noSpacing className="max-w-6xl pt-4">
-          {prefillTarifa.estado === "error" ? (
-            <ErrorStateInline title="No se pudo cargar la tarifa de Pricing"
-              message="Reintenta para aplicar la tarifa elegida. La captura actual se conserva."
-              onRetry={prefillTarifa.reintentar} retrying={prefillTarifa.reintentando} />
-          ) : (
-            <p role="status" className="text-body-sm text-muted-foreground">Cargando tarifa de Pricing…</p>
-          )}
+          <EstadoTarifa prefill={prefillTarifa} />
         </PageContainer>
       )}
       {w.currentStep === 1 && !w.cotizacionId && <OpcionesPricingCotizacion form={w.form} />}
@@ -120,4 +114,16 @@ function NuevaCotizacionScope() {
       />
     </>
   );
+}
+
+function EstadoTarifa({ prefill }: { prefill: NonNullable<ReturnType<typeof useNuevaCotizacionPageController>["prefillTarifa"]> }) {
+  if (prefill.estado === "validacion") {
+    return <p role="alert" className="text-sm">{prefill.mensaje} La captura actual se conserva.</p>;
+  }
+  if (prefill.estado === "error") {
+    return <ErrorStateInline title="No se pudo cargar la tarifa de Pricing"
+      message="Reintenta para aplicar la tarifa elegida. La captura actual se conserva."
+      onRetry={prefill.reintentar} retrying={prefill.reintentando} />;
+  }
+  return <p role="status" className="text-body-sm text-muted-foreground">Cargando tarifa de Pricing…</p>;
 }

@@ -42,6 +42,24 @@ describe('search/index', () => {
     expect(loggerMock.error).not.toHaveBeenCalled();
   });
 
+  it('9B reintenta una lectura de red y conserva la respuesta válida', async () => {
+    const rpc = vi.spyOn(mockRef.current!.supabase, 'rpc');
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'TypeError: Failed to fetch' } } as never);
+    mockRef.current!.setRpcResult('busqueda_global', { data: [{ id: '2' }], error: null });
+    await expect(buscarGlobal('texto')).resolves.toEqual([{ id: '2' }]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(loggerMock.error).not.toHaveBeenCalled();
+  });
+
+  it('9B no reenvía búsquedas canceladas durante la espera', async () => {
+    const abort = new AbortController();
+    mockRef.current!.setRpcResult('busqueda_global', { data: null, error: { message: 'TypeError: Failed to fetch' } });
+    const pending = buscarGlobal('texto', 5, abort.signal);
+    setTimeout(() => abort.abort(), 20);
+    await expect(pending).resolves.toEqual([]);
+    expect(mockRef.current!.rpcCalls).toHaveLength(1);
+  });
+
   it('registra y propaga el error devuelto por el RPC', async () => {
     const error = { message: 'Falla de lectura', code: 'PGRST000', details: '', hint: '' };
     mockRef.current!.setRpcResult('busqueda_global', { data: null, error });

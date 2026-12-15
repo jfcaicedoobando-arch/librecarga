@@ -1,4 +1,5 @@
 /** Revalida la tarifa antes de crear el borrador. */
+import { requiereCapturaTc } from "@/features/cotizacion/domain/revalidacionTarifa";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -48,8 +49,12 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
       });
       setModalOpen(false);
       navigate(`/embarques/${embarqueId}`);
-    } catch {
-      /* notificado por useCrearEmbarqueBorradorConDecision */
+    } catch (err) {
+      // Tras capturar el TC hay que revalidar la tarifa y decidir de nuevo.
+      if (requiereCapturaTc(err)) {
+        setModalOpen(false);
+        setCapturaTc(cotizacionId);
+      }
     } finally {
       enVueloRef.current = false;
     }
@@ -100,7 +105,7 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
       r = await revalidarTarifa(cotizacionId, true);
       setResultado(r);
     } catch (err) {
-      if (err instanceof Error && err.message.includes("LC_COT_TC_REQUERIDO")) setCapturaTc(cotizacionId);
+      if (requiereCapturaTc(err)) setCapturaTc(cotizacionId);
       else notificarErrorRevalidacion(err);
     } finally {
       setRevalidando(false);

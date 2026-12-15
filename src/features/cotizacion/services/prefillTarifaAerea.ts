@@ -1,3 +1,4 @@
+import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
 /** Datos para abrir una cotización desde una tarifa aérea o terrestre sugerida en Pricing. */
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -65,11 +66,11 @@ export async function fetchPrefillTarifaAerea(organizationId: string, tarifaId: 
   const tar = t.data; const sol = s.data;
   const modo = modoDeTarifa(tar?.modo);
   if (!tar || !modo || tar.estado !== "vigente" || tar.estado_aprobacion !== "vigente") {
-    throw new Error("La tarifa ya no está vigente; elige otra.");
+    throw new ValidacionPricing("La tarifa ya no está vigente; elige otra.");
   }
-  if (!sol || sol.servicio !== modo) throw new Error("La solicitud ya no está disponible o es de otro modo.");
+  if (!sol || sol.servicio !== modo) throw new ValidacionPricing("La solicitud ya no está disponible o es de otro modo.");
   if (!tarifaCotizable(tar, fechaVigenciaCarga(sol.fecha_tentativa_carga))) {
-    throw new Error("La tarifa no cubre la fecha tentativa de carga; elige otra.");
+    throw new ValidacionPricing("La tarifa no cubre la fecha tentativa de carga. Elige otra tarifa en Pricing.");
   }
   return {
     tarifaId: tar.id, moneda: monedaDeTarifa(tar.moneda), modo,

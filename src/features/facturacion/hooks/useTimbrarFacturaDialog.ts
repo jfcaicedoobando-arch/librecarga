@@ -4,6 +4,7 @@
  * 200 líneas (Power of 10).
  * Las mutaciones separan guardar datos, timbrar y enviar el CFDI confirmado.
  */
+import { TimbradoRecuperacionError } from "../services/timbradoRecuperacion";
 import { useTimbradoScope } from "./useTimbradoScope";
 import { useTimbrarFacturaDialogMutations } from "./useTimbrarFacturaDialogMutations";
 import { buildEstadoTimbrado } from "../utils/estadoTimbrado";
@@ -116,6 +117,9 @@ export function useTimbrarFacturaDialog(
     }).catch((error: unknown) => { if (scope.authScope.isCurrent()) throw error; });
     if (!scope.authScope.isCurrent()) return;
     timbrar.mutate({ facturaId, facturaNumero, scope }, {
+      onError: (error) => {
+        if (error instanceof TimbradoRecuperacionError && scope.authScope.isCurrent()) onClose();
+      },
       onSuccess: async (res) => {
         if (!scope.authScope.isCurrent()) return;
         // Un 202 aún no es CFDI timbrado: no autoriza enviar correo.
