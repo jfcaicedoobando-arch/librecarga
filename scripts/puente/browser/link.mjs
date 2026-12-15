@@ -30,7 +30,8 @@ await runLocal(async (open) => {
     // La segunda empresa ya tuvo un vínculo. Al reconectar se conserva el corte original.
     const cutoff = b.getByLabel("Fecha de corte");
     assert.equal(await cutoff.inputValue(), "2026-11-01");
-    assert.equal(await cutoff.isEditable(), false);
+    assert.equal(await cutoff.isEditable(), true);
+    assert.equal(await cutoff.getAttribute("max"), "2026-11-01");
     await button(b, "Vincular empresa").click();
     await button(b, "Activar sincronización").waitFor();
     assert.equal(state(), "paused");

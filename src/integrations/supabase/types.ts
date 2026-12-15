@@ -8416,6 +8416,7 @@ export type Database = {
           remote_pending: number | null
           remote_rejected: number | null
           remote_suspended: boolean
+          requested_cutoff: string | null
           revision: number
           rfc: string
           state: string
@@ -8440,6 +8441,7 @@ export type Database = {
           remote_pending?: number | null
           remote_rejected?: number | null
           remote_suspended?: boolean
+          requested_cutoff?: string | null
           revision?: number
           rfc: string
           state: string
@@ -8463,6 +8465,7 @@ export type Database = {
           remote_pending?: number | null
           remote_rejected?: number | null
           remote_suspended?: boolean
+          requested_cutoff?: string | null
           revision?: number
           rfc?: string
           state?: string
@@ -8530,6 +8533,7 @@ export type Database = {
           reason: string | null
           seq: number
           source: string
+          source_digest: string | null
           status: string
           version: number
         }
@@ -8546,6 +8550,7 @@ export type Database = {
           reason?: string | null
           seq?: number
           source: string
+          source_digest?: string | null
           status?: string
           version?: never
         }
@@ -8561,6 +8566,7 @@ export type Database = {
           reason?: string | null
           seq?: number
           source?: string
+          source_digest?: string | null
           status?: string
           version?: never
         }

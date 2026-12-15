@@ -25,7 +25,7 @@ async function status(db: SupabaseClient, org: string, input: Input, canManage: 
   const offset = start(input.page);
   const historyOffset = start(input.historyPage);
   const [link, queue, history] = await Promise.all([
-    db.from("lp_connections").select("company,rfc,cutoff,state,suspended,remote_suspended").eq("org", org).maybeSingle(),
+    db.from("lp_connections").select("company,rfc,cutoff,requested_cutoff,state,suspended,remote_suspended").eq("org", org).maybeSingle(),
     db.from("lp_outbox").select(
       "id,kind,source,status,version,attempts,reason,poliza_id,created_at,reference:payload->>reference,amount:payload->>amount,currency:payload->>currency,origin_state:payload->>state,origin_day:payload->>date,cancelled_on:payload->>cancelledOn,allocations:payload->allocations",
       { count: "exact" },
@@ -59,6 +59,7 @@ async function userRequest(req: Request, input: Input) {
     await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
   );
   if (!link || !link.company || link.state === "revoked") throw new SyncError("Vincula la empresa.", 409);
+  if (link.state === "connecting") throw new SyncError("Completa primero la vinculación.", 409);
   return linkedRequest(db, input, link, userId);
 }
 

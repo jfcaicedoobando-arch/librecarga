@@ -173,6 +173,8 @@ export const HISTORY = [
   { file: '0177_librepaq_pendientes_cierre.sql', sha256: '35af65dd9474ca663ff386fcb376d184c667ebda42fe6899f39eb095e739dab6', eligibleName: '20261214184000_replay_librepaq_pendientes_cierre.sql' },
   { file: '0178_duplicar_cotizacion_folio_prospecto.sql', sha256: '74aec3ec5ed46f112311c0a9947f7675e5f0a9e790bb619f8ba34b956653aee7', eligibleName: '20261214203116_replay_duplicar_cotizacion_folio_prospecto.sql' },
   { file: '0179_cotizacion_tc_embarque.sql', sha256: 'cd5ddc6f2e81994a281d578871eabfe2b7c9a44e39cf4f6b0dbdf7b039ad98b6', eligibleName: '20261215003000_replay_cotizacion_tc_embarque.sql' },
+  { file: '0180_librepaq_ampliar_corte.sql', sha256: '1527b4d186ff504e5a6fa3faddf5937e0679f2936178f5fd1ff6f414b457bf63', eligibleName: '20261215010000_replay_librepaq_ampliar_corte.sql' },
+  { file: '0181_librepaq_semilla_idempotente.sql', sha256: 'b0c3a911cc83fd8a4ca7642e0926808429061c18724d5c626822ff7cb3d50958', eligibleName: '20261215011000_replay_librepaq_semilla_idempotente.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

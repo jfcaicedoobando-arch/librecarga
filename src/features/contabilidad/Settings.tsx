@@ -5,12 +5,18 @@ import { todayLocalISO } from "@/lib/date/today";
 import type { Overview } from "./bridge";
 import type { BridgeRun } from "./LibrePaq";
 
+function cutoffRules(link: Overview["link"]) {
+  const originalCutoff = link?.company && link.state === "revoked" && link.cutoff;
+  const pending = link?.state === "connecting" ? link.requested_cutoff ?? link.cutoff : null;
+  return { originalCutoff, pending };
+}
+
 export function Settings({ result, busy, run }: { result: Overview; busy: boolean; run: BridgeRun }) {
   const [code, setCode] = useState("");
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
   const link = result.link;
-  const originalCutoff = link?.company && link.state === "revoked" && link.cutoff;
+  const { originalCutoff, pending } = cutoffRules(link);
   const connected = link && ["paused", "active"].includes(link.state);
   return (
     <>
@@ -52,7 +58,7 @@ export function Settings({ result, busy, run }: { result: Overview; busy: boolea
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
-              run.mutate({ action: "connect", options: { code: code.trim(), cutoff: originalCutoff || cutoff } });
+              run.mutate({ action: "connect", options: { code: code.trim(), cutoff: pending ?? cutoff } });
             }}
           >
             <label className="block">
@@ -72,14 +78,15 @@ export function Settings({ result, busy, run }: { result: Overview; busy: boolea
                 aria-label="Fecha de corte"
                 type="date"
                 required
-                max={todayLocalISO()}
-                readOnly={!!originalCutoff}
-                value={originalCutoff || cutoff}
+                max={originalCutoff || todayLocalISO()}
+                readOnly={!!pending}
+                value={pending ?? cutoff}
                 onChange={(e) => setCutoff(e.target.value)}
               />
             </label>
+            {pending && <p>Reintenta la vinculación con la fecha del intento pendiente.</p>}
             {originalCutoff && (
-              <p className="text-sm">Al volver a vincular se conserva el corte original para proteger el historial.</p>
+              <p className="text-sm">Conserva el corte del {originalCutoff} o elige una fecha anterior para incluir más meses. Si ya hay aperturas aprobadas o vinculadas, conserva el corte original.</p>
             )}
             <p className="text-sm text-muted-foreground">
               Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para
