@@ -126,5 +126,6 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const score=verify(combined??readFileSync(path,'utf8'),changed,lc?0:Number(readFileSync('scripts/ci/coverage-floor.txt','utf8')));
   const summary='Cobertura '+(lc?'de módulos modificados':'histórica LCOV')+' '+score.toFixed(2)+'% · '+changed.length+' archivos productivos modificados.';
   console.log(summary);
+  if(lc&&process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,'coverage_pct='+score.toFixed(2)+'\n');
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
 }

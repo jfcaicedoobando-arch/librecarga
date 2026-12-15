@@ -82,6 +82,10 @@ jobs:
     needs: [changes, tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    outputs:
+      coverage_pct: ${{ steps.coverage.outputs.coverage_pct }}
+      coverage_seconds: ${{ steps.coverage.outputs.coverage_seconds }}
+      coverage_state: ${{ steps.coverage.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -114,8 +118,12 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |-
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse HEAD^)"
+            export BASE_SHA
+          fi
           node scripts/ci/dependencies.mjs
-          node --test scripts/ci/casts.check.mjs
+          node --test scripts/ci/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
           node scripts/ci/casts.mjs
       - name: Build and output guards
         run: |-
@@ -131,11 +139,13 @@ jobs:
           path: reports/ci-evidence
           merge-multiple: false
       - name: Cobertura de líneas nuevas
+        id: coverage
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_SHARD_COUNT: ${{ needs.changes.outputs.shards }}
         run: |-
+          trap 'echo "coverage_seconds=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
           node --test scripts/ci/runtime-coverage.check.mjs
           node scripts/ci/line-coverage.mjs --lc --merge
   pdf:
@@ -497,6 +507,7 @@ jobs:
           path: reports/bridge
           merge-multiple: true
       - name: Comprobar compatibilidad y vigencia
+        id: bridge_check
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -504,6 +515,16 @@ jobs:
           PLAN_RESULT: ${{ needs.bridge-plan.result }}
           BRIDGE_RESULT: ${{ needs.bridge.result }}
         run: node scripts/ci/puente-verify.mjs gate
+      - name: Resumen de calidad y tiempos
+        if: >-
+          always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'schedule' || (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository))
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          BRIDGE_CHECK: ${{ steps.bridge_check.outcome }}
+          CI_RESULT: ${{ job.status }}
+        run: node scripts/ci/resumen-deuda.mjs
   lint:
     name: ESLint and unused code
     runs-on: ubuntu-24.04

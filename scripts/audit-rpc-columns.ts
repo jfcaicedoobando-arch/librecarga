@@ -25,6 +25,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { definitionDigest, findingKey, matchesReview, parseReviewInventory, type Finding, type ReviewInventory, type SqlObject } from "./lib/rpcColumnsReview";
 
 // ---------- Helpers psql ----------
@@ -86,7 +87,7 @@ function loadViews(): SqlObject[] {
 //   FROM cotizaciones AS c
 //   JOIN puertos p ON ...
 //   , clientes cl
-// Ignora subqueries, CTEs y expresiones raras (mejor perder cobertura que dar falsos positivos).
+// Las subconsultas y CTE con expresiones complejas se tratan como fuentes opacas.
 const RESERVED = new Set([
   "select","from","where","and","or","on","as","join","left","right","inner",
   "outer","full","cross","lateral","using","group","order","by","having","limit",
@@ -104,22 +105,37 @@ const RESERVED = new Set([
 // No podemos validar sus columnas estáticamente, así que se salta.
 const OPAQUE = "__opaque__";
 
+// Las CTE con proyección simple tienen columnas verificables. Sin este paso,
+// reutilizar el alias de una tabla para una CTE ocultaría también sus errores.
+function withProjections(body: string, catalog: ColMap): ColMap {
+  const ctes = /(?:\bWITH|,)\s+([a-z_]\w*)\s+AS\s*(?:(?:NOT\s+)?MATERIALIZED\s*)?\(\s*SELECT\s+([a-z_]\w*(?:\s*,\s*[a-z_]\w*)*)\s+FROM\s+(?:public\.)?([a-z_]\w*)\b/gi;
+  let tables = catalog;
+  for (const [, name, projection, source] of body.matchAll(ctes)) {
+    const columns = catalog.get(source.toLowerCase());
+    if (!columns || tables.has(name.toLowerCase())) continue;
+    if (tables === catalog) tables = new Map(catalog);
+    const selected = projection.toLowerCase().split(/\s*,\s*/);
+    tables.set(name.toLowerCase(), new Set(selected.filter(col => columns.has(col))));
+  }
+  return tables;
+}
+
 function extractAliases(body: string, tables: ColMap): Map<string, Set<string>> {
   // Un mismo alias puede reutilizarse dentro de la misma función para tablas
   // distintas o para un CTE. Guardamos TODAS las tablas candidatas; si el
   // alias también aparece bindeado a un no-table (CTE), lo marcamos opaco.
   const aliases = new Map<string, Set<string>>();
-  const clean = body
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/--[^\n]*/g, " ");
+  // pg_get_viewdef puede envolver un JOIN en varios paréntesis.
+  // Conserva los de las subconsultas para no confundir SELECT con una tabla.
+  const clean = body.replace(/\b(FROM|JOIN)\s+(?:\(\s*)+(?!(?:SELECT|WITH|VALUES)\b)(?=[a-z_])/gi, "$1 ");
 
   const add = (alias: string, table: string) => {
     if (!aliases.has(alias)) aliases.set(alias, new Set());
     aliases.get(alias)!.add(table);
   };
 
-  // FROM|JOIN [public.]tabla [AS] alias
-  const re = /\b(?:FROM|JOIN|,)\s+(?:public\.)?([a-z_][a-z0-9_]*)\s+(?:AS\s+)?([a-z_][a-z0-9_]*)/gi;
+  // En INTO v_uno, v_dos FROM ... la coma no debe consumir FROM como alias.
+  const re = /\b(?:FROM|JOIN|,)\s+(?:public\.)?([a-z_][a-z0-9_]*)\s+(?:AS\s+)?(?!(?:FROM|JOIN)\b)([a-z_][a-z0-9_]*)/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(clean)) !== null) {
     const source = m[1].toLowerCase();
@@ -155,12 +171,13 @@ function extractAliases(body: string, tables: ColMap): Map<string, Set<string>> 
 // ---------- 4. Buscar alias.columna ilegales ----------
 const SYSTEM_COLS = new Set(["*", "ctid", "xmin", "xmax", "cmin", "cmax", "tableoid", "oid"]);
 
-function auditObject(obj: SqlObject, tables: ColMap): Finding[] {
-  const aliases = extractAliases(obj.body, tables);
+export function auditObject(obj: SqlObject, catalog: ColMap): Finding[] {
+  const clean = obj.body.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+  const tables = withProjections(clean, catalog);
+  const aliases = extractAliases(clean, tables);
   if (aliases.size === 0) return [];
   const found: Finding[] = [];
   const seen = new Set<string>();
-  const clean = obj.body.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
   const refRe = /\b([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)\b/gi;
   let m: RegExpExecArray | null;
   while ((m = refRe.exec(clean)) !== null) {
@@ -268,7 +285,9 @@ async function main() {
   process.exit(1);
 }
 
-main().catch((e) => {
-  console.error("audit:rpc-columns falló:", e);
-  process.exit(2);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((e) => {
+    console.error("audit:rpc-columns falló:", e);
+    process.exit(2);
+  });
+}
