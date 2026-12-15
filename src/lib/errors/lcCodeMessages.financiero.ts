@@ -1,5 +1,6 @@
 /** Mensajes `LC_*` de facturación, pagos y movimientos financieros. */
 export const LC_CODE_MESSAGES_FINANCIERO: Record<string, string> = {
+  LC_CUTOFF_MISMATCH: "Elige el mismo corte o una fecha anterior.",
   LC_ISR_AMBIENTE_INVALIDO: "Selecciona el ambiente de la conexión de Facturapi.",
   LC_ISR_IMPORTES_INVALIDOS: "Revisa cantidad y precio: usa importes válidos con máximo seis decimales.",
   LC_ISR_SIN_PERMISO: "No tienes permiso para evaluar impuestos de esta organización.",
