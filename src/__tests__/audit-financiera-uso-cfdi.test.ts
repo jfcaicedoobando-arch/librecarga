@@ -17,13 +17,14 @@ const { sanearPatchFactura } = await import(webhookPath);
 const uuid = "12345678-1234-1234-1234-123456789ABC";
 const xml = (uso = "S01", id = uuid) => `<cfdi:Comprobante><cfdi:Receptor UsoCFDI='${uso}'/><tfd:TimbreFiscalDigital UUID='${id}'/></cfdi:Comprobante>`;
 function fakeDb(claim = "PENDING:1") {
-  const state: Record<string, unknown> = { id: "f1", facturapi_id: claim, uso_cfdi: "G03" };
+  const state: Record<string, unknown> = { id: "f1", organization_id: "org1", deleted_at: null, facturapi_id: claim, uso_cfdi: "G03" };
   const events: Array<Record<string, unknown>> = [];
   let patch: Record<string, unknown> = {};
   let matched = true;
   const chain = {
     update(value: Record<string, unknown>) { patch = value; matched = true; return chain; },
     eq(key: string, value: unknown) { if (state[key] !== value) matched = false; return chain; },
+    is(key: string, value: null) { return chain.eq(key, value); },
     select() { return chain; },
     async maybeSingle() { if (!matched) return { data: null, error: null }; Object.assign(state, patch); return { data: { id: "f1" }, error: null }; },
     async insert(value: Record<string, unknown>) { events.push(value); return { error: null }; },

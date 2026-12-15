@@ -31,13 +31,8 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
     tarifaIdAplicada: string | null,
     delta: unknown,
   ) => {
-    // Fase 2 (creación del embarque): los errores los notifica la propia
-    // mutation con su mensaje real. Aquí sólo evitamos que el rechazo escale
-    // al catch de la revalidación (que mostraría un aviso equivocado) o quede
-    // como promesa no manejada.
-    // v13.823.347 — guard de reentrada compartido: Mantener/Refrescar/
-    // Sustituir/Re-aprobada también pasan por aquí, así que dos clics rápidos
-    // ya no lanzan dos decisiones antes del re-render.
+    // La mutación notifica los errores de creación. Evita repetir decisiones
+    // antes del siguiente render o tratarlas como fallos de revalidación.
     if (enVueloRef.current) return;
     enVueloRef.current = true;
     try {

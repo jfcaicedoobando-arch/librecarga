@@ -67,7 +67,7 @@ function FilaTarifa({ t, n, fecha, onCotizar }: { fecha: string; t: TarifaRespue
         <DesgloseRecargos recargos={t.recargos} />
         <NotasTarifa notas={t.notas} />
         {onCotizar && !tarifaCotizable(t, fecha)
-            ? <p className="col-span-2 md:col-span-4 text-sm">La tarifa no cubre la fecha de carga. Elige otra opción.</p>
+            ? <p className="col-span-2 md:col-span-4 text-body-sm">La tarifa no cubre la fecha de carga. Elige otra opción.</p>
             : <AccionCotizarRespuesta tarifaId={t.id} onCotizar={onCotizar} />}
       </CardContent>
     </Card>
