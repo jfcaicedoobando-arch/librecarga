@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Verificar también los archivos auxiliares que el replay histórico no ejecuta.
-python3 -I scripts/ci/h14-integrity/test_static.py
+python3 -IB scripts/ci/h14-integrity/test_static.py
 
 # Catálogo completo de pruebas (sin ejecutar carriles manuales)
 (
