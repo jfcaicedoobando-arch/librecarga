@@ -50,3 +50,5 @@ reports/
 
 # Credenciales locales para auditoría multi-rol en paralelo
 .audit-users.local.json
+
+__pycache__/

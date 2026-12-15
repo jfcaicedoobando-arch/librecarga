@@ -108,3 +108,28 @@ test("la evidencia cruzada rechaza resultados parciales, otros commits y regresi
     assert.equal(summarize(copy, lc, lp).estado, "fallido");
   }
 });
+
+test("el empaquetado exige ambas funciones en la copia bajo prueba", () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "lc-bundle-"));
+  try {
+    const current = path.join(temp,"candidato");
+    const script = path.join(current,"scripts/puente/bundle-edges.ts");
+    fs.mkdirSync(path.dirname(script),{recursive:true});
+    fs.copyFileSync("scripts/puente/bundle-edges.ts",script);
+    const entry = (repo,fn) => path.join(temp,repo,"supabase/functions",fn,"index.ts");
+    const prepare = (repo,fn) => {
+      const file=entry(repo,fn);
+      fs.mkdirSync(path.dirname(file),{recursive:true});
+      fs.writeFileSync(file, 'export const origin = "' + repo + '"');
+    };
+    prepare("LibreCarga","librepaq-sync");
+    prepare("LibrePaq","librecarga");
+    const run=()=>execFileSync("bun",["run",script],{cwd:current,stdio:"pipe"});
+    assert.throws(run,/Falta la función librepaq-sync/);
+    prepare("candidato","librepaq-sync");
+    run();
+    assert.match(fs.readFileSync(path.join(temp,"edge-lc/index.ts"),"utf8"), /candidato/);
+    fs.unlinkSync(entry("LibrePaq","librecarga"));
+    assert.throws(run,/Falta la función librecarga/);
+  } finally { fs.rmSync(temp,{recursive:true,force:true}); }
+});

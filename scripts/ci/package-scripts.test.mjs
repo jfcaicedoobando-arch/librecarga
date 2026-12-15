@@ -56,21 +56,24 @@ describe("package script execution contracts", () => {
     }]);
   });
 
-  it("ci:local enforces zero lint warnings and typechecks before testing and building", () => {
-    const result = runScript("ci:local");
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.calls, [
-      { tool: "eslint", args: [".", "--cache", "--cache-location", ".cache/eslint/", "--cache-strategy", "content", "--max-warnings=0"] },
-      { tool: "tsc", args: ["-b"] },
-      { tool: "knip", args: ["--no-progress"] },
-      { tool: "vitest", args: ["run"] },
-      { tool: "vite", args: ["build"] },
-    ]);
+  it("ejecuta los controles aplicables y conserva la cobertura", async () => {
+    const { fullPlan } = await import('./local.mjs');
+    for (const mode of ['fast','doctor','local'])
+      assert.equal(scripts['ci:'+mode], 'node scripts/ci/local.mjs '+mode);
+    for (const active of [true,false]) {
+      const plan = new Map(fullPlan({edge:active,database:active,bridge:active},[{file:'src/a.ts'}],'/tmp/test'));
+      assert.ok(plan.get('lint').includes('--max-warnings'));
+      assert.ok(plan.get('tests').includes('--coverage.include=src/a.ts'));
+      assert.equal(plan.get('coverage'),'verify');
+      for (const name of ['edge','database','bridge','replay']) assert.equal(Boolean(plan.get(name)),active);
+    }
   });
 
-  it("ci:local stops on type errors instead of running tests and a build", () => {
-    const result = runScript("ci:local", [], "tsc");
-    assert.notEqual(result.status, 0);
-    assert.deepEqual(result.calls.map(({ tool }) => tool), ["eslint", "tsc"]);
+  it("recoge fallos independientes y bloquea sólo dependencias", async () => {
+    const { execute } = await import('./local.mjs');
+    const results=await execute([['tests',1],['coverage',2,'tests'],['casts',1],['build',2],['edge',null]],
+      async (_,cmd)=>{ if (cmd===1) throw Error('expected'); });
+    assert.deepEqual(Object.fromEntries(results.map(r=>[r.name,r.status])),
+      {tests:'failed',coverage:'blocked',casts:'failed',build:'ok',edge:'skipped'});
   });
 });

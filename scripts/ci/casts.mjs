@@ -57,8 +57,9 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer
 export function audit(base) {
   if (!base || /^0+$/.test(base)) base = git('rev-parse', 'HEAD^').trim();
   if (!/^[\da-f]{40}$/.test(base)) throw Error('Revisión de comparación inválida');
-  const files = git('diff', '--name-only', '--no-renames', '--diff-filter=AM', '-z', base,
-    '--', 'src', 'supabase/functions').split('\0').filter(f => /\.[cm]?tsx?$/.test(f)
+  const files = [...new Set([...git('diff', '--name-only', '--no-renames', '--diff-filter=AM', '-z', base,
+    '--', 'src', 'supabase/functions').split('\0'),
+    ...git('ls-files','--others','--exclude-standard','-z','--','src','supabase/functions').split('\0')])].filter(f => /\.[cm]?tsx?$/.test(f)
     && !/(?:^src\/test\/|_test_helpers\/|(?:Fixtures|TestHarness|ContractHarness|_test_support)\.tsx?$|__tests__\/|\.(?:test|spec)\.[cm]?tsx?$|_test\.ts$|\.d\.ts$|\/fixtures\/)/.test(f));
   const existing = new Set(git('ls-tree', '-r', '--name-only', '-z', base, '--', 'src', 'supabase/functions').split('\0'));
   const hits = files.flatMap(file => added(file, existing.has(file) ? git('show', base + ':' + file) : '',
