@@ -19,6 +19,15 @@ beforeEach(() => {
 });
 
 describe("revalidarTarifa", () => {
+  it("detiene la revalidación mientras falta la paridad y falla cerrado sin respuesta", async () => {
+    mock.setRpcResult("cotizacion_tc_embarque", { data: true, error: null });
+    await expect(revalidarTarifa("cot-1", true)).rejects.toThrow("LC_COT_TC_REQUERIDO");
+    expect(mock.rpcCalls).toHaveLength(1);
+    mock.setRpcResult("cotizacion_tc_embarque", { data: null, error: null });
+    await expect(revalidarTarifa("cot-1", true)).rejects.toThrow(/verificar el tipo de cambio/);
+    mock.setRpcResult("cotizacion_tc_embarque", { data: null, error: { message: "Sin permisos" } });
+    await expect(revalidarTarifa("cot-1", true)).rejects.toThrow("Sin permisos");
+  });
   it("parsea el payload de la RPC a ResultadoRevalidacion tipado", async () => {
     mock.setRpcResult("revalidar_tarifa_cotizacion", {
       data: {

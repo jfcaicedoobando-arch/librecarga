@@ -1,9 +1,4 @@
-/**
- * Lógica del botón "Crear embarque" con flujo de revalidación de tarifa
- * (Fase 1). Extraído del componente `CrearEmbarqueConRevalidacion` para
- * mantenerlo bajo el límite de líneas (Power-of-10); sin cambios de
- * comportamiento.
- */
+/** Revalida la tarifa antes de crear el borrador. */
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -17,6 +12,7 @@ import { verificarCostosOAvisar } from "@/features/cotizacion/hooks/candadoCosto
 import { esErrorDeEsquemaBD } from "@/features/cotizacion/domain/erroresEsquemaBD";
 
 export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOriginalId?: string | null) {
+  const [capturaTc, setCapturaTc] = useState<string | null>(null);
   const navigate = useNavigate();
   const [revalidando, setRevalidando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoRevalidacion | null>(null);
@@ -101,10 +97,11 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
     // Fase 1 — revalidación. Su catch NO debe abarcar la creación del embarque.
     let r: ResultadoRevalidacion | null = null;
     try {
-      r = await revalidarTarifa(cotizacionId);
+      r = await revalidarTarifa(cotizacionId, true);
       setResultado(r);
     } catch (err) {
-      notificarErrorRevalidacion(err);
+      if (err instanceof Error && err.message.includes("LC_COT_TC_REQUERIDO")) setCapturaTc(cotizacionId);
+      else notificarErrorRevalidacion(err);
     } finally {
       setRevalidando(false);
       enVueloRef.current = false;
@@ -179,6 +176,7 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
   };
 
   return {
+    capturaTc, setCapturaTc,
     resultado,
     modalOpen,
     setModalOpen,

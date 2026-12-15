@@ -132,6 +132,7 @@ export { MSG_COTIZACION_MIXTA, derivarSubtotalMoneda } from "@/features/cotizaci
 
 
 export async function savePaso3(opts: {
+  costosInternos?: VentaCotizacionPayloadInput["costosInternos"];
   cotizacionId: string;
   conceptosVenta: Record<string, unknown>[];
   /**

@@ -1254,6 +1254,13 @@
       "when": 1797280276193,
       "tag": "0178_duplicar_cotizacion_folio_prospecto",
       "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1797294600000,
+      "tag": "0179_cotizacion_tc_embarque",
+      "breakpoints": true
     }
   ]
 }

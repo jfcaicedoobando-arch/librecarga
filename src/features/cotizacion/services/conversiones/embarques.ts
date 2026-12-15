@@ -75,7 +75,7 @@ const RPC_ERROR_MAP: ReadonlyArray<[RegExp, string]> = [
   [/LC_NO_AUTORIZADO/, "No tienes permisos para crear un borrador desde esta cotización."],
   [
     /LC_COT_TC_REQUERIDO/,
-    "La cotización tiene importes en más de una moneda y le falta el tipo de cambio. Captúralo en la cotización antes de crear el embarque.",
+    "La cotización tiene importes en más de una moneda y le falta el tipo de cambio. En el paso 3 captura la paridad. Si ya está aceptada, usa Crear embarque para completarla.",
   ],
   [
     /LC_COT_CONTENEDORES_REQUERIDOS/,

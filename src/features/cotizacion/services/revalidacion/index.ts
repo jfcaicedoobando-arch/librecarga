@@ -5,6 +5,7 @@
  * `solicitar_reaprobacion_tarifa`, `resolver_reaprobacion_tarifa`) y traduce
  * el JSON crudo de Supabase a tipos de dominio.
  */
+import { tcEmbarque } from "../tcEmbarque";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   ResultadoRevalidacion,
@@ -57,12 +58,9 @@ function parseResultado(raw: unknown): ResultadoRevalidacion {
   };
 }
 
-export async function revalidarTarifa(cotizacionId: string): Promise<ResultadoRevalidacion> {
-  // SAFE-CAST: la RPC no está aún en los tipos generados — el contrato lo valida parseResultado().
-  const { data, error } = await (supabase.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string } | null }>)(
+export async function revalidarTarifa(cotizacionId: string, verificarTc = false): Promise<ResultadoRevalidacion> {
+  if (verificarTc && await tcEmbarque(cotizacionId)) throw new Error("LC_COT_TC_REQUERIDO");
+  const { data, error } = await supabase.rpc(
     "revalidar_tarifa_cotizacion",
     { p_cotizacion_id: cotizacionId },
   );
@@ -91,11 +89,7 @@ export async function resolverReaprobacion(
   cotizacionId: string,
   decision: DecisionReaprobacion,
 ): Promise<void> {
-  // SAFE-CAST: RPC nueva.
-  const { error } = await (supabase.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ error: { message: string } | null }>)(
+  const { error } = await supabase.rpc(
     "resolver_reaprobacion_tarifa",
     { p_cotizacion_id: cotizacionId, p_decision: decision },
   );
