@@ -17,7 +17,8 @@ export type BridgeAction =
 const failures: Record<string, string> = {
   LC_INVALID_CODE_OR_RFC: "Verifica el RFC y genera un código nuevo en LibrePaq.",
   LC_NOT_CONNECTED: "La vinculación dejó de estar activa. Desvincula para volver a conectar.",
-  LC_CUTOFF_MISMATCH: "La empresa ya tiene un corte. Usa la fecha de la vinculación original.",
+  LC_CUTOFF_MISMATCH: "Elige el mismo corte o una fecha anterior.",
+  LC_OPENING_LOCKED: "Ya hay aperturas aprobadas o vinculadas. Conserva la fecha de corte original.",
   LC_ALREADY_CONNECTED: "Esta empresa ya tiene una vinculación o un corte registrado.",
   LC_RFC_CHANGED: "El RFC registrado cambió. Revisa la vinculación.",
 };

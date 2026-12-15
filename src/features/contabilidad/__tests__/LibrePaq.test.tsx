@@ -25,7 +25,7 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
       return {
         data: {
           canManage: manage,
-          link: { state, rfc: "XAXX010101000", cutoff: "2026-01-01", company: "LP-A", suspended, remote_suspended: remote },
+          link: { state, requested_cutoff: state === "connecting" ? "2025-01-01" : null, rfc: "XAXX010101000", cutoff: "2026-01-01", company: "LP-A", suspended, remote_suspended: remote },
           events: [{ id: "e1", kind: "sale", source: "F001", status: "rejected", reason: "Falta equivalencia" }],
           history: [],
           total: 1,
@@ -115,12 +115,37 @@ describe("Contabilidad · LibrePaq", () => {
     renderModule(true, "revoked");
     const cutoff = await screen.findByLabelText("Fecha de corte");
     expect(cutoff).toHaveValue("2026-01-01");
-    expect(cutoff).toHaveAttribute("readonly");
+    expect(cutoff).toHaveAttribute("max", "2026-01-01");
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
     await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", {
       body: { action: "connect", org: "empresa-a", code, cutoff: "2026-01-01" },
+    }));
+  });
+  it("amplía el período sin adelantar el corte original", async () => {
+    renderModule(true, "revoked");
+    const cutoff = await screen.findByLabelText("Fecha de corte");
+    fireEvent.change(cutoff, { target: { value: "2026-02-01" } });
+    expect(cutoff).toBeInvalid();
+    fireEvent.change(cutoff, { target: { value: "2025-01-01" } });
+    const code = "f".repeat(32);
+    fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
+    await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", {
+      body: { action: "connect", org: "empresa-a", code, cutoff: "2025-01-01" },
+    }));
+  });
+  it("mantiene la fecha del intento pendiente aunque se pierda el acuse", async () => {
+    renderModule(true, "connecting");
+    const cutoff = await screen.findByLabelText("Fecha de corte");
+    expect(cutoff).toHaveAttribute("readonly");
+    expect(cutoff).toHaveValue("2025-01-01");
+    const code = "a".repeat(32);
+    fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
+    await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", {
+      body: { action: "connect", org: "empresa-a", code, cutoff: "2025-01-01" },
     }));
   });
   it("el contador puede consultar la conexión pausada sin activarla", async () => {

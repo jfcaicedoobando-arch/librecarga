@@ -1424,5 +1424,21 @@
       "0179_cotizacion_tc_embarque.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0180_librepaq_ampliar_corte.sql",
+    "sha256": "1527b4d186ff504e5a6fa3faddf5937e0679f2936178f5fd1ff6f414b457bf63",
+    "replays": [
+      "0180_librepaq_ampliar_corte.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0181_librepaq_semilla_idempotente.sql",
+    "sha256": "b0c3a911cc83fd8a4ca7642e0926808429061c18724d5c626822ff7cb3d50958",
+    "replays": [
+      "0181_librepaq_semilla_idempotente.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

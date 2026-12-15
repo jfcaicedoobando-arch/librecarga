@@ -5,6 +5,7 @@ export interface Link {
   company: string | null;
   rfc: string;
   cutoff: string;
+  requested_cutoff?: string | null;
   credential: string;
   modified_at: string;
   state: string;
@@ -74,12 +75,11 @@ export async function connect(db: SupabaseClient, org: string, code: string, cut
   ) {
     throw new SyncError("Revisa el código y la fecha de corte.", 422);
   }
-  // La revocación conserva el corte. No sustituirlo ni iniciar otro intento
-  // que deje una vinculación válida en estado intermedio.
+  // Conservar el corte confirmado hasta que LibrePaq acepte la ampliación.
   const previous = requireResult(
     await db.from("lp_connections").select("company,state,cutoff").eq("org", org).maybeSingle(),
   );
-  if (previous?.company && previous.state === "revoked" && previous.cutoff !== cutoff) {
+  if (previous?.company && cutoff > previous.cutoff) {
     throw new SyncError("LC_CUTOFF_MISMATCH", 409);
   }
   const rfc = await fiscalRfc(db, org);
@@ -88,7 +88,8 @@ export async function connect(db: SupabaseClient, org: string, code: string, cut
   const row = {
     org,
     rfc,
-    cutoff,
+    cutoff: previous?.company ? previous.cutoff : cutoff,
+    requested_cutoff: cutoff,
     credential: token,
     state: "connecting",
     modified_by: actor,
@@ -101,10 +102,21 @@ export async function connect(db: SupabaseClient, org: string, code: string, cut
   );
   if (!link) throw new SyncError("No se pudo iniciar la vinculación.");
   if (link.state !== "connecting") throw new SyncError("Ya existe una vinculación.", 409);
+  if (cutoff !== (link.requested_cutoff ?? link.cutoff)) throw new SyncError("LC_CUTOFF_MISMATCH", 409);
   // Mantener la credencial ante pérdida del acuse. El receptor valida el mismo vínculo.
-  const result = await request(link, "connections", { org, code, rfc, cutoff });
+  const result = await request(link, "connections", { org, code, rfc, cutoff }).catch(async (error) => {
+    // Una apertura ya contabilizada impide ampliar. La RPC remota revirtió la transacción.
+    if (link.company && error instanceof SyncError && error.message === "LC_OPENING_LOCKED") {
+      requireResult(await db.from("lp_connections").update({
+        state: "revoked",
+        credential: null,
+        requested_cutoff: null,
+      }).eq("org", org).eq("modified_at", link.modified_at).eq("state", "connecting"));
+    }
+    throw error;
+  });
   requireResult(
-    await db.from("lp_connections").update({ state: "paused", company: result.company, cutoff, rfc })
+    await db.from("lp_connections").update({ state: "paused", company: result.company, cutoff, requested_cutoff: null, rfc })
       .eq("org", org).eq("modified_at", link.modified_at).eq("state", "connecting").select("org").single(),
   );
   return { company: result.company };
