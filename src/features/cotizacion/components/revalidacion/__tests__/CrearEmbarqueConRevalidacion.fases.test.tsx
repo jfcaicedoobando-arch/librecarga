@@ -72,7 +72,7 @@ describe("CrearEmbarqueConRevalidacion · fases separadas", () => {
     verificarCostosOAvisar.mockResolvedValue(true);
   });
 
-  it("captura la paridad y revalida antes de crear", async () => {
+  it("permite reintentar la captura de paridad y revalida antes de crear", async () => {
     revalidarTarifa.mockRejectedValueOnce(new Error("LC_COT_TC_REQUERIDO")).mockResolvedValue(SIN_CAMBIOS);
     renderConQueryClient(<CrearEmbarqueConRevalidacion cotizacionId="cot-1" numContenedores={1} tarifaOriginalId="tar-1" />);
     fireEvent.click(screen.getByRole("button", { name: /crear embarque/i }));
@@ -80,6 +80,12 @@ describe("CrearEmbarqueConRevalidacion · fases separadas", () => {
     expect(guardar).toBeDisabled();
     expect(mutateAsync).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Traer TC DOF/i }));
+    guardarTc.mockRejectedValueOnce(new Error("Conexión interrumpida"));
+    fireEvent.click(guardar);
+    expect(await screen.findByText("Conexión interrumpida")).toBeVisible();
+    expect(guardar).toBeEnabled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(revalidarTarifa).toHaveBeenCalledTimes(1);
     fireEvent.click(guardar);
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
     expect(guardarTc).toHaveBeenCalledWith("cot-1", 18.5);
