@@ -172,8 +172,10 @@ describe("CI catalog: effective discovery", () => {
     const support = Object.fromEntries(catalog.entries.filter(entry => entry.lane === "sql-support").map(entry => [entry.path, entry.reason]));
     const synthetic = classifyFiles([...files, "supabase/functions/synthetic/smoke_test.ts"], guards, support);
     expect(synthetic.find(entry => entry.path.endsWith("/smoke_test.ts"))?.mode).toBe("manual");
-    expect(catalog.entries.filter(entry => entry.lane === "pdf-real" && entry.mode === "automatic").map(entry => entry.path))
-      .toEqual(["tests/pdf/carteraPagination.test.tsx"]);
+    const pdf = fs.globSync("tests/pdf/**/*.test.tsx").map(file => file.replaceAll("\\", "/")).sort();
+    expect(pdf).toContain("tests/pdf/carteraPagination.test.tsx");
+    expect(catalog.entries.filter(entry => entry.lane === "pdf-real" && entry.mode === "automatic")
+      .map(entry => entry.path).sort()).toEqual(pdf);
   });
 
   it("routes only the exact selector148 npm test files to its Node lane", () => {

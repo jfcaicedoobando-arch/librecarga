@@ -79,7 +79,7 @@ La prueba exige una aparición exacta de cada bloque. Al retirar ambos,
 los bytes restantes deben reproducir el SHA-256 revisado
 `b0f25c1df6be1b71984433718d35cf18191ad5d719aa00f97ba47d773fe66946`.
 El companion actual tiene SHA-256
-`a5bc48e76bc0199e3683194f085393c8ece3240273df3006bca344eb0bf59108`.
+`2a965913450fc5cb15ce204144398bba15227fc8c2e2758f147ed51fd3b5e17e`.
 Su aserción transitiva `_ci_check_cotizacion_margen_acl.sql` también queda fijada
 por un hash único y una ruta explícita; cambiarla provoca rechazo del contrato.
 
@@ -100,3 +100,5 @@ Inventario de otros pins: el índice de compatibilidad de
 `acceptance-candidate-review` pertenece a otra rama/base de revisión congelada;
 no se actualiza para este PR. Tampoco se reescriben hashes en evidencias
 históricas bajo `docs/qa/`.
+
+El contrato incluye el control de tablas privadas de LibrePaq y las restauraciones de privilegios posteriores a los GRANT generales. La prueba retira únicamente los cuatro bloques revisados y comprueba la huella anterior. Ninguno de esos archivos participa en el replay histórico.

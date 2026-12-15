@@ -211,6 +211,8 @@ def load_contract():
             and c['files'][FORWARD_MIGRATION] == c['candidate_forward_migration']['sha256'],
             'Forward companion must have one reviewed hash')
     require(c['candidate_post_migrate']['path'] == 'supabase/tests/rls/_ci_post_migrate.sql', 'Unexpected post-migrate companion')
+    bridge = 'supabase/tests/rls/_ci_check_librepaq_acl.sql'
+    require(bridge in c['files'], 'Missing LibrePaq ACL companion')
     support = c['candidate_post_migrate_support']
     require(support['path'] == 'supabase/tests/rls/_ci_check_cotizacion_margen_acl.sql',
             'Exact reviewed post-migrate ACL companion required')
@@ -221,7 +223,7 @@ def load_contract():
         require(ids and len(ids) == len(set(ids)) and all(isinstance(x, str) and x for x in ids), 'Explicit unique IDs required')
     required = {'scripts/ci/h14-integrity/' + x for x in RUNTIME_NAMES}
     require(required <= set(c['files']) and set(c['bundle_paths']) == required, 'Exact H14 runtime bindings required')
-    companions={MIGRATION,FORWARD_MIGRATION,c['candidate_post_migrate']['path'],support['path'],
+    companions={bridge,MIGRATION,FORWARD_MIGRATION,c['candidate_post_migrate']['path'],support['path'],
                 'scripts/ci/h14-integrity/ci_run.py','scripts/ci/h14-integrity/test_static.py'}
     require(set(c['files']) <= required | companions, 'Unknown runtime companion')
     for relative, expected in c['files'].items():
