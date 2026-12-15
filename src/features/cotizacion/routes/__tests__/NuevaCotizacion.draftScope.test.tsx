@@ -11,12 +11,13 @@ vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizat
 
 // Keep the real route wrapper and production autosave hook. Other page services
 // are replaced by a minimal controller so this test makes no remote requests.
+let prefillTarifa: unknown;
 const bloqueo = { actual: null as { mensaje: string; comprobar: () => void } | null };
 function useScopedController() {
   const form = useForm<CotizacionFormValues>({ defaultValues: COTIZACION_FORM_DEFAULTS });
   const autosave = useCotizacionDraftAutosave({ form, userId: identity.userId, organizationId: identity.organizationId,
     enabled: Boolean(identity.userId && identity.organizationId), cotizacionId: null, currentStep: 1, costosInternos: [], conceptosUSD: [], conceptosMXN: [], tipoCambioUsd: null });
-  return { bloqueoClientePricing: bloqueo.actual, w: { form, currentStep: 1, cotizacionId: null }, userId: identity.userId, organizationId: identity.organizationId,
+  return { prefillTarifa, bloqueoClientePricing: bloqueo.actual, w: { form, currentStep: 1, cotizacionId: null }, userId: identity.userId, organizationId: identity.organizationId,
     clientes: [], flushDraft: autosave.flush, draftDetectado: null, banderaBorrador: false, conflictoSello: false, conflictoExterno: false };
 }
 vi.mock("../useNuevaCotizacionPageController", () => ({ useNuevaCotizacionPageController: () => useScopedController() }));
@@ -33,7 +34,7 @@ function capture(value: string) {
   fireEvent.change(screen.getByLabelText("Cliente"), { target: { value } });
   fireEvent.click(screen.getByText("Flush"));
 }
-beforeEach(() => { window.localStorage.clear(); identity.userId = ""; identity.organizationId = null; });
+beforeEach(() => { prefillTarifa = null; window.localStorage.clear(); identity.userId = ""; identity.organizationId = null; });
 
 it("identidad async remonta el autosave y permite nueva captura sin copiar valores anónimos", () => {
   const page = render(<NuevaCotizacion />);
@@ -77,4 +78,21 @@ it("COM-H14 muestra el motivo de cierre y permite comprobar la respuesta antes d
     expect(comprobar).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Guardar cotización" })).not.toBeInTheDocument();
   } finally { bloqueo.actual = null; }
+});
+
+it("conserva el cliente al validar la tarifa y ofrece reintentar solo ante un fallo técnico", () => {
+  prefillTarifa = { estado: "cargando" };
+  const page = render(<NuevaCotizacion />);
+  expect(screen.getByText(/Cargando tarifa de Pricing/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "cliente-demo" } });
+  prefillTarifa = { estado: "validacion", mensaje: "Tarifa vencida." };
+  page.rerender(<NuevaCotizacion />);
+  expect(screen.getByRole("alert")).toHaveTextContent("Tarifa vencida. La captura actual se conserva.");
+  expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+  const reintentar = vi.fn();
+  prefillTarifa = { estado: "error", reintentar, reintentando: false };
+  page.rerender(<NuevaCotizacion />);
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(reintentar).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText("Cliente")).toHaveValue("cliente-demo");
 });
