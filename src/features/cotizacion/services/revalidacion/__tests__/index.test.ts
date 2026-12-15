@@ -105,6 +105,19 @@ describe("crearEmbarqueBorradorConDecision", () => {
       .rejects.toMatchObject(error);
   });
 
+  it.each([
+    ["P0001", "LC_COT_TC_REQUERIDO: monedas mixtas", true],
+    ["P0001", "LC_COT_TC_REQUERIDO_DESCONOCIDO", false],
+    ["P0001", "LC_COT_VENTA_NO_REFLEJADA", false],
+    ["42501", "LC_COT_TC_REQUERIDO", false],
+  ] as const)("clasifica solo reglas conocidas %s %s", async (code, message, expected) => {
+    const error = { code, message };
+    mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", { data: null, error });
+    const fallo = await crearEmbarqueBorradorConDecision("cot-1", "sin_cambios", null, {}).catch(e => e);
+    expect(fallo).toMatchObject(error);
+    expect(fallo.expected === true).toBe(expected);
+  });
+
   it("devuelve el id del embarque y manda los 4 parámetros", async () => {
     mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", {
       data: "emb-42",
@@ -117,6 +130,13 @@ describe("crearEmbarqueBorradorConDecision", () => {
     expect(args.p_decision).toBe("refrescada");
     expect(args.p_tarifa_id_aplicada).toBe("tar-2");
     expect(args.p_delta_jsonb).toEqual({ d: 1 });
+  });
+
+  it("sin tarifa aplicada usa el valor NULL predeterminado del RPC", async () => {
+    mock.setRpcResult("crear_embarque_borrador_desde_cotizacion", { data: "emb-43", error: null });
+    await expect(crearEmbarqueBorradorConDecision("cot-1", "sin_cambios", null, null)).resolves.toBe("emb-43");
+    const args = JSON.parse(JSON.stringify(mock.rpcCalls.at(-1)?.args));
+    expect(args).toEqual({ p_cotizacion_id: "cot-1", p_decision: "sin_cambios", p_delta_jsonb: null });
   });
 
   it("falla si crearEmbarqueBorradorConDecision no devuelve id", async () => {

@@ -141,3 +141,29 @@ describe("reportCaughtError", () => {
     expect(mocks.captureException).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each(["db_update_failed", "claim_perdido"])("A3 conserva el diagnóstico fiscal %s", async (fiscalCode) => {
+  reportCaughtError(Object.assign(new Error("Recuperación pendiente"), {
+    name: "TimbradoRecuperacionError", fiscalCode, persistenceCode: "55P03",
+  }), { feature: "react_query" });
+  await flush();
+  expect(mocks.captureException.mock.calls[0][1].tags).toMatchObject({ fiscal_code: fiscalCode, persistence_code: "55P03", error_kind: "edge_function" });
+});
+
+it("A2 conserva el bloqueo técnico y descarta identificadores no revisados", async () => {
+  reportCaughtError({ code: "55P03", message: "bloqueo privado" },
+    { feature: "react_query", fiscal_code: "dato privado" });
+  await flush();
+  const [error, ctx] = mocks.captureException.mock.calls[0];
+  expect(ctx.tags).toMatchObject({ pg_code: "55P03", error_kind: "db_error" });
+  expect(ctx.tags).not.toHaveProperty("fiscal_code");
+  expect(error.message).not.toContain("privado");
+});
+
+it("8V identifica la regla técnica sin copiar los datos de la cotización", async () => {
+  reportCaughtError({ code: "P0001", message: "LC_COT_VENTA_NO_REFLEJADA: dato privado" }, { feature: "react_query" });
+  await flush();
+  const [error, ctx] = mocks.captureException.mock.calls[0];
+  expect(ctx.tags.pg_rule).toBe("LC_COT_VENTA_NO_REFLEJADA");
+  expect(error.message).not.toContain("dato privado");
+});

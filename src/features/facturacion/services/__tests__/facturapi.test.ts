@@ -21,6 +21,15 @@ describe("facturapi service", () => {
     expect(invoke).toHaveBeenCalledWith("facturapi-emitir", { body: { factura_id: "f1" } });
   });
 
+  it.each(["db_update_failed", "claim_perdido"])("A3 pide recuperar sin filtrar datos ni reemitir ante %s", async (error) => {
+    const context = new Response(JSON.stringify({ error, pg_code: error === "db_update_failed" ? "55P03" : "privado", message: "dato privado" }), { status: 500 });
+    invoke.mockResolvedValueOnce({ data: null, error: { context } });
+    await expect(emitirFacturapi("f1")).rejects.toMatchObject({
+      name: "TimbradoRecuperacionError", fiscalCode: error, persistenceCode: error === "db_update_failed" ? "55P03" : undefined, message: expect.stringContaining("Verificar y recuperar"),
+    });
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
   it("emitirFacturapi throws the transport error message", async () => {
     invoke.mockResolvedValueOnce({ data: null, error: { message: "network" } });
     await expect(emitirFacturapi("f1")).rejects.toThrow("network");

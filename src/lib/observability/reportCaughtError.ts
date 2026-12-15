@@ -74,6 +74,21 @@ function buildEnrichedExtra(extra: ReportExtra | undefined, dbError: boolean): R
   return enriched;
 }
 
+function addFiscalTags(err: unknown, enrichedTags: Record<string, string>): void {
+  delete enrichedTags.persistence_code;
+  delete enrichedTags.fiscal_code;
+  const fiscal = err as { name?: unknown; fiscalCode?: unknown; persistenceCode?: unknown } | null;
+  if (fiscal?.name === "TimbradoRecuperacionError" &&
+      (fiscal.fiscalCode === "db_update_failed" || fiscal.fiscalCode === "claim_perdido")) {
+    enrichedTags.fiscal_code = fiscal.fiscalCode;
+    if (typeof fiscal.persistenceCode === "string" &&
+        /^(55P03|40001|40P01|23505|23503|23514|23502|P0001|57014)$/.test(fiscal.persistenceCode)) {
+      enrichedTags.persistence_code = fiscal.persistenceCode;
+    }
+    enrichedTags.error_kind = "edge_function";
+  }
+}
+
 export function reportCaughtError(
   err: unknown,
   tags: ReportTags,
@@ -97,6 +112,7 @@ export function reportCaughtError(
   delete enrichedTags.pg_rule;
   const pgRule = postgresTelemetryRule(source);
   if (pgRule) enrichedTags.pg_rule = pgRule;
+  addFiscalTags(err, enrichedTags);
   const enrichedExtra = buildEnrichedExtra(extra, Boolean(classified.pgCode));
 
   void captureExceptionOnce(err, {

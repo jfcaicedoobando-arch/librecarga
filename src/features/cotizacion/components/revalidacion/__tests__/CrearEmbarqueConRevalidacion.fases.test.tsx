@@ -92,6 +92,20 @@ describe("CrearEmbarqueConRevalidacion · fases separadas", () => {
     expect(revalidarTarifa).toHaveBeenCalledTimes(2);
   });
 
+  it("abre captura ante TC requerido por la RPC final y repite la revalidación", async () => {
+    revalidarTarifa.mockResolvedValue(SIN_CAMBIOS);
+    mutateAsync.mockRejectedValueOnce(Object.assign(new Error("LC_COT_TC_REQUERIDO: falta TC"), { code: "P0001" }))
+      .mockResolvedValueOnce("emb-1");
+    renderConQueryClient(<CrearEmbarqueConRevalidacion cotizacionId="cot-1" numContenedores={1} />);
+    fireEvent.click(screen.getByRole("button", { name: /crear embarque/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Traer TC DOF/i }));
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /Guardar y revalidar/i }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(2));
+    expect(revalidarTarifa).toHaveBeenCalledTimes(2);
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
   it("impide refrescar sin tarifa vigente o sustituir por la misma tarifa vencida", async () => {
     revalidarTarifa.mockResolvedValue({ ...SIN_CAMBIOS, severidad: "informativa",
       reaprobacion_vigente: true, tarifa_vigente: false, tarifa_id_vigente: null });

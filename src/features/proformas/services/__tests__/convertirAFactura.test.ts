@@ -1,3 +1,4 @@
+import { revokeAuthOperations } from "@/lib/auth/authOperationScope";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -65,6 +66,36 @@ describe("convertirProformaAFactura", () => {
       p_notas: "nota",
       p_request_id: "req-1",
     }));
+  });
+
+  it("no repite la conversión al cambiar la sesión durante el bloqueo", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "55P03" } });
+    const request = convertirProformaAFactura({ ...baseParams, requestId: "req-1" });
+    revokeAuthOperations();
+    await expect(request).rejects.toMatchObject({ name: "AuthOperationChangedError" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("recupera un 55P03 transitorio con una sola clave y el mismo payload", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "55P03" } })
+      .mockResolvedValueOnce({ data: [{ id: "F1", numero: "B", moneda: "MXN" }], error: null });
+    const result = await convertirProformaAFactura({ ...baseParams, requestId: "req-1" });
+    expect(result).toEqual([{ facturaId: "F1", facturaNumero: "B", moneda: "MXN" }]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[0][1].p_request_id).toBe("req-1");
+    expect(rpc.mock.calls[1]).toEqual(rpc.mock.calls[0]);
+  });
+
+  it.each([
+    ["55P03", "req-1", 2],
+    ["55P03", undefined, 1],
+    ["P0002", "req-1", 1],
+    ["", "req-1", 1],
+  ] as const)("limita la repetición ante código %s con clave %s", async (code, requestId, total) => {
+    const error = { code, message: "fallo simulado" };
+    rpc.mockResolvedValue({ data: null, error });
+    await expect(convertirProformaAFactura({ ...baseParams, requestId })).rejects.toBe(error);
+    expect(rpc).toHaveBeenCalledTimes(total);
   });
 
   it("propaga el error del RPC", async () => {

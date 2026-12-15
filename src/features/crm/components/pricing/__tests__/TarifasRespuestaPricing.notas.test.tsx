@@ -11,6 +11,13 @@ const base: TarifaRespuestaRow = {
 const props = { solicitudId: "s1", editable: false, hayOpcionesViejas: false, isLoading: false, isError: false, onSaved: () => {} };
 
 describe("Notas de la respuesta de Pricing", () => {
+  it("solo permite cotizar las respuestas que cubren la fecha de carga, inclusive", () => {
+    render(<TarifasRespuestaPricing {...props} fechaCarga="2099-03-02" onCotizar={vi.fn()} tarifas={[
+      { ...base, vigente_hasta: "2099-03-01" }, { ...base, id: "t2", vigente_hasta: "2099-03-02" },
+    ]} />);
+    expect(screen.getByText(/no cubre la fecha de carga/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Cotizar con esta opción" })).toHaveLength(1);
+  });
   it("el solicitante ve las notas que Pricing guardó en la tarifa", () => {
     render(<TarifasRespuestaPricing {...props} tarifas={[{ ...base, notas: "Sujeto a espacio en buque" }]} />);
     expect(screen.getByText("Sujeto a espacio en buque")).toBeInTheDocument();

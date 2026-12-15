@@ -1,3 +1,4 @@
+import { TimbradoRecuperacionError } from "../services/timbradoRecuperacion";
 import { useRef } from "react";
 import { TimbradoContratoError } from "../services/timbradoWire";
 import type { TimbradoScope } from "./useTimbradoScope";
@@ -21,6 +22,7 @@ import { getErrorMessage } from "@/lib/errors";
 export function useTimbrarFactura() {
   const qc = useQueryClient();
   return useMutation({
+    retry: false,
     mutationKey: queryKeys.facturacion.emitirFactura,
     mutationFn: (vars: string | { facturaId: string; facturaNumero?: string; scope: TimbradoScope }) => {
       if (typeof vars !== "string") vars.scope.authScope.assertCurrent();
@@ -28,7 +30,7 @@ export function useTimbrarFactura() {
     },
     onError: (error, vars) => {
       if (typeof vars !== "string" && !vars.scope.isAuthCurrent()) return;
-      if (error instanceof TimbradoContratoError) {
+      if (error instanceof TimbradoContratoError || error instanceof TimbradoRecuperacionError) {
         const facturaId = typeof vars === "string" ? vars : vars.facturaId;
         invalidarTrasTimbrado(qc, facturaId);
         notifyWarning(undefined, {

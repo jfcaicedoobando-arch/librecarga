@@ -121,3 +121,14 @@ describe("proforma: conserva el candado pero no datos privados", () => {
     expect(JSON.stringify([error, context])).not.toContain("private@example.test");
   });
 });
+
+it("registra la validación como contexto sin exponer la consulta ni crear una incidencia", async () => {
+  const validation = Object.assign(new Error("dato privado"), { expected: true });
+  reportQueryError(validation, "query", "cotizacion", { queryKey: ["cotizacion", "dato privado"] });
+  await vi.waitFor(() => expect(sentryMock.addBreadcrumb).toHaveBeenCalledTimes(1));
+  expect(sentryMock.addBreadcrumb).toHaveBeenCalledWith({
+    category: "react_query", level: "info", message: "business_validation",
+    data: { kind: "query", category: "business_validation" },
+  });
+  expect(sentryMock.captureException).not.toHaveBeenCalled();
+});

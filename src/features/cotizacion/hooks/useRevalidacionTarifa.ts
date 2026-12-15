@@ -7,6 +7,7 @@
  * - `useCrearEmbarqueBorradorConDecision`: mutation que crea el embarque
  *   pasando la decisión tomada (refrescada / mantenida / reaprobada_ventas…).
  */
+import { requiereCapturaTc } from "@/features/cotizacion/domain/revalidacionTarifa";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
@@ -91,6 +92,7 @@ export function useCrearEmbarqueBorradorConDecision() {
       notifySuccess(undefined, { title: "Embarque borrador creado" });
     },
     onError: (error: Error) => {
+      if (requiereCapturaTc(error)) return; // El flujo abre la captura en lugar de un segundo aviso.
       notifyError(undefined, {
         title: "No se pudo crear embarque", description: getErrorMessage(error),
         error,

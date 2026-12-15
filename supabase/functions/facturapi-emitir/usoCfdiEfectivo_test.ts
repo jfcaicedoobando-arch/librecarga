@@ -9,13 +9,14 @@ import { promoverFactura } from "../facturapi-recuperar-claim/promoverFactura.ts
 const uuid = "12345678-1234-1234-1234-123456789ABC";
 const xml = (id = uuid) => `<cfdi:Comprobante><cfdi:Receptor UsoCFDI="S01"/><tfd:TimbreFiscalDigital UUID="${id}"/></cfdi:Comprobante>`;
 function fakeDb() {
-  const state: Record<string, unknown> = { id: "f1", facturapi_id: "PENDING:1", uso_cfdi: "G03" };
+  const state: Record<string, unknown> = { id: "f1", organization_id: "org1", deleted_at: null, facturapi_id: "PENDING:1", uso_cfdi: "G03" };
   let patch: Record<string, unknown> = {};
   let matched = true;
   const events: Array<Record<string, unknown>> = [];
   const chain = {
     update(p: Record<string, unknown>) { patch = p; matched = true; return chain; },
     eq(k: string, v: unknown) { if (state[k] !== v) matched = false; return chain; },
+    is(k: string, v: null) { return chain.eq(k, v); },
     select() { return chain; },
     maybeSingle() { if (!matched) return Promise.resolve({ data: null, error: null }); Object.assign(state, patch); return Promise.resolve({ data: { id: "f1" }, error: null }); },
     insert(row: Record<string, unknown>) { events.push(row); return Promise.resolve({ error: null }); },

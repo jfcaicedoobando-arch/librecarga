@@ -1,3 +1,4 @@
+import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
 import { comprobarVinculoClientePricing } from "./wizard/disponibilidadVinculoPricing";
 import { supabase } from "@/integrations/supabase/client";
 import { buscarProspectoOportunidad } from "@/features/crm/services/prospectoSearch";
@@ -45,12 +46,15 @@ async function resolverSolicitud({ organizationId, solicitudId, oportunidadId, t
     .select("id, oportunidad_id, tarifa_tarifario_id, incoterm, cantidad, servicio, tipo_carga, commodity, imo, estibable, peso, unidad_medida, notas, tipo_operacion, sector_economico, fecha_tentativa_carga")
     .eq("organization_id", organizationId).eq("id", solicitudId).eq("estado", "respondida").is("deleted_at", null).maybeSingle();
   if (error) throw error;
-  if (!s || s.oportunidad_id !== oportunidadId) throw new Error("La solicitud no corresponde a esta oportunidad o ya no está respondida.");
+  if (!s) throw new ValidacionPricing("La solicitud ya no está disponible como respondida. Revisa su estado en Pricing.");
+  if (s.oportunidad_id !== oportunidadId) {
+    throw new ValidacionPricing("La solicitud no corresponde a esta oportunidad. Abre la respuesta desde la oportunidad correcta.");
+  }
   if (s.tarifa_tarifario_id !== tarifaId) {
     const { data: ligada, error: errorLigada } = await supabase.from("costeo_tarifas")
       .select("id").eq("organization_id", organizationId).eq("id", tarifaId).eq("solicitud_pricing_id", s.id).maybeSingle();
     if (errorLigada) throw errorLigada;
-    if (!ligada) throw new Error("La tarifa no pertenece a la respuesta seleccionada.");
+    if (!ligada) throw new ValidacionPricing("La tarifa no pertenece a la respuesta seleccionada.");
   }
   return s;
 }
@@ -65,9 +69,9 @@ export async function fetchContextoPricingCotizacion(params: ContextoPricingPara
   ]);
   scope.assertCurrent();
   const tarifa = tarifas[0];
-  if (!tarifa) throw new Error("La tarifa de Pricing ya no está vigente; elige otra en la ruta.");
+  if (!tarifa) throw new ValidacionPricing("La tarifa de Pricing ya no está vigente; elige otra en la ruta.");
   if (solicitud && !tarifaCotizable(tarifa, fechaVigenciaCarga(solicitud.fecha_tentativa_carga))) {
-    throw new Error("La tarifa no cubre la fecha tentativa de carga; elige otra.");
+    throw new ValidacionPricing("La tarifa no cubre la fecha tentativa de carga. Elige otra tarifa en Pricing.");
   }
   if (solicitud && destinatario?.clienteId) {
     await comprobarVinculoClientePricing();

@@ -1,3 +1,4 @@
+import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
 import type { PropsWithChildren } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -16,8 +17,9 @@ const tarifa: PrefillTarifaAerea = {
   banderasAereas: { baterias_litio: false, known_shipper: true, tipo_aeronave: "CAO" },
 };
 
-function mostrar() {
+function mostrar(cache?: PrefillTarifaAerea) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (cache) client.setQueryData(["cotizacion", "prefill-tarifa-aerea", "org-prueba", tarifa.tarifaId, "solicitud-prueba"], cache);
   const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return renderHook(() => {
     const form = useForm<CotizacionFormValues>({ defaultValues: { tarifaId: null } });
@@ -28,6 +30,14 @@ function mostrar() {
 beforeEach(() => vi.mocked(fetchPrefillTarifaAerea).mockReset());
 
 describe("estado de precarga de una tarifa de Pricing", () => {
+  it("descarta la tarifa en caché si ya no cubre la carga y explica cómo proceder", async () => {
+    vi.mocked(fetchPrefillTarifaAerea).mockRejectedValueOnce(new ValidacionPricing("Elige otra tarifa en Pricing."));
+    const { result } = mostrar(tarifa);
+    await waitFor(() => expect(result.current.prefill).toEqual({ estado: "validacion", mensaje: "Elige otra tarifa en Pricing." }));
+    expect(result.current.form.getValues("tarifaId")).toBeNull();
+    expect(fetchPrefillTarifaAerea).toHaveBeenCalledOnce();
+  });
+
   it.each([false, true])("recupera el fallo y respeta una tarifa manual (existente: %s)", async (manual) => {
     vi.mocked(fetchPrefillTarifaAerea).mockRejectedValueOnce(new Error("Red de prueba")).mockResolvedValueOnce(tarifa);
     const { result } = mostrar();

@@ -1,0 +1,18 @@
+export const invoiceFixture = {
+  invoice_number: "INV-2026-01",
+  invoice_number_confidence: "alta",
+  issue_date: "2026-12-01",
+  currency: "USD",
+  exchange_rate_usd: 0,
+  subtotal: 1000,
+  tax_total: 0,
+  retention_total: 0,
+  total: 1000,
+  supplier_name: "HK LS LIMITED",
+  supplier_tax_id: "HK12345",
+  customer_name: "MI EMPRESA",
+  customer_tax_id: "",
+  line_items: [{ description: "Ocean Freight", quantity: 1, unit_price: 1000, amount: 1000, tax: 0 }],
+  categoria_id: "",
+  notas: "Flete marítimo",
+};

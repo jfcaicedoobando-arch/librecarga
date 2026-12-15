@@ -43,7 +43,11 @@ describe("limpieza de timbrado pendiente", () => {
     expect(emitir.indexOf("await persistirFacturaTimbrada(input, resultado, respaldo)")).toBeGreaterThan(pendiente);
 
     const persistencia = leer(`${FN}/facturapi-emitir/persistencia.ts`);
-    const actualizacion = persistencia.match(/\.from\("facturas"\)\s*\.update\(\{([\s\S]*?)\}\)\s*\.eq\("id", facturaId\)\s*\.eq\("facturapi_id", claim\.claimTag\)\s*\.select\("id"\)\s*\.maybeSingle\(\)/);
+    const guardar = leer(FN + "/facturapi-emitir/guardarConClaim.ts");
+    expect(persistencia).toMatch(/import\s*\{\s*guardarConClaim\s*\}\s*from\s*["']\.\/guardarConClaim\.ts["']/);
+    const actualizacion = persistencia.match(/await guardarConClaim\(\s*\{ supabase, facturaId, claim, organizationId: factura\.organization_id \},\s*\{([\s\S]*?)\},\s*\);/);
+    expect(guardar).toMatch(/\.from\("facturas"\)\s*\.update\(patch\)\.eq\("id", facturaId\)\.eq\("organization_id", organizationId\)\s*\.eq\("facturapi_id", claim\.claimTag\)\.is\("deleted_at", null\)/);
+    expect(guardar).toContain('await actualizar(cambios).select("id").maybeSingle()');
     expect(actualizacion).not.toBeNull();
     const patch = actualizacion?.[1] ?? "";
     expect(patch).toContain('estado: "Emitida"');

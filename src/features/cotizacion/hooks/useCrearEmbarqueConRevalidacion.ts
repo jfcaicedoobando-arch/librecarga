@@ -1,4 +1,5 @@
 /** Revalida la tarifa antes de crear el borrador. */
+import { requiereCapturaTc } from "@/features/cotizacion/domain/revalidacionTarifa";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -30,13 +31,8 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
     tarifaIdAplicada: string | null,
     delta: unknown,
   ) => {
-    // Fase 2 (creación del embarque): los errores los notifica la propia
-    // mutation con su mensaje real. Aquí sólo evitamos que el rechazo escale
-    // al catch de la revalidación (que mostraría un aviso equivocado) o quede
-    // como promesa no manejada.
-    // v13.823.347 — guard de reentrada compartido: Mantener/Refrescar/
-    // Sustituir/Re-aprobada también pasan por aquí, así que dos clics rápidos
-    // ya no lanzan dos decisiones antes del re-render.
+    // La mutación notifica los errores de creación. Evita repetir decisiones
+    // antes del siguiente render o tratarlas como fallos de revalidación.
     if (enVueloRef.current) return;
     enVueloRef.current = true;
     try {
@@ -48,8 +44,12 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
       });
       setModalOpen(false);
       navigate(`/embarques/${embarqueId}`);
-    } catch {
-      /* notificado por useCrearEmbarqueBorradorConDecision */
+    } catch (err) {
+      // Tras capturar el TC hay que revalidar la tarifa y decidir de nuevo.
+      if (requiereCapturaTc(err)) {
+        setModalOpen(false);
+        setCapturaTc(cotizacionId);
+      }
     } finally {
       enVueloRef.current = false;
     }
@@ -100,7 +100,7 @@ export function useCrearEmbarqueConRevalidacion(cotizacionId: string, tarifaOrig
       r = await revalidarTarifa(cotizacionId, true);
       setResultado(r);
     } catch (err) {
-      if (err instanceof Error && err.message.includes("LC_COT_TC_REQUERIDO")) setCapturaTc(cotizacionId);
+      if (requiereCapturaTc(err)) setCapturaTc(cotizacionId);
       else notificarErrorRevalidacion(err);
     } finally {
       setRevalidando(false);

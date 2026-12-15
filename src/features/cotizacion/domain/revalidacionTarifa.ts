@@ -100,3 +100,10 @@ export function resumirDelta(cambios: CambioTarifa[]): {
     conceptos: cambios.length,
   };
 }
+
+/** Una regla tardía puede aparecer después de la revalidación inicial. */
+export function requiereCapturaTc(error: unknown): boolean {
+  return error instanceof Error &&
+    (!("code" in error) || error.code === "P0001") &&
+    /^LC_COT_TC_REQUERIDO(?:$|:)/.test(error.message);
+}

@@ -3,9 +3,9 @@
  * calcula el diff para bitácora y ejecuta la mutación. Extraído para que el
  * hook orquestador quede enfocado en el estado de hidratación del wizard.
  */
+import { notificarErrorAlGuardar } from "./errorAlGuardarEmbarque";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
-import { getErrorMessage } from "@/lib/errors";
 import { diffFields, SENSITIVE_FIELDS } from "@/lib/domain/auditDiff";
 import { diffConceptos } from "@/lib/domain/auditDiffConceptos";
 import { resolverRutaAlGuardar, buildBitacoraDetallesEdit } from "./useEditarEmbarqueWizard.helpers";
@@ -103,19 +103,6 @@ async function confirmarCambiosFiscales(
   return { huella: propuesta.huella, motivo };
 }
 
-function notificarErrorAlGuardar(err: unknown, signal: AbortSignal) {
-  if (signal.aborted) return;
-  const msg = getErrorMessage(err);
-  const conflicto = typeof err === "object" && err !== null && "message" in err
-    && String(err.message).includes("LC_CONFLICTO_CONCURRENCIA");
-  notifyError(undefined, {
-    title: conflicto ? "Otro usuario modificó este embarque" : "Error al actualizar",
-    description: conflicto ? "Recarga la página para ver los cambios más recientes y vuelve a guardar." : msg,
-    error: err,
-    method: "HANDLE_SAVE",
-  });
-}
-
 export async function ejecutarGuardarEmbarque(deps: Deps): Promise<void> {
   const {
     id, embarque, methods,
@@ -125,6 +112,7 @@ export async function ejecutarGuardarEmbarque(deps: Deps): Promise<void> {
     updateEmbarque, registrarActividad, setCurrentStep, volverAlDetalle, signal,
   } = deps;
   if (!id || !embarque) return;
+  let esperandoAcuse = false;
   try {
     const ruta = resolverRutaAlGuardar({
       modo: methods.getValues('modo'),
@@ -160,6 +148,7 @@ export async function ejecutarGuardarEmbarque(deps: Deps): Promise<void> {
     if (revisionFiscal === null || signal.aborted) return;
     scope.assertCurrent();
 
+    esperandoAcuse = true;
     await updateEmbarque.mutateAsync({
       id,
       embarque: nuevoEmbarquePayload,
@@ -171,6 +160,7 @@ export async function ejecutarGuardarEmbarque(deps: Deps): Promise<void> {
       expectedUpdatedAt: embarque.updated_at ?? null,
       revisionFiscal,
     });
+    esperandoAcuse = false;
     if (signal.aborted) return;
     scope.assertCurrent();
 
@@ -194,6 +184,6 @@ export async function ejecutarGuardarEmbarque(deps: Deps): Promise<void> {
     notifySuccess(undefined, { title: "Embarque actualizado", description: `${labelExpediente(embarque.expediente, embarque.id)} guardado correctamente.` });
     volverAlDetalle();
   } catch (err: unknown) {
-    notificarErrorAlGuardar(err, signal);
+    notificarErrorAlGuardar(err, signal, esperandoAcuse);
   }
 }

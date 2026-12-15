@@ -1,3 +1,4 @@
+import { fechaVigenciaCarga, tarifaCotizable } from "@/lib/date/fechaVigenciaCarga";
 /**
  * Respuesta de una solicitud de pricing: tarifas del catálogo ligadas a ella.
  * Pricing agrega una tarifa por opción con el mismo formulario del catálogo.
@@ -17,6 +18,7 @@ import { DesgloseRecargos } from "./DesgloseRecargos";
 
 interface Props {
   solicitudId: string;
+  fechaCarga?: string | null;
   editable: boolean;
   hayOpcionesViejas: boolean;
   tarifas: TarifaRespuestaRow[];
@@ -48,7 +50,7 @@ function textoRuta(ruta: TarifaRespuestaRow["ruta"]) {
   return `${ruta?.origen?.name ?? "—"} → ${ruta?.destino?.name ?? "—"}`;
 }
 
-function FilaTarifa({ t, n, onCotizar }: { t: TarifaRespuestaRow; n: number; onCotizar?: Props["onCotizar"] }) {
+function FilaTarifa({ t, n, fecha, onCotizar }: { fecha: string; t: TarifaRespuestaRow; n: number; onCotizar?: Props["onCotizar"] }) {
   return (
     <Card>
       <CardContent className="grid grid-cols-2 gap-2 p-4 text-body-sm md:grid-cols-4">
@@ -64,7 +66,9 @@ function FilaTarifa({ t, n, onCotizar }: { t: TarifaRespuestaRow; n: number; onC
         <div><span className="text-muted-foreground">Vigente hasta: </span>{t.vigente_hasta ? formatDate(t.vigente_hasta) : "—"}</div>
         <DesgloseRecargos recargos={t.recargos} />
         <NotasTarifa notas={t.notas} />
-        <AccionCotizarRespuesta tarifaId={t.id} onCotizar={onCotizar} />
+        {onCotizar && !tarifaCotizable(t, fecha)
+            ? <p className="col-span-2 md:col-span-4 text-body-sm">La tarifa no cubre la fecha de carga. Elige otra opción.</p>
+            : <AccionCotizarRespuesta tarifaId={t.id} onCotizar={onCotizar} />}
       </CardContent>
     </Card>
   );
@@ -92,12 +96,12 @@ function AltaTarifaRespuesta({ solicitudId, onSaved, aereo, terrestre, onOpenCha
   );
 }
 
-export function TarifasRespuestaPricing({ solicitudId, editable, hayOpcionesViejas, tarifas, isLoading, isError, isFetching, onSaved, onCotizar, aereo, terrestre }: Props) {
+export function TarifasRespuestaPricing({ solicitudId, fechaCarga, editable, hayOpcionesViejas, tarifas, isLoading, isError, isFetching, onSaved, onCotizar, aereo, terrestre }: Props) {
   const [abierto, setAbierto] = useState(false);
 
   return (
     <div className="space-y-3">
-      {tarifas.map((t, i) => <FilaTarifa key={t.id} t={t} n={i + 1} onCotizar={onCotizar} />)}
+      {tarifas.map((t, i) => <FilaTarifa fecha={fechaVigenciaCarga(fechaCarga)} key={t.id} t={t} n={i + 1} onCotizar={onCotizar} />)}
       {isLoading && <p role="status" className="text-body-sm text-muted-foreground">Cargando tarifas de respuesta…</p>}
       {isError && <ErrorStateInline title="No se pudieron cargar las tarifas de respuesta" message="Reintenta para ver las opciones de Pricing."
         onRetry={onSaved} retrying={isFetching} />}

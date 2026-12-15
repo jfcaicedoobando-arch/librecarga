@@ -87,16 +87,15 @@ export function reportQueryError(
   // filtrar/agrupar en Sentry (los `extra` no son indexables).
   // 13.137.15: mutationKey[1] se promueve como `mutation_op` para distinguir
   // sub-flujos (ej. ["fiscal","emitir-rep"] vs ["fiscal","cancelar-rep"]).
-  // 13.145.6: los errores de negocio (Postgres P0001) se dejan como
-  // breadcrumb en lugar de crear un issue — no son bugs.
+  // Solo validaciones reconocidas. Un SQLSTATE genérico no acredita una regla comercial.
   if (isExpectedBusinessError(err)) {
     void import("@sentry/react")
       .then(({ addBreadcrumb }) =>
         addBreadcrumb({
           category: "react_query",
           level: "info",
-          message: `business_error:${kind}:${rootKey ?? "?"}:${opKey ?? "?"}`,
-          data: meta,
+          message: "business_validation",
+          data: { kind, category: "business_validation" },
         }),
       )
       .catch(() => undefined);
