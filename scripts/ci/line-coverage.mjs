@@ -116,10 +116,11 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
     process.exit(0);
   }
   let combined;
-  if(lc&&process.argv.includes('--merge')&&changed.length){
+  if(lc&&process.argv.includes('--merge')){
     const { verifyEvidence }=await import('./verify-test-evidence.mjs');
     const dir='reports/ci-evidence';
-    combined=mergeShardCoverage(dir,verifyEvidence(dir,Number(process.env.CI_SHARD_COUNT)));
+    const evidence=verifyEvidence(dir,Number(process.env.CI_SHARD_COUNT));
+    if(changed.length) combined=mergeShardCoverage(dir,evidence);
   }
   if(lc&&!combined){
     if(!changed.length){console.log('Sin cambios ejecutables en src.');process.exit(0)}

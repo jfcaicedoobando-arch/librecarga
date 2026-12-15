@@ -35,7 +35,6 @@
     "ci:doctor": "node scripts/ci/local.mjs doctor",
     "ci:fast": "node scripts/ci/local.mjs fast",
     "test:ci": "bun run test",
-    "test:shard": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run",
     "test:watch": "vitest",
     "test:perf": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run --config vitest.perf.config.ts",
     "test:pdf": "vitest run --config vitest.pdf.config.ts",

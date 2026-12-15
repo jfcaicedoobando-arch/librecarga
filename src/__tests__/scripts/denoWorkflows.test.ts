@@ -9,7 +9,9 @@ describe("Edge runtime and checks",()=>{
     expect(ci).toContain("run: bash scripts/ci/edge.sh");
   });
   it("typechecks original adapters and tests without suppression",()=>{
-    expect(edge).toContain("deno check --node-modules-dir=none supabase/functions/demo-access/index.ts");
+    const adapters = readFileSync("scripts/check-edge-entrypoints.sh", "utf8");
+    expect(adapters).toContain("supabase/functions/demo-access/index.ts");
+    expect(adapters).toContain('deno check --node-modules-dir=none "${entrypoints[@]}"');
     expect(edge).toContain("bash scripts/check-edge-entrypoints.sh");
     expect(edge).toContain("deno test");
     expect(edge).toContain("--sanitize-ops");

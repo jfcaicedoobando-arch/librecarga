@@ -11,10 +11,9 @@ function env(outputs = {}, bridge = 'success', plan = 'success', gate = 'success
   return {
     GITHUB_REPOSITORY: 'ejemplo/erp', GITHUB_RUN_ID: '1400', GITHUB_RUN_ATTEMPT: '2',
     RESULTS: JSON.stringify({
-      quality: { outputs },
+      evidence: { outputs },
       'bridge-plan': { result: plan, outputs: { matrix: 'dato-interno' } },
       bridge: { result: bridge },
-      'full-pilot': { result: 'skipped' },
     }),
     BRIDGE_CHECK: gate,
     CI_RESULT: 'success',
@@ -27,7 +26,7 @@ test('Muestra cobertura real, duración, intento exacto y resultado de la integr
   assert.match(text, /2 min 7 s/);
   assert.match(text, /actions\/runs\/1400\/attempts\/2\)/);
   assert.match(text, /Integración contable \| Aprobado/);
-  assert.match(text, /Piloto completo \| Omitido/);
+  assert.doesNotMatch(text, /Piloto completo \| Omitido/);
   assert.doesNotMatch(text, /dato-interno/);
 });
 

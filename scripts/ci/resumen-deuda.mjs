@@ -5,7 +5,6 @@ import { OVERSIZED_BASELINE } from '../lib/archBaselines.ts';
 
 const erp = 'LibreCarga';
 const reference = '2cae50ed8d16';
-const qualityJob = 'quality';
 const coverageLabel = 'Cobertura de módulos modificados';
 
 // El inventario histórico incluye adaptadores necesarios. El control audit:sonner
@@ -98,9 +97,8 @@ export function summary(env, rows = inventory()) {
     '| Control | Resultado |',
     '|---|---|',
     '| CI hasta este paso | ' + state(env.CI_RESULT) + ' |',
-    ...coverage(jobs[qualityJob]),
+    ...coverage(jobs.evidence),
     '| Integración contable | ' + bridge(jobs, env.BRIDGE_CHECK) + ' |',
-    ...(jobs['full-pilot'] ? ['| Piloto completo | ' + state(jobs['full-pilot'].result) + ' |'] : []),
     '',
     timing(env),
     '',

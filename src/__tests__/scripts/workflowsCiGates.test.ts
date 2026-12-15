@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const ci=readFileSync(".github/workflows/ci.yml","utf8");
-const required={changes:{result:"success",outputs:{database:"false",edge:"false"}},quality:{result:"success"},pdf:{result:"success"},lint:{result:"success"},tests:{result:"success"},secrets:{result:"success"},database:{result:"skipped"},edge:{result:"skipped"}};
+const required={changes:{result:"success",outputs:{database:"false",edge:"false"}},evidence:{result:"success"},quality:{result:"success"},pdf:{result:"success"},lint:{result:"success"},tests:{result:"success"},secrets:{result:"success"},database:{result:"skipped"},edge:{result:"skipped"}};
 const gate=(jobs:unknown)=>spawnSync(process.execPath,["scripts/ci/result.mjs"],{env:{...process.env,RESULTS:JSON.stringify(jobs)},encoding:"utf8"});
 describe("single CI workflow",()=> {
   it("retires every previous wrapper and local action",()=> {
@@ -18,10 +18,10 @@ describe("single CI workflow",()=> {
     expect(ci).toContain("node scripts/puente/local-replay-direct.mjs --run --lc");
     expect(ci).not.toContain("LIBREPAQ_CI_READ_TOKEN");
   });
-  it("isolates the paired pilot, nightly and manual two-repository runs and only publishes the CI summary", () => {
+  it("isolates nightly and manual two-repository runs and only publishes the CI summary", () => {
     const lab = readFileSync(".github/workflows/puente-contable.yml", "utf8");
     const triggers = lab.split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
-    expect(triggers?.match(/^ {2}[\w-]+:/gm)).toEqual(["  schedule:", "  workflow_call:", "  workflow_dispatch:"]);
+    expect(triggers?.match(/^ {2}[\w-]+:/gm)).toEqual(["  schedule:", "  workflow_dispatch:"]);
     expect(lab).toContain("if: github.ref == 'refs/heads/main'");
     expect(lab).toContain("contents: read");
     expect(lab).not.toMatch(/: write|pull_request_target|continue-on-error/);
@@ -61,8 +61,10 @@ describe("single CI workflow",()=> {
     expect(ci).toContain("CI_TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.shards }}");
     expect(ci).toContain("run: node scripts/ci/line-coverage.mjs --lc --shard");
     expect(ci).toContain("node scripts/ci/line-coverage.mjs --lc --merge");
-    expect(ci.match(/path: reports\/ci-evidence\s+merge-multiple: false/g)).toHaveLength(2);
+    expect(ci.match(/path: reports\/ci-evidence\s+merge-multiple: false/g)).toHaveLength(1);
     expect(ci).toContain("fail-fast: false");
+    expect(ci).not.toMatch(/full-pilot|ready_for_review/);
+    expect(ci).toMatch(/quality:\s+name: Types and build\s+needs: changes/);
     expect(ci).toContain("if-no-files-found: error");
     expect(ci).toContain("node scripts/ci/verify-test-evidence.mjs reports/ci-evidence");
     expect(ci).not.toMatch(/continue-on-error|--retry|--passWithNoTests/);
@@ -77,7 +79,7 @@ describe("single CI workflow",()=> {
 });
 describe("final required check fails closed",()=> {
   it("accepts successful checks and explicitly irrelevant backend jobs",()=>expect(gate(required).status).toBe(0));
-  it.each(["changes","quality","pdf","lint","tests","secrets"])("rejects a failed, cancelled, missing or skipped %s",name=> {
+  it.each(["changes","quality","evidence","pdf","lint","tests","secrets"])("rejects a failed, cancelled, missing or skipped %s",name=> {
     for(const result of ["failure","cancelled","skipped",undefined]) expect(gate({...required,[name]:{result}}).status).not.toBe(0);
   });
   it.each(["database","edge"])("requires %s when selected",name=> {

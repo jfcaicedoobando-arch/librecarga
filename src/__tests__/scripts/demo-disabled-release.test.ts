@@ -69,8 +69,9 @@ describe("disabled demo release: atomic four-route forward", () => {
 it("canonical adapter validation uses fresh Deno 2.9.8 and original imports without suppression", () => {
   const workflow = read(".github/workflows/ci.yml") + read("scripts/ci/edge.sh");
   expect(workflow).toContain("deno-version: v2.9.8");
-  expect(workflow).toContain("deno cache --node-modules-dir=none supabase/functions/demo-access/index.ts");
-  expect(workflow).toContain("deno check --node-modules-dir=none supabase/functions/demo-access/index.ts");
+    const adapters = read("scripts/check-edge-entrypoints.sh");
+    expect(adapters).toContain("supabase/functions/demo-access/index.ts");
+    expect(adapters).toContain('deno check --node-modules-dir=none "${entrypoints[@]}"');
   expect(workflow).not.toMatch(/--no-check|--unsafely-ignore-certificate|--import-map|ts-ignore|noCheck/);
   expect(read("supabase/functions/demo-access/index.ts")).not.toContain("availabilityProvider:");
 });

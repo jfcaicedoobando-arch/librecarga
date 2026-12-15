@@ -6,11 +6,7 @@
 # - diff calculado correctamente sin rutas: todas las áreas quedan inactivas.
 # - dispatch / evento desconocido / base ausente / error: TODO (conservador).
 #
-# El diff se lee con `--name-only -z` porque `git diff --name-only` entrecomilla
-# rutas con acentos o espacios (core.quotePath) y entonces un archivo
-# `...del-día-anterior.md` llega como `"...\303\255a-anterior.md"`, es decir
-# terminado en comilla: el patrón `\.md$` no coincidía y se activaba el camino
-# de frontend por un cambio de documentación.
+# Leer con NUL para preservar espacios, acentos y saltos de línea.
 set -uo pipefail
 
 out="${GITHUB_OUTPUT:-/dev/stdout}"
@@ -18,10 +14,8 @@ out="${GITHUB_OUTPUT:-/dev/stdout}"
 full_run() {
   echo "$1: se ejecuta TODO."
   {
-    echo "frontend=true"
     echo "edge=true"
     echo "database=true"
-    echo "workflows=true"
   } >> "$out"
   exit 0
 }
@@ -54,21 +48,10 @@ if ! git diff --no-ext-diff --no-textconv --no-renames --name-only -z "$base" "$
   full_run "git diff falló"
 fi
 
-frontend=false
 edge=false
 database=false
-workflows=false
-# Sólo SQL conocido evita lint/build/PDF. Vitest sigue probando sus contratos.
-# Rutas desconocidas conservan frontend=true. Leer NUL preserva incluso rutas
-# con saltos de línea y evita SIGPIPE o truncar el resultado en el primer match.
 while IFS= read -r -d '' path; do
   printf '%q\n' "$path"
-  if [[ ! "$path" =~ ^(docs/|\.github/ISSUE_TEMPLATE/)|\.md$|^(supabase/(migrations|schema|tests)/|drizzle/migrations/).*\.sql$ ]]; then
-    frontend=true
-  fi
-  if [[ "$path" =~ ^\.github/(workflows/|actions/|dependabot\.yml$)|^scripts/ci/(detect-areas|lint-workflows)\.sh$ ]]; then
-    workflows=true
-  fi
   if [[ "$path" =~ ^supabase/functions/|^tests/contracts/|^scripts/check-edge-entrypoints\.sh$|^deno\.(json|jsonc|lock)$|^\.github/workflows/ci\.yml$|^\.github/actions/setup-bun/|^scripts/ci/detect-areas\.sh$|^drizzle/|^supabase/migrations/|^supabase/config\.toml$ ]]; then
     edge=true
   fi
@@ -89,9 +72,7 @@ if [ ! -s "$diff_file" ]; then
   echo "Diff válido vacío: no hay áreas que comprobar."
 fi
 {
-  echo "frontend=$frontend"
   echo "edge=$edge"
   echo "database=$database"
-  echo "workflows=$workflows"
 } >> "$out"
 

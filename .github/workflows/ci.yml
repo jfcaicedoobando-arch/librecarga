@@ -2,12 +2,9 @@
 name: CI
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
-      - codex/puente-contable
-      - codex/ci-homologacion
-      - "codex/deuda-0[1-6]"
   push:
     branches:
       - main
@@ -79,6 +76,61 @@ jobs:
         run: bash scripts/ci/lint-workflows.sh
   quality:
     name: Types and build
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |-
+            node_modules
+            ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ hashFiles('.node-version','.bun-version','package.json','bun.lock') }}
+        id: deps
+      - name: Install
+        id: install
+        run: bash scripts/ci/install.sh
+      - name: TypeScript
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run typecheck
+      - name: Dependency contracts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: bun run test:dependencies
+      - name: Audit dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |-
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse HEAD^)"
+            export BASE_SHA
+          fi
+          node scripts/ci/dependencies.mjs
+          node --test scripts/ci/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
+          node scripts/ci/casts.mjs
+      - name: Build and output guards
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |-
+          bun run build --manifest
+          bash scripts/check-bundle-size.sh
+          node scripts/check-login-bundle-size.mjs
+          bash scripts/check-sourcemaps.sh
+  evidence:
+    name: Unit evidence and coverage
     needs: [changes, tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -110,34 +162,15 @@ jobs:
         id: deps
       - name: Install
         run: bash scripts/ci/install.sh
-      - name: TypeScript
-        run: bun run typecheck
-      - name: Dependency contracts
-        run: bun run test:dependencies
-      - name: Audit dependencies
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |-
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
-            BASE_SHA="$(git rev-parse HEAD^)"
-            export BASE_SHA
-          fi
-          node scripts/ci/dependencies.mjs
-          node --test scripts/ci/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
-          node scripts/ci/casts.mjs
-      - name: Build and output guards
-        run: |-
-          bun run build --manifest
-          bash scripts/check-bundle-size.sh
-          node scripts/check-login-bundle-size.mjs
-          bash scripts/check-sourcemaps.sh
       - name: Descargar cobertura de pruebas unitarias
-        if: github.event_name == 'pull_request'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: vitest-evidence-*
           path: reports/ci-evidence
           merge-multiple: false
+      - name: Verify every test file and case
+        if: github.event_name != 'pull_request'
+        run: node scripts/ci/verify-test-evidence.mjs reports/ci-evidence ${{ needs.changes.outputs.shards }}
       - name: Cobertura de líneas nuevas
         id: coverage
         if: github.event_name == 'pull_request'
@@ -445,13 +478,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
-  full-pilot:
-    needs: bridge-plan
-    if: ((github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable') || (startsWith(github.head_ref, 'codex/deuda-0') && (github.base_ref == 'codex/ci-homologacion' || startsWith(github.base_ref, 'codex/deuda-0')))) && needs.bridge-plan.result == 'success'
-    uses: ./.github/workflows/puente-contable.yml
-    with:
-      librecarga_sha: ${{ fromJSON(needs.bridge-plan.outputs.matrix)[1].lc }}
-      librepaq_sha: ${{ fromJSON(needs.bridge-plan.outputs.matrix)[1].lp }}
   result:
     name: CI
     needs:
@@ -465,7 +491,7 @@ jobs:
       - secrets
       - bridge-plan
       - bridge
-      - full-pilot
+      - evidence
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -479,26 +505,10 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Exigir el piloto completo en la homologación
-        env:
-          EXPECTED: ${{ ((github.head_ref == 'codex/ci-homologacion' && github.base_ref == 'codex/puente-contable') || (startsWith(github.head_ref, 'codex/deuda-0') && (github.base_ref == 'codex/ci-homologacion' || startsWith(github.base_ref, 'codex/deuda-0')))) }}
-          RESULT: ${{ needs.full-pilot.result }}
-        run: |
-          if [[ "$EXPECTED" == true ]]; then test "$RESULT" = success; else test "$RESULT" = skipped; fi
       - name: Require expected jobs
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: node scripts/ci/result.mjs
-      - name: Download unit evidence
-        if: needs.tests.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: vitest-evidence-*
-          path: reports/ci-evidence
-          merge-multiple: false
-      - name: Verify every test file and case
-        if: needs.tests.result == 'success'
-        run: node scripts/ci/verify-test-evidence.mjs reports/ci-evidence ${{ needs.changes.outputs.shards }}
       - name: Descargar resultados del puente
         if: needs.bridge.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
