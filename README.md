@@ -61,7 +61,9 @@ sin subir secretos. Localhost puede apuntar a datos remotos: no equivale a stagi
 | `bun run test:watch` | Desarrollo de pruebas |
 | `bun run test:ci` | Suite normal sin coverage; admite filtros y `--shard=i/N` |
 | `bun run test:perf` | Benchmarks separados |
-| `bun run ci:local` | Lint sin warnings, typecheck, Knip, tests y build |
+| `bun run ci:doctor` | Verifica herramientas, referencias y dependencias |
+| `bun run ci:fast` | Diagnóstico durante la edición |
+| `bun run ci:local` | Validación completa por área antes de cada push. Ver [preparación](CONTRIBUTING.md) |
 | `bun run test:coverage:merge` | Une blobs ya generados en `.vitest/blob`; no ejecuta la suite desde cero |
 | `bun run build` | Producción |
 | `bun run build:low-mem` | Build sin sourcemaps |

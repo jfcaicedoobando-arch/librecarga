@@ -32,11 +32,11 @@
     "typecheck:ci": "node scripts/ci/typecheck-incremental.mjs",
     "preview": "vite preview",
     "test": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run",
-    "ci:fast": "bash scripts/ci-fast.sh",
+    "ci:doctor": "node scripts/ci/local.mjs doctor",
+    "ci:fast": "node scripts/ci/local.mjs fast",
     "test:ci": "bun run test",
     "test:shard": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run",
     "test:watch": "vitest",
-    "test:fast": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run --exclude='**/canaries/**' --exclude='**/pdfLeak*' --exclude='src/**/*.perf.test.tsx' --exclude='src/**/*.perf.ts'",
     "test:perf": "NODE_OPTIONS=\"--max-old-space-size=8192\" vitest run --config vitest.perf.config.ts",
     "test:pdf": "vitest run --config vitest.pdf.config.ts",
     "test:visual": "playwright test --config playwright.visual.config.ts",
@@ -83,7 +83,7 @@
     "e2e:staging": "playwright test",
     "e2e:provision-multi-tenant": "tsx scripts/e2e/provision-multi-tenant.ts",
     "e2e:seed": "tsx scripts/e2e/seed-demo.ts",
-    "ci:local": "bun run lint -- --max-warnings=0 && bun run typecheck && bun run lint:unused && bun run test:ci && bun run build"
+    "ci:local": "node scripts/ci/local.mjs local"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -32,9 +32,23 @@ Elegir pruebas y lint focales durante implementación. Suite completa CI/RLS
 en GitHub Actions; no repetirla tras cada commit en Lovable.
 Knip, coverage, benchmarks y E2E son diagnósticos separados.
 
-`bun run ci:local` ejecuta en orden lint sin warnings, typecheck, Knip, tests
-normales y build. Incluye Knip como diagnóstico local bloqueante; no reproduce
-los guards DB, Deno, RLS ni el agregador de Actions. `bun run test:ci` ejecuta
+En Linux o WSL con Docker local, actualiza origin/main, instala con
+`bun install --frozen-lockfile` y ejecuta `bun run ci:doctor`. Usa las versiones de
+Node y Bun de package.json, Python 3, Bash, Poppler, Gitleaks 8.24.3, Deno 2.9.8,
+PostgreSQL 17 y Chromium de Playwright. Para el puente prepara ../LibrePaq limpio
+en origin/main con dependencias instaladas y sin otro laboratorio en ejecución.
+Descarga las imágenes fijadas con `node scripts/puente/ci-images.mjs both`.
+Para usar initdb y pg_ctl locales de PostgreSQL 17 indica `LC_PG_LOCAL=1`.
+Usa un checkout aislado sin secretos y sin credenciales de producción.
+
+Durante la edición usa `bun run ci:fast`. Antes de cada push guarda un commit y
+ejecuta `bun run ci:local` con árbol limpio. Revisa el resultado JSON y los logs
+temporales. Incluye Vitest completo, cobertura de líneas ejecutables modificadas,
+PDF, compilación y controles por área de Edge, base de datos y puente.
+Actions verifica además los artefactos distribuidos y las referencias remotas.
+H14 completo sigue en la ejecución nocturna.
+
+`bun run test:ci` ejecuta
 tests sin coverage y admite filtros/shards. `test:coverage:merge` requiere blobs
 previos en `.vitest-reports`; ver [contratos de comandos](docs/ops/ci.md#comandos-locales-y-coverage).
 
