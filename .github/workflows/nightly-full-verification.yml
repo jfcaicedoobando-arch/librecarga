@@ -123,6 +123,9 @@ jobs:
       - name: Install
         run: bash scripts/ci/install.sh
       - name: Setup PostgreSQL client and pinned disposable container
+        # Las imágenes públicas no requieren la sesión de Docker Hub del runner.
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-public
         run: |-
           bash scripts/ci/setup-pg.sh &
           pg_setup_pid=$!

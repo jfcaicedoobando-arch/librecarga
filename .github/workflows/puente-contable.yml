@@ -72,6 +72,9 @@ jobs:
         with:
           bun-version-file: LibreCarga/.bun-version
       - name: Dependencias de LibreCarga, navegador e imágenes
+        # Las imágenes públicas no requieren la sesión de Docker Hub del runner.
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-public
         working-directory: LibreCarga
         run: |
           node scripts/puente/ci-images.mjs both &
