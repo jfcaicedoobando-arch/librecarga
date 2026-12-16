@@ -57,6 +57,13 @@ async function expectSvgColors(container: HTMLElement, selector: string, colors:
 beforeEach(() => {
   vi.stubGlobal("fetch", network.rejectFetch);
   // jsdom has no layout. Preserve the real ResponsiveContainer and its effect.
+  // Recharts mide el área de contenido sin las transformaciones de CSS.
+  for (const [key, size] of [["clientWidth", 640], ["clientHeight", 320]] as const) {
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, key)!.get!;
+    vi.spyOn(Element.prototype, key, "get").mockImplementation(function (this: Element) {
+      return this.classList.contains("recharts-responsive-container") ? size : original.call(this);
+    });
+  }
   const originalRect = HTMLElement.prototype.getBoundingClientRect;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this.classList.contains("recharts-responsive-container") || this.classList.contains("recharts-wrapper")) {
