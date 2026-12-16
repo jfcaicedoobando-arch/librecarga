@@ -114,6 +114,15 @@ export function verifyEvidence(directory, total) {
   return validateEvidence(catalog, selected, total);
 }
 
+export function timingSummary(times) {
+  const sorted = [...times].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = (sorted[mid] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2;
+  const seconds = ms => (ms / 1000).toFixed(1) + 's';
+  const spread = median > 0 ? ' (+' + ((sorted.at(-1) / median - 1) * 100).toFixed(1) + '%)' : '';
+  return 'Vitest min / median / max: ' + [sorted[0], median, sorted.at(-1)].map(seconds).join(' / ') + spread;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (process.argv.length !== 4) fail('Usage: node scripts/ci/verify-test-evidence.mjs DIRECTORY TOTAL');
@@ -121,6 +130,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     writeJson(path.join(process.argv[2], 'summary.json'), summary);
     console.log(JSON.stringify(summary));
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-      `\n### Vitest execution evidence\n\n${summary.files} files, ${summary.cases.passed} cases; ${summary.shards} complete shards. No skips, retries or missing files.\n\nSHA: ${summary.sha}\n`);
+      `\n### Vitest execution evidence\n\n${summary.files} files, ${summary.cases.passed} cases; ${summary.shards} complete shards. No skips, retries or missing files.\n\n${timingSummary(summary.wallTimeMsByShard)}\n\nSHA: ${summary.sha}\n`);
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

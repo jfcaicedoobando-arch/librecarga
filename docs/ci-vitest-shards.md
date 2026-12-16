@@ -1,12 +1,12 @@
 # Vitest: shards, workers y mediciones
 
-Configuración revisada el **2026-10-11**: Vite 8 / Vitest 5 / Router 8.
+Configuración de Vitest 5 en GitHub Actions.
 Fuente: `ci.yml`, `vitest.config.ts`, `vitest.shared.ts`.
 
 ## Configuración vigente
 
-- Catorce shards, `max-parallel: 14`, sin coverage/retry/blobs en CI principal.
-- Manual permite 5/8/10/14; PR/push y el input manual usan catorce por defecto.
+- El CI usa 14 grupos por defecto. La ejecución manual admite 8, 10 o 14 con reparto `balanced` o `native`.
+- Los PR miden cobertura de los archivos ejecutables modificados. La comprobación final exige que cada archivo se ejecute una vez, sin omisiones ni reintentos.
 - Proyectos node/jsdom con `extends: false` y opciones explícitas.
 - `pool: forks`, aislamiento por archivo; límite `MAX_WORKERS=2` en CI.
 - Heap de workers: 8192 MB CI, 4096 MB local; no es reserva de RAM.
@@ -18,7 +18,29 @@ No deducir “cuatro forks activos” ni RSS multiplicando proyectos por workers
 la concurrencia efectiva se mide. Más runners pueden aumentar el consumo total;
 no hay una comparación validada que acredite ahorro o menor latencia sostenida con catorce.
 
-## Experimento controlado 5/8
+## Reparto por duración
+
+Cada ejecutor calcula el mismo reparto sobre los archivos descubiertos por Vitest. Primero coloca los archivos más costosos en el grupo con menor carga estimada. En empates usa la ruta y el proyecto. Vitest conserva el orden interno de ejecución. El modo local habitual y los comandos sin `CI_TEST_DISTRIBUTION=balanced` mantienen el reparto nativo.
+
+El archivo `scripts/ci/vitest-weights.json` guarda en milisegundos la mediana por entorno y los 100 archivos con mayor exceso sobre su mediana, redondeados a 50 ms. El resto, incluidos los nuevos, recibe la mediana de su entorno. Los pesos no deciden qué se ejecuta. El CI no descarga históricos.
+
+### Cuándo actualizar
+
+Revisar el resumen de tiempos de Vitest si el máximo supera la mediana en más de 15 % en varias ejecuciones. Comparar dos ejecuciones manuales del mismo commit, con el mismo número de grupos y distinta distribución. Considerar también el tiempo del CI completo. La diferencia de velocidad entre ejecutores puede cambiar el resultado.
+
+Para actualizar, descargar los artefactos de al menos tres ejecuciones exitosas y comparables en directorios separados. Ejemplo con las siete de la calibración inicial, mientras estén disponibles en Actions.
+
+```bash
+for run in 49506871218 49508441893 49510396852 49515775053 49584829427 49586393631 49586423187; do
+  gh run download "$run" --pattern 'vitest-evidence-*' --dir "test-results/calibracion/$run"
+done
+node scripts/ci/vitest-timings.mjs test-results/calibracion/* > test-results/pesos.json &&
+  cp test-results/pesos.json scripts/ci/vitest-weights.json
+```
+
+El generador valida cada ejecución completa contra su inventario y suma duración, entorno, preparación, recolección y configuración antes de calcular medianas. Revisar el cambio en un PR. Para una reversión inmediata del reparto, usar `native` como valor de `CI_TEST_DISTRIBUTION` en el paso de Vitest.
+
+## Experimento histórico 5/8
 
 El [procedimiento reproducible](ci-shard-benchmark.md) añade configuración manual,
 análisis de metadatos Actions y comprobación de evidencia completa por archivo.

@@ -11,13 +11,18 @@ on:
   workflow_dispatch:
     inputs:
       shards:
-        description: Native test shards for measurement
+        description: Number of Vitest shards
         type: choice
         options:
           - "8"
           - "10"
           - "14"
         default: "14"
+      distribution:
+        description: Vitest distribution for comparison
+        type: choice
+        options: [balanced, native]
+        default: balanced
 permissions:
   contents: read
 concurrency:
@@ -270,6 +275,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           NODE_OPTIONS: --max-old-space-size=8192
           CI_EVIDENCE_DIR: reports/ci-evidence
+          CI_TEST_DISTRIBUTION: ${{ inputs.distribution || 'balanced' }}
           CI_TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.shards }}
           CI_TEST_MAX_PARALLEL: ${{ needs.changes.outputs.shards }}
           CI_CACHE_HIT: ${{ steps.deps.outputs.cache-hit == 'true' }}

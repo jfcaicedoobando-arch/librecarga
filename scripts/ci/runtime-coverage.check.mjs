@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { distribute } from './vitest-balance.mjs';
+import { timingSummary } from './verify-test-evidence.mjs';
+import { buildWeights } from './vitest-timings.mjs';
 import { changes, emitsRuntime, mergeShardCoverage, shardArgs, verify } from './line-coverage.mjs';
 
 const file = 'src/shared/engine/contratos.ts';
@@ -69,4 +72,37 @@ test('rechaza bases ausentes, nulas o inexistentes y permite un diff vacío vál
   const {execFileSync} = await import('node:child_process');
   for (const base of [undefined, '', '0'.repeat(40), 'invalida', 'f'.repeat(40)]) assert.throws(()=>changes(base));
   assert.deepEqual(changes(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()),[]);
+});
+
+test('Vitest uses medians including setup and ignores a single unusually slow run', () => {
+  const runs = [100, 10000, 200].map(ms => [
+    { project: 'node', path: 'a', durationMs: ms, phasesMs: { setup: 50 } },
+    { project: 'jsdom', path: 'b', durationMs: 50, phasesMs: { environment: 950 } },
+  ]);
+  const weights = buildWeights(runs);
+  assert.deepEqual(weights.defaults, { node: 250, jsdom: 1000 });
+  assert.equal(weights.files['node:a'], 250);
+});
+
+test('Vitest distributes every file once regardless of discovery order, even without historical times', () => {
+  const files = Array.from({ length: 101 }, (_, i) => ({ project: i % 3 ? 'node' : 'jsdom', path: 'test-' + i }));
+  const weights = { defaults: { node: 50, jsdom: 300 }, files: { 'node:test-1': 650, 'node:test-2': 600 } };
+  for (const count of [8, 10, 14]) {
+    const groups = distribute(files, count, weights);
+    assert.deepEqual(groups, distribute([...files].reverse(), count, weights));
+    assert.equal(groups.length, count);
+    assert.equal(groups.flat().length, files.length);
+    assert.deepEqual(new Set(groups.flat()), new Set(files));
+    assert.deepEqual(groups.slice(0, 2).map(group => group[0].path), ['test-1', 'test-2']);
+    const costs = groups.map(group => group.reduce((total, f) =>
+      total + (weights.files[f.project + ':' + f.path] ?? weights.defaults[f.project]), 0));
+    assert.ok(Math.max(...costs) - Math.min(...costs) <= 50);
+  }
+  assert.throws(() => distribute(files, 14, { ...weights, defaults: {} }), /Invalid Vitest weight/);
+});
+
+test('Vitest timing summary preserves group order and uses the two middle times', () => {
+  const times = [13000, 9000, 11000, 7000];
+  assert.match(timingSummary(times), /7\.0s \/ 10\.0s \/ 13\.0s \(\+30\.0%\)/);
+  assert.deepEqual(times, [13000, 9000, 11000, 7000]);
 });

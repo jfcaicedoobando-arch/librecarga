@@ -1,4 +1,8 @@
 import { defineConfig } from "vitest/config";
+import { relative, sep } from "node:path";
+import { BaseSequencer, type TestSpecification } from "vitest/node";
+import { distribute } from "./scripts/ci/vitest-balance.mjs";
+import weights from "./scripts/ci/vitest-weights.json" with { type: "json" };
 import react from "@vitejs/plugin-react-swc";
 import { splitTestsByEnvironment } from "./scripts/lib/testEnvSplit.ts";
 import {
@@ -24,6 +28,19 @@ const ALIAS = aliasVitest(ROOT);
 const COMMON_TEST = commonTest({ exclude: NORMAL_EXCLUDE });
 
 
+class BalancedSequencer extends BaseSequencer {
+  override async shard(specs: TestSpecification[]) {
+    const { root, shard } = this.ctx.config;
+    if (!shard) return specs;
+    const files = specs.map(spec => ({
+      spec, project: spec.project.name,
+      path: relative(root, spec.moduleId).split(sep).join("/"),
+    }));
+    const groups = distribute(files, shard.count, weights);
+    return groups[shard.index - 1].map(({ spec }: { spec: TestSpecification }) => spec);
+  }
+}
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -33,7 +50,7 @@ export default defineConfig({
     // CI usa catorce shards por decisión explícita y conserva dos workers.
     // Sin estabilidad ni mejora sostenida validadas; no inferir ahorro (docs/ci-vitest-shards.md).
     maxWorkers: MAX_WORKERS,
-
+    ...(process.env.CI_TEST_DISTRIBUTION === "balanced" && { sequence: { sequencer: BalancedSequencer } }),
 
     projects: [
       {
