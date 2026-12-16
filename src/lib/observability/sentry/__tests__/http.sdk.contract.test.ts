@@ -116,6 +116,13 @@ describe("HTTP capture ownership", () => {
       value: "Object captured as promise rejection with keys: message",
     }] }, extra: { __serialized__: { message: "" } } });
     await Sentry.flush(1000);
-    expect(envelopes).toHaveLength(0);
+    // El SDK informa los descartes al vaciar el transporte. Nunca debe enviar el error.
+    expect(envelopes).toHaveLength(1);
+    const items = envelopes[0]![1];
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject([
+      { type: "client_report" },
+      { discarded_events: [{ reason: "before_send", category: "error", quantity: 1 }] },
+    ]);
   });
 });
