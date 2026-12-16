@@ -1,4 +1,7 @@
-import { endOfMonth, isValid, parseISO, startOfMonth } from "date-fns";
+import { endOfMonth } from "date-fns/endOfMonth";
+import { isValid } from "date-fns/isValid";
+import { parseISO } from "date-fns/parseISO";
+import { startOfMonth } from "date-fns/startOfMonth";
 import { formatDateOnlyLocal } from "@/lib/date/dateOnly";
 
 export type SortField = "profit_usd" | "venta_usd" | "costo_usd" | "margen";

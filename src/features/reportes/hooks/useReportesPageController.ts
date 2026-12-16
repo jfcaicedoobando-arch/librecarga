@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 
 import { exportToCsv } from "@/generators/exportCsv";
 // `generarRentabilidadPdf` se importa dinámicamente dentro de `handleExportPdf`

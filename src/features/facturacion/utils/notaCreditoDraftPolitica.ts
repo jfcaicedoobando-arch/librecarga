@@ -10,7 +10,7 @@ import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
  * - TC: MXN = 1; cualquier otra moneda exige un TC finito > 0 (FIX-11).
  */
 import { fechaNotaCreditoValida, validarFechaNotaCredito } from "./fechaNotaCredito";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import type { Tables } from "@/integrations/supabase/types";
 import type {
   ConceptoNotaCredito,

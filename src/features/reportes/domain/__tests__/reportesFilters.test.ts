@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import { defaultReportesFilters, readReportesSelection, writeReportesSelection } from "../reportesFilters";
 
 const defaults = defaultReportesFilters(new Date(2026, 9, 6));

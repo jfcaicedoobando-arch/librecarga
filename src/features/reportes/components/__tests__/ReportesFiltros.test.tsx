@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { startOfMonth, endOfMonth } from "date-fns";
+import { startOfMonth } from "date-fns/startOfMonth";
+import { endOfMonth } from "date-fns/endOfMonth";
 import ReportesFiltros from "../ReportesFiltros";
 
 afterEach(() => vi.useRealTimers());

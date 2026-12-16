@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
-import { es } from "react-day-picker/locale";
+import { es } from "react-day-picker/locale/es";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";

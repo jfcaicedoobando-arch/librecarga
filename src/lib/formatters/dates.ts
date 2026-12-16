@@ -1,5 +1,6 @@
-import { format, parseISO } from "date-fns";
-import { es } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { parseISO } from "date-fns/parseISO";
+import { es } from "date-fns/locale/es";
 import type { Locale } from "date-fns";
 
 /** Formatea una fecha ISO a formato legible. Acepta formato y locale opcionales. */

@@ -2,8 +2,9 @@
  * EC-07 · Formateo defensivo de fechas con patrones de date-fns.
  * Archivo aparte de `dates.ts` para respetar Power-of-10 #4 (<=200 líneas).
  */
-import { format, isValid } from "date-fns";
-import { es } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { isValid } from "date-fns/isValid";
+import { es } from "date-fns/locale/es";
 /**
  * EC-07 · Formateo defensivo con patrón de date-fns.
  * `format()` y `Date#toISOString()` lanzan `RangeError: Invalid time value`

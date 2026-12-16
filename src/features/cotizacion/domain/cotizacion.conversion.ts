@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 /**
  * Reglas para conversión cotización → embarques, y vigencia.
  * Extraído de `cotizacion.ts` (Power-of-10).

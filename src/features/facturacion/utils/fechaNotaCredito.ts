@@ -1,4 +1,6 @@
-import { format, isValid, parseISO } from "date-fns";
+import { format } from "date-fns/format";
+import { isValid } from "date-fns/isValid";
+import { parseISO } from "date-fns/parseISO";
 
 /** Rechaza fechas vacías, parciales y días imposibles antes de guardar la NC. */
 export function fechaNotaCreditoValida(fecha: string): boolean {

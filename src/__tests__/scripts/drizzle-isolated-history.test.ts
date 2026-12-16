@@ -1,16 +1,15 @@
 import { mkdtempSync, cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { HISTORY, listIsolatedHistory, readIsolatedDrizzleReplay } from "../../../scripts/ci/drizzle-history/control.mjs";
 import { extraerFunciones } from "../../../scripts/lib/replayMirrorFunctions";
 import { scanDrizzleReplay, type DrizzleReplayEntry } from "../../../scripts/lib/audit-drizzle-replay";
 
 const roots: string[] = [];
 const read = (file: string) => readFileSync(file, "utf8");
-function fixture() {
+function createFixture() {
   const root = mkdtempSync(join(tmpdir(), "drizzle-isolated-"));
-  roots.push(root);
   for (const dir of ["scripts/ci/drizzle-history", "drizzle/migrations", "supabase/migrations"]) {
     mkdirSync(join(root, dir), { recursive: true });
   }
@@ -19,6 +18,11 @@ function fixture() {
   for (const item of HISTORY.filter(item => item.eligibleName)) {
     cpSync(`drizzle/migrations/${item.file}`, join(root, "drizzle/migrations", item.file));
   }
+  return root;
+}
+function fixture() {
+  const root = createFixture();
+  roots.push(root);
   return root;
 }
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -328,24 +332,47 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
     expect(baseline.find(definition => definition.firma === source[0].firma)?.cuerpo).toBe(dumpedSource);
   });
 
-  it.each(HISTORY.slice(4))("pins source and fixture bytes for $file", item => {
-    const root = fixture();
-    for (const prefix of ["scripts/ci/drizzle-history", "drizzle/migrations"]) {
-      const file = join(root, prefix, item.file);
-      writeFileSync(file, read(file) + "\n-- drift");
-    }
-    expect(() => readIsolatedDrizzleReplay(root)).toThrow(/hash mismatch/);
-  });
+  // These cases mutate only the indicated paths. Restore them before the next
+  // case instead of copying the entire migration history hundreds of times.
+  describe("per-migration integrity", { concurrent: false }, () => {
+    let root: string;
+    beforeAll(() => {
+      root = createFixture();
+      return () => rmSync(root, { recursive: true, force: true });
+    });
+    afterEach(() => {
+      // Also catch leftovers that could make the next negative case pass spuriously.
+      readIsolatedDrizzleReplay(root);
+    });
 
-  it.each(HISTORY.slice(4))("rejects deployment admission and missing fixture for $file", item => {
-    const root = fixture();
-    const eligible = join(root, "supabase/migrations", "20990101000000_renamed.sql");
-    const isolated = join(root, "scripts/ci/drizzle-history", item.file);
-    writeFileSync(eligible, read(isolated));
-    expect(() => readIsolatedDrizzleReplay(root)).toThrow(/deployment-eligible/);
-    rmSync(eligible);
-    rmSync(isolated);
-    expect(() => readIsolatedDrizzleReplay(root)).toThrow();
+    it.each(HISTORY.slice(4))("pins source and fixture bytes for $file", item => {
+      const originals = ["scripts/ci/drizzle-history", "drizzle/migrations"].map(prefix => {
+        const file = join(root, prefix, item.file);
+        return { file, content: read(file) };
+      });
+      try {
+        for (const { file, content } of originals) writeFileSync(file, content + "\n-- drift");
+        expect(() => readIsolatedDrizzleReplay(root)).toThrow(/hash mismatch/);
+      } finally {
+        for (const { file, content } of originals) writeFileSync(file, content);
+      }
+    });
+
+    it.each(HISTORY.slice(4))("rejects deployment admission and missing fixture for $file", item => {
+      const eligible = join(root, "supabase/migrations", "20990101000000_renamed.sql");
+      const isolated = join(root, "scripts/ci/drizzle-history", item.file);
+      const original = read(isolated);
+      try {
+        writeFileSync(eligible, original);
+        expect(() => readIsolatedDrizzleReplay(root)).toThrow(/deployment-eligible/);
+        rmSync(eligible);
+        rmSync(isolated);
+        expect(() => readIsolatedDrizzleReplay(root)).toThrow();
+      } finally {
+        rmSync(eligible, { force: true });
+        writeFileSync(isolated, original);
+      }
+    });
   });
 
   it("fails closed if a fixture or its source changes, even together", () => {

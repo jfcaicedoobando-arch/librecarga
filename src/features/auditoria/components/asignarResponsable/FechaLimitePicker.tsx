@@ -1,4 +1,4 @@
-import { es } from "date-fns/locale";
+import { es } from "date-fns/locale/es";
 import { formatFechaDia } from "@/lib/formatters";
 import { CalendarIcon } from "lucide-react";
 import { useId } from "react";

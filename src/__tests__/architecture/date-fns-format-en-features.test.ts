@@ -23,7 +23,7 @@ const MAX_USOS = DEUDA_CONGELADA + HOLGURA;
 function archivosConDateFnsFormat(): string[] {
   return globSync("src/features/**/*.{ts,tsx}", {
     ignore: ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
-  }).filter((f) => /from ["']date-fns["']/.test(readFileSync(f, "utf8")));
+  }).filter((f) => /from ["']date-fns(?:\/format)?["']/.test(readFileSync(f, "utf8")));
 }
 
 function contarUsos(): { total: number; porArchivo: Record<string, number> } {
