@@ -226,3 +226,23 @@ it("restaurar baseline protege precio local al volver a paso2 y permite cambios 
   expect(initial.refs.setConceptosUSD).toHaveBeenCalledWith([expect.objectContaining({ precio_unitario: 200, total: 232 })]);
   expect(result.current.getCostosSincronizados()[0].precio_venta).toBe(200);
 });
+
+it.each([
+  ["sólo el indicador de vínculo", {}, true],
+  ["el costo unitario", { costo_unitario: 51 }, false],
+  ["el proveedor", { proveedor: "Agente alterno" }, false],
+  ["el origen", { origen_venta_id: "cost-B" }, false],
+] as const)("al aplicar una venta en Cliente cambia %s y se valida el cierre", async (_, cambios, permitido) => {
+  const { deps, refs } = makeDeps({
+    currentStep: 4, cotizacionId: "cot-1", costosPreLlenados: true,
+    costosInternos: [{ origen_venta_id: "cost-A", venta_vinculo_pendiente: true, concepto: "Flete",
+      proveedor: "Agente", moneda: "USD", cantidad: 1, costo_unitario: 50, precio_venta: 100, unidad_medida: "E48" }],
+    conceptosUSD: [{ origen_costo_id: "cost-A", descripcion: "Flete", unidad_medida: "E48",
+      moneda: "USD", cantidad: 1, precio_unitario: 100, aplica_iva: true, total: 116 }],
+  });
+  const { result, rerender } = renderHook(d => useCotizacionWizardSteps(d), { initialProps: deps });
+  rerender({ ...deps, costosInternos: [{ ...deps.costosInternos[0], venta_vinculo_pendiente: false, ...cambios }] });
+  await act(async () => result.current.handleGuardar());
+  expect(savePasoFinal).toHaveBeenCalledTimes(permitido ? 1 : 0);
+  if (!permitido) expect(refs.setCurrentStep).toHaveBeenCalledWith(2);
+});

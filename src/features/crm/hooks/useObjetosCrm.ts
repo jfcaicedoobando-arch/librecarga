@@ -93,11 +93,16 @@ function useInvalidarObjetos() {
 }
 
 export function useCrearEmpresaCrm() {
+  const qc = useQueryClient();
   const invalidar = useInvalidarObjetos();
   return useMutation({
     mutationFn: (input: string | { nombre: string; valores: ValorInicial[] }) =>
       typeof input === "string" ? crearEmpresa(input) : crearEmpresa(input.nombre, input.valores),
-    onSuccess: () => { notifySuccess(undefined, { title: "Empresa creada" }); void invalidar(); },
+    onSuccess: () => {
+      notifySuccess(undefined, { title: "Empresa creada" });
+      void invalidar();
+      void qc.invalidateQueries({ queryKey: crm.dashboardAll });
+    },
     onError: (error: Error) => notifyError(undefined, { title: "No se pudo crear la empresa", description: getErrorMessage(error), error, method: "CRM_CREAR_EMPRESA" }),
   });
 }

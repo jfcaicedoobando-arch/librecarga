@@ -33,8 +33,8 @@ BEGIN
          (v_prov_legacy, v_orgs.org_a, 'AUD71 LEGACY', 'GastoOperativo', 'Otros');
   INSERT INTO public.presupuesto_categorias(id, organization_id, nombre)
   VALUES (v_cat, v_orgs.org_a, 'AUD70_71 CATEGORIA');
-  INSERT INTO public.cuentas_bancarias(id, organization_id, alias, moneda, fecha_saldo_inicial)
-  VALUES (v_cta, v_orgs.org_a, 'AUD71 BANCO', 'MXN', v_hoy - 20);
+  INSERT INTO public.cuentas_bancarias(id, organization_id, alias, moneda, fecha_saldo_inicial, saldo_inicial)
+  VALUES (v_cta, v_orgs.org_a, 'AUD71 BANCO', 'MXN', v_hoy - 20, 100);
   INSERT INTO public.proveedor_facturas(
     id, organization_id, proveedor_id, categoria_presupuesto_id, folio_proveedor,
     fecha_emision, fecha_vencimiento, moneda, tipo_cambio_usd, subtotal, total, estado, estado_aprobacion

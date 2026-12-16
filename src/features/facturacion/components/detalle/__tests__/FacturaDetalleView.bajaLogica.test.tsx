@@ -7,7 +7,7 @@ import type { FacturaDetalle } from "../../../types/detalle";
 const mocks = vi.hoisted(() => ({ acciones: {} as Record<string, () => void> }));
 vi.mock("@/components/shared/PageContainer", () => ({ PageContainer: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/shared/documento/DocumentoDetalleShell", () => ({ DocumentoDetalleShell: ({ children, header, banners }: { children: ReactNode; header: ReactNode; banners: ReactNode }) => <>{header}{banners}{children}</> }));
-vi.mock("../FacturaDetalleHeader", () => ({ FacturaDetalleHeader: ({ actions }: { actions: ReactNode }) => <>{actions}</> }));
+vi.mock("../FacturaDetalleHeader", () => ({ FacturaDetalleHeader: ({ actions, expediente }: { actions: ReactNode; expediente: string | null }) => <>{actions}<span>{expediente || "Sin expediente"}</span></> }));
 vi.mock("../FacturaDetalleBody", () => ({ FacturaDetalleBody: () => <p>Detalle histórico</p> }));
 vi.mock("../FacturaDetalleBanners", () => ({ FacturaDetalleBanners: () => null }));
 vi.mock("../FacturaBitacoraCard", () => ({ FacturaBitacoraCard: () => null }));
@@ -56,4 +56,17 @@ describe("detalle vivo que pasa a baja con diálogos abiertos", () => {
     mocks.acciones.onRegistrarPago();
     expect(live.dialogs.setPagoOpen).toHaveBeenCalledWith(true);
   });
+});
+
+it("recupera únicamente el expediente del embarque de cabecera", () => {
+  const live = props(null);
+  const factura = { ...live.factura, expediente: "", embarque_id: "principal" };
+  const conceptosVivos = [
+    { embarque_id: "otro", embarque_expediente: "EX-2" },
+    { embarque_id: "principal", embarque_expediente: "EX-1" },
+  ] as Props["conceptosVivos"];
+  const { rerender } = render(<FacturaDetalleView {...live} factura={factura} conceptosVivos={conceptosVivos} />);
+  expect(screen.getByText("EX-1")).toBeTruthy();
+  rerender(<FacturaDetalleView {...live} factura={factura} conceptosVivos={conceptosVivos.slice(0, 1)} />);
+  expect(screen.getByText("Sin expediente")).toBeTruthy();
 });

@@ -28,10 +28,11 @@ export type { ProformaConFactura,  ProformaRow };
 // ──────────────────────────────────────────────────────────────────────────────
 
 export function useProformasEmbarque(embarqueId?: string) {
+  const tasaIva = useTasaIVA();
   return useQuery({
-    queryKey: queryKeys.proformas.embarque(embarqueId),
+    queryKey: queryKeys.proformas.embarque(embarqueId, tasaIva),
     enabled: !!embarqueId,
-    queryFn: () => fetchProformasEmbarque(embarqueId!),
+    queryFn: () => fetchProformasEmbarque(embarqueId!, tasaIva),
     staleTime: 30_000,
   });
 }

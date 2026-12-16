@@ -67,6 +67,19 @@ describe("mesKey / mesLabel", () => {
 });
 
 describe("computeForecast", () => {
+  it("CRM-04 agrupa y filtra ganadas por cierre real, incluso sin estimación", () => {
+    const cierre = "2026-12-15";
+    const ganado = { etapa_id: "ganada-1", fecha_cierre_real: cierre, valor_real: 1500 };
+    const r = computeForecast([
+      row({ ...ganado, fecha_estimada_cierre: null }),
+      row({ ...ganado, fecha_estimada_cierre: "2026-11-30" }),
+      row({ ...ganado, fecha_estimada_cierre: cierre, fecha_cierre_real: "2027-01-01" }),
+      row({ fecha_estimada_cierre: cierre }),
+    ], etapaTipos, "2026-12-01", "2026-12-31");
+    expect(r.porMes).toMatchObject([{ key: "2026-12|MXN", ganado: 3000, pipeline: 1000, count: 3 }]);
+    expect(totalesDe(r).totalGanado).toBe(3000);
+  });
+
   it("regresa vacío cuando no hay filas", () => {
     const r = computeForecast([], etapaTipos);
     expect(r.totalesPorMoneda).toEqual([]);

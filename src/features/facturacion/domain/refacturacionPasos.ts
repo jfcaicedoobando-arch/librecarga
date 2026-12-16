@@ -57,6 +57,7 @@ export interface ContextoPasos {
   original: FacturaRefacturacion | null;
   pagoSeleccionadoId: string | null;
   pagoYaReasignado: boolean;
+  bloqueoPagos?: string | null;
   /** Una lectura fallida o en curso invalida incluso los datos en caché. */
   bloqueoFacturaNueva?: string | null;
   /** Datos fiscales faltantes del nuevo receptor (CFDI 4.0). */
@@ -112,6 +113,7 @@ function bloqueoPaso4(ctx: ContextoPasos): string | null {
 }
 
 function bloqueoPaso5(ctx: ContextoPasos): string | null {
+  if (ctx.bloqueoPagos) return ctx.bloqueoPagos;
   if (!facturaNuevaLista(ctx.facturaNueva)) return "La nueva factura debe estar timbrada y vigente.";
   if (ctx.pagoYaReasignado) return null;
   const vivos = pagosConRepVivo(ctx.pagos);

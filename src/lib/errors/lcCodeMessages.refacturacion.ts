@@ -3,6 +3,12 @@
  * a otro receptor (cancelación de REP, nueva factura y reasignación de pago).
  */
 export const LC_CODE_MESSAGES_REFACTURACION: Record<string, string> = {
+  LC_REFACT_ABONO_PENDIENTE:
+    "Revisa el depósito en Tesorería. Para trasladar el cobro se necesita un abono vigente y conciliado.",
+  LC_REFACT_CASO_INCONSISTENTE:
+    "Revisa las facturas del caso abierto antes de cerrar la refacturación.",
+  LC_REFACT_LOTE_INVALIDO:
+    "Revisa el lote de cobro en Tesorería antes de trasladar el pago.",
   LC_REFACT_FORBIDDEN:
     "Sólo un administrador de la organización o el contador puede operar casos de refacturación.",
   LC_REFACT_RUTA: "La ruta fiscal debe ser 01 (sustitución) o 02 (factura nueva sin relación).",

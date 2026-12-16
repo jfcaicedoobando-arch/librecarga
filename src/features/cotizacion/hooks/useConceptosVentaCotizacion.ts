@@ -65,6 +65,7 @@ export function useConceptosVentaCotizacion(options: Options = {}) {
       // contradictoria (no_objeto/exento sin tasa, tasa_0 con 0, gravados con
       // su tasa canónica).
       if (campo === "tipo_iva" && esTipoIvaSat(valor)) {
+        delete copia[index].iva_previo;
         const tasaTipo = tasaDeTipoIva(valor, tasaIva);
         copia[index].tasa_iva_aplicada = tasaTipo ?? 0;
         copia[index].aplica_iva = (tasaTipo ?? 0) > 0;
@@ -103,11 +104,11 @@ export function useConceptosVentaCotizacion(options: Options = {}) {
   const eliminarConcepto = useCallback((moneda: "USD" | "MXN", index: number) => {
     const setter = moneda === "USD" ? setConceptosUSD : setConceptosMXN;
     setter(prev => {
-      // Los conceptos MXN son opcionales: se puede quitar el último.
-      if (moneda === "USD" && prev.length <= 1) return prev;
+      // El último USD también se puede quitar si hay venta en MXN.
+      if (moneda === "USD" && prev.length <= 1 && !conceptosMXN.some(c => c.descripcion.trim())) return prev;
       return prev.filter((_, i) => i !== index);
     });
-  }, []);
+  }, [conceptosMXN]);
 
   const totalUSD = useMemo(() => sumarMontos(conceptosUSD.map((c) => c.total)), [conceptosUSD]);
   const subtotalMXN = useMemo(

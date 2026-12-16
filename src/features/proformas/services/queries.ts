@@ -27,16 +27,18 @@ type ProformaListaRow = ProformaConFactura & {
   consolidados_lista?: Array<ConceptoVentaLite & { deleted_at?: string | null }>;
 };
 
-export async function fetchProformasEmbarque(embarqueId: string): Promise<ProformaConFactura[]> {
+export async function fetchProformasEmbarque(embarqueId: string, tasaIva: number = TASA_IVA): Promise<ProformaConFactura[]> {
   // M2: boundary de dinero validado (identidad + total/subtotal/iva).
   // D6: mezcla FK inversa + `factura_id` / `factura_secundaria_id` para que el
   // historial del embarque encuentre ambos documentos de una fusión N→1.
-  const filas = fromDbChecked<ProformaConFactura[]>(
+  const filas = fromDbChecked<ProformaListaRow[]>(
     await unwrapOr(
       supabase
         .from("proformas")
         .select(PROFORMA_EMBARQUE_SELECT)
         .eq("embarque_id", embarqueId)
+        .is("conceptos_lista.deleted_at", null)
+        .is("consolidados_lista.deleted_at", null)
         // Las proformas en papelera (`deleted_at`) no deben listarse: se veían
         // como vivas y al intentar borrarlas de nuevo el RPC respondía
         // "Registro no encontrado o ya borrado".
@@ -46,7 +48,7 @@ export async function fetchProformasEmbarque(embarqueId: string): Promise<Profor
     ),
     proformaRowsDbSchema,
   );
-  return filas.map(mergeFacturasVinculadas);
+  return filas.map((p) => prepararFilaProforma(p, tasaIva));
 }
 
 /**
@@ -113,18 +115,22 @@ export async function fetchProformasTodas(
   // decidir si la conversión ya tiene una factura viva.
   // C30: sumar las facturas vinculadas por `factura_id` / `factura_secundaria_id`
   // (fusión de varias proformas) sin duplicar las que ya llegaron por la FK inversa.
-  return rows.map(({ cliente_autorizacion, conceptos_lista, consolidados_lista, ...proforma }) => {
-    const conceptos = (proforma.es_consolidada ? consolidados_lista : conceptos_lista)
-      ?.filter((c) => !c.deleted_at) ?? [];
-    const calculo = calcularTotalesProformaConRespaldo(proforma, conceptos, tasaIva);
-    return mergeFacturasVinculadas({
-      ...proforma,
-      // Un snapshot legacy ausente no demuestra que el importe histórico sea cero.
-      totales_calculados: calculo.origen === "encabezado_sin_detalle" ? undefined : calculo.totales,
-      totales_origen: calculo.origen,
-      requiere_autorizacion_proforma:
-        cliente_autorizacion?.requiere_autorizacion_proforma ?? true,
-    });
+  return rows.map(({ cliente_autorizacion, ...p }) => ({
+    ...prepararFilaProforma(p, tasaIva),
+    requiere_autorizacion_proforma: cliente_autorizacion?.requiere_autorizacion_proforma ?? true,
+  }));
+}
+
+/** El historial y la bandeja muestran los mismos importes nativos, incluso sin evaluación fiscal. */
+function prepararFilaProforma({ conceptos_lista, consolidados_lista, ...proforma }: ProformaListaRow, tasaIva: number) {
+  const conceptos = (proforma.es_consolidada ? consolidados_lista : conceptos_lista)
+    ?.filter((c) => !c.deleted_at) ?? [];
+  const calculo = calcularTotalesProformaConRespaldo(proforma, conceptos, tasaIva);
+  return mergeFacturasVinculadas({
+    ...proforma,
+    // Un snapshot legacy ausente no demuestra que el importe histórico sea cero.
+    totales_calculados: calculo.origen === "encabezado_sin_detalle" ? undefined : calculo.totales,
+    totales_origen: calculo.origen,
   });
 }
 

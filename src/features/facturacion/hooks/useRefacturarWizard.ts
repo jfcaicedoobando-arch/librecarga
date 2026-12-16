@@ -12,6 +12,7 @@ import { useRefacturacion } from "@/features/facturacion/hooks/useRefacturacion"
 import { useClientesFiscalOpts } from "@/features/facturacion/hooks/useClientesFiscalOpts";
 import { useRefacturarAcciones } from "@/features/facturacion/hooks/useRefacturarAcciones";
 import {
+  estadoPagosOriginal,
   mapearPagos,
   nombreClienteDestino,
   ordenanteSugerido,
@@ -62,7 +63,7 @@ export function useRefacturarWizard(facturaId: string | null, open: boolean, onC
   const [clienteDestinoId, setClienteDestinoId] = useState<string | null>(null);
   const [rutaFiscal, setRutaFiscal] = useState<RutaFiscalRefacturacion>("02");
   const [motivo, setMotivo] = useState("");
-  const [pagoSeleccionadoId, setPagoSeleccionadoId] = useState<string | null>(null);
+  const [seleccion, setPagoSeleccionadoId] = useState<string | null>(null);
   const [ordenanteNombre, setOrdenanteNombre] = useState("");
   const [ordenanteRfc, setOrdenanteRfc] = useState("");
   const [ordenanteTocado, setOrdenanteTocado] = useState(false);
@@ -119,7 +120,9 @@ export function useRefacturarWizard(facturaId: string | null, open: boolean, onC
   const consistenciaHallazgos = (consistencia?.hallazgos ?? []).map((h) => h.mensaje);
 
   const bloqueoOrdenanteActual = calcularBloqueoOrdenante(ordenanteNombre, ordenanteRfc);
-  const yaReasignado = Boolean(s.caso?.pago_nuevo_id);
+  const { yaReasignado, pagoSeleccionadoId } = estadoPagosOriginal(
+    s.paso, pagos, seleccion, s.caso?.pago_nuevo_id, s.bloqueoPagos,
+  );
   const ctxPasos = {
     casoAbierto: Boolean(s.caso),
     clienteDestinoId,
@@ -130,6 +133,7 @@ export function useRefacturarWizard(facturaId: string | null, open: boolean, onC
     original: s.original,
     pagoSeleccionadoId,
     pagoYaReasignado: yaReasignado,
+    bloqueoPagos: s.bloqueoPagos,
     receptorPendientes,
     consistenciaHallazgos,
     bloqueoOrdenante: bloqueoOrdenanteActual,

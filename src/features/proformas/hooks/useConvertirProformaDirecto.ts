@@ -92,6 +92,14 @@ export function useConvertirProformaDirecto() {
       await actualizarVistas();
     },
     onError: async (err) => {
+      if (err instanceof Error && "code" in err && err.code === "USO_CFDI_INCOMPATIBLE") {
+        notifyError(undefined, {
+          error: err,
+          title: "Revisa los datos fiscales del cliente",
+          description: "En la ficha del cliente revisa el RFC y el régimen fiscal, y selecciona un uso CFDI compatible.",
+        });
+        return;
+      }
       if (err && typeof err === "object" && "code" in err && err.code === "55P03") {
         notifyError(undefined, {
           error: err,

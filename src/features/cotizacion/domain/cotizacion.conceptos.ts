@@ -57,7 +57,7 @@ export function buildConceptosFromCostos(
   tasaIva: number,
 ): { usd: ConceptoVentaPrellenado[]; mxn: ConceptoVentaPrellenado[] } {
   const usd = costosInternos
-    .filter(c => c.moneda === "USD" && c.concepto.trim())
+    .filter(c => c.moneda === "USD" && c.concepto.trim() && c.precio_venta !== 0)
     .map(c => {
       const tasaProducto = c.tasa_iva_aplicada;
       const desdeCatalogo = tasaProducto !== undefined;
@@ -87,7 +87,7 @@ export function buildConceptosFromCostos(
     });
 
   const mxn = costosInternos
-    .filter(c => c.moneda === "MXN" && c.concepto.trim())
+    .filter(c => c.moneda === "MXN" && c.concepto.trim() && c.precio_venta !== 0)
     .map(c => {
       const tasaProducto = c.tasa_iva_aplicada;
       const desdeCatalogo = tasaProducto !== undefined;

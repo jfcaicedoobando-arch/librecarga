@@ -4,7 +4,8 @@
  */
 import { notasParaCliente } from "@/lib/domain/notasVisibilidad";
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/types";
-import { calcularIVA, resolverTasaConcepto } from "@/lib/financial/financialUtils";
+import { formatoUnitario } from "@/features/cotizacion/domain/formatoUnitario";
+import { calcularIVA, resolverTasaConcepto, subtotalLinea, sumarMontos } from "@/lib/financial/financialUtils";
 import { tasasEfectivas } from "@/lib/financial/etiquetaTasaIva";
 import { formatCurrency } from "@/lib/formatters";
 import { calcularTotales } from "@/generators/cotizacion/conceptosTables";
@@ -23,16 +24,21 @@ function montoTabla(valor: number, moneda: string): string {
   return formatCurrency(valor, moneda).replace(/^([A-Z]{3})\s/, "");
 }
 
+function totalFila(r: ConceptoVentaCotizacion, tasaIva: number) {
+  const base = subtotalLinea(r.cantidad, r.precio_unitario);
+  return sumarMontos([base, calcularIVA(base, resolverTasaConcepto(r, tasaIva))]);
+}
+
 /** Columnas de IVA + total cuando el bloque tiene IVA efectivo. */
 function columnasIva(moneda: string, tasaIva: number, fiscal = false): PdfColumn<ConceptoVentaCotizacion>[] {
   return [
     { key: "iva", title: "IVA", cellStyle: styles.cellNum,
       render: (r) => {
         const tasa = resolverTasaConcepto(r, tasaIva);
-        return tasa > 0 ? montoTabla(calcularIVA(r.cantidad * r.precio_unitario, tasa), moneda) : "—";
+        return tasa > 0 ? montoTabla(calcularIVA(subtotalLinea(r.cantidad, r.precio_unitario), tasa), moneda) : "—";
       } },
     { key: "total", title: fiscal ? "Base + IVA" : "Total", cellStyle: styles.cellNum,
-      render: (r) => montoTabla(r.cantidad * r.precio_unitario * (1 + resolverTasaConcepto(r, tasaIva)), moneda) },
+      render: (r) => montoTabla(totalFila(r, tasaIva), moneda) },
   ];
 }
 
@@ -45,8 +51,8 @@ export function columnasUSD(tasaIva: number, hayIva: boolean, fiscal = false): P
     { key: "unidad", title: "Unidad", cellStyle: { width: 68, fontSize: 9 },
       render: (r) => r.unidad_medida || "—" },
     { key: "cantidad", title: "Cant.", cellStyle: styles.cellQty, render: (r) => String(r.cantidad) },
-    { key: "precio", title: "P. Unit.", cellStyle: styles.cellNum, render: (r) => montoTabla(r.precio_unitario, "USD") },
-    { key: "subtotal", title: "Subtotal", cellStyle: styles.cellNum, render: (r) => montoTabla(r.cantidad * r.precio_unitario, "USD") },
+    { key: "precio", title: "P. Unit.", cellStyle: styles.cellNum, render: (r) => formatoUnitario(r.precio_unitario) },
+    { key: "subtotal", title: "Subtotal", cellStyle: styles.cellNum, render: (r) => montoTabla(subtotalLinea(r.cantidad, r.precio_unitario), "USD") },
   ];
   return hayIva ? [...base, ...columnasIva("USD", tasaIva, fiscal)] : base;
 }
@@ -64,8 +70,8 @@ export function columnasMXN(tasaIva: number, hayIva: boolean, fiscal = false): P
     { key: "unidad", title: "Unidad", cellStyle: { width: 68, fontSize: 9 },
       render: (r) => r.unidad_medida || "—" },
     { key: "cantidad", title: "Cant.", cellStyle: styles.cellQty, render: (r) => String(r.cantidad) },
-    { key: "precio", title: "P. Unit.", cellStyle: styles.cellNum, render: (r) => montoTabla(r.precio_unitario, "MXN") },
-    { key: "subtotal", title: "Subtotal", cellStyle: styles.cellNum, render: (r) => montoTabla(r.cantidad * r.precio_unitario, "MXN") },
+    { key: "precio", title: "P. Unit.", cellStyle: styles.cellNum, render: (r) => formatoUnitario(r.precio_unitario) },
+    { key: "subtotal", title: "Subtotal", cellStyle: styles.cellNum, render: (r) => montoTabla(subtotalLinea(r.cantidad, r.precio_unitario), "MXN") },
   ];
   return hayIva ? [...base, ...columnasIva("MXN", tasaIva, fiscal)] : base;
 }

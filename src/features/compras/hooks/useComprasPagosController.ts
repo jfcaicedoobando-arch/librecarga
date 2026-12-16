@@ -16,7 +16,7 @@ import { descargarBlob } from "@/lib/downloadBlob";
 import { toCSV } from "@/lib/io/csv";
 import { notifySuccess, notifyError } from "@/lib/ui/appFeedback";
 import { RANGO_INVERTIDO_MENSAJE } from "@/lib/ui/rangoFechasCopy";
-import { AJUSTE_NO_MONETARIO } from "../ajustePagoCopy";
+import { metodoVisible, tipoNoMonetario } from "../ajustePagoCopy";
 
 export const MONEDAS_FILTRO = ["todas", "MXN", "USD", "EUR"] as const;
 export type MonedaFiltro = (typeof MONEDAS_FILTRO)[number];
@@ -81,15 +81,16 @@ export function useComprasPagosController() {
   const metodosDisponibles = useMemo(() => {
     const set = new Set<string>();
     pagosParaMetodos?.forEach((pago) => {
-      if (pago.metodo_pago) set.add(pago.metodo_pago);
+      const metodo = metodoVisible(pago);
+      if (metodo) set.add(metodo);
     });
     if (metodoPago !== "todos") set.add(metodoPago);
     return Array.from(set).sort();
   }, [pagosParaMetodos, metodoPago]);
 
-  const totalMxn = rows.filter((r) => r.moneda === "MXN" && !r.es_ajuste).reduce((a, r) => a + r.monto, 0);
-  const totalUsd = rows.filter((r) => r.moneda === "USD" && !r.es_ajuste).reduce((a, r) => a + r.monto, 0);
-  const totalEur = rows.filter((r) => r.moneda === "EUR" && !r.es_ajuste).reduce((a, r) => a + r.monto, 0);
+  const totalMxn = rows.filter((r) => r.moneda === "MXN" && !tipoNoMonetario(r)).reduce((a, r) => a + r.monto, 0);
+  const totalUsd = rows.filter((r) => r.moneda === "USD" && !tipoNoMonetario(r)).reduce((a, r) => a + r.monto, 0);
+  const totalEur = rows.filter((r) => r.moneda === "EUR" && !tipoNoMonetario(r)).reduce((a, r) => a + r.monto, 0);
 
   const handleExport = () => {
     if (errorRango) return;
@@ -100,12 +101,12 @@ export function useComprasPagosController() {
           proveedor: r.proveedor_nombre ?? "",
           folio_interno: r.factura_folio_interno ?? "",
           folio_proveedor: r.factura_folio_proveedor ?? "",
-          metodo: r.metodo_pago,
+          metodo: tipoNoMonetario(r) ? "" : r.metodo_pago,
           referencia: r.referencia ?? "",
           moneda: r.moneda,
           monto: r.monto,
           tipo_cambio_usd: r.tipo_cambio_usd ?? "",
-          tipo_movimiento: r.es_ajuste ? AJUSTE_NO_MONETARIO : "Pago",
+          tipo_movimiento: tipoNoMonetario(r) ?? "Pago",
         })),
       );
       descargarBlob(

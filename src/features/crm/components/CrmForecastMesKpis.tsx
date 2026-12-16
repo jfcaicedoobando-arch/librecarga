@@ -34,7 +34,7 @@ export function CrmForecastMesKpis() {
       <SectionHeading as="h2" variant="overline">
         Proyección de ventas del mes
       </SectionHeading>
-      <p className="text-body-sm text-muted-foreground">Oportunidades abiertas: importe estimado. Valor ponderado: importe × probabilidad de cierre, sin sumar monedas distintas.</p>
+      <p className="text-body-sm text-muted-foreground">Oportunidades abiertas: importe estimado. Valor ponderado: importe × probabilidad de cierre, sin sumar monedas distintas. Ganado incluye los cierres reales del mes.</p>
       {isError ? (
         <ErrorStateInline message="No se pudo cargar la proyección de ventas del mes." onRetry={() => void refetch()} />
       ) : isLoading ? (

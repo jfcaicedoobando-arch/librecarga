@@ -1,3 +1,4 @@
+import { formatoUnitario } from "@/features/cotizacion/domain/formatoUnitario";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
@@ -92,7 +93,7 @@ export default function TablaConceptosGenerico({ moneda, conceptos, subtotal, iv
                     </TableCell>
                     <TableCell>{concepto.unidad_medida || '—'}</TableCell>
                     <TableCell className="text-right tabular-nums">{concepto.cantidad}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatCurrency(concepto.precio_unitario, moneda)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatoUnitario(concepto.precio_unitario, moneda)}</TableCell>
                     {mostrarDesgloseIva && <TableCell className="text-right tabular-nums">{formatCurrency(lineSubtotal, moneda)}</TableCell>}
                     {mostrarDesgloseIva && <TableCell className="text-right tabular-nums">{formatCurrency(lineIva, moneda)}</TableCell>}
                     <TableCell className="text-right tabular-nums font-medium">

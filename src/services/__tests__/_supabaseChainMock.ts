@@ -88,6 +88,7 @@ export function createSupabaseMock() {
     chain.limit = passthrough("limit");
     chain.abortSignal = passthrough("abortSignal");
     chain.range = passthrough("range");
+    chain.overrideTypes = passthrough("overrideTypes");
     chain.maybeSingle = () => Promise.resolve(res);
     chain.single = () => Promise.resolve(res);
     chain.then = (onFulfilled: (r: Resp) => unknown) => Promise.resolve(res).then(onFulfilled);

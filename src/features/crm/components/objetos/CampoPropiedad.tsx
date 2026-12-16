@@ -19,6 +19,8 @@ interface Props {
   conflicto?: boolean;
   consultando?: boolean;
   onGuardar: (v: ValorEntrada, version: string | null) => void | Promise<boolean>;
+  /** Alta local sin escritura remota por pulsación. */
+  capturaLocal?: string;
   onEditar?: (tieneCambios: boolean) => void;
   descripcionId?: string;
   renderEstado?: (valorVisible: ValorEntrada) => ReactNode;
@@ -76,14 +78,18 @@ export function CampoPropiedad(props: Props) {
   return <CampoCaptura {...props} />;
 }
 
-function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar, onEditar, descripcionId, renderEstado }: Props) {
+function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar, capturaLocal, onEditar, descripcionId, renderEstado }: Props) {
   const [borrador, setBorrador] = useState<{ texto: string; version: string | null } | null>(null);
   const actual = inicialTexto(prop, valor);
   const version = valor?.updated_at ?? null;
-  const texto = borrador?.texto ?? actual;
+  const texto = capturaLocal ?? borrador?.texto ?? actual;
   const hayConflicto = borrador !== null && (borrador.version !== version || conflicto);
 
   function editar(textoNuevo: string) {
+    if (capturaLocal !== undefined) {
+      void onGuardar(textoNuevo || null, version);
+      return;
+    }
     const tieneCambios = textoNuevo !== actual;
     setBorrador(tieneCambios ? { texto: textoNuevo, version: borrador ? borrador.version : version } : null);
     onEditar?.(tieneCambios);

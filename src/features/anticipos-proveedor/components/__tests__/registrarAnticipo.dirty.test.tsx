@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { BrowserRouter } from "react-router";
 import type { UseFormRegister } from "react-hook-form";
 import type { RegistrarAnticipoFormInput } from "../registrarAnticipo.schema";
@@ -14,7 +14,10 @@ vi.mock("@/features/anticipos-proveedor/hooks/useRegistrarAnticipoDefaults", () 
 }));
 vi.mock("../RegistrarAnticipoFields", () => ({
   RegistrarAnticipoFields: ({ register }: { register: UseFormRegister<RegistrarAnticipoFormInput> }) =>
-    <input aria-label="Monto" {...register("monto")} />,
+    <>
+      <input aria-label="Monto" {...register("monto")} />
+      <input aria-label="Cuenta" {...register("cuentaBancariaId")} />
+    </>,
 }));
 
 describe("Registrar anticipo: proteger captura sin registrar dinero", () => {
@@ -43,5 +46,23 @@ describe("Registrar anticipo: proteger captura sin registrar dinero", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(cerrar).not.toHaveBeenCalled();
+  });
+  it("conserva la captura tras un rechazo bancario y sólo cierra al confirmar el reintento", async () => {
+    const cerrar = vi.fn();
+    registrar.mockReset().mockRejectedValueOnce(new Error("LC_CUENTA_SALDO_INSUFICIENTE"))
+      .mockResolvedValueOnce({ id: "anticipo" });
+    render(<BrowserRouter><RegistrarAnticipoDialog open onOpenChange={cerrar}
+      proveedorIdInicial="12345678-1234-4123-8123-123456789012" /></BrowserRouter>);
+    const monto = screen.getByLabelText("Monto");
+    const confirmar = screen.getByRole("button", { name: "Registrar anticipo" });
+    fireEvent.change(monto, { target: { value: "1250" } });
+    fireEvent.change(screen.getByLabelText("Cuenta"), { target: { value: "demo" } });
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(registrar).toHaveBeenCalledTimes(1));
+    expect(cerrar).not.toHaveBeenCalled();
+    expect(monto).toHaveValue("1250");
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(cerrar).toHaveBeenCalledWith(false));
+    expect(registrar.mock.calls[1][0].requestId).toBe(registrar.mock.calls[0][0].requestId);
   });
 });

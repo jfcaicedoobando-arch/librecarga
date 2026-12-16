@@ -50,8 +50,8 @@ describe("fetchForecast", () => {
     expect(r.porVendedor).toBeDefined();
     
     const call = mock.tableCalls.find(c => c.table === "crm_oportunidades");
-    expect(call?.ops).toContain("gte");
-    expect(call?.ops).toContain("lte");
+    expect(call?.opArgs).toContainEqual(["fecha_estimada_cierre.gte.2024-01-01,fecha_cierre_real.gte.2024-01-01"]);
+    expect(call?.opArgs).toContainEqual(["fecha_estimada_cierre.lte.2024-12-31,fecha_cierre_real.lte.2024-12-31"]);
   });
 
   it("lanza error si falla la consulta de oportunidades", async () => {

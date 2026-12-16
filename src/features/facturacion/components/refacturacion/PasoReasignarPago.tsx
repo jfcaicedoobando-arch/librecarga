@@ -50,8 +50,8 @@ export function PasoReasignarPago(props: Props) {
         <div className="rounded-md border border-success/30 bg-success/5 p-3 text-body flex items-start gap-2">
           <CheckCircle2 className="h-4 w-4 text-success mt-0.5" />
           <span>
-            El pago ya quedó aplicado a <strong>{props.facturaNueva?.numero ?? "la nueva factura"}</strong>{" "}
-            y el movimiento bancario se conservó conciliado. Cierra el caso para terminar.
+            Ya se trasladaron los pagos a <strong>{props.facturaNueva?.numero ?? "la nueva factura"}</strong>.
+            Al finalizar se verificará la conciliación de los depósitos.
           </span>
         </div>
       </FormDialogSection>
@@ -62,7 +62,9 @@ export function PasoReasignarPago(props: Props) {
     <div className="space-y-5">
       <FormDialogSection
         title="Pago a mover"
-        description="Se dará de baja en la factura original y se volverá a crear en la nueva, arrastrando el movimiento bancario."
+        description={props.pagos.length > 1
+          ? `Quedan ${props.pagos.length} pagos. Selecciona uno y confirma su ordenante. El caso seguirá abierto hasta resolverlos todos.`
+          : "Se trasladará el pago a la nueva factura conservando su vínculo bancario."}
         flat
       >
         {props.pagos.length === 0 && (
@@ -91,7 +93,7 @@ export function PasoReasignarPago(props: Props) {
                     Aplicado a la factura: {props.monedaOriginal
                       ? formatCurrency(Number(p.monto_aplicado_factura ?? 0), props.monedaOriginal)
                       : "Moneda de factura no disponible"}
-                    {p.uuid_rep ? " · REP cancelado" : ""}
+                    {p.uuid_rep && (p.rep_cancelado_en ? " · REP cancelado" : " · REP por cancelar")}
                   </p>
                 </button>
               </li>

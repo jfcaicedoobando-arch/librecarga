@@ -50,7 +50,9 @@ export async function fetchUsoCfdiProforma(proformaId: string, organizationId: s
   const regimen = cliente?.regimen_fiscal ?? "";
   const usoCfdi = cliente?.uso_cfdi_default?.trim() || (regimen === "616" ? "S01" : "G03");
   if (!cliente?.rfc || validarUsoCfdiIngreso({ rfc: cliente.rfc, regimen, usoCfdi }).length) {
-    throw new Error("Configura un uso CFDI compatible con el régimen del receptor en la ficha del cliente antes de convertir la proforma.");
+    throw Object.assign(new Error("Configura un uso CFDI compatible con el régimen del receptor en la ficha del cliente antes de convertir la proforma."), {
+      code: "USO_CFDI_INCOMPATIBLE",
+    });
   }
   return usoCfdi;
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatNumber } from "@/lib/formatters";
+import { formatoUnitario } from "@/features/cotizacion/domain/formatoUnitario";
 import { calcularUtilidad, calcularMargen } from "@/lib/financial/financialUtils";
 import { tasaDesdeTipoIva } from "@/features/cotizacion/hooks/useProductosCatalogo";
 import type { ProductoCatalogo } from "@/features/cotizacion/hooks/useProductosCatalogo";
@@ -8,15 +8,12 @@ import { useNumericField } from "@/features/cotizacion/hooks/useNumericField";
 import { filaCostoInvalida, filaSinProveedor } from "@/features/cotizacion/domain/cotizacionVentaSync";
 import type { FilaCostoLocal } from "@/features/cotizacion/components/SeccionCostosInternosPLUnificado";
 
-/** Formato de presentación de los campos de dinero (sin prefijo de moneda). */
-export const formatoMonto = (n: number) => formatNumber(n, { decimals: 2 });
-
 type OnUpdate = (globalIdx: number, field: keyof FilaCostoLocal, value: string | number | boolean) => void;
 
 /**
  * Estado local, métricas derivadas y handlers fiscales de FilaCostoLocalRow.
  * Mantiene las reglas existentes: cantidad con parseCantidad/fallback 1,
- * dinero con 2 decimales al salir del campo, totales por cantidad, utilidad/
+ * precios con su precisión al salir del campo, totales por cantidad, utilidad/
  * margen centralizados y la actualización fiscal del producto SAT con la
  * tasa calculada una sola vez por selección.
  */
@@ -30,10 +27,10 @@ export function useFilaCostoLocalRow(fila: FilaCostoLocal, gi: number, onUpdate:
   // v13.823.286 — los campos de dinero se leen con formato al salir del campo
   // (6100 → 6,100.00), igual que las columnas calculadas del mismo renglón.
   const costoField = useNumericField(fila.costo_unitario, (n) => onUpdate(gi, "costo_unitario", n), {
-    formatDisplay: formatoMonto,
+    formatDisplay: formatoUnitario,
   });
   const ventaField = useNumericField(fila.precio_venta, (n) => onUpdate(gi, "precio_venta", n), {
-    formatDisplay: formatoMonto,
+    formatDisplay: formatoUnitario,
   });
 
   const cantidadExcedida = cantidadFueraDeRango(fila.cantidad);

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PropsWithChildren } from "react";
 const api = vi.hoisted(() => ({ caso: vi.fn(), factura: vi.fn(), reasignar: vi.fn(), cerrar: vi.fn(), close: vi.fn() }));
 vi.mock("@/features/facturacion/services/refacturacion", () => ({ obtenerCasoRefacturacion: api.caso, obtenerEstadoFacturaRefacturacion: api.factura, reasignarPagoFactura: api.reasignar, cerrarCasoRefacturacion: api.cerrar, duplicarFacturaParaRefacturacion: vi.fn(), abrirCasoRefacturacion: vi.fn(), avanzarPasoRefacturacion: vi.fn() }));
-vi.mock("@/features/facturacion/hooks/usePagosFactura", () => ({ usePagosFactura: () => ({ data: [], isLoading: false }) }));
+const pagos = vi.hoisted(() => vi.fn());
+vi.mock("@/features/facturacion/hooks/usePagosFactura", () => ({ usePagosFactura: pagos }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/features/facturacion/hooks/useTimbrarFactura", () => ({ useCancelarFactura: () => ({ mutate: vi.fn() }) }));
@@ -15,7 +16,8 @@ import { useRefacturarAcciones } from "../useRefacturarAcciones";
 let qc: QueryClient;
 afterEach(() => { cleanup(); qc?.clear(); vi.resetAllMocks(); });
 describe("flujo con QueryClient real y refetch tras mutar", () => {
-  it("refresco de cortesía no pierde el cierre encadenado tras reasignar una nueva viva", async () => {
+  it.each([1, 2])("con %i pagos sólo cierra tras reasignar el último, incluso con doble clic", async (cantidad) => {
+    pagos.mockReturnValue({ data: [{ id: "p" }, { id: "p2" }].slice(0, cantidad), isLoading: false });
     const caso = { id: "caso", factura_nueva_id: "nueva", paso_actual: 5 };
     api.caso.mockResolvedValue(caso);
     api.factura.mockImplementation(async id => ({ id, estado: id === "nueva" ? "Emitida" : "Cancelada", deleted_at: null, uuid_fiscal: "uuid", numero: "F1" }));
@@ -29,6 +31,13 @@ describe("flujo con QueryClient real y refetch tras mutar", () => {
     }, { wrapper });
     await waitFor(() => expect(result.current.s.estadoFacturaNueva).toBe("vigente"));
     act(() => { result.current.a.handleContinuar(); result.current.a.handleContinuar(); });
+    if (cantidad > 1) {
+      await waitFor(() => expect(result.current.s.caso?.pago_nuevo_id).toBe("pn"));
+      expect(api.reasignar).toHaveBeenCalledOnce();
+      expect(api.cerrar).not.toHaveBeenCalled();
+      expect(api.close).not.toHaveBeenCalled();
+      return;
+    }
     await waitFor(() => expect(api.close).toHaveBeenCalledOnce());
     expect(api.reasignar).toHaveBeenCalledOnce(); expect(api.cerrar).toHaveBeenCalledExactlyOnceWith("caso", false);
   });

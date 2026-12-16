@@ -142,7 +142,7 @@ export function useRefacturarAcciones(p: Params) {
           ordenanteNombre: p.ordenanteNombre,
           ordenanteRfc: p.ordenanteRfc,
         },
-        { onSuccess: cerrarCaso, onError: liberarAccion },
+        { onSuccess: p.s.pagos.length > 1 ? liberarAccion : cerrarCaso, onError: liberarAccion },
       );
     } else {
       liberarAccion();

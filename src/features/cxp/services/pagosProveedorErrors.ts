@@ -6,6 +6,8 @@
  * (RLS, FK, trigger violations) lleguen al usuario final.
  */
 
+import { LC_CODE_MESSAGES_TESORERIA } from "@/lib/errors/lcCodeMessages.tesoreria";
+
 export interface ErrorLike {
   code?: string;
   message?: string;
@@ -18,6 +20,11 @@ const FALLBACK = "No se pudo registrar el pago. Inténtalo de nuevo.";
 type Regla = (e: ErrorLike) => string | null;
 
 const REGLAS: Regla[] = [
+  (e) => {
+    const code = e.message?.split(":", 1)[0] || e.code;
+    return code === "LC_ANTICIPO_DEVOLUCION_REGISTRADA" || code === "LC_PAGO_INTENTO_DISTINTO"
+      ? LC_CODE_MESSAGES_TESORERIA[code] : null;
+  },
   (e) => e.message?.includes("LC_PAGO_ANTICIPO_NO_EDITABLE")
     ? "Revierte la aplicación y vuelve a aplicar el anticipo. Su cargo original se conserva." : null,
   (e) => e.message && /LC_ANTICIPO_(APLICACION|MOVIMIENTO)_INCONSISTENTE/.test(e.message)

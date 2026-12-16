@@ -23,7 +23,7 @@ const factura = {
 
 const pago: PagoProveedorRow = {
   ...factura, id: "pago-1", fecha_pago: "2026-10-20", monto: 50, moneda: "MXN", tipo_cambio_usd: null,
-  metodo_pago: "Transferencia", es_ajuste: false, referencia: "REF-1", cuenta_bancaria_id: null, factura_total: 100,
+  metodo_pago: "Transferencia", es_ajuste: false, es_anticipo_aplicado: false, referencia: "REF-1", cuenta_bancaria_id: null, factura_total: 100,
 };
 
 const nota: NotaCreditoRow = {

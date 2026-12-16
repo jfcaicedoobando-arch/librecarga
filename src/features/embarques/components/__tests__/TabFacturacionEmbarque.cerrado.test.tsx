@@ -61,6 +61,13 @@ describe("TabFacturacionEmbarque — embarque cerrado", () => {
     expect(screen.getByText("Generar proforma")).toBeInTheDocument();
   });
 
+  it("conserva el historial y no permite generar proformas de un embarque cancelado", () => {
+    render(<TabFacturacionEmbarque facturas={[]} canEdit embarque={{ ...embarqueBase, estado: "Cancelado" }} />);
+    expect(screen.getByTestId("resumen")).toHaveTextContent("false");
+    expect(screen.getByTestId("historial")).toHaveTextContent("false");
+    expect(screen.queryByText("Generar proforma")).toBeNull();
+  });
+
   it("bloquea la edición y muestra aviso cuando el embarque está Cerrado", () => {
     render(
       <TabFacturacionEmbarque

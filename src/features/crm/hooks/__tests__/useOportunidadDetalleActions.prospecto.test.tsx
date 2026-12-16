@@ -63,6 +63,17 @@ describe("useOportunidadDetalleActions · prospecto sin cliente", () => {
 });
 
 describe("candado de etapa En cotización", () => {
+  it.each([
+    ["Presupuesto", "abierta", true, true],
+    ["En cotización", "abierta", false, false],
+    ["En cotización", "ganada", true, false],
+  ] as const)("respeta la marca de %s (%s)", (nombre, tipo, permite_cotizar, esperado) => {
+    const { result } = renderHook(() => useOportunidadDetalleActions(
+      { ...op, cliente_id: "cli1" }, [{ id: "e1", nombre, tipo, permite_cotizar }],
+    ));
+    expect(result.current.puedeCotizar).toBe(esperado);
+  });
+
   it("fuera de En cotización no permite cotizar", async () => {
     const etapas = [{ id: "e1", nombre: "Prospecto", tipo: "abierta" }];
     const { result } = renderHook(() =>

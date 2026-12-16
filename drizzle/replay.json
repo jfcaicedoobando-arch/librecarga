@@ -1440,5 +1440,37 @@
       "0181_librepaq_semilla_idempotente.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0182_auditoria_cxc.sql",
+    "sha256": "bbd61aef267b1ec30fa6eb9488d6c4a670d2bfd4e585bc72893a077783cacca0",
+    "replays": [
+      "0182_auditoria_cxc.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0183_auditoria_operaciones.sql",
+    "sha256": "2223970536ca1623d891845fa5cc6dfd6a8555f8e7a7dbd36fbb9fc326390efe",
+    "replays": [
+      "0183_auditoria_operaciones.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0184_auditoria_comercial.sql",
+    "sha256": "af4f6ae8e1d281c5a15bd6a64ac4a85770811cea791b65c4c4705865443b9209",
+    "replays": [
+      "0184_auditoria_comercial.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0185_auditoria_tesoreria.sql",
+    "sha256": "2f3ce9d80a4d64119efa161b54e261fe423c6c035e7b72f7a18920dbd1484c20",
+    "replays": [
+      "0185_auditoria_tesoreria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

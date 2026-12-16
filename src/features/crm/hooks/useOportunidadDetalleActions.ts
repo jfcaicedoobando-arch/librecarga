@@ -15,6 +15,7 @@ interface EtapaLite {
   id: string;
   nombre: string;
   tipo: string;
+  permite_cotizar?: boolean;
   probabilidad_default?: number | null;
 }
 
@@ -35,13 +36,8 @@ interface OpLite {
 export const MOTIVO_NO_EN_COTIZACION =
   'Mueve la oportunidad a la etapa "En cotización" del pipeline para poder cotizar.';
 
-function esEtapaEnCotizacion(etapas: EtapaLite[], etapaId: string): boolean {
-  const e = etapas.find((x) => x.id === etapaId);
-  return Boolean(e && e.tipo === "abierta" && /en cotizaci/i.test(e.nombre));
-}
-
-function findCotizandoEtapa(etapas: EtapaLite[]): EtapaLite | undefined {
-  return etapas.find((e) => /cotizando|cotizaci/i.test(e.nombre) && e.tipo === "abierta");
+function permiteCotizar(e: EtapaLite): boolean {
+  return e.tipo === "abierta" && (e.permite_cotizar ?? /en cotizaci/i.test(e.nombre));
 }
 
 export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
@@ -69,7 +65,8 @@ export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
     }
   };
 
-  const enCotizacion = esEtapaEnCotizacion(etapas, op.etapa_id);
+  const cotizandoEtapa = etapas.find((e) => e.id === op.etapa_id && permiteCotizar(e));
+  const enCotizacion = !!cotizandoEtapa;
 
   const crearCotizacion = async () => {
     if (!enCotizacion) return;
@@ -88,7 +85,6 @@ export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
       return;
     }
     try {
-      const cotizandoEtapa = findCotizandoEtapa(etapas);
       const result = await crearCot.mutateAsync({
         oportunidad: {
           id: op.id,
@@ -131,7 +127,7 @@ export function useOportunidadDetalleActions(op: OpLite, etapas: EtapaLite[]) {
     crearCotPending: crearCot.isPending || (!tieneCliente && prospectoLoading),
     puedeCotizar: enCotizacion && (tieneCliente || puedeCotizarProspecto),
     motivoNoCotizar: !enCotizacion
-      ? MOTIVO_NO_EN_COTIZACION
+      ? MOTIVO_NO_EN_COTIZACION.replace("En cotización", etapas.find(permiteCotizar)?.nombre ?? "En cotización")
       : tieneCliente || puedeCotizarProspecto ? undefined : MOTIVO_NO_COTIZABLE,
   };
 }

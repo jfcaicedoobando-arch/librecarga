@@ -14,6 +14,7 @@ function concepto(over: Record<string, unknown> = {}) {
     unidad_medida: "servicio",
     cantidad: 1,
     precio_unitario: 1000,
+    total: 1000,
     moneda: "MXN",
     aplica_iva: false,
     tasa_iva_aplicada: 0,
@@ -75,5 +76,25 @@ describe("CotizacionDocument — IVA real y notas internas", () => {
     expect(text).not.toContain("revisar margen");
     expect(text).toContain("Incluye 2 maniobras.");
     expect(text).toContain("Vigencia sujeta a espacio.");
+  });
+});
+
+describe.each(["MXN", "USD"])("Precisión en %s", (moneda) => {
+  it("conserva la tarifa unitaria al multiplicar por mil", () => {
+    const c = makeCotizacionRow({
+      conceptos_venta: [concepto({ moneda, cantidad: 1000, precio_unitario: 10.004, total: 10004 })],
+    });
+    const text = render(<CotizacionDocument cotizacion={c} tasaIva={0.16} />).container.textContent;
+    expect(text).toContain("10.004");
+    expect(text).toContain("10,004.00");
+  });
+
+  it("suma la base redondeada y el IVA en el renglón y el pie", () => {
+    const c = makeCotizacionRow({
+      conceptos_venta: [concepto({ moneda, precio_unitario: 100.033, total: 100.03, aplica_iva: true, tasa_iva_aplicada: 0.16 })],
+    });
+    const text = render(<CotizacionDocument cotizacion={c} tasaIva={0.16} />).container.textContent ?? "";
+    expect(text.match(/116\.03/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(text).not.toContain("116.04");
   });
 });

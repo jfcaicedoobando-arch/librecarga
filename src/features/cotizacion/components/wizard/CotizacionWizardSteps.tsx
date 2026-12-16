@@ -117,7 +117,7 @@ export function CotizacionWizardSteps({ w, clientes, catalogoClientes, esMaritim
             <Alert variant="info">
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Las partidas vinculadas se actualizan desde Costos y utilidad. Tus conceptos manuales e impuestos se conservan.
+                Las partidas vinculadas se actualizan desde Costos y utilidad. Se conservan tus conceptos manuales. Si cambias de producto, revisa el IVA del catálogo.
               </AlertDescription>
             </Alert>
           )}

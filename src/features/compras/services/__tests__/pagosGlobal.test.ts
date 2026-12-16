@@ -11,7 +11,7 @@ import { listarPagosProveedorGlobal, listarPagosProveedorGlobalPagina } from "..
 const SAMPLE = [
   {
     id: "p1", fecha_pago: "2026-06-10", monto: "1500.50", moneda: "MXN",
-    tipo_cambio_usd: null, metodo_pago: "SPEI", referencia: "REF-001",
+    tipo_cambio_usd: null, metodo_pago: "SPEI", es_anticipo_aplicado: true, referencia: "REF-001",
     cuenta_bancaria_id: null, proveedor_factura_id: "f1",
     proveedor_facturas: {
       folio_interno: "FP-000001", folio_proveedor: "A-100", total: "1500.50",
@@ -36,6 +36,16 @@ describe("listarPagosProveedorGlobal", () => {
     mock.setTableResult("pagos_proveedor", { data: SAMPLE, count: SAMPLE.length, error: null });
   });
 
+  it.each([
+    ["Aplicación de anticipo", [["es_anticipo_aplicado", true]]],
+    ["Ajuste no monetario", [["es_anticipo_aplicado", false], ["es_ajuste", true]]],
+    ["SPEI", [["es_anticipo_aplicado", false], ["es_ajuste", false], ["metodo_pago", "SPEI"]]],
+  ] as const)("separa %s de los otros movimientos antes de paginar", async (metodoPago, esperado) => {
+    await listarPagosProveedorGlobalPagina({ metodoPago });
+    const { ops, opArgs } = mock.tableCalls[0];
+    expect(opArgs.filter((_, i) => ops[i] === "eq")).toEqual(esperado);
+  });
+
   it("mapea las filas anidadas al DTO plano", async () => {
     const rows = await listarPagosProveedorGlobal();
     expect(rows).toHaveLength(2);
@@ -47,6 +57,7 @@ describe("listarPagosProveedorGlobal", () => {
       proveedor_nombre: "ACME SA",
     });
     expect(rows[1].tipo_cambio_usd).toBe(17.5);
+    expect(rows.map((row) => row.es_anticipo_aplicado)).toEqual([true, false]);
     expect(rows.map((row) => row.es_ajuste)).toEqual([false, true]);
   });
 

@@ -31,6 +31,10 @@ export function firmaCostos(costos: FilaCostoLocal[]): string {
       q: c.cantidad,
       p: c.precio_venta,
       n: c.notas,
+      clave: c.clave_sat,
+      tratamiento: c.tipo_iva,
+      iva: c.aplica_iva,
+      tasa: c.tasa_iva_aplicada,
     })),
   );
 }

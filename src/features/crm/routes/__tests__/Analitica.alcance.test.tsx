@@ -42,7 +42,7 @@ describe("Analítica: contexto de todos los periodos sin modificar el cálculo",
     mocks.forecast.mockReturnValue({ data: datos, isLoading: false, isError: false });
     render(vista());
     expect(mocks.forecast.mock.calls.every((args) => args.length === 0)).toBe(true);
-    expect(screen.getByText("Todas las fechas de cierre estimado.")).toBeVisible();
+    expect(screen.getByText("Cierre real en ganadas y estimado en las demás oportunidades.")).toBeVisible();
     expect(screen.getByText(/Incluye fechas anteriores.*sin fecha/)).toHaveTextContent("ganadas, perdidas y sin etapa clasificada");
     expect(screen.getByText("Oportunidades abiertas (USD)")).toBeVisible();
     expect(screen.getByText("Valor ponderado (USD)")).toBeVisible();

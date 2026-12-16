@@ -27,6 +27,14 @@ describe("derivarSubtotalMoneda — híbrida", () => {
     expect(r).toEqual({ subtotal: 150, moneda: "USD" });
   });
 
+  it("redondea el medio centavo de la conversión igual que SQL y Pricing", () => {
+    const ventas = [{ moneda: "MXN", total: 1500 }, { moneda: "USD", total: 15 }];
+    for (const pricing of [false, true]) {
+      expect(derivarSubtotalMoneda(ventas, "MXN", 20.001, pricing)).toEqual({ subtotal: 1800.02, moneda: "MXN" });
+      expect(derivarSubtotalMoneda(ventas, "USD", 20, pricing)).toEqual({ subtotal: 90, moneda: "USD" });
+    }
+  });
+
   it("no exige TC cuando todo está en una sola moneda", () => {
     expect(derivarSubtotalMoneda([usd], "USD")).toEqual({ subtotal: 100, moneda: "USD" });
     expect(derivarSubtotalMoneda([mxn], "MXN")).toEqual({ subtotal: 1000, moneda: "MXN" });

@@ -1,22 +1,10 @@
 -- AUD54: deuda monetaria visible, sin reescribir estados ni inferir pagos históricos.
-CREATE OR REPLACE FUNCTION public.cobranza_listado(
-  p_cliente_id uuid DEFAULT NULL,
-  p_moneda text DEFAULT NULL,
-  p_search text DEFAULT NULL,
-  p_estatus text DEFAULT NULL,
-  p_limit integer DEFAULT 2000
-)
-RETURNS TABLE(
-  id uuid, numero text, cliente_id uuid, cliente_nombre text, expediente text,
-  moneda text, total numeric, pagado numeric, notas_credito_aplicadas numeric, saldo numeric,
-  fecha_emision date, fecha_vencimiento date, dias_vencido integer,
-  estatus_cobranza text, estado_factura text, tipo_cambio numeric
-)
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
+CREATE OR REPLACE FUNCTION public.cobranza_listado(p_cliente_id uuid DEFAULT NULL::uuid, p_moneda text DEFAULT NULL::text, p_search text DEFAULT NULL::text, p_estatus text DEFAULT NULL::text, p_limit integer DEFAULT 2000)
+ RETURNS TABLE(id uuid, numero text, cliente_id uuid, cliente_nombre text, expediente text, moneda text, total numeric, pagado numeric, notas_credito_aplicadas numeric, saldo numeric, fecha_emision date, fecha_vencimiento date, dias_vencido integer, estatus_cobranza text, estado_factura text, tipo_cambio numeric)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 DECLARE
   v_org uuid := public.org_scope();
   v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 2000), 1), 5000);
@@ -32,7 +20,7 @@ BEGIN
       f.numero,
       f.cliente_id,
       f.cliente_nombre,
-      f.expediente,
+      COALESCE(NULLIF(btrim(f.expediente), ''), e.expediente)::text AS expediente,
       f.moneda::text AS moneda,
       f.total,
       COALESCE(pg.pagado, 0)::numeric AS pagado,
@@ -40,10 +28,12 @@ BEGIN
       GREATEST(0, f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0))::numeric AS saldo,
       f.fecha_emision,
       f.fecha_vencimiento,
-      ((now() AT TIME ZONE 'America/Mexico_City')::date - f.fecha_vencimiento)::integer AS dias_vencido,
+      (public.fecha_negocio_mx() - COALESCE(f.fecha_vencimiento, f.fecha_emision))::integer AS dias_vencido,
       f.estado::text AS estado_factura,
       f.tipo_cambio
     FROM facturas f
+    LEFT JOIN public.embarques e ON e.id = f.embarque_id
+      AND e.organization_id = f.organization_id AND e.deleted_at IS NULL
     LEFT JOIN LATERAL (
       SELECT SUM(pf.monto_aplicado_factura) AS pagado
       FROM pagos_factura pf
@@ -57,6 +47,13 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      -- CXC-01. Mismo alcance fiscal que cxc_aging_clientes.
+      AND COALESCE(f.cancellation_status, 'none') NOT IN ('pending','verifying','accepted')
+      AND f.sustituida_por IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.refacturaciones r
+        WHERE r.factura_original_id = f.id AND r.estado = 'completado'
+      )
       AND f.organization_id = v_org
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -86,7 +83,7 @@ BEGIN
   ORDER BY cl.fecha_vencimiento ASC
   LIMIT v_limit;
 END;
-$$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.cobranza_listado(uuid, text, text, text, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.cobranza_listado(uuid, text, text, text, integer) TO authenticated, service_role;

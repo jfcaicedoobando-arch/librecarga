@@ -26,9 +26,22 @@ vi.mock("@/features/proformas/services", () => ({
   marcarProformaFacturada: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { useProformas, useCrearProforma } from "../useProformas";
+const iva = vi.hoisted(() => vi.fn(() => 0.16));
+vi.mock("@/features/catalogos/hooks", () => ({ useTasaIVA: iva }));
+
+import { fetchProformasEmbarque } from "@/features/proformas/services";
+import { useProformas, useProformasEmbarque, useCrearProforma } from "../useProformas";
 
 describe("useProformas", () => {
+  it("vuelve a consultar el historial del mismo embarque si cambia la tasa de IVA", async () => {
+    const { result, rerender } = renderHook(() => useProformasEmbarque("e-1"), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchProformasEmbarque).toHaveBeenCalledWith("e-1", 0.16);
+    iva.mockReturnValue(0.08);
+    rerender();
+    await waitFor(() => expect(fetchProformasEmbarque).toHaveBeenCalledWith("e-1", 0.08));
+  });
+
   it("ejecuta el query y devuelve la lista completa de proformas de la org", async () => {
     const wrapper = createWrapper();
     const { result } = renderHook(() => useProformas(), { wrapper });

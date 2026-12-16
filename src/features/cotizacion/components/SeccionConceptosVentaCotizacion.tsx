@@ -43,13 +43,15 @@ export default function SeccionConceptosVentaCotizacion({
   const tasaIva = useTasaIVA();
   const { getKey: getKeyUSD, handleUpdate: handleUpdateUSD } = useStableRowKeys(conceptosUSD, actualizarConceptoUSD);
   const { getKey: getKeyMXN, handleUpdate: handleUpdateMXN } = useStableRowKeys(conceptosMXN, actualizarConceptoMXN);
-  const hayIvaUSD = conceptosUSD.some(c => resolverTasaConcepto(c, tasaIva) > 0);
+  const ventasUSD = conceptosUSD.filter(c => c.descripcion.trim());
+  const ventasMXN = conceptosMXN.filter(c => c.descripcion.trim());
+  const hayIvaUSD = ventasUSD.some(c => resolverTasaConcepto(c, tasaIva) > 0);
   // P2-6.3: la nota de IVA se calcula con la tasa vigente y sólo se muestra
   // cuando algún concepto realmente causa IVA (antes decía "16%" siempre).
   // R7-FIX2: la etiqueta sale de las tasas reales de las filas (8% frontera,
   // mixtas 8/16%) en lugar de imprimir siempre la tasa global de la org.
-  const tasaPctMXN = etiquetaTasaIva(conceptosMXN, tasaIva);
-  const hayIvaMXN = conceptosMXN.some(c => resolverTasaConcepto(c, tasaIva) > 0);
+  const tasaPctMXN = etiquetaTasaIva(ventasMXN, tasaIva);
+  const hayIvaMXN = ventasMXN.some(c => resolverTasaConcepto(c, tasaIva) > 0);
   const subtotalSinIvaUSD = sumarSubtotales(conceptosUSD, (c) => ({ cantidad: c.cantidad, precioUnitario: c.precio_unitario }));
   const ivaUSD = totalUSD - subtotalSinIvaUSD;
   // Asersión de paridad fila ↔ bucket: cada bucket impone una moneda objetivo.
@@ -94,7 +96,7 @@ export default function SeccionConceptosVentaCotizacion({
               key={getKeyUSD(c)}
               concepto={c}
               index={i}
-              total={conceptosUSD.length}
+              total={conceptosUSD.length + ventasMXN.length}
               actualizar={handleUpdateUSD}
               eliminar={eliminarConceptoUSD}
               tasaIva={tasaIva}
@@ -104,7 +106,7 @@ export default function SeccionConceptosVentaCotizacion({
             {hayIvaUSD ? (
               <>
                 <span className="text-body">Subtotal s/IVA: {formatCurrency(subtotalSinIvaUSD, 'USD')}</span>
-                <span className="text-body text-warning">IVA {etiquetaTasaIva(conceptosUSD, tasaIva)}: {formatCurrency(ivaUSD, 'USD')}</span>
+                <span className="text-body text-warning">IVA {etiquetaTasaIva(ventasUSD, tasaIva)}: {formatCurrency(ivaUSD, 'USD')}</span>
                 <span className="text-body font-semibold">Total USD: {formatCurrency(totalUSD, 'USD')}</span>
               </>
             ) : (
@@ -170,12 +172,12 @@ export default function SeccionConceptosVentaCotizacion({
         )}
         {!hayIvaMXN && !hayIvaUSD && (
           <span className="text-body-sm text-muted-foreground">
-            {[...conceptosUSD, ...conceptosMXN].some(tratamientoIvaPendiente)
+            {[...ventasUSD, ...ventasMXN].some(tratamientoIvaPendiente)
               ? "* IVA calculado: 0 — hay conceptos con tratamiento \"Por definir\""
               : "* Ningún concepto causa IVA"}
           </span>
         )}
-        {hayIvaUSD && <span className="text-body-sm text-warning">* Algunos conceptos USD incluyen IVA {etiquetaTasaIva(conceptosUSD, tasaIva)}</span>}
+        {hayIvaUSD && <span className="text-body-sm text-warning">* Algunos conceptos USD incluyen IVA {etiquetaTasaIva(ventasUSD, tasaIva)}</span>}
       </div>}
     </div>
   );
