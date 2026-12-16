@@ -11,7 +11,7 @@ import { listarPagosProveedorGlobal, listarPagosProveedorGlobalPagina } from "..
 const SAMPLE = [
   {
     id: "p1", fecha_pago: "2026-06-10", monto: "1500.50", moneda: "MXN",
-    tipo_cambio_usd: null, metodo_pago: "SPEI", referencia: "REF-001",
+    tipo_cambio_usd: null, metodo_pago: "SPEI", es_anticipo_aplicado: true, referencia: "REF-001",
     cuenta_bancaria_id: null, proveedor_factura_id: "f1",
     proveedor_facturas: {
       folio_interno: "FP-000001", folio_proveedor: "A-100", total: "1500.50",
@@ -47,6 +47,7 @@ describe("listarPagosProveedorGlobal", () => {
       proveedor_nombre: "ACME SA",
     });
     expect(rows[1].tipo_cambio_usd).toBe(17.5);
+    expect(rows.map((row) => row.es_anticipo_aplicado)).toEqual([true, false]);
     expect(rows.map((row) => row.es_ajuste)).toEqual([false, true]);
   });
 

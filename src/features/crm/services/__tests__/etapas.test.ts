@@ -32,6 +32,17 @@ describe("services/crm/etapas", () => {
     expect(call.opArgs[eqIdx]).toEqual(["activa", true]);
   });
 
+  it("usa el catálogo anterior sólo si aún no existe permite_cotizar", async () => {
+    mock.setTableResultOnce("crm_etapas_pipeline", {
+      data: null, error: { code: "42703", message: "column crm_etapas_pipeline.permite_cotizar does not exist" },
+    });
+    mock.setTableResult("crm_etapas_pipeline", { data: [{ id: "e1" }], error: null });
+    expect(await fetchEtapasPipelineActivas()).toEqual([{ id: "e1" }]);
+    expect(mock.tableCalls).toHaveLength(2);
+    expect(mock.tableCalls[0].opArgs[0][0]).toContain("permite_cotizar");
+    expect(mock.tableCalls[1].opArgs[0][0]).not.toContain("permite_cotizar");
+  });
+
   it("fetchEtapasPipelineActivas devuelve [] cuando data null", async () => {
     mock.setTableResult("crm_etapas_pipeline", { data: null, error: null });
     expect(await fetchEtapasPipelineActivas()).toEqual([]);

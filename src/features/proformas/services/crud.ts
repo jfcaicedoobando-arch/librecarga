@@ -5,6 +5,7 @@ import { calcularTotalesProforma } from "@/features/proformas/domain/proforma";
 import { logger } from "@/lib/observability/logger";
 import type { ProformaRow } from "./types";
 import { registrarActividad } from "@/services/bitacora/registrar";
+import { translateLcCode } from "@/lib/errors/lcCodes";
 import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 
 export interface CrearProformaParams {
@@ -57,6 +58,10 @@ export async function crearProforma(params: CrearProformaParams): Promise<Profor
     { name: "rpc.crear_proforma_atomica", op: "db.rpc", attributes: { embarque_id: params.embarqueId } },
     () => supabase.rpc("crear_proforma_atomica", rpcArgs),
   );
+  if (error?.message.startsWith("LC_EMBARQUE_CANCELADO:")) {
+    // Otra sesión pudo cancelar después de abrir la vista previa.
+    throw new ReglaNegocioError(translateLcCode(error.message) ?? "El embarque está cancelado.");
+  }
   if (error) throw error;
   if (!data) throw new Error("No se pudo crear la proforma");
   const proforma = fromDb<ProformaRow>(data);

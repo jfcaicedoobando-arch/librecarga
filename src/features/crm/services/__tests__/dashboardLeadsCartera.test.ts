@@ -4,7 +4,6 @@
  * leads en cartera". Semántica única: cartera activa (etapa Lead).
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { LEAD_ESTADOS_ETAPA_LEAD } from "@/features/crm/domain/leads/etapas";
 
 const mock = await vi.hoisted(async () => {
   const { createSupabaseMock } = await import("@/services/__tests__/_supabaseChainMock");
@@ -24,11 +23,18 @@ beforeEach(() => {
 });
 
 describe("fetchCrmDashboard — KPI de leads en cartera", () => {
-  it("restringe el conteo a los estados de etapa Lead", async () => {
-    await fetchCrmDashboard("agente-1", "agente1@x.com");
-    const filtrosIn = mock.tableCalls
-      .filter((c) => c.table === "crm_leads")
-      .flatMap((c) => c.ops.flatMap((op, i) => (op === "in" ? [c.opArgs[i]] : [])));
-    expect(filtrosIn).toContainEqual(["estado", LEAD_ESTADOS_ETAPA_LEAD]);
+  it("cuenta sólo empresas Lead vivas, sin duplicar el lead de origen", async () => {
+    mock.setTableResult("crm_leads", { data: [], error: null, count: 8 } as never);
+    for (const count of [2, 1]) {
+      mock.setTableResult("crm_empresas", { data: [], error: null, count } as never);
+      const data = await fetchCrmDashboard("agente-1", "agente1@x.com");
+      expect(data.kpis.leads).toBe(count);
+    }
+    const empresas = mock.tableCalls.filter((c) => c.table === "crm_empresas");
+    expect(empresas).toHaveLength(2);
+    for (const consulta of empresas) {
+      expect(consulta.opArgs[consulta.ops.indexOf("eq")]).toEqual(["estado_crm", "Lead"]);
+      expect(consulta.opArgs[consulta.ops.indexOf("is")]).toEqual(["deleted_at", null]);
+    }
   });
 });

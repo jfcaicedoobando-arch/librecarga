@@ -33,6 +33,14 @@ type PagosVivos = NonNullable<ReturnType<typeof usePagosFactura>["data"]>;
 type PagoRep = PagosVivos[number];
 type DialogsBundle = ReturnType<typeof useFacturaDetalleDialogs>;
 
+function expedienteCabecera(factura: FacturaDetalle, conceptos: ConceptosVivos) {
+  const guardado = factura.expediente?.trim();
+  if (guardado || !factura.embarque_id) return guardado || "";
+  return conceptos.find((c) =>
+    c.embarque_id === factura.embarque_id && c.embarque_expediente?.trim(),
+  )?.embarque_expediente ?? "";
+}
+
 interface FacturaDetalleViewProps {
   factura: FacturaDetalle;
   canEdit: boolean;
@@ -91,7 +99,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
             acuseCancelacionStatus={acuseCancelacionStatus}
             cancellationStatus={cancellationStatus}
             sinTimbrar={sinTimbrar}
-            expediente={factura.expediente}
+            expediente={expedienteCabecera(factura, conceptosVivos)}
             embarqueId={factura.embarque_id}
             proformaId={factura.proforma_id}
             proformaNumero={factura.proformas?.numero ?? null}

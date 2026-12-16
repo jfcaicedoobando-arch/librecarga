@@ -36,6 +36,7 @@ export interface OportunidadRow {
   valor_real?: number | string | null;
   probabilidad: number | string | null;
   fecha_estimada_cierre: string | null;
+  fecha_cierre_real?: string | null;
   vendedor_email: string | null;
   etapa_id: string | null;
   moneda?: string | null;
@@ -60,9 +61,19 @@ export function mesLabel(k: string): string {
   return `${MESES[Number(m) - 1]} ${y}`;
 }
 
+function fechaPronostico(r: OportunidadRow, ganada: boolean) {
+  return ganada ? r.fecha_cierre_real ?? null : r.fecha_estimada_cierre;
+}
+
+function fueraDelPeriodo(fecha: string | null, desde?: string, hasta?: string) {
+  return (desde && (!fecha || fecha < desde)) || (hasta && (!fecha || fecha > hasta));
+}
+
 export function computeForecast(
   rows: OportunidadRow[],
   etapaTipos: Map<string, EtapaTipo>,
+  desde?: string,
+  hasta?: string,
 ): ForecastResumen {
   const mes = new Map<string, ForecastBucket>();
   const vend = new Map<string, ForecastBucket>();
@@ -74,6 +85,8 @@ export function computeForecast(
     const ponderado = monto * prob;
     const tipo = r.etapa_id ? etapaTipos.get(r.etapa_id) : undefined;
     const { abierta, ganada } = classifyEtapa(tipo);
+    const fecha = fechaPronostico(r, ganada);
+    if (fueraDelPeriodo(fecha, desde, hasta)) continue;
     const montoGanado = importeGanado(r);
     const delta = { abierta, ganada, monto: ganada ? montoGanado : monto, ponderado };
     const moneda = r.moneda || "MXN";
@@ -86,13 +99,14 @@ export function computeForecast(
     if (ganada) t.totalGanado += montoGanado;
     totales.set(moneda, t);
 
-    const mk = `${mesKey(r.fecha_estimada_cierre)}|${moneda}`;
-    const mb = mes.get(mk) ?? makeBucket(mk, mesLabel(mesKey(r.fecha_estimada_cierre)), moneda);
+    const mk = `${mesKey(fecha)}|${moneda}`;
+    const mb = mes.get(mk) ?? makeBucket(mk, mesLabel(mesKey(fecha)), moneda);
     applyDelta(mb, delta);
     mes.set(mk, mb);
 
-    const vk = `${r.vendedor_email || "Sin asignar"}|${moneda}`;
-    const vb = vend.get(vk) ?? makeBucket(vk, r.vendedor_email || "Sin asignar", moneda);
+    const vendedor = r.vendedor_email || "Sin asignar";
+    const vk = `${vendedor}|${moneda}`;
+    const vb = vend.get(vk) ?? makeBucket(vk, vendedor, moneda);
     applyDelta(vb, delta);
     vend.set(vk, vb);
   }

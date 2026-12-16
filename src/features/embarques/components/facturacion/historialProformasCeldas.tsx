@@ -7,6 +7,7 @@
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters";
 import type { ProformaConFactura } from "@/features/proformas/services";
+import { totalesListadoProforma } from "@/features/proformas/domain/proformaListado";
 import { esBorradorVacio } from "./esBorradorVacio";
 import { etiquetaProformaConvertida } from "@/lib/domain/etiquetaCicloProforma";
 import { etiquetaEstadoUnificado, getEstadoUnificado } from "@/lib/domain/estadoUnificado";
@@ -75,8 +76,8 @@ export function renderEstado(
 }
 
 export function totalUnico(p: ProformaConFactura) {
-  const usd = Number(p.total_usd);
-  const mxn = Number(p.total_mxn);
+  // En una proforma fiscal mixta, el encabezado MXN ya incluye el equivalente USD.
+  const { total_usd: usd, total_mxn: mxn } = totalesListadoProforma(p);
   if (usd > 0 && mxn === 0) return <span className="tabular-nums">{formatCurrency(usd, "USD")}</span>;
   if (mxn > 0 && usd === 0) return <span className="tabular-nums">{formatCurrency(mxn, "MXN")}</span>;
   if (usd > 0 && mxn > 0) {

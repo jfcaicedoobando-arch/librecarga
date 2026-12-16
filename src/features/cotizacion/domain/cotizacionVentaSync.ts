@@ -74,6 +74,7 @@ export function requiereSincronizarVenta(
 /** Renglón de venta tal como lo captura el paso 3 del wizard. */
 export interface ConceptoVentaLike {
   descripcion?: string | null;
+  iva_previo?: string;
   cantidad?: number | null;
   precio_unitario?: number | null;
   moneda?: string | null;
@@ -89,6 +90,7 @@ export function errorConceptosVenta(conceptos: ConceptoVentaLike[]): string | nu
   const conImporte = conceptos.filter((c) => (c.descripcion ?? "").trim());
   if (conImporte.length === 0) return null; // el schema del paso ya cubre "sin conceptos"
   for (const c of conImporte) {
+    if (c.iva_previo) return "Confirma el IVA de los productos que cambiaron en Cliente.";
     const moneda = String(c.moneda ?? "USD").trim().toUpperCase();
     if (moneda !== "MXN" && moneda !== "USD") return COPY_VALIDACION.conceptosVentaMonedaNoSoportada;
   }

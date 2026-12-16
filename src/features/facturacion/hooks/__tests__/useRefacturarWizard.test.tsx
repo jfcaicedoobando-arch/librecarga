@@ -101,6 +101,25 @@ describe("useRefacturarWizard", () => {
     expect(result.current.yaReasignado).toBe(false);
   });
 
+  it("mantiene el paso 5 abierto tras un traslado parcial y descarta la selección ya movida", () => {
+    refactState.paso = 5;
+    refactState.caso = { id: "caso", cliente_destino_id: "cli-dest", ruta_fiscal: "02",
+      motivo: "Receptor", pago_original_id: "p1", pago_nuevo_id: "nuevo-1", factura_nueva_id: "fac-2" };
+    refactState.estadoFacturaNueva = "vigente";
+    refactState.facturaNueva = { id: "fac-2", estado: "Emitida", uuid_fiscal: "uuid", deleted_at: null };
+    refactState.pagos = [{ id: "p2", monto: 40, monto_aplicado_factura: 40, moneda: "MXN" }];
+    const { result, rerender } = renderHook(() => useRefacturarWizard("fac-1", true, vi.fn()));
+    expect(result.current.yaReasignado).toBe(false);
+    expect(result.current.pagoSeleccionadoId).toBeNull();
+    expect(result.current.bloqueo).toMatch(/Selecciona el pago/);
+    act(() => result.current.setPagoSeleccionadoId("p2"));
+    expect(result.current.bloqueo).toBeNull();
+    expect(accionesMock).toHaveBeenLastCalledWith(expect.objectContaining({ pagoSeleccionadoId: "p2", yaReasignado: false }));
+    refactState.pagos = [];
+    rerender();
+    expect(result.current.yaReasignado).toBe(true);
+  });
+
   it("useRefacturarWizard siembra ordenante automático y respeta edición manual posterior", () => {
     refactState.caso = {
       id: "caso-2",

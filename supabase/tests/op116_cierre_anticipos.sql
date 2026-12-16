@@ -27,8 +27,8 @@ BEGIN
 
   -- fecha_saldo_inicial explícita: el DEFAULT usa la fecha UTC, que puede ser
   -- posterior a public.fecha_negocio_mx() (CDMX) y bloquearía el guard de movimientos.
-  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda, fecha_saldo_inicial)
-  VALUES ('e7777777-7777-7777-7777-777777777777', v_org, 'MXN E', 'MXN'::public.moneda, public.fecha_negocio_mx())
+  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda, fecha_saldo_inicial, saldo_inicial)
+  VALUES ('e7777777-7777-7777-7777-777777777777', v_org, 'MXN E', 'MXN'::public.moneda, public.fecha_negocio_mx(), 500)
   ON CONFLICT (id) DO NOTHING;
 
   -- Contrato de OP116-012: cuenta que se desactivó antes del primer egreso.

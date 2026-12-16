@@ -15,6 +15,7 @@ const productoNoObjeto = {
   id: "sat-01",
   nombre: "Servicio no objeto",
   clave_unidad_sat: "E48",
+  clave_sat: "78121500",
   tipo_iva: "no_objeto",
 };
 
@@ -44,6 +45,16 @@ const concepto: ConceptoVentaCotizacion = {
 } as ConceptoVentaCotizacion;
 
 describe("ConceptoRowMXN — tratamiento fiscal del catálogo", () => {
+  it("presenta el tratamiento anterior y confirma explícitamente el del catálogo", () => {
+    const actualizar = vi.fn();
+    render(<ConceptoRowMXN concepto={{ ...concepto, descripcion: "Empaque", tipo_iva: "tasa_0",
+      iva_previo: "exento", aplica_iva: false, tasa_iva_aplicada: 0, total: 100 }}
+      index={0} total={1} actualizar={actualizar} eliminar={vi.fn()} tasaIva={0.16} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("El IVA anterior era Exento");
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 0%" }));
+    expect(actualizar).toHaveBeenCalledExactlyOnceWith(0, "tipo_iva", "tasa_0");
+  });
+
   it("copia tipo_iva no_objeto y no lo convierte en exento", () => {
     const actualizar = vi.fn();
     render(
@@ -58,6 +69,7 @@ describe("ConceptoRowMXN — tratamiento fiscal del catálogo", () => {
     );
     fireEvent.click(screen.getByTestId("mock-sat-select"));
 
+    expect(actualizar).toHaveBeenCalledWith(0, "clave_sat", "78121500");
     expect(actualizar).toHaveBeenCalledWith(0, "tipo_iva", "no_objeto");
     expect(actualizar).toHaveBeenCalledWith(0, "aplica_iva", false);
     expect(actualizar).toHaveBeenCalledWith(0, "tasa_iva_aplicada", 0);

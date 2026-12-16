@@ -17,6 +17,7 @@ import {
   filtrarPorContenedor,
   type FiltroContenedor,
 } from "@/features/embarques/domain/conceptosPorContenedor";
+import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import { ProformaValidationError } from "@/features/embarques/services/submitProformaDialog";
 import { useProformaGeneracion } from "./useProformaGeneracion";
 import { tratamientoIvaPendiente } from "@/lib/financial/etiquetaTratamientoFila";
@@ -157,7 +158,7 @@ export function useDialogGenerarProformaController(
       const message =
         err instanceof Error ? err.message : "No se pudo generar la proforma. Intenta de nuevo.";
       const isValidation = err instanceof ProformaValidationError;
-      const isMutationError = !isValidation
+      const isMutationError = err instanceof ReglaNegocioError || !isValidation
         && typeof err === "object" && err !== null
         && "name" in err && (err as { name?: string }).name === "PostgrestError";
       // v13.409.0: falta el TC del embarque → ofrecemos capturarlo inline.

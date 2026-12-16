@@ -69,7 +69,7 @@ describe("Audit145: integración del vínculo legado en el paso de ventas", () =
     expect(screen.queryByText("Revisa las ventas sin vínculo a costos")).not.toBeInTheDocument();
     rerender(<CotizacionWizardSteps {...props} w={{ ...w, currentStep: 3 }} />);
     expect(screen.getByText("Revisa las ventas sin vínculo a costos")).toBeInTheDocument();
-    expect(screen.getByText(/Tus conceptos manuales e impuestos se conservan/)).toBeInTheDocument();
+    expect(screen.getByText(/Se conservan tus conceptos manuales/)).toBeInTheDocument();
     expect(setCostosInternos).not.toHaveBeenCalled();
     expect(setConceptosUSD).not.toHaveBeenCalled();
     expect(setConceptosMXN).not.toHaveBeenCalled();

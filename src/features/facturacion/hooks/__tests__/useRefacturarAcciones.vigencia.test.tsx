@@ -10,7 +10,7 @@ import { useRefacturarAcciones } from "../useRefacturarAcciones";
 type Params = Parameters<typeof useRefacturarAcciones>[0];
 function params(): Params {
   return { facturaId: "original", puedeOperar: true, rutaFiscal: "01", motivo: "m", clienteDestinoId: "c", pagoSeleccionadoId: "p", yaReasignado: false, bloqueo: null, ordenanteNombre: "Cliente", ordenanteRfc: "RFC", onClose: vi.fn(),
-    s: { paso: 5, caso: { id: "caso", factura_nueva_id: "nueva" }, estadoFacturaNueva: "vigente", capturarOperacion: () => ({ isCurrent: () => true, assertCurrent: () => {} }), verificarNueva: vi.fn().mockResolvedValue({ id: "nueva" }), refrescar: vi.fn(), abrir: { mutate: vi.fn() }, avanzar: { mutate: vi.fn() }, cerrar: { mutate: vi.fn() }, reasignar: { mutate: vi.fn() } } as unknown as Params["s"] };
+    s: { paso: 5, pagos: [{ id: "p" }], caso: { id: "caso", factura_nueva_id: "nueva" }, estadoFacturaNueva: "vigente", capturarOperacion: () => ({ isCurrent: () => true, assertCurrent: () => {} }), verificarNueva: vi.fn().mockResolvedValue({ id: "nueva" }), refrescar: vi.fn(), abrir: { mutate: vi.fn() }, avanzar: { mutate: vi.fn() }, cerrar: { mutate: vi.fn() }, reasignar: { mutate: vi.fn() } } as unknown as Params["s"] };
 }
 beforeEach(() => vi.clearAllMocks());
 describe("acciones abiertas se invalidan por estado de la nueva", () => {

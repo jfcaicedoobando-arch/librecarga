@@ -84,8 +84,8 @@ function ForecastPanel() {
   return (
     <div className="space-y-4">
       <p className="text-body-sm text-muted-foreground">
-        <strong className="text-foreground">Todas las fechas de cierre estimado.</strong>{" "}
-        Incluye fechas anteriores al mes actual y oportunidades sin fecha; no es el total del mes.
+        <strong className="text-foreground">Cierre real en ganadas y estimado en las demás oportunidades.</strong>{" "}
+        Incluye fechas anteriores al mes actual y oportunidades sin fecha.
         La columna Oportunidades cuenta también ganadas, perdidas y sin etapa clasificada.
       </p>
       <div className="space-y-4">
@@ -110,7 +110,7 @@ function ForecastPanel() {
           <CardHeader className="pb-2"><CardTitle>Por mes</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <CrmForecastMensualChart porMes={porMes} isLoading={isLoading} />
-            <TablaPronostico filas={porMes} cargando={isLoading} encabezado="Mes estimado" />
+            <TablaPronostico filas={porMes} cargando={isLoading} encabezado="Mes de cierre" />
           </CardContent>
         </Card>
         <Card>

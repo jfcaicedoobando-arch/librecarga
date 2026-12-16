@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Trash2, StickyNote } from "lucide-react";
 
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/hooks";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatoUnitario } from "@/features/cotizacion/domain/formatoUnitario";
+import { formatCurrency } from "@/lib/formatters";
 import { calcularIVA, resolverTasaConcepto, subtotalLinea } from "@/lib/financial/financialUtils";
 import { UnidadMedidaSelect } from "./UnidadMedidaSelect";
 import { ConceptoDescripcionSelector } from "./ConceptoDescripcionSelector";
@@ -25,9 +26,6 @@ interface ConceptoRowMXNProps {
   tasaIva: number;
 }
 
-/** Formato de presentación del campo de dinero (sin prefijo de moneda). */
-const formatoMonto = (n: number) => formatNumber(n, { decimals: 2 });
-
 /**
  * VIS-CE-251-07 (R257-01/02): Cant./P. Unitario se capturan con
  * `useNumericField` (texto crudo con foco, confirmación en blur) para que
@@ -44,7 +42,7 @@ export const ConceptoRowMXN = memo(function ConceptoRowMXN({
 }: ConceptoRowMXNProps) {
   const cantidad = useNumericField(c.cantidad, (n) => actualizar(i, "cantidad", n), { parse: parseCantidad, fallback: 1 });
   const precio = useNumericField(c.precio_unitario, (n) => actualizar(i, "precio_unitario", n), {
-    formatDisplay: formatoMonto,
+    formatDisplay: formatoUnitario,
   });
   const subtotal = subtotalLinea(c.cantidad, c.precio_unitario);
   const tasaFila = resolverTasaConcepto(c, tasaIva);
@@ -59,7 +57,7 @@ export const ConceptoRowMXN = memo(function ConceptoRowMXN({
       <div className={CONCEPTO_GRID_MXN}>
         <div className="min-w-0 col-span-2 sm:col-span-3 lg:col-span-1">
           {i === 0 && <Label size="sm">Concepto</Label>}
-          <ConceptoDescripcionSelector descripcion={c.descripcion} index={i} actualizar={actualizar} />
+          <ConceptoDescripcionSelector concepto={c} index={i} actualizar={actualizar} />
         </div>
         <div className="min-w-0">
           {i === 0 && <Label size="sm">Unidad</Label>}

@@ -1,5 +1,5 @@
+import { formatoUnitario } from "@/features/cotizacion/domain/formatoUnitario";
 import { WizardSection } from "@/components/shared/WizardSection";
-import { formatCurrency } from "@/lib/formatters";
 import type { ConceptoVentaCotizacion } from "@/features/cotizacion/types";
 import { conceptoConCodigo } from "@/features/costeo/domain/catalogoCargos/conceptoConCodigo";
 
@@ -14,7 +14,7 @@ export default function CargosResumenCotizacion({ conceptos }: { conceptos: Conc
           <li key={c.id ?? `${c.descripcion}-${i}`} className="flex justify-between gap-4 py-2 text-body">
             <span>{conceptoConCodigo(c.descripcion)}</span>
             <span className="tabular-nums text-muted-foreground">
-              {c.cantidad} × {formatCurrency(c.precio_unitario, c.moneda)}
+              {c.cantidad} × {formatoUnitario(c.precio_unitario, c.moneda)}
             </span>
           </li>
         ))}

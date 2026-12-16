@@ -129,7 +129,9 @@ it('keeps v1 independent of archives and manifests, even if they are absent', co
 it('never opens the active YAML when archived provenance is explicit', context => {
   const folder = runnerFixture(context), active = path.join(folder, NC_PATH);
   fs.unlinkSync(active);
-  fs.symlinkSync(path.join(folder, 'does-not-exist'), active);
+  // Una unión rota en Windows conserva la prueba de no lectura sin exigir privilegios de symlink.
+  fs.symlinkSync(path.join(folder, 'does-not-exist'), active, process.platform === 'win32' ? 'junction' : 'file');
+  expect(fs.lstatSync(active).isSymbolicLink()).toBe(true);
   const result = probe(folder, 'minimal', { args: ['--archive-snapshot', PIN_UPDATE_SNAPSHOT] });
   expect(result.error).toBeUndefined(); expect(result.record.status).toBe('pass');
 });

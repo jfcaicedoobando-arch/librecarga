@@ -105,7 +105,7 @@ export function RegistrarAnticipoDialog({
   };
 
   const onSubmit = handleSubmit(async (values) => {
-    await registrar.mutateAsync({
+    const payload = {
       proveedorId: values.proveedorId,
       monto: values.monto,
       moneda: values.moneda,
@@ -131,7 +131,13 @@ export function RegistrarAnticipoDialog({
           values.embarqueId ?? null,
         ]),
       ),
-    });
+    };
+    try {
+      await registrar.mutateAsync(payload);
+    } catch {
+      // El hook ya notifica el rechazo. Conservar la captura y la llave para reintentar.
+      return;
+    }
     requestId.reset();
     handleOpenChange(false);
   }, onInvalid);

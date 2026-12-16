@@ -30,9 +30,9 @@ const fakeProcess = {
 function execFileSync(command, args) {
   calls.push([command, args]);
   if (command === 'git' && JSON.stringify(args) === JSON.stringify(['rev-parse', 'HEAD'])) return review + '\n';
-  if (command === '/synthetic/node' && args[0].endsWith('/scripts/db/nc-publica-replay/prepare.mjs')) {
+  if (command === '/synthetic/node' && args[0].endsWith(path.sep + path.join('scripts/db/nc-publica-replay/prepare.mjs'))) {
     const prepared = args[args.indexOf('--out') + 1];
-    assert(prepared.startsWith(scratch + '/'));
+    assert(prepared.startsWith(scratch + path.sep));
     fs.mkdirSync(prepared);
     fs.writeFileSync(path.join(prepared, 'source-hashes.json'), '{"synthetic":true}\n');
     return 'SYNTHETIC: preparer not executed\n';

@@ -13,6 +13,6 @@ export function PagoAnticipoBancoCell({ origen }: { origen: OrigenPagoAnticipo }
         : origen.movimiento && origen.moneda ? `Cargo original del anticipo: ${formatFechaDia(origen.movimiento.fecha)} · ${formatCurrency(Number(origen.movimiento.cargo), origen.moneda)}`
         : "Revisa la aplicación y el cargo original del anticipo en la conciliación."}
     </span>
-    <span className="text-label text-muted-foreground">Para corregirla, revierte la aplicación y vuelve a aplicar el anticipo. El cargo original se conserva.</span>
+    <span className="text-label text-muted-foreground">Si aún no se devolvió el remanente, revierte la aplicación y vuelve a aplicar el anticipo. El cargo original se conserva.</span>
   </div>;
 }

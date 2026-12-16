@@ -1,6 +1,6 @@
 import { MoneyCell } from "@/components/shared/MoneyCell";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { AJUSTE_NO_MONETARIO } from "@/features/compras/ajustePagoCopy";
+import { metodoVisible } from "@/features/compras/ajustePagoCopy";
 import type { PagoProveedorRow } from "@/features/compras/services/pagosGlobal";
 
 export function ComprasPagoMobileCard({ row }: { row: PagoProveedorRow }) {
@@ -10,7 +10,7 @@ export function ComprasPagoMobileCard({ row }: { row: PagoProveedorRow }) {
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="font-semibold text-body truncate">{row.proveedor_nombre ?? "—"}</div>
           <div className="text-body-sm text-muted-foreground">
-            {formatDate(row.fecha_pago)} · {row.es_ajuste ? AJUSTE_NO_MONETARIO : row.metodo_pago}
+            {formatDate(row.fecha_pago)} · {metodoVisible(row)}
           </div>
         </div>
         <MoneyCell

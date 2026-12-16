@@ -106,7 +106,7 @@ SELECT pg_temp.assert((SELECT subtotal=1.41 FROM public.cotizaciones WHERE id='7
 UPDATE public.cotizaciones SET tipo_cambio_usd=20 WHERE id='70000000-0000-4000-8000-000000000082';
 SELECT pg_temp.assert((SELECT subtotal=1.41 FROM public.cotizaciones WHERE id='70000000-0000-4000-8000-000000000082'),'12 Non-Pricing TC-only update does not recalculate');
 UPDATE public.cotizaciones SET conceptos_venta='[{"cantidad":1,"precio_unitario":1.41,"moneda":"USD"},{"cantidad":1,"precio_unitario":10,"moneda":"MXN"}]' WHERE id='70000000-0000-4000-8000-000000000082';
-SELECT pg_temp.assert((SELECT subtotal=10 FROM public.cotizaciones WHERE id='70000000-0000-4000-8000-000000000082'),'13 Non-Pricing mixed bucket preference is preserved');
+SELECT pg_temp.assert((SELECT subtotal=38.20 FROM public.cotizaciones WHERE id='70000000-0000-4000-8000-000000000082'),'13 Non-Pricing mixed sale includes both currencies at frozen TC');
 UPDATE public.cotizaciones SET conceptos_venta='[]',subtotal=123 WHERE id='70000000-0000-4000-8000-000000000082';
 SELECT pg_temp.assert((SELECT subtotal=123 FROM public.cotizaciones WHERE id='70000000-0000-4000-8000-000000000082'),'14 Non-Pricing empty-concept explicit subtotal is preserved');
 SELECT pg_temp.reject('UPDATE public.cotizaciones SET moneda=''USD'' WHERE id=''70000000-0000-4000-8000-000000000080''','22023','LC_COT_PRICING_ORIGEN_CONFIRMADO');

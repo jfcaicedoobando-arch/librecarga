@@ -73,6 +73,32 @@ describe("Alta de objetos CRM", () => {
     expect(crear).not.toHaveBeenCalled();
   });
 
+  it.each(["Enter", "Tab", "clic"])("envía el último volumen con %s", (accion) => {
+    cargarPropiedades.mockReturnValue({ isSuccess: true, data: [
+      { ...pais, id: "vol", clave: "volumen_importacion_usd", etiqueta: "Volumen", tipo: "numero" },
+    ] });
+    render(<NuevaEmpresaDialog open onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: /nombre/i }), { target: { value: "Empresa" } });
+    const volumen = screen.getByRole("spinbutton", { name: "Volumen" });
+    fireEvent.change(volumen, { target: { value: "12000" } });
+    const boton = screen.getByRole("button", { name: "Guardar" });
+    expect(boton).toBeEnabled();
+    fireEvent.blur(volumen);
+    fireEvent.change(volumen, { target: { value: "" } });
+    expect(boton).toBeDisabled();
+    fireEvent.change(volumen, { target: { value: "65000" } });
+    if (accion === "Enter") {
+      fireEvent.keyDown(volumen, { key: "Enter" });
+      fireEvent.submit(volumen.closest("form")!);
+    } else {
+      if (accion === "Tab") fireEvent.blur(volumen);
+      fireEvent.click(boton);
+    }
+    expect(crear).toHaveBeenCalledExactlyOnceWith(
+      { nombre: "Empresa", valores: [{ propiedadId: "vol", tipo: "numero", valor: "65000" }] }, expect.any(Object),
+    );
+  });
+
   it("espera los campos configurados, permite reintentar y respeta los obligatorios", async () => {
     cargarPropiedades.mockReturnValue({ isPending: true, refetch });
     const dialogo = () => <NuevaEmpresaDialog open onOpenChange={vi.fn()} />;

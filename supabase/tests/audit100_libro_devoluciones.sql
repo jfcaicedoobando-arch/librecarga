@@ -22,8 +22,8 @@ BEGIN
   INSERT INTO public.proveedores(id, organization_id, nombre, categoria, subtipo_gasto)
     VALUES(prov,fx.org_a,'AUD100 proveedor','GastoOperativo','Otros');
   INSERT INTO public.presupuesto_categorias(id,organization_id,nombre) VALUES(cat,fx.org_a,'AUD100 categoria');
-  INSERT INTO public.cuentas_bancarias(id,organization_id,alias,moneda,fecha_saldo_inicial)
-    VALUES(cta,fx.org_a,'AUD100 MXN','MXN',hoy-20),(usd,fx.org_a,'AUD100 USD','USD',hoy-20);
+  INSERT INTO public.cuentas_bancarias(id,organization_id,alias,moneda,fecha_saldo_inicial,saldo_inicial)
+    VALUES(cta,fx.org_a,'AUD100 MXN','MXN',hoy-20,100),(usd,fx.org_a,'AUD100 USD','USD',hoy-20,100);
   INSERT INTO public.proveedor_facturas(id,organization_id,proveedor_id,categoria_presupuesto_id,folio_proveedor,
     fecha_emision,fecha_vencimiento,moneda,subtotal,total,estado,estado_aprobacion)
     VALUES(doc,fx.org_a,prov,cat,'AUD100-FP',hoy-10,hoy+10,'MXN',100,100,'Vigente','aprobada');

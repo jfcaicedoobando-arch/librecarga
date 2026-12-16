@@ -103,8 +103,7 @@ function mezclaConTipoCambio(
     monedaFallback === "MXN" || monedaFallback === "USD"
       ? monedaFallback
       : (usd * tc >= mxn ? "USD" : "MXN");
-  const subtotal = objetivo === "MXN" ? mxn + usd * tc : usd + mxn / tc;
-  return { subtotal: roundMoney(subtotal), moneda: objetivo };
+  return subtotalMonedaCanonica(usd, mxn, objetivo, tc);
 }
 
 

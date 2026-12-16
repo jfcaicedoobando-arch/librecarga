@@ -45,7 +45,7 @@ describe("fetchCrmDashboard — propagación de errores", () => {
   });
 
   it("devuelve las métricas actuales cuando no hay error", async () => {
-    mock.setTableResult("crm_leads", { data: [], error: null, count: 3 } as never);
+    mock.setTableResult("crm_empresas", { data: [], error: null, count: 3 } as never);
     const data = await fetchCrmDashboard("agente-1", "agente1@x.com");
     expect(data.kpis.leads).toBe(3);
   });

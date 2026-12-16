@@ -68,6 +68,15 @@ describe("services/proforma/crud", () => {
     expect(r.id).toBe("pf1");
   });
 
+  it("explica una cancelación concurrente en vez de mostrar la restricción genérica", async () => {
+    mock.setRpcResult("crear_proforma_atomica", {
+      data: null, error: { code: "23514", message: "LC_EMBARQUE_CANCELADO: cancelado" },
+    });
+    await expect(crearProforma({ ...BASE, conceptoIds: ["c1"] } as never)).rejects.toMatchObject({
+      expected: true, message: expect.stringContaining("El embarque está cancelado"),
+    });
+  });
+
   it("crearProforma propaga error de RPC", async () => {
     mock.setRpcResult("crear_proforma_atomica", { data: null, error: { message: "x" } });
     await expect(

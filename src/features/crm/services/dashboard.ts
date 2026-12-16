@@ -8,7 +8,6 @@ import { filtroVendedor } from "./scopePersonal";
 import { isoDaysFromNow, computePipelinePonderado, computeTopDeals, computeEmbudo, type OpRow, type TopDeal, type EmbudoRow } from "@/features/crm/domain/dashboardAggregates";
 import { todayLocalISO } from "@/lib/date/today";
 import { limitesDiaMx, mxAddDaysIso } from "@/lib/date/mx";
-import { LEAD_ESTADOS_ETAPA_LEAD } from "@/features/crm/domain/leads/etapas";
 import { SEMANA_LEAD_SIN_CONTACTAR_DIAS } from "@/features/crm/domain/umbralesContacto";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { computePipelinePonderadoPorMoneda } from "@/features/crm/domain/dashboardAggregates";
@@ -94,14 +93,12 @@ export async function fetchCrmDashboard(
   const hace7 = mxAddDaysIso(ahora.toISOString(), -SEMANA_LEAD_SIN_CONTACTAR_DIAS, ahora);
 
   const [leadsCountQ, opsAbiertas, actsPendQ, misActsQ, cerrandoQ, leadsViejosQ, etapasQ] = await Promise.all([
-    // v13.823.77 — mismo universo que /crm/leads (etapa Lead): antes el KPI
-    // contaba también prospectos y convertidos, así que decía "3" mientras la
-    // lista decía "2 leads en cartera".
+    // Mismo universo que /crm/leads, que muestra las empresas de etapa Lead.
     supabase
-      .from("crm_leads")
+      .from("crm_empresas")
       .select("id", { count: "exact", head: true })
       .is("deleted_at", null)
-      .in("estado", LEAD_ESTADOS_ETAPA_LEAD),
+      .eq("estado_crm", "Lead"),
     fetchOportunidadesAbiertas(),
     supabase
       .from("crm_actividades")

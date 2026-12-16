@@ -27,7 +27,7 @@ const FORM_ID = "nueva-empresa-crm";
 
 interface Props { open: boolean; onOpenChange: (open: boolean) => void }
 
-const vacio = (v: ValorEntrada | undefined) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
+const vacio = (v: ValorEntrada | undefined) => v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
 
 interface CamposEmpresaProps {
   consulta: ReturnType<typeof usePropiedadesCrm>;
@@ -97,7 +97,7 @@ export function NuevaEmpresaDialog({ open, onOpenChange }: Props) {
     return (
       <div key={p.id} className="space-y-1.5">
         <Label htmlFor={`prop-${p.id}`}>{p.etiqueta}{requerido && " *"}</Label>
-        <CampoPropiedad prop={p} valor={valor} disabled={crear.isPending}
+        <CampoPropiedad capturaLocal={String(v ?? "")} prop={p} valor={valor} disabled={crear.isPending}
           onGuardar={(nv) => setValores((s) => ({ ...s, [p.id]: nv }))} />
       </div>
     );

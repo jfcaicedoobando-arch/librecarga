@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -9,7 +9,7 @@ vi.mock("@/hooks/shared/useOrgFilter", () => ({
   useOrgFilter: () => ({ organizationId: "org-1", orgListo: true }),
 }));
 vi.mock("@/features/compras/services/pagosGlobal", () => ({
-  listarPagosProveedorGlobal: vi.fn(async () => []),
+  listarPagosProveedorGlobal: vi.fn(async () => [40, 10, 5].map((monto, i) => ({ monto, moneda: "MXN", es_anticipo_aplicado: i > 0, metodo_pago: "Transferencia" }))),
 }));
 
 function makeWrapper(searchParams = "") {
@@ -37,4 +37,10 @@ describe("useComprasPagosController · Limpiar fecha", () => {
     expect(result.current.desde).toBe("");
     expect(result.current.hasta).toBe("");
   });
+});
+
+it("excluye los anticipos aplicados del egreso del mes y separa su filtro", async () => {
+  const { result } = renderHook(() => useComprasPagosController(), { wrapper: makeWrapper() });
+  await waitFor(() => expect(result.current.totalMxn).toBe(40));
+  expect(result.current.metodosDisponibles).toEqual(["Aplicación de anticipo", "Transferencia"]);
 });

@@ -59,7 +59,10 @@ export const PROFORMA_EMBARQUE_SELECT = [
   // operador y días de crédito por fila; sin estas columnas el select nunca
   // las trae y la tabla las pinta como '-'/'—'.
   "fecha_emision", "operador", "dias_credito",
-  "total_mxn", "total_usd", "created_at", "organization_id", "cliente_id", "evaluacion_fiscal",
+  "es_consolidada", "created_at", "organization_id", "cliente_id", "evaluacion_fiscal",
+  "subtotal_usd", "iva_usd", "total_usd", "subtotal_mxn", "iva_mxn", "total_mxn",
+  "conceptos_lista:conceptos_venta(" + CONCEPTO_TOTALES + ")",
+  "consolidados_lista:proforma_conceptos_consolidados(" + CONCEPTO_TOTALES + ")",
   "facturas:factura_id(factura_pdf_url, factura_xml_url)",
   "facturas_asociadas:facturas!proforma_id(" + FACTURA_DOC + ")",
   "factura_vinculada:factura_id(" + FACTURA_DOC + ")",

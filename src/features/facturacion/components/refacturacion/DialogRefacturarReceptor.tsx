@@ -71,7 +71,8 @@ export function DialogRefacturarReceptor({ facturaId, open, onOpenChange }: Prop
           onCancel={cerrar}
           cancelLabel="Cerrar"
           onConfirm={w.handleContinuar}
-          confirmLabel={etiquetaAccionPaso(s.paso, Boolean(s.caso))}
+          confirmLabel={esUltimo && w.pagos.length > 1 ? "Reasignar pago seleccionado"
+            : esUltimo && w.yaReasignado ? "Finalizar caso" : etiquetaAccionPaso(s.paso, Boolean(s.caso))}
           disabled={Boolean(w.bloqueo)}
           loading={w.accionPendiente}
           extra={

@@ -1,3 +1,4 @@
+import { AJUSTE_NO_MONETARIO, APLICACION_ANTICIPO } from "../ajustePagoCopy";
 /**
  * Listado global de pagos a proveedor (Ola E — /compras/pagos).
  *
@@ -22,6 +23,7 @@ export interface PagoProveedorRow {
   tipo_cambio_usd: number | null;
   metodo_pago: string;
   es_ajuste: boolean;
+  es_anticipo_aplicado: boolean;
   referencia: string | null;
   cuenta_bancaria_id: string | null;
   proveedor_factura_id: string;
@@ -64,7 +66,7 @@ export async function listarPagosProveedorGlobalPagina(
     .select(
       `
       id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia,
-      es_ajuste, cuenta_bancaria_id, proveedor_factura_id,
+      es_ajuste, es_anticipo_aplicado, cuenta_bancaria_id, proveedor_factura_id,
       proveedor_facturas!inner(
         folio_interno, folio_proveedor, total, proveedor_id,
         proveedores(nombre)
@@ -80,7 +82,13 @@ export async function listarPagosProveedorGlobalPagina(
   if (organizationId) q = q.eq("organization_id", organizationId);
   if (filtros.desde) q = q.gte("fecha_pago", filtros.desde);
   if (filtros.hasta) q = q.lte("fecha_pago", filtros.hasta);
-  if (filtros.metodoPago) q = q.eq("metodo_pago", filtros.metodoPago);
+  if (filtros.metodoPago === APLICACION_ANTICIPO) {
+    q = q.eq("es_anticipo_aplicado", true);
+  } else if (filtros.metodoPago) {
+    const ajuste = filtros.metodoPago === AJUSTE_NO_MONETARIO;
+    q = q.eq("es_anticipo_aplicado", false).eq("es_ajuste", ajuste);
+    if (!ajuste) q = q.eq("metodo_pago", filtros.metodoPago);
+  }
   if (filtros.moneda) q = q.eq("moneda", filtros.moneda);
   // Filtro por embebido: PostgREST soporta columnas de un `!inner` embebido
   // directamente como filtro de igualdad de la tabla raíz.
@@ -108,6 +116,7 @@ export async function listarPagosProveedorGlobalPagina(
     tipo_cambio_usd: string | number | null;
     metodo_pago: string;
     es_ajuste: boolean | null;
+    es_anticipo_aplicado: boolean;
     referencia: string | null;
     cuenta_bancaria_id: string | null;
     proveedor_factura_id: string;
@@ -128,6 +137,7 @@ export async function listarPagosProveedorGlobalPagina(
     tipo_cambio_usd: r.tipo_cambio_usd == null ? null : Number(r.tipo_cambio_usd),
     metodo_pago: r.metodo_pago,
     es_ajuste: r.es_ajuste === true,
+    es_anticipo_aplicado: r.es_anticipo_aplicado === true,
     referencia: r.referencia,
     cuenta_bancaria_id: r.cuenta_bancaria_id,
     proveedor_factura_id: r.proveedor_factura_id,

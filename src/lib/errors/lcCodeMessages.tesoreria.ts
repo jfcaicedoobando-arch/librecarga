@@ -55,8 +55,12 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
     "Estos datos difieren del pago original. Revisa el registro de la factura antes de iniciar otro pago.",
   LC_PAGO_MONEDA_CUENTA_MISMATCH:
     "La moneda de la cuenta bancaria no coincide con la de la factura.",
+  LC_EMBARQUE_CANCELADO:
+    "El embarque está cancelado. No puedes generar, aceptar ni facturar proformas de este expediente.",
+  LC_ANTICIPO_DEVOLUCION_REGISTRADA:
+    "No se puede anular esta aplicación porque el remanente del anticipo ya fue devuelto.",
   LC_CUENTA_SALDO_INSUFICIENTE:
-    "El saldo de la cuenta bancaria es insuficiente para este pago.",
+    "El saldo de la cuenta bancaria es insuficiente para esta operación.",
 
   // ── Divisas / tipo de cambio ───────────────────────────────────────────
   LC_MONEDA_NO_SOPORTADA: "Moneda no soportada por el sistema.",

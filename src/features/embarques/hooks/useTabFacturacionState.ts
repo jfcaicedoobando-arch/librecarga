@@ -30,7 +30,7 @@ export function useTabFacturacionState(embarque: EmbarqueRow, canEditProp: boole
   // v13.823.145 — Un embarque en Borrador todavía no está confirmado: no debe
   // poder generar ni aprobar proformas (antes la UI advertía pero lo permitía).
   const embarqueBorrador = embarque.estado === "Borrador";
-  const canEdit = canEditProp && !embarqueCerrado && !embarqueBorrador;
+  const canEdit = canEditProp && !embarqueCerrado && !embarqueBorrador && embarque.estado !== "Cancelado";
   const tasaIva = useTasaIVA();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogInitialFiltro, setDialogInitialFiltro] = useState<FiltroContenedor>("todos");
@@ -78,7 +78,7 @@ export function useTabFacturacionState(embarque: EmbarqueRow, canEditProp: boole
   const abrirGenerarProforma = (filtro: FiltroContenedor = "todos") => {
     // Con 0 elegibles no abrimos un modal que sólo podría preseleccionar
     // conceptos ya ocupados (R179-02).
-    if (conceptosElegibles.length === 0) return;
+    if (!canEdit || conceptosElegibles.length === 0) return;
     setDialogRefacturacion(null);
     setDialogInitialFiltro(filtro);
     setDialogOpen(true);
@@ -107,7 +107,7 @@ export function useTabFacturacionState(embarque: EmbarqueRow, canEditProp: boole
     eliminarProforma,
     proformaAEliminar,
     setProformaAEliminar,
-    dialogOpen,
+    dialogOpen: canEdit && dialogOpen,
     setDialogOpen,
     dialogInitialFiltro, dialogRefacturacion,
     abrirGenerarProforma,

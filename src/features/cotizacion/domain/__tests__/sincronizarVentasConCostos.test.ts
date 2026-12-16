@@ -1,9 +1,37 @@
 import { describe, expect, it } from "vitest";
 import type { FilaCostoLocal, ConceptoVentaCotizacion } from "@/features/cotizacion/types";
+import { errorConceptosVenta } from "../cotizacionVentaSync";
+import { buildVentaCotizacionPayload } from "../../services/ventaPayload";
 import { actualizarVentaVinculada, prepararCostosConOrigen, sincronizarVentasConCostos } from "../sincronizarVentasConCostos";
 const costo = (over: Partial<FilaCostoLocal> = {}): FilaCostoLocal => ({ origen_venta_id: "cost-A", concepto: "Flete", moneda: "USD", proveedor: "Naviera", cantidad: 1, costo_unitario: 1, precio_venta: 100, unidad_medida: "Servicio", ...over });
 const venta = (over: Partial<ConceptoVentaCotizacion> = {}): ConceptoVentaCotizacion => ({ origen_costo_id: "cost-A", descripcion: "Flete", moneda: "USD", cantidad: 1, precio_unitario: 100, unidad_medida: "Servicio", aplica_iva: true, tasa_iva_aplicada: 0.16, tipo_iva: "gravado_16", total: 116, ...over });
 describe("Audit145: sincronización por vínculo estable", () => {
+  it.each(["MXN", "USD"] as const)("omite costos sin precio, conserva venta %s y exige TC", moneda => {
+    const sinPrecio = costo({ moneda: moneda === "MXN" ? "USD" : "MXN", precio_venta: 0 });
+    const conPrecio = costo({ origen_venta_id: "cost-B", moneda, precio_venta: 1500 });
+    const costosInternos = [sinPrecio, conPrecio];
+    const { usd, mxn } = sincronizarVentasConCostos(costosInternos, [], [], 0.16);
+    const conceptosVenta = [...usd, ...mxn].map(v => ({ ...v }));
+    expect(conceptosVenta).toMatchObject([{ moneda, precio_unitario: 1500 }]);
+    expect(errorConceptosVenta(conceptosVenta)).toBeNull();
+    expect(() => buildVentaCotizacionPayload({ conceptosVenta, costosInternos })).toThrow(/tipo de cambio/i);
+    expect(buildVentaCotizacionPayload({ conceptosVenta, costosInternos, tipoCambioUsd: 20 }))
+      .toMatchObject({ moneda, subtotal: 1500, tipo_cambio_usd: 20 });
+    expect(sinPrecio.precio_venta).toBe(0);
+    const actual = sincronizarVentasConCostos([{ ...sinPrecio, precio_venta: 15 }, conPrecio], costosInternos, conceptosVenta, 0.16);
+    expect(actual.usd).toHaveLength(1);
+    expect(actual.mxn).toHaveLength(1);
+  });
+
+  it.each(["gravado_16", "exento"])("cambia producto y pide revisar el IVA anterior %s sin tocar notas ni precio manual", tipo_iva => {
+    const previa = venta({ clave_sat: "78101800", tipo_iva, notas: "Manual", precio_unitario: 1500 });
+    const reemplazo = costo({ concepto: "Empaque", clave_sat: "78121500", tipo_iva: "tasa_0", aplica_iva: false, tasa_iva_aplicada: 0 });
+    const { usd } = sincronizarVentasConCostos([reemplazo], [costo()], [previa], 0.16);
+    expect(usd).toMatchObject([{ descripcion: "Empaque", clave_sat: "78121500", tipo_iva: "tasa_0",
+      iva_previo: tipo_iva, aplica_iva: false, tasa_iva_aplicada: 0, total: 1500, notas: "Manual", precio_unitario: 1500 }]);
+    expect(errorConceptosVenta(usd)).toMatch(/Confirma el IVA/);
+  });
+
   it("cambiar costo USD conserva manualMXN10200, manualUSD e IVA16", () => {
     const manual = venta({ origen_costo_id: undefined, moneda: "MXN", descripcion: "Manual", precio_unitario: 10200, total: 11832 });
     const manualUSD = venta({ origen_costo_id: undefined, descripcion: "Manual USD" });

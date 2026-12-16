@@ -1,3 +1,4 @@
+import * as feedback from "@/lib/ui/appFeedback";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQueries } from "@tanstack/react-query";
@@ -150,6 +151,22 @@ describe("proforma mutations refresh mounted consumers with fresh caches", () =>
     await act(async () => slow.resolve(converted.full));
     await waitFor(() => expect(result.current.mutation.isPending).toBe(false));
     expect(result.current.views.data).toEqual(converted);
+  });
+
+  it("explica qué corregir en la ficha antes de generar borradores", async () => {
+    const h = setup(before, converted);
+    const aviso = vi.spyOn(feedback, "notifyError");
+    try {
+      services.usoCfdi.mockRejectedValueOnce(Object.assign(new Error("Uso CFDI"), { code: "USO_CFDI_INCOMPATIBLE" }));
+      const { result } = renderHook(useConvertirProformaDirecto, { wrapper: h.wrapper });
+      act(() => convert(result.current.convertir));
+      await waitFor(() => expect(aviso).toHaveBeenCalledWith(undefined, expect.objectContaining({
+        title: "Revisa los datos fiscales del cliente", description: expect.stringMatching(/uso CFDI compatible/),
+      })));
+      expect(services.convertir).not.toHaveBeenCalled();
+    } finally {
+      aviso.mockRestore();
+    }
   });
 
   it("refresca el borrador creado por otro usuario al agotar el reintento 55P03", async () => {

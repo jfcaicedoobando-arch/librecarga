@@ -103,10 +103,32 @@ describe("proformas queries", () => {
     const res = await fetchProformasEmbarque("emb-1");
     // D6: la fila pasa por `mergeFacturasVinculadas`, que siempre normaliza
     // `facturas_asociadas` (aquí vacío porque la proforma no tiene factura).
-    expect(res).toEqual([{ id: "1", facturas_asociadas: [] }]);
+    expect(res).toEqual([{ id: "1", facturas_asociadas: [], totales_origen: "encabezado_sin_detalle" }]);
     const call = mock.tableCalls[0];
     const eqArgs = call.ops.map((op, i) => [op, call.opArgs[i]]).filter(([op]) => op === "eq");
     expect(eqArgs).toContainEqual(["eq", ["embarque_id", "emb-1"]]);
+  });
+
+  it("PRO-01: historial sin evaluación fiscal usa sólo los renglones activos por moneda", async () => {
+    const concepto = { cantidad: 1, tipo_iva: "gravado_16", aplica_iva: true, tasa_iva_aplicada: 0.16 };
+    const conceptos = [
+      { ...concepto, id: "a", precio_unitario: 1500, moneda: "MXN" },
+      { ...concepto, id: "b", precio_unitario: 15, moneda: "USD" },
+      { ...concepto, id: "c", precio_unitario: 500, moneda: "MXN", deleted_at: "2026-12-15" },
+    ];
+    const fila = { id: "p", total_usd: 17.4, total_mxn: 2088, evaluacion_fiscal: null };
+    mock.setTableResult("proformas", { data: [
+      { ...fila, conceptos_lista: conceptos },
+      { ...fila, es_consolidada: true, conceptos_lista: [conceptos[0]], consolidados_lista: conceptos },
+    ], error: null });
+    for (const item of await fetchProformasEmbarque("emb-1")) {
+      expect(item.total_mxn).toBe(2088);
+      expect(totalesListadoProforma(item)).toMatchObject({ total_mxn: 1740, total_usd: 17.4 });
+    }
+    const call = mock.tableCalls[0];
+    expect(call.opArgs[call.ops.indexOf("select")][0]).toContain("conceptos_lista:conceptos_venta");
+    expect(call.opArgs).toContainEqual(["conceptos_lista.deleted_at", null]);
+    expect(call.opArgs).toContainEqual(["consolidados_lista.deleted_at", null]);
   });
 
   it("fetchProformasEmbarque devuelve [] cuando data es null", async () => {

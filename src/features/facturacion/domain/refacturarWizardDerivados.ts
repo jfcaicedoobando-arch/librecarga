@@ -41,6 +41,18 @@ export function mapearPagos(pagos: PagoCrudo[]): PagoRefacturacion[] {
   }));
 }
 
+/** El último traslado persistido no implica que ya se hayan movido todos los pagos. */
+export function estadoPagosOriginal(
+  paso: number, pagos: PagoRefacturacion[], seleccion: string | null,
+  pagoNuevoId: string | null | undefined, bloqueoPagos: string | null,
+) {
+  return {
+    yaReasignado: Boolean(pagoNuevoId) && pagos.length === 0 && !bloqueoPagos,
+    pagoSeleccionadoId: paso === 5 && !pagos.some((pago) => pago.id === seleccion)
+      ? null : seleccion,
+  };
+}
+
 /** Extrae los datos fiscales del cliente destino elegido. */
 export function receptorDesdeClientes(
   clientes: ClienteFiscal[] | undefined,

@@ -35,17 +35,22 @@ export async function fetchEtapaTipos(): Promise<Map<string, EtapaTipo>> {
 export async function fetchForecast(desde?: string, hasta?: string, etapas?: Promise<EtapasAnalitica>): Promise<ForecastResumen> {
   let q = supabase
     .from("crm_oportunidades")
-    .select("id, monto_estimado, valor_real, probabilidad, fecha_estimada_cierre, vendedor_email, etapa_id, moneda")
+    .select("id, monto_estimado, valor_real, probabilidad, fecha_estimada_cierre, fecha_cierre_real, vendedor_email, etapa_id, moneda")
     .is("deleted_at", null);
-  if (desde) q = q.gte("fecha_estimada_cierre", desde);
-  if (hasta) q = q.lte("fecha_estimada_cierre", hasta);
+  // Una sola lectura en paralelo con el catálogo. El dominio escoge la fecha
+  // aplicable según la etapa y descarta coincidencias de la otra fecha.
+  for (const [operador, fecha] of [["gte", desde], ["lte", hasta]] as const) {
+    if (!fecha) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error("Fecha de pronóstico inválida");
+    q = q.or(`fecha_estimada_cierre.${operador}.${fecha},fecha_cierre_real.${operador}.${fecha}`);
+  }
   // Cap defensivo: agregado por org; >5000 oportunidades activas es señal
   // operativa para migrar a RPC con agregación server-side.
   q = q.limit(LIMITE_CRM);
   const [etapasData, { data, error }] = await Promise.all([etapas ?? fetchEtapasAnalitica(), q]);
   const etapaTipos = new Map(etapasData.map((e) => [e.id, e.tipo as EtapaTipo]));
   if (error) throw error;
-  return computeForecast(assertNotTruncated(data, LIMITE_CRM, "crm.fetchForecast"), etapaTipos);
+  return computeForecast(assertNotTruncated(data, LIMITE_CRM, "crm.fetchForecast"), etapaTipos, desde, hasta);
 }
 
 export async function fetchReportesCRM(etapas?: Promise<EtapasAnalitica>): Promise<ReportesCRM> {

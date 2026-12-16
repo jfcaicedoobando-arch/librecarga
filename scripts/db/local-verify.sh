@@ -247,6 +247,7 @@ if [ "$REUSE" != "1" ]; then
   migr_log="$LOGDIR/migrations.log"
   : > "$migr_log"
   total=0
+  selector_inactivo_verificado=0
   omitidas_datos=0
   # Migraciones de datos puntuales (limpiezas de producción) no aportan esquema
   # y abortan en una base limpia. Fuente única compartida con rls-prepare-db.sh.
@@ -267,6 +268,11 @@ if [ "$REUSE" != "1" ]; then
     echo "▶ $base" >> "$migr_log"
 
     if stub_ext "$f" | "${PSQL[@]}" --single-transaction >> "$migr_log" 2>&1; then
+      # El contrato inactivo sólo existe entre la instalación y la activación.
+      if [ "$RUN_BEHAVIORAL" = "1" ] && [ "$base" = "20261009012000_audit148_integridad_selector_deshabilitado.sql" ]; then
+        run_sql supabase/tests/selector148_disabled_gate.sql sql_selector148_disabled_gate || exit 1
+        selector_inactivo_verificado=1
+      fi
       total=$((total + 1))
       continue
     fi
@@ -275,6 +281,10 @@ if [ "$REUSE" != "1" ]; then
     tail -n 30 "$migr_log" >&2
     exit 1
   done
+  if [ "$RUN_BEHAVIORAL" = "1" ] && [ "$selector_inactivo_verificado" != "1" ]; then
+    fail "Faltó comprobar el selector de seguros antes de su activación"
+    exit 1
+  fi
   ok "$total migraciones nuevas aplicadas · $omitidas_datos de datos omitidas"
 
   # Same verified test-only history as CI; connection is constructed above for
@@ -410,11 +420,10 @@ if [ "$REUSE" = "0" ]; then
 fi
 
 if [ "$RUN_BEHAVIORAL" = "1" ]; then
-  step "Suites conductuales (supabase/tests/*.sql)"
-  for f in $(printf '%s\n' supabase/tests/*.sql | LC_ALL=C sort); do
-    name="$(basename "$f" .sql)"
-    run_sql "$f" "sql_$name" || FAILED+=("sql:$name")
-  done
+  # El manifiesto de CI contiene el contrato activo y excluye fixtures y estados históricos.
+  step "Suites conductuales del manifiesto de CI"
+  MANIFEST=supabase/tests/_guards_manifest.txt LOG_DIR="$LOGDIR/guards" JOBS=1 \
+    bash scripts/ci/run-guards.sh || FAILED+=("sql:guards")
 fi
 
 # ---------- 4) Resumen ----------

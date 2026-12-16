@@ -175,6 +175,10 @@ export const HISTORY = [
   { file: '0179_cotizacion_tc_embarque.sql', sha256: 'cd5ddc6f2e81994a281d578871eabfe2b7c9a44e39cf4f6b0dbdf7b039ad98b6', eligibleName: '20261215003000_replay_cotizacion_tc_embarque.sql' },
   { file: '0180_librepaq_ampliar_corte.sql', sha256: '1527b4d186ff504e5a6fa3faddf5937e0679f2936178f5fd1ff6f414b457bf63', eligibleName: '20261215010000_replay_librepaq_ampliar_corte.sql' },
   { file: '0181_librepaq_semilla_idempotente.sql', sha256: 'b0c3a911cc83fd8a4ca7642e0926808429061c18724d5c626822ff7cb3d50958', eligibleName: '20261215011000_replay_librepaq_semilla_idempotente.sql' },
+  { file: '0182_auditoria_cxc.sql', sha256: 'bbd61aef267b1ec30fa6eb9488d6c4a670d2bfd4e585bc72893a077783cacca0', eligibleName: '20261215020000_replay_auditoria_cxc.sql' },
+  { file: '0183_auditoria_operaciones.sql', sha256: '2223970536ca1623d891845fa5cc6dfd6a8555f8e7a7dbd36fbb9fc326390efe', eligibleName: '20261215030000_replay_auditoria_operaciones.sql' },
+  { file: '0184_auditoria_comercial.sql', sha256: 'af4f6ae8e1d281c5a15bd6a64ac4a85770811cea791b65c4c4705865443b9209', eligibleName: '20261215040000_replay_auditoria_comercial.sql' },
+  { file: '0185_auditoria_tesoreria.sql', sha256: '2f3ce9d80a4d64119efa161b54e261fe423c6c035e7b72f7a18920dbd1484c20', eligibleName: '20261215050000_replay_auditoria_tesoreria.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

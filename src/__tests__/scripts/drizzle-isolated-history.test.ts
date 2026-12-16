@@ -36,7 +36,7 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
     const snapshot = (idx: number) => JSON.parse(read("drizzle/migrations/meta/" + String(idx).padStart(4, "0") + "_snapshot.json"));
     expect(snapshot(156).id).toBe("c79cc4f9-77d4-4067-9e74-4d479d331418");
     expect(entries[178].tag).toBe("0178_duplicar_cotizacion_folio_prospecto");
-    for (let idx = 156; idx <= 181; idx++) {
+    for (let idx = 156; idx <= 185; idx++) {
       expect(entries[idx].idx).toBe(idx);
       expect(entries[idx].when).toBeGreaterThan(entries[idx - 1].when);
       expect(snapshot(idx).prevId).toBe(snapshot(idx - 1).id);
@@ -224,8 +224,12 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0179_cotizacion_tc_embarque.sql",
       "0180_librepaq_ampliar_corte.sql",
       "0181_librepaq_semilla_idempotente.sql",
+      "0182_auditoria_cxc.sql",
+      "0183_auditoria_operaciones.sql",
+      "0184_auditoria_comercial.sql",
+      "0185_auditoria_tesoreria.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(159);
+    expect(readIsolatedDrizzleReplay().size).toBe(163);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

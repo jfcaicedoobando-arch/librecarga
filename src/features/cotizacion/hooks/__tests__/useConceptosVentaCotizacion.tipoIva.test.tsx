@@ -7,6 +7,22 @@ vi.mock("@/features/catalogos/hooks/useTasaIVA", () => ({ useTasaIVA: () => 0.16
 describe("useConceptosVentaCotizacion — tasa y tratamiento fiscal sincronizados", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("permite quitar la única fila USD si hay venta en MXN", () => {
+    const { result } = renderHook(() => useConceptosVentaCotizacion());
+    act(() => result.current.actualizarConcepto("MXN", 0, "descripcion", "Empaque"));
+    act(() => result.current.eliminarConcepto("USD", 0));
+    expect(result.current.conceptosUSD).toHaveLength(0);
+    expect(result.current.conceptosMXN[0].descripcion).toBe("Empaque");
+  });
+
+  it.each(["tasa_0", "exento"])("resuelve la revisión del catálogo al elegir %s", tipo => {
+    const { result } = renderHook(() => useConceptosVentaCotizacion());
+    act(() => result.current.actualizarConcepto("MXN", 0, "iva_previo", "exento"));
+    act(() => result.current.actualizarConcepto("MXN", 0, "tipo_iva", tipo));
+    expect(result.current.conceptosMXN[0]).toMatchObject({ tipo_iva: tipo, tasa_iva_aplicada: 0, aplica_iva: false });
+    expect(result.current.conceptosMXN[0]).not.toHaveProperty("iva_previo");
+  });
+
   it("al elegir 16% sobre una línea 'tasa 0%' reclasifica a gravado 16%", () => {
     const { result } = renderHook(() =>
       useConceptosVentaCotizacion({

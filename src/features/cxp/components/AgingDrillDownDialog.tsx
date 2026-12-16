@@ -138,7 +138,10 @@ function AgingDrillDownBody({ proveedor, open, onOpenChange, cubetaInicial = "to
   );
   const moneda = proveedor?.moneda;
   const abiertas = useMemo(
-    () => clasificarAFecha(facturas, fechaReferencia).filter((f) => f.saldo > 0.005 && f.moneda === moneda),
+    () => clasificarAFecha(facturas, fechaReferencia).filter((f) =>
+      f.saldo > 0.005 && f.moneda === moneda &&
+      !(f.estado === "Pagada" && f.saldo <= 0.01 && f.pagado + f.notas_credito > 0),
+    ),
     [facturas, moneda, fechaReferencia],
   );
   const filtradas = useMemo(

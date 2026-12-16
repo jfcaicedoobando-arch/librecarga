@@ -76,6 +76,7 @@ export function useRefacturacionQueries(facturaId: string | null, open: boolean)
     }
     qc.invalidateQueries({ queryKey: queryKeys.facturacion.refacturacionUltimoCaso(facturaId) });
     qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
+    qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
     if (facturaId) qc.invalidateQueries({ queryKey: queryKeys.facturas.pagos(facturaId) });
   }, [qc, facturaId, casoId]);
 
@@ -94,6 +95,8 @@ export function useRefacturacionQueries(facturaId: string | null, open: boolean)
     leerContextoRefacturacion,
     pagos: pagosQuery.data ?? [],
     pagosCargando: pagosQuery.isLoading,
+    bloqueoPagos: pagosQuery.isError ? "No se pudieron consultar los pagos de la factura original."
+      : pagosQuery.isFetching ? "Actualizando pagos de la factura original…" : null,
     refrescar,
   };
 }

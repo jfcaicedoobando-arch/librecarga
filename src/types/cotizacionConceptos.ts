@@ -28,6 +28,8 @@ export interface ConceptoVentaCotizacion {
    * legacy: ahí se sigue resolviendo por tasa/flag.
    */
   tipo_iva?: string;
+  /** Sólo en edición, se resuelve antes de guardar la venta. */
+  iva_previo?: string;
   evaluacion_fiscal?: Json;
   tasa_ret_isr?: number | null;
   monto_ret_isr?: number | null;

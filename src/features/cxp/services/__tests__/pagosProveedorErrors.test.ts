@@ -5,6 +5,15 @@ import { describe, it, expect } from "vitest";
 import { traducirErrorPagoProveedor } from "../pagosProveedorErrors";
 
 describe("traducirErrorPagoProveedor", () => {
+  it.each([
+    ["23514", "LC_ANTICIPO_DEVOLUCION_REGISTRADA", /remanente.*devuelto/],
+    ["P0001", "LC_PAGO_INTENTO_DISTINTO", /pago original/],
+  ])("presenta %s con una explicación de negocio", (code, regla, mensaje) => {
+    const texto = traducirErrorPagoProveedor({ code, message: regla + ": detalle interno" });
+    expect(texto).toMatch(mensaje);
+    expect(texto).not.toMatch(/LC_|detalle interno/);
+  });
+
   it("traduce RLS (42501) al mensaje en español", () => {
     expect(
       traducirErrorPagoProveedor({ code: "42501", message: "new row violates row-level security policy" }),

@@ -142,6 +142,20 @@ function teclearContinuo(el: HTMLInputElement | HTMLTextAreaElement, texto: stri
 }
 
 describe("Claves estables al editar notas y proveedor", () => {
+  it("ignora espacios de captura vacíos pero avisa si un concepto real carece de IVA", () => {
+    const fila = { descripcion: "Empaque", unidad_medida: "E48", cantidad: 1, precio_unitario: 1500,
+      moneda: "MXN", aplica_iva: false, tasa_iva_aplicada: 0, tipo_iva: "tasa_0", total: 1500 };
+    const captura = (descripcion: string) => <SeccionConceptosVentaCotizacion
+      conceptosUSD={[{ ...fila, moneda: "USD", descripcion, precio_unitario: 0, total: 0, tipo_iva: undefined }]}
+      conceptosMXN={[fila]} actualizarConceptoUSD={vi.fn()} actualizarConceptoMXN={vi.fn()}
+      agregarConceptoUSD={vi.fn()} agregarConceptoMXN={vi.fn()} eliminarConceptoUSD={vi.fn()} eliminarConceptoMXN={vi.fn()}
+      totalUSD={0} subtotalMXN={1500} ivaMXN={0} totalMXN={1500} />;
+    const { rerender } = render(captura("  "));
+    expect(screen.getByText(/Ningún concepto causa IVA/)).toBeInTheDocument();
+    rerender(captura("Flete"));
+    expect(screen.getByText(/hay conceptos con tratamiento/)).toBeInTheDocument();
+  });
+
   it("mantiene abierto el campo de notas y el foco al escribir múltiples letras en SeccionCostosInternosPLLocal", () => {
     render(<SeccionCostosConEstado iniciales={[filaSinId("Cargos Origen")]} />);
 

@@ -44,11 +44,11 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   -- Cuentas MXN y USD de la misma org.
-  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda)
-  VALUES ('d7777777-7777-7777-7777-777777777777', v_org, 'MXN D', 'MXN'::public.moneda)
+  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda, fecha_saldo_inicial, saldo_inicial)
+  VALUES ('d7777777-7777-7777-7777-777777777777', v_org, 'MXN D', 'MXN'::public.moneda, public.fecha_negocio_mx() - 20, 500)
   ON CONFLICT (id) DO NOTHING;
-  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda)
-  VALUES ('d8888888-8888-8888-8888-888888888888', v_org, 'USD D', 'USD'::public.moneda)
+  INSERT INTO public.cuentas_bancarias (id, organization_id, alias, moneda, fecha_saldo_inicial, saldo_inicial)
+  VALUES ('d8888888-8888-8888-8888-888888888888', v_org, 'USD D', 'USD'::public.moneda, public.fecha_negocio_mx() - 20, 100)
   ON CONFLICT (id) DO NOTHING;
 
   -- Anticipo MXN ya existente para probar la devolución.

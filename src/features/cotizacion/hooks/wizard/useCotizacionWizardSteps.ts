@@ -10,6 +10,12 @@ import { firmaCostos, type WizardStepsDeps as Deps } from "./wizardStepsTypes";
 import { usePaso2Handler } from "./usePaso2Handler";
 import { validarPaso2 } from "./paso2Helpers";
 
+// Aplicar vínculo en Cliente sólo resuelve esta marca de la interfaz.
+// Mantener en la comparación el origen y todos los datos del costo.
+function firmaCostosParaCierre(costos: Deps["costosInternos"]) {
+  return JSON.stringify(costos.map(c => ({ ...c, venta_vinculo_pendiente: undefined })));
+}
+
 /**
  * Encapsula la navegación entre pasos del wizard de cotización.
  * v12.1.0: validación y vinculación CRM del paso 1 movidas a `handlePaso1Crm`.
@@ -111,7 +117,7 @@ export function useCotizacionWizardSteps({
       const requiereCostos = !form.getValues("sinDesgloseCostos") || costosInternos.length > 0;
       if (requiereCostos && !validarPaso2(costosInternos, costosDesajuste ?? null)) { setCurrentStep(2); return; }
       // No dar por guardados costos modificados que saltaron el Paso 2.
-      if (JSON.stringify(costosInternos) !== JSON.stringify(costosAnteriores.current)) {
+      if (firmaCostosParaCierre(costosInternos) !== firmaCostosParaCierre(costosAnteriores.current)) {
         notifyError(undefined, { title: "Guarda los cambios de costos en el Paso 2 antes de finalizar." });
         setCurrentStep(2);
         return;

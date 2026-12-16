@@ -11,7 +11,7 @@ vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthDataScope: () => {
 } }));
 vi.mock("@/features/facturacion/hooks/useRefacturacionQueries", () => ({ useRefacturacionQueries: () => {
   const id = current.casoId;
-  return { caso: { id, factura_nueva_id: current.nuevaId, paso_actual: current.paso }, estadoFacturaNueva: current.estado, leerContextoRefacturacion: () => ({ casoId: current.casoId, nuevaId: current.nuevaId, estado: current.estado, lista: true }), refrescar: () => api.refresh(id) };
+  return { pagos: [{ id: "p" }], caso: { id, factura_nueva_id: current.nuevaId, paso_actual: current.paso }, estadoFacturaNueva: current.estado, leerContextoRefacturacion: () => ({ casoId: current.casoId, nuevaId: current.nuevaId, estado: current.estado, lista: true }), refrescar: () => api.refresh(id) };
 } }));
 vi.mock("@/features/facturacion/services/refacturacion", () => ({ obtenerCasoRefacturacion: api.caso, obtenerEstadoFacturaRefacturacion: api.factura, avanzarPasoRefacturacion: api.avanzar, reasignarPagoFactura: api.reasignar, cerrarCasoRefacturacion: api.cerrar, duplicarFacturaParaRefacturacion: api.duplicar, abrirCasoRefacturacion: vi.fn() }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: api.success, notifyError: vi.fn() }));

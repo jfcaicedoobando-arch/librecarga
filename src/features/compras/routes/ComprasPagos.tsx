@@ -52,7 +52,7 @@ export default function ComprasPagos() {
       <PageHeader
         icon={<Landmark className="h-6 w-6 text-accent" />}
         title="Pagos a proveedor"
-        description="Pagos y ajustes aplicados a facturas de proveedor."
+        description="El total pagado excluye ajustes y aplicaciones de anticipos."
         actions={
           <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || rows.length === 0}>
             <Download className="h-4 w-4 mr-1.5" /> Exportar CSV

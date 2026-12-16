@@ -1275,6 +1275,34 @@
       "when": 1797297000000,
       "tag": "0181_librepaq_semilla_idempotente",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1797297060000,
+      "tag": "0182_auditoria_cxc",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1797297120000,
+      "tag": "0183_auditoria_operaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1797297180000,
+      "tag": "0184_auditoria_comercial",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1797297240000,
+      "tag": "0185_auditoria_tesoreria",
+      "breakpoints": true
     }
   ]
 }
