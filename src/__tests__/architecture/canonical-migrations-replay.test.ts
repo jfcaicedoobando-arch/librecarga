@@ -59,7 +59,8 @@ describe("canonical migration reconstruction", () => {
     expect(recipe).toContain("bash scripts/ci/concurrencia-factura-manual.sh");
     expect(recipe).toContain("bash scripts/ci/concurrencia-cobro.sh");
     expect(recipe).toContain("export ISOLATED_QA_DB='1'");
-    expect(readFileSync(".github/workflows/ci.yml","utf8")).toContain("bash scripts/db/local-verify.sh --no-behavioral");
+    expect(readFileSync(".github/workflows/ci.yml","utf8")).toContain("bash scripts/db/local-verify.sh --no-behavioral --check-baseline");
+    expect(readFileSync("scripts/ci/local.mjs","utf8")).toContain("'--no-behavioral','--check-baseline'");
   });
 
   it("refuses a non-loopback CI replay target before connecting", () => {
