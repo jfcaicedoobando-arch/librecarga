@@ -2277,11 +2277,7 @@ BEGIN
     'automatico', v_automatico,
     'pnl', v_pnl,
     'validaciones', v_validacion,
-    'totales', jsonb_build_object(
-      'cxc_total', (SELECT COALESCE(sum(total),0) FROM facturas WHERE embarque_id = p_embarque_id AND deleted_at IS NULL AND estado <> 'Cancelada'),
-      'cxp_total', (SELECT COALESCE(sum(total),0) FROM proveedor_facturas WHERE embarque_id = p_embarque_id AND deleted_at IS NULL AND estado <> 'Cancelada'),
-      'seguros_prima_total', (SELECT COALESCE(sum(prima),0) FROM seguros_embarque WHERE embarque_id = p_embarque_id AND deleted_at IS NULL)
-    )
+    'totales', public._totales_cierre_embarque(p_embarque_id, v_emb.organization_id)
   );
   PERFORM set_config('app.bypass_cierre','on', true);
   UPDATE embarques
@@ -5292,6 +5288,8 @@ DECLARE
   v_texto text := coalesce(v_new->>'concepto', v_new->>'descripcion');
   v_es boolean := public._es_concepto_demora(v_texto, NEW.origen);
   v_cambio boolean := false;
+  v_reclasificada boolean;
+  v_importe boolean;
 BEGIN
   IF coalesce(current_setting('lc.demora_autorizacion', true), '') <> '1' THEN
     IF TG_OP = 'INSERT' THEN
@@ -5302,17 +5300,21 @@ BEGIN
       v_old := to_jsonb(OLD);
       NEW.autorizacion_estado := OLD.autorizacion_estado; NEW.autorizada_por := OLD.autorizada_por;
       NEW.autorizada_at := OLD.autorizada_at; NEW.motivo_rechazo := OLD.motivo_rechazo;
-      IF v_es AND NEW.deleted_at IS NULL AND OLD.deleted_at IS NULL AND (
-           OLD.autorizacion_estado = 'no_aplica'
-           OR (OLD.autorizacion_estado = 'autorizada' AND (
-                v_new->'monto' IS DISTINCT FROM v_old->'monto'
-             OR v_new->'total' IS DISTINCT FROM v_old->'total'
-             OR v_new->'cantidad' IS DISTINCT FROM v_old->'cantidad'
-             OR v_new->'precio_unitario' IS DISTINCT FROM v_old->'precio_unitario'
-             OR v_new->'moneda' IS DISTINCT FROM v_old->'moneda'))) THEN
+      v_reclasificada := v_es IS DISTINCT FROM public._es_concepto_demora(
+        coalesce(v_old->>'concepto', v_old->>'descripcion'), OLD.origen);
+      v_importe := v_new->'monto' IS DISTINCT FROM v_old->'monto'
+        OR v_new->'total' IS DISTINCT FROM v_old->'total'
+        OR v_new->'cantidad' IS DISTINCT FROM v_old->'cantidad'
+        OR v_new->'precio_unitario' IS DISTINCT FROM v_old->'precio_unitario'
+        OR v_new->'moneda' IS DISTINCT FROM v_old->'moneda';
+      IF (OLD.autorizacion_estado = 'no_aplica' AND v_es)
+         OR (OLD.autorizacion_estado = 'autorizada' AND (v_importe OR v_reclasificada)) THEN
         NEW.autorizacion_estado := 'pendiente';
         NEW.autorizada_por := NULL; NEW.autorizada_at := NULL;
-        v_cambio := true;
+        v_cambio := NEW.deleted_at IS NULL;
+        PERFORM public.registrar_bitacora('embarques', 'demora_requiere_revision', NEW.embarque_id, '',
+          jsonb_build_object('tabla',TG_TABLE_NAME,'concepto_id',NEW.id,
+            'cambio_clasificacion',v_reclasificada,'cambio_importe',v_importe), NEW.organization_id, auth.uid());
       END IF;
     END IF;
   END IF;
@@ -5332,7 +5334,8 @@ BEGIN
     PERFORM public._notificar_demora_por_autorizar(NEW.organization_id, NEW.embarque_id, v_texto);
   END IF;
   RETURN NEW;
-END $$;
+END;
+$$;
 CREATE FUNCTION public._demora_guardar_generacion() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog'
@@ -9345,6 +9348,36 @@ BEGIN
     'version', p_perfil.version, 'estado', v_estado, 'problemas', to_jsonb(v_problemas));
 END;
 $_$;
+CREATE FUNCTION public._proforma_validar_embarque_operativo() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_ids uuid[];
+  v_emb record;
+BEGIN
+  IF NEW.deleted_at IS NOT NULL OR NEW.estado_proforma = 'cancelada' THEN RETURN NEW; END IF;
+  IF TG_OP = 'UPDATE' AND NEW.estado_cliente = 'rechazada'
+     AND NEW.estado_proforma IS NOT DISTINCT FROM OLD.estado_proforma
+     AND NEW.embarque_id IS NOT DISTINCT FROM OLD.embarque_id
+     AND NEW.embarques_ids IS NOT DISTINCT FROM OLD.embarques_ids
+     AND OLD.deleted_at IS NULL THEN RETURN NEW; END IF;
+  v_ids := public._h14_grafo_fila_baja(NEW.organization_id, 'proformas', to_jsonb(NEW));
+  FOR v_emb IN
+    SELECT e.estado, e.deleted_at FROM public.embarques e
+     WHERE e.organization_id = NEW.organization_id AND e.id = ANY(v_ids)
+     ORDER BY e.id FOR NO KEY UPDATE
+  LOOP
+    IF v_emb.deleted_at IS NOT NULL THEN
+      RAISE EXCEPTION 'LC_EMBARQUE_ELIMINADO: el embarque ya fue eliminado' USING ERRCODE = '23514';
+    ELSIF v_emb.estado = 'Cancelado' THEN
+      RAISE EXCEPTION 'LC_EMBARQUE_CANCELADO: no se pueden generar, aceptar o facturar proformas de un embarque cancelado'
+        USING ERRCODE = '23514';
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END;
+$$;
 CREATE FUNCTION public._prohibir_delete_comisiones() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -9557,6 +9590,94 @@ CREATE FUNCTION public._refact_reps_bloqueantes(p_factura_id uuid) RETURNS TABLE
     AND pf.deleted_at IS NULL
     AND pf.uuid_rep IS NOT NULL
     AND pf.rep_cancelado_en IS NULL;
+$$;
+CREATE TABLE public.pagos_factura (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    factura_id uuid NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
+    fecha_pago date NOT NULL,
+    monto numeric NOT NULL,
+    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
+    tipo_cambio numeric DEFAULT 1 NOT NULL,
+    monto_aplicado_factura numeric NOT NULL,
+    forma_pago text DEFAULT 'Transferencia'::text NOT NULL,
+    referencia text DEFAULT ''::text NOT NULL,
+    notas text DEFAULT ''::text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    diferencia_cambiaria_mxn numeric DEFAULT 0 NOT NULL,
+    embarque_id uuid,
+    facturapi_rep_id text,
+    uuid_rep text,
+    folio_rep integer,
+    serie_rep text,
+    rep_pdf_url text,
+    rep_xml_url text,
+    estado_rep text DEFAULT 'NoAplica'::text NOT NULL,
+    timbrado_rep_en timestamp with time zone,
+    timbrado_rep_por uuid,
+    rep_error text,
+    rep_cancelado_en timestamp with time zone,
+    rep_motivo_cancel text,
+    ambiente public.ambiente_facturapi,
+    rep_xml_backup_path text,
+    ret_isr numeric DEFAULT 0 NOT NULL,
+    ret_iva numeric DEFAULT 0 NOT NULL,
+    cuenta_bancaria_id uuid,
+    rep_cancellation_status text DEFAULT 'none'::text NOT NULL,
+    lote_id uuid,
+    facturapi_rep_claim_at timestamp with time zone,
+    rep_cancelado_facturapi_id text,
+    rep_cancelado_uuid text,
+    ordenante_distinto boolean DEFAULT false NOT NULL,
+    ordenante_nombre text,
+    ordenante_rfc text,
+    refacturacion_id uuid,
+    client_request_id uuid,
+    rep_reconciliacion_checked_at timestamp with time zone,
+    facturapi_rep_pendiente_id text,
+    facturapi_rep_pendiente_at timestamp with time zone,
+    CONSTRAINT pagos_factura_estado_rep_check CHECK ((estado_rep = ANY (ARRAY['NoAplica'::text, 'Pendiente'::text, 'Timbrado'::text, 'Cancelado'::text, 'Error'::text]))),
+    CONSTRAINT pagos_factura_monto_aplicado_factura_check CHECK ((monto_aplicado_factura > (0)::numeric)),
+    CONSTRAINT pagos_factura_monto_check CHECK ((monto > (0)::numeric)),
+    CONSTRAINT pagos_factura_monto_escala CHECK (((scale(monto) <= 2) AND (scale(COALESCE(ret_iva, (0)::numeric)) <= 2) AND (scale(COALESCE(ret_isr, (0)::numeric)) <= 2))),
+    CONSTRAINT pagos_factura_monto_pos CHECK (((deleted_at IS NOT NULL) OR (monto > (0)::numeric))),
+    CONSTRAINT pagos_factura_tc_pos CHECK (((tipo_cambio IS NULL) OR (tipo_cambio > (0)::numeric))),
+    CONSTRAINT pagos_factura_tipo_cambio_check CHECK ((tipo_cambio > (0)::numeric))
+);
+ALTER TABLE ONLY public.pagos_factura FORCE ROW LEVEL SECURITY;
+CREATE FUNCTION public._refact_validar_abono(p_pago public.pagos_factura) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_cuenta uuid := p_pago.cuenta_bancaria_id;
+  v_mov public.bbva_movimientos%ROWTYPE;
+BEGIN
+  IF p_pago.lote_id IS NOT NULL THEN
+    SELECT cuenta_bancaria_id INTO v_cuenta FROM public.pagos_factura_lote
+     WHERE id = p_pago.lote_id AND organization_id = p_pago.organization_id
+       AND deleted_at IS NULL FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_REFACT_LOTE_INVALIDO: revisa el lote de cobro en Tesorería';
+    END IF;
+  END IF;
+  SELECT m.* INTO v_mov FROM public.bbva_movimientos m
+   WHERE m.organization_id = p_pago.organization_id AND m.deleted_at IS NULL
+     AND ((p_pago.lote_id IS NULL AND m.pago_factura_id = p_pago.id)
+          OR m.pago_factura_lote_id = p_pago.lote_id)
+   FOR UPDATE;
+  -- Cobros sin cuenta ni movimiento bancario (p. ej. efectivo).
+  IF NOT FOUND AND v_cuenta IS NULL THEN RETURN; END IF;
+  IF v_mov.id IS NULL OR v_mov.estado_conciliacion IS DISTINCT FROM 'Conciliado'
+     OR COALESCE(v_mov.abono, 0) <= 0
+     OR (v_cuenta IS NOT NULL AND v_mov.cuenta_bancaria_id IS DISTINCT FROM v_cuenta) THEN
+    RAISE EXCEPTION 'LC_REFACT_ABONO_PENDIENTE: revisa el depósito en Tesorería. El cobro requiere un abono vigente y conciliado.';
+  END IF;
+END;
 $$;
 CREATE FUNCTION public._reprocesar_comisiones_org(p_org uuid) RETURNS TABLE(procesadas integer, resueltas integer)
     LANGUAGE plpgsql SECURITY DEFINER
@@ -10093,6 +10214,46 @@ BEGIN
   RAISE EXCEPTION 'LC_IVA_TASA_NO_SOPORTADA: la tasa de IVA % no es facturable (permitidas: 0%%, 8%%, 16%%)', v_tasa
     USING ERRCODE = '22023';
 END;
+$$;
+CREATE FUNCTION public._totales_cierre_embarque(p_embarque uuid, p_org uuid) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO 'public'
+    AS $$
+  WITH documentos(rubro, moneda, monto, fecha, tc_documento) AS (
+    SELECT 'cxc', f.moneda::text, f.total, f.fecha_emision, f.tipo_cambio
+    FROM public.facturas f WHERE f.embarque_id = p_embarque AND f.organization_id = p_org
+      AND f.deleted_at IS NULL AND f.estado <> 'Cancelada'
+    UNION ALL
+    SELECT 'cxp', pf.moneda::text, pf.total, pf.fecha_emision, pf.tipo_cambio_usd
+    FROM public.proveedor_facturas pf WHERE pf.embarque_id = p_embarque AND pf.organization_id = p_org
+      AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada'
+    UNION ALL
+    SELECT 'seguros_prima', s.moneda::text, s.prima, NULL, NULL
+    FROM public.seguros_embarque s WHERE s.embarque_id = p_embarque AND s.organization_id = p_org
+      AND s.deleted_at IS NULL
+  ), valuacion AS (
+    SELECT d.rubro, d.moneda, d.monto, t.tc, t.origen,
+      CASE WHEN d.moneda IN ('MXN','USD','EUR') AND t.tc::text NOT IN ('NaN','Infinity','-Infinity')
+           THEN round(d.monto * t.tc, 2) END AS mxn
+    FROM documentos d
+    JOIN public.embarques e ON e.id = p_embarque AND e.organization_id = p_org
+    CROSS JOIN LATERAL public.tc_para_documento(d.fecha, d.moneda, d.tc_documento,
+      CASE WHEN d.moneda = 'EUR' THEN e.tipo_cambio_eur ELSE e.tipo_cambio_usd END) t
+  ), desglose AS (
+    SELECT rubro, moneda, tc, origen, sum(monto) AS nominal,
+           CASE WHEN count(mxn) = count(*) THEN sum(mxn) END AS equivalente_mxn
+    FROM valuacion GROUP BY rubro, moneda, tc, origen
+  ), rubros AS (
+    SELECT r.nombre,
+      CASE WHEN count(d.rubro) = count(d.equivalente_mxn) THEN coalesce(sum(d.equivalente_mxn),0) END AS total,
+      coalesce(jsonb_agg(to_jsonb(d) - 'rubro' ORDER BY d.moneda,d.tc,d.origen)
+        FILTER (WHERE d.rubro IS NOT NULL),'[]'::jsonb) AS detalle
+    FROM (VALUES ('cxc'),('cxp'),('seguros_prima')) r(nombre)
+    LEFT JOIN desglose d ON d.rubro = r.nombre GROUP BY r.nombre
+  )
+  SELECT jsonb_object_agg(nombre || '_total',total)
+      || jsonb_build_object('moneda','MXN','desglose',jsonb_object_agg(nombre,detalle))
+  FROM rubros;
 $$;
 CREATE FUNCTION public._totales_factura_resico_agrupados(p_factura_id uuid) RETURNS TABLE(subtotal numeric, iva numeric, ret_isr numeric, ret_iva numeric)
     LANGUAGE sql STABLE
@@ -11969,6 +12130,7 @@ DECLARE
   v_pago public.pagos_proveedor;
   v_org uuid;
   v_mov_id uuid;
+  v_antes numeric;
 BEGIN
   v_org := public.org_scope();
   IF v_org IS NULL THEN
@@ -12005,6 +12167,16 @@ BEGIN
     RAISE EXCEPTION 'LC_PAGO_ANTICIPO_NO_EDITABLE: el pago proviene de un anticipo; usa Revertir aplicación y vuelve a aplicar el anticipo'
       USING ERRCODE = '23514';
   END IF;
+  PERFORM 1 FROM public.cuentas_bancarias
+   WHERE organization_id = v_org AND id IN (v_pago.cuenta_bancaria_id, p_cuenta_bancaria_id)
+   ORDER BY id FOR UPDATE;
+  IF p_cuenta_bancaria_id IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM public.cuentas_bancarias
+                   WHERE id = p_cuenta_bancaria_id AND organization_id = v_org AND activa AND deleted_at IS NULL) THEN
+      RAISE EXCEPTION 'LC_PAGO_CUENTA_INEXISTENTE: Selecciona una cuenta bancaria activa.';
+    END IF;
+    v_antes := public.saldo_cuenta_bancaria(p_cuenta_bancaria_id);
+  END IF;
   -- Bloqueo de la factura: el guard recalcula el saldo con ella tomada.
   PERFORM 1 FROM public.proveedor_facturas
    WHERE id = v_pago.proveedor_factura_id FOR UPDATE;
@@ -12039,6 +12211,10 @@ BEGIN
      AND (pago_proveedor_id = p_pago_id OR hash_dedupe = 'pago-' || p_pago_id::text);
   IF p_cuenta_bancaria_id IS NOT NULL THEN
     v_mov_id := public._asegurar_movimiento_pago_proveedor(p_pago_id);
+    -- Evaluar el efecto neto real tras sustituir el movimiento, incluso al cambiar de moneda.
+    IF public.saldo_cuenta_bancaria(p_cuenta_bancaria_id) < least(0, v_antes) THEN
+      RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: La edición excede el saldo de la cuenta.';
+    END IF;
     IF v_mov_id IS NULL THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_NO_CREADO: no se pudo regenerar la salida bancaria del pago'
         USING ERRCODE = 'P0001';
@@ -14955,7 +15131,6 @@ BEGIN
   v_expediente := v_emb.expediente;
   v_tipo := v_emb.tipo;
   PERFORM public._assert_writer(v_org_id);
-  PERFORM set_config('app.via_rpc_estado', '1', true);
   IF p_nuevo_estado = 'Cancelado' THEN
     IF EXISTS (
       SELECT 1 FROM public.facturas f
@@ -16994,19 +17169,31 @@ CREATE FUNCTION public.cancelar_traspaso_bancario(p_traspaso_id uuid, p_motivo t
 DECLARE
   v_uid uuid := auth.uid();
   v_estado text;
+  v_origen uuid;
+  v_destino uuid;
+  v_lock uuid;
+  v_antes numeric;
 BEGIN
-  SELECT estado INTO v_estado
+  SELECT estado, cuenta_origen_id, cuenta_destino_id INTO v_estado, v_origen, v_destino
     FROM public.traspasos_bancarios
-   WHERE id = p_traspaso_id AND deleted_at IS NULL;
+   WHERE id = p_traspaso_id AND deleted_at IS NULL FOR UPDATE;
   IF v_estado IS NULL THEN
     RAISE EXCEPTION 'LC_TRASPASO_INEXISTENTE: el traspaso no existe o no tienes acceso';
   END IF;
   IF v_estado = 'Cancelado' THEN
     RAISE EXCEPTION 'LC_TRASPASO_YA_CANCELADO: el traspaso ya está cancelado';
   END IF;
+  -- Mismo orden de bloqueo que en el alta del traspaso.
+  FOR v_lock IN SELECT unnest(ARRAY[v_origen, v_destino]) ORDER BY 1 LOOP
+    PERFORM public._lock_cuenta_bancaria(v_lock);
+  END LOOP;
+  v_antes := public.saldo_cuenta_bancaria(v_destino);
   UPDATE public.bbva_movimientos
      SET deleted_at = now(), deleted_by = v_uid
    WHERE traspaso_id = p_traspaso_id AND deleted_at IS NULL;
+  IF public.saldo_cuenta_bancaria(v_destino) < least(0, v_antes) THEN
+    RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: La cuenta destino ya utilizó los fondos del traspaso.';
+  END IF;
   UPDATE public.traspasos_bancarios
      SET estado = 'Cancelado',
          motivo_cancelacion = COALESCE(NULLIF(TRIM(p_motivo), ''), 'Cancelado por el usuario'),
@@ -17242,21 +17429,32 @@ DECLARE
   v_val jsonb;
   v_estado_nueva text;
   v_uuid_nueva text;
-  v_pago_ok boolean;
-  v_mov_pendiente int;
+  v_pago public.pagos_factura%ROWTYPE;
+  v_pago_ok boolean := false;
 BEGIN
-  SELECT * INTO v_c FROM public.refacturaciones WHERE id = p_caso_id;
+  SELECT * INTO v_c FROM public.refacturaciones WHERE id = p_caso_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'LC_REFACT_CASO_NO_ENCONTRADO' USING ERRCODE = 'P0002';
   END IF;
   PERFORM public._assert_refacturador(v_c.organization_id);
-  IF NOT p_cancelar THEN
+  IF p_cancelar IS NOT TRUE THEN
     IF v_c.factura_nueva_id IS NULL THEN
       RAISE EXCEPTION 'LC_REFACT_CIERRE_INCONSISTENTE: falta generar y timbrar la nueva factura'
         USING ERRCODE = 'P0001';
     END IF;
+    -- CXC-04. Misma condición de cancelación que guard_estado_factura,
+    -- incluso cuando un REP fue cancelado y ya no consume saldo.
+    PERFORM 1 FROM public.facturas
+     WHERE id IN (v_c.factura_original_id, v_c.factura_nueva_id)
+       AND organization_id = v_c.organization_id ORDER BY id FOR UPDATE;
+    IF EXISTS (SELECT 1 FROM public.pagos_factura
+                WHERE factura_id = v_c.factura_original_id AND deleted_at IS NULL) THEN
+      RAISE EXCEPTION 'LC_REFACT_CIERRE_INCONSISTENTE: resuelve todos los pagos de la factura original antes de cerrar';
+    END IF;
     SELECT estado::text, uuid_fiscal INTO v_estado_nueva, v_uuid_nueva
-    FROM public.facturas WHERE id = v_c.factura_nueva_id;
+    FROM public.facturas WHERE id = v_c.factura_nueva_id AND deleted_at IS NULL
+      AND organization_id = v_c.organization_id
+      AND COALESCE(cancellation_status, 'none') NOT IN ('pending','verifying','accepted');
     IF v_uuid_nueva IS NULL OR v_estado_nueva IN ('Borrador','Cancelada','Sustituida') THEN
       RAISE EXCEPTION 'LC_REFACT_CIERRE_INCONSISTENTE: la nueva factura debe estar timbrada y vigente'
         USING ERRCODE = 'P0001';
@@ -17267,22 +17465,21 @@ BEGIN
         COALESCE((v_val->'hallazgos'->0->>'mensaje'), 'la nueva factura no es consistente con la original')
         USING ERRCODE = 'P0001';
     END IF;
-    SELECT EXISTS (
-      SELECT 1 FROM public.pagos_factura
-      WHERE factura_id = v_c.factura_nueva_id AND deleted_at IS NULL
-    ) INTO v_pago_ok;
+    -- Validar cada aplicación, no sólo el último ID guardado por el asistente.
+    FOR v_pago IN
+      SELECT * FROM public.pagos_factura
+       WHERE factura_id = v_c.factura_nueva_id AND organization_id = v_c.organization_id
+         AND deleted_at IS NULL AND NOT public.pago_rep_anulado(estado_rep)
+       ORDER BY lote_id, id FOR UPDATE
+    LOOP
+      PERFORM public._refact_validar_abono(v_pago);
+      IF v_c.pago_nuevo_id IS NULL OR v_c.pago_nuevo_id = v_pago.id THEN
+        v_pago_ok := true;
+      END IF;
+    END LOOP;
     IF NOT v_pago_ok THEN
       RAISE EXCEPTION 'LC_REFACT_CIERRE_INCONSISTENTE: el pago recibido aún no está aplicado a la nueva factura'
         USING ERRCODE = 'P0001';
-    END IF;
-    IF v_c.pago_nuevo_id IS NOT NULL THEN
-      SELECT COUNT(*) INTO v_mov_pendiente
-      FROM public.bbva_movimientos
-      WHERE pago_factura_id = v_c.pago_nuevo_id AND estado_conciliacion <> 'Conciliado';
-      IF v_mov_pendiente > 0 THEN
-        RAISE EXCEPTION 'LC_REFACT_CIERRE_INCONSISTENTE: el movimiento bancario quedó sin conciliar'
-          USING ERRCODE = 'P0001';
-      END IF;
     END IF;
     -- Trazabilidad: la proforma origen debe apuntar a la factura viva
     UPDATE public.proformas
@@ -17693,7 +17890,7 @@ BEGIN
     SELECT
       f.moneda::text AS moneda,
       GREATEST(0, f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0)) AS saldo,
-      (public.fecha_negocio_mx() - f.fecha_vencimiento) AS dias_vencido
+      (public.fecha_negocio_mx() - COALESCE(f.fecha_vencimiento, f.fecha_emision)) AS dias_vencido
     FROM facturas f
     LEFT JOIN LATERAL (
       SELECT SUM(pf.monto_aplicado_factura) AS pagado
@@ -17708,6 +17905,13 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      -- CXC-01. Mismo alcance fiscal que cxc_aging_clientes.
+      AND COALESCE(f.cancellation_status, 'none') NOT IN ('pending','verifying','accepted')
+      AND f.sustituida_por IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.refacturaciones r
+        WHERE r.factura_original_id = f.id AND r.estado = 'completado'
+      )
       AND f.organization_id = public.org_scope()
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -17766,7 +17970,13 @@ CREATE FUNCTION public.cobranza_conteo_vencidas(p_organization_id uuid) RETURNS 
     AND f.deleted_at IS NULL
     AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
       OR (f.estado='Pagada' AND COALESCE(pg.pagado,0)>0))
-    AND f.fecha_vencimiento < public.fecha_negocio_mx()
+    AND COALESCE(f.cancellation_status, 'none') NOT IN ('pending','verifying','accepted')
+    AND f.sustituida_por IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.refacturaciones r
+      WHERE r.factura_original_id = f.id AND r.estado = 'completado'
+    )
+    AND COALESCE(f.fecha_vencimiento, f.fecha_emision) < public.fecha_negocio_mx()
     AND ROUND(f.total - COALESCE(pg.pagado, 0)
       - COALESCE(public._nc_aplicadas_moneda_factura(f.id), 0),2) > 0;
 $$;
@@ -17788,7 +17998,7 @@ BEGIN
       f.numero,
       f.cliente_id,
       f.cliente_nombre,
-      f.expediente,
+      COALESCE(NULLIF(btrim(f.expediente), ''), e.expediente)::text AS expediente,
       f.moneda::text AS moneda,
       f.total,
       COALESCE(pg.pagado, 0)::numeric AS pagado,
@@ -17796,10 +18006,12 @@ BEGIN
       GREATEST(0, f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0))::numeric AS saldo,
       f.fecha_emision,
       f.fecha_vencimiento,
-      ((now() AT TIME ZONE 'America/Mexico_City')::date - f.fecha_vencimiento)::integer AS dias_vencido,
+      (public.fecha_negocio_mx() - COALESCE(f.fecha_vencimiento, f.fecha_emision))::integer AS dias_vencido,
       f.estado::text AS estado_factura,
       f.tipo_cambio
     FROM facturas f
+    LEFT JOIN public.embarques e ON e.id = f.embarque_id
+      AND e.organization_id = f.organization_id AND e.deleted_at IS NULL
     LEFT JOIN LATERAL (
       SELECT SUM(pf.monto_aplicado_factura) AS pagado
       FROM pagos_factura pf
@@ -17813,6 +18025,13 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0
           AND ROUND(f.total - COALESCE(pg.pagado, 0) - COALESCE(nc.notas, 0), 2) > 0))
+      -- CXC-01. Mismo alcance fiscal que cxc_aging_clientes.
+      AND COALESCE(f.cancellation_status, 'none') NOT IN ('pending','verifying','accepted')
+      AND f.sustituida_por IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.refacturaciones r
+        WHERE r.factura_original_id = f.id AND r.estado = 'completado'
+      )
       AND f.organization_id = v_org
       AND (p_cliente_id IS NULL OR f.cliente_id = p_cliente_id)
       AND (p_moneda IS NULL OR f.moneda::text = p_moneda)
@@ -19204,19 +19423,22 @@ CREATE FUNCTION public.convertir_proformas_a_factura_check_embarque_vivo(p_profo
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_expediente_muerto text;
+  v_emb record;
 BEGIN
-  SELECT e.expediente INTO v_expediente_muerto
-  FROM public.proformas p
-  JOIN public.embarques e ON e.id = p.embarque_id
-  WHERE p.id = ANY(p_proforma_ids)
-    AND e.deleted_at IS NOT NULL
-  LIMIT 1;
-  IF v_expediente_muerto IS NOT NULL THEN
-    RAISE EXCEPTION 'LC_EMBARQUE_ELIMINADO: el embarque % ya fue eliminado; no se puede facturar sus proformas', v_expediente_muerto
-      USING ERRCODE = 'check_violation',
-            HINT = v_expediente_muerto;
+  SELECT e.expediente, e.deleted_at, e.estado INTO v_emb
+    FROM public.proformas p
+    JOIN public.embarques e ON e.organization_id = p.organization_id
+      AND (e.id = p.embarque_id OR e.id = ANY(p.embarques_ids))
+   WHERE p.id = ANY(p_proforma_ids) AND p.organization_id = public.org_scope()
+     AND (e.deleted_at IS NOT NULL OR e.estado = 'Cancelado')
+   LIMIT 1;
+  IF NOT FOUND THEN RETURN; END IF;
+  IF v_emb.deleted_at IS NOT NULL THEN
+    RAISE EXCEPTION 'LC_EMBARQUE_ELIMINADO: el embarque % ya fue eliminado; no se puede facturar sus proformas', v_emb.expediente
+      USING ERRCODE = '23514', HINT = coalesce(v_emb.expediente, '');
   END IF;
+  RAISE EXCEPTION 'LC_EMBARQUE_CANCELADO: no se pueden facturar proformas de un embarque cancelado'
+    USING ERRCODE = '23514';
 END;
 $$;
 CREATE FUNCTION public.convertir_prospecto_a_cliente_rpc(p_cotizacion_id uuid, p_cliente jsonb) RETURNS jsonb
@@ -23976,6 +24198,8 @@ BEGIN
       FROM public.proveedor_facturas pf
       JOIN public.v_proveedor_facturas_saldo canon ON canon.proveedor_factura_id = pf.id
      WHERE pf.deleted_at IS NULL
+       AND NOT (pf.estado = 'Pagada' AND canon.saldo <= 0.01
+                AND canon.pagado + canon.notas_credito_aplicadas > 0)
        AND pf.estado <> 'Cancelada'
        AND (v_org IS NULL OR pf.organization_id = v_org)
   )
@@ -25487,7 +25711,9 @@ BEGIN
       END,
       aplica_iva, tipo_iva
     FROM conceptos_venta
-    WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL;
+    AS detalle
+    WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL
+      AND detalle.origen IS DISTINCT FROM 'demoras_auto';
     INSERT INTO conceptos_costo (
       embarque_id, concepto, proveedor_nombre, proveedor_id, moneda, monto,
       organization_id, contenedor_id
@@ -25501,7 +25727,9 @@ BEGIN
         ELSE NULL
       END
     FROM conceptos_costo
-    WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL;
+    AS detalle
+    WHERE embarque_id = p_embarque_origen_id AND deleted_at IS NULL
+      AND detalle.origen IS DISTINCT FROM 'demoras_auto';
     INSERT INTO notas_embarque (embarque_id, contenido, tipo, organization_id)
     VALUES (nuevo_id, 'Embarque duplicado desde ' || origen.expediente, 'sistema', origen.organization_id);
     creados := creados || jsonb_build_object('id', nuevo_id, 'expediente', nuevo_expediente);
@@ -25557,7 +25785,7 @@ BEGIN
     SELECT CASE WHEN v_old.moneda::text = 'USD' THEN d.usd_mxn
                 WHEN v_old.moneda::text = 'EUR' THEN d.eur_mxn END
       INTO v_tc_nuevo
-    FROM public.tc_dof_vigente(CURRENT_DATE) d;
+    FROM public.tc_dof_vigente(public.fecha_negocio_mx()) d;
     IF v_tc_nuevo IS NULL OR v_tc_nuevo <= 1 THEN
       v_tc_nuevo := NULL;
     END IF;
@@ -25581,8 +25809,8 @@ BEGIN
     v_new_id, v_old.organization_id, v_cli.id, v_cli.nombre, v_old.expediente,
     v_old.cotizacion_id, v_old.embarque_id, NULL,
     v_new_numero, v_old.serie, v_old.serie_id,
-    CURRENT_DATE,
-    CURRENT_DATE + COALESCE(v_cli.dias_credito, v_old.dias_credito, 0),
+    public.fecha_negocio_mx(),
+    public.fecha_negocio_mx() + COALESCE(v_cli.dias_credito, v_old.dias_credito, 0),
     COALESCE(v_cli.dias_credito, v_old.dias_credito, 0),
     v_old.moneda, v_tc_nuevo, v_old.subtotal, v_old.iva,
     COALESCE(v_old.ret_isr, 0), COALESCE(v_old.ret_iva, 0), v_old.total,
@@ -26032,7 +26260,8 @@ BEGIN
         v_cuenta.moneda, v_factura.moneda;
     END IF;
     v_saldo_cuenta := public.saldo_cuenta_bancaria(v_cuenta.id);
-    IF p_monto > v_saldo_cuenta + 0.005 THEN
+    IF (p_fecha >= v_cuenta.fecha_saldo_inicial OR v_cuenta.fecha_saldo_inicial IS NULL)
+       AND p_monto > v_saldo_cuenta + 0.005 THEN
       RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: El saldo de la cuenta (%) es insuficiente para pagar %.',
         round(v_saldo_cuenta, 2), round(p_monto, 2);
     END IF;
@@ -26055,7 +26284,7 @@ BEGIN
       v_org, v_cuenta.id, p_fecha,
       'Pago programado: ' || COALESCE(v_factura.proveedor_nombre, ''),
       COALESCE(p_referencia, ''),
-      p_monto, 0, v_saldo_cuenta - p_monto,
+      p_monto, 0, CASE WHEN p_fecha < v_cuenta.fecha_saldo_inicial THEN v_saldo_cuenta ELSE v_saldo_cuenta - p_monto END,
       'pago-programado-' || v_pago.id::text,
       'Conciliado', v_pago.id, v_uid, now(), v_uid
     )
@@ -26064,7 +26293,7 @@ BEGIN
   v_resp := jsonb_build_object(
     'pago_id', v_pago.id,
     'movimiento_id', v_mov_id,
-    'saldo_cuenta_restante', v_saldo_cuenta - p_monto,
+    'saldo_cuenta_restante', CASE WHEN p_fecha < v_cuenta.fecha_saldo_inicial THEN v_saldo_cuenta ELSE v_saldo_cuenta - p_monto END,
     'organization_id', v_org
   );
   PERFORM public.idempotency_store(p_request_id, v_resp);
@@ -26552,6 +26781,20 @@ BEGIN
   IF v_pago.lote_id IS NOT NULL THEN
     RAISE EXCEPTION 'LC_PAGO_LOTE_NO_ELIMINABLE: revierte el lote completo para conservar sus aplicaciones'
       USING ERRCODE = '23514';
+  END IF;
+  -- Una devolución del remanente cierra definitivamente el anticipo.
+  PERFORM 1 FROM public.anticipos_proveedor a
+    JOIN public.anticipos_aplicaciones aa ON aa.anticipo_id = a.id
+   WHERE aa.pago_proveedor_id = _pago_id AND aa.deleted_at IS NULL
+     AND a.organization_id = v_pago.organization_id
+   ORDER BY a.id FOR UPDATE OF a;
+  IF EXISTS (
+    SELECT 1 FROM public.anticipos_aplicaciones aa
+    JOIN public.anticipos_proveedor a ON a.id = aa.anticipo_id
+    WHERE aa.pago_proveedor_id = _pago_id AND aa.deleted_at IS NULL
+      AND a.organization_id = v_pago.organization_id AND a.estado = 'devuelto'
+  ) THEN
+    RAISE EXCEPTION 'LC_ANTICIPO_DEVOLUCION_REGISTRADA: El anticipo ya tiene una devolución.' USING ERRCODE = '23514';
   END IF;
   UPDATE public.pagos_proveedor
      SET deleted_at = now(), deleted_by = v_uid
@@ -27076,53 +27319,45 @@ CREATE FUNCTION public.embarques_alertas_ids() RETURNS TABLE(embarque_id uuid, t
     );
 $$;
 CREATE FUNCTION public.embarques_assert_cancelacion_sin_cxc_cxp() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
+DECLARE
+  v_proformas uuid[];
+  v_facturas uuid[];
+  v_estado public.estado_factura;
 BEGIN
-  IF NEW.estado = 'Cancelado'::public.estado_embarque
-     AND OLD.estado NOT IN ('Cancelado'::public.estado_embarque, 'Cerrado'::public.estado_embarque)
-     AND NEW.deleted_at IS NULL
-     AND current_setting('app.via_rpc_estado', true) IS DISTINCT FROM '1' THEN
-    IF EXISTS (
-      SELECT 1 FROM public.facturas f
-      WHERE f.embarque_id = NEW.id
-        AND f.deleted_at IS NULL
-        AND f.estado IN ('Emitida', 'Vencida', 'Parcialmente pagada')
-    ) THEN
-      RAISE EXCEPTION 'LC_CANCEL_CON_CXC: cancela o sustituye las facturas de cliente antes de cancelar el embarque'
-        USING ERRCODE = 'P0001';
+  IF NEW.estado = 'Cancelado' AND OLD.estado <> 'Cancelado' THEN
+    v_proformas := public._h14_proformas_baja_embarque(OLD.id, OLD.organization_id);
+    v_facturas := public._h14_facturas_baja_embarque(OLD.id, OLD.organization_id, v_proformas);
+    SELECT f.estado INTO v_estado
+      FROM public.facturas f
+     WHERE f.organization_id = OLD.organization_id AND f.id = ANY(v_facturas)
+       AND f.deleted_at IS NULL AND f.estado NOT IN ('Cancelada','Sustituida')
+     ORDER BY f.estado = 'Borrador' LIMIT 1;
+    IF v_estado = 'Borrador' THEN
+      RAISE EXCEPTION 'LC_CANCEL_CON_FACTURA_BORRADOR: elimina las facturas en borrador del embarque antes de cancelarlo';
+    ELSIF v_estado IS NOT NULL THEN
+      RAISE EXCEPTION 'LC_CANCEL_CON_CXC: cancela o sustituye las facturas de cliente antes de cancelar el embarque';
     END IF;
     IF EXISTS (
       SELECT 1 FROM public.proveedor_facturas pf
-      WHERE pf.embarque_id = NEW.id
-        AND pf.deleted_at IS NULL
-        AND pf.estado <> 'Cancelada'
+       WHERE pf.organization_id = OLD.organization_id AND pf.embarque_id = OLD.id
+         AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada'
     ) THEN
-      RAISE EXCEPTION 'LC_CANCEL_CON_CXP: cancela las facturas de proveedor antes de cancelar el embarque'
-        USING ERRCODE = 'P0001';
-    END IF;
-    -- N15: facturas de cliente en Borrador y proformas vivas.
-    IF EXISTS (
-      SELECT 1 FROM public.facturas f
-      WHERE f.embarque_id = NEW.id
-        AND f.deleted_at IS NULL
-        AND f.estado = 'Borrador'
-    ) THEN
-      RAISE EXCEPTION 'LC_CANCEL_CON_FACTURA_BORRADOR: elimina las facturas en borrador del embarque antes de cancelarlo'
-        USING ERRCODE = 'P0001';
+      RAISE EXCEPTION 'LC_CANCEL_CON_CXP: cancela las facturas de proveedor antes de cancelar el embarque';
     END IF;
     IF EXISTS (
       SELECT 1 FROM public.proformas p
-      WHERE p.embarque_id = NEW.id
-        AND p.deleted_at IS NULL
+       WHERE p.organization_id = OLD.organization_id AND p.id = ANY(v_proformas)
+         AND p.deleted_at IS NULL AND p.estado_proforma NOT IN ('cancelada','facturada')
+         AND p.consolidada_en IS NULL
     ) THEN
-      RAISE EXCEPTION 'LC_CANCEL_CON_PROFORMA: cancela o elimina las proformas del embarque antes de cancelarlo'
-        USING ERRCODE = 'P0001';
+      RAISE EXCEPTION 'LC_CANCEL_CON_PROFORMA: cancela las proformas del embarque antes de cancelarlo';
     END IF;
   END IF;
   RETURN NEW;
-END
+END;
 $$;
 CREATE FUNCTION public.embarques_freeze_eta_original() RETURNS trigger
     LANGUAGE plpgsql
@@ -30172,14 +30407,14 @@ BEGIN
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   PERFORM public._log_provisioning_step(NEW.id, 'trigger', 'seed_factura_series', 'factura_series', v_rows);
   -- Pipeline CRM
-  INSERT INTO public.crm_etapas_pipeline (organization_id, nombre, orden, probabilidad_default, color, tipo)
+  INSERT INTO public.crm_etapas_pipeline (organization_id, nombre, orden, probabilidad_default, color, tipo, permite_cotizar)
   VALUES
-    (NEW.id, 'Prospecto',    1, 10,  '#94a3b8', 'abierta'),
-    (NEW.id, 'Calificado',   2, 25,  '#38bdf8', 'abierta'),
-    (NEW.id, 'Propuesta',    3, 50,  '#6366f1', 'abierta'),
-    (NEW.id, 'Negociación',  4, 75,  '#f59e0b', 'abierta'),
-    (NEW.id, 'Ganada',       5, 100, '#10b981', 'ganada'),
-    (NEW.id, 'Perdida',      6, 0,   '#ef4444', 'perdida')
+    (NEW.id, 'Prospecto',    1, 10,  '#94a3b8', 'abierta', false),
+    (NEW.id, 'En cotización', 2, 25, '#38bdf8', 'abierta', true),
+    (NEW.id, 'Propuesta',    3, 50,  '#6366f1', 'abierta', false),
+    (NEW.id, 'Negociación',  4, 75,  '#f59e0b', 'abierta', false),
+    (NEW.id, 'Ganada',       5, 100, '#10b981', 'ganada', false),
+    (NEW.id, 'Perdida',      6, 0,   '#ef4444', 'perdida', false)
   ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   PERFORM public._log_provisioning_step(NEW.id, 'trigger', 'seed_crm_etapas_pipeline', 'crm_etapas_pipeline', v_rows);
@@ -36773,7 +37008,7 @@ BEGIN
              ELSE '90+'
            END AS bucket
     FROM saldo_factura s
-    WHERE s.saldo > 0.01
+    WHERE s.saldo > 0.005
   )
   SELECT COALESCE(jsonb_agg(row_to_json(a) ORDER BY a.moneda, a.bucket), '[]'::jsonb)
   INTO v_aging
@@ -37807,28 +38042,40 @@ DECLARE
   v_p public.pagos_factura%ROWTYPE;
   v_dest public.facturas%ROWTYPE;
   v_new_id uuid;
+  v_aplicado numeric;
   v_saldo numeric;
   v_pagado numeric;
   v_ncs numeric;
   v_ord_nombre text := NULLIF(btrim(COALESCE(p_ordenante_nombre, '')), '');
   v_ord_rfc text := NULLIF(upper(btrim(COALESCE(p_ordenante_rfc, ''))), '');
 BEGIN
-  -- Ola v16 (1): dos reasignaciones simultáneas del MISMO pago (doble clic)
-  -- leían la fila viva antes de que la otra la marcara como eliminada y
-  -- duplicaban el importe en el destino. `FOR UPDATE` serializa a la segunda
-  -- transacción; al liberarse el lock Postgres reevalúa el predicado
-  -- `deleted_at IS NULL` y la segunda ya no encuentra el pago vivo.
-  SELECT * INTO v_p FROM public.pagos_factura
-   WHERE id = p_pago_id AND deleted_at IS NULL
-     FOR UPDATE;
+  SELECT * INTO v_p FROM public.pagos_factura WHERE id = p_pago_id AND deleted_at IS NULL;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'LC_REFACT_PAGO_NO_ENCONTRADO' USING ERRCODE = 'P0002';
   END IF;
-  -- Revalidación explícita post-lock (defensa en profundidad).
-  IF v_p.deleted_at IS NOT NULL THEN
+  PERFORM public._assert_refacturador(v_p.organization_id);
+  IF p_caso_id IS NOT NULL THEN
+    PERFORM 1 FROM public.refacturaciones
+     WHERE id = p_caso_id AND organization_id = v_p.organization_id AND estado = 'abierto'
+       AND factura_original_id = v_p.factura_id AND factura_nueva_id = p_factura_destino_id
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_REFACT_CASO_INCONSISTENTE: revisa las facturas del caso abierto';
+    END IF;
+  END IF;
+  -- Mismo orden que eliminar_pago_cliente. Releer tras los bloqueos para
+  -- impedir dos traslados simultáneos del mismo cobro.
+  IF v_p.lote_id IS NOT NULL THEN
+    PERFORM 1 FROM public.pagos_factura_lote
+     WHERE id = v_p.lote_id AND organization_id = v_p.organization_id FOR UPDATE;
+  END IF;
+  SELECT p.* INTO v_p FROM public.pagos_factura p
+   WHERE p.id = p_pago_id AND p.deleted_at IS NULL
+     AND p.organization_id = v_p.organization_id AND p.factura_id = v_p.factura_id
+     AND p.lote_id IS NOT DISTINCT FROM v_p.lote_id FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'LC_REFACT_PAGO_NO_ENCONTRADO' USING ERRCODE = 'P0002';
   END IF;
-  PERFORM public._assert_refacturador(v_p.organization_id);
   IF v_p.uuid_rep IS NOT NULL AND v_p.rep_cancelado_en IS NULL THEN
     RAISE EXCEPTION 'LC_REFACT_REP_VIVO: cancela el complemento de pago (REP) antes de reasignar el pago'
       USING ERRCODE = 'P0001';
@@ -37841,7 +38088,7 @@ BEGIN
     RAISE EXCEPTION 'LC_REFACT_RFC_INVALIDO: el RFC del ordenante (%) no tiene formato válido del SAT', v_ord_rfc
       USING ERRCODE = 'P0001';
   END IF;
-  SELECT * INTO v_dest FROM public.facturas WHERE id = p_factura_destino_id AND deleted_at IS NULL;
+  SELECT * INTO v_dest FROM public.facturas WHERE id = p_factura_destino_id AND deleted_at IS NULL FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'LC_REFACT_FACTURA_NO_ENCONTRADA' USING ERRCODE = 'P0002';
   END IF;
@@ -37862,16 +38109,22 @@ BEGIN
   END IF;
   SELECT COALESCE(SUM(monto_aplicado_factura), 0) INTO v_pagado
   FROM public.pagos_factura
-  WHERE factura_id = p_factura_destino_id AND deleted_at IS NULL;
+  WHERE factura_id = p_factura_destino_id AND deleted_at IS NULL
+    AND NOT public.pago_rep_anulado(estado_rep);
   -- Ola v16 (1): canon único de NC convertidas a la moneda de la factura
   -- (no sumar `monto` crudo, que mezcla monedas).
   v_ncs := public.nc_aplicadas_en_moneda_factura(p_factura_destino_id);
   v_saldo := COALESCE(v_dest.total, 0) - v_pagado - v_ncs;
+  -- CXC-05. El aplicado de origen puede estar en otra moneda. Usar
+  -- la misma conversión que tg_pagos_factura_monto_convertido.
+  v_aplicado := public.convertir_monto_pago_a_factura(
+    v_p.monto, v_p.moneda, v_p.tipo_cambio, v_dest.moneda, v_dest.tipo_cambio);
   -- Tolerancia canónica del trigger de sobrepago: 0.005 (medio centavo).
-  IF ROUND(v_p.monto_aplicado_factura, 2) > ROUND(v_saldo, 2) + 0.005 THEN
+  IF ROUND(v_aplicado, 2) > ROUND(v_saldo, 2) + 0.005 THEN
     RAISE EXCEPTION 'LC_REFACT_SOBREPAGO: el pago (%) excede el saldo de la factura destino (%)',
-      v_p.monto_aplicado_factura, v_saldo USING ERRCODE = 'P0001';
+      v_aplicado, v_saldo USING ERRCODE = 'P0001';
   END IF;
+  PERFORM public._refact_validar_abono(v_p);
   -- 1) Baja lógica del pago original.
   UPDATE public.pagos_factura
      SET deleted_at = now(), deleted_by = auth.uid(),
@@ -37883,22 +38136,26 @@ BEGIN
     factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio,
     monto_aplicado_factura, forma_pago, referencia, notas,
     diferencia_cambiaria_mxn, embarque_id, cuenta_bancaria_id, created_by,
-    ordenante_distinto, ordenante_nombre, ordenante_rfc, refacturacion_id
+    ordenante_distinto, ordenante_nombre, ordenante_rfc, refacturacion_id, lote_id
   ) VALUES (
     p_factura_destino_id, v_p.organization_id, v_p.fecha_pago, v_p.monto, v_p.moneda, v_p.tipo_cambio,
-    v_p.monto_aplicado_factura, v_p.forma_pago, v_p.referencia,
+    v_aplicado, v_p.forma_pago, v_p.referencia,
     COALESCE(v_p.notas, '') || ' [Reasignado desde pago ' || p_pago_id::text || ']',
     COALESCE(v_p.diferencia_cambiaria_mxn, 0), v_dest.embarque_id, v_p.cuenta_bancaria_id, auth.uid(),
-    true, v_ord_nombre, v_ord_rfc, p_caso_id
+    true, v_ord_nombre, v_ord_rfc, p_caso_id, v_p.lote_id
   )
   RETURNING id INTO v_new_id;
-  -- 3) Traslado del movimiento bancario.
-  UPDATE public.bbva_movimientos
-     SET pago_factura_id = v_new_id,
-         estado_conciliacion = 'Conciliado',
-         conciliado_por = auth.uid(),
-         conciliado_at = now()
-   WHERE pago_factura_id = p_pago_id;
+  -- 3) El depósito del lote sigue en su encabezado. En el individual
+  -- conservar la conciliación y la identidad del extracto. Sólo el espejo
+  -- generado cambia de clave para que eliminar_pago_cliente lo reconozca.
+  IF v_p.lote_id IS NULL THEN
+    UPDATE public.bbva_movimientos
+       SET pago_factura_id = v_new_id,
+           hash_dedupe = CASE WHEN origen = 'sistema' AND hash_dedupe = 'cobro-' || p_pago_id::text
+                              THEN 'cobro-' || v_new_id::text ELSE hash_dedupe END
+     WHERE pago_factura_id = p_pago_id AND organization_id = v_p.organization_id
+       AND deleted_at IS NULL;
+  END IF;
   IF p_caso_id IS NOT NULL THEN
     UPDATE public.refacturaciones
        SET pago_original_id = COALESCE(pago_original_id, p_pago_id),
@@ -39417,6 +39674,10 @@ BEGIN
       RAISE EXCEPTION 'LC_ANTICIPO_CUENTA_DIVISA: La cuenta está en % y el anticipo en %.', v_cuenta.moneda, p_moneda;
     END IF;
   END IF;
+  IF v_cuenta_id IS NOT NULL AND (p_fecha_anticipo >= v_cuenta.fecha_saldo_inicial OR v_cuenta.fecha_saldo_inicial IS NULL)
+     AND round(p_monto, 2) > public.saldo_cuenta_bancaria(v_cuenta_id) THEN
+    RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: Saldo insuficiente en la cuenta seleccionada.';
+  END IF;
   INSERT INTO public.anticipos_proveedor
     (organization_id, proveedor_id, fecha_anticipo, monto, moneda, tipo_cambio_usd,
      metodo_pago, referencia, cuenta_bancaria_id, notas,
@@ -40090,7 +40351,7 @@ DECLARE
   v_hoy_mx     date := public.fecha_negocio_mx();
   v_pago_id    uuid;
   v_mov_id     uuid;
-  v_reintento  boolean := false;
+  -- Los reintentos idénticos retornan antes del alta.
   v_cta_org    uuid;
   v_cta_mon    text;
   v_cta_activa boolean;
@@ -40101,11 +40362,23 @@ BEGIN
     p_cuenta_bancaria_id := NULL;
   END IF;
   IF p_client_request_id IS NOT NULL THEN
-    SELECT id INTO v_pago_id
-      FROM public.pagos_proveedor
-     WHERE client_request_id = p_client_request_id
-       AND deleted_at IS NULL;
+    PERFORM pg_advisory_xact_lock(hashtextextended('cxp-pago:' || p_client_request_id::text, 0));
+    SELECT id INTO v_pago_id FROM public.pagos_proveedor
+     WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
     IF v_pago_id IS NOT NULL THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM public.pagos_proveedor p
+        WHERE p.id = v_pago_id AND p.organization_id = public.org_scope()
+          AND ROW(p.proveedor_factura_id, p.fecha_pago, p.monto, p.moneda::text,
+                  p.metodo_pago, p.referencia, p.cuenta_bancaria_id, p.notas,
+                  p.tipo_cambio_usd, p.diferencia_cambiaria_mxn)
+          IS NOT DISTINCT FROM
+              ROW(p_factura_id, p_fecha_pago, p_monto, p_moneda, p_metodo_pago,
+                  coalesce(p_referencia,''), p_cuenta_bancaria_id, coalesce(p_notas,''),
+                  nullif(p_tipo_cambio_usd,0), p_diferencia_cambiaria_mxn)
+      ) THEN
+        RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: La solicitud ya registró un pago diferente.';
+      END IF;
       -- Reintento del mismo submit: devolvemos el pago ya creado y
       -- aseguramos (reparamos) su movimiento bancario. Nunca 23505.
       v_mov_id := public._asegurar_movimiento_pago_proveedor(v_pago_id);
@@ -40175,16 +40448,9 @@ BEGIN
       p_client_request_id, auth.uid()
     )
     RETURNING id INTO v_pago_id;
-  EXCEPTION WHEN unique_violation THEN
-    -- Carrera con otro submit de la misma llave: el pago SÍ quedó creado.
-    SELECT id INTO v_pago_id
-      FROM public.pagos_proveedor
-     WHERE client_request_id = p_client_request_id AND deleted_at IS NULL;
-    IF v_pago_id IS NULL THEN RAISE; END IF;
-    v_reintento := true;
   END;
   v_mov_id := public._asegurar_movimiento_pago_proveedor(v_pago_id);
-  RETURN jsonb_build_object('pago_id', v_pago_id, 'movimiento_id', v_mov_id, 'reintento', v_reintento);
+  RETURN jsonb_build_object('pago_id', v_pago_id, 'movimiento_id', v_mov_id, 'reintento', false);
 END;
 $$;
 CREATE FUNCTION public.registrar_pago_proveedor_lote(p_payload jsonb) RETURNS uuid
@@ -40256,7 +40522,25 @@ BEGIN
     IF (v_cached ? 'organization_id') AND (v_cached->>'organization_id')::uuid IS DISTINCT FROM v_org THEN
       RAISE EXCEPTION 'LC_LOTE_PROVEEDOR_OTRA_ORG: La llave de idempotencia pertenece a otra organización.' USING ERRCODE = '42501';
     END IF;
-    RETURN (v_cached->>'lote_id')::uuid;
+    v_lote_id := (v_cached->>'lote_id')::uuid;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.pagos_proveedor_lote l
+      WHERE l.id = v_lote_id AND l.organization_id = v_org AND l.deleted_at IS NULL
+        AND ROW(l.proveedor_id, l.fecha_pago, l.moneda, l.monto_total, l.tipo_cambio_usd,
+                l.metodo_pago, l.referencia, l.cuenta_bancaria_id, l.notas)
+            IS NOT DISTINCT FROM
+            ROW(v_proveedor_id, v_fecha, v_moneda, round(v_importe,2), v_tc,
+                v_metodo, v_referencia, v_cuenta_id, v_notas)
+    ) OR (
+      SELECT jsonb_agg(jsonb_build_array(p.proveedor_factura_id, p.monto) ORDER BY p.proveedor_factura_id, p.monto)
+      FROM public.pagos_proveedor p WHERE p.lote_id = v_lote_id AND p.deleted_at IS NULL
+    ) IS DISTINCT FROM (
+      SELECT jsonb_agg(jsonb_build_array(r.factura_id, round(r.monto,2)) ORDER BY r.factura_id, r.monto)
+      FROM jsonb_to_recordset(p_payload->'renglones') AS r(factura_id uuid, monto numeric)
+    ) THEN
+      RAISE EXCEPTION 'LC_PAGO_INTENTO_DISTINTO: La solicitud ya registró un lote diferente.';
+    END IF;
+    RETURN v_lote_id;
   END IF;
   -- Ola 11 · RFE-02/RNF-03: misma regla que el pago individual.
   IF v_fecha > public.fecha_negocio_mx() THEN
@@ -40360,6 +40644,10 @@ BEGIN
   IF ROUND(v_importe, 2) IS DISTINCT FROM ROUND(v_total, 2) THEN
     RAISE EXCEPTION 'LC_LOTE_IMPORTE_NO_CUADRA: El reparto (%) no cuadra con el importe de la transferencia (%); no se permite sobrante sin asignar.', v_total, v_importe
       USING ERRCODE = '42501';
+  END IF;
+  IF v_cuenta_id IS NOT NULL AND (v_fecha >= v_cuenta.fecha_saldo_inicial OR v_cuenta.fecha_saldo_inicial IS NULL)
+     AND round(v_total, 2) > public.saldo_cuenta_bancaria(v_cuenta_id) THEN
+    RAISE EXCEPTION 'LC_CUENTA_SALDO_INSUFICIENTE: Saldo insuficiente en la cuenta seleccionada.';
   END IF;
   INSERT INTO public.pagos_proveedor_lote
     (organization_id, proveedor_id, fecha_pago, moneda, monto_total, tipo_cambio_usd,
@@ -41073,13 +41361,13 @@ BEGIN
   END IF;
   -- crm_etapas_pipeline
   IF NOT EXISTS (SELECT 1 FROM public.crm_etapas_pipeline WHERE organization_id = p_org_id) THEN
-    INSERT INTO public.crm_etapas_pipeline (organization_id, nombre, orden, probabilidad_default, color, tipo) VALUES
-      (p_org_id, 'Prospecto',    1, 10,  '#94a3b8', 'abierta'),
-      (p_org_id, 'Calificado',   2, 25,  '#38bdf8', 'abierta'),
-      (p_org_id, 'Propuesta',    3, 50,  '#6366f1', 'abierta'),
-      (p_org_id, 'Negociación',  4, 75,  '#f59e0b', 'abierta'),
-      (p_org_id, 'Ganada',       5, 100, '#10b981', 'ganada'),
-      (p_org_id, 'Perdida',      6, 0,   '#ef4444', 'perdida');
+    INSERT INTO public.crm_etapas_pipeline (organization_id, nombre, orden, probabilidad_default, color, tipo, permite_cotizar) VALUES
+      (p_org_id, 'Prospecto',    1, 10,  '#94a3b8', 'abierta', false),
+      (p_org_id, 'En cotización', 2, 25, '#38bdf8', 'abierta', true),
+      (p_org_id, 'Propuesta',    3, 50,  '#6366f1', 'abierta', false),
+      (p_org_id, 'Negociación',  4, 75,  '#f59e0b', 'abierta', false),
+      (p_org_id, 'Ganada',       5, 100, '#10b981', 'ganada', false),
+      (p_org_id, 'Perdida',      6, 0,   '#ef4444', 'perdida', false);
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     PERFORM public._log_provisioning_step(p_org_id, 'reseed', 'seed_crm_etapas_pipeline', 'crm_etapas_pipeline', v_rows);
     v_out := v_out || jsonb_build_object('crm_etapas_pipeline', v_rows);
@@ -45425,48 +45713,47 @@ CREATE FUNCTION public.trg_cotizacion_subtotal_server() RETURNS trigger
     AS $$
 DECLARE
   v_t record;
-  v_n int;
   v_extranjero numeric;
 BEGIN
-  IF NEW.pricing_solicitud_id IS NOT NULL THEN
-    IF NEW.moneda IS NULL OR NEW.moneda::text NOT IN ('USD', 'MXN') THEN
-      RAISE EXCEPTION 'LC_COT_PRICING_MONEDA_INVALIDA' USING ERRCODE='22023';
+  IF NEW.pricing_solicitud_id IS NULL THEN
+    -- Encabezados manuales sin conceptos pueden tener subtotal explícito.
+    IF jsonb_typeof(NEW.conceptos_venta) IS DISTINCT FROM 'array'
+       OR jsonb_array_length(NEW.conceptos_venta) = 0 THEN
+      RETURN NEW;
     END IF;
-    -- Existing canonical helper validates concepts and rounds each sales line
-    -- before summing each currency. IVA never enters the header subtotal.
-    SELECT * INTO v_t FROM public.cotizacion_totales_conceptos(NEW.conceptos_venta);
-    IF v_t.subtotal_usd::text IN ('NaN','Infinity','-Infinity')
-       OR v_t.subtotal_mxn::text IN ('NaN','Infinity','-Infinity') THEN
-      RAISE EXCEPTION 'LC_COTIZACION_CONCEPTO_INVALIDO: subtotal no finito'
-        USING ERRCODE='23514';
-    END IF;
-    v_extranjero := CASE WHEN NEW.moneda::text='USD'
-      THEN v_t.subtotal_mxn ELSE v_t.subtotal_usd END;
-    IF v_extranjero <> 0 AND (NEW.tipo_cambio_usd IS NULL
-       OR NEW.tipo_cambio_usd <= 0
-       OR NEW.tipo_cambio_usd::text IN ('NaN','Infinity','-Infinity')) THEN
-      RAISE EXCEPTION 'LC_COT_PRICING_TC_REQUERIDO' USING ERRCODE='22023';
-    END IF;
-    NEW.subtotal := ROUND(CASE WHEN NEW.moneda::text='USD'
-      THEN v_t.subtotal_usd + CASE WHEN v_extranjero=0 THEN 0
-                                 ELSE v_t.subtotal_mxn / NEW.tipo_cambio_usd END
-      ELSE v_t.subtotal_mxn + CASE WHEN v_extranjero=0 THEN 0
-                                 ELSE v_t.subtotal_usd * NEW.tipo_cambio_usd END
-    END, 2);
-    RETURN NEW;
-  END IF;
-  -- Unchanged legacy behavior for quotations without Pricing lineage.
-  v_n := CASE WHEN jsonb_typeof(NEW.conceptos_venta) = 'array'
-              THEN jsonb_array_length(NEW.conceptos_venta) ELSE 0 END;
-  IF v_n = 0 THEN
-    RETURN NEW;
+  ELSIF NEW.moneda IS NULL OR NEW.moneda::text NOT IN ('USD', 'MXN') THEN
+    RAISE EXCEPTION 'LC_COT_PRICING_MONEDA_INVALIDA' USING ERRCODE='22023';
   END IF;
   SELECT * INTO v_t FROM public.cotizacion_totales_conceptos(NEW.conceptos_venta);
-  NEW.subtotal := COALESCE(
-    NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_usd ELSE v_t.subtotal_mxn END, 0),
-    NULLIF(CASE WHEN NEW.moneda::text = 'USD' THEN v_t.subtotal_mxn ELSE v_t.subtotal_usd END, 0),
-    0
-  );
+  IF v_t.subtotal_usd::text IN ('NaN','Infinity','-Infinity')
+     OR v_t.subtotal_mxn::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_COTIZACION_CONCEPTO_INVALIDO: subtotal no finito'
+      USING ERRCODE='23514';
+  END IF;
+  -- En una sola divisa conservar el contrato manual de importe nominal.
+  IF NEW.pricing_solicitud_id IS NULL AND (v_t.subtotal_usd = 0 OR v_t.subtotal_mxn = 0) THEN
+    NEW.subtotal := v_t.subtotal_usd + v_t.subtotal_mxn;
+    RETURN NEW;
+  END IF;
+  IF NEW.moneda IS NULL OR NEW.moneda::text NOT IN ('USD', 'MXN') THEN
+    RAISE EXCEPTION 'LC_COTIZACION_MONEDA_NO_SOPORTADA' USING ERRCODE='23514';
+  END IF;
+  v_extranjero := CASE WHEN NEW.moneda::text='USD'
+    THEN v_t.subtotal_mxn ELSE v_t.subtotal_usd END;
+  IF v_extranjero <> 0 AND (NEW.tipo_cambio_usd IS NULL
+     OR NEW.tipo_cambio_usd <= 0
+     OR NEW.tipo_cambio_usd::text IN ('NaN','Infinity','-Infinity')) THEN
+    IF NEW.pricing_solicitud_id IS NULL THEN
+      RAISE EXCEPTION 'LC_COT_TC_REQUERIDO' USING ERRCODE='22023';
+    END IF;
+    RAISE EXCEPTION 'LC_COT_PRICING_TC_REQUERIDO' USING ERRCODE='22023';
+  END IF;
+  NEW.subtotal := ROUND(CASE WHEN NEW.moneda::text='USD'
+    THEN v_t.subtotal_usd + CASE WHEN v_extranjero=0 THEN 0
+                               ELSE v_t.subtotal_mxn / NEW.tipo_cambio_usd END
+    ELSE v_t.subtotal_mxn + CASE WHEN v_extranjero=0 THEN 0
+                               ELSE v_t.subtotal_usd * NEW.tipo_cambio_usd END
+  END, 2);
   RETURN NEW;
 END;
 $$;
@@ -46199,10 +46486,14 @@ CREATE FUNCTION public.venta_embarque_mxn_neta(p_embarque_id uuid, p_tc_usd nume
       FROM public.conceptos_venta cv
       WHERE cv.embarque_id = p_embarque_id AND cv.deleted_at IS NULL), 0)
     - COALESCE((
-      SELECT SUM(public.convertir_a_mxn(
-               public.nc_aplicadas_en_moneda_factura(f.id), f.moneda::text,
-               NULLIF(p_tc_usd,0), NULLIF(p_tc_eur,0)))
+      -- CXC-06. Sin notas aplicadas no existe importe por convertir.
+      SELECT SUM(CASE WHEN nc.importe <> 0 THEN public.convertir_a_mxn(
+               nc.importe, f.moneda::text, NULLIF(p_tc_usd,0), NULLIF(p_tc_eur,0))
+               ELSE 0 END)
       FROM public.facturas f
+      CROSS JOIN LATERAL (
+        SELECT public.nc_aplicadas_en_moneda_factura(f.id) AS importe
+      ) nc
       WHERE f.embarque_id = p_embarque_id AND f.deleted_at IS NULL
         AND f.estado NOT IN ('Cancelada','Sustituida','Borrador')), 0)
   , 0)::numeric;
@@ -47123,6 +47414,7 @@ CREATE TABLE public.crm_etapas_pipeline (
     crea_tarea_seguimiento boolean DEFAULT false NOT NULL,
     dias_seguimiento integer DEFAULT 3 NOT NULL,
     sla_dias integer,
+    permite_cotizar boolean DEFAULT false NOT NULL,
     CONSTRAINT crm_etapas_pipeline_probabilidad_default_check CHECK (((probabilidad_default >= 0) AND (probabilidad_default <= 100)))
 );
 CREATE TABLE public.crm_historial_etapas (
@@ -47916,64 +48208,6 @@ CREATE TABLE public.lp_connections (
     CONSTRAINT lp_connections_remote_rejected_check CHECK ((remote_rejected >= 0)),
     CONSTRAINT lp_connections_state_check CHECK ((state = ANY (ARRAY['connecting'::text, 'paused'::text, 'active'::text, 'revoked'::text])))
 );
-CREATE TABLE public.pagos_factura (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    factura_id uuid NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL,
-    fecha_pago date NOT NULL,
-    monto numeric NOT NULL,
-    moneda public.moneda DEFAULT 'MXN'::public.moneda NOT NULL,
-    tipo_cambio numeric DEFAULT 1 NOT NULL,
-    monto_aplicado_factura numeric NOT NULL,
-    forma_pago text DEFAULT 'Transferencia'::text NOT NULL,
-    referencia text DEFAULT ''::text NOT NULL,
-    notas text DEFAULT ''::text NOT NULL,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    deleted_by uuid,
-    diferencia_cambiaria_mxn numeric DEFAULT 0 NOT NULL,
-    embarque_id uuid,
-    facturapi_rep_id text,
-    uuid_rep text,
-    folio_rep integer,
-    serie_rep text,
-    rep_pdf_url text,
-    rep_xml_url text,
-    estado_rep text DEFAULT 'NoAplica'::text NOT NULL,
-    timbrado_rep_en timestamp with time zone,
-    timbrado_rep_por uuid,
-    rep_error text,
-    rep_cancelado_en timestamp with time zone,
-    rep_motivo_cancel text,
-    ambiente public.ambiente_facturapi,
-    rep_xml_backup_path text,
-    ret_isr numeric DEFAULT 0 NOT NULL,
-    ret_iva numeric DEFAULT 0 NOT NULL,
-    cuenta_bancaria_id uuid,
-    rep_cancellation_status text DEFAULT 'none'::text NOT NULL,
-    lote_id uuid,
-    facturapi_rep_claim_at timestamp with time zone,
-    rep_cancelado_facturapi_id text,
-    rep_cancelado_uuid text,
-    ordenante_distinto boolean DEFAULT false NOT NULL,
-    ordenante_nombre text,
-    ordenante_rfc text,
-    refacturacion_id uuid,
-    client_request_id uuid,
-    rep_reconciliacion_checked_at timestamp with time zone,
-    facturapi_rep_pendiente_id text,
-    facturapi_rep_pendiente_at timestamp with time zone,
-    CONSTRAINT pagos_factura_estado_rep_check CHECK ((estado_rep = ANY (ARRAY['NoAplica'::text, 'Pendiente'::text, 'Timbrado'::text, 'Cancelado'::text, 'Error'::text]))),
-    CONSTRAINT pagos_factura_monto_aplicado_factura_check CHECK ((monto_aplicado_factura > (0)::numeric)),
-    CONSTRAINT pagos_factura_monto_check CHECK ((monto > (0)::numeric)),
-    CONSTRAINT pagos_factura_monto_escala CHECK (((scale(monto) <= 2) AND (scale(COALESCE(ret_iva, (0)::numeric)) <= 2) AND (scale(COALESCE(ret_isr, (0)::numeric)) <= 2))),
-    CONSTRAINT pagos_factura_monto_pos CHECK (((deleted_at IS NOT NULL) OR (monto > (0)::numeric))),
-    CONSTRAINT pagos_factura_tc_pos CHECK (((tipo_cambio IS NULL) OR (tipo_cambio > (0)::numeric))),
-    CONSTRAINT pagos_factura_tipo_cambio_check CHECK ((tipo_cambio > (0)::numeric))
-);
-ALTER TABLE ONLY public.pagos_factura FORCE ROW LEVEL SECURITY;
 CREATE TABLE public.pagos_factura_lote (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid NOT NULL,
@@ -50019,6 +50253,7 @@ CREATE TRIGGER b05_cliente_autorizacion_guard BEFORE INSERT OR UPDATE ON public.
 CREATE TRIGGER b05_comision_excepcion_no_propia BEFORE INSERT OR UPDATE ON public.comisiones_excepciones FOR EACH ROW EXECUTE FUNCTION public._comision_excepcion_no_propia();
 CREATE TRIGGER b10_demora_autorizacion BEFORE INSERT OR UPDATE ON public.conceptos_costo FOR EACH ROW EXECUTE FUNCTION public._demora_autorizacion_guard();
 CREATE TRIGGER b10_demora_autorizacion BEFORE INSERT OR UPDATE ON public.conceptos_venta FOR EACH ROW EXECUTE FUNCTION public._demora_autorizacion_guard();
+CREATE TRIGGER b10_proforma_embarque_operativo BEFORE INSERT OR UPDATE OF embarque_id, embarques_ids, proformas_origen, deleted_at, estado_cliente, estado_proforma, factura_id, factura_secundaria_id, enviada_at ON public.proformas FOR EACH ROW EXECUTE FUNCTION public._proforma_validar_embarque_operativo();
 CREATE TRIGGER cliente_coordinador_guard BEFORE INSERT OR UPDATE ON public.clientes FOR EACH ROW EXECUTE FUNCTION public._cliente_coordinador_guard();
 CREATE TRIGGER costeo_tarifas_match_agente_org_trg BEFORE INSERT OR UPDATE OF organization_id, agente_id ON public.costeo_tarifas FOR EACH ROW EXECUTE FUNCTION public.costeo_tarifas_match_agente_org();
 CREATE TRIGGER crm_pricing_msds_pdf_obligatoria BEFORE INSERT OR UPDATE OF estado, imo ON public.crm_solicitudes_pricing FOR EACH ROW EXECUTE FUNCTION public._crm_pricing_validar_msds();
@@ -50169,7 +50404,7 @@ CREATE TRIGGER trg_cotizacion_tc_transicion BEFORE INSERT OR UPDATE OF estado ON
 CREATE TRIGGER trg_cotizacion_vendedor_misma_org BEFORE INSERT OR UPDATE OF vendedor_id, vendedor_email, organization_id ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizacion_vendedor_misma_org();
 CREATE TRIGGER trg_cotizacion_zz_embarque_al_aceptar AFTER UPDATE OF estado, handover_liberado_at ON public.cotizaciones FOR EACH ROW WHEN (((new.estado = 'Aceptada'::public.estado_cotizacion) AND ((old.estado IS DISTINCT FROM new.estado) OR ((old.handover_liberado_at IS NULL) AND (new.handover_liberado_at IS NOT NULL))))) EXECUTE FUNCTION public._cotizacion_embarque_al_aceptar();
 CREATE TRIGGER trg_cotizaciones_bloquear_envio_sin_importes BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_envio_sin_importes();
-CREATE TRIGGER trg_cotizaciones_calcular_pricing_tc BEFORE UPDATE OF tipo_cambio_usd ON public.cotizaciones FOR EACH ROW WHEN (((new.pricing_solicitud_id IS NOT NULL) AND (new.tipo_cambio_usd IS DISTINCT FROM old.tipo_cambio_usd))) EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
+CREATE TRIGGER trg_cotizaciones_calcular_pricing_tc BEFORE UPDATE OF tipo_cambio_usd ON public.cotizaciones FOR EACH ROW WHEN (((new.tipo_cambio_usd IS DISTINCT FROM old.tipo_cambio_usd) AND (NOT ((new.pricing_solicitud_id IS NULL) AND (old.tipo_cambio_usd IS NULL) AND (old.estado = 'Aceptada'::public.estado_cotizacion) AND (new.estado = 'Aceptada'::public.estado_cotizacion))))) EXECUTE FUNCTION public.trg_cotizacion_subtotal_server();
 CREATE TRIGGER trg_cotizaciones_envio_sin_oportunidad BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_envio_sin_oportunidad();
 CREATE TRIGGER trg_cotizaciones_guard_en_operacion BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public.cotizaciones_guard_en_operacion();
 CREATE TRIGGER trg_cotizaciones_sod_aceptacion BEFORE UPDATE ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._cotizaciones_bloquear_auto_aceptacion();
@@ -50208,7 +50443,7 @@ CREATE TRIGGER trg_crm_reportes_guard BEFORE INSERT OR UPDATE ON public.crm_repo
 CREATE TRIGGER trg_crm_sol_pricing_ins BEFORE INSERT ON public.crm_solicitudes_pricing FOR EACH ROW EXECUTE FUNCTION public._crm_sol_pricing_before_ins();
 CREATE TRIGGER trg_crm_sol_pricing_upd BEFORE UPDATE ON public.crm_solicitudes_pricing FOR EACH ROW EXECUTE FUNCTION public._crm_sol_pricing_before_upd();
 CREATE TRIGGER trg_crm_sync_oportunidad_desde_cotizacion AFTER INSERT OR UPDATE OF subtotal, moneda, cliente_id, oportunidad_id, conceptos_venta ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._crm_sync_oportunidad_desde_cotizacion();
-CREATE TRIGGER trg_crm_sync_pricing_tc AFTER UPDATE OF tipo_cambio_usd ON public.cotizaciones FOR EACH ROW WHEN (((new.pricing_solicitud_id IS NOT NULL) AND (new.tipo_cambio_usd IS DISTINCT FROM old.tipo_cambio_usd))) EXECUTE FUNCTION public._crm_sync_oportunidad_desde_cotizacion();
+CREATE TRIGGER trg_crm_sync_pricing_tc AFTER UPDATE OF tipo_cambio_usd ON public.cotizaciones FOR EACH ROW WHEN (((new.tipo_cambio_usd IS DISTINCT FROM old.tipo_cambio_usd) AND (new.subtotal IS DISTINCT FROM old.subtotal))) EXECUTE FUNCTION public._crm_sync_oportunidad_desde_cotizacion();
 CREATE TRIGGER trg_crm_tableros_touch BEFORE UPDATE ON public.crm_tableros FOR EACH ROW EXECUTE FUNCTION public._crm_tableros_touch();
 CREATE TRIGGER trg_crm_validar_motivo_perdida BEFORE INSERT OR UPDATE OF etapa_id, motivo_perdida_id ON public.crm_oportunidades FOR EACH ROW EXECUTE FUNCTION public._crm_validar_motivo_perdida();
 CREATE TRIGGER trg_cuenta_bancaria_guard_baja BEFORE UPDATE ON public.cuentas_bancarias FOR EACH ROW EXECUTE FUNCTION public._cuenta_bancaria_guard_baja();
@@ -52377,6 +52612,7 @@ GRANT SELECT ON TABLE public.perfiles_fiscales_emisor TO authenticated;
 GRANT SELECT ON TABLE public.perfiles_fiscales_emisor TO service_role;
 REVOKE ALL ON FUNCTION public._perfil_fiscal_emisor_resultado(p_perfil public.perfiles_fiscales_emisor, p_cred public.facturapi_credenciales, p_rfc_empresa text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._perfil_fiscal_emisor_resultado(p_perfil public.perfiles_fiscales_emisor, p_cred public.facturapi_credenciales, p_rfc_empresa text) TO service_role;
+REVOKE ALL ON FUNCTION public._proforma_validar_embarque_operativo() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._prohibir_delete_comisiones() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._prohibir_delete_comisiones() TO service_role;
 GRANT ALL ON FUNCTION public._prohibir_delete_factura() TO authenticated;
@@ -52399,6 +52635,9 @@ REVOKE ALL ON FUNCTION public._recompute_totales_embarque(p_embarque_id uuid) FR
 GRANT ALL ON FUNCTION public._recompute_totales_embarque(p_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public._refact_reps_bloqueantes(p_factura_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._refact_reps_bloqueantes(p_factura_id uuid) TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura TO authenticated;
+GRANT ALL ON TABLE public.pagos_factura TO service_role;
+REVOKE ALL ON FUNCTION public._refact_validar_abono(p_pago public.pagos_factura) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._reprocesar_comisiones_org(p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._reprocesar_comisiones_org(p_org uuid) TO service_role;
 REVOKE ALL ON FUNCTION public._resolver_proveedor_por_nombre(p_org uuid, p_nombre text) FROM PUBLIC;
@@ -52422,6 +52661,7 @@ GRANT ALL ON FUNCTION public._tasa_iva_canonica(p_tipo_iva text, p_tasa_iva_apli
 REVOKE ALL ON FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) TO authenticated;
 GRANT ALL ON FUNCTION public._tipo_iva_desde_tasa(_aplica_iva boolean, _tasa numeric) TO service_role;
+REVOKE ALL ON FUNCTION public._totales_cierre_embarque(p_embarque uuid, p_org uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._totales_factura_resico_agrupados(p_factura_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._totales_factura_resico_agrupados(p_factura_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public._totales_factura_resico_agrupados(p_factura_id uuid) TO service_role;
@@ -53172,8 +53412,6 @@ REVOKE ALL ON FUNCTION public.embarques_alertas_ids() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.embarques_alertas_ids() TO authenticated;
 GRANT ALL ON FUNCTION public.embarques_alertas_ids() TO service_role;
 REVOKE ALL ON FUNCTION public.embarques_assert_cancelacion_sin_cxc_cxp() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.embarques_assert_cancelacion_sin_cxc_cxp() TO authenticated;
-GRANT ALL ON FUNCTION public.embarques_assert_cancelacion_sin_cxc_cxp() TO service_role;
 GRANT ALL ON FUNCTION public.embarques_freeze_eta_original() TO authenticated;
 GRANT ALL ON FUNCTION public.embarques_freeze_eta_original() TO service_role;
 REVOKE ALL ON FUNCTION public.embarques_internos_src() FROM PUBLIC;
@@ -54576,8 +54814,6 @@ GRANT ALL ON TABLE public.liquidaciones_broker TO service_role;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_admin_alerts_id_seq TO authenticated;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_admin_alerts_id_seq TO service_role;
 GRANT ALL ON TABLE public.lp_connections TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura TO authenticated;
-GRANT ALL ON TABLE public.pagos_factura TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura_lote TO authenticated;
 GRANT ALL ON TABLE public.pagos_factura_lote TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_proveedor_lote TO authenticated;

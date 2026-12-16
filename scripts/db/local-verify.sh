@@ -13,6 +13,7 @@
 #   bun run db:verify -- --no-behavioral    # omite supabase/tests/*.sql
 #   bun run db:verify -- --only-schema      # sólo migraciones + guardias (sin suites)
 #   bun run db:verify -- --snapshot supabase/schema/baseline.sql
+#   bun run db:verify -- --check-baseline   # compara el esquema antes de ejecutar las pruebas
 #   bun run db:verify -- --backend local    # fuerza `initdb` (sin Docker)
 #
 # Requisitos: psql 17 + (docker) o (initdb/pg_ctl 17) en PATH; pg_dump para --snapshot.
@@ -40,6 +41,7 @@ KEEP=0
 RUN_ALL=0
 RUN_BEHAVIORAL=1
 ONLY_SCHEMA=0
+CHECK_BASELINE=0
 SNAPSHOT_OUT=""
 SNAPSHOT_PRE_OUT=""
 SUITES_ARG=""
@@ -58,6 +60,7 @@ while [ $# -gt 0 ]; do
     --reuse)          REUSE=1 ;;
     --keep)           KEEP=1 ;;
     --no-behavioral)  RUN_BEHAVIORAL=0 ;;
+    --check-baseline) CHECK_BASELINE=1 ;;
     --only-schema)    ONLY_SCHEMA=1; RUN_BEHAVIORAL=0 ;;
     --snapshot)       SNAPSHOT_OUT="${2:-}"; shift ;;
     --snapshot=*)     SNAPSHOT_OUT="${1#--snapshot=}" ;;
@@ -73,6 +76,11 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+if [ "$CHECK_BASELINE" = 1 ] && [ -n "$SNAPSHOT_OUT" ]; then
+  echo "No se pueden combinar --check-baseline y --snapshot." >&2
+  exit 2
+fi
 
 command -v psql >/dev/null 2>&1 || { echo "❌ 'psql' no está en PATH." >&2; exit 127; }
 
@@ -359,6 +367,9 @@ if [ "$REUSE" != "1" ]; then
 fi
 
 # ---------- 2b) Snapshot del esquema (baseline golden) ----------
+if [ "$CHECK_BASELINE" = 1 ]; then
+  SNAPSHOT_OUT="$LOGDIR/schema.actual.sql"
+fi
 if [ -n "$SNAPSHOT_OUT" ]; then
   step "Generando snapshot de esquema → $SNAPSHOT_OUT"
   mkdir -p "$(dirname "$SNAPSHOT_OUT")"
@@ -372,6 +383,15 @@ if [ -n "$SNAPSHOT_OUT" ]; then
     cat "$LOGDIR/snapshot.log" >&2
     exit 1
   fi
+fi
+
+if [ "$CHECK_BASELINE" = 1 ]; then
+  if ! diff -u supabase/schema/baseline.sql "$SNAPSHOT_OUT" > "$LOGDIR/schema.diff"; then
+    head -100 "$LOGDIR/schema.diff"
+    fail "El esquema difiere de supabase/schema/baseline.sql. Revisa $LOGDIR/schema.diff y, si corresponde, ejecuta bun run db:baseline:update."
+    exit 1
+  fi
+  ok "El esquema coincide con supabase/schema/baseline.sql"
 fi
 
 if [ "$ONLY_SCHEMA" = "1" ]; then
