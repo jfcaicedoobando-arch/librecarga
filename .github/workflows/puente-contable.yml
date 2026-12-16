@@ -74,11 +74,13 @@ jobs:
       - name: Dependencias de LibreCarga, navegador e imágenes
         working-directory: LibreCarga
         run: |
+          node scripts/puente/ci-images.mjs both &
+          images=$!
           bash scripts/ci/install.sh
           # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.
           node node_modules/playwright/cli.js install chromium
           node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
-          node scripts/puente/ci-images.mjs both
+          wait "$images"
       - name: Actualización, instalación limpia, API y recorridos en Chromium
         working-directory: LibreCarga
         id: lab
