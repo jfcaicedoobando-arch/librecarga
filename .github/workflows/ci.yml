@@ -286,6 +286,9 @@ jobs:
           retention-days: 7
   database:
     name: SQL and RLS
+    # PostgreSQL y los servicios de prueba se descargan de registros públicos.
+    env:
+      DOCKER_CONFIG: /tmp/docker-public-${{ github.run_id }}-${{ github.run_attempt }}
     needs: changes
     if: needs.changes.outputs.database == 'true'
     runs-on: ubuntu-24.04
@@ -325,7 +328,7 @@ jobs:
           bun run audit:replay-mirror
           bun run audit:rpc-sync
       - name: Disposable database and RLS
-        run: bash scripts/db/local-verify.sh --no-behavioral
+        run: bash scripts/db/local-verify.sh --no-behavioral --check-baseline
       - name: PostgreSQL 17 y regresiones de LibrePaq
         run: |
           node scripts/puente/ci-images.mjs lc
@@ -453,6 +456,9 @@ jobs:
         with:
           bun-version-file: LibreCarga/.bun-version
       - name: Contrato HTTP y movimientos reales entre dos ERP locales
+        # Las imágenes públicas no requieren la sesión de Docker Hub del runner.
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-public
         working-directory: LibreCarga
         shell: bash
         run: |

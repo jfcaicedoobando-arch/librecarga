@@ -85,7 +85,7 @@ export function fullPlan(c, files, dir) {
     ['edge',c.edge ? ['bash','scripts/ci/edge.sh'] : null],
   ];
   if (c.database) for (const n of schema) tasks.push([n,audit(n)]);
-  tasks.push(['database',c.database ? ['bash','scripts/db/local-verify.sh','--no-behavioral',...(process.env.LC_PG_LOCAL==='1'?['--backend','local']:[])] : null],
+  tasks.push(['database',c.database ? ['bash','scripts/db/local-verify.sh','--no-behavioral','--check-baseline',...(process.env.LC_PG_LOCAL==='1'?['--backend','local']:[])] : null],
     ['replay',c.database ? [node,'scripts/puente/local-replay-direct.mjs','--run','--lc'] : null],
     ['bridge',c.bridge ? [node,'scripts/ci/local-bridge.mjs'] : null]);
   return tasks;
