@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { isPlatformAdmin } from "./access.ts";
 import { type Link, requireResult, SyncError } from "./client.ts";
 import { probe, refreshAlerts, safeCode } from "./monitor.ts";

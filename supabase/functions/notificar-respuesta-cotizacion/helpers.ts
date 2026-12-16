@@ -2,7 +2,7 @@
  * Helpers puros de `notificar-respuesta-cotizacion`. Extraídos para mantener
  * la complejidad ciclomática del handler ≤ 16 (ESLint).
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { buildCors } from "../_shared/cors.ts";
 import { enviarEmailPlantilla } from "../_shared/enviarEmailPlantilla.ts";
 import { esUuid } from "../_shared/uuid.ts";

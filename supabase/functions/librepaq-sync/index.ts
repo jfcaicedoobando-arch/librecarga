@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { captureEdgeException, initSentryEdge } from "../_shared/sentry.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";

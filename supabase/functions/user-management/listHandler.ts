@@ -8,7 +8,7 @@
  * (ver `listNombresHandler.ts`), que no expone email ni señales de sesión.
  */
 import { miembrosDirectorio } from "./miembrosDirectorio.ts";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import type { HandlerCtx, AdminAccess } from "./types.ts";
 

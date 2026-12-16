@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { type Link } from "./client.ts";
 import type { SourceData } from "./contract.ts";
 import { deliver } from "./delivery.ts";
