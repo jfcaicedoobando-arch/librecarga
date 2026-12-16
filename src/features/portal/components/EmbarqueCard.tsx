@@ -9,7 +9,7 @@ import { calcularEstadoEmbarque } from "@/features/embarques/domain/embarque";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { formatDate, getOrigen, getDestino } from "@/lib/formatters";
 import { MapPin, CalendarClock } from "lucide-react";
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { parseDateOnlyLocal } from "@/lib/date/dateOnly";
 import { cn } from "@/lib/utils";
 import { labelNaviera } from "@/lib/formatters/carrierLabels";

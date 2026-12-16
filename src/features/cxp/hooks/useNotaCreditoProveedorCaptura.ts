@@ -1,6 +1,6 @@
 /** Estado y snapshot de captura de la nota de crédito de proveedor. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import type {
   MotivoNotaCreditoProveedor as MotivoNC,
   MonedaNotaCreditoProveedor as MonedaNC,

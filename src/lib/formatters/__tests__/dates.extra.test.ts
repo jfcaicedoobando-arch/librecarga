@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { formatDate } from "@/lib/formatters/dates";
-import { enUS } from "date-fns/locale";
+import { enUS } from "date-fns/locale/en-US";
 
 describe("formatters/dates · formatDate", () => {
   it("01 · formatea fecha ISO al formato por defecto dd/MM/yyyy", () => {

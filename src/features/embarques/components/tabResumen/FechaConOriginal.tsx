@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
 import { formatDate, PLACEHOLDER_VACIO } from "@/lib/formatters";
 
 export function FechaConOriginal({ actual, original }: { actual: string | null; original: string | null | undefined }) {

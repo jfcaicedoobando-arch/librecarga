@@ -69,8 +69,10 @@ async function selectUso(uso: string) {
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Uso CFDI" })).toHaveTextContent(uso));
 }
 const tab = (name: string) => fireEvent.keyDown(screen.getByRole("tab", { name }), { key: "Enter" });
-const pause = () => act(() => new Promise((resolve) => setTimeout(resolve, 650)));
+const avanzarGuardado = (ms = 650) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 beforeEach(() => {
+  // Deja avanzar también las notificaciones de React Query y Radix entre interacciones.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
   vi.clearAllMocks(); confirmar = undefined;
   mocks.stored = { f1: { ...f1 }, f2: { ...f2 } };
   mocks.fetchFactura.mockImplementation(async (id: string) => ({ ...mocks.stored[id] }));
@@ -85,6 +87,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
     const { qc } = setup();
     await selectUso("S01"); tab("Cliente y datos fiscales");
     expect(screen.getByText("Configuración de timbrado")).not.toBeVisible();
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledWith("f1", expect.objectContaining({ uso_cfdi: "S01" }), undefined, expect.objectContaining({ organizationId: "org1", borrador: true, authScope: expect.any(Object) })));
     await waitFor(() => expect(mocks.fetchFactura).toHaveBeenCalled());
     tab("Conceptos");
@@ -97,30 +100,32 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
   it("una pestaña editable nunca visitada no monta la card ni guarda nada", async () => {
     setup("f1", "/?tab=fiscal");
     expect(screen.queryByText("Configuración de timbrado")).not.toBeInTheDocument();
-    await pause(); expect(mocks.actualizar).not.toHaveBeenCalled();
+    await avanzarGuardado(); expect(mocks.actualizar).not.toHaveBeenCalled();
   });
   it("cambiar de factura/empresa antes del debounce cancela la captura antigua", async () => {
     const { changeInvoice } = setup();
     await selectUso("S01"); changeInvoice("f2");
     expect(screen.getByRole("combobox", { name: "Uso CFDI" })).toHaveTextContent("G01");
-    await pause(); expect(mocks.actualizar).not.toHaveBeenCalled();
+    await avanzarGuardado(); expect(mocks.actualizar).not.toHaveBeenCalled();
     await selectUso("G03");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledWith("f2", expect.objectContaining({ uso_cfdi: "G03" }), undefined, expect.objectContaining({ organizationId: "org2", borrador: true, authScope: expect.any(Object) })));
     expect(mocks.stored.f1.uso_cfdi).toBe("G03");
   });
   it("desmontar/cancelar antes de enviar no hace flush ni emite", async () => {
     const { unmount } = setup();
-    await selectUso("S01"); unmount(); await pause();
+    await selectUso("S01"); unmount(); await avanzarGuardado();
     expect(mocks.actualizar).not.toHaveBeenCalled(); expect(mocks.timbrar).not.toHaveBeenCalled();
   });
   it("dejar de ser editable cancela el debounce sin escribir sobre una factura cancelada", async () => {
     const { changeInvoice } = setup();
     await selectUso("S01"); mocks.stored.f1.estado = "Cancelada"; changeInvoice("f1", false);
-    await pause(); expect(mocks.actualizar).not.toHaveBeenCalled();
+    await avanzarGuardado(); expect(mocks.actualizar).not.toHaveBeenCalled();
   });
   it("un error conserva la selección visible y nunca la presenta como guardada", async () => {
     mocks.actualizar.mockRejectedValue(new Error("rechazado"));
     setup(); await selectUso("S01"); tab("Cliente y datos fiscales");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.error).toHaveBeenCalled()); tab("Conceptos");
     expect(screen.getByRole("combobox", { name: "Uso CFDI" })).toHaveTextContent("S01");
     expect(screen.getByText("No se guardó")).toBeVisible(); expect(mocks.stored.f1.uso_cfdi).toBe("G03");
@@ -130,6 +135,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
     setup(); await selectUso("S01"); tab("Cliente y datos fiscales");
     expect(screen.getByRole("button", { name: "Timbrar prueba" })).toBeDisabled();
     await act(async () => { await confirmar?.(); }); expect(mocks.timbrar).not.toHaveBeenCalled();
+    await avanzarGuardado();
     await waitFor(() => expect(screen.getByRole("button", { name: "Timbrar prueba" }), JSON.stringify(diagnostico)).toBeEnabled(), { timeout: 3000 });
     fireEvent.click(screen.getByRole("button", { name: "Timbrar prueba" }));
     await waitFor(() => expect(mocks.timbrar, JSON.stringify({ diagnostico, errores: mocks.error.mock.calls, escrituras: mocks.actualizar.mock.calls.map((c) => c.slice(0, 2)) })).toHaveBeenCalledOnce());
@@ -140,12 +146,14 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
     const { qc } = setup(); await selectUso("S01");
     act(() => { qc.setQueryData(queryKeys.facturacion.clienteFiscal("c1"), { ...cliente, uso_cfdi_default: "G01" }); });
     expect(screen.getByRole("combobox", { name: "Uso CFDI" })).toHaveTextContent("S01");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledWith("f1", expect.objectContaining({ uso_cfdi: "S01" }), undefined, expect.objectContaining({ organizationId: "org1", borrador: true, authScope: expect.any(Object) })));
   });
 
   it("un error G01→G03 compatible bloquea timbrar el valor viejo hasta reintentar y confirmar G03", async () => {
     mocks.actualizar.mockRejectedValueOnce(new Error("rechazado"));
     setup("f2"); await selectUso("G03"); tab("Cliente y datos fiscales");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Timbrar prueba" })).toBeDisabled();
     await act(async () => { await confirmar?.(); });
@@ -153,6 +161,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
     expect(mocks.stored.f2.uso_cfdi).toBe("G01");
     tab("Conceptos"); expect(screen.getByRole("combobox", { name: "Uso CFDI" })).toHaveTextContent("G03");
     fireEvent.click(screen.getByRole("button", { name: "Reintentar guardado" }));
+    await avanzarGuardado();
     await waitFor(() => expect(screen.getByRole("button", { name: "Timbrar prueba" }), JSON.stringify(diagnostico)).toBeEnabled(), { timeout: 3000 });
     expect(mocks.stored.f2.uso_cfdi).toBe("G03"); expect(mocks.timbrar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Timbrar prueba" }));
@@ -167,6 +176,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
       mocks.stored[id] = { ...mocks.stored[id], ...patch };
     });
     const { changeInvoice, qc } = setup("f2"); await selectUso("G03");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledOnce());
     if (!cambioEmpresa) {
       mocks.stored.f1.organization_id = "org2";
@@ -176,6 +186,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
     await act(async () => { resolve(); });
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Uso CFDI" })).toHaveTextContent("G03"));
     fireEvent.change(screen.getByPlaceholderText("Notas internas para el CFDI (opcional)"), { target: { value: "nota nueva" } });
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledTimes(2));
     expect(mocks.actualizar.mock.calls[1][1]).toEqual({ notas: "nota nueva" });
     expect(mocks.stored.f2.uso_cfdi).toBe("G03");
@@ -187,11 +198,12 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
       mocks.stored[id] = { ...mocks.stored[id], ...patch };
     });
     const { changeInvoice, qc } = setup("f2"); await selectUso("G03");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledOnce());
     mocks.stored.f1.organization_id = "org2";
     act(() => { qc.setQueryData(queryKeys.facturas.detail("f1"), { ...mocks.stored.f1 }); });
     changeInvoice("f1"); changeInvoice("f2"); await selectUso("S01");
-    await pause(); expect(mocks.actualizar).toHaveBeenCalledOnce();
+    await avanzarGuardado(); expect(mocks.actualizar).toHaveBeenCalledOnce();
     await act(async () => { resolve(); });
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByRole("button", { name: "Timbrar prueba" }), JSON.stringify(diagnostico)).toBeEnabled(), { timeout: 3000 });
@@ -206,6 +218,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
       mocks.stored[id] = { ...mocks.stored[id], ...patch };
     });
     const { changeInvoice } = setup("f2"); await selectUso("G03");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledOnce());
     changeInvoice("f1"); changeInvoice("f2");
     mocks.fetchFactura.mockImplementationOnce(() => new Promise((_ok, fail) => { fallarLectura = fail; }));
@@ -234,6 +247,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
       mocks.stored[id] = { ...mocks.stored[id], ...patch };
     });
     const { changeInvoice, qc } = setup("f2"); await selectUso("G03");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledOnce());
     changeInvoice("f1"); changeInvoice("f2");
     mocks.fetchFactura.mockImplementationOnce(async (id: string) => {
@@ -243,7 +257,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
     });
     await act(async () => { enviar(); });
     await waitFor(() => expect(mocks.fetchFactura).toHaveBeenCalled());
-    await selectUso("S01"); await pause();
+    await selectUso("S01"); await avanzarGuardado();
     expect(mocks.actualizar).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "Timbrar prueba" })).toBeDisabled();
     await act(async () => { leer(); });
@@ -262,6 +276,7 @@ describe("selección fiscal: Card + Body + DocumentoTabs + autosave + React Quer
       mocks.stored[id] = { ...mocks.stored[id], ...patch };
     });
     const { changeInvoice, qc } = setup("f2"); await selectUso("G03");
+    await avanzarGuardado();
     await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledOnce());
     changeInvoice("f1"); changeInvoice("f2");
     mocks.fetchFactura.mockImplementationOnce(async (id: string) => {

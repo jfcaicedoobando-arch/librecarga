@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import ReportesFiltros from "../ReportesFiltros";
 import { useReportesFilters } from "../../hooks/useReportesFilters";
 

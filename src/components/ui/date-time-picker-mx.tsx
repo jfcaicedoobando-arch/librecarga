@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { Calendar as CalendarIcon, X } from "lucide-react";
-import { es } from "react-day-picker/locale";
+import { es } from "react-day-picker/locale/es";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import {

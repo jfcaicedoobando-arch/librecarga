@@ -3,7 +3,7 @@
  * Encapsula estado local, resolución de email y submit (asignar / tomar / quitar).
  */
 import { useEffect, useState } from "react";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useAsignarResponsable } from "./revisiones/asignar";
 import { useOrgMembersAsignables } from "./useOrgMembersAsignables";

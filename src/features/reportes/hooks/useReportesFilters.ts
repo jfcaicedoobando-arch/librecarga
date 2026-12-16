@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { endOfMonth, startOfMonth } from "date-fns";
+import { endOfMonth } from "date-fns/endOfMonth";
+import { startOfMonth } from "date-fns/startOfMonth";
 import { useSearchParams } from "react-router";
 import { notifyWarning } from "@/lib/ui/appFeedback";
 import type { SortField } from "../domain/reportesFilters";

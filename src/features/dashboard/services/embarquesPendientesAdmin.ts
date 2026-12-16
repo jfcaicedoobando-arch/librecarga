@@ -3,7 +3,8 @@
  * Encapsula el acceso a `@/integrations/supabase/client` para que los hooks
  * cumplan la regla de arquitectura Pages → Hooks → Services → Lib.
  */
-import { differenceInDays, parseISO } from "date-fns";
+import { differenceInDays } from "date-fns/differenceInDays";
+import { parseISO } from "date-fns/parseISO";
 import { supabase } from "@/integrations/supabase/client";
 
 

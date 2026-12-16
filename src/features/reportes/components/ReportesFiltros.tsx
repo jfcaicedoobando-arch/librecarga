@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { format, startOfMonth, endOfMonth, isSameDay } from "date-fns";
-import { es } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { startOfMonth } from "date-fns/startOfMonth";
+import { endOfMonth } from "date-fns/endOfMonth";
+import { isSameDay } from "date-fns/isSameDay";
+import { es } from "date-fns/locale/es";
 import { FormField } from "@/components/shared/FormField";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
