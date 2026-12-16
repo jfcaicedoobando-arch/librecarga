@@ -36,6 +36,16 @@ describe("listarPagosProveedorGlobal", () => {
     mock.setTableResult("pagos_proveedor", { data: SAMPLE, count: SAMPLE.length, error: null });
   });
 
+  it.each([
+    ["Aplicación de anticipo", [["es_anticipo_aplicado", true]]],
+    ["Ajuste no monetario", [["es_anticipo_aplicado", false], ["es_ajuste", true]]],
+    ["SPEI", [["es_anticipo_aplicado", false], ["es_ajuste", false], ["metodo_pago", "SPEI"]]],
+  ] as const)("separa %s de los otros movimientos antes de paginar", async (metodoPago, esperado) => {
+    await listarPagosProveedorGlobalPagina({ metodoPago });
+    const { ops, opArgs } = mock.tableCalls[0];
+    expect(opArgs.filter((_, i) => ops[i] === "eq")).toEqual(esperado);
+  });
+
   it("mapea las filas anidadas al DTO plano", async () => {
     const rows = await listarPagosProveedorGlobal();
     expect(rows).toHaveLength(2);
