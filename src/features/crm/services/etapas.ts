@@ -18,15 +18,15 @@ export async function fetchEtapasPipelineActivas(): Promise<CrmEtapaRow[]> {
     .select(columnas)
     .eq("activa", true)
     .is("deleted_at", null)
-    .order("orden", { ascending: true });
+    .order("orden", { ascending: true })
+    .overrideTypes<CrmEtapaRow[], { merge: false }>();
   let resultado = await leer(COLS + ", permite_cotizar");
   // Despliegue gradual de 0184. Sólo admitir el catálogo antiguo si falta esta columna.
   if (resultado.error?.code === "42703" && resultado.error.message.includes("permite_cotizar")) {
     resultado = await leer(COLS);
   }
   if (resultado.error) throw resultado.error;
-  // SAFE-CAST: columnas explícitas y marca opcional durante la transición de esquema.
-  return (resultado.data ?? []) as unknown as CrmEtapaRow[];
+  return resultado.data ?? [];
 }
 
 export async function fetchEtapasPipelineTodas(): Promise<CrmEtapaRow[]> {

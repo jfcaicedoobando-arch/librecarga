@@ -104,11 +104,7 @@ export async function listarPagosProveedorGlobalPagina(
       .or(condiciones.operacion);
   }
 
-  const { data, error, count } = await q;
-  if (error) throw error;
-
-  // SAFE-CAST: PostgREST devuelve la relación como objeto anidado.
-  const raw = (data ?? []) as unknown as Array<{
+  const { data, error, count } = await q.overrideTypes<Array<{
     id: string;
     fecha_pago: string;
     monto: string | number;
@@ -127,7 +123,9 @@ export async function listarPagosProveedorGlobalPagina(
       proveedor_id: string | null;
       proveedores: { nombre: string | null } | null;
     } | null;
-  }>;
+  }>, { merge: false }>();
+  if (error) throw error;
+  const raw = data ?? [];
 
   const rows: PagoProveedorRow[] = raw.map((r) => ({
     id: r.id,

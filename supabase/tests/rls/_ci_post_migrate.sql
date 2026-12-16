@@ -124,11 +124,6 @@ REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM auth
 REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
--- Restablecer los permisos privados de los auxiliares y triggers de 0182 y 0183.
-REVOKE EXECUTE ON FUNCTION public._refact_validar_abono(public.pagos_factura),
-  public._totales_cierre_embarque(uuid,uuid),
-  public._proforma_validar_embarque_operativo(),
-  public.embarques_assert_cancelacion_sin_cxc_cxp() FROM authenticated, service_role;
 DO $lp_restore$
 DECLARE item record;
 BEGIN
