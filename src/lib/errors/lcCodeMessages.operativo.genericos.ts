@@ -6,6 +6,8 @@
  */
 export const LC_CODE_MESSAGES_OPERATIVO_GENERICOS: Record<string, string> = {
   // ── Genéricos ──────────────────────────────────────────────────────────
+  LC_EMBARQUE_CANCELADO:
+    "El embarque está cancelado. No puedes generar, aceptar ni facturar proformas de este expediente.",
   LC_FORBIDDEN: "No tienes permisos para realizar esta acción.",
   // N-06 (QA r2): bloqueo optimista al editar registros.
   LC_CONFLICTO_CONCURRENCIA:

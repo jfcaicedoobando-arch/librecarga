@@ -1,8 +1,7 @@
 /**
  * Controller del <DialogGenerarProforma/>: estado del wizard de 2 pasos
  * (selección → confirmación), totales, IVA por concepto y submit.
- * El submit completo (crear proforma + generar PDF) vive en
- * `submitProformaDialog.ts` para mantener este hook bajo Power-of-10 (≤200 líneas).
+ * El envío y la generación del PDF viven en submitProformaDialog.ts.
  */
 import type { ConceptoVentaFacturacion as ConceptoVenta } from "@/features/embarques/types/embarque";
 import { useState, useMemo, useEffect, useRef } from "react";

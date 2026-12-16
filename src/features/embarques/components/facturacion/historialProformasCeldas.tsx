@@ -7,7 +7,7 @@
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters";
 import type { ProformaConFactura } from "@/features/proformas/services";
-import { totalesListadoProforma } from "@/features/proformas/domain/proformaListado";
+import { totalesListadoProforma } from "@/features/proformas/domain";
 import { esBorradorVacio } from "./esBorradorVacio";
 import { etiquetaProformaConvertida } from "@/lib/domain/etiquetaCicloProforma";
 import { etiquetaEstadoUnificado, getEstadoUnificado } from "@/lib/domain/estadoUnificado";
