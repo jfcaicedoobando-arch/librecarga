@@ -15,7 +15,7 @@ export async function esperarTickRadix() {
 export function clickFueraDelDialogo() {
   const overlay = document.querySelector('[data-state="open"].fixed.inset-0') as HTMLElement | null;
   if (!overlay) throw new Error("No se encontró el overlay del Dialog abierto");
-  act(() => {
+  return act(async () => {
     for (const [Ctor, type] of [
       [PointerEvent, "pointerdown"],
       [MouseEvent, "mousedown"],

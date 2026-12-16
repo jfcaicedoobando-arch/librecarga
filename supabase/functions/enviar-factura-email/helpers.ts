@@ -3,7 +3,7 @@ import { leerDestinatarios } from "../_shared/destinatariosEmail.ts";
  * Helpers para `enviar-factura-email`. Extraído del handler principal para
  * respetar el límite `max-lines` del linter y facilitar tests unitarios.
  */
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { captureEdgeException } from "../_shared/sentry.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { enviarEmailPlantilla } from "../_shared/enviarEmailPlantilla.ts";

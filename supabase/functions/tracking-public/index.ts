@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { handlePreflight } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { createLogger } from "../_shared/logger.ts";

@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { customerAccess, isPlatformAdmin } from "./access.ts";
 
 function client(global: string, orgRole: string | null, error = false): SupabaseClient {

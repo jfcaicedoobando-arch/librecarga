@@ -7,7 +7,7 @@
  * post-update de marcas `verifying`, manejo de fallos inciertos/502 y respuestas
  * HTTP terminales comunes sin alterar el contrato de cada endpoint.
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { registrarBitacoraEdge } from "./bitacora.ts";
 import {
   describeFacturapiError,

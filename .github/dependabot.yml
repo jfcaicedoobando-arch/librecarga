@@ -56,6 +56,30 @@ updates:
       vitest-major:
         patterns: ["vitest", "@vitest/coverage-v8", "@vitest/*"]
         update-types: ["major"]
+      supabase-minor-patch:
+        patterns: ["@supabase/*"]
+        update-types: ["minor", "patch"]
+      sentry-minor-patch:
+        patterns: ["@sentry/*"]
+        update-types: ["minor", "patch"]
+      radix-minor-patch:
+        patterns: ["@radix-ui/*"]
+        update-types: ["minor", "patch"]
+      tanstack-minor-patch:
+        patterns: ["@tanstack/*"]
+        update-types: ["minor", "patch"]
+      graficas-minor-patch:
+        patterns: ["recharts"]
+        update-types: ["minor", "patch"]
+      estilos-minor-patch:
+        patterns: ["tailwind-merge", "lucide-react"]
+        update-types: ["minor", "patch"]
+      formularios-minor-patch:
+        patterns: ["react-hook-form", "@hookform/*"]
+        update-types: ["minor", "patch"]
+      herramientas-minor-patch:
+        patterns: ["eslint", "typescript-eslint", "knip", "@types/node", "@playwright/test", "jsdom", "vite", "lovable-tagger", "postcss", "postgres"]
+        update-types: ["minor", "patch"]
       # Sólo version-updates (default). No cambia los grupos de seguridad.
       # Agrupar no fuerza versiones ausentes ni certifica compatibilidad;
       # las migraciones mayores requieren revisar/adaptar la familia completa.

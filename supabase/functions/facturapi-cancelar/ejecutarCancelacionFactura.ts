@@ -17,7 +17,7 @@ import {
 } from "./terminales.ts";
 
 import { interpretarCancelacionFacturapi, type FapiCancelResponse } from "../_shared/facturapiCancellationOutcome.ts";
-import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2.120.0";
 
 export async function ejecutarCancelacionFactura(
   rawBody: CancelacionInput & { sustituida_por_factura_id?: string },

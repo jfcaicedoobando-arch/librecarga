@@ -14,7 +14,7 @@
  * fallo. Si NO se pudo persistir, el caller debe responder error 5xx observable
  * porque nadie reconciliará la factura.
  */
-import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { confirmarMarcaTimeoutCancelacion } from "../_shared/facturapiCancelacion.ts";
 
 export async function marcarTimeoutCancelacion(params: {

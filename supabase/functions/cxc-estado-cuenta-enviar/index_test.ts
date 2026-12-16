@@ -6,7 +6,7 @@
  */
 // @ts-nocheck — Deno runtime.
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { messageIdEstadoCuenta, sendEstadoCuenta } from "./envio.ts";
 import { authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 

@@ -3,7 +3,7 @@
  * rechazada / pendiente / aceptada. Extraídos para adelgazar el handler
  * y mantener `max-lines-per-function` bajo 200.
  */
-import { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import {
   respuestaCancelacionPendiente,

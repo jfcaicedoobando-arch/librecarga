@@ -16,7 +16,7 @@
  * `LC_CUENTA_NO_REINVITABLE`.
  */
 // Import de tipo remoto: Deno lo resuelve sin necesidad de suprimir el chequeo.
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 
 

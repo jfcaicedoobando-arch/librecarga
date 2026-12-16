@@ -7,7 +7,7 @@
  * Se registra el id remoto pendiente para que webhook/consulta/recuperación lo
  * promuevan cuando el SAT responda.
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import {
   cuerpoPendienteNoPersistido,

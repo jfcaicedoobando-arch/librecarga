@@ -48,9 +48,10 @@ export function MoneyCell({
       <Hint label={fullValue ?? value}>
         <p
           className={cn(
-            "text-body sm:text-base font-semibold tabular-nums truncate",
+            // Permite que cada tarjeta reemplace las tres reglas sin conservar truncate.
+            "text-body sm:text-base font-semibold tabular-nums overflow-hidden text-ellipsis whitespace-nowrap",
             highlight ? "text-accent" : "text-foreground",
-          valueClassName,
+            valueClassName,
           )}
         >
           {value}

@@ -127,3 +127,24 @@ export default defineConfig({ test: {
     rmSync(fixture, { recursive: true, force: true });
   }
 });
+
+test("Dependabot mantiene separados los SDK de Edge y los grupos del frontend", () => {
+  const families = {
+    supabase: ["@supabase/supabase-js"],
+    sentry: ["@sentry/core", "@sentry/react", "@sentry/deno", "@sentry/bundler-plugins"],
+    radix: ["@radix-ui/react-dialog", "@radix-ui/react-select"],
+    tanstack: ["@tanstack/react-query", "@tanstack/react-query-devtools"],
+    graficas: ["recharts"],
+    estilos: ["tailwind-merge", "lucide-react"],
+    formularios: ["react-hook-form", "@hookform/resolvers"],
+    herramientas: ["knip", "typescript-eslint", "eslint", "vite", "jsdom"],
+    router: ["react-router"],
+  };
+  for (const [family, packages] of Object.entries(families)) {
+    for (const name of packages) {
+      for (const kind of ["minor", "patch"]) {
+        assert.equal(selectedGroup(name, kind, locked.groups), family + "-minor-patch", name);
+      }
+    }
+  }
+});

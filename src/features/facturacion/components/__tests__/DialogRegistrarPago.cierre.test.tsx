@@ -48,7 +48,7 @@ async function solicitarCierre(ruta: typeof rutas[number]) {
     await esperarTickRadix();
     fireEvent.keyDown(notas, { key: "Escape" });
   }
-  else if (ruta === "exterior") { await esperarTickRadix(); clickFueraDelDialogo(); }
+  else if (ruta === "exterior") { await esperarTickRadix(); await clickFueraDelDialogo(); }
   else fireEvent.click(screen.getByRole("button", { name: ruta === "X" ? "Cerrar" : "Cancelar" }));
 }
 

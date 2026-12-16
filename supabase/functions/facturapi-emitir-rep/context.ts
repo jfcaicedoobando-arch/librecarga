@@ -2,7 +2,7 @@
  * Helpers de contexto para facturapi-emitir-rep.
  * Extraídos para mantener el handler bajo el límite de líneas por función.
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 
 import { saldoMonetario } from "../_shared/money.ts";
 

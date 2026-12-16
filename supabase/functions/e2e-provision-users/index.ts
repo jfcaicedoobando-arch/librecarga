@@ -9,7 +9,7 @@
 // verificación vive en `./provisioning.ts` para mantener este archivo enfocado
 // en el transporte HTTP.
 
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { corsHeaders } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { primerEmailNoPermitido } from "./emailAllowlist.ts";

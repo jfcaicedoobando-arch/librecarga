@@ -11,7 +11,7 @@
  * SEGURIDAD: la respuesta NUNCA incluye la API key ni el secret del webhook;
  * sólo URL, id, eventos y estado. Requiere rol emisor fiscal en la org.
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { makeJson } from "../_shared/response.ts";
