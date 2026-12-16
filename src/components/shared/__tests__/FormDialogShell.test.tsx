@@ -119,7 +119,7 @@ describe("<FormDialogShell /> — cierre por X, Escape y clic exterior", () => {
       </FormDialogShell>,
     );
     await esperarTickRadix();
-    clickFueraDelDialogo();
+    await clickFueraDelDialogo();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByText("¿Descartar los cambios?")).toBeInTheDocument();
   });
@@ -132,7 +132,7 @@ describe("<FormDialogShell /> — cierre por X, Escape y clic exterior", () => {
       </FormDialogShell>,
     );
     await esperarTickRadix();
-    clickFueraDelDialogo();
+    await clickFueraDelDialogo();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

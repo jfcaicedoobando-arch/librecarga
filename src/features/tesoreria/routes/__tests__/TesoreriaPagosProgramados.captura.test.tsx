@@ -1,3 +1,4 @@
+import { clickFueraDelDialogo } from "@/test/helpers/dialogOutsideClick";
 import { claveIntentoPago, iniciarIntentoPago, leerIntentoPago, terminarIntentoPago, rechazoDefinitivoPago } from "@/features/tesoreria/domain/intentoPagoProgramado";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -49,11 +50,7 @@ const pedirCierre = {
   Cancelar: () => fireEvent.click(screen.getByRole("button", { name: "Cancelar" })),
   X: () => fireEvent.click(screen.getByRole("button", { name: "Cerrar" })),
   Escape: () => fireEvent.keyDown(screen.getByLabelText("Referencia"), { key: "Escape" }),
-  exterior: () => {
-    const fondo = screen.getByRole("dialog", { name: titulo }).previousElementSibling!;
-    fireEvent.pointerDown(fondo, { button: 0 });
-    fireEvent.click(fondo);
-  },
+  exterior: clickFueraDelDialogo,
 };
 
 describe("Registro de pago programado", () => {
@@ -139,7 +136,7 @@ describe("Registro de pago programado", () => {
     const campo = screen.getByLabelText("Referencia");
     act(() => campo.focus());
     fireEvent.change(campo, { target: { value: referencia } });
-    cerrar();
+    await cerrar();
 
     const alerta = screen.getByRole("alertdialog", { name: advertencia });
     fireEvent.click(within(alerta).getByRole("button", { name: "Seguir capturando" }));
@@ -168,7 +165,7 @@ describe("Registro de pago programado", () => {
     fireEvent.submit(form);
     fireEvent.submit(form);
     await waitFor(() => expect(screen.getByRole("dialog", { name: titulo })).toHaveAttribute("aria-busy", "true"));
-    for (const cerrar of Object.values(pedirCierre)) cerrar();
+    for (const cerrar of Object.values(pedirCierre)) await cerrar();
     expect(screen.queryByText(advertencia)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Referencia")).toHaveValue(referencia);
     expect(ejecutar).toHaveBeenCalledOnce();
