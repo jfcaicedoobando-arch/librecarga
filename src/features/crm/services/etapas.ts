@@ -6,7 +6,7 @@ import { unwrapOr, run } from "@/lib/supabase/response";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import type { Database } from "@/integrations/supabase/types";
 
-export type CrmEtapaRow = Database["public"]["Tables"]["crm_etapas_pipeline"]["Row"] & { permite_cotizar?: boolean };
+export type CrmEtapaRow = Omit<Database["public"]["Tables"]["crm_etapas_pipeline"]["Row"], "permite_cotizar"> & { permite_cotizar?: boolean };
 export type CrmEtapaTipo = Database["public"]["Enums"]["crm_etapa_tipo"];
 
 const COLS =

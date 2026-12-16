@@ -6,7 +6,8 @@ import { registrarActividad } from "@/services/bitacora/registrar";
 import { CAP_LISTA } from "@/constants/queryCaps";
 
 
-export type PagoFactura = Tables<"pagos_factura">;
+// La fila generada incluye un campo calculado que el SELECT nunca devuelve.
+export type PagoFactura = Omit<Tables<"pagos_factura">, "_refact_validar_abono">;
 
 export interface RegistrarPagoInput {
   factura_id: string;
