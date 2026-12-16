@@ -4200,6 +4200,7 @@ export type Database = {
           nombre: string
           orden: number
           organization_id: string
+          permite_cotizar: boolean
           probabilidad_default: number
           sla_dias: number | null
           tipo: Database["public"]["Enums"]["crm_etapa_tipo"]
@@ -4218,6 +4219,7 @@ export type Database = {
           nombre: string
           orden?: number
           organization_id?: string
+          permite_cotizar?: boolean
           probabilidad_default?: number
           sla_dias?: number | null
           tipo?: Database["public"]["Enums"]["crm_etapa_tipo"]
@@ -4235,6 +4237,7 @@ export type Database = {
           nombre?: string
           orden?: number
           organization_id?: string
+          permite_cotizar?: boolean
           probabilidad_default?: number
           sla_dias?: number | null
           tipo?: Database["public"]["Enums"]["crm_etapa_tipo"]
@@ -8943,8 +8946,9 @@ export type Database = {
           tipo_cambio: number
           updated_at: string
           uuid_rep: string | null
+          _refact_validar_abono: undefined | null
         }
-        ComputedFields: never
+        ComputedFields: "_refact_validar_abono"
         Insert: {
           ambiente?: Database["public"]["Enums"]["ambiente_facturapi"] | null
           client_request_id?: string | null
@@ -12078,6 +12082,10 @@ export type Database = {
       }
       _cotizacion_es_autorizador: { Args: { p_org: string }; Returns: boolean }
       _cotizacion_margen_pct: { Args: { p_id: string }; Returns: number }
+      _cotizacion_mezcla_tc: {
+        Args: { p_id: string; p_ventas: Json }
+        Returns: boolean
+      }
       _cotizacion_tarifa_futura: {
         Args: { p_tarifa_id: string }
         Returns: boolean
@@ -12516,6 +12524,15 @@ export type Database = {
           en_verificacion: number
         }[]
       }
+      _refact_validar_abono: {
+        Args: {
+          p_pago: Omit<
+            Database["public"]["Tables"]["pagos_factura"]["Row"],
+            Database["public"]["Tables"]["pagos_factura"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
       _reprocesar_comisiones_org: {
         Args: { p_org: string }
         Returns: {
@@ -12557,6 +12574,10 @@ export type Database = {
       _tipo_iva_desde_tasa: {
         Args: { _aplica_iva: boolean; _tasa: number }
         Returns: string
+      }
+      _totales_cierre_embarque: {
+        Args: { p_embarque: string; p_org: string }
+        Returns: Json
       }
       _totales_factura_resico_agrupados: {
         Args: { p_factura_id: string }
@@ -13715,6 +13736,10 @@ export type Database = {
           p_fecha_esperada?: string
         }
         Returns: undefined
+      }
+      cotizacion_tc_embarque: {
+        Args: { p_id: string; p_tc?: number }
+        Returns: boolean
       }
       cotizacion_tiene_costos: {
         Args: { p_cotizacion_id: string }
@@ -15367,6 +15392,7 @@ export type Database = {
           reason: string | null
           seq: number
           source: string
+          source_digest: string | null
           status: string
           version: number
         }[]
@@ -15493,6 +15519,7 @@ export type Database = {
         }
         Returns: Json
       }
+      lp_source_digest: { Args: { p_data: Json }; Returns: string }
       lp_source_with_pdf: {
         Args: {
           p_cutoff: string
