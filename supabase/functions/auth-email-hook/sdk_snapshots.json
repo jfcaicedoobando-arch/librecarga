@@ -1,49 +1,49 @@
 {
   "baseline": {
-    "sdk": "0.1.0",
+    "sdk": "0.20.0",
     "deno": "2.9.8",
-    "react": "18.3.1",
-    "reactDom": "18.3.1",
-    "components": "0.0.22",
-    "renderer": "0.0.17",
-    "note": "Hashes captured from the unchanged auth adapter before the SDK upgrade; only .test/.invalid fixtures and intercepted fetch were used."
+    "react": "19.3.1",
+    "reactDom": "19.3.1",
+    "reactEmail": "6.11.20",
+    "renderer": "2.3.2",
+    "note": "Offline signed requests and intercepted transport, including the separate preview."
   },
   "auth": {
     "signup": {
       "subject": "Confirma tu correo",
-      "htmlSha256": "001cfcb9923b3dafbfc905c45804da1694f2a49cfa6b61fdf3751f0a95d10c9a",
+      "htmlSha256": "fcfdf1d6b2d4116cf6a9c04444e60daf9c02e54b5434096a554f258b5b3156fb",
       "textSha256": "b92ebaafcda83a9e24123c0e8e33848917dcb3a17576a43aab50b52cc04f2616",
-      "previewHtmlSha256": "d86452df1389e5027b73ec63b8a9a3ceba4d9e4cb254544dc9682326229ff0b9"
+      "previewHtmlSha256": "f9d9c71825eff859999e40e3634ee1910874cbdada7eb73f88b65d16d40f4737"
     },
     "invite": {
       "subject": "Te invitaron a Libre Carga",
-      "htmlSha256": "cd675404e57ab826191e52ea7ed6ed75b8a9a3aec79e87361f47911c8c018dab",
-      "textSha256": "ac40343ddba636d9fd3e9e0d3e21550b4e97f5a3708f39e093ab75a797bf68d5",
-      "previewHtmlSha256": "6d74914a8a7ebe3db07bdfbebea60a94c1ce75b14f3ea861a744184852215fe1"
+      "htmlSha256": "6ecf86e82a85e8fb0b0f98c62231412df2eda775692266c6fd3f025d9fdd54f2",
+      "textSha256": "3452bfd3248ce40fc7e4d4461d7ac3a653d6ee7e8efa179876c75c9cc80c9250",
+      "previewHtmlSha256": "e499704cba69137339d143a2486b311bea934d69763e30f943e9bd6884c72f73"
     },
     "magiclink": {
       "subject": "Tu enlace de acceso",
-      "htmlSha256": "715ef2c2a35665c61ce555631fca045e98fbd8bb66907c5fa79f21078db76be2",
+      "htmlSha256": "acfca42b31202c62b06a749b32f9ceccfe41d70558d01b3bf31f8a84aeaf9043",
       "textSha256": "1a5bc5f1080465a9a44fa101700c4d941fc0757e0c10df6d449a69b712f95b6a",
-      "previewHtmlSha256": "364d24481e9ef5dc71b426d2b4d5cde17eb41acda62e4ed088b36f0d4b71177f"
+      "previewHtmlSha256": "d9d270d5d0bcfe7cdf85c25b8533013ddf2152b684847ab7a88ac8f4835b091a"
     },
     "recovery": {
       "subject": "Restablece tu contraseña",
-      "htmlSha256": "73b7dd9c78b61b66a7daac7a5bd74fb8feebfe2b36d7cbf2658ee84533025a8a",
-      "textSha256": "41dab6c557347f36ec1e62fa6d81159838e66bf71ea17a4da66003ecad214f42",
-      "previewHtmlSha256": "32686992caa597ed69bbf9a33921395151e61a5b4875f1cfaf5b21ec9cfa10ac"
+      "htmlSha256": "4276336ba70459897870597098994a6b745cc9cdc7ddff627dadfd188725d9cb",
+      "textSha256": "fb466b937c6bf9f3a649265bd903de62d56d771f9bd39bb00ca9e4c352fe3d5f",
+      "previewHtmlSha256": "12e745d0d199eaef764e2aca00f4d806916e5e83bf2e7a73a45910f9e2563c80"
     },
     "email_change": {
       "subject": "Confirma tu nuevo correo",
-      "htmlSha256": "475f40e89dc7d8c32c92cd0edc6b4bb900f33f9b24e042068fd83315d8140b65",
-      "textSha256": "dadd8e97db6ce6165e8c5bbc223f931066a70283c58152aedaacc53691894f32",
-      "previewHtmlSha256": "3831d75584d915cbaef984d3743f1ad3978b8e8e5c864153170e5e44f9d93270"
+      "htmlSha256": "456512cc29c0ceec09d5e1c65d8546d822628fdc841c7d5319643d8fe43600b6",
+      "textSha256": "483736edfb5b2ca657b42dd2b6cb8bc16f4a6b36c007db6da03e90b2186512b0",
+      "previewHtmlSha256": "b5ce73fe4514d38fff93f9744d6d89538a39732fe37c4d39b203e657b2298a3f"
     },
     "reauthentication": {
       "subject": "Tu código de verificación",
-      "htmlSha256": "8f29b308945bbc5d20ea814d4f8ac7e15293a2fac2f0890f13c1c62425ab2e2f",
+      "htmlSha256": "cef7c7a90bf655f50266f8b9be1f2d74094b59abd89a18083ec63d5b67193990",
       "textSha256": "0c0a1e6dc626ba30f084b04ca1806772890329da28e0aa8c3a9cfc8998e5c9df",
-      "previewHtmlSha256": "cc12dc9bb4d3e6dc7fef6d41b5cb919ff4c0d245e875cf70e5049111e3d155cf"
+      "previewHtmlSha256": "b2ae3d280e918c8d2f392ededa8dea27de857d263e9fd9affaf488cd1864be91"
     }
   }
 }

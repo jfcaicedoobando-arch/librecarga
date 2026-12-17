@@ -1,8 +1,8 @@
 /** Real rendering and SDK transport contracts. Every fetch is intercepted; no email is sent. */
 import assert from 'node:assert/strict';
-import * as React from 'npm:react@18.3.1';
-import * as ReactDOM from 'npm:react-dom@18.3.1';
-import { EmailAPIError } from 'npm:@lovable.dev/email-js@0.6.0';
+import * as React from 'npm:react@19.3.1';
+import * as ReactDOM from 'npm:react-dom@19.3.1';
+import { EmailAPIError } from 'npm:@lovable.dev/email-js@0.20.0';
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts';
 import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts';
 import snapshots from './sdk_snapshots.json' with { type: 'json' };
@@ -55,6 +55,9 @@ function transport(
 ): void {
   globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
+    if (url === new URL('/v1/messaging/email/prepare-uploads', expectedUrl).href) {
+      return new Response(null, { status: 204 });
+    }
     assert.equal(url, expectedUrl, 'unexpected destination must never reach the network');
     assert.equal(init?.method, 'POST');
     const headers = new Headers(init?.headers);
@@ -67,10 +70,10 @@ function transport(
   };
 }
 
-Deno.test('transactional SDK: eight real React 18 templates preserve HTML/text snapshots and send contract', async () => {
+Deno.test('transactional SDK: eight real React 19 templates preserve HTML/text snapshots and send contract', async () => {
   await isolated(async () => {
-    assert.equal(React.version, '18.3.1');
-    assert.equal(ReactDOM.version, '18.3.1');
+    assert.equal(React.version, '19.3.1');
+    assert.equal(ReactDOM.version, '19.3.1');
     assert.deepEqual(Object.keys(TEMPLATES), NAMES);
     assert.deepEqual(Object.keys(snapshots), NAMES);
     const calls: SendCall[] = [];
@@ -207,5 +210,51 @@ Deno.test('transactional preview: actual adapter renders all eight templates and
       assert.equal(await sha256(entry.html), snapshot.previewHtmlSha256, `${entry.templateName} preview`);
     }
     assert.equal(sends, 0);
+  });
+});
+
+Deno.test('transactional SDK: staged content and retry receipt keep one send and one delivery key', async () => {
+  await isolated(async () => {
+    const upload = 'https://storage.example.test/one';
+    const key = 'offline-invoice-upload';
+    const calls: string[] = [];
+    const prepared: Record<string, unknown>[] = [];
+    let content: Record<string, unknown> = {};
+    let sent: Record<string, unknown> = {};
+    globalThis.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      calls.push(init?.method + ' ' + url);
+      if (url === upload) {
+        assert.equal(new Headers(init?.headers).has('authorization'), false);
+        content = JSON.parse(new TextDecoder().decode(init?.body as Uint8Array));
+        return new Response(null, { status: 200 });
+      }
+      assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer ' + API_KEY);
+      const body = JSON.parse(String(init?.body));
+      if (url === SEND_URL) {
+        assert.equal(new Headers(init?.headers).get('idempotency-key'), key);
+        sent = body;
+        return Response.json({ success: true });
+      }
+      prepared.push(body);
+      return prepared.length === 1
+        ? Response.json({ files: [{ upload_url: upload, headers: {}, payload_id: 'body-1', size_limit_bytes: 1000000 }] })
+        : Response.json({ send: { success: true } });
+    };
+    const name = 'factura-enviada';
+    const templateData = { ...TEMPLATES[name].previewData, ejecutivoEmail: REPLY_TO };
+    for (let i = 0; i < 2; i++) {
+      assert.deepEqual(await sendTemplateEmail(name, RECIPIENT, { templateData, idempotencyKey: key, replyTo: REPLY_TO }), { sent: true });
+    }
+    const prepare = 'POST https://email.example.test/v1/messaging/email/prepare-uploads';
+    assert.deepEqual(calls, [prepare, 'PUT ' + upload, 'POST ' + SEND_URL, prepare]);
+    assert.deepEqual(prepared, Array(2).fill({ files: [{ type: 'body' }] }));
+    assert.equal(content.to, RECIPIENT);
+    assert.equal(content.reply_to, REPLY_TO);
+    assert.equal(content.subject, snapshots[name].subject);
+    assert.equal(await sha256(String(content.html)), snapshots[name].htmlSha256);
+    assert.equal(await sha256(String(content.text)), snapshots[name].textSha256);
+    assert.equal(sent.body_payload_id, 'body-1');
+    assert.equal(sent.idempotency_key, key);
   });
 });

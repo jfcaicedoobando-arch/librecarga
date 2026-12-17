@@ -112,6 +112,9 @@ export async function isolated(
     init?: RequestInit,
   ) => {
     const url = input instanceof Request ? input.url : String(input);
+    if (url === "https://email-sdk.invalid/v1/messaging/email/prepare-uploads") {
+      return new Response(null, { status: 204 });
+    }
     if (url !== SEND_URL) unexpectedDestinations.push(url);
     assert.equal(
       url,

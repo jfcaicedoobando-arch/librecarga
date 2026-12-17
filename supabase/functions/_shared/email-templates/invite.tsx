@@ -1,6 +1,6 @@
-/// <reference types="npm:@types/react@18.3.1" />
+/// <reference types="npm:@types/react@19.3.4" />
 
-import * as React from 'npm:react@18.3.1'
+import * as React from 'npm:react@19.3.1'
 
 import {
   Body,
@@ -12,7 +12,7 @@ import {
   Link,
   Preview,
   Text,
-} from 'npm:@react-email/components@0.0.22'
+} from 'npm:react-email@6.11.20'
 
 import { brand, button, container, footer, h1, link, main, text } from './styles.ts'
 

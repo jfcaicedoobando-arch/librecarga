@@ -1,11 +1,8 @@
-import * as React from 'npm:react@18.3.1'
-// El peer `react-dom` de @react-email/render@0.0.17 (rango ^18.2.0) no queda
-// fijado por el lockfile de Deno y se resolvía a react-dom@19, lo que rompía
-// el render con "Incompatible React versions". Este pin explícito lo ancla a
-// la misma línea 18.3.1 que `react`.
-import 'npm:react-dom@18.3.1'
-import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { EmailAPIError, sendLovableEmail } from 'npm:@lovable.dev/email-js@0.6.0'
+import * as React from 'npm:react@19.3.1'
+// Fijar el mismo React DOM que React al resolver los peers en Deno.
+import 'npm:react-dom@19.3.1'
+import { render } from 'npm:@react-email/render@2.3.2'
+import { EmailAPIError, sendLovableEmail } from 'npm:@lovable.dev/email-js@0.20.0'
 import { TEMPLATES } from './registry.ts'
 
 // Server-only: reads LOVABLE_API_KEY. Import from edge functions only — never
@@ -64,8 +61,8 @@ export async function sendTemplateEmail(
 
   const templateData = options.templateData ?? {}
   const element = React.createElement(template.component, templateData)
-  const html = await renderAsync(element)
-  const text = await renderAsync(element, { plainText: true })
+  const html = await render(element)
+  const text = await render(element, { plainText: true })
   const subject =
     typeof template.subject === 'function'
       ? template.subject(templateData)

@@ -1,6 +1,7 @@
-import * as React from 'npm:react@18.3.1'
-import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { createAuthEmailHandler } from 'npm:@lovable.dev/email-js@0.6.0'
+import * as React from 'npm:react@19.3.1'
+import 'npm:react-dom@19.3.1'
+import { render } from 'npm:@react-email/render@2.3.2'
+import { createAuthEmailHandler } from 'npm:@lovable.dev/email-js@0.20.0'
 import { SignupEmail } from '../_shared/email-templates/signup.tsx'
 import { InviteEmail } from '../_shared/email-templates/invite.tsx'
 import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
@@ -122,7 +123,7 @@ async function handlePreview(req: Request): Promise<Response> {
   }
 
   const sampleData = SAMPLE_DATA[type] || {}
-  const html = await renderAsync(
+  const html = await render(
     React.createElement(EmailTemplate as React.ComponentType<object>, sampleData),
   )
 
