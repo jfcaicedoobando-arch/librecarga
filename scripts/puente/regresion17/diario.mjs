@@ -1,4 +1,4 @@
-import { assert, log, lp, out } from "./lib.mjs";
+import { assert, closeNovember, log, lp, out } from "./lib.mjs";
 const current =
   `SELECT id,poliza_id INTO STRICT ev,pol FROM lc_proposals WHERE company_id=c AND data->>'reference'='PC-FOREIGN-827' AND status='approved' AND data->>'state'='active' LIMIT 1;`;
 const view = (key) =>
@@ -65,8 +65,7 @@ const changed = lp(
    RAISE EXCEPTION 'Sobrescribió otra edición';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_CONCEPT_CHANGED' THEN RAISE; END IF; END;
  RESET ROLE;
- INSERT INTO period_locks(company_id,ejercicio,periodo,is_locked) VALUES(c,2026,11,true)
-   ON CONFLICT(company_id,ejercicio,periodo) DO UPDATE SET is_locked=true;
+ ${closeNovember}
  SET LOCAL ROLE authenticated;
  BEGIN
    PERFORM lc_change_concept(c,pol,'Prueba de edición descriptiva','Cambio fuera de periodo');

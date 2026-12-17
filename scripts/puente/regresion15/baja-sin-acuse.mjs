@@ -1,5 +1,6 @@
 import {
   assert,
+  closeNovember,
   event,
   id,
   ingest,
@@ -59,8 +60,7 @@ assert.equal(res.dic, a.dic);
 const missing = lp(ingest({ ...q, data: { ...q.data, priorMovement: undefined } }) + state("missing"), seed);
 assert.equal(missing.missing.status, "blocked");
 const closed = lp(
-  `INSERT INTO period_locks(company_id,ejercicio,periodo,is_locked) VALUES(c,2026,11,true)
-     ON CONFLICT(company_id,ejercicio,periodo) DO UPDATE SET is_locked=true;` +
+  closeNovember +
     ingest(q) + state("locked") + out("pair", "(select paired_event from lc_proposals where id=ev)"),
   seed,
 );

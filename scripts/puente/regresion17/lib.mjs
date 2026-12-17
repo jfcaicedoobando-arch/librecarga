@@ -38,6 +38,34 @@ export const lp = (test, seed = "", vars = "") =>
  END $$;
  SELECT jsonb_object_agg(k,v) FROM results;`,
   ));
+// Solo en la transacción local de lp() con rollback. El SAT simulado confirma el
+// estado de cada CFDI de la empresa sin modificar la evidencia de otras empresas.
+const lockNovember = `INSERT INTO period_locks(company_id,ejercicio,periodo,is_locked) VALUES(c,2026,11,true)
+  ON CONFLICT(company_id,ejercicio,periodo) DO UPDATE SET is_locked=true;`;
+export const closeNovember = `
+ DECLARE pending int; claimed record; response jsonb;
+ BEGIN
+   BEGIN
+     ${lockNovember}
+     RAISE EXCEPTION 'Se permitió cerrar noviembre sin revalidar los CFDI';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM NOT LIKE 'Falta verificar CFDI%' THEN RAISE; END IF;
+   END;
+   SELECT public.sat_prepare_close(c,2026,11) INTO pending;
+   IF pending < 1 THEN RAISE EXCEPTION 'Faltan CFDI de prueba para el cierre'; END IF;
+   FOR i IN 1..pending LOOP
+     UPDATE public.sat_throttle SET next_slot=now();
+     SELECT * INTO STRICT claimed FROM public.sat_claim_check();
+     SELECT jsonb_build_object('status',d.status_sat,'cancelable',d.es_cancelable,'cancellation',d.estatus_cancelacion)
+       INTO STRICT response FROM public.cfdi_documents d
+       JOIN public.sat_close_pending(c,2026,11) p ON p.doc=d.id AND p.uuid=claimed.uuid
+       WHERE d.company_id=c AND d.id=claimed.doc AND claimed.company_id=c;
+     IF NOT public.sat_finish_check(claimed.doc,c,claimed.lease,response) THEN
+       RAISE EXCEPTION 'No se registró la respuesta SAT de prueba';
+     END IF;
+   END LOOP;
+   ${lockNovember}
+ END;`;
 export function mappings(rows) {
   const ctx = {
     ...structuredClone(catalog),
