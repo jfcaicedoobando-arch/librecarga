@@ -19,24 +19,23 @@ bun run versions
 ```
 
 TypeScript **6.0.3** es una dependencia de desarrollo local. React/DOM usan
-**19.3.1**, con tipos **19.3.0 / 19.3.0**. Node y sus tipos permanecen en
-**26.13.0 / 26.6.6**. Todos los paquetes Remotion directos están alineados en
-**4.0.539** exacto. El lock de este subproyecto se actualiza por separado del ERP.
-El lote de React 19 conserva escenas, composición, fuentes y scripts de render;
-Scheduler pasa a **0.28.0** dentro del rango de React DOM. TypeScript 7 queda
-fuera de este lote.
+**19.3.1**, con tipos **19.3.4 / 19.3.0**. Node y sus tipos usan
+**26.13.0 / 26.6.12**. Todos los paquetes Remotion directos están alineados en
+**4.0.550** exacto. El lock de este subproyecto se actualiza por separado del ERP.
+Se conservan las escenas, la composición, las fuentes y los scripts de render.
 
 Referencias oficiales:
 [versiones iguales de Remotion](https://www.remotion.dev/docs/version-mismatch),
 [comprobador de versiones](https://www.remotion.dev/docs/cli/versions),
 [versionado de tipos DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped#how-do-definitely-typed-package-versions-relate-to-versions-of-the-corresponding-library)
 y [lock de Bun](https://bun.sh/docs/pm/lockfile).
-Los peers del [tag Remotion 4.0.539](https://github.com/remotion-dev/remotion/blob/v4.0.539/packages/core/package.json)
-admiten React >=16.8. La compatibilidad de React 19 y TypeScript 6.0.3 requiere
-el typecheck y el render del candidato; las validaciones históricas siguientes
-corresponden a sus versiones indicadas y no acreditan este lote.
+Los [requisitos de Remotion 4.0.550](https://registry.npmjs.org/remotion/4.0.550)
+admiten React y React DOM >=16.8. El [paquete Studio 4.0.550](https://registry.npmjs.org/@remotion%2fstudio/4.0.550)
+fija Zod **4.6.7** y resuelve el bloqueo de la versión anterior sin forzar dependencias.
+Para comprobar la continuidad visual, compara las seis capturas con la base
+4.0.539 usando el mismo navegador y ejecuta el render completo.
 
-## Familia actualizada - 2026-10-28
+## Historial de la versión 4.0.539 — 2026-10-28
 
 La versión estable [4.0.539](https://github.com/remotion-dev/remotion/releases/tag/v4.0.539)
 actualiza conjuntamente `remotion` y los siete paquetes `@remotion/*` directos,

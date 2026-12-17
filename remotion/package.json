@@ -11,22 +11,22 @@
     "render": "node scripts/render-remotion.mjs"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
-    "@types/react": "19.3.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "typescript": "6.0.3"
   },
   "dependencies": {
-    "@remotion/bundler": "4.0.539",
-    "@remotion/cli": "4.0.539",
-    "@remotion/compositor-linux-x64-gnu": "4.0.539",
-    "@remotion/compositor-linux-x64-musl": "4.0.539",
-    "@remotion/google-fonts": "4.0.539",
-    "@remotion/renderer": "4.0.539",
-    "@remotion/transitions": "4.0.539",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/compositor-linux-x64-gnu": "4.0.550",
+    "@remotion/compositor-linux-x64-musl": "4.0.550",
+    "@remotion/google-fonts": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "@remotion/transitions": "4.0.550",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.539"
+    "remotion": "4.0.550"
   },
   "engines": {
     "node": "26.13.0",
