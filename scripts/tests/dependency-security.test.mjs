@@ -57,6 +57,8 @@ const sourceMapConsumers = [
 test("security patches resolve through consumers within their declared families", () => {
   const checks = [
     [require, "zod", "4.6.7", "4"],
+    [require, "@babel/core", "8.1.8", "8"],
+    [require, "@babel/plugin-transform-private-methods", "8.1.5", "8"],
     [compiler.require, "@babel/core", "7.29.6", "7"],
     [devtools.require, "solid-js", "1.9.16", "1"],
     [solid.require, "seroval", "1.6.11", "1"],
@@ -135,9 +137,13 @@ test("Solid's compatible Seroval family round-trips trusted built-in values and 
   assert.equal(result.pattern.test("INVOICE-42"), true);
 });
 
-test("the compiler's Babel preserves private methods and source-map provenance", () => {
+test("Babel 8 transforms private methods with the plugin's declared peer and preserves source maps", () => {
+  const plugin = dependency(require, "@babel/plugin-transform-private-methods");
+  const core = dependency(plugin.require, "@babel/core");
+  assert.equal(core.entry, require.resolve("@babel/core"));
+  assert.ok(semver.satisfies(core.manifest.version, plugin.manifest.peerDependencies["@babel/core"]));
   const source = "class Invoice { #amount() { return 42; } total() { return this.#amount(); } } module.exports = new Invoice().total();";
-  const output = compiler.require("@babel/core").transformSync(source, {
+  const output = require("@babel/core").transformSync(source, {
     filename: "dependency-invoice.js",
     configFile: false,
     babelrc: false,
@@ -145,6 +151,7 @@ test("the compiler's Babel preserves private methods and source-map provenance",
     plugins: [require.resolve("@babel/plugin-transform-private-methods")],
   });
   const module = { exports: {} };
+  assert.doesNotMatch(output.code, /#amount/);
   vm.runInNewContext(output.code, { module }, { timeout: 1000 });
   assert.equal(module.exports, 42);
   assert.deepEqual(output.map.sourcesContent, [source]);
