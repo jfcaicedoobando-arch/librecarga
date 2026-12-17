@@ -1,9 +1,6 @@
 version: 2
-# NOTA (GHA-audit 2026-07-29, H10): el digest pineado de la imagen Postgres
-# de los tests RLS (`postgres@sha256:...` en `rls-tests.yml`, env/services)
-# NO es actualizable por dependabot (los ecosistemas github-actions/docker
-# no inspeccionan esa posición del YAML). Política: bump manual trimestral
-# verificando la suite RLS completa.
+# Las imágenes de PostgreSQL y del puente se revisan en el informe mensual
+# de Nightly. Véase docs/ci/dependency-maintenance.md.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -43,6 +40,12 @@ updates:
         update-types: ["minor", "patch"]
       react-major:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["major"]
+      babel-minor-patch:
+        patterns: ["@babel/core", "@babel/plugin-transform-private-methods"]
+        update-types: ["minor", "patch"]
+      babel-major:
+        patterns: ["@babel/core", "@babel/plugin-transform-private-methods"]
         update-types: ["major"]
       router-minor-patch:
         patterns: ["react-router", "react-router-dom"]
@@ -89,6 +92,34 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+
+  # Remotion tiene su propio bun.lock. Sus paquetes comparten versión exacta.
+  - package-ecosystem: "bun"
+    directory: "/remotion"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Mexico_City"
+    open-pull-requests-limit: 3
+    groups:
+      remotion-minor-patch:
+        patterns: ["remotion", "@remotion/*"]
+        update-types: ["minor", "patch"]
+      remotion-major:
+        patterns: ["remotion", "@remotion/*"]
+        update-types: ["major"]
+      remotion-react-minor-patch:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["minor", "patch"]
+      remotion-react-major:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["major"]
     commit-message:
       prefix: "chore"
       include: "scope"

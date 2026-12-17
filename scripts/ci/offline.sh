@@ -10,6 +10,9 @@ set -euo pipefail
 node scripts/ci/test-catalog.mjs --output reports/test-inventory.json
 )
 
+# Los contratos del informe semanal se validan sin consultar registros externos.
+node --test scripts/ci/dependency-inventory.test.mjs scripts/ci/dependency-maintenance.test.mjs
+
 # Demo review offline lane (no SQL, backend or credentials)
 (
 set -euo pipefail
