@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { createLogger, type Logger } from "./logger.ts";
 
 declare const Deno: { env: { get(key: string): string | undefined } };

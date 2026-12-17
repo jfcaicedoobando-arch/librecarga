@@ -11,7 +11,7 @@
  * resuelven); si NO se pudo persistir el caller debe responder 5xx porque
  * nadie reconciliará el pago.
  */
-import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { confirmarMarcaTimeoutCancelacion } from "../_shared/facturapiCancelacion.ts";
 
 export async function marcarTimeoutCancelacionRep(params: {

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { probe, publishStatus, record, recordFailure, refreshAlerts } from "./monitor.ts";
 import { type Link, request, requireResult, SyncError } from "./client.ts";
 import type { BridgeEvent, SourceData, SourceKind } from "./contract.ts";

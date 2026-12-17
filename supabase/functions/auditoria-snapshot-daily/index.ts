@@ -4,7 +4,7 @@
  *
  * Auth: requiere header X-Cron-Secret == CRON_SECRET (cron-only).
  */
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";

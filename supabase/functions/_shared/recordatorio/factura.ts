@@ -1,4 +1,4 @@
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.1';
 
 function formatCurrency(value: number, moneda: string): string {
   return `${value.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}`;

@@ -3,7 +3,7 @@
  * correo capturado en la cotización, el del lead de la oportunidad y los
  * contactos CRM ligados a la oportunidad, siempre dentro de la misma org.
  */
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.1';
 
 export async function emailsPermitidosProspecto(
   admin: SupabaseClient,

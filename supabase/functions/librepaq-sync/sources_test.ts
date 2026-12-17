@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { getSource } from "./sources.ts";
 
 const org = "f0000000-0000-4000-8000-000000000001";

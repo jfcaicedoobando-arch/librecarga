@@ -2,7 +2,7 @@
  * Sub-helpers de `facturapi-cancelar` con I/O acotado a Supabase.
  * Extraídos para bajar `max-lines-per-function` del handler.
  */
-import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { type FacturapiErrorDetail } from "../_shared/facturapiClient.ts";
 import { manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
 import { marcarTimeoutCancelacion } from "./timeoutCancelacion.ts";

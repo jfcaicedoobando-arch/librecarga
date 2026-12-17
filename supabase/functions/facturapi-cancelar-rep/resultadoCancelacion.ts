@@ -6,7 +6,7 @@
  * Nunca se marca `estado_rep='Cancelado'` si el SAT dejó la cancelación
  * pendiente o el receptor la rechazó en su Buzón Tributario.
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 
 import {

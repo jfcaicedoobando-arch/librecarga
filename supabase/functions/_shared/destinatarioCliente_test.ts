@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { emailsPermitidosCliente } from "./destinatarioCliente.ts";
 
 Deno.test("cartera elige el correo principal y excluye los contactos archivados y vacíos", async () => {

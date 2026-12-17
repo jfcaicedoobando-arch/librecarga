@@ -2,7 +2,7 @@
  * Helpers de carga de datos para facturapi-emitir-nota-credito.
  * Aíslan ramas/`??` para reducir la complejidad ciclomática del handler.
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import type { NotaCreditoContext, ReferenciasEmbarque } from "./helpers.ts";
 import { conceptosNotaCredito } from "./conceptos.ts";
 import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";

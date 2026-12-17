@@ -17,7 +17,7 @@
  * el flujo de correo. Devuelve `false` si el registro falló (para que el
  * caller decida; p. ej. auth-email-hook lo trata como reintentable).
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 
 export type EstadoEmailLog =
   | "pending"

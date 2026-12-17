@@ -322,7 +322,7 @@ test("Knip scopes Node test entrypoints while retaining reachable import errors"
       write("package.json", JSON.stringify({
         name: scenario.name, private: true, type: "module",
         scripts: { test: "node --test scripts/tests/node.test.mjs" },
-        dependencies: { "declared-node-control": "1.0.0", "@supabase/supabase-js": "2.120.0" },
+        dependencies: { "declared-node-control": "1.0.0", "@supabase/supabase-js": "2.120.1" },
       }));
       write("knip.json", JSON.stringify({
         entry: ["scripts/tests/node.test.mjs"], project: ["**/*.mjs", "**/*.ts"],

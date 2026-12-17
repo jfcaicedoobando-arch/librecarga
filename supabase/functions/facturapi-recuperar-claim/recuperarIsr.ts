@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { consultarIntentoIsr, recuperarEmisionIsr } from "../_shared/recuperarEmisionIsr.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { respuestaPendienteRemoto } from "./pendienteRemoto.ts";

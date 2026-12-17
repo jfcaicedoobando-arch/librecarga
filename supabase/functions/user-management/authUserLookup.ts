@@ -1,4 +1,4 @@
-import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2.120.1";
 
 /** Auth is not an exposed Data API schema; never mistake a lookup failure for absence. */
 export async function buscarUsuarioPorCorreo(

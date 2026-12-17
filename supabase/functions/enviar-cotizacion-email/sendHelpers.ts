@@ -6,7 +6,7 @@ import { leerDestinatarios } from "../_shared/destinatariosEmail.ts";
  * Contiene el saneado del body, la resolución server-side del PDF (W-02) y del
  * ejecutivo desde la sesión (W-04).
  */
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.1';
 import { isEmail } from './emailValidation.ts';
 
 export const BUCKET_PDF = 'cotizaciones-pdf';
