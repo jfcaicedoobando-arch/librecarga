@@ -25,7 +25,7 @@ instalada. No significa que sean las últimas versiones de cada proveedor.
 
 | Capa | Implementación |
 | --- | --- |
-| Interfaz | React 19, TypeScript 6 estricto |
+| Interfaz | React 19, TypeScript 7 estricto |
 | Desarrollo/build | Vite 8, React SWC, Terser |
 | Navegación | React Router 8 declarativo (`BrowserRouter`), adaptador nuqs v8 |
 | UI | Tailwind CSS 4, Radix/shadcn adaptados, Lucide |
@@ -51,6 +51,11 @@ bun run dev
 
 Servidor: `http://localhost:8080`. Configurar variables públicas de Supabase
 sin subir secretos. Localhost puede apuntar a datos remotos: no equivale a staging.
+
+Usa `bun run typecheck` para ejecutar TypeScript 7 mediante el alias `typescript7`.
+ESLint y las herramientas que leen configuraciones con la API de JavaScript
+todavía usan `typescript` 6. Actualiza esa dependencia cuando sus consumidores
+admitan la nueva API. El comando `tsc` a secas puede resolver otra versión.
 
 | Comando | Uso |
 | --- | --- |

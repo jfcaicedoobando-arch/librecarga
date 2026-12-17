@@ -52,7 +52,7 @@ export function tools({edge,database,bridge}, mode) {
         throw Error('se requiere '+version+', encontrado '+actual);
     } catch (e) { missing.push(bin+' '+(version??'')+' · '+e.message.split('\n')[0]); }
   }
-  for (const file of ['node_modules/vitest/vitest.mjs','node_modules/typescript/bin/tsc','bun.lock'])
+  for (const file of ['node_modules/vitest/vitest.mjs','node_modules/typescript/bin/tsc','node_modules/typescript7/bin/tsc','bun.lock'])
     if (!existsSync(file)) missing.push(file+' · ejecuta bun install --frozen-lockfile');
   if ((bridge || all) && mode !== 'fast' && (!existsSync('../LibrePaq/node_modules') || !existsSync('../LibrePaq/supabase/functions/librecarga/index.ts')))
     missing.push('Prepara ../LibrePaq en main con sus dependencias');

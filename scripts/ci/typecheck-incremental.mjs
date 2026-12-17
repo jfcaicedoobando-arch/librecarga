@@ -11,7 +11,8 @@ import { pathToFileURL } from 'node:url';
 // checks an isolated source tree through cwd. Never select a compiler via PATH.
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
-const compiler = require.resolve('typescript/bin/tsc');
+// ESLint and config parsing use the TypeScript 6 API. The compiler runs TypeScript 7.
+const compiler = resolve(require.resolve('typescript7/package.json'), '../bin/tsc');
 const projectNames = ['tsconfig.app.json', 'tsconfig.node.json'];
 
 function independentProjects(cwd) {

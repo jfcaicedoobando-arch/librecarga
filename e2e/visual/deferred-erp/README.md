@@ -19,7 +19,7 @@ TEMP/TMP deben apuntar a `test-results/temp` si Windows restringe el temporal.
 New-Item -ItemType Directory -Force test-results/temp,reports/deferred-erp | Out-Null
 $env:TEMP = Join-Path $PWD 'test-results/temp'
 $env:TMP = $env:TEMP
-node node_modules/typescript/bin/tsc -p e2e/visual/deferred-erp/tsconfig.json
+node node_modules/typescript7/bin/tsc -p e2e/visual/deferred-erp/tsconfig.json
 node node_modules/eslint/bin/eslint.js --no-cache e2e/visual/deferred-erp
 node node_modules/vite/bin/vite.js build --config e2e/visual/deferred-erp/vite.config.ts
 node node_modules/@playwright/test/cli.js test --config e2e/visual/deferred-erp/playwright.config.ts

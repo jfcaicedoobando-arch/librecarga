@@ -13,7 +13,7 @@ Use the repository's frozen lockfile installation and Playwright version:
 ```sh
 bun install --frozen-lockfile --ignore-scripts
 node node_modules/@playwright/test/cli.js install --with-deps chromium
-node node_modules/typescript/bin/tsc -p e2e/visual/audit119-126/tsconfig.json
+node node_modules/typescript7/bin/tsc -p e2e/visual/audit119-126/tsconfig.json
 node node_modules/vite/bin/vite.js build --config e2e/visual/audit119-126/vite.config.ts
 node node_modules/@playwright/test/cli.js test --config e2e/visual/audit119-126/playwright.config.ts
 ```

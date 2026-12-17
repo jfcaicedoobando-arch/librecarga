@@ -41,6 +41,7 @@ describe("diseño comercial: renderer real y datos sintéticos", () => {
   });
   it("proforma consolidada mantiene grupos y total almacenado", async () => {
     const conceptosConsolidados: ComponentProps<typeof ProformaConsolidadaDocument>["conceptosConsolidados"] = Array.from({ length: 24 }, (_, i) => ({
+      evaluacion_fiscal: null, linaje_fiscal: null, tasa_ret_isr: null, monto_ret_isr: null,
       id: `consolidado-${i}`, organization_id: "synthetic-org", proforma_id: "synthetic-proforma", embarque_id: null,
       created_at: "2026-10-01", updated_at: null, deleted_at: null, deleted_by: null,
       descripcion: `Concepto consolidado ${i + 1}: coordinación de embarque`, cantidad: 1, precio_unitario: 1000, iva: 160, total: 1160,
