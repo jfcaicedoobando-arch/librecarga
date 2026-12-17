@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { guardarConClaim } from "./guardarConClaim.ts";
 
 const cambios = { facturapi_id: "remoto", uuid_fiscal: "ABC", estado: "Emitida" };

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { MAX_PDF, pdfSupport } from "./pdf.ts";
 
 export const isPurchase = (kind: string) => kind === "purchase" || kind === "purchase_credit";

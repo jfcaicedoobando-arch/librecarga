@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 import { enviarEmailPlantilla } from '../enviarEmailPlantilla.ts';
 import type { TemplateData } from './factura.ts';
 

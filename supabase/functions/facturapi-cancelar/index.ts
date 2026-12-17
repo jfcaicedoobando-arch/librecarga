@@ -8,7 +8,7 @@
  *   03 = No se llevó a cabo la operación
  *   04 = Operación nominativa relacionada en una factura global
  */
-import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { authenticateOrRespond } from "../_shared/auth.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";

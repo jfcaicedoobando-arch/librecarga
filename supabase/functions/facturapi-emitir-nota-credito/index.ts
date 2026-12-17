@@ -5,7 +5,7 @@
  * Entrada: { nota_credito_id: string }
  * Salida: { uuid, folio, serie, facturapi_id, pdf_url, xml_url }
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";

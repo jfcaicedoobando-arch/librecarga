@@ -9,7 +9,7 @@
  * tras el `.update()`). Persistido ⇒ resultado incierto ya registrado (202);
  * no persistido ⇒ el caller responde 5xx porque nadie reconciliará la NC.
  */
-import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
+import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { confirmarMarcaTimeoutCancelacion } from "../_shared/facturapiCancelacion.ts";
 
 export async function marcarTimeoutCancelacionNc(params: {

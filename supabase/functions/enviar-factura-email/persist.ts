@@ -2,7 +2,7 @@
  * Helpers de persistencia para `enviar-factura-email`. Extraídos de
  * `helpers.ts` para respetar el límite `max-lines` del linter.
  */
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.1';
 import type { AuthedCtx, FacturaCtx, SendParsed } from './helpers.ts';
 
 export async function buildTemplateData(params: {
