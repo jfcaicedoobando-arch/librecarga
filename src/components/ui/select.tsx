@@ -5,7 +5,14 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FIELD_HEIGHT_CLASS, FIELD_STATE_RADIX_CLASS, FIELD_SURFACE_CLASS, TOUCH_OPTION_HEIGHT_CLASS } from "./field.tokens";
 
-const Select = SelectPrimitive.Root;
+function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  // Radix Portal 1.3 monta de inmediato. Si ambos empiezan abiertos, Dialog
+  // oculta el listbox con aria-hidden y captura Escape. La ref difiere sólo
+  // ese montaje hasta que el diálogo se haya registrado, sin temporizadores.
+  const [pending, setPending] = React.useState(() => props.open ?? props.defaultOpen ?? false);
+  if (pending) return <template ref={(node) => { if (node) setPending(false); }} />;
+  return <SelectPrimitive.Root {...props} />;
+}
 
 const SelectGroup = SelectPrimitive.Group;
 

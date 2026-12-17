@@ -19,6 +19,7 @@ export default defineConfig({
     },
   }],
   resolve: { alias: [
+    { find: /^@\/lib\/observability\/reportCaughtError$/, replacement: noBackend },
     { find: /^@\/lib\/auth\/sessionCacheRegistry$/, replacement: noBackend },
     { find: /^@\/lib\/browserStorage$/, replacement: noBackend },
     { find: /^@\/features\/catalogos\/services$/, replacement: noBackend },
