@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { FILTROS_LIBRO_PAGOS_INICIALES, type FiltrosLibroPagos, type PagoLibro } from "../../domain/libroPagos";
@@ -96,8 +96,11 @@ describe("AUD99/121 · pantalla de pagos en móvil", () => {
       moneda: "MXN", metodo: "Transferencia", conciliacion: "pendientes", texto: "  condonacion  " };
     render(<MemoryRouter><TesoreriaPagos /></MemoryRouter>);
     expect(screen.getByText("1 de 2 pagos del periodo")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
-    await waitFor(() => expect(state.descargarPdf).toHaveBeenCalledOnce());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
+      await vi.dynamicImportSettled();
+    });
+    expect(state.descargarPdf).toHaveBeenCalledOnce();
     const [documento, archivo] = state.descargarPdf.mock.calls[0];
     expect(archivo).toBe("pagos-2026-10-01-2026-10-07.pdf");
     const { container } = render(documento);

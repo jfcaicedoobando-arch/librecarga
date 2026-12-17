@@ -158,6 +158,14 @@ test("Babel 8 transforms private methods with the plugin's declared peer and pre
   assert.ok(output.map.sources.includes("dependency-invoice.js"));
 });
 
+test("ESLint resolves cross-spawn and minimatch within its own supported ranges", () => {
+  for (const name of ["cross-spawn", "minimatch"]) {
+    const version = dependency(eslint.require, name).manifest.version;
+    const range = eslint.manifest.dependencies[name];
+    assert.ok(semver.satisfies(version, range), `${name} ${version} outside ESLint range ${range}`);
+  }
+});
+
 test("minimatch keeps nested alternatives, numeric sequences and escaped literals", () => {
   const { expand } = minimatch.require("brace-expansion");
   assert.deepEqual(expand("invoice-{01..03}.{pdf,csv}"), [
