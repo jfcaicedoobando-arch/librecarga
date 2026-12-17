@@ -26,7 +26,7 @@
     "lint": "eslint . --cache --cache-location .cache/eslint/ --cache-strategy content",
     "lint:unused": "knip --no-progress",
     "lint:unused:strict": "knip --no-progress --include files,dependencies,unlisted,duplicates,exports,types",
-    "typecheck": "tsc -b",
+    "typecheck": "node node_modules/typescript7/bin/tsc -b",
     "test:dependencies": "node --test scripts/tests/dependency-security.test.mjs scripts/tests/supabase-sdk-contracts.test.mjs scripts/tests/postgres-loader-contracts.test.mjs scripts/tests/vitest-alignment.test.mjs",
     "test:postgres:local": "node --test scripts/tests/postgres-driver-local.test.mjs",
     "typecheck:ci": "node scripts/ci/typecheck-incremental.mjs",
@@ -184,6 +184,7 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
+    "typescript7": "npm:typescript@7.0.2",
     "vite": "^8.4.4",
     "vitest": "5.1.2"
   }

@@ -1,3 +1,4 @@
+import type { Tables } from "@/integrations/supabase/types";
 import { makeCotizacionRow } from "@/test/fixtures/cotizacionFactory";
 import { makeEmbarque, makeProforma } from "@/test/fixtures";
 import type { ConceptoVenta } from "@/pdf/documents/proformaConceptosColumns";
@@ -22,12 +23,21 @@ export const embarque = makeEmbarque({
   expediente: "EXP-QA-2026-001", cliente_nombre: cotizacion.cliente_nombre,
   puerto_origen: "Ningbo", puerto_destino: "Manzanillo", descripcion_mercancia: cotizacion.descripcion_mercancia,
 });
-export function concepto(index: number, overrides: Partial<ConceptoVenta> = {}): ConceptoVenta {
+// Los documentos simples y consolidados comparten estas filas sintéticas.
+type ConceptoFixture = ConceptoVenta & Tables<"proforma_conceptos_consolidados"> & {
+  contenedor_id: string | null;
+  estado_facturacion: string;
+  origen: string;
+};
+
+export function concepto(index: number, overrides: Partial<ConceptoFixture> = {}): ConceptoFixture {
   return {
     id: "qa-concepto-" + index, organization_id: "org-qa", embarque_id: embarque.id,
     descripcion: "Maniobras en Manzanillo", cantidad: 1, precio_unitario: 1000, total: 1000,
     moneda: "MXN", aplica_iva: true, tasa_iva_aplicada: TASA_IVA, tipo_iva: "tasa_16",
     origen: "manual", estado_facturacion: "Pendiente", proforma_id: "prof-qa",
+    contenedor: null, tipo_contenedor: null, iva: 160,
+    evaluacion_fiscal: null, linaje_fiscal: null, tasa_ret_isr: null, monto_ret_isr: null,
     contenedor_id: null, deleted_at: null, deleted_by: null, updated_at: null,
     created_at: "2026-10-03T16:00:00Z", ...overrides,
   };

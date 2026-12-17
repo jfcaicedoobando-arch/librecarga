@@ -10,7 +10,7 @@ From the repository root, using the runtime and frozen dependencies configured b
 `.github/actions/setup-bun`:
 
 ```sh
-node node_modules/typescript/bin/tsc -p e2e/visual/cxp-filters/tsconfig.json
+node node_modules/typescript7/bin/tsc -p e2e/visual/cxp-filters/tsconfig.json
 node node_modules/eslint/bin/eslint.js --no-cache e2e/visual/cxp-filters
 node node_modules/@playwright/test/cli.js test --config e2e/visual/cxp-filters/playwright.config.ts
 ```

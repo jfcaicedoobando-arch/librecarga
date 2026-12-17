@@ -148,7 +148,7 @@ o coverage al CI habitual de 5 shards / 2 workers.
   Ocho PNG versionados en `e2e/visual/baselines/`; no actualizar automáticamente
   en CI. Un cambio aprobado se regenera con `--update-snapshots`, se revisa y se
   vuelve a ejecutar SIN ese flag antes de guardar el baseline.
-- `node node_modules/typescript/bin/tsc -p tsconfig.test-tooling.json` valida E2E,
+- `node node_modules/typescript7/bin/tsc -p tsconfig.test-tooling.json` valida E2E,
   fixtures, harness visual y smoke PDF, antes fuera del typecheck del frontend.
 
 Las pruebas financieras SQL se ejecutan sólo en el Postgres efímero de Actions:

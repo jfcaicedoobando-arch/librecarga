@@ -11,7 +11,7 @@ const sha256 = value => createHash("sha256").update(value).digest("hex");
 const normalized = value => value.replaceAll("\\", "/");
 
 export const validationCommands = [
-  { name: "typecheck", args: ["node_modules/typescript/bin/tsc", "-p", `${fixturePath}/tsconfig.json`] },
+  { name: "typecheck", args: ["node_modules/typescript7/bin/tsc", "-p", `${fixturePath}/tsconfig.json`] },
   { name: "lint", args: ["node_modules/eslint/bin/eslint.js", "--no-cache", fixturePath] },
   { name: "build", args: ["node_modules/vite/bin/vite.js", "build", "--config", `${fixturePath}/vite.config.ts`] },
 ];

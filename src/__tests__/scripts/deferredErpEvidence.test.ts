@@ -44,7 +44,7 @@ describe("deferred ERP fresh evidence checks", () => {
     const execute = vi.fn<ValidationExecutor>(() => ({ ...passed }));
     const proof = await runValidation({ root, runId: "fresh-run", execute });
     expect(execute.mock.calls.map(([executable, args]) => [executable, args])).toEqual([
-      [process.execPath, ["node_modules/typescript/bin/tsc", "-p", `${fixturePath}/tsconfig.json`]],
+      [process.execPath, ["node_modules/typescript7/bin/tsc", "-p", `${fixturePath}/tsconfig.json`]],
       [process.execPath, ["node_modules/eslint/bin/eslint.js", "--no-cache", fixturePath]],
       [process.execPath, ["node_modules/vite/bin/vite.js", "build", "--config", `${fixturePath}/vite.config.ts`]],
     ]);

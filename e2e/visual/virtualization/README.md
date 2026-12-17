@@ -13,7 +13,7 @@ dependencies and matching Playwright browsers already provisioned. This suite
 does not install software. From the repository root:
 
 ```sh
-node node_modules/typescript/bin/tsc -p e2e/visual/virtualization/tsconfig.json
+node node_modules/typescript7/bin/tsc -p e2e/visual/virtualization/tsconfig.json
 node node_modules/eslint/bin/eslint.js --no-cache e2e/visual/virtualization
 node node_modules/vite/bin/vite.js build --config e2e/visual/virtualization/vite.config.ts
 node node_modules/@playwright/test/cli.js test --config e2e/visual/virtualization/playwright.config.ts --list --project=chromium

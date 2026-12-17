@@ -19,12 +19,12 @@ const data: Row[] = Array.from({ length: 6 }, (_, i) => ({
   estado: i % 2 ? "Aceptada" : "Cotizada",
 }));
 const columns = defineColumns<Row>([
-  { accessorKey: "folio", header: "Folio", size: 170 },
-  { accessorKey: "cliente", header: "Cliente", size: 270 },
-  { accessorKey: "ruta", header: "Ruta", size: 210 },
-  { accessorKey: "moneda", header: "Moneda", size: 80 },
-  { accessorKey: "total", header: "Total", size: 110, cell: ({ row }) => <span className="tabular-nums">{row.original.total}</span> },
-  { accessorKey: "estado", header: "Estado", size: 100, cell: ({ row }) => <Badge variant="secondary">{row.original.estado}</Badge> },
+  { accessorKey: "folio", header: "Folio", meta: { width: "w-[170px]" } },
+  { accessorKey: "cliente", header: "Cliente", meta: { width: "w-[270px]" } },
+  { accessorKey: "ruta", header: "Ruta", meta: { width: "w-[210px]" } },
+  { accessorKey: "moneda", header: "Moneda", meta: { width: "w-[80px]" } },
+  { accessorKey: "total", header: "Total", meta: { width: "w-[110px]" }, cell: ({ row }) => <span className="tabular-nums">{row.original.total}</span> },
+  { accessorKey: "estado", header: "Estado", meta: { width: "w-[100px]" }, cell: ({ row }) => <Badge variant="secondary">{row.original.estado}</Badge> },
 ]);
 const nav = [{ label: "Cotizaciones", icon: FileText }, { label: "Embarques", icon: Ship }, { label: "Tesorería", icon: Wallet }];
 

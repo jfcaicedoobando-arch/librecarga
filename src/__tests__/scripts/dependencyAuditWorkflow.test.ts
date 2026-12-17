@@ -33,7 +33,7 @@ function runGuard(report: unknown, raw = false) {
 describe("dependency audit isolated browser execution", () => {
   it("runs the exact demo with the existing setup and lockfile Chromium in a PR job", () => {
     expect(job).toContain("node node_modules/@playwright/test/cli.js install --with-deps chromium");
-    expect(job).toContain("node node_modules/typescript/bin/tsc -p e2e/visual/dependency-audit/tsconfig.json");
+    expect(job).toContain("node node_modules/typescript7/bin/tsc -p e2e/visual/dependency-audit/tsconfig.json");
     expect(job).toContain("node node_modules/eslint/bin/eslint.js --no-cache e2e/visual/dependency-audit");
     expect(job).toContain("node node_modules/@playwright/test/cli.js test --config e2e/visual/dependency-audit/playwright.config.ts");
     expect(job).not.toMatch(/continue-on-error|secrets\.|supabase|\.env|e2e\/specs/);

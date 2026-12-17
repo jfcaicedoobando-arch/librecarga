@@ -13,7 +13,7 @@ node node_modules/@playwright/test/cli.js install --with-deps chromium 2>&1 | te
 (
 set -euo pipefail
 set -euo pipefail
-node node_modules/typescript/bin/tsc -p e2e/visual/dependency-audit/tsconfig.json 2>&1 | tee reports/dependency-audit/typecheck.log
+node node_modules/typescript7/bin/tsc -p e2e/visual/dependency-audit/tsconfig.json 2>&1 | tee reports/dependency-audit/typecheck.log
 )
 
 # Lint isolated dependency fixture and tests

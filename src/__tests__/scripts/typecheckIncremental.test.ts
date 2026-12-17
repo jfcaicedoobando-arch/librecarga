@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const runner = fileURLToPath(new URL("../../../scripts/ci/typecheck-incremental.mjs", import.meta.url));
-const compiler = require.resolve("typescript/bin/tsc");
+const compiler = path.resolve(require.resolve("typescript7/package.json"), "../bin/tsc");
 type ChildResult = { status: number | null; signal: NodeJS.Signals | null; error?: Error };
 type ChildOptions = { cwd: string; stdio: "inherit" | ["inherit", number, number] };
 type Launch = (command: string, args: string[], options: ChildOptions) => ChildResult;
