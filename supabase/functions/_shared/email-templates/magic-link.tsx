@@ -1,6 +1,6 @@
-/// <reference types="npm:@types/react@18.3.1" />
+/// <reference types="npm:@types/react@19.3.4" />
 
-import * as React from 'npm:react@18.3.1'
+import * as React from 'npm:react@19.3.1'
 
 import {
   Body,
@@ -11,7 +11,7 @@ import {
   Html,
   Preview,
   Text,
-} from 'npm:@react-email/components@0.0.22'
+} from 'npm:react-email@6.11.20'
 
 import { brand, button, container, footer, h1, main, text } from './styles.ts'
 
@@ -29,7 +29,7 @@ export const MagicLinkEmail = ({ siteName, confirmationUrl }: MagicLinkEmailProp
         <Text style={brand}>{siteName}</Text>
         <Heading style={h1}>Tu enlace de acceso</Heading>
         <Text style={text}>
-          Usa el botón para entrar a {siteName}. El enlace expira en poco tiempo.
+          {`Usa el botón para entrar a ${siteName}. El enlace expira en poco tiempo.`}
         </Text>
         <Button style={button} href={confirmationUrl}>
           Entrar

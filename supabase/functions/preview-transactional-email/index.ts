@@ -1,5 +1,6 @@
-import * as React from 'npm:react@18.3.1'
-import { renderAsync } from 'npm:@react-email/components@0.0.22'
+import * as React from 'npm:react@19.3.1'
+import 'npm:react-dom@19.3.1'
+import { render } from 'npm:@react-email/render@2.3.2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.1/cors'
 import { timingSafeEqual } from '../_shared/timingSafe.ts'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
     }
 
     try {
-      const html = await renderAsync(
+      const html = await render(
         React.createElement(entry.component, entry.previewData)
       )
       const resolvedSubject =

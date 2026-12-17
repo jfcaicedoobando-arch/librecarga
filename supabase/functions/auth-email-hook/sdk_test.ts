@@ -112,11 +112,11 @@ Deno.test("auth SDK: retries preserve the run id and idempotency header", async 
   });
 });
 
-Deno.test("auth SDK 0.6: unsupported action identifies the supported existing actions", async () => {
+Deno.test("auth SDK: unsupported action identifies the supported existing actions", async () => {
   await isolated(async (handle, sends) => {
     const response = await handle(await signedRequest(event("unconfigured")));
     assert.equal(response.status, 400);
-    // SDK 0.6 adds structured diagnostics; the rejection remains permanent.
+    // Structured diagnostics still identify a permanent rejection.
     assert.deepEqual(await response.json(), {
       error: "unsupported_action_type",
       action_type: "unconfigured",

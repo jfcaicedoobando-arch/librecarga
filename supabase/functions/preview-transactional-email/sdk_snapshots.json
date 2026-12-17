@@ -1,50 +1,50 @@
 {
   "cotizacion-respuesta": {
     "subject": "Cotización COT-2026-0042 aceptada",
-    "htmlSha256": "ca4a31a85ed7933164ef3560d9ab2deabe690db05231a6bcb8e39c46f53d68fc",
-    "textSha256": "26ede54994b0bfa9f3609ee66b804c3c5662a0ad8d7101d64bb77e23b7005664",
-    "previewHtmlSha256": "ca4a31a85ed7933164ef3560d9ab2deabe690db05231a6bcb8e39c46f53d68fc"
+    "htmlSha256": "0105381eeebb4ad7215b8a3057b561dd6e6a55d97864a67218b515b31c3d3dd7",
+    "textSha256": "07ad7d7fc1baec312c54851a57dc9ba831ee85a59dd99cc32e88df515599bb72",
+    "previewHtmlSha256": "0105381eeebb4ad7215b8a3057b561dd6e6a55d97864a67218b515b31c3d3dd7"
   },
   "cotizacion-enviada": {
     "subject": "Cotización COT-2026-0042 — CNSHA → MXVER",
-    "htmlSha256": "870bf7e5bd5353982ad54638b88b21adccc6c863dc47bee05a455e7b34e27cf2",
-    "textSha256": "55dc1f38871373433a2e9999ca349a2f8c34e52c3b38159d426562a75fb34a97",
-    "previewHtmlSha256": "e293f876b78a9db0686ed6db9683ffe27b0436cce1f08e6999130011b74641d8"
+    "htmlSha256": "2ff60d89ad9d9dcaf8dcc7d5b55722b332a3370feb6d39fb8e7487b1c363728e",
+    "textSha256": "534c0672aabdbbd802f5bfd76229f089dbfe2f52211066556f60da88f786a5f4",
+    "previewHtmlSha256": "cb94f0991c858da07ba02d7cecb07bbadf5526042649841a38753564c4af8de8"
   },
   "proforma-enviada": {
     "subject": "Proforma PRO-2026-0949 — Requiere tu aprobación",
-    "htmlSha256": "c3180fcc6841ec934dccf0401e15aa1cf4b42f29fd391bfe8d24eb5b153b3878",
-    "textSha256": "805726de51183d17429f6640890ba39583bd9ee7ec452d5cb5006e7ae6008189",
-    "previewHtmlSha256": "bd14226b1e189e7ad083ba92ee87dd7d1dcaec3b69fe82d26d54476d91f64a2d"
+    "htmlSha256": "227de02a57cb847fb0c80451fa13ff09a59f8b6fad8f76bc03b0c81269608c7c",
+    "textSha256": "163738e97b626fd322abf92f185906eef33609e4e40168b8d7c89435b285e4b7",
+    "previewHtmlSha256": "40f6fb8592391048b1c4bea3a7643b25efcf59407adb4540f5a73a5dcfa9258c"
   },
   "factura-enviada": {
     "subject": "Factura A-1024",
-    "htmlSha256": "1ce72aa52cf9b7699868932b0d151a032b9503ac6c231154e9f86628ee9e3915",
-    "textSha256": "327a3a0325a58368cc08bc259edcb6eafd9c0f611194ef33dd1c3f29cb55f22c",
-    "previewHtmlSha256": "0472ec324796dcdf5c27ae746a56b05660cd9d831a5b7b4275a20f7aa8ce6834"
+    "htmlSha256": "3b65ee052b9c83bddf10e684744febcd350c174335d51c358b7d30a82dbbb084",
+    "textSha256": "5aec2b8e52d27348994674564d388f545b86cee0bc5728302d9029da79bb9141",
+    "previewHtmlSha256": "41d8ed48174aa62e3a9cfb2f6f417e5fac288435f0be5e0fb47e37d335d21bf3"
   },
   "nota-credito-enviada": {
     "subject": "Nota de crédito A-25",
-    "htmlSha256": "e4ab74bde98fbf6ffd7b17b665295e1cfe09a10621f2c471614c0745eb6e9889",
-    "textSha256": "f7623ec4913394de218e24b9fca67356ca21f97f0f68a298f21ebaf3d60234d5",
-    "previewHtmlSha256": "6b72d707e0ada45cfe048b9a6cc695c7af7bc96013a7aaeebc49dd5e0f0d0883"
+    "htmlSha256": "148ae38c68c216de98c0d113a2d29963733a20fa2f311643f3871a6a88a1f892",
+    "textSha256": "27dc9a2c43b9a622042ab791cd999ec2bc5dcd121c0c3a37e2a39f429d936678",
+    "previewHtmlSha256": "d0c2008f43db5fe39f0c38fac1623b7945670efb0859edb9a687e2b3efa5ba70"
   },
   "rep-enviado": {
     "subject": "Complemento de pago P-42",
-    "htmlSha256": "0aa4ddcfcc645a5857c76df4dc82b123aabe28a13b2c61b2dbbd3ea091dc8ae2",
-    "textSha256": "cad3cb34e755f87d5452abbec6122bbaf846f939d6e6118580607bd29f1c1d19",
-    "previewHtmlSha256": "017aab3ca96f0355d766b01e953a075eeec2f775c66cc3788e7da95c391d0efe"
+    "htmlSha256": "f88e98e25a1ca90ee3ef934cc49d2c76b78042dba9c988b23d6935bba6e4dd41",
+    "textSha256": "bf7b9269647d7d4b5e62845f0379e19d1b16f5cc3e38811d578344c7dff533ea",
+    "previewHtmlSha256": "34d811e07c38fe24fb74e1033ddb2e5f6514d52e1ece2989aca550e1f3541647"
   },
   "recordatorio-cobranza": {
     "subject": "Factura vencida — A-1024",
-    "htmlSha256": "3848e005013d0cf011eaf9e29d207ef14d081268389dcd9ddf2cd58b39cd33cb",
-    "textSha256": "2df4d0175ab7b8ef058bd734bfad02c2cbf32d0e6c85c28dd6e8b93da26c9eb2",
-    "previewHtmlSha256": "4baf5584cb4ff02af443eeb81d1ebee75804dd7b649d9352440e1ee2e2eaf7e1"
+    "htmlSha256": "cb92fca53b906152d9a3ae52f67e744078cbd5a7cff19ee31b4251c6fa956c19",
+    "textSha256": "632af12e173203451cd4bebfbd65b6caefc1c3e893a9c6963ab65c0b3a4d3f00",
+    "previewHtmlSha256": "0ea1af92b07bf2ea9674f175b2386e725ab63692a0a070721ff97de3c64db608"
   },
   "estado-cuenta-cliente": {
     "subject": "Estado de cuenta — ACME, S.A. de C.V.",
-    "htmlSha256": "42917648b23a9ab1805b2bf340f50854f72b54388652986a0c2187964168abb6",
-    "textSha256": "29e5b34797f6977926cdd48edea3fcd645d46a9982454a7a7bfa25335e17a706",
-    "previewHtmlSha256": "b4115a799e296f7fa96aee824c062e138831795c6dd4ce9bfd2b7103aa789890"
+    "htmlSha256": "2069d12aaf3aa5547022715cc36331f15935687f7cc7a0c8bd04fb7f69a19727",
+    "textSha256": "ac372e6a6c4df3ea47623c831c41787f6f19dd9e0848d848b049e8c3f9accd74",
+    "previewHtmlSha256": "d4479d8fe670dad9276b32d6df63bcf6e356a91e85f09888ba4654fa21809dc7"
   }
 }
