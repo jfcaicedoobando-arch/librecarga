@@ -79,6 +79,8 @@ export function classifyFiles(files, guards, sqlSupport) {
       // Exact npm-test target; unrelated/new CJS tests must still fail closed.
       if (file === 'scripts/ci/selector148/tests/profile.test.cjs') lane = 'node-selector148';
       else if (file === 'scripts/ci/post-deploy-smoke.test.mjs') lane = 'node-post-deploy-smoke';
+      else if (file === 'scripts/ci/dependency-inventory.test.mjs'
+        || file === 'scripts/ci/dependency-maintenance.test.mjs') lane = 'node-dependency-maintenance';
       else if (file === 'scripts/ci/verify-sentry-sourcemaps.test.mjs') lane = 'node-sentry-sourcemaps';
       else if (file === 'scripts/puente/local-evidence.test.mjs' || file === 'scripts/ci/puente.test.mjs') lane = 'node-puente-contable';
       else if (file === 'scripts/ci/package-scripts.test.mjs') lane = 'node-package-scripts';
