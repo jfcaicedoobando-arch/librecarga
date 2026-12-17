@@ -1,4 +1,5 @@
 // Sólo esta demo: I/O en memoria, sin localStorage, Auth, Sentry ni Supabase.
+export { isExpectedTelemetryError as isExpectedBusinessError } from "@/lib/observability/expectedTelemetryError";
 const memory = new Map<string, string>();
 export const STORAGE_KEYS = { queryCache: "dependency-audit-synthetic" };
 export const getStorageRef = () => ({
@@ -8,6 +9,7 @@ export const getStorageRef = () => ({
 });
 export function storedSnapshot() { return memory.get(STORAGE_KEYS.queryCache) ?? "Pendiente"; }
 export const invalidateSessionCacheEntries = () => {};
+export const reportCaughtError = () => {};
 export const reportQueryError = () => {};
 export const notifyQueryFailure = () => {};
 export const rootOf = () => undefined;
