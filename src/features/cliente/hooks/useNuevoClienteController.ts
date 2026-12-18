@@ -24,6 +24,8 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
   const [form, setForm] = useState<ClienteForm>(EMPTY_CLIENTE);
   const [step, setStep] = useState<1 | 2>(1);
   const [modoAlta, setModoAlta] = useState<ModoAlta>("manual");
+  const [tipoPersona, setTipoPersona] = useState<"nacional" | "extranjero">("nacional");
+  const esExtranjero = tipoPersona === "extranjero";
   const csf = useLecturaCsfCliente(setForm);
   const { csfFile, parsingCsf } = csf;
   const mounted = useRef(true);
@@ -44,12 +46,22 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
     }));
   };
 
+  const handleTipoPersona = (tipo: "nacional" | "extranjero") => {
+    if (saveInFlight.current || clienteCreado || tipo === tipoPersona) return;
+    setTipoPersona(tipo);
+    csf.adjuntar(null);
+    setModoAlta("manual");
+    setForm(prev => ({ ...prev, rfc: tipo === "extranjero" ? "XEXX010101000" : "",
+      regimen_fiscal: tipo === "extranjero" ? "616" : "",
+      uso_cfdi_default: tipo === "extranjero" ? "S01" : EMPTY_CLIENTE.uso_cfdi_default }));
+  };
+
   const { faltantes: faltantesPaso1, invalidos: invalidosPaso1 } = revisarPaso1Cliente(form);
   const isStep1Valid = faltantesPaso1.length === 0 && invalidosPaso1.length === 0;
 
   // El archivo seleccionado es la única fuente del checklist, incluso si falla la extracción.
   const documentos: DocumentoChecklist[] = step === 2 ? DOCS_OBLIGATORIOS.map(nombre => ({
-    nombre, requerido: nombre === DOC_CSF,
+    nombre, requerido: nombre === DOC_CSF && !esExtranjero,
     adjuntado: nombre === DOC_CSF && !!csfFile,
     archivo: nombre === DOC_CSF ? csfFile?.name : undefined,
   })) : [];
@@ -67,13 +79,14 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
   // P-08: sólo la CSF es obligatoria; el resto del expediente se completa
   // después desde el detalle del cliente.
   const docsRequeridosCompletos =
-    documentos.length > 0 && documentos.every(d => d.requerido === false || d.adjuntado);
+    step === 2 && documentos.every(d => d.requerido === false || d.adjuntado);
 
   const reset = () => {
     setForm(EMPTY_CLIENTE);
     setStep(1);
     csf.adjuntar(null);
     setModoAlta("manual");
+    setTipoPersona("nacional");
     setClienteCreado(null);
   };
 
@@ -83,8 +96,9 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
     onClose();
   };
 
+  const listoParaGuardar = isStep1Valid && docsRequeridosCompletos && (esExtranjero || !!csfFile);
   const handleSave = async () => {
-    if (!isStep1Valid || !docsRequeridosCompletos || !csfFile || saveInFlight.current || parsingCsf) return;
+    if (!listoParaGuardar || saveInFlight.current || parsingCsf) return;
     saveInFlight.current = true;
     setIsSaving(true);
     let cliente = clienteCreado;
@@ -93,7 +107,7 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
         cliente = await createCliente.mutateAsync(form);
         if (mounted.current) setClienteCreado(cliente);
       }
-      await subirDocumentoCliente({
+      if (csfFile) await subirDocumentoCliente({
         clienteId: cliente.id,
         organizationId: cliente.organization_id,
         tipo: "Constancia de situación fiscal",
@@ -129,6 +143,9 @@ export function useNuevoClienteController(onClose: () => void, onAbrirCliente?: 
 
   return {
     form,
+    tipoPersona,
+    esExtranjero,
+    handleTipoPersona,
     hayCambios,
     step,
     documentos,

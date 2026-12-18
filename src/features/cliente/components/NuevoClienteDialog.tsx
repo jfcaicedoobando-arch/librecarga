@@ -11,6 +11,7 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { COPY_VALIDACION } from "@/lib/copy/publicoCopy";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import DocumentChecklist from "@/components/shared/DocumentChecklist";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useNuevoClienteController } from "@/features/cliente/hooks";
 import {
   CsfDropZone,
@@ -34,6 +35,12 @@ function descripcionDocumentos(clienteCreado: boolean, tieneCsf: boolean): strin
     : tieneCsf
       ? "Tu CSF ya está adjunta. Se guardará en el expediente al crear el cliente; no necesitas subirla otra vez."
       : "Adjunta la CSF en PDF. Los demás documentos se suben después desde el detalle del cliente.";
+}
+
+function descripcionAlta(esExtranjero: boolean, step: number): string {
+  if (esExtranjero) return "Captura los datos del cliente extranjero. No se requiere una CSF mexicana.";
+  if (step === 1) return "Para crear al cliente se requiere su Constancia de Situación Fiscal (CSF) en PDF. Si capturas a mano, la adjuntarás en el paso 2.";
+  return "Revisa la Constancia de Situación Fiscal; el resto del expediente puede completarse después.";
 }
 
 export default function NuevoClienteDialog({ open, onOpenChange, onAbrirCliente }: Props) {
@@ -70,11 +77,7 @@ export default function NuevoClienteDialog({ open, onOpenChange, onAbrirCliente 
       onOpenChange={(abierto) => { if (!abierto) intentarCerrar(); else onOpenChange(abierto); }}
       icon={UserPlus}
       title="Nuevo cliente"
-      description={
-        c.step === 1
-          ? "Para crear al cliente se requiere su Constancia de Situación Fiscal (CSF) en PDF. Si capturas a mano, la adjuntarás en el paso 2."
-          : "Revisa la Constancia de Situación Fiscal; el resto del expediente puede completarse después."
-      }
+      description={descripcionAlta(c.esExtranjero, c.step)}
       size="lg"
       stepper={{ step: c.step, totalSteps: 2, labels: ["Datos del cliente", "Documentación"] }}
       headerAside={headerAside}
@@ -85,9 +88,17 @@ export default function NuevoClienteDialog({ open, onOpenChange, onAbrirCliente 
           {/* Input oculto que canaliza al handler original del controller. */}
           <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden" onChange={c.handleCsfUpload} />
 
-          <FormDialogSection flat title="Modo de captura">
-            <ModoAltaTabs modo={c.modoAlta} onChange={c.setModoAlta} />
+          <FormDialogSection flat title="Tipo de cliente">
+            <ToggleGroup type="single" value={c.tipoPersona} aria-label="Nacionalidad del cliente"
+              onValueChange={v => { if (v === "nacional" || v === "extranjero") c.handleTipoPersona(v); }}>
+              <ToggleGroupItem value="nacional" aria-label="Nacional">Nacional</ToggleGroupItem>
+              <ToggleGroupItem value="extranjero" aria-label="Extranjero">Extranjero</ToggleGroupItem>
+            </ToggleGroup>
           </FormDialogSection>
+          {c.esExtranjero && <p role="status" className="text-body-sm text-muted-foreground">Se proponen RFC XEXX010101000, régimen 616 y uso CFDI S01. Revisa los datos antes de guardar. El código postal fiscal conserva el formato de 5 dígitos.</p>}
+          {!c.esExtranjero && <FormDialogSection flat title="Modo de captura">
+            <ModoAltaTabs modo={c.modoAlta} onChange={c.setModoAlta} />
+          </FormDialogSection>}
 
           {c.modoAlta === "csf" && (
             <FormDialogSection flat>
@@ -126,7 +137,8 @@ export default function NuevoClienteDialog({ open, onOpenChange, onAbrirCliente 
         </>
       )}
 
-      {c.step === 2 && (
+      {c.step === 2 && c.esExtranjero && <p role="status" className="text-body-sm text-muted-foreground">No se requiere Constancia de Situación Fiscal mexicana. Puedes crear al cliente y completar su expediente desde su ficha.</p>}
+      {c.step === 2 && !c.esExtranjero && (
         <DocumentChecklist
           documentos={c.documentos.filter((d) => d.requerido)}
           onFileChange={c.handleFileChange}
