@@ -7,8 +7,7 @@ import { useCarteraSnapshot } from "./useCarteraSnapshot";
 import { useTcDofPorFecha } from "@/features/catalogos/hooks/useTcDofPorFecha";
 import {
   construirFilasCartera,
-  totalCartera,
-  totalesPorBucket,
+  resumirBloqueCartera,
   type TcCorte,
 } from "@/features/reportes/cartera/domain/agingCartera";
 import {
@@ -26,7 +25,7 @@ function filtrar(bloque: BloqueCartera, busqueda: string): BloqueCartera {
       f.folio.toLowerCase().includes(q) ||
       f.expediente.toLowerCase().includes(q),
   );
-  return { ...bloque, filas, buckets: totalesPorBucket(filas), total: totalCartera(filas) };
+  return { ...bloque, filas, ...resumirBloqueCartera(filas) };
 }
 
 export function useCarteraAging(fechaCorte: string, busqueda: string) {
@@ -60,8 +59,7 @@ export function useCarteraAging(fechaCorte: string, busqueda: string) {
     return {
       titulo: "Cuentas por cobrar",
       filas,
-      buckets: totalesPorBucket(filas),
-      total: totalCartera(filas),
+      ...resumirBloqueCartera(filas),
     };
   }, [datos?.cxc, fechaCorte, tc]);
 
@@ -70,8 +68,7 @@ export function useCarteraAging(fechaCorte: string, busqueda: string) {
     return {
       titulo: "Cuentas por pagar",
       filas,
-      buckets: totalesPorBucket(filas),
-      total: totalCartera(filas),
+      ...resumirBloqueCartera(filas),
     };
   }, [datos?.cxp, fechaCorte, tc]);
 

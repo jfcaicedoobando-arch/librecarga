@@ -4,6 +4,7 @@
  * v13.172.17: migrado a `DataTable` (Fase 4 homologación).
  */
 import { useMemo, useRef, useState } from "react";
+import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { PageHeader } from "@/components/shared/PageHeader";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
@@ -32,17 +33,40 @@ function estadoVisible(e: EmbarqueAgente): string {
   return calcularEstadoEmbarque(e.modo, e.tipo, e.etd, e.eta, e.estado, e.fecha_llegada_real);
 }
 
-export default function AgenteEmbarques() {
-  useDocumentTitle('Mis Embarques');
-  const { data: embarques = [], isLoading, isError, refetch } = useAgenteEmbarques();
+function requiereHistorial(termino: string) {
+  // El folio de borrador se construye en el navegador. PostgREST, además,
+  // interpreta el asterisco como comodín y limita la longitud de la URL.
+  return !!termino && ("borrador".includes(termino) || /^(?:[a-z]* )?[a-f0-9]{1,8}$/.test(termino)
+    || termino.includes("*") || termino.length > 120);
+}
+
+function useListadoAgente() {
+  const [pagina, setPagina] = useState(0);
+  const [historial, setHistorial] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const buscador = useRef<HTMLInputElement>(null);
-  const termino = busqueda.trim().toLocaleLowerCase("es-MX");
+  const texto = busqueda.trim().toLocaleLowerCase("es-MX");
+  const termino = useDebouncedValue(texto);
+  const completo = historial || requiereHistorial(termino);
+  const consulta = useAgenteEmbarques(completo ? undefined : pagina, completo ? "" : termino);
+  const { data: embarques = [], isError, refetch, hayMas } = consulta;
+  const isLoading = consulta.isLoading || texto !== termino;
+  const cambiarBusqueda = (valor: string) => { setPagina(0); setBusqueda(valor); };
   const encontrados = useMemo(() => !termino ? embarques : embarques.filter((e) =>
     [etiquetaExpedienteAgente(e.expediente, e.id), e.bl_master].some(
       (dato) => dato?.toLocaleLowerCase("es-MX").includes(termino),
     ),
   ), [embarques, termino]);
+
+  const mostrarBusqueda = Boolean(busqueda || termino || embarques.length || pagina || historial);
+  return { pagina, setPagina, historial, setHistorial, busqueda, buscador, cambiarBusqueda, termino,
+    completo, embarques, isError, refetch, hayMas, isLoading, encontrados, mostrarBusqueda };
+}
+
+export default function AgenteEmbarques() {
+  useDocumentTitle("Mis Embarques");
+  const { pagina, setPagina, historial, setHistorial, busqueda, buscador, cambiarBusqueda, termino,
+    completo, embarques, isError, refetch, hayMas, isLoading, encontrados, mostrarBusqueda } = useListadoAgente();
 
   const columns = useMemo<ColumnDef<EmbarqueAgente, unknown>[]>(
     () => defineColumns<EmbarqueAgente>([
@@ -111,16 +135,28 @@ export default function AgenteEmbarques() {
         description="Embarques donde figuras como agente de carga. Sólo lectura — sin datos comerciales del cliente final."
       />
 
-      {!isLoading && !isError && embarques.length > 0 && (
+      {mostrarBusqueda && (
         <div className="flex flex-wrap items-center gap-2">
-          <SearchInput ref={buscador} value={busqueda} onChange={setBusqueda}
+          <SearchInput ref={buscador} value={busqueda} onChange={cambiarBusqueda}
             placeholder="Buscar por expediente o BL Master…" className="min-w-0 flex-1 sm:max-w-sm" />
           {busqueda && (
-            <Button type="button" variant="outline" size="sm" onClick={() => { setBusqueda(""); buscador.current?.focus(); }}>
+            <Button type="button" variant="outline" size="sm" onClick={() => { cambiarBusqueda(""); buscador.current?.focus(); }}>
               Limpiar búsqueda
             </Button>
           )}
-          {termino && <span role="status" className="text-body-sm text-muted-foreground">{encontrados.length} de {embarques.length} embarques</span>}
+          {termino && !isLoading && <span role="status" className="text-body-sm text-muted-foreground">
+            {encontrados.length} {completo ? `de ${embarques.length} embarques` : "resultados en esta página"}
+          </span>}
+          {historial && <Button variant="ghost" size="sm" onClick={() => setHistorial(false)}>Volver a páginas</Button>}
+        </div>
+      )}
+
+      {!completo && (hayMas || pagina > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" disabled={!pagina} onClick={() => setPagina(pagina - 1)}>Anterior</Button>
+          <span role="status" className="text-body-sm">Página {pagina + 1} · Orden por página</span>
+          <Button variant="outline" size="sm" disabled={!hayMas} onClick={() => setPagina(pagina + 1)}>Siguiente</Button>
+          <Button variant="ghost" size="sm" onClick={() => setHistorial(true)}>Ver historial completo</Button>
         </div>
       )}
 

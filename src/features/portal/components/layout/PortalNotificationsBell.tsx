@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Bell, CheckCheck } from "lucide-react";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { PaginacionAvisos } from "@/components/shared/PaginacionAvisos";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -16,15 +17,14 @@ import { formatDateTimeShort } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export function PortalNotificationsBell() {
-  const { data: items = [], isError, isLoading, isFetching, refetch } = useNotificacionesCliente();
-  const marcar = useMarcarNotificacionLeida();
-  const marcarTodas = useMarcarTodasLeidas();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const { data: items = [], pagina, setPagina, noLeidas, isError, isLoading, isFetching, refetch } = useNotificacionesCliente(true, open);
   const headingId = useId();
   const headerRef = useRef<HTMLDivElement>(null);
   const marcasEnviadas = useRef(new Set<string>());
-  const noLeidas = items.filter((n) => !n.leida_at).length;
+  const marcar = useMarcarNotificacionLeida();
+  const marcarTodas = useMarcarTodasLeidas();
+  const navigate = useNavigate();
 
   const abrirNotificacion = (n: NotificacionCliente) => {
     if (!n.leida_at && !marcasEnviadas.current.has(n.id)) {
@@ -85,7 +85,8 @@ export function PortalNotificationsBell() {
             </Button>
           )}
         </div>
-        <div className="max-h-80 overflow-y-auto">
+        <PaginacionAvisos pagina={pagina} setPagina={setPagina} noLeidas={noLeidas} />
+        <div key={pagina} className="max-h-80 overflow-y-auto">
           {isError ? (
             <ErrorStateInline
               title="No se pudieron consultar las notificaciones"

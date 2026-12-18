@@ -12,6 +12,7 @@ const estado = {
   embarques: [] as EmbFila[],
   rangos: [] as Array<[number, number]>,
   notIn: [] as unknown[],
+  filtros: [] as string[][],
 };
 
 function embarquesBuilder(): Record<string, unknown> {
@@ -34,6 +35,7 @@ function embarquesBuilder(): Record<string, unknown> {
 function vacioBuilder(): Record<string, unknown> {
   const b: Record<string, unknown> = {};
   for (const m of ["select", "in", "is", "order", "range"]) b[m] = () => b;
+  b.in = (_key: string, ids: string[]) => { estado.filtros.push(ids); return b; };
   b.then = (resolve: (v: unknown) => unknown) => resolve({ data: [], error: null });
   return b;
 }
@@ -63,6 +65,7 @@ function generar(n: number, over: (i: number) => Partial<EmbFila> = () => ({})):
 beforeEach(() => {
   estado.embarques = [];
   estado.rangos = [];
+  estado.filtros = [];
   estado.notIn = [];
 });
 
@@ -72,6 +75,8 @@ describe("fetchEstadoResultadosMes — paginación y exactitud contable", () => 
     const res = await fetchEstadoResultadosMes({ organizationId: null, year: 2026, month: 1 });
     // buildEstadoResultados real corre; sólo validamos que se leyeron ambos lotes.
     expect(estado.rangos.length).toBeGreaterThanOrEqual(2);
+    expect(estado.filtros.map(f => f.length)).toEqual(Array(15).fill(100));
+    expect(estado.filtros.flat()).toEqual(estado.embarques.map(e => e.id));
     expect(res).toBeDefined();
   });
 

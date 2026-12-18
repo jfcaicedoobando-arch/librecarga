@@ -11,6 +11,7 @@ const estado = {
   filas: [] as Fila[],
   rangos: [] as Array<[number, number]>,
   ordenes: [] as string[],
+  filtros: [] as string[],
   errorEnLote: null as number | null,
 };
 
@@ -30,10 +31,11 @@ function builder(): Record<string, unknown> {
       rango = [args[0] as number, args[1] as number];
       estado.rangos.push(rango);
     }
+    if (nombre === "or") estado.filtros.push(String(args[0]));
     if (nombre === "order") estado.ordenes.push(String(args[0]));
     return b;
   };
-  for (const m of ["select", "is", "order", "range", "eq", "neq"]) b[m] = chain(m);
+  for (const m of ["select", "is", "order", "range", "eq", "neq", "or"]) b[m] = chain(m);
   b.then = (resolve: (v: unknown) => unknown) => {
     const loteIdx = estado.rangos.length - 1;
     if (estado.errorEnLote === loteIdx) {
@@ -61,6 +63,7 @@ beforeEach(() => {
   estado.filas = [];
   estado.rangos = [];
   estado.ordenes = [];
+  estado.filtros = [];
   estado.errorEnLote = null;
 });
 
@@ -87,4 +90,19 @@ describe("fetchAgenteEmbarques — historial completo", () => {
     estado.errorEnLote = 1;
     await expect(fetchAgenteEmbarques()).rejects.toMatchObject({ message: "lote roto" });
   });
+});
+
+it("solicita sólo una página y una fila testigo, también al pasar del registro 200", async () => {
+  estado.filas = generar(5000, () => null);
+  const primero = await fetchAgenteEmbarques(0);
+  const quinto = await fetchAgenteEmbarques(4);
+  expect(estado.rangos).toEqual([[0, 50], [200, 250]]);
+  expect(primero).toHaveLength(51);
+  expect(quinto[0].id).toBe("e00200");
+});
+
+it("busca en origen por expediente o BL con una sola página", async () => {
+  await fetchAgenteEmbarques(0, "BL-123");
+  expect(estado.filtros).toEqual(["expediente.ilike.%BL-123%,bl_master.ilike.%BL-123%"]);
+  expect(estado.rangos).toEqual([[0, 50]]);
 });

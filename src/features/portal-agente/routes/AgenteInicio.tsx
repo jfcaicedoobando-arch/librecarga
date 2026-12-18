@@ -9,8 +9,7 @@ import { Link } from "react-router";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { KpiCard } from "@/components/shared/KpiCard";
-import { useAgenteContext, useAgenteTarifas, useAgenteEmbarques } from "@/features/portal-agente/hooks";
-import { ESTADOS_ACTIVOS } from "@/lib/domain/embarqueEstados";
+import { useAgenteContext, useAgenteTarifas, useAgenteActivos } from "@/features/portal-agente/hooks";
 import { ROUTES } from "@/constants/routes";
 import { diffDiasCalendario } from "@/lib/date/dateOnly";
 import { todayLocalISO } from "@/lib/date/today";
@@ -21,9 +20,8 @@ export default function AgenteInicio() {
   useDocumentTitle("Portal agente");
   const { data: ctx } = useAgenteContext();
   const consultaTarifas = useAgenteTarifas();
-  const consultaEmbarques = useAgenteEmbarques();
+  const consultaEmbarques = useAgenteActivos();
   const tarifas = consultaTarifas.data ?? [];
-  const embarques = consultaEmbarques.data ?? [];
   const valorTarifas = (cantidad: number) => consultaTarifas.isError ? "—" : cantidad;
 
   const hoy = todayLocalISO();
@@ -35,10 +33,7 @@ export default function AgenteInicio() {
     const diff = diffDiasCalendario(hoy, t.vigente_hasta);
     return diff >= 0 && diff <= 30;
   }).length;
-  // B-094: "activos" excluye Cerrado/Cancelado/Borrador — constante canónica.
-  const embarquesActivos = embarques.filter((e) =>
-    (ESTADOS_ACTIVOS as readonly string[]).includes(e.estado),
-  ).length;
+  const embarquesActivos = consultaEmbarques.data ?? "—";
 
   return (
     <div className="space-y-6">

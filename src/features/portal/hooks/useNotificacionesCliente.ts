@@ -6,8 +6,11 @@
  * v13.312.20 — Ola 1 · item 3: mutaciones migradas a `useMutationWithFeedback`
  * para estandarizar invalidación + `notifyError` (elimina toasts duplicados).
  */
-import { useQuery } from "@tanstack/react-query";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useAuth } from "@/lib/contexts/AuthContext";
+import { useBandejaAvisos } from "@/hooks/shared/useBandejaAvisos";
 import {
+  contarPendientesCliente,
   fetchNotificacionesCliente,
   marcarNotificacionLeida,
   marcarTodasNotificacionesLeidas,
@@ -17,13 +20,16 @@ import { portal } from "@/features/portal/queryKeys";
 
 export type { NotificacionCliente } from "@/features/portal/types/portal";
 
-export function useNotificacionesCliente(enabled = true) {
-  return useQuery({
-    queryKey: portal.notificaciones,
-    enabled,
-    queryFn: fetchNotificacionesCliente,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+export function useNotificacionesCliente(enabled = true, open = true) {
+  const { user } = useAuth();
+  const { organizationId } = useOrgActiva();
+  return useBandejaAvisos({
+    key: [...portal.notificaciones, user?.id, organizationId],
+    enabled: enabled && !!user,
+    open,
+    contar: contarPendientesCliente,
+    leer: fetchNotificacionesCliente,
+    intervalo: 60_000,
   });
 }
 

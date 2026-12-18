@@ -3,10 +3,12 @@
  * `useMutationWithFeedback` (estandariza invalidación + `notifyError`).
  */
 import { useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useBandejaAvisos } from "@/hooks/shared/useBandejaAvisos";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import {
+  contarNoLeidas,
   fetchNotificaciones,
   marcarLeida as svcMarcarLeida,
   marcarTodasLeidas as svcMarcarTodas,
@@ -18,17 +20,18 @@ import { queryKeys } from "@/lib/query";
 
 export type { NotificacionInterna };
 
-export function useNotificacionesInternas() {
+export function useNotificacionesInternas(open = true) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const { organizationId } = useOrgActiva();
   const userId = user?.id ?? null;
 
-  const query = useQuery({
-    queryKey: queryKeys.notificaciones.internas(userId, organizationId),
-    queryFn: () => (userId ? fetchNotificaciones(userId, organizationId) : Promise.resolve([])),
+  const query = useBandejaAvisos({
+    key: queryKeys.notificaciones.internas(userId, organizationId),
+    contar: () => userId ? contarNoLeidas(userId, organizationId) : Promise.resolve(0),
+    leer: (pagina) => userId ? fetchNotificaciones(userId, organizationId, pagina) : Promise.resolve([]),
     enabled: !!userId,
-    staleTime: 30_000,
+    open,
   });
 
   // Realtime: refrescar al recibir cambios
@@ -54,16 +57,9 @@ export function useNotificacionesInternas() {
     errorMethod: "MARK_ALL_INTERNAL_NOTIF_READ",
   });
 
-  const noLeidas = (query.data ?? []).filter((n) => !n.leida).length;
-
   return {
+    ...query,
     notificaciones: query.data ?? [],
-    isLoading: query.isLoading,
-    isSuccess: query.isSuccess,
-    isError: query.isError,
-    isFetching: query.isFetching,
-    refetch: query.refetch,
-    noLeidas,
     marcarLeida: marcarLeidaMut.mutate,
     marcarTodasLeidas: marcarTodasMut.mutate,
     marcandoTodasLeidas: marcarTodasMut.isPending,

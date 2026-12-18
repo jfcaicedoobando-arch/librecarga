@@ -47,14 +47,17 @@ function partesContenedor(campo: string) {
   return { tamano, categoria };
 }
 
-function coincideContenedor(s: SolicitudBusqueda, tipo: TarifaTarifario["tipo"]): boolean {
+function claveSolicitada(s: SolicitudBusqueda) {
   const tipoCarga = s.tipo_carga?.trim();
   // FCL legacy describe el modo de carga; el tipo completo conserva su prioridad.
   const pedido = !tipoCarga || norm(tipoCarga) === "fcl"
     ? s.container_size?.trim()
     : tipoCarga;
-  if (!pedido || !tipo) return false;
-  const clave = claveCanonicaTipoContenedor({ name: pedido, code: "" });
+  return pedido ? claveCanonicaTipoContenedor({ name: pedido, code: "" }) : null;
+}
+
+function coincideContenedor(clave: string, tipo: TarifaTarifario["tipo"]): boolean {
+  if (!tipo) return false;
   const codigo = partesContenedor(tipo.code);
   const nombre = partesContenedor(tipo.name ?? "");
   if (clave === "raw:" ||
@@ -76,11 +79,25 @@ function puntajePuerto(s: SolicitudBusqueda, t: TarifaTarifario): number {
 export function tarifasCoincidentes(s: SolicitudBusqueda, tarifas: readonly TarifaTarifario[], hoy: string): TarifaTarifario[] {
   if (!esMaritimo(s.servicio)) return [];
   const fecha = fechaVigenciaCarga(s.fecha_tentativa_carga, hoy);
+  const clave = claveSolicitada(s);
+  if (!clave) return [];
+  const porTipo = new Map<string, boolean>();
+  const compatible = (tipo: TarifaTarifario["tipo"]) => {
+    if (!tipo) return false;
+    const id = JSON.stringify([tipo.code, tipo.name]);
+    const previo = porTipo.get(id);
+    if (previo != null) return previo;
+    const coincide = coincideContenedor(clave, tipo);
+    porTipo.set(id, coincide);
+    return coincide;
+  };
   return tarifas.filter((t) =>
     coincideExtremo(s.origen, s.pol, t.ruta?.origen) &&
     coincideExtremo(s.destino, s.pod, t.ruta?.destino) &&
-    coincideContenedor(s, t.tipo) &&
+    compatible(t.tipo) &&
     // Tarifas que inician en el futuro también se pueden cotizar.
     (!t.vigente_hasta || t.vigente_hasta >= fecha),
-  ).sort((a, b) => puntajePuerto(s, a) - puntajePuerto(s, b) || a.flete_base - b.flete_base);
+  ).map(tarifa => ({ tarifa, puntos: puntajePuerto(s, tarifa) }))
+    .sort((a, b) => a.puntos - b.puntos || a.tarifa.flete_base - b.tarifa.flete_base)
+    .map(({ tarifa }) => tarifa);
 }

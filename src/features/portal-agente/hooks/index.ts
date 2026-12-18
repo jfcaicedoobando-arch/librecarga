@@ -3,4 +3,4 @@
  *
  * Ola 20 · paso 4: sólo re-exporta.
  */
-export { useAgenteContext, useAgenteTarifas, useAgenteEmbarques } from "./useAgentePortal";
+export { useAgenteContext, useAgenteTarifas, useAgenteEmbarques, useAgenteActivos } from "./useAgentePortal";

@@ -71,15 +71,21 @@ export function ultimoPorTipo<T extends DocumentoExpediente>(
   documentos: T[],
   tipo: string,
 ): T | null {
-  const delTipo = documentos
-    .filter((d) => d.tipo === tipo)
-    .sort((a, b) => {
-      const fa = a.fecha_documento ?? diaMx(a.created_at) ?? "";
-      const fb = b.fecha_documento ?? diaMx(b.created_at) ?? "";
-      if (fa === fb) return b.created_at.localeCompare(a.created_at);
-      return fb.localeCompare(fa);
-    });
-  return delTipo[0] ?? null;
+  return ultimosPorTipo(documentos, new Set([tipo])).get(tipo)?.doc ?? null;
+}
+
+function ultimosPorTipo<T extends DocumentoExpediente>(documentos: T[], tipos: Set<string>) {
+  const ultimos = new Map<string, { doc: T; fecha: string }>();
+  for (const doc of documentos) {
+    if (!tipos.has(doc.tipo)) continue;
+    const actual = ultimos.get(doc.tipo);
+    const fecha = doc.fecha_documento ?? diaMx(doc.created_at) ?? "";
+    if (!actual || fecha.localeCompare(actual.fecha) > 0 ||
+        (fecha === actual.fecha && doc.created_at.localeCompare(actual.doc.created_at) > 0)) {
+      ultimos.set(doc.tipo, { doc, fecha });
+    }
+  }
+  return ultimos;
 }
 
 /** Semáforo del expediente contra la lista de documentos obligatorios. */
@@ -88,8 +94,9 @@ export function calcularExpedienteDesde<T extends DocumentoExpediente>(
   tiposRequeridos: readonly string[],
   hoy: string = hoyMx(),
 ): ResumenExpediente<T> {
+  const ultimos = ultimosPorTipo(documentos, new Set(tiposRequeridos));
   const renglones: RenglonExpediente<T>[] = tiposRequeridos.map((tipo) => {
-    const documento = ultimoPorTipo(documentos, tipo);
+    const documento = ultimos.get(tipo)?.doc ?? null;
     return {
       tipo,
       documento,

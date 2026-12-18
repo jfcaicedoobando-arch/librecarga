@@ -34,7 +34,7 @@ function mockTables(opts: {
       select: () => chain,
       eq: () => chain,
       is: () => chain,
-      limit: async () => ({ data: opts.proveedores ?? [], error: null }),
+      limit: async (n: number) => ({ data: opts.proveedores?.slice(0, n) ?? [], count: opts.proveedores?.length ?? 0, error: null }),
     };
     return chain;
   });
@@ -86,4 +86,14 @@ describe("buscarProveedorPorNombreEnOrg", () => {
     expect((await buscarProveedorPorNombreEnOrg("HK", ORG)).proveedor).toBeNull();
     expect((await buscarProveedorPorNombreEnOrg("HK LS LIMITED", null)).proveedor).toBeNull();
   });
+});
+
+it("no sugiere un proveedor si el catálogo recibido omite un homónimo", async () => {
+  const proveedores = Array.from({ length: 500 }, (_, i) => ({
+    id: String(i), nombre: i ? "Proveedor " + i : "Carga Azul",
+  }));
+  mockTables({ proveedores });
+  expect((await buscarProveedorPorNombreEnOrg("Carga Azul", ORG)).proveedor?.id).toBe("0");
+  mockTables({ proveedores: [...proveedores, { id: "501", nombre: "Carga Azul LTD" }] });
+  expect((await buscarProveedorPorNombreEnOrg("Carga Azul", ORG)).proveedor).toBeNull();
 });

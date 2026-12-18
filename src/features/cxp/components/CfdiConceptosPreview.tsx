@@ -9,6 +9,8 @@
  * Al guardar la factura, estas líneas se persisten en
  * `proveedor_facturas_conceptos` (con `concepto_costo_id = NULL`).
  */
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 import { FormSection } from "./facturaFormPrimitives";
 import { formatCurrency } from "@/lib/formatters";
@@ -49,24 +51,26 @@ interface Props {
 export function CfdiConceptosPreview({
   conceptos, moneda, retencionesDocumento, totalDocumento, onEditar, onEliminar,
 }: Props) {
-  if (conceptos.length === 0) return null;
+  const [visibles, setVisibles] = useState(50);
   const editable = Boolean(onEditar && onEliminar);
 
-  const lineas: LineaConceptoResumen[] = conceptos.map((c) => ({
+  const lineas = useMemo<LineaConceptoResumen[]>(() => conceptos.map((c) => ({
     monto: Number(c.importe) || 0,
     cantidad: Number(c.cantidad ?? 1) || 1,
     iva: Number(c.iva) || 0,
     ieps: Number(c.ieps) || 0,
-  }));
-  const resumen = calcularResumenConceptos(lineas, {
+  })), [conceptos]);
+  const importes = useMemo(() => lineas.map(totalLineaConImpuestos), [lineas]);
+  const resumen = useMemo(() => calcularResumenConceptos(lineas, {
     retenciones: retencionesDocumento ?? null,
     total: totalDocumento != null && totalDocumento > 0 ? totalDocumento : null,
-  });
+  }), [lineas, retencionesDocumento, totalDocumento]);
+  if (conceptos.length === 0) return null;
   // En captura por IA la columna de IEPS está siempre disponible: es un dato
   // corregible, y si sólo apareciera cuando el IEPS es > 0 desaparecería justo
   // al dejarlo en cero (o no se podría capturar el que la IA no detectó).
   const hayIeps = editable || resumen.ieps > 0;
-  const totalConImpuestos = lineas.reduce((acc, l) => acc + totalLineaConImpuestos(l), 0);
+  const totalConImpuestos = importes.reduce((acc, total) => acc + total, 0);
 
   return (
     <FormSection
@@ -99,13 +103,14 @@ export function CfdiConceptosPreview({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {conceptos.map((c, i) => (
+              {conceptos.slice(0, visibles).map((c, i) => (
                 editable ? (
                   <CfdiConceptoIaRow
                     key={i}
                     indice={i}
                     concepto={c}
                     linea={lineas[i]}
+                    totalImpuestosIncluidos={importes[i]}
                     moneda={moneda}
                     hayIeps={hayIeps}
                     onEditar={(patch) => onEditar?.(i, patch)}
@@ -131,7 +136,7 @@ export function CfdiConceptosPreview({
                       <TableCell className="text-right whitespace-nowrap">{formatCurrency(Number(c.ieps) || 0, moneda)}</TableCell>
                     )}
                     <TableCell className="text-right font-semibold whitespace-nowrap">
-                      {formatCurrency(totalLineaConImpuestos(lineas[i]), moneda)}
+                      {formatCurrency(importes[i], moneda)}
                     </TableCell>
                     <Hint label={detalleTratamientoLinea(c)}>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -156,6 +161,14 @@ export function CfdiConceptosPreview({
           </Table>
         </div>
       </div>
+      {conceptos.length > visibles && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status" className="text-body-sm">Mostrando {visibles} de {conceptos.length}. Los totales incluyen todas las partidas.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => setVisibles(n => n + 50)}>
+            Mostrar más conceptos
+          </Button>
+        </div>
+      )}
       <ConceptosTotalesResumen resumen={resumen} moneda={moneda} />
       <p className="text-label text-muted-foreground text-right">
         Total del documento = subtotal + IVA + IEPS − retenciones. Los costos del embarque se

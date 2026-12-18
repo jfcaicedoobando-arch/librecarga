@@ -10,7 +10,9 @@ import ComprasConciliacion from "../ComprasConciliacion";
 
 const { listar } = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock("@/hooks/shared/useOrgFilter", () => ({ useOrgFilter: () => ({ organizationId: "org-qa", orgListo: true }) }));
-vi.mock("@/features/compras/services/conciliacionEmbarques", () => ({ listarConciliacionEmbarques: listar }));
+vi.mock(import("@/features/compras/services/conciliacionEmbarques"), async (original) => ({
+  ...await original(), listarConciliacionEmbarques: listar,
+}));
 vi.mock("../_sections/ConciliacionDetalleSheet", () => ({
   ConciliacionDetalleSheet: ({ embarque }: { embarque: EmbarqueConciliacion | null }) =>
     embarque ? <p>Detalle de {embarque.expediente}</p> : null,
@@ -47,8 +49,7 @@ function mostrarConsulta(searchParams: string) {
 
 describe("estado sin resultados de Conciliación con embarques", () => {
   it("restablece los tres filtros y conserva la navegación a un detalle", async () => {
-    listar.mockImplementation(async ({ search, moneda, estado }) =>
-      search || moneda || estado !== "todos" ? [] : [embarque]);
+    listar.mockClear().mockResolvedValue([embarque]);
     const onUrlUpdate = mostrarConsulta("?q=sin-resultados&moneda=USD&estado=parcial&origen=qa");
 
     expect(await screen.findByText("No hay resultados con los filtros actuales.")).toBeVisible();
@@ -59,6 +60,7 @@ describe("estado sin resultados de Conciliación con embarques", () => {
     fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
 
     fireEvent.click(await screen.findByText("EXP-QA"));
+    expect(listar).toHaveBeenCalledExactlyOnceWith({ organizationId: "org-qa" });
     expect(screen.getByText("Detalle de EXP-QA")).toBeVisible();
     expect(screen.getByRole("searchbox")).toHaveValue("");
     expect(onUrlUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ queryString: "?origen=qa" }));

@@ -6,6 +6,7 @@ import { PortalNotificationsBell } from "../PortalNotificationsBell";
 const mocks = vi.hoisted(() => ({ marcar: vi.fn(), marcarTodas: vi.fn() }));
 vi.mock("@/features/portal/hooks", () => ({
   useNotificacionesCliente: () => ({
+    noLeidas: 1, pagina: -1, setPagina: vi.fn(),
     data: [
       { id: "n1", titulo: "Aviso nuevo", mensaje: null, leida_at: null, url: null, created_at: "2026-09-10T20:00:00Z" },
       { id: "n2", titulo: "Aviso anterior", mensaje: null, leida_at: "2026-09-11T00:00:00Z", url: null, created_at: "2026-09-09T20:00:00Z" },

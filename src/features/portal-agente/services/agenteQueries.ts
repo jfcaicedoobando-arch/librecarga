@@ -4,6 +4,8 @@
  * sólo ve filas que le pertenecen.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { orIlike } from "@/lib/search/ilike";
+import { ESTADOS_ACTIVOS } from "@/lib/domain/embarqueEstados";
 import { AUTH_ERROR_MESSAGES } from "@/constants/authMessages";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 
@@ -139,20 +141,32 @@ const AGENTE_BATCH_SIZE = 1000;
  * de cualquier lote se propaga: nunca se devuelve un resultado parcial como
  * si fuera completo.
  */
-export async function fetchAgenteEmbarques(): Promise<AgenteEmbarqueRow[]> {
+export async function fetchAgenteEmbarques(pagina?: number, filtro = ""): Promise<AgenteEmbarqueRow[]> {
   const acumulado: AgenteEmbarqueRow[] = [];
+  const inicio = pagina == null ? 0 : pagina * 50;
   for (let offset = 0; ; offset += AGENTE_BATCH_SIZE) {
-    const { data, error } = await supabase
+    let query = supabase
       .from("embarques")
       .select(AGENTE_EMBARQUES_SELECT)
       .is("deleted_at", null)
       .order("etd", { ascending: false, nullsFirst: false })
-      .order("id", { ascending: true })
-      .range(offset, offset + AGENTE_BATCH_SIZE - 1);
+      .order("id", { ascending: true });
+    if (filtro) query = query.or(orIlike(["expediente", "bl_master"], filtro));
+    const { data, error } = await query.range(
+      inicio + offset, pagina == null ? offset + AGENTE_BATCH_SIZE - 1 : inicio + 50,
+    );
     if (error) throw error;
     // SAFE-CAST: select explícito coincide 1:1 con AgenteEmbarqueRow.
     const lote = (data as unknown as AgenteEmbarqueRow[] | null) ?? [];
     acumulado.push(...lote);
-    if (lote.length < AGENTE_BATCH_SIZE) return acumulado;
+    if (pagina != null || lote.length < AGENTE_BATCH_SIZE) return acumulado;
   }
+}
+
+export async function contarEmbarquesActivos() {
+  const { error, count } = await supabase.from("embarques").select("id", { count: "exact", head: true })
+    .is("deleted_at", null).in("estado", ESTADOS_ACTIVOS);
+  if (error) throw error;
+  if (count == null) throw new Error("No se obtuvo el conteo de embarques activos");
+  return count;
 }

@@ -75,10 +75,7 @@ export async function fetchTopTarifas(p: TopTarifasParams): Promise<TopTarifaRow
   const candidatas = [...porId.values()];
   if (candidatas.length === 0) return [];
 
-  const recargosPorTarifa = await Promise.all(
-    candidatas.map(async (row) => [row.id, await fetchRecargosDeTarifa(row.id)] as const),
-  );
-  const recargosMap = new Map<string, CosteoTarifaRecargo[]>(recargosPorTarifa);
+  const recargosMap = await cargarRecargos(candidatas.map(row => row.id));
   const tasas = await resolverTasasDof(
     candidatas.map((r) => ({ moneda: r.moneda, recargos: recargosMap.get(r.id) ?? [] })),
   );
@@ -95,6 +92,24 @@ export async function fetchTopTarifas(p: TopTarifasParams): Promise<TopTarifaRow
   });
 
   return hidratadas.sort(compararTarifas).slice(0, LIMITE_TOP);
+}
+
+async function cargarRecargos(ids: string[]) {
+  const grupos = new Map<string, CosteoTarifaRecargo[]>();
+  const lote = 100;
+  for (let i = 0; i < ids.length; i += lote) {
+    const tarifas = ids.slice(i, i + lote);
+    const filas = await leerTodasLasPaginas("costeo.recargosTop", (desde, hasta) =>
+      supabase.from("costeo_tarifa_recargos").select("*").in("tarifa_id", tarifas)
+        .order("concepto").order("id").range(desde, hasta));
+    for (const fila of filas) {
+      const recargo = validarRecargo(fila);
+      const grupo = grupos.get(recargo.tarifa_id) ?? [];
+      grupo.push(recargo);
+      grupos.set(recargo.tarifa_id, grupo);
+    }
+  }
+  return grupos;
 }
 
 /** Recargos detallados de una tarifa específica (para mostrar desglose en el card). */

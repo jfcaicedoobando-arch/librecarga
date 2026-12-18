@@ -139,29 +139,44 @@ export function construirFilasCartera(
     .sort((a, b) => b.diasVencido - a.diasVencido);
 }
 
-function acumular(filas: readonly FilaCartera[]): TotalesCartera {
-  return filas.reduce<TotalesCartera>(
-    (acc, f) => ({
-      conteo: acc.conteo + 1,
-      mxnHistorico: round2(acc.mxnHistorico + f.mxnHistorico),
-      mxnCorte: round2(acc.mxnCorte + f.mxnCorte),
-      diferencia: round2(acc.diferencia + f.diferencia),
-    }),
-    { conteo: 0, mxnHistorico: 0, mxnCorte: 0, diferencia: 0 },
-  );
+function vacio(): TotalesCartera {
+  return { conteo: 0, mxnHistorico: 0, mxnCorte: 0, diferencia: 0 };
+}
+
+function agregar(acc: TotalesCartera, f: FilaCartera) {
+  acc.conteo++;
+  acc.mxnHistorico = round2(acc.mxnHistorico + f.mxnHistorico);
+  acc.mxnCorte = round2(acc.mxnCorte + f.mxnCorte);
+  acc.diferencia = round2(acc.diferencia + f.diferencia);
+}
+
+function porCubeta(filas: readonly FilaCartera[], total?: TotalesCartera): TotalBucket[] {
+  const buckets = BUCKETS_AGING.map(bucket => ({ bucket, ...vacio() }));
+  const porClave = new Map(buckets.map(b => [b.bucket, b]));
+  for (const fila of filas) {
+    const destino = porClave.get(fila.bucket);
+    if (destino) agregar(destino, fila);
+    if (total) agregar(total, fila);
+  }
+  return buckets;
+}
+
+export function resumirBloqueCartera(filas: readonly FilaCartera[]) {
+  const total = vacio();
+  const buckets = porCubeta(filas, total);
+  return { total, buckets };
 }
 
 /** Totales por cubeta, siempre en el mismo orden (incluye cubetas vacías). */
 export function totalesPorBucket(filas: readonly FilaCartera[]): TotalBucket[] {
-  return BUCKETS_AGING.map((bucket) => ({
-    bucket,
-    ...acumular(filas.filter((f) => f.bucket === bucket)),
-  }));
+  return porCubeta(filas);
 }
 
 /** Gran total del bloque (CxC o CxP). */
 export function totalCartera(filas: readonly FilaCartera[]): TotalesCartera {
-  return acumular(filas);
+  const total = vacio();
+  for (const fila of filas) agregar(total, fila);
+  return total;
 }
 
 /** Leyenda del TC usado para el encabezado del reporte. */

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { hoyMx } from "@/lib/date/mx";
@@ -7,10 +7,13 @@ import {
   aplicarTarifaTarifario, costeoQueryKeys, listarCargos,
   listarTarifasTarifario, tarifasCoincidentes,
 } from "@/features/costeo";
+import { useInvalidarSolicitud } from "./useInvalidarSolicitud";
+import { crmPricingKeys } from "../queryKeys.performance";
 import type { SolicitudPricingRow } from "../services/pricing/tiposPricing";
 
 export function useOpcionesTarifario(s: SolicitudPricingRow) {
   const qc = useQueryClient();
+  const invalidar = useInvalidarSolicitud();
   const hoy = hoyMx();
   // Una selección existente conserva su consulta; las nuevas usan el día de carga.
   const fecha = s.tarifa_tarifario_id ? hoy : fechaVigenciaCarga(s.fecha_tentativa_carga, hoy);
@@ -24,9 +27,9 @@ export function useOpcionesTarifario(s: SolicitudPricingRow) {
   const locales = useQuery({ queryKey: costeoQueryKeys.tarifario.cargos("locales"), queryFn: () => listarCargos("locales") });
   const [busy, setBusy] = useState<string | null>(null);
   const elegida = s.tarifa_tarifario_id;
-  const opciones = elegida
+  const opciones = useMemo(() => elegida
     ? (tarifas.data ?? []).filter((t) => t.id === elegida)
-    : tarifasCoincidentes(s, tarifas.data ?? [], hoy);
+    : tarifasCoincidentes(s, tarifas.data ?? [], hoy), [s, elegida, tarifas.data, hoy]);
 
   const elegir = async (id: string): Promise<boolean> => {
     setBusy(id);
@@ -37,7 +40,11 @@ export function useOpcionesTarifario(s: SolicitudPricingRow) {
       }
       await aplicarTarifaTarifario(s.id, id);
       notifySuccess(undefined, { title: "Opción guardada en la solicitud" });
-      await qc.invalidateQueries();
+      await Promise.all([
+        invalidar(s.id, s.oportunidad_id),
+        qc.invalidateQueries({ queryKey: crmPricingKeys.opciones(s.id), exact: true }),
+        qc.invalidateQueries({ queryKey: crmPricingKeys.tarifasRespuesta(s.id), exact: true }),
+      ]);
       return true;
     } catch (error) {
       notifyError(undefined, {

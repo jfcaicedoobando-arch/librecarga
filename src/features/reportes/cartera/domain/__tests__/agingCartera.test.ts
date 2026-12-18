@@ -4,6 +4,7 @@ import {
   construirFilasCartera,
   diasVencidoAlCorte,
   leyendaTcCorte,
+  resumirBloqueCartera,
   totalCartera,
   totalesPorBucket,
   valuarFactura,
@@ -101,4 +102,11 @@ describe("agingCartera", () => {
     expect(leyendaTcCorte({ ...tc, exacto: false, fecha: "2026-08-07" })).toContain("2026-08-07");
     expect(leyendaTcCorte(null)).toContain("Sin TC DOF");
   });
+});
+
+it("mantiene el orden, los totales al centavo y las cubetas vacías al resumir juntos", () => {
+  const filas = construirFilasCartera([base, { ...base, id: "2", saldo: 20.51,
+    fechaVencimiento: "2026-08-16", moneda: "EUR" }], "2026-08-08", tc);
+  expect(resumirBloqueCartera(filas)).toEqual({ total: totalCartera(filas), buckets: totalesPorBucket(filas) });
+  expect(resumirBloqueCartera(filas).total.mxnCorte).toBe(2451.22);
 });

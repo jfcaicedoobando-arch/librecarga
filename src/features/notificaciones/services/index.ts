@@ -5,6 +5,7 @@
  */
 export type { NotificacionInterna } from "./notificacionesInternas";
 export {
+  contarNoLeidas,
   fetchNotificaciones,
   marcarLeida,
   marcarTodasLeidas,
