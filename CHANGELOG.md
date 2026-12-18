@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+## [13.824.119] - 2026-12-18
+
+- **Tarifas y embarques.** La importación reutiliza un índice de puertos. Los cambios de estado evitan consultas repetidas y las lecturas de lista y detalle se cancelan cuando ya nadie las necesita.
+- **Cotizaciones.** El asistente limita las actualizaciones de venta y resumen a los pasos que las muestran.
+- **Portal de clientes.** Las facturas se cargan de 50 en 50. La búsqueda por número o expediente consulta el servidor y el filtro por estado se aplica a las facturas cargadas.
+- **Almacenaje.** La operación y el portal incorporan servicios y salidas de almacén. El acceso interno respeta la organización activa.
+- **Clientes extranjeros.** El alta permite usar datos fiscales sugeridos sin una constancia de situación fiscal mexicana.
+- **Mantenimiento.** Actualizamos el compilador, las bibliotecas de interfaz y el monitoreo de errores.
+
 ## [13.824.118] - 2026-12-17
 
 - **Formularios.** Al abrir un diálogo con una lista desplegada, la tecla Escape cierra primero la lista y conserva el formulario.
