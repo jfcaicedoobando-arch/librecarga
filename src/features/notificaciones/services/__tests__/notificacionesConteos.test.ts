@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { contarNoLeidas } from "../index";
+import { contarNoLeidas } from "../notificacionesInternas";
 import { contarPendientesCliente } from "@/features/portal/services/notificaciones";
 import { contarEmbarquesActivos } from "@/features/portal-agente/services/agenteQueries";
 

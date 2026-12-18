@@ -7,8 +7,8 @@ import { useBandejaAvisos } from "@/hooks/shared/useBandejaAvisos";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { contarNoLeidas } from "../services/notificacionesInternas";
 import {
-  contarNoLeidas,
   fetchNotificaciones,
   marcarLeida as svcMarcarLeida,
   marcarTodasLeidas as svcMarcarTodas,

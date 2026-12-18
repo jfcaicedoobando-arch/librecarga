@@ -30,8 +30,10 @@ vi.mock("@/features/portal/services", () => ({
 // ---- Notificaciones internas ----
 const svcMarcarLeida = vi.fn();
 const svcMarcarTodas = vi.fn();
-vi.mock("@/features/notificaciones/services", () => ({
+vi.mock("@/features/notificaciones/services/notificacionesInternas", () => ({
   contarNoLeidas: vi.fn(async () => 0),
+}));
+vi.mock("@/features/notificaciones/services", () => ({
   fetchNotificaciones: vi.fn(async () => []),
   marcarLeida: (...a: unknown[]) => svcMarcarLeida(...a),
   marcarTodasLeidas: (...a: unknown[]) => svcMarcarTodas(...a),
