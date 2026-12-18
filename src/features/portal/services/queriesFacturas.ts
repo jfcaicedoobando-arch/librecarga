@@ -39,14 +39,14 @@ export async function fetchPortalFacturas(clienteIds: string[], pagina = 0, busq
   const desde = pagina * TAMANO_PAGINA_FACTURAS;
   const termino = busqueda.trim();
   // El filtro de relación no debe ocultar facturas que coinciden por número.
-  const facturas = supabase.from("facturas");
   const base = termino
-    ? facturas.select(`${PORTAL_FACTURA_LIST_COLUMNS},coincide:embarques!facturas_embarque_id_fkey()`)
-    : facturas.select(PORTAL_FACTURA_LIST_COLUMNS);
+    ? supabase.from("facturas")
+      .select(`${PORTAL_FACTURA_LIST_COLUMNS},coincide:embarques!facturas_embarque_id_fkey()`)
+      .is("deleted_at", null)
+    : supabase.from("facturas").select(PORTAL_FACTURA_LIST_COLUMNS).is("deleted_at", null);
   const query = base
     .in("cliente_id", clienteIds)
     .in("estado", [...FACTURA_ESTADOS_VIVOS])
-    .is("deleted_at", null)
     .order("fecha_emision", { ascending: false }).order("id")
     .range(desde, desde + TAMANO_PAGINA_FACTURAS);
   if (termino) {
