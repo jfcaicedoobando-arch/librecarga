@@ -6,9 +6,9 @@ Base de comparación `7f6f348769f575d35410380c97a0aca9b35a86e0`. Las seis ramas 
 |---|---|---|
 | Tarifas y embarques | `6a5cdccd1d` | Igualdad de tarifas, primer puerto por código o nombre y una lectura del detalle activo tras avanzar. |
 | Compilador | `c37c68e2a3` | El alias typescript7 usa 7.1.2. La lectura de configuración sigue usando la API de 6.0.3. |
-| Consultas | `37c64133c9` | Dos consumidores comparten la lectura. Al retirarse el último, el transporte recibe la cancelación. |
+| Consultas | `42854a7d3d` | Dos consumidores comparten la lectura. Al retirarse el último, el transporte recibe la cancelación. |
 | Cotización | `56500c9c6c` | Cambiar el origen en costos no repinta ese paso y al entrar al resumen se muestra el valor actualizado. |
-| Portal | `d7a01b5794` | La primera página muestra hasta 50 registros. La fila adicional indica si hay otra página. |
+| Portal | `9ddb13ad72` | La primera página muestra hasta 50 registros. La fila adicional indica si hay otra página. |
 | Dependencias | `886f842111` | Las versiones Sentry de Edge y las del paquete coinciden. El archivo de bloqueo debe instalarse congelado. |
 
 ## Importación reproducible
@@ -27,6 +27,10 @@ La muestra utiliza 1,000 puertos y 1,000 filas. Cada fila contiene una tarifa de
 | Seis ramas combinadas | 10.34 ms | 2,000 |
 
 En ambos casos el SHA-256 del resultado fue `4e6dcf5a4f1f38ef4ac71dec35a20212d8c24ae8954ae1517ef6dcf82d4eb2bd`. La huella permite detectar diferencias de contenido u orden. La duración depende del equipo y de la actividad concurrente. El ensayo cubre el procesamiento en memoria y excluye lectura de Excel, red y persistencia.
+
+## Montaje inicial del portal
+
+En jsdom, con el mismo cliente y facturas emitidas sintéticas en MXN, el montaje del listado pasó de 8,041 elementos con 500 facturas a 843 con las primeras 50 y el botón para cargar más. Se contaron los descendientes de `render(...).container` con `querySelectorAll("*")`. Tras descartar un calentamiento, las medianas de tres montajes fueron 293 y 116 ms respectivamente. Son medidas exploratorias del componente con las consultas simuladas. No incluyen red, diseño ni pintura del navegador. Si el usuario solicita todas las páginas, el número de elementos vuelve a crecer.
 
 ## Regresión conjunta
 
