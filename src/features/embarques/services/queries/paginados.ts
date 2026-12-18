@@ -89,19 +89,22 @@ const paginaRpcSchema = z.object({
 async function consultarPagina(
   f: EmbarquesPaginadosFilters,
   args: Database["public"]["Functions"]["embarques_listado"]["Args"],
+  signal?: AbortSignal,
 ) {
   if (f.agruparExpedientes === undefined) {
-    const { data, error } = await supabase.rpc("embarques_listado", args);
+    const request = supabase.rpc("embarques_listado", args);
+    const { data, error } = await (signal ? request.abortSignal(signal) : request);
     if (error) throw error;
     return { rows: data ?? [] };
   }
 
-  const { data, error } = await supabase.rpc("embarques_listado_pagina", {
+  const request = supabase.rpc("embarques_listado_pagina", {
     ...args,
     p_estado: f.filterEstado === "todos" ? undefined : f.filterEstado,
     p_alerta: f.filterAlerta === "todos" ? undefined : f.filterAlerta,
     p_agrupar: f.agruparExpedientes,
   });
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw error;
   // La migración devuelve un objeto incluso en una página sin filas.
   return fromDbChecked<PaginaRpc>(data, paginaRpcSchema);
@@ -109,6 +112,7 @@ async function consultarPagina(
 
 export async function fetchEmbarquesPaginados(
   f: EmbarquesPaginadosFilters,
+  signal?: AbortSignal,
 ): Promise<EmbarquesPaginadosResult> {
   const sortBy: SortableEmbarqueColumn = SORTABLE_EMBARQUE_COLUMNS.includes(f.sortBy as SortableEmbarqueColumn)
     ? (f.sortBy as SortableEmbarqueColumn)
@@ -132,7 +136,7 @@ export async function fetchEmbarquesPaginados(
     p_offset: from,
     p_limit: f.pageSize,
   };
-  return parsePagina(await consultarPagina(f, args));
+  return parsePagina(await consultarPagina(f, args, signal));
 }
 
 function parsePagina(pagina: PaginaRpc | { rows: FilaConExtras[] }): EmbarquesPaginadosResult {
