@@ -131,7 +131,7 @@ function derivarMetricas(a: AcumConciliacion): EmbarqueConciliacion {
   return { ...row, pendiente, cobertura, estado_conciliacion };
 }
 
-function aplicarFiltrosCliente(
+export function aplicarFiltrosCliente(
   rows: EmbarqueConciliacion[],
   filtros: FiltrosConciliacion,
 ): EmbarqueConciliacion[] {

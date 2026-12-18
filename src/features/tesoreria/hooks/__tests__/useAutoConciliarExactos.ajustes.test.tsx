@@ -31,3 +31,18 @@ describe("auto-conciliación real con sugeridor filtrado", () => {
     expect(conciliar).toHaveBeenCalledExactlyOnceWith({ movId: "mov", tipo: "cxp", pagoId: "real" });
   });
 });
+
+it("consulta una vez por cuenta y por ejecución, también al fallar la lectura", async () => {
+  const otra = { ...mov, id: "m2", cuenta_bancaria_id: "otra" };
+  const aplicar = vi.fn();
+  mock.setTableResult("cuentas_bancarias", { data: null, error: new Error("sin conexión") });
+  const { result } = renderHook(() => useAutoConciliarExactos([mov, otra, { ...mov, id: "m3" }], aplicar));
+  await act(() => result.current.handleConciliarExactos());
+  expect(mock.tableCalls.filter(c => c.table === "cuentas_bancarias")).toHaveLength(2);
+  expect(aplicar).not.toHaveBeenCalled();
+  mock.setTableResult("cuentas_bancarias", { data: { moneda: "USD" }, error: null });
+  mock.setTableResult("pagos_proveedor", { data: [], error: null });
+  await act(() => result.current.handleConciliarExactos());
+  expect(mock.tableCalls.filter(c => c.table === "cuentas_bancarias")).toHaveLength(4);
+  expect(mock.tableCalls.filter(c => c.table === "pagos_proveedor")).toHaveLength(3);
+});

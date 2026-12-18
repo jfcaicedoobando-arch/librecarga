@@ -21,6 +21,7 @@ vi.mock("@/lib/ui/appFeedback", () => ({
 const marcarNotificacionLeida = vi.fn();
 const marcarTodasNotificacionesLeidas = vi.fn();
 vi.mock("@/features/portal/services", () => ({
+  contarPendientesCliente: vi.fn(async () => 0),
   fetchNotificacionesCliente: vi.fn(),
   marcarNotificacionLeida: (...a: unknown[]) => marcarNotificacionLeida(...a),
   marcarTodasNotificacionesLeidas: (...a: unknown[]) => marcarTodasNotificacionesLeidas(...a),
@@ -29,6 +30,9 @@ vi.mock("@/features/portal/services", () => ({
 // ---- Notificaciones internas ----
 const svcMarcarLeida = vi.fn();
 const svcMarcarTodas = vi.fn();
+vi.mock("@/features/notificaciones/services/notificacionesInternas", () => ({
+  contarNoLeidas: vi.fn(async () => 0),
+}));
 vi.mock("@/features/notificaciones/services", () => ({
   fetchNotificaciones: vi.fn(async () => []),
   marcarLeida: (...a: unknown[]) => svcMarcarLeida(...a),

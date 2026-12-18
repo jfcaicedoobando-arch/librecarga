@@ -12,17 +12,32 @@ export type NotificacionInterna =
 
 const MAX_RECIENTES = 50;
 
+export async function contarNoLeidas(userId: string, organizationId?: string | null) {
+  let q = supabase.from("notificaciones_internas").select("id", { head: true, count: "exact" })
+    .eq("usuario_id", userId).eq("leida", false);
+  if (organizationId) q = q.eq("organization_id", organizationId);
+  const { count, error } = await q;
+  if (error) throw error;
+  if (count == null) throw new Error("Conteo de avisos no disponible");
+  return count;
+}
+
 export async function fetchNotificaciones(
   userId: string,
   organizationId?: string | null,
+  pagina?: number,
 ): Promise<NotificacionInterna[]> {
   const consulta = () => {
     let query = supabase.from("notificaciones_internas").select("*").eq("usuario_id", userId);
     if (organizationId) query = query.eq("organization_id", organizationId);
     return query.order("created_at", { ascending: false }).order("id");
   };
+  if (pagina != null && pagina >= 0) {
+    const inicio = pagina * MAX_RECIENTES;
+    return unwrapOr(consulta().eq("leida", false).range(inicio, inicio + MAX_RECIENTES - 1), []);
+  }
   const recientes = await unwrapOr(consulta().range(0, MAX_RECIENTES - 1), []);
-  if (recientes.length < MAX_RECIENTES) return recientes;
+  if (pagina != null || recientes.length < MAX_RECIENTES) return recientes;
   const pendientes = await leerTodasLasPaginas("notificaciones.internasPendientes", (desde, hasta) =>
     consulta().eq("leida", false).range(desde, hasta));
   const visibles = new Set(recientes.map((aviso) => aviso.id));

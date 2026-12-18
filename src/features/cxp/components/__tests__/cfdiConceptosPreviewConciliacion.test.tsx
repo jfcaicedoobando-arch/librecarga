@@ -3,7 +3,7 @@
  * conciliar retenciones ni avisar de una diferencia contra el total capturado.
  */
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { CfdiConceptosPreview } from "../CfdiConceptosPreview";
 import type { CfdiConceptoParsed } from "@/features/cxp/services";
 
@@ -45,4 +45,13 @@ describe("CfdiConceptosPreview · conciliación con la cabecera", () => {
       screen.getByText(/se concilian contra el subtotal \(sin impuestos\)/i),
     ).toBeInTheDocument();
   });
+});
+
+it("incluye las partidas ocultas en los totales y permite mostrar la 51", () => {
+  const filas = Array.from({ length: 51 }, (_, i) => ({ ...conceptos[0], descripcion: "Cargo " + (i + 1) }));
+  render(<CfdiConceptosPreview conceptos={filas} moneda="MXN" totalDocumento={61200} />);
+  expect(screen.queryByText("Cargo 51")).toBeNull();
+  expect(screen.queryByText(/difiere en/i)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Mostrar más conceptos" }));
+  expect(screen.getByText("Cargo 51")).toBeVisible();
 });

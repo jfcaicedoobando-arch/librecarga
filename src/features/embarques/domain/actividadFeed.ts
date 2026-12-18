@@ -120,13 +120,12 @@ function utilidad(item: ActividadItem): number {
  * Sin correlación, texto y minuto NO prueban duplicidad: sólo el mismo ID.
  */
 export function deduplicarActividad(items: ActividadItem[]): ActividadItem[] {
-  const ganadorPorKey = new Map<string, string>();
+  const ganadorPorKey = new Map<string, ActividadItem>();
   for (const item of items) {
     if (!item.dedupeKey) continue;
-    const actualId = ganadorPorKey.get(item.dedupeKey);
-    const actual = actualId ? items.find((i) => i.id === actualId) : undefined;
+    const actual = ganadorPorKey.get(item.dedupeKey);
     if (!actual || utilidad(item) > utilidad(actual)) {
-      ganadorPorKey.set(item.dedupeKey, item.id);
+      ganadorPorKey.set(item.dedupeKey, item);
     }
   }
 
@@ -146,7 +145,7 @@ export function deduplicarActividad(items: ActividadItem[]): ActividadItem[] {
       continue;
     }
     if (item.dedupeKey) {
-      if (ganadorPorKey.get(item.dedupeKey) !== item.id) continue;
+      if (ganadorPorKey.get(item.dedupeKey)?.id !== item.id) continue;
       out.push(item);
       continue;
     }

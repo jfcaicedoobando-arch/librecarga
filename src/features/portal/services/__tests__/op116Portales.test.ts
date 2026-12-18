@@ -57,3 +57,15 @@ it("OP116-006: falla la consulta de pendientes sin reducir el contador a cero", 
   m.setTableResult("notificaciones_cliente", { data: null, error: new Error("Pendientes inaccesibles") });
   await expect(fetchNotificacionesCliente()).rejects.toThrow("Pendientes inaccesibles");
 });
+
+it.each(["cliente", "internas"])("%s limita la bandeja abierta y permite paginar pendientes", async tipo => {
+  const leer = (pagina: number) => tipo === "cliente"
+    ? fetchNotificacionesCliente(pagina) : fetchNotificaciones("usuario", "org", pagina);
+  filas("notificaciones_" + tipo, Array.from({ length: 50 }, (_, id) => ({ id })));
+  await leer(-1);
+  expect(m.tableCalls).toHaveLength(1);
+  filas("notificaciones_" + tipo, [{ id: "antigua" }]);
+  expect(await leer(1)).toEqual([{ id: "antigua" }]);
+  expect(m.tableCalls[1].opArgs).toContainEqual([50, 99]);
+  expect(m.tableCalls[1].opArgs).toContainEqual(tipo === "cliente" ? ["leida_at", null] : ["leida", false]);
+});

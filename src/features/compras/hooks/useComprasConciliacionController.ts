@@ -10,6 +10,7 @@ import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { useQuery } from "@tanstack/react-query";
 import { compras } from "../queryKeys";
 import {
+  aplicarFiltrosCliente,
   listarConciliacionEmbarques,
   type EmbarqueConciliacion,
   type EstadoConciliacion,
@@ -28,19 +29,19 @@ export function useComprasConciliacionController() {
   const [detalle, setDetalle] = useState<EmbarqueConciliacion | null>(null);
   const { organizationId, orgListo } = useOrgFilter();
 
-  const { data: rows = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: compras.conciliacionEmbarques({ estado, moneda, search }, organizationId),
-    queryFn: () =>
-      listarConciliacionEmbarques({
-        estado: estado === "todos" ? "todos" : estado,
-        moneda: moneda === "todas" ? undefined : moneda,
-        search: search.trim() || undefined,
-        organizationId,
-      }),
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: compras.conciliacionEmbarques({ estado: "todos", moneda: "todas", search: "" }, organizationId),
+    queryFn: () => listarConciliacionEmbarques({ organizationId }),
     // N-3: no consultar hasta que el contexto de organización resolvió.
     enabled: orgListo,
     staleTime: 30_000,
   });
+
+  const rows = useMemo(() => aplicarFiltrosCliente(data ?? [], {
+    estado,
+    moneda: moneda === "todas" ? undefined : moneda,
+    search: search.trim() || undefined,
+  }), [data, estado, moneda, search]);
 
   const kpis = useMemo(() => {
     const sinFacturar = rows.filter((r) => r.estado_conciliacion === "sin_facturar").length;

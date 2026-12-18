@@ -8,6 +8,7 @@ import {
   fetchAgenteContext,
   fetchAgenteTarifas,
   fetchAgenteEmbarques,
+  contarEmbarquesActivos,
 } from "@/features/portal-agente/services";
 
 export function useAgenteContext() {
@@ -30,10 +31,28 @@ export function useAgenteTarifas() {
   });
 }
 
-export function useAgenteEmbarques() {
+export function useAgenteEmbarques(pagina?: number, filtro = "") {
+  const { user } = useAuth();
+  const query = useQuery({
+    queryKey: queryKeys.portalAgente.listaEmbarques(user?.id, pagina, filtro),
+    queryFn: () => fetchAgenteEmbarques(pagina, filtro),
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+  const paginada = pagina != null;
+  return {
+    ...query,
+    data: paginada ? query.data?.slice(0, 50) : query.data,
+    hayMas: paginada && (query.data?.length ?? 0) > 50,
+  };
+}
+
+export function useAgenteActivos() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: queryKeys.portalAgente.embarques(),
-    queryFn: fetchAgenteEmbarques,
+    queryKey: queryKeys.portalAgente.activos(user?.id),
+    queryFn: contarEmbarquesActivos,
+    enabled: !!user,
     staleTime: 60 * 1000,
   });
 }

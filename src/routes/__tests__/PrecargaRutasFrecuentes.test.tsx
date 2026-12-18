@@ -43,7 +43,7 @@ describe("precarga de rutas frecuentes", () => {
     expect(precargar).not.toHaveBeenCalled();
 
     idle.mock.calls[0][0]();
-    expect(precargar).toHaveBeenCalledTimes(1);
+    expect(precargar).toHaveBeenCalledExactlyOnceWith("/embarques");
   });
 
   it("omite la precarga para portales externos (cliente, agente_carga, broker)", () => {
@@ -95,4 +95,23 @@ describe("precarga de rutas frecuentes", () => {
     act(() => vi.advanceTimersByTime(1500));
     expect(precargar).toHaveBeenCalledTimes(1);
   });
+});
+
+it("el administrador espera una intención local antes de precargar", () => {
+  const idle = vi.fn();
+  vi.stubGlobal("requestIdleCallback", idle);
+  auth.user = { id: "u" };
+  auth.loading = false;
+  auth.effectiveRole = "admin_org";
+  const { getByText, unmount } = render(<>
+    <PrecargaRutasFrecuentes />
+    <a href="/clientes">Directorio</a>
+    <a href="https://example.invalid/clientes">Externo</a>
+  </>);
+  expect(idle).not.toHaveBeenCalled();
+  getByText("Externo").focus();
+  expect(precargar).not.toHaveBeenCalled();
+  getByText("Directorio").focus();
+  expect(precargar).toHaveBeenCalledExactlyOnceWith("/clientes");
+  unmount();
 });

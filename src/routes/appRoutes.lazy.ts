@@ -13,8 +13,18 @@ const rutasFrecuentes = {
   Facturacion: () => import("@/features/facturacion/routes/Facturacion"),
 };
 
-export function precargarRutasFrecuentes() {
-  for (const cargar of Object.values(rutasFrecuentes)) void cargar();
+const porRuta = new Map<string, () => Promise<unknown>>([
+  ["/inicio", rutasFrecuentes.Dashboard],
+  ["/embarques", rutasFrecuentes.Embarques],
+  ["/cotizaciones", rutasFrecuentes.Cotizaciones],
+  ["/clientes", rutasFrecuentes.Clientes],
+  ["/compras/proveedores", rutasFrecuentes.Proveedores],
+  ["/facturacion", rutasFrecuentes.Facturacion],
+]);
+
+export function precargarRutasFrecuentes(ruta: string) {
+  // Si la red falla, React.lazy todavía puede reintentar al navegar.
+  void porRuta.get(ruta)?.().catch(() => undefined);
 }
 
 export const Dashboard = lazy(rutasFrecuentes.Dashboard);

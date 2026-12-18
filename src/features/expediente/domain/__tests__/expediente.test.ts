@@ -85,3 +85,12 @@ describe("expediente — utilidades", () => {
     expect(slugArchivo("Opinión del SAT (agosto).pdf")).toBe("Opinion-del-SAT-agosto-.pdf");
   });
 });
+
+it("conserva el día mexicano, el orden de tipos y el primer empate de captura", () => {
+  const a = doc({ id: "a", created_at: "2026-08-13T05:59:59Z" });
+  const b = doc({ id: "b", fecha_documento: "2026-08-13", created_at: "2026-08-10T00:00:00Z" });
+  const c = doc({ ...b, id: "c" });
+  const r = calcularExpedienteDesde([a, b, c], ["RFC", "Contrato", "Contrato"], HOY);
+  expect(r.renglones.map(x => x.documento?.id)).toEqual([undefined, "b", "b"]);
+  expect(ultimoPorTipo([a,b,c], "Contrato")).toBe(b);
+});

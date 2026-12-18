@@ -112,3 +112,13 @@ describe("fetchTopTarifas · contrato TopTarifaRow (Etapa 2)", () => {
     expect(row.puerto_destino_country).toBe("México");
   });
 });
+
+it("lee juntas las candidatas y conserva los recargos en su propia tarifa", async () => {
+  mock.setRpcResult(RPC, { data: [makeTopRow({ id: "t1" }), makeTopRow({ id: "t2" })], error: null });
+  mock.setTableResult(RECARGOS, { data: [{ id: "r1", concepto: "BAF", tarifa_id: "t2",
+    monto: 20, moneda: "USD", incluido_en_total: true, lado: "origen" }], error: null });
+  const rows = await fetchTopTarifas(baseParams);
+  expect(mock.tableCalls.filter(c => c.table === RECARGOS)).toHaveLength(1);
+  expect(rows.find(r => r.id === "t1")?.recargos).toEqual([]);
+  expect(rows.find(r => r.id === "t2")?.recargos?.[0]?.id).toBe("r1");
+});

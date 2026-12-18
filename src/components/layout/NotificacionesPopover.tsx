@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { PaginacionAvisos } from "@/components/shared/PaginacionAvisos";
 import { Bell, Check } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -25,12 +26,13 @@ export function NotificacionesPopover() {
   const [open, setOpen] = useState(false);
   const [avisoAbierto, setAvisoAbierto] = useState<string | null>(null);
   const {
-    notificaciones, isSuccess, isError, isFetching, refetch, noLeidas,
+    notificaciones, pagina = -1, setPagina, isSuccess, isError, isFetching, refetch, noLeidas,
     marcarLeida, marcarTodasLeidas, marcandoTodasLeidas,
-  } = useNotificacionesInternas();
+  } = useNotificacionesInternas(open);
 
   const handleToggleAviso = (n: NotificacionInterna) => {
-    if (!n.leida) marcarLeida(n.id);
+    // En la vista de pendientes, marcar al abrir quitaría el texto que se está leyendo.
+    if (!n.leida && (pagina < 0 || avisoAbierto === n.id)) marcarLeida(n.id);
     setAvisoAbierto((prev) => prev === n.id ? null : n.id);
   };
 
@@ -102,7 +104,8 @@ export function NotificacionesPopover() {
             Notificaciones
           </SectionHeading>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+        <PaginacionAvisos pagina={pagina} setPagina={setPagina} noLeidas={noLeidas} />
+        <div key={pagina} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
           {isError && (
             <ErrorStateInline
               title="No pudimos cargar las notificaciones"

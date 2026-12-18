@@ -86,13 +86,16 @@ export async function buscarProveedorPorNombreEnOrg(
     if (porAlias) return { proveedor: porAlias, origen: "alias" };
   } catch { /* alias es opcional */ }
 
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from("proveedores")
-    .select("id, nombre")
+    .select("id, nombre", { count: "exact" })
     .eq("organization_id", organizationId)
     .is("deleted_at", null)
     .limit(CAP_LISTA);
   if (error) throw error;
+
+  // Sin el catálogo completo una coincidencia puede ocultar un homónimo.
+  if (count == null || count !== data?.length) return { proveedor: null, origen: "ninguno" };
 
   const candidatos = (data ?? []).map((p) => ({
     id: p.id,

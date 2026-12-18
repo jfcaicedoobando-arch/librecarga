@@ -19,6 +19,7 @@ interface Props {
   indice: number;
   concepto: CfdiConceptoParsed;
   linea: LineaConceptoResumen;
+  totalImpuestosIncluidos?: number;
   moneda: string;
   hayIeps: boolean;
   onEditar: (patch: Partial<CfdiConceptoParsed>) => void;
@@ -28,7 +29,7 @@ interface Props {
 const fmt2 = (n: number | null | undefined) => (Number(n) || 0).toFixed(2);
 
 export function CfdiConceptoIaRow({
-  indice, concepto, linea, moneda, hayIeps, onEditar, onEliminar,
+  indice, concepto, linea, totalImpuestosIncluidos, moneda, hayIeps, onEditar, onEliminar,
 }: Props) {
   const [cantidadTxt, setCantidadTxt] = useState(String(linea.cantidad));
   const [importeTxt, setImporteTxt] = useState(fmt2(linea.monto));
@@ -129,7 +130,7 @@ export function CfdiConceptoIaRow({
         </TableCell>
       )}
       <TableCell className="text-right font-semibold whitespace-nowrap">
-        {formatCurrency(totalLineaConImpuestos(linea), moneda)}
+        {formatCurrency(totalImpuestosIncluidos ?? totalLineaConImpuestos(linea), moneda)}
       </TableCell>
       <TableCell className="text-right">
         <Button

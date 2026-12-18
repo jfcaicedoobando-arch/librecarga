@@ -73,11 +73,6 @@ describe("P0 #1 · normalización de recargos USD + MXN en topTarifas y tarifaVi
     mock.setTableResultOnce("costeo_tarifa_recargos", {
       data: [
         { id: "r-1", tarifa_id: "t-1", concepto: "Desconsolidación", lado: "destino", monto: 20000, moneda: "MXN", incluido_en_total: true },
-      ] as CosteoTarifaRecargo[],
-      error: null,
-    });
-    mock.setTableResultOnce("costeo_tarifa_recargos", {
-      data: [
         { id: "r-2", tarifa_id: "t-2", concepto: "BAF", lado: "origen", monto: 200, moneda: "USD", incluido_en_total: true },
       ] as CosteoTarifaRecargo[],
       error: null,

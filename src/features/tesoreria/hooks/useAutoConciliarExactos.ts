@@ -5,7 +5,7 @@
  */
 import { useRef, useState } from "react";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
-import { sugerirCandidatosDetalle } from "@/features/tesoreria/services/sugerirCandidatos";
+import { monedaDeCuenta, sugerirCandidatosDetalle } from "@/features/tesoreria/services/sugerirCandidatos";
 import { encontrarCandidatosExactos, seleccionarMatchUnico } from "@/features/tesoreria/domain/conciliacionMatcher";
 
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
@@ -33,9 +33,17 @@ export function useAutoConciliarExactos(
     try {
       const pendientes = movs.filter((m) => m.estado_conciliacion === "Pendiente");
 
+      // Alcance de una sola ejecución. Una lectura fallida también queda cerrada.
+      const monedas = new Map<string, ReturnType<typeof monedaDeCuenta>>();
       for (const m of pendientes) {
         try {
-          const { candidatos, truncado } = await sugerirCandidatosDetalle(m);
+          const cuenta = m.cuenta_bancaria_id;
+          if (!cuenta) { revision++; continue; }
+          const lectura = monedas.get(cuenta) ?? monedaDeCuenta(cuenta);
+          monedas.set(cuenta, lectura);
+          const moneda = await lectura;
+          if (!moneda) { revision++; continue; }
+          const { candidatos, truncado } = await sugerirCandidatosDetalle(m, moneda);
           const exactos = encontrarCandidatosExactos(m, candidatos);
           // MNY: con la lista recortada por el tope puede existir otra
           // coincidencia exacta que no se leyó; la unicidad NO está comprobada,

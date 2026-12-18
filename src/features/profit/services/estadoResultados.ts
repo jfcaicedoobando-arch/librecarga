@@ -28,6 +28,8 @@ interface Params {
 const BATCH_SIZE = 1000;
 /** Tope duro de lotes. Si se excede, se propaga error explícito en vez de un total parcial. */
 const MAX_BATCHES = 50;
+const IDS_POR_FILTRO = 100; // ~4 KiB de UUID codificados, independientemente de la paginación.
+const LIMITE = "LC_ESTADO_RESULTADOS_LIMITE_EXCEDIDO: se excedió el tope de lectura del Estado de Resultados";
 
 type Builder<T> = { range(a: number, b: number): PromiseLike<{ data: T[] | null; error: unknown }> };
 
@@ -35,9 +37,7 @@ async function leerTodosLosLotes<T>(build: () => Builder<T>): Promise<T[]> {
   const acumulado: T[] = [];
   for (let batch = 0, offset = 0; ; batch += 1, offset += BATCH_SIZE) {
     if (batch >= MAX_BATCHES) {
-      throw new Error(
-        "LC_ESTADO_RESULTADOS_LIMITE_EXCEDIDO: se excedió el tope de lectura del Estado de Resultados",
-      );
+      throw new Error(LIMITE);
     }
     const { data, error } = await build().range(offset, offset + BATCH_SIZE - 1);
     if (error) throw error;
@@ -74,15 +74,22 @@ export async function fetchEstadoResultadosMes(p: Params): Promise<EstadoResulta
   // (sin IVA); un embarque sin factura no aporta venta.
   const ventas: ConceptoVentaER[] = await fetchVentaFacturadaEmbarques(ids);
 
-  const costos = await leerTodosLosLotes<ConceptoCostoER>(() =>
-    supabase
-      .from("conceptos_costo")
-      .select("embarque_id, concepto, monto, moneda")
-      .in("embarque_id", ids)
-      .is("deleted_at", null)
-      // SAFE-CAST: el select literal devuelve exactamente ConceptoCostoER.
-      .order("id", { ascending: true }) as unknown as Builder<ConceptoCostoER>,
-  );
+  const costos: Array<ConceptoCostoER & { id: string }> = [];
+  for (let i = 0; i < ids.length; i += IDS_POR_FILTRO) {
+    const lote = ids.slice(i, i + IDS_POR_FILTRO);
+    const filas = await leerTodosLosLotes(() =>
+      supabase
+        .from("conceptos_costo")
+        .select("id, embarque_id, concepto, monto, moneda")
+        .in("embarque_id", lote)
+        .is("deleted_at", null)
+        .order("id", { ascending: true }),
+    );
+    if (costos.length + filas.length >= BATCH_SIZE * MAX_BATCHES) throw new Error(LIMITE);
+    costos.push(...filas);
+  }
+  // Restaurar el orden global por UUID de la consulta original antes de acumular.
+  if (ids.length > IDS_POR_FILTRO) costos.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
   const embER: EmbarqueER[] = embarques.map((e) => ({
     id: e.id,
