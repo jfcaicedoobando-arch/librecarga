@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readIsolatedDrizzleReplay } from "../../../scripts/ci/drizzle-history/control.mjs";
 import { aplicarDrizzle0035, PATCH_0035 } from "../../../scripts/lib/replayMirrorDrizzle0035";
-import { auditarIndiceReplayMirror, indexarMigraciones } from "../../../scripts/lib/replayMirror";
+import { auditarIndiceReplayMirror, huellaDefinicion, indexarMigraciones } from "../../../scripts/lib/replayMirror";
 import { extraerFunciones } from "../../../scripts/lib/replayMirrorFunctions";
 
 const read = (file: string) => readFileSync(file, "utf8");
@@ -15,10 +15,21 @@ const historical = indexarMigraciones(migrations);
 const mirrors = new Map(["crear_embarque_borrador_core", "sync_cotizacion_embarque_link"]
   .map(name => [`supabase/schema/embarques/${name}.sql`, read(`supabase/schema/embarques/${name}.sql`)]));
 
+// 0198 sustituye una de las dos funciones. Conserva la huella del resultado de
+// 0035 obtenida del volcado PostgreSQL de 0185 y compara el espejo final con 0198.
+function conAlmacenaje(index: typeof historical) {
+  const file = "0198_almacenaje_conversion_embarque_ubicacion.sql";
+  const reemplazos = indexarMigraciones(new Map([[file, sources.get(file)!]]));
+  expect([...reemplazos.keys()]).toEqual(["crear_embarque_borrador_core(uuid)"]);
+  return new Map([...index, ...reemplazos]);
+}
+
 describe("bounded Drizzle0035 dynamic replay model", () => {
   it("derives both mirrors from immutable preimages without changing the input index", () => {
     const result = aplicarDrizzle0035(historical, sources, journal);
-    expect(auditarIndiceReplayMirror(mirrors, result, []).violaciones).toEqual([]);
+    expect(huellaDefinicion(result.get("crear_embarque_borrador_core(uuid)")!.definicion))
+      .toBe("79cbe99c7a1f62c4fdb5a7d1ec45c00b00d7e261089684d00a9b17f2e3b740e0");
+    expect(auditarIndiceReplayMirror(mirrors, conAlmacenaje(result), []).violaciones).toEqual([]);
     expect(historical.get("crear_embarque_borrador_core(uuid)")!.migracion).toBe("20261012224500_fix_conversion_puertos_uuid.sql");
     expect(result.size).toBe(historical.size);
     const targets = new Set(["crear_embarque_borrador_core(uuid)", "sync_cotizacion_embarque_link()"]);
@@ -29,7 +40,7 @@ describe("bounded Drizzle0035 dynamic replay model", () => {
 
   it("matches both definitions in the independently regenerated PostgreSQL baseline", () => {
     const dump = extraerFunciones(read("supabase/schema/baseline.sql").replaceAll("CREATE FUNCTION public.", "CREATE OR REPLACE FUNCTION public."));
-    const result = aplicarDrizzle0035(historical, sources, journal);
+    const result = conAlmacenaje(aplicarDrizzle0035(historical, sources, journal));
     for (const signature of ["crear_embarque_borrador_core(uuid)", "sync_cotizacion_embarque_link()"]) {
       expect(dump.find(definition => definition.firma === signature)?.cuerpo).toBe(result.get(signature)!.definicion.cuerpo);
     }
@@ -76,7 +87,7 @@ describe("bounded Drizzle0035 dynamic replay model", () => {
 
   it("still rejects altered output instead of accepting a matching exception", () => {
     const changed = new Map([...mirrors].map(([file, sql]) => [file, sql.replace("RETURN NEW;", "RETURN NULL;").replace("RETURN v_embarque_id;", "RETURN NULL;")]));
-    expect(auditarIndiceReplayMirror(changed, aplicarDrizzle0035(historical, sources, journal), []).violaciones).toHaveLength(2);
+    expect(auditarIndiceReplayMirror(changed, conAlmacenaje(aplicarDrizzle0035(historical, sources, journal)), []).violaciones).toHaveLength(2);
   });
 
   it.each([
@@ -119,6 +130,7 @@ describe("bounded Drizzle0035 dynamic replay model", () => {
     "0124_crm_vincular_adopta_moneda_oportunidad_vacia.sql",
     "0125_conciliar_movimiento_pago_auth_error.sql",
     "0126_conciliar_movimiento_pago_auth_error.sql",
+    "0198_almacenaje_conversion_embarque_ubicacion.sql",
   ])("rejects a changed newly reviewed source %s", key => {
     const changed = new Map(sources);
     changed.set(key, sources.get(key)! + "\n-- altered bytes");

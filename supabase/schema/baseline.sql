@@ -172,7 +172,8 @@ CREATE TYPE public.modo_transporte AS ENUM (
     'Marítimo',
     'Aéreo',
     'Terrestre',
-    'Multimodal'
+    'Multimodal',
+    'Almacenaje'
 );
 CREATE TYPE public.moneda AS ENUM (
     'MXN',
@@ -267,6 +268,95 @@ CREATE TYPE public.tipo_servicio_maritimo AS ENUM (
     'FCL',
     'LCL'
 );
+CREATE FUNCTION public._almacenaje_assert_operacion(p_org uuid) RETURNS void
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF p_org IS DISTINCT FROM public.org_scope() OR NOT public.rls_tenant_scope_ok(p_org) OR NOT public.has_any_role_in_org_exact(
+    (SELECT auth.uid()),ARRAY['admin','admin_org','super_admin','gerente_operaciones','coordinador_logistico','operador','contador','tesorero']::public.app_role[],p_org) THEN
+    RAISE EXCEPTION 'LC_ALMACEN_SIN_PERMISO' USING ERRCODE='42501';
+  END IF;
+END $$;
+CREATE FUNCTION public._almacenaje_cierre_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NEW.estado = 'Cerrado'::public.estado_embarque
+     AND OLD.estado IS DISTINCT FROM NEW.estado
+     AND EXISTS (
+       SELECT 1 FROM public.almacenaje_servicios s
+       WHERE s.embarque_id = NEW.id AND s.deleted_at IS NULL
+         AND (s.fecha_ingreso_real IS NULL OR s.fecha_salida_real IS NULL OR s.cargos_confirmados_at IS NULL)
+     ) THEN
+    RAISE EXCEPTION 'LC_ALMACEN_CIERRE_INCOMPLETO: confirma ingreso, salida y cargos reales antes de cerrar' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public._almacenaje_sync_cotizacion() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE v record; v_id uuid;
+BEGIN
+  IF NEW.almacenaje_tarifa_id IS NOT NULL THEN
+    SELECT t.proveedor_id,t.almacenaje_unidad_cobro,t.almacenaje_periodicidad,COALESCE(t.minimo,0) AS minimo INTO v
+      FROM public.costeo_tarifas t WHERE t.id=NEW.almacenaje_tarifa_id AND t.organization_id=NEW.organization_id AND t.modo='Almacenaje';
+    IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_TARIFA_INVALIDA' USING ERRCODE='22023'; END IF;
+  END IF;
+  IF NEW.modo='Almacenaje' OR NEW.almacenaje_tarifa_id IS NOT NULL OR NEW.pricing_solicitud_id IS NOT NULL THEN
+    SELECT id INTO v_id FROM public.almacenaje_servicios
+      WHERE (cotizacion_id=NEW.id OR (NEW.pricing_solicitud_id IS NOT NULL AND solicitud_pricing_id=NEW.pricing_solicitud_id))
+        AND deleted_at IS NULL ORDER BY created_at LIMIT 1 FOR UPDATE;
+    IF v_id IS NULL AND (NEW.modo='Almacenaje' OR NEW.almacenaje_tarifa_id IS NOT NULL) THEN
+      INSERT INTO public.almacenaje_servicios (organization_id,solicitud_pricing_id,cotizacion_id,proveedor_id,tarifa_id,
+        fecha_ingreso_estimada,fecha_salida_estimada,cantidad_unidades,unidad_cobro,periodicidad,minimo,notas,created_by)
+      VALUES (NEW.organization_id,NEW.pricing_solicitud_id,NEW.id,v.proveedor_id,NEW.almacenaje_tarifa_id,
+        NEW.almacenaje_fecha_ingreso,NEW.almacenaje_fecha_salida,COALESCE(NEW.almacenaje_cantidad,1),COALESCE(v.almacenaje_unidad_cobro,'Servicio'),
+        COALESCE(v.almacenaje_periodicidad,'Diaria'),COALESCE(v.minimo,0),NEW.almacenaje_notas,auth.uid());
+    ELSIF v_id IS NOT NULL THEN
+      UPDATE public.almacenaje_servicios SET cotizacion_id=NEW.id,proveedor_id=COALESCE(v.proveedor_id,proveedor_id),
+        tarifa_id=COALESCE(NEW.almacenaje_tarifa_id,tarifa_id),fecha_ingreso_estimada=COALESCE(NEW.almacenaje_fecha_ingreso,fecha_ingreso_estimada),
+        fecha_salida_estimada=COALESCE(NEW.almacenaje_fecha_salida,fecha_salida_estimada),cantidad_unidades=COALESCE(NEW.almacenaje_cantidad,cantidad_unidades),
+        unidad_cobro=COALESCE(v.almacenaje_unidad_cobro,unidad_cobro),periodicidad=COALESCE(v.almacenaje_periodicidad,periodicidad),
+        minimo=COALESCE(v.minimo,minimo),notas=COALESCE(NEW.almacenaje_notas,notas),updated_at=now() WHERE id=v_id;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public._almacenaje_sync_solicitud() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE v_id uuid;
+BEGIN
+  IF NEW.servicio='Almacenaje' OR NEW.incluye_almacenaje THEN
+    SELECT id INTO v_id FROM public.almacenaje_servicios WHERE solicitud_pricing_id=NEW.id AND deleted_at IS NULL FOR UPDATE;
+    IF v_id IS NULL THEN
+      INSERT INTO public.almacenaje_servicios (organization_id,solicitud_pricing_id,fecha_ingreso_estimada,fecha_salida_estimada,cantidad_unidades,notas,created_by)
+      VALUES (NEW.organization_id,NEW.id,NEW.almacenaje_fecha_ingreso,NEW.almacenaje_fecha_salida,COALESCE(NEW.almacenaje_cantidad,1),NEW.almacenaje_notas,auth.uid());
+    ELSE
+      UPDATE public.almacenaje_servicios SET fecha_ingreso_estimada=NEW.almacenaje_fecha_ingreso,fecha_salida_estimada=NEW.almacenaje_fecha_salida,
+        cantidad_unidades=COALESCE(NEW.almacenaje_cantidad,cantidad_unidades),notas=NEW.almacenaje_notas,updated_at=now() WHERE id=v_id;
+    END IF;
+  ELSE
+    UPDATE public.almacenaje_servicios SET deleted_at=now(),deleted_by=auth.uid(),updated_at=now()
+      WHERE solicitud_pricing_id=NEW.id AND deleted_at IS NULL AND cotizacion_id IS NULL AND embarque_id IS NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public._almacenaje_vincular_embarque() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NEW.cotizacion_id IS NOT NULL THEN
+    UPDATE public.almacenaje_servicios SET embarque_id=NEW.id,updated_at=now()
+      WHERE cotizacion_id=NEW.cotizacion_id AND deleted_at IS NULL AND organization_id=NEW.organization_id;
+  END IF;
+  RETURN NEW;
+END $$;
 CREATE FUNCTION public._asegurar_movimiento_pago_proveedor(p_pago_id uuid) RETURNS uuid
     LANGUAGE plpgsql
     SET search_path TO 'public'
@@ -3947,13 +4037,10 @@ CREATE FUNCTION public._crm_pricing_horas_modo(p_complejidad text, p_servicio te
     LANGUAGE sql IMMUTABLE
     SET search_path TO 'public'
     AS $$
-  -- baja = estándar sin contador; las submodalidades heredan el plazo de su modo.
-  SELECT CASE
-    WHEN p_complejidad = 'baja' THEN NULL
-    WHEN p_servicio = 'Aéreo' THEN CASE WHEN p_complejidad = 'alta' THEN 24 ELSE 12 END
-    WHEN p_servicio = 'Terrestre' THEN CASE WHEN p_complejidad = 'alta' THEN 48 ELSE 24 END
-    ELSE CASE WHEN p_complejidad = 'alta' THEN 48 ELSE 36 END
-  END
+  SELECT CASE WHEN p_complejidad='baja' THEN NULL
+    WHEN p_servicio='Aéreo' THEN CASE WHEN p_complejidad='alta' THEN 24 ELSE 12 END
+    WHEN p_servicio IN ('Terrestre','Almacenaje') THEN CASE WHEN p_complejidad='alta' THEN 48 ELSE 24 END
+    ELSE CASE WHEN p_complejidad='alta' THEN 48 ELSE 36 END END
 $$;
 CREATE FUNCTION public._crm_pricing_opcion_guard() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
@@ -12645,6 +12732,279 @@ CREATE FUNCTION public.alertas_sistema_pending_count() RETURNS integer
   FROM public.alertas_sistema
   WHERE acknowledged_at IS NULL;
 $$;
+CREATE FUNCTION public.almacenaje_calcular_cargos(p_servicio_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  s public.almacenaje_servicios;
+  t public.costeo_tarifas;
+  v_entrada date;
+  v_salida date;
+  v_dias integer;
+  v_periodos integer;
+  v_venta numeric;
+  v_costo numeric;
+  v_base numeric;
+  v_precio_venta numeric;
+BEGIN
+  SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
+  PERFORM public._almacenaje_assert_operacion(s.organization_id);
+  IF s.tarifa_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_TARIFA_REQUERIDA' USING ERRCODE = 'P0001'; END IF;
+  SELECT * INTO t FROM public.costeo_tarifas
+    WHERE id = s.tarifa_id AND organization_id = s.organization_id AND modo = 'Almacenaje';
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_TARIFA_INVALIDA' USING ERRCODE = '22023'; END IF;
+  v_entrada := COALESCE(s.fecha_ingreso_real, s.fecha_ingreso_estimada);
+  v_salida := COALESCE(s.fecha_salida_real, s.fecha_salida_estimada);
+  IF v_entrada IS NULL OR v_salida IS NULL OR v_salida < v_entrada THEN
+    RAISE EXCEPTION 'LC_ALMACEN_FECHAS_INCOMPLETAS' USING ERRCODE = 'P0001';
+  END IF;
+  v_dias := v_salida - v_entrada + 1;
+  v_periodos := CASE s.periodicidad
+    WHEN 'Diaria' THEN v_dias
+    WHEN 'Semanal' THEN CEIL(v_dias / 7.0)::integer
+    ELSE CEIL(v_dias / 30.0)::integer
+  END;
+  SELECT cc.precio_venta INTO v_precio_venta
+    FROM public.cotizacion_costos cc
+   WHERE cc.cotizacion_id = s.cotizacion_id
+     AND cc.deleted_at IS NULL
+     AND cc.costeo_tarifa_id = s.tarifa_id
+     AND lower(btrim(cc.concepto)) LIKE 'almacenaje%'
+   ORDER BY cc.created_at DESC
+   LIMIT 1;
+  v_precio_venta := COALESCE(v_precio_venta, t.flete_base);
+  v_base := v_periodos * s.cantidad_unidades;
+  v_costo := ROUND(GREATEST(COALESCE(s.minimo, t.minimo, 0), v_base * t.flete_base), 2);
+  v_venta := ROUND(GREATEST(COALESCE(s.minimo, t.minimo, 0), v_base * v_precio_venta), 2);
+  RETURN jsonb_build_object(
+    'servicio_id', s.id,
+    'moneda', t.moneda,
+    'fecha_ingreso', v_entrada,
+    'fecha_salida', v_salida,
+    'dias', v_dias,
+    'periodos', v_periodos,
+    'periodicidad', s.periodicidad,
+    'unidad_cobro', s.unidad_cobro,
+    'cantidad_unidades', s.cantidad_unidades,
+    'cantidad_calculo', v_base,
+    'tarifa_costo', t.flete_base,
+    'tarifa_venta', v_precio_venta,
+    'minimo', COALESCE(s.minimo, t.minimo, 0),
+    'costo', v_costo,
+    'venta', v_venta
+  );
+END $$;
+CREATE FUNCTION public.almacenaje_confirmar_cargos(p_servicio_id uuid, p_request_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  s public.almacenaje_servicios;
+  c jsonb;
+  v_costo_id uuid;
+  v_venta_id uuid;
+  v_proveedor text;
+BEGIN
+  IF p_request_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_REQUEST_REQUERIDO' USING ERRCODE = '22023'; END IF;
+  SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
+  IF NOT FOUND OR s.embarque_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
+  PERFORM public._almacenaje_assert_operacion(s.organization_id);
+  IF s.cargos_request_id = p_request_id THEN
+    RETURN public.almacenaje_calcular_cargos(s.id) || jsonb_build_object('replay', true);
+  END IF;
+  IF s.fecha_ingreso_real IS NULL OR s.fecha_salida_real IS NULL THEN
+    RAISE EXCEPTION 'LC_ALMACEN_SALIDA_REQUERIDA' USING ERRCODE = 'P0001';
+  END IF;
+  IF s.cargos_confirmados_at IS NOT NULL THEN
+    RAISE EXCEPTION 'LC_ALMACEN_CARGOS_YA_CONFIRMADOS' USING ERRCODE = 'P0001';
+  END IF;
+  PERFORM public._assert_embarque_abierto_locked(s.embarque_id);
+  c := public.almacenaje_calcular_cargos(s.id);
+  SELECT id INTO v_costo_id FROM public.conceptos_costo
+    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(concepto)) LIKE 'almacenaje%'
+    ORDER BY created_at LIMIT 1 FOR UPDATE;
+  SELECT id INTO v_venta_id FROM public.conceptos_venta
+    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(descripcion)) LIKE 'almacenaje%'
+    ORDER BY created_at LIMIT 1 FOR UPDATE;
+  IF v_costo_id IS NULL OR v_venta_id IS NULL THEN
+    RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_FALTANTES' USING ERRCODE = 'P0001';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.proveedor_facturas_conceptos pfc
+      JOIN public.proveedor_facturas pf ON pf.id = pfc.proveedor_factura_id
+    WHERE pfc.concepto_costo_id = v_costo_id AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada'
+  ) OR EXISTS (
+    SELECT 1 FROM public.conceptos_venta
+    WHERE id = v_venta_id AND (proforma_id IS NOT NULL OR estado_facturacion <> 'pendiente')
+  ) THEN
+    RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS' USING ERRCODE = 'P0001';
+  END IF;
+  SELECT nombre INTO v_proveedor FROM public.proveedores WHERE id = s.proveedor_id AND organization_id = s.organization_id;
+  UPDATE public.conceptos_costo
+     SET monto = (c->>'costo')::numeric,
+         moneda = (c->>'moneda')::public.moneda,
+         proveedor_id = s.proveedor_id,
+         proveedor_nombre = COALESCE(v_proveedor, ''),
+         updated_at = now()
+   WHERE id = v_costo_id;
+  UPDATE public.conceptos_venta
+     SET cantidad = (c->>'cantidad_calculo')::numeric,
+         precio_unitario = (c->>'tarifa_venta')::numeric,
+         total = ROUND((c->>'venta')::numeric * (1 + CASE WHEN aplica_iva THEN COALESCE(tasa_iva_aplicada, 0) ELSE 0 END), 2),
+         moneda = (c->>'moneda')::public.moneda,
+         updated_at = now()
+   WHERE id = v_venta_id;
+  UPDATE public.almacenaje_servicios
+     SET cargos_confirmados_at = now(), cargos_confirmados_por = auth.uid(), cargos_request_id = p_request_id, updated_at = now()
+   WHERE id = s.id;
+  PERFORM public.registrar_bitacora('embarques', 'almacenaje_cargos_confirmados', s.embarque_id, '', c, s.organization_id, auth.uid());
+  RETURN c || jsonb_build_object('replay', false);
+END $$;
+CREATE FUNCTION public.almacenaje_confirmar_ingreso(p_servicio_id uuid, p_fecha date, p_request_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  s public.almacenaje_servicios;
+BEGIN
+  IF p_fecha IS NULL OR p_request_id IS NULL OR p_fecha > public.fecha_negocio_mx() THEN
+    RAISE EXCEPTION 'LC_ALMACEN_FECHA_INVALIDA' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
+  IF NOT FOUND OR s.embarque_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
+  PERFORM public._almacenaje_assert_operacion(s.organization_id);
+  IF s.ingreso_request_id = p_request_id OR s.fecha_ingreso_real = p_fecha THEN
+    RETURN jsonb_build_object('id', s.id, 'replay', true);
+  END IF;
+  IF s.fecha_ingreso_real IS NOT NULL OR s.cargos_confirmados_at IS NOT NULL THEN
+    RAISE EXCEPTION 'LC_ALMACEN_INGRESO_INMUTABLE' USING ERRCODE = 'P0001';
+  END IF;
+  UPDATE public.almacenaje_servicios
+     SET fecha_ingreso_real = p_fecha, ingreso_request_id = p_request_id, updated_at = now()
+   WHERE id = s.id;
+  INSERT INTO public.eventos_embarque (organization_id, embarque_id, tipo, descripcion, fecha)
+    VALUES (s.organization_id, s.embarque_id, 'en_progreso', 'Ingreso confirmado en almacén proveedor', p_fecha::timestamptz);
+  PERFORM public.registrar_bitacora(
+    'embarques', 'almacenaje_ingreso_confirmado', s.embarque_id, '',
+    jsonb_build_object('servicio_id', s.id, 'fecha_ingreso', p_fecha), s.organization_id, auth.uid()
+  );
+  RETURN jsonb_build_object('id', s.id, 'fecha_ingreso_real', p_fecha, 'replay', false);
+END $$;
+CREATE FUNCTION public.almacenaje_resolver_salida(p_salida_id uuid, p_decision text, p_fecha_real date, p_motivo text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  r public.almacenaje_salidas;
+  s public.almacenaje_servicios;
+BEGIN
+  IF p_decision NOT IN ('confirmada', 'rechazada') THEN
+    RAISE EXCEPTION 'LC_ALMACEN_DECISION_INVALIDA' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO r FROM public.almacenaje_salidas WHERE id = p_salida_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_SOLICITUD_NO_ENCONTRADA' USING ERRCODE = 'P0002'; END IF;
+  PERFORM public._almacenaje_assert_operacion(r.organization_id);
+  SELECT * INTO s FROM public.almacenaje_servicios WHERE id = r.servicio_id AND deleted_at IS NULL FOR UPDATE;
+  IF r.estado <> 'solicitada' THEN
+    RETURN jsonb_build_object('id', r.id, 'estado', r.estado, 'replay', true);
+  END IF;
+  IF p_decision = 'rechazada' AND (length(btrim(COALESCE(p_motivo, ''))) < 5 OR length(p_motivo) > 500) THEN
+    RAISE EXCEPTION 'LC_ALMACEN_MOTIVO_REQUERIDO' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_decision = 'confirmada' AND (
+    p_fecha_real IS NULL
+    OR p_fecha_real < s.fecha_ingreso_real
+    OR p_fecha_real > public.fecha_negocio_mx()
+    OR s.cargos_confirmados_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'LC_ALMACEN_FECHA_INVALIDA' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.almacenaje_salidas
+     SET estado = p_decision,
+         resuelto_por = auth.uid(),
+         resuelto_at = now(),
+         motivo_rechazo = CASE WHEN p_decision = 'rechazada' THEN btrim(p_motivo) ELSE NULL END,
+         updated_at = now()
+   WHERE id = r.id;
+  IF p_decision = 'confirmada' THEN
+    UPDATE public.almacenaje_servicios SET fecha_salida_real = p_fecha_real, updated_at = now() WHERE id = s.id;
+  END IF;
+  INSERT INTO public.notificaciones_cliente (organization_id, cliente_id, embarque_id, tipo, titulo, mensaje, url)
+  VALUES (
+    s.organization_id,
+    r.cliente_id,
+    s.embarque_id,
+    'almacenaje_salida_' || p_decision,
+    'Salida de almacenaje ' || CASE WHEN p_decision = 'confirmada' THEN 'confirmada' ELSE 'rechazada' END,
+    CASE
+      WHEN p_decision = 'confirmada' THEN 'Tu salida quedó confirmada para el ' || to_char(p_fecha_real, 'DD/MM/YYYY')
+      ELSE 'Motivo: ' || btrim(p_motivo)
+    END,
+    '/portal/almacenaje/' || s.id
+  );
+  PERFORM public.registrar_bitacora(
+    'embarques', 'almacenaje_salida_' || p_decision, s.embarque_id, '',
+    jsonb_build_object('servicio_id', s.id, 'salida_id', r.id, 'fecha_salida', p_fecha_real, 'motivo', p_motivo),
+    s.organization_id, auth.uid()
+  );
+  RETURN jsonb_build_object('id', r.id, 'estado', p_decision, 'replay', false);
+END $$;
+CREATE FUNCTION public.almacenaje_solicitar_salida(p_servicio_id uuid, p_fecha date, p_comentario text, p_request_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  s public.almacenaje_servicios;
+  e public.embarques;
+  v_id uuid;
+BEGIN
+  IF auth.uid() IS NULL
+     OR NOT public.has_role(auth.uid(), 'cliente'::public.app_role)
+     OR p_fecha IS NULL
+     OR p_request_id IS NULL
+     OR p_fecha < public.fecha_negocio_mx()
+     OR length(COALESCE(p_comentario, '')) > 500 THEN
+    RAISE EXCEPTION 'LC_ALMACEN_SOLICITUD_INVALIDA' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
+  IF NOT FOUND OR s.embarque_id IS NULL OR s.fecha_ingreso_real IS NULL OR s.fecha_salida_real IS NOT NULL THEN
+    RAISE EXCEPTION 'LC_ALMACEN_NO_DISPONIBLE' USING ERRCODE = 'P0001';
+  END IF;
+  SELECT * INTO e FROM public.embarques
+    WHERE id = s.embarque_id AND deleted_at IS NULL AND cliente_id IN (SELECT public.current_user_client_ids());
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
+  SELECT id INTO v_id FROM public.almacenaje_salidas
+    WHERE request_id = p_request_id AND solicitado_por = auth.uid() AND servicio_id = s.id;
+  IF v_id IS NOT NULL THEN RETURN jsonb_build_object('id', v_id, 'replay', true); END IF;
+  INSERT INTO public.almacenaje_salidas (
+    organization_id, servicio_id, cliente_id, fecha_solicitada, comentario, solicitado_por, request_id
+  ) VALUES (
+    s.organization_id, s.id, e.cliente_id, p_fecha, NULLIF(btrim(COALESCE(p_comentario, '')), ''), auth.uid(), p_request_id
+  ) RETURNING id INTO v_id;
+  INSERT INTO public.notificaciones_internas (
+    organization_id, usuario_id, tipo, titulo, mensaje, enlace, entidad_tipo, entidad_id
+  )
+  SELECT DISTINCT
+    s.organization_id,
+    x.usuario_id,
+    'almacenaje_salida_solicitada',
+    'Salida de almacenaje solicitada',
+    e.cliente_nombre || ' solicita salida para ' || COALESCE(e.expediente, 'su servicio'),
+    '/embarques/' || e.id || '?tab=almacenaje',
+    'almacenaje_servicio',
+    s.id
+  FROM (
+    SELECT h.coordinador_id AS usuario_id
+      FROM public.cotizacion_handovers h
+     WHERE h.cotizacion_id = s.cotizacion_id AND h.coordinador_id IS NOT NULL
+    UNION
+    SELECT om.user_id FROM public.organization_members om
+     WHERE om.organization_id = s.organization_id AND om.role IN ('gerente_operaciones', 'coordinador_logistico')
+  ) x;
+  RETURN jsonb_build_object('id', v_id, 'estado', 'solicitada', 'replay', false);
+END $$;
 CREATE TABLE public.anticipos_aplicaciones (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     organization_id uuid NOT NULL,
@@ -20785,7 +21145,7 @@ BEGIN
     v_aero_d := v_destino_raw;
     v_puerto_o := NULL; v_puerto_d := NULL;
     v_puerto_o_id := NULL; v_puerto_d_id := NULL;
-  ELSIF v_cot.modo = 'Terrestre'::modo_transporte THEN
+  ELSIF v_cot.modo IN ('Terrestre'::modo_transporte, 'Almacenaje'::modo_transporte) THEN
     v_ciudad_o := v_origen_raw;
     v_ciudad_d := v_destino_raw;
     v_puerto_o := NULL; v_puerto_d := NULL;
@@ -21718,7 +22078,11 @@ CREATE TABLE public.costeo_tarifas (
     tipo_unidad text,
     minimo numeric(14,2),
     escalas text[],
-    CONSTRAINT costeo_tarifas_campos_por_modo CHECK ((((modo = 'Marítimo'::text) AND (naviera_id IS NOT NULL) AND (ruta_id IS NOT NULL) AND (tipo_contenedor_id IS NOT NULL)) OR ((modo = 'Aéreo'::text) AND (aeropuerto_origen IS NOT NULL) AND (aeropuerto_destino IS NOT NULL) AND (aeropuerto_origen <> aeropuerto_destino)) OR ((modo = 'Terrestre'::text) AND (submodalidad IS NOT NULL) AND ((origen_cp IS NOT NULL) OR (NULLIF(btrim(origen_ciudad), ''::text) IS NOT NULL)) AND ((destino_cp IS NOT NULL) OR (NULLIF(btrim(destino_ciudad), ''::text) IS NOT NULL))))),
+    proveedor_id uuid,
+    almacenaje_unidad_cobro text,
+    almacenaje_periodicidad text,
+    CONSTRAINT costeo_tarifas_almacenaje_campos_chk CHECK ((((modo = 'Almacenaje'::text) AND (almacenaje_unidad_cobro = ANY (ARRAY['Tarima'::text, 'm²'::text, 'm³'::text, 'Servicio'::text])) AND (almacenaje_periodicidad = ANY (ARRAY['Diaria'::text, 'Semanal'::text, 'Mensual'::text]))) OR ((modo <> 'Almacenaje'::text) AND (almacenaje_unidad_cobro IS NULL) AND (almacenaje_periodicidad IS NULL)))),
+    CONSTRAINT costeo_tarifas_campos_por_modo CHECK ((((modo = 'Marítimo'::text) AND (agente_id IS NOT NULL) AND (naviera_id IS NOT NULL) AND (ruta_id IS NOT NULL) AND (tipo_contenedor_id IS NOT NULL)) OR ((modo = 'Aéreo'::text) AND (agente_id IS NOT NULL) AND (aeropuerto_origen IS NOT NULL) AND (aeropuerto_destino IS NOT NULL) AND (aeropuerto_origen <> aeropuerto_destino)) OR ((modo = 'Terrestre'::text) AND (agente_id IS NOT NULL) AND (submodalidad IS NOT NULL) AND ((origen_cp IS NOT NULL) OR (NULLIF(btrim(origen_ciudad), ''::text) IS NOT NULL)) AND ((destino_cp IS NOT NULL) OR (NULLIF(btrim(destino_ciudad), ''::text) IS NOT NULL))) OR ((modo = 'Almacenaje'::text) AND (agente_id IS NOT NULL) AND (proveedor_id IS NOT NULL) AND (almacenaje_unidad_cobro IS NOT NULL) AND (almacenaje_periodicidad IS NOT NULL)))),
     CONSTRAINT costeo_tarifas_check CHECK ((vigente_hasta >= vigente_desde)),
     CONSTRAINT costeo_tarifas_destino_cp_check CHECK (((destino_cp IS NULL) OR (destino_cp ~ '^[0-9]{5}$'::text))),
     CONSTRAINT costeo_tarifas_dias_libres_almacenaje_lcl_chk CHECK (((dias_libres_almacenaje_lcl IS NULL) OR (dias_libres_almacenaje_lcl >= 0))),
@@ -21729,7 +22093,7 @@ CREATE TABLE public.costeo_tarifas (
     CONSTRAINT costeo_tarifas_flete_base_check CHECK ((flete_base >= (0)::numeric)),
     CONSTRAINT costeo_tarifas_frecuencia_override_chk CHECK (((frecuencia_override IS NULL) OR (frecuencia_override = ANY (ARRAY['Diaria'::text, 'Semanal'::text, 'Quincenal'::text, 'Mensual'::text, 'Bajo demanda'::text])))),
     CONSTRAINT costeo_tarifas_minimo_check CHECK (((minimo IS NULL) OR (minimo >= (0)::numeric))),
-    CONSTRAINT costeo_tarifas_modo_check CHECK ((modo = ANY (ARRAY['Marítimo'::text, 'Aéreo'::text, 'Terrestre'::text]))),
+    CONSTRAINT costeo_tarifas_modo_check CHECK ((modo = ANY (ARRAY['Marítimo'::text, 'Aéreo'::text, 'Terrestre'::text, 'Almacenaje'::text]))),
     CONSTRAINT costeo_tarifas_origen_cp_check CHECK (((origen_cp IS NULL) OR (origen_cp ~ '^[0-9]{5}$'::text))),
     CONSTRAINT costeo_tarifas_submodalidad_check CHECK (((submodalidad IS NULL) OR (submodalidad = ANY (ARRAY['FTL'::text, 'LTL'::text, 'Arrastre'::text]))))
 );
@@ -21739,6 +22103,7 @@ CREATE FUNCTION public.crear_tarifa_con_recargos_rpc(p_organization_id uuid, p_t
     AS $$
 DECLARE
   v_row public.costeo_tarifas;
+  v_agente_id uuid := NULLIF(p_tarifa->>'agente_id', '')::uuid;
   v_modo text := COALESCE(NULLIF(p_tarifa->>'modo', ''), 'Marítimo');
   v_moneda text := upper(COALESCE(NULLIF(btrim(p_tarifa->>'moneda'), ''), 'USD'));
   v_escalas text[];
@@ -21747,6 +22112,28 @@ BEGIN
     v_moneda := 'USD';
   ELSIF v_moneda NOT IN ('USD', 'MXN') THEN
     RAISE EXCEPTION 'Moneda no soportada para tarifa %: %', v_modo, v_moneda USING ERRCODE = '22023';
+  END IF;
+  IF v_modo = 'Almacenaje' AND v_agente_id IS NULL THEN
+    SELECT a.id INTO v_agente_id
+      FROM public.costeo_agentes a
+      JOIN public.proveedores p ON p.id = a.proveedor_id
+     WHERE a.organization_id = p_organization_id
+       AND a.proveedor_id = NULLIF(p_tarifa->>'proveedor_id', '')::uuid
+       AND a.activo = true
+       AND p.organization_id = p_organization_id
+     ORDER BY a.created_at
+     LIMIT 1;
+    IF v_agente_id IS NULL THEN
+      INSERT INTO public.costeo_agentes (organization_id, proveedor_id, nombre, pais)
+      SELECT p_organization_id, p.id, p.nombre, COALESCE(p.pais, 'MX')
+        FROM public.proveedores p
+       WHERE p.id = NULLIF(p_tarifa->>'proveedor_id', '')::uuid
+         AND p.organization_id = p_organization_id
+      RETURNING id INTO v_agente_id;
+    END IF;
+    IF v_agente_id IS NULL THEN
+      RAISE EXCEPTION 'LC_ALMACEN_PROVEEDOR_INVALIDO' USING ERRCODE = '22023';
+    END IF;
   END IF;
   IF jsonb_typeof(p_tarifa->'escalas') = 'array' THEN
     SELECT array_agg(upper(btrim(e)) ORDER BY o) INTO v_escalas
@@ -21759,10 +22146,11 @@ BEGIN
     transit_time_dias, notas, moneda, estado,
     solicitud_pricing_id, carta_garantia, unidad_flete,
     modo, aeropuerto_origen, aeropuerto_destino, aerolinea,
-    origen_cp, destino_cp, origen_ciudad, destino_ciudad, submodalidad, tipo_unidad, minimo, escalas
+    origen_cp, destino_cp, origen_ciudad, destino_ciudad, submodalidad, tipo_unidad, minimo, escalas,
+    proveedor_id, almacenaje_unidad_cobro, almacenaje_periodicidad
   ) VALUES (
     p_organization_id,
-    NULLIF(p_tarifa->>'agente_id', '')::uuid,
+    v_agente_id,
     NULLIF(p_tarifa->>'naviera_id', '')::uuid,
     NULLIF(p_tarifa->>'ruta_id', '')::uuid,
     NULLIF(p_tarifa->>'tipo_contenedor_id', '')::uuid,
@@ -21788,7 +22176,10 @@ BEGIN
     NULLIF(p_tarifa->>'submodalidad', ''),
     NULLIF(btrim(COALESCE(p_tarifa->>'tipo_unidad', '')), ''),
     NULLIF(p_tarifa->>'minimo', '')::numeric,
-    v_escalas
+    v_escalas,
+    NULLIF(p_tarifa->>'proveedor_id', '')::uuid,
+    NULLIF(p_tarifa->>'almacenaje_unidad_cobro', ''),
+    NULLIF(p_tarifa->>'almacenaje_periodicidad', '')
   )
   RETURNING * INTO v_row;
   INSERT INTO public.costeo_tarifa_recargos (
@@ -22752,8 +23143,8 @@ BEGIN
   IF coalesce(trim(v.cliente), '') = '' THEN v_faltan := v_faltan || 'Cliente'::text; END IF;
   IF v.servicio IS NULL THEN v_faltan := v_faltan || 'Modo de transporte'::text; END IF;
   IF v.servicio IN ('Marítimo','Terrestre') AND v.submodalidad IS NULL THEN v_faltan := v_faltan || 'Submodalidad'::text; END IF;
-  IF v.tipo_operacion IS NULL THEN v_faltan := v_faltan || 'Tipo de operación'::text; END IF;
-  IF v.incoterm IS NULL THEN v_faltan := v_faltan || 'Incoterm'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND v.tipo_operacion IS NULL THEN v_faltan := v_faltan || 'Tipo de operación'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND v.incoterm IS NULL THEN v_faltan := v_faltan || 'Incoterm'::text; END IF;
   IF v.sector_economico IS NULL THEN v_faltan := v_faltan || 'Sector económico'::text; END IF;
   IF v.imo IS NULL THEN v_faltan := v_faltan || 'IMO'::text; END IF;
   IF coalesce(trim(v.commodity), '') = '' THEN v_faltan := v_faltan || 'Commodity'::text; END IF;
@@ -22771,19 +23162,24 @@ BEGIN
   END IF;
   IF v.unidad_medida IS NULL THEN v_faltan := v_faltan || 'Unidad de medida'::text; END IF;
   IF v.submodalidad IS DISTINCT FROM 'FCL' AND coalesce(trim(v.dimensiones), '') = '' THEN v_faltan := v_faltan || 'Dimensiones'::text; END IF;
-  IF coalesce(trim(v.origen), '') = '' THEN v_faltan := v_faltan || 'País de origen'::text; END IF;
-  IF coalesce(trim(v.pol), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de origen' ELSE 'Puerto de origen' END; END IF;
-  IF coalesce(trim(v.destino), '') = '' THEN v_faltan := v_faltan || 'País de destino'::text; END IF;
-  IF coalesce(trim(v.pod), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de destino' ELSE 'Puerto de destino' END; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.origen), '') = '' THEN v_faltan := v_faltan || 'País de origen'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.pol), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de origen' ELSE 'Puerto de origen' END; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.destino), '') = '' THEN v_faltan := v_faltan || 'País de destino'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.pod), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de destino' ELSE 'Puerto de destino' END; END IF;
   IF v.servicio = 'Terrestre' AND v.submodalidad = 'FTL' AND coalesce(trim(v.tipo_unidad), '') = '' THEN v_faltan := v_faltan || 'Tipo de unidad'::text; END IF;
   IF v.servicio = 'Terrestre' AND v.submodalidad = 'LTL' AND v.tarimas IS NULL THEN v_faltan := v_faltan || 'Tarimas'::text; END IF;
   IF v.submodalidad = 'LCL' AND v.volumen_cbm IS NULL THEN v_faltan := v_faltan || 'Volumen (CBM)'::text; END IF;
   IF v.imo IS TRUE AND v.imo_clase IS NULL THEN v_faltan := v_faltan || 'Clase IMO'::text; END IF;
   IF v.imo IS TRUE AND v.imo_un IS NULL THEN v_faltan := v_faltan || 'Número UN'::text; END IF;
+  IF v.servicio = 'Almacenaje' OR v.incluye_almacenaje THEN
+    IF v.almacenaje_fecha_ingreso IS NULL THEN v_faltan := v_faltan || 'Ingreso estimado al almacén'::text; END IF;
+    IF v.almacenaje_fecha_salida IS NULL THEN v_faltan := v_faltan || 'Salida estimada del almacén'::text; END IF;
+    IF v.almacenaje_cantidad IS NULL THEN v_faltan := v_faltan || 'Cantidad para almacenaje'::text; END IF;
+  END IF;
   IF array_length(v_faltan, 1) > 0 THEN
     RAISE EXCEPTION 'LC_PRICING_INCOMPLETA: %', array_to_string(v_faltan, ', ') USING ERRCODE = 'P0001';
   END IF;
-  IF v.servicio <> 'Marítimo' AND v.incoterm IN ('FAS','FOB','CFR','CIF') THEN
+  IF v.servicio NOT IN ('Marítimo','Almacenaje') AND v.incoterm IN ('FAS','FOB','CFR','CIF') THEN
     RAISE EXCEPTION 'LC_PRICING_INCOTERM_MODO' USING ERRCODE = 'P0001';
   END IF;
   v_comp := CASE WHEN v.imo IS TRUE OR v.sector_economico = 'Carga Proyecto'
@@ -23308,21 +23704,16 @@ CREATE FUNCTION public.crm_pricing_set_modos_ejecutivo(p_user_id uuid, p_modos t
     AS $$
 DECLARE v_org uuid := public.org_scope();
 BEGIN
-  IF v_org IS NULL OR NOT public._crm_pricing_es_gerente_ops(v_org) THEN
-    RAISE EXCEPTION 'LC_PRICING_SOLO_GERENTE_OPS' USING ERRCODE = '42501';
+  IF v_org IS NULL OR NOT public._crm_pricing_es_gerente_ops(v_org) THEN RAISE EXCEPTION 'LC_PRICING_SOLO_GERENTE_OPS' USING ERRCODE='42501'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM organization_members WHERE organization_id=v_org AND user_id=p_user_id AND role IN ('ejecutivo_pricing','gerente_operaciones')) THEN
+    RAISE EXCEPTION 'LC_PRICING_NO_ES_EJECUTIVO' USING ERRCODE='P0001';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM organization_members WHERE organization_id = v_org AND user_id = p_user_id
-                   AND role IN ('ejecutivo_pricing','gerente_operaciones')) THEN
-    RAISE EXCEPTION 'LC_PRICING_NO_ES_EJECUTIVO' USING ERRCODE = 'P0001';
+  IF EXISTS (SELECT 1 FROM unnest(coalesce(p_modos,'{}')) m WHERE m NOT IN ('Marítimo','Aéreo','Terrestre','Almacenaje')) THEN
+    RAISE EXCEPTION 'LC_PRICING_MODO_INVALIDO' USING ERRCODE='P0001';
   END IF;
-  IF EXISTS (SELECT 1 FROM unnest(coalesce(p_modos, '{}')) m WHERE m NOT IN ('Marítimo','Aéreo','Terrestre')) THEN
-    RAISE EXCEPTION 'LC_PRICING_MODO_INVALIDO' USING ERRCODE = 'P0001';
-  END IF;
-  DELETE FROM crm_pricing_modos_ejecutivo WHERE organization_id = v_org AND user_id = p_user_id
-     AND modo <> ALL (coalesce(p_modos, '{}'));
-  INSERT INTO crm_pricing_modos_ejecutivo (organization_id, user_id, modo)
-  SELECT DISTINCT v_org, p_user_id, m FROM unnest(coalesce(p_modos, '{}')) m
-  ON CONFLICT (organization_id, user_id, modo) DO NOTHING;
+  DELETE FROM crm_pricing_modos_ejecutivo WHERE organization_id=v_org AND user_id=p_user_id AND modo <> ALL (coalesce(p_modos,'{}'));
+  INSERT INTO crm_pricing_modos_ejecutivo (organization_id,user_id,modo)
+  SELECT DISTINCT v_org,p_user_id,m FROM unnest(coalesce(p_modos,'{}')) m ON CONFLICT (organization_id,user_id,modo) DO NOTHING;
 END $$;
 CREATE FUNCTION public.crm_propagar_conversion_cliente(p_oportunidad_id uuid, p_cliente_id uuid, p_cliente_nombre text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
@@ -23559,7 +23950,7 @@ CREATE FUNCTION public.crm_responder_solicitud_pricing(p_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-DECLARE v record;
+DECLARE v record; v_transporte boolean; v_almacen boolean;
 BEGIN
   SELECT * INTO v FROM public.crm_solicitudes_pricing WHERE id = p_id AND deleted_at IS NULL FOR UPDATE;
   IF v.id IS NULL OR v.organization_id IS DISTINCT FROM public.org_scope() THEN
@@ -23568,8 +23959,12 @@ BEGIN
   IF NOT public._crm_es_pricing(v.organization_id) THEN RAISE EXCEPTION 'LC_PRICING_SIN_PERMISO' USING ERRCODE = '42501'; END IF;
   IF v.estado = 'respondida' THEN RETURN jsonb_build_object('id', v.id, 'ya_respondida', true); END IF;
   IF v.estado NOT IN ('enviada','asignada','en_proceso','info_requerida') THEN RAISE EXCEPTION 'LC_PRICING_ESTADO_INVALIDO' USING ERRCODE = 'P0001'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.costeo_tarifas WHERE solicitud_pricing_id = p_id)
-     AND NOT EXISTS (SELECT 1 FROM public.crm_pricing_opciones WHERE solicitud_id = p_id) THEN
+  SELECT EXISTS(SELECT 1 FROM public.costeo_tarifas WHERE solicitud_pricing_id = p_id AND modo <> 'Almacenaje')
+    OR EXISTS(SELECT 1 FROM public.crm_pricing_opciones WHERE solicitud_id = p_id) INTO v_transporte;
+  SELECT EXISTS(SELECT 1 FROM public.costeo_tarifas WHERE solicitud_pricing_id = p_id AND modo = 'Almacenaje') INTO v_almacen;
+  IF (v.servicio = 'Almacenaje' AND NOT v_almacen)
+     OR (v.servicio <> 'Almacenaje' AND NOT v_transporte AND NOT v_almacen)
+     OR (v.incluye_almacenaje AND (NOT v_transporte OR NOT v_almacen)) THEN
     RAISE EXCEPTION 'LC_PRICING_SIN_OPCIONES' USING ERRCODE = 'P0001';
   END IF;
   PERFORM set_config('lc.pricing_rpc', '1', true);
@@ -28006,8 +28401,15 @@ CREATE TABLE public.crm_solicitudes_pricing (
     perdida_nota text,
     perdida_at timestamp with time zone,
     perdida_por uuid,
+    incluye_almacenaje boolean DEFAULT false NOT NULL,
+    almacenaje_fecha_ingreso date,
+    almacenaje_fecha_salida date,
+    almacenaje_notas text,
+    almacenaje_cantidad numeric(14,3),
     CONSTRAINT crm_sol_pricing_terrestre_campos CHECK (((servicio = 'Terrestre'::text) OR ((origen_cp IS NULL) AND (destino_cp IS NULL) AND (paradas IS NULL) AND (cruce_fronterizo IS NULL) AND (in_bond IS NULL) AND (tipo_unidad IS NULL) AND (tarimas IS NULL) AND (arrastre_puerto IS NULL) AND (retorno_vacio IS NULL) AND (sobrepeso IS NULL)))),
     CONSTRAINT crm_sol_pricing_terrestre_valores CHECK ((((origen_cp IS NULL) OR (origen_cp ~ '^[0-9]{5}$'::text)) AND ((destino_cp IS NULL) OR (destino_cp ~ '^[0-9]{5}$'::text)) AND ((paradas IS NULL) OR ((cardinality(paradas) >= 1) AND (cardinality(paradas) <= 5))) AND ((in_bond IS NULL) OR (cruce_fronterizo IS TRUE)) AND ((tarimas IS NULL) OR ((tarimas >= 1) AND (tarimas <= 60))) AND ((tipo_unidad IS NULL) OR (char_length(tipo_unidad) <= 60)) AND ((arrastre_puerto IS NULL) OR (char_length(arrastre_puerto) <= 200)))),
+    CONSTRAINT crm_solicitudes_pricing_almacenaje_cantidad_chk CHECK (((almacenaje_cantidad IS NULL) OR (almacenaje_cantidad > (0)::numeric))),
+    CONSTRAINT crm_solicitudes_pricing_almacenaje_fechas_chk CHECK (((almacenaje_fecha_ingreso IS NULL) OR (almacenaje_fecha_salida IS NULL) OR (almacenaje_fecha_salida >= almacenaje_fecha_ingreso))),
     CONSTRAINT crm_solicitudes_pricing_cantidad_check CHECK (((cantidad IS NULL) OR (cantidad > 0))),
     CONSTRAINT crm_solicitudes_pricing_complejidad_check CHECK ((complejidad = ANY (ARRAY['baja'::text, 'media'::text, 'alta'::text]))),
     CONSTRAINT crm_solicitudes_pricing_estado_check CHECK ((estado = ANY (ARRAY['borrador'::text, 'enviada'::text, 'asignada'::text, 'en_proceso'::text, 'info_requerida'::text, 'respondida'::text, 'sin_opcion'::text, 'cancelada'::text]))),
@@ -28015,7 +28417,7 @@ CREATE TABLE public.crm_solicitudes_pricing (
     CONSTRAINT crm_solicitudes_pricing_imo_un_check CHECK (((imo_un IS NULL) OR (imo_un ~ '^[0-9]{4}$'::text))),
     CONSTRAINT crm_solicitudes_pricing_incoterm_check CHECK ((incoterm = ANY (ARRAY['EXW'::text, 'FAS'::text, 'FCA'::text, 'FOB'::text, 'CFR'::text, 'CIF'::text, 'CPT'::text, 'CIP'::text, 'DAP'::text, 'DDP'::text, 'DPU'::text]))),
     CONSTRAINT crm_solicitudes_pricing_modalidad_negocio_check CHECK (((modalidad_negocio IS NULL) OR (modalidad_negocio = ANY (ARRAY['Spot'::text, 'Contrato'::text, 'Licitación'::text])))),
-    CONSTRAINT crm_solicitudes_pricing_servicio_check CHECK ((servicio = ANY (ARRAY['Marítimo'::text, 'Terrestre'::text, 'Aéreo'::text]))),
+    CONSTRAINT crm_solicitudes_pricing_servicio_check CHECK ((servicio = ANY (ARRAY['Marítimo'::text, 'Terrestre'::text, 'Aéreo'::text, 'Almacenaje'::text]))),
     CONSTRAINT crm_solicitudes_pricing_submodalidad_chk CHECK (((submodalidad IS NULL) OR ((servicio = 'Marítimo'::text) AND (submodalidad = ANY (ARRAY['FCL'::text, 'LCL'::text]))) OR ((servicio = 'Terrestre'::text) AND (submodalidad = ANY (ARRAY['FTL'::text, 'LTL'::text, 'Arrastre'::text]))))),
     CONSTRAINT crm_solicitudes_pricing_tipo_aeronave_check CHECK (((tipo_aeronave IS NULL) OR (tipo_aeronave = ANY (ARRAY['PAX'::text, 'CAO'::text])))),
     CONSTRAINT crm_solicitudes_pricing_tipo_operacion_chk CHECK (((tipo_operacion IS NULL) OR (tipo_operacion = ANY (ARRAY['Importación'::text, 'Exportación'::text, 'Nacional'::text, 'Cross Trade'::text, 'Intra USA'::text])))),
@@ -35489,6 +35891,65 @@ END credit132_convert_base;
   RETURN _base;
 END;
 $_$;
+CREATE FUNCTION public.portal_almacenajes(p_servicio_id uuid DEFAULT NULL::uuid) RETURNS TABLE(id uuid, embarque_id uuid, expediente text, descripcion_mercancia text, almacen text, fecha_ingreso_estimada date, fecha_salida_estimada date, fecha_ingreso_real date, fecha_salida_real date, dias_estadia integer, estado text, ventas jsonb, salida jsonb)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_role(auth.uid(), 'cliente'::public.app_role) THEN
+    RAISE EXCEPTION 'LC_ALMACEN_SIN_PERMISO' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+  SELECT
+    s.id,
+    e.id,
+    e.expediente,
+    e.descripcion_mercancia,
+    p.nombre,
+    s.fecha_ingreso_estimada,
+    s.fecha_salida_estimada,
+    s.fecha_ingreso_real,
+    s.fecha_salida_real,
+    CASE WHEN s.fecha_ingreso_real IS NULL THEN NULL
+      ELSE GREATEST(1, COALESCE(s.fecha_salida_real, public.fecha_negocio_mx()) - s.fecha_ingreso_real + 1) END,
+    CASE
+      WHEN s.fecha_salida_real IS NOT NULL THEN 'Salida confirmada'
+      WHEN EXISTS(SELECT 1 FROM public.almacenaje_salidas a WHERE a.servicio_id = s.id AND a.estado = 'solicitada') THEN 'Salida solicitada'
+      WHEN s.fecha_ingreso_real IS NOT NULL THEN 'En almacén'
+      ELSE 'Programado'
+    END,
+    COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'descripcion', cv.descripcion,
+        'cantidad', cv.cantidad,
+        'precio_unitario', cv.precio_unitario,
+        'total', cv.total,
+        'moneda', cv.moneda
+      ) ORDER BY cv.created_at)
+      FROM public.conceptos_venta cv
+      WHERE cv.embarque_id = e.id AND cv.deleted_at IS NULL
+    ), '[]'::jsonb),
+    (
+      SELECT jsonb_build_object(
+        'id', a.id,
+        'estado', a.estado,
+        'fecha_solicitada', a.fecha_solicitada,
+        'comentario', a.comentario,
+        'motivo_rechazo', a.motivo_rechazo
+      )
+      FROM public.almacenaje_salidas a
+      WHERE a.servicio_id = s.id
+      ORDER BY a.created_at DESC
+      LIMIT 1
+    )
+  FROM public.almacenaje_servicios s
+  JOIN public.embarques e ON e.id = s.embarque_id AND e.deleted_at IS NULL
+  LEFT JOIN public.proveedores p ON p.id = s.proveedor_id
+  WHERE s.deleted_at IS NULL
+    AND e.cliente_id IN (SELECT public.current_user_client_ids())
+    AND (p_servicio_id IS NULL OR s.id = p_servicio_id)
+  ORDER BY s.created_at DESC;
+END $$;
 CREATE FUNCTION public.portal_embarques_distribucion(p_clientes uuid[]) RETURNS TABLE(estado text, total bigint)
     LANGUAGE sql STABLE
     SET search_path TO 'public'
@@ -46595,6 +47056,58 @@ CREATE TABLE public.alertas_sistema (
     acknowledged_at timestamp with time zone,
     acknowledged_by uuid
 );
+CREATE TABLE public.almacenaje_salidas (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    servicio_id uuid NOT NULL,
+    cliente_id uuid NOT NULL,
+    fecha_solicitada date NOT NULL,
+    comentario text,
+    estado text DEFAULT 'solicitada'::text NOT NULL,
+    solicitado_por uuid NOT NULL,
+    solicitado_at timestamp with time zone DEFAULT now() NOT NULL,
+    resuelto_por uuid,
+    resuelto_at timestamp with time zone,
+    motivo_rechazo text,
+    request_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT almacenaje_salidas_estado_chk CHECK ((estado = ANY (ARRAY['solicitada'::text, 'confirmada'::text, 'rechazada'::text, 'cancelada'::text])))
+);
+CREATE TABLE public.almacenaje_servicios (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    organization_id uuid NOT NULL,
+    solicitud_pricing_id uuid,
+    cotizacion_id uuid,
+    embarque_id uuid,
+    proveedor_id uuid,
+    tarifa_id uuid,
+    fecha_ingreso_estimada date,
+    fecha_salida_estimada date,
+    fecha_ingreso_real date,
+    fecha_salida_real date,
+    unidad_cobro text DEFAULT 'Servicio'::text NOT NULL,
+    periodicidad text DEFAULT 'Diaria'::text NOT NULL,
+    minimo numeric(14,2) DEFAULT 0 NOT NULL,
+    notas text,
+    cargos_confirmados_at timestamp with time zone,
+    cargos_confirmados_por uuid,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    cantidad_unidades numeric(14,3) DEFAULT 1 NOT NULL,
+    ingreso_request_id uuid,
+    cargos_request_id uuid,
+    CONSTRAINT almacenaje_servicios_cantidad_chk CHECK ((cantidad_unidades > (0)::numeric)),
+    CONSTRAINT almacenaje_servicios_estimadas_chk CHECK (((fecha_ingreso_estimada IS NULL) OR (fecha_salida_estimada IS NULL) OR (fecha_salida_estimada >= fecha_ingreso_estimada))),
+    CONSTRAINT almacenaje_servicios_minimo_chk CHECK ((minimo >= (0)::numeric)),
+    CONSTRAINT almacenaje_servicios_origen_chk CHECK (((solicitud_pricing_id IS NOT NULL) OR (cotizacion_id IS NOT NULL) OR (embarque_id IS NOT NULL))),
+    CONSTRAINT almacenaje_servicios_periodicidad_chk CHECK ((periodicidad = ANY (ARRAY['Diaria'::text, 'Semanal'::text, 'Mensual'::text]))),
+    CONSTRAINT almacenaje_servicios_reales_chk CHECK (((fecha_ingreso_real IS NULL) OR (fecha_salida_real IS NULL) OR (fecha_salida_real >= fecha_ingreso_real))),
+    CONSTRAINT almacenaje_servicios_unidad_chk CHECK ((unidad_cobro = ANY (ARRAY['Tarima'::text, 'm²'::text, 'm³'::text, 'Servicio'::text])))
+);
 CREATE TABLE public.app_logs (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     ts timestamp with time zone DEFAULT now() NOT NULL,
@@ -47280,6 +47793,13 @@ CREATE TABLE public.cotizaciones (
     fecha_estimada_operacion date,
     handover_liberado_at timestamp with time zone,
     notificado_handover_at timestamp with time zone,
+    almacenaje_tarifa_id uuid,
+    almacenaje_fecha_ingreso date,
+    almacenaje_fecha_salida date,
+    almacenaje_notas text,
+    almacenaje_cantidad numeric(14,3),
+    CONSTRAINT cotizaciones_almacenaje_cantidad_chk CHECK (((almacenaje_cantidad IS NULL) OR (almacenaje_cantidad > (0)::numeric))),
+    CONSTRAINT cotizaciones_almacenaje_fechas_chk CHECK (((almacenaje_fecha_ingreso IS NULL) OR (almacenaje_fecha_salida IS NULL) OR (almacenaje_fecha_salida >= almacenaje_fecha_ingreso))),
     CONSTRAINT cotizaciones_estado_revalidacion_chk CHECK ((estado_revalidacion = ANY (ARRAY['ninguna'::text, 'pendiente_reaprobacion'::text, 'reaprobada'::text, 'rechazada'::text]))),
     CONSTRAINT cotizaciones_peso_fisico_kg_valido CHECK (((peso_fisico_kg IS NULL) OR ((peso_fisico_kg >= (0)::numeric) AND (peso_fisico_kg < 'Infinity'::numeric) AND (peso_fisico_kg <> 'NaN'::numeric)))),
     CONSTRAINT cotizaciones_peso_nonneg CHECK ((peso_kg >= (0)::numeric)),
@@ -47561,7 +48081,7 @@ CREATE TABLE public.crm_pricing_modos_ejecutivo (
     user_id uuid NOT NULL,
     modo text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT crm_pricing_modos_ejecutivo_modo_check CHECK ((modo = ANY (ARRAY['Marítimo'::text, 'Aéreo'::text, 'Terrestre'::text])))
+    CONSTRAINT crm_pricing_modos_ejecutivo_modo_check CHECK ((modo = ANY (ARRAY['Marítimo'::text, 'Aéreo'::text, 'Terrestre'::text, 'Almacenaje'::text])))
 );
 CREATE TABLE public.crm_pricing_opciones (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -49318,6 +49838,16 @@ ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_user_id_agente_id_key UNIQUE (user_id, agente_id);
 ALTER TABLE ONLY public.alertas_sistema
     ADD CONSTRAINT alertas_sistema_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.almacenaje_salidas
+    ADD CONSTRAINT almacenaje_salidas_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.almacenaje_salidas
+    ADD CONSTRAINT almacenaje_salidas_request_unico UNIQUE (request_id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_cargos_request_unico UNIQUE (cargos_request_id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_ingreso_request_unico UNIQUE (ingreso_request_id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.anticipos_aplicaciones
     ADD CONSTRAINT anticipos_aplicaciones_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.anticipos_proveedor
@@ -49802,6 +50332,10 @@ ALTER TABLE ONLY public.vendedora_config
     ADD CONSTRAINT vendedora_config_organization_id_user_id_key UNIQUE (organization_id, user_id);
 ALTER TABLE ONLY public.vendedora_config
     ADD CONSTRAINT vendedora_config_pkey PRIMARY KEY (id);
+CREATE UNIQUE INDEX almacenaje_salida_abierta ON public.almacenaje_salidas USING btree (servicio_id) WHERE (estado = 'solicitada'::text);
+CREATE UNIQUE INDEX almacenaje_servicios_cotizacion_activa ON public.almacenaje_servicios USING btree (cotizacion_id) WHERE ((deleted_at IS NULL) AND (cotizacion_id IS NOT NULL));
+CREATE UNIQUE INDEX almacenaje_servicios_embarque_activo ON public.almacenaje_servicios USING btree (embarque_id) WHERE ((deleted_at IS NULL) AND (embarque_id IS NOT NULL));
+CREATE UNIQUE INDEX almacenaje_servicios_solicitud_activa ON public.almacenaje_servicios USING btree (solicitud_pricing_id) WHERE ((deleted_at IS NULL) AND (solicitud_pricing_id IS NOT NULL));
 CREATE INDEX auditoria_revisiones_org_idx ON public.auditoria_revisiones USING btree (organization_id);
 CREATE UNIQUE INDEX clientes_org_rfc_unique ON public.clientes USING btree (organization_id, upper(btrim(rfc))) WHERE ((rfc IS NOT NULL) AND (btrim(rfc) <> ''::text) AND (upper(btrim(rfc)) <> ALL (ARRAY['XEXX010101000'::text, 'XAXX010101000'::text])) AND (deleted_at IS NULL));
 CREATE INDEX comisiones_broker_broker_idx ON public.comisiones_broker USING btree (broker_id, estado);
@@ -49856,6 +50390,12 @@ CREATE INDEX idx_agente_users_org ON public.agente_users USING btree (organizati
 CREATE INDEX idx_agente_users_user ON public.agente_users USING btree (user_id);
 CREATE INDEX idx_alertas_sistema_created_at ON public.alertas_sistema USING btree (created_at DESC);
 CREATE INDEX idx_alertas_sistema_unack ON public.alertas_sistema USING btree (acknowledged_at) WHERE (acknowledged_at IS NULL);
+CREATE INDEX idx_almacenaje_salidas_cliente ON public.almacenaje_salidas USING btree (cliente_id, created_at DESC);
+CREATE INDEX idx_almacenaje_salidas_org ON public.almacenaje_salidas USING btree (organization_id, estado, created_at DESC);
+CREATE INDEX idx_almacenaje_salidas_servicio ON public.almacenaje_salidas USING btree (servicio_id, created_at DESC);
+CREATE INDEX idx_almacenaje_servicios_org ON public.almacenaje_servicios USING btree (organization_id, created_at DESC);
+CREATE INDEX idx_almacenaje_servicios_proveedor ON public.almacenaje_servicios USING btree (proveedor_id);
+CREATE INDEX idx_almacenaje_servicios_tarifa ON public.almacenaje_servicios USING btree (tarifa_id);
 CREATE INDEX idx_anticipos_proveedor_cuenta ON public.anticipos_proveedor USING btree (cuenta_bancaria_id);
 CREATE INDEX idx_anticipos_proveedor_embarque ON public.anticipos_proveedor USING btree (embarque_id) WHERE ((deleted_at IS NULL) AND (embarque_id IS NOT NULL));
 CREATE INDEX idx_anticipos_proveedor_estado ON public.anticipos_proveedor USING btree (estado) WHERE (deleted_at IS NULL);
@@ -49941,7 +50481,9 @@ CREATE INDEX idx_costeo_recargos_org ON public.costeo_tarifa_recargos USING btre
 CREATE INDEX idx_costeo_tarifa_recargos_tarifa ON public.costeo_tarifa_recargos USING btree (tarifa_id);
 CREATE INDEX idx_costeo_tarifas_estado_aprobacion ON public.costeo_tarifas USING btree (estado_aprobacion);
 CREATE INDEX idx_costeo_tarifas_lookup ON public.costeo_tarifas USING btree (organization_id, ruta_id, tipo_contenedor_id, vigente_desde, vigente_hasta);
+CREATE INDEX idx_costeo_tarifas_proveedor ON public.costeo_tarifas USING btree (proveedor_id);
 CREATE INDEX idx_costeo_tarifas_reemplazada_por ON public.costeo_tarifas USING btree (reemplazada_por);
+CREATE INDEX idx_costeo_tarifas_solicitud_modo ON public.costeo_tarifas USING btree (solicitud_pricing_id, modo);
 CREATE INDEX idx_cot_plantillas_org_user ON public.cotizacion_plantillas USING btree (organization_id, usuario_id) WHERE (deleted_at IS NULL);
 CREATE INDEX idx_cot_plantillas_org_uso ON public.cotizacion_plantillas USING btree (organization_id, veces_usada DESC, ultima_uso_at DESC NULLS LAST) WHERE (deleted_at IS NULL);
 CREATE INDEX idx_cotizacion_costos_costeo_tarifa ON public.cotizacion_costos USING btree (costeo_tarifa_id);
@@ -49954,6 +50496,7 @@ CREATE INDEX idx_cotizacion_envios_org ON public.cotizacion_envios USING btree (
 CREATE INDEX idx_cotizacion_versiones_cotizacion ON public.cotizacion_versiones USING btree (cotizacion_id, version_num DESC);
 CREATE INDEX idx_cotizacion_versiones_org ON public.cotizacion_versiones USING btree (organization_id, created_at DESC);
 CREATE INDEX idx_cotizaciones_agente_id ON public.cotizaciones USING btree (agente_id);
+CREATE INDEX idx_cotizaciones_almacenaje_tarifa ON public.cotizaciones USING btree (almacenaje_tarifa_id);
 CREATE INDEX idx_cotizaciones_cliente_id ON public.cotizaciones USING btree (cliente_id);
 CREATE INDEX idx_cotizaciones_cliente_trgm ON public.cotizaciones USING gin (cliente_nombre extensions.gin_trgm_ops);
 CREATE INDEX idx_cotizaciones_created_by ON public.cotizaciones USING btree (created_by);
@@ -50323,6 +50866,10 @@ CREATE TRIGGER trg_00_movimiento_anticipo_aplicado BEFORE INSERT OR UPDATE OF pa
 CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_factura_id, organization_id, fecha_pago, monto, moneda, tipo_cambio_usd, metodo_pago, referencia, cuenta_bancaria_id, notas, es_anticipo_aplicado ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_anticipo_aplicado_edicion();
 CREATE TRIGGER trg_00_pago_clasificacion BEFORE INSERT OR UPDATE OF es_ajuste, lote_id ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_clasificacion();
 CREATE TRIGGER trg_agentes_propaga_nombre AFTER UPDATE OF nombre ON public.costeo_agentes FOR EACH ROW EXECUTE FUNCTION public.trg_agentes_propaga_nombre();
+CREATE TRIGGER trg_almacenaje_cierre_guard BEFORE UPDATE OF estado ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._almacenaje_cierre_guard();
+CREATE TRIGGER trg_almacenaje_sync_cotizacion AFTER INSERT OR UPDATE OF pricing_solicitud_id, almacenaje_tarifa_id, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_cotizacion();
+CREATE TRIGGER trg_almacenaje_sync_solicitud AFTER INSERT OR UPDATE OF servicio, incluye_almacenaje, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas ON public.crm_solicitudes_pricing FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_solicitud();
+CREATE TRIGGER trg_almacenaje_vincular_embarque AFTER INSERT OR UPDATE OF cotizacion_id ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._almacenaje_vincular_embarque();
 CREATE TRIGGER trg_anticipo_saldo AFTER INSERT OR DELETE OR UPDATE ON public.anticipos_aplicaciones FOR EACH ROW EXECUTE FUNCTION public.tg_anticipo_saldo();
 CREATE TRIGGER trg_auditoria_revisiones_updated_at BEFORE UPDATE ON public.auditoria_revisiones FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 CREATE TRIGGER trg_b00_comision_kam_broker BEFORE INSERT OR UPDATE ON public.comisiones_devengadas FOR EACH ROW EXECUTE FUNCTION public._comision_kam_broker();
@@ -50723,6 +51270,24 @@ ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_agente_id_fkey FOREIGN KEY (agente_id) REFERENCES public.costeo_agentes(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.agente_users
     ADD CONSTRAINT agente_users_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.almacenaje_salidas
+    ADD CONSTRAINT almacenaje_salidas_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id);
+ALTER TABLE ONLY public.almacenaje_salidas
+    ADD CONSTRAINT almacenaje_salidas_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE ONLY public.almacenaje_salidas
+    ADD CONSTRAINT almacenaje_salidas_servicio_id_fkey FOREIGN KEY (servicio_id) REFERENCES public.almacenaje_servicios(id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_cotizacion_id_fkey FOREIGN KEY (cotizacion_id) REFERENCES public.cotizaciones(id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_embarque_id_fkey FOREIGN KEY (embarque_id) REFERENCES public.embarques(id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_proveedor_id_fkey FOREIGN KEY (proveedor_id) REFERENCES public.proveedores(id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_solicitud_pricing_id_fkey FOREIGN KEY (solicitud_pricing_id) REFERENCES public.crm_solicitudes_pricing(id);
+ALTER TABLE ONLY public.almacenaje_servicios
+    ADD CONSTRAINT almacenaje_servicios_tarifa_id_fkey FOREIGN KEY (tarifa_id) REFERENCES public.costeo_tarifas(id);
 ALTER TABLE ONLY public.anticipos_aplicaciones
     ADD CONSTRAINT anticipos_aplicaciones_anticipo_id_fkey FOREIGN KEY (anticipo_id) REFERENCES public.anticipos_proveedor(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.anticipos_aplicaciones
@@ -50884,6 +51449,8 @@ ALTER TABLE ONLY public.costeo_tarifas
 ALTER TABLE ONLY public.costeo_tarifas
     ADD CONSTRAINT costeo_tarifas_naviera_id_fkey FOREIGN KEY (naviera_id) REFERENCES public.navieras(id);
 ALTER TABLE ONLY public.costeo_tarifas
+    ADD CONSTRAINT costeo_tarifas_proveedor_id_fkey FOREIGN KEY (proveedor_id) REFERENCES public.proveedores(id);
+ALTER TABLE ONLY public.costeo_tarifas
     ADD CONSTRAINT costeo_tarifas_reemplazada_por_fkey FOREIGN KEY (reemplazada_por) REFERENCES public.costeo_tarifas(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.costeo_tarifas
     ADD CONSTRAINT costeo_tarifas_ruta_id_fkey FOREIGN KEY (ruta_id) REFERENCES public.costeo_rutas(id);
@@ -50919,6 +51486,8 @@ ALTER TABLE ONLY public.cotizacion_versiones
     ADD CONSTRAINT cotizacion_versiones_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.cotizaciones
     ADD CONSTRAINT cotizaciones_agente_id_fkey FOREIGN KEY (agente_id) REFERENCES public.costeo_agentes(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.cotizaciones
+    ADD CONSTRAINT cotizaciones_almacenaje_tarifa_id_fkey FOREIGN KEY (almacenaje_tarifa_id) REFERENCES public.costeo_tarifas(id);
 ALTER TABLE ONLY public.cotizaciones
     ADD CONSTRAINT cotizaciones_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.cotizaciones
@@ -51768,6 +52337,12 @@ ALTER TABLE public.aeropuertos ENABLE ROW LEVEL SECURITY;
 CREATE POLICY aeropuertos_select_auth ON public.aeropuertos FOR SELECT TO authenticated USING (true);
 ALTER TABLE public.agente_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.alertas_sistema ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.almacenaje_salidas ENABLE ROW LEVEL SECURITY;
+CREATE POLICY almacenaje_salidas_staff_leer ON public.almacenaje_salidas FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.org_scope() AS org_scope)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND public.rls_tenant_scope_ok(organization_id)));
+CREATE POLICY almacenaje_salidas_tenant_scope ON public.almacenaje_salidas AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+ALTER TABLE public.almacenaje_servicios ENABLE ROW LEVEL SECURITY;
+CREATE POLICY almacenaje_servicios_staff_leer ON public.almacenaje_servicios FOR SELECT TO authenticated USING ((((organization_id = ( SELECT public.org_scope() AS org_scope)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) AND public.rls_tenant_scope_ok(organization_id)));
+CREATE POLICY almacenaje_servicios_tenant_scope ON public.almacenaje_servicios AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
 ALTER TABLE public.anticipos_aplicaciones ENABLE ROW LEVEL SECURITY;
 CREATE POLICY anticipos_aplicaciones_select_own_org ON public.anticipos_aplicaciones FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)));
 ALTER TABLE public.anticipos_proveedor ENABLE ROW LEVEL SECURITY;
@@ -52134,6 +52709,17 @@ CREATE POLICY vendedora_config_self_read ON public.vendedora_config FOR SELECT T
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
+REVOKE ALL ON FUNCTION public._almacenaje_assert_operacion(p_org uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public._almacenaje_assert_operacion(p_org uuid) TO authenticated;
+GRANT ALL ON FUNCTION public._almacenaje_assert_operacion(p_org uuid) TO service_role;
+REVOKE ALL ON FUNCTION public._almacenaje_cierre_guard() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._almacenaje_cierre_guard() TO service_role;
+REVOKE ALL ON FUNCTION public._almacenaje_sync_cotizacion() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._almacenaje_sync_cotizacion() TO service_role;
+REVOKE ALL ON FUNCTION public._almacenaje_sync_solicitud() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._almacenaje_sync_solicitud() TO service_role;
+REVOKE ALL ON FUNCTION public._almacenaje_vincular_embarque() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._almacenaje_vincular_embarque() TO service_role;
 REVOKE ALL ON FUNCTION public._asegurar_movimiento_pago_proveedor(p_pago_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._asegurar_movimiento_pago_proveedor(p_pago_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public._asegurar_movimiento_pago_proveedor(p_pago_id uuid) TO service_role;
@@ -52753,6 +53339,20 @@ GRANT ALL ON FUNCTION public.agente_aprobar_tarifa(_tarifa_id uuid, _estado text
 GRANT ALL ON FUNCTION public.agente_aprobar_tarifa(_tarifa_id uuid, _estado text, _motivo text) TO service_role;
 GRANT ALL ON FUNCTION public.alertas_sistema_pending_count() TO authenticated;
 GRANT ALL ON FUNCTION public.alertas_sistema_pending_count() TO service_role;
+REVOKE ALL ON FUNCTION public.almacenaje_calcular_cargos(p_servicio_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.almacenaje_calcular_cargos(p_servicio_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.almacenaje_calcular_cargos(p_servicio_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.almacenaje_confirmar_cargos(p_servicio_id uuid, p_request_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.almacenaje_confirmar_cargos(p_servicio_id uuid, p_request_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.almacenaje_confirmar_cargos(p_servicio_id uuid, p_request_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.almacenaje_confirmar_ingreso(p_servicio_id uuid, p_fecha date, p_request_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.almacenaje_confirmar_ingreso(p_servicio_id uuid, p_fecha date, p_request_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.almacenaje_confirmar_ingreso(p_servicio_id uuid, p_fecha date, p_request_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.almacenaje_resolver_salida(p_salida_id uuid, p_decision text, p_fecha_real date, p_motivo text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.almacenaje_resolver_salida(p_salida_id uuid, p_decision text, p_fecha_real date, p_motivo text) TO authenticated;
+GRANT ALL ON FUNCTION public.almacenaje_resolver_salida(p_salida_id uuid, p_decision text, p_fecha_real date, p_motivo text) TO service_role;
+REVOKE ALL ON FUNCTION public.almacenaje_solicitar_salida(p_servicio_id uuid, p_fecha date, p_comentario text, p_request_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.almacenaje_solicitar_salida(p_servicio_id uuid, p_fecha date, p_comentario text, p_request_id uuid) TO authenticated;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.anticipos_aplicaciones TO authenticated;
 GRANT ALL ON TABLE public.anticipos_aplicaciones TO service_role;
 REVOKE ALL ON FUNCTION public.aplicar_anticipo_a_factura(p_anticipo_id uuid, p_factura_id uuid, p_monto numeric, p_fecha_aplicacion date, p_request_id uuid) FROM PUBLIC;
@@ -53863,6 +54463,8 @@ GRANT ALL ON FUNCTION public.pago_rep_anulado(p_estado_rep text) TO service_role
 REVOKE ALL ON FUNCTION public.pnl_financiero_embarque(_embarque_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.pnl_financiero_embarque(_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.pnl_financiero_embarque(_embarque_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.portal_almacenajes(p_servicio_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.portal_almacenajes(p_servicio_id uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.portal_embarques_distribucion(p_clientes uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.portal_embarques_distribucion(p_clientes uuid[]) TO authenticated;
 GRANT ALL ON FUNCTION public.portal_embarques_distribucion(p_clientes uuid[]) TO service_role;
@@ -54595,6 +55197,10 @@ GRANT ALL ON TABLE public.agente_users TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.alertas_sistema TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.alertas_sistema TO authenticated;
 GRANT ALL ON TABLE public.alertas_sistema TO service_role;
+GRANT SELECT ON TABLE public.almacenaje_salidas TO authenticated;
+GRANT ALL ON TABLE public.almacenaje_salidas TO service_role;
+GRANT SELECT ON TABLE public.almacenaje_servicios TO authenticated;
+GRANT ALL ON TABLE public.almacenaje_servicios TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.app_logs TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.app_logs TO authenticated;
 GRANT ALL ON TABLE public.app_logs TO service_role;

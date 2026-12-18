@@ -124,6 +124,11 @@ REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM auth
 REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
+-- 0187, 0193 y 0194. Los cambios de estado pasan por RPC. Las consultas del
+-- portal y las solicitudes de salida usan exclusivamente la sesión del cliente.
+REVOKE INSERT, UPDATE, DELETE ON public.almacenaje_servicios, public.almacenaje_salidas FROM authenticated;
+REVOKE EXECUTE ON FUNCTION public.portal_almacenajes(uuid),
+  public.almacenaje_solicitar_salida(uuid, date, text, uuid) FROM service_role;
 DO $lp_restore$
 DECLARE item record;
 BEGIN

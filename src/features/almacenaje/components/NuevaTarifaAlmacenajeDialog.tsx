@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,12 +12,9 @@ import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarB
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { TarifaRecargosEditor } from "@/features/costeo";
 import type { TarifaRecargoInput } from "@/features/costeo/services/tarifas";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
-import { getErrorMessage } from "@/lib/errors";
-import { useOrganization } from "@/lib/contexts/OrganizationContext";
-import { almacenajeKeys } from "../queryKeys";
+import { useTarifaAlmacenaje } from "../hooks/useTarifaAlmacenaje";
 import { PERIODICIDADES_ALMACENAJE, UNIDADES_ALMACENAJE } from "../domain/calculo";
-import { crearTarifaAlmacenaje, faltantesTarifaAlmacenaje, listarAlmacenes, type TarifaAlmacenajeInput } from "../services/tarifas";
+import { faltantesTarifaAlmacenaje, type TarifaAlmacenajeInput } from "../services/tarifas";
 
 interface Props {
   open: boolean;
@@ -34,33 +30,24 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
   });
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
   const set = (patch: Partial<TarifaAlmacenajeInput>) => setF((actual) => ({ ...actual, ...patch }));
-  const almacenes = useQuery({ queryKey: almacenajeKeys.proveedores(), queryFn: listarAlmacenes });
-  const { organizationId } = useOrganization();
   const faltantes = faltantesTarifaAlmacenaje(f);
-  const guardar = useMutation({
-    mutationFn: () => {
-      if (!organizationId) throw new Error("Selecciona una empresa antes de guardar.");
-      return crearTarifaAlmacenaje(f, recargos, organizationId);
-    },
-    onSuccess: () => {
-      notifySuccess(undefined, { title: "Tarifa de almacenaje guardada" });
-      onSaved(); onOpenChange(false);
-    },
-    onError: (error) => notifyError(undefined, { title: "No se pudo guardar la tarifa", description: getErrorMessage(error), error, method: "ALMACEN_TARIFA" }),
+  const { almacenes, guardar } = useTarifaAlmacenaje(open, () => {
+    onSaved();
+    onOpenChange(false);
   });
 
   return (
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Warehouse} size="lg"
       title="Nueva tarifa de almacenaje" description="Registra el costo del almacén proveedor y sus cargos adicionales."
       formId="tarifa-almacenaje" busy={guardar.isPending}
-      onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !guardar.isPending) guardar.mutate(); }}
+      onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !guardar.isPending) guardar.mutate({ tarifa: f, recargos }); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardar.isPending} />
         <Button type="submit" form="tarifa-almacenaje" disabled={guardar.isPending || faltantes.length > 0}>Guardar</Button>
       </>}>
       <FormDialogSection title="Almacén y tarifa">
         <div><Label htmlFor="alm-proveedor">Almacén proveedor *</Label>
-          <Select value={f.proveedor_id || undefined} onValueChange={(proveedor_id) => set({ proveedor_id })}>
+          <Select value={f.proveedor_id} onValueChange={(proveedor_id) => set({ proveedor_id })}>
             <SelectTrigger id="alm-proveedor"><SelectValue placeholder="Selecciona" /></SelectTrigger>
             <SelectContent>{(almacenes.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}</SelectContent>
           </Select>

@@ -32,8 +32,7 @@ import { usePrefillOportunidadCliente } from "@/features/cotizacion/hooks/wizard
 import { usePrefillContextoPricing } from "@/features/cotizacion/hooks/wizard/usePrefillContextoPricing";
 import { useDraftRestore } from "./useDraftRestore";
 import { permitePrecargarClienteDeFicha, usePrefillClienteTarifa } from "@/features/cotizacion/hooks/wizard/usePrefillClienteTarifa";
-import { usePrefillTarifaAerea } from "@/features/cotizacion/hooks/wizard/usePrefillTarifaAerea";
-import { usePrefillAlmacenaje } from "@/features/cotizacion/hooks/wizard/usePrefillAlmacenaje";
+import { usePrefillTarifasEspeciales } from "../hooks/wizard/usePrefillTarifasEspeciales";
 
 const noopToast = () => {};
 
@@ -122,16 +121,7 @@ export function useNuevaCotizacionPageController() {
     organizationId,
     enabled: permitePrefill(tarifaPrefill, permitePrefillProspecto, w.cotizacionId),
   });
-  const tarifaAerea = searchParams.get("tarifaAerea");
-  const habilitarTarifaAerea = Boolean(tarifaAerea) && !w.cotizacionId && !borradorBloqueaEdicion;
-  const prefillTarifaAereaResultado = usePrefillTarifaAerea(w.form, organizationId, tarifaAerea, searchParams.get("solicitud"),
-    habilitarTarifaAerea);
-  const tarifaAlmacenaje = searchParams.get("tarifaAlmacenaje");
-  const prefillAlmacenajeResultado = usePrefillAlmacenaje({
-    form: w.form, organizationId, tarifaId: tarifaAlmacenaje, solicitudId: searchParams.get("solicitud"),
-    enabled: Boolean(tarifaAlmacenaje) && !w.cotizacionId && !borradorBloqueaEdicion, setCostos: w.setCostosInternos,
-  });
-  const prefillTarifa = prefillTarifaAereaResultado ?? prefillAlmacenajeResultado;
+  const prefillTarifa = usePrefillTarifasEspeciales(w, organizationId, searchParams, borradorBloqueaEdicion);
   const clientePrefill = searchParams.get("cliente");
   const clienteDisponible = permitePrecargarClienteDeFicha({
     params: searchParams, clientes, organizationId, error: catalogoClientes.isError,

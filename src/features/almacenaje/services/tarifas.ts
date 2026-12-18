@@ -1,3 +1,4 @@
+import { CAP_LISTA } from "@/constants/queryCaps";
 import { supabase } from "@/integrations/supabase/client";
 import { toDbJson } from "@/lib/supabase/cast";
 import { recargosParaRpc, type TarifaRecargoInput } from "@/features/costeo/services/tarifas";
@@ -16,9 +17,10 @@ export interface TarifaAlmacenajeInput {
   notas: string;
 }
 
-export async function listarAlmacenes(): Promise<Array<{ id: string; nombre: string }>> {
+export async function listarAlmacenes(organizationId: string): Promise<Array<{ id: string; nombre: string }>> {
   const { data, error } = await supabase.from("proveedores").select("id, nombre")
-    .eq("tipo", "Almacenes").is("deleted_at", null).order("nombre").limit(500);
+    .eq("organization_id", organizationId).eq("tipo", "Almacenes").is("deleted_at", null)
+    .order("nombre").order("id").limit(CAP_LISTA);
   if (error) throw error;
   return data ?? [];
 }

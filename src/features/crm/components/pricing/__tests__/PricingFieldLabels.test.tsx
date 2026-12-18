@@ -30,7 +30,7 @@ afterEach(cleanup);
 describe("Etiquetas de campos compartidos de Pricing", () => {
   it("distingue países, puertos y tipo de contenedor en la solicitud", () => {
     render(<SolicitudPricingCampos datos={{} as DatosSolicitud} set={vi.fn()} />);
-    for (const name of ["Modo de transporte", "Tipo de contenedor", "País de origen", "Puerto de origen", "País de destino", "Puerto de destino", "Incoterm"]) {
+    for (const name of ["Servicio", "Agregar almacenaje", "Tipo de contenedor", "País de origen", "Puerto de origen", "País de destino", "Puerto de destino", "Incoterm"]) {
       expect(screen.getByRole("combobox", { name: new RegExp(`^${name}( \\*)?$`) })).toBeInTheDocument();
     }
     expect(screen.queryByText("Tipo de embarque")).not.toBeInTheDocument();

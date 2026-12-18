@@ -221,6 +221,12 @@ describe("loadDraft — Q-12: restauración de paso y costos internos", () => {
 
 
 describe("draftTieneContenido — gating del banner de restaurar borrador", () => {
+  it("ignora la unidad inicial de almacenaje y conserva una cantidad capturada", () => {
+    expect(draftTieneContenido({ ...COTIZACION_FORM_DEFAULTS, almacenajeCantidad: 1 }, [])).toBe(false);
+    expect(draftTieneContenido({ ...COTIZACION_FORM_DEFAULTS, almacenajeCantidad: 8 }, [])).toBe(true);
+    expect(draftTieneContenido({ ...COTIZACION_FORM_DEFAULTS, almacenajeTarifaId: "t1" }, [])).toBe(true);
+  });
+
   it("es false con los valores por defecto y sin costos internos (borrador fantasma)", () => {
     expect(draftTieneContenido(COTIZACION_FORM_DEFAULTS, [])).toBe(false);
   });

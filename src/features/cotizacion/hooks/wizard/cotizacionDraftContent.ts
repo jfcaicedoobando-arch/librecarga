@@ -1,6 +1,7 @@
 import type { CotizacionFormValues } from "@/features/cotizacion/domain/mappers/cotizacionForm";
 import type { ConceptoVentaCotizacion, FilaCostoLocal } from "@/features/cotizacion/types";
 import { ventasTienenContenido } from "./cotizacionDraftVentas";
+import { COTIZACION_FORM_DEFAULTS } from "../../types/formDefaults";
 
 /**
  * R-09 — Un borrador sólo se escribe si tiene algo que recordar. Sin esto, el
@@ -23,6 +24,7 @@ export function draftTieneContenido(values: CotizacionFormValues, costos: FilaCo
 
   return Object.entries(v).some(([clave, valor]) => {
     if (CLAVES_SIN_SEÑAL.has(clave)) return false;
+    if (clave === "almacenajeCantidad" && valor === COTIZACION_FORM_DEFAULTS.almacenajeCantidad) return false;
     if (typeof valor === "string") return valor.trim().length > 0;
     if (typeof valor === "number") return valor !== 0;
     if (Array.isArray(valor)) return valor.length > 0;

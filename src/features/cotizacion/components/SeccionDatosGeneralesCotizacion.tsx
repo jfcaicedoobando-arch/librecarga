@@ -17,6 +17,7 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
   const tipo = watch("tipo");
   const esTerrestre = modo === "Terrestre";
   const esAlmacenaje = modo === "Almacenaje";
+  const tiposDisponibles: readonly string[] = esTerrestre ? TIPOS_OPERACION_TERRESTRE : TIPOS;
 
   // BL-COT-04: al salir del marítimo el número de contenedores deja de aplicar;
   // se limpia para no arrastrar un valor que llegaría al embarque.
@@ -31,19 +32,14 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
   useEffect(() => {
     if (!esTerrestre && !esAlmacenaje) return;
     const opts = { shouldValidate: true, shouldDirty: true } as const;
-    const tipos = esTerrestre ? TIPOS_OPERACION_TERRESTRE as readonly string[] : TIPOS as readonly string[];
-    if (!tipos.includes(tipo)) setValue("tipo", "Nacional", opts);
+    if (!tiposDisponibles.includes(tipo)) setValue("tipo", "Nacional", opts);
     if (watch("incoterm") !== "N/A") {
       setValue("incoterm", "N/A", opts);
     }
     if (watch("tipoMovimiento")) {
       setValue("tipoMovimiento", "", opts);
     }
-  }, [esTerrestre, esAlmacenaje, tipo, setValue, watch]);
-
-  const tiposDisponibles = esTerrestre
-    ? (TIPOS_OPERACION_TERRESTRE as readonly string[])
-    : (TIPOS as readonly string[]);
+  }, [esTerrestre, esAlmacenaje, tiposDisponibles, tipo, setValue, watch]);
 
   // Layout: 3 columnas estándar; en terrestre quitamos Incoterm y agregamos Modalidad.
   return (

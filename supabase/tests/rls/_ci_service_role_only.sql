@@ -257,5 +257,10 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.lp_technical_counts(uuid)'),
   ('public.lp_refresh_alerts(uuid)'),
   ('public.lp_admin_read(uuid, uuid, text, text, integer)'),
-  ('public.lp_admin_action(uuid, uuid, bigint, uuid, text, text)');
+  ('public.lp_admin_action(uuid, uuid, bigint, uuid, text, text)'),
+  -- 0187–0197: sólo los disparadores internos sincronizan y cierran almacenaje.
+  ('public._almacenaje_vincular_embarque()'),
+  ('public._almacenaje_sync_solicitud()'),
+  ('public._almacenaje_sync_cotizacion()'),
+  ('public._almacenaje_cierre_guard()');
 

@@ -211,6 +211,20 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0183_auditoria_operaciones.sql", "2223970536ca1623d891845fa5cc6dfd6a8555f8e7a7dbd36fbb9fc326390efe"],
   ["0184_auditoria_comercial.sql", "af4f6ae8e1d281c5a15bd6a64ac4a85770811cea791b65c4c4705865443b9209"],
   ["0185_auditoria_tesoreria.sql", "2f3ce9d80a4d64119efa161b54e261fe423c6c035e7b72f7a18920dbd1484c20"],
+  ["0186_almacenaje_modo_operacion.sql", "5dce1fbd62bdae99d9fef28880f09b10dbd826364edd6fa1ec18db56c361baac"],
+  ["0187_almacenaje_pricing_y_servicios.sql", "a6c287aeecb9cd21c41531df00ec1b801bbe30b3f28f6ad58a6b8ce6e6c94382"],
+  ["0188_almacenaje_operacion_y_portal.sql", "0a965636dec9166b75124190074f44ae95ee1c882e61435631af24693940d798"],
+  ["0189_almacenaje_crear_tarifa.sql", "6a9e2a6edf0013339d6022e587961765eab929a37fb7859f97911516ff406f9a"],
+  ["0190_almacenaje_validar_solicitud_pricing.sql", "84628591e7fa622cb990be95ec2e89f295ac11ae5d37a7880664bb14828ba135"],
+  ["0191_almacenaje_responder_pricing.sql", "a486fb278ee58de652f3f15f98bf0bfd9f89fc23a640555bdf45e4b7aa010509"],
+  ["0192_almacenaje_calculo_y_cierre.sql", "1aa73779273987e8ed5de3378da751376e9a0abf9d82d6430e452f9301bfe110"],
+  ["0193_almacenaje_lectura_portal.sql", "ff093f1b2f91c8cae356fba9e2a43584d2ce82d0d0cca5a40060104c9ba0e6ee"],
+  ["0194_almacenaje_movimientos_y_salidas.sql", "e5526583e8c3466356e506fbe442acd7dfcb86826375b6e5f9c541d4d9dcb367"],
+  ["0195_almacenaje_vincular_agente_proveedor.sql", "d9f495286ea69314ab7c8fe55a71d81d5d0cd62f9028da4060afdfed9a73fc85"],
+  ["0196_almacenaje_agente_obligatorio.sql", "2a0072cbf57d5381df32f527c5adbfd11501d6f42e8cbfb4f8c26511776a8cf9"],
+  ["0197_almacenaje_confirmacion_conceptos_iva.sql", "b88b7803191a2e19a783976e53cd54a68e5ea484cc5bca0af147ff88974b3670"],
+  ["0198_almacenaje_conversion_embarque_ubicacion.sql", "34481ed89d85095be47fd564adfc93a29b5e19bca340845496f499316b65216b"],
+  ["0199_almacenaje_tenant_scope.sql", "43bd796bc199e15f57b55ff1a31ba80bf611ad16661cd3a357be501f8f8b7693"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {

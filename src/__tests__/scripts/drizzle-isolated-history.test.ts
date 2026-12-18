@@ -40,7 +40,7 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
     const snapshot = (idx: number) => JSON.parse(read("drizzle/migrations/meta/" + String(idx).padStart(4, "0") + "_snapshot.json"));
     expect(snapshot(156).id).toBe("c79cc4f9-77d4-4067-9e74-4d479d331418");
     expect(entries[178].tag).toBe("0178_duplicar_cotizacion_folio_prospecto");
-    for (let idx = 156; idx <= 185; idx++) {
+    for (let idx = 156; idx <= 199; idx++) {
       expect(entries[idx].idx).toBe(idx);
       expect(entries[idx].when).toBeGreaterThan(entries[idx - 1].when);
       expect(snapshot(idx).prevId).toBe(snapshot(idx - 1).id);
@@ -232,8 +232,22 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0183_auditoria_operaciones.sql",
       "0184_auditoria_comercial.sql",
       "0185_auditoria_tesoreria.sql",
+      "0186_almacenaje_modo_operacion.sql",
+      "0187_almacenaje_pricing_y_servicios.sql",
+      "0188_almacenaje_operacion_y_portal.sql",
+      "0189_almacenaje_crear_tarifa.sql",
+      "0190_almacenaje_validar_solicitud_pricing.sql",
+      "0191_almacenaje_responder_pricing.sql",
+      "0192_almacenaje_calculo_y_cierre.sql",
+      "0193_almacenaje_lectura_portal.sql",
+      "0194_almacenaje_movimientos_y_salidas.sql",
+      "0195_almacenaje_vincular_agente_proveedor.sql",
+      "0196_almacenaje_agente_obligatorio.sql",
+      "0197_almacenaje_confirmacion_conceptos_iva.sql",
+      "0198_almacenaje_conversion_embarque_ubicacion.sql",
+      "0199_almacenaje_tenant_scope.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(163);
+    expect(readIsolatedDrizzleReplay().size).toBe(177);
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

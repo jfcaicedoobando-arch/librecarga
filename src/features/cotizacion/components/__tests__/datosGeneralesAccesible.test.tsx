@@ -18,11 +18,11 @@ vi.mock("@/features/admin/hooks/usuario", () => ({
   useUsuarios: () => ({ data: [{ user_id: "u-1", email: "vendedora@ejemplo.mx", role: "vendedor" }] }),
 }));
 
-function Wrapper() {
+function Wrapper({ modo = "Marítimo" }: { modo?: CotizacionFormValues["modo"] }) {
   // SAFE-CAST: la sección sólo consume modo/tipo/incoterm/vendedorId del contexto.
   const methods = useForm<CotizacionFormValues>({
     defaultValues: {
-      modo: "Marítimo", tipo: "Importación", incoterm: "FOB", numContenedores: 0, vendedorId: null,
+      modo, tipo: "Importación", incoterm: "FOB", numContenedores: 0, vendedorId: null,
     } as CotizacionFormValues,
   });
   return (
@@ -33,6 +33,12 @@ function Wrapper() {
 }
 
 describe("SeccionDatosGeneralesCotizacion · accesibilidad", () => {
+  it("Terrestre corrige una operación incompatible sin perder la modalidad de equipo", () => {
+    render(<Wrapper modo="Terrestre" />);
+    expect(screen.getByRole("combobox", { name: "Tipo de operación" })).toHaveTextContent("Nacional");
+    expect(screen.getByRole("combobox", { name: "Modalidad de equipo" })).toBeVisible();
+  });
+
   it("cada selector tiene nombre accesible", () => {
     permisos.canReasignarVendedorCrm = true;
     render(<Wrapper />);

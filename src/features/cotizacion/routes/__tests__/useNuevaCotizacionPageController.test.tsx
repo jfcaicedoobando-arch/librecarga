@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { createWrapper } from "@/test/utils/queryWrapper";
 
 const navigateSpy = vi.fn();
 vi.mock("react-router", async (importOriginal) => ({
@@ -95,12 +96,18 @@ vi.mock("../useDraftRestore", () => ({
 
 import { useNuevaCotizacionPageController } from "../useNuevaCotizacionPageController";
 
-const wrapper = (search = "") =>
-  ({ children }: { children: React.ReactNode }) => (
-    <MemoryRouter initialEntries={[{ pathname: "/cotizaciones/nueva", search }]}>
-      {children}
-    </MemoryRouter>
-  );
+function wrapper(search = "") {
+  const QueryWrapper = createWrapper();
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return (
+      <QueryWrapper>
+        <MemoryRouter initialEntries={[{ pathname: "/cotizaciones/nueva", search }]}>
+          {children}
+        </MemoryRouter>
+      </QueryWrapper>
+    );
+  };
+}
 
 const render = (search = "") =>
   renderHook(() => useNuevaCotizacionPageController(), { wrapper: wrapper(search) });

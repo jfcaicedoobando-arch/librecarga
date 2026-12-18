@@ -15,9 +15,8 @@ export default function PortalAlmacenajes() {
   useDocumentTitle("Mi almacenaje");
   const { data, isLoading, isError, refetch } = usePortalAlmacenajes();
   if (isLoading) return <DetailSkeleton />;
-  return <PortalPageShell>
-    <div><h1 className="text-h2 flex items-center gap-2"><Warehouse className="size-6 text-accent" />Mi almacenaje</h1>
-      <p className="text-body-sm text-muted-foreground">Consulta tus estadías y solicita la salida de tu mercancía.</p></div>
+  return <PortalPageShell title="Mi almacenaje" icon={<Warehouse className="size-6 text-accent" />}
+    description="Consulta tus estadías y solicita la salida de tu mercancía.">
     {isError ? <ErrorStateInline title="No pudimos cargar tu almacenaje" message="Reintenta para consultar tus servicios." onRetry={() => void refetch()} /> : data?.length === 0 ? (
       <EmptyStateInline icon={Warehouse} message="Sin servicios de almacenaje" hint="Cuando contrates almacenaje, aquí verás el ingreso y la salida de tu mercancía." />
     ) : <div className="grid gap-4 md:grid-cols-2">{data?.map((s) => <Card key={s.id}>

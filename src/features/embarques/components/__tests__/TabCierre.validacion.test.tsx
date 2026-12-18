@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TabCierre } from "../TabCierre";
 
 const mocks = vi.hoisted(() => ({
+  almacenaje: vi.fn(),
   consulta: vi.fn(), historial: vi.fn(), cerrar: vi.fn(), reintentar: vi.fn(), reintentarHistorial: vi.fn(),
+}));
+vi.mock("@/features/almacenaje/hooks/useAlmacenajeOperacion", () => ({
+  useAlmacenajeOperacion: mocks.almacenaje,
 }));
 vi.mock("@/features/embarques/hooks/useCierreEmbarque", () => ({
   useValidacionCierre: mocks.consulta,
@@ -25,7 +29,18 @@ const vista = () => <MemoryRouter><TabCierre embarqueId="emb-1" estatus="Entrega
 describe("validación vigente para cerrar el embarque", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.almacenaje.mockReturnValue({ data: null });
     mocks.historial.mockReturnValue({ data: [] });
+  });
+
+  it("indica qué falta en el almacén del embarque antes de cerrar", () => {
+    mocks.consulta.mockReturnValue({ data: { puede_cerrar: false, checks: [] } });
+    mocks.almacenaje.mockReturnValue({ data: { servicio: { fecha_ingreso_real: "2026-12-01" } } });
+    render(vista());
+    expect(mocks.almacenaje).toHaveBeenCalledWith("emb-1");
+    expect(screen.getByText(/Falta confirmar/)).toHaveTextContent("salida real, cargos confirmados");
+    expect(screen.getByRole("link", { name: "Ir a Almacenaje" })).toHaveAttribute("href", "/?tab=almacenaje");
+    expect(screen.getByRole("button", { name: "Cerrar embarque" })).toBeDisabled();
   });
 
   it("distingue un error inicial, ofrece reintentar y habilita al obtener un resultado válido", () => {

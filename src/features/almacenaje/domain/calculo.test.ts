@@ -5,6 +5,8 @@ describe("cálculo de almacenaje", () => {
   it("cuenta ingreso y salida como días cobrables", () => {
     expect(diasEstadia("2027-01-01", "2027-01-01")).toBe(1);
     expect(diasEstadia("2027-01-01", "2027-01-10")).toBe(10);
+    expect(diasEstadia("2028-02-28", "2028-03-01")).toBe(3);
+    expect(diasEstadia("2027-12-31", "2028-01-01")).toBe(2);
   });
 
   it("cobra semanas y periodos de 30 días iniciados", () => {
@@ -22,5 +24,6 @@ describe("cálculo de almacenaje", () => {
   it("rechaza fechas invertidas o incompletas", () => {
     expect(diasEstadia("2027-01-10", "2027-01-01")).toBe(0);
     expect(diasEstadia("", "2027-01-01")).toBe(0);
+    expect(diasEstadia("2027-01-01", "2027-01-02T12:00:00Z")).toBe(0);
   });
 });

@@ -111,7 +111,17 @@ type DatosMinimosSolicitud = Pick<SolicitudPricingInsert,
   "servicio" | "origen" | "pol" | "destino" | "pod" | "peso" | "incluye_almacenaje"
   | "almacenaje_fecha_ingreso" | "almacenaje_fecha_salida" | "almacenaje_cantidad">;
 
-/** Mismo criterio que la RPC de envío: ruta para transporte y fechas para almacenaje. */
+/** Datos de almacenaje que se piden en la revisión del borrador y en el envío final. */
+export function faltantesAlmacenaje(d: Partial<DatosMinimosSolicitud>): string[] {
+  if (d.servicio !== "Almacenaje" && !d.incluye_almacenaje) return [];
+  const faltantes: string[] = [];
+  if (!d.almacenaje_fecha_ingreso) faltantes.push("ingreso estimado al almacén");
+  if (!d.almacenaje_fecha_salida) faltantes.push("salida estimada del almacén");
+  if (!(Number(d.almacenaje_cantidad) > 0)) faltantes.push("cantidad para almacenaje");
+  return faltantes;
+}
+
+/** Datos mínimos para revisar el tarifario antes del envío. */
 export function camposFaltantesSolicitud(d: DatosMinimosSolicitud): string[] {
   const faltantes: string[] = [];
   if (!d.servicio) faltantes.push("servicio");
@@ -119,11 +129,7 @@ export function camposFaltantesSolicitud(d: DatosMinimosSolicitud): string[] {
     if (!(d.origen?.trim() || d.pol?.trim())) faltantes.push("origen (país o puerto)");
     if (!(d.destino?.trim() || d.pod?.trim())) faltantes.push("destino (país o puerto)");
   }
-  if (d.servicio === "Almacenaje" || d.incluye_almacenaje) {
-    if (!d.almacenaje_fecha_ingreso) faltantes.push("ingreso estimado al almacén");
-    if (!d.almacenaje_fecha_salida) faltantes.push("salida estimada del almacén");
-    if (!(Number(d.almacenaje_cantidad) > 0)) faltantes.push("cantidad para almacenaje");
-  }
+  faltantes.push(...faltantesAlmacenaje(d));
   const errorPeso = errorPesoSolicitud(d.peso);
   if (errorPeso) faltantes.push(errorPeso);
   return faltantes;

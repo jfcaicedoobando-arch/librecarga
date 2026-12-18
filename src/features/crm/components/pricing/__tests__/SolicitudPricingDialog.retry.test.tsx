@@ -105,7 +105,7 @@ describe("Revisar tarifario antes de enviar a Pricing", () => {
   it("guardar un borrador incompleto cierra sin abrir el tarifario", async () => {
     render(<Harness />);
     expect(screen.getByRole("button", { name: "Revisar tarifario" })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent(/modo de transporte, origen.*destino/);
+    expect(screen.getByRole("status")).toHaveTextContent("servicio, origen (país o puerto), destino (país o puerto)");
     fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
     await waitFor(() => expect(mocks.cambio).toHaveBeenCalledWith(false));
     expect(mocks.revisar).not.toHaveBeenCalled();

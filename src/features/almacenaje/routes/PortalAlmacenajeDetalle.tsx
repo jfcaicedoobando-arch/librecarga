@@ -21,7 +21,7 @@ import type { PortalAlmacenaje } from "../services/portal";
 function UltimaSalida({ servicio }: { servicio: PortalAlmacenaje }) {
   const salida = servicio.salida;
   return <Card><CardHeader><CardTitle>Última solicitud de salida</CardTitle></CardHeader><CardContent>
-    {!salida ? <p className="text-body-sm text-muted-foreground">Aún no solicitas una salida.</p> : <div className="space-y-2">
+    {!salida ? <EmptyStateInline message="Aún no solicitas una salida." /> : <div className="space-y-2">
       <Badge variant={salida.estado === "confirmada" ? "success" : salida.estado === "rechazada" ? "destructive" : "outline"}>{salida.estado}</Badge>
       <p>Fecha solicitada: <strong>{formatDate(salida.fecha_solicitada)}</strong></p>
       {salida.motivo_rechazo && <p className="text-body-sm text-destructive">Motivo: {salida.motivo_rechazo}</p>}
