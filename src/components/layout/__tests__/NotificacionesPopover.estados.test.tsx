@@ -8,6 +8,36 @@ const { useNotificacionesInternas } = vi.hoisted(() => ({ useNotificacionesInter
 vi.mock("@/features/notificaciones/hooks/useNotificacionesInternas", () => ({ useNotificacionesInternas }));
 
 describe("NotificacionesPopover", () => {
+  it("permite recorrer pendientes y termina de leer el texto antes de retirarlo", () => {
+    const marcarLeida = vi.fn();
+    const setPagina = vi.fn();
+    const mostrar = (pagina: number) => {
+      useNotificacionesInternas.mockReturnValue({
+        notificaciones: [{ id: "aviso", titulo: "Aviso de prueba", mensaje: "Detalle", leida: false,
+          enlace: null, created_at: "2026-12-04T06:00:00Z" }],
+        pagina, setPagina, marcarLeida, noLeidas: 51, isSuccess: true,
+      });
+      return <MemoryRouter><TooltipProvider><NotificacionesPopover /></TooltipProvider></MemoryRouter>;
+    };
+    const { rerender } = render(mostrar(-1));
+    const pulsar = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    pulsar("Notificaciones, 51 sin leer");
+    pulsar("Ver pendientes");
+    rerender(mostrar(0));
+    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
+    pulsar("Siguiente");
+    rerender(mostrar(1));
+    expect(screen.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+    fireEvent.click(screen.getByText("Aviso de prueba"));
+    expect(marcarLeida).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Aviso de prueba"));
+    expect(marcarLeida).toHaveBeenCalledWith("aviso");
+    pulsar("Anterior");
+    rerender(mostrar(0));
+    pulsar("Ver recientes");
+    expect(setPagina.mock.calls).toEqual([[0], [1], [0], [-1]]);
+  });
+
   it("nombra el panel y no coloca el foco inicial en el marcado masivo", async () => {
     const marcarTodasLeidas = vi.fn();
     useNotificacionesInternas.mockReturnValue({
