@@ -70,8 +70,22 @@ function tipoPara(tipos: CatalogosImport["tipos"], tam: "20" | "40"): string | n
   return (exacto ?? tipos.find((t) => t.code.startsWith(tam)))?.id ?? null;
 }
 
-const buscarPuerto = (c: Pick<CatalogosImport, "puertos">, v: string) =>
-  c.puertos.find((p) => norm(p.code) === norm(v)) ?? c.puertos.find((p) => norm(p.name) === norm(v));
+function indexarPuertos(puertos: CatalogosImport["puertos"]) {
+  type Puerto = CatalogosImport["puertos"][number];
+  const codigos = new Map<string, Puerto>();
+  const nombres = new Map<string, Puerto>();
+  for (const puerto of puertos) {
+    const codigo = norm(puerto.code);
+    const nombre = norm(puerto.name);
+    // Igual que find: gana la primera coincidencia y el código precede al nombre.
+    if (!codigos.has(codigo)) codigos.set(codigo, puerto);
+    if (!nombres.has(nombre)) nombres.set(nombre, puerto);
+  }
+  return (valor: unknown) => {
+    const clave = norm(valor);
+    return codigos.get(clave) ?? nombres.get(clave);
+  };
+}
 const buscarNaviera = (c: Pick<CatalogosImport, "navieras">, v: string) =>
   c.navieras.find((n) => norm(n.name) === norm(v) || (n.code && norm(n.code) === norm(v)));
 
@@ -91,11 +105,12 @@ interface ReferenciasFila {
 function validarReferencias(
   r: Record<string, unknown>, { o, d, ag, nav }: ReferenciasFila, fallas: string[],
   existencia: Pick<CatalogosImport, "puertos" | "navieras">,
+  buscarExistente: ReturnType<typeof indexarPuertos>,
 ): void {
   for (const [campo, puerto] of [["origen", o], ["destino", d]] as const) {
     if (puerto) continue;
     const valor = String(r[campo] ?? "");
-    const motivo = buscarPuerto(existencia, valor) ? "está inactivo o no visible en esta organización" : "no existe en puertos";
+    const motivo = buscarExistente(valor) ? "está inactivo o no visible en esta organización" : "no existe en puertos";
     fallas.push(`${campo} «${valor}» ${motivo}`);
   }
   if (o && d && o.id === d.id) fallas.push("origen y destino son el mismo puerto");
@@ -141,13 +156,15 @@ export function prepararImportacion(
   const errores: string[] = [];
   const t20 = tipoPara(c.tipos, "20");
   const t40 = tipoPara(c.tipos, "40");
+  const buscarPuerto = indexarPuertos(c.puertos);
+  const buscarExistente = existencia.puertos === c.puertos ? buscarPuerto : indexarPuertos(existencia.puertos);
   filas.forEach((raw, i) => {
     const fila = i + 2;
     const r = normalizarFila(raw);
     if (Object.values(r).every((v) => String(v ?? "").trim() === "")) return;
     const fallas: string[] = [];
-    const o = buscarPuerto(c, String(r.origen ?? ""));
-    const d = buscarPuerto(c, String(r.destino ?? ""));
+    const o = buscarPuerto(r.origen);
+    const d = buscarPuerto(r.destino);
     const ag = c.agentes.find((a) => norm(a.nombre) === norm(r.agente));
     const nav = buscarNaviera(c, String(r.naviera ?? ""));
     const desde = fechaIso(r.desde);
@@ -155,7 +172,7 @@ export function prepararImportacion(
     const dias = numero(r.dias);
     const m20 = numero(r.t20);
     const m40 = numero(r.t40);
-    validarReferencias(r, { o, d, ag, nav }, fallas, existencia);
+    validarReferencias(r, { o, d, ag, nav }, fallas, existencia, buscarExistente);
     validarVigencia(desde, hasta, dias, fallas);
     validarMontos(m20, m40, fallas);
     if (fallas.length || !o || !d || !ag || !nav || !desde || !hasta) {

@@ -3,6 +3,7 @@
  * embarques. Verifica queryKey, staleTime y que queryFn delegue al servicio.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
 
 vi.mock("@/features/embarques/services", () => ({
   fetchEmbarquesPaginados: vi.fn(async () => ({ rows: [], count: 0 })),
@@ -29,16 +30,20 @@ describe("embarqueQueries factories", () => {
       queryKeys.embarques.list(filters as unknown as Record<string, unknown>),
     );
     expect(opts.staleTime).toBe(staleTimes.MEDIUM);
-    await (opts.queryFn as () => Promise<unknown>)();
-    expect(svc.fetchEmbarquesPaginados).toHaveBeenCalledWith(filters);
+    const client = new QueryClient();
+    await client.fetchQuery(opts);
+    expect(svc.fetchEmbarquesPaginados).toHaveBeenCalledWith(filters, expect.any(AbortSignal));
+    client.clear();
   });
 
   it("detail: staleTime SHORT y llama a fetchEmbarqueById(id)", async () => {
     const opts = embarqueQueries.detail("emb-1");
     expect(opts.queryKey).toEqual(queryKeys.embarques.detail("emb-1"));
     expect(opts.staleTime).toBe(staleTimes.SHORT);
-    await (opts.queryFn as () => Promise<unknown>)();
-    expect(svc.fetchEmbarqueById).toHaveBeenCalledWith("emb-1");
+    const client = new QueryClient();
+    await client.fetchQuery(opts);
+    expect(svc.fetchEmbarqueById).toHaveBeenCalledWith("emb-1", expect.any(AbortSignal));
+    client.clear();
   });
 
   it("conceptosVenta y conceptosCosto usan SHORT y sus servicios", async () => {

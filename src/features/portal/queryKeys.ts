@@ -15,6 +15,8 @@ export const portal = {
     ['portal', 'cotizaciones', clienteIds, 'pendientes', hoy] as const,
   cotizacion: (id: string) => ['portal', 'cotizacion', id] as const,
   facturas: (clienteIds: string[]) => ['portal', 'facturas', clienteIds] as const,
+  facturasPaginadas: (clienteIds: string[], termino: string) =>
+    ['portal', 'facturas', clienteIds, 'paginas', termino] as const,
   factura: (id: string) => ['portal', 'factura', id] as const,
   pagosFactura: (id: string) => ['portal', 'pagos_factura', id] as const,
   notasCreditoFactura: (id: string) => ['portal', 'notas_credito_factura', id] as const,

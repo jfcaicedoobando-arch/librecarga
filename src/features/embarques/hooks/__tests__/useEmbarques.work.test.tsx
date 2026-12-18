@@ -60,12 +60,12 @@ describe("shipment request work", () => {
       filterEstado: mock.filters.filters.estado, filterAlerta: mock.filters.alerta,
       pageSize: 50, agruparExpedientes: true, organizationId: "org-1",
     };
-    expect(mock.list).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ...filtros, page: 0 }));
+    expect(mock.list).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ...filtros, page: 0 }), expect.any(AbortSignal));
     expect(result.current.totalPages).toBe(50);
     mock.filters.page = 1;
     rerender();
     await waitFor(() => expect(mock.list).toHaveBeenCalledTimes(2));
-    expect(mock.list).toHaveBeenLastCalledWith(expect.objectContaining({ ...filtros, page: 1 }));
+    expect(mock.list).toHaveBeenLastCalledWith(expect.objectContaining({ ...filtros, page: 1 }), expect.any(AbortSignal));
     expect(mock.export).not.toHaveBeenCalled();
     expect(mock.extras).not.toHaveBeenCalled();
   });
@@ -74,7 +74,7 @@ describe("shipment request work", () => {
     const { result } = renderHook(() => usePrefetchEmbarque(), { wrapper });
     act(() => { result.current("e1"); result.current(EMBARQUE_ID); });
     await act(async () => { await vi.advanceTimersByTimeAsync(200); });
-    expect(mock.detail).toHaveBeenCalledExactlyOnceWith(EMBARQUE_ID);
+    expect(mock.detail).toHaveBeenCalledExactlyOnceWith(EMBARQUE_ID, expect.any(AbortSignal));
     expect(mock.full).not.toHaveBeenCalled();
     const detail = renderHook(() => useEmbarqueResumen(EMBARQUE_ID), { wrapper });
     expect(detail.result.current.embarque).toEqual(EMBARQUE);

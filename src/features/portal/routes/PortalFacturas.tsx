@@ -2,30 +2,46 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePortalFacturas, usePortalClientUsers } from "@/features/portal/hooks";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { resolverEstadoFacturaCliente } from "@/lib/domain/estadosFactura";
+import { FACTURA_ESTADOS_VIVOS, resolverEstadoFacturaCliente } from "@/lib/domain/estadosFactura";
 import { Receipt, AlertTriangle, ChevronRight, Wallet } from "lucide-react";
 import EmptyState from "@/components/empty/EmptyState";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
-import { PORTAL_LIST_MAX } from "@/features/portal/services/limits";
 import { PortalPageShell } from "@/features/portal/components/layout/PortalPageShell";
 import { PortalFiltersBar } from "@/features/portal/components/filtros/PortalFiltersBar";
 import { PortalFacturasMobileFilters } from "@/features/portal/components/facturas/PortalFacturasMobileFilters";
 import { useState, useMemo } from "react";
 import { Link } from "react-router";
-import { useDocumentTitle } from "@/hooks/shared";
+import { useDebounce, useDocumentTitle } from "@/hooks/shared";
 import { estadoListadoPortal } from "@/features/portal/domain/estadoListadoPortal";
 import { LoadingState } from "@/components/shared/states/LoadingState";
+
+function MasFacturas({ consulta, buscando }: { consulta: ReturnType<typeof usePortalFacturas>; buscando: boolean }) {
+  if (!consulta.hasNextPage) return null;
+  return (
+    <div className="text-center space-y-2">
+      <p role="status">{consulta.isFetchNextPageError ? "No se pudieron cargar más facturas." :
+        `${consulta.data?.length} facturas cargadas. El filtro de estado se aplica a las cargadas.`}</p>
+      <Button variant="outline" disabled={consulta.isFetching || buscando}
+        onClick={() => void consulta.fetchNextPage()}>
+        {consulta.isFetchingNextPage ? "Cargando…" : consulta.isFetchNextPageError ? "Reintentar" : "Cargar más facturas"}
+      </Button>
+    </div>
+  );
+}
 
 export default function PortalFacturas() {
   useDocumentTitle('Mis Facturas');
   const cuentas = usePortalClientUsers();
   const clientUsers = cuentas.data ?? [];
   const clienteIds = clientUsers.map((cu) => cu.cliente_id);
-  const consulta = usePortalFacturas(clienteIds);
-  const { data: facturas = [] } = consulta;
-  const estadoListado = estadoListadoPortal(cuentas, consulta, "No pudimos cargar tus facturas");
   const [search, setSearch] = useState("");
+  const termino = useDebounce(search.trim(), 300);
+  const consulta = usePortalFacturas(clienteIds, termino);
+  const { data: facturas = [] } = consulta;
+  const estadoListado = estadoListadoPortal(cuentas, {
+    ...consulta, isError: consulta.isError && !consulta.isFetchNextPageError,
+  }, "No pudimos cargar tus facturas");
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const filtrosActivos = Boolean(search) || filtroEstado !== "todos";
 
@@ -40,16 +56,13 @@ export default function PortalFacturas() {
     [facturas],
   );
 
-  const estados = useMemo(() => {
-    const set = new Set(facturasConEstado.map((f) => f.estadoVisible));
-    return Array.from(set).sort();
-  }, [facturasConEstado]);
+  const estados = [...FACTURA_ESTADOS_VIVOS].sort();
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return facturasConEstado.filter((f) => {
       if (filtroEstado !== "todos" && f.estadoVisible !== filtroEstado) return false;
-      if (search) {
-        const q = search.toLowerCase();
+      if (q) {
         return (
           f.numero.toLowerCase().includes(q) ||
           f.expedienteVisible.toLowerCase().includes(q)
@@ -59,10 +72,10 @@ export default function PortalFacturas() {
     });
   }, [facturasConEstado, search, filtroEstado]);
 
-  if (estadoListado) {
+  if (cuentas.isError || cuentas.isLoading) {
     return (
       <PortalPageShell icon={<Receipt className="h-6 w-6 text-accent" />} title="Mis facturas">
-        <LoadingState {...estadoListado} />
+        {estadoListado && <LoadingState {...estadoListado} />}
       </PortalPageShell>
     );
   }
@@ -106,16 +119,12 @@ export default function PortalFacturas() {
         setFiltroEstado={setFiltroEstado}
       />
 
-      {facturas.length >= PORTAL_LIST_MAX && (
-        <p className="text-body-sm text-muted-foreground">Hasta {PORTAL_LIST_MAX} registros recientes. La búsqueda aplica a esta lista.</p>
-      )}
-
-      {filtered.length === 0 ? (
+      {estadoListado ? <LoadingState {...estadoListado} /> : filtered.length === 0 ? (
         <EmptyState
           icon={Receipt}
-          title={filtrosActivos ? "No se encontraron facturas" : "Aún no tienes facturas"}
-          description={facturas.length >= PORTAL_LIST_MAX
-            ? "Ajusta los filtros para buscar en los registros recientes de esta lista."
+          title={consulta.hasNextPage ? "Sin coincidencias en las facturas cargadas" : filtrosActivos ? "No se encontraron facturas" : "Aún no tienes facturas"}
+          description={consulta.hasNextPage
+            ? "Carga más facturas para revisar este estado en fechas anteriores."
             : filtrosActivos
             ? "Ajusta los filtros o busca con otro término."
             : "Aquí verás tus facturas en cuanto emitamos la primera, con su saldo y fecha de vencimiento."}
@@ -127,7 +136,7 @@ export default function PortalFacturas() {
         />
       ) : (
         <div className="grid gap-3">
-          {facturas.length > 0 && filtered.map((f) => (
+          {filtered.map((f) => (
             <Card key={f.id} className="transition-[box-shadow,border-color] hover:shadow-raised hover:border-accent/40 focus-within:ring-2 focus-within:ring-accent/40">
               <Link
                 to={`/portal/facturas/${f.id}`}
@@ -164,6 +173,7 @@ export default function PortalFacturas() {
           ))}
         </div>
       )}
+      {!estadoListado && <MasFacturas consulta={consulta} buscando={termino !== search.trim()} />}
     </PortalPageShell>
   );
 }
