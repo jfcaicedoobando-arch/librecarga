@@ -103,6 +103,11 @@ export interface CotizacionFormValues {
   tarifaId: string | null;
   /** Moneda de la opción elegida; distinta de la moneda previa del CRM. */
   monedaTarifa?: "USD" | "MXN" | null;
+  almacenajeTarifaId: string | null;
+  almacenajeFechaIngreso: string;
+  almacenajeFechaSalida: string;
+  almacenajeCantidad: number;
+  almacenajeNotas: string;
   /** Campos editados manualmente tras elegir tarifa (para auditoría). */
   tarifaOverride: Record<string, boolean>;
   /** Atajo: cotización creada sin desglose interno de costos (Paso 2 omitido). */

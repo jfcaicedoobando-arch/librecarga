@@ -132,6 +132,7 @@ export function validatePaso1(
 ): string | null {
   return (
     validateCliente(v) ??
+    validateAlmacenaje(v) ??
     validateDatosGenerales(v) ??
     errorCoherenciaRutaTarifa(v, tarifa) ??
     validateProspecto(v) ??

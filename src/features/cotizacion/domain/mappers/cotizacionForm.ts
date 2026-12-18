@@ -128,6 +128,11 @@ function partesSeguro(d: CotizacionInitialData) {
 function partesTarifa(d: CotizacionInitialData) {
   return {
     tarifaId: d.tarifa_id ?? null,
+    almacenajeTarifaId: d.almacenaje_tarifa_id ?? null,
+    almacenajeFechaIngreso: d.almacenaje_fecha_ingreso ?? "",
+    almacenajeFechaSalida: d.almacenaje_fecha_salida ?? "",
+    almacenajeCantidad: d.almacenaje_cantidad ?? 1,
+    almacenajeNotas: d.almacenaje_notas ?? "",
     tarifaOverride: (d.tarifa_override ?? {}) as Record<string, boolean>,
     sinDesgloseCostos: d.sin_desglose_costos ?? false,
   };

@@ -1,4 +1,14 @@
 # Roadmap — Pricing por modo
+
+## Almacenaje con almacén proveedor
+- [x] Base: modo Almacenaje, tarifas con proveedor, fechas, servicios y salidas con RLS.
+- [x] Base: cálculo de estadía, confirmación de ingreso/cargos, resolución de salidas, portal y cierre.
+- [ ] Pricing: captura independiente/agregada, tarifas de almacén y selección combinada.
+- [ ] Cotización: prefill, costos/ventas, PDF y handover sin duplicados.
+- [ ] Operación: pestaña Almacenaje, ingreso, salidas y cargos reales.
+- [ ] Portal: listado, detalle y solicitud de salida total.
+- [ ] Pruebas focalizadas, recorrido en pantalla, postcheck de base y revisión final.
+
 ## Recorrido autorizado PRUEBA01
 - [ ] Crear cotización exclusiva de prueba, aceptar, programar 11/12/2026 y comprobar bandera amarilla y candado de handover; espera una vista previa conectada. No usar esa fecha con una tarifa que inicia en enero.
 - [ ] Comprobar handover manual cuando la tarifa permita operar y eliminar PRUEBA01 al concluir exitosamente; sin correos a clientes ni cambios a ventas reales.

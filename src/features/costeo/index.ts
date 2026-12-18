@@ -28,6 +28,7 @@ export { NavieraFiltrosBar } from "./components/NavieraFiltrosBar";
 export { filtrarNavieras, type EstadoNavieraFiltro } from "./lib/navierasFiltro";
 export { CartaGarantiaBadge } from "./components/CartaGarantiaBadge";
 export { NuevaTarifaMultimodoDialog } from "./tarifario/multimodo/NuevaTarifaMultimodoDialog";
+export { TarifaRecargosEditor } from "./components/TarifaRecargosEditor";
 export { TIPOS_UNIDAD } from "./domain/tarifaMultimodo";
 
 export * from "./services/tarifarioService";

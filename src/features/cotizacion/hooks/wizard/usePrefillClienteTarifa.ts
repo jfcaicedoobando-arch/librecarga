@@ -14,7 +14,7 @@ export function permitePrecargarClienteDeFicha({ params, clientes, organizationI
   habilitado: boolean;
 }) {
   const clienteId = params.get("cliente");
-  const otroContexto = ["tarifa", "tarifaAerea", "oportunidad", "plantilla"].some((clave) => params.has(clave));
+  const otroContexto = ["tarifa", "tarifaAerea", "tarifaAlmacenaje", "oportunidad", "plantilla"].some((clave) => params.has(clave));
   return Boolean(organizationId) && !error && habilitado && !otroContexto && clientes.some((cliente) => cliente.id === clienteId);
 }
 

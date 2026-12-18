@@ -64,6 +64,11 @@ export interface CotizacionInitialData {
   modalidad_equipo?: string | null;
   punto_intermedio?: string | null;
   tarifa_id?: string | null;
+  almacenaje_tarifa_id?: string | null;
+  almacenaje_fecha_ingreso?: string | null;
+  almacenaje_fecha_salida?: string | null;
+  almacenaje_cantidad?: number | null;
+  almacenaje_notas?: string | null;
   tarifa_override?: unknown;
   sin_desglose_costos?: boolean;
   lcl_tarifa_wm?: number | null;

@@ -11,13 +11,14 @@
  * un modo conocido; cualquier otro valor devuelve `null` para que el usuario
  * elija explícitamente (nunca se asume "Marítimo").
  */
-export type ModoCotizacion = "Marítimo" | "Aéreo" | "Terrestre" | "Multimodal";
+export type ModoCotizacion = "Marítimo" | "Aéreo" | "Terrestre" | "Multimodal" | "Almacenaje";
 
 const MODOS: { clave: string; modo: ModoCotizacion }[] = [
   { clave: "maritimo", modo: "Marítimo" },
   { clave: "aereo", modo: "Aéreo" },
   { clave: "terrestre", modo: "Terrestre" },
   { clave: "multimodal", modo: "Multimodal" },
+  { clave: "almacenaje", modo: "Almacenaje" },
 ];
 
 const plano = (texto: string) =>

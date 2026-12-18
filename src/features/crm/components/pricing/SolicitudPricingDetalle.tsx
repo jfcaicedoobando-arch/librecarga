@@ -4,12 +4,11 @@
  * capturadas con el formulario anterior se muestran sólo para consulta.
  */
 import { useState } from "react";
-import { rutaCotizarRespuesta } from "@/features/crm/domain/pricing/rutaCotizarRespuesta";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AjustePlazoPricing } from "./AjustePlazoPricing";
 import { esGerenteOps } from "@/features/crm/services/pricing/plazoPricing";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useOpcionesPricing } from "@/features/crm/hooks/usePricingCrm";
@@ -22,11 +21,8 @@ import { AdjuntosSolicitudPricing } from "./AdjuntosSolicitudPricing";
 import { OpcionPricingEditor } from "./OpcionPricingEditor";
 import { EnviarSolicitudFinal } from "./EnviarSolicitudFinal";
 import { ResumenSolicitudPricing } from "./ResumenSolicitudPricing";
-import { OpcionesTarifario } from "./OpcionesTarifario";
-import { OpcionesTarifarioAereo } from "./OpcionesTarifarioAereo";
-import { OpcionesTarifarioTerrestre } from "./OpcionesTarifarioTerrestre";
+import { RespuestaSolicitudPricing } from "./RespuestaSolicitudPricing";
 import { SolicitudPricingDialog } from "./SolicitudPricingDialog";
-import { TarifasRespuestaPricing } from "./TarifasRespuestaPricing";
 import { RecotizarPricing } from "./fase6/RecotizarPricing";
 import { puedeRecotizar } from "@/features/crm/services/pricing/versionesPricing";
 import { VersionesPricing } from "./fase6/VersionesPricing";
@@ -41,16 +37,6 @@ function puedeUsarRespuesta(s: SolicitudPricingRow, userId: string | undefined, 
 
 function puedeCotizarSolicitud(estado: string, puedeElegir: boolean, puedeEscribir: boolean) {
   return puedeElegir && puedeEscribir && !["cotizada", "cancelada", "sin_opcion"].includes(estado);
-}
-
-function datosModoRespuesta(s: SolicitudPricingRow) {
-  return {
-    aereo: s.servicio === "Aéreo" ? { pol: s.pol, pod: s.pod } : undefined,
-    terrestre: s.servicio === "Terrestre" ? {
-      submodalidad: s.submodalidad, origen: s.origen_cp ?? s.pol,
-      destino: s.destino_cp ?? s.pod, tipoUnidad: s.tipo_unidad,
-    } : undefined,
-  };
 }
 
 function CotizacionFinalizada({ solicitud: s }: Props) {
@@ -84,7 +70,6 @@ function estadoConsultaRespuesta(
 export function SolicitudPricingDetalle({ solicitud: s }: Props) {
   const { effectiveRole, user } = useAuth();
   const { canWriteCotizaciones } = usePermissions();
-  const navigate = useNavigate();
   const userId = user?.id;
   const [editando, setEditando] = useState(false);
   const esPricing = esRolPricing(effectiveRole);
@@ -100,11 +85,6 @@ export function SolicitudPricingDetalle({ solicitud: s }: Props) {
   const tarifasRespondidas = s.estado === "respondida"
     ? new Set(tarifas.map((tarifa) => tarifa.id))
     : undefined;
-  const cotizarRespuesta = (tarifaId: string) => {
-    if (!puedeCotizar) return;
-    // La tarifa ya responde a esta solicitud; cotizar no vuelve a seleccionarla ni cambia su estado.
-    navigate(rutaCotizarRespuesta(tarifaId, s));
-  };
 
   return (
     <div className="space-y-4">
@@ -121,21 +101,15 @@ export function SolicitudPricingDetalle({ solicitud: s }: Props) {
       {esGerenteOps(effectiveRole) && <AjustePlazoPricing solicitud={s} />}
       <AdjuntosSolicitudPricing organizationId={s.organization_id} solicitudId={s.id}
         puedeAdjuntar={s.estado !== "cancelada"} peligrosa={s.imo === true} />
-      {s.servicio === "Aéreo" ? <OpcionesTarifarioAereo solicitud={s} puedeCotizar={puedeCotizar} />
-        : s.servicio === "Terrestre" ? <OpcionesTarifarioTerrestre solicitud={s} puedeCotizar={puedeCotizar} /> : (
-        <OpcionesTarifario solicitud={s} puedeElegir={puedeElegir} puedeCotizar={puedeCotizar}
-          tarifasRespondidas={tarifasRespondidas} />
-      )}
       <EnviarSolicitudFinal solicitud={s} puede={puedeElegir} />
       {opciones.map((o) => (
         <OpcionPricingEditor key={o.id} solicitudId={s.id} organizationId={s.organization_id}
           orden={o.orden} opcion={o} editable={false} />
       ))}
-      <TarifasRespuestaPricing solicitudId={s.id} fechaCarga={s.fecha_tentativa_carga} {...datosModoRespuesta(s)} hayOpcionesViejas={opciones.length > 0}
-        tarifas={tarifas} isLoading={tarifasRespuesta.isLoading}
-        isError={tarifasRespuesta.isError} isFetching={tarifasRespuesta.isFetching} onSaved={() => { void tarifasRespuesta.refetch(); }}
-        onCotizar={puedeCotizar && s.estado === "respondida" ? cotizarRespuesta : undefined}
-        editable={(enTrabajo(s.estado) || s.estado === "respondida") && puedeAgregarTarifaRespuesta(effectiveRole)} />
+      <RespuestaSolicitudPricing solicitud={s} opciones={opciones} tarifasRespuesta={tarifasRespuesta}
+        puedeElegir={puedeElegir} puedeCotizar={puedeCotizar} tarifasRespondidas={tarifasRespondidas}
+        editable={(enTrabajo(s.estado) || s.estado === "respondida") && puedeAgregarTarifaRespuesta(effectiveRole)}
+        onSaved={() => { void tarifasRespuesta.refetch(); }} />
       <VersionesPricing solicitudId={s.id} version={s.version} />
     </div>
   );

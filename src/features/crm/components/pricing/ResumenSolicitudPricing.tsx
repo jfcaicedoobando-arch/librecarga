@@ -39,7 +39,11 @@ function buildCamposResumenPricing(
     s.container_size && s.container_size !== s.tipo_carga ? [["Tamaño de contenedor", s.container_size]] : [];
   return [
     ["Solicitante", solicitante], ["Fecha", formatFechaDia(s.fecha)], ["Cliente", s.cliente],
-    ["Modo de transporte", s.servicio], ["Submodalidad", s.submodalidad], ["Tipo de negocio", s.modalidad_negocio],
+    ["Servicio", s.servicio], ["Submodalidad", s.submodalidad], ["Tipo de negocio", s.modalidad_negocio],
+    ["Incluye almacenaje", s.incluye_almacenaje ? "Sí" : "No"],
+    ["Ingreso estimado al almacén", formatFechaDia(s.almacenaje_fecha_ingreso)],
+    ["Salida estimada del almacén", formatFechaDia(s.almacenaje_fecha_salida)],
+    ["Cantidad para almacenaje", s.almacenaje_cantidad ?? null],
     ["Volumen (CBM)", s.volumen_cbm], ["Clase IMO", s.imo_clase], ["Número UN", s.imo_un], ["Complejidad", etiquetaPlazo(s)],
     ["Tipo de solicitud", tipoSol], ["Tipo de operación", s.tipo_operacion], ["Sector económico", s.sector_economico],
     ["Incoterm", s.incoterm], ["IMO", siNo(s.imo)], ...(s.servicio === "Aéreo" ? itemsAereo(s) : []), ["Mercancía", s.commodity],

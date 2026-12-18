@@ -31,6 +31,7 @@ import {
   type DesajusteCostos,
 } from "@/features/cotizacion/domain/costosAutoGenerados";
 import type { CotizacionFormValues, FilaCostoLocal } from "@/features/cotizacion/types";
+import { NOTA_AUTO_ALMACENAJE } from "@/features/cotizacion/domain/buildCostosAlmacenaje";
 
 interface Args {
   filas: FilaCostoLocal[];
@@ -98,7 +99,8 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
     if (!precargar || !tarifaId) { precargadaRef.current = null; return; }
     if (precargadaRef.current === firmaActual) return;
     precargadaRef.current = firmaActual;
-    if (filas.length === 0) void cargar({ soloSiVacio: true });
+    const soloAlmacenaje = filas.length > 0 && filas.every((f) => f.notas === NOTA_AUTO_ALMACENAJE);
+    if (filas.length === 0 || soloAlmacenaje) void cargar({ soloSiVacio: true });
   }, [precargar, tarifaId, firmaActual, filas.length, cargar]);
 
   // Precarga del flete LCL manual (una sola vez, guard con ref).

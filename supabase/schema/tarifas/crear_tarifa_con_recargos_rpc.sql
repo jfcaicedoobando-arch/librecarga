@@ -5,6 +5,7 @@ CREATE OR REPLACE FUNCTION public.crear_tarifa_con_recargos_rpc(p_organization_i
 AS $function$
 DECLARE
   v_row public.costeo_tarifas;
+  v_agente_id uuid := NULLIF(p_tarifa->>'agente_id', '')::uuid;
   v_modo text := COALESCE(NULLIF(p_tarifa->>'modo', ''), 'Marítimo');
   v_moneda text := upper(COALESCE(NULLIF(btrim(p_tarifa->>'moneda'), ''), 'USD'));
   v_escalas text[];
@@ -13,6 +14,29 @@ BEGIN
     v_moneda := 'USD';
   ELSIF v_moneda NOT IN ('USD', 'MXN') THEN
     RAISE EXCEPTION 'Moneda no soportada para tarifa %: %', v_modo, v_moneda USING ERRCODE = '22023';
+  END IF;
+
+  IF v_modo = 'Almacenaje' AND v_agente_id IS NULL THEN
+    SELECT a.id INTO v_agente_id
+      FROM public.costeo_agentes a
+      JOIN public.proveedores p ON p.id = a.proveedor_id
+     WHERE a.organization_id = p_organization_id
+       AND a.proveedor_id = NULLIF(p_tarifa->>'proveedor_id', '')::uuid
+       AND a.activo = true
+       AND p.organization_id = p_organization_id
+     ORDER BY a.created_at
+     LIMIT 1;
+    IF v_agente_id IS NULL THEN
+      INSERT INTO public.costeo_agentes (organization_id, proveedor_id, nombre, pais)
+      SELECT p_organization_id, p.id, p.nombre, COALESCE(p.pais, 'MX')
+        FROM public.proveedores p
+       WHERE p.id = NULLIF(p_tarifa->>'proveedor_id', '')::uuid
+         AND p.organization_id = p_organization_id
+      RETURNING id INTO v_agente_id;
+    END IF;
+    IF v_agente_id IS NULL THEN
+      RAISE EXCEPTION 'LC_ALMACEN_PROVEEDOR_INVALIDO' USING ERRCODE = '22023';
+    END IF;
   END IF;
 
   IF jsonb_typeof(p_tarifa->'escalas') = 'array' THEN
@@ -27,10 +51,11 @@ BEGIN
     transit_time_dias, notas, moneda, estado,
     solicitud_pricing_id, carta_garantia, unidad_flete,
     modo, aeropuerto_origen, aeropuerto_destino, aerolinea,
-    origen_cp, destino_cp, origen_ciudad, destino_ciudad, submodalidad, tipo_unidad, minimo, escalas
+    origen_cp, destino_cp, origen_ciudad, destino_ciudad, submodalidad, tipo_unidad, minimo, escalas,
+    proveedor_id, almacenaje_unidad_cobro, almacenaje_periodicidad
   ) VALUES (
     p_organization_id,
-    NULLIF(p_tarifa->>'agente_id', '')::uuid,
+    v_agente_id,
     NULLIF(p_tarifa->>'naviera_id', '')::uuid,
     NULLIF(p_tarifa->>'ruta_id', '')::uuid,
     NULLIF(p_tarifa->>'tipo_contenedor_id', '')::uuid,
@@ -56,7 +81,10 @@ BEGIN
     NULLIF(p_tarifa->>'submodalidad', ''),
     NULLIF(btrim(COALESCE(p_tarifa->>'tipo_unidad', '')), ''),
     NULLIF(p_tarifa->>'minimo', '')::numeric,
-    v_escalas
+    v_escalas,
+    NULLIF(p_tarifa->>'proveedor_id', '')::uuid,
+    NULLIF(p_tarifa->>'almacenaje_unidad_cobro', ''),
+    NULLIF(p_tarifa->>'almacenaje_periodicidad', '')
   )
   RETURNING * INTO v_row;
 

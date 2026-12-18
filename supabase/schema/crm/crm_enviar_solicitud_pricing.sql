@@ -20,8 +20,8 @@ BEGIN
   IF coalesce(trim(v.cliente), '') = '' THEN v_faltan := v_faltan || 'Cliente'::text; END IF;
   IF v.servicio IS NULL THEN v_faltan := v_faltan || 'Modo de transporte'::text; END IF;
   IF v.servicio IN ('Marítimo','Terrestre') AND v.submodalidad IS NULL THEN v_faltan := v_faltan || 'Submodalidad'::text; END IF;
-  IF v.tipo_operacion IS NULL THEN v_faltan := v_faltan || 'Tipo de operación'::text; END IF;
-  IF v.incoterm IS NULL THEN v_faltan := v_faltan || 'Incoterm'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND v.tipo_operacion IS NULL THEN v_faltan := v_faltan || 'Tipo de operación'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND v.incoterm IS NULL THEN v_faltan := v_faltan || 'Incoterm'::text; END IF;
   IF v.sector_economico IS NULL THEN v_faltan := v_faltan || 'Sector económico'::text; END IF;
   IF v.imo IS NULL THEN v_faltan := v_faltan || 'IMO'::text; END IF;
   IF coalesce(trim(v.commodity), '') = '' THEN v_faltan := v_faltan || 'Commodity'::text; END IF;
@@ -39,19 +39,24 @@ BEGIN
   END IF;
   IF v.unidad_medida IS NULL THEN v_faltan := v_faltan || 'Unidad de medida'::text; END IF;
   IF v.submodalidad IS DISTINCT FROM 'FCL' AND coalesce(trim(v.dimensiones), '') = '' THEN v_faltan := v_faltan || 'Dimensiones'::text; END IF;
-  IF coalesce(trim(v.origen), '') = '' THEN v_faltan := v_faltan || 'País de origen'::text; END IF;
-  IF coalesce(trim(v.pol), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de origen' ELSE 'Puerto de origen' END; END IF;
-  IF coalesce(trim(v.destino), '') = '' THEN v_faltan := v_faltan || 'País de destino'::text; END IF;
-  IF coalesce(trim(v.pod), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de destino' ELSE 'Puerto de destino' END; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.origen), '') = '' THEN v_faltan := v_faltan || 'País de origen'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.pol), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de origen' ELSE 'Puerto de origen' END; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.destino), '') = '' THEN v_faltan := v_faltan || 'País de destino'::text; END IF;
+  IF v.servicio <> 'Almacenaje' AND coalesce(trim(v.pod), '') = '' THEN v_faltan := v_faltan || CASE WHEN v.servicio = 'Terrestre' THEN 'Ciudad de destino' ELSE 'Puerto de destino' END; END IF;
   IF v.servicio = 'Terrestre' AND v.submodalidad = 'FTL' AND coalesce(trim(v.tipo_unidad), '') = '' THEN v_faltan := v_faltan || 'Tipo de unidad'::text; END IF;
   IF v.servicio = 'Terrestre' AND v.submodalidad = 'LTL' AND v.tarimas IS NULL THEN v_faltan := v_faltan || 'Tarimas'::text; END IF;
   IF v.submodalidad = 'LCL' AND v.volumen_cbm IS NULL THEN v_faltan := v_faltan || 'Volumen (CBM)'::text; END IF;
   IF v.imo IS TRUE AND v.imo_clase IS NULL THEN v_faltan := v_faltan || 'Clase IMO'::text; END IF;
   IF v.imo IS TRUE AND v.imo_un IS NULL THEN v_faltan := v_faltan || 'Número UN'::text; END IF;
+  IF v.servicio = 'Almacenaje' OR v.incluye_almacenaje THEN
+    IF v.almacenaje_fecha_ingreso IS NULL THEN v_faltan := v_faltan || 'Ingreso estimado al almacén'::text; END IF;
+    IF v.almacenaje_fecha_salida IS NULL THEN v_faltan := v_faltan || 'Salida estimada del almacén'::text; END IF;
+    IF v.almacenaje_cantidad IS NULL THEN v_faltan := v_faltan || 'Cantidad para almacenaje'::text; END IF;
+  END IF;
   IF array_length(v_faltan, 1) > 0 THEN
     RAISE EXCEPTION 'LC_PRICING_INCOMPLETA: %', array_to_string(v_faltan, ', ') USING ERRCODE = 'P0001';
   END IF;
-  IF v.servicio <> 'Marítimo' AND v.incoterm IN ('FAS','FOB','CFR','CIF') THEN
+  IF v.servicio NOT IN ('Marítimo','Almacenaje') AND v.incoterm IN ('FAS','FOB','CFR','CIF') THEN
     RAISE EXCEPTION 'LC_PRICING_INCOTERM_MODO' USING ERRCODE = 'P0001';
   END IF;
   v_comp := CASE WHEN v.imo IS TRUE OR v.sector_economico = 'Carga Proyecto'

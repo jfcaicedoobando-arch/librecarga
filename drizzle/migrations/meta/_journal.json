@@ -1310,6 +1310,76 @@
       "when": 1797614540097,
       "tag": "0186_almacenaje_modo_operacion",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1797614729374,
+      "tag": "0187_almacenaje_pricing_y_servicios",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1797614866527,
+      "tag": "0188_almacenaje_operacion_y_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1797614939483,
+      "tag": "0189_almacenaje_crear_tarifa",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1797614963081,
+      "tag": "0190_almacenaje_validar_solicitud_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797614987658,
+      "tag": "0191_almacenaje_responder_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797615028397,
+      "tag": "0192_almacenaje_calculo_y_cierre",
+      "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1797615043401,
+      "tag": "0193_almacenaje_lectura_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1797615083657,
+      "tag": "0194_almacenaje_movimientos_y_salidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1797615302898,
+      "tag": "0195_almacenaje_vincular_agente_proveedor",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1797615319981,
+      "tag": "0196_almacenaje_agente_obligatorio",
+      "breakpoints": true
     }
   ]
 }

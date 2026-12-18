@@ -6,6 +6,7 @@ import { buildCostosDesdeTarifa } from "@/features/cotizacion/domain/buildCostos
 import { reemplazarCostosAutoTarifa } from "@/features/cotizacion/domain/costosAutoGenerados";
 import { fetchTarifaVinculada } from "@/features/cotizacion/services/tarifaVinculada";
 import { buildCostosMultimodo } from "@/features/cotizacion/domain/buildCostosMultimodo";
+import { NOTA_AUTO_ALMACENAJE } from "@/features/cotizacion/domain/buildCostosAlmacenaje";
 import type { TarifaMultimodoCosteo } from "@/features/cotizacion/domain/fleteMultimodo";
 import { fetchTarifaMultimodoVinculada } from "@/features/cotizacion/services/tarifaMultimodoVinculada";
 import type { CotizacionFormValues, FilaCostoLocal } from "@/features/cotizacion/types";
@@ -96,9 +97,11 @@ export function useCargaCostosTarifa({ getValues, captura, markup, setFilas }: A
     const finalizarCarga = (nuevas?: FilaCostoLocal[]) => {
       if (nuevas) {
         setFirmaAplicada(solicitud.firma);
-        setFilas(prev => vigente() && (!soloSiVacio || prev.length === 0)
-          ? reemplazarCostosAutoTarifa(prev, nuevas)
-          : prev);
+        setFilas(prev => {
+          const soloAlmacenaje = prev.length > 0 && prev.every((f) => f.notas === NOTA_AUTO_ALMACENAJE);
+          return vigente() && (!soloSiVacio || prev.length === 0 || soloAlmacenaje)
+            ? reemplazarCostosAutoTarifa(prev, nuevas) : prev;
+        });
       }
       setEstado({ ...solicitud, fase: "lista" });
     };

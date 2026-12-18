@@ -33,6 +33,9 @@ export const cotizaciones = {
   prefillTarifaPricing: (tarifaId: string | null) => ['cotizacion', 'prefill-tarifa-pricing', tarifaId] as const,
   prefillTarifaAerea: (organizationId: string | null | undefined, tarifaId: string | null, solicitudId: string | null) =>
     ['cotizacion', 'prefill-tarifa-aerea', organizationId, tarifaId, solicitudId] as const,
+  prefillAlmacenaje: (organizationId: string | null | undefined, tarifaId: string | null, solicitudId: string | null) =>
+    ['cotizacion', 'prefill-almacenaje', organizationId, tarifaId, solicitudId] as const,
+  tarifaAlmacenaje: (tarifaId: string | null) => ['cotizacion', 'tarifa-almacenaje', tarifaId] as const,
   pendientesReaprobacion: {
     all: ['cotizaciones', 'pendientes-reaprobacion', 'all'] as const,
     mias: (email: string | null, organizationId: string | null) =>

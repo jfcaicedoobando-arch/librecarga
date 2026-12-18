@@ -16,7 +16,7 @@ export const pideContenedor = (sub?: string | null) => sub === "FCL" || sub === 
 
 /** Plazo en horas hábiles por modo (espejo de `_crm_pricing_horas_modo`); baja = sin contador. */
 const PLAZOS: Record<string, { media: number; alta: number }> = {
-  "Marítimo": { media: 36, alta: 48 }, "Aéreo": { media: 12, alta: 24 }, Terrestre: { media: 24, alta: 48 },
+  "Marítimo": { media: 36, alta: 48 }, "Aéreo": { media: 12, alta: 24 }, Terrestre: { media: 24, alta: 48 }, Almacenaje: { media: 24, alta: 48 },
 };
 export function horasPlazo(complejidad: string, modo?: string | null): number | null {
   if (complejidad === "baja") return null;

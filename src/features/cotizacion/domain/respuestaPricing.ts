@@ -17,7 +17,7 @@ export interface MetadataRespuestaPricing {
   fecha_tentativa_carga?: string | null;
 }
 
-const MODOS_COTIZACION = ["Marítimo", "Aéreo", "Terrestre"] as const;
+const MODOS_COTIZACION = ["Marítimo", "Aéreo", "Terrestre", "Almacenaje"] as const;
 
 /** El modo de la cotización sale de la solicitud; sin dato válido se conserva Marítimo. */
 export function modoDesdeSolicitudPricing(metadata?: MetadataRespuestaPricing | null): string {

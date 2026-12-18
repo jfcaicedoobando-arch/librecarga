@@ -114,6 +114,11 @@ export function buildPaso1Data(
     // El correo del comercial lo resuelve la base desde este id.
     vendedor_id: values.vendedorId ?? null,
     tarifa_id: values.tarifaId ?? null,
+    almacenaje_tarifa_id: values.almacenajeTarifaId ?? null,
+    almacenaje_fecha_ingreso: values.almacenajeFechaIngreso || null,
+    almacenaje_fecha_salida: values.almacenajeFechaSalida || null,
+    almacenaje_cantidad: values.almacenajeCantidad > 0 ? values.almacenajeCantidad : null,
+    almacenaje_notas: values.almacenajeNotas?.trim() || null,
     tarifa_override: values.tarifaOverride ?? {},
     sin_desglose_costos: values.sinDesgloseCostos ?? false,
     agente_id: values.agenteId ?? null,

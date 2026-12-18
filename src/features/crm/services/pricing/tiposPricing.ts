@@ -8,17 +8,23 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type SolicitudPricingRow = Omit<
   Database["public"]["Tables"]["crm_solicitudes_pricing"]["Row"],
-  "estado_bandeja_pricing"
+  | "estado_bandeja_pricing" | "incluye_almacenaje" | "almacenaje_fecha_ingreso"
+  | "almacenaje_fecha_salida" | "almacenaje_notas" | "almacenaje_cantidad"
 > & {
-  // El campo calculado sirve para filtrar, pero no viene en una selección con `*`.
+  // Campos calculados o agregados después de los fixtures históricos.
   estado_bandeja_pricing?: string | null;
+  incluye_almacenaje?: boolean;
+  almacenaje_fecha_ingreso?: string | null;
+  almacenaje_fecha_salida?: string | null;
+  almacenaje_notas?: string | null;
+  almacenaje_cantidad?: number | null;
   cotizacion_finalizada?: { id: string; folio: string };
 };
 export type SolicitudPricingInsert = Database["public"]["Tables"]["crm_solicitudes_pricing"]["Insert"];
 export type OpcionPricingRow = Database["public"]["Tables"]["crm_pricing_opciones"]["Row"];
 export type OpcionPricingInsert = Database["public"]["Tables"]["crm_pricing_opciones"]["Insert"];
 
-export const SERVICIOS_PRICING = ["Marítimo", "Terrestre", "Aéreo"] as const;
+export const SERVICIOS_PRICING = ["Marítimo", "Terrestre", "Aéreo", "Almacenaje"] as const;
 export const INCOTERMS_PRICING = ["EXW", "FAS", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DDP", "DPU"] as const;
 export const MONEDAS_PRICING = ["USD", "MXN", "EUR"] as const;
 export const UNIDADES_MEDIDA_PRICING = [
@@ -101,14 +107,23 @@ export function aNumero(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-type DatosMinimosSolicitud = Pick<SolicitudPricingInsert, "servicio" | "origen" | "pol" | "destino" | "pod" | "peso">;
+type DatosMinimosSolicitud = Pick<SolicitudPricingInsert,
+  "servicio" | "origen" | "pol" | "destino" | "pod" | "peso" | "incluye_almacenaje"
+  | "almacenaje_fecha_ingreso" | "almacenaje_fecha_salida" | "almacenaje_cantidad">;
 
-/** Mismo criterio que la RPC de envío: servicio + origen/POL + destino/POD. */
+/** Mismo criterio que la RPC de envío: ruta para transporte y fechas para almacenaje. */
 export function camposFaltantesSolicitud(d: DatosMinimosSolicitud): string[] {
   const faltantes: string[] = [];
-  if (!d.servicio) faltantes.push("modo de transporte");
-  if (!(d.origen?.trim() || d.pol?.trim())) faltantes.push("origen (país o puerto)");
-  if (!(d.destino?.trim() || d.pod?.trim())) faltantes.push("destino (país o puerto)");
+  if (!d.servicio) faltantes.push("servicio");
+  if (d.servicio !== "Almacenaje") {
+    if (!(d.origen?.trim() || d.pol?.trim())) faltantes.push("origen (país o puerto)");
+    if (!(d.destino?.trim() || d.pod?.trim())) faltantes.push("destino (país o puerto)");
+  }
+  if (d.servicio === "Almacenaje" || d.incluye_almacenaje) {
+    if (!d.almacenaje_fecha_ingreso) faltantes.push("ingreso estimado al almacén");
+    if (!d.almacenaje_fecha_salida) faltantes.push("salida estimada del almacén");
+    if (!(Number(d.almacenaje_cantidad) > 0)) faltantes.push("cantidad para almacenaje");
+  }
   const errorPeso = errorPesoSolicitud(d.peso);
   if (errorPeso) faltantes.push(errorPeso);
   return faltantes;

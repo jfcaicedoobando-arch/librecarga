@@ -125,6 +125,218 @@ export type Database = {
         }
         Relationships: []
       }
+      almacenaje_salidas: {
+        Row: {
+          cliente_id: string
+          comentario: string | null
+          created_at: string
+          estado: string
+          fecha_solicitada: string
+          id: string
+          motivo_rechazo: string | null
+          organization_id: string
+          request_id: string
+          resuelto_at: string | null
+          resuelto_por: string | null
+          servicio_id: string
+          solicitado_at: string
+          solicitado_por: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id: string
+          comentario?: string | null
+          created_at?: string
+          estado?: string
+          fecha_solicitada: string
+          id?: string
+          motivo_rechazo?: string | null
+          organization_id: string
+          request_id: string
+          resuelto_at?: string | null
+          resuelto_por?: string | null
+          servicio_id: string
+          solicitado_at?: string
+          solicitado_por: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          comentario?: string | null
+          created_at?: string
+          estado?: string
+          fecha_solicitada?: string
+          id?: string
+          motivo_rechazo?: string | null
+          organization_id?: string
+          request_id?: string
+          resuelto_at?: string | null
+          resuelto_por?: string | null
+          servicio_id?: string
+          solicitado_at?: string
+          solicitado_por?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "almacenaje_salidas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_salidas_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_salidas_servicio_id_fkey"
+            columns: ["servicio_id"]
+            isOneToOne: false
+            referencedRelation: "almacenaje_servicios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      almacenaje_servicios: {
+        Row: {
+          cantidad_unidades: number
+          cargos_confirmados_at: string | null
+          cargos_confirmados_por: string | null
+          cargos_request_id: string | null
+          cotizacion_id: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          embarque_id: string | null
+          fecha_ingreso_estimada: string | null
+          fecha_ingreso_real: string | null
+          fecha_salida_estimada: string | null
+          fecha_salida_real: string | null
+          id: string
+          ingreso_request_id: string | null
+          minimo: number
+          notas: string | null
+          organization_id: string
+          periodicidad: string
+          proveedor_id: string | null
+          solicitud_pricing_id: string | null
+          tarifa_id: string | null
+          unidad_cobro: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cantidad_unidades?: number
+          cargos_confirmados_at?: string | null
+          cargos_confirmados_por?: string | null
+          cargos_request_id?: string | null
+          cotizacion_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          embarque_id?: string | null
+          fecha_ingreso_estimada?: string | null
+          fecha_ingreso_real?: string | null
+          fecha_salida_estimada?: string | null
+          fecha_salida_real?: string | null
+          id?: string
+          ingreso_request_id?: string | null
+          minimo?: number
+          notas?: string | null
+          organization_id: string
+          periodicidad?: string
+          proveedor_id?: string | null
+          solicitud_pricing_id?: string | null
+          tarifa_id?: string | null
+          unidad_cobro?: string
+          updated_at?: string
+        }
+        Update: {
+          cantidad_unidades?: number
+          cargos_confirmados_at?: string | null
+          cargos_confirmados_por?: string | null
+          cargos_request_id?: string | null
+          cotizacion_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          embarque_id?: string | null
+          fecha_ingreso_estimada?: string | null
+          fecha_ingreso_real?: string | null
+          fecha_salida_estimada?: string | null
+          fecha_salida_real?: string | null
+          id?: string
+          ingreso_request_id?: string | null
+          minimo?: number
+          notas?: string | null
+          organization_id?: string
+          periodicidad?: string
+          proveedor_id?: string | null
+          solicitud_pricing_id?: string | null
+          tarifa_id?: string | null
+          unidad_cobro?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "almacenaje_servicios_cotizacion_id_fkey"
+            columns: ["cotizacion_id"]
+            isOneToOne: false
+            referencedRelation: "cotizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_servicios_embarque_id_fkey"
+            columns: ["embarque_id"]
+            isOneToOne: false
+            referencedRelation: "embarques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_servicios_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_servicios_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_servicios_solicitud_pricing_id_fkey"
+            columns: ["solicitud_pricing_id"]
+            isOneToOne: false
+            referencedRelation: "crm_solicitudes_pricing"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_servicios_tarifa_id_fkey"
+            columns: ["tarifa_id"]
+            isOneToOne: false
+            referencedRelation: "costeo_tarifas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "almacenaje_servicios_tarifa_id_fkey"
+            columns: ["tarifa_id"]
+            isOneToOne: false
+            referencedRelation: "costeo_tarifas_vigentes_v"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anticipos_aplicaciones: {
         Row: {
           anticipo_id: string
@@ -2598,6 +2810,8 @@ export type Database = {
           aeropuerto_destino: string | null
           aeropuerto_origen: string | null
           agente_id: string
+          almacenaje_periodicidad: string | null
+          almacenaje_unidad_cobro: string | null
           aprobada_en: string | null
           aprobada_por: string | null
           carta_garantia: boolean | null
@@ -2622,6 +2836,7 @@ export type Database = {
           organization_id: string
           origen_ciudad: string | null
           origen_cp: string | null
+          proveedor_id: string | null
           reemplazada_por: string | null
           ruta_id: string | null
           solicitud_pricing_id: string | null
@@ -2640,6 +2855,8 @@ export type Database = {
           aeropuerto_destino?: string | null
           aeropuerto_origen?: string | null
           agente_id: string
+          almacenaje_periodicidad?: string | null
+          almacenaje_unidad_cobro?: string | null
           aprobada_en?: string | null
           aprobada_por?: string | null
           carta_garantia?: boolean | null
@@ -2664,6 +2881,7 @@ export type Database = {
           organization_id: string
           origen_ciudad?: string | null
           origen_cp?: string | null
+          proveedor_id?: string | null
           reemplazada_por?: string | null
           ruta_id?: string | null
           solicitud_pricing_id?: string | null
@@ -2681,6 +2899,8 @@ export type Database = {
           aeropuerto_destino?: string | null
           aeropuerto_origen?: string | null
           agente_id?: string
+          almacenaje_periodicidad?: string | null
+          almacenaje_unidad_cobro?: string | null
           aprobada_en?: string | null
           aprobada_por?: string | null
           carta_garantia?: boolean | null
@@ -2705,6 +2925,7 @@ export type Database = {
           organization_id?: string
           origen_ciudad?: string | null
           origen_cp?: string | null
+          proveedor_id?: string | null
           reemplazada_por?: string | null
           ruta_id?: string | null
           solicitud_pricing_id?: string | null
@@ -2744,6 +2965,13 @@ export type Database = {
             columns: ["naviera_id"]
             isOneToOne: false
             referencedRelation: "navieras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "costeo_tarifas_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
             referencedColumns: ["id"]
           },
           {
@@ -3248,6 +3476,11 @@ export type Database = {
           aceptada_en: string | null
           aceptada_por: string | null
           agente_id: string | null
+          almacenaje_cantidad: number | null
+          almacenaje_fecha_ingreso: string | null
+          almacenaje_fecha_salida: string | null
+          almacenaje_notas: string | null
+          almacenaje_tarifa_id: string | null
           autorizacion_motivo: string | null
           autorizacion_solicitada_at: string | null
           autorizada_at: string | null
@@ -3357,6 +3590,11 @@ export type Database = {
           aceptada_en?: string | null
           aceptada_por?: string | null
           agente_id?: string | null
+          almacenaje_cantidad?: number | null
+          almacenaje_fecha_ingreso?: string | null
+          almacenaje_fecha_salida?: string | null
+          almacenaje_notas?: string | null
+          almacenaje_tarifa_id?: string | null
           autorizacion_motivo?: string | null
           autorizacion_solicitada_at?: string | null
           autorizada_at?: string | null
@@ -3465,6 +3703,11 @@ export type Database = {
           aceptada_en?: string | null
           aceptada_por?: string | null
           agente_id?: string | null
+          almacenaje_cantidad?: number | null
+          almacenaje_fecha_ingreso?: string | null
+          almacenaje_fecha_salida?: string | null
+          almacenaje_notas?: string | null
+          almacenaje_tarifa_id?: string | null
           autorizacion_motivo?: string | null
           autorizacion_solicitada_at?: string | null
           autorizada_at?: string | null
@@ -3575,6 +3818,20 @@ export type Database = {
             columns: ["agente_id"]
             isOneToOne: false
             referencedRelation: "costeo_agentes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cotizaciones_almacenaje_tarifa_id_fkey"
+            columns: ["almacenaje_tarifa_id"]
+            isOneToOne: false
+            referencedRelation: "costeo_tarifas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cotizaciones_almacenaje_tarifa_id_fkey"
+            columns: ["almacenaje_tarifa_id"]
+            isOneToOne: false
+            referencedRelation: "costeo_tarifas_vigentes_v"
             referencedColumns: ["id"]
           },
           {
@@ -5404,6 +5661,10 @@ export type Database = {
       }
       crm_solicitudes_pricing: {
         Row: {
+          almacenaje_cantidad: number | null
+          almacenaje_fecha_ingreso: string | null
+          almacenaje_fecha_salida: string | null
+          almacenaje_notas: string | null
           arrastre_puerto: string | null
           asignada_a: string | null
           aviso_80_at: string | null
@@ -5434,6 +5695,7 @@ export type Database = {
           imo_clase: string | null
           imo_un: string | null
           in_bond: boolean | null
+          incluye_almacenaje: boolean
           incoterm: string | null
           info_motivo: string | null
           known_shipper: boolean | null
@@ -5478,6 +5740,10 @@ export type Database = {
         }
         ComputedFields: "estado_bandeja_pricing"
         Insert: {
+          almacenaje_cantidad?: number | null
+          almacenaje_fecha_ingreso?: string | null
+          almacenaje_fecha_salida?: string | null
+          almacenaje_notas?: string | null
           arrastre_puerto?: string | null
           asignada_a?: string | null
           aviso_80_at?: string | null
@@ -5508,6 +5774,7 @@ export type Database = {
           imo_clase?: string | null
           imo_un?: string | null
           in_bond?: boolean | null
+          incluye_almacenaje?: boolean
           incoterm?: string | null
           info_motivo?: string | null
           known_shipper?: boolean | null
@@ -5550,6 +5817,10 @@ export type Database = {
           volumen_cbm?: number | null
         }
         Update: {
+          almacenaje_cantidad?: number | null
+          almacenaje_fecha_ingreso?: string | null
+          almacenaje_fecha_salida?: string | null
+          almacenaje_notas?: string | null
           arrastre_puerto?: string | null
           asignada_a?: string | null
           aviso_80_at?: string | null
@@ -5580,6 +5851,7 @@ export type Database = {
           imo_clase?: string | null
           imo_un?: string | null
           in_bond?: boolean | null
+          incluye_almacenaje?: boolean
           incoterm?: string | null
           info_motivo?: string | null
           known_shipper?: boolean | null
@@ -11904,6 +12176,10 @@ export type Database = {
       }
     }
     Functions: {
+      _almacenaje_assert_operacion: {
+        Args: { p_org: string }
+        Returns: undefined
+      }
       _asegurar_movimiento_pago_proveedor: {
         Args: { p_pago_id: string }
         Returns: string
@@ -12778,6 +13054,36 @@ export type Database = {
       alertas_sistema_pending_count: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      almacenaje_calcular_cargos: {
+        Args: { p_servicio_id: string }
+        Returns: Json
+      }
+      almacenaje_confirmar_cargos: {
+        Args: { p_request_id: string; p_servicio_id: string }
+        Returns: Json
+      }
+      almacenaje_confirmar_ingreso: {
+        Args: { p_fecha: string; p_request_id: string; p_servicio_id: string }
+        Returns: Json
+      }
+      almacenaje_resolver_salida: {
+        Args: {
+          p_decision: string
+          p_fecha_real: string
+          p_motivo: string
+          p_salida_id: string
+        }
+        Returns: Json
+      }
+      almacenaje_solicitar_salida: {
+        Args: {
+          p_comentario: string
+          p_fecha: string
+          p_request_id: string
+          p_servicio_id: string
+        }
+        Returns: Json
       }
       aplicar_anticipo_a_factura: {
         Args: {
@@ -14025,6 +14331,8 @@ export type Database = {
           aeropuerto_destino: string | null
           aeropuerto_origen: string | null
           agente_id: string
+          almacenaje_periodicidad: string | null
+          almacenaje_unidad_cobro: string | null
           aprobada_en: string | null
           aprobada_por: string | null
           carta_garantia: boolean | null
@@ -14049,6 +14357,7 @@ export type Database = {
           organization_id: string
           origen_ciudad: string | null
           origen_cp: string | null
+          proveedor_id: string | null
           reemplazada_por: string | null
           ruta_id: string | null
           solicitud_pricing_id: string | null
@@ -15682,6 +15991,24 @@ export type Database = {
       pago_detalle: { Args: { p_id: string; p_tipo: string }; Returns: Json }
       pago_rep_anulado: { Args: { p_estado_rep: string }; Returns: boolean }
       pnl_financiero_embarque: { Args: { _embarque_id: string }; Returns: Json }
+      portal_almacenajes: {
+        Args: { p_servicio_id?: string }
+        Returns: {
+          almacen: string
+          descripcion_mercancia: string
+          dias_estadia: number
+          embarque_id: string
+          estado: string
+          expediente: string
+          fecha_ingreso_estimada: string
+          fecha_ingreso_real: string
+          fecha_salida_estimada: string
+          fecha_salida_real: string
+          id: string
+          salida: Json
+          ventas: Json
+        }[]
+      }
       portal_embarques_distribucion: {
         Args: { p_clientes: string[] }
         Returns: {
