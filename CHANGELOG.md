@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## [13.824.118] - 2026-12-17
+
+- **Formularios.** Al abrir un diálogo con una lista desplegada, la tecla Escape cierra primero la lista y conserva el formulario.
+- **Importes.** Las tarjetas financieras pueden ajustar la presentación de las cantidades largas al espacio disponible.
+- **Mantenimiento.** Actualizamos las bibliotecas de la aplicación, las plantillas de correo y la conexión con Supabase. Incorporamos un inventario semanal de dependencias y una revisión mensual de las herramientas de ejecución.
+
 ## [13.824.117] - 2026-12-12
 
 - **Tesorería y facturación.** La conciliación reconoce lotes y referencias exactas. Cancelar un REP conserva el depósito respaldado por el extracto. Las proformas incluyen USD al evaluar el límite de crédito.
