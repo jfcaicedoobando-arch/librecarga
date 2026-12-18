@@ -1,4 +1,5 @@
 import { identidadPricingCoincide } from "./identidadPricing";
+import { validateAlmacenaje } from "./validateAlmacenaje";
 /**
  * Helpers para el paso 1 del wizard de cotización:
  * - Validación de los campos de destinatario (cliente vs prospecto).

@@ -127,8 +127,10 @@ export function useNuevaCotizacionPageController() {
   const prefillTarifaAereaResultado = usePrefillTarifaAerea(w.form, organizationId, tarifaAerea, searchParams.get("solicitud"),
     habilitarTarifaAerea);
   const tarifaAlmacenaje = searchParams.get("tarifaAlmacenaje");
-  const prefillAlmacenajeResultado = usePrefillAlmacenaje(w.form, organizationId, tarifaAlmacenaje, searchParams.get("solicitud"),
-    Boolean(tarifaAlmacenaje) && !w.cotizacionId && !borradorBloqueaEdicion, w.setCostosInternos);
+  const prefillAlmacenajeResultado = usePrefillAlmacenaje({
+    form: w.form, organizationId, tarifaId: tarifaAlmacenaje, solicitudId: searchParams.get("solicitud"),
+    enabled: Boolean(tarifaAlmacenaje) && !w.cotizacionId && !borradorBloqueaEdicion, setCostos: w.setCostosInternos,
+  });
   const prefillTarifa = prefillTarifaAereaResultado ?? prefillAlmacenajeResultado;
   const clientePrefill = searchParams.get("cliente");
   const clienteDisponible = permitePrecargarClienteDeFicha({

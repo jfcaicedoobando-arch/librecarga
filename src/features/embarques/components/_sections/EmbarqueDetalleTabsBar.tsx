@@ -13,6 +13,7 @@ import { TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE } from "@/lib/access/permissionM
 const TABS = [
   { value: "resumen", label: "Resumen", group: "operacion" },
   { value: "tracking", label: "Tracking", group: "operacion" },
+  { value: "almacenaje", label: "Almacenaje", group: "operacion" },
   { value: "documentos", label: "Documentos", group: "operacion" },
   { value: "costos", label: "Costos", group: "finanzas" },
   { value: "garantias", label: "Demoras y Garantías", group: "finanzas" },
@@ -28,6 +29,7 @@ export type EmbarqueTabValue = (typeof TABS)[number]["value"];
 
 interface Props {
   mostrarGarantias?: boolean;
+  mostrarAlmacenaje?: boolean;
   mostrarTabsFinancieras?: boolean;
   soloHistorico?: boolean;
   folio?: string;
@@ -57,7 +59,7 @@ function ScrollArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => v
 }
 
 export function EmbarqueDetalleTabsBar({
-  mostrarGarantias = true, mostrarTabsFinancieras = true, soloHistorico = false, folio, estadoVisual, pendientes,
+  mostrarGarantias = true, mostrarAlmacenaje = false, mostrarTabsFinancieras = true, soloHistorico = false, folio, estadoVisual, pendientes,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -119,6 +121,7 @@ export function EmbarqueDetalleTabsBar({
 
   const visibleTabs = TABS.filter((tab) =>
     (tab.value !== "garantias" || mostrarGarantias) &&
+    (tab.value !== "almacenaje" || mostrarAlmacenaje) &&
     (mostrarTabsFinancieras || !TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has(tab.value)),
   );
   const maskClass = canScrollLeft && canScrollRight

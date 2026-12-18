@@ -24,6 +24,10 @@ interface Cotizacion {
   tipo_movimiento?: string | null;
   seguro?: boolean | null;
   valor_seguro_usd?: number | string | null;
+  almacenaje_tarifa_id?: string | null;
+  almacenaje_fecha_ingreso?: string | null;
+  almacenaje_fecha_salida?: string | null;
+  almacenaje_cantidad?: number | null;
 }
 
 interface Row {
@@ -86,8 +90,17 @@ function seguroRow(c: Cotizacion): Row {
   return { label: "Seguro", value: c.seguro ? `Sí — ${formatCurrency(Number(c.valor_seguro_usd || 0), "USD")}` : "No" };
 }
 
+function almacenajeRows(c: Cotizacion): Row[] {
+  if (!c.almacenaje_tarifa_id) return [];
+  return [
+    { label: "Ingreso al almacén", value: c.almacenaje_fecha_ingreso ? formatDate(c.almacenaje_fecha_ingreso) : "-" },
+    { label: "Salida estimada del almacén", value: c.almacenaje_fecha_salida ? formatDate(c.almacenaje_fecha_salida) : "-" },
+    { label: "Unidades en almacenaje", value: String(c.almacenaje_cantidad ?? "-") },
+  ];
+}
+
 function buildRows(c: Cotizacion): Row[] {
-  return [...baseRows(c), ...optionalRows(c), ...maritimeRows(c), seguroRow(c)];
+  return [...baseRows(c), ...optionalRows(c), ...maritimeRows(c), ...almacenajeRows(c), seguroRow(c)];
 }
 
 interface Props {

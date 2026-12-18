@@ -9,11 +9,13 @@ import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricin
 
 const OPTS = { shouldDirty: true, shouldValidate: true } as const;
 
-export function usePrefillAlmacenaje(
-  form: UseFormReturn<CotizacionFormValues>, organizationId: string | null | undefined,
-  tarifaId: string | null, solicitudId: string | null, enabled: boolean,
-  setCostos: Dispatch<SetStateAction<FilaCostoLocal[]>>,
-) {
+interface Deps {
+  form: UseFormReturn<CotizacionFormValues>; organizationId: string | null | undefined;
+  tarifaId: string | null; solicitudId: string | null; enabled: boolean;
+  setCostos: Dispatch<SetStateAction<FilaCostoLocal[]>>;
+}
+
+export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitudId, enabled, setCostos }: Deps) {
   const hecho = useRef(false);
   const activo = enabled && Boolean(organizationId && tarifaId && solicitudId);
   const q = useQuery({

@@ -3,11 +3,11 @@
 ## Almacenaje con almacén proveedor
 - [x] Base: modo Almacenaje, tarifas con proveedor, fechas, servicios y salidas con RLS.
 - [x] Base: cálculo de estadía, confirmación de ingreso/cargos, resolución de salidas, portal y cierre.
-- [ ] Pricing: captura independiente/agregada, tarifas de almacén y selección combinada.
-- [ ] Cotización: prefill, costos/ventas, PDF y handover sin duplicados.
-- [ ] Operación: pestaña Almacenaje, ingreso, salidas y cargos reales.
-- [ ] Portal: listado, detalle y solicitud de salida total.
-- [ ] Pruebas focalizadas, recorrido en pantalla, postcheck de base y revisión final.
+- [x] Pricing: captura independiente/agregada, tarifas de almacén y selección combinada.
+- [x] Cotización: prefill, costos/ventas, PDF y handover sin duplicados.
+- [x] Operación: pestaña Almacenaje, ingreso, salidas y cargos reales.
+- [x] Portal: listado, detalle y solicitud de salida total.
+- [x] Pruebas focalizadas, formulario revisado en pantalla sin guardar, esquema y guardias estructurales verdes; CI/RLS completos quedan para GitHub Actions.
 
 ## Recorrido autorizado PRUEBA01
 - [ ] Crear cotización exclusiva de prueba, aceptar, programar 11/12/2026 y comprobar bandera amarilla y candado de handover; espera una vista previa conectada. No usar esa fecha con una tarifa que inicia en enero.

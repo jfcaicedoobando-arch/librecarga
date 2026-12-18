@@ -13,6 +13,19 @@ describe("CotizacionDocument — tarifa futura y operación estimada", () => {
     expect(text).toContain("15/01/2027");
   });
 
+  it("imprime la estadía cuando la cotización incluye almacenaje", () => {
+    const c = makeCotizacionRow({
+      almacenaje_tarifa_id: "tarifa-almacen", almacenaje_fecha_ingreso: "2027-01-03",
+      almacenaje_fecha_salida: "2027-01-13", almacenaje_cantidad: 4,
+    } as never);
+    const text = render(<CotizacionDocument cotizacion={c} />).container.textContent ?? "";
+    expect(text).toContain("Ingreso al almacén");
+    expect(text).toContain("03/01/2027");
+    expect(text).toContain("Salida estimada del almacén");
+    expect(text).toContain("13/01/2027");
+    expect(text).toContain("Unidades en almacenaje");
+  });
+
   it("sin tarifa futura ni fecha estimada no imprime esas etiquetas", () => {
     const c = makeCotizacionRow({ fecha_estimada_operacion: null } as never);
     const text = render(<CotizacionDocument cotizacion={c} inicioTarifa={null} />).container.textContent ?? "";

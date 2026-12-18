@@ -16,6 +16,8 @@ const PortalFacturas = lazy(() => import("@/features/portal/routes/PortalFactura
 const PortalFacturaDetalle = lazy(() => import("@/features/portal/routes/PortalFacturaDetalle"));
 const PortalEstadoCuenta = lazy(() => import("@/features/portal/routes/PortalEstadoCuenta"));
 const PortalPerfil = lazy(() => import("@/features/portal/routes/PortalPerfil"));
+const PortalAlmacenajes = lazy(() => import("@/features/almacenaje/routes/PortalAlmacenajes"));
+const PortalAlmacenajeDetalle = lazy(() => import("@/features/almacenaje/routes/PortalAlmacenajeDetalle"));
 
 export const portalRoutes = (
   <Route
@@ -28,6 +30,8 @@ export const portalRoutes = (
     <Route path="/portal" element={<PortalDashboard />} />
     <Route path="/portal/embarques" element={<PortalEmbarques />} />
     <Route path="/portal/embarques/:id" element={<PortalEmbarqueDetalle />} />
+    <Route path="/portal/almacenaje" element={<PortalAlmacenajes />} />
+    <Route path="/portal/almacenaje/:id" element={<PortalAlmacenajeDetalle />} />
     <Route path="/portal/cotizaciones" element={<PortalCotizaciones />} />
     <Route path="/portal/cotizaciones/:id" element={<PortalCotizacionDetalle />} />
     <Route path="/portal/facturas" element={<PortalFacturas />} />

@@ -16,6 +16,7 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
   const modo = watch("modo");
   const tipo = watch("tipo");
   const esTerrestre = modo === "Terrestre";
+  const esAlmacenaje = modo === "Almacenaje";
 
   // BL-COT-04: al salir del marítimo el número de contenedores deja de aplicar;
   // se limpia para no arrastrar un valor que llegaría al embarque.
@@ -28,18 +29,17 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
 
   // Mantener consistencia al cambiar modo: terrestre fuerza tipo válido + incoterm N/A.
   useEffect(() => {
-    if (!esTerrestre) return;
+    if (!esTerrestre && !esAlmacenaje) return;
     const opts = { shouldValidate: true, shouldDirty: true } as const;
-    if (!TIPOS_OPERACION_TERRESTRE.includes(tipo as typeof TIPOS_OPERACION_TERRESTRE[number])) {
-      setValue("tipo", "Nacional", opts);
-    }
+    const tipos = esTerrestre ? TIPOS_OPERACION_TERRESTRE as readonly string[] : TIPOS as readonly string[];
+    if (!tipos.includes(tipo)) setValue("tipo", "Nacional", opts);
     if (watch("incoterm") !== "N/A") {
       setValue("incoterm", "N/A", opts);
     }
     if (watch("tipoMovimiento")) {
       setValue("tipoMovimiento", "", opts);
     }
-  }, [esTerrestre, tipo, setValue, watch]);
+  }, [esTerrestre, esAlmacenaje, tipo, setValue, watch]);
 
   const tiposDisponibles = esTerrestre
     ? (TIPOS_OPERACION_TERRESTRE as readonly string[])
@@ -63,7 +63,7 @@ export default function SeccionDatosGeneralesCotizacion({ complete }: { complete
         </Select>
       </FormField>
 
-      {esTerrestre ? (
+      {esAlmacenaje ? null : esTerrestre ? (
         <FormField label="Modalidad de equipo" required error={errors.modalidadEquipo?.message}>
           <Select
             value={watch("modalidadEquipo")}

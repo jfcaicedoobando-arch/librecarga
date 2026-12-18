@@ -220,7 +220,7 @@ BEGIN
     v_aero_d := v_destino_raw;
     v_puerto_o := NULL; v_puerto_d := NULL;
     v_puerto_o_id := NULL; v_puerto_d_id := NULL;
-  ELSIF v_cot.modo = 'Terrestre'::modo_transporte THEN
+  ELSIF v_cot.modo IN ('Terrestre'::modo_transporte, 'Almacenaje'::modo_transporte) THEN
     v_ciudad_o := v_origen_raw;
     v_ciudad_d := v_destino_raw;
     v_puerto_o := NULL; v_puerto_d := NULL;

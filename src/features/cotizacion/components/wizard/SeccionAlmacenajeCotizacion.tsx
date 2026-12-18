@@ -7,6 +7,7 @@ import { WizardSection } from "@/components/shared/WizardSection";
 import { supabase } from "@/integrations/supabase/client";
 import { cotizaciones } from "@/features/cotizacion/queryKeys";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
+import { formatCurrency } from "@/lib/formatters";
 
 export default function SeccionAlmacenajeCotizacion() {
   const { register, watch, formState: { errors } } = useFormContext<CotizacionFormValues>();
@@ -27,8 +28,8 @@ export default function SeccionAlmacenajeCotizacion() {
       Elige una tarifa de almacenaje desde la respuesta de Pricing para continuar.
     </p>}
     {t && <div className="md:col-span-2 rounded-md border bg-muted/30 p-3 text-body-sm">
-      <strong>{t.proveedor?.nombre ?? "Almacén proveedor"}</strong> · {t.almacenaje_unidad_cobro} · cobro {t.almacenaje_periodicidad?.toLowerCase()} · {t.moneda} {t.flete_base.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-      {t.minimo != null && <span> · Mínimo {t.moneda} {t.minimo.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</span>}
+      <strong>{t.proveedor?.nombre ?? "Almacén proveedor"}</strong> · {t.almacenaje_unidad_cobro} · cobro {t.almacenaje_periodicidad?.toLowerCase()} · {formatCurrency(t.flete_base, t.moneda ?? "MXN")}
+      {t.minimo != null && <span> · Mínimo {formatCurrency(t.minimo, t.moneda ?? "MXN")}</span>}
     </div>}
     <FormField label="Fecha de ingreso" required error={errors.almacenajeFechaIngreso?.message}>
       <Input type="date" aria-label="Fecha de ingreso al almacén" {...register("almacenajeFechaIngreso", { required: "Captura la fecha de ingreso." })} />

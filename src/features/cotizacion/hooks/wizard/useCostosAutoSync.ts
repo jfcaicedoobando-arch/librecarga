@@ -101,7 +101,7 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
     precargadaRef.current = firmaActual;
     const soloAlmacenaje = filas.length > 0 && filas.every((f) => f.notas === NOTA_AUTO_ALMACENAJE);
     if (filas.length === 0 || soloAlmacenaje) void cargar({ soloSiVacio: true });
-  }, [precargar, tarifaId, firmaActual, filas.length, cargar]);
+  }, [precargar, tarifaId, firmaActual, filas, cargar]);
 
   // Precarga del flete LCL manual (una sola vez, guard con ref).
   useEffect(() => {

@@ -43,7 +43,8 @@ BEGIN
     FROM public.cotizacion_costos cc
    WHERE cc.cotizacion_id = s.cotizacion_id
      AND cc.deleted_at IS NULL
-     AND lower(btrim(cc.concepto)) = 'almacenaje'
+     AND cc.costeo_tarifa_id = s.tarifa_id
+     AND lower(btrim(cc.concepto)) LIKE 'almacenaje%'
    ORDER BY cc.created_at DESC
    LIMIT 1;
   v_precio_venta := COALESCE(v_precio_venta, t.flete_base);
@@ -105,10 +106,10 @@ BEGIN
   c := public.almacenaje_calcular_cargos(s.id);
 
   SELECT id INTO v_costo_id FROM public.conceptos_costo
-    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(concepto)) = 'almacenaje'
+    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(concepto)) LIKE 'almacenaje%'
     ORDER BY created_at LIMIT 1 FOR UPDATE;
   SELECT id INTO v_venta_id FROM public.conceptos_venta
-    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(descripcion)) = 'almacenaje'
+    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(descripcion)) LIKE 'almacenaje%'
     ORDER BY created_at LIMIT 1 FOR UPDATE;
   IF v_costo_id IS NULL OR v_venta_id IS NULL THEN
     RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_FALTANTES' USING ERRCODE = 'P0001';
@@ -136,7 +137,7 @@ BEGIN
   UPDATE public.conceptos_venta
      SET cantidad = (c->>'cantidad_calculo')::numeric,
          precio_unitario = (c->>'tarifa_venta')::numeric,
-         total = (c->>'venta')::numeric,
+         total = ROUND((c->>'venta')::numeric * (1 + CASE WHEN aplica_iva THEN COALESCE(tasa_iva_aplicada, 0) ELSE 0 END), 2),
          moneda = (c->>'moneda')::public.moneda,
          updated_at = now()
    WHERE id = v_venta_id;
@@ -172,6 +173,7 @@ END $$;
 
 REVOKE ALL ON FUNCTION public._almacenaje_cierre_guard() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public._almacenaje_cierre_guard() TO service_role;
+DROP TRIGGER IF EXISTS trg_almacenaje_cierre_guard ON public.embarques;
 CREATE TRIGGER trg_almacenaje_cierre_guard
   BEFORE UPDATE OF estado ON public.embarques
   FOR EACH ROW EXECUTE FUNCTION public._almacenaje_cierre_guard();

@@ -6,7 +6,7 @@ type CotizacionInsert = Database["public"]["Tables"]["cotizaciones"]["Insert"];
 
 export interface CrearCotizacionDesdeOpInput {
   folio: string;
-  modo: "Marítimo" | "Aéreo" | "Terrestre" | "Multimodal";
+  modo: "Marítimo" | "Aéreo" | "Terrestre" | "Multimodal" | "Almacenaje";
   oportunidad: {
     id: string;
     cliente_id: string | null;

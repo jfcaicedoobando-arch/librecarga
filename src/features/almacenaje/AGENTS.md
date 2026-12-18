@@ -1,0 +1,2 @@
+# Decisiones técnicas Almacenaje
+- El módulo coordina tarifas, cotización, operación y portal del almacenaje subcontratado; `cotizaciones.almacenaje_tarifa_id` permanece separado de `tarifa_id`, y las tablas `almacenaje_servicios`/`almacenaje_salidas` sincronizan solicitud → cotización → embarque sin inventario. Why: vender estadía independiente o complementaria sin perder cargos al cambiar el transporte ni exponer costos al cliente.

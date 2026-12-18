@@ -1380,6 +1380,20 @@
       "when": 1797615319981,
       "tag": "0196_almacenaje_agente_obligatorio",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1797616915997,
+      "tag": "0197_almacenaje_confirmacion_conceptos_iva",
+      "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1797617078001,
+      "tag": "0198_almacenaje_conversion_embarque_ubicacion",
+      "breakpoints": true
     }
   ]
 }

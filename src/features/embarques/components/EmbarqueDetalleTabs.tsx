@@ -21,8 +21,10 @@ import { getSiguienteEstado } from "@/features/embarques/hooks/useEmbarqueEstado
 import { useValidacionCierre } from "@/features/embarques/hooks/useCierreEmbarque";
 import { sincronizarCheckDocumentosCierre } from "@/features/embarques/utils/cierreDocsSync";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
+import { useAlmacenajeOperacion } from "@/features/almacenaje/hooks/useAlmacenajeOperacion";
 
 const TabResumen = lazy(() => import("./TabResumen").then((m) => ({ default: m.TabResumen })));
+const TabAlmacenaje = lazy(() => import("@/features/almacenaje/components/TabAlmacenajeEmbarque").then((m) => ({ default: m.TabAlmacenajeEmbarque })));
 const TabDocumentos = lazy(() => import("./_sections/DocumentosDetalleContenido"));
 const TabFacturasEntrantes = lazy(() => import("./TabFacturasEntrantes").then((m) => ({ default: m.TabFacturasEntrantes })));
 const TabCostos = lazy(() => import("./TabCostos").then((m) => ({ default: m.TabCostos })));
@@ -68,14 +70,12 @@ export function EmbarqueDetalleTabs({
   embarque, embarqueId, activeTab, setActiveTab, estadoVisual, canEdit, borradorNota, trackingGuard,
 }: EmbarqueDetalleTabsProps) {
   const [pnlView, setPnlView] = useState<PnlView>("global");
-  // B1 (v13.823.395): «Cargar costos» exige la capacidad estrecha, no el
-  // `canEdit` genérico que también cubre documentos y tracking.
   const { canEditCostosEmbarque, role } = usePermissions();
   const mostrarTabsFinancieras = role !== "coordinador_logistico";
-  const tabEfectivo =
-    !mostrarTabsFinancieras && TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has(activeTab)
-      ? "resumen"
-      : activeTab;
+  const almacenaje = useAlmacenajeOperacion(embarqueId);
+  const sinAlmacenaje = activeTab === "almacenaje" && almacenaje.data === null;
+  const tabEfectivo = sinAlmacenaje || (!mostrarTabsFinancieras && TABS_FINANCIERAS_RESTRINGIDAS_EMBARQUE.has(activeTab))
+    ? "resumen" : activeTab;
   const canEditDocumentos = canEdit && hasRole(EDITAR_DOCUMENTOS_EMBARQUE, role ?? null);
   const esMaritimo = embarque.modo === "Marítimo";
   const { conceptosVenta, conceptosCosto, documentos, facturas, financials, query } =
@@ -97,6 +97,7 @@ export function EmbarqueDetalleTabs({
     <Tabs value={tabEfectivo} onValueChange={setActiveTab}>
       <EmbarqueDetalleTabsBar
         mostrarGarantias={mostrarGarantias}
+        mostrarAlmacenaje={Boolean(almacenaje.data)}
         mostrarTabsFinancieras={mostrarTabsFinancieras}
         soloHistorico={!esMaritimo}
         folio={folio}
@@ -115,11 +116,13 @@ export function EmbarqueDetalleTabs({
           <TabTracking embarqueId={embarqueId} embarque={embarque} {...trackingGuard} />
         </TabsContent>
 
+        <TabsContent value="almacenaje">
+          <TabAlmacenaje embarqueId={embarqueId} />
+        </TabsContent>
+
         <TabsContent value="documentos">
           <TabDocumentos embarque={embarque} documentos={documentos} docsFaltantes={docsFaltantes} siguienteEstado={siguienteEstado} canEdit={canEditDocumentos} />
         </TabsContent>
-        {/* v13.347.0 — Costos y facturas de proveedor fusionados: el buzón CxP vive
-            junto a los conceptos de costo que documenta. */}
         <TabsContent value="costos" className="space-y-6">
           <TabCostos
             conceptosCosto={conceptosCosto}

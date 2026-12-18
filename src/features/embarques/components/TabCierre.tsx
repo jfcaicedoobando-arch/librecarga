@@ -21,6 +21,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { useSinComisionEmbarque } from "@/features/embarques/hooks/useSinComisionEmbarque";
 import { CierreChecklistCard } from "./cierre/CierreChecklistCard";
+import { AlmacenajeCierreResumen } from "@/features/almacenaje";
 import { CierreHistorialCard } from "./cierre/CierreHistorialCard";
 import { CerrarEmbarqueDialog, ReabrirEmbarqueDialog } from "./cierre/CierreDialogs";
 import { CIERRE_PERMISO_COPY } from "./cierre/cierrePermisoCopy";
@@ -89,6 +90,8 @@ export function TabCierre({
 
         </Alert>
       ) : null}
+
+      <AlmacenajeCierreResumen embarqueId={embarqueId} />
 
       <CierreChecklistCard
         isLoading={validando}

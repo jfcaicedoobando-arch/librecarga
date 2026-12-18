@@ -51,6 +51,15 @@ function ResumenFiscalPdf({ cotizacion, tasaIva }: { cotizacion: CotizacionRow; 
 
 }
 
+function filasAlmacenaje(c: CotizacionRow) {
+  if (!c.almacenaje_tarifa_id) return [];
+  return [
+    ...(c.almacenaje_fecha_ingreso ? [{ label: "Ingreso al almacén", value: formatDate(c.almacenaje_fecha_ingreso) }] : []),
+    ...(c.almacenaje_fecha_salida ? [{ label: "Salida estimada del almacén", value: formatDate(c.almacenaje_fecha_salida) }] : []),
+    ...(c.almacenaje_cantidad ? [{ label: "Unidades en almacenaje", value: String(c.almacenaje_cantidad) }] : []),
+  ];
+}
+
 function datosEncabezado(cotizacion: CotizacionRow, inicioTarifa?: string | null) {
   return [
     { label: "Estado", value: cotizacion.estado },
@@ -64,6 +73,7 @@ function datosEncabezado(cotizacion: CotizacionRow, inicioTarifa?: string | null
     ...(cotizacion.fecha_estimada_operacion
       ? [{ label: "Operación estimada", value: formatDate(cotizacion.fecha_estimada_operacion) }]
       : []),
+    ...filasAlmacenaje(cotizacion),
   ];
 }
 

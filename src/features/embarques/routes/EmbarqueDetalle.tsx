@@ -30,7 +30,7 @@ import { useBorradorNotaEmbarque } from '../hooks/useBorradorNotaEmbarque';
 // v13.66.15: reordenadas por flujo (operación → finanzas → cierre → bitácora)
 // y fusionadas (P&L+P&L Contenedor, Garantías+Demoras).
 const TABS_VALIDOS = [
-  "resumen", "tracking", "documentos",
+  "resumen", "tracking", "almacenaje", "documentos",
   "costos", "garantias", "seguros", "pnl", "facturacion", "conciliacion",
   "cierre", "notas",
 ] as const;

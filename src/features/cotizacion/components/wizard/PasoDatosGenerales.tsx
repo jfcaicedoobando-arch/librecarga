@@ -6,6 +6,7 @@ import SeccionDestinatario from "@/features/cotizacion/components/SeccionDestina
 import type { EstadoCatalogoClientes } from "@/features/cotizacion/components/seccionDestinatario/EstadoConsultaClientes";
 import SeccionDatosGeneralesCotizacion from "@/features/cotizacion/components/SeccionDatosGeneralesCotizacion";
 import SeccionRutaCotizacion from "@/features/cotizacion/components/SeccionRutaCotizacion";
+import SeccionAlmacenajeCotizacion from "@/features/cotizacion/components/wizard/SeccionAlmacenajeCotizacion";
 import SeccionMercanciaMaritimaFCL from "@/features/cotizacion/components/SeccionMercanciaMaritimaFCL";
 import SeccionMercanciaMaritimaLCL from "@/features/cotizacion/components/SeccionMercanciaMaritimaLCL";
 import SeccionMercanciaGeneral from "@/features/cotizacion/components/SeccionMercanciaGeneral";
@@ -142,9 +143,9 @@ export default function PasoDatosGenerales({ w, clientes, catalogoClientes, onTa
         <SeccionDatosGeneralesCotizacion complete={status.operacion} />
       </div>
 
-      {/* 3. Ruta */}
+      {/* 3. Ruta o estadía */}
       <div id="seccion-ruta" className="scroll-mt-4">
-        <SeccionRutaCotizacion complete={status.ruta} />
+        {modo === "Almacenaje" ? <SeccionAlmacenajeCotizacion /> : <SeccionRutaCotizacion complete={status.ruta} />}
       </div>
 
       {/* Marítimo: Mercancía → Tarifa → Condiciones comerciales.

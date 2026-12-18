@@ -110,6 +110,7 @@ export const ROUTES = {
   PORTAL: "/portal",
   PORTAL_LOGIN: "/portal/login",
   PORTAL_EMBARQUES: "/portal/embarques",
+  PORTAL_ALMACENAJE: "/portal/almacenaje",
   PORTAL_COTIZACIONES: "/portal/cotizaciones",
   PORTAL_FACTURAS: "/portal/facturas",
   PORTAL_ESTADO_CUENTA: "/portal/estado-de-cuenta",
