@@ -11,6 +11,18 @@ const cat = {
 const fila = { Origen: "CNSHA", Destino: "Manzanillo", Agente: "cloverstar", Naviera: "OOCL", 'Tarifa 20" (USD)': "1200", 'Tarifa 40" (USD)': "1500", "Inicio de la vigencia": "01/10/2026", "Término de la vigencia": "15/10/2026", "Días libres de demoras": "14", Observaciones: "" };
 
 describe("prepararImportacion", () => {
+  it("prioriza el primer código sobre nombres y conserva el alcance de cada catálogo", () => {
+    const puertos = [
+      { id: "otro", name: "CNSHA", code: null }, ...cat.puertos,
+      { id: "duplicado", name: "Manzanillo", code: "cnsha" },
+    ];
+    const entrada = { ...fila, Origen: " CnShA ", Destino: "manzaníllo" };
+    const ok = prepararImportacion([entrada], { ...cat, puertos });
+    expect(ok.tarifas[0]).toMatchObject({ origenId: "p1", destinoId: "p2" });
+    const oculto = prepararImportacion([entrada], { ...cat, puertos: [cat.puertos[1]] }, cat);
+    expect(oculto.tarifas).toEqual([]);
+    expect(oculto.errores[0]).toContain("inactivo o no visible");
+  });
   it("un renglón con 20 y 40 genera dos tarifas en la ruta existente", () => {
     const r = prepararImportacion([fila], cat);
     expect(r.errores).toEqual([]);
