@@ -1303,6 +1303,13 @@
       "when": 1797297240000,
       "tag": "0185_auditoria_tesoreria",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1797614540097,
+      "tag": "0186_almacenaje_modo_operacion",
+      "breakpoints": true
     }
   ]
 }

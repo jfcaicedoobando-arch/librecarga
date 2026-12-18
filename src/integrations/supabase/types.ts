@@ -16849,7 +16849,12 @@ export type Database = {
         | "N/A"
         | "FAS"
         | "DPU"
-      modo_transporte: "Marítimo" | "Aéreo" | "Terrestre" | "Multimodal"
+      modo_transporte:
+        | "Marítimo"
+        | "Aéreo"
+        | "Terrestre"
+        | "Multimodal"
+        | "Almacenaje"
       moneda: "MXN" | "USD" | "EUR"
       motivo_nota_credito:
         | "Descuento"
@@ -17167,7 +17172,13 @@ export const Constants = {
         "FAS",
         "DPU",
       ],
-      modo_transporte: ["Marítimo", "Aéreo", "Terrestre", "Multimodal"],
+      modo_transporte: [
+        "Marítimo",
+        "Aéreo",
+        "Terrestre",
+        "Multimodal",
+        "Almacenaje",
+      ],
       moneda: ["MXN", "USD", "EUR"],
       motivo_nota_credito: [
         "Descuento",
