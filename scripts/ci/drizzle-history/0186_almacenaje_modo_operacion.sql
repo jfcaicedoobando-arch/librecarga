@@ -1,0 +1,1 @@
+ALTER TYPE public.modo_transporte ADD VALUE IF NOT EXISTS 'Almacenaje';
