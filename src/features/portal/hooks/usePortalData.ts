@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
+import { TAMANO_PAGINA_FACTURAS } from "../services/limits";
+import { useMemo } from "react";
 import {
   fetchPortalEmbarques, TAMANO_PAGINA_EMBARQUES,
   fetchPortalEmbarque,
@@ -61,12 +63,20 @@ export function usePortalCotizaciones(clienteIds: string[]) {
   });
 }
 
-export function usePortalFacturas(clienteIds: string[]) {
-  return useQuery({
-    queryKey: queryKeys.portal.facturas(clienteIds),
-    queryFn: () => fetchPortalFacturas(clienteIds),
+export function usePortalFacturas(clienteIds: string[], busqueda = "") {
+  const query = useInfiniteQuery({
+    queryKey: queryKeys.portal.facturasPaginadas(clienteIds, busqueda),
+    queryFn: ({ pageParam, signal }) => fetchPortalFacturas(clienteIds, pageParam, busqueda, signal),
+    initialPageParam: 0,
+    getNextPageParam: (filas, paginas) => filas.length > TAMANO_PAGINA_FACTURAS ? paginas.length : undefined,
     enabled: clienteIds.length > 0,
   });
+  const data = useMemo(() => {
+    if (!query.data) return undefined;
+    const filas = query.data.pages.flatMap(p => p.slice(0, TAMANO_PAGINA_FACTURAS));
+    return [...new Map(filas.map(f => [f.id, f])).values()];
+  }, [query.data]);
+  return { ...query, data };
 }
 
 export function usePortalFactura(id?: string) {

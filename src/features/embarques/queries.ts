@@ -28,7 +28,7 @@ export const embarqueQueries = {
     queryOptions({
       // SAFE-CAST: la factory acepta un DTO plano; sólo se usa como parte del queryKey.
       queryKey: queryKeys.embarques.list(filters as unknown as Record<string, unknown>),
-      queryFn: () => fetchEmbarquesPaginados(filters),
+      queryFn: ({ signal }) => fetchEmbarquesPaginados(filters, signal),
       staleTime: staleTimes.MEDIUM,
     }),
 
@@ -44,7 +44,7 @@ export const embarqueQueries = {
   detail: (id: string) =>
     queryOptions({
       queryKey: queryKeys.embarques.detail(id),
-      queryFn: () => fetchEmbarqueById(id),
+      queryFn: ({ signal }) => fetchEmbarqueById(id, signal),
       staleTime: staleTimes.SHORT,
     }),
 

@@ -35,7 +35,6 @@ export function useAvanzarEstadoEmbarque() {
     },
     onSuccess: (_resultado, vars) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.embarques.detail(vars.embarqueId) });
       queryClient.invalidateQueries({
         queryKey: queryKeys.embarques.single(vars.embarqueId),
         predicate: (q) => q.queryKey[2] !== "pnl-financiero",
@@ -79,7 +78,6 @@ export function useReabrirEmbarque() {
       // llamada: no invalidamos caché para no pintar un estado inexistente.
       if (resultado.pendiente) return;
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.embarques.detail(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.single(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.notas(vars.embarqueId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.eventos(vars.embarqueId) });

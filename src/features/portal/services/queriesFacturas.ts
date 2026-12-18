@@ -13,7 +13,8 @@ import {
   PORTAL_NOTA_CREDITO_COLUMNS,
 } from "./columns";
 import { FACTURA_ESTADOS_VIVOS, NC_CLIENTE_ESTADOS_VIGENTES } from "@/lib/domain/estadosFactura";
-import { PORTAL_LIST_MAX, PORTAL_RELATED_MAX } from "./limits";
+import { TAMANO_PAGINA_FACTURAS, PORTAL_RELATED_MAX } from "./limits";
+import { ilikePattern, orIlike } from "@/lib/search/ilike";
 
 async function estadosPagadas(ids: string[]) {
   const filas = await fetchInChunks(ids, async (lote) => {
@@ -33,20 +34,28 @@ async function estadosPagadas(ids: string[]) {
   return resultado;
 }
 
-export async function fetchPortalFacturas(clienteIds: string[]) {
+export async function fetchPortalFacturas(clienteIds: string[], pagina = 0, busqueda = "", signal?: AbortSignal) {
   if (!clienteIds.length) return [];
-  const datos = await unwrapOr(
-    supabase
-      .from("facturas")
-      .select(PORTAL_FACTURA_LIST_COLUMNS)
-      .in("cliente_id", clienteIds)
-      // Portal: sólo CFDI vigentes; detalle sí accesible por URL directa.
-      .in("estado", [...FACTURA_ESTADOS_VIVOS])
+  const desde = pagina * TAMANO_PAGINA_FACTURAS;
+  const termino = busqueda.trim();
+  // El filtro de relación no debe ocultar facturas que coinciden por número.
+  const base = termino
+    ? supabase.from("facturas")
+      .select(`${PORTAL_FACTURA_LIST_COLUMNS},coincide:embarques!facturas_embarque_id_fkey()`)
       .is("deleted_at", null)
-      .order("fecha_emision", { ascending: false }).order("id")
-      .limit(PORTAL_LIST_MAX),
-    [],
-  );
+    : supabase.from("facturas").select(PORTAL_FACTURA_LIST_COLUMNS).is("deleted_at", null);
+  const query = base
+    .in("cliente_id", clienteIds)
+    .in("estado", [...FACTURA_ESTADOS_VIVOS])
+    .order("fecha_emision", { ascending: false }).order("id")
+    .range(desde, desde + TAMANO_PAGINA_FACTURAS);
+  if (termino) {
+    query.is("coincide.deleted_at", null)
+      .ilike("coincide.expediente", ilikePattern(termino))
+      .or(`${orIlike(["numero", "expediente"], termino)},and(or(expediente.is.null,expediente.eq.""),coincide.not.is.null)`);
+  }
+  if (signal) query.abortSignal(signal);
+  const datos = await unwrapOr(query, []);
 
   const ids = datos.filter((f) => f.estado === "Pagada").map((f) => f.id);
   const embarqueIds = datos.filter((f) => !f.expediente && f.embarque_id).map((f) => f.embarque_id as string);
