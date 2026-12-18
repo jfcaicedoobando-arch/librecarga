@@ -8,7 +8,7 @@ Base de comparación `7f6f348769f575d35410380c97a0aca9b35a86e0`. Las seis ramas 
 | Compilador | `c37c68e2a3` | El alias typescript7 usa 7.1.2. La lectura de configuración sigue usando la API de 6.0.3. |
 | Consultas | `42854a7d3d` | Dos consumidores comparten la lectura. Al retirarse el último, el transporte recibe la cancelación. |
 | Cotización | `56500c9c6c` | Cambiar el origen en costos no repinta ese paso y al entrar al resumen se muestra el valor actualizado. |
-| Portal | `9ddb13ad72` | La primera página muestra hasta 50 registros. La fila adicional indica si hay otra página. |
+| Portal | `38db181c34` | La primera página muestra hasta 50 registros. La fila adicional indica si hay otra página. |
 | Dependencias | `886f842111` | Las versiones Sentry de Edge y las del paquete coinciden. El archivo de bloqueo debe instalarse congelado. |
 
 ## Importación reproducible
