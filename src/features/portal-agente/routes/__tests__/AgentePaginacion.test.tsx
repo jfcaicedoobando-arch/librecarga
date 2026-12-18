@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -22,7 +22,7 @@ it("Inicio obtiene el total de activos sin descargar el historial", async () => 
   expect(lista).not.toHaveBeenCalled();
 });
 
-it("usa una fila testigo, permite retroceder y separa la caché del historial", async ({ onTestFinished }) => {
+it("usa una fila testigo, permite retroceder y separa la caché del historial", async () => {
   const filas = Array.from({ length: 51 }, (_, i) => ({
     id: String(i), expediente: "EXP-" + i, modo: "Marítimo", tipo: "Importación",
     estado: "Confirmado", fecha_llegada_real: null, etd: null, eta: null,
