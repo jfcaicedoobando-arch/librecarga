@@ -192,6 +192,13 @@ class PostMigrateCompanionTests(unittest.TestCase):
             "REVOKE ALL ON FUNCTION public._embarque_tarifa_aun_no_vigente_guard() FROM PUBLIC, anon, authenticated;\n"
             "REVOKE ALL ON FUNCTION public.cotizacion_avisar_handover_programado() FROM PUBLIC, anon, authenticated;\n"
         ).encode()
+        almacenaje_delta = (
+            "-- 0187, 0193 y 0194. Los cambios de estado pasan por RPC. Las consultas del\n"
+            "-- portal y las solicitudes de salida usan exclusivamente la sesión del cliente.\n"
+            "REVOKE INSERT, UPDATE, DELETE ON public.almacenaje_servicios, public.almacenaje_salidas FROM authenticated;\n"
+            "REVOKE EXECUTE ON FUNCTION public.portal_almacenajes(uuid),\n"
+            "  public.almacenaje_solicitar_salida(uuid, date, text, uuid) FROM service_role;\n"
+        ).encode()
         # Bloques revisados del puente, en su posición respecto de los permisos masivos.
         bridge = (
             "\\ir _ci_check_librepaq_acl.sql\nSELECT pg_temp.librepaq_private_tables();\n\n-- Las funciones internas del puente no otorgaban EXECUTE ni a service_role.\n-- Conservar esa distinción antes de aplicar los permisos masivos del arnés.\nCREATE TEMP TABLE _ci_lp_functions AS\n  SELECT oid::regprocedure AS fn, has_function_privilege('service_role',oid,'EXECUTE') AS server_access\n  FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^lp_' AND prokind='f';\n".encode(),
@@ -208,10 +215,11 @@ class PostMigrateCompanionTests(unittest.TestCase):
         for block in bridge:
             source = source.replace(block, b'', 1)
         grant = source.index(b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public')
-        for delta in (margin_delta, handover_delta):
+        preimage = source
+        for delta in (margin_delta, handover_delta, almacenaje_delta):
             self.assertEqual(source.count(delta), 1)
             self.assertLess(grant, source.index(delta))
-        preimage = source.replace(margin_delta, b'', 1).replace(handover_delta, b'', 1)
+            preimage = preimage.replace(delta, b'', 1)
         self.assertEqual(hashlib.sha256(preimage).hexdigest(),
                          'b0f25c1df6be1b71984433718d35cf18191ad5d719aa00f97ba47d773fe66946')
     def test_contract_includes_exact_transitive_support_and_rejects_mutation(self):

@@ -70,16 +70,17 @@ Las observaciones SQL, RLS y SSR no certifican el recorrido HTTP/JWT firmado ni 
 
 ## Preservación de ACL en el companion de CI
 
-El post-migrate conserva dos bloques revisados después de los grants de CI.
-El primero restaura la ACL owner-only del helper de margen e incluye su
-aserción. El segundo restaura las cuatro revocaciones de acceso a los
-auxiliares de tarifa futura y handover de 0148.
+El post-migrate restaura los permisos del auxiliar de margen y los de tarifa
+futura y handover de 0148. También preserva los permisos del puente LibrePaq.
+El bloque de almacenaje restituye el acceso de sólo lectura a las dos tablas
+para authenticated y retira de service_role la ejecución de las dos RPC del
+cliente según las migraciones 0187, 0193 y 0194.
 
-La prueba exige una aparición exacta de cada bloque. Al retirar ambos,
+La prueba exige una aparición exacta de cada bloque. Al retirarlos,
 los bytes restantes deben reproducir el SHA-256 revisado
 `b0f25c1df6be1b71984433718d35cf18191ad5d719aa00f97ba47d773fe66946`.
 El companion actual tiene SHA-256
-`2a965913450fc5cb15ce204144398bba15227fc8c2e2758f147ed51fd3b5e17e`.
+`98a959c211e4da1b49ad37ae1cabc01cdf340b419316f30e7462db206c0623b7`.
 Su aserción transitiva `_ci_check_cotizacion_margen_acl.sql` también queda fijada
 por un hash único y una ruta explícita; cambiarla provoca rechazo del contrato.
 

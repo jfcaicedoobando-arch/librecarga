@@ -48,7 +48,8 @@ export interface OperacionAlmacenaje {
 }
 
 async function fetchTarifa(cotizacionId: string): Promise<TarifaOperacionAlmacenaje | null> {
-  const { data: cotizacion, error } = await supabase.from("cotizaciones").select("almacenaje_tarifa_id").eq("id", cotizacionId).maybeSingle();
+  const { data: cotizacion, error } = await supabase.from("cotizaciones").select("almacenaje_tarifa_id")
+    .eq("id", cotizacionId).is("deleted_at", null).maybeSingle();
   if (error) throw error;
   if (!cotizacion?.almacenaje_tarifa_id) return null;
   const { data, error: errorTarifa } = await supabase.from("costeo_tarifas")
