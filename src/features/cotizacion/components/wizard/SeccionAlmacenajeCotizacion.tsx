@@ -1,28 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
 import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/FormField";
 import { WizardSection } from "@/components/shared/WizardSection";
-import { supabase } from "@/integrations/supabase/client";
-import { cotizaciones } from "@/features/cotizacion/queryKeys";
+import { useTarifaAlmacenaje } from "../../hooks/wizard/useTarifaAlmacenaje";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import { formatCurrency } from "@/lib/formatters";
 
 export default function SeccionAlmacenajeCotizacion() {
   const { register, watch, formState: { errors } } = useFormContext<CotizacionFormValues>();
   const tarifaId = watch("almacenajeTarifaId");
-  const tarifa = useQuery({
-    queryKey: cotizaciones.tarifaAlmacenaje(tarifaId), enabled: Boolean(tarifaId),
-    queryFn: async () => {
-      const { data, error } = await supabase.from("costeo_tarifas")
-        .select("flete_base, moneda, minimo, almacenaje_unidad_cobro, almacenaje_periodicidad, proveedor:proveedores(nombre)")
-        .eq("id", tarifaId!).maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-  const t = tarifa.data;
+  const { data: t } = useTarifaAlmacenaje(tarifaId);
   return <WizardSection title="Almacenaje" columns={2}>
     {!tarifaId && <p role="alert" className="md:col-span-2 text-body-sm text-destructive">
       Elige una tarifa de almacenaje desde la respuesta de Pricing para continuar.

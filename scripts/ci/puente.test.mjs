@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
 import { gate, latestSuccessfulRun, validate } from './puente-verify.mjs';
@@ -6,6 +7,13 @@ const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);
 const source='jfcaicedoobando-arch/librecarga',target='hlopezb83/LibrePaq';
 const link=(repo,num)=>'Puente-PR: https://github.com/'+repo+'/pull/'+num;
 const pr=(repo,sha,n,body)=>({number:n,body,state:'open',base:{ref:'main',sha:base},head:{sha,repo:{full_name:repo}}});
+test('CI descarga la evidencia de un puente exitoso aunque haya fallado otro control', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const descarga = ci.split('- name: Descargar resultados del puente')[1]?.split('- name:')[0];
+  assert.ok(descarga);
+  assert.match(descarga, /if:\s*always\(\)\s*&&\s*needs\.bridge\.result == 'success'/);
+  assert.match(descarga, /path:\s*reports\/bridge/);
+});
 test('La omisión sólo se permite sin impacto',()=>{
   assert.ok(!relevant(['docs/x.md']));
   for (const p of ['scripts/puente/a','supabase/migrations/1','src/views/LibreCargaView.tsx','src/features/cxp/pago.ts','unknown']) assert.ok(relevant(['docs/x.md',p]));

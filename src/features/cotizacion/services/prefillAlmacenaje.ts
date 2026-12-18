@@ -13,7 +13,7 @@ type TarifaRow = Pick<Tables<"costeo_tarifas">, "id" | "modo" | "moneda" | "flet
 type SolicitudRow = Pick<Tables<"crm_solicitudes_pricing">, "id" | "servicio" | "incluye_almacenaje" |
   "almacenaje_fecha_ingreso" | "almacenaje_fecha_salida" | "almacenaje_cantidad" | "almacenaje_notas" | "commodity" | "fecha_tentativa_carga">;
 
-async function leerTarifa(organizationId: string, tarifaId: string): Promise<TarifaRow | null> {
+export async function leerTarifaAlmacenaje(organizationId: string, tarifaId: string): Promise<TarifaRow | null> {
   const { data, error } = await supabase.from("costeo_tarifas")
     .select("id, modo, moneda, flete_base, minimo, almacenaje_unidad_cobro, almacenaje_periodicidad, vigente_desde, vigente_hasta, estado, estado_aprobacion, proveedor:proveedores(nombre)")
     .eq("organization_id", organizationId).eq("id", tarifaId).maybeSingle();
@@ -62,7 +62,7 @@ function fuenteCosteo(tar: TarifaRow): TarifaAlmacenajeCosteo {
 
 export async function fetchPrefillAlmacenaje(organizationId: string, tarifaId: string, solicitudId: string) {
   const [tar, sol] = await Promise.all([
-    leerTarifa(organizationId, tarifaId), leerSolicitud(organizationId, solicitudId),
+    leerTarifaAlmacenaje(organizationId, tarifaId), leerSolicitud(organizationId, solicitudId),
   ]);
   validarTarifa(tar); validarSolicitud(sol);
   const { ingreso, salida, dias } = fechasValidas(sol);

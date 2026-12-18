@@ -2,6 +2,34 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { z } from "zod";
 
+export async function confirmarIngreso(servicioId: string, fecha: string, requestId: string) {
+  const { error } = await supabase.rpc("almacenaje_confirmar_ingreso", {
+    p_servicio_id: servicioId, p_fecha: fecha, p_request_id: requestId,
+  });
+  if (error) throw error;
+}
+
+export async function confirmarCargos(servicioId: string, requestId: string) {
+  const { error } = await supabase.rpc("almacenaje_confirmar_cargos", {
+    p_servicio_id: servicioId, p_request_id: requestId,
+  });
+  if (error) throw error;
+}
+
+type ResolucionSalida = { salidaId: string; motivo: string } & (
+  | { decision: "confirmada"; fechaReal: string }
+  | { decision: "rechazada"; fechaReal: null }
+);
+
+export async function resolverSalida(v: ResolucionSalida) {
+  const { error } = await supabase.rpc("almacenaje_resolver_salida", {
+    p_salida_id: v.salidaId, p_decision: v.decision, p_motivo: v.motivo,
+    // Supabase genera string para date. Un rechazo exige conservar el null de SQL.
+    p_fecha_real: v.fechaReal!,
+  });
+  if (error) throw error;
+}
+
 const cargoSchema = z.object({
   moneda: z.string(), fecha_ingreso: z.string(), fecha_salida: z.string(),
   dias: z.number(), periodos: z.number(), periodicidad: z.string(), unidad_cobro: z.string(),
