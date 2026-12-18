@@ -118,6 +118,19 @@ describe("portal/queries", () => {
     expect(r2?.embarque_expediente).toBe("EXP-1");
   });
 
+  it("pagina 50 + una pista, con filtro de empresa y expediente heredado", async () => {
+    mock.setTableResult("facturas", { data: [], error: null });
+    await fetchPortalFacturas(["cliente"], 1, "EXP, 1", new AbortController().signal);
+    const call = mock.tableCalls.find(c => c.table === "facturas")!;
+    const args = (op: string) => call.opArgs[call.ops.indexOf(op)];
+    expect(args("range")).toEqual([50, 100]);
+    expect(args("in")).toEqual(["cliente_id", ["cliente"]]);
+    expect(args("ilike")).toEqual(["coincide.expediente", "%EXP, 1%"]);
+    expect(args("or")[0]).toContain('numero.ilike."%EXP, 1%"');
+    expect(args("or")[0]).toContain("coincide.not.is.null");
+    expect(call.ops).toContain("abortSignal");
+  });
+
   it("fetchPortalFacturas: ordena por fecha_emision desc", async () => {
     mock.setTableResult("facturas", { data: [{ id: "f1" }], error: null });
     const r = await fetchPortalFacturas(["cli-1"]);
