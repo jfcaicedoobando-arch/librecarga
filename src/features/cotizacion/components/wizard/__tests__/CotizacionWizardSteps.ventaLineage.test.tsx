@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { Profiler } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { calcularTotalesPL } from "@/lib/financial/profitUtils";
@@ -61,6 +62,24 @@ describe("Audit145: integración del vínculo legado en el paso de ventas", () =
     expect(setCostosInternos).not.toHaveBeenCalled();
     expect(setConceptosUSD).not.toHaveBeenCalled();
     expect(setConceptosMXN).not.toHaveBeenCalled();
+  });
+  it("no repinta costos al cambiar el origen y usa el valor vigente al abrir el resumen", () => {
+    const { w } = wizard(2);
+    const contar = vi.fn();
+    const vista = (currentStep: number) => (
+      <Profiler id="pasos" onRender={contar}>
+        <CotizacionWizardSteps w={{ ...w, currentStep }} clientes={[]} esMaritimo
+          sinDesgloseFlag={false} irACargarCostos={vi.fn()} />
+      </Profiler>
+    );
+    const { rerender } = render(vista(2));
+    contar.mockClear();
+    act(() => w.form.setValue("origen", "Manzanillo"));
+    expect(contar).not.toHaveBeenCalled();
+    rerender(vista(4));
+    expect(renderResumen).toHaveBeenLastCalledWith(expect.objectContaining({
+      operacion: expect.objectContaining({ origen: "Manzanillo" }),
+    }));
   });
   it("sólo presenta la revisión en el paso 3 y no cambia datos al abrirla", () => {
     const { w, setCostosInternos, setConceptosUSD, setConceptosMXN } = wizard(2);
