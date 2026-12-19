@@ -40,10 +40,34 @@ beforeEach(() => {
 
 describe("useCatalogoClavesSATController", () => {
   it("propaga organizationId en fetch, add, update y delete", async () => {
+    svc.fetchCatalogoClavesSat.mockResolvedValueOnce([
+      {
+        id: "r1",
+        organization_id: "org-1",
+        patron: "Flete",
+        clave_sat: "78101800",
+        activo: true,
+        tipo_iva: "tasa_0",
+        clave_unidad_sat: "E48",
+        nombre_unidad: "Servicio",
+      },
+      {
+        id: "r2",
+        organization_id: "org-1",
+        patron: "Legacy",
+        clave_sat: "78101801",
+        activo: true,
+        tipo_iva: "invalido",
+        clave_unidad_sat: "E48",
+        nombre_unidad: null,
+      },
+    ]);
     const { result } = renderHook(() => useCatalogoClavesSATController(), {
       wrapper: createWrapper(),
     });
-    await waitFor(() => expect(svc.fetchCatalogoClavesSat).toHaveBeenCalledWith("org-1"));
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+    expect(svc.fetchCatalogoClavesSat).toHaveBeenCalledWith("org-1");
+    expect(result.current.rows.map((r) => r.tipo_iva)).toEqual(["tasa_0", "gravado_16"]);
 
     await act(async () => {
       await result.current.addMut.mutateAsync(draft);

@@ -248,8 +248,9 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0199_almacenaje_tenant_scope.sql",
       "0200_almacenaje_cargos_y_conciliacion.sql",
       "0201_comprobacion_aplicacion_0200.sql",
+      "0202_auditoria_almacenaje_y_demoras.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(179);
+    expect(readIsolatedDrizzleReplay().size).toBe(180);
     expect(read("drizzle/migrations/0201_comprobacion_aplicacion_0200.sql").trim()).toBe("SELECT 1;");
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });

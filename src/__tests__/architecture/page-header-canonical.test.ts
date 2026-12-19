@@ -21,6 +21,7 @@ const ALLOWLIST = [
   "src/features/auth/routes/SinAcceso.tsx",
   "src/features/portal/components/PortalSinCliente.tsx",
   "src/features/portal/components/dashboard/PortalWelcomeCard.tsx",
+  "src/features/embarques/routes/TrackingPublico.tsx",
 ];
 const portablePath = (file: string) => file.replace(/\\/g, "/");
 

@@ -12,6 +12,7 @@ import {
   deleteCatalogoClaveSat,
 } from "@/features/configuracion/services/catalogoClavesSat";
 import { tasaFromTipo, type Draft, type Row } from "@/features/configuracion/components/CatalogoClavesSATCard.constants";
+import { esTipoIvaSat } from "@/lib/financial/tipoIvaSat";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 
 export function useCatalogoClavesSATController() {
@@ -21,8 +22,13 @@ export function useCatalogoClavesSATController() {
   const { data: rows = [], isLoading, isError, isFetching, refetch } = useQuery<Row[]>({
     queryKey: queryKeys.configuracion.catalogoClavesSat(organizationId),
     enabled: !!organizationId,
-    // SAFE-CAST: el service devuelve el row canónico; Row local es un alias estructural del mismo shape.
-    queryFn: () => fetchCatalogoClavesSat(organizationId!) as unknown as Promise<Row[]>,
+    queryFn: async (): Promise<Row[]> => {
+      const items = await fetchCatalogoClavesSat(organizationId!);
+      return items.map((item) => ({
+        ...item,
+        tipo_iva: esTipoIvaSat(item.tipo_iva) ? item.tipo_iva : "gravado_16",
+      }));
+    },
   });
 
   const invalidate = () => {

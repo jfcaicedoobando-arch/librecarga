@@ -28,7 +28,7 @@ type Proveedor = Tables<"proveedores">;
 
 function esRfcGenericoProveedor(rfc?: string | null): boolean {
   const norm = (rfc ?? "").trim().toUpperCase();
-  return (RFC_GENERICOS_SAT as readonly string[]).includes(norm);
+  return RFC_GENERICOS_SAT.some((generico) => generico === norm);
 }
 
 function claveProveedor(nombre: string, rfc?: string | null): string {

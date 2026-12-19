@@ -26826,7 +26826,7 @@ $$;
 CREATE FUNCTION public.eliminar_demoras_auto(p_embarque_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $
+    AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_uemail text;
@@ -26945,7 +26945,7 @@ BEGIN
     'eliminados_venta', v_venta
   );
 END;
-$;
+$$;
 CREATE FUNCTION public.eliminar_embarque_completo(p_embarque_id uuid) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
