@@ -5,13 +5,13 @@ Auditoría automática de los `as` casts en `src/` y `supabase/functions/`. Gene
 
 ## Resumen
 
-Total de `as` casts detectados: **5754**
+Total de `as` casts detectados: **5547**
 
 | Categoría | Peso | Cantidad | % |
 |-----------|------|----------|---|
-| SAFE      | 0 | 1854     | 32.2% |
-| LOW       | 1 | 192      | 3.3% |
-| MEDIUM    | 2 | 3708   | 64.4% |
+| SAFE      | 0 | 1905     | 34.3% |
+| LOW       | 1 | 174      | 3.1% |
+| MEDIUM    | 2 | 3468   | 62.5% |
 | HIGH      | 3 | 0     | 0.0% |
 | CRITICAL  | 4 | 0 | 0.0% |
 
@@ -35,15 +35,15 @@ Total de `as` casts detectados: **5754**
 | 4 | `src/features/cxp/services/__tests__/proveedorFacturas.helpers.test.ts` | 15 | 28 | 1 | 0 | 14 | 0 | 0 |
 | 5 | `src/features/embarques/domain/mappers/__tests__/embarqueToDb.test.ts` | 15 | 28 | 1 | 0 | 14 | 0 | 0 |
 | 6 | `src/features/embarques/hooks/__tests__/useNuevoEmbarqueCotVinculada.test.tsx` | 14 | 28 | 0 | 0 | 14 | 0 | 0 |
-| 7 | `src/features/cotizacion/services/paginados.ts` | 16 | 27 | 2 | 1 | 13 | 0 | 0 |
+| 7 | `src/features/cotizacion/services/paginados.ts` | 14 | 26 | 1 | 0 | 13 | 0 | 0 |
 | 8 | `src/features/configuracion/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 9 | `src/features/dashboardEjecutivo/domain/financialCoverage/observations.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 10 | `src/generators/cotizacion/__tests__/datosGenerales.test.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 11 | `supabase/functions/facturapi-enviar-email/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 12 | `src/features/facturacion/hooks/__tests__/useTimbrarFacturaDialog.test.tsx` | 11 | 22 | 0 | 0 | 11 | 0 | 0 |
-| 13 | `src/features/cotizacion/components/costosLocal/__tests__/FilaCostoLocalRow.captura.test.tsx` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
-| 14 | `src/features/cotizacion/components/seccionRuta/__tests__/puertoIdentidadEtapa3.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
-| 15 | `src/features/cotizacion/services/__tests__/informativa.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 9 | `src/generators/cotizacion/__tests__/datosGenerales.test.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
+| 10 | `supabase/functions/facturapi-enviar-email/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
+| 11 | `src/features/facturacion/hooks/__tests__/useTimbrarFacturaDialog.test.tsx` | 11 | 22 | 0 | 0 | 11 | 0 | 0 |
+| 12 | `src/features/cotizacion/components/costosLocal/__tests__/FilaCostoLocalRow.captura.test.tsx` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 13 | `src/features/cotizacion/components/seccionRuta/__tests__/puertoIdentidadEtapa3.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 14 | `src/features/cotizacion/services/__tests__/informativa.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 15 | `src/features/cotizacion/services/__tests__/wizard.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
 
 ## Top-30 casts más riesgosos (HIGH + CRITICAL)
 
