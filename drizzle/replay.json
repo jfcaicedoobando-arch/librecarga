@@ -1592,5 +1592,13 @@
       "0200_almacenaje_cargos_y_conciliacion.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0201_comprobacion_aplicacion_0200.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0201_comprobacion_aplicacion_0200.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
