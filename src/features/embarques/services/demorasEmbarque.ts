@@ -42,10 +42,7 @@ export async function contarDemorasAuto(embarqueId: string): Promise<number> {
 }
 
 export async function eliminarDemorasAuto(embarqueId: string): Promise<void> {
-  type RpcSinTipos = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: Error | null }>;
-  // SAFE-CAST: la RPC llega con la migración 0202; los tipos se regeneran al aplicarla.
-  const client = supabase as unknown as { rpc: RpcSinTipos };
-  const { error } = await client.rpc("eliminar_demoras_auto", { p_embarque_id: embarqueId });
+  const { error } = await supabase.rpc("eliminar_demoras_auto", { p_embarque_id: embarqueId });
   if (error) throw error;
   await registrarBitacoraEmbarque({
     accion: "eliminar_demoras_auto",
