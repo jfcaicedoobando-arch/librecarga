@@ -12,7 +12,7 @@ import { BRAND } from "@/components/shared/utils/brand";
 import { cn } from "@/lib/utils";
 
 export interface AuthCardProps {
-  /** Título accesible (h1 visualmente oculto; la marca ya comunica el título). */
+  /** Título principal visible de la pantalla de autenticación. */
   title: string;
   /** `sm` para formularios cortos (restablecer contraseña), `md` por defecto (login). */
   maxWidth?: "sm" | "md";
@@ -22,14 +22,14 @@ export interface AuthCardProps {
 
 export function AuthCard({ title, maxWidth = "md", children, className }: AuthCardProps) {
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-linear-to-br/srgb from-background via-background to-muted px-4 py-8">
+    <main className="min-h-dvh flex items-center justify-center bg-linear-to-br/srgb from-background via-background to-muted px-4 py-8">
       <Card className={cn("w-full shadow-raised", maxWidth === "sm" ? "max-w-sm" : "max-w-md", className)}>
         <CardHeader className="text-center space-y-4 pb-4">
           <BrandLockup variant="stacked" size="md" subtitle={BRAND.tagline} />
-          <h1 className="sr-only">{title}</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
         </CardHeader>
         <CardContent className="pt-2">{children}</CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

@@ -8,7 +8,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { toCSV, downloadZip } from "@/lib/io";
-import { EXPORT_TABLES } from "./exportOrg.tables";
+import { EXPORT_TABLES, type ExportTableName } from "./exportOrg.tables";
 import {
   buildExportManifest,
   isSoftError,
@@ -32,6 +32,42 @@ export {
 import { todayLocalISO } from "@/lib/date/today";
 
 const PAGE = 1000;
+const COMPOSITE_ORDER_COLUMNS: Readonly<Partial<Record<ExportTableName, readonly string[]>>> = {
+  factura_embarques: ["factura_id", "embarque_id"],
+};
+const DEFAULT_ORDER_COLUMNS = ["id"] as const;
+
+type ExportPageResult = {
+  data: Record<string, unknown>[] | null;
+  error: { code?: string; message?: string } | null;
+};
+
+type ExportQueryBuilder = {
+  select: (c: string) => ExportQueryBuilder;
+  eq: (col: string, val: string) => ExportQueryBuilder;
+  order: (col: string, opts: { ascending: boolean }) => ExportQueryBuilder;
+  range: (a: number, b: number) => Promise<ExportPageResult>;
+};
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null;
+
+const isExportQueryBuilder = (v: unknown): v is ExportQueryBuilder =>
+  isRecord(v) &&
+  typeof v.eq === "function" &&
+  typeof v.order === "function" &&
+  typeof v.range === "function";
+
+function queryExportTable(table: ExportTableName): ExportQueryBuilder {
+  const selected: unknown = supabase
+    .from(table)
+    // SOFT-DELETE-OK: catálogo con bajas visibles; contrato acotado en docs/historical-read-contracts.md.
+    .select("*");
+  if (!isExportQueryBuilder(selected)) {
+    throw new Error(`No se pudo construir la consulta de exportación para ${table}`);
+  }
+  return selected;
+}
 
 /**
  * Itera todas las tablas y devuelve las filas por tabla, reportando progreso.
@@ -47,32 +83,19 @@ export async function fetchOrganizationExport(
 
   for (let i = 0; i < EXPORT_TABLES.length; i++) {
     const table = EXPORT_TABLES[i];
+    const orderCols = COMPOSITE_ORDER_COLUMNS[table] ?? DEFAULT_ORDER_COLUMNS;
     onProgress?.({ step: i + 1, total, current: table, rows: 0 });
     const allRows: Record<string, unknown>[] = [];
     let from = 0;
     let warning: string | undefined;
     let aborted = false;
     while (!aborted) {
-      // Cast pragmático para el catálogo cerrado de `EXPORT_TABLES`;
-      // no amplía destinos ni permite saltarse los permisos del servidor.
-      // SAFE-CAST: filtrado por `organization_id` + RLS.
-      const { data, error } = await (supabase as unknown as {
-        from: (t: string) => {
-          select: (c: string) => {
-            eq: (col: string, val: string) => {
-              range: (a: number, b: number) => Promise<{
-                data: Record<string, unknown>[] | null;
-                error: { code?: string; message?: string } | null;
-              }>;
-            };
-          };
-        };
-      })
-        .from(table)
-        // SOFT-DELETE-OK: catálogo con bajas visibles; contrato acotado en docs/historical-read-contracts.md.
-        .select("*")
-        .eq("organization_id", organizationId)
-        .range(from, from + PAGE - 1);
+      let query = queryExportTable(table)
+        .eq("organization_id", organizationId);
+      for (const col of orderCols) {
+        query = query.order(col, { ascending: true });
+      }
+      const { data, error } = await query.range(from, from + PAGE - 1);
       if (error) {
         if (isSoftError(error)) {
           warning = `${error.code ?? "error"}: ${error.message ?? "sin mensaje"}`;

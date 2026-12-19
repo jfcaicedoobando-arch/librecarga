@@ -64,6 +64,11 @@ describe("fetchNbaSignals", () => {
     expect(leads?.ops).toContain("eq");
     expect(leads?.ops).toContain("lte");
     expect(leads?.ops).toContain("limit");
+
+    const ops = mock.tableCalls.find(c => c.table === "crm_oportunidades");
+    const isArgs = ops?.opArgs.filter((_, i) => ops.ops[i] === "is") ?? [];
+    expect(isArgs).toContainEqual(["crm_etapas_pipeline.deleted_at", null]);
+    expect(isArgs).toContainEqual(["deleted_at", null]);
   });
 
   it("retorna arrays vacíos cuando no hay data", async () => {

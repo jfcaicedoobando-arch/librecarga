@@ -14893,6 +14893,10 @@ export type Database = {
         }
         Returns: Json
       }
+      eliminar_demoras_auto: {
+        Args: { p_embarque_id: string }
+        Returns: Json
+      }
       eliminar_embarque_completo: {
         Args: { p_embarque_id: string }
         Returns: undefined

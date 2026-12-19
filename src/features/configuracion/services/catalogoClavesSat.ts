@@ -30,9 +30,15 @@ export interface CatalogoClavePayload {
 const COLUMNS =
   "id, organization_id, patron, clave_sat, activo, tipo_iva, clave_unidad_sat, nombre_unidad";
 
-export async function fetchCatalogoClavesSat(): Promise<CatalogoClaveRow[]> {
+export async function fetchCatalogoClavesSat(
+  organizationId: string,
+): Promise<CatalogoClaveRow[]> {
   return (await unwrapOr(
-    supabase.from("catalogo_claves_sat").select(COLUMNS).order("patron", { ascending: true }),
+    supabase
+      .from("catalogo_claves_sat")
+      .select(COLUMNS)
+      .eq("organization_id", organizationId)
+      .order("patron", { ascending: true }),
     [],
   ));
 }
@@ -55,10 +61,17 @@ export async function insertCatalogoClaveSat(
 }
 
 export async function updateCatalogoClaveSat(
+  organizationId: string,
   id: string,
   payload: CatalogoClavePayload,
 ): Promise<void> {
-  await run(supabase.from("catalogo_claves_sat").update(payload).eq("id", id));
+  await run(
+    supabase
+      .from("catalogo_claves_sat")
+      .update(payload)
+      .eq("id", id)
+      .eq("organization_id", organizationId),
+  );
   await registrarActividad({
     modulo: "configuracion",
     accion: "actualizar_clave_catalogo_sat",
@@ -68,8 +81,17 @@ export async function updateCatalogoClaveSat(
   });
 }
 
-export async function deleteCatalogoClaveSat(id: string): Promise<void> {
-  await run(supabase.from("catalogo_claves_sat").delete().eq("id", id));
+export async function deleteCatalogoClaveSat(
+  organizationId: string,
+  id: string,
+): Promise<void> {
+  await run(
+    supabase
+      .from("catalogo_claves_sat")
+      .delete()
+      .eq("id", id)
+      .eq("organization_id", organizationId),
+  );
   await registrarActividad({
     modulo: "configuracion",
     accion: "eliminar_clave_catalogo_sat",

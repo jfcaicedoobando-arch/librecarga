@@ -9,7 +9,10 @@ const ORG_ID = "33333333-3333-4333-8333-333333333333";
 const ORG_ADMIN: AdminAccess = { isGlobalAdmin: false, orgId: ORG_ID };
 const GLOBAL_ADMIN: AdminAccess = { isGlobalAdmin: true, orgId: null };
 
-function makeCtx(body: Record<string, unknown>, options: { found?: boolean; member?: boolean; targetIsSuperAdmin?: boolean } = {}) {
+function makeCtx(
+  body: Record<string, unknown>,
+  options: { found?: boolean; member?: boolean; targetIsSuperAdmin?: boolean; otherOrgs?: boolean } = {},
+) {
   const calls = { lookups: [] as string[], memberships: [] as string[], rateLimits: [] as string[] };
   const logs: Array<{ status: number; event: string; meta?: Record<string, unknown> }> = [];
   const client = {
@@ -27,24 +30,27 @@ function makeCtx(body: Record<string, unknown>, options: { found?: boolean; memb
     from(table: string) {
       if (table === "user_roles") {
         return {
-          select(_cols: string) {
-            return {
-              eq(_col: string, _val: string) {
-                return {
-                  eq(_roleCol: string, _roleVal: string) {
-                    return {
-                      maybeSingle: async () => ({ data: options.targetIsSuperAdmin ? { role: "super_admin" } : null }),
-                    };
-                  },
-                };
-              },
-            };
-          },
+          select: (_cols: string) => ({
+            eq: (_col: string, _val: string) => ({
+              eq: (_roleCol: string, _roleVal: string) => ({
+                maybeSingle: async () => ({ data: options.targetIsSuperAdmin ? { role: "super_admin" } : null, error: null }),
+              }),
+            }),
+          }),
         };
       }
-      assertEquals(table, "organization_members");
       return {
         select(columns: string) {
+          if (columns === "organization_id") {
+            const rows = table === "organization_members"
+              ? [
+                ...(options.member ? [{ organization_id: ORG_ID }] : []),
+                ...(options.otherOrgs ? [{ organization_id: "44444444-4444-4444-4444-444444444444" }] : []),
+              ]
+              : [];
+            return { eq: async () => ({ data: rows, error: null }) };
+          }
+          assertEquals(table, "organization_members");
           assertEquals(columns, "user_id");
           return {
             eq(column: string, id: string) {
@@ -54,7 +60,7 @@ function makeCtx(body: Record<string, unknown>, options: { found?: boolean; memb
                 eq(orgColumn: string, orgId: string) {
                   assertEquals([orgColumn, orgId], ["organization_id", ORG_ID]);
                   return {
-                    maybeSingle: async () => ({ data: options.member ? { user_id: id } : null }),
+                    maybeSingle: async () => ({ data: options.member ? { user_id: id } : null, error: null }),
                   };
                 },
               };
@@ -122,12 +128,28 @@ Deno.test("reset-password conserva denegación sin permisos antes de consultar A
   assertEquals(fixture.calls, { lookups: [], memberships: [], rateLimits: [] });
 });
 
-Deno.test("reset-password conserva aislamiento de organización antes del rate limit", async () => {
+Deno.test("reset-password conserva aislamiento de organización antes de Auth y rate limit", async () => {
   const fixture = makeCtx({ user_id: TARGET_ID }, { found: true, member: false });
   const response = await handleResetPassword(fixture.ctx, ORG_ADMIN);
   assertEquals(response.status, 403);
   assertEquals(await response.json(), { error: "El usuario no pertenece a tu organización" });
-  assertEquals(fixture.calls, { lookups: [TARGET_ID], memberships: [TARGET_ID], rateLimits: [] });
+  assertEquals(fixture.calls, { lookups: [], memberships: [TARGET_ID], rateLimits: [] });
+});
+
+Deno.test("reset-password para admin_org devuelve 403 uniforme si no existe (sin oráculo 404)", async () => {
+  const fixture = makeCtx({ user_id: TARGET_ID }, { found: false, member: false });
+  const response = await handleResetPassword(fixture.ctx, ORG_ADMIN);
+  assertEquals(response.status, 403);
+  assertEquals(await response.json(), { error: "El usuario no pertenece a tu organización" });
+  assertEquals(fixture.calls, { lookups: [], memberships: [TARGET_ID], rateLimits: [] });
+});
+
+Deno.test("reset-password para admin_org bloquea usuarios multi-org antes de getUserById", async () => {
+  const fixture = makeCtx({ user_id: TARGET_ID }, { found: true, member: true, otherOrgs: true });
+  const response = await handleResetPassword(fixture.ctx, ORG_ADMIN);
+  assertEquals(response.status, 403);
+  assertEquals(await response.json(), { error: "El usuario no pertenece a tu organización" });
+  assertEquals(fixture.calls, { lookups: [], memberships: [TARGET_ID], rateLimits: [] });
 });
 
 for (const admin of [ORG_ADMIN, GLOBAL_ADMIN]) {

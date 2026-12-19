@@ -5,6 +5,7 @@ import CierrePeriodoCard from "../CierrePeriodoCard";
 
 const actualizarCierrePeriodo = vi.fn();
 let valorGuardado = "";
+let canEmitirFactura = true;
 
 vi.mock("@/features/configuracion/hooks/useConfiguracion", () => ({
   useConfiguracion: () => ({ isSuccess: true }),
@@ -13,6 +14,10 @@ vi.mock("@/features/configuracion/hooks/useConfiguracion", () => ({
 
 vi.mock("@/hooks/shared/useOrgActiva", () => ({
   useOrgActiva: () => ({ organizationId: "org-1" }),
+}));
+
+vi.mock("@/hooks/shared/usePermissions", () => ({
+  usePermissions: () => ({ canEmitirFactura }),
 }));
 
 vi.mock("@/features/configuracion/services/configuracionClaves", () => ({
@@ -40,6 +45,13 @@ describe("CierrePeriodoCard", () => {
     actualizarCierrePeriodo.mockResolvedValue(undefined);
     notifyError.mockClear();
     valorGuardado = "";
+    canEmitirFactura = true;
+  });
+
+  it("no renderiza si el usuario no tiene permiso para emitir facturas", () => {
+    canEmitirFactura = false;
+    const { container } = renderCard();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("sin cierre configurado no muestra aviso ni botón de reapertura", () => {

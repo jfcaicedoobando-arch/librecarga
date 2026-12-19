@@ -21,7 +21,7 @@ export function useAvanzarEstadoEmbarque() {
     mutationFn: async ({ embarqueId, nuevoEstado, usuarioEmail, requestId, fechaEntrega }: {
       embarqueId: string; nuevoEstado: string; usuarioEmail: string; requestId?: string; fechaEntrega?: string;
     }) => {
-      await avanzarEstadoEmbarqueRpc({
+      return await avanzarEstadoEmbarqueRpc({
         embarqueId,
         nuevoEstado,
         usuarioEmail,
@@ -33,7 +33,8 @@ export function useAvanzarEstadoEmbarque() {
         ...(fechaEntrega ? { fechaEntrega } : {}),
       });
     },
-    onSuccess: (_resultado, vars) => {
+    onSuccess: (resultado, vars) => {
+      if (resultado?.pendiente) return;
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
       queryClient.invalidateQueries({
         queryKey: queryKeys.embarques.single(vars.embarqueId),
@@ -44,7 +45,8 @@ export function useAvanzarEstadoEmbarque() {
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
     },
     // Entregado can materialize costs even if the response is interrupted.
-    onSettled: (_resultado, _error, vars) => {
+    onSettled: (resultado, _error, vars) => {
+      if (resultado?.pendiente) return;
       if (vars.nuevoEstado === 'Entregado') {
         return queryClient.invalidateQueries({ queryKey: queryKeys.embarques.pnlFinanciero(vars.embarqueId), exact: true });
       }

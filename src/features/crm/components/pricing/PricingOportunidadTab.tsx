@@ -67,7 +67,8 @@ export function PricingOportunidadTab({ oportunidadId, clienteNombre, oportunida
           <Badge variant="outline">{ETIQUETA_ESTADO_PRICING[s.estado] ?? s.estado}</Badge>
           <span className="text-body-sm text-muted-foreground">{[s.servicio, s.origen ?? s.pol, s.destino ?? s.pod].filter(Boolean).join(" · ")}</span>
           <span className="ml-auto"><RelojPricing enviadaAt={s.enviada_at} venceAt={s.vence_at} respondidaAt={s.respondida_at}
-            cancelada={s.estado === "cancelada"} /></span>
+            cancelada={s.estado === "cancelada" || s.estado === "sin_opcion"}
+            pausada={s.estado === "info_requerida"} /></span>
         </button>
       ))}
       {seleccionada && (

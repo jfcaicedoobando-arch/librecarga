@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BadgeDollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,11 +21,23 @@ export function DialogRegistrarPagoLiquidacion({
   const [metodo, setMetodo] = useState("Transferencia");
   const [referencia, setReferencia] = useState("");
   const reg = useRegistrarPagoLiquidacion();
+  const liqId = liq?.id;
+  const prevLiqIdRef = useRef(liqId);
+
+  useEffect(() => {
+    if (!open || prevLiqIdRef.current !== liqId) {
+      prevLiqIdRef.current = liqId;
+      setFecha(todayLocalISO());
+      setMetodo("Transferencia");
+      setReferencia("");
+    }
+  }, [open, liqId]);
 
   if (!liq) return null;
 
   // 13.85.10 — Toasts viven en `useRegistrarPagoLiquidacion`. Aquí sólo cerramos el dialog.
   const submit = () => {
+    if (reg.isPending) return;
     reg.mutate(
       { id: liq.id, fecha_pago: fecha, metodo_pago: metodo, referencia },
       { onSuccess: () => onOpenChange(false) },

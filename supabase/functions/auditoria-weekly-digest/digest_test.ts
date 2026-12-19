@@ -113,3 +113,10 @@ Deno.test("claveSemana: cambia entre semanas distintas", async () => {
   const { claveSemana } = await import("./index.ts");
   assertEquals(claveSemana(new Date("2026-09-07T00:00:00Z")) === claveSemana(new Date("2026-09-15T00:00:00Z")), false);
 });
+
+Deno.test("auditoria-weekly-digest: valida error en consulta organizations y devuelve 500", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assertStringIncludes(src, "const { data: orgs, error: orgsErr } = await admin.from(\"organizations\")");
+  assertStringIncludes(src, "if (orgsErr)");
+  assertStringIncludes(src, "organizations_query_failed");
+});

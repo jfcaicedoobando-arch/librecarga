@@ -2,6 +2,7 @@ import { Seo } from "@/components/shared/Seo";
 import { LEGAL_CONTENT_APPROVED } from "@/features/legal/config";
 import { LegalEnRevision } from "@/features/legal/components/LegalEnRevision";
 import { LegalShell } from "@/features/legal/components/LegalShell";
+import { COPY_LEGAL } from "@/lib/copy/publicoCopy";
 
 /**
  * Términos y condiciones. Contenido placeholder — pendiente de revisión legal.
@@ -50,7 +51,7 @@ export default function Terminos() {
             <p>Estos Términos se rigen por las leyes de los Estados Unidos Mexicanos.</p>
           </div>
         ) : (
-          <LegalEnRevision />
+          <LegalEnRevision contacto={COPY_LEGAL.contactoTerminos} />
         )}
       </LegalShell>
     </>

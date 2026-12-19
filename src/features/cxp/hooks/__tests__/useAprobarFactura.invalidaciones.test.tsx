@@ -51,12 +51,14 @@ describe("useAprobarFactura · invalidaciones al rechazar", () => {
 
     expect(keys).toContain(JSON.stringify(queryKeys.embarques.conceptosCosto()));
     expect(keys).toContain(JSON.stringify(queryKeys.cxp.facturasEntrantes));
+    expect(keys).toContain(JSON.stringify(queryKeys.bandejas.all));
+    expect(keys).toContain(JSON.stringify(queryKeys.proveedores.all));
     // Strings muertos que ya no deben aparecer.
     expect(keys).not.toContain(JSON.stringify(["embarque_facturas_entrantes"]));
     expect(keys).not.toContain(JSON.stringify(queryKeys.conceptosCosto.all));
   });
 
-  it("al aprobar no toca los prefijos de rechazo", async () => {
+  it("al aprobar no toca los prefijos de rechazo pero invalida bandejas y proveedores", async () => {
     aprobarSvc.mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useAprobarFactura(), {
       wrapper: createWrapper(),
@@ -66,6 +68,8 @@ describe("useAprobarFactura · invalidaciones al rechazar", () => {
       await result.current.mutateAsync({ id: "f-2", aprobar: true });
     });
 
+    expect(keys).toContain(JSON.stringify(queryKeys.bandejas.all));
+    expect(keys).toContain(JSON.stringify(queryKeys.proveedores.all));
     expect(keys).not.toContain(JSON.stringify(queryKeys.embarques.conceptosCosto()));
     expect(keys).not.toContain(JSON.stringify(queryKeys.cxp.facturasEntrantes));
   });

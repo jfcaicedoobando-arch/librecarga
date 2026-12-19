@@ -29,6 +29,8 @@ export function useAprobarFactura() {
       qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
       qc.invalidateQueries({ queryKey: queryKeys.cxp.pendientesAprobacionCount });
       qc.invalidateQueries({ queryKey: queryKeys.cxp.factura(vars.id) });
+      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
       // v13.493.0 — al rechazar, la factura suelta el embarque y sus conceptos de
       // costo vuelven a quedar pendientes de factura: refrescar el expediente.
       if (!vars.aprobar) {

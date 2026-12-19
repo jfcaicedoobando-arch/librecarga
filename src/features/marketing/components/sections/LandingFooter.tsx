@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Mail, ExternalLink } from "lucide-react";
+import { LEGAL_CONTENT_APPROVED } from "@/features/legal";
 import { FOOTER } from "../../routes/landingCopy";
 
 export function LandingFooter() {
@@ -33,21 +34,20 @@ export function LandingFooter() {
           </div>
 
           <FooterCol title="Producto" links={[
-            { label: "Demo", href: "#demo" },
-            { label: "Módulos", href: "#modulos" },
-            { label: "Cómo funciona", href: "#como-funciona" },
-            { label: "Precio", href: "#precio" },
+            { label: "Módulos", href: "/#modulos" },
+            { label: "Cómo funciona", href: "/#como-funciona" },
+            { label: "Precio", href: "/#precio" },
           ]} />
           <FooterCol title="Recursos" links={[
             { label: "Guía Carta Porte 3.0", to: "/recursos/guia-carta-porte-3" },
             { label: "Guía Incoterms 2020", to: "/recursos/guia-incoterms-2020" },
-            { label: "Preguntas frecuentes", href: "#faq" },
+            { label: "Preguntas frecuentes", href: "/#faq" },
             { label: "Contacto", href: `mailto:${FOOTER.contact}` },
           ]} />
           <FooterCol title="Acceso" links={[
             { label: "Iniciar sesión", to: "/login" },
-            { label: "Crear cuenta gratis", to: "/login?tab=signup" },
-            { label: "Portal del cliente", to: "/login" },
+            ...(LEGAL_CONTENT_APPROVED ? [{ label: "Crear cuenta gratis", to: "/login?tab=signup" }] : []),
+            { label: "Portal del cliente", to: "/portal/login" },
           ]} />
           <FooterCol title="Legal" links={[
             { label: "Seguridad y privacidad", to: "/legal/seguridad" },

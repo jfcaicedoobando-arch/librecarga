@@ -89,7 +89,7 @@ export async function cargarFacturas(
     .eq("organization_id", orgId)
     .is("deleted_at", null)
     .not("uuid_fiscal", "is", null)
-    .neq("proveedores.origen_proveedor", "Extranjero")
+    .or("origen_proveedor.is.null,origen_proveedor.neq.Extranjero", { foreignTable: "proveedores" })
     .order("created_at", { ascending: false })
     .limit(limite);
   if (soloSinVerificar) q = q.is("uuid_estatus_sat", null);
@@ -115,7 +115,7 @@ export async function cargarFacturasPorAntiguedadVerificacion(
     .eq("organization_id", orgId)
     .is("deleted_at", null)
     .not("uuid_fiscal", "is", null)
-    .neq("proveedores.origen_proveedor", "Extranjero")
+    .or("origen_proveedor.is.null,origen_proveedor.neq.Extranjero", { foreignTable: "proveedores" })
     .in("estado", ["Vigente", "Pagada"])
     .order("uuid_verificado_fecha", { ascending: true, nullsFirst: true })
     .limit(limite);

@@ -28,6 +28,8 @@ export function useCancelarFacturaProveedor() {
       qc.invalidateQueries({ queryKey: queryKeys.proveedorNotasCredito.all });
       qc.invalidateQueries({ queryKey: queryKeys.conceptosCosto.all });
       qc.invalidateQueries({ queryKey: queryKeys.embarques.all });
+      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
       invalidateProfitDependencies(qc);
     },
     onError: (err: Error) =>

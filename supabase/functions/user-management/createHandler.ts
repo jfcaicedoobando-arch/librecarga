@@ -43,6 +43,51 @@ async function resolveTargetOrgId(
   return { targetOrgId: orgRow.id as string };
 }
 
+/** Persiste el rol y, si aplica, la membresía; revierte la cuenta Auth ante fallo. */
+export async function asignarRolYMembresia(
+  ctx: HandlerCtx,
+  userId: string,
+  role: string,
+  targetOrgId: string | null,
+): Promise<Response | null> {
+  const { cors, log, callerId, adminClient } = ctx;
+  const { error: roleError } = await adminClient
+    .from("user_roles")
+    .upsert({ user_id: userId, role }, { onConflict: "user_id" });
+  if (roleError) {
+    await adminClient.auth.admin.deleteUser(userId);
+    log.finish(500, "role_upsert_failed", {
+      user_id: callerId,
+      organization_id: targetOrgId,
+      payload: { error: roleError.message },
+    });
+    return errorResponse(
+      mensajeSeguro(roleError.message, "LC_USUARIO_ROL_FALLIDO: No se pudo asignar el rol; la cuenta creada fue revertida."),
+      500,
+      cors,
+    );
+  }
+  if (!targetOrgId) return null;
+  const { error: memberError } = await adminClient
+    .from("organization_members")
+    .insert({ user_id: userId, organization_id: targetOrgId, role });
+  if (!memberError) return null;
+  await adminClient.auth.admin.deleteUser(userId);
+  log.finish(400, "member_insert_failed", {
+    user_id: callerId,
+    organization_id: targetOrgId,
+    payload: { error: memberError.message },
+  });
+  return errorResponse(
+    mensajeSeguro(
+      memberError.message,
+      "LC_USUARIO_MEMBRESIA_FALLIDA: No se pudo registrar la membresía; la cuenta creada fue revertida.",
+    ),
+    400,
+    cors,
+  );
+}
+
 export async function handleCreate(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
   const { cors, log, callerId, adminClient, body } = ctx;
   if (!admin.isGlobalAdmin && !admin.orgId) {
@@ -99,33 +144,8 @@ export async function handleCreate(ctx: HandlerCtx, admin: AdminAccess): Promise
     return errorResponse(mensajeSeguro(createError.message), 400, cors);
   }
 
-  // Siempre persistir el rol seleccionado en user_roles (trigger crea uno default = viewer).
-  await adminClient.from("user_roles").update({ role: selectedRole }).eq("user_id", newUser.user.id);
-  if (targetOrgId) {
-    const { error: memberError } = await adminClient.from("organization_members").insert({
-      user_id: newUser.user.id,
-      organization_id: targetOrgId,
-      role: selectedRole,
-    });
-    if (memberError) {
-      // Rollback del usuario auth para no dejar huérfanos.
-      await adminClient.auth.admin.deleteUser(newUser.user.id);
-      log.finish(400, "member_insert_failed", {
-        user_id: callerId,
-        organization_id: targetOrgId,
-        payload: { error: memberError.message },
-      });
-      // R4EF-01: memberError.message es de Postgres (puede traer constraints).
-      return errorResponse(
-        mensajeSeguro(
-          memberError.message,
-          "LC_USUARIO_MEMBRESIA_FALLIDA: No se pudo registrar la membresía; la cuenta creada fue revertida.",
-        ),
-        400,
-        cors,
-      );
-    }
-  }
+  const persistError = await asignarRolYMembresia(ctx, newUser.user.id, selectedRole, targetOrgId);
+  if (persistError) return persistError;
 
   log.finish(200, "user_created", {
     user_id: callerId,

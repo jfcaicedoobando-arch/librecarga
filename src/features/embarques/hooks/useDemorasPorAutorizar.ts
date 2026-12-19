@@ -21,6 +21,7 @@ export function useDemorasPorAutorizar(embarqueId: string) {
     onSuccess: (_data, input) => {
       notifySuccess(undefined, { title: input.decision === "autorizar" ? "Demora autorizada" : "Demora rechazada" });
       void client.invalidateQueries({ queryKey: embarques.demorasPorAutorizar(organizationId, embarqueId) });
+      void client.invalidateQueries({ queryKey: embarques.demorasBandeja(organizationId, undefined).slice(0, 2) });
       void client.invalidateQueries({ queryKey: embarques.conceptosCosto(embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.conceptosVenta(embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.full(embarqueId) });

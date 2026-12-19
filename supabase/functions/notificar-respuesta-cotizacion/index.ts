@@ -28,7 +28,7 @@ async function authOrError(req: Request) {
     return { ctx: await authenticate(req) };
   } catch (e) {
     const msg = (e as Error).message ?? "";
-    const status = msg.startsWith("401:") ? 401 : 500;
+    const status = msg.startsWith("401:") ? 401 : msg.startsWith("503:") ? 503 : 500;
     return { error: badRequest(msg.replace(/^\d+:/, ""), status, cors) };
   }
 }

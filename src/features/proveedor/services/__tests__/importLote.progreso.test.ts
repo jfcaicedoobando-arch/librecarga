@@ -239,4 +239,14 @@ describe("insertProveedoresLote: altas confirmadas con transporte en memoria", (
     expect(transport.from).not.toHaveBeenCalled();
     expect(onProgress).not.toHaveBeenCalled();
   });
+
+  it.each(["XEXX010101000", "XAXX010101000"])("deduplica proveedores por nombre cuando el RFC es genérico SAT %s", async (rfc) => {
+    persisted.push({ ...proveedor(1, false), rfc, nombre: "ANTERIOR", id: "existente-gen" });
+    const rows: ProveedorInsert[] = ["Anterior", "A", "B", "A"].map((nombre) => ({
+      nombre, tipo: "Naviera", organization_id: "org-test", rfc,
+    }));
+    const result = await insertProveedoresLote(rows);
+    expect(result.creados.map((r) => r.nombre)).toEqual(["A", "B"]);
+    expect(result.omitidos).toBe(2);
+  });
 });

@@ -22,6 +22,7 @@ vi.mock("@/lib/query", () => ({
     profit: { all: ["profit"] },
     cxc: { all: ["cxc"] },
     tesoreria: { all: ["tesoreria"] },
+    comisiones: { all: ["comisiones"] },
     bandejas: { carteraPendiente: ["bandeja", "cartera-pendiente"] },
   },
 }));
@@ -113,6 +114,7 @@ describe("Audit141: overdue count follows payment mutations", () => {
     const cartera = ["estado-cuenta", ["c1"], null, null, "MXN", true];
     qc.setQueryData(cartera, []);
     qc.setQueryData([...cartera, "kpis"], { adeudado_mxn: 100 });
+    qc.setQueryData(["comisiones", "devengadas"], []);
     mockRegistrar.mockResolvedValue({ pagoId: "p1" } as never);
     mockEliminar.mockResolvedValue(undefined as never);
     const { result } = renderHook(() => ({ registrar: useRegistrarPagoFactura("fac-1"), eliminar: useEliminarPagoFactura() }), { wrapper: makeWrapper(qc) });
@@ -124,6 +126,7 @@ describe("Audit141: overdue count follows payment mutations", () => {
     expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
     expect(qc.getQueryState(cartera)?.isInvalidated).toBe(true);
     expect(qc.getQueryState([...cartera, "kpis"])?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(["comisiones", "devengadas"])?.isInvalidated).toBe(true);
     qc.clear();
   });
 });

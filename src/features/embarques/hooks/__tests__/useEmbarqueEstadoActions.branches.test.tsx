@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   sonnerError: vi.fn(),
   notifyError: vi.fn(),
   notifySuccess: vi.fn(),
+  notifyWarning: vi.fn(),
   registrar: vi.fn(),
 }));
 
@@ -39,6 +40,7 @@ vi.mock("@/features/auditoria", () => ({ useRegistrarActividad: () => ({ mutate:
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: (...args: unknown[]) => h.notifyError(...args),
   notifySuccess: (...args: unknown[]) => h.notifySuccess(...args),
+  notifyWarning: (...args: unknown[]) => h.notifyWarning(...args),
 }));
 vi.mock("@/features/embarques/hooks/useEmbarques", () => ({
   useAvanzarEstadoEmbarque: () => ({ mutateAsync: h.avanzar, isPending: false }),
@@ -99,7 +101,7 @@ beforeEach(() => {
   h.perms = permisosDeRol(null);
   h.validacion = { data: undefined };
   h.sonnerSuccess.mockReset(); h.sonnerError.mockReset();
-  h.notifyError.mockReset(); h.notifySuccess.mockReset();
+  h.notifyError.mockReset(); h.notifySuccess.mockReset(); h.notifyWarning.mockReset();
   h.registrar.mockReset();
 });
 
@@ -260,6 +262,27 @@ describe("useEmbarqueEstadoActions — handleReabrir error y conceptos", () => {
       undefined,
       expect.objectContaining({ method: "HANDLE_REABRIR_EMBARQUE" }),
     ));
+  });
+
+  it("avanzar con pendiente=true avisa en proceso y omite bitácora, toast de éxito y reset", async () => {
+    h.avanzar.mockResolvedValueOnce({ replay: false, pendiente: true });
+    const { result } = renderH();
+    let ok = true;
+    await act(async () => { ok = await result.current.handleAvanzarEstado(); });
+    expect(ok).toBe(false);
+    expect(h.notifyWarning).toHaveBeenCalledWith(undefined, expect.objectContaining({ title: "Cambio de estado en proceso" }));
+    expect(h.notifySuccess).not.toHaveBeenCalled();
+    expect(h.registrar).not.toHaveBeenCalled();
+  });
+
+  it("avanzar con replay=true omite duplicar bitácora pero notifica éxito", async () => {
+    h.avanzar.mockResolvedValueOnce({ replay: true, pendiente: false });
+    const { result } = renderH();
+    let ok = false;
+    await act(async () => { ok = await result.current.handleAvanzarEstado(); });
+    expect(ok).toBe(true);
+    expect(h.registrar).not.toHaveBeenCalled();
+    expect(h.notifySuccess).toHaveBeenCalled();
   });
 
   it("conceptosSinProforma cuenta los que no están en_proforma", () => {

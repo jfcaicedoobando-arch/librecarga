@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/formatters";
 import { Lock, Save, Unlock } from "lucide-react";
 import { useConfiguracion, useConfigValue } from "@/features/configuracion/hooks/useConfiguracion";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useActualizarCierrePeriodo } from "@/features/configuracion/hooks/useActualizarCierrePeriodo";
 import { CierrePeriodoMotivoField, MOTIVO_MIN_LARGO } from "./CierrePeriodoMotivoField";
 
@@ -45,6 +46,7 @@ export default function CierrePeriodoCard() {
   const { isSuccess } = useConfiguracion();
   const guardada = useConfigValue<string>(CATEGORIA, CLAVE, "");
   const { organizationId } = useOrgActiva();
+  const { canEmitirFactura } = usePermissions();
 
   const [fecha, setFecha] = useState<string>("");
   const [motivo, setMotivo] = useState("");
@@ -100,6 +102,8 @@ export default function CierrePeriodoCard() {
 
   const mostrarMotivo = esRetroceso(fecha);
   const copy = getCierreCopy(guardada, fecha);
+
+  if (!canEmitirFactura) return null;
 
   return (
     <Card>

@@ -3,15 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { ProbarDemoButton } from "@/features/marketing/components/ProbarDemoButton";
+import { LEGAL_CONTENT_APPROVED } from "@/features/legal";
 import { ROUTES } from "@/constants/routes";
 
 const links = [
-  { href: "#recorrido", label: "Recorrido" },
-  { href: "#modulos", label: "Módulos" },
-  { href: "#como-funciona", label: "Cómo funciona" },
-  { href: "#precio", label: "Precio" },
-  { href: "#recursos", label: "Recursos" },
-  { href: "#faq", label: "Preguntas" },
+  { href: "/#recorrido", label: "Recorrido" },
+  { href: "/#modulos", label: "Módulos" },
+  { href: "/#como-funciona", label: "Cómo funciona" },
+  { href: "/#precio", label: "Precio" },
+  { href: "/#recursos", label: "Recursos" },
+  { href: "/#faq", label: "Preguntas" },
 ];
 
 
@@ -48,9 +49,11 @@ export function LandingNav() {
             <Link to={ROUTES.LOGIN}>Iniciar sesión</Link>
           </Button>
           <ProbarDemoButton size="sm" variant="outline" />
-          <Button asChild size="sm">
-            <Link to={ROUTES.LOGIN_SIGNUP}>Crear cuenta gratis</Link>
-          </Button>
+          {LEGAL_CONTENT_APPROVED && (
+            <Button asChild size="sm">
+              <Link to={ROUTES.LOGIN_SIGNUP}>Crear cuenta gratis</Link>
+            </Button>
+          )}
         </div>
 
         <button
@@ -79,14 +82,16 @@ export function LandingNav() {
                 {l.label}
               </a>
             ))}
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className={LEGAL_CONTENT_APPROVED ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid grid-cols-1 gap-2"}>
               <Button asChild variant="outline" size="sm">
                 <Link to={ROUTES.LOGIN}>Iniciar sesión</Link>
               </Button>
-              <Button asChild size="sm">
-                <Link to={ROUTES.LOGIN_SIGNUP}>Crear cuenta</Link>
-              </Button>
-              <ProbarDemoButton size="sm" variant="secondary" className="col-span-2" />
+              {LEGAL_CONTENT_APPROVED && (
+                <Button asChild size="sm">
+                  <Link to={ROUTES.LOGIN_SIGNUP}>Crear cuenta</Link>
+                </Button>
+              )}
+              <ProbarDemoButton size="sm" variant="secondary" className={LEGAL_CONTENT_APPROVED ? "col-span-2" : undefined} />
             </div>
           </nav>
         </div>

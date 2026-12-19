@@ -2,9 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import FacturapiCredencialesCard from "../FacturapiCredencialesCard";
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), refetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), refetch: vi.fn(), canEmitirFactura: true }));
 vi.mock("@/lib/contexts/OrganizationContext", () => ({
   useOrganization: () => ({ organization: { id: "org-test" } }),
+}));
+vi.mock("@/hooks/shared/usePermissions", () => ({
+  usePermissions: () => ({ canEmitirFactura: mocks.canEmitirFactura }),
 }));
 vi.mock("@/hooks/shared", () => ({ useCopyText: () => vi.fn() }));
 vi.mock("@/features/configuracion/hooks/useFacturapiCredenciales", () => ({
@@ -18,6 +21,8 @@ vi.mock("../FacturapiApiKeyRow", () => ({ FacturapiApiKeyRow: () => null }));
 const datosGuardados = { ambiente: "sandbox", api_key_sandbox_last4: "TEST" };
 
 beforeEach(() => {
+  mocks.canEmitirFactura = true;
+  mocks.query.mockClear();
   mocks.query.mockReturnValue({ data: datosGuardados, refetch: mocks.refetch });
   mocks.refetch.mockClear();
 });
@@ -45,4 +50,11 @@ it("evita mencionar 'Pega abajo tus API keys' cuando el modo avanzado está cola
   render(<FacturapiCredencialesCard />);
   expect(screen.queryByText(/Pega abajo tus API keys/i)).toBeNull();
   expect(screen.getByText(/asistente guiado o despliega el modo avanzado/i)).toBeVisible();
+});
+
+it("no renderiza ni consulta credenciales si el usuario no puede emitir facturas", () => {
+  mocks.canEmitirFactura = false;
+  const { container } = render(<FacturapiCredencialesCard />);
+  expect(container).toBeEmptyDOMElement();
+  expect(mocks.query).toHaveBeenCalledWith(null);
 });

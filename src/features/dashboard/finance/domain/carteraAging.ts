@@ -68,7 +68,7 @@ export const MONEDAS_AGING = ["MXN", "USD", "EUR"] as const;
 export type MonedaAging = (typeof MONEDAS_AGING)[number];
 
 export interface ResumenAgingMoneda {
-  moneda: MonedaAging;
+  moneda: string;
   buckets: AgingMxn;
   /** Suma de las cubetas vencidas (excluye "vigente") en su moneda original. */
   totalVencido: number;
@@ -80,27 +80,34 @@ export interface ResumenAgingPorMoneda {
 }
 
 /**
- * Reparte saldos vencidos en las cubetas oficiales separando por moneda (MXN, USD, EUR)
- * sin mezclar ni convertir divisas entre sí.
+ * Reparte saldos vencidos en las cubetas oficiales separando por código ISO de
+ * moneda (MXN, USD, EUR u otras) sin mezclar ni convertir divisas entre sí.
  */
 export function resumirAgingPorMoneda(rows: readonly FilaAging[]): ResumenAgingPorMoneda {
-  const porMoneda: Record<MonedaAging, AgingMxn> = {
-    MXN: agingVacio(),
-    USD: agingVacio(),
-    EUR: agingVacio(),
-  };
+  const porMoneda = new Map<string, AgingMxn>();
 
   for (const f of rows ?? []) {
     const saldo = Number(f.saldo ?? 0) || 0;
     if (saldo <= 0) continue;
-    const raw = (f.moneda ?? "MXN").toUpperCase();
-    const moneda: MonedaAging = raw === "USD" || raw === "EUR" ? raw : "MXN";
-    porMoneda[moneda][bucketDeDias(Number(f.dias_vencido ?? 0) || 0)] += saldo;
+    const moneda = (f.moneda ?? "MXN").trim().toUpperCase() || "MXN";
+    let buckets = porMoneda.get(moneda);
+    if (!buckets) {
+      buckets = agingVacio();
+      porMoneda.set(moneda, buckets);
+    }
+    buckets[bucketDeDias(Number(f.dias_vencido ?? 0) || 0)] += saldo;
   }
 
+  const base = new Set<string>(MONEDAS_AGING);
+  const extras = [...porMoneda.keys()]
+    .filter((m) => !base.has(m))
+    .sort((a, b) => a.localeCompare(b));
+  const orden = [...MONEDAS_AGING, ...extras];
+
   const monedas: ResumenAgingMoneda[] = [];
-  for (const moneda of MONEDAS_AGING) {
-    const buckets = porMoneda[moneda];
+  for (const moneda of orden) {
+    const buckets = porMoneda.get(moneda);
+    if (!buckets) continue;
     for (const c of CUBETAS_AGING) buckets[c] = roundMoney(buckets[c]);
     const totalVencido = roundMoney(
       CUBETAS_VENCIDAS.reduce((sum, c) => sum + buckets[c], 0),

@@ -103,7 +103,7 @@ export default function PortalProforma() {
   return (
     <div className="min-h-dvh bg-muted/30 py-8 px-4">
       <Seo title="Proforma para revisión — Libre Carga" description="Portal de aprobación de proformas" noIndex />
-      <div className="max-w-2xl mx-auto space-y-4">
+      <main className="max-w-2xl mx-auto space-y-4">
         <DetailHeader
           backTo={null}
           icon={<FileSpreadsheet className="h-5 w-5 text-primary" />}
@@ -117,7 +117,7 @@ export default function PortalProforma() {
         <p className="text-body-sm text-muted-foreground text-center pt-4">
           © Libre Carga — Este enlace es único para tu proforma y expira por seguridad.
         </p>
-      </div>
+      </main>
     </div>
   );
 }

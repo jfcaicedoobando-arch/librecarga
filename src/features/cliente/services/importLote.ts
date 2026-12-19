@@ -31,6 +31,7 @@ function claveCliente(nombre: string, rfc?: string | null): string {
 
 async function clavesExistentes(
   clientes: readonly TablesInsert<"clientes">[],
+  organizationId: string,
 ): Promise<Set<string>> {
   const claves = new Set<string>();
   const rfcs = [
@@ -43,24 +44,28 @@ async function clavesExistentes(
   const nombres = [
     ...new Set(clientes.map((c) => normalizarRazonSocial(c.nombre))),
   ];
+  const aplicarOrg = <T extends { eq: (col: "organization_id", val: string) => T }>(query: T): T =>
+    organizationId ? query.eq("organization_id", organizationId) : query;
   const agregar = (rows: { nombre: string; rfc: string | null }[]): void => {
     for (const r of rows) claves.add(claveCliente(r.nombre, r.rfc));
   };
   for (const trozo of enTrozos(rfcs)) {
-    const { data, error } = await supabase
-      .from("clientes")
-      .select("nombre, rfc")
-      .is("deleted_at", null)
-      .in("rfc", trozo);
+    const { data, error } = await aplicarOrg(
+      supabase
+        .from("clientes")
+        .select("nombre, rfc")
+        .is("deleted_at", null),
+    ).in("rfc", trozo);
     if (error) throw new Error(getErrorMessage(error));
     agregar(data ?? []);
   }
   for (const trozo of enTrozos(nombres)) {
-    const { data, error } = await supabase
-      .from("clientes")
-      .select("nombre, rfc")
-      .is("deleted_at", null)
-      .in("nombre", trozo);
+    const { data, error } = await aplicarOrg(
+      supabase
+        .from("clientes")
+        .select("nombre, rfc")
+        .is("deleted_at", null),
+    ).in("nombre", trozo);
     if (error) throw new Error(getErrorMessage(error));
     // Un cliente existente con RFC se identifica por RFC; su nombre también
     // bloquea el alta de una fila sin RFC con la misma razón social.
@@ -78,12 +83,21 @@ export async function createClientesLote(
     ...c,
     nombre: normalizarRazonSocial(c.nombre),
   }));
-  const existentes = await clavesExistentes(normalizados);
-  const { unicos, omitidos } = separarDuplicados(
-    normalizados,
-    (c) => claveCliente(c.nombre, c.rfc),
-    existentes,
-  );
+  const porOrg = new Map<string, TablesInsert<"clientes">[]>();
+  for (const c of normalizados) {
+    const orgId = c.organization_id ?? "";
+    const grupo = porOrg.get(orgId) ?? [];
+    grupo.push(c);
+    porOrg.set(orgId, grupo);
+  }
+  const unicos: TablesInsert<"clientes">[] = [];
+  let omitidos = 0;
+  for (const [orgId, grupo] of porOrg) {
+    const existentes = await clavesExistentes(grupo, orgId);
+    const res = separarDuplicados(grupo, (c) => claveCliente(c.nombre, c.rfc), existentes);
+    unicos.push(...res.unicos);
+    omitidos += res.omitidos.length;
+  }
 
   const creados: Cliente[] = [];
   for (let i = 0; i < unicos.length; i += IMPORT_LOTE_TAMANO) {
@@ -100,5 +114,5 @@ export async function createClientesLote(
     creados.push(...(data ?? []));
     onProgreso?.(creados.length);
   }
-  return { creados, omitidos: omitidos.length };
+  return { creados, omitidos };
 }

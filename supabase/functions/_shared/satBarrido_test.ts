@@ -38,3 +38,18 @@ Deno.test("indeterminado No verificable → NO toca uuid_verificado", () => {
   const patch = patchVerificacionSat("No verificable", "2026-08-24T00:00:00Z");
   assertEquals("uuid_verificado" in patch, false);
 });
+
+Deno.test("cargarFacturas y semanal incluyen proveedores con origen_proveedor null y excluyen Extranjero", async () => {
+  const { cargarFacturas, cargarFacturasPorAntiguedadVerificacion } = await import("./satBarrido.ts");
+  const { ORG, factura } = await import("./_test_helpers/satBarridoSoftDeleteFixtures.ts");
+  const { mockAdmin } = await import("./_test_helpers/satBarridoSoftDeleteMock.ts");
+  const { admin } = mockAdmin([
+    factura("origen-null", { proveedores: { origen_proveedor: null } }),
+    factura("origen-nacional", { proveedores: { origen_proveedor: "Nacional" } }),
+    factura("origen-extranjero", { proveedores: { origen_proveedor: "Extranjero" } }),
+  ]);
+  const manual = await cargarFacturas(admin, ORG, false, 50);
+  const semanal = await cargarFacturasPorAntiguedadVerificacion(admin, ORG, 50);
+  assertEquals(manual.map((r) => r.id).sort(), ["origen-nacional", "origen-null"]);
+  assertEquals(semanal.map((r) => r.id).sort(), ["origen-nacional", "origen-null"]);
+});

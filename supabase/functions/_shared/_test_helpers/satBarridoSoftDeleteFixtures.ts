@@ -10,7 +10,7 @@ export interface Fixture extends FilaFactura {
   uuid_estatus_sat: string | null;
   uuid_verificado_fecha: string | null;
   uuid_verificado: boolean;
-  proveedores: { origen_proveedor: string };
+  proveedores: { origen_proveedor: string | null };
 }
 
 export const ORG = "org-local";

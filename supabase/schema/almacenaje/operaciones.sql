@@ -118,6 +118,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_SOLICITUD_NO_ENCONTRADA' USING ERRCODE = 'P0002'; END IF;
   PERFORM public._almacenaje_assert_operacion(r.organization_id);
   SELECT * INTO s FROM public.almacenaje_servicios WHERE id = r.servicio_id AND deleted_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
 
   IF r.estado <> 'solicitada' THEN
     RETURN jsonb_build_object('id', r.id, 'estado', r.estado, 'replay', true);
@@ -127,6 +128,7 @@ BEGIN
   END IF;
   IF p_decision = 'confirmada' AND (
     p_fecha_real IS NULL
+    OR s.fecha_ingreso_real IS NULL
     OR p_fecha_real < s.fecha_ingreso_real
     OR p_fecha_real > public.fecha_negocio_mx()
     OR s.cargos_confirmados_at IS NOT NULL

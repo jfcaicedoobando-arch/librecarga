@@ -135,8 +135,10 @@ export function usePagoLoteState(a: Args) {
     if (v === "Efectivo") setCuentaId("");
   };
 
+  const envioEnCursoRef = useRef(false);
   const submit = async () => {
-    if (error) return;
+    if (error || envioEnCursoRef.current || registrar.isPending) return;
+    envioEnCursoRef.current = true;
     try {
       await registrar.mutateAsync({
         proveedor_id: a.proveedorId,
@@ -164,6 +166,8 @@ export function usePagoLoteState(a: Args) {
       // traducirErrorPagoProveedor + notifyError; aquí sólo se cierra el
       // rechazo de promesa no manejado y el diálogo queda abierto.
       return;
+    } finally {
+      envioEnCursoRef.current = false;
     }
     a.onOpenChange(false);
     a.onDone();

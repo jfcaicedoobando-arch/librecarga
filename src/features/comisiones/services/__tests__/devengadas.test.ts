@@ -6,7 +6,7 @@ const mock = await vi.hoisted(async () => {
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 
-import { fetchComisionesDevengadas, calcularKPIsComisiones } from "../devengadas";
+import { fetchComisionesDevengadas, fetchComisionesKpiRows, calcularKPIsComisiones } from "../devengadas";
 
 describe("devengadas service", () => {
   beforeEach(() => {
@@ -93,6 +93,20 @@ describe("devengadas service", () => {
     expect(kpis.devengado_mes_mxn).toBe(300);
     expect(kpis.pendiente_liquidar_mxn).toBe(400);
     expect(kpis.liquidado_mes_mxn).toBe(200);
+  });
+
+  it("fetchComisionesKpiRows: ignora periodo y estado pero mantiene vendedora_id", async () => {
+    mock.setTableResult("comisiones_devengadas", {
+      data: [{ created_at: "2025-05-10T12:00:00Z", estado: "Devengada", comision_mxn: "125.5" }],
+      error: null,
+    });
+    const rows = await fetchComisionesKpiRows({ vendedora_id: "v-1", periodo: "2025-06", estado: "Liquidada" });
+    expect(rows).toEqual([{ created_at: "2025-05-10T12:00:00Z", estado: "Devengada", comision_mxn: 125.5 }]);
+    const call = mock.tableCalls[0];
+    expect(call.opArgs).toContainEqual(["vendedora_id", "v-1"]);
+    expect(call.opArgs.some(([col]) => col === "estado")).toBe(false);
+    expect(call.ops).not.toContain("gte");
+    expect(call.ops).not.toContain("lt");
   });
 
   it("lanza error si falla la query", async () => {

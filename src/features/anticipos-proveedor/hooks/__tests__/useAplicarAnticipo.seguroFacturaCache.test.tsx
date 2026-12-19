@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/query";
 import { crearCacheSeguroFactura } from "@/test/helpers/seguroFacturaCache";
 
 const svc = vi.hoisted(() => ({ aplicar: vi.fn(), get: vi.fn(), reset: vi.fn() }));
@@ -19,12 +20,14 @@ const input = { anticipoId: "anticipo-a", facturaId: "factura-a", monto: 100, fe
 
 describe("aplicar anticipo refresca P&L tras el pago generado", () => {
   it("conserva destino, importe, fecha y llave idempotente", async () => {
+    cache.client.setQueryData(queryKeys.bandejas.all, { previo: true });
     const { result } = renderHook(useAplicarAnticipo, { wrapper });
     await act(async () => { await result.current.mutateAsync(input); });
     expect(svc.aplicar).toHaveBeenCalledWith("anticipo-a", "factura-a", 100, "2026-10-08", "request-a");
     expect(svc.get).toHaveBeenCalledWith(JSON.stringify(["anticipo-a", "factura-a", 100, "2026-10-08"]));
     expect(svc.reset).toHaveBeenCalledTimes(1);
     for (const key of cache.afectadas) expect(cache.client.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.bandejas.all)?.isInvalidated).toBe(true);
     for (const key of cache.ajenas) expect(cache.client.getQueryState(key)?.isInvalidated).toBe(false);
   });
   it("el rechazo conserva caché y llave para reintento", async () => {

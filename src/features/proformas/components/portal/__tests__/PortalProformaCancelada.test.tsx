@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PortalProforma from "../../../routes/PortalProforma";
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), token: "synthetic" as string | undefined }));
+const TOKEN_VALIDO = "11111111-2222-4333-8444-555555555555";
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), token: "11111111-2222-4333-8444-555555555555" as string | undefined }));
 
 vi.mock("react-router", () => ({ useParams: () => ({ token: mocks.token }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
@@ -14,7 +15,7 @@ vi.mock("@/features/proformas/components/portal/PortalProformaAcciones", () => (
 describe("estados del enlace público de proforma", () => {
   beforeEach(() => {
     mocks.rpc.mockReset();
-    mocks.token = "synthetic";
+    mocks.token = TOKEN_VALIDO;
   });
 
   it("explica la cancelación y pide una nueva proforma sin acciones ni importes", async () => {
@@ -52,8 +53,8 @@ describe("estados del enlace público de proforma", () => {
 
     expect(await screen.findByText("Detalle de importes")).toBeInTheDocument();
     expect(mocks.rpc.mock.calls).toEqual([
-      ["portal_obtener_proforma_por_token", { p_token: "synthetic" }],
-      ["portal_obtener_proforma_por_token", { p_token: "synthetic" }],
+      ["portal_obtener_proforma_por_token", { p_token: TOKEN_VALIDO }],
+      ["portal_obtener_proforma_por_token", { p_token: TOKEN_VALIDO }],
     ]);
   });
 
@@ -74,6 +75,13 @@ describe("estados del enlace público de proforma", () => {
 
   it("trata un enlace sin token como inválido sin llamar al servicio", async () => {
     mocks.token = undefined;
+    render(<PortalProforma />);
+    expect(await screen.findByText(/Este enlace ya no es válido/)).toBeInTheDocument();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("trata un token con formato no-UUID como inválido sin llamar al servicio", async () => {
+    mocks.token = "synthetic";
     render(<PortalProforma />);
     expect(await screen.findByText(/Este enlace ya no es válido/)).toBeInTheDocument();
     expect(mocks.rpc).not.toHaveBeenCalled();

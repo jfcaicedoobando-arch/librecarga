@@ -32,3 +32,11 @@ Deno.test("R5EF-01 (agente): el fallback de vínculo usa código LC_*", () => {
 Deno.test("R5EF-01 (cliente): el fallback de vínculo usa código LC_*", () => {
   assertStringIncludes(srcCliente, "LC_USUARIO_VINCULO_CLIENTE_FALLIDO:");
 });
+for (const [nombre, src] of [["agente", srcAgente], ["cliente", srcCliente]] as const) {
+  Deno.test(`Lote 2 (${nombre}): sin generateLink descartado y valida resetPasswordForEmail y rol`, () => {
+    assert(!src.includes("generateLink("), "no debe invocar generateLink descartado");
+    assertStringIncludes(src, "const { error: resetError } = await anon.auth.resetPasswordForEmail(");
+    assertStringIncludes(src, "if (resetError) return { error: resetError.message };");
+    assertStringIncludes(src, "if (roleError)");
+  });
+}

@@ -65,12 +65,12 @@ async function inviteOrLinkUser(
   const existing = await buscarUsuarioPorCorreo(adminClient, email);
 
   if (existing) {
-    await adminClient.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo } });
     const anon = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
     );
-    await anon.auth.resetPasswordForEmail(email, { redirectTo });
+    const { error: resetError } = await anon.auth.resetPasswordForEmail(email, { redirectTo });
+    if (resetError) return { error: resetError.message };
     return { userId: (existing as { id: string }).id, isNew: false };
   }
 
@@ -87,15 +87,12 @@ async function inviteOrLinkUser(
   return { userId: data.user.id, isNew: true };
 }
 
-async function ensureClienteRole(adminClient: SupabaseClient, userId: string): Promise<void> {
+async function ensureClienteRole(adminClient: SupabaseClient, userId: string): Promise<string | null> {
   // R2-16: forzar rol='cliente' aunque el trigger haya creado uno default.
-  const { data: existingRole } = await adminClient
-    .from("user_roles").select("id").eq("user_id", userId).maybeSingle();
-  if (!existingRole) {
-    await adminClient.from("user_roles").insert({ user_id: userId, role: "cliente" });
-  } else {
-    await adminClient.from("user_roles").update({ role: "cliente" }).eq("user_id", userId);
-  }
+  const { error } = await adminClient
+    .from("user_roles")
+    .upsert({ user_id: userId, role: "cliente" }, { onConflict: "user_id" });
+  return error ? error.message : null;
 }
 
 export async function handleInviteClient(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
@@ -144,7 +141,15 @@ export async function handleInviteClient(ctx: HandlerCtx, admin: AdminAccess): P
   }
   const { userId, isNew } = inviteResult;
 
-  await ensureClienteRole(adminClient, userId);
+  const roleError = await ensureClienteRole(adminClient, userId);
+  if (roleError) {
+    log.finish(500, "role_upsert_failed", { organization_id, payload: { user_id: userId, error: roleError } });
+    return errorResponse(
+      mensajeSeguro(roleError, "LC_USUARIO_ROL_FALLIDO: No se pudo asignar el rol del cliente. Intenta de nuevo."),
+      500,
+      cors,
+    );
+  }
 
   const { error: linkError } = await adminClient
     .from("client_users")

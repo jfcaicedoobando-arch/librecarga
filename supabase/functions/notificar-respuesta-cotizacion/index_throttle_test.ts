@@ -225,3 +225,17 @@ Deno.test("P3: fail-open cuando check_ratelimit falla continúa hacia cotizacion
     assertEquals(cotizacionConsultada, true);
   });
 });
+
+Deno.test("auth 503 se propaga como HTTP 503 y no 500", async () => {
+  await withMockedRuntime((url) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ message: "auth unavailable" }, 503);
+    throw new Error(`Unexpected fetch: ${url.href}`);
+  }, async (handler) => {
+    const res = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok" },
+      body: JSON.stringify({ cotizacion_id: COT_ID, estado: "Aceptada" }),
+    }));
+    assertEquals(res.status, 503);
+  });
+});

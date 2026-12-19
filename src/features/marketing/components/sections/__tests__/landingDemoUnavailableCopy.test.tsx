@@ -7,6 +7,7 @@ import { FOOTER } from "@/features/marketing/routes/landingCopy";
 import { LandingCtaFinal } from "../LandingCtaFinal";
 import { LandingDemo } from "../LandingDemo";
 import { LandingHero } from "../LandingHero";
+import { LandingFooter } from "../LandingFooter";
 import { LandingNav } from "../LandingNav";
 
 // DOM/state regression only; this does not assert browser layout or mobile GUI coverage.
@@ -44,5 +45,24 @@ describe("landing con demo no disponible", () => {
     fireEvent.keyDown(button, { key: "Enter" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(container.querySelector("form, input, textarea, select")).toBeNull();
+  });
+
+  it("enlaces públicos usan /#..., portal apunta a /portal/login y ocultan registro sin aprobación legal", () => {
+    render(
+      <MemoryRouter>
+        <LandingNav />
+        <LandingFooter />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "Demo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Crear cuenta gratis/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Portal del cliente" })).toHaveAttribute("href", "/portal/login");
+    expect(screen.getByRole("link", { name: "Recorrido" })).toHaveAttribute("href", "/#recorrido");
+    expect(screen.getAllByRole("link", { name: "Módulos" })[0]).toHaveAttribute("href", "/#modulos");
+    expect(screen.getAllByRole("link", { name: "Cómo funciona" })[0]).toHaveAttribute("href", "/#como-funciona");
+    expect(screen.getAllByRole("link", { name: "Precio" })[0]).toHaveAttribute("href", "/#precio");
+    expect(screen.getByRole("link", { name: "Recursos" })).toHaveAttribute("href", "/#recursos");
+    expect(screen.getByRole("link", { name: "Preguntas" })).toHaveAttribute("href", "/#faq");
+    expect(screen.getByRole("link", { name: "Preguntas frecuentes" })).toHaveAttribute("href", "/#faq");
   });
 });

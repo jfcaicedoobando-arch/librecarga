@@ -124,6 +124,7 @@ export const COPY_BAJA_CORREOS = {
 export const COPY_LEGAL = {
   enRevision: "Este documento está en revisión legal y se publicará próximamente.",
   contacto: "Si tienes dudas sobre el tratamiento de tus datos personales, escríbenos a",
+  contactoTerminos: "Si tienes dudas sobre estos términos y condiciones, escríbenos a",
 } as const;
 
 /**

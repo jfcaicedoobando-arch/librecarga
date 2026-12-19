@@ -16,17 +16,18 @@ interface Deps {
 }
 
 export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitudId, enabled, setCostos }: Deps) {
-  const hecho = useRef(false);
+  const aplicadoKey = useRef<string | null>(null);
   const activo = enabled && Boolean(organizationId && tarifaId && solicitudId);
+  const llave = activo ? `${organizationId}:${tarifaId}:${solicitudId}` : null;
   const q = useQuery({
     queryKey: cotizaciones.prefillAlmacenaje(organizationId, tarifaId, solicitudId),
     queryFn: () => fetchPrefillAlmacenaje(organizationId!, tarifaId!, solicitudId!),
     enabled: activo, retry: false, staleTime: 0, refetchOnMount: "always",
   });
   useEffect(() => {
-    if (!activo || hecho.current || q.isFetching || q.isError || !q.data) return;
+    if (!activo || !llave || aplicadoKey.current === llave || q.isFetching || q.isError || !q.data) return;
     const p = q.data;
-    hecho.current = true;
+    aplicadoKey.current = llave;
     form.setValue("almacenajeTarifaId", tarifaId, OPTS);
     form.setValue("almacenajeFechaIngreso", p.ingreso, OPTS);
     form.setValue("almacenajeFechaSalida", p.salida, OPTS);
@@ -44,7 +45,7 @@ export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitud
       form.setValue("rutaTexto", `Almacenaje en ${p.proveedor}`, OPTS);
     }
     setCostos((prev) => [...prev.filter((c) => c.notas !== NOTA_AUTO_ALMACENAJE), ...p.costos]);
-  }, [activo, q.data, q.isError, q.isFetching, form, setCostos, tarifaId]);
+  }, [activo, llave, q.data, q.isError, q.isFetching, form, setCostos, tarifaId]);
 
   if (!activo) return null;
   if (q.isError) {

@@ -16,7 +16,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-6 py-8">
+    <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-8">
       <Seo
         title="Página no encontrada · Libre Carga"
         description="La ruta solicitada no existe en Libre Carga. Vuelve al inicio para continuar."
@@ -38,7 +38,7 @@ const NotFound = () => {
           </Link>
         </Button>
       </div>
-    </div>
+    </main>
   );
 };
 

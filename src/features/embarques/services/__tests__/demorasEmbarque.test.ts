@@ -61,52 +61,16 @@ describe("embarques/services/demorasEmbarque", () => {
     await expect(calcularDemorasEmbarque("e")).rejects.toThrow();
   });
 
-  it("demorasEmb.eliminarAuto: borra de conceptos_costo y conceptos_venta", async () => {
-    mock.setTableResult("conceptos_costo", { data: null, error: null });
-    mock.setTableResult("conceptos_venta", { data: null, error: null });
+  it("demorasEmb.eliminarAuto: invoca RPC eliminar_demoras_auto sin delete físico", async () => {
+    mock.setRpcResult("eliminar_demoras_auto", { data: { eliminados_costo: 1, eliminados_venta: 2 }, error: null });
     await eliminarDemorasAuto("emb-1");
-    expect(mock.tableCalls.some((c) => c.table === "conceptos_costo")).toBe(true);
-    expect(mock.tableCalls.some((c) => c.table === "conceptos_venta")).toBe(true);
+    expect(mock.rpcCalls).toContainEqual({ fn: "eliminar_demoras_auto", args: { p_embarque_id: "emb-1" } });
+    expect(mock.tableCalls.some((c) => c.ops.includes("delete"))).toBe(false);
   });
 
-  it("demorasEmb.eliminarAuto: filtra por embarque_id y origen=demoras_auto", async () => {
-    mock.setTableResult("conceptos_costo", { data: null, error: null });
-    mock.setTableResult("conceptos_venta", { data: null, error: null });
-    await eliminarDemorasAuto("emb-1");
-    const costo = mock.tableCalls.find((c) => c.table === "conceptos_costo");
-    const eqArgs = costo?.opArgs.filter((_, i) => costo.ops[i] === "eq") ?? [];
-    expect(eqArgs).toContainEqual(["embarque_id", "emb-1"]);
-    expect(eqArgs).toContainEqual(["origen", "demoras_auto"]);
-  });
-
-  it("demorasEmb.eliminarAuto: incluye op delete", async () => {
-    mock.setTableResult("conceptos_costo", { data: null, error: null });
-    mock.setTableResult("conceptos_venta", { data: null, error: null });
-    await eliminarDemorasAuto("emb-1");
-    const costo = mock.tableCalls.find((c) => c.table === "conceptos_costo");
-    expect(costo?.ops).toContain("delete");
-  });
-
-  it("demorasEmb.eliminarAuto: propaga error de conceptos_costo", async () => {
-    mock.setTableResult("conceptos_costo", { data: null, error: { message: "x" } });
-    mock.setTableResult("conceptos_venta", { data: null, error: null });
-    await expect(eliminarDemorasAuto("e")).rejects.toThrow();
-  });
-
-  it("demorasEmb.eliminarAuto: propaga error de conceptos_venta", async () => {
-    mock.setTableResult("conceptos_costo", { data: null, error: null });
-    mock.setTableResult("conceptos_venta", { data: null, error: { message: "y" } });
-    await expect(eliminarDemorasAuto("e")).rejects.toThrow();
-  });
-
-  it("demorasEmb.eliminarAuto: ejecuta ambas borrados en paralelo (Promise.all)", async () => {
-    mock.setTableResult("conceptos_costo", { data: null, error: null });
-    mock.setTableResult("conceptos_venta", { data: null, error: null });
-    await eliminarDemorasAuto("e");
-    // Ambas tablas deben estar presentes en tableCalls
-    const tables = mock.tableCalls.map((c) => c.table);
-    expect(tables).toContain("conceptos_costo");
-    expect(tables).toContain("conceptos_venta");
+  it("demorasEmb.eliminarAuto: propaga error de la RPC eliminar_demoras_auto", async () => {
+    mock.setRpcResult("eliminar_demoras_auto", { data: null, error: { message: "LC_DEMORAS_BLOQUEADAS" } });
+    await expect(eliminarDemorasAuto("e")).rejects.toThrow("LC_DEMORAS_BLOQUEADAS");
   });
 
   it("demorasEmb.calcular: con id vacío sigue llamando RPC", async () => {

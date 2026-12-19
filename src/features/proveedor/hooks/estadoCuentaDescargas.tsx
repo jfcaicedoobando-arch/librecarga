@@ -48,7 +48,7 @@ function tieneApertura(datos: DatosEstadoCuenta): boolean {
 }
 
 function tieneAging(datos: DatosEstadoCuenta): boolean {
-  return datos.aging.some((a) => (Number(a.total) || 0) > 0.005);
+  return datos.aging.some((a) => Math.abs(Number(a.total) || 0) > 0.005);
 }
 
 export function descargarEstadoCuentaCsv(datos: DatosEstadoCuenta): void {
@@ -99,9 +99,7 @@ export async function descargarEstadoCuentaPdf(datos: DatosEstadoCuenta): Promis
         movimientos={movs}
         aging={filasAgingExport(datos.aging)}
         saldos={filasSaldosExport(datos.saldos)}
-        saldoApertura={(datos.saldoApertura ?? []).map((s) => ({
-          moneda: s.moneda, saldo: String(s.saldo),
-        }))}
+        saldoApertura={filasAperturaExport(datos.saldoApertura ?? [])}
         hayMas={datos.hayMas}
         totalMovimientos={datos.totalMovimientos}
       />,

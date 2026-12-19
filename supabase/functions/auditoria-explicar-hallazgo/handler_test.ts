@@ -115,3 +115,11 @@ Deno.test("auditoria-explicar-hallazgo: check_ratelimit error falla cerrado con 
     assertEquals(res.headers.get("Retry-After"), "30");
   });
 });
+
+Deno.test("auditoria-explicar-hallazgo: filtra deleted_at null en conceptos, facturas y proformas", async () => {
+  const src = await Deno.readTextFile(new URL("./handler.ts", import.meta.url));
+  for (const tabla of ["conceptos_venta", "conceptos_costo", "facturas", "proformas"]) {
+    const linea = src.split("\n").find((l) => l.includes(`adminClient.from("${tabla}")`)) ?? "";
+    assertEquals(linea.includes('.is("deleted_at", null)'), true, `Falta deleted_at null en ${tabla}`);
+  }
+});

@@ -22,6 +22,9 @@ function useInvalidarAlmacenaje(embarqueId: string) {
     void qc.invalidateQueries({ queryKey: almacenajeKeys.portal() });
     void qc.invalidateQueries({ queryKey: queryKeys.embarques.eventos(embarqueId) });
     void qc.invalidateQueries({ queryKey: queryKeys.embarques.single(embarqueId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosCosto(embarqueId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta(embarqueId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.embarques.full(embarqueId) });
   };
 }
 

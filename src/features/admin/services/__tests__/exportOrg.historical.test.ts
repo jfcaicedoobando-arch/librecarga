@@ -5,8 +5,26 @@ import { toCSV } from "@/lib/io/csv";
 const h = vi.hoisted(() => ({
   current: null as ReturnType<typeof createHistoricalReadMock> | null,
   download: vi.fn().mockResolvedValue(undefined),
+  orders: [] as Array<{ table: string; column: string; ascending: boolean }>,
 }));
-vi.mock("@/integrations/supabase/client", () => ({ get supabase() { return h.current!.supabase; } }));
+vi.mock("@/integrations/supabase/client", () => ({
+  get supabase() {
+    const base = h.current!.supabase;
+    return {
+      ...base,
+      from: (table: string) => {
+        const builder = base.from(table);
+        const withOrder = Object.assign(builder, {
+          order(column: string, opts?: { ascending?: boolean }) {
+            h.orders.push({ table, column, ascending: opts?.ascending ?? true });
+            return withOrder;
+          },
+        });
+        return withOrder;
+      },
+    };
+  },
+}));
 // Keep the real serializer in the end-to-end extraction; only the browser download is replaced.
 vi.mock("@/lib/io", async () => ({ ...await import("@/lib/io/csv"), downloadZip: h.download }));
 import { EXPORT_GROUPS, EXPORT_TABLES, fetchOrganizationExport, exportOrganizationZip } from "../exportOrg";
@@ -18,6 +36,7 @@ const rows = (count: number) => Array.from({ length: count }, (_, i) => client(`
 beforeEach(() => {
   h.current = createHistoricalReadMock();
   h.download.mockClear();
+  h.orders = [];
 });
 
 describe("export histórico: conservación de filas visibles", () => {

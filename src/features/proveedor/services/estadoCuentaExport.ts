@@ -94,16 +94,19 @@ export function estadoCuentaACsv(
     movimientos.map((m) => [
       m.fecha, m.tipo, m.folio, m.expediente, m.referencia, m.moneda, m.cargo, m.abono, m.saldo,
     ]),
+    ",", [6, 7, 8],
   );
   const totales = toCsv(
     ["Moneda", "Cargos", "Abonos", "Saldo global"],
     saldos.map((s) => [s.moneda, s.cargos, s.abonos, s.saldo]),
+    ",", [1, 2, 3],
   );
   // R3P-11: la antigüedad viaja en el CSV para soportar estados de cuenta sin
   // movimientos en el periodo (sólo saldo vencido).
   const antiguedad = toCsv(
     ["Moneda", "Antigüedad", "Saldo"],
     (resumen.aging ?? []).map((a) => [a.moneda, a.etiqueta, a.saldo]),
+    ",", [2],
   );
   const encabezado = toCsv(
     ["Proveedor", "Desde", "Hasta"],

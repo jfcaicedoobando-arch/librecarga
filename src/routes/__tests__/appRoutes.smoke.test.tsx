@@ -25,6 +25,8 @@ import {
   FINANCE_READ_ROLES,
   TESORERIA_READ_ROLES,
   PROFIT_READ_ROLES,
+  PAPELERA_ROLES,
+  IDEMPOTENCIA_ROLES,
   AUDITORIA_ROLES,
 } from "@/lib/access/roleRouteMatrix";
 
@@ -142,8 +144,8 @@ describe("routes/appRoutes — gates de rol", () => {
     ["/tesoreria/flujo", TESORERIA_READ_ROLES],
     ["/profit/dashboard", PROFIT_READ_ROLES],
     ["/profit/presupuesto", PROFIT_READ_ROLES],
-    ["/papelera", ["admin", "super_admin"]],
-    ["/idempotencia", ["admin", "super_admin"]],
+    ["/papelera", PAPELERA_ROLES],
+    ["/idempotencia", IDEMPOTENCIA_ROLES],
     ["/auditoria", AUDITORIA_ROLES],
     ["/usuarios", ["admin", "admin_org", "super_admin"]],
     ["/configuracion", ["admin", "admin_org", "contador", "super_admin"]],

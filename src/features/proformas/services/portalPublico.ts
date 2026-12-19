@@ -43,11 +43,19 @@ export type EstadoLink = z.infer<typeof respuesta>["estado_link"];
 export type PortalProformaResponse = z.infer<typeof respuesta> |
   { estado_link: "token_invalido"; proforma: null; conceptos: [] };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN_INVALIDO: PortalProformaResponse = { estado_link: "token_invalido", proforma: null, conceptos: [] };
+
 export async function fetchPortalProforma(token: string): Promise<PortalProformaResponse> {
-  const { data, error } = await supabase.rpc("portal_obtener_proforma_por_token", { p_token: token });
-  if (error) throw new Error(error.message);
+  const limpio = token.trim();
+  if (!UUID_RE.test(limpio)) return TOKEN_INVALIDO;
+  const { data, error } = await supabase.rpc("portal_obtener_proforma_por_token", { p_token: limpio });
+  if (error) {
+    if ((error as { code?: string }).code === "22P02") return TOKEN_INVALIDO;
+    throw new Error(error.message);
+  }
   if (z.object({ error: z.literal("token_invalido") }).safeParse(data).success) {
-    return { estado_link: "token_invalido", proforma: null, conceptos: [] };
+    return TOKEN_INVALIDO;
   }
   const parsed = respuesta.safeParse(data);
   if (!parsed.success) throw new Error("La respuesta de la proforma no está completa. Vuelve a consultarla.");

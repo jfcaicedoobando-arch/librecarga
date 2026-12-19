@@ -1,5 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/query";
 import { createWrapper } from "@/test/utils/queryWrapper";
 import { useAlmacenajeMutaciones } from "../useAlmacenajeOperacion";
 
@@ -46,8 +49,11 @@ it("distingue la fecha confirmada de un rechazo sin fecha real y propaga el erro
   ]);
 });
 
-it("conserva el identificador de cargos al reintentar el mismo servicio", async () => {
-  const { result } = renderHook(() => useAlmacenajeMutaciones("e-2"), { wrapper: createWrapper() });
+it("conserva el identificador de cargos al reintentar el mismo servicio e invalida cachés de embarque", async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const spy = vi.spyOn(qc, "invalidateQueries");
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  const { result } = renderHook(() => useAlmacenajeMutaciones("e-2"), { wrapper });
   const fn = "almacenaje_confirmar_cargos";
   mock.setRpcResult(fn, { data: null, error: new Error("error temporal") });
   await act(async () => {
@@ -57,4 +63,7 @@ it("conserva el identificador de cargos al reintentar el mismo servicio", async 
   });
   expect(mock.rpcCalls[0]).toEqual({ fn, args: { p_servicio_id: "s-2", p_request_id: expect.any(String) } });
   expect(mock.rpcCalls[1]).toEqual(mock.rpcCalls[0]);
+  expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.conceptosCosto("e-2") });
+  expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.conceptosVenta("e-2") });
+  expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.full("e-2") });
 });

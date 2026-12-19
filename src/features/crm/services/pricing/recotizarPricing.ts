@@ -35,7 +35,9 @@ export async function listarSolicitudesCostoReal(pagina: number, modo: string, e
     .is("deleted_at", null).eq("estado", "respondida");
   if (modo !== "todos") q = q.eq("servicio", modo);
   if (ejecutivo !== "todos") q = q.eq("asignada_a", ejecutivo);
-  const { data, error, count } = await q.order("respondida_at", { ascending: false, nullsFirst: false })
+  const { data, error, count } = await q
+    .order("respondida_at", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: true })
     .range(desde, desde + PAGINA_COSTO_REAL - 1);
   if (error) throw error;
   return { filas: data ?? [], total: count ?? 0 };

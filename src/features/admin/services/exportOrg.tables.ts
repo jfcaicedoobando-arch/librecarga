@@ -94,7 +94,9 @@ export const EXPORT_GROUPS = {
   ],
 } as const satisfies Record<string, readonly string[]>;
 
-export const EXPORT_TABLES = Object.values(EXPORT_GROUPS).flat() as readonly string[];
+export type ExportTableName = (typeof EXPORT_GROUPS)[keyof typeof EXPORT_GROUPS][number];
+
+export const EXPORT_TABLES: readonly ExportTableName[] = Object.values(EXPORT_GROUPS).flat();
 
 /** Tablas que NUNCA deben aparecer en el export. Consumido por el test smoke. */
 export const FORBIDDEN_EXPORT_TABLES = [

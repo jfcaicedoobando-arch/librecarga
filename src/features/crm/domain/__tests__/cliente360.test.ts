@@ -51,4 +51,14 @@ describe("computeCliente360Totals", () => {
     expect(eur.totalAbierto).toBe(0);
     expect(eur.totalGanado).toBe(4800);
   });
+
+  it("COM-11 importeGanado respeta valor_real = 0 explícito sin caer a monto_estimado", () => {
+    const r = computeCliente360Totals(
+      [
+        { etapa_id: "ganada", monto_estimado: 1200, valor_real: 0, moneda: "MXN" },
+      ],
+      tipos,
+    );
+    expect(r).toEqual([{ moneda: "MXN", totalAbierto: 0, totalGanado: 0 }]);
+  });
 });

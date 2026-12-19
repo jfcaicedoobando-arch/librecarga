@@ -46,20 +46,26 @@ function invalidarFacturasYPagos(qc: ReturnType<typeof useQueryClient>, facturaI
   qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
   qc.invalidateQueries({ queryKey: queryKeys.bandejas.carteraPendiente });
   qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() });
+  qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
   invalidateProfitDependencies(qc);
 }
 
-// NOTA: el dialog `DialogRegistrarPago` ya muestra su propio toast de éxito
-// vía notifySuccess en el catch del componente. Aquí sólo añadimos onError
-// como red de seguridad para llamadas desde otros consumidores.
+// NOTA: el dialog `DialogRegistrarPago` ya muestra su propio toast de éxito.
+// El toast de error vive aquí (convención del proyecto) para no duplicarlo en callers.
 export function useRegistrarPagoFactura(facturaId?: string) {
   const apertura = useMemo(() => abrirIntentoCobro("individual", facturaId), [facturaId]);
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: RegistrarPagoInput) => cobrarFactura(apertura, input),
     onSuccess: (_d, vars) => invalidarFacturasYPagos(qc, vars.factura_id),
-    onError: (error: Error) => {
-      notifyError(undefined, { title: "No se pudo registrar pago", description: getErrorMessage(error), error, method: "REGISTER_PAYMENT" });
+    onError: (error: Error, vars) => {
+      notifyError(undefined, {
+        title: "No se pudo registrar pago",
+        description: getErrorMessage(error),
+        error,
+        method: "REGISTER_PAYMENT",
+        context: { facturaId: vars.factura_id, cuentaBancariaId: vars.cuenta_bancaria_id },
+      });
     },
   });
 }

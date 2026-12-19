@@ -42,13 +42,8 @@ export async function contarDemorasAuto(embarqueId: string): Promise<number> {
 }
 
 export async function eliminarDemorasAuto(embarqueId: string): Promise<void> {
-
-  const [c, v] = await Promise.all([
-    supabase.from("conceptos_costo").delete().eq("embarque_id", embarqueId).eq("origen", "demoras_auto"),
-    supabase.from("conceptos_venta").delete().eq("embarque_id", embarqueId).eq("origen", "demoras_auto"),
-  ]);
-  if (c.error) throw c.error;
-  if (v.error) throw v.error;
+  const { error } = await supabase.rpc("eliminar_demoras_auto", { p_embarque_id: embarqueId });
+  if (error) throw error;
   await registrarBitacoraEmbarque({
     accion: "eliminar_demoras_auto",
     entidadId: embarqueId,

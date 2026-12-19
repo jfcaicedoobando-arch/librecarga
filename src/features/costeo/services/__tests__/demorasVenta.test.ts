@@ -26,7 +26,7 @@ describe("costeo/services/demorasVenta", () => {
   });
 
   it("crearDemoraVenta inserta el payload tal cual", async () => {
-    mock.setTableResult("costeo_demoras_venta_tarifa", { data: null, error: null });
+    mock.setTableResult("costeo_demoras_venta_tarifa", { data: [], error: null });
     await crearDemoraVenta({
       tipo_contenedor_id: "tc",
       desde_dia: 1,
@@ -38,6 +38,20 @@ describe("costeo/services/demorasVenta", () => {
     });
     const payload = mock.getMutationPayload("costeo_demoras_venta_tarifa", "insert") as Record<string, unknown>;
     expect(payload.monto_por_dia_usd).toBe(75);
+  });
+
+  it("crearDemoraVenta rechaza si la lectura anti-solape devuelve null sin insertar", async () => {
+    mock.setTableResult("costeo_demoras_venta_tarifa", { data: null, error: null });
+    await expect(crearDemoraVenta({
+      tipo_contenedor_id: "tc",
+      desde_dia: 1,
+      hasta_dia: 5,
+      monto_por_dia_usd: 75,
+      vigente_desde: "2026-01-01",
+      vigente_hasta: null,
+      notas: null,
+    })).rejects.toThrow("solapamientos");
+    expect(mock.tableCalls.some((c) => c.ops.includes("insert"))).toBe(false);
   });
 
   it("eliminarDemoraVenta usa delete().eq('id', ...)", async () => {

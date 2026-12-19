@@ -99,9 +99,35 @@ describe("AUD83: el EERR mensual/anual conserva la exclusión de NC con padre el
       for (const call of db.calls.filter((c) => c.table === table)) {
         expect(call.ops).toContainEqual(["is", `${relacion}.deleted_at`, null]);
         expect(call.ops.some(([, campo]) => String(campo).startsWith(`${relacion}.fecha`))).toBe(false);
-        expect(call.ops.some(([, campo]) => campo === `${relacion}.estado`)).toBe(false);
+        if (relacion === "facturas") {
+          expect(call.ops).toContainEqual(["in", "facturas.estado", ["Emitida", "Pagada", "Parcialmente pagada", "Vencida"]]);
+        } else {
+          expect(call.ops).toContainEqual(["neq", "proveedor_facturas.estado", "Cancelada"]);
+          expect(call.ops).toContainEqual(["neq", "proveedor_facturas.estado_aprobacion", "rechazada"]);
+        }
       }
     }
+  });
+
+  it("excluye NC cuyo padre cliente está Cancelada/Sustituida o proveedor está Cancelada/rechazada", async () => {
+    db.tablas.facturas = [
+      { ...padreFixture("f-canc", null), estado: "Cancelada" },
+      { ...padreFixture("f-sust", null), estado: "Sustituida" },
+    ];
+    db.tablas.proveedor_facturas = [
+      { ...padreFixture("pf-canc", null), estado: "Cancelada" },
+      { ...padreFixture("pf-rech", null), estado_aprobacion: "rechazada" },
+    ];
+    db.tablas.factura_notas_credito = [ncFixture("nc-canc", "f-canc"), ncFixture("nc-sust", "f-sust")];
+    db.tablas.proveedor_notas_credito = [
+      { ...ncFixture("pnc-canc", "pf-canc"), monto: 50, subtotal: 50 },
+      { ...ncFixture("pnc-rech", "pf-rech"), monto: 50, subtotal: 50 },
+    ];
+    const mensual = await fetchEstadoResultadosDevengado(params);
+    const [anual] = await fetchEstadoResultadosDevengadoAnual({ ...params, desdeMes: 10, hastaMes: 10 });
+    expect(mensual.totalIngresos.total).toBe(0);
+    expect(mensual.totalCostos.total).toBe(0);
+    expect(anual).toEqual({ valuacion: { completa: true, conceptos_sin_tc_count: 0, excluidos_sin_tc: [] }, mes: 10, ingresos_mxn: 0, costos_mxn: 0 });
   });
 
   it("excluye padres de otra organización y NC propias eliminadas", async () => {

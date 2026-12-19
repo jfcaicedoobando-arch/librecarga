@@ -43,6 +43,7 @@ export async function fetchNbaSignals(
       .from("crm_oportunidades")
       .select("id, nombre, fecha_estimada_cierre, updated_at, crm_etapas_pipeline!inner(tipo)")
       .eq("crm_etapas_pipeline.tipo", "abierta")
+      .is("crm_etapas_pipeline.deleted_at", null)
       .is("deleted_at", null)
       .or(mio)
       .order("updated_at", { ascending: true })

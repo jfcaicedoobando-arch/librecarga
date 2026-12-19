@@ -79,18 +79,26 @@ type CancelarVars = {
   sustituidaPorFacturaId?: string;
 };
 
-/**
- * Manejo compartido del resultado de `cancelarFacturapi`, reutilizado tanto
- * por el flujo normal como por el reintento tras un error transitorio del
- * SAT (v13.821.6). Evita que el reintento muestre "CFDI cancelado" cuando en
- * realidad la respuesta vino `pending`/`uncertain`.
- */
-function manejarResultadoCancelacion(res: CancelarFacturapiResult, qc: QueryClient): void {
+class CancelacionEnCursoError extends Error {
+  constructor() { super("Ya hay una cancelación en curso para esta factura."); }
+}
+
+function notificarCancelacionIncierta(err: Error, qc: QueryClient, facturaId: string): boolean {
+  if (!(err instanceof CancelacionContratoError)) return false;
+  invalidarTrasTimbrado(qc, facturaId);
+  notifyWarning(undefined, {
+    title: "Cancelación sin confirmar",
+    description: err.message,
+    error: err,
+    context: { facturaId },
+    method: "CANCELACION_RESULTADO_INCIERTO",
+  });
+  return true;
+}
+
+/** Manejo compartido de `cancelarFacturapi` (flujo normal y reintento SAT, v13.821.6). */
+function manejarResultadoCancelacion(res: CancelarFacturapiResult, qc: QueryClient, facturaId: string): void {
   if (res.uncertain) {
-    // FacturApi tardó en confirmar, pero la solicitud quedó registrada como
-    // `verifying`. Es éxito informativo: NO ofrecemos reintentar (reenviar la
-    // cancelación con resultado incierto es inseguro); la acción permitida es
-    // "Verificar estatus" en el detalle.
     notifyInfo(undefined, {
       title: "Cancelación enviada · verificando",
       description:
@@ -100,8 +108,6 @@ function manejarResultadoCancelacion(res: CancelarFacturapiResult, qc: QueryClie
       duration: 15000,
     });
   } else if (res.pending) {
-    // Silencio positivo SAT (regla 2.7.1.34 RMF): el receptor tiene hasta
-    // 72 h hábiles para aceptar/rechazar. NO decimos "cancelado".
     notifyInfo(undefined, {
       title: "Cancelación enviada al SAT",
       description: res.message
@@ -111,26 +117,19 @@ function manejarResultadoCancelacion(res: CancelarFacturapiResult, qc: QueryClie
   } else {
     notifySuccess(undefined, { title: res.sustituida ? "CFDI sustituido" : "CFDI cancelado" });
   }
-
   qc.invalidateQueries({ queryKey: facturasKeys.all });
   invalidateHuecoFacturacion(qc);
-  // M-1: una factura cancelada deja de ser cobrable en cartera/aging.
-  invalidarTrasTimbrado(qc);
+  invalidarTrasTimbrado(qc, facturaId);
 }
 
-/**
- * Cancelación. No migrado a `useMutationWithFeedback` porque el éxito tiene
- * 3 ramas distintas (pending/sustituida/cancelado) y el error transitorio del
- * SAT dispara un toast ámbar con acción "Reintentar" que reinvoca el servicio
- * fuera del ciclo de React Query. Mantiene el manejo manual con `toast` de
- * sonner directo (`.warning`/`.info` no están en `notifyError`).
- */
+/** Cancelación con 3 ramas de éxito y reintento ámbar ante error transitorio del SAT. */
 export function useCancelarFactura() {
   const qc = useQueryClient();
   const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.cancelarFactura,
     mutationFn: async (vars: CancelarVars) => {
+      if (inFlightRef.current) throw new CancelacionEnCursoError();
       inFlightRef.current = true;
       try {
         return await cancelarFacturapi(vars.facturaId, vars.motivo, vars.sustituyeUuid, vars.sustituidaPorFacturaId);
@@ -138,22 +137,10 @@ export function useCancelarFactura() {
         inFlightRef.current = false;
       }
     },
-    onSuccess: (res) => manejarResultadoCancelacion(res, qc),
+    onSuccess: (res, vars) => manejarResultadoCancelacion(res, qc, vars.facturaId),
     onError: (err: Error, vars) => {
-      if (err instanceof CancelacionContratoError) {
-        invalidarTrasTimbrado(qc, vars.facturaId);
-        notifyWarning(undefined, {
-          title: "Cancelación sin confirmar",
-          description: err.message,
-          error: err,
-          context: { facturaId: vars.facturaId },
-          method: "CANCELACION_RESULTADO_INCIERTO",
-        });
-        return;
-      }
-      // Error transitorio del SAT: pintar toast ámbar con acción "Reintentar"
-      // en vez del toast rojo genérico. El modal queda abierto para que el
-      // usuario reintente sin perder los datos ya seleccionados.
+      if (err instanceof CancelacionEnCursoError) return;
+      if (notificarCancelacionIncierta(err, qc, vars.facturaId)) return;
       if (err instanceof FacturapiError && err.transient) {
         notifyWarning(undefined, {
           title: "Servicio SAT no disponible",
@@ -166,20 +153,13 @@ export function useCancelarFactura() {
             onClick: () => {
               if (inFlightRef.current) return;
               inFlightRef.current = true;
-              // Reinvocamos la mutación desde el mismo hook (misma queryKey).
-              cancelarFacturapi(
-                vars.facturaId,
-                vars.motivo,
-                vars.sustituyeUuid,
-                vars.sustituidaPorFacturaId,
-              )
-                .then((res) => manejarResultadoCancelacion(res, qc))
+              cancelarFacturapi(vars.facturaId, vars.motivo, vars.sustituyeUuid, vars.sustituidaPorFacturaId)
+                .then((res) => manejarResultadoCancelacion(res, qc, vars.facturaId))
                 .catch((e: Error) => {
+                  if (notificarCancelacionIncierta(e, qc, vars.facturaId)) return;
                   notifyError(undefined, { title: "No se pudo cancelar la factura", description: getErrorMessage(e), error: e, method: "FEATURES_FACTURACION_HOOKS_USETIMBRARFACTURA_RETRY" });
                 })
-                .finally(() => {
-                  inFlightRef.current = false;
-                });
+                .finally(() => { inFlightRef.current = false; });
             },
           },
         });
