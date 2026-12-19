@@ -3,7 +3,8 @@
  * Separado del handler para respetar el límite de líneas por archivo.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { getFacturapiClient } from "../_shared/facturapiClient.ts";
+import { getFacturapiClient, withFacturapiTimeout } from "../_shared/facturapiClient.ts";
+import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { resolveFacturapiKey, facturapiResolverClient } from "../_shared/facturapiAuth.ts";
@@ -39,6 +40,11 @@ export interface LocalFactura {
   total: number | null;
   moneda: string | null;
   rfc_cliente: string | null;
+  ambiente?: "sandbox" | "live" | null;
+}
+
+function normalizarAmbiente(raw: string | null | undefined): "sandbox" | "live" | undefined {
+  return raw === "sandbox" || raw === "live" ? raw : undefined;
 }
 
 export type SBClient = SupabaseClient;
@@ -48,21 +54,24 @@ export async function loadFactura(supabase: SBClient, facturaId: string): Promis
 > {
   const { data, error } = await supabase
     .from("facturas")
-    .select("id, facturapi_id, organization_id, estado, cancellation_status, uuid_fiscal, sustituida_por, total, moneda, rfc_cliente, deleted_at")
+    .select("id, facturapi_id, organization_id, estado, cancellation_status, uuid_fiscal, sustituida_por, total, moneda, rfc_cliente, ambiente, deleted_at")
     .eq("id", facturaId)
     .maybeSingle();
   if (error || !data) return { ok: false, res: jsonResponse({ error: "factura_not_found" }, 404) };
   if (data.deleted_at) {
     return { ok: false, res: jsonResponse({ error: "factura_eliminada", message: "La factura fue eliminada." }, 404) };
   }
-  if (!data.facturapi_id) return { ok: false, res: jsonResponse({ error: "no_timbrada" }, 409) };
+  if (!data.facturapi_id || data.facturapi_id.startsWith("PENDING:")) {
+    return { ok: false, res: jsonResponse({ error: "no_timbrada" }, 409) };
+  }
   return { ok: true, factura: data as LocalFactura };
 }
 
 export async function fetchRemote(supabase: SBClient, factura: LocalFactura): Promise<
   { ok: true; remote: FapiInvoiceRemote } | { ok: false; res: Response }
 > {
-  const resolved = await getFacturapiClient(supabase, factura.organization_id);
+  const ambiente = normalizarAmbiente(factura.ambiente);
+  const resolved = await getFacturapiClient(supabase, factura.organization_id, ambiente);
   if (!resolved.ok) {
     return {
       ok: false,
@@ -70,8 +79,33 @@ export async function fetchRemote(supabase: SBClient, factura: LocalFactura): Pr
     };
   }
   try {
-    const client = resolved.data.client as { invoices: { retrieve: (id: string) => Promise<unknown> } };
-    const remote = await client.invoices.retrieve(factura.facturapi_id) as FapiInvoiceRemote;
+    const invoices = exigirInvoices(resolved.data.client, "retrieve");
+    const maybeUpdateStatus = (invoices as { updateStatus?: (id: string) => Promise<unknown> }).updateStatus;
+    let remote: FapiInvoiceRemote;
+    if (
+      ["pending", "verifying"].includes((factura.cancellation_status ?? "").toLowerCase()) &&
+      typeof maybeUpdateStatus === "function"
+    ) {
+      try {
+        remote = await withFacturapiTimeout(
+          "invoices.updateStatus",
+          maybeUpdateStatus.call(invoices, factura.facturapi_id),
+          15_000,
+        ) as FapiInvoiceRemote;
+      } catch {
+        remote = await withFacturapiTimeout(
+          "invoices.retrieve",
+          invoices.retrieve(factura.facturapi_id),
+          15_000,
+        ) as FapiInvoiceRemote;
+      }
+    } else {
+      remote = await withFacturapiTimeout(
+        "invoices.retrieve",
+        invoices.retrieve(factura.facturapi_id),
+        15_000,
+      ) as FapiInvoiceRemote;
+    }
     return { ok: true, remote };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
@@ -195,9 +229,11 @@ export async function verificarDocumentos(
   factura: LocalFactura,
   user: { id: string; email?: string },
 ): Promise<Documental> {
+  const ambiente = normalizarAmbiente(factura.ambiente);
   const resolved = await resolveFacturapiKey(
     facturapiResolverClient(supabase),
     factura.organization_id,
+    ambiente,
   );
   if (!resolved.ok) return { xml: null, reps: [], divergencias: [] };
   const apiKey = resolved.data.apiKey;

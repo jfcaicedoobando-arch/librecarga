@@ -86,9 +86,12 @@ async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string, j
       apiKey: resolved.data.apiKey, ambiente: resolved.data.ambiente,
     });
   }
+  if (busqueda.kind === "fallido_remoto") {
+    return liberarClaimNc({ supabase, nc, claimTag, edadMin, user, falloRemotoConfirmado: true });
+  }
   // P0-A.5: con un intento pendiente registrado jamás se libera el claim.
   if (nc.facturapi_pendiente_id) return respuestaPendienteRemoto(null, claimTag);
-  return liberarClaimNc(supabase, nc, claimTag, edadMin, user);
+  return liberarClaimNc({ supabase, nc, claimTag, edadMin, user });
 }
 
 async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string, json: JsonFn): Promise<Response> {
@@ -126,9 +129,12 @@ async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string, 
       apiKey: resolved.data.apiKey,
     });
   }
+  if (busqueda.kind === "fallido_remoto") {
+    return liberarClaim({ supabase, factura, claimTag, edadMin, user, falloRemotoConfirmado: true });
+  }
   // P0-A.5: con un intento pendiente registrado jamás se libera el claim.
   if (factura.facturapi_pendiente_id) return respuestaPendienteRemoto(null, claimTag);
-  return liberarClaim(supabase, factura, claimTag, edadMin, user);
+  return liberarClaim({ supabase, factura, claimTag, edadMin, user });
 }
 
 
@@ -176,9 +182,12 @@ async function recuperarPago(supabase: SB, user: Usuario, pagoId: string, json: 
       apiKey: resolved.data.apiKey, ambiente: resolved.data.ambiente,
     });
   }
+  if (busqueda.kind === "fallido_remoto") {
+    return liberarClaimPago({ supabase, pago, claimTag, edadMin, user, falloRemotoConfirmado: true });
+  }
   // P0-A.5: con un intento pendiente registrado jamás se libera el claim.
   if (pago.facturapi_rep_pendiente_id) return respuestaPendienteRemoto(null, claimTag);
-  return liberarClaimPago(supabase, pago, claimTag, edadMin, user);
+  return liberarClaimPago({ supabase, pago, claimTag, edadMin, user });
 }
 
 Deno.serve(wrapEdgeHandler("facturapi-recuperar-claim", async (req) => {

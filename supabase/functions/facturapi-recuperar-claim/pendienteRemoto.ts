@@ -7,7 +7,7 @@
  * timbre (hasta ~50 min) y liberar habilitaría un doble timbrado.
  */
 import { jsonResponse } from "../_shared/response.ts";
-import { esTimbradoValido, MSG_TIMBRADO_PENDIENTE } from "../_shared/timbradoPendiente.ts";
+import { esTimbradoFallido, esTimbradoValido, MSG_TIMBRADO_PENDIENTE } from "../_shared/timbradoPendiente.ts";
 import { withFacturapiTimeout } from "../_shared/facturapiClient.ts";
 import type { FapiInvoice } from "./recuperar.tipos.ts";
 import type { BusquedaCfdi } from "./recuperar.ts";
@@ -33,9 +33,9 @@ export async function buscarPorIdPendiente(
       client.invoices.retrieve(pendienteId),
     );
     if (!inv) return null;
-    return esTimbradoValido(inv)
-      ? { kind: "encontrado", invoice: inv }
-      : { kind: "pendiente_remoto", invoice: inv };
+    if (esTimbradoValido(inv)) return { kind: "encontrado", invoice: inv };
+    if (esTimbradoFallido(inv)) return { kind: "fallido_remoto", invoice: inv };
+    return { kind: "pendiente_remoto", invoice: inv };
   } catch {
     return null;
   }

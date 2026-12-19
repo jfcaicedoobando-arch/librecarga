@@ -29,6 +29,7 @@ import {
   getFacturapiClient,
   withFacturapiTimeout,
 } from "../_shared/facturapiClient.ts";
+import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { makeJson } from "../_shared/response.ts";
 
 /** Presupuesto total de espera a que el PAC ensamble el ZIP (~36 s). */
@@ -39,11 +40,20 @@ interface ReqBody {
   organization_id?: string;
   year?: number;
   month?: number;
+  formato?: "url" | "binario";
 }
 
 interface ZipRequest {
   id: string;
   status?: string;
+  is_current?: boolean;
+}
+
+interface SignedZipUrl {
+  url?: string;
+  expires_at?: string | Date;
+  content_type?: string;
+  filename?: string;
 }
 
 interface InvoicesZipApi {
@@ -55,7 +65,13 @@ interface InvoicesZipApi {
   }): Promise<ZipRequest>;
   retrieveZipRequest(id: string): Promise<ZipRequest>;
   downloadZipRequest(id: string): Promise<unknown>;
+  downloadZipRequestUrl?(id: string): Promise<SignedZipUrl>;
 }
+
+type ZipResult =
+  | { error: { error: string; message?: string; estado?: string }; status: number }
+  | { kind: "url"; url: string; filename: string; expires_at: string | Date | null }
+  | { kind: "binario"; bytes: ArrayBuffer };
 
 function esperar(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -89,34 +105,50 @@ function validarPeriodo(
   return { year, month };
 }
 
-/**
- * Solicita el ZIP al PAC, espera a que termine de ensamblarlo y devuelve los
- * bytes. Separado del handler para mantener la complejidad acotada (EF-lint).
- */
-async function generarZip(
+async function solicitarZip(
   invoices: InvoicesZipApi,
-  year: number,
-  month: number,
-): Promise<{ error: { error: string; message?: string; estado?: string }; status: number } | { bytes: ArrayBuffer }> {
-  // 1. Solicitar el ZIP (idempotente: el PAC reutiliza una solicitud
-  //    existente con los mismos criterios).
-  const solicitud = await withFacturapiTimeout(
-    "createZipRequest",
-    invoices.createZipRequest({ year, month, issuer_type: "issuing", invoice_types: ["I", "E", "P"] }),
-  );
+  payload: { year: number; month: number; issuer_type: "issuing"; invoice_types: string[] },
+): Promise<ZipRequest | { error: { error: string; message: string }; status: number }> {
+  let solicitud = await withFacturapiTimeout("createZipRequest", invoices.createZipRequest(payload));
   if (!solicitud?.id) {
     return {
       error: { error: "zip_sin_id", message: "FacturApi no devolvió el identificador de la solicitud ZIP." },
       status: 502,
     };
   }
+  // Si un ZIP terminado del mes actual quedó obsoleto por nuevos CFDI, pedir regeneración.
+  if (solicitud.status === "finished" && solicitud.is_current === false) {
+    solicitud = await withFacturapiTimeout("createZipRequest", invoices.createZipRequest(payload));
+    if (!solicitud?.id) {
+      return {
+        error: { error: "zip_sin_id", message: "FacturApi no devolvió el identificador de la solicitud ZIP." },
+        status: 502,
+      };
+    }
+  }
+  return solicitud;
+}
 
-  // 2. Esperar a que el PAC termine de ensamblar el paquete.
+async function esperarZipListo(
+  invoices: InvoicesZipApi,
+  solicitud: ZipRequest,
+): Promise<{ ok: true } | { error: { error: string; message: string; estado: string }; status: number }> {
   let estado = solicitud.status ?? "pending";
-  for (let intento = 0; intento < POLL_MAX_INTENTOS && estado !== "finished"; intento++) {
+  for (let intento = 0; intento < POLL_MAX_INTENTOS && estado !== "finished" && estado !== "failed"; intento++) {
     await esperar(POLL_INTERVALO_MS);
     const actual = await withFacturapiTimeout("retrieveZipRequest", invoices.retrieveZipRequest(solicitud.id));
     estado = actual.status ?? estado;
+    if (estado === "failed") break;
+  }
+  if (estado === "failed") {
+    return {
+      error: {
+        error: "zip_failed",
+        message: "FacturApi no pudo generar el paquete ZIP del mes. Intenta nuevamente.",
+        estado,
+      },
+      status: 502,
+    };
   }
   if (estado !== "finished") {
     return {
@@ -128,10 +160,52 @@ async function generarZip(
       status: 409,
     };
   }
+  return { ok: true };
+}
 
-  // 3. Descargar el binario ya terminado.
-  const binario = await withFacturapiTimeout("downloadZipRequest", invoices.downloadZipRequest(solicitud.id));
-  return { bytes: await aArrayBuffer(binario) };
+async function obtenerResultadoZip(
+  invoices: InvoicesZipApi,
+  solicitudId: string,
+  year: number,
+  month: number,
+  formato: "url" | "binario",
+): Promise<ZipResult> {
+  const defaultFilename = `cfdis-${year}-${String(month).padStart(2, "0")}.zip`;
+  if (formato === "url" && typeof invoices.downloadZipRequestUrl === "function") {
+    const signed = await withFacturapiTimeout(
+      "downloadZipRequestUrl",
+      invoices.downloadZipRequestUrl(solicitudId),
+    );
+    if (signed?.url) {
+      return {
+        kind: "url",
+        url: signed.url,
+        filename: signed.filename || defaultFilename,
+        expires_at: signed.expires_at ?? null,
+      };
+    }
+  }
+  const binario = await withFacturapiTimeout("downloadZipRequest", invoices.downloadZipRequest(solicitudId));
+  return { kind: "binario", bytes: await aArrayBuffer(binario) };
+}
+
+/**
+ * Solicita el ZIP al PAC, espera a que termine de ensamblarlo y devuelve los
+ * bytes o la URL firmada. Separado del handler para mantener la complejidad
+ * acotada (EF-lint).
+ */
+async function generarZip(
+  invoices: InvoicesZipApi,
+  year: number,
+  month: number,
+  formato: "url" | "binario",
+): Promise<ZipResult> {
+  const payload = { year, month, issuer_type: "issuing" as const, invoice_types: ["I", "E", "P"] };
+  const solicitud = await solicitarZip(invoices, payload);
+  if ("error" in solicitud) return solicitud;
+  const espera = await esperarZipListo(invoices, solicitud);
+  if ("error" in espera) return espera;
+  return await obtenerResultadoZip(invoices, solicitud.id, year, month, formato);
 }
 
 Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
@@ -156,6 +230,8 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
     return json({ error: "forbidden" }, 403);
   }
 
+  const formato: "url" | "binario" = body.formato === "url" ? "url" : "binario";
+
   // La llave se resuelve con cliente SERVICE_ROLE (sin el JWT del usuario):
   // RLS de `facturapi_credenciales` sólo permite leer a admin/contador. La
   // autorización del usuario ya se validó arriba.
@@ -166,12 +242,31 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
   if (!resolved.ok) {
     return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
   }
+  if (resolved.data.ambiente !== "live") {
+    return json({
+      error: "zip_requiere_live",
+      message: "La descarga de ZIP mensual sólo está disponible en ambiente Producción (Live).",
+    }, 412);
+  }
 
-  const invoices = (resolved.data.client as { invoices: InvoicesZipApi }).invoices;
+  const invoices: InvoicesZipApi = exigirInvoices(
+    resolved.data.client,
+    "createZipRequest",
+    "retrieveZipRequest",
+    "downloadZipRequest",
+  );
 
   try {
-    const zip = await generarZip(invoices, periodo.year, periodo.month);
+    const zip = await generarZip(invoices, periodo.year, periodo.month, formato);
     if ("error" in zip) return json(zip.error, zip.status);
+    if (zip.kind === "url") {
+      return json({
+        ok: true,
+        url: zip.url,
+        filename: zip.filename,
+        expires_at: zip.expires_at,
+      }, 200);
+    }
 
     const mm = String(periodo.month).padStart(2, "0");
     return new Response(zip.bytes, {

@@ -32,12 +32,19 @@ export function uuidFiscalValido(uuid: unknown): boolean {
   return typeof uuid === "string" && UUID_RE.test(uuid.trim());
 }
 
+/** `true` si el documento remoto quedó en estado terminal fallido (`failed`). */
+export function esTimbradoFallido(inv: InvoiceLike | null | undefined): boolean {
+  return (inv?.status ?? "").toLowerCase() === "failed";
+}
+
 /**
  * `true` si el documento remoto todavía no tiene timbre usable:
  * `status` no terminal o UUID ausente/inválido.
+ * Un estado terminal `failed` NO es pendiente.
  */
 export function esTimbradoPendiente(inv: InvoiceLike | null | undefined): boolean {
   if (!inv) return true;
+  if (esTimbradoFallido(inv)) return false;
   const status = (inv.status ?? "").toLowerCase();
   if (ESTADOS_NO_TERMINALES.has(status)) return true;
   return !uuidFiscalValido(inv.uuid);

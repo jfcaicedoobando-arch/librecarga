@@ -7,6 +7,7 @@ import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import { withFacturapiTimeout, FacturapiTimeoutError } from "../_shared/facturapiClient.ts";
 import {
+  esTimbradoFallido,
   esTimbradoValido,
   MIN_EDAD_LIBERACION_MINUTOS,
 } from "../_shared/timbradoPendiente.ts";
@@ -49,6 +50,8 @@ export type BusquedaCfdi =
   | { kind: "encontrado"; invoice: FapiInvoice }
   /** P0-C: existe en FacturAPI pero sigue sin timbre (`pending`/sin UUID). */
   | { kind: "pendiente_remoto"; invoice: FapiInvoice }
+  /** Estado terminal `failed` confirmado por FacturAPI → seguro liberar. */
+  | { kind: "fallido_remoto"; invoice: FapiInvoice }
   | { kind: "no_encontrado" }
   | { kind: "incierto"; paginasRevisadas: number };
 
@@ -85,38 +88,31 @@ export function validarClaim(row: ClaimRow, entidad = "factura"): { claimTag: st
   return { claimTag, edadMin };
 }
 
-export async function buscarCfdiPorExternalId(client: FapiClient, claimTag: string, claimAt: string | null): Promise<BusquedaCfdi | Response> {
+export async function buscarCfdiPorExternalId(client: FapiClient, claimTag: string, _claimAt: string | null): Promise<BusquedaCfdi | Response> {
   try {
     // P2-C: adaptador tipado del SDK (valida `invoices.list` y preserva `this`).
     const invoices = exigirInvoices(client, "list");
-    const desde = claimAt
-      ? new Date(new Date(claimAt).getTime() - 5 * 60_000).toISOString()
-      : new Date(Date.now() - 24 * 3600_000).toISOString();
-    let page = 1;
-    const maxPages = 5;
-    while (page <= maxPages) {
-      // FIX-04/32 — timeout defensivo en el SDK.
-      const res = await withFacturapiTimeout(
-        "invoices.list",
-        invoices.list({ page, limit: 50, "date[gt]": desde }),
-      );
-      // SAFE-CAST: el adaptador devuelve `FacturapiInvoiceLike` (superconjunto
-      // con index signature); `FapiInvoice` es el subconjunto que se lee aquí.
-      const items = (res.data ?? []) as FapiInvoice[];
-      const match = items.find((inv) => inv.external_id === claimTag) ?? null;
-      // P0-C: sólo un remoto `valid` con UUID se promueve. Si el intento existe
-      // pero sigue pendiente, NO se promueve ni se libera el claim.
-      if (match && esTimbradoValido(match)) return { kind: "encontrado", invoice: match };
-      if (match) return { kind: "pendiente_remoto", invoice: match };
-      // REF-09: sólo "no_encontrado" si tenemos certeza de que no hay más
-      // páginas. Con total_pages ausente, una página llena (50) es señal de que
-      // puede haber más → incierto.
-      const hayMasPaginas = res.total_pages ? page < res.total_pages : items.length === 50;
-      if (!hayMasPaginas) return { kind: "no_encontrado" };
-      page += 1;
-    }
-    // Se llegó al tope con páginas pendientes: no sabemos si el CFDI existe.
-    return { kind: "incierto", paginasRevisadas: maxPages };
+    const limit = 10;
+    // FIX-04/32 — timeout defensivo en el SDK; consulta indexada O(1) por external_id.
+    const res = await withFacturapiTimeout(
+      "invoices.list",
+      invoices.list({ external_id: claimTag, limit }),
+    );
+    // SAFE-CAST: el adaptador devuelve `FacturapiInvoiceLike` (superconjunto
+    // con index signature); `FapiInvoice` es el subconjunto que se lee aquí.
+    const items = (res.data ?? []) as FapiInvoice[];
+    const match = items.find((inv) => inv.external_id === claimTag) ?? null;
+    // P0-C: sólo un remoto `valid` con UUID se promueve. Si falló de forma
+    // terminal (`failed`) se permite liberar; si sigue pendiente, NO se
+    // promueve ni se libera el claim.
+    if (match && esTimbradoValido(match)) return { kind: "encontrado", invoice: match };
+    if (match && esTimbradoFallido(match)) return { kind: "fallido_remoto", invoice: match };
+    if (match) return { kind: "pendiente_remoto", invoice: match };
+    // Si inesperadamente hay páginas extra o límite lleno sin coincidencia exacta,
+    // no liberamos el claim por seguridad.
+    const hayMasPaginas = res.total_pages ? res.total_pages > 1 : items.length === limit;
+    if (hayMasPaginas) return { kind: "incierto", paginasRevisadas: 1 };
+    return { kind: "no_encontrado" };
   } catch (err) {
     // P2-C: contrato del SDK roto ⇒ no se consultó nada: se conserva el claim y
     // NO se libera ni se reintenta automáticamente.
@@ -135,28 +131,48 @@ export async function buscarCfdiPorExternalId(client: FapiClient, claimTag: stri
 
 export { promoverFactura, type PromoverInput } from './promoverFactura.ts';
 
-export async function liberarClaim(
-  supabase: SupabaseClient, factura: FacturaRow, claimTag: string, edadMin: number, user: UserIdentity,
-): Promise<Response> {
-  // P0-A.5: la liberación exige superar la ventana de recuperación de
-  // FacturAPI (~50 min), no el umbral de gracia de la consulta (3 min).
+export interface LiberarClaimInput {
+  supabase: SupabaseClient;
+  factura: FacturaRow;
+  claimTag: string;
+  edadMin: number;
+  user: UserIdentity;
+  falloRemotoConfirmado?: boolean;
+}
+
+export async function liberarClaim(input: LiberarClaimInput): Promise<Response> {
+  const { supabase, factura, claimTag, edadMin, user, falloRemotoConfirmado = false } = input;
+  // P0-A.5: para no_encontrado se exige superar la ventana de recuperación de
+  // FacturAPI (~50 min). Para fallo remoto confirmado (`status: "failed"`), se
+  // envía 0; la RPC SQL aplica GREATEST(p_min_edad_minutos, 1), siempre
+  // satisfecho porque validarClaim ya exige MIN_EDAD_MINUTOS = 3.
+  const minEdad = falloRemotoConfirmado ? 0 : MIN_EDAD_LIBERACION_MINUTOS;
   const { data: liberado, error: rpcErr } = await supabase.rpc(
     "liberar_claim_facturapi_huerfano",
-    { p_factura_id: factura.id, p_min_edad_minutos: MIN_EDAD_LIBERACION_MINUTOS },
+    { p_factura_id: factura.id, p_min_edad_minutos: minEdad },
   );
   if (rpcErr) return jsonResponse({ error: "release_failed", detail: rpcErr.message }, 500);
 
   await registrarBitacoraEdge(supabase, {
     organizationId: factura.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
     accion: "facturapi_claim_recuperado_liberado", entidadId: factura.id, entidadNombre: factura.numero ?? "",
-    detalles: { liberado: !!liberado, external_id: claimTag, edad_minutos: Math.round(edadMin * 10) / 10 },
+    detalles: {
+      liberado: !!liberado,
+      external_id: claimTag,
+      edad_minutos: Math.round(edadMin * 10) / 10,
+      ...(falloRemotoConfirmado ? { fallo_remoto_confirmado: true } : {}),
+    },
   });
 
   return jsonResponse({
     outcome: liberado ? "liberado" : "sin_cambios",
     message: liberado
-      ? "No hay CFDI timbrado en FacturAPI; se liberó el claim para reintentar."
-      : "No hay CFDI en FacturAPI, pero el claim ya no cumplía condiciones para liberarse.",
+      ? (falloRemotoConfirmado
+        ? "FacturAPI confirmó que el timbrado falló; se liberó el claim para reintentar."
+        : "No hay CFDI timbrado en FacturAPI; se liberó el claim para reintentar.")
+      : (falloRemotoConfirmado
+        ? "FacturAPI confirmó que el timbrado falló, pero el claim ya no cumplía condiciones para liberarse."
+        : "No hay CFDI en FacturAPI, pero el claim ya no cumplía condiciones para liberarse."),
     edad_minutos: Math.round(edadMin * 10) / 10,
   });
 }

@@ -65,7 +65,10 @@ export async function emitirFacturaConIsr(args: EmisionIsrArgs, request: typeof 
   if (solicitud.tipo === "sin_cfdi") {
     const respuesta = await registrarResultadoIsr(intento, solicitud.estado, solicitud.datos);
     return respuesta.estado === "rechazado"
-      ? jsonResponse({ error: "facturapi_rechazo", message: "Facturapi rechazó la solicitud. Revisa los datos antes de volver a timbrar." }, solicitud.httpStatus)
+      ? jsonResponse({
+          error: "facturapi_rechazo",
+          message: solicitud.mensajeRechazo ?? "Facturapi rechazó la solicitud. Revisa los datos antes de volver a timbrar.",
+        }, solicitud.httpStatus)
       : pendienteIsr(claim);
   }
   const { remoto } = solicitud;

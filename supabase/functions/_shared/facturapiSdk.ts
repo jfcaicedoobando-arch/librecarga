@@ -10,7 +10,7 @@
  * solo lugar tipado y validado en runtime.
  *
  * Alcance deliberado (YAGNI): sólo las operaciones que el ERP usa hoy.
- *   invoices: create · retrieve · list · cancel · paymentSummary
+ *   invoices: create · retrieve · list · cancel · paymentSummary · updateStatus · zip requests
  *   webhooks: list · retrieve   (verificación remota de configuración)
  */
 
@@ -52,10 +52,27 @@ export interface FacturapiPaymentSummary {
   taxes?: Array<{ type?: string; rate?: number; base?: number; amount?: number; withholding?: boolean }>;
 }
 
+/** `POST/GET /invoices/zip` (SDK: `invoices.createZipRequest` / `retrieveZipRequest`). */
+export interface FacturapiZipRequestLike {
+  id: string;
+  status?: string;
+  is_current?: boolean;
+  [k: string]: unknown;
+}
+
+/** Enlace temporal de descarga (SDK: `SignedDownloadUrl`). */
+export interface FacturapiSignedDownloadUrl {
+  url: string;
+  expires_at?: string | Date;
+  content_type?: string;
+  filename?: string;
+}
+
 /** Webhook registrado en FacturAPI (no incluye el secret). */
 export interface FacturapiWebhookRemoto {
   id: string;
   url?: string;
+  enabled_events?: string[];
   events?: string[];
   status?: string;
   [k: string]: unknown;
@@ -67,6 +84,16 @@ export interface FacturapiInvoicesApi {
   list: (params?: unknown) => Promise<FacturapiSearchResult<FacturapiInvoiceLike>>;
   cancel: (id: string, params?: unknown) => Promise<FacturapiInvoiceLike>;
   paymentSummary: (id: string, params: { amount: number }) => Promise<FacturapiPaymentSummary>;
+  updateStatus: (id: string) => Promise<FacturapiInvoiceLike>;
+  createZipRequest: (data: {
+    year: number;
+    month: number;
+    issuer_type: "issuing";
+    invoice_types: string[];
+  }) => Promise<FacturapiZipRequestLike>;
+  retrieveZipRequest: (id: string) => Promise<FacturapiZipRequestLike>;
+  downloadZipRequest: (id: string) => Promise<unknown>;
+  downloadZipRequestUrl: (id: string) => Promise<FacturapiSignedDownloadUrl>;
 }
 
 export interface FacturapiWebhooksApi {

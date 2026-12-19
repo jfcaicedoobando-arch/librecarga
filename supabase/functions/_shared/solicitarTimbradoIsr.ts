@@ -16,8 +16,10 @@ export function prepararSolicitudTimbradoIsr(cliente: unknown) {
     } catch (fallo) {
       const { status, detail } = describeFacturapiError(fallo);
       const rechazo = [400, 401, 403, 422, 429].includes(status) && !esIdempotencyKeyEnUso(detail, status);
+      const mensajeRechazo = rechazo ? ((detail.mensajeUsuario || detail.message) || undefined) : undefined;
       return { tipo: "sin_cfdi", estado: rechazo ? "rechazado" : "pendiente",
-        datos: { http_status: status, motivo: rechazo ? "rechazo_facturapi" : "respuesta_incierta" }, httpStatus: status } as const;
+        datos: { http_status: status, motivo: rechazo ? "rechazo_facturapi" : "respuesta_incierta" }, httpStatus: status,
+        ...(mensajeRechazo ? { mensajeRechazo } : {}) } as const;
     }
   };
 }

@@ -88,7 +88,7 @@ function makeRepFetch(opts: {
   role?: string;
   pago?: Record<string, unknown>;
   rl?: (init?: RequestInit) => Response;
-  facturapi?: () => Response;
+  facturapi?: (url: URL, init?: RequestInit) => Response;
   onUpdate?: () => void;
   onBitacora?: () => void;
 }) {
@@ -104,7 +104,7 @@ function makeRepFetch(opts: {
   };
   return (url: URL, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (url.hostname === "www.facturapi.io" && opts.facturapi) return opts.facturapi();
+    if (url.hostname === "www.facturapi.io" && opts.facturapi) return opts.facturapi(url, init);
     const handler = routes[`${method} ${url.pathname}`];
     if (handler) return handler(init);
     throw new Error(`Unexpected fetch: ${method} ${url.href}`);
@@ -206,5 +206,43 @@ Deno.test("facturapi-consultar-rep: reconcilia cancelación aceptada y registra 
     assertEquals(body.outcome, "accepted");
     assertEquals(pagoActualizado, true);
     assertEquals(bitacoraInsertada, true);
+  });
+});
+
+Deno.test("facturapi-consultar-rep: usa updateStatus en pending/verifying con fallback a retrieve", async () => {
+  const calls: string[] = [];
+  await withMockedRuntime(makeRepFetch({
+    pago: { rep_cancellation_status: "verifying" },
+    facturapi: (url, init) => {
+      const method = (init?.method ?? "GET").toUpperCase();
+      calls.push(`${method} ${url.pathname}`);
+      if (method === "PUT" && url.pathname.endsWith("/status")) {
+        return jsonRes({ message: "unavailable" }, 500);
+      }
+      return jsonRes({ id: REP_ID, status: "valid", cancellation_status: "verifying" });
+    },
+  }), async ({ handler }) => {
+    const res = await handler(postPago());
+    assertEquals(res.status, 200);
+    assertEquals(calls, [
+      `PUT /v2/invoices/${REP_ID}/status`,
+      `GET /v2/invoices/${REP_ID}`,
+    ]);
+  });
+});
+
+Deno.test("facturapi-consultar-rep: estado none consulta retrieve directo sin updateStatus", async () => {
+  const calls: string[] = [];
+  await withMockedRuntime(makeRepFetch({
+    pago: { rep_cancellation_status: "none" },
+    facturapi: (url, init) => {
+      const method = (init?.method ?? "GET").toUpperCase();
+      calls.push(`${method} ${url.pathname}`);
+      return jsonRes({ id: REP_ID, status: "valid", cancellation_status: "none" });
+    },
+  }), async ({ handler }) => {
+    const res = await handler(postPago());
+    assertEquals(res.status, 200);
+    assertEquals(calls, [`GET /v2/invoices/${REP_ID}`]);
   });
 });

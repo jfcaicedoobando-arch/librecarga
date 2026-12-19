@@ -3,7 +3,8 @@
  * Extraídos para bajar `max-lines-per-function` del handler.
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { type FacturapiErrorDetail } from "../_shared/facturapiClient.ts";
+import { type FacturapiErrorDetail, withFacturapiTimeout } from "../_shared/facturapiClient.ts";
+import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
 import { marcarTimeoutCancelacion } from "./timeoutCancelacion.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
@@ -165,7 +166,10 @@ export async function verificarRelacionSustitutaSAT(
   | { ok: false; message: string; remoteRelated?: unknown }
 > {
   try {
-    const remota = (await facturapi.invoices.retrieve(sustitutaFacturapiId)) as {
+    const remota = (await withFacturapiTimeout(
+      "invoices.retrieve",
+      exigirInvoices(facturapi, "retrieve").retrieve(sustitutaFacturapiId),
+    )) as {
       related_documents?: Array<{
         relationship?: string;
         uuid?: string;

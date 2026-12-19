@@ -98,27 +98,48 @@ export async function promoverPago(input: PromoverPagoInput): Promise<Response> 
 }
 
 /** Libera el claim de un REP cuando FacturAPI NO tiene el CFDI, vía RPC `liberar_claim_rep_huerfano`. */
-export async function liberarClaimPago(
-  supabase: SupabaseClient, pago: PagoRow, claimTag: string, edadMin: number, user: UserIdentity,
-): Promise<Response> {
+export interface LiberarClaimPagoInput {
+  supabase: SupabaseClient;
+  pago: PagoRow;
+  claimTag: string;
+  edadMin: number;
+  user: UserIdentity;
+  falloRemotoConfirmado?: boolean;
+}
+
+export async function liberarClaimPago(input: LiberarClaimPagoInput): Promise<Response> {
+  const { supabase, pago, claimTag, edadMin, user, falloRemotoConfirmado = false } = input;
+  // P0-A.5: para no_encontrado se usa la ventana segura de 60 min. Para fallo
+  // remoto confirmado (`status: "failed"`), se envía 0; la RPC SQL aplica
+  // GREATEST(p_min_edad_minutos, 1), siempre satisfecho porque validarClaim ya
+  // exige MIN_EDAD_MINUTOS = 3.
+  const minEdad = falloRemotoConfirmado ? 0 : MIN_EDAD_LIBERACION_MINUTOS;
   const { data: liberado, error: rpcErr } = await supabase.rpc(
     "liberar_claim_rep_huerfano",
-    // P0-A.5: ventana segura posterior a la recuperación de FacturAPI.
-    { p_pago_id: pago.id, p_min_edad_minutos: MIN_EDAD_LIBERACION_MINUTOS },
+    { p_pago_id: pago.id, p_min_edad_minutos: minEdad },
   );
   if (rpcErr) return jsonResponse({ error: "release_failed", detail: rpcErr.message }, 500);
 
   await registrarBitacoraEdge(supabase, {
     organizationId: pago.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
     accion: "facturapi_rep_claim_recuperado_liberado", entidadId: pago.id, entidadNombre: "",
-    detalles: { liberado: !!liberado, external_id: claimTag, edad_minutos: Math.round(edadMin * 10) / 10 },
+    detalles: {
+      liberado: !!liberado,
+      external_id: claimTag,
+      edad_minutos: Math.round(edadMin * 10) / 10,
+      ...(falloRemotoConfirmado ? { fallo_remoto_confirmado: true } : {}),
+    },
   });
 
   return jsonResponse({
     outcome: liberado ? "liberado" : "sin_cambios",
     message: liberado
-      ? "No hay CFDI timbrado en FacturAPI; se liberó el claim del REP para reintentar."
-      : "No hay CFDI en FacturAPI, pero el claim ya no cumplía condiciones para liberarse.",
+      ? (falloRemotoConfirmado
+        ? "FacturAPI confirmó que el timbrado falló; se liberó el claim del REP para reintentar."
+        : "No hay CFDI timbrado en FacturAPI; se liberó el claim del REP para reintentar.")
+      : (falloRemotoConfirmado
+        ? "FacturAPI confirmó que el timbrado falló, pero el claim ya no cumplía condiciones para liberarse."
+        : "No hay CFDI en FacturAPI, pero el claim ya no cumplía condiciones para liberarse."),
     edad_minutos: Math.round(edadMin * 10) / 10,
   });
 }

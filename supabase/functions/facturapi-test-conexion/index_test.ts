@@ -100,3 +100,82 @@ Deno.test("facturapi-test-conexion: sólo roles emisores fiscales pasan authoriz
   assertEquals(await authorizeOrgRole(mkClient("viewer") as never, "u1", "org1", ROLES_EMISOR_FISCAL), false);
   assertEquals(await authorizeOrgRole(mkClient("contador") as never, "u1", "org1", ROLES_EMISOR_FISCAL), true);
 });
+
+Deno.test("facturapi-test-conexion: llama /organizations/me y devuelve legal.legal_name, is_production_ready y pending_steps", withEnv({
+  ...ENV,
+  FACTURAPI_KEY_TEST_SANDBOX: "sk_test_mock_key",
+}, async () => {
+  const originalFetch = globalThis.fetch;
+  const calledUrls: string[] = [];
+  globalThis.fetch = async (input: string | URL | Request, _init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    calledUrls.push(url);
+    if (url.includes("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: "u1", email: "contador@test.mx" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.includes("/rest/v1/organization_members")) {
+      return new Response(JSON.stringify({ role: "contador" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.includes("/rest/v1/facturapi_credenciales")) {
+      return new Response(JSON.stringify({
+        ambiente: "sandbox",
+        api_key_sandbox_vault_id: null,
+        api_key_live_vault_id: null,
+        api_key_sandbox_secret_name: "FACTURAPI_KEY_TEST_SANDBOX",
+        api_key_live_secret_name: null,
+        facturapi_org_id: "org_stale_123",
+      }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url === "https://www.facturapi.io/v2/organizations/me") {
+      return new Response(JSON.stringify({
+        id: "org_me_456",
+        legal: { legal_name: "LibreCarga QA", name: "LibreCarga" },
+        is_production_ready: true,
+        pending_steps: [{ type: "logo", description: "Sube tu logotipo" }],
+      }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify({ error: "unexpected_url", url }), { status: 500 });
+  };
+
+  try {
+    const handler = await loadHandler();
+    const res = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ organization_id: "org-1", ambiente: "sandbox" }),
+    }));
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.ok, true);
+    assertEquals(body.ambiente, "sandbox");
+    assertEquals(body.facturapi_org_id, "org_me_456");
+    assertEquals(body.nombre, "LibreCarga QA");
+    assertEquals(body.is_production_ready, true);
+    assertEquals(body.pending_steps, [{ type: "logo", description: "Sube tu logotipo" }]);
+    assertEquals(calledUrls.some((u) => u.includes("org_stale_123")), false);
+    assertEquals(calledUrls.includes("https://www.facturapi.io/v2/organizations/me"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}));
+
+Deno.test("facturapi-test-conexion: fuente llama /organizations/me sin fallback por facturapiOrgId", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assertStringIncludes(src, "${FACTURAPI_BASE}/organizations/me");
+  assertEquals(src.includes("saved-org-id-not-found"), false);
+  assertStringIncludes(src, "me?.legal?.legal_name ?? me?.legal?.name ?? me?.legal_name ?? me?.name ?? null");
+  assertStringIncludes(src, "is_production_ready");
+  assertStringIncludes(src, "pending_steps");
+});

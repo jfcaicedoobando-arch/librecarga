@@ -1,5 +1,5 @@
 // @ts-nocheck — Deno runtime.
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 
 async function loadHandler(): Promise<(req: Request) => Promise<Response>> {
@@ -82,4 +82,16 @@ Deno.test("facturapi-descargar-zip: sólo roles de consulta fiscal pueden descar
   assertEquals(await authorizeOrgRole(mkClient("operador") as never, "u1", "org1", ROLES_CONSULTA_FISCAL), false);
   assertEquals(await authorizeOrgRole(mkClient("contador") as never, "u1", "org1", ROLES_CONSULTA_FISCAL), true);
   assertEquals(await authorizeOrgRole(mkClient("admin_org") as never, "u1", "org1", ROLES_CONSULTA_FISCAL), true);
+});
+
+Deno.test("facturapi-descargar-zip: valida live, is_current, failed, exigirInvoices y formato url", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assertStringIncludes(src, 'resolved.data.ambiente !== "live"');
+  assertStringIncludes(src, "zip_requiere_live");
+  assertStringIncludes(src, "exigirInvoices(");
+  assertStringIncludes(src, "solicitud.is_current === false");
+  assertStringIncludes(src, 'estado === "failed"');
+  assertStringIncludes(src, "zip_failed");
+  assertStringIncludes(src, "downloadZipRequestUrl");
+  assertStringIncludes(src, 'formato === "url"');
 });

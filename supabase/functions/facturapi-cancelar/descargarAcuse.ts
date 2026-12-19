@@ -4,9 +4,9 @@
  *
  * Este helper vive fuera de `index.ts` porque el guardrail
  * `facturapi-multi-tenant.test.ts` prohíbe usar `basicAuthHeader` dentro de la
- * edge function principal. La descarga del acuse no está expuesta por el SDK
- * oficial de FacturApi, así que aquí construimos el header en un módulo
- * auxiliar aislado.
+ * edge function principal. El adaptador compartido del SDK no envuelve la
+ * descarga del acuse, así que aquí construimos la llamada HTTP aislada con
+ * timeout explícito.
  */
 import { FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
 
@@ -17,7 +17,10 @@ export async function descargarAcuseCancelacion(
   try {
     const res = await fetch(
       `${FACTURAPI_BASE}/invoices/${facturapiId}/cancellation_receipt/xml`,
-      { headers: { Authorization: basicAuthHeader(apiKey) } },
+      {
+        headers: { Authorization: basicAuthHeader(apiKey) },
+        signal: AbortSignal.timeout(12_000),
+      },
     );
     if (res.status === 200) {
       const xml = await res.text();

@@ -1,5 +1,6 @@
 /** Guarda la identidad fiscal confirmada con CAS sobre el claim vigente. */
-import { FACTURAPI_BASE, type FacturaContext } from './helpers.ts';
+import { type FacturaContext } from './helpers.ts';
+import { FACTURAPI_BASE } from '../_shared/facturapiAuth.ts';
 import type { FapiInvoice } from './crear.ts';
 import type { EmitirInput } from './types.ts';
 import type { respaldarXmlEmitido } from './respaldarXml.ts';

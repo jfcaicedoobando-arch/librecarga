@@ -26,8 +26,8 @@ export async function ejecutarCancelacionFactura(
   json: (body: unknown, status?: number) => Response,
 ): Promise<Response> {
   // Si viene `sustituida_por_factura_id`, resolver su UUID SAT y su facturapi_id.
-  // FacturApi espera el `facturapi_id` (ObjectId) en el parámetro `substitution`,
-  // NO el UUID SAT. El UUID SAT sólo lo usamos para bitácora/auditoría.
+  // FacturApi v2 acepta en `substitution` el `facturapi_id` (ObjectId) o el UUID
+  // SAT para motivos 01 y 04; preferimos `facturapi_id` cuando existe.
   let sustituyeUuidResuelto: string | undefined = rawBody.sustituye_uuid;
   let sustituyeFacturapiId: string | undefined;
   let sustitutaOrgId: string | undefined;
@@ -137,7 +137,8 @@ async function solicitarCancelacion(params: {
   let cancelResp: FapiCancelResponse;
   try {
     const cancelPayload: { motive: string; substitution?: string } = { motive: motivo };
-    if (sustituyeFacturapiId) cancelPayload.substitution = sustituyeFacturapiId;
+    const substitution = sustituyeFacturapiId ?? sustituye_uuid;
+    if (substitution) cancelPayload.substitution = substitution;
     // EF-05: timeout defensivo (guía facturapiClient.ts "Envuelve TODA llamada
     // al SDK"). En timeout el cron reconciliar-cancelaciones sincroniza el
     // estado real de la factura.

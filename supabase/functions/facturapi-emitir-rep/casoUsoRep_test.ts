@@ -17,6 +17,7 @@ import {
 } from "./resumenProveedor.ts";
 import { reservarRep } from "./claimRep.ts";
 import { respuestaSiRepPendiente } from "./pendiente.ts";
+import { buildRepPayload } from "./helpers.ts";
 import { persistirRepTimbrado } from "./persistir.ts";
 import type { FacturaRep, PagoRep } from "./etapaDatos.ts";
 
@@ -178,4 +179,39 @@ Deno.test("éxito: persiste Timbrado con uuid, folio y serie y limpia el pendien
   } finally {
     globalThis.fetch = fetchOriginal;
   }
+});
+
+Deno.test("buildRepPayload usa series y folio_number entero positivo", () => {
+  const ctx = contexto();
+  ctx.serie = "P";
+  const p = buildRepPayload(ctx);
+  assertEquals(p.series, "P");
+  assertEquals("serie" in p, false);
+
+  const conFolioNumerico = buildRepPayload({
+    ...ctx,
+    documento_relacionado: { ...ctx.documento_relacionado, folio: "42" },
+  });
+  assertEquals(conFolioNumerico.complements[0].data[0].related_documents[0].folio_number, 42);
+
+  for (const folioInvalido of ["A-42", "0", "-5", "1.5", ""]) {
+    const pInv = buildRepPayload({
+      ...ctx,
+      documento_relacionado: { ...ctx.documento_relacionado, folio: folioInvalido },
+    });
+    assertEquals(pInv.complements[0].data[0].related_documents[0].folio_number, undefined);
+  }
+});
+
+Deno.test("verificarResumenProveedor exige paymentSummary en el SDK", async () => {
+  const db = fakeDb();
+  const res = await verificarResumenProveedor({
+    facturapi: { invoices: {} },
+    facturaFacturapiId: "fapi-factura-1", ctx: contexto(), supabase: db.supabase,
+    pagoId: PAGO.id, organizationId: "org-1", usuarioId: "u1", json,
+  });
+  assert(res);
+  assertEquals(res.status, 503);
+  const body = await res.json();
+  assertEquals(body.error, COD_REP_RESUMEN_NO_DISPONIBLE);
 });

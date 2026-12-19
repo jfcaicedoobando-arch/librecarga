@@ -1,17 +1,17 @@
-# Cast Audit — generado 2026-12-09
+# Cast Audit — generado 2026-12-19
 
 Auditoría automática de los `as` casts en `src/` y `supabase/functions/`. Generado por
 `scripts/audit-casts.ts`. Para regenerar: `bun scripts/audit-casts.ts`.
 
 ## Resumen
 
-Total de `as` casts detectados: **5757**
+Total de `as` casts detectados: **5754**
 
 | Categoría | Peso | Cantidad | % |
 |-----------|------|----------|---|
-| SAFE      | 0 | 1761     | 30.6% |
-| LOW       | 1 | 194      | 3.4% |
-| MEDIUM    | 2 | 3802   | 66.0% |
+| SAFE      | 0 | 1854     | 32.2% |
+| LOW       | 1 | 192      | 3.3% |
+| MEDIUM    | 2 | 3708   | 64.4% |
 | HIGH      | 3 | 0     | 0.0% |
 | CRITICAL  | 4 | 0 | 0.0% |
 
@@ -30,20 +30,20 @@ Total de `as` casts detectados: **5757**
 | # | Archivo | Total | Peso | SAFE | LOW | MED | HIGH | CRIT |
 |---|---------|------:|-----:|-----:|----:|----:|-----:|-----:|
 | 1 | `supabase/functions/_shared/auth_test.ts` | 36 | 72 | 0 | 0 | 36 | 0 | 0 |
-| 2 | `supabase/functions/facturapi-descargar/index.ts` | 25 | 50 | 0 | 0 | 25 | 0 | 0 |
-| 3 | `src/hooks/__tests__/usePermissions.test.tsx` | 15 | 30 | 0 | 0 | 15 | 0 | 0 |
-| 4 | `src/features/cotizacion/hooks/__tests__/usePaso1SectionStatus.test.tsx` | 14 | 28 | 0 | 0 | 14 | 0 | 0 |
-| 5 | `src/features/cxp/services/__tests__/proveedorFacturas.helpers.test.ts` | 15 | 28 | 1 | 0 | 14 | 0 | 0 |
-| 6 | `src/features/embarques/domain/mappers/__tests__/embarqueToDb.test.ts` | 15 | 28 | 1 | 0 | 14 | 0 | 0 |
-| 7 | `src/features/embarques/hooks/__tests__/useNuevoEmbarqueCotVinculada.test.tsx` | 14 | 28 | 0 | 0 | 14 | 0 | 0 |
-| 8 | `src/features/cotizacion/services/paginados.ts` | 16 | 27 | 2 | 1 | 13 | 0 | 0 |
-| 9 | `src/features/configuracion/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 10 | `src/features/dashboardEjecutivo/domain/financialCoverage/observations.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 11 | `src/generators/cotizacion/__tests__/datosGenerales.test.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 12 | `supabase/functions/facturapi-enviar-email/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
-| 13 | `src/features/facturacion/hooks/__tests__/useTimbrarFacturaDialog.test.tsx` | 11 | 22 | 0 | 0 | 11 | 0 | 0 |
-| 14 | `src/features/cotizacion/components/costosLocal/__tests__/FilaCostoLocalRow.captura.test.tsx` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
-| 15 | `src/features/cotizacion/components/seccionRuta/__tests__/puertoIdentidadEtapa3.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 2 | `supabase/functions/facturapi-descargar/index.ts` | 26 | 50 | 1 | 0 | 25 | 0 | 0 |
+| 3 | `src/features/cotizacion/hooks/__tests__/usePaso1SectionStatus.test.tsx` | 14 | 28 | 0 | 0 | 14 | 0 | 0 |
+| 4 | `src/features/cxp/services/__tests__/proveedorFacturas.helpers.test.ts` | 15 | 28 | 1 | 0 | 14 | 0 | 0 |
+| 5 | `src/features/embarques/domain/mappers/__tests__/embarqueToDb.test.ts` | 15 | 28 | 1 | 0 | 14 | 0 | 0 |
+| 6 | `src/features/embarques/hooks/__tests__/useNuevoEmbarqueCotVinculada.test.tsx` | 14 | 28 | 0 | 0 | 14 | 0 | 0 |
+| 7 | `src/features/cotizacion/services/paginados.ts` | 16 | 27 | 2 | 1 | 13 | 0 | 0 |
+| 8 | `src/features/configuracion/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
+| 9 | `src/features/dashboardEjecutivo/domain/financialCoverage/observations.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
+| 10 | `src/generators/cotizacion/__tests__/datosGenerales.test.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
+| 11 | `supabase/functions/facturapi-enviar-email/index.ts` | 12 | 24 | 0 | 0 | 12 | 0 | 0 |
+| 12 | `src/features/facturacion/hooks/__tests__/useTimbrarFacturaDialog.test.tsx` | 11 | 22 | 0 | 0 | 11 | 0 | 0 |
+| 13 | `src/features/cotizacion/components/costosLocal/__tests__/FilaCostoLocalRow.captura.test.tsx` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 14 | `src/features/cotizacion/components/seccionRuta/__tests__/puertoIdentidadEtapa3.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
+| 15 | `src/features/cotizacion/services/__tests__/informativa.test.ts` | 10 | 20 | 0 | 0 | 10 | 0 | 0 |
 
 ## Top-30 casts más riesgosos (HIGH + CRITICAL)
 

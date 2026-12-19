@@ -48,3 +48,21 @@ Deno.test("facturapi-cancelar: rechaza factura sin facturapi_id (409 no_timbrada
   assertStringIncludes(indexSource, "return await ejecutarCancelacionFactura(");
   assertStringIncludes(comando, '"no_timbrada"');
 });
+
+Deno.test("facturapi-cancelar: substitution acepta facturapi_id o UUID SAT y acuses usan timeout + guards", () => {
+  const comando = Deno.readTextFileSync(new URL("./ejecutarCancelacionFactura.ts", import.meta.url));
+  const acuseXml = Deno.readTextFileSync(new URL("./descargarAcuse.ts", import.meta.url));
+  const acusePdf = Deno.readTextFileSync(new URL("./descargarAcusePdf.ts", import.meta.url));
+  const acuseHandlers = Deno.readTextFileSync(new URL("./acuseHandlers.ts", import.meta.url));
+
+  assertStringIncludes(comando, "const substitution = sustituyeFacturapiId ?? sustituye_uuid;");
+  assertStringIncludes(comando, "if (substitution) cancelPayload.substitution = substitution;");
+  assertStringIncludes(cancelacionSource, 'withFacturapiTimeout(');
+  assertStringIncludes(cancelacionSource, 'exigirInvoices(facturapi, "retrieve").retrieve(sustitutaFacturapiId)');
+  assertStringIncludes(acuseXml, "AbortSignal.timeout(12_000)");
+  assertStringIncludes(acusePdf, "AbortSignal.timeout(12_000)");
+  assertStringIncludes(acuseHandlers, '"Access-Control-Expose-Headers": "Content-Disposition"');
+  assertStringIncludes(acuseHandlers, 'startsWith("PENDING:")');
+  assertStringIncludes(acuseHandlers, "deleted_at");
+  assertStringIncludes(acuseHandlers, "ambiente");
+});
