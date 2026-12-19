@@ -14,6 +14,8 @@ import { esCorreoDuplicado, mensajeSeguro, MENSAJE_CORREO_NO_DISPONIBLE } from "
 import { captureEdgeException } from "../_shared/sentry.ts";
 import { esUuid } from "../_shared/uuid.ts";
 import { resolveRedirectTo } from "./clientHandlers.ts";
+import { asignarRolYMembresia } from "./createHandler.ts";
+import { tieneVinculosOtrasOrgs } from "./deleteHandler.ts";
 
 declare const Deno: { env: { get(key: string): string | undefined } };
 
@@ -152,26 +154,8 @@ export async function handleInvite(ctx: HandlerCtx, admin: AdminAccess): Promise
     );
   }
 
-  await adminClient.from("user_roles").update({ role }).eq("user_id", invited.user.id);
-  if (targetOrgId) {
-    const { error: memberError } = await adminClient.from("organization_members").insert({
-      user_id: invited.user.id, organization_id: targetOrgId, role,
-    });
-    if (memberError) {
-      await adminClient.auth.admin.deleteUser(invited.user.id);
-      log.finish(400, "member_insert_failed", {
-        user_id: callerId, organization_id: targetOrgId, payload: { error: memberError.message },
-      });
-      return errorResponse(
-        mensajeSeguro(
-          memberError.message,
-          "LC_USUARIO_MEMBRESIA_FALLIDA: No se pudo registrar la membresía; la cuenta creada fue revertida.",
-        ),
-        400,
-        cors,
-      );
-    }
-  }
+  const persistError = await asignarRolYMembresia(ctx, invited.user.id, role, targetOrgId);
+  if (persistError) return persistError;
 
   log.finish(200, "user_invited", {
     user_id: callerId,
@@ -179,6 +163,53 @@ export async function handleInvite(ctx: HandlerCtx, admin: AdminAccess): Promise
     payload: { new_user_id: invited.user.id, role },
   });
   return jsonResponse({ user: { id: invited.user.id, email: invited.user.email } }, 200, cors);
+}
+
+async function verificarAccesoResetOrg(
+  ctx: HandlerCtx,
+  admin: AdminAccess,
+  userId: string,
+): Promise<Response | null> {
+  const { cors, log, callerId, adminClient } = ctx;
+  const { data: membresia, error: memErr } = await adminClient
+    .from("organization_members")
+    .select("user_id")
+    .eq("user_id", userId)
+    .eq("organization_id", admin.orgId!)
+    .maybeSingle();
+  if (memErr) {
+    log.finish(500, "target_membership_lookup_failed", { user_id: callerId, payload: { target: userId, error: memErr.message } });
+    return errorResponse(mensajeSeguro(null), 500, cors);
+  }
+  if (!membresia) {
+    log.finish(403, "cross_org_denied", { user_id: callerId, payload: { target: userId } });
+    return errorResponse("El usuario no pertenece a tu organización", 403, cors);
+  }
+  try {
+    const { data: superTarget, error: superErr } = await adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "super_admin")
+      .maybeSingle();
+    if (superErr) throw superErr;
+    if (superTarget) {
+      log.finish(403, "privesc_reset_super_admin", { user_id: callerId, payload: { target: userId } });
+      return errorResponse("No tienes permiso para restablecer la contraseña de un super administrador", 403, cors);
+    }
+    if (await tieneVinculosOtrasOrgs(adminClient, userId, admin.orgId!)) {
+      log.finish(403, "multi_org_reset_blocked", { user_id: callerId, organization_id: admin.orgId, payload: { target: userId } });
+      return errorResponse("El usuario no pertenece a tu organización", 403, cors);
+    }
+  } catch (err) {
+    log.finish(500, "target_roles_lookup_failed", {
+      user_id: callerId,
+      organization_id: admin.orgId,
+      payload: { target: userId, error: err instanceof Error ? err.message : err },
+    });
+    return errorResponse(mensajeSeguro(null), 500, cors);
+  }
+  return null;
 }
 
 export async function handleResetPassword(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
@@ -201,34 +232,21 @@ export async function handleResetPassword(ctx: HandlerCtx, admin: AdminAccess): 
     return errorResponse("user_id debe ser un UUID válido", 400, cors);
   }
 
-  const { data: target, error: getErr } = await adminClient.auth.admin.getUserById(userId);
-  if (getErr || !target?.user?.email) {
-    log.finish(404, "user_not_found", { user_id: callerId, payload: { target: userId } });
-    return errorResponse("Usuario no encontrado", 404, cors);
+  // Un admin_org sólo puede actuar sobre miembros exclusivos de su organización;
+  // verificar ANTES de getUserById evita un oráculo 404 vs 403.
+  if (!admin.isGlobalAdmin) {
+    const denegado = await verificarAccesoResetOrg(ctx, admin, userId);
+    if (denegado) return denegado;
   }
 
-  // Un admin_org sólo puede actuar sobre miembros de su organización y nunca sobre un super_admin.
-  if (!admin.isGlobalAdmin) {
-    const { data: membresia } = await adminClient
-      .from("organization_members")
-      .select("user_id")
-      .eq("user_id", userId)
-      .eq("organization_id", admin.orgId!)
-      .maybeSingle();
-    if (!membresia) {
+  const { data: target, error: getErr } = await adminClient.auth.admin.getUserById(userId);
+  if (getErr || !target?.user?.email) {
+    if (!admin.isGlobalAdmin) {
       log.finish(403, "cross_org_denied", { user_id: callerId, payload: { target: userId } });
       return errorResponse("El usuario no pertenece a tu organización", 403, cors);
     }
-    const { data: superTarget } = await adminClient
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "super_admin")
-      .maybeSingle();
-    if (superTarget) {
-      log.finish(403, "privesc_reset_super_admin", { user_id: callerId, payload: { target: userId } });
-      return errorResponse("No tienes permiso para restablecer la contraseña de un super administrador", 403, cors);
-    }
+    log.finish(404, "user_not_found", { user_id: callerId, payload: { target: userId } });
+    return errorResponse("Usuario no encontrado", 404, cors);
   }
 
   // R4EF-03: tope por usuario objetivo antes de enviar el correo de reset.

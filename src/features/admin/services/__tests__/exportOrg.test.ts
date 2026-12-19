@@ -33,6 +33,7 @@ const buildQuery = (pages: unknown[][]) => {
   const q = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    order: vi.fn().mockReturnThis(),
     range: vi.fn().mockImplementation(() => Promise.resolve(okPage(pages[call++] ?? []))),
   };
   return q;
@@ -97,20 +98,36 @@ describe("buildExportManifest", () => {
 });
 
 describe("fetchOrganizationExport", () => {
-  it("agrega 1 fila por tabla y reporta progreso", async () => {
-    fromMock.mockImplementation(() => buildQuery([[{ id: 1 }]]));
+  it("agrega 1 fila por tabla, ordena por PK antes de range y reporta progreso", async () => {
+    const queries: Array<{ table: string; order: ReturnType<typeof vi.fn>; range: ReturnType<typeof vi.fn> }> = [];
+    fromMock.mockImplementation((table: string) => {
+      const q = buildQuery([[{ id: 1 }]]);
+      queries.push({ table, order: q.order, range: q.range });
+      return q;
+    });
     const progress = vi.fn();
     const res = await fetchOrganizationExport("org-1", progress);
     expect(res).toHaveLength(EXPORT_TABLES.length);
     expect(res.every((r) => r.rows.length === 1)).toBe(true);
     expect(progress).toHaveBeenCalled();
     expect(progress.mock.calls.some(([p]) => p.current === EXPORT_TABLES[0])).toBe(true);
+    const clientesQ = queries.find((q) => q.table === "clientes");
+    expect(clientesQ?.order.mock.calls).toEqual([["id", { ascending: true }]]);
+    const feQ = queries.find((q) => q.table === "factura_embarques");
+    expect(feQ?.order.mock.calls).toEqual([
+      ["factura_id", { ascending: true }],
+      ["embarque_id", { ascending: true }],
+    ]);
+    for (const q of queries) {
+      expect(q.order.mock.invocationCallOrder.at(-1)!).toBeLessThan(q.range.mock.invocationCallOrder[0]!);
+    }
   });
 
   it("propaga errores duros con prefijo de tabla", async () => {
     fromMock.mockImplementation(() => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
       range: vi.fn().mockResolvedValue({ data: null, error: { message: "boom" } }),
     }));
     await expect(fetchOrganizationExport("org-1")).rejects.toThrow(/clientes: boom/);
@@ -124,6 +141,7 @@ describe("fetchOrganizationExport", () => {
         return {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           range: vi.fn().mockResolvedValue({
             data: null,
             error: { code: "42501", message: "permission denied for table x" },

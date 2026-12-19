@@ -68,7 +68,7 @@ describe("costeo/demorasVenta (extra)", () => {
   });
 
   it("06 — crearDemoraVenta: inserta el payload correcto", async () => {
-    mock.setTableResult(TABLE, { data: null, error: null });
+    mock.setTableResult(TABLE, { data: [], error: null });
     const input: DemoraVentaTarifaInput = {
       tipo_contenedor_id: "tc-99",
       desde_dia: 5,

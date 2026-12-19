@@ -107,6 +107,19 @@ describe("computeLeaderboard (pure)", () => {
     });
     expect(r).toHaveLength(2);
   });
+
+  it("reusa montoVisibleOportunidad y no rompe con | en vendedor_email", () => {
+    const r = computeLeaderboard({
+      cuotas: [{ vendedor_email: "equipo|norte@x.com", cuota_monto: 1000, moneda: "USD" }],
+      ops: [
+        { vendedor_email: "equipo|norte@x.com", valor_real: 0, monto_estimado: 450, etapa_id: "e-ganada", moneda: "USD" },
+      ],
+      etapas: ETAPAS,
+    });
+    expect(r).toEqual([
+      { vendedor: "equipo|norte@x.com", moneda: "USD", cuota: 1000, cerrado: 450, avance: 45 },
+    ]);
+  });
 });
 
 describe("fetchLeaderboardRaw (I/O)", () => {

@@ -57,3 +57,37 @@ it("la precarga desde Pricing conserva el rechazo de tarifas no vigentes", async
   mock.setTableResult("costeo_tarifas", { data: { modo: "Almacenaje", estado: "vencida" }, error: null });
   await expect(fetchPrefillAlmacenaje("org-a", "t1", "s1")).rejects.toThrow(/ya no está vigente/);
 });
+
+it("la precarga desde Pricing conserva cantidades decimales y rechaza más de 3 decimales", async () => {
+  mock.setTableResult("costeo_tarifas", {
+    data: {
+      id: "t1", modo: "Almacenaje", moneda: "MXN", flete_base: 100, minimo: null,
+      almacenaje_unidad_cobro: "m³", almacenaje_periodicidad: "Diaria",
+      vigente_desde: "2026-01-01", vigente_hasta: "2028-12-31",
+      estado: "vigente", estado_aprobacion: "vigente", proveedor: { nombre: "Bodega" },
+    },
+    error: null,
+  });
+  mock.setTableResult("costeo_tarifa_recargos", { data: [], error: null });
+  mock.setTableResult("crm_solicitudes_pricing", {
+    data: {
+      id: "s1", servicio: "Almacenaje", incluye_almacenaje: true,
+      almacenaje_fecha_ingreso: "2027-01-01", almacenaje_fecha_salida: "2027-01-02",
+      almacenaje_cantidad: 2.375, almacenaje_notas: "", commodity: "Carga",
+    },
+    error: null,
+  });
+  const ok = await fetchPrefillAlmacenaje("org-a", "t1", "s1");
+  expect(ok.cantidad).toBe(2.375);
+  expect(ok.costos[0].cantidad).toBe(4.75);
+
+  mock.setTableResult("crm_solicitudes_pricing", {
+    data: {
+      id: "s1", servicio: "Almacenaje", incluye_almacenaje: true,
+      almacenaje_fecha_ingreso: "2027-01-01", almacenaje_fecha_salida: "2027-01-02",
+      almacenaje_cantidad: 1.2345, almacenaje_notas: "", commodity: "Carga",
+    },
+    error: null,
+  });
+  await expect(fetchPrefillAlmacenaje("org-a", "t1", "s1")).rejects.toThrow(/3 decimales/);
+});

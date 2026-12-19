@@ -206,3 +206,29 @@ Deno.test("verificar-sat-semanal: procesa lote semanal, notifica canceladas y li
     assertEquals(lockLiberado, true);
   });
 });
+
+Deno.test("verificar-sat-semanal: si todas las orgs fallan devuelve 502 con resumen estructurado", async () => {
+  const routes: Record<string, () => Response> = {
+    "/rest/v1/rpc/cron_try_lock": () => jsonRes(true),
+    "/rest/v1/rpc/cron_unlock": () => jsonRes(null),
+    "/rest/v1/rpc/seleccionar_lote_sat_semanal": () => jsonRes([{ organization_id: "org-a" }, { organization_id: "org-b" }]),
+    "/rest/v1/organizations": () => jsonRes([{ rfc: null }]),
+  };
+  await withMockedRuntime({
+    fetchHandler: (url) => {
+      const route = routes[url.pathname];
+      if (route) return route();
+      throw new Error(`Unexpected fetch: ${url.href}`);
+    },
+  }, async (handler) => {
+    const res = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { "X-Cron-Secret": CRON_SECRET },
+    }));
+    assertEquals(res.status, 502);
+    const body = await res.json();
+    assertEquals(body.error, "all_orgs_failed");
+    assertEquals([body.organizaciones, body.fallidas, body.procesadas], [2, 2, 0]);
+    assertEquals(body.detalle.length, 2);
+  });
+});

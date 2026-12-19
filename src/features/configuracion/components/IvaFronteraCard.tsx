@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Info } from "lucide-react";
 import { useUpdateConfiguracion } from "@/features/configuracion/hooks/useConfiguracion";
 import { useIvaFronteraHabilitada } from "@/features/configuracion/hooks/useIvaFrontera";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 import {
   AVISO_IVA_FRONTERA_TEXTO,
   CONFIG_IVA_FRONTERA,
@@ -21,6 +22,9 @@ import {
 export default function IvaFronteraCard() {
   const habilitada = useIvaFronteraHabilitada();
   const updateConfig = useUpdateConfiguracion();
+  const { canEmitirFactura } = usePermissions();
+
+  if (!canEmitirFactura) return null;
 
   const cambiar = (valor: boolean) => {
     updateConfig.mutate([

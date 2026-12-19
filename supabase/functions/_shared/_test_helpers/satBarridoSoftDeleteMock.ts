@@ -70,6 +70,22 @@ class FixtureQuery implements PromiseLike<QueryResult> {
     return this;
   }
 
+  or(filters: string, opts?: { foreignTable?: string; referencedTable?: string }): this {
+    const prefix = opts?.foreignTable ?? opts?.referencedTable;
+    const clauses = filters.split(",").map((c) => c.trim()).filter(Boolean);
+    this.predicates.push((row) =>
+      clauses.some((clause) => {
+        const [col, op, val] = clause.split(".");
+        const path = prefix ? `${prefix}.${col}` : col;
+        const actual = valor(row, path);
+        if (op === "is" && val === "null") return actual === null || actual === undefined;
+        if (op === "neq") return actual !== null && actual !== undefined && String(actual) !== val;
+        throw new Error(`Operador .or() no soportado en mock: ${clause}`);
+      })
+    );
+    return this;
+  }
+
   in(column: string, expected: unknown[]): this {
     this.predicates.push((row) => expected.includes(valor(row, column)));
     return this;

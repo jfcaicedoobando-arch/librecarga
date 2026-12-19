@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { insertMock, existentesMock } = vi.hoisted(() => ({
+const { insertMock, existentesMock, eqMock } = vi.hoisted(() => ({
   insertMock: vi.fn(),
   existentesMock: vi.fn(),
+  eqMock: vi.fn(),
 }));
 
 // M4 (auditoría 3-3): el alta va por la RPC canónica `crear_clientes`.
@@ -15,6 +16,7 @@ vi.mock("@/integrations/supabase/client", () => ({
       const chain = {
         select: () => chain,
         is: () => chain,
+        eq: (col: string, val: string) => { eqMock(col, val); return chain; },
         in: () => existentesMock(),
       };
       return chain;
@@ -35,6 +37,7 @@ function filas(n: number) {
 beforeEach(() => {
   insertMock.mockReset();
   existentesMock.mockReset();
+  eqMock.mockReset();
   existentesMock.mockImplementation(async () => ({ data: [], error: null }));
   insertMock.mockImplementation(async (lote: { nombre: string }[]) => ({
     data: lote.map((c, i) => ({ id: `c${i}`, ...c })),
@@ -99,5 +102,17 @@ describe("createClientesLote", () => {
     const { creados, omitidos } = await createClientesLote(dup);
     expect(omitidos).toBe(1);
     expect(creados).toHaveLength(1);
+  });
+
+  it("filtra clavesExistentes por organization_id agrupando lotes multi-org", async () => {
+    const rows = [
+      { nombre: "ACME", organization_id: "org-a" },
+      { nombre: "ACME", organization_id: "org-b" },
+    ] as never[];
+    const { creados, omitidos } = await createClientesLote(rows);
+    expect(eqMock).toHaveBeenCalledWith("organization_id", "org-a");
+    expect(eqMock).toHaveBeenCalledWith("organization_id", "org-b");
+    expect(omitidos).toBe(0);
+    expect(creados).toHaveLength(2);
   });
 });

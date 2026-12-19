@@ -1,15 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { 
-  registrarAnticipo, 
-  aplicarAnticipo, 
-  cancelarAnticipo 
+import {
+  registrarAnticipo,
+  aplicarAnticipo,
+  cancelarAnticipo,
+  fetchAplicadoEnEmbarque,
 } from "../services/anticiposProveedorService";
 import { supabase } from "@/integrations/supabase/client";
 
+const fromMock = vi.hoisted(() => {
+  const is = vi.fn();
+  const chain: Record<string, unknown> = {};
+  chain.select = vi.fn(() => chain);
+  chain.eq = vi.fn(() => chain);
+  chain.is = is.mockImplementation(() => chain);
+  chain.order = vi.fn(() => chain);
+  chain.range = vi.fn(async () => ({
+    data: [{ anticipo_id: "a-1", monto_aplicado: 50, proveedor_facturas: { embarque_id: "e-1" } }],
+    error: null,
+  }));
+  return { from: vi.fn(() => chain), is };
+});
+
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    rpc: vi.fn()
-  }
+    rpc: vi.fn(),
+    from: fromMock.from,
+  },
 }));
 
 const VALID_UUID = "00000000-0000-0000-0000-000000000000";
@@ -39,5 +55,12 @@ describe("AnticiposProveedor Service", () => {
 
   it("cancelarAnticipo requiere motivo mínimo", async () => {
     await expect(cancelarAnticipo(VALID_UUID, "no")).rejects.toThrow(/motivo/i);
+  });
+
+  it("fetchAplicadoEnEmbarque filtra facturas de proveedor eliminadas", async () => {
+    const out = await fetchAplicadoEnEmbarque("e-1");
+    expect(out).toEqual({ "a-1": 50 });
+    expect(fromMock.is).toHaveBeenCalledWith("proveedor_facturas.deleted_at", null);
+    expect(fromMock.is).toHaveBeenCalledWith("deleted_at", null);
   });
 });

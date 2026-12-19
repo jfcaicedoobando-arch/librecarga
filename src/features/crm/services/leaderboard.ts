@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { montoVisibleOportunidad } from "@/features/crm/domain/criterios";
 import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
 
 // FIX C3 (S6-08): cap explícito verificado por assertNotTruncated.
@@ -66,29 +67,35 @@ export async function fetchLeaderboardRaw(
  */
 export function computeLeaderboard(raw: LeaderboardRawData): LeaderboardRow[] {
   const tipoEtapa = new Map(raw.etapas.map((e) => [e.id, e.tipo]));
-  const cerradoMap = new Map<string, number>(); // key = `${vendedor}|${moneda}`
+  const porVendedor = new Map<string, Map<string, { cuota: number; cerrado: number }>>();
+  const obtener = (vendedor: string, moneda: string) => {
+    let porMoneda = porVendedor.get(vendedor);
+    if (!porMoneda) {
+      porMoneda = new Map();
+      porVendedor.set(vendedor, porMoneda);
+    }
+    let entry = porMoneda.get(moneda);
+    if (!entry) {
+      entry = { cuota: 0, cerrado: 0 };
+      porMoneda.set(moneda, entry);
+    }
+    return entry;
+  };
   for (const o of raw.ops) {
     if (tipoEtapa.get(o.etapa_id) !== "ganada") continue;
-    const vendedor = o.vendedor_email || "Sin asignar";
-    const moneda = o.moneda || "MXN";
-    const monto = Number(o.valor_real ?? o.monto_estimado ?? 0);
-    const k = `${vendedor}|${moneda}`;
-    cerradoMap.set(k, (cerradoMap.get(k) ?? 0) + monto);
+    const entry = obtener(o.vendedor_email || "Sin asignar", o.moneda || "MXN");
+    entry.cerrado += montoVisibleOportunidad(o);
   }
-  const cuotaMap = new Map<string, number>();
   for (const c of raw.cuotas) {
-    const vendedor = c.vendedor_email || "Sin asignar";
-    const moneda = c.moneda || "MXN";
-    const k = `${vendedor}|${moneda}`;
-    cuotaMap.set(k, (cuotaMap.get(k) ?? 0) + Number(c.cuota_monto ?? 0));
+    const entry = obtener(c.vendedor_email || "Sin asignar", c.moneda || "MXN");
+    entry.cuota += Number(c.cuota_monto ?? 0);
   }
-  const todasLasClaves = new Set<string>([...cerradoMap.keys(), ...cuotaMap.keys()]);
-  const filas: LeaderboardRow[] = Array.from(todasLasClaves).map((k) => {
-    const [vendedor, moneda] = k.split("|");
-    const cuota = cuotaMap.get(k) ?? 0;
-    const cerrado = cerradoMap.get(k) ?? 0;
-    const avance = cuota > 0 ? Math.min(100, Math.round((cerrado / cuota) * 100)) : 0;
-    return { vendedor, moneda, cuota, cerrado, avance };
-  });
+  const filas: LeaderboardRow[] = [];
+  for (const [vendedor, porMoneda] of porVendedor) {
+    for (const [moneda, { cuota, cerrado }] of porMoneda) {
+      const avance = cuota > 0 ? Math.min(100, Math.round((cerrado / cuota) * 100)) : 0;
+      filas.push({ vendedor, moneda, cuota, cerrado, avance });
+    }
+  }
   return filas.sort((a, b) => a.moneda.localeCompare(b.moneda) || b.cerrado - a.cerrado);
 }

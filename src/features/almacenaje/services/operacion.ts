@@ -64,7 +64,7 @@ async function fetchTarifa(cotizacionId: string): Promise<TarifaOperacionAlmacen
 }
 
 export async function fetchOperacionAlmacenaje(embarqueId: string): Promise<OperacionAlmacenaje | null> {
-  const { data: servicio, error } = await supabase.from("almacenaje_servicios").select("*").eq("embarque_id", embarqueId).maybeSingle();
+  const { data: servicio, error } = await supabase.from("almacenaje_servicios").select("*").eq("embarque_id", embarqueId).is("deleted_at", null).maybeSingle();
   if (error) throw error;
   if (!servicio) return null;
   const [tarifa, salidas, calculo] = await Promise.all([

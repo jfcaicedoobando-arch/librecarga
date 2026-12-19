@@ -35,11 +35,16 @@ export function useComisionesDevengadas(filtros: FetchComisionesFiltros = {}) {
   });
 
   // Hallazgo 6: el KPI se mide contra el periodo consultado, no contra hoy.
-  // Defecto 3: los KPIs ya NO se calculan sobre la lista visible (tope de 500
-  // filas), sino sobre una lectura completa y ligera con los mismos filtros.
+  // Defecto 3: los KPIs leen todas las filas (3 columnas) sin filtrar por
+  // periodo ni estado para que pendiente_liquidar_mxn y por_recuperar_mxn no se
+  // oculten; calcularKPIsComisiones acota devengado_mes_mxn al periodo.
+  const kpiKey = useMemo(
+    () => ({ vendedora_id: filtros.vendedora_id, kpis: true }),
+    [filtros.vendedora_id],
+  );
   const kpiRows = useQuery({
-    queryKey: queryKeys.comisiones.devengadas({ ...key, kpis: true }),
-    queryFn: () => fetchComisionesKpiRows(filtros),
+    queryKey: queryKeys.comisiones.devengadas(kpiKey),
+    queryFn: () => fetchComisionesKpiRows({ vendedora_id: filtros.vendedora_id }),
     staleTime: 30_000,
   });
 

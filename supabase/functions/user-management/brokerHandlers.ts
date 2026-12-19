@@ -48,14 +48,19 @@ async function invitarNuevo(
   return { userId: data.user.id };
 }
 
-async function asegurarRolBroker(adminClient: SupabaseClient, userId: string): Promise<void> {
+async function asegurarRolBroker(
+  adminClient: SupabaseClient,
+  userId: string,
+): Promise<"ok" | "bloqueada"> {
   const { data: existing, error } = await adminClient
-    .from("user_roles").select("id").eq("user_id", userId).maybeSingle();
+    .from("user_roles").select("id, role").eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!existing) {
     const { error: insertError } = await adminClient.from("user_roles").insert({ user_id: userId, role: "broker" });
     if (insertError) throw insertError;
+    return "ok";
   }
+  return existing.role === "broker" ? "ok" : "bloqueada";
 }
 
 export async function handleInviteBroker(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
@@ -85,6 +90,7 @@ export async function handleInviteBroker(ctx: HandlerCtx, admin: AdminAccess): P
     return errorResponse(LC_BROKER_CUENTA_NO_REINVITABLE, 409, cors);
   }
 
+  const isNew = !previa.userId;
   let userId = previa.userId;
   if (!userId) {
     const r = await invitarNuevo(adminClient, email, nombre, resolveRedirectTo(req.headers.get("origin") ?? ""));
@@ -94,13 +100,19 @@ export async function handleInviteBroker(ctx: HandlerCtx, admin: AdminAccess): P
     }
     userId = r.userId;
   }
-  await asegurarRolBroker(adminClient, userId);
+  const estadoRol = await asegurarRolBroker(adminClient, userId);
+  if (estadoRol === "bloqueada") {
+    if (isNew) await adminClient.auth.admin.deleteUser(userId);
+    log.finish(409, "cuenta_no_reinvitable", { organization_id });
+    return errorResponse(LC_BROKER_CUENTA_NO_REINVITABLE, 409, cors);
+  }
 
   const { data: fila, error } = await adminClient
     .from("crm_brokers")
     .insert({ organization_id, user_id: userId, nombre, email, comision_pct, created_by: callerId })
     .select("id").single();
   if (error) {
+    if (isNew) await adminClient.auth.admin.deleteUser(userId);
     log.finish(500, "broker_insert_failed", { organization_id, payload: { error: error.message } });
     return errorResponse(mensajeSeguro(error.message, "No se pudo registrar al broker."), 500, cors);
   }

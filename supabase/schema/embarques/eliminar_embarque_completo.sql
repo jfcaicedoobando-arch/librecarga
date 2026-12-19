@@ -50,6 +50,7 @@ BEGIN
   UPDATE public.eventos_embarque       SET deleted_at = v_now, deleted_by = v_uid WHERE embarque_id = p_embarque_id AND deleted_at IS NULL;
   UPDATE public.embarque_contenedores  SET deleted_at = v_now, deleted_by = v_uid WHERE embarque_id = p_embarque_id AND deleted_at IS NULL;
   UPDATE public.seguros_embarque       SET deleted_at = v_now                    WHERE embarque_id = p_embarque_id AND deleted_at IS NULL;
+  UPDATE public.almacenaje_servicios   SET deleted_at = v_now, deleted_by = v_uid, updated_at = v_now WHERE embarque_id = p_embarque_id AND organization_id = v_org AND deleted_at IS NULL;
 
   UPDATE public.embarques
      SET deleted_at = v_now, deleted_by = v_uid

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/query";
 import { crearCacheSeguroFactura } from "@/test/helpers/seguroFacturaCache";
 
 const svc = vi.hoisted(() => ({ crear: vi.fn(), editar: vi.fn(), borrar: vi.fn(), cancelar: vi.fn(), conceptos: vi.fn(), aprobar: vi.fn() }));
@@ -43,11 +44,15 @@ function useOperaciones() {
 }
 
 describe("documentos CxP refrescan seguros y P&L", () => {
-  it("alta conserva el payload y refresca ambos embarques", async () => {
+  it("alta conserva el payload y refresca ambos embarques, bandejas y proveedores", async () => {
+    cache.client.setQueryData(queryKeys.bandejas.all, { previo: true });
+    cache.client.setQueryData(queryKeys.proveedores.all, { previo: true });
     const { result } = renderHook(useOperaciones, { wrapper });
     const input = { proveedor_id: "proveedor-a", categoria_presupuesto_id: "categoria-a", folio_proveedor: "F-1", organization_id: "org-a", moneda: "MXN" as const, subtotal: 100, total: 116 };
     await act(async () => { await result.current.crear.mutateAsync(input); });
     expect(svc.crear).toHaveBeenCalledWith(input);
+    expect(cache.client.getQueryState(queryKeys.bandejas.all)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.proveedores.all)?.isInvalidated).toBe(true);
     expectInvalidada();
   });
   it("edición conserva la versión revisada", async () => {
@@ -63,10 +68,14 @@ describe("documentos CxP refrescan seguros y P&L", () => {
     expect(svc.borrar).toHaveBeenCalledWith("factura-a", "operador");
     expectInvalidada();
   });
-  it("cancelación refresca también el árbol singular", async () => {
+  it("cancelación refresca también el árbol singular, bandejas y proveedores", async () => {
+    cache.client.setQueryData(queryKeys.bandejas.all, { previo: true });
+    cache.client.setQueryData(queryKeys.proveedores.all, { previo: true });
     const { result } = renderHook(useOperaciones, { wrapper });
     await act(async () => { await result.current.cancelar.mutateAsync({ facturaId: "factura-a", motivo: "Corrección" }); });
     expect(svc.cancelar).toHaveBeenCalledWith("factura-a", "Corrección");
+    expect(cache.client.getQueryState(queryKeys.bandejas.all)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.proveedores.all)?.isInvalidated).toBe(true);
     expectInvalidada();
   });
   it("edición fiscal refresca sin cambiar conceptos ni versión", async () => {

@@ -1415,6 +1415,13 @@
       "when": 1797645102193,
       "tag": "0201_comprobacion_aplicacion_0200",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1797666600000,
+      "tag": "0202_auditoria_almacenaje_y_demoras",
+      "breakpoints": true
     }
   ]
 }

@@ -15,10 +15,15 @@ const clearDrafts = vi.fn();
 const clearEmbarqueDrafts = vi.fn();
 const clearSessionBrowserState = vi.fn();
 vi.mock("@/services/bitacora", () => ({ registrarActividad: vi.fn() }));
+const sessionState = vi.hoisted(() => ({
+  user: null as { id: string } | null,
+  lastEvent: null as "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED" | null,
+  debePurgar: false,
+}));
 vi.mock("@/lib/auth/purgeSessionCache", () => ({
   purgeSessionCache: vi.fn(),
   debePurgarPorCambioDeUsuario: () => false,
-  debePurgarEstadoDeSesion: () => false,
+  debePurgarEstadoDeSesion: () => sessionState.debePurgar,
 }));
 vi.mock("@/lib/browserStorage", () => ({ clearPersistedQueryCache: vi.fn() }));
 vi.mock("@/lib/auth/clearSessionDrafts", () => ({
@@ -27,7 +32,7 @@ vi.mock("@/lib/auth/clearSessionDrafts", () => ({
   clearSessionBrowserState: () => clearSessionBrowserState(),
 }));
 vi.mock("../auth/useAuthSession", () => ({
-  useAuthSession: () => ({ user: null, session: null, loading: false, lastEvent: null }),
+  useAuthSession: () => ({ user: sessionState.user, session: null, loading: false, lastEvent: sessionState.lastEvent }),
 }));
 vi.mock("../auth/useAuthProfile", () => ({
   useAuthProfile: () => ({ profile: { role: null, orgRole: null, organizationId: null, organization: null }, reset: resetProfile }),
@@ -53,7 +58,13 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe("AuthContext", () => {
-  beforeEach(() => { vi.clearAllMocks(); vi.mocked(registrarActividad).mockResolvedValue(undefined); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionState.user = null;
+    sessionState.lastEvent = null;
+    sessionState.debePurgar = false;
+    vi.mocked(registrarActividad).mockResolvedValue(undefined);
+  });
   it("no borra perfil/cachés ni auditoría local si la sesión sigue autenticada", async () => {
     vi.mocked(signOutCurrentSession).mockRejectedValueOnce(new Error("logout failed"));
     const { result } = renderHook(() => useAuth(), { wrapper });
@@ -95,5 +106,28 @@ describe("AuthContext", () => {
     const { result } = renderHook(() => useAuth());
     expect(result.current.user).toBeNull();
     expect(typeof result.current.signOut).toBe("function");
+  });
+
+  it("limpia auditoría de login en SIGNED_OUT externo y al cambiar de usuario", () => {
+    sessionState.user = { id: "u1" };
+    sessionState.lastEvent = "SIGNED_IN";
+    const { rerender } = renderHook(() => useAuth(), { wrapper });
+    expect(clearLoginAudit).not.toHaveBeenCalled();
+
+    sessionState.user = null;
+    sessionState.lastEvent = "SIGNED_OUT";
+    sessionState.debePurgar = true;
+    rerender();
+    expect(clearLoginAudit).toHaveBeenCalledWith("u1");
+
+    clearLoginAudit.mockClear();
+    sessionState.user = { id: "u2" };
+    sessionState.lastEvent = "SIGNED_IN";
+    sessionState.debePurgar = false;
+    rerender();
+    sessionState.user = { id: "u3" };
+    sessionState.debePurgar = true;
+    rerender();
+    expect(clearLoginAudit).toHaveBeenCalledWith("u2");
   });
 });

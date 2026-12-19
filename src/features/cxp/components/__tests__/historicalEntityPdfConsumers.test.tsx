@@ -83,7 +83,7 @@ describe("consumidores PDF: DTO disponible y entidad dada de baja", () => {
     expect(h.current!.supabase.rpc.mock.calls).toEqual([["org_scope"]]);
     if (kind === "proveedor") {
       expect(props).toMatchObject({ desde: "2026-09-01", hasta: "2026-09-30", hayMas: true, totalMovimientos: 501,
-        saldoApertura: [{ moneda: "MXN", saldo: "100" }], saldos: [{ saldo: "106.00" }], movimientos: [{ saldo: "103.00" }] });
+        saldoApertura: [{ moneda: "MXN", saldo: "100.00" }], saldos: [{ saldo: "106.00" }], movimientos: [{ saldo: "103.00" }] });
     } else if (kind === "banco") {
       expect(props).toMatchObject({ filas: [{ referencia: "A1", saldo: "MXN 1,016.00" }],
         resumen: { saldoInicial: "MXN 1,000.00", saldoFinal: "MXN 1,016.00", cobertura: expect.stringContaining("No hay cobertura histórica anterior") },

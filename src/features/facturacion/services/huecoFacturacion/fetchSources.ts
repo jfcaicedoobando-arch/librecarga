@@ -1,15 +1,8 @@
-/**
- * Fuentes de datos (Supabase) para el "Hueco de Facturación". Solo I/O.
- *
- * v13.301.41 — Fase A auditoría: la fuente de verdad para "ya tiene CFDI vivo"
- * es `factura_embarques.activa = true` unido a un estado de factura vivo.
- * Se mantiene un fallback por `expediente` con filtro de estado para cubrir
- * facturas legacy sin bridge; una factura únicamente `Cancelada` deja de
- * ocultar al embarque del hueco (antes bastaba con `factura_pdf_url`).
- */
+/** Fuentes de datos (Supabase) para "Hueco de Facturación". Solo I/O. */
 import { supabase } from "@/integrations/supabase/client";
 import { ESTADOS_EMBARQUE_NO_CONTABLES } from "@/features/embarques/domain/estadosContables";
 import { fetchInChunks } from "@/lib/supabase/chunkedIn";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { aplicarCursor, leerPaginasPorClave } from "@/lib/supabase/paginadoPorClave";
 import { FACTURA_ESTADOS_VIVOS_HUECO, HUECO_ETA_CORTE_ISO } from "./constants";
 
@@ -116,53 +109,63 @@ export async function fetchConceptosVentaDeEmbarques(
 }
 
 /**
- * Devuelve el Set de `embarque_id` que tienen al menos una entrada en
- * `factura_embarques.activa = true` cuya factura tiene estado vivo. Ésta es
- * la fuente de verdad canónica desde v13.301.31.
+ * Set de `embarque_id` con `factura_embarques.activa = true` y factura viva (v13.301.31).
  */
 export async function fetchEmbarquesConFacturaViva(
   embarqueIds: string[],
   organizationId?: string | null,
 ): Promise<Set<string>> {
   if (embarqueIds.length === 0) return new Set();
-  let q = supabase
-    .from("factura_embarques")
-    .select("embarque_id, facturas!inner(estado, cancellation_status)")
-    .in("embarque_id", embarqueIds)
-    .eq("activa", true)
-    .in("facturas.estado", FACTURA_ESTADOS_VIVOS_HUECO);
-  if (organizationId) q = q.eq("organization_id", organizationId);
-  const { data, error } = await q;
-  if (error) throw error;
   type Row = { embarque_id: string };
-  // SAFE-CAST: Supabase infiere el join anidado, sólo leemos embarque_id.
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = await fetchInChunks(embarqueIds, (lote) =>
+    leerTodasLasPaginas("hueco.embarquesConFacturaViva", async (desde, hasta) => {
+      let q = supabase
+        .from("factura_embarques")
+        .select("embarque_id, facturas!inner(estado, cancellation_status)")
+        .in("embarque_id", lote)
+        .eq("activa", true)
+        .in("facturas.estado", FACTURA_ESTADOS_VIVOS_HUECO)
+        .is("facturas.deleted_at", null)
+        .order("embarque_id", { ascending: true })
+        .order("factura_id", { ascending: true })
+        .range(desde, hasta);
+      if (organizationId) q = q.eq("organization_id", organizationId);
+      const { data, error } = await q;
+      if (error) return { data: null, error };
+      // SAFE-CAST: Supabase infiere el join anidado, sólo leemos embarque_id.
+      return { data: (data ?? []) as unknown as Row[], error: null };
+    }),
+  );
   return new Set(rows.map((r) => r.embarque_id));
 }
 
 /**
- * Fallback legacy: expedientes con al menos una factura viva con PDF.
- * Sólo debe usarse para embarques sin bridge activo (facturas históricas
- * anteriores a `factura_embarques`).
+ * Fallback legacy: expedientes con factura viva con PDF (sin bridge activo).
  */
 export async function fetchExpedientesConFacturaVivaLegacy(
   expedientes: string[],
   organizationId?: string | null,
 ): Promise<Set<string>> {
   if (expedientes.length === 0) return new Set();
-  let q = supabase
-    .from("facturas")
-    .select("expediente")
-    .in("expediente", expedientes)
-    .in("estado", FACTURA_ESTADOS_VIVOS_HUECO)
-    .not("factura_pdf_url", "is", null)
-    .is("deleted_at", null);
-  if (organizationId) q = q.eq("organization_id", organizationId);
-  const { data, error } = await q;
-  if (error) throw error;
   type Row = { expediente: string | null };
-  // SAFE-CAST: proyección plana de una sola columna, filtrada abajo.
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = await fetchInChunks(expedientes, (lote) =>
+    leerTodasLasPaginas("hueco.expedientesConFacturaVivaLegacy", async (desde, hasta) => {
+      let q = supabase
+        .from("facturas")
+        .select("expediente")
+        .in("expediente", lote)
+        .in("estado", FACTURA_ESTADOS_VIVOS_HUECO)
+        .not("factura_pdf_url", "is", null)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(desde, hasta);
+      if (organizationId) q = q.eq("organization_id", organizationId);
+      const { data, error } = await q;
+      if (error) return { data: null, error };
+      // SAFE-CAST: proyección plana de una sola columna, filtrada abajo.
+      return { data: (data ?? []) as unknown as Row[], error: null };
+    }),
+  );
   const set = new Set<string>();
   for (const r of rows) if (r.expediente) set.add(r.expediente);
   return set;

@@ -59,6 +59,35 @@ describe("fetchHuecoFacturacion", () => {
     expect(r.filas[0].expediente).toBe("EXP-b");
     const bridgeCall = mock.tableCalls.find((c) => c.table === "factura_embarques");
     expect(bridgeCall?.opArgs).toContainEqual(["facturas.estado", FACTURA_ESTADOS_VIVOS_HUECO]);
+    expect(bridgeCall?.opArgs).toContainEqual(["facturas.deleted_at", null]);
+  });
+
+  it("pagina y divide en chunks >200 tanto bridge como fallback legacy", async () => {
+    const id = (i: number) => `e-${String(i).padStart(3, "0")}`;
+    const lista = Array.from({ length: 205 }, (_, i) => emb(id(i)));
+    mock.setTableResult("embarques", { data: lista, error: null });
+    mock.setTableResult("conceptos_venta", { data: [], error: null });
+    mock.setTableResultOnce("factura_embarques", {
+      data: Array.from({ length: 1000 }, (_, i) => ({ embarque_id: id(i % 200) })),
+      error: null,
+    });
+    mock.setTableResultOnce("factura_embarques", {
+      data: [{ embarque_id: id(199) }],
+      error: null,
+    });
+    mock.setTableResultOnce("factura_embarques", { data: [{ embarque_id: id(204) }], error: null });
+    mock.setTableResult("facturas", { data: [], error: null });
+    const r = await fetchHuecoFacturacion({ organizationId: "org-1", hoy: HOY });
+    expect(r.totalEmbarques).toBe(4);
+    const bridgeCalls = mock.tableCalls.filter((c) => c.table === "factura_embarques");
+    expect(bridgeCalls.length).toBeGreaterThanOrEqual(3);
+    const facturasCalls = mock.tableCalls.filter((c) => c.table === "facturas");
+    expect(facturasCalls.length).toBeGreaterThanOrEqual(2);
+    for (const c of bridgeCalls) {
+      expect(c.opArgs).toContainEqual(["facturas.deleted_at", null]);
+      expect(c.ops).toContain("range");
+    }
+    for (const c of facturasCalls) expect(c.ops).toContain("range");
   });
 
   it("v13.301.46 — bridge activo con factura Pagada oculta al embarque", async () => {

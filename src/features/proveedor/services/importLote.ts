@@ -21,42 +21,57 @@ import {
   type ResultadoImportLote,
 } from "@/lib/csv/dedupeImportLote";
 import { getErrorMessage } from "@/lib/errors";
+import { RFC_GENERICOS_SAT } from "./duplicadoRfc";
 import { insertProveedor } from "./proveedoresCrud";
 
 type Proveedor = Tables<"proveedores">;
 
+function esRfcGenericoProveedor(rfc?: string | null): boolean {
+  const norm = (rfc ?? "").trim().toUpperCase();
+  return (RFC_GENERICOS_SAT as readonly string[]).includes(norm);
+}
+
+function claveProveedor(nombre: string, rfc?: string | null): string {
+  return claveImport(nombre, esRfcGenericoProveedor(rfc) ? null : rfc);
+}
+
 async function clavesExistentes(
   proveedores: readonly TablesInsert<"proveedores">[],
+  organizationId: string,
 ): Promise<Set<string>> {
   const claves = new Set<string>();
   const rfcs = [
     ...new Set(
       proveedores
         .map((p) => (p.rfc ?? "").trim().toUpperCase())
-        .filter((r) => r !== ""),
+        .filter((r) => r !== "" && !esRfcGenericoProveedor(r)),
     ),
   ];
   const nombres = [
     ...new Set(proveedores.map((p) => normalizarRazonSocial(p.nombre))),
   ];
+  const aplicarOrg = <T extends { eq: (col: "organization_id", val: string) => T }>(query: T): T =>
+    organizationId ? query.eq("organization_id", organizationId) : query;
   for (const trozo of enTrozos(rfcs)) {
-    const { data, error } = await supabase
-      .from("proveedores")
-      .select("nombre, rfc")
-      .is("deleted_at", null)
-      .in("rfc", trozo);
+    const { data, error } = await aplicarOrg(
+      supabase
+        .from("proveedores")
+        .select("nombre, rfc")
+        .is("deleted_at", null),
+    ).in("rfc", trozo);
     if (error) throw new Error(getErrorMessage(error));
-    for (const r of data ?? []) claves.add(claveImport(r.nombre, r.rfc));
+    for (const r of data ?? []) claves.add(claveProveedor(r.nombre, r.rfc));
   }
   for (const trozo of enTrozos(nombres)) {
-    const { data, error } = await supabase
-      .from("proveedores")
-      .select("nombre, rfc")
-      .is("deleted_at", null)
-      .in("nombre", trozo);
+    const { data, error } = await aplicarOrg(
+      supabase
+        .from("proveedores")
+        .select("nombre, rfc")
+        .is("deleted_at", null),
+    ).in("nombre", trozo);
     if (error) throw new Error(getErrorMessage(error));
     for (const r of data ?? []) {
-      claves.add(claveImport(r.nombre, r.rfc));
+      claves.add(claveProveedor(r.nombre, r.rfc));
       claves.add(claveImport(r.nombre, null));
     }
   }
@@ -95,12 +110,21 @@ export async function insertProveedoresLote(
     ...p,
     nombre: normalizarRazonSocial(p.nombre),
   }));
-  const existentes = await clavesExistentes(normalizados);
-  const { unicos, omitidos } = separarDuplicados(
-    normalizados,
-    (p) => claveImport(p.nombre, p.rfc),
-    existentes,
-  );
+  const porOrg = new Map<string, TablesInsert<"proveedores">[]>();
+  for (const p of normalizados) {
+    const orgId = p.organization_id ?? "";
+    const grupo = porOrg.get(orgId) ?? [];
+    grupo.push(p);
+    porOrg.set(orgId, grupo);
+  }
+  const unicos: TablesInsert<"proveedores">[] = [];
+  let omitidos = 0;
+  for (const [orgId, grupo] of porOrg) {
+    const existentes = await clavesExistentes(grupo, orgId);
+    const res = separarDuplicados(grupo, (p) => claveProveedor(p.nombre, p.rfc), existentes);
+    unicos.push(...res.unicos);
+    omitidos += res.omitidos.length;
+  }
 
   const creados: Proveedor[] = [];
   const confirmarAltas = (altas: Proveedor[]): void => {
@@ -111,5 +135,5 @@ export async function insertProveedoresLote(
     const lote = unicos.slice(i, i + IMPORT_LOTE_TAMANO);
     await insertarLote(lote, creados.length, unicos.length, confirmarAltas);
   }
-  return { creados, omitidos: omitidos.length };
+  return { creados, omitidos };
 }

@@ -11,6 +11,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ROLE_ROUTE_MATRIX,
+  getRouteExcludedRoles,
   getRouteRoles,
   hasRouteAccess,
   COMPRAS_READ_ROLES,
@@ -80,9 +81,10 @@ describe("hasRouteAccess vs anyRoleSatisfies · inventario exhaustivo", () => {
     const inesperadas: string[] = [];
     for (const clave of CLAVES) {
       const permitidos = ROLE_ROUTE_MATRIX[clave];
+      const excluidos = getRouteExcludedRoles(clave);
       for (const rol of TODOS_LOS_ROLES) {
         const porMatriz = hasRouteAccess(rol, clave);
-        const porJerarquia = anyRoleSatisfies(permitidos, rol);
+        const porJerarquia = !excluidos?.includes(rol) && anyRoleSatisfies(permitidos, rol);
         if (porMatriz === porJerarquia) continue;
         const par = `${clave}|${rol}`;
         if (!DIVERGENCIAS.has(par)) inesperadas.push(par);
@@ -94,9 +96,10 @@ describe("hasRouteAccess vs anyRoleSatisfies · inventario exhaustivo", () => {
   it("la jerarquía nunca es más estricta que la matriz", () => {
     for (const clave of CLAVES) {
       const permitidos = ROLE_ROUTE_MATRIX[clave];
+      const excluidos = getRouteExcludedRoles(clave);
       for (const rol of TODOS_LOS_ROLES) {
         if (!hasRouteAccess(rol, clave)) continue;
-        expect(anyRoleSatisfies(permitidos, rol)).toBe(true);
+        expect(!excluidos?.includes(rol) && anyRoleSatisfies(permitidos, rol)).toBe(true);
       }
     }
   });
@@ -104,8 +107,9 @@ describe("hasRouteAccess vs anyRoleSatisfies · inventario exhaustivo", () => {
   it("toda divergencia declarada sigue vigente (sin baseline muerta)", () => {
     for (const par of DIVERGENCIAS) {
       const [clave, rol] = par.split("|") as [RouteAccessKey, AppRole];
+      const excluidos = getRouteExcludedRoles(clave);
       expect(hasRouteAccess(rol, clave)).toBe(false);
-      expect(anyRoleSatisfies(ROLE_ROUTE_MATRIX[clave], rol)).toBe(true);
+      expect(!excluidos?.includes(rol) && anyRoleSatisfies(ROLE_ROUTE_MATRIX[clave], rol)).toBe(true);
     }
   });
 });

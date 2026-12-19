@@ -18,13 +18,10 @@ export interface FacturapiCredencialesRow {
   ambiente: FacturapiAmbiente;
   api_key_sandbox_secret_name: string | null;
   api_key_live_secret_name: string | null;
-  api_key_sandbox_vault_id: string | null;
-  api_key_live_vault_id: string | null;
   api_key_sandbox_last4: string | null;
   api_key_live_last4: string | null;
   certificado_cargado: boolean;
   certificado_vence_at: string | null;
-  webhook_secret: string | null;
   /** P2-A: configuración del webhook separada por ambiente. */
   webhook_estado_sandbox?: string | null;
   webhook_estado_live?: string | null;
@@ -38,6 +35,28 @@ export interface FacturapiCredencialesRow {
   created_at: string;
   updated_at: string;
 }
+
+const FACTURAPI_CREDENCIALES_COLUMNS = [
+  "organization_id",
+  "facturapi_org_id",
+  "ambiente",
+  "api_key_sandbox_secret_name",
+  "api_key_live_secret_name",
+  "api_key_sandbox_last4",
+  "api_key_live_last4",
+  "certificado_cargado",
+  "certificado_vence_at",
+  "webhook_estado_sandbox",
+  "webhook_estado_live",
+  "webhook_verificado_sandbox_at",
+  "webhook_verificado_live_at",
+  "webhook_url_sandbox",
+  "webhook_url_live",
+  "last_test_timbre_at",
+  "datos_fiscales_completos",
+  "created_at",
+  "updated_at",
+].join(", ");
 
 export interface FacturapiCredencialesInput {
   facturapi_org_id: string | null;
@@ -55,7 +74,7 @@ export async function fetchFacturapiCredenciales(
   const data = await unwrap(
     supabase
       .from("facturapi_credenciales")
-      .select("*")
+      .select(FACTURAPI_CREDENCIALES_COLUMNS)
       .eq("organization_id", orgId)
       .maybeSingle(),
   );

@@ -37,11 +37,12 @@ export async function fetchCotizacionesSinRespuesta(
   const corte = mxAddDaysIso(ahora.toISOString(), -diasUmbral, ahora);
   let query = supabase
     .from("cotizaciones")
-    .select("id, folio, cliente_nombre, es_prospecto, prospecto_empresa, subtotal, moneda, created_at, oportunidad_id")
+    .select("id, folio, cliente_nombre, es_prospecto, prospecto_empresa, subtotal, moneda, fecha_envio, created_at, oportunidad_id")
     .eq("estado", "Enviada")
-    .lte("created_at", corte)
+    .or(`fecha_envio.lte.${corte},and(fecha_envio.is.null,created_at.lte.${corte})`)
     // v13.756.0: una cotización eliminada ya no requiere seguimiento.
     .is("deleted_at", null)
+    .order("fecha_envio", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: true })
     .limit(limit);
   if (segmento !== "todas") {
@@ -59,6 +60,6 @@ export async function fetchCotizacionesSinRespuesta(
     created_at: c.created_at,
     oportunidad_id: c.oportunidad_id,
     es_prospecto: c.es_prospecto === true,
-    dias: diffDiasMx(c.created_at, ahora) ?? 0,
+    dias: diffDiasMx(c.fecha_envio ?? c.created_at, ahora) ?? 0,
   }));
 }

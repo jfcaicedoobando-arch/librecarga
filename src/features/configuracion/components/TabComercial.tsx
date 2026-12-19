@@ -53,10 +53,10 @@ export default function TabComercial() {
   const valido = initialized && !error && !sinCambios;
 
   const guardar = (valor: number | null) => {
-    updateConfig.mutate([
-      { categoria: META_FACTURACION_CATEGORIA, clave: META_FACTURACION_CLAVE, valor },
-    ]);
-    if (valor === null) setCaptura("");
+    updateConfig.mutate(
+      [{ categoria: META_FACTURACION_CATEGORIA, clave: META_FACTURACION_CLAVE, valor }],
+      { onSuccess: () => { if (valor === null) setCaptura(""); } },
+    );
   };
 
   return (

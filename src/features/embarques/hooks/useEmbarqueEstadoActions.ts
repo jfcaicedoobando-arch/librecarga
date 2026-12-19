@@ -59,9 +59,6 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
     (c) => c.estado_facturacion !== "en_proforma",
   ).length;
 
-  // v13.823.366 — Preflight de "Avanzar a Confirmado": el header muestra los
-  // faltantes ANTES del diálogo genérico de confirmación (misma regla que la
-  // RPC `avanzar_estado_embarque` / `LC_CONFIRMADO_INCOMPLETO`).
   const faltantesConfirmado = embarque && siguienteEstado === "Confirmado"
     ? faltantesParaConfirmado(embarque, contenedores.length)
     : [];
@@ -104,22 +101,26 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
   const ejecutarAvance = useCallback(async (siguiente: string, fechaEntrega?: string): Promise<boolean> => {
     if (!embarque || !id) return false;
     try {
-      // O1.11: la llave viaja estable entre reintentos; si la red falla y el
-      // usuario vuelve a intentar, la RPC devuelve el resultado ya registrado
-      // en lugar de duplicar la transición (y su evento/bitácora).
-      await avanzarEstado.mutateAsync({
+      // O1.11: llave estable entre reintentos para no duplicar la transición.
+      const resultado = await avanzarEstado.mutateAsync({
         embarqueId: id,
         nuevoEstado: siguiente,
         usuarioEmail,
         requestId: reqIdAvance.get(),
         ...(fechaEntrega ? { fechaEntrega } : {}),
       });
+      if (resultado?.pendiente) {
+        notifyWarning(undefined, { title: "Cambio de estado en proceso", description: "La solicitud anterior aún se está procesando. Espera unos segundos y vuelve a intentar." });
+        return false;
+      }
       reqIdAvance.reset();
-      registrarActividad.mutate({
-        accion: 'cambiar_estado', modulo: 'embarques',
-        entidad_id: id, entidad_nombre: labelExpediente(embarque.expediente, embarque.id),
-        detalles: { estado_anterior: embarque.estado, estado_nuevo: siguiente },
-      });
+      if (!resultado?.replay) {
+        registrarActividad.mutate({
+          accion: 'cambiar_estado', modulo: 'embarques',
+          entidad_id: id, entidad_nombre: labelExpediente(embarque.expediente, embarque.id),
+          detalles: { estado_anterior: embarque.estado, estado_nuevo: siguiente },
+        });
+      }
       notifySuccess(undefined, { title: `Estado actualizado a "${siguiente}"` });
       return true;
     } catch (err: unknown) {

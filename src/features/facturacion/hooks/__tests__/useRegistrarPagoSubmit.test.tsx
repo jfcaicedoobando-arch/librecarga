@@ -145,7 +145,7 @@ describe("useRegistrarPagoSubmit", () => {
     expect(onSuccess).toHaveBeenCalled();
   });
 
-  it("error al registrar pago: notifica error y NO llama onSuccess ni actividad", async () => {
+  it("error al registrar pago: no duplica notifyError y NO llama onSuccess ni actividad", async () => {
     mutateAsync.mockRejectedValue(new Error("Saldo inválido"));
     const onSuccess = vi.fn();
     const { result } = renderHook(() => useRegistrarPagoSubmit(onSuccess), { wrapper });
@@ -154,10 +154,7 @@ describe("useRegistrarPagoSubmit", () => {
       await result.current.submit(baseArgs);
     });
 
-    expect(notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({
-      title: "Error al registrar pago",
-      description: expect.stringContaining("Saldo inválido"),
-    }));
+    expect(notifyError).not.toHaveBeenCalled();
     expect(registrarActividadMutate).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
     expect(emitirRep).not.toHaveBeenCalled();

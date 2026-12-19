@@ -116,18 +116,14 @@ export async function fetchNotasCreditoMes(orgId: string | null, desde: string, 
   const data = await leerTodasLasPaginas("profit.notasCreditoMes", (ini, fin) => {
     let q = supabase
       .from("factura_notas_credito")
-    // BL-10: ubicar la NC por su `fecha_emision` (DATE de negocio, inmutable),
-    // no por `updated_at`: cualquier UPDATE posterior movía el reconocimiento a
-    // otro mes y las fronteras naive T00:00:00/T23:59:59 se interpretaban en
-    // UTC, desplazando 6 h las NCs de fin de mes (TZ MX). El rango YYYY-MM-DD
-    // viene de `rangoMes`, igual que facturas.
-      // La NC sólo reconoce un padre vivo, aunque su factura sea de otro periodo.
+      // BL-10: ubicar por `fecha_emision` (DATE de negocio inmutable, sin drift UTC).
       .select("id, folio, monto, conceptos, moneda, factura_id, fecha_emision, tipo_cambio, facturas!inner(id)")
       .in("estado", [...NC_CLIENTE_ESTADOS_VIGENTES])
       .gte("fecha_emision", desde)
       .lte("fecha_emision", hasta)
       .is("deleted_at", null)
-      .is("facturas.deleted_at", null);
+      .is("facturas.deleted_at", null)
+      .in("facturas.estado", [...FACTURA_ESTADOS_VIVOS]);
     if (orgId) q = q.eq("organization_id", orgId);
     return q.order("id").range(ini, fin);
   });
@@ -138,13 +134,12 @@ export async function fetchProveedorFacturasMes(orgId: string | null, desde: str
   const data = await leerTodasLasPaginas("profit.proveedorFacturasMes", (ini, fin) => {
     let q = supabase
       .from("proveedor_facturas")
-    // BL-06: `subtotal` (sin IVA) en lugar de `total` (con IVA).
+      // BL-06: `subtotal` (sin IVA) en lugar de `total` (con IVA).
       .select("id, embarque_id, subtotal, moneda, fecha_emision, tipo_cambio_usd, categoria_presupuesto_id, proveedores(categoria), presupuesto_categorias!categoria_presupuesto_id(nombre, tipo_contable)")
       .gte("fecha_emision", desde)
       .lte("fecha_emision", hasta)
       .neq("estado", "Cancelada")
-    // EERR-APROB (v13.823.246): una factura de proveedor rechazada no es costo;
-    // antes sólo se excluían las canceladas y el costo del mes quedaba inflado.
+      // EERR-APROB (v13.823.246): factura rechazada no es costo.
       .neq("estado_aprobacion", "rechazada")
       .is("deleted_at", null);
     if (orgId) q = q.eq("organization_id", orgId);
@@ -153,10 +148,7 @@ export async function fetchProveedorFacturasMes(orgId: string | null, desde: str
   return mapProveedorFacturaRows(data);
 }
 
-/**
- * EERR-NCP: notas de crédito de proveedor aplicadas en el mes (restan costo).
- * `proveedor_notas_credito` usa `fecha` como fecha de negocio (DATE).
- */
+/** EERR-NCP: NC de proveedor aplicadas en el mes (restan costo); `fecha` es DATE. */
 export async function fetchProveedorNotasCreditoMes(
   orgId: string | null,
   desde: string,
@@ -170,7 +162,9 @@ export async function fetchProveedorNotasCreditoMes(
       .gte("fecha", desde)
       .lte("fecha", hasta)
       .is("deleted_at", null)
-      .is("proveedor_facturas.deleted_at", null);
+      .is("proveedor_facturas.deleted_at", null)
+      .neq("proveedor_facturas.estado", "Cancelada")
+      .neq("proveedor_facturas.estado_aprobacion", "rechazada");
     if (orgId) q = q.eq("organization_id", orgId);
     return q.order("id").range(ini, fin);
   });

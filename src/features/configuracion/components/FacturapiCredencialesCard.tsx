@@ -13,6 +13,7 @@ import { Receipt } from "lucide-react";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { FacturapiConfirmLiveDialog } from "./FacturapiConfirmLiveDialog";
 import { useCopyText } from "@/hooks/shared";
+import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import {
   useFacturapiCredenciales,
@@ -53,9 +54,10 @@ function GuardarConfiguracionFacturapi({ ambiente, guardado, faltaLiveKey, busy,
 
 export default function FacturapiCredencialesCard() {
   const { organization } = useOrganization();
+  const { canEmitirFactura } = usePermissions();
   const copy = useCopyText();
   const orgId = organization?.id ?? null;
-  const { data, isLoading, isError, isFetching, refetch } = useFacturapiCredenciales(orgId);
+  const { data, isLoading, isError, isFetching, refetch } = useFacturapiCredenciales(canEmitirFactura ? orgId : null);
   const upsert = useUpsertFacturapiCredenciales(orgId);
 
   const [ambiente, setAmbiente] = useState<FacturapiAmbiente>("sandbox");
@@ -75,7 +77,7 @@ export default function FacturapiCredencialesCard() {
     setCsdVence(data?.certificado_vence_at ?? "");
   }, [data, orgId]);
 
-  if (!orgId) return null;
+  if (!orgId || !canEmitirFactura) return null;
 
   const {
     api_key_sandbox_last4: sandboxLast4 = null,

@@ -13,13 +13,19 @@ export interface TarifaAlmacenajeCosteo {
 
 const ventaSugerida = (costo: number, markup: number) => roundMoney(costo * (1 + (Number.isFinite(markup) && markup >= 0 ? markup : 0)));
 
+export const redondearCantidadAlmacenaje = (n: number): number => Math.round(n * 1000) / 1000;
+
+export const esCantidadAlmacenajeValida = (n: number): boolean =>
+  Number.isFinite(n) && n > 0 && Math.abs(n * 1000 - Math.round(n * 1000)) < 1e-6;
+
 /** Costos de estadía, mínimo y recargos; no toca las filas del transporte. */
 export function buildCostosAlmacenaje(args: {
   tarifa: TarifaAlmacenajeCosteo; recargos: CosteoTarifaRecargo[];
   markup: number; dias: number; cantidad: number;
 }): FilaCostoLocal[] {
   const { tarifa, recargos, markup, dias, cantidad } = args;
-  const periodos = periodosCobro(dias, tarifa.periodicidad) * Math.max(1, Math.floor(cantidad));
+  const cantidadValida = Number.isFinite(cantidad) && cantidad > 0 ? redondearCantidadAlmacenaje(cantidad) : 1;
+  const periodos = redondearCantidadAlmacenaje(periodosCobro(dias, tarifa.periodicidad) * cantidadValida);
   const moneda = monedaRecargo({ moneda: tarifa.moneda, concepto: "Almacenaje" } as CosteoTarifaRecargo);
   const filas: FilaCostoLocal[] = [];
   if (tarifa.flete_base > 0 && periodos > 0) filas.push({
@@ -36,7 +42,7 @@ export function buildCostosAlmacenaje(args: {
   });
   filas.push(...filasDesdeRecargos({
     recargos, tarifaId: tarifa.id, proveedor: tarifa.proveedor,
-    qty: Math.max(1, periodos), unidad: tarifa.unidad, markup,
+    qty: cantidadValida, unidad: tarifa.unidad, markup,
   }).map((fila) => ({ ...fila, notas: NOTA_AUTO_ALMACENAJE })));
   return filas;
 }

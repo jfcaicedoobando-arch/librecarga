@@ -50,8 +50,8 @@ describe("fetchCotizacionesSinRespuesta · corte y días en CDMX", () => {
     mocks.query.mockReset();
   });
 
-  it("corta contra el día MX y cuenta los días con calendario MX", async () => {
-    const lte = vi.fn();
+  it("corta contra el día MX usando fecha_envio (fallback a created_at cuando es null)", async () => {
+    const orMock = vi.fn();
     const filas = [
       {
         id: "c1",
@@ -61,14 +61,27 @@ describe("fetchCotizacionesSinRespuesta · corte y días en CDMX", () => {
         prospecto_empresa: null,
         subtotal: 100,
         moneda: "MXN",
-        created_at: "2026-09-20T18:00:00Z", // 20/09 CDMX → 10 días
+        fecha_envio: "2026-09-20T18:00:00Z", // 20/09 CDMX → 10 días
+        created_at: "2026-09-10T18:00:00Z",
+        oportunidad_id: null,
+      },
+      {
+        id: "c2",
+        folio: "COT-2",
+        cliente_nombre: "BETA",
+        es_prospecto: false,
+        prospecto_empresa: null,
+        subtotal: 200,
+        moneda: "MXN",
+        fecha_envio: null,
+        created_at: "2026-09-22T18:00:00Z", // fallback created_at: 22/09 CDMX → 8 días
         oportunidad_id: null,
       },
     ];
     const chain = {
       select: () => chain,
       eq: () => chain,
-      lte: (_col: string, valor: string) => { lte(valor); return chain; },
+      or: (filtro: string) => { orMock(filtro); return chain; },
       is: () => chain,
       order: () => chain,
       limit: () => Promise.resolve({ data: filas, error: null }),
@@ -79,8 +92,13 @@ describe("fetchCotizacionesSinRespuesta · corte y días en CDMX", () => {
     const rows = await fetchCotizacionesSinRespuesta(5);
 
     expect(rows[0].dias).toBe(10);
+    expect(rows[1].dias).toBe(8);
+    const filtro = String(orMock.mock.calls[0][0]);
+    expect(filtro).toContain("fecha_envio.lte.");
+    expect(filtro).toContain("and(fecha_envio.is.null,created_at.lte.");
+    const corteMatch = /fecha_envio\.lte\.([^,]+)/.exec(filtro);
     // El corte es 5 días antes del 30/09 CDMX = 25/09 CDMX.
-    expect(hoyMx(new Date(lte.mock.calls[0][0] as string))).toBe("2026-09-25");
+    expect(hoyMx(new Date(corteMatch![1]))).toBe("2026-09-25");
   });
 });
 

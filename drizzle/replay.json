@@ -1600,5 +1600,13 @@
       "0201_comprobacion_aplicacion_0200.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0202_auditoria_almacenaje_y_demoras.sql",
+    "sha256": "417aa33f71aa37ed791f4e8ad978be62066fe9359ccb4c223437bcc0d9ff25fc",
+    "replays": [
+      "0202_auditoria_almacenaje_y_demoras.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

@@ -83,9 +83,13 @@ export const CARTERA_ROLES: AppRole[] = ["admin", "super_admin", "admin_org", "c
 export const COMPRAS_POR_CAPTURAR_ROLES: AppRole[] = [...COMPRAS_WRITE_ROLES, "gerente_operaciones", "gerente_visor"];
 export const COMPRAS_POR_PAGAR_ROLES: AppRole[] = ["admin", "super_admin", "admin_org", "contador", "tesorero", "gerente_visor"];
 export const SENTRY_ROLES: AppRole[] = ["admin", "admin_org", "super_admin"];
-export const PAPELERA_ROLES: AppRole[] = ["admin", "super_admin"];
-export const IDEMPOTENCIA_ROLES: AppRole[] = ["admin", "super_admin"];
+export const PAPELERA_ROLES: AppRole[] = ["admin", "admin_org", "super_admin"];
+export const IDEMPOTENCIA_ROLES: AppRole[] = ["admin", "admin_org", "super_admin"];
 export const AUDITORIA_ROLES: AppRole[] = ["admin", "admin_org", "super_admin", "viewer", "customer_service"];
+export const AUDITORIA_EXCLUDED_ROLES: readonly AppRole[] = [
+  "vendedor", "contador", "tesorero", "auxiliar_contable", "ejecutivo_cobranza",
+  "coordinador_logistico", "ejecutivo_pricing", "gerente_operaciones", "gerente_visor", "gerente_comercial",
+];
 export const USUARIOS_ROLES: AppRole[] = ["admin", "admin_org", "super_admin"];
 export const CONFIGURACION_ROLES: AppRole[] = ["admin", "admin_org", "contador", "super_admin"];
 

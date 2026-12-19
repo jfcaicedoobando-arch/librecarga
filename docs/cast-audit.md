@@ -5,13 +5,13 @@ Auditoría automática de los `as` casts en `src/` y `supabase/functions/`. Gene
 
 ## Resumen
 
-Total de `as` casts detectados: **5547**
+Total de `as` casts detectados: **5567**
 
 | Categoría | Peso | Cantidad | % |
 |-----------|------|----------|---|
-| SAFE      | 0 | 1905     | 34.3% |
+| SAFE      | 0 | 1909     | 34.3% |
 | LOW       | 1 | 174      | 3.1% |
-| MEDIUM    | 2 | 3468   | 62.5% |
+| MEDIUM    | 2 | 3484   | 62.6% |
 | HIGH      | 3 | 0     | 0.0% |
 | CRITICAL  | 4 | 0 | 0.0% |
 

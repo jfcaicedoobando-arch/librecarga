@@ -142,6 +142,7 @@ export async function fetchAplicadoEnEmbarque(
     supabase.from("anticipos_aplicaciones")
       .select("anticipo_id, monto_aplicado, proveedor_facturas:proveedor_factura_id!inner(embarque_id)")
       .eq("proveedor_facturas.embarque_id", embarqueId)
+      .is("proveedor_facturas.deleted_at", null)
       .is("deleted_at", null).order("id").range(desde, hasta));
 
   return rows.reduce<Record<string, number>>((acc, r) => {

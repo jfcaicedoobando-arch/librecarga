@@ -105,9 +105,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (debePurgarEstadoDeSesion(lastEvent, prevAuthId, currentUserId)) {
       if (lastEvent === "SIGNED_OUT" && !purgedWhileSignedOutRef.current) {
         purgedWhileSignedOutRef.current = true;
+        clearLoginAudit(prevAuthId ?? undefined);
         limpiarEstadoSesion();
       } else if (lastEvent !== "SIGNED_OUT" && prevAuthId && currentUserId && prevAuthId !== currentUserId) {
         purgedWhileSignedOutRef.current = false;
+        clearLoginAudit(prevAuthId);
         limpiarEstadoSesion();
       }
       if (lastEvent === "SIGNED_OUT" && !currentUserId) {
@@ -118,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lastAuthenticatedUserIdRef.current = currentUserId;
       purgedWhileSignedOutRef.current = false;
     }
-  }, [user, lastEvent, limpiarEstadoSesion]);
+  }, [user, lastEvent, clearLoginAudit, limpiarEstadoSesion]);
 
   const userId = user?.id;
   const signOut = useCallback(async () => {

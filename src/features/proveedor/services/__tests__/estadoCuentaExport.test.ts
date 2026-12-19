@@ -112,6 +112,28 @@ describe("estadoCuentaACsv", () => {
     );
     expect(csv).toContain("5000.00");
   });
+
+  it("declara columnas numéricas en detalle, totales y antigüedad sin neutralizar negativos finitos", () => {
+    const csv = estadoCuentaACsv(
+      "Proveedor Neg",
+      { desde: "2026-01-01", hasta: "2026-01-31" },
+      filasMovimientosExport([{ ...movimiento, referencia: "-5+1", cargo: 0, abono: 50, saldo: -50 }]),
+      filasSaldosExport([{ moneda: "USD", cargos: 0, abonos: 50, saldo: -50 }]),
+      { aging: filasAgingExport([
+        {
+          moneda: "USD",
+          buckets: { Vigente: -50, "1-30": 0, "31-60": 0, "61-90": 0, "90+": 0 },
+          conteo: 1,
+          total: -50,
+          vencido: 0,
+        },
+      ]) },
+    );
+    const bloques = csv.split("\n\n");
+    expect(bloques[2]).toContain("'-5+1,USD,0.00,50.00,-50.00");
+    expect(bloques[3]).toContain("USD,0.00,50.00,-50.00");
+    expect(bloques[4]).toContain("USD,Vigente,-50.00");
+  });
 });
 
 describe("nombreArchivoEstadoCuenta", () => {

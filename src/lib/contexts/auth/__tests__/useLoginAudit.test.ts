@@ -32,11 +32,48 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe("useLoginAudit", () => {
-  it("registra login al recibir evento SIGNED_IN", () => {
+  it("registra login al recibir evento SIGNED_IN y escribe sessionStorage dentro del timeout", () => {
     mockSession.getItem.mockReturnValue(null);
     renderHook(() => useLoginAudit(FAKE_USER, "SIGNED_IN"));
+    expect(mockSession.setItem).not.toHaveBeenCalled();
+    expect(mockInsert).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(200); });
+    expect(mockSession.setItem).toHaveBeenCalledWith("lc:login-logged:u1", "1");
     expect(mockInsert).toHaveBeenCalledWith("u1", "test@test.com");
+  });
+
+  it("no registra login ni marca sessionStorage si se desmonta antes del timeout", () => {
+    const { unmount } = renderHook(() => useLoginAudit(FAKE_USER, "SIGNED_IN"));
+    unmount();
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(mockSession.setItem).not.toHaveBeenCalled();
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("reinicia la guarda ante SIGNED_OUT o cambio de usuario", () => {
+    const user2 = { id: "u2", email: "u2@test.com" } as User;
+    const { rerender } = renderHook(
+      ({ user, event }: { user: User | null; event: "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED" | null }) =>
+        useLoginAudit(user, event),
+      {
+        initialProps: {
+          user: FAKE_USER as User | null,
+          event: "SIGNED_IN" as "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED" | null,
+        },
+      },
+    );
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+
+    rerender({ user: null, event: "SIGNED_OUT" });
+    rerender({ user: FAKE_USER, event: "SIGNED_IN" });
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(mockInsert).toHaveBeenCalledTimes(2);
+
+    rerender({ user: user2, event: "SIGNED_IN" });
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(mockInsert).toHaveBeenCalledTimes(3);
+    expect(mockInsert).toHaveBeenLastCalledWith("u2", "u2@test.com");
   });
 
   it("no registra login si ya existe entrada en sessionStorage", () => {

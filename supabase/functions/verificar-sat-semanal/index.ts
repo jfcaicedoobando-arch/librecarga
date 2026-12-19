@@ -177,12 +177,20 @@ async function ejecutar(admin: SupabaseClient): Promise<Response> {
     }
   }
 
+  const fallidas = resumen.filter((r) => Boolean(r.error)).length;
   const totales = {
     organizaciones: resumen.length,
+    fallidas,
     procesadas: resumen.reduce((a, r) => a + r.procesadas, 0),
     canceladas: resumen.reduce((a, r) => a + r.canceladas, 0),
     avisos: resumen.reduce((a, r) => a + r.avisos, 0),
   };
+  const todasFallaron = orgs.length > 0 && resumen.length > 0 && fallidas === resumen.length;
+  const status = todasFallaron ? 502 : 200;
   console.log("[verificar-sat-semanal] resumen", JSON.stringify(totales));
-  return jsonResponse({ ...totales, detalle: resumen }, 200);
+  return jsonResponse({
+    ...(todasFallaron ? { error: "all_orgs_failed" } : {}),
+    ...totales,
+    detalle: resumen,
+  }, status);
 }

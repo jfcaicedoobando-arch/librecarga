@@ -37,6 +37,19 @@ describe("FinanceDashboard EUR & currency-separated aging", () => {
     expect(res.monedas[2].totalVencido).toBe(300);
   });
 
+  it("resumirAgingPorMoneda keeps currencies outside MXN/USD/EUR under their own ISO code", () => {
+    const res = resumirAgingPorMoneda([
+      { saldo: 1000, moneda: "MXN", dias_vencido: 10 },
+      { saldo: 250, moneda: "cad", dias_vencido: 20 },
+      { saldo: 400, moneda: "GBP", dias_vencido: 65 },
+    ]);
+    expect(res.tieneVencido).toBe(true);
+    expect(res.monedas.map((m) => m.moneda)).toEqual(["MXN", "CAD", "GBP"]);
+    expect(res.monedas[0].totalVencido).toBe(1000);
+    expect(res.monedas[1].totalVencido).toBe(250);
+    expect(res.monedas[2].totalVencido).toBe(400);
+  });
+
   it("CobranzaBlock renders separate currency sections", () => {
     const aging = resumirAgingPorMoneda([
       { saldo: 500, moneda: "MXN", dias_vencido: 5 },

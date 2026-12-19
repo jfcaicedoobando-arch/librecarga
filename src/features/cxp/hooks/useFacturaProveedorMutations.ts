@@ -18,10 +18,10 @@ function invalidateFacturaProveedorQueries(qc: QueryClient, facturaId?: string) 
   qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
   // Ola 12 · R3P-02: conciliación/estado de cuenta del proveedor.
   qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
+  qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
   if (facturaId) {
     qc.invalidateQueries({ queryKey: queryKeys.cxp.factura(facturaId) });
     qc.invalidateQueries({ queryKey: queryKeys.cxp.historial(facturaId) });
-    qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
   }
 }
 

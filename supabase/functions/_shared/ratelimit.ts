@@ -6,6 +6,7 @@
  * Si la RPC falla, se corta con 503 (nunca se "abre" el endpoint).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { corsHeaders } from "./cors.ts";
 import { jsonResponse } from "./response.ts";
 import { captureEdgeException } from "./sentry.ts";
 
@@ -39,12 +40,14 @@ async function aplicarRegla(
       status_code: 503,
     });
     return jsonResponse({ error: "rate_limit_unavailable", code: "rate_limit_unavailable" }, 503, {
+      ...corsHeaders,
       "Retry-After": "30",
     });
   }
   const res = data as { ok?: boolean; retry_after?: number } | null;
   if (res?.ok === false) {
     return jsonResponse({ error: "rate_limited", code: "rate_limited" }, 429, {
+      ...corsHeaders,
       "Retry-After": String(res.retry_after ?? regla.retryAfterFallback ?? 60),
     });
   }

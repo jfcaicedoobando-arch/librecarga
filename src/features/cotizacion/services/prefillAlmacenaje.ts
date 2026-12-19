@@ -3,7 +3,12 @@ import type { Tables } from "@/integrations/supabase/types";
 import { diasEstadia, type PeriodicidadAlmacenaje } from "@/features/almacenaje/domain/calculo";
 import { fetchRecargosDeTarifa } from "@/features/costeo/services/topTarifas";
 import { fechaVigenciaCarga, tarifaCotizable } from "@/lib/date/fechaVigenciaCarga";
-import { buildCostosAlmacenaje, type TarifaAlmacenajeCosteo } from "../domain/buildCostosAlmacenaje";
+import {
+  buildCostosAlmacenaje,
+  esCantidadAlmacenajeValida,
+  redondearCantidadAlmacenaje,
+  type TarifaAlmacenajeCosteo,
+} from "../domain/buildCostosAlmacenaje";
 import { ValidacionPricing } from "../domain/ValidacionPricing";
 
 type TarifaRow = Pick<Tables<"costeo_tarifas">, "id" | "modo" | "moneda" | "flete_base" | "minimo" |
@@ -71,7 +76,11 @@ export async function fetchPrefillAlmacenaje(organizationId: string, tarifaId: s
   }
   const recargos = await fetchRecargosDeTarifa(tarifaId);
   const fuente = fuenteCosteo(tar);
-  const cantidad = Math.max(1, Math.floor(sol.almacenaje_cantidad ?? 1));
+  const rawCantidad = sol.almacenaje_cantidad ?? 1;
+  if (!esCantidadAlmacenajeValida(rawCantidad)) {
+    throw new ValidacionPricing("La cantidad de almacenaje debe ser mayor a 0 con hasta 3 decimales.");
+  }
+  const cantidad = redondearCantidadAlmacenaje(rawCantidad);
   return {
     solicitudId: sol.id, servicio: sol.servicio, ingreso, salida, cantidad,
     notas: sol.almacenaje_notas ?? "", commodity: sol.commodity?.trim() || "", proveedor: fuente.proveedor,

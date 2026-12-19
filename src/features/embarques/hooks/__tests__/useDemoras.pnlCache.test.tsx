@@ -28,7 +28,7 @@ beforeEach(() => {
   svc.recalculate.mockReset().mockResolvedValue({ dias_excedidos: 2 });
   svc.remove.mockReset().mockResolvedValue(undefined);
   svc.update.mockReset().mockResolvedValue(undefined);
-  svc.advance.mockReset().mockResolvedValue(undefined);
+  svc.advance.mockReset().mockResolvedValue({ replay: false, pendiente: false });
   svc.error.mockClear();
 });
 afterEach(() => client.clear());
@@ -141,6 +141,14 @@ describe("avance manual a Entregado", () => {
   it("otro estado conserva el comportamiento previo sin nueva invalidación P&L", async () => {
     const { result } = renderHook(() => useAvanzarEstadoEmbarque(), { wrapper });
     await act(async () => { await result.current.mutateAsync({ embarqueId: "A", nuevoEstado: "Confirmado", usuarioEmail: "fixture@test.local" }); });
+    expect(invalidated(own)).toBe(false);
+  });
+
+  it("pendiente=true omite invalidación de embarques y P&L", async () => {
+    svc.advance.mockResolvedValue({ replay: false, pendiente: true });
+    const { result } = renderHook(() => useAvanzarEstadoEmbarque(), { wrapper });
+    const res = await act(async () => await result.current.mutateAsync({ embarqueId: "A", nuevoEstado: "Entregado", usuarioEmail: "fixture@test.local" }));
+    expect(res).toEqual({ replay: false, pendiente: true });
     expect(invalidated(own)).toBe(false);
   });
 

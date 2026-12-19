@@ -225,4 +225,49 @@ describe("useCancelarFactura", () => {
     expect(notifyError.mock.calls[0]![1].description).toContain("no se pudo");
     qc.clear();
   });
+
+  it("pasa facturaId a invalidarTrasTimbrado en éxito y bloquea reentrada mientras Reintentar está en vuelo", async () => {
+    const { FacturapiError } = await import("@/features/facturacion/services/facturapi");
+    let resolverReintento!: (v: { sustituida: boolean }) => void;
+    cancelarFacturapi
+      .mockRejectedValueOnce(new FacturapiError("SAT timeout", true))
+      .mockImplementationOnce(() => new Promise((r) => { resolverReintento = r; }));
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useCancelarFactura(), { wrapper: wrapper(qc) });
+
+    result.current.mutate({ facturaId: "f-retry", motivo: "02" });
+    await waitFor(() => expect(notifyWarning).toHaveBeenCalledTimes(1));
+    const retryAction = (notifyWarning.mock.calls[0]![1] as { action: { onClick: () => void } }).action;
+    retryAction.onClick();
+    // Reentrada vía mutate mientras el reintento sigue en vuelo no debe volver a llamar cancelarFacturapi.
+    await expect(result.current.mutateAsync({ facturaId: "f-retry", motivo: "02" })).rejects.toThrow("en curso");
+    expect(cancelarFacturapi).toHaveBeenCalledTimes(2);
+    expect(notifyError).not.toHaveBeenCalled();
+
+    resolverReintento({ sustituida: false });
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: facturasKeys.detail("f-retry") }));
+    qc.clear();
+  });
+
+  it("Reintentar reutiliza el aviso incierto ante CancelacionContratoError", async () => {
+    const { FacturapiError } = await import("@/features/facturacion/services/facturapi");
+    cancelarFacturapi
+      .mockRejectedValueOnce(new FacturapiError("SAT timeout", true))
+      .mockRejectedValueOnce(new CancelacionContratoError());
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(() => useCancelarFactura(), { wrapper: wrapper(qc) });
+
+    result.current.mutate({ facturaId: "f-unc", motivo: "02" });
+    await waitFor(() => expect(notifyWarning).toHaveBeenCalledTimes(1));
+    const retryAction = (notifyWarning.mock.calls[0]![1] as { action: { onClick: () => void } }).action;
+    retryAction.onClick();
+
+    await waitFor(() => expect(notifyWarning).toHaveBeenCalledTimes(2));
+    expect(notifyWarning.mock.calls[1]![1]).toMatchObject({ title: "Cancelación sin confirmar" });
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledWith({ queryKey: facturasKeys.detail("f-unc") });
+    qc.clear();
+  });
 });

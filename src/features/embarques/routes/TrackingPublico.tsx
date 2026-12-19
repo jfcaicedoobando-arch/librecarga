@@ -29,10 +29,40 @@ export default function TrackingPublico() {
 
   const { data, isLoading, isFetching, error, refetch } = useTrackingPublicoPage(token);
 
-  if (isLoading) return <TrackingPublicoLoading />;
+  if (isLoading) {
+    return (
+      <>
+        <Seo
+          title="Seguimiento de embarque · Libre Carga"
+          description="Consulta el estatus en tiempo real de tu embarque con Libre Carga."
+          noIndex
+        />
+        <main className="min-h-dvh bg-background">
+          <h1 className="px-4 pt-6 text-center text-lg font-semibold tracking-tight text-foreground">
+            {COPY_PIE.seguimientoTitulo}
+          </h1>
+          <TrackingPublicoLoading />
+        </main>
+      </>
+    );
+  }
   if (error || !data) {
-    return <TrackingPublicoErrorCard message={error?.message} retrying={isFetching}
-      onRetry={token ? () => void refetch() : undefined} />;
+    return (
+      <>
+        <Seo
+          title="Seguimiento de embarque · Libre Carga"
+          description="Consulta el estatus en tiempo real de tu embarque con Libre Carga."
+          noIndex
+        />
+        <main className="min-h-dvh bg-background">
+          <h1 className="px-4 pt-6 text-center text-lg font-semibold tracking-tight text-foreground">
+            {COPY_PIE.seguimientoTitulo}
+          </h1>
+          <TrackingPublicoErrorCard message={error?.message} retrying={isFetching}
+            onRetry={token ? () => void refetch() : undefined} />
+        </main>
+      </>
+    );
   }
 
   const { embarque: e, eventos, organizacion } = data;

@@ -90,6 +90,25 @@ describe("descargarEstadoCuentaCsv", () => {
     expect(notifySuccess).toHaveBeenCalled();
   });
 
+  it("descarga sin movimientos cuando la antigüedad es negativa (saldo a favor)", () => {
+    const agingNegativo: DatosEstadoCuenta = {
+      ...datos([]),
+      aging: [
+        {
+          moneda: "MXN",
+          buckets: { Vigente: -120, "1-30": 0, "31-60": 0, "61-90": 0, "90+": 0 },
+          conteo: 1,
+          total: -120,
+          vencido: 0,
+        },
+      ],
+    };
+    descargarEstadoCuentaCsv(agingNegativo);
+    expect(descargarBlob).toHaveBeenCalledTimes(1);
+    expect(notifyWarning).not.toHaveBeenCalled();
+    expect(notifySuccess).toHaveBeenCalled();
+  });
+
   it.each([4146.1, -12.34])("exporta apertura %s sin movimientos ni aging (AUD113)", async (saldo) => {
     descargarEstadoCuentaCsv({ ...datos([]), saldoApertura: [{ moneda: "EUR", saldo }] });
     expect(descargarBlob).toHaveBeenCalledTimes(1);

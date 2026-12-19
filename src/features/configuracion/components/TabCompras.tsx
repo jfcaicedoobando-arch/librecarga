@@ -7,20 +7,23 @@
  * `compras.umbral_aprobacion_sin_vinculo` que lee
  * `public.cxp_umbral_sin_vinculo` (por defecto 50,000 MXN).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Save } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/FormField";
-import { useConfigValue, useUpdateConfiguracion } from "@/features/configuracion/hooks/useConfiguracion";
+import { useConfiguracion, useConfigValue, useUpdateConfiguracion } from "@/features/configuracion/hooks/useConfiguracion";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import {
   esUmbralValido,
   UMBRAL_APROBACION_SIN_VINCULO_DEFAULT,
 } from "@/features/configuracion/domain/comprasUmbral";
 
 export default function TabCompras() {
+  const { organizationId } = useOrgActiva();
+  const { isSuccess } = useConfiguracion();
   const umbralActual = useConfigValue<number>(
     "compras",
     "umbral_aprobacion_sin_vinculo",
@@ -28,17 +31,25 @@ export default function TabCompras() {
   );
   const updateConfig = useUpdateConfiguracion();
 
-  const [captura, setCaptura] = useState(String(umbralActual));
+  const [captura, setCaptura] = useState("");
   const [initialized, setInitialized] = useState(false);
+  const prevOrgRef = useRef(organizationId);
 
   useEffect(() => {
-    if (initialized) return;
+    if (prevOrgRef.current !== organizationId) {
+      prevOrgRef.current = organizationId;
+      setCaptura("");
+      setInitialized(false);
+      return;
+    }
+    if (!isSuccess || initialized) return;
     setCaptura(String(umbralActual));
     setInitialized(true);
-  }, [umbralActual, initialized]);
+  }, [organizationId, isSuccess, umbralActual, initialized]);
 
   const umbral = Number(captura);
-  const valido = captura.trim() !== "" && esUmbralValido(umbral);
+  const valido = initialized && captura.trim() !== "" && esUmbralValido(umbral);
+  const error = !initialized || valido ? undefined : "Captura un monto mayor o igual a cero.";
 
   const handleGuardar = () => {
     if (!valido) return;
@@ -63,7 +74,7 @@ export default function TabCompras() {
           <FormField
             label="Monto máximo sin liga a embarque (MXN)"
             hint="Arriba de este monto se pide vincular la factura al embarque o a sus costos"
-            error={valido ? undefined : "Captura un monto mayor o igual a cero."}
+            error={error}
           >
             <Input
               name="umbralAprobacion"
@@ -71,7 +82,7 @@ export default function TabCompras() {
               inputMode="numeric"
               min={0}
               step={1000}
-              aria-invalid={!valido || undefined}
+              aria-invalid={Boolean(error) || undefined}
               value={captura}
               onChange={(e) => setCaptura(e.target.value)}
               className="w-40"

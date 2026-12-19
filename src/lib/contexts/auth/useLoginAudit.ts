@@ -12,17 +12,25 @@ export function useLoginAudit(
   lastEvent: "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED" | null,
 ) {
   const hasLoggedLogin = useRef(false);
+  const prevUserIdRef = useRef<string | null>(user?.id ?? null);
 
   useEffect(() => {
+    const currentUserId = user?.id ?? null;
+    if (lastEvent === "SIGNED_OUT" || prevUserIdRef.current !== currentUserId) {
+      hasLoggedLogin.current = false;
+      prevUserIdRef.current = currentUserId;
+    }
     if (lastEvent !== "SIGNED_IN" || !user || hasLoggedLogin.current) return;
     const key = loginLoggedKey(user.id);
     if (safeSessionStorage.getItem(key)) {
       hasLoggedLogin.current = true;
       return;
     }
-    hasLoggedLogin.current = true;
-    safeSessionStorage.setItem(key, "1");
-    const t = setTimeout(() => insertLoginAudit(user.id, user.email ?? ""), 100);
+    const t = setTimeout(() => {
+      hasLoggedLogin.current = true;
+      safeSessionStorage.setItem(key, "1");
+      insertLoginAudit(user.id, user.email ?? "");
+    }, 100);
     return () => clearTimeout(t);
   }, [lastEvent, user]);
 

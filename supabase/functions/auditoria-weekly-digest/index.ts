@@ -213,7 +213,15 @@ Deno.serve(wrapEdgeHandler("auditoria-weekly-digest", async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const admin = createClient(supabaseUrl, serviceKey);
 
-    const { data: orgs } = await admin.from("organizations").select("id, nombre").eq("activo", true);
+    const { data: orgs, error: orgsErr } = await admin.from("organizations").select("id, nombre").eq("activo", true);
+    if (orgsErr) {
+      await captureEdgeException(orgsErr, { fn: "auditoria-weekly-digest", extra: { phase: "select_organizations" } });
+      log.finish(500, "organizations_query_failed", { payload: { error: orgsErr.message } });
+      return new Response(JSON.stringify({ ok: false, error: orgsErr.message }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
+      });
+    }
     const resultados: ProcessResult[] = [];
     for (const org of (orgs ?? [])) {
       resultados.push(await processOrg(admin, org, lovableKey, resendKey));

@@ -60,7 +60,12 @@ export function useAplicarAnticipo() {
       reqId.reset();
     },
     // Ola 12 · R3P-02.
-    invalidate: [anticiposProveedorKeys.all, queryKeys.cxp.all, queryKeys.proveedores.all],
+    invalidate: [
+      anticiposProveedorKeys.all,
+      queryKeys.cxp.all,
+      queryKeys.proveedores.all,
+      queryKeys.bandejas.all,
+    ],
     successTitle: "Anticipo aplicado a la factura",
     errorTitle: "No se pudo aplicar el anticipo",
     errorMethod: "ANTICIPOS_PROVEEDOR_APLICAR",

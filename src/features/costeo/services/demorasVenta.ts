@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { unwrapOr, run } from "@/lib/supabase/response";
+import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import { tramosSeSolapan, vigenciasSeSolapan } from "@/features/costeo/utils/demorasTramos";
 
@@ -16,15 +16,15 @@ export interface DemoraVentaTarifa {
 
 export type DemoraVentaTarifaInput = Omit<DemoraVentaTarifa, 'id'>;
 
+const queryDemorasVenta = () =>
+  supabase
+    .from("costeo_demoras_venta_tarifa")
+    .select("id, tipo_contenedor_id, desde_dia, hasta_dia, monto_por_dia_usd, vigente_desde, vigente_hasta, notas")
+    .order("tipo_contenedor_id")
+    .order("desde_dia");
+
 export async function fetchDemorasVenta(): Promise<DemoraVentaTarifa[]> {
-  return unwrapOr(
-    supabase
-      .from("costeo_demoras_venta_tarifa")
-      .select("id, tipo_contenedor_id, desde_dia, hasta_dia, monto_por_dia_usd, vigente_desde, vigente_hasta, notas")
-      .order("tipo_contenedor_id")
-      .order("desde_dia"),
-    [],
-  ) as Promise<DemoraVentaTarifa[]>;
+  return unwrapOr(queryDemorasVenta(), []) as Promise<DemoraVentaTarifa[]>;
 }
 
 export async function crearDemoraVenta(input: DemoraVentaTarifaInput): Promise<void> {
@@ -44,7 +44,10 @@ export async function crearDemoraVenta(input: DemoraVentaTarifaInput): Promise<v
   }
   // B-19: revalida anti-solape en el servicio (defensa en profundidad; la UI
   // ya valida en `validarSinSolape`, reutilizamos las mismas funciones puras).
-  const existentes = await fetchDemorasVenta();
+  const existentes = await unwrap(queryDemorasVenta());
+  if (!Array.isArray(existentes)) {
+    throw new Error("No se pudieron consultar los tramos existentes para validar solapamientos.");
+  }
   const solapada = existentes.find((t) =>
     t.tipo_contenedor_id === input.tipo_contenedor_id &&
     tramosSeSolapan(t, input) &&

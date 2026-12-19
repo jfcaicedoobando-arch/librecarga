@@ -35,7 +35,7 @@ export async function fetchEmpresas(busqueda: string, pagina: number, letra = "t
   const [desde, hasta] = rango(pagina);
   let q = supabase.from("crm_empresas")
     .select(EMPRESA_COLS, { count: "exact" })
-    .is("deleted_at", null).order("nombre").range(desde, hasta);
+    .is("deleted_at", null).order("nombre").order("id", { ascending: true }).range(desde, hasta);
   const term = limpiarBusqueda(busqueda);
   if (term) q = q.ilike("nombre", `%${term}%`);
   if (letra !== "todas") q = q.eq("letra_empresa_crm", letra);
@@ -51,7 +51,7 @@ export async function fetchContactos(busqueda: string, pagina: number): Promise<
   const [desde, hasta] = rango(pagina);
   let q = supabase.from("crm_contactos")
     .select("id, nombre, email, telefono, created_at", { count: "exact" })
-    .is("deleted_at", null).order("nombre").range(desde, hasta);
+    .is("deleted_at", null).order("nombre").order("id", { ascending: true }).range(desde, hasta);
   const term = limpiarBusqueda(busqueda);
   if (term) q = q.or(`nombre.ilike.%${term}%,email.ilike.%${term}%`);
   const { data, error, count } = await q;

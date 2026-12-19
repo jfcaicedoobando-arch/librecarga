@@ -10,13 +10,12 @@
 import type { AppRole } from "@/types/appRole";
 import { APROBAR_FACTURA_PROVEEDOR } from "./permissionMatrix.finanzas";
 import {
-  INICIO_ROLES, OPERACIONES_ROLES, DASHBOARD_DIRECCION_ROLES, EMBARQUES_ROLES,
-  FACTURACION_ROLES, PROFORMAS_READ_ROLES, COMPRAS_HUB_ROLES, COMPRAS_POR_CAPTURAR_ROLES,
-  COMPRAS_READ_ROLES, COMPRAS_POR_PAGAR_ROLES, FINANCE_READ_ROLES, PROVEEDORES_ROLES,
-  COMPRAS_AGING_ROLES, CARTERA_ROLES, TESORERIA_READ_ROLES, COMISIONES_ROLES,
-  COSTEO_ROLES, PROFIT_READ_ROLES, CLIENTES_ROLES, COTIZACIONES_ROLES, REPORTES_ROLES,
-  CRM_ROLES, BITACORA_ROLES, SENTRY_ROLES, PAPELERA_ROLES, IDEMPOTENCIA_ROLES,
-  AUDITORIA_ROLES, USUARIOS_ROLES, CONFIGURACION_ROLES, RUTAS_LIBRES, PREFIJOS_PLATAFORMA,
+  INICIO_ROLES, OPERACIONES_ROLES, DASHBOARD_DIRECCION_ROLES, EMBARQUES_ROLES, FACTURACION_ROLES, PROFORMAS_READ_ROLES,
+  COMPRAS_HUB_ROLES, COMPRAS_POR_CAPTURAR_ROLES, COMPRAS_READ_ROLES, COMPRAS_POR_PAGAR_ROLES, FINANCE_READ_ROLES,
+  PROVEEDORES_ROLES, COMPRAS_AGING_ROLES, CARTERA_ROLES, TESORERIA_READ_ROLES, COMISIONES_ROLES, COSTEO_ROLES,
+  PROFIT_READ_ROLES, CLIENTES_ROLES, COTIZACIONES_ROLES, REPORTES_ROLES, CRM_ROLES, BITACORA_ROLES, SENTRY_ROLES,
+  PAPELERA_ROLES, IDEMPOTENCIA_ROLES, AUDITORIA_ROLES, AUDITORIA_EXCLUDED_ROLES, USUARIOS_ROLES, CONFIGURACION_ROLES,
+  RUTAS_LIBRES, PREFIJOS_PLATAFORMA,
 } from "./roleRouteSets";
 
 export * from "./roleRouteSets";
@@ -31,7 +30,6 @@ export * from "./roleRouteSets";
  * se listan las rutas dinámicas (`/embarques/:id`, etc.) con su política exacta.
  */
 const MATRIX = {
-
   "/inicio": INICIO_ROLES,
   "/operaciones": OPERACIONES_ROLES,
   "/dashboard": DASHBOARD_DIRECCION_ROLES,
@@ -132,12 +130,18 @@ export const ROLE_ROUTE_MATRIX: Readonly<Record<RouteAccessKey, readonly AppRole
  * Roles bloqueados explícitamente por ruta en `ProtectedRoute` aunque
  * satisfagan un rol lógico (ej. `viewer`) vía `anyRoleSatisfies`.
  */
+const SIN_AUX: readonly AppRole[] = ["auxiliar_contable"];
 const EXCLUDED_BY_ROUTE: Partial<Record<RouteAccessKey, readonly AppRole[]>> = Object.freeze({
-  "/contabilidad/librepaq": ["auxiliar_contable", "super_admin"],
-  "/embarques": ["vendedor"],
-  "/embarques/nuevo": ["vendedor"],
-  "/embarques/:id": ["vendedor"],
-  "/embarques/:id/editar": ["vendedor"],
+  "/contabilidad/librepaq": ["auxiliar_contable", "super_admin"], "/auditoria": AUDITORIA_EXCLUDED_ROLES,
+  "/embarques": ["vendedor"], "/embarques/nuevo": ["vendedor"], "/embarques/:id": ["vendedor"], "/embarques/:id/editar": ["vendedor"],
+  "/compras/por-aprobar": SIN_AUX, "/compras/por-pagar": SIN_AUX, "/cxp/por-pagar": SIN_AUX, "/facturacion": SIN_AUX,
+  "/facturacion/por-emitir": SIN_AUX, "/facturacion/:id": SIN_AUX, "/tesoreria": SIN_AUX, "/tesoreria/cuentas": SIN_AUX,
+  "/tesoreria/conciliacion": SIN_AUX, "/tesoreria/estado-cuenta": SIN_AUX, "/tesoreria/pagos": SIN_AUX, "/tesoreria/flujo": SIN_AUX,
+  "/tesoreria/pagos-programados": SIN_AUX, "/cobranza": SIN_AUX, "/cartera": SIN_AUX, "/cobranza/aging": SIN_AUX,
+  "/comisiones": SIN_AUX, "/profit": SIN_AUX, "/profit/dashboard": SIN_AUX, "/profit/proyeccion": SIN_AUX,
+  "/profit/estado-resultados": SIN_AUX, "/profit/presupuesto": SIN_AUX, "/reportes": SIN_AUX, "/reportes/rentabilidad": SIN_AUX,
+  "/reportes/cierre-mensual": SIN_AUX, "/reportes/cartera": SIN_AUX, "/rentabilidad": SIN_AUX, "/bitacora": SIN_AUX,
+  "/sistema/bitacora": SIN_AUX, "/configuracion": SIN_AUX,
 });
 
 /** Política canónica de una ruta declarada (tipada: no admite claves nuevas). */
@@ -185,14 +189,10 @@ function basePath(url: string): string {
  */
 export function hasRouteAccess(role: AppRole | null | undefined, url: string): boolean {
   const path = basePath(url);
-  if (PREFIJOS_PLATAFORMA.some((p) => path === p || path.startsWith(`${p}/`))) {
-    return role === "super_admin";
-  }
+  if (PREFIJOS_PLATAFORMA.some((p) => path === p || path.startsWith(`${p}/`))) return role === "super_admin";
   const policy = resolveRoutePolicy(path);
   if (!policy) return RUTAS_LIBRES.includes(path);
   if (!role) return false;
   if (EXCLUDED_BY_ROUTE[policy.key]?.includes(role)) return false;
   return policy.roles.includes(role);
 }
-
-

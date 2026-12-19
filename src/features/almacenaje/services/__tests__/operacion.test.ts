@@ -18,6 +18,8 @@ it("conserva los cargos del embarque sin mostrar la tarifa de una cotización el
   mock.setTableResult("cotizaciones", { data: null, error: null });
   mock.setRpcResult("almacenaje_calcular_cargos", { data: cargos, error: null });
   const resultado = await fetchOperacionAlmacenaje("e1");
+  const servicioCall = mock.tableCalls.find(c => c.table === "almacenaje_servicios");
+  expect(servicioCall?.opArgs[servicioCall.ops.indexOf("is")]).toEqual(["deleted_at", null]);
   const consulta = mock.tableCalls.find(c => c.table === "cotizaciones");
   expect(consulta?.opArgs[consulta.ops.indexOf("eq")]).toEqual(["id", "c1"]);
   expect(consulta?.opArgs[consulta.ops.indexOf("is")]).toEqual(["deleted_at", null]);

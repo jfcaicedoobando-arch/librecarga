@@ -48,10 +48,11 @@ type Joined = ComisionDevengadaRow & {
 export type ComisionKpiRow = Pick<ComisionDevengada, "created_at" | "estado" | "comision_mxn">;
 
 /**
- * Ronda YAGNI · defecto 3: los KPIs de comisiones se calculaban sobre la lista
- * visible (tope de 500 filas), así que "devengado del mes", "pendiente por
- * liquidar" y "por recuperar" se quedaban cortos sin avisar. Esta lectura es
- * ligera (3 columnas) y COMPLETA por páginas, con los mismos filtros.
+ * Ronda YAGNI · defecto 3: los KPIs se calculan sobre una lectura ligera
+ * (3 columnas) y COMPLETA por páginas. Se omiten `periodo` y `estado` (se
+ * conserva `vendedora_id`) para que `pendiente_liquidar_mxn` y
+ * `por_recuperar_mxn` acumulen todos los periodos y estados, mientras
+ * `calcularKPIsComisiones` acota `devengado_mes_mxn` al periodo consultado.
  */
 export async function fetchComisionesKpiRows(
   filtros: FetchComisionesFiltros = {},
@@ -64,7 +65,7 @@ export async function fetchComisionesKpiRows(
         .from("comisiones_devengadas")
         .select("created_at, estado, comision_mxn")
         .is("deleted_at", null),
-      filtros,
+      { vendedora_id: filtros.vendedora_id },
     )
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })

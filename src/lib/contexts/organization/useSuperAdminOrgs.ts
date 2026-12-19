@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSuperAdminOrg, listActiveOrganizations, setSuperAdminOrg } from "@/services/organization";
 import { revokeAuthOperations, syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
+import { clearAllDrafts, clearAllEmbarqueDrafts, clearSessionBrowserState } from "@/lib/auth/clearSessionDrafts";
 import { logger } from "@/lib/observability/logger";
 import { anunciarCambioOrganizacion, useSincronizarOrganizacion } from "./useSincronizarOrganizacion";
 import type { Organization } from "./types";
@@ -57,6 +58,9 @@ export function useSuperAdminOrgs(userId: string | null) {
 
   const aplicarConfirmacion = useCallback((confirmado: string | null) => {
     syncActiveOrganizationScope({ userId, organizationId: confirmado });
+    clearAllDrafts();
+    clearAllEmbarqueDrafts();
+    clearSessionBrowserState();
     void queryClient.cancelQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
     queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
     setActiveId(confirmado);

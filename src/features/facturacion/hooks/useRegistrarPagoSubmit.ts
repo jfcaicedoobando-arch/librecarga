@@ -163,14 +163,9 @@ export function useRegistrarPagoSubmit(
         });
       }
       await completarSiVigente(args, pagoId, vigente);
-    } catch (err) {
-      notifyError(undefined, {
-        title: "Error al registrar pago",
-        description: getErrorMessage(err),
-        error: err,
-        method: "FACTURACION_REGISTRAR_PAGO",
-        context: { facturaId: args.facturaId, cuentaBancariaId: args.cuentaBancariaId },
-      });
+    } catch {
+      // useRegistrarPagoFactura.onError ya notificó el error del registro.
+      return;
     }
   };
 

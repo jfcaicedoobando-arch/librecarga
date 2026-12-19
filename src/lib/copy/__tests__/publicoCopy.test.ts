@@ -33,6 +33,11 @@ describe("publicoCopy", () => {
     expect(COPY_VALIDACION.requerido("el destino")).toBe("Captura el destino para continuar.");
   });
 
+  it("COPY_LEGAL.contactoTerminos usa copy neutro sin mencionar datos personales", () => {
+    expect(COPY_LEGAL.contactoTerminos.toLowerCase()).toContain("términos");
+    expect(COPY_LEGAL.contactoTerminos.toLowerCase()).not.toContain("datos personales");
+  });
+
   it("traduce los códigos técnicos del tracking al copy único", () => {
     expect(mensajeTrackingAmigable("invalid_token")).toBe(COPY_ENLACE.invalido);
     expect(mensajeTrackingAmigable("token expired")).toBe(COPY_ENLACE.invalido);

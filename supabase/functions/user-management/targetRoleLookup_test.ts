@@ -226,3 +226,39 @@ for (const action of ACTIONS.filter((action) => action.name !== "delete")) {
     assertNoMutations(fixture);
   });
 }
+
+Deno.test("delete: fallo en auth.admin.deleteUser no borra membresías ni roles", async () => {
+  const tableDeletes: string[] = [];
+  const ops: string[] = [];
+  const client = {
+    from: (table: string) => ({
+      delete: () => ({
+        eq: async () => {
+          tableDeletes.push(table);
+          ops.push(`delete:${table}`);
+          return { error: null };
+        },
+      }),
+    }),
+    auth: {
+      admin: {
+        deleteUser: async () => {
+          ops.push("auth:deleteUser");
+          return { data: null, error: { message: "auth down" } };
+        },
+      },
+    },
+  };
+  const ctx: HandlerCtx = {
+    req: new Request("http://localhost", { method: "POST" }),
+    cors: { "Access-Control-Allow-Origin": "https://librecarga.com", Vary: "Origin" },
+    log: { finish: () => {} },
+    callerId: CALLER_ID,
+    adminClient: client as unknown as HandlerCtx["adminClient"],
+    body: { user_id: TARGET_ID },
+  };
+  const res = await handleDelete(ctx, GLOBAL_ADMIN);
+  assertEquals(res.status, 400);
+  assertEquals(ops, ["auth:deleteUser"]);
+  assertEquals(tableDeletes, []);
+});

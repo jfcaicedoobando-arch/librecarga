@@ -24,7 +24,7 @@ describe("Descarga PDF proveedor: contrato74", () => {
       movimientos: { saldo: string }[]; hayMas: boolean; totalMovimientos: number;
     }>;
     expect(document.props.saldos[0].saldo).toBe("4149.10");
-    expect(document.props.saldoApertura[0].saldo).toBe("4143.1");
+    expect(document.props.saldoApertura[0].saldo).toBe("4143.10");
     expect(document.props.movimientos[0].saldo).toBe("4146.10");
     expect(document.props.hayMas).toBe(true);
     expect(document.props.totalMovimientos).toBe(501);

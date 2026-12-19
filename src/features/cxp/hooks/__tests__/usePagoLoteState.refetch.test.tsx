@@ -12,15 +12,16 @@ vi.mock("@/features/tesoreria/hooks", () => ({
 vi.mock("@/features/catalogos/hooks/useTcDofPorFecha", () => ({
   useTcDofPorFecha: () => ({ data: null }),
 }));
+const mutateAsync = vi.fn();
 vi.mock("@/features/cxp/hooks/usePagoProveedorLote", () => ({
-  usePagoProveedorLote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  usePagoProveedorLote: () => ({ mutateAsync, isPending: false }),
 }));
 
 const { usePagoLoteState } = await import("../usePagoLoteState");
 
 const factura = (id: string, saldo: number) =>
   ({
-    factura_id: id, folio_proveedor: id, saldo,
+    factura_id: id, folio_proveedor: id, saldo, moneda: "MXN",
     fecha_vencimiento: "2026-06-30", fecha_emision: "2026-06-01",
   }) as never;
 
@@ -51,5 +52,25 @@ describe("usePagoLoteState · inicialización una vez por apertura", () => {
     expect(result.current.renglones.find((r) => r.factura_id === "f1")?.monto).toBe(250);
     // El total sugerido tampoco se reescribe con el saldo recalculado.
     expect(result.current.total).toBe("1500");
+  });
+
+  it("bloquea doble submit síncrono mientras la mutación está en vuelo aunque isPending sea false", async () => {
+    let resolver!: () => void;
+    mutateAsync.mockReset().mockImplementation(() => new Promise<void>((r) => { resolver = r; }));
+    const { result } = renderHook(() => usePagoLoteState(args([factura("f1", 1000), factura("f2", 500)])));
+    act(() => result.current.setMetodo("Efectivo"));
+
+    let p1!: Promise<void>;
+    let p2!: Promise<void>;
+    await act(async () => {
+      p1 = result.current.submit();
+      p2 = result.current.submit();
+      await p2;
+    });
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolver();
+      await p1;
+    });
   });
 });
