@@ -84,7 +84,7 @@ export function useCancelarFacturaController(params: Params) {
 
   const { reset: resetCancelar } = cancelar;
   useEffect(() => {
-    resetCancelar();
+    resetCancelar?.();
     setMotivoState("02");
     setSustitutaId("");
     setConsultarOpen(false);

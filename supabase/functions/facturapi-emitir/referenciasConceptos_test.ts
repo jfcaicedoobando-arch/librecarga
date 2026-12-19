@@ -26,7 +26,7 @@ function concepto(embarque_id: string | null, precio_unitario: number, descripci
 function fakeSupabase(filas: Fila[], origenes = embarques, falloEmbarques = false) {
   const consultas: Consulta[] = [];
   const tablas: Record<string, Fila[]> = {
-    clientes: [{ id: "c1", nombre: "ACME SA", rfc: "AAA010101AAA", codigo_postal: "64000", regimen_fiscal: "601" }],
+    clientes: [{ id: "c1", nombre: "ACME SA", rfc: "AAA010101AAA", codigo_postal: "64000", regimen_fiscal: "601", deleted_at: null }],
     conceptos_factura: filas, embarques: origenes, contactos_cliente: [],
   };
   const from = (tabla: string) => {

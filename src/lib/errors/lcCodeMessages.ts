@@ -177,4 +177,8 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "El importe difiere del movimiento existente. Resuelve la diferencia antes de importar.",
   LC_ORG_CAMBIO:
     "La organización activa cambió. Vuelve a seleccionarla antes de continuar.",
+  LC_FACTURA_NO_CANCELADA:
+    "La factura debe estar cancelada antes de poder enviarse a la papelera.",
+  LC_PROFORMA_ESTADO_INVALIDO:
+    "La proforma no está en un estado válido para esta operación. Actualiza la pantalla y revisa su estado.",
 };

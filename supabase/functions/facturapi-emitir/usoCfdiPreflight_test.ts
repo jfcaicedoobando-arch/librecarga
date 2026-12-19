@@ -70,7 +70,7 @@ Deno.test("cargarContexto acepta snapshot genérico616S01 y conserva payload exa
 Deno.test("handler mantiene guard contexto antes de claim y PAC; no se aplica a recuperación", async () => {
   const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   let position = -1;
-  for (const step of ["const context = await cargarContexto(", "if (context instanceof Response) return context;", "const claim = await claimFactura(", "return emitirYActualizar({"]) {
+  for (const step of ["const context = await cargarContexto(", "if (context instanceof Response) return withCors(context, cors);", "const claim = await claimFactura(", "emitirYActualizar({"]) {
     const next = source.indexOf(step);
     assertEquals(next > position, true, step);
     position = next;

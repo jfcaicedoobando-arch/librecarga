@@ -40,6 +40,10 @@ const WHITELIST = new Set<string>([
   // La estimación es una consulta bajo demanda. FacturaEstimacionIsrResico
   // muestra el error junto al botón en una región accesible mientras se edita.
   "src/features/facturacion/hooks/useEstimarIsrResico.ts",
+  // `useCreateEmbarque` conserva su propio `onError`; sólo `useDuplicarEmbarque`
+  // omite `onError` porque su único consumidor (`useDuplicarEmbarqueDialog`)
+  // muestra `notifyError(...)` y un `onError` aquí producía doble toast.
+  "src/features/embarques/hooks/mutations/useCreateEmbarque.ts",
 ]);
 
 function findUseMutationsWithoutOnError(filePath: string): number[] {
