@@ -9,6 +9,7 @@ DECLARE
   pago uuid := gen_random_uuid();
   pago_legacy uuid := gen_random_uuid();
   cuenta uuid := gen_random_uuid();
+  cuenta_b uuid := gen_random_uuid();
   mov uuid := gen_random_uuid();
   mov_erroneo uuid := gen_random_uuid();
   mov_legacy uuid := gen_random_uuid();
@@ -88,6 +89,29 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM NOT LIKE 'LC_MOVIMIENTO_SENTIDO_COBRO:%' THEN RAISE; END IF;
   END;
+  PERFORM pg_temp.as_postgres();
+  INSERT INTO public.cuentas_bancarias(id, organization_id, alias, moneda, saldo_inicial, fecha_saldo_inicial)
+    VALUES(cuenta_b, fx.org_a, 'Banco secundario', 'MXN', 0, hoy-30);
+  UPDATE public.pagos_factura SET cuenta_bancaria_id=cuenta_b WHERE id=pago;
+  PERFORM pg_temp.as_user(fx.admin_a);
+  BEGIN
+    PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago);
+    RAISE EXCEPTION 'Se aceptó un cobro de otra cuenta';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM NOT LIKE 'LC_MOVIMIENTO_CUENTA_COBRO:%' THEN RAISE; END IF;
+  END;
+  PERFORM pg_temp.as_postgres();
+  UPDATE public.pagos_factura SET cuenta_bancaria_id=NULL, forma_pago='01' WHERE id=pago;
+  PERFORM pg_temp.as_user(fx.admin_a);
+  BEGIN
+    PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago);
+    RAISE EXCEPTION 'Se aceptó efectivo como depósito';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM NOT LIKE 'LC_MOVIMIENTO_COBRO_EFECTIVO:%' THEN RAISE; END IF;
+  END;
+  PERFORM pg_temp.as_postgres();
+  UPDATE public.pagos_factura SET cuenta_bancaria_id=cuenta, forma_pago='Transferencia' WHERE id=pago;
+  PERFORM pg_temp.as_user(fx.admin_a);
   PERFORM public.conciliar_movimiento_pago(mov,'cxc',pago);
   UPDATE public.bbva_movimientos SET pago_factura_id=pago_legacy, estado_conciliacion='Conciliado',
     conciliado_por=auth.uid(), conciliado_at=now() WHERE id=mov_legacy;

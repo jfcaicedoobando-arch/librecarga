@@ -1,10 +1,4 @@
-/**
- * Mensajes `LC_*` de tesorería: cuentas bancarias, divisas, anticipos, pagos en
- * lote, estado de cuenta y libro de pagos.
- *
- * Se separó de `lcCodeMessages.financiero.ts` (Power of 10: ≤ 200 líneas).
- * Se consume desde `lcCodeMessages.ts` (índice).
- */
+/** Mensajes de tesorería para lcCodeMessages.ts. Incluye cuentas, divisas, anticipos y pagos. */
 export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
   LC_PAGO_LOTE_NO_EDITABLE: "Esta aplicación pertenece a un lote y debe conservar su distribución.",
   LC_PAGO_LOTE_NO_ELIMINABLE: "Esta aplicación pertenece a un lote y no se puede eliminar por separado.",
@@ -32,6 +26,8 @@ export const LC_CODE_MESSAGES_TESORERIA: Record<string, string> = {
   // N5 (v13.823.386): sentido bancario al conciliar.
   LC_CONCILIACION_CONCURRENTE:
     "El movimiento cambió mientras conciliabas. Recarga e inténtalo de nuevo.",
+  LC_MOVIMIENTO_COBRO_EFECTIVO: "Este cobro se registró en efectivo. Selecciona un cobro bancario para conciliar el depósito.",
+  LC_MOVIMIENTO_CUENTA_COBRO: "La cuenta del cobro no coincide con la del depósito. Verifica la cuenta antes de conciliar.",
   LC_MOVIMIENTO_SENTIDO_COBRO:
     "Un cobro de cliente sólo se concilia con un depósito (abono) en la cuenta. Este movimiento es un cargo (salida de dinero).",
   LC_MOVIMIENTO_SENTIDO_DEVOLUCION:

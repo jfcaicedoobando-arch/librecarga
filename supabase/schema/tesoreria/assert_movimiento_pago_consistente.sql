@@ -10,6 +10,8 @@ CREATE OR REPLACE FUNCTION public.assert_movimiento_pago_consistente()
 AS $function$
 DECLARE
   v_pago_org uuid;
+  v_cuenta_cobro uuid;
+  v_forma_cobro text;
   v_pago_moneda text;
   v_pago_monto numeric;
   v_pago_tc numeric;
@@ -57,8 +59,8 @@ BEGIN
   END IF;
 
   IF NEW.pago_factura_id IS NOT NULL THEN
-    SELECT organization_id, moneda::text, COALESCE(monto,0)
-      INTO v_pago_org, v_pago_moneda, v_pago_monto
+    SELECT organization_id, moneda::text, COALESCE(monto,0), cuenta_bancaria_id, forma_pago
+      INTO v_pago_org, v_pago_moneda, v_pago_monto, v_cuenta_cobro, v_forma_cobro
     FROM public.pagos_factura
     WHERE id = NEW.pago_factura_id AND deleted_at IS NULL;
 
@@ -75,6 +77,15 @@ BEGIN
     IF v_cuenta_moneda IS NOT NULL AND v_pago_moneda IS DISTINCT FROM v_cuenta_moneda THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_DIVISA_MISMATCH: la moneda del pago (%) no coincide con la cuenta bancaria (%)',
         v_pago_moneda, v_cuenta_moneda
+        USING ERRCODE = 'P0001';
+    END IF;
+
+    IF v_cuenta_cobro IS NOT NULL AND v_cuenta_cobro IS DISTINCT FROM NEW.cuenta_bancaria_id THEN
+      RAISE EXCEPTION 'LC_MOVIMIENTO_CUENTA_COBRO: el cobro corresponde a otra cuenta bancaria'
+        USING ERRCODE = 'P0001';
+    END IF;
+    IF NEW.cuenta_bancaria_id IS NOT NULL AND lower(btrim(v_forma_cobro)) IN ('01', 'efectivo') THEN
+      RAISE EXCEPTION 'LC_MOVIMIENTO_COBRO_EFECTIVO: un cobro en efectivo no es un depósito bancario'
         USING ERRCODE = 'P0001';
     END IF;
 

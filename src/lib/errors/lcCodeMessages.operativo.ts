@@ -13,6 +13,7 @@ import { LC_CODE_MESSAGES_EMBARQUE_MARGEN } from './lcCodeMessages.embarqueMarge
 export const LC_CODE_MESSAGES_OPERATIVO: Record<string, string> = {
   LC_ALMACEN_CARGOS_YA_CONFIRMADOS: "Los cargos de almacenaje ya se confirmaron. Actualiza el embarque para revisarlos.",
   LC_ALMACEN_CIERRE_INCOMPLETO: "Confirma el ingreso, la salida y los cargos de almacenaje antes de cerrar.",
+  LC_ALMACEN_CONCEPTOS_AMBIGUOS: "Hay varios conceptos para el mismo cargo de almacenaje. Revisa los conceptos del embarque antes de confirmar.",
   LC_ALMACEN_CONCEPTOS_FALTANTES: "Faltan conceptos de almacenaje. Revisa los cargos del embarque.",
   LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS: "Los conceptos de almacenaje ya tienen documentos vinculados. Revisa esos documentos antes de continuar.",
   LC_ALMACEN_DECISION_INVALIDA: "Selecciona una decisión válida para la solicitud de salida.",

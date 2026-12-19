@@ -22,7 +22,7 @@ function archivo(filas: unknown[][], formato: "csv" | "xlsx") {
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(filas), "Tarifas");
   const bytes: ArrayBuffer = XLSX.write(libro, { bookType: formato, type: "array" });
-  const leido = XLSX.read(bytes, { type: "array", cellDates: true });
+  const leido = XLSX.read(bytes, { type: "array", cellDates: true, raw: true });
   return XLSX.utils.sheet_to_json<Record<string, unknown>>(leido.Sheets[leido.SheetNames[0]], { defval: "" });
 }
 
@@ -37,7 +37,15 @@ describe("archivos reales CSV/Excel", () => {
     const resultado = importar(filas);
     expect(resultado.errores).toEqual(["Fila 4: origen «inexistente» no existe en puertos"]);
     expect(resultado.tarifas.map(({ fila: numero, input }) => [numero, input.flete_base, input.dias_libres_demoras, input.notas]))
-      .toEqual([[2, 1200.5, 1.5, "nota"], [2, 1.23456, 1.5, "nota"], [5, 1200.5, 1.5, "nota"], [5, 1.23456, 1.5, "nota"]]);
+      .toEqual([[2, 1200.5, 1.5, "nota"], [2, 1234.56, 1.5, "nota"], [5, 1200.5, 1.5, "nota"], [5, 1234.56, 1.5, "nota"]]);
+  });
+
+  it("conserva día/mes y coma decimal en CSV sin inferencia de SheetJS", () => {
+    const celdas = [...valores];
+    celdas[4] = "1200,50";
+    celdas[6] = "03/04/2026";
+    const filas = archivo([encabezados, celdas], "csv");
+    expect(importar(filas).tarifas[0].input).toMatchObject({ flete_base: 1200.5, vigente_desde: "2026-04-03" });
   });
 
   it("recibe fechas Date y celdas numéricas desde XLSX", () => {
@@ -54,14 +62,14 @@ describe("archivos reales CSV/Excel", () => {
 describe("tolerancias existentes de fechas y números", () => {
   it.each([
     [new Date(2026, 0, 5, 23, 59), "2026-01-05"], [" 2026-1-5T10:00:00Z ", "2026-01-05"],
-    ["5/1/2026", "2026-01-05"], ["31/02/2026", "2026-02-31"], ["2026-13-40 extra", "2026-13-40"],
-    ["2026-1-234", "2026-01-23"], [new Date(NaN), null], [46200, null], [null, null], [undefined, null],
+    ["5/1/2026", "2026-01-05"], ["31/02/2026", null], ["2026-13-40 extra", null],
+    ["2026-1-234", null], [new Date(NaN), null], [46200, null], [null, null], [undefined, null],
     ["", null], ["1/2/26", null], ["01/02/2026 extra", null],
-  ])("fechaIso(%s) devuelve %s sin validar el calendario", (valor, esperado) => {
+  ])("fechaIso(%s) devuelve %s validando el calendario", (valor, esperado) => {
     expect(fechaIso(valor)).toBe(esperado);
   });
 
-  it.each([[" $1,234.50 uSd\t", 1234.5], ["1.234,56", 1.23456], ["1e3", 1000], ["0x10", 16], [7.12345, 7.12345]])(
+  it.each([[" $1,234.50 uSd\t", 1234.5], ["1.234,56", 1234.56], ["1200,50", 1200.5], ["0,05", 0.05], [7.12345, 7.12345]])(
     "acepta monto %s como %s sin redondear", (valor, esperado) => {
       const resultado = importar([fila({ 'Tarifa 20"': valor, 'Tarifa 40”': "", Días: "USD 1.5" })]);
       expect(resultado.errores).toEqual([]);
@@ -69,7 +77,7 @@ describe("tolerancias existentes de fechas y números", () => {
     },
   );
 
-  it.each(["NaN", "Infinity", "-1", "€20", "MXN 20"])("el monto inválido %s rechaza también la tarifa 40 válida", (valor) => {
+  it.each(["1e3", "0x10", "1,234", "NaN", "Infinity", "-1", "€20", "MXN 20"])("el monto inválido %s rechaza también la tarifa 40 válida", (valor) => {
     expect(importar([fila({ 'Tarifa 20"': valor })])).toEqual({ tarifas: [], errores: ["Fila 2: tarifa inválida"] });
   });
 
@@ -77,11 +85,12 @@ describe("tolerancias existentes de fechas y números", () => {
     expect(importar([fila({ Días: valor })])).toEqual({ tarifas: [], errores: ["Fila 2: días libres inválidos"] });
   });
 
-  it("acepta vigencia de un día y fechas imposibles si el orden textual es válido", () => {
-    const resultado = importar([fila({ Inicio: "31/02/2026", Término: "31/02/2026" })]);
+  it("acepta vigencia de un día y rechaza fechas imposibles", () => {
+    expect(importar([fila({ Inicio: "31/02/2026", Término: "31/02/2026" })]).tarifas).toEqual([]);
+    const resultado = importar([fila({ Inicio: "28/02/2026", Término: "28/02/2026" })]);
     expect(resultado.errores).toEqual([]);
     expect(resultado.tarifas.map(({ input }) => [input.vigente_desde, input.vigente_hasta]))
-      .toEqual([["2026-02-31", "2026-02-31"], ["2026-02-31", "2026-02-31"]]);
+      .toEqual([["2026-02-28", "2026-02-28"], ["2026-02-28", "2026-02-28"]]);
   });
 });
 

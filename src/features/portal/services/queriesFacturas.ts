@@ -34,9 +34,10 @@ async function estadosPagadas(ids: string[]) {
   return resultado;
 }
 
-export async function fetchPortalFacturas(clienteIds: string[], pagina = 0, busqueda = "", signal?: AbortSignal) {
+export type CursorFactura = { fecha_emision: string; id: string };
+
+export async function fetchPortalFacturas(clienteIds: string[], cursor: CursorFactura | null = null, busqueda = "", signal?: AbortSignal) {
   if (!clienteIds.length) return [];
-  const desde = pagina * TAMANO_PAGINA_FACTURAS;
   const termino = busqueda.trim();
   // El filtro de relación no debe ocultar facturas que coinciden por número.
   const base = termino
@@ -48,7 +49,11 @@ export async function fetchPortalFacturas(clienteIds: string[], pagina = 0, busq
     .in("cliente_id", clienteIds)
     .in("estado", [...FACTURA_ESTADOS_VIVOS])
     .order("fecha_emision", { ascending: false }).order("id")
-    .range(desde, desde + TAMANO_PAGINA_FACTURAS);
+    .limit(TAMANO_PAGINA_FACTURAS + 1);
+  if (cursor) {
+    const { fecha_emision: fecha, id } = cursor;
+    query.or(`fecha_emision.lt.${fecha},and(fecha_emision.eq.${fecha},id.gt.${id})`);
+  }
   if (termino) {
     query.is("coincide.deleted_at", null)
       .ilike("coincide.expediente", ilikePattern(termino))

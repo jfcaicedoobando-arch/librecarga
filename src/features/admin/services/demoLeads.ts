@@ -4,6 +4,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { CAP_LISTA } from "@/constants/queryCaps";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 
 export interface DemoLead {
   id: string;
@@ -22,11 +23,10 @@ const COLUMNS =
   "id, nombre, empresa, email, telefono_e164, utm_source, utm_medium, utm_campaign, referrer, created_at";
 
 export async function fetchDemoLeads(): Promise<DemoLead[]> {
-  const { data, error } = await supabase
+  return leerTodasLasPaginas("admin.demoLeads", (desde, hasta) => supabase
     .from("demo_leads")
     .select(COLUMNS)
     .order("created_at", { ascending: false })
-    .limit(CAP_LISTA);
-  if (error) throw new Error(error.message);
-  return data ?? [];
+    .order("id")
+    .range(desde, hasta), { lote: CAP_LISTA });
 }

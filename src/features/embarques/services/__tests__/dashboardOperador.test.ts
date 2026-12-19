@@ -89,12 +89,8 @@ describe("fetchSinTrackingOperador", () => {
   it("flag proximoArribo=true cuando ETA es en ≤2 días y último evento es viejo", async () => {
     const ahora = new Date("2026-02-01T00:00:00.000Z").getTime();
     mock.setTableResult("embarques", {
-      data: [{ id: "e1", expediente: "EXP-1", cliente_nombre: "A", estado: "En Tránsito",
+      data: [{ id: "e1", eventos_embarque: [{ fecha: new Date(ahora - 10 * DAY).toISOString() }], expediente: "EXP-1", cliente_nombre: "A", estado: "En Tránsito",
         eta: new Date(ahora + 1 * DAY).toISOString() }],
-      error: null,
-    });
-    mock.setTableResult("eventos_embarque", {
-      data: [{ embarque_id: "e1", fecha: new Date(ahora - 10 * DAY).toISOString() }],
       error: null,
     });
     const res = await fetchSinTrackingOperador(EMAIL);
@@ -104,10 +100,9 @@ describe("fetchSinTrackingOperador", () => {
 
   it("incluye embarques sin eventos (diasSinUpdate=null)", async () => {
     mock.setTableResult("embarques", {
-      data: [{ id: "e2", expediente: "X", cliente_nombre: "B", estado: "En Tránsito", eta: null }],
+      data: [{ id: "e2", eventos_embarque: [], expediente: "X", cliente_nombre: "B", estado: "En Tránsito", eta: null }],
       error: null,
     });
-    mock.setTableResult("eventos_embarque", { data: [], error: null });
     const res = await fetchSinTrackingOperador(EMAIL);
     expect(res).toHaveLength(1);
     expect(res[0].diasSinUpdate).toBeNull();
@@ -116,12 +111,8 @@ describe("fetchSinTrackingOperador", () => {
   it("filtra embarques con tracking reciente y sin alerta de pre-arribo", async () => {
     const ahora = Date.now();
     mock.setTableResult("embarques", {
-      data: [{ id: "e3", expediente: "X", cliente_nombre: "C", estado: "En Tránsito",
+      data: [{ id: "e3", eventos_embarque: [{ fecha: new Date(ahora - 1 * DAY).toISOString() }], expediente: "X", cliente_nombre: "C", estado: "En Tránsito",
         eta: new Date(ahora + 30 * DAY).toISOString() }],
-      error: null,
-    });
-    mock.setTableResult("eventos_embarque", {
-      data: [{ embarque_id: "e3", fecha: new Date(ahora - 1 * DAY).toISOString() }],
       error: null,
     });
     const res = await fetchSinTrackingOperador(EMAIL);
@@ -132,17 +123,10 @@ describe("fetchSinTrackingOperador", () => {
     const ahora = Date.now();
     mock.setTableResult("embarques", {
       data: [
-        { id: "a", expediente: "A", cliente_nombre: "", estado: "En Tránsito",
+        { id: "a", eventos_embarque: [{ fecha: new Date(ahora - 20 * DAY).toISOString() }], expediente: "A", cliente_nombre: "", estado: "En Tránsito",
           eta: new Date(ahora + 30 * DAY).toISOString() },
-        { id: "b", expediente: "B", cliente_nombre: "", estado: "En Tránsito",
+        { id: "b", eventos_embarque: [{ fecha: new Date(ahora - 10 * DAY).toISOString() }], expediente: "B", cliente_nombre: "", estado: "En Tránsito",
           eta: new Date(ahora + 1 * DAY).toISOString() },
-      ],
-      error: null,
-    });
-    mock.setTableResult("eventos_embarque", {
-      data: [
-        { embarque_id: "a", fecha: new Date(ahora - 20 * DAY).toISOString() },
-        { embarque_id: "b", fecha: new Date(ahora - 10 * DAY).toISOString() },
       ],
       error: null,
     });
@@ -174,16 +158,20 @@ describe("RO-007 consultas completas del operador", () => {
     }
   });
 
-  it("consulta el último hito de un embarque después de mil eventos ajenos", async () => {
-    mock.setTableResult("embarques", { data: activos.slice(0, 2), error: null });
+  it("pide sólo el último hito no eliminado de cada embarque al paginar", async () => {
     const fecha = new Date().toISOString();
-    mock.setTableResultOnce("eventos_embarque", {
-      data: Array.from({ length: 1000 }, () => ({ embarque_id: "0", fecha })), error: null,
-    });
-    mock.setTableResultOnce("eventos_embarque", { data: [{ embarque_id: "1", fecha }], error: null });
+    const filas = activos.map(f => ({ ...f, eventos_embarque: [{ fecha }] }));
+    mock.setTableResultOnce("embarques", { data: filas, error: null });
+    mock.setTableResultOnce("embarques", { data: [{ ...filas[0], id: "201" }], error: null });
     await expect(fetchSinTrackingOperador(EMAIL)).resolves.toEqual([]);
-    expect(mock.tableCalls[2].opArgs).toContainEqual(["fecha", { ascending: false }]);
-    expect(mock.tableCalls[2].opArgs).toContainEqual(["id"]);
+    expect(mock.tableCalls).toHaveLength(2);
+    for (const llamada of mock.tableCalls) {
+      expect(llamada.table).toBe("embarques");
+      expect(llamada.opArgs).toContainEqual(["fecha", { referencedTable: "eventos_embarque", ascending: false, nullsFirst: false }]);
+      expect(llamada.opArgs).toContainEqual([1, { referencedTable: "eventos_embarque" }]);
+      expect(llamada.opArgs).toContainEqual(["eventos_embarque.deleted_at", null]);
+      expect(llamada.opArgs).toContainEqual(["id"]);
+    }
   });
 
   it("propaga errores posteriores sin declarar que el tracking está al día", async () => {

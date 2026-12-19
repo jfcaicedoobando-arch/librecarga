@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+## [13.824.120] - 2026-12-18
+
+- **Almacenaje.** Se pueden confirmar ingresos y gestionar salidas aunque la fecha estimada haya quedado atrás. El recálculo separa importes base, IVA y ajustes al mínimo.
+- **Tesorería y compras.** La conciliación revisa la cuenta, el sentido del movimiento y las coincidencias dentro de la tolerancia. Los documentos con identificadores fiscales que no coinciden requieren revisión.
+- **Tarifas y Pricing.** La importación valida importes, fechas y monedas. La exportación conserva rutas y variantes de contenedor. El resumen incluye las solicitudes anteriores y distingue las cotizadas.
+- **Portal y facturación.** La lista de facturas actualiza las páginas visibles al avanzar. La bandeja de proformas permite buscar más allá de las primeras 500.
+- **Operación y administración.** El tablero solicita el último evento de cada embarque. La exportación de contactos históricos incluye todas las páginas y la confirmación de copia depende del portapapeles.
+
 ## [13.824.119] - 2026-12-18
 
 - **Tarifas y embarques.** La importación reutiliza un índice de puertos. Los cambios de estado evitan consultas repetidas y las lecturas de lista y detalle se cancelan cuando ya nadie las necesita.

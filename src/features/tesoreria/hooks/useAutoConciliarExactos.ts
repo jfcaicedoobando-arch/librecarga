@@ -16,6 +16,19 @@ interface ConciliarPagoInput {
   pagoId: string;
 }
 
+function claveMovimiento(m: MovimientoBBVA) {
+  return JSON.stringify([m.cuenta_bancaria_id, m.fecha, Number(m.cargo), Number(m.abono)]);
+}
+
+function contarMovimientos(pendientes: MovimientoBBVA[]) {
+  const frecuencias = new Map<string, number>();
+  for (const m of pendientes) {
+    const clave = claveMovimiento(m);
+    frecuencias.set(clave, (frecuencias.get(clave) ?? 0) + 1);
+  }
+  return frecuencias;
+}
+
 export function useAutoConciliarExactos(
   movs: MovimientoBBVA[],
   conciliarPagoAsync: (input: ConciliarPagoInput) => Promise<unknown>,
@@ -33,6 +46,10 @@ export function useAutoConciliarExactos(
     try {
       const pendientes = movs.filter((m) => m.estado_conciliacion === "Pendiente");
 
+      // Dos movimientos indistinguibles compiten por el mismo pago. Nunca
+      // asignar por orden de aparición ni repetir la lectura por cada fila.
+      const frecuencias = contarMovimientos(pendientes);
+      const utilizados = new Set<string>();
       // Alcance de una sola ejecución. Una lectura fallida también queda cerrada.
       const monedas = new Map<string, ReturnType<typeof monedaDeCuenta>>();
       for (const m of pendientes) {
@@ -42,7 +59,7 @@ export function useAutoConciliarExactos(
           const lectura = monedas.get(cuenta) ?? monedaDeCuenta(cuenta);
           monedas.set(cuenta, lectura);
           const moneda = await lectura;
-          if (!moneda) { revision++; continue; }
+          if (!moneda || frecuencias.get(claveMovimiento(m)) !== 1) { revision++; continue; }
           const { candidatos, truncado } = await sugerirCandidatosDetalle(m, moneda);
           const exactos = encontrarCandidatosExactos(m, candidatos);
           // MNY: con la lista recortada por el tope puede existir otra
@@ -50,7 +67,8 @@ export function useAutoConciliarExactos(
           // así que se manda a revisión manual en vez de conciliar a ciegas.
           const unico = truncado ? null : seleccionarMatchUnico(exactos);
 
-          if (unico) {
+          if (unico && !utilizados.has(unico.pago_id)) {
+            utilizados.add(unico.pago_id);
             // Usamos mutateAsync para esperar el resultado antes de contar éxito
             await conciliarPagoAsync({
               movId: m.id,

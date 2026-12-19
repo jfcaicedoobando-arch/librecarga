@@ -60,10 +60,10 @@ export async function sugerirMovsParaPagoProveedor(pago: {
       .select("id, fecha, concepto, referencia, cargo, cuenta_bancaria_id").is("deleted_at", null)
       .in("cuenta_bancaria_id", cuentaIds)
       .eq("estado_conciliacion", "Pendiente").gte("fecha", desde).lte("fecha", hasta)
-      .gte("cargo", roundMoney(esperado - tolerancia)).lte("cargo", roundMoney(esperado + tolerancia))
+      .gte("cargo", Math.max(0.01, roundMoney(esperado - tolerancia))).lte("cargo", roundMoney(esperado + tolerancia))
       .order("fecha", { ascending: false }).limit(20);
     if (errorMovimientos) throw errorMovimientos;
-    return (data ?? []).filter((m) => dentroDeTolerancia(Number(m.cargo), esperado, tolerancia)).map((m) => ({
+    return (data ?? []).filter((m) => Number(m.cargo) > 0 && dentroDeTolerancia(Number(m.cargo), esperado, tolerancia)).map((m) => ({
       ...m, cargo: Number(m.cargo), moneda_cuenta: moneda,
       delta_dias: deltaDiasIso(m.fecha, pago.fecha_pago),
       delta_monto: roundMoney(Math.abs(Number(m.cargo) - esperado)),

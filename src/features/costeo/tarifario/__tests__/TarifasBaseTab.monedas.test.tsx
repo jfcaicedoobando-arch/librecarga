@@ -58,6 +58,21 @@ describe("Moneda original del tarifario", () => {
     );
   });
 
+  it("exporta ambas variantes de 40 pies con su código y monto", async () => {
+    vi.mocked(listarTarifasTarifario).mockResolvedValue([
+      base,
+      { ...base, id: "gp", flete_base: 100, tipo: { code: "40GP" } },
+      { ...base, id: "hc", flete_base: 200, tipo: { code: "40HC" } },
+    ]);
+    render(<MemoryRouter><TarifasBaseTab puedeEditar={false} /></MemoryRouter>, { wrapper: createWrapper() });
+    await screen.findByText("Origen QA");
+    fireEvent.click(screen.getByRole("button", { name: "Descargar CSV" }));
+    expect(exportToCsv).toHaveBeenCalledWith(expect.any(String), expect.any(Array), [
+      expect.objectContaining({ t20: 500, t40: 100, contenedor40: "40GP" }),
+      expect.objectContaining({ t20: "", t40: 200, contenedor40: "40HC" }),
+    ]);
+  });
+
   it("permite localizar los tipos fuera del comparativo en el catálogo de su ruta", async () => {
     const ruta = "4a74ea99-a0f5-46cf-80b4-3c45e50d9a26";
     vi.mocked(listarTarifasTarifario).mockResolvedValue([
@@ -95,7 +110,7 @@ describe("Moneda original del tarifario", () => {
     expect(listarTarifasTarifario).toHaveBeenLastCalledWith("vencidas", expect.any(String), null);
   });
 
-  it("conserva un grupo y muestra sus rutas aéreas y terrestres con unidad de flete", async () => {
+  it("separa los grupos y muestra sus rutas aéreas y terrestres con unidad de flete", async () => {
     media.movil = true;
     const sinPuertos = { ...base, tipo: null, ruta: null };
     vi.mocked(listarTarifasTarifario).mockResolvedValue([
@@ -103,12 +118,13 @@ describe("Moneda original del tarifario", () => {
       { ...sinPuertos, id: "terrestre", modo: "Terrestre", origen_ciudad: "Guadalajara", destino_cp: "06000", unidad_flete: "viaje", moneda: "MXN" },
     ]);
     render(<MemoryRouter><TarifasBaseTab puedeEditar={false} /></MemoryRouter>, { wrapper: createWrapper() });
-    const ficha = within(await screen.findByRole("article"));
+    expect(await screen.findAllByRole("article")).toHaveLength(2);
     for (const texto of ["JFK", "MEX", "Guadalajara", "06000", "USD 500.00 / kg", "MXN 500.00 / viaje"]) {
-      expect(ficha.getByText(texto)).toBeVisible();
+      expect(screen.getByText(texto)).toBeVisible();
     }
     fireEvent.change(screen.getByRole("searchbox", { name: /Buscar origen/ }), { target: { value: "jfk" } });
     expect(screen.getByRole("article")).toBeVisible();
+    expect(screen.queryByText("Guadalajara")).toBeNull();
   });
 
   it("deja el alta visible y permite las acciones secundarias desde el menú móvil", async () => {

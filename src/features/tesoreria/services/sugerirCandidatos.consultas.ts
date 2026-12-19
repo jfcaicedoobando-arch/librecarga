@@ -18,6 +18,7 @@ export interface Ventana {
   moneda: MonedaSoportada;
   monto: number;
   fechaMov: string;
+  cuenta: string | null;
 }
 
 /**
@@ -63,7 +64,7 @@ export async function candidatosCxp(v: Ventana): Promise<SugerenciasResultado> {
     (desde, hasta) =>
       supabase
         .from("pagos_proveedor")
-        .select("id, fecha_pago, monto, moneda, referencia, lote_id, es_ajuste, metodo_pago, proveedor_facturas(proveedor_nombre)")
+        .select("id, fecha_pago, monto, moneda, referencia, lote_id, es_ajuste, metodo_pago, es_anticipo_aplicado, anticipos_aplicaciones(deleted_at), proveedor_facturas(proveedor_nombre)")
         .eq("es_ajuste", false)
         .is("lote_id", null)
         .gte("fecha_pago", v.desdeIso)
@@ -81,6 +82,8 @@ export async function candidatosCxp(v: Ventana): Promise<SugerenciasResultado> {
 
 interface FilaCxp {
   es_ajuste: boolean;
+  es_anticipo_aplicado?: boolean;
+  anticipos_aplicaciones?: { deleted_at: string | null }[];
   id: string;
   fecha_pago: string;
   monto: number | string;
@@ -120,6 +123,10 @@ interface FilaCxc {
   monto: number | string;
   moneda: string;
   referencia: string | null;
+  estado_rep?: string | null;
+  cuenta_bancaria_id?: string | null;
+  forma_pago?: string | null;
+  lote_id?: string | null;
   facturas?: { cliente_nombre?: string } | null;
 }
 
@@ -130,7 +137,7 @@ export async function candidatosCxc(v: Ventana): Promise<SugerenciasResultado> {
     (desde, hasta) =>
       supabase
         .from("pagos_factura")
-        .select("id, fecha_pago, monto, moneda, referencia, facturas(cliente_nombre)")
+        .select("id, fecha_pago, monto, moneda, referencia, estado_rep, cuenta_bancaria_id, forma_pago, lote_id, facturas(cliente_nombre)")
         .gte("fecha_pago", v.desdeIso)
         .lte("fecha_pago", v.hastaIso)
         .gte("monto", v.min)
@@ -144,7 +151,10 @@ export async function candidatosCxc(v: Ventana): Promise<SugerenciasResultado> {
   );
 }
 
-async function candidatosCxcDePagina(filas: FilaCxc[], v: Ventana): Promise<Candidato[]> {
+async function candidatosCxcDePagina(pagina: FilaCxc[], v: Ventana): Promise<Candidato[]> {
+  const filas = pagina.filter(p => !p.lote_id && p.estado_rep !== "Cancelado" &&
+    (!p.cuenta_bancaria_id || p.cuenta_bancaria_id === v.cuenta) &&
+    !["01", "efectivo"].includes(p.forma_pago?.trim().toLowerCase() ?? ""));
   if (filas.length === 0) return [];
   const vinculados = await pagosYaVinculados(filas.map((p) => p.id), "cxc");
   const out: Candidato[] = [];

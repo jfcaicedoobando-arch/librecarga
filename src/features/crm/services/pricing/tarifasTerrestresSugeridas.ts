@@ -1,6 +1,7 @@
 /** Sugerencias del tarifario terrestre: misma submodalidad, origen/destino por CP o ciudad y unidad en FTL. */
 import { supabase } from "@/integrations/supabase/client";
-import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { CAP_LOTES_DURO } from "@/constants/queryCaps";
+import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
 import type { SolicitudPricingRow } from "./tiposPricing";
 
 export interface TarifaTerrestreSugerida {
@@ -36,18 +37,27 @@ export function coincideTerrestre(t: FilaTarifa, c: CriterioTerrestre): boolean 
 export async function listarTarifasTerrestresSugeridas(
   organizationId: string, c: CriterioTerrestre, fecha: string,
 ): Promise<TarifaTerrestreSugerida[]> {
-  const data = await leerTodasLasPaginas("crm.tarifasTerrestresSugeridas", (desde, hasta) =>
-    supabase.from("costeo_tarifas")
+  const pagina = (desde: number, hasta: number) => supabase.from("costeo_tarifas")
       .select("id, submodalidad, tipo_unidad, origen_cp, origen_ciudad, destino_cp, destino_ciudad, flete_base, minimo, moneda, vigente_hasta, transit_time_dias")
       .eq("organization_id", organizationId).eq("modo", "Terrestre").eq("submodalidad", c.submodalidad)
       .eq("estado", "vigente").eq("estado_aprobacion", "vigente")
       .or(`vigente_hasta.is.null,vigente_hasta.gte.${fecha}`)
-      .order("flete_base").order("id").range(desde, hasta),
-  );
-  return (data ?? []).filter((t) => coincideTerrestre(t, c)).slice(0, 20).map((t) => ({
-    id: t.id, submodalidad: t.submodalidad ?? c.submodalidad, tipo_unidad: t.tipo_unidad,
-    origen: t.origen_ciudad || t.origen_cp || "", destino: t.destino_ciudad || t.destino_cp || "",
-    flete_base: Number(t.flete_base ?? 0), minimo: t.minimo == null ? null : Number(t.minimo),
-    moneda: t.moneda || "MXN", vigente_hasta: t.vigente_hasta, transit_time_dias: t.transit_time_dias ?? null,
-  }));
+      .order("flete_base").order("id").range(desde, hasta);
+  const sugerencias: TarifaTerrestreSugerida[] = [];
+  // Ya vienen ordenadas por flete e id. Ninguna página posterior mejora las primeras 20.
+  for (let desde = 0; desde < CAP_LOTES_DURO;) {
+    const lote = desde === 0 ? 20 : Math.min(1000, CAP_LOTES_DURO - desde);
+    const { data, error } = await pagina(desde, desde + lote - 1);
+    if (error) throw error;
+    const filas = data ?? [];
+    sugerencias.push(...filas.filter(t => coincideTerrestre(t, c)).slice(0, 20 - sugerencias.length).map((t) => ({
+      id: t.id, submodalidad: t.submodalidad ?? c.submodalidad, tipo_unidad: t.tipo_unidad,
+      origen: t.origen_ciudad || t.origen_cp || "", destino: t.destino_ciudad || t.destino_cp || "",
+      flete_base: Number(t.flete_base ?? 0), minimo: t.minimo == null ? null : Number(t.minimo),
+      moneda: t.moneda || "MXN", vigente_hasta: t.vigente_hasta, transit_time_dias: t.transit_time_dias ?? null,
+    })));
+    if (sugerencias.length === 20 || filas.length < lote) return sugerencias;
+    desde += lote;
+  }
+  throw new ResultadoTruncadoError("crm.tarifasTerrestresSugeridas", CAP_LOTES_DURO);
 }

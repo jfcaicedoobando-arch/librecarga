@@ -2,6 +2,7 @@
  * Tarifario: tarifas vigentes (puertos base) agrupadas 20"/40" y cargos
  * FOB de agentes / locales de revalidación por naviera.
  */
+import { rutaTarifarioMultimodo } from "../tarifario/presentacionTarifario";
 import { z } from "zod";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,11 +129,13 @@ export function agruparTarifas(tarifas: readonly TarifaTarifario[]): FilaTarifar
 }
 
 function claveTarifa(t: TarifaTarifario): string {
+  if (t.modo && t.modo !== "Marítimo") return [t.modo, t.id].join("|");
   return [t.ruta?.id ?? t.ruta?.origen?.name, t.ruta?.destino?.name, t.agente?.id, t.naviera?.id, t.vigente_desde, t.vigente_hasta].join("|");
 }
 
 function nuevaFilaTarifario(t: TarifaTarifario, clave: string): FilaTarifario {
-  return { clave, origen: t.ruta?.origen?.name ?? "—", destino: t.ruta?.destino?.name ?? "—",
+  const [origen, destino] = rutaTarifarioMultimodo(t);
+  return { clave, origen: origen ?? t.ruta?.origen?.name ?? "—", destino: destino ?? t.ruta?.destino?.name ?? "—",
     agente: t.agente?.nombre ?? "—", naviera: t.naviera?.name ?? "—", tarifa20: null, tarifa40: null, otras: [], base: t };
 }
 

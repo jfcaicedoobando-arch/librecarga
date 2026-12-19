@@ -21,12 +21,13 @@ function Resumen({ datos, acciones }: { datos: OperacionAlmacenaje; acciones: Ac
   const { servicio: s, tarifa, cargos: c } = datos;
   return <Card><CardHeader className="flex flex-row items-center justify-between gap-3">
     <CardTitle>Almacenaje · {tarifa?.proveedor ?? "Proveedor"}</CardTitle>
-    <Badge variant={s.fecha_salida_real ? "success" : "outline"}>{s.fecha_salida_real ? "Salida confirmada" : "En almacén"}</Badge>
+    <Badge variant={s.fecha_salida_real ? "success" : "outline"}>{s.fecha_salida_real ? "Salida confirmada" : s.fecha_ingreso_real ? "En almacén" : "Ingreso pendiente"}</Badge>
   </CardHeader><CardContent className="space-y-4">
     <div className="grid gap-4 md:grid-cols-4"><Fecha label="Ingreso estimado" valor={s.fecha_ingreso_estimada} />
       <Fecha label="Ingreso real" valor={s.fecha_ingreso_real} /><Fecha label="Salida estimada" valor={s.fecha_salida_estimada} />
       <Fecha label="Salida real" valor={s.fecha_salida_real} /></div>
-    <p className="text-body-sm text-muted-foreground">{s.cantidad_unidades} {tarifa?.unidad ?? s.unidad_cobro}(s) · {c.dias} día(s) · {c.periodos} periodo(s) de cobro {s.periodicidad.toLowerCase()}</p>
+    <p className="text-body-sm text-muted-foreground">{s.cantidad_unidades} {tarifa?.unidad ?? s.unidad_cobro}(s)
+      {c && <> · {c.dias} día(s) · {c.periodos} periodo(s) de cobro {s.periodicidad.toLowerCase()}</>}</p>
     {!s.fecha_ingreso_real && <div className="flex flex-wrap items-end gap-2 rounded-md border p-3">
       <div className="grid gap-1.5"><Label htmlFor="fecha-ingreso-real">Fecha real de ingreso</Label>
         <Input id="fecha-ingreso-real" type="date" value={fecha} max={hoyMx()} onChange={(e) => setFecha(e.target.value)} /></div>
@@ -67,6 +68,9 @@ function Salidas({ datos, acciones }: { datos: OperacionAlmacenaje; acciones: Ac
 
 function Cargos({ datos, acciones }: { datos: OperacionAlmacenaje; acciones: Acciones }) {
   const { servicio: s, cargos: c } = datos;
+  if (!c) return <Card><CardContent className="pt-6" role="status">
+    El cálculo de cargos está pendiente. Confirma las fechas reales de ingreso y salida para actualizarlo.
+  </CardContent></Card>;
   return <Card><CardHeader><CardTitle>Cargos reales</CardTitle></CardHeader>
     <CardContent className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="font-medium">Costo: {formatCurrency(c.costo, c.moneda)} · Venta sin IVA: {formatCurrency(c.venta, c.moneda)}</p>

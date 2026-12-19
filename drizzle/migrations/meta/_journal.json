@@ -1401,6 +1401,13 @@
       "when": 1797624135724,
       "tag": "0199_almacenaje_tenant_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1797639764629,
+      "tag": "0200_almacenaje_cargos_y_conciliacion",
+      "breakpoints": true
     }
   ]
 }

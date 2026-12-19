@@ -1584,5 +1584,13 @@
       "0199_almacenaje_tenant_scope.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0200_almacenaje_cargos_y_conciliacion.sql",
+    "sha256": "23819d955dbd70e5636c94d260faefd7499a99044f47a472bade87a9e05046aa",
+    "replays": [
+      "0200_almacenaje_cargos_y_conciliacion.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

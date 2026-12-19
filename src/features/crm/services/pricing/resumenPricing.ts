@@ -1,9 +1,9 @@
 /**
  * Resumen de solicitudes de pricing para el Resumen ejecutivo del CRM:
  * conteo por estatus y tiempo de respuesta (created_at → respondida_at).
- * Lectura ligera: sólo las columnas necesarias, acotada a las más recientes.
+ * Lectura ligera: sólo las columnas necesarias, con orden estable y páginas completas.
  */
-import { CAP_LISTA } from "@/constants/queryCaps";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { supabase } from "@/integrations/supabase/client";
 import { ETIQUETA_ESTADO_PRICING } from "./tiposPricing";
 
@@ -22,24 +22,22 @@ const HORAS_EN_MS = 3_600_000;
 
 export async function obtenerResumenPricing(organizationId: string | null): Promise<ResumenPricing> {
   if (!organizationId) throw new Error("Selecciona una empresa para consultar el resumen de pricing.");
-  const { data, error } = await supabase
+  const filas = await leerTodasLasPaginas("crm.resumenPricing", (desde, hasta) => supabase
     .from("crm_solicitudes_pricing")
-    .select("estado, created_at, respondida_at, vence_at")
+    .select("estado, estado_bandeja_pricing, created_at, respondida_at, vence_at")
     .eq("organization_id", organizationId)
     .is("deleted_at", null)
     .neq("estado", "borrador")
     .order("created_at", { ascending: false })
-    .limit(CAP_LISTA);
-  if (error) throw error;
-
-  const filas = data ?? [];
+    .order("id").range(desde, hasta));
   const conteo = new Map<string, number>();
   let sumaHoras = 0;
   let respondidas = 0;
   let aTiempo = 0;
 
   for (const f of filas) {
-    conteo.set(f.estado, (conteo.get(f.estado) ?? 0) + 1);
+    const estado = f.estado_bandeja_pricing ?? f.estado;
+    conteo.set(estado, (conteo.get(estado) ?? 0) + 1);
     if (f.estado === "respondida" && f.respondida_at) {
       const horas = (Date.parse(f.respondida_at) - Date.parse(f.created_at)) / HORAS_EN_MS;
       if (Number.isFinite(horas) && horas >= 0) {
@@ -50,7 +48,7 @@ export async function obtenerResumenPricing(organizationId: string | null): Prom
     }
   }
 
-  const orden = ["enviada", "asignada", "en_proceso", "info_requerida", "respondida", "sin_opcion", "cancelada"];
+  const orden = ["enviada", "asignada", "en_proceso", "info_requerida", "respondida", "cotizada", "sin_opcion", "cancelada"];
   const porEstado = orden
     .filter((e) => conteo.has(e))
     .map((e) => ({ estado: e, etiqueta: ETIQUETA_ESTADO_PRICING[e] ?? e, cantidad: conteo.get(e) ?? 0 }));

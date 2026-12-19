@@ -4,6 +4,12 @@ import type { CfdiParsedResponse } from "../../services/parseCfdi.types";
 const { crear, persistir, notifyError, buscarProveedor } = vi.hoisted(() => ({
   crear: vi.fn(), persistir: vi.fn(), notifyError: vi.fn(), buscarProveedor: vi.fn(),
 }));
+const buscarNombre = vi.hoisted(() => vi.fn(async () => ({
+  proveedor: { id: "otro", nombre: "Proveedor" }, origen: "nombre",
+})));
+vi.mock("@/features/proveedor/services/matchProveedorPorNombre", () => ({
+  buscarProveedorPorNombreEnOrg: buscarNombre,
+}));
 // Aislamiento explícito: cualquier I/O no previsto falla localmente, nunca usa .env.
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: vi.fn(() => { throw new Error("Supabase I/O no simulado en este test"); }),
@@ -105,4 +111,38 @@ describe("captura · validación antes de cualquier escritura", () => {
     expect(data.cfdi.subtotal).toBe(1.4);
     expect(data.cfdi.conceptos[0].importe).toBe(0.014);
   });
+});
+
+it("el nombre por sí solo no sustituye un Tax ID que no coincide", async () => {
+  const { procesarPdfIaParsed } = await import("../useNuevaFacturaProveedorForm.pdfIa");
+  const data = documento();
+  data.cfdi.emisor.rfc = "VAT-999";
+  buscarProveedor.mockResolvedValueOnce(null);
+  const result = await procesarPdfIaParsed(data, { pdf: new File([], "qa.pdf") }, "org");
+  expect(buscarNombre).not.toHaveBeenCalled();
+  expect(result.values.provId).toBe("");
+  expect(result.askCrearProv?.rfc).toBe("VAT-999");
+  buscarProveedor.mockResolvedValueOnce(null);
+  const { notifyInfo } = await import("@/lib/ui/appFeedback");
+  const deps: ParsedApplyDeps = {
+    organizationId: "org", setValues: vi.fn(), setErrors: vi.fn(), setPendingCfdi: vi.fn(),
+    setCfdiConceptos: vi.fn(), setAskCrearProv: vi.fn(), setTcOrigen: vi.fn(),
+    setTcFechaAplicada: vi.fn(), manualTcRef: { current: false },
+  };
+  await aplicarPdfIaParsed(deps, data, { pdf: new File([], "qa.pdf") });
+  expect(notifyInfo).toHaveBeenCalledWith(undefined, expect.objectContaining({
+    title: "No encontramos el Tax ID del PDF",
+  }));
+  buscarProveedor.mockRejectedValueOnce(new Error("Sin conexión"));
+  await expect(procesarPdfIaParsed(data, { pdf: new File([], "qa.pdf") }, "org")).rejects.toThrow("Sin conexión");
+});
+
+it("sin Tax ID sí usa el nombre y pide confirmar la selección", async () => {
+  const { procesarPdfIaParsed } = await import("../useNuevaFacturaProveedorForm.pdfIa");
+  const data = documento();
+  data.cfdi.emisor.rfc = "";
+  const result = await procesarPdfIaParsed(data, { pdf: new File([], "qa.pdf") }, "org");
+  expect(result.values.provId).toBe("otro");
+  expect(result.matchOrigen).toBe("nombre");
+  expect(result.askCrearProv).toBeNull();
 });
