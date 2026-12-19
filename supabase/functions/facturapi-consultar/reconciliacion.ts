@@ -108,8 +108,11 @@ export async function fetchRemote(supabase: SBClient, factura: LocalFactura): Pr
     }
     return { ok: true, remote };
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    return { ok: false, res: jsonResponse({ error: "facturapi_error", message: detail }, 502) };
+    console.error("[facturapi-consultar] error al consultar FacturApi", err instanceof Error ? err.message : String(err));
+    return {
+      ok: false,
+      res: jsonResponse({ error: "facturapi_error", message: "No pudimos consultar el estado en FacturApi en este momento." }, 502),
+    };
   }
 }
 

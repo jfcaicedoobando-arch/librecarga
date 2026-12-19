@@ -55,10 +55,8 @@ export function CotizacionWizardSteps({ w, clientes, catalogoClientes, esMaritim
     );
   }
 
-  // Un solo marco: los pasos 2-4 ya no se encajonan en un contenedor más
-  // angosto que el paso 1; el ancho lo fija `WizardShell` (max-w-6xl).
-  // v13.823.286: la barra de totales se movió al pie del wizard, así que ya no
-  // hace falta reservar aire extra abajo para que no tape el contenido.
+  // Un solo marco: los pasos 2-4 usan el ancho de `WizardShell` (max-w-6xl);
+  // la barra de totales vive en el pie del wizard.
   return (
     <div className="space-y-6">
 
@@ -85,9 +83,11 @@ function PasoVenta({ w, sinDesgloseFlag, irACargarCostos }: PropsVenta) {
   const pricingSolicitudId = useWatch({ control, name: "pricingSolicitudId" });
   const monedaCrm = useWatch({ control, name: "monedaCrm" });
   const tarifaId = useWatch({ control, name: "tarifaId" });
+  const almacenajeTarifaId = useWatch({ control, name: "almacenajeTarifaId" });
+  const tarifaActiva = tarifaId || almacenajeTarifaId || null;
   const monedaElegida = useWatch({ control, name: "monedaTarifa" });
-  const monedaTarifa = tarifaId && !pricingSolicitudId ? monedaElegida : null;
-  const monedaCanonica = monedaObjetivoCotizacion(tarifaId, monedaElegida, pricingSolicitudId, monedaCrm);
+  const monedaTarifa = tarifaActiva && !pricingSolicitudId ? monedaElegida : null;
+  const monedaCanonica = monedaObjetivoCotizacion(tarifaActiva, monedaElegida, pricingSolicitudId, monedaCrm);
   const requiereTipoCambio = requiereTipoCambioCotizacion(w.conceptosUSD, w.conceptosMXN, monedaCanonica, monedaTarifa, w.costosInternos);
   const conceptosVenta = [...w.conceptosUSD, ...w.conceptosMXN];
 

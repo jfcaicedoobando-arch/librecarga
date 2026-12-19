@@ -9,6 +9,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import type { CrearFacturaManualInput } from "@/features/facturacion/services/facturaManual";
 import { MSG_PUE_REQUIERE_FORMA_REAL } from "@/lib/financial/formaMetodoPago";
+import { queryKeys } from "@/lib/query";
+import { estadoCuenta } from "@/features/facturacion/queryKeys";
 
 const crearFacturaManual = vi.fn();
 const emitirFacturapi = vi.fn();
@@ -103,10 +105,13 @@ describe("useCrearFacturaManual", () => {
     qc.clear();
   });
 
-  it("timbrarAlGuardar=true: crea + emite, toast con UUID y resultado timbrada=true", async () => {
+  it("timbrarAlGuardar=true: crea + emite, toast con UUID, resultado timbrada=true e invalida dependencias", async () => {
     crearFacturaManual.mockResolvedValue("fac-99");
     emitirFacturapi.mockResolvedValue({ uuid: "UUID9999-rest", folio: 991 });
     const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    for (const key of [queryKeys.cxc.all, estadoCuenta.all, queryKeys.bandejas.all, queryKeys.comisiones.all]) {
+      qc.setQueryData(key, []);
+    }
     const { result } = renderHook(() => useCrearFacturaManual(), { wrapper: wrapper(qc) });
 
     result.current.mutate({ input: fakeInput, timbrarAlGuardar: true });
@@ -116,6 +121,9 @@ describe("useCrearFacturaManual", () => {
     expect(emitirFacturapi).toHaveBeenCalledWith("fac-99");
     expect(result.current.data).toEqual({ facturaId: "fac-99", timbrada: true, uuid: "UUID9999-rest", timbrado: { uuid: "UUID9999-rest", folio: 991 } });
     expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining("UUID9999"));
+    for (const key of [queryKeys.cxc.all, estadoCuenta.all, queryKeys.bandejas.all, queryKeys.comisiones.all]) {
+      expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+    }
     qc.clear();
   });
 

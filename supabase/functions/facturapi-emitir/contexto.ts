@@ -97,6 +97,7 @@ async function cargarBaseContexto(supabase: SupabaseClient, facturaId: string, f
     .from("clientes")
     .select("id, nombre, rfc, codigo_postal, regimen_fiscal, uso_cfdi_default")
     .eq("id", factura.cliente_id)
+    .is("deleted_at", null)
     .maybeSingle();
   if (cErr || !cliente) return jsonResponse({ error: "cliente_not_found", detail: cErr?.message }, 404);
 
@@ -109,6 +110,7 @@ async function cargarBaseContexto(supabase: SupabaseClient, facturaId: string, f
     .from("contactos_cliente")
     .select("email")
     .eq("cliente_id", factura.cliente_id)
+    .is("deleted_at", null)
     .not("email", "is", null)
     .order("created_at", { ascending: true })
     .limit(1)

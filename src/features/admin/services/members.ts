@@ -7,9 +7,10 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
-import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
+import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import type { AppRole } from "@/types/appRole";
 import { fetchAvailableUsers } from "@/features/admin/services/usuario/availableUsers";
+import { errorDeEdgeFunction, traducirMensajeEdge } from "@/features/admin/services/usuario/mutaciones.errores";
 import { registrarActividad } from "@/services/bitacora/registrar";
 
 export { fetchAvailableUsers };
@@ -83,7 +84,12 @@ export async function fetchOrgMembers(orgId: string): Promise<OrgMemberRow[]> {
 }
 
 export async function updateOrgMemberRole(memberId: string, role: AppRole): Promise<void> {
-  await run(supabase.from("organization_members").update({ role }).eq("id", memberId));
+  const updated = await unwrap(
+    supabase.from("organization_members").update({ role }).eq("id", memberId).select("id").maybeSingle(),
+  );
+  if (!updated) {
+    throw new Error("No se actualizó el rol: no tienes permiso o el miembro ya no existe.");
+  }
   await registrarActividad({
     modulo: "usuarios",
     accion: "Cambió rol de usuario",
@@ -93,7 +99,12 @@ export async function updateOrgMemberRole(memberId: string, role: AppRole): Prom
 }
 
 export async function removeOrgMember(memberId: string): Promise<void> {
-  await run(supabase.from("organization_members").delete().eq("id", memberId));
+  const deleted = await unwrap(
+    supabase.from("organization_members").delete().eq("id", memberId).select("id").maybeSingle(),
+  );
+  if (!deleted) {
+    throw new Error("No se eliminó el miembro: no tienes permiso o el miembro ya no existe.");
+  }
   await registrarActividad({
     modulo: "usuarios",
     accion: "Eliminó miembro de organización",
@@ -114,17 +125,25 @@ export interface CreateOrgMemberInput {
 }
 
 export async function createOrgMember(input: CreateOrgMemberInput): Promise<void> {
-  const { error } = await invokeUserManagement({
-      action: "create",
-      email: input.email,
-      password: input.password,
-      role: input.role,
-      organization_id: input.organizationId,
-    });
-  if (error) throw error;
+  const { data, error } = await invokeUserManagement<{ error?: string; user?: { id?: string } }>({
+    action: "create",
+    email: input.email,
+    password: input.password,
+    role: input.role,
+    organization_id: input.organizationId,
+  });
+  if (error) {
+    throw await errorDeEdgeFunction(error, "No se pudo crear el usuario. Reintenta en unos minutos.");
+  }
+  if (data?.error) throw new Error(traducirMensajeEdge(data.error));
+  const userId = data?.user?.id;
+  if (!userId) {
+    throw new Error("No se pudo completar el alta: el servicio de identidad no devolvió el usuario.");
+  }
   await registrarActividad({
     modulo: "usuarios",
     accion: "Creó usuario",
+    entidadId: userId,
     entidadNombre: input.email,
     detalles: { role: input.role, organizationId: input.organizationId },
   });

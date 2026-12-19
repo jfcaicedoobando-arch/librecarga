@@ -139,14 +139,16 @@ describe("fetchAppLogs", () => {
 });
 
 describe("fetchAppLogsFnList", () => {
-  it("dedup + sort ascendente", async () => {
-    fromMock.mockReturnValue(
-      chainResolve({ data: [{ fn: "b" }, { fn: "a" }, { fn: "b" }, { fn: "c" }], error: null }),
-    );
+  it("usa RPC app_logs_health_summary (720h) con dedup + sort ascendente", async () => {
+    rpcMock.mockResolvedValue({
+      data: [{ fn: "b" }, { fn: "a" }, { fn: "b" }, { fn: "c" }, { fn: "" }],
+      error: null,
+    });
     await expect(fetchAppLogsFnList()).resolves.toEqual(["a", "b", "c"]);
+    expect(rpcMock).toHaveBeenCalledWith("app_logs_health_summary", { p_hours: 720 });
   });
   it("lanza con mensaje en error", async () => {
-    fromMock.mockReturnValue(chainResolve({ data: null, error: { message: "x" } }));
+    rpcMock.mockResolvedValue({ data: null, error: { message: "x" } });
     await expect(fetchAppLogsFnList()).rejects.toThrow("x");
   });
 });

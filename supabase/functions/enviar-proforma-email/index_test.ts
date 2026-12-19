@@ -116,6 +116,33 @@ Deno.test("enviar-proforma-email: destinatariosAjenos rechaza correos fuera del 
   assertEquals(ajeno?.code, "DESTINATARIO_NO_PERMITIDO");
 });
 
+Deno.test("enviar-proforma-email: super_admin sin membresía no salta allowlist", async () => {
+  const fakeAdmin = {
+    from(table: string) {
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        eq: () => chain,
+        is: () => chain,
+        not: () => chain,
+        order: () => chain,
+        maybeSingle: () => {
+          if (table === "proformas") {
+            return Promise.resolve({ data: { organization_id: "org-1", cliente_id: "cli-1" }, error: null });
+          }
+          if (table === "organization_members") return Promise.resolve({ data: null, error: null });
+          if (table === "user_roles") return Promise.resolve({ data: { role: "super_admin" }, error: null });
+          if (table === "clientes") return Promise.resolve({ data: { email: "cliente@empresa.com" }, error: null });
+          return Promise.resolve({ data: null, error: null });
+        },
+        then: (resolve: (v: unknown) => void) => Promise.resolve({ data: [], error: null }).then(resolve),
+      };
+      return chain;
+    },
+  };
+  const ajeno = await destinatariosAjenos(fakeAdmin as never, "prof-1", "u-super", ["evil@externo.com"]);
+  assertEquals(ajeno?.code, "DESTINATARIO_NO_PERMITIDO");
+});
+
 Deno.test("enviar-proforma-email: rol viewer en organization_members recibe 403", withEnv({
   SUPABASE_URL: "https://mock.supabase.co",
   SUPABASE_ANON_KEY: "anon-key",

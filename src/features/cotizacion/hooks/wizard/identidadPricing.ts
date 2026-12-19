@@ -1,16 +1,38 @@
 import type { UseFormReturn } from "react-hook-form";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 
+export function tarifaIdPricing(v: Pick<CotizacionFormValues, "tarifaId" | "almacenajeTarifaId">): string | null {
+  return v.tarifaId || v.almacenajeTarifaId || null;
+}
+
 export function identidadPricingCoincide(v: CotizacionFormValues): boolean {
   const p = v.pricingOrigen;
-  return Boolean(p && v.pricingSolicitudId === p.solicitudId && (v.esProspecto ? !p.clienteId && !v.clienteId : !!p.clienteId && v.clienteId === p.clienteId)
-    && v.oportunidadId === p.oportunidadId && v.tarifaId === p.tarifaId);
+  const tarifaId = tarifaIdPricing(v);
+  return Boolean(
+    p && v.pricingSolicitudId === p.solicitudId
+    && (v.esProspecto ? !p.clienteId && !v.clienteId : !!p.clienteId && v.clienteId === p.clienteId)
+    && v.oportunidadId === p.oportunidadId
+    && Boolean(tarifaId) && tarifaId === p.tarifaId,
+  );
+}
+
+export function puedeRecordarIdentidadPricing(
+  v: CotizacionFormValues,
+  solicitudId: string | null,
+): boolean {
+  return Boolean(
+    solicitudId
+    && (v.esProspecto ? !v.clienteId : v.clienteId)
+    && v.oportunidadId
+    && tarifaIdPricing(v),
+  );
 }
 
 export function recordarIdentidadPricing(form: UseFormReturn<CotizacionFormValues>, solicitudId: string | null, organizationId: string) {
   const v = form.getValues();
-  const aplica = solicitudId && (v.esProspecto ? !v.clienteId : v.clienteId) && v.oportunidadId && v.tarifaId;
-  form.setValue("pricingOrigen", aplica ? { solicitudId, organizationId, clienteId: v.clienteId, oportunidadId: v.oportunidadId, tarifaId: v.tarifaId! } : null);
+  const tarifaId = tarifaIdPricing(v);
+  const aplica = Boolean(solicitudId && (v.esProspecto ? !v.clienteId : v.clienteId) && v.oportunidadId && tarifaId);
+  form.setValue("pricingOrigen", aplica ? { solicitudId: solicitudId!, organizationId, clienteId: v.clienteId, oportunidadId: v.oportunidadId, tarifaId: tarifaId! } : null);
   form.setValue("pricingSolicitudId", aplica ? solicitudId : null, { shouldDirty: true });
 }
 

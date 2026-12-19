@@ -54,4 +54,45 @@ describe("estado de precarga de una tarifa de Pricing", () => {
       ["org-prueba", tarifa.tarifaId, "solicitud-prueba"], ["org-prueba", tarifa.tarifaId, "solicitud-prueba"],
     ]);
   });
+
+  it("puebla pricingOrigen y pricingSolicitudId al aplicar tarifa aérea con destinatario y oportunidad", async () => {
+    vi.mocked(fetchPrefillTarifaAerea).mockResolvedValueOnce(tarifa);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => {
+      const form = useForm<CotizacionFormValues>({
+        defaultValues: { tarifaId: null, esProspecto: false, clienteId: "cli-1", oportunidadId: "opp-1" },
+      });
+      usePrefillTarifaAerea(form, "org-prueba", tarifa.tarifaId, "solicitud-prueba", true);
+      return form;
+    }, { wrapper });
+    await waitFor(() => expect(result.current.getValues("pricingSolicitudId")).toBe("solicitud-prueba"));
+    expect(result.current.getValues("pricingOrigen")).toEqual({
+      solicitudId: "solicitud-prueba",
+      organizationId: "org-prueba",
+      clienteId: "cli-1",
+      oportunidadId: "opp-1",
+      tarifaId: tarifa.tarifaId,
+    });
+  });
+
+  it("re-aplica cuando cambia la llave compuesta org:tarifa:solicitud", async () => {
+    const otra: PrefillTarifaAerea = { ...tarifa, tarifaId: "tarifa-2", origen: "GDL" };
+    vi.mocked(fetchPrefillTarifaAerea).mockResolvedValueOnce(tarifa).mockResolvedValueOnce(otra);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result, rerender } = renderHook(
+      ({ tid }: { tid: string }) => {
+        const form = useForm<CotizacionFormValues>({ defaultValues: { tarifaId: null, esProspecto: false, clienteId: "", oportunidadId: "" } });
+        usePrefillTarifaAerea(form, "org-prueba", tid, "solicitud-prueba", true);
+        return form;
+      },
+      { wrapper, initialProps: { tid: tarifa.tarifaId } },
+    );
+    await waitFor(() => expect(result.current.getValues("tarifaId")).toBe(tarifa.tarifaId));
+    act(() => result.current.setValue("tarifaId", null));
+    rerender({ tid: "tarifa-2" });
+    await waitFor(() => expect(result.current.getValues("tarifaId")).toBe("tarifa-2"));
+    expect(result.current.getValues("origen")).toBe("GDL");
+  });
 });

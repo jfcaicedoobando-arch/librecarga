@@ -11,6 +11,22 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { authorizeOrgRole } from "../_shared/auth.ts";
 import { destinatariosNoPermitidos, dominioDeEmail } from "../_shared/destinatarioCliente.ts";
 
+export const DOMINIOS_WEBMAIL_PUBLICO: ReadonlySet<string> = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.com.mx",
+  "icloud.com",
+  "me.com",
+  "proton.me",
+  "protonmail.com",
+  "aol.com",
+]);
+
 /** Roles que pueden dirigir un CFDI a un destinatario fuera del cliente. */
 export const ROLES_ENVIO_A_TERCEROS: readonly string[] = [
   "super_admin", "admin", "admin_org", "contador", "tesorero", "ejecutivo_cobranza",
@@ -34,11 +50,15 @@ export async function bloqueoDestinatarioOverride(
   args: GateOverrideArgs,
 ): Promise<string | null> {
   const dominioCaller = dominioDeEmail(args.userEmail ?? "");
+  const dominiosOrg =
+    dominioCaller && !DOMINIOS_WEBMAIL_PUBLICO.has(dominioCaller)
+      ? [dominioCaller]
+      : [];
   const ajenos = await destinatariosNoPermitidos(
     args.supabase,
     args.clienteId,
     [args.email],
-    dominioCaller ? [dominioCaller] : [],
+    dominiosOrg,
   );
   if (ajenos.length === 0) return null;
   const autorizado = await authorizeOrgRole(

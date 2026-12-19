@@ -80,5 +80,11 @@ Deno.test("facturapi-emitir: resuelve API key por organización vía helper comp
   // (que internamente llama resolveFacturapiKey) en vez de leer FACTURAPI_KEY global directo.
   assertStringIncludes(indexSource, 'from "../_shared/facturapiClient.ts"');
   // La fila puede haberse realineado a la fecha de hoy antes de este punto.
-  assertStringIncludes(indexSource, "getFacturapiClient(supabase, facturaVigente.organization_id)");
+  assertStringIncludes(indexSource, "getFacturapiClient(auth.adminClient, facturaVigente.organization_id)");
+  assertStringIncludes(indexSource, "withCors(");
+  const authIdx = indexSource.indexOf("authorizeOrgRole(adminClient");
+  const timbradaIdx = indexSource.indexOf('return json({ error: "ya_timbrada"');
+  if (authIdx <= 0 || timbradaIdx <= authIdx) {
+    throw new Error(`authorizeOrgRole debe correr antes de ya_timbrada: auth=${authIdx} timbrada=${timbradaIdx}`);
+  }
 });

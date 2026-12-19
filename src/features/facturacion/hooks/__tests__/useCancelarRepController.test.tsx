@@ -211,4 +211,27 @@ describe("useCancelarRepController", () => {
     expect(cancelarMutateAsync).not.toHaveBeenCalled();
     qc.clear();
   });
+
+  it("bloquea doble envío síncrono mientras una cancelación está en curso", async () => {
+    let resolver!: (v: unknown) => void;
+    cancelarMutateAsync.mockReturnValue(new Promise((r) => { resolver = r; }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(
+      () => useCancelarRepController(pagoBase, "fac-1", "F-001"),
+      { wrapper: wrapper(qc) },
+    );
+
+    let p1!: Promise<unknown>;
+    let p2!: Promise<unknown>;
+    await act(async () => {
+      p1 = result.current.confirmar();
+      p2 = result.current.confirmar();
+      expect(await p2).toBeNull();
+      resolver({ ok: true, pending: true, uncertain: false, cancellation_status: "verifying", message: null });
+      expect(await p1).toBe("pending");
+    });
+
+    expect(cancelarMutateAsync).toHaveBeenCalledTimes(1);
+    qc.clear();
+  });
 });

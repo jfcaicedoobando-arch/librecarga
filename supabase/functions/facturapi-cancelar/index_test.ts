@@ -45,7 +45,8 @@ Deno.test("facturapi-cancelar: el cierre (estado + motivo) se delega a la RPC co
 
 Deno.test("facturapi-cancelar: rechaza factura sin facturapi_id (409 no_timbrada)", () => {
   const comando = Deno.readTextFileSync(new URL("./ejecutarCancelacionFactura.ts", import.meta.url));
-  assertStringIncludes(indexSource, "return await ejecutarCancelacionFactura(");
+  assertStringIncludes(indexSource, "return withCors(await ejecutarCancelacionFactura(");
+  assertStringIncludes(indexSource, "auth.adminClient");
   assertStringIncludes(comando, '"no_timbrada"');
 });
 

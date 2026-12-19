@@ -14,6 +14,7 @@ import { errorResponse, jsonResponse } from "../_shared/response.ts";
 import { authorizeOrgRole, ROLES_ALTA_FISCAL, type AuthContext } from "../_shared/auth.ts";
 import type { createLogger } from "../_shared/logger.ts";
 import { captureEdgeException } from "../_shared/sentry.ts";
+import { esUuid } from "../_shared/uuid.ts";
 
 type Log = ReturnType<typeof createLogger>;
 type Cors = Record<string, string>;
@@ -56,33 +57,68 @@ async function checkRateLimitIa(
 }
 
 /**
- * Exige membresía de org + rol de alta fiscal y aplica los topes de uso.
- * Devuelve `null` si puede continuar, o la Response de rechazo (403/429/503).
+ * Exige membresía de org (o `super_admin`) + rol de alta fiscal y aplica los
+ * topes de uso. Devuelve `null` si puede continuar, o la Response de rechazo
+ * (400/403/429/503).
  */
 export async function autorizarYLimitar(
   auth: AuthContext,
   cors: Cors,
   log: Log,
+  orgHeader?: string,
 ): Promise<Response | null> {
-  const { data: membership } = await auth.adminClient
-    .from("organization_members")
-    .select("organization_id")
-    .eq("user_id", auth.userId)
-    .limit(1)
-    .maybeSingle();
-  const orgId = (membership as { organization_id?: string } | null)?.organization_id;
-  if (!orgId) {
-    log.finish(403, "no_membership", { user_id: auth.userId });
-    return errorResponse("Tu usuario no pertenece a ninguna organización", 403, cors);
+  let orgId: string | null = null;
+  let esSuperAdmin = false;
+
+  if (orgHeader) {
+    if (!esUuid(orgHeader)) {
+      log.finish(400, "invalid_organization", { user_id: auth.userId });
+      return errorResponse("organization_id inválido", 400, cors);
+    }
+    orgId = orgHeader;
+  } else {
+    const { data: superRole, error: superErr } = await auth.adminClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", auth.userId)
+      .eq("role", "super_admin")
+      .maybeSingle();
+    if (superErr) {
+      log.finish(503, "auth_db_unavailable", { user_id: auth.userId });
+      return errorResponse("No pudimos verificar tus permisos en este momento.", 503, cors);
+    }
+    esSuperAdmin = !!superRole;
+    if (!esSuperAdmin) {
+      const { data: membership, error: memErr } = await auth.adminClient
+        .from("organization_members")
+        .select("organization_id")
+        .eq("user_id", auth.userId)
+        .limit(1)
+        .maybeSingle();
+      if (memErr) {
+        log.finish(503, "auth_db_unavailable", { user_id: auth.userId });
+        return errorResponse("No pudimos verificar tus permisos en este momento.", 503, cors);
+      }
+      orgId = (membership as { organization_id?: string } | null)?.organization_id ?? null;
+    }
   }
-  const okRol = await authorizeOrgRole(auth.adminClient, auth.userId, orgId, ROLES_ALTA_FISCAL);
-  if (!okRol) {
-    log.finish(403, "forbidden_role", { user_id: auth.userId, organization_id: orgId });
-    return errorResponse("Requiere un rol con permiso de alta de clientes/proveedores", 403, cors);
+
+  if (!esSuperAdmin) {
+    if (!orgId) {
+      log.finish(403, "no_membership", { user_id: auth.userId });
+      return errorResponse("Tu usuario no pertenece a ninguna organización", 403, cors);
+    }
+    const okRol = await authorizeOrgRole(auth.adminClient, auth.userId, orgId, ROLES_ALTA_FISCAL);
+    if (!okRol) {
+      log.finish(403, "forbidden_role", { user_id: auth.userId, organization_id: orgId });
+      return errorResponse("Requiere un rol con permiso de alta de clientes/proveedores", 403, cors);
+    }
   }
+
   const rlUser = await checkRateLimitIa(
     auth, cors, log, `parse-csf:user:${auth.userId}`, RL_USUARIO,
   );
   if (rlUser) return rlUser;
+  if (!orgId) return null;
   return await checkRateLimitIa(auth, cors, log, `parse-csf:org:${orgId}`, RL_ORG);
 }

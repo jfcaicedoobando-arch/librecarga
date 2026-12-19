@@ -27,7 +27,7 @@ async function fetchContactosYCliente(supabase: SbClient, clienteId: string) {
     .is("deleted_at", null)
     .not("email", "is", null)
     .order("created_at", { ascending: false });
-  const clientePromise = supabase.from("clientes").select("email").eq("id", clienteId).maybeSingle();
+  const clientePromise = supabase.from("clientes").select("email").eq("id", clienteId).is("deleted_at", null).maybeSingle();
 
   const [contactosRes, clienteRes] = await Promise.all([contactosPromise, clientePromise]);
   const contactos = (contactosRes?.data ?? [])

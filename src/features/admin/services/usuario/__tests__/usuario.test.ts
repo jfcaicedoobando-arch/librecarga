@@ -97,8 +97,13 @@ describe("services/usuario", () => {
   });
 
   it("updateUserRole hace update", async () => {
-    mock.setTableResult("organization_members", { data: null, error: null });
+    mock.setTableResult("organization_members", { data: { id: "m1" }, error: null });
     await expect(updateUserRole("u1", "admin", "org-1")).resolves.toBeUndefined();
+  });
+
+  it("updateUserRole falla si no actualiza filas", async () => {
+    mock.setTableResult("organization_members", { data: null, error: null });
+    await expect(updateUserRole("u1", "admin", "org-1")).rejects.toThrow(/No se actualizó el rol/);
   });
 
   it("updateUserRole propaga error", async () => {

@@ -6,6 +6,7 @@ import {
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
+import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 import { getErrorMessage } from "@/lib/errors";
 
 /**
@@ -33,7 +34,9 @@ export function useCerrarFacturaProveedorSinPago() {
       qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
       qc.invalidateQueries({ queryKey: queryKeys.proveedorFacturas.all });
       qc.invalidateQueries({ queryKey: queryKeys.cxp.aging() });
+      qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
       qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      invalidateProfitDependencies(qc);
     },
     onError: (err: Error) => {
       // Fase M (v13.301.84): mapeo dedicado para el gate de rol.

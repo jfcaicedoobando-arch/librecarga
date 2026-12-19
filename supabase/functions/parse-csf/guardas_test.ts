@@ -35,4 +35,9 @@ Deno.test("N-02: el catch global no devuelve error.message al cliente", async ()
   );
   assert(src.includes("mensajeCliente"), "debe mapear a un mensaje genérico");
   assert(src.includes('error.name === "AbortError"'), "debe mapear el timeout a 504");
+  assert(src.includes('multipart/form-data'), "debe validar content-type multipart/form-data");
+  assert(src.includes("req.formData()"), "debe parsear multipart dentro de try/catch");
+  const guardas = await Deno.readTextFile(new URL("./guardas.ts", import.meta.url));
+  assert(guardas.includes('"super_admin"'), "debe soportar super_admin");
+  assert(guardas.includes("503"), "debe devolver 503 ante error de BD");
 });

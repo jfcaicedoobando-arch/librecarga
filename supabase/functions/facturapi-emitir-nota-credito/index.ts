@@ -123,10 +123,9 @@ function esUsoCfdiValidoNc(usoCfdi: string, receptor: { tax_id: string; tax_syst
 }
 
 async function prepararNota(supabase: SupabaseClient, notaId: string, usuarioId: string, json: ReturnType<typeof makeJson>) {
-  const pre = await preloadNcContext(supabase, notaId);
+  const pre = await preloadNcContext(supabase, notaId, usuarioId);
   if (!pre.ok) return json(pre.body, pre.status);
   const { nc, factura, cliente, email, referencias, origen } = pre;
-  if (!(await authorizeOrgRole(supabase, usuarioId, nc.organization_id, ROLES_EMISOR_FISCAL))) return json({ error: "forbidden" }, 403);
   const resolved = await getFacturapiClient(supabase, nc.organization_id, pre.ambiente);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
   if (resolved.data.ambiente !== pre.ambiente) return json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);

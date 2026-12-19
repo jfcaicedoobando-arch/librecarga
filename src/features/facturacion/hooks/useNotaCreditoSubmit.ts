@@ -5,7 +5,7 @@
  * Recibe el input ya construido por la política pura (`construirInputNC`), no
  * lee el estado del formulario.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFacturaAsyncScope } from "./useFacturaAsyncScope";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -38,6 +38,7 @@ export function useNotaCreditoSubmit(p: Params): NotaCreditoSubmit {
   const timbrar = useTimbrarNotaCredito(p.facturaId);
   const { scope, capturar } = useFacturaAsyncScope(p.facturaId, p.open);
   const [enCurso, setEnCurso] = useState<typeof scope | null>(null);
+  const inFlightRef = useRef(false);
   const guardando = enCurso === scope;
 
   const crearMut = useMutation({
@@ -58,7 +59,8 @@ export function useNotaCreditoSubmit(p: Params): NotaCreditoSubmit {
     timbrarAhora: boolean,
   ): Promise<void> => {
     const vigente = capturar();
-    if (!vigente()) return;
+    if (!vigente() || inFlightRef.current) return;
+    inFlightRef.current = true;
     setEnCurso(scope);
     try {
       // Fase 1: crear el borrador. Si falla, el modal se queda abierto y NO
@@ -104,6 +106,7 @@ export function useNotaCreditoSubmit(p: Params): NotaCreditoSubmit {
       }
       if (vigente()) p.onOpenChange(false);
     } finally {
+      inFlightRef.current = false;
       if (vigente()) setEnCurso((actual) => actual === scope ? null : actual);
     }
   };

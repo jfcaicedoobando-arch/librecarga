@@ -77,15 +77,19 @@ export default function BrokerSolicitudes() {
       />
       <ReasonDialog
         open={!!rechazar}
-        onOpenChange={(o) => { if (!o) setRechazar(null); }}
+        onOpenChange={(o) => { if (!o && !m.isPending) setRechazar(null); }}
         title="Rechazar solicitud"
         description="El broker verá este motivo."
         confirmLabel="Rechazar"
         pending={m.isPending}
         onConfirm={async (motivo) => {
-          if (!rechazar) return;
-          await m.mutateAsync({ id: rechazar, autorizar: false, motivo });
-          setRechazar(null);
+          if (!rechazar || m.isPending) return;
+          try {
+            await m.mutateAsync({ id: rechazar, autorizar: false, motivo });
+            setRechazar(null);
+          } catch {
+            // El hook informa el error y conserva el diálogo para reintentar.
+          }
         }}
       />
     </div>

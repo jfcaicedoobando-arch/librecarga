@@ -97,4 +97,20 @@ describe("useAprobarFacturasLote", () => {
     expect(aprobarSvc).not.toHaveBeenCalled();
     expect(resumen).toEqual({ exitos: [], fallos: [] });
   });
+
+  it("bloquea ejecución simultánea con guarda síncrona inFlightRef", async () => {
+    let resolver!: (v: unknown) => void;
+    aprobarSvc.mockReturnValue(new Promise((r) => { resolver = r; }));
+    const { result } = renderHook(() => useAprobarFacturasLote(), { wrapper: createWrapper() });
+
+    await act(async () => {
+      const p1 = result.current.aprobar(["a"]);
+      const p2 = result.current.aprobar(["b"]);
+      expect(await p2).toEqual({ exitos: [], fallos: [] });
+      resolver({ id: "ok" });
+      expect(await p1).toEqual({ exitos: ["a"], fallos: [] });
+    });
+    expect(aprobarSvc).toHaveBeenCalledTimes(1);
+    expect(aprobarSvc).toHaveBeenCalledWith("a", true, undefined, undefined);
+  });
 });

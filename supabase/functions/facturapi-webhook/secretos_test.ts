@@ -68,6 +68,9 @@ Deno.test("index.ts valida el &amb antes de resolver secretos y rechaza mismatch
   assert(src.includes("event.livemode !== (origenSecret === \"live\")"), "livemode debe coincidir con origenSecret");
   assert(src.includes("organization_mismatch"), "un mismatch de event.organization debe rechazarse con 403");
   assert(src.includes("credRow?.facturapi_org_id"), "debe validar event.organization contra facturapi_org_id");
+  assert(src.includes("esUuid(orgId)"), "debe validar formato UUID de ?org=");
+  assert(src.includes("credError"), "debe desestructurar error al consultar facturapi_credenciales");
+  assert(src.includes('error: "webhook_unavailable", retryable: true'), "error de BD debe responder 503 reintentable");
 });
 
 Deno.test("la firma y la estructura se validan antes de publicar un evento", async () => {

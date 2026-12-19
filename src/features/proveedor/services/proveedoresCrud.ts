@@ -6,7 +6,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate, Enums } from "@/integrations/supabase/types";
 import { fromDb } from "@/lib/supabase/cast";
-import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
+import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import { normalizarRazonSocial } from "@/lib/text/razonSocial";
 import { ProveedorDuplicadoError, findProveedorByRfcEnOrg } from "./duplicadoRfc";
 import { bitacoraProveedor } from "./proveedoresBitacora";
@@ -175,11 +175,17 @@ export async function updateProveedor(
 export async function deleteProveedor(id: string, userId: string | null = null): Promise<void> {
   // M6: soft-delete. El índice proveedores_org_rfc_unique es parcial
   // (deleted_at IS NULL): re-capturar el mismo RFC tras borrar ya no colisiona.
-  await run(
+  const data = await unwrap(
     supabase
       .from("proveedores")
       .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-      .eq("id", id),
+      .eq("id", id)
+      .is("deleted_at", null)
+      .select("id")
+      .maybeSingle(),
   );
+  if (!data) {
+    throw new Error("No se eliminó el proveedor: no tienes permiso o el proveedor ya no existe.");
+  }
   await bitacoraProveedor("eliminar", id, "", { deleted_by: userId });
 }

@@ -50,6 +50,7 @@ export async function fetchCosteoTarifas(
     .from("costeo_tarifas")
     .select(SELECT)
     .eq("organization_id", organizationId)
+    .eq("modo", "Marítimo")
     .order("vigente_desde", { ascending: false })
     .limit(CAP_LISTA);
   if (filters.estado === "vigente") {

@@ -8,7 +8,7 @@ import {
 } from "@/features/embarques/hooks/useEmbarques";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
-import { useStableRequestId } from "@/lib/idempotency";
+import { scopeDePayload, usePayloadRequestId } from "@/lib/idempotency";
 
 /**
  * Handlers de "Reabrir" y "Cancelar" para el detalle de embarque.
@@ -22,10 +22,10 @@ export function useEmbarqueReabrirCancelar(
   const registrarActividad = useRegistrarActividad();
   const avanzarEstado = useAvanzarEstadoEmbarque();
   const reabrirEmbarque = useReabrirEmbarque();
-  // O1.11: una llave por intento, estable ante reintentos de red y renovada
-  // sólo tras éxito. Evita reabrir/cancelar dos veces el mismo embarque.
-  const reqIdReabrir = useStableRequestId();
-  const reqIdCancelar = useStableRequestId();
+  // O1.11: una llave por payload/intento, estable ante reintentos de red y
+  // renovada tras éxito o al cambiar motivo/embarque.
+  const reqIdReabrir = usePayloadRequestId();
+  const reqIdCancelar = usePayloadRequestId();
 
   const handleReabrir = useCallback(async (motivo: string): Promise<boolean> => {
     if (!embarque || !id) return false;
@@ -34,7 +34,7 @@ export function useEmbarqueReabrirCancelar(
         embarqueId: id,
         usuarioEmail,
         motivo,
-        requestId: reqIdReabrir.get(),
+        requestId: reqIdReabrir.get(scopeDePayload([id, motivo])),
       });
       // v13.823.47 — `pendiente` = otro request con la MISMA llave está
       // ejecutando la reapertura. No es éxito: no se resetea la llave (para
@@ -77,20 +77,29 @@ export function useEmbarqueReabrirCancelar(
     async (motivo: string) => {
       if (!embarque || !id) return false;
       try {
-        await avanzarEstado.mutateAsync({
+        const resultado = await avanzarEstado.mutateAsync({
           embarqueId: id,
           nuevoEstado: "Cancelado",
           usuarioEmail,
-          requestId: reqIdCancelar.get(),
+          requestId: reqIdCancelar.get(scopeDePayload([id, motivo])),
         });
+        if (resultado?.pendiente) {
+          notifyWarning(undefined, {
+            title: "Cancelación en proceso",
+            description: "La solicitud anterior aún se está procesando. Espera unos segundos y vuelve a intentar.",
+          });
+          return false;
+        }
         reqIdCancelar.reset();
-        registrarActividad.mutate({
-          accion: "cancelar_embarque",
-          modulo: "embarques",
-          entidad_id: id,
-          entidad_nombre: labelExpediente(embarque.expediente, embarque.id),
-          detalles: { estado_anterior: embarque.estado, motivo },
-        });
+        if (!resultado?.replay) {
+          registrarActividad.mutate({
+            accion: "cancelar_embarque",
+            modulo: "embarques",
+            entidad_id: id,
+            entidad_nombre: labelExpediente(embarque.expediente, embarque.id),
+            detalles: { estado_anterior: embarque.estado, motivo },
+          });
+        }
         notifySuccess(undefined, { title: "Embarque cancelado", description: motivo });
         return true;
       } catch (err: unknown) {

@@ -17,6 +17,7 @@ import { authenticate } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
 import { autorizarYLimitar } from "./guardas.ts";
+import { leerOrgHeader } from "../_shared/cxpGuard.ts";
 import { parseCsfArguments } from "./parseArguments.ts";
 import { validateFile } from "./validate.ts";
 
@@ -107,30 +108,37 @@ async function callAiGateway(apiKey: string, fileName: string, base64: string) {
   }
 }
 
+async function leerArchivoCsf(
+  req: Request,
+  cors: Record<string, string>,
+): Promise<Response | File> {
+  const ct = (req.headers.get("content-type") ?? "").toLowerCase();
+  if (!ct.includes("multipart/form-data")) return errorResponse("Se requiere multipart/form-data", 400, cors);
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (contentLength > 6 * 1024 * 1024) return errorResponse("El archivo excede el tamaño máximo permitido", 413, cors);
+  let formData: FormData;
+  try { formData = await req.formData(); } catch { return errorResponse("Formulario multipart inválido", 400, cors); }
+  const file = formData.get("file") as File | null;
+  const fileError = validateFile(file);
+  if (fileError) return errorResponse(fileError, fileError.includes("excede") ? 413 : 400, cors);
+  return file!;
+}
+
 async function processCsf(req: Request, cors: Record<string, string>, log: ReturnType<typeof createLogger>) {
   const auth = await authenticate(req);
   // N-01 (auditoría R2): rol de alta fiscal + rate limit persistente por
   // usuario y por org (fail-CLOSED). Antes bastaba cualquier membresía, así que
   // cualquier sesión podía drenar los créditos de IA.
-  const rechazo = await autorizarYLimitar(auth, cors, log);
+  const rechazo = await autorizarYLimitar(auth, cors, log, leerOrgHeader(req));
   if (rechazo) return rechazo;
 
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-  const contentLength = Number(req.headers.get("content-length") ?? "0");
-  if (contentLength > 6 * 1024 * 1024) {
-    return errorResponse("El archivo excede el tamaño máximo permitido", 413, cors);
-  }
-  const formData = await req.formData();
-  const file = formData.get("file") as File | null;
-  const fileError = validateFile(file);
-  if (fileError) {
-    const status = fileError.includes("excede") ? 413 : 400;
-    return errorResponse(fileError, status, cors);
-  }
+  const file = await leerArchivoCsf(req, cors);
+  if (file instanceof Response) return file;
 
-  const bytes = new Uint8Array(await file!.arrayBuffer());
+  const bytes = new Uint8Array(await file.arrayBuffer());
   // Codificación por chunks para evitar "Maximum call stack size exceeded"
   // cuando el PDF supera ~100KB (el spread pasa cada byte como argumento).
   const CHUNK = 0x8000; // 32 KB

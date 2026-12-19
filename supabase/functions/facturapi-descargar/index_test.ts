@@ -41,7 +41,7 @@ Deno.test("buildFilename + resolveFolioSerieNc: nombre final de la NC es 'NotaCr
 
 Deno.test("index.ts: resolveFromNc usa resolveFolioSerieNc (no concatena serie+folio a ciegas)", async () => {
   const indexSource = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  assertStringIncludes(indexSource, "resolveFolioSerieNc(serie, folio)");
+  assertStringIncludes(indexSource, "folioSerie: resolveFolioSerieNc(");
 });
 
 Deno.test("index.ts: selecciona ambiente, rechaza PENDING:, pasa ambiente y aplica timeout 25s", async () => {

@@ -82,7 +82,7 @@ export const facturas = {
   /** N9: saldo canónico calculado por la BD (NC ya convertidas). */
   saldoServidor: (facturaId: string) => ['facturas', 'saldo-servidor', facturaId] as const,
 
-  notasCreditoRecientes: (filtros?: unknown) => ['factura_notas_credito', 'recientes', filtros ?? null] as const,
+  notasCreditoRecientes: (filtros?: unknown) => ['factura_notas_credito', 'recientes', ...(filtros === undefined ? [] : [filtros])] as const,
   envios: (facturaId?: string | null) => ['factura-envios', facturaId] as const,
   historial: (facturaId?: string | null) => ['facturas', 'historial', facturaId] as const,
   vistaFiscalManual: (captura: unknown) => ['facturas', 'manual-vista-fiscal', captura] as const,

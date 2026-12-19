@@ -19,7 +19,12 @@ export async function destinatariosAjenos(
   const { data: miembro, error: miembroError } = await admin.from('organization_members')
     .select('user_id').eq('organization_id', proforma.organization_id).eq('user_id', usuarioId).maybeSingle();
   if (miembroError) throw miembroError;
-  if (!miembro) return null;
+  if (!miembro) {
+    const { data: superRole, error: superError } = await admin.from('user_roles')
+      .select('role').eq('user_id', usuarioId).eq('role', 'super_admin').maybeSingle();
+    if (superError) throw superError;
+    if (!superRole) return null;
+  }
   const permitidos = proforma.cliente_id
     ? await emailsPermitidosCliente(admin, proforma.cliente_id)
     : new Set<string>();

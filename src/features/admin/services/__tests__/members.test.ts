@@ -97,16 +97,49 @@ describe("services/admin/members", () => {
   });
 
   it("updateOrgMemberRole envía role y filtra por id", async () => {
-    mock.setTableResult("organization_members", { data: null, error: null });
+    mock.setTableResult("organization_members", { data: { id: "m1" }, error: null });
     await updateOrgMemberRole("m1", "admin_org");
     const p = mock.getMutationPayload("organization_members", "update") as Record<string, unknown>;
     expect(p).toEqual({ role: "admin_org" });
   });
 
-  it("removeOrgMember elimina por id", async () => {
+  it("updateOrgMemberRole falla si no actualiza ninguna fila", async () => {
     mock.setTableResult("organization_members", { data: null, error: null });
+    await expect(updateOrgMemberRole("m1", "admin_org")).rejects.toThrow(/No se actualizó el rol/);
+  });
+
+  it("removeOrgMember elimina por id", async () => {
+    mock.setTableResult("organization_members", { data: { id: "m1" }, error: null });
     await removeOrgMember("m1");
     expect(mock.tableCalls[0].ops).toContain("delete");
+  });
+
+  it("removeOrgMember falla si no elimina ninguna fila", async () => {
+    mock.setTableResult("organization_members", { data: null, error: null });
+    await expect(removeOrgMember("m1")).rejects.toThrow(/No se eliminó el miembro/);
+  });
+
+  it("createOrgMember traduce data.error, exige user.id y registra actividad con id", async () => {
+    const { createOrgMember } = await import("@/features/admin/services/members");
+    invokeMock.mockResolvedValueOnce({ data: null, error: new Error("Invalid email format") });
+    await expect(
+      createOrgMember({ organizationId: "o1", email: "x", password: "pw", role: "operador" }),
+    ).rejects.toThrow(/correo electrónico/i);
+
+    invokeMock.mockResolvedValueOnce({ data: { error: "Invalid email format" }, error: null });
+    await expect(
+      createOrgMember({ organizationId: "o1", email: "x", password: "pw", role: "operador" }),
+    ).rejects.toThrow(/correo electrónico/i);
+
+    invokeMock.mockResolvedValueOnce({ data: { user: {} }, error: null });
+    await expect(
+      createOrgMember({ organizationId: "o1", email: "x@y.com", password: "pw", role: "operador" }),
+    ).rejects.toThrow(/no devolvió el usuario/i);
+
+    invokeMock.mockResolvedValueOnce({ data: { user: { id: "u-new" } }, error: null });
+    await expect(
+      createOrgMember({ organizationId: "o1", email: "x@y.com", password: "pw", role: "operador" }),
+    ).resolves.toBeUndefined();
   });
 
 });

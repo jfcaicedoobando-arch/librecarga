@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { esNumeroContenedorValido, normalizarNumeroContenedor } from "../domain/contenedorIso6346";
 import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 import { useDuplicarEmbarque } from "@/features/embarques/hooks";
+import { scopeDePayload, usePayloadRequestId } from "@/lib/idempotency";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import type { EmbarqueRow } from "@/features/embarques/hooks";
 import { type CopiaContenedor, MAX_COPIAS } from "@/features/embarques/components/duplicarEmbarque/types";
@@ -49,6 +50,7 @@ interface Args {
 export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args) {
   const navigate = useNavigate();
   const duplicar = useDuplicarEmbarque();
+  const reqId = usePayloadRequestId();
   const [copias, setCopias] = useState<CopiaContenedor[]>([]);
   const [isDirty, setIsDirty] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -107,7 +109,16 @@ export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args
 
     setValidationError(null);
     try {
-      const nuevos = await duplicar.mutateAsync({ embarqueOrigen: embarque, copias: limpias });
+      const scope = scopeDePayload([
+        embarque.id,
+        ...limpias.flatMap((c) => [c.num_contenedor, c.tipo_contenedor, c.peso_kg, c.volumen_m3, c.piezas]),
+      ]);
+      const nuevos = await duplicar.mutateAsync({
+        embarqueOrigen: embarque,
+        copias: limpias,
+        requestId: reqId.get(scope),
+      });
+      reqId.reset();
       notifySuccess(undefined, {
         title: nuevos.length === 1 ? "Embarque duplicado" : `${nuevos.length} embarques creados`,
         description: nuevos.map((n) => n.expediente).join(", "),
@@ -124,7 +135,7 @@ export function useDuplicarEmbarqueDialog({ embarque, open, onOpenChange }: Args
         method: "HANDLE_CONFIRMAR",
       });
     }
-  }, [copias, embarque, duplicar, onOpenChange, navigate]);
+  }, [copias, embarque, duplicar, reqId, onOpenChange, navigate]);
 
   return {
     copias,

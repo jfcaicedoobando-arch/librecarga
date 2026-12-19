@@ -35,8 +35,9 @@ export async function loadNotaCredito(supabase: SupabaseClient, notaCreditoId: s
     .from("factura_notas_credito")
     .select("id, organization_id, facturapi_id, facturapi_claim_at, facturapi_pendiente_id, serie, folio")
     .eq("id", notaCreditoId)
+    .is("deleted_at", null)
     .maybeSingle<NotaCreditoRow>();
-  if (ncErr || !nc) return jsonResponse({ error: "nota_credito_not_found", detail: ncErr?.message }, 404);
+  if (ncErr || !nc) return jsonResponse({ error: "nota_credito_not_found" }, 404);
   return nc;
 }
 
@@ -84,7 +85,10 @@ export async function promoverNc(input: PromoverNcInput): Promise<Response> {
     .eq("facturapi_id", claimTag)
     .select("id")
     .maybeSingle();
-  if (updErr) return jsonResponse({ error: "db_update_failed", detail: updErr.message }, 500);
+  if (updErr) {
+    console.error("[facturapi-recuperar-claim] db_update_failed (nc)", { ncId: nc.id, code: (updErr as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "db_update_failed" }, 500);
+  }
   if (!updRow) return jsonResponse({ outcome: "claim_perdido", message: "El claim cambió mientras se recuperaba; revisa el estado actual." }, 409);
 
   await registrarBitacoraEdge(supabase, {
@@ -137,7 +141,10 @@ export async function liberarClaimNc(input: LiberarClaimNcInput): Promise<Respon
   const { data: liberado, error: updErr } = await query
     .select("id")
     .maybeSingle();
-  if (updErr) return jsonResponse({ error: "release_failed", detail: updErr.message }, 500);
+  if (updErr) {
+    console.error("[facturapi-recuperar-claim] release_failed (nc)", { ncId: nc.id, code: (updErr as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "release_failed" }, 500);
+  }
 
   await registrarBitacoraEdge(supabase, {
     organizationId: nc.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",

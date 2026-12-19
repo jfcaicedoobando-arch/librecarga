@@ -129,9 +129,9 @@ Deno.serve(wrapEdgeHandler("cxc-recordatorios", async (req) => {
       headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
+    console.error("cxc-recordatorios error", e instanceof Error ? e.message : String(e));
     await captureEdgeException(e, { fn: "cxc-recordatorios", status_code: 500 });
-    return new Response(JSON.stringify({ ok: false, error: msg }), {
+    return new Response(JSON.stringify({ ok: false, error: "Error interno del servidor" }), {
       headers: { ...cors, "Content-Type": "application/json" }, status: 500,
     });
   }

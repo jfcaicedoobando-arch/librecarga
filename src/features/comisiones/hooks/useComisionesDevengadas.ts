@@ -28,9 +28,13 @@ export function useComisionesDevengadas(filtros: FetchComisionesFiltros = {}) {
   // BL-7: el KPI "liquidado del mes" se lee de las liquidaciones pagadas en el
   // mes (`fecha_pago`), no del devengo de las comisiones.
   const periodo = filtros.periodo;
+  const vendedoraId = filtros.vendedora_id;
   const liquidado = useQuery({
-    queryKey: queryKeys.comisiones.liquidaciones({ liquidadoMes: periodo ?? "actual" }),
-    queryFn: () => fetchLiquidadoMxnPorMes(periodo),
+    queryKey: queryKeys.comisiones.liquidaciones({
+      liquidadoMes: periodo ?? "actual",
+      ...(vendedoraId ? { vendedora_id: vendedoraId } : {}),
+    }),
+    queryFn: () => fetchLiquidadoMxnPorMes(periodo, vendedoraId),
     staleTime: 30_000,
   });
 

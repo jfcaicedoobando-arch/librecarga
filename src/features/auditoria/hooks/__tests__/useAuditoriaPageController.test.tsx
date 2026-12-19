@@ -101,9 +101,37 @@ describe("useAuditoriaPageController", () => {
     const { result } = renderHook(() => useAuditoriaPageController());
     expect(result.current.hallazgosVisibles.map((x) => x.embarque_id)).toEqual(["pen"]);
     expect(result.current.revisadosCount).toBe(1);
+    expect(result.current.snoozedCount).toBe(0);
+    expect(result.current.ocultosCount).toBe(1);
+    expect(result.current.hallazgosParaTabla).toHaveLength(2);
 
     act(() => result.current.setMostrarRevisados(true));
     expect(result.current.hallazgosVisibles).toHaveLength(2);
+  });
+
+  it("incluye hallazgos en snooze activo en ocultosCount sin perderlos de hallazgosParaTabla", () => {
+    const pospuesto = h({ embarque_id: "snz", regla: "docs_faltantes", detalle: "d1" });
+    const pendiente = h({ embarque_id: "pen", regla: "fechas", detalle: "d2" });
+    const map = new Map<string, AuditoriaRevision>();
+    map.set(revisionKey(pospuesto), {
+      id: "1", embarque_id: pospuesto.embarque_id, regla: pospuesto.regla,
+      detalle_hash: "h", detalle: "d1", accion_tomada: null,
+      revisado_por: null, revisado_por_email: null,
+      estado_revision: "pendiente",
+      responsable_id: null, responsable_email: "",
+      asignado_por: null, asignado_por_email: "",
+      asignado_at: null, fecha_limite: null,
+      snoozed_until: "2099-12-31", snooze_motivo: "En espera",
+      created_at: "2026-05-01T00:00:00Z", updated_at: "2026-05-02T00:00:00Z",
+    });
+    setData([pospuesto, pendiente], map);
+
+    const { result } = renderHook(() => useAuditoriaPageController());
+    expect(result.current.hallazgosVisibles.map((x) => x.embarque_id)).toEqual(["pen"]);
+    expect(result.current.revisadosCount).toBe(0);
+    expect(result.current.snoozedCount).toBe(1);
+    expect(result.current.ocultosCount).toBe(1);
+    expect(result.current.hallazgosParaTabla).toHaveLength(2);
   });
 
   it("aplica filtros por severidad y modo", () => {

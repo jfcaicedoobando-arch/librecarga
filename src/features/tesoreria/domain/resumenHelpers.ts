@@ -17,6 +17,22 @@ export function tcDeMoneda(moneda: string, tasas: TasasCambio): number | undefin
   return undefined;
 }
 
+function acumularSaldo(
+  flujo: FlujoMes,
+  tipo: "por_cobrar" | "por_pagar",
+  saldo: number,
+  monedaRaw: string | null | undefined,
+  tasas: TasasCambio,
+): boolean {
+  const moneda = (monedaRaw ?? "MXN").toUpperCase();
+  if (moneda === "USD") flujo[`${tipo}_usd`] += saldo;
+  else if (moneda === "EUR") flujo[`${tipo}_eur`] += saldo;
+  else if (moneda === "MXN") flujo[`${tipo}_mxn`] += saldo;
+  const conv = aMxn(saldo, moneda, tcDeMoneda(moneda, tasas));
+  if (conv.completo) flujo[`${tipo}_total_mxn`] += conv.monto;
+  return !conv.completo;
+}
+
 export function calcularFlujo(
   cobranza: CobranzaRow[],
   cxp: CxpRow[],
@@ -33,13 +49,7 @@ export function calcularFlujo(
   let incompleto = false;
   for (const f of cobranza) {
     if (!enVentana(f.fecha_vencimiento) || f.saldo <= 0) continue;
-    const moneda = (f.moneda ?? "MXN").toUpperCase();
-    if (moneda === "USD") flujo.por_cobrar_usd += f.saldo;
-    else if (moneda === "EUR") flujo.por_cobrar_eur += f.saldo;
-    else flujo.por_cobrar_mxn += f.saldo;
-    const conv = aMxn(f.saldo, moneda, tcDeMoneda(moneda, tasas));
-    if (conv.completo) flujo.por_cobrar_total_mxn += conv.monto;
-    else incompleto = true;
+    if (acumularSaldo(flujo, "por_cobrar", f.saldo, f.moneda, tasas)) incompleto = true;
   }
   for (const f of cxp) {
     // Q-15.6 — mismo criterio de fecha efectiva que el flujo semanal y el
@@ -47,13 +57,7 @@ export function calcularFlujo(
     // "Por pagar 30d" miraba sólo el vencimiento y no cuadraba con el widget.
     const fechaEfectiva = f.fecha_programada_pago ?? f.fecha_vencimiento;
     if (!enVentana(fechaEfectiva) || f.saldo <= 0) continue;
-    const moneda = (f.moneda ?? "MXN").toUpperCase();
-    if (moneda === "USD") flujo.por_pagar_usd += f.saldo;
-    else if (moneda === "EUR") flujo.por_pagar_eur += f.saldo;
-    else flujo.por_pagar_mxn += f.saldo;
-    const conv = aMxn(f.saldo, moneda, tcDeMoneda(moneda, tasas));
-    if (conv.completo) flujo.por_pagar_total_mxn += conv.monto;
-    else incompleto = true;
+    if (acumularSaldo(flujo, "por_pagar", f.saldo, f.moneda, tasas)) incompleto = true;
   }
   flujo.flujo_neto_mxn = flujo.por_cobrar_mxn - flujo.por_pagar_mxn;
   flujo.flujo_neto_usd = flujo.por_cobrar_usd - flujo.por_pagar_usd;

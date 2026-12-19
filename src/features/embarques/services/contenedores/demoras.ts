@@ -14,9 +14,13 @@ export async function actualizarDemorasContenedor(
   id: string,
   patch: DemorasContenedorPatch,
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("embarque_contenedores")
     .update(patch)
-    .eq("id", id);
+    .eq("id", id)
+    .is("deleted_at", null)
+    .select("id")
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error("El contenedor ya no existe o fue eliminado.");
 }

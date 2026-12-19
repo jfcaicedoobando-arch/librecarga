@@ -4,22 +4,30 @@
  * compuesta IP + x-client-info.
  */
 import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { buildRateLimitKey, handleClientErrorLog, MAX_BODY_BYTES } from "./index.ts";
+import { buildRateLimitKey, getClientIp, handleClientErrorLog, MAX_BODY_BYTES } from "./index.ts";
 
 function fakeClient(rpcImpl: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>) {
   return { rpc: rpcImpl };
 }
 
-Deno.test("buildRateLimitKey: combina IP + x-client-info truncado", () => {
+Deno.test("buildRateLimitKey: ignora x-client-info arbitrario y usa sólo IP", () => {
   const req = new Request("https://x", {
-    headers: { "x-forwarded-for": "1.2.3.4", "x-client-info": "app/1.0" },
+    headers: { "cf-connecting-ip": "1.2.3.4", "x-client-info": "spoofed-1" },
   });
-  assertEquals(buildRateLimitKey(req), "client-error-log:1.2.3.4:app/1.0");
+  assertEquals(buildRateLimitKey(req), "client-error-log:1.2.3.4");
 });
 
-Deno.test("buildRateLimitKey: sin x-client-info usa 'desconocido'", () => {
-  const req = new Request("https://x", { headers: { "x-forwarded-for": "9.9.9.9" } });
-  assertEquals(buildRateLimitKey(req), "client-error-log:9.9.9.9:desconocido");
+Deno.test("getClientIp: prefiere cf-connecting-ip y x-real-ip sobre x-forwarded-for", () => {
+  const cf = new Request("https://x", {
+    headers: { "cf-connecting-ip": "2.2.2.2", "x-real-ip": "3.3.3.3", "x-forwarded-for": "4.4.4.4" },
+  });
+  assertEquals(getClientIp(cf), "2.2.2.2");
+  const real = new Request("https://x", {
+    headers: { "x-real-ip": "3.3.3.3", "x-forwarded-for": "4.4.4.4" },
+  });
+  assertEquals(getClientIp(real), "3.3.3.3");
+  const xff = new Request("https://x", { headers: { "x-forwarded-for": "9.9.9.9, 10.0.0.1" } });
+  assertEquals(getClientIp(xff), "9.9.9.9");
 });
 
 Deno.test("handleClientErrorLog: Content-Length > 64KB → 413 sin llamar RPC", async () => {

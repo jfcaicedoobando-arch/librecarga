@@ -142,7 +142,7 @@ const buildGerenteOperaciones: Builder = ({ crmItems, sistemaItems }) => [
 
 export const buildAdmin: Builder = ({ crmItems, sistemaItems }) => [
   { label: "Inicio", items: SIDEBAR_DASHBOARD_ITEMS },
-  { label: "Operación", items: [...filterOperacion(["/cotizaciones", "/embarques"]), ...crmItems] },
+  { label: "Operación", items: [...filterOperacion(["/cotizaciones", "/embarques", "/embarques/demoras"]), ...crmItems] },
   { label: "Ventas (CxC)", items: filterVentas(["/facturacion", "/proformas?estado=aceptada", "/proformas", "/cobranza", "/comisiones", "/cobranza/aging", "/clientes"]) },
   { label: "Compras (CxP)", items: filterCompras(COMPRAS_FULL) },
   { label: "Dinero", items: SIDEBAR_DINERO_ITEMS },

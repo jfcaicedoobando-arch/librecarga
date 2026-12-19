@@ -72,7 +72,7 @@ DECLARE
     --    (mismo criterio que la whitelist anon de FIX-45).
     'portal_obtener_proforma_por_token',
     'log_client_error_v1',
-    'check_ratelimit',
+    -- 0204 cerró check_ratelimit a service_role (sólo callers SECURITY DEFINER).
     -- ── C. Colas y jobs internos (cron/edge/service): operan tablas de
     --    infraestructura global (email, logs, webhooks), no documentos tenant.
     -- Drizzle 0134 closed email_queue_dispatch to service_role.

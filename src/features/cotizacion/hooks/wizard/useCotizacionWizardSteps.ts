@@ -16,6 +16,10 @@ function firmaCostosParaCierre(costos: Deps["costosInternos"]) {
   return JSON.stringify(costos.map(c => ({ ...c, venta_vinculo_pendiente: undefined })));
 }
 
+function monedaTarifaDe(form: Deps["form"]) {
+  return (form.getValues("tarifaId") || form.getValues("almacenajeTarifaId")) ? form.getValues("monedaTarifa") : null;
+}
+
 /**
  * Encapsula la navegación entre pasos del wizard de cotización.
  * v12.1.0: validación y vinculación CRM del paso 1 movidas a `handlePaso1Crm`.
@@ -86,7 +90,7 @@ export function useCotizacionWizardSteps({
         // A1/A7 (13.823.159): la moneda del vínculo CRM (o la ya persistida)
         // es el respaldo cuando la venta queda en cero; antes se guardaba USD.
         // 13.823.281: el TC de la cotización sólo se usa si hay mezcla USD+MXN.
-        await savePaso3({ cotizacionId, costosInternos, conceptosVenta: fromDb<Record<string, unknown>[]>([...conceptosUSDValidos, ...conceptosMXNValidos]), monedaFallback: form.getValues("monedaCrm"), monedaTarifa: form.getValues("tarifaId") ? form.getValues("monedaTarifa") : null, conservarMoneda: Boolean(form.getValues("pricingSolicitudId")), tipoCambioUsd: tipoCambioUsd ?? null, mutations: { updateCotizacion } });
+        await savePaso3({ cotizacionId, costosInternos, conceptosVenta: fromDb<Record<string, unknown>[]>([...conceptosUSDValidos, ...conceptosMXNValidos]), monedaFallback: form.getValues("monedaCrm"), monedaTarifa: monedaTarifaDe(form), conservarMoneda: Boolean(form.getValues("pricingSolicitudId")), tipoCambioUsd: tipoCambioUsd ?? null, mutations: { updateCotizacion } });
       }
       setCurrentStep(4);
     } catch (e: unknown) {
@@ -134,7 +138,7 @@ export function useCotizacionWizardSteps({
       // Una sola mutación conserva el candado optimista y evita éxitos parciales.
       await savePasoFinal({
         cotizacionId, isEditMode, estadoActual: estadoInicial,
-        venta: { costosInternos, conceptosVenta: fromDb<Record<string, unknown>[]>(conceptosValidos), monedaFallback: form.getValues("monedaCrm"), monedaTarifa: form.getValues("tarifaId") ? form.getValues("monedaTarifa") : null, conservarMoneda: Boolean(form.getValues("pricingSolicitudId")), tipoCambioUsd: tipoCambioUsd ?? null },
+        venta: { costosInternos, conceptosVenta: fromDb<Record<string, unknown>[]>(conceptosValidos), monedaFallback: form.getValues("monedaCrm"), monedaTarifa: monedaTarifaDe(form), conservarMoneda: Boolean(form.getValues("pricingSolicitudId")), tipoCambioUsd: tipoCambioUsd ?? null },
         mutations: { updateCotizacion }, registrarActividad: registrarActividad.mutate,
       });
       notifySuccess(undefined, { title: isEditMode ? "Cotización actualizada exitosamente" : "Cotización creada exitosamente" });

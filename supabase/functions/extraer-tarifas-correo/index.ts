@@ -212,6 +212,9 @@ Deno.serve(wrapEdgeHandler("extraer-tarifas-correo", async (req) => {
     if (debeReportarStatus(status)) {
       await captureEdgeException(e, { fn: "extraer-tarifas-correo", status_code: status });
     }
-    return errorResponse(rest.join(":") || message, status, cors);
+    const safeMsg = status >= 500 && status !== 503
+      ? "Error interno del servidor"
+      : (status === 503 ? "Servicio temporalmente no disponible. Intenta de nuevo." : (rest.join(":") || message));
+    return errorResponse(safeMsg, status, cors);
   }
 }));

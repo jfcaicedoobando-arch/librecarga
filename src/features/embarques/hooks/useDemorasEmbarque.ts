@@ -32,6 +32,8 @@ export function useRecalcularDemoras(embarqueId: string | undefined) {
       qc.invalidateQueries({ queryKey: queryKeys.embarques.full(embarqueId) });
       qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta(embarqueId) });
       qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosCosto(embarqueId) });
+      qc.invalidateQueries({ queryKey: queryKeys.embarques.demorasPorAutorizarRoot });
+      qc.invalidateQueries({ queryKey: queryKeys.embarques.demorasBandejaRoot });
       if (data.sin_eventos) {
         notifyWarning(undefined, { title: "Faltan eventos de Descarga o Entrega en el timeline" });
       } else if (data.dias_excedidos === 0) {
@@ -86,6 +88,8 @@ export function useEliminarDemorasAuto(embarqueId: string | undefined) {
       qc.invalidateQueries({ queryKey: queryKeys.embarques.full(embarqueId) });
       qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta(embarqueId) });
       qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosCosto(embarqueId) });
+      qc.invalidateQueries({ queryKey: queryKeys.embarques.demorasPorAutorizarRoot });
+      qc.invalidateQueries({ queryKey: queryKeys.embarques.demorasBandejaRoot });
       notifySuccess(undefined, { title: "Demoras automáticas eliminadas" });
     },
     // A failure can follow materialization (partial deletion or a failed log).

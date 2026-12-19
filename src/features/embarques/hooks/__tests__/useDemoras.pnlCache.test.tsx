@@ -20,11 +20,13 @@ let client: QueryClient;
 const own = queryKeys.embarques.pnlFinanciero("A");
 const other = queryKeys.embarques.pnlFinanciero("B");
 const nested = [...own, "unrelated-extension"];
+const demorasAutorizar = ["embarques", "demoras-por-autorizar", "org", "A"] as const;
+const demorasBandeja = ["embarques", "demoras-bandeja", "org", "filas", "todos"] as const;
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 const invalidated = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated;
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } } });
-  for (const key of [own, other, nested]) client.setQueryData(key, { estado_costos: "completo" });
+  for (const key of [own, other, nested, demorasAutorizar, demorasBandeja]) client.setQueryData(key, { estado_costos: "completo" });
   svc.recalculate.mockReset().mockResolvedValue({ dias_excedidos: 2 });
   svc.remove.mockReset().mockResolvedValue(undefined);
   svc.update.mockReset().mockResolvedValue(undefined);
@@ -47,6 +49,8 @@ for (const flow of [
       expect(invalidated(own)).toBe(true);
       expect(invalidated(other)).toBe(false);
       expect(invalidated(nested)).toBe(false);
+      expect(invalidated(demorasAutorizar)).toBe(true);
+      expect(invalidated(demorasBandeja)).toBe(true);
       for (const key of previousKeys) expect(invalidated(key)).toBe(true);
     });
 
@@ -97,6 +101,8 @@ describe("editar fechas o días del contenedor", () => {
     expect(svc.update).toHaveBeenCalledWith("container", { fecha_descarga: "2026-10-01", dias_libres_override: 2 });
     expect(invalidated(other)).toBe(false);
     expect(invalidated(nested)).toBe(false);
+    expect(invalidated(demorasAutorizar)).toBe(true);
+    expect(invalidated(demorasBandeja)).toBe(true);
     await waitFor(() => expect(result.current.drafts).toEqual({}));
   });
 

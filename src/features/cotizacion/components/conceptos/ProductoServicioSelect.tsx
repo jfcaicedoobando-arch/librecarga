@@ -119,9 +119,9 @@ function OpcionesCatalogo({ productos, seleccionadoId, fronteraHabilitada, puede
 }
 
 export function ProductoServicioSelect({ value, onSelect, placeholder = "Selecciona producto", disabled, onConceptoLibre, ...accesibilidad }: Props) {
-  const { role } = useAuth();
+  const { effectiveRole } = useAuth();
   const { organizationId } = useOrgActiva();
-  const puedeCrearConcepto = !role || !ROLES_SIN_ALTA_CATALOGO.includes(role);
+  const puedeCrearConcepto = effectiveRole != null && !ROLES_SIN_ALTA_CATALOGO.includes(effectiveRole);
   const { productos, isLoading, isError, isFetching, refetch, porNombre } = useProductosCatalogo(organizationId);
   const fronteraHabilitada = useIvaFronteraHabilitada();
   const [open, setOpen] = useState(false);

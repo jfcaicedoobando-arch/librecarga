@@ -79,11 +79,12 @@ export function useHallazgosTablaState(
       filtroRevision,
       filtroResponsable,
       soloEtaVencida,
+      ocultarSnoozed: !mostrarRevisadosDefault,
       userId: user?.id,
       revisiones,
     };
     return hallazgos.filter((h) => matchHallazgo(h, ctx));
-  }, [hallazgos, search, filtroRegla, filtroSev, filtroCliente, etaDesde, etaHasta, filtroRevision, filtroResponsable, soloEtaVencida, revisiones, user?.id]);
+  }, [hallazgos, search, filtroRegla, filtroSev, filtroCliente, etaDesde, etaHasta, filtroRevision, filtroResponsable, soloEtaVencida, mostrarRevisadosDefault, revisiones, user?.id]);
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / pageSize));
   const currentPage = Math.min(page, totalPages);

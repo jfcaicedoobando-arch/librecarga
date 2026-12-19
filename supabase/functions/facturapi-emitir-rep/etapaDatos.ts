@@ -100,6 +100,7 @@ export async function cargarDatosPago(
     .from("clientes")
     .select("id, nombre, rfc, codigo_postal, regimen_fiscal")
     .eq("id", factura.cliente_id)
+    .is("deleted_at", null)
     .maybeSingle();
   const { data: cliente, error: cErr } = clienteFiscal;
   if (cErr || !cliente) return etapaCorte(json({ error: "cliente_not_found", detail: cErr?.message }, 404));
@@ -109,6 +110,7 @@ export async function cargarDatosPago(
     .from("contactos_cliente")
     .select("email")
     .eq("cliente_id", factura.cliente_id)
+    .is("deleted_at", null)
     .not("email", "is", null)
     .order("created_at", { ascending: true })
     .limit(1)

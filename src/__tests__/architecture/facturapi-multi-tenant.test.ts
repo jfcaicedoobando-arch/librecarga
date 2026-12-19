@@ -30,8 +30,8 @@ describe("facturapi multi-tenant guardrail", () => {
     it(`${rel} resuelve la API key vía helper multi-tenant`, () => {
       const src = readFileSync(join(ROOT, rel), "utf8");
       // Acepta la forma directa o vía getFacturapiClient (que internamente la llama).
-      const usaDirecto = /resolveFacturapiKey\(\s*supabase/.test(src);
-      const usaSdkHelper = /getFacturapiClient\(\s*supabase/.test(src);
+      const usaDirecto = /resolveFacturapiKey\(\s*(?:supabase|auth\.adminClient|adminClient)/.test(src);
+      const usaSdkHelper = /getFacturapiClient\(\s*(?:supabase|auth\.adminClient|adminClient)/.test(src);
       if (usaDirecto) expect(src).toContain('from "../_shared/facturapiAuth.ts"');
       else expect(src).toContain('from "../_shared/facturapiClient.ts"');
       expect(usaDirecto || usaSdkHelper).toBe(true);

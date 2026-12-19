@@ -28,12 +28,17 @@ export async function updateUserRole(
   organizationId: string,
 ): Promise<void> {
   if (!organizationId) throw new Error("LC_ORG_REQUERIDA");
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("organization_members")
     .update({ role: newRole })
     .eq("user_id", userId)
-    .eq("organization_id", organizationId);
+    .eq("organization_id", organizationId)
+    .select("id")
+    .maybeSingle();
   if (error) throw error;
+  if (!data) {
+    throw new Error("No se actualizó el rol: no tienes permiso o el usuario no pertenece a la organización.");
+  }
 }
 
 export async function deleteUserViaEdgeFunction(userId: string): Promise<unknown> {
@@ -61,12 +66,17 @@ export async function quitarDeOrganizacion(
   userId: string,
   organizationId: string,
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("organization_members")
     .delete()
     .eq("user_id", userId)
-    .eq("organization_id", organizationId);
+    .eq("organization_id", organizationId)
+    .select("id")
+    .maybeSingle();
   if (error) throw error;
+  if (!data) {
+    throw new Error("No se quitó el usuario: no tienes permiso o no pertenece a la organización.");
+  }
   await registrarActividad({
     modulo: "usuarios",
     accion: "Quitó usuario de organización",

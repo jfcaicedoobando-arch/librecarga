@@ -4,13 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { facturacion } from "@/features/facturacion/queryKeys";
 import { DialogCancelarFactura } from "../DialogCancelarFactura";
 
-const { listarSustitutas, cancelar } = vi.hoisted(() => ({
+const { listarSustitutas, cancelar, reset } = vi.hoisted(() => ({
   listarSustitutas: vi.fn(),
   cancelar: vi.fn(),
+  reset: vi.fn(),
 }));
 vi.mock("@/features/facturacion/services/sustitutasDeFactura", () => ({ listarSustitutas }));
 vi.mock("@/features/facturacion/hooks/useTimbrarFactura", () => ({
-  useCancelarFactura: () => ({ mutate: cancelar, isPending: false, isError: false }),
+  useCancelarFactura: () => ({ mutate: cancelar, reset, isPending: false, isError: false }),
 }));
 vi.mock("../detalle/DialogConsultarFacturapi", () => ({ DialogConsultarFacturapi: () => null }));
 

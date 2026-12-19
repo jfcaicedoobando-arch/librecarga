@@ -42,20 +42,21 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey, onFiltradosCh
         medio={c.kpiSeveridad.medio}
       />
 
-      {c.revisadosCount > 0 && (
+      {c.ocultosCount > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2 text-body-sm">
           <span className="text-muted-foreground">
             {c.mostrarRevisados ? (
               <>
                 Mostrando también{" "}
-                <span className="font-semibold text-foreground">{c.revisadosCount}</span> hallazgo
-                {pluralS(c.revisadosCount)} ya revisado{pluralS(c.revisadosCount)}.
+                <span className="font-semibold text-foreground">{c.ocultosCount}</span> hallazgo
+                {pluralS(c.ocultosCount)} revisado{pluralS(c.ocultosCount)} o pospuesto
+                {pluralS(c.ocultosCount)}.
               </>
             ) : (
               <>
-                <span className="font-semibold text-foreground">{c.revisadosCount}</span> hallazgo
-                {pluralS(c.revisadosCount)} revisado{pluralS(c.revisadosCount)} oculto
-                {pluralS(c.revisadosCount)}.
+                <span className="font-semibold text-foreground">{c.ocultosCount}</span> hallazgo
+                {pluralS(c.ocultosCount)} revisado{pluralS(c.ocultosCount)} o pospuesto
+                {pluralS(c.ocultosCount)} oculto{pluralS(c.ocultosCount)}.
               </>
             )}
           </span>
@@ -97,7 +98,7 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey, onFiltradosCh
             </SelectContent>
           </Select>
         </div>
-        {!c.mostrarRevisados && c.revisadosCount > 0 && (
+        {!c.mostrarRevisados && c.ocultosCount > 0 && (
           <div className="ml-auto text-body-sm text-muted-foreground tabular-nums">
             {c.data.total_hallazgos} totales
           </div>
@@ -105,14 +106,14 @@ export function AuditoriaHallazgosTab({ c, drillFilters, tablaKey, onFiltradosCh
       </div>
 
       {/*
-        Se pasa `hallazgosFiltrados` (subset ya filtrado por modo)
-        a la tabla. El `key` incluye `mostrarRevisados` para que el filtro
-        interno `defaultRevision` de `useHallazgosTablaState` se recalcule
-        al alternar "Ver/Ocultar revisados".
+        Se pasa `hallazgosParaTabla` (filtrado por severidad/modo sin descartar
+        revisados ni pospuestos) para que el filtro "Revisados" de la tabla
+        funcione aunque el toggle superior esté oculto. El `key` incluye
+        `mostrarRevisados` para recalcular `defaultRevision`.
       */}
       <HallazgosTablaPaginada
         key={`${tablaKey}-${c.mostrarRevisados ? "r" : "p"}`}
-        hallazgos={c.hallazgosFiltrados}
+        hallazgos={c.hallazgosParaTabla}
         mostrarRevisadosDefault={c.mostrarRevisados}
         initialFilters={drillFilters}
         onFiltradosChange={onFiltradosChange}

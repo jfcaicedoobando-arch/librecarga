@@ -1,8 +1,7 @@
-CREATE OR REPLACE FUNCTION public.purgar_embarque_cascade(p_embarque_id uuid)
-RETURNS void
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.purgar_embarque_cascade(p_embarque_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_org uuid;
@@ -51,9 +50,18 @@ BEGIN
   DELETE FROM public.embarque_contenedores WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
   DELETE FROM public.facturas              WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
   DELETE FROM public.seguros_embarque      WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
-
+  DELETE FROM public.almacenaje_salidas
+   WHERE servicio_id IN (
+     SELECT s.id
+       FROM public.almacenaje_servicios s
+      WHERE s.embarque_id = p_embarque_id
+        AND s.organization_id = v_org
+        AND s.deleted_at = v_deleted_at
+   );
+  DELETE FROM public.almacenaje_servicios
+   WHERE embarque_id = p_embarque_id
+     AND organization_id = v_org
+     AND deleted_at = v_deleted_at;
   DELETE FROM public.embarques WHERE id = p_embarque_id;
 END;
-$function$;
-REVOKE ALL ON FUNCTION public.purgar_embarque_cascade(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.purgar_embarque_cascade(uuid) TO authenticated, service_role, postgres;
+$$;

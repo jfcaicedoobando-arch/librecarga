@@ -52,6 +52,7 @@ describe("useComisionesDevengadas · estado de KPIs", () => {
     );
     await waitFor(() => expect(result.current.kpis).not.toBeNull());
     expect(mocks.kpiRows).toHaveBeenCalledWith({ vendedora_id: "v-1" });
+    expect(mocks.liquidado).toHaveBeenCalledWith("2026-08", "v-1");
     expect(mocks.calcular).toHaveBeenCalledWith(
       [{ created_at: "2026-08-10T12:00:00Z", estado: "Devengada", comision_mxn: 40 }],
       "2026-08",

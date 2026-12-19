@@ -76,7 +76,7 @@ export function usePaso1Handlers({
   const enCurso = useRef(false);
   useEffect(() => {
     const subscription = form.watch((_values, { name }) => {
-      if (["clienteId", "esProspecto", "oportunidadId", "tarifaId"].includes(name ?? "")) limpiarIdentidadPricingObsoleta(form);
+      if (["clienteId", "esProspecto", "oportunidadId", "tarifaId", "almacenajeTarifaId"].includes(name ?? "")) limpiarIdentidadPricingObsoleta(form);
     });
     return () => subscription.unsubscribe();
   }, [form]);

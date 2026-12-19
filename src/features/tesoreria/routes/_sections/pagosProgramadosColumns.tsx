@@ -6,6 +6,7 @@ import { CalendarClock, ShieldCheck, Wallet } from "lucide-react";
 import { defineColumns } from "@/components/shared/DataTable";
 import { moneyColumn } from "@/components/shared/dataTable/columnBuilders";
 import { formatDate } from "@/lib/formatters";
+import { hoyMx, isoUtcDay, parseLocalMx } from "@/lib/date/mx";
 import { ToneBadge } from "@/components/shared/ToneBadge";
 import { Button } from "@/components/ui/button";
 import type { FacturaProgramableRow } from "@/features/tesoreria/services/pagosProgramados";
@@ -25,15 +26,14 @@ export function filtrarProgramables(data: FacturaProgramableRow[], filtro: Filtr
     // Tesorería usen exactamente la misma ventana (día 30 incluido).
     // MNY-09: la ventana es "hoy y los próximos 30 días"; sin límite inferior
     // también entraban facturas ya vencidas, que no son "vencen en 30 días".
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const limite = new Date(hoy);
-    limite.setDate(limite.getDate() + 30);
+    const hoyIso = hoyMx();
+    const limiteDate = parseLocalMx(hoyIso);
+    limiteDate.setUTCDate(limiteDate.getUTCDate() + 30);
+    const limiteIso = isoUtcDay(limiteDate);
     rows = rows.filter((r) => {
-      const f = r.fecha_programada_pago ?? r.fecha_vencimiento;
+      const f = (r.fecha_programada_pago ?? r.fecha_vencimiento)?.slice(0, 10);
       if (!f) return false;
-      const fecha = new Date(`${f}T00:00:00`);
-      return fecha >= hoy && fecha <= limite;
+      return f >= hoyIso && f <= limiteIso;
     });
   }
   return rows;

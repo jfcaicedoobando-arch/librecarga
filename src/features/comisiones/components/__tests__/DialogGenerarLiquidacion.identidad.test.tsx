@@ -17,7 +17,9 @@ describe("Generación de comisiones requiere identidad distinguible", () => {
     expect(generar).not.toHaveBeenCalled();
   });
   it("correo autorizado identifica a una vendedora aunque full_name sea null", () => {
-    render(<DialogGenerarLiquidacion open onOpenChange={vi.fn()} vendedoras={[{
+    const onOpenChange = vi.fn();
+    generar.mockClear();
+    render(<DialogGenerarLiquidacion open onOpenChange={onOpenChange} vendedoras={[{
       id: "v1", nombre: "vendedora@example.test", email: "vendedora@example.test", identidadResuelta: true, estadoIdentidad: "resuelta",
     }]} />);
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
@@ -27,6 +29,16 @@ describe("Generación de comisiones requiere identidad distinguible", () => {
     fireEvent.blur(periodo);
     expect(screen.getByRole("button", { name: "Generar" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Generar" }));
+    // Segundo clic mientras el envío está en vuelo se ignora.
+    fireEvent.click(screen.getByRole("button", { name: "Generar" }));
+    expect(generar).toHaveBeenCalledTimes(1);
     expect(generar).toHaveBeenCalledWith({ vendedora_id: "v1", periodo: "2025-01", organization_id: "org-prueba" }, expect.anything());
+    const callbacks = generar.mock.calls[0][1] as { onSuccess: () => void; onSettled: () => void };
+    callbacks.onSuccess();
+    callbacks.onSettled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    // Tras onSettled permite volver a enviar.
+    fireEvent.click(screen.getByRole("button", { name: "Generar" }));
+    expect(generar).toHaveBeenCalledTimes(2);
   });
 });

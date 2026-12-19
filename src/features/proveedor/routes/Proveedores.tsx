@@ -36,12 +36,13 @@ export default function Proveedores() {
   const [nuevoOpen, setNuevoOpen] = useState(false);
   // Atajo desde la captura de facturas de proveedor: ?nuevo=1&rfc=&nombre=
   const [searchParams, setSearchParams] = useSearchParams();
+  const { canEditarDirectorioComercial } = usePermissions();
   const prefillRfc = searchParams.get("rfc") ?? "";
   const prefillNombre = searchParams.get("nombre") ?? "";
   const pedirNuevo = searchParams.get("nuevo") === "1";
   useEffect(() => {
-    if (pedirNuevo) setNuevoOpen(true);
-  }, [pedirNuevo]);
+    if (pedirNuevo && canEditarDirectorioComercial) setNuevoOpen(true);
+  }, [pedirNuevo, canEditarDirectorioComercial]);
   const cerrarNuevo = (abierto: boolean) => {
     setNuevoOpen(abierto);
     if (!abierto && pedirNuevo) {
@@ -51,7 +52,6 @@ export default function Proveedores() {
     }
   };
   const [importOpen, setImportOpen] = useState(false);
-  const { canEdit } = usePermissions();
   const handleAdd = useProveedoresCrear();
 
   const cambiarBusqueda = (valor: string) => {
@@ -88,7 +88,7 @@ export default function Proveedores() {
         title="Proveedores"
         description="Directorio único de proveedores. La categoría contable de cada gasto se asigna por factura."
         actions={
-          canEdit ? (
+          canEditarDirectorioComercial ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="hidden sm:inline-flex" onClick={() => setImportOpen(true)}>
                 <Upload className="mr-2 h-4 w-4" /> Importar CSV
@@ -132,13 +132,13 @@ export default function Proveedores() {
         search={search}
         origen={origen}
         onLimpiarFiltros={limpiarFiltros}
-        canCreate={canEdit}
+        canCreate={canEditarDirectorioComercial}
         onCreateNew={() => setNuevoOpen(true)}
       />
 
       <NuevoProveedorDialog
         key={`${prefillRfc}|${prefillNombre}`}
-        open={nuevoOpen}
+        open={canEditarDirectorioComercial && nuevoOpen}
         onOpenChange={cerrarNuevo}
         onSave={handleAdd}
         prefill={pedirNuevo ? { rfc: prefillRfc, nombre: prefillNombre } : undefined}
@@ -146,7 +146,7 @@ export default function Proveedores() {
 
       <ProveedoresImportDialog open={importOpen} onOpenChange={setImportOpen} />
 
-      {canEdit && (
+      {canEditarDirectorioComercial && (
         <FloatingActionButton
           onClick={() => setNuevoOpen(true)}
           icon={<Plus className="h-6 w-6" />}

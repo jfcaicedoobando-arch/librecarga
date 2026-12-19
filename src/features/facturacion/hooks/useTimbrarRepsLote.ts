@@ -2,10 +2,11 @@
  * Hook de timbrado de REP en lote (bandeja "REP pendientes" y cobro en lote).
  * Timbra en secuencia y devuelve un resumen; los fallos no revierten nada.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
+import { invalidarTrasRep } from "./invalidarRep";
 import {
   resumenRepLote,
   timbrarRepsSecuencial,
@@ -16,8 +17,11 @@ export function useTimbrarRepsLote() {
   const qc = useQueryClient();
   const [enProceso, setEnProceso] = useState(false);
   const [progreso, setProgreso] = useState<{ hechos: number; total: number } | null>(null);
+  const inFlightRef = useRef(false);
 
   const timbrar = async (pagoIds: readonly string[]): Promise<RepLoteResultado> => {
+    if (inFlightRef.current) return { ok: 0, pendientes: 0, fallos: [] };
+    inFlightRef.current = true;
     setEnProceso(true);
     setProgreso({ hechos: 0, total: pagoIds.length });
     try {
@@ -36,11 +40,10 @@ export function useTimbrarRepsLote() {
       }
       return res;
     } finally {
+      inFlightRef.current = false;
       setEnProceso(false);
       setProgreso(null);
-      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
-      qc.invalidateQueries({ queryKey: queryKeys.facturacion.repPendientes });
-      qc.invalidateQueries({ queryKey: queryKeys.facturas.pagosAll });
+      invalidarTrasRep(qc);
       qc.invalidateQueries({ queryKey: queryKeys.facturacion.all });
     }
   };

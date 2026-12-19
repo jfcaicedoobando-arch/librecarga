@@ -3,7 +3,8 @@
  *
  * Encapsula la cadena:
  *   resolverExpediente → subirDocumentos → createEmbarque
- *   → updateEstadoCotizacion (si hay vínculo) → registrarActividad
+ *   → invalidar cotizaciones (el trigger `sync_cotizacion_embarque_link` enlaza
+ *   `embarque_id` y promueve sólo al confirmar) → registrarActividad
  *
  * Extraído de useNuevoEmbarqueWizard (v8.79) para separar la orquestación
  * de side-effects de la gestión de estado del wizard.
@@ -11,16 +12,15 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useRegistrarActividad } from "@/features/auditoria";
 import {
   useCreateEmbarque,
   type ExpedienteCliente,
 } from "@/features/embarques/hooks/useEmbarques";
-import {
-  useUpdateEstadoCotizacion,
-  type CotizacionRow,
-} from "@/features/cotizacion/hooks";
+import type { CotizacionRow } from "@/features/cotizacion/hooks";
 import {
   subirDocumentosEmbarque,
 } from "@/features/embarques/services";
@@ -30,7 +30,6 @@ import {
 import {
   deriveContenedoresPayload,
   reportPhaseError,
-  vincularCotizacionConReintentos,
 } from "./useEmbarqueSubmitOrchestrator.helpers";
 import { getErrorMessage } from "@/lib/errors";
 import { useStableRequestId } from "@/lib/idempotency";
@@ -70,8 +69,8 @@ export function useEmbarqueSubmitOrchestrator() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  const queryClient = useQueryClient();
   const createEmbarque = useCreateEmbarque();
-  const updateEstadoCotizacion = useUpdateEstadoCotizacion();
   const registrarActividad = useRegistrarActividad();
   const reqId = useStableRequestId();
 
@@ -118,30 +117,12 @@ export function useEmbarqueSubmitOrchestrator() {
         return false;
       }
 
-      // Fase 4 (B-05): vincular cotización — estado + embarque_id. Si queda a
-      // medias, la cotización queda "Aceptada" sin vínculo y el embarque sin su
-      // origen comercial. Se reintenta con backoff y, si falla, se reporta como
-      // ERROR visible (antes era un aviso discreto que se perdía), pero SÍ se
-      // continúa al embarque creado para que nadie lo capture dos veces.
+      // Fase 4: el trigger `sync_cotizacion_embarque_link` enlaza `embarque_id`
+      // al crear el borrador y sólo promueve la cotización a "En operación"
+      // cuando el embarque pasa a un estado operativo. Aquí sólo refrescamos
+      // la caché de cotizaciones.
       if (p.cotizacionVinculada) {
-        const errorFase4 = await vincularCotizacionConReintentos(() =>
-          updateEstadoCotizacion.mutateAsync({
-            id: p.cotizacionVinculada!.id,
-            estado: "En operación",
-            embarqueId: embarqueCreadoId,
-          }),
-        );
-        if (errorFase4) {
-          notifyError(undefined, {
-            title: "Embarque creado, cotización sin actualizar",
-            description:
-              `El embarque ${expediente} se creó, pero no se pudo vincular la cotización ` +
-              `${p.cotizacionVinculada.folio ?? p.cotizacionVinculada.id} (${getErrorMessage(errorFase4)}). ` +
-              "Reconcilia la cotización manualmente o contacta a soporte.",
-            error: errorFase4,
-            method: "USE_EMBARQUE_SUBMIT_ORCHESTRATOR_FASE4",
-          });
-        }
+        queryClient.invalidateQueries({ queryKey: queryKeys.cotizaciones.all });
       }
 
       // Fase 5: bitácora (no bloqueante)
@@ -170,7 +151,7 @@ export function useEmbarqueSubmitOrchestrator() {
       navigate("/embarques");
       return true;
     },
-    [createEmbarque, updateEstadoCotizacion, registrarActividad, navigate, user?.email, reqId],
+    [queryClient, createEmbarque, registrarActividad, navigate, user?.email, reqId],
   );
 
   return {

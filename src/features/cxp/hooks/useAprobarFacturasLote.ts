@@ -8,7 +8,7 @@
  * FP-000221: las facturas sin embarque exigen justificación escrita. El lote
  * la recibe una sola vez y la envía SÓLO a las facturas que la requieren.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   aprobarFacturaProveedor,
@@ -17,6 +17,7 @@ import {
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
+import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 
 export interface ResultadoLote {
   exitos: string[];
@@ -92,14 +93,28 @@ function avisarResultado(
 }
 
 
+function invalidarTrasAprobarLote(qc: ReturnType<typeof useQueryClient>, totalExitos: number): void {
+  if (totalExitos > 0) {
+    void invalidateSeguroFacturaDependencies(qc);
+    invalidateProfitDependencies(qc);
+  }
+  qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
+  qc.invalidateQueries({ queryKey: queryKeys.cxp.pendientesAprobacionCount });
+  qc.invalidateQueries({ queryKey: queryKeys.proveedorFacturas.all });
+  qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
+  qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+}
+
 export function useAprobarFacturasLote() {
   const qc = useQueryClient();
   const [isRunning, setIsRunning] = useState(false);
   const [progreso, setProgreso] = useState<{ hecho: number; total: number } | null>(null);
+  const inFlightRef = useRef(false);
 
   const aprobar = useCallback(
     async (ids: readonly string[], opciones?: OpcionesLote): Promise<ResultadoLote> => {
-      if (ids.length === 0) return { exitos: [], fallos: [] };
+      if (ids.length === 0 || inFlightRef.current) return { exitos: [], fallos: [] };
+      inFlightRef.current = true;
       setIsRunning(true);
       setProgreso({ hecho: 0, total: ids.length });
 
@@ -110,30 +125,29 @@ export function useAprobarFacturasLote() {
       /** Primer código de dominio observado, para reportar honesto el aviso. */
       let primerCodigo: string | undefined;
 
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i];
-        const motivo = requieren?.has(id) ? justificacion : undefined;
-        try {
-          await aprobarFacturaProveedor(id, true, motivo, opciones?.versionesRevisadas?.get(id));
-          exitos.push(id);
-        } catch (e) {
-          if (!primerCodigo && e instanceof AprobacionFacturaError) primerCodigo = e.code;
-          fallos.push({ id, error: e instanceof Error ? e.message : String(e) });
+      try {
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i];
+          const motivo = requieren?.has(id) ? justificacion : undefined;
+          try {
+            await aprobarFacturaProveedor(id, true, motivo, opciones?.versionesRevisadas?.get(id));
+            exitos.push(id);
+          } catch (e) {
+            if (!primerCodigo && e instanceof AprobacionFacturaError) primerCodigo = e.code;
+            fallos.push({ id, error: e instanceof Error ? e.message : String(e) });
+          }
+          setProgreso({ hecho: i + 1, total: ids.length });
         }
-        setProgreso({ hecho: i + 1, total: ids.length });
+
+        // Invalida una sola vez al final.
+        invalidarTrasAprobarLote(qc, exitos.length);
+        avisarResultado(exitos, fallos, primerCodigo);
+        return { exitos, fallos };
+      } finally {
+        inFlightRef.current = false;
+        setIsRunning(false);
+        setProgreso(null);
       }
-
-      // Invalida una sola vez al final.
-      if (exitos.length > 0) void invalidateSeguroFacturaDependencies(qc);
-      qc.invalidateQueries({ queryKey: queryKeys.cxp.all });
-      qc.invalidateQueries({ queryKey: queryKeys.proveedorFacturas.all });
-      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
-
-      avisarResultado(exitos, fallos, primerCodigo);
-
-      setIsRunning(false);
-      setProgreso(null);
-      return { exitos, fallos };
     },
     [qc],
   );

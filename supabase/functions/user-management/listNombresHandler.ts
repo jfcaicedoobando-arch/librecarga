@@ -54,9 +54,15 @@ export async function handleListNombres(ctx: HandlerCtx, admin: AdminAccess): Pr
     return errorResponse(msg.replace(/^403:/, ""), 403, cors);
   }
 
-  const scoped = !admin.isGlobalAdmin && orgId
-    ? await listarUsuariosPorOrganizacion(adminClient, orgId)
-    : await listarTodosLosUsuarios(adminClient);
+  let scoped: Awaited<ReturnType<typeof listarTodosLosUsuarios>>;
+  try {
+    scoped = !admin.isGlobalAdmin && orgId
+      ? await listarUsuariosPorOrganizacion(adminClient, orgId)
+      : await listarTodosLosUsuarios(adminClient);
+  } catch {
+    log.finish(503, "directory_unavailable", { user_id: callerId, organization_id: orgId });
+    return errorResponse("No se pudo verificar el directorio de usuarios. Vuelve a intentarlo.", 503, cors);
+  }
 
   const result: NombreUsuarioRow[] = scoped.map((u) => ({ id: u.id, full_name: u.full_name?.trim() || nombreDesdeCorreo(u.email) }));
 

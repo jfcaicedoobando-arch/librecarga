@@ -9,10 +9,10 @@
  *
  * Entrada: { factura_id: string }
  */
-import { handlePreflightStrict } from "../_shared/cors.ts";
+import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
-import { makeJson } from "../_shared/response.ts";
+import { makeJson, withCors } from "../_shared/response.ts";
 import {
   buildResponse,
   computeDivergencias,
@@ -26,6 +26,7 @@ async function handle(req: Request): Promise<Response> {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
+  const cors = buildCors(req);
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
@@ -37,7 +38,7 @@ async function handle(req: Request): Promise<Response> {
   if (!body.factura_id) return json({ error: "factura_id_required" }, 400);
 
   const loaded = await loadFactura(supabase, body.factura_id);
-  if (!loaded.ok) return loaded.res;
+  if (!loaded.ok) return withCors(loaded.res, cors);
   const factura = loaded.factura;
 
   if (!(await authorizeOrgRole(supabase, auth.userId, factura.organization_id, ROLES_CONSULTA_FISCAL))) {
@@ -45,7 +46,7 @@ async function handle(req: Request): Promise<Response> {
   }
 
   const fetched = await fetchRemote(supabase, factura);
-  if (!fetched.ok) return fetched.res;
+  if (!fetched.ok) return withCors(fetched.res, cors);
   const remote = fetched.remote;
 
   const user = { id: auth.userId, email: auth.email };

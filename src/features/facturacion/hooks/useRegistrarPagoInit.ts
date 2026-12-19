@@ -13,6 +13,7 @@ export function useRegistrarPagoInit(
   factura: { id: string; moneda: string } | null,
   saldo: number,
   setValues: (v: PagoFormValues) => void,
+  cargando = false,
 ) {
   // Antes las deps vivas (objeto factura nuevo en cada refetch, saldo derivado
   // de queries) re-ejecutaban el efecto y borraban lo capturado por el usuario.
@@ -28,7 +29,7 @@ export function useRegistrarPagoInit(
       setBaseline(null);
       return;
     }
-    if (initializedForRef.current === factura.id) return;
+    if (initializedForRef.current === factura.id || cargando) return;
     initializedForRef.current = factura.id;
     clientRequestIdRef.current = crypto.randomUUID();
     const iniciales: PagoFormValues = {
@@ -42,7 +43,7 @@ export function useRegistrarPagoInit(
     };
     setValues(iniciales);
     setBaseline(iniciales);
-  }, [open, factura, saldo, setValues]);
+  }, [open, factura, saldo, setValues, cargando]);
 
   return { clientRequestIdRef, baseline };
 }

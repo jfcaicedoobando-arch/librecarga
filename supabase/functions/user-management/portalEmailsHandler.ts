@@ -52,6 +52,10 @@ export async function handleListPortalEmails(
     .in("user_id", userIds);
 
   const [clientRes, agenteRes] = await Promise.all([clientQuery, agenteQuery]);
+  if (clientRes.error || agenteRes.error) {
+    log.finish(503, "portal_links_unavailable", { user_id: callerId, organization_id: admin.orgId });
+    return errorResponse("No se pudieron consultar los vínculos de portal. Vuelve a intentarlo.", 503, cors);
+  }
 
   type Link = { user_id: string; organization_id: string };
   const collect = (rows: Link[] | null | undefined) => {
@@ -65,14 +69,18 @@ export async function handleListPortalEmails(
   collect(agenteRes.data);
 
   const out: { id: string; email: string }[] = [];
-  await Promise.all(
-    Array.from(allowed).map(async (uid) => {
-      const { data } = await adminClient.auth.admin.getUserById(uid);
-      if (data?.user?.email) {
-        out.push({ id: uid, email: data.user.email });
-      }
-    }),
-  );
+  const allowedIds = Array.from(allowed);
+  const CHUNK_SIZE = 20;
+  for (let i = 0; i < allowedIds.length; i += CHUNK_SIZE) {
+    const chunk = allowedIds.slice(i, i + CHUNK_SIZE);
+    const results = await Promise.all(
+      chunk.map((uid) => adminClient.auth.admin.getUserById(uid)),
+    );
+    for (let idx = 0; idx < chunk.length; idx++) {
+      const email = results[idx]?.data?.user?.email;
+      if (email) out.push({ id: chunk[idx], email });
+    }
+  }
 
   log.finish(200, "portal_emails_listed", {
     user_id: callerId,

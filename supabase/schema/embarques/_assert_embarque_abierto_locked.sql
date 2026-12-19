@@ -46,12 +46,13 @@ BEGIN
     IF TG_OP = 'UPDATE' AND NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL THEN
       RETURN NEW;
     END IF;
-    IF TG_OP = 'UPDATE'
-       AND current_setting('app.auditoria_backfill_legacy', true) = 'on'
-       AND OLD.estado_facturacion = 'pendiente'
-       AND NEW.estado_facturacion = 'facturado'
-       AND (to_jsonb(NEW) - 'estado_facturacion') = (to_jsonb(OLD) - 'estado_facturacion') THEN
-      RETURN NEW;
+    IF TG_TABLE_NAME = 'conceptos_venta' AND TG_OP = 'UPDATE' THEN
+      IF current_setting('app.auditoria_backfill_legacy', true) = 'on'
+         AND OLD.estado_facturacion = 'pendiente'
+         AND NEW.estado_facturacion = 'facturado'
+         AND (to_jsonb(NEW) - 'estado_facturacion') = (to_jsonb(OLD) - 'estado_facturacion') THEN
+        RETURN NEW;
+      END IF;
     END IF;
     RAISE EXCEPTION 'No se pueden agregar ni modificar conceptos en un embarque Cerrado. Reabre el embarque antes de editar.'
       USING ERRCODE = 'P0001';

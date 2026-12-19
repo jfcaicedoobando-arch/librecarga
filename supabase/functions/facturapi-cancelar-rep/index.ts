@@ -5,7 +5,7 @@
  * v13.91.0
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { handlePreflightStrict } from "../_shared/cors.ts";
+import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
@@ -13,7 +13,7 @@ import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS, type FacturapiClient } from "../_shared/facturapiClient.ts";
 import { MOTIVOS_CANCELACION_SAT, manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
-import { makeJson } from "../_shared/response.ts";
+import { makeJson, withCors } from "../_shared/response.ts";
 import { marcarTimeoutCancelacionRep } from "./timeoutCancelacionRep.ts";
 import { resolverResultadoCancelacionRep, type FapiCancelResponse } from "./resultadoCancelacion.ts";
 
@@ -61,13 +61,13 @@ async function cargarPagoYAutorizar(
     .is("deleted_at", null)
     .maybeSingle();
   if (pErr || !pago) return { ok: false, response: json({ error: "pago_not_found" }, 404) };
+  if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
+    return { ok: false, response: json({ error: "forbidden" }, 403) };
+  }
   if (!pago.facturapi_rep_id || pago.facturapi_rep_id.startsWith("PENDING:")) {
     return { ok: false, response: json({ error: "no_timbrado_rep" }, 409) };
   }
   if (pago.estado_rep === "Cancelado") return { ok: false, response: json({ error: "ya_cancelado" }, 409) };
-  if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
-    return { ok: false, response: json({ error: "forbidden" }, 403) };
-  }
   // Idempotencia: una pantalla desactualizada puede permitir un segundo clic.
   // No se vuelve a llamar al proveedor fiscal ni se reporta como error.
   if (["pending", "verifying"].includes((pago.rep_cancellation_status ?? "").toLowerCase())) {
@@ -192,6 +192,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
+  const cors = buildCors(req);
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
@@ -214,7 +215,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
   const resolved = await getFacturapiClient(supabase, pago.organization_id, ambiente);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
 
-  return await ejecutarCancelacionRep({
+  return withCors(await ejecutarCancelacionRep({
     supabase,
     json,
     facturapi: resolved.data.client,
@@ -223,5 +224,5 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-rep", async (req) => {
     userEmail: auth.email,
     body,
     sustituyeFacturapiId: sust.sustituyeFacturapiId,
-  });
+  }), cors);
 }));

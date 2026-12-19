@@ -24,8 +24,9 @@ const DEFAULT_DIM_AEREA: DimensionAerea = {
 // Helpers de sección — extraen las cadenas de `?? ""` fuera del mapper principal.
 
 function origenPricing(d: CotizacionInitialData) {
-  return d.pricing_solicitud_id && d.organization_id && (d.cliente_id || d.es_prospecto) && d.oportunidad_id && d.tarifa_id
-    ? { solicitudId: d.pricing_solicitud_id, organizationId: d.organization_id, clienteId: d.cliente_id ?? "", oportunidadId: d.oportunidad_id, tarifaId: d.tarifa_id } : null;
+  const tarifaId = d.tarifa_id || d.almacenaje_tarifa_id;
+  return d.pricing_solicitud_id && d.organization_id && (d.cliente_id || d.es_prospecto) && d.oportunidad_id && tarifaId
+    ? { solicitudId: d.pricing_solicitud_id, organizationId: d.organization_id, clienteId: d.cliente_id ?? "", oportunidadId: d.oportunidad_id, tarifaId } : null;
 }
 
 function partesCliente(d: CotizacionInitialData) {

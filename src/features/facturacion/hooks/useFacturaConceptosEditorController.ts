@@ -39,6 +39,14 @@ export function useFacturaConceptosEditorController({ facturaId, organizationId,
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ConceptoFacturaInput>(EMPTY);
   const [showNew, setShowNew] = useState(false);
+  const [prevFacturaId, setPrevFacturaId] = useState(facturaId);
+
+  if (prevFacturaId !== facturaId) {
+    setPrevFacturaId(facturaId);
+    setEditingId(null);
+    setShowNew(false);
+    setDraft(EMPTY);
+  }
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: queryKeys.facturacion.conceptosFactura(facturaId) });

@@ -78,14 +78,18 @@ export function BrokersComisiones() {
       <DataTable columns={liquidaciones} data={documentos.pageRows} pagination={documentos.pagination} rowKey={(r) => r.id}
         isLoading={liqs.isLoading} isError={liqs.isError} onRetry={liqs.refetch}
         emptyMessage="Sin liquidaciones pendientes ni recuperaciones." />
-      <ReasonDialog open={!!pagar} onOpenChange={(o) => { if (!o) setPagar(null); }}
+      <ReasonDialog open={!!pagar} onOpenChange={(o) => { if (!o && !pago.isPending) setPagar(null); }}
         title="Registrar pago de liquidación" description="Se registra con fecha de hoy. Para vincular el cargo en LibrePaq usa la referencia exacta del estado de cuenta."
         label="Referencia del pago" placeholder="SPEI / transferencia" confirmLabel="Marcar pagada" minLength={3}
         pending={pago.isPending}
         onConfirm={async (ref) => {
-          if (!pagar) return;
-          await pago.mutateAsync({ id: pagar, fecha: hoyMx(), referencia: ref });
-          setPagar(null);
+          if (!pagar || pago.isPending) return;
+          try {
+            await pago.mutateAsync({ id: pagar, fecha: hoyMx(), referencia: ref });
+            setPagar(null);
+          } catch {
+            // El hook informa el error y conserva el diálogo para reintentar.
+          }
         }} />
     </section>
   );

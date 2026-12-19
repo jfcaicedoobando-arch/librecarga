@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { BrokersComisiones } from "../BrokersComisiones";
 
+const mocks = vi.hoisted(() => ({ pagar: vi.fn() }));
 vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
   useResumenComisionesBroker: () => ({
     data: Array.from({ length: 501 }, (_, i) => ({
@@ -15,7 +16,7 @@ vi.mock("@/features/admin/hooks/useBrokerComisiones", () => ({
     })),
   }),
   useLiquidarBroker: () => ({}),
-  usePagarLiquidacionBroker: () => ({}),
+  usePagarLiquidacionBroker: () => ({ mutateAsync: mocks.pagar, isPending: false }),
   useRecalcularComisionesBroker: () => ({}),
 }));
 
@@ -39,4 +40,25 @@ it("RC116-002/005 · encuentra la última liquidación en revisión sin ofrecer 
   expect(screen.getAllByText("Broker 500")).toHaveLength(2);
   expect(screen.queryByRole("button", { name: "Marcar pagada" })).toBeNull();
   expect(screen.getByRole("button", { name: "Liquidar mes" })).toBeEnabled();
+});
+
+it("mantiene abierto el diálogo de pago si mutateAsync falla y lo cierra al confirmar o cancelar", async () => {
+  const { waitFor, within } = await import("@testing-library/react");
+  mocks.pagar.mockRejectedValueOnce(new Error("falló pago")).mockResolvedValueOnce(undefined);
+  render(<BrokersComisiones />);
+  fireEvent.click(screen.getAllByRole("button", { name: "Marcar pagada" })[0]);
+  let dialog = screen.getByRole("dialog");
+  fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "SPEI-123" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Marcar pagada" }));
+  await waitFor(() => expect(mocks.pagar).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Marcar pagada" })[0]);
+  dialog = screen.getByRole("dialog");
+  fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "SPEI-456" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Marcar pagada" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });

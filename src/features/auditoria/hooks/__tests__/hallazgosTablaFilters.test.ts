@@ -73,6 +73,14 @@ describe("matchHallazgo", () => {
     expect(matchHallazgo(h, { ...baseCtx, filtroRevision: "pendientes" })).toBe(true);
   });
 
+  it("ocultarSnoozed oculta snooze activo sólo en 'pendientes', no en 'todos'", () => {
+    const h = mkHallazgo();
+    const revisiones = new Map([[revisionKey(h), { estado_revision: "pendiente", snoozed_until: "2026-07-10" }]]);
+    expect(matchHallazgo(h, { ...baseCtx, filtroRevision: "pendientes", ocultarSnoozed: true, revisiones })).toBe(false);
+    expect(matchHallazgo(h, { ...baseCtx, filtroRevision: "todos", ocultarSnoozed: true, revisiones })).toBe(true);
+    expect(matchHallazgo(h, { ...baseCtx, filtroRevision: "pendientes", ocultarSnoozed: false, revisiones })).toBe(true);
+  });
+
   it("filtroResponsable 'mios' filtra por userId", () => {
     const h = mkHallazgo();
     const revisiones = new Map([[revisionKey(h), { estado_revision: "pendiente", responsable_id: "u1" }]]);
