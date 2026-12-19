@@ -106,7 +106,9 @@ Deno.test("facturapi-test-conexion: llama /organizations/me y devuelve legal.leg
   FACTURAPI_KEY_TEST_SANDBOX: "sk_test_mock_key",
 }, async () => {
   const originalFetch = globalThis.fetch;
+  const originalAbortTimeout = AbortSignal.timeout;
   const calledUrls: string[] = [];
+  AbortSignal.timeout = () => new AbortController().signal;
   globalThis.fetch = async (input: string | URL | Request, _init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     calledUrls.push(url);
@@ -116,21 +118,27 @@ Deno.test("facturapi-test-conexion: llama /organizations/me y devuelve legal.leg
         headers: { "Content-Type": "application/json" },
       });
     }
+    if (url.includes("/rest/v1/user_roles")) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (url.includes("/rest/v1/organization_members")) {
-      return new Response(JSON.stringify({ role: "contador" }), {
+      return new Response(JSON.stringify([{ role: "contador" }]), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     }
     if (url.includes("/rest/v1/facturapi_credenciales")) {
-      return new Response(JSON.stringify({
+      return new Response(JSON.stringify([{
         ambiente: "sandbox",
         api_key_sandbox_vault_id: null,
         api_key_live_vault_id: null,
         api_key_sandbox_secret_name: "FACTURAPI_KEY_TEST_SANDBOX",
         api_key_live_secret_name: null,
         facturapi_org_id: "org_stale_123",
-      }), {
+      }]), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -168,6 +176,7 @@ Deno.test("facturapi-test-conexion: llama /organizations/me y devuelve legal.leg
     assertEquals(calledUrls.includes("https://www.facturapi.io/v2/organizations/me"), true);
   } finally {
     globalThis.fetch = originalFetch;
+    AbortSignal.timeout = originalAbortTimeout;
   }
 }));
 
