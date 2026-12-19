@@ -12821,7 +12821,6 @@ BEGIN
   SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
   IF NOT FOUND OR s.embarque_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
   PERFORM public._almacenaje_assert_operacion(s.organization_id);
-
   IF s.cargos_request_id = p_request_id THEN
     RETURN public.almacenaje_calcular_cargos(s.id) || jsonb_build_object('replay', true);
   END IF;
@@ -12831,10 +12830,8 @@ BEGIN
   IF s.cargos_confirmados_at IS NOT NULL THEN
     RAISE EXCEPTION 'LC_ALMACEN_CARGOS_YA_CONFIRMADOS' USING ERRCODE = 'P0001';
   END IF;
-
   PERFORM public._assert_embarque_abierto_locked(s.embarque_id);
   c := public.almacenaje_calcular_cargos(s.id);
-
   -- Una sola base y a lo sumo un ajuste generado de cada lado.
   -- No elegir una partida arbitraria cuando haya más de una candidata.
   BEGIN
@@ -12848,7 +12845,6 @@ BEGIN
     WHEN no_data_found THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_FALTANTES' USING ERRCODE = 'P0001';
     WHEN too_many_rows THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS' USING ERRCODE = 'P0001';
   END;
-
   FOR fila IN SELECT id FROM public.conceptos_costo
     WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
       AND lower(btrim(concepto)) = lower(ajuste) FOR UPDATE
@@ -12863,7 +12859,6 @@ BEGIN
     IF ajuste_v IS NOT NULL THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS'; END IF;
     ajuste_v := fila.id;
   END LOOP;
-
   IF EXISTS (
     SELECT 1 FROM public.proveedor_facturas_conceptos pfc
       JOIN public.proveedor_facturas pf ON pf.id = pfc.proveedor_factura_id
@@ -12877,7 +12872,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS' USING ERRCODE = 'P0001';
   END IF;
-
   -- Los importes de conceptos_venta son bases. El IVA se calcula al facturar.
   cantidad_real := (c->>'cantidad_calculo')::numeric;
   moneda_real := (c->>'moneda')::public.moneda;
@@ -12897,7 +12891,6 @@ BEGIN
          total = CASE WHEN id = base_v.id THEN venta_base ELSE delta_v END,
          moneda = moneda_real, updated_at = now()
    WHERE id IN (base_v.id, ajuste_v);
-
   IF ajuste_c IS NULL AND delta_c > 0 THEN
     INSERT INTO public.conceptos_costo
       (organization_id, embarque_id, concepto, proveedor_id, proveedor_nombre, moneda, monto, tasa_iva_aplicada)
@@ -12910,7 +12903,6 @@ BEGIN
     VALUES (s.organization_id, s.embarque_id, ajuste, moneda_real, 1, delta_v, delta_v,
             base_v.aplica_iva, base_v.tasa_iva_aplicada, base_v.tipo_iva);
   END IF;
-
   UPDATE public.almacenaje_servicios
      SET cargos_confirmados_at = now(), cargos_confirmados_por = auth.uid(), cargos_request_id = p_request_id, updated_at = now()
    WHERE id = s.id;
@@ -12930,14 +12922,12 @@ BEGIN
   SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
   IF NOT FOUND OR s.embarque_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
   PERFORM public._almacenaje_assert_operacion(s.organization_id);
-
   IF s.ingreso_request_id = p_request_id OR s.fecha_ingreso_real = p_fecha THEN
     RETURN jsonb_build_object('id', s.id, 'replay', true);
   END IF;
   IF s.fecha_ingreso_real IS NOT NULL OR s.cargos_confirmados_at IS NOT NULL THEN
     RAISE EXCEPTION 'LC_ALMACEN_INGRESO_INMUTABLE' USING ERRCODE = 'P0001';
   END IF;
-
   UPDATE public.almacenaje_servicios
      SET fecha_ingreso_real = p_fecha, ingreso_request_id = p_request_id, updated_at = now()
    WHERE id = s.id;
@@ -14137,7 +14127,6 @@ BEGIN
       RAISE EXCEPTION 'LC_MOVIMIENTO_COBRO_EFECTIVO: un cobro en efectivo no es un depósito bancario'
         USING ERRCODE = 'P0001';
     END IF;
-
     -- N5: un cobro de cliente entra a la cuenta (abono), nunca sale.
     IF COALESCE(NEW.abono, 0) <= 0 OR COALESCE(NEW.cargo, 0) <> 0 THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_SENTIDO_COBRO: un cobro de cliente sólo puede vincularse a un depósito (abono) en la cuenta, no a un cargo'

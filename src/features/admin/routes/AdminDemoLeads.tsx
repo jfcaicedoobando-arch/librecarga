@@ -40,8 +40,11 @@ export default function AdminDemoLeads() {
     try {
       await navigator.clipboard.writeText(text);
       notifySuccess(undefined, { title: "Copiado", description: text });
-    } catch {
-      notifyError(undefined, { title: "No se pudo copiar", description: "Permite el acceso al portapapeles o copia el dato manualmente." });
+    } catch (error) {
+      notifyError(undefined, {
+        title: "No se pudo copiar", description: "Permite el acceso al portapapeles o copia el dato manualmente.",
+        error, method: "ADMIN_DEMO_LEADS_COPIAR",
+      });
     }
   };
 

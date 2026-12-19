@@ -25,6 +25,7 @@ it("distingue el total del bloque visible y avisa cuando no se pudo copiar", asy
   const correo = screen.getByText("qa0@example.test");
   fireEvent.click(correo);
   await waitFor(() => expect(ui.error).toHaveBeenCalledTimes(1));
+  expect(ui.error).toHaveBeenCalledWith(undefined, expect.objectContaining({ error: new Error("denegado") }));
   expect(ui.ok).not.toHaveBeenCalled();
   fireEvent.click(correo);
   await waitFor(() => expect(ui.ok).toHaveBeenCalledTimes(1));
