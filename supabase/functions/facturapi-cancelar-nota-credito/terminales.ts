@@ -40,10 +40,14 @@ function bitacora(supabase: SupabaseClient, ctx: OutcomeCtx, accion: string, det
 }
 
 async function rechazada(supabase: SupabaseClient, ctx: OutcomeCtx, estado: string): Promise<Response> {
-  await supabase
+  const { error } = await supabase
     .from("factura_notas_credito")
     .update({ cancellation_status: estado, cancelacion_solicitada_en: null, cancelacion_vence_en: null })
     .eq("id", ctx.ncId);
+  if (error) {
+    console.error("[facturapi-cancelar-nota-credito] error actualizando NC rechazada", { ncId: ctx.ncId, code: (error as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "db_update_failed" }, 500);
+  }
   await bitacora(supabase, ctx, "facturapi_nc_cancelacion_rechazada", {
     cancellation_status: estado,
     motivo: ctx.motivo,

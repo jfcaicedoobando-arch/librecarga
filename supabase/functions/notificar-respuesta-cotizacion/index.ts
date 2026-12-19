@@ -104,6 +104,7 @@ Deno.serve(
       .from("cotizaciones")
       .select("folio,cliente_nombre,organization_id")
       .eq("id", parsed.cotizacionId)
+      .is("deleted_at", null)
       .maybeSingle();
     if (cotErr || !cot) {
       console.error("cotizacion fetch failed", cotErr);

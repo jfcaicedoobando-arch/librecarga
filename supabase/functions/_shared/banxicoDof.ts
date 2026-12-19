@@ -132,8 +132,13 @@ export async function fetchEurBanxico(
   esHoy: boolean,
 ): Promise<number | null> {
   if (esHoy) {
-    const json = await pedirSerie(SERIE_EUR, "oportuno", token, signal);
-    return extraerUltimoTC(json);
+    try {
+      const json = await pedirSerie(SERIE_EUR, "oportuno", token, signal);
+      return extraerUltimoTC(json);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      return null;
+    }
   }
   try {
     const { inicio, fin } = rangoUltimosDias(fechaObjetivo);

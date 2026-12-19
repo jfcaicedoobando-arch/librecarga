@@ -150,6 +150,9 @@ Deno.serve(wrapEdgeHandler("user-management", async (req) => {
     // 13.114.19: capturar también 4xx inesperados (antes sólo >=500). Esto
     // expone bugs de validación/permisos en `handlers` que se enmascaraban.
     if (debeReportarStatus(status)) await captureEdgeException(err, { fn: "user-management", status_code: status });
-    return errorResponse(rest.join(":") || msg, status, cors);
+    const safeMsg = status >= 500 && status !== 503
+      ? "Error interno del servidor"
+      : (status === 503 ? "Servicio temporalmente no disponible. Intenta de nuevo." : (rest.join(":") || msg));
+    return errorResponse(safeMsg, status, cors);
   }
 }));

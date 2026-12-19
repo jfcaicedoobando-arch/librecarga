@@ -15,6 +15,7 @@ import {
   COST_VIEWERS,
   COTIZAR_SIN_DESGLOSE,
   EDITAR_COSTOS_EMBARQUE,
+  EDITAR_DIRECTORIO_COMERCIAL,
   ELIMINAR_EMBARQUE,
   EMITIR_FACTURA_CLIENTE,
   EXPEDIENTE_ESCRITURA,
@@ -172,6 +173,7 @@ export function usePermissions() {
     canCotizarSinDesglose,
     canOverrideTarifaPricing,
     canEditCostosEmbarque,
+    canEditarDirectorioComercial: has(EDITAR_DIRECTORIO_COMERCIAL, roleStr),
     canEmitirFactura,
     // Espejo de ROLES_COBRANZA_FISCAL de la Edge de correo.
     canEnviarEstadoCuenta: canEmitirFactura || roleStr === "ejecutivo_cobranza",

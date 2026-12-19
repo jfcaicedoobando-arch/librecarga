@@ -4,14 +4,14 @@
  *
  * Entrada: { nota_credito_id, motivo: '01'|'02'|'03'|'04', sustituye_uuid? }
  */
-import { handlePreflightStrict } from "../_shared/cors.ts";
+import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { authenticateOrRespond } from "../_shared/auth.ts";
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { getFacturapiClient, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS } from "../_shared/facturapiClient.ts";
 import { manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
-import { makeJson } from "../_shared/response.ts";
+import { makeJson, withCors } from "../_shared/response.ts";
 import { preloadCancelContext, validateRequest, type ReqBody } from "./contexto.ts";
 import { handleCancelOutcome, type FapiCancelResponse } from "./terminales.ts";
 import { marcarTimeoutCancelacionNc } from "./timeoutCancelacionNc.ts";
@@ -24,6 +24,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-nota-credito", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
+  const cors = buildCors(req);
   const json = makeJson(req);
 
   const auth = await authenticateOrRespond(req, json);
@@ -32,10 +33,10 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-nota-credito", async (req) => {
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   const invalid = validateRequest(req, body);
-  if (invalid) return invalid;
+  if (invalid) return withCors(invalid, cors);
 
   const ctxResult = await preloadCancelContext(supabase, body, auth.userId);
-  if (!ctxResult.ok) return ctxResult.response;
+  if (!ctxResult.ok) return withCors(ctxResult.response, cors);
   const { nc, sustituyeFacturapiId } = ctxResult;
 
   const resolved = await getFacturapiClient(supabase, nc.organization_id, nc.ambiente ?? undefined);
@@ -94,7 +95,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-nota-credito", async (req) => {
         504,
       );
     }
-    return await manejarFalloCancelacionFacturapi({
+    return withCors(await manejarFalloCancelacionFacturapi({
       err,
       supabase,
       organizationId: nc.organization_id,
@@ -114,15 +115,15 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar-nota-credito", async (req) => {
       }),
       mensajeIncierto:
         "La solicitud fue enviada, pero FacturApi devolvió un error transitorio. Estamos verificando el estado de la nota de crédito; no vuelvas a cancelarla.",
-    });
+    }), cors);
   }
 
-  return handleCancelOutcome(supabase, {
+  return withCors(await handleCancelOutcome(supabase, {
     ncId: body.nota_credito_id!,
     organizationId: nc.organization_id,
     usuarioId: auth.userId,
     usuarioEmail: auth.email,
     motivo: body.motivo,
     sustituyeUuid: body.sustituye_uuid ?? null,
-  }, cancelResp);
+  }, cancelResp), cors);
 }));

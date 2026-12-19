@@ -123,3 +123,48 @@ Deno.test("auditoria-explicar-hallazgo: filtra deleted_at null en conceptos, fac
     assertEquals(linea.includes('.is("deleted_at", null)'), true, `Falta deleted_at null en ${tabla}`);
   }
 });
+
+Deno.test("auditoria-explicar-hallazgo: regla/detalle no string o excesivos responden 400", async () => {
+  await withMockedRuntime((url) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-1" });
+    return jsonRes({ error: "unexpected" }, 500);
+  }, async (handler) => {
+    const badType = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+      body: JSON.stringify({ embarque_id: "11111111-1111-4111-8111-111111111111", regla: 123, detalle: "ok" }),
+    }));
+    assertEquals(badType.status, 400);
+    const tooLong = await handler(new Request("https://mock.invalid/", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+      body: JSON.stringify({ embarque_id: "11111111-1111-4111-8111-111111111111", regla: "r".repeat(121), detalle: "ok" }),
+    }));
+    assertEquals(tooLong.status, 400);
+  });
+});
+
+Deno.test("auditoria-explicar-hallazgo: TimeoutError de IA se mapea a 504", async () => {
+  await withMockedRuntime((url) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-1" });
+    if (url.pathname === "/rest/v1/embarques") return jsonRes({ organization_id: "org-1" });
+    if (url.pathname === "/rest/v1/user_roles") return jsonRes(null);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes({ role: "operador" });
+    if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: true });
+    if (url.pathname.startsWith("/rest/v1/")) return jsonRes([]);
+    if (url.hostname === "ai.gateway.lovable.dev") {
+      throw new DOMException("timed out", "TimeoutError");
+    }
+    return jsonRes({ error: "unexpected" }, 500);
+  }, async (handler) => {
+    const prevKey = Deno.env.get("LOVABLE_API_KEY");
+    Deno.env.set("LOVABLE_API_KEY", "test-key");
+    try {
+      const res = await handler(makeRequest());
+      assertEquals(res.status, 504);
+    } finally {
+      if (prevKey === undefined) Deno.env.delete("LOVABLE_API_KEY");
+      else Deno.env.set("LOVABLE_API_KEY", prevKey);
+    }
+  });
+});

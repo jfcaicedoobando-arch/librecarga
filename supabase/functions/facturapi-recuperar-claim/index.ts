@@ -10,7 +10,7 @@ import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { getFacturapiClient } from "../_shared/facturapiClient.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_COBRANZA_FISCAL, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
+import { makeJson, withCors } from "../_shared/response.ts";
 import { recuperarFacturaIsr } from "./recuperarIsr.ts";
 import { recuperarNotaIsr } from "./recuperarNotaIsr.ts";
 import { recuperarPagoIsr } from "./recuperarPagoIsr.ts";
@@ -51,22 +51,21 @@ type JsonFn = (body: unknown, status?: number) => Response;
  * persist, preloadNcContext devuelve 409 ya_timbrada para siempre. Aquí la
  * reconciliamos contra FacturAPI con el mismo flujo que las facturas.
  */
-async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string, json: JsonFn): Promise<Response> {
+async function recuperarNotaCredito(supabase: SB, admin: SB, user: Usuario, ncId: string, json: JsonFn): Promise<Response> {
   const nc = await loadNotaCredito(supabase, ncId);
   if (nc instanceof Response) return nc;
 
-  if (!(await authorizeOrgRole(supabase, user.id, nc.organization_id, ROLES_EMISOR_FISCAL))) {
+  if (!(await authorizeOrgRole(admin, user.id, nc.organization_id, ROLES_EMISOR_FISCAL))) {
     return json({ error: "forbidden" }, 403);
   }
 
   const { claimTag, edadMin, response: ncValidation } = validarClaim(nc, "nota de crédito");
   if (ncValidation) return ncValidation;
 
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const recuperada = await recuperarNotaIsr(admin, nc, claimTag);
   if (recuperada) return recuperada;
 
-  const resolved = await getFacturapiClient(supabase, nc.organization_id);
+  const resolved = await getFacturapiClient(admin, nc.organization_id);
   if (!resolved.ok) {
     return json(
       { error: resolved.data.error, message: resolved.data.message },
@@ -94,22 +93,21 @@ async function recuperarNotaCredito(supabase: SB, user: Usuario, ncId: string, j
   return liberarClaimNc({ supabase, nc, claimTag, edadMin, user });
 }
 
-async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string, json: JsonFn): Promise<Response> {
+async function recuperarFactura(supabase: SB, admin: SB, user: Usuario, facturaId: string, json: JsonFn): Promise<Response> {
   const factura = await loadFactura(supabase, facturaId);
   if (factura instanceof Response) return factura;
 
-  if (!(await authorizeOrgRole(supabase, user.id, factura.organization_id, ROLES_EMISOR_FISCAL))) {
+  if (!(await authorizeOrgRole(admin, user.id, factura.organization_id, ROLES_EMISOR_FISCAL))) {
     return json({ error: "forbidden" }, 403);
   }
 
   const { claimTag, edadMin, response: validationResponse } = validarClaim(factura);
   if (validationResponse) return validationResponse;
   if (factura.evaluacion_fiscal != null) {
-    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
     return recuperarFacturaIsr(admin, factura, claimTag);
   }
 
-  const resolved = await getFacturapiClient(supabase, factura.organization_id);
+  const resolved = await getFacturapiClient(admin, factura.organization_id);
   if (!resolved.ok) {
     return json(
       { error: resolved.data.error, message: resolved.data.message },
@@ -144,11 +142,11 @@ async function recuperarFactura(supabase: SB, user: Usuario, facturaId: string, 
  * el pago queda 409 ya_timbrado_rep para siempre. Reconciliamos contra
  * FacturAPI con el mismo flujo que facturas/NC.
  */
-async function recuperarPago(supabase: SB, user: Usuario, pagoId: string, json: JsonFn): Promise<Response> {
+async function recuperarPago(supabase: SB, admin: SB, user: Usuario, pagoId: string, json: JsonFn): Promise<Response> {
   const pago = await loadPago(supabase, pagoId);
   if (pago instanceof Response) return pago;
 
-  if (!(await authorizeOrgRole(supabase, user.id, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
+  if (!(await authorizeOrgRole(admin, user.id, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
     return json({ error: "forbidden" }, 403);
   }
 
@@ -158,11 +156,10 @@ async function recuperarPago(supabase: SB, user: Usuario, pagoId: string, json: 
   );
   if (validationResponse) return validationResponse;
 
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const recuperado = await recuperarPagoIsr(admin, pago, claimTag);
   if (recuperado) return recuperado;
 
-  const resolved = await getFacturapiClient(supabase, pago.organization_id);
+  const resolved = await getFacturapiClient(admin, pago.organization_id);
   if (!resolved.ok) {
     return json(
       { error: resolved.data.error, message: resolved.data.message },
@@ -194,6 +191,7 @@ Deno.serve(wrapEdgeHandler("facturapi-recuperar-claim", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
+  const cors = buildCors(req);
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
@@ -208,8 +206,10 @@ Deno.serve(wrapEdgeHandler("facturapi-recuperar-claim", async (req) => {
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
 
-  if (body.nota_credito_id) return recuperarNotaCredito(supabase, user, body.nota_credito_id, json);
-  if (body.factura_id) return recuperarFactura(supabase, user, body.factura_id, json);
-  if (body.pago_id) return recuperarPago(supabase, user, body.pago_id, json);
-  return json({ error: "factura_id_o_nota_credito_id_o_pago_id_required" }, 400);
+  let res: Response;
+  if (body.nota_credito_id) res = await recuperarNotaCredito(supabase, auth.adminClient, user, body.nota_credito_id, json);
+  else if (body.factura_id) res = await recuperarFactura(supabase, auth.adminClient, user, body.factura_id, json);
+  else if (body.pago_id) res = await recuperarPago(supabase, auth.adminClient, user, body.pago_id, json);
+  else res = json({ error: "factura_id_o_nota_credito_id_o_pago_id_required" }, 400);
+  return withCors(res, cors);
 }));

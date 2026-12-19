@@ -159,6 +159,7 @@ Deno.serve(withCronMonitor("facturapi-reconciliar-cancelaciones", "facturapi-rec
       resolverCliente: (orgId, ambiente) => resolverCliente(supabase, orgId, ambiente),
       procesar: { factura: reconcileOne, nc: reconcileOneNc, rep: reconcileOneRep },
     });
+    if (resumen.errores > 0) return jsonResponse({ ok: false, resumen }, 502);
     return jsonResponse({ ok: true, resumen });
   } finally {
     if (lock === "tomado") await soltarCronLock(supabase, "facturapi-reconciliar-cancelaciones");

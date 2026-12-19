@@ -71,7 +71,7 @@ export async function handleRecordatorioConfirmado(req: Request): Promise<Respon
     // Releer identidad y permisos tras preparar datos, antes de invocar transporte.
     // Éste aún renderiza la plantilla: no hay atomicidad con el proveedor externo.
     const { data: actual, error: actualError } = await adminClient.from('facturas')
-      .select('id, organization_id, cliente_id').eq('id', factura_id).maybeSingle();
+      .select('id, organization_id, cliente_id').eq('id', factura_id).is('deleted_at', null).maybeSingle();
     if (actualError) return json({ error: 'No se pudo comprobar la factura antes de enviar' }, 500);
     if (!actual) throw new RevisionDestinatarioError('FACTURA_CAMBIO',
       'La factura ya no está disponible. Revisa el documento antes de continuar.');

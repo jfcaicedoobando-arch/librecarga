@@ -15,6 +15,7 @@ export async function handleDescargarAcusePdf(
   userId: string,
   facturaId: string,
   cors: Record<string, string>,
+  adminClient: SupabaseClient = supabase,
 ): Promise<Response> {
   const { data: facp, error: facpErr } = await supabase
     .from("facturas")
@@ -22,20 +23,20 @@ export async function handleDescargarAcusePdf(
     .eq("id", facturaId)
     .maybeSingle();
   if (facpErr || !facp) return jsonResponse({ error: "factura_not_found" }, 404, cors);
+  if (!(await authorizeOrgRole(adminClient, userId, facp.organization_id, ROLES_EMISOR_FISCAL))) {
+    return jsonResponse({ error: "forbidden" }, 403, cors);
+  }
   if (facp.deleted_at) {
     return jsonResponse({ error: "factura_eliminada", message: "La factura fue eliminada." }, 404, cors);
   }
   if (!facp.facturapi_id || facp.facturapi_id.startsWith("PENDING:")) {
     return jsonResponse({ error: "no_timbrada" }, 409, cors);
   }
-  if (!(await authorizeOrgRole(supabase, userId, facp.organization_id, ROLES_EMISOR_FISCAL))) {
-    return jsonResponse({ error: "forbidden" }, 403, cors);
-  }
   if (facp.estado !== "Cancelada" && facp.estado !== "Sustituida") {
     return jsonResponse({ error: "no_cancelada", message: "La factura aún no está cancelada." }, 409, cors);
   }
   const ambiente = facp.ambiente === "sandbox" || facp.ambiente === "live" ? facp.ambiente : undefined;
-  const clip = await getFacturapiClient(supabase, facp.organization_id, ambiente);
+  const clip = await getFacturapiClient(adminClient, facp.organization_id, ambiente);
   if (!clip.ok) return jsonResponse({ error: clip.data.error, message: clip.data.message }, clip.data.status, cors);
   const pdfRes = await descargarAcuseCancelacionPdf(facp.facturapi_id, clip.data.apiKey);
   if (!pdfRes.ok) {
@@ -65,6 +66,7 @@ export async function handleDescargarAcuseXml(
   userId: string,
   facturaId: string,
   cors: Record<string, string>,
+  adminClient: SupabaseClient = supabase,
 ): Promise<Response> {
   const { data: fac, error: facErr } = await supabase
     .from("facturas")
@@ -72,6 +74,9 @@ export async function handleDescargarAcuseXml(
     .eq("id", facturaId)
     .maybeSingle();
   if (facErr || !fac) return jsonResponse({ error: "factura_not_found" }, 404, cors);
+  if (!(await authorizeOrgRole(adminClient, userId, fac.organization_id, ROLES_EMISOR_FISCAL))) {
+    return jsonResponse({ error: "forbidden" }, 403, cors);
+  }
   if (fac.deleted_at) {
     return jsonResponse({ error: "factura_eliminada", message: "La factura fue eliminada." }, 404, cors);
   }
@@ -81,11 +86,8 @@ export async function handleDescargarAcuseXml(
   if (fac.estado !== "Cancelada" && fac.estado !== "Sustituida") {
     return jsonResponse({ error: "no_cancelada", message: "La factura aún no está cancelada." }, 409, cors);
   }
-  if (!(await authorizeOrgRole(supabase, userId, fac.organization_id, ROLES_EMISOR_FISCAL))) {
-    return jsonResponse({ error: "forbidden" }, 403, cors);
-  }
   const ambiente = fac.ambiente === "sandbox" || fac.ambiente === "live" ? fac.ambiente : undefined;
-  const cli = await getFacturapiClient(supabase, fac.organization_id, ambiente);
+  const cli = await getFacturapiClient(adminClient, fac.organization_id, ambiente);
   if (!cli.ok) return jsonResponse({ error: cli.data.error, message: cli.data.message }, cli.data.status, cors);
   const acuseSolo = await descargarAcuseCancelacion(fac.facturapi_id, cli.data.apiKey);
   const { error: updErr2 } = await supabase

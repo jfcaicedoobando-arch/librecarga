@@ -25,6 +25,13 @@ interface CtxBase {
 }
 
 export async function handleRechazada(ctx: CtxBase & { cancellationStatus: string }): Promise<Response> {
+  const { error: updErr } = await ctx.supabase.from("facturas")
+    .update({ cancellation_status: ctx.cancellationStatus })
+    .eq("id", ctx.facturaId);
+  if (updErr) {
+    console.error("[facturapi-cancelar] error actualizando factura rechazada", { facturaId: ctx.facturaId, code: (updErr as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "db_update_failed" }, 500);
+  }
   await registrarBitacoraEdge(ctx.supabase, {
     organizationId: ctx.organizationId,
     usuarioId: ctx.usuarioId,
@@ -34,9 +41,6 @@ export async function handleRechazada(ctx: CtxBase & { cancellationStatus: strin
     entidadId: ctx.facturaId,
     detalles: { cancellation_status: ctx.cancellationStatus },
   });
-  await ctx.supabase.from("facturas")
-    .update({ cancellation_status: ctx.cancellationStatus })
-    .eq("id", ctx.facturaId);
   return respuestaCancelacionRechazada(
     ctx.cancellationStatus,
     "El receptor rechazó la cancelación desde su Buzón Tributario.",

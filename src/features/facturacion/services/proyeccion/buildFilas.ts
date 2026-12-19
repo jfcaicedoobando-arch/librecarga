@@ -6,6 +6,7 @@ import {
   sumarConceptosEnUsd,
   type FilaProyeccion,
 } from "@/features/facturacion/domain/proyeccionFacturacion";
+import { tcConfiable } from "@/lib/financial/convertir";
 import type { EmbarqueProyeccionRow } from "./fetchSources";
 
 interface ConceptoAgg {
@@ -37,7 +38,7 @@ function sinTipoCambio(conceptos: ConceptoAgg[], tcUsd: number, tcEur: number): 
 }
 
 function tcValido(valor: number | null): number {
-  return Number(valor) > 0 ? Number(valor) : 0;
+  return tcConfiable(valor) ?? 0;
 }
 
 /** La falta de TC impide valuar, pero nunca acredita trabajo sin facturar. */
@@ -65,7 +66,7 @@ export function buildFilasProyeccion(
     // AUD-ANALISIS-5: la venta usa el TC de la factura vigente (alineado con el
     // Tablero); sin factura USD conserva el TC del embarque. El costo sigue con
     // el TC del embarque.
-    const tcVentaUsd = (e.expediente && tcFacturaPorExpediente.get(e.expediente)) || tcUsd;
+    const tcVentaUsd = (e.expediente ? tcConfiable(tcFacturaPorExpediente.get(e.expediente)) : null) ?? tcUsd;
     const v = ventasMap.get(e.id) ?? [];
     const c = costosMap.get(e.id) ?? [];
     const facturadas = facturadasMap.get(e.id) ?? [];

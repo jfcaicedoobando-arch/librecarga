@@ -1,10 +1,9 @@
 -- Preserve the existing restore authority and timestamp-based cascade. The
 -- parent must be active before its financial children can be reactivated.
-CREATE OR REPLACE FUNCTION public.restaurar_embarque_cascade(p_embarque_id uuid)
-RETURNS void
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.restaurar_embarque_cascade(p_embarque_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_org uuid;
@@ -28,7 +27,6 @@ BEGIN
   ) IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'Permisos insuficientes';
   END IF;
-
   -- Use the same org-before-parent order as deletion. The mutex enforces RC;
   -- writers still reject contention instead of waiting with child rows locked.
   PERFORM public._h14_mutex_baja_embarque(v_org, true);
@@ -52,7 +50,6 @@ BEGIN
   ) IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'Permisos insuficientes';
   END IF;
-
   -- D-01: official restore gate only. No financial writer bypass is added.
   -- All changes, including the parent and this local setting, roll back if any
   -- child fails. Recapture the deletion episode only after locking the parent.
@@ -66,8 +63,7 @@ BEGIN
   UPDATE public.embarque_contenedores SET deleted_at = NULL, deleted_by = NULL WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
   UPDATE public.facturas              SET deleted_at = NULL, deleted_by = NULL WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
   UPDATE public.seguros_embarque      SET deleted_at = NULL                    WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
+  UPDATE public.almacenaje_servicios  SET deleted_at = NULL, deleted_by = NULL, updated_at = now() WHERE embarque_id = p_embarque_id AND organization_id = v_locked_org AND deleted_at = v_deleted_at;
   PERFORM set_config('app.papelera_restore', 'off', true);
 END;
-$function$;
-REVOKE ALL ON FUNCTION public.restaurar_embarque_cascade(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.restaurar_embarque_cascade(uuid) TO authenticated, service_role, postgres;
+$$;

@@ -25,7 +25,7 @@ vi.mock("@/features/cliente/hooks/useClienteFinancials", () => ({
 
 vi.mock("@/hooks/shared", () => ({
   useToast: vi.fn(() => ({ toast: vi.fn() })),
-  usePermissions: vi.fn(() => ({ canEdit: true })),
+  usePermissions: vi.fn(() => ({ canEditarDirectorioComercial: false })),
 }));
 vi.mock("@/features/auditoria", () => ({ useRegistrarActividad: vi.fn(() => ({ mutate: vi.fn() })) }));
 
@@ -95,5 +95,10 @@ describe("useClienteDetalleController", () => {
     expect(mutateAsync).toHaveBeenCalled();
     expect(result.current.editClienteOpen).toBe(false);
     expect(notifySuccess).toHaveBeenCalled();
+  });
+
+  it("cliente: expone canEdit desde canEditarDirectorioComercial", () => {
+    const { result } = renderHook(() => useClienteDetalleController(), { wrapper: createWrapper() });
+    expect(result.current.canEdit).toBe(false);
   });
 });

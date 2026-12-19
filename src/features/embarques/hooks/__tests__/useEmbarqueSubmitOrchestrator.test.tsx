@@ -1,13 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { createWrapper } from "@/test/utils/queryWrapper";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query";
 import { useEmbarqueSubmitOrchestrator } from "../useEmbarqueSubmitOrchestrator";
 import { MemoryRouter } from "react-router";
 
-const { createEmbarqueMock, resolverExpedienteMock, subirDocsMock } = vi.hoisted(() => ({
+const { createEmbarqueMock, resolverExpedienteMock, subirDocsMock, updateEstadoMock } = vi.hoisted(() => ({
   createEmbarqueMock: vi.fn().mockResolvedValue({ id: "1" }),
   resolverExpedienteMock: vi.fn().mockResolvedValue("EXP-001"),
   subirDocsMock: vi.fn().mockResolvedValue([]),
+  updateEstadoMock: vi.fn(),
 }));
 
 vi.mock("@/lib/contexts/AuthContext", () => ({
@@ -19,7 +21,7 @@ vi.mock("@/features/embarques/hooks/useEmbarques", () => ({
 }));
 
 vi.mock("@/features/cotizacion/hooks", () => ({
-  useUpdateEstadoCotizacion: () => ({ mutateAsync: vi.fn() }),
+  useUpdateEstadoCotizacion: () => ({ mutateAsync: updateEstadoMock }),
 }));
 
 vi.mock("@/hooks/shared", () => ({
@@ -32,14 +34,10 @@ vi.mock("@/features/embarques/services", () => ({
   subirDocumentosEmbarque: subirDocsMock,
 }));
 
-// v13.137.36: `createWrapper()` se ejecuta UNA vez por test (factory), no en
-// cada render. Antes el wrapper a nivel módulo invocaba `createWrapper()` dentro
-// del cuerpo del componente → nuevo QueryClient por render, leak global.
-const makeWrapper = () => {
-  const QueryWrapper = createWrapper();
+const makeWrapper = (client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })) => {
   return ({ children }: { children: React.ReactNode }) => (
     <MemoryRouter>
-      <QueryWrapper>{children}</QueryWrapper>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </MemoryRouter>
   );
 };
@@ -133,5 +131,22 @@ describe("useEmbarqueSubmitOrchestrator", () => {
     expect(resolverExpedienteMock).not.toHaveBeenCalled();
     expect(createEmbarqueMock).toHaveBeenCalledTimes(1);
     expect(success).toBe(true);
+  });
+
+  it("con cotizacionVinculada sólo invalida cotizaciones sin promover directamente a En operación", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    updateEstadoMock.mockClear();
+    createEmbarqueMock.mockClear();
+    const { result } = renderHook(() => useEmbarqueSubmitOrchestrator(), { wrapper: makeWrapper(client) });
+    // SAFE-CAST: fixture mínimo de cotización vinculada para Fase 4.
+    const cotizacionVinculada = { id: "cot-1", folio: "COT-001" } as unknown as SubmitParams["cotizacionVinculada"];
+    let success = false;
+    await act(async () => {
+      success = await result.current.submit(makeSubmitParams({ cotizacionVinculada }));
+    });
+    expect(success).toBe(true);
+    expect(updateEstadoMock).not.toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.cotizaciones.all });
   });
 });

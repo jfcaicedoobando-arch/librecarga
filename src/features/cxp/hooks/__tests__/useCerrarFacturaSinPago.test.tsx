@@ -5,6 +5,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { queryKeys } from "@/lib/query";
 import { createWrapper } from "@/test/utils/queryWrapper";
 
 const cerrarSvc = vi.fn();
@@ -29,11 +32,15 @@ beforeEach(() => {
 });
 
 describe("useCerrarFacturaProveedorSinPago", () => {
-  it("llama al servicio con el payload y notifica éxito", async () => {
+  it("llama al servicio con el payload, notifica éxito e invalida proveedores y profit", async () => {
     cerrarSvc.mockResolvedValueOnce("ajuste-1");
-    const { result } = renderHook(() => useCerrarFacturaProveedorSinPago(), {
-      wrapper: createWrapper(),
-    });
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    qc.setQueryData(queryKeys.proveedores.all, []);
+    qc.setQueryData(queryKeys.profit.all, []);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useCerrarFacturaProveedorSinPago(), { wrapper });
 
     await act(async () => {
       await result.current.mutateAsync({
@@ -48,8 +55,11 @@ describe("useCerrarFacturaProveedorSinPago", () => {
       motivo: "compensacion",
       comentario: "NC-9",
     });
+    expect(qc.getQueryState(queryKeys.proveedores.all)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(queryKeys.profit.all)?.isInvalidated).toBe(true);
     expect(notifySuccess).toHaveBeenCalled();
     expect(notifyError).not.toHaveBeenCalled();
+    qc.clear();
   });
 
   it("dispara notifyError cuando el servicio falla", async () => {

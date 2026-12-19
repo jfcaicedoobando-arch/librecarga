@@ -27,6 +27,7 @@ export async function invalidarTrasTimbrado(qc: QueryClient, facturaId?: string)
   qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
   qc.invalidateQueries({ queryKey: estadoCuenta.all });
   qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+  qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
   invalidateProfitDependencies(qc);
   // La cabecera de una factura no enumera todos sus embarques. Refrescar esta
   // familia precisa incluye vínculos multiembarque, incluso sin detalle en cache.

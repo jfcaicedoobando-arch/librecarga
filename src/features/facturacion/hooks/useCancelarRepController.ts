@@ -7,7 +7,7 @@
  *  - Si la cancelación queda en verificación, dejar el pago intacto y avisar.
  *  - Registrar actividad de auditoría en el éxito total.
  */
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCancelarRep } from "@/features/facturacion/hooks/useTimbrarRep";
 import { useEliminarPagoFactura } from "@/features/facturacion/hooks";
@@ -51,6 +51,7 @@ export function useCancelarRepController(
   const eliminar = useEliminarPagoFactura();
   const qc = useQueryClient();
   const registrarActividad = useRegistrarActividad();
+  const inFlightRef = useRef(false);
 
   const resetear = useCallback(() => {
     setMotivo(motivoDefault());
@@ -67,6 +68,8 @@ export function useCancelarRepController(
 
   const confirmar = useCallback(async (): Promise<ResultadoCancelacionRep> => {
     if (!pago) return "error";
+    if (inFlightRef.current) return null;
+    inFlightRef.current = true;
     try {
       const res = await cancelar.mutateAsync({ pagoId: pago.id, motivo });
 
@@ -120,6 +123,8 @@ export function useCancelarRepController(
     } catch {
       setResultado("error");
       return "error";
+    } finally {
+      inFlightRef.current = false;
     }
   }, [pago, motivo, cancelar, eliminar, facturaId, facturaNumero, registrarActividad, invalidarQueries]);
 

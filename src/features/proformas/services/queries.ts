@@ -6,6 +6,7 @@ import type { ConceptoVentaLite } from "@/features/proformas/domain/proforma";
 import { calcularTotalesProformaConRespaldo } from "@/features/proformas/domain/proformaListado";
 import { TASA_IVA } from "@/lib/financial/financialUtils";
 
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import {
   enriquecerContenedoresPendiente,
@@ -99,7 +100,7 @@ export async function fetchProformasTodas(
   tasaIva: number = TASA_IVA,
 ): Promise<ProformaConFactura[]> {
   const rows = fromDb<ProformaListaRow[]>(
-    await unwrapOr(
+    await leerTodasLasPaginas("proformas.fetchProformasTodas", (desde, hasta) =>
       supabase
         .from("proformas")
         .select(PROFORMA_LISTA_SELECT)
@@ -107,8 +108,9 @@ export async function fetchProformasTodas(
         .is("deleted_at", null)
         .is("conceptos_lista.deleted_at", null)
         .is("consolidados_lista.deleted_at", null)
-        .order("created_at", { ascending: false }),
-      [],
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(desde, hasta),
     ),
   );
   // R170-01: descartar facturas asociadas en papelera; no deben contar para

@@ -7,11 +7,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useCancelarFactura } from "@/features/facturacion/hooks/useTimbrarFactura";
 import { useSustitutasDeFactura } from "@/features/facturacion/hooks/useSustitutasDeFactura";
 import type { MotivoCancelacionSat } from "@/features/facturacion/services/facturapi";
+import { FACTURA_ESTADOS_VIVOS } from "@/lib/domain/estadosFactura";
+import { tcConfiable } from "@/lib/financial/convertir";
 import { todayLocalISO } from "@/lib/date/today";
 import { getErrorMessage } from "@/lib/errors";
 
 // RFC genérico SAT para "público en general" y extranjeros.
 const RFC_GENERICOS = new Set(["XAXX010101000", "XEXX010101000"]);
+const ESTADOS_VIVOS: ReadonlySet<string> = new Set(FACTURA_ESTADOS_VIVOS);
 
 /**
  * Evalúa si la cancelación requiere aceptación del receptor según la
@@ -34,8 +37,9 @@ export function evaluarCondicionesSAT(params: {
   if (params.total != null && Number.isFinite(params.total)) {
     if (moneda === "MXN") {
       montoMxn = params.total;
-    } else if (params.tipoCambio != null && Number.isFinite(params.tipoCambio) && params.tipoCambio > 0) {
-      montoMxn = params.total * params.tipoCambio;
+    } else {
+      const tc = tcConfiable(params.tipoCambio);
+      if (tc !== null) montoMxn = params.total * tc;
     }
   }
   const montoBajo = montoMxn !== null && montoMxn <= 1000;
@@ -72,15 +76,19 @@ export function useCancelarFacturaController(params: Params) {
   const sustitutasQ = useSustitutasDeFactura(facturaId, open && motivo === "01");
 
   const sustitutasTimbradas = useMemo(
-    () => (sustitutasQ.data ?? []).filter((s) => s.estado === "Emitida" && !!s.uuid_fiscal),
+    () => (sustitutasQ.data ?? []).filter((s) => ESTADOS_VIVOS.has(s.estado ?? "") && !!s.uuid_fiscal),
     [sustitutasQ.data],
   );
 
   const sustitutaElegida = sustitutasTimbradas.find((s) => s.id === sustitutaId);
 
+  const { reset: resetCancelar } = cancelar;
   useEffect(() => {
+    resetCancelar();
+    setMotivoState("02");
     setSustitutaId("");
-  }, [facturaId, open]);
+    setConsultarOpen(false);
+  }, [facturaId, open, resetCancelar]);
 
   useEffect(() => {
     if (sustitutaId && !sustitutasQ.isLoading && !sustitutasQ.isError && !sustitutaElegida) setSustitutaId("");

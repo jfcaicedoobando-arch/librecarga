@@ -85,7 +85,9 @@ export async function fetchPagosRepPendientes(
     .select("id, factura_id, fecha_pago, monto, moneda, estado_rep, facturas!inner(numero, cliente_nombre)", { count: "exact" })
     .eq("organization_id", orgId)
     .in("estado_rep", ["Pendiente", "Error"])
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .is("facturas.deleted_at", null)
+    .neq("facturas.estado", "Cancelada");
 
   if (filters.estado === "Pendiente" || filters.estado === "Error") query = query.eq("estado_rep", filters.estado);
   if (search.trim()) query = query.or(orIlike(["numero", "cliente_nombre"], search), { referencedTable: "facturas" });

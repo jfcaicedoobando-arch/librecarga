@@ -81,7 +81,7 @@ describe("usuario · alcance por organización (U-01/U-02)", () => {
   });
 
   it("updateUserRole acota el update por user_id y organization_id", async () => {
-    mock.setTableResult("organization_members", { data: null, error: null });
+    mock.setTableResult("organization_members", { data: { id: "m1" }, error: null });
     await updateUserRole("u1", "contador", "org-1");
     expect(eqArgs("organization_members")).toEqual([
       ["user_id", "u1"],
@@ -92,7 +92,7 @@ describe("usuario · alcance por organización (U-01/U-02)", () => {
 
 describe("usuario · ciclo de vida (U-03/U-04)", () => {
   it("quitarDeOrganizacion borra sólo la membresía de esa organización", async () => {
-    mock.setTableResult("organization_members", { data: null, error: null });
+    mock.setTableResult("organization_members", { data: { id: "m1" }, error: null });
     await quitarDeOrganizacion("u1", "org-1");
     const call = mock.tableCalls.find((c) => c.table === "organization_members");
     expect(call?.ops).toContain("delete");
@@ -100,6 +100,11 @@ describe("usuario · ciclo de vida (U-03/U-04)", () => {
       ["user_id", "u1"],
       ["organization_id", "org-1"],
     ]);
+  });
+
+  it("quitarDeOrganizacion falla si no borra ninguna fila", async () => {
+    mock.setTableResult("organization_members", { data: null, error: null });
+    await expect(quitarDeOrganizacion("u1", "org-1")).rejects.toThrow(/No se quitó el usuario/);
   });
 
   it("enviarResetPassword invoca la acción reset-password", async () => {

@@ -53,7 +53,7 @@ export function ReasonDialog({
   const valido = motivo.trim().length >= minLength;
 
   const handleConfirm = async () => {
-    if (!valido) return;
+    if (!valido || pending) return;
     await onConfirm(motivo.trim());
   };
 

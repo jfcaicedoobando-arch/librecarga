@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import type { NotaCreditoContext, ReferenciasEmbarque } from "./helpers.ts";
 import { conceptosNotaCredito } from "./conceptos.ts";
+import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import type { FacturapiAmbiente } from "../_shared/facturapiAuth.ts";
 import {
   ambienteCfdiOrigen, MENSAJE_AMBIENTE_CFDI_ORIGEN,
@@ -92,6 +93,7 @@ export async function loadCliente(supabase: SupabaseLike, id: string): Promise<C
     .from("clientes")
     .select("id, nombre, rfc, codigo_postal, regimen_fiscal, uso_cfdi_default")
     .eq("id", id)
+    .is("deleted_at", null)
     .maybeSingle();
   return (data as ClienteRow | null) ?? null;
 }
@@ -102,6 +104,7 @@ export async function loadEmailPrincipal(supabase: SupabaseLike, clienteId: stri
     .from("contactos_cliente")
     .select("email")
     .eq("cliente_id", clienteId)
+    .is("deleted_at", null)
     .not("email", "is", null)
     .order("created_at", { ascending: true })
     .limit(1)
@@ -213,9 +216,13 @@ export type PreloadResult =
 export async function preloadNcContext(
   supabase: SupabaseLike,
   notaCreditoId: string,
+  usuarioId?: string,
 ): Promise<PreloadResult> {
   const nc = await loadNc(supabase, notaCreditoId);
   if (!nc) return { ok: false, status: 404, body: { error: "nota_credito_not_found" } };
+  if (usuarioId && !(await authorizeOrgRole(supabase, usuarioId, nc.organization_id, ROLES_EMISOR_FISCAL))) {
+    return { ok: false, status: 403, body: { error: "forbidden" } };
+  }
   if (nc.facturapi_id) return { ok: false, status: 409, body: { error: "ya_timbrada", message: "Esta nota de crédito ya fue timbrada." } };
   // Ola 3 · B: boundary de estado server-side (Timbrada/Aplicada/Cancelada nunca al PAC).
   if (!ESTADOS_NC_TIMBRABLES.includes(nc.estado)) {

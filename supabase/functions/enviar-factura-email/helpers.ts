@@ -60,11 +60,11 @@ export async function loadFactura(admin: SupabaseClient, id: string, userId: str
     // RTC-01: sin genérico el cliente sin tipos infiere `never`.
     .maybeSingle<FacturaCtx>();
   if (error || !data) return { err: 'Factura no encontrada', status: 404 };
-  if (!data.facturapi_id || !data.uuid_fiscal) {
-    return { err: 'La factura no está timbrada aún', status: 400 };
-  }
   if (!(await authorizeOrgRole(admin, userId, data.organization_id, ROLES_CONSULTA_FISCAL))) {
     return { err: 'No tienes permiso para enviar esta factura', status: 403 };
+  }
+  if (!data.facturapi_id || !data.uuid_fiscal) {
+    return { err: 'La factura no está timbrada aún', status: 400 };
   }
   return { factura: data };
 }

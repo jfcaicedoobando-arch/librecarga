@@ -13,6 +13,7 @@ import { useHistorialTcDof, useUpsertTcDofManual } from "@/features/catalogos/ho
 import type { TipoCambioDof } from "@/features/catalogos/services/tipoCambioDof";
 import { formatDate } from "@/lib/formatters/dates";
 import { formatNumber } from "@/lib/formatters";
+import { todayLocalISO } from "@/lib/date/today";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { usePermissions } from "@/hooks/shared";
 
@@ -23,11 +24,6 @@ function fmtTc(valor: number | null): string {
 }
 
 
-function hoyIso(): string {
-  const ahora = new Date();
-  return new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
 export default function TabTipoCambioDof() {
   const { data: historial = [], isLoading, isError, error, refetch, isFetching } = useHistorialTcDof(90);
   const upsert = useUpsertTcDofManual();
@@ -35,7 +31,7 @@ export default function TabTipoCambioDof() {
   // manual sólo la permite la RPC a super_admin (LC_TC_DOF_FORBIDDEN).
   const { isSuperAdmin } = usePermissions();
 
-  const [fecha, setFecha] = useState(hoyIso());
+  const [fecha, setFecha] = useState(() => todayLocalISO());
   const [usd, setUsd] = useState("");
   const [eur, setEur] = useState("");
 

@@ -73,7 +73,11 @@ const prefillArgs: Record<string, unknown>[] = [];
 const pricingPrefillArgs: Record<string, unknown>[] = [];
 const pricingPrefillState: ReturnType<typeof import("@/features/cotizacion/hooks/wizard/usePrefillContextoPricing").usePrefillContextoPricing> = { estado: "inactivo", isLoading: false, bloqueoCliente: null };
 vi.mock("@/features/cotizacion/hooks/wizard/usePrefillContextoPricing", () => ({ usePrefillContextoPricing: (args: Record<string, unknown>) => { pricingPrefillArgs.push(args); return pricingPrefillState; } }));
+const prefillAlmacenajeMock = vi.fn();
 vi.mock("@/features/cotizacion/hooks/wizard/usePrefillTarifaAerea", () => ({ usePrefillTarifaAerea: () => undefined }));
+vi.mock("@/features/cotizacion/hooks/wizard/usePrefillAlmacenaje", () => ({
+  usePrefillAlmacenaje: (args: Record<string, unknown>) => { prefillAlmacenajeMock(args); return undefined; },
+}));
 vi.mock("@/features/cotizacion/hooks/wizard/usePrefillProspectoOportunidad", () => ({
   usePrefillProspectoOportunidad: (args: Record<string, unknown>) => { prefillArgs.push(args); },
 }));
@@ -337,5 +341,16 @@ describe("cliente especial después del prefill Pricing", () => {
     expect(wizardState.form.trigger).toHaveBeenCalledWith("clienteId");
     rerender();
     expect(wizardState.form.setValue).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Marítimo + Almacenaje combinado", () => {
+  it("bloquea el prefill de almacenaje hasta que Pricing marítimo se aplique", () => {
+    pricingPrefillState.estado = "cargando";
+    const { rerender } = render("?tarifa=t1&solicitud=sol-1&tarifaAlmacenaje=alm-1");
+    expect(prefillAlmacenajeMock.mock.calls.at(-1)?.[0]).toMatchObject({ enabled: false, tarifaId: "alm-1" });
+    pricingPrefillState.estado = "aplicado";
+    rerender();
+    expect(prefillAlmacenajeMock.mock.calls.at(-1)?.[0]).toMatchObject({ enabled: true, tarifaId: "alm-1" });
   });
 });

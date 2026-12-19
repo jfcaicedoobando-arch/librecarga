@@ -24,6 +24,7 @@ export async function ejecutarCancelacionFactura(
   supabase: SupabaseClient,
   usuario: Pick<User, "id" | "email">,
   json: (body: unknown, status?: number) => Response,
+  adminClient: SupabaseClient = supabase,
 ): Promise<Response> {
   // Si viene `sustituida_por_factura_id`, resolver su UUID SAT y su facturapi_id.
   // FacturApi v2 acepta en `substitution` el `facturapi_id` (ObjectId) o el UUID
@@ -50,14 +51,14 @@ export async function ejecutarCancelacionFactura(
   }
   const { factura_id, motivo, sustituye_uuid } = validated.data;
 
-  const comprobante = await cargarFactura(supabase, usuario.id, {
+  const comprobante = await cargarFactura(supabase, adminClient, usuario.id, {
     factura_id, sustitutaOrgId, sustituyeFacturapiId, sustitutaAmbiente,
   }, json);
   if (comprobante.error) return comprobante.error;
   const { factura } = comprobante;
 
   const ambiente = factura.ambiente === "sandbox" || factura.ambiente === "live" ? factura.ambiente : undefined;
-  const resolved = await getFacturapiClient(supabase, factura.organization_id, ambiente);
+  const resolved = await getFacturapiClient(adminClient, factura.organization_id, ambiente);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
   const facturapi = resolved.data.client;
 
@@ -87,6 +88,7 @@ export async function ejecutarCancelacionFactura(
 type Json = (body: unknown, status?: number) => Response;
 async function cargarFactura(
   supabase: SupabaseClient,
+  adminClient: SupabaseClient,
   userId: string,
   datos: { factura_id: string; sustitutaOrgId?: string; sustituyeFacturapiId?: string; sustitutaAmbiente?: string | null },
   json: Json,
@@ -98,6 +100,9 @@ async function cargarFactura(
     .eq("id", factura_id)
     .maybeSingle();
   if (fErr || !factura) return { error: json({ error: "factura_not_found" }, 404) };
+  if (!(await authorizeOrgRole(adminClient, userId, factura.organization_id, ROLES_EMISOR_FISCAL))) {
+    return { error: json({ error: "forbidden" }, 403) };
+  }
   if (factura.deleted_at) return { error: json({ error: "factura_eliminada", message: "La factura fue eliminada." }, 404) };
   if (!factura.facturapi_id || factura.facturapi_id.startsWith("PENDING:")) return { error: json({ error: "no_timbrada" }, 409) };
   // Ola 4 · N38: la sustituta debe pertenecer a la MISMA organización que la
@@ -108,9 +113,6 @@ async function cargarFactura(
   }
   if (sustituyeFacturapiId && factura.ambiente && sustitutaAmbiente !== factura.ambiente) {
     return { error: json({ error: "sustituta_otro_ambiente", message: "La factura sustituta debe estar timbrada en el ambiente de la original." }, 422) };
-  }
-  if (!(await authorizeOrgRole(supabase, userId, factura.organization_id, ROLES_EMISOR_FISCAL))) {
-    return { error: json({ error: "forbidden" }, 403) };
   }
 
   return { factura: { ...factura, facturapi_id: factura.facturapi_id } };

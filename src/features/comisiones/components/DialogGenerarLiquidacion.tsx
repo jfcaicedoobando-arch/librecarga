@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,7 @@ export function DialogGenerarLiquidacion({
   const [vendedoraId, setVendedoraId] = useState("");
   const [periodo, setPeriodo] = useState(ymMx());
   const gen = useGenerarLiquidacion();
+  const inFlightRef = useRef(false);
   useEffect(() => {
     if (!open) {
       setVendedoraId("");
@@ -35,10 +36,14 @@ export function DialogGenerarLiquidacion({
 
   // 13.85.10 — Toasts viven en `useGenerarLiquidacion`. Aquí sólo cerramos el dialog.
   const submit = () => {
-    if (!puedeGenerar || !organizationId) return;
+    if (!puedeGenerar || !organizationId || gen.isPending || inFlightRef.current) return;
+    inFlightRef.current = true;
     gen.mutate(
       { vendedora_id: vendedoraId, periodo, organization_id: organizationId },
-      { onSuccess: () => onOpenChange(false) },
+      {
+        onSuccess: () => onOpenChange(false),
+        onSettled: () => { inFlightRef.current = false; },
+      },
     );
   };
 

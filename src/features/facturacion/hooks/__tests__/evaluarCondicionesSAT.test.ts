@@ -48,4 +48,16 @@ describe("evaluarCondicionesSAT — regla SAT 2.7.1.34 multi-moneda", () => {
     expect(cond.montoBajo).toBe(true);
     expect(cond.requiereAceptacion).toBe(false);
   });
+
+  it("rechaza tipo de cambio <= 1 para USD (tcConfiable fail-closed)", () => {
+    const cond = evaluarCondicionesSAT({
+      fechaEmision: "2020-01-01",
+      total: 40,
+      moneda: "USD",
+      tipoCambio: 1,
+      rfc: "AAA010101AAA",
+    });
+    expect(cond.montoBajo).toBe(false);
+    expect(cond.requiereAceptacion).toBe(true);
+  });
 });

@@ -45,10 +45,21 @@ export function useAuditoriaPageController() {
     });
   }, [hallazgos, revisiones, mostrarRevisados]);
 
-  const revisadosCount = useMemo(() => {
-    if (!revisiones || revisiones.size === 0) return 0;
-    return hallazgos.filter((h) => revisiones.get(revisionKey(h))?.estado_revision === "revisado").length;
+  const { revisadosCount, snoozedCount } = useMemo(() => {
+    if (!revisiones || revisiones.size === 0) return { revisadosCount: 0, snoozedCount: 0 };
+    const hoyIso = hoyMx();
+    let revisados = 0;
+    let snoozed = 0;
+    for (const h of hallazgos) {
+      const rev = revisiones.get(revisionKey(h));
+      if (!rev) continue;
+      if (rev.estado_revision === "revisado") revisados += 1;
+      else if (rev.snoozed_until && rev.snoozed_until >= hoyIso) snoozed += 1;
+    }
+    return { revisadosCount: revisados, snoozedCount: snoozed };
   }, [hallazgos, revisiones]);
+
+  const ocultosCount = revisadosCount + snoozedCount;
 
   const hallazgosFiltrados = useMemo(
     () =>
@@ -57,6 +68,17 @@ export function useAuditoriaPageController() {
         modo: filtroModo,
       }),
     [hallazgosVisibles, filtroSev, filtroModo],
+  );
+
+  // Para la tabla pasamos todos los hallazgos filtrados por severidad/modo sin
+  // descartar revisados ni pospuestos, así el filtro "Revisados" no queda en 0.
+  const hallazgosParaTabla = useMemo(
+    () =>
+      filtrarHallazgos(hallazgos, {
+        severidad: filtroSev,
+        modo: filtroModo,
+      }),
+    [hallazgos, filtroSev, filtroModo],
   );
 
   const kpiSeveridad = useMemo(
@@ -92,7 +114,10 @@ export function useAuditoriaPageController() {
     hallazgos,
     hallazgosVisibles,
     hallazgosFiltrados,
+    hallazgosParaTabla,
     revisadosCount,
+    snoozedCount,
+    ocultosCount,
     kpiSeveridad,
     porRegla,
     modos,

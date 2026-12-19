@@ -41,7 +41,7 @@ export function validateRequest(req: Request, body: ReqBody): Response | null {
   return null;
 }
 
-async function cargarNc(supabase: SupabaseClient, id: string): Promise<CtxResult> {
+async function cargarNc(supabase: SupabaseClient, id: string, usuarioId: string): Promise<CtxResult> {
   const { data, error } = await supabase
     .from("factura_notas_credito")
     .select("id, organization_id, facturapi_id, estado, ambiente")
@@ -50,6 +50,8 @@ async function cargarNc(supabase: SupabaseClient, id: string): Promise<CtxResult
     .maybeSingle();
   const nc = data as NcRow | null;
   if (error || !nc) return { ok: false, response: jsonResponse({ error: "nota_credito_not_found" }, 404) };
+  const autorizado = await authorizeOrgRole(supabase, usuarioId, nc.organization_id, ROLES_EMISOR_FISCAL);
+  if (!autorizado) return { ok: false, response: jsonResponse({ error: "forbidden" }, 403) };
   if (typeof nc.facturapi_id !== "string" || !nc.facturapi_id || nc.facturapi_id.startsWith("PENDING:")) {
     return { ok: false, response: jsonResponse({ error: "no_timbrada" }, 409) };
   }
@@ -100,12 +102,9 @@ export async function preloadCancelContext(
   body: ReqBody,
   usuarioId: string,
 ): Promise<CtxResult> {
-  const cargada = await cargarNc(supabase, body.nota_credito_id!);
+  const cargada = await cargarNc(supabase, body.nota_credito_id!, usuarioId);
   if (!cargada.ok) return cargada;
   const { nc } = cargada;
-
-  const autorizado = await authorizeOrgRole(supabase, usuarioId, nc.organization_id, ROLES_EMISOR_FISCAL);
-  if (!autorizado) return { ok: false, response: jsonResponse({ error: "forbidden" }, 403) };
 
   if (body.motivo !== "01") return { ok: true, nc };
 

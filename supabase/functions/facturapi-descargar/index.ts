@@ -104,69 +104,70 @@ async function resolvePadre(
 
 async function resolveFromNc(
   supabase: SupabaseClient, id: string,
+  puedeAcceder: (orgId: string, clienteId: string | null) => Promise<boolean>,
 ): Promise<Resolved> {
-  const { data: nc, error } = await supabase
-    .from("factura_notas_credito")
+  const { data: nc, error } = await supabase.from("factura_notas_credito")
     .select("facturapi_id, folio, serie, organization_id, fecha_emision, factura_id, ambiente")
-    .eq("id", id).maybeSingle();
+    .eq("id", id).is("deleted_at", null).maybeSingle();
   if (error || !nc) return { ok: false, status: 404, body: { error: "nota_credito_not_found" } };
+  const padre = await resolvePadre(supabase, nc.factura_id as string | null);
+  if (!(await puedeAcceder(nc.organization_id as string, padre.ok ? padre.clienteId : null))) {
+    return { ok: false, status: 403, body: { error: "forbidden" } };
+  }
   const ncId = nc.facturapi_id as string | null;
   if (!ncId) return { ok: false, status: 422, body: { error: "nc_no_timbrada" } };
   if (ncId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
-  const serie = (nc.serie as string | null) ?? "";
-  const folio = (nc.folio as string | null) ?? "";
-  // Cliente/fecha se heredan de la factura padre si no vienen en la NC.
-  const padre = await resolvePadre(supabase, nc.factura_id as string | null);
   if (!padre.ok) return padre;
-  const fecha = (nc.fecha_emision as string | null) ?? padre.fecha;
   return {
     ok: true,
     data: {
       facturapiId: ncId, organizationId: nc.organization_id as string,
       ambiente: normalizarAmbiente(nc.ambiente), tipoDoc: "NotaCredito",
-      folioSerie: resolveFolioSerieNc(serie, folio),
-      clienteId: padre.clienteId, cliente: padre.cliente, fecha,
+      folioSerie: resolveFolioSerieNc((nc.serie as string | null) ?? "", (nc.folio as string | null) ?? ""),
+      clienteId: padre.clienteId, cliente: padre.cliente, fecha: (nc.fecha_emision as string | null) ?? padre.fecha,
     },
   };
 }
 
 async function resolveFromPago(
   supabase: SupabaseClient, id: string,
+  puedeAcceder: (orgId: string, clienteId: string | null) => Promise<boolean>,
 ): Promise<Resolved> {
-  const { data: pago, error } = await supabase
-    .from("pagos_factura")
+  const { data: pago, error } = await supabase.from("pagos_factura")
     .select("facturapi_rep_id, folio_rep, serie_rep, organization_id, factura_id, fecha_pago, ambiente")
-    .eq("id", id).maybeSingle();
+    .eq("id", id).is("deleted_at", null).maybeSingle();
   if (error || !pago) return { ok: false, status: 404, body: { error: "pago_not_found" } };
+  const padre = await resolvePadre(supabase, pago.factura_id as string | null);
+  if (!(await puedeAcceder(pago.organization_id as string, padre.ok ? padre.clienteId : null))) {
+    return { ok: false, status: 403, body: { error: "forbidden" } };
+  }
   const repId = pago.facturapi_rep_id as string | null;
   if (!repId) return { ok: false, status: 422, body: { error: "rep_no_timbrado" } };
   if (repId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
-  const folio = (pago.folio_rep as string | null) ?? "";
-  const serie = (pago.serie_rep as string | null) ?? "";
-  // Cliente se hereda de la factura padre; fecha usa fecha_pago del REP.
-  const padre = await resolvePadre(supabase, pago.factura_id as string | null);
   if (!padre.ok) return padre;
-  const cliente = padre.cliente;
-  const clienteId = padre.clienteId;
   return {
     ok: true,
     data: {
       facturapiId: repId, organizationId: pago.organization_id as string,
       ambiente: normalizarAmbiente(pago.ambiente), tipoDoc: "REP",
-      folioSerie: `${serie}${folio}`, cliente, clienteId,
-      fecha: (pago.fecha_pago as string | null) ?? null,
+      folioSerie: `${(pago.serie_rep as string | null) ?? ""}${(pago.folio_rep as string | null) ?? ""}`,
+      cliente: padre.cliente, clienteId: padre.clienteId, fecha: (pago.fecha_pago as string | null) ?? null,
     },
   };
 }
 
 async function resolveFromFactura(
   supabase: SupabaseClient, id: string,
+  puedeAcceder: (orgId: string, clienteId: string | null) => Promise<boolean>,
 ): Promise<Resolved> {
   const { data: factura, error } = await supabase
     .from("facturas")
     .select("facturapi_id, folio_fiscal, serie, organization_id, cliente_id, cliente_nombre, fecha_emision, numero, deleted_at, ambiente")
     .eq("id", id).maybeSingle();
   if (error || !factura) return { ok: false, status: 404, body: { error: "factura_not_found" } };
+  if (!(await puedeAcceder(factura.organization_id as string, (factura.cliente_id as string | null) ?? null))) {
+    return { ok: false, status: 403, body: { error: "forbidden" } };
+  }
   if (factura.deleted_at) return { ok: false, status: 404, body: { error: "factura_eliminada", message: "La factura fue eliminada." } };
   const fId = factura.facturapi_id as string | null;
   if (!fId) return { ok: false, status: 422, body: { error: "factura_no_timbrada" } };
@@ -190,10 +191,11 @@ async function resolveFromFactura(
 async function resolveTarget(
   supabase: SupabaseClient,
   body: ReqBody,
+  puedeAcceder: (orgId: string, clienteId: string | null) => Promise<boolean>,
 ): Promise<Resolved> {
-  if (body.nota_credito_id) return resolveFromNc(supabase, body.nota_credito_id);
-  if (body.pago_id) return resolveFromPago(supabase, body.pago_id);
-  if (body.factura_id) return resolveFromFactura(supabase, body.factura_id);
+  if (body.nota_credito_id) return resolveFromNc(supabase, body.nota_credito_id, puedeAcceder);
+  if (body.pago_id) return resolveFromPago(supabase, body.pago_id, puedeAcceder);
+  if (body.factura_id) return resolveFromFactura(supabase, body.factura_id, puedeAcceder);
   return { ok: false, status: 400, body: { error: "missing_id", message: "factura_id, pago_id o nota_credito_id requerido" } };
 }
 function parseErrorDetail(raw: string): unknown {
@@ -251,17 +253,15 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
     return json({ error: "tipo_invalido", message: "tipo debe ser 'pdf' o 'xml'" }, 400);
   }
 
+  const puedeAcceder = async (orgId: string, clienteId: string | null): Promise<boolean> =>
+    (await authorizeOrgRole(auth.adminClient, auth.userId, orgId, ROLES_DESCARGA_CFDI)) ||
+    // El cliente del portal ve sus propios CFDI (no es miembro de la org).
+    (await authorizePortalCliente(auth.adminClient, auth.userId, clienteId, orgId));
+
   // RTC-01: los genéricos por defecto de `createClient` difieren entre el
   // callsite y la firma del helper; se alinea el tipo sin cambiar el runtime.
-  const target = await resolveTarget(supabase as Parameters<typeof resolveTarget>[0], body);
+  const target = await resolveTarget(supabase as Parameters<typeof resolveTarget>[0], body, puedeAcceder);
   if (!target.ok) return json(target.body, target.status);
-  const autorizado =
-    (await authorizeOrgRole(auth.adminClient, auth.userId, target.data.organizationId, ROLES_DESCARGA_CFDI)) ||
-    // El cliente del portal ve sus propios CFDI (no es miembro de la org).
-    (await authorizePortalCliente(auth.adminClient, auth.userId, target.data.clienteId, target.data.organizationId));
-  if (!autorizado) {
-    return json({ error: "forbidden" }, 403);
-  }
 
   // La llave se resuelve con cliente SERVICE_ROLE (sin el JWT del usuario):
   // RLS de `facturapi_credenciales` sólo permite leer a admin/contador de la

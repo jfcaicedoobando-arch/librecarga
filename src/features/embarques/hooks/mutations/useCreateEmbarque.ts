@@ -72,10 +72,6 @@ export function useDuplicarEmbarque() {
       queryClient.invalidateQueries({ queryKey: queryKeys.embarques.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
       invalidateProfitDependencies(queryClient);
-      notifySuccess(undefined, { title: "Embarque duplicado" });
-    },
-    onError: (error: Error) => {
-      notifyError(undefined, { title: "No se pudo duplicar embarque", description: getErrorMessage(error), error, method: "DUPLICATE_EMBARQUE" });
     },
   });
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMutationWithFeedback } from "@/hooks/shared";
 import { queryKeys } from "@/lib/query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
+import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { subirArchivosNcProveedor } from "@/features/cxp/services";
 import {
@@ -31,6 +32,7 @@ function useInvalidateNc(facturaId: string | undefined) {
   const qc = useQueryClient();
   return () => {
     void invalidateSeguroFacturaDependencies(qc);
+    invalidateProfitDependencies(qc);
     if (facturaId) qc.invalidateQueries({ queryKey: queryKeys.cxp.notasCredito(facturaId) });
   };
 }
@@ -41,7 +43,7 @@ export function useCrearNotaCredito(facturaId: string | undefined) {
     mutationFn: (payload: TablesInsert<"proveedor_notas_credito">) =>
       crearNotaCreditoProveedor(payload),
     // Ola 12 · R3P-02: la NC descuenta saldo en el proveedor 360.
-    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all],
+    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all, queryKeys.proveedorFacturas.all, queryKeys.bandejas.all],
     successTitle: "Nota de crédito registrada",
     errorTitle: "No se pudo registrar la NC",
     errorMethod: "CREAR_NC_PROVEEDOR",
@@ -54,7 +56,7 @@ export function useAplicarNotaCredito(facturaId: string | undefined) {
   return useMutationWithFeedback({
     mutationFn: (id: string) => aplicarNotaCredito(id),
     // Ola 12 · R3P-02: la NC descuenta saldo en el proveedor 360.
-    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all],
+    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all, queryKeys.proveedorFacturas.all, queryKeys.bandejas.all],
     successTitle: "Nota de crédito aplicada",
     errorTitle: "No se pudo aplicar la NC",
     errorMethod: "APLICAR_NC_PROVEEDOR",
@@ -67,7 +69,7 @@ export function useAprobarNotaCredito(facturaId: string | undefined) {
   return useMutationWithFeedback({
     mutationFn: (id: string) => aprobarNotaCredito(id),
     // Ola 12 · R3P-02: la NC descuenta saldo en el proveedor 360.
-    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all],
+    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all, queryKeys.proveedorFacturas.all, queryKeys.bandejas.all],
     successTitle: "Nota de crédito aprobada",
     errorTitle: "No se pudo aprobar la NC",
     errorMethod: "APROBAR_NC_PROVEEDOR",
@@ -80,7 +82,7 @@ export function useCancelarNotaCredito(facturaId: string | undefined) {
   return useMutationWithFeedback({
     mutationFn: (id: string) => cancelarNotaCredito(id),
     // Ola 12 · R3P-02: la NC descuenta saldo en el proveedor 360.
-    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all],
+    invalidate: [queryKeys.cxp.all, queryKeys.proveedores.all, queryKeys.proveedorFacturas.all, queryKeys.bandejas.all],
     successTitle: "Nota de crédito cancelada",
     errorTitle: "No se pudo cancelar la NC",
     errorMethod: "CANCELAR_NC_PROVEEDOR",

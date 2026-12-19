@@ -18,6 +18,7 @@ interface Props {
   hallazgo: HallazgoAuditoria;
   revision: AuditoriaRevision | undefined;
   currentUserId?: string | null;
+  canEdit?: boolean;
   onAsignarResponsable: (h: HallazgoAuditoria) => void;
 }
 
@@ -36,8 +37,24 @@ function tituloAsignacion(revision: AuditoriaRevision): string {
   return `Asignado por ${revision.asignado_por_email || "—"}${asignadoAt}${limite}`;
 }
 
+function ResponsableContent({
+  responsable,
+  vencida,
+}: {
+  responsable: AuditoriaRevision;
+  vencida: boolean;
+}) {
+  return (
+    <>
+      <UserCheck className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate max-w-[110px]">{responsable.responsable_email}</span>
+      {vencida && <AlertTriangle className="h-3 w-3 text-destructive shrink-0" aria-label="Vencido" />}
+    </>
+  );
+}
+
 export function HallazgoResponsableCell({
-  hallazgo, revision, currentUserId, onAsignarResponsable,
+  hallazgo, revision, currentUserId, canEdit = true, onAsignarResponsable,
 }: Props) {
   const responsable = revision?.responsable_id ? revision : null;
 
@@ -53,7 +70,7 @@ export function HallazgoResponsableCell({
   }
 
   if (!responsable) {
-    return (
+    return canEdit ? (
       <Button
         size="sm"
         variant="ghost"
@@ -62,25 +79,33 @@ export function HallazgoResponsableCell({
       >
         <UserPlus className="h-3.5 w-3.5" /> Asignar
       </Button>
+    ) : (
+      <span className="text-body-sm text-muted-foreground">Sin asignar</span>
     );
   }
 
   const vencida = esVencida(revision?.fecha_limite ?? null);
+  const colorClass = responsable.responsable_id === currentUserId ? "text-primary font-medium" : "text-foreground";
+
+  if (!canEdit) {
+    return (
+      <Hint label={tituloAsignacion(responsable)}>
+        <span className={cn("flex items-center gap-1 text-body-sm", colorClass)}>
+          <ResponsableContent responsable={responsable} vencida={vencida} />
+        </span>
+      </Hint>
+    );
+  }
 
   return (
     <Hint label={tituloAsignacion(responsable)}>
       <Button
         variant="link"
         size="sm"
-        className={cn(
-          "h-auto p-0 flex items-center gap-1 text-left justify-start",
-          responsable.responsable_id === currentUserId ? "text-primary font-medium" : "text-foreground",
-        )}
+        className={cn("h-auto p-0 flex items-center gap-1 text-left justify-start", colorClass)}
         onClick={(e) => { e.stopPropagation(); onAsignarResponsable(hallazgo); }}
       >
-        <UserCheck className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate max-w-[110px]">{responsable.responsable_email}</span>
-        {vencida && <AlertTriangle className="h-3 w-3 text-destructive shrink-0" aria-label="Vencido" />}
+        <ResponsableContent responsable={responsable} vencida={vencida} />
       </Button>
     </Hint>
   );

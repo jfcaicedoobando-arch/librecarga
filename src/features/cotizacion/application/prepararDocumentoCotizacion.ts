@@ -8,11 +8,12 @@ import { tarifaYaInicia } from "../domain/handoverProgramado";
 import { slugifyOrg } from "@/lib/filenames";
 
 export async function prepararDocumentoCotizacion(cotizacion: CotizacionRow, tasaIva: number) {
+  const tarifaInicioId = cotizacion.tarifa_id || cotizacion.almacenaje_tarifa_id;
   const [emisor, tiposContenedor, escalas, inicio] = await Promise.all([
     cargarEmisorDocumento(cotizacion.organization_id),
     fetchTiposContenedor(true).catch(() => []),
     cotizacion.modo === "Aéreo" ? fetchEscalasTarifa(cotizacion.tarifa_id).catch(() => undefined) : undefined,
-    cotizacion.tarifa_id ? fetchInicioTarifa(cotizacion.tarifa_id) : null,
+    tarifaInicioId ? fetchInicioTarifa(tarifaInicioId) : null,
   ]);
   const inicioTarifa = tarifaYaInicia(inicio, hoyMx()) ? null : inicio;
   return {

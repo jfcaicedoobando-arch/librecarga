@@ -12,6 +12,7 @@ import { Calendar } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { ymMx } from "@/lib/date/mx";
 
 type Preset = "mes" | "mes_pasado" | "trimestre" | "ejercicio" | "todo" | "personalizado";
 
@@ -34,10 +35,13 @@ function isoOf(d: Date): string {
   return `${y}-${mm}-${dd}`;
 }
 
+function anioMesActualMx(): { y: number; m: number } {
+  const [y, mes] = ymMx().split("-").map(Number);
+  return { y, m: mes - 1 };
+}
+
 function calcRango(preset: Preset): { desde: Date | null; hasta: Date | null } {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
+  const { y, m } = anioMesActualMx();
   switch (preset) {
     case "mes":
       return { desde: firstOfMonth(y, m), hasta: lastOfMonth(y, m) };
@@ -73,8 +77,8 @@ const NOMBRES_MES_LARGO = [
 ];
 
 function etiquetaMesActual(): string {
-  const now = new Date();
-  return `${NOMBRES_MES_LARGO[now.getMonth()]} ${now.getFullYear()}`;
+  const { y, m } = anioMesActualMx();
+  return `${NOMBRES_MES_LARGO[m]} ${y}`;
 }
 
 export function PeriodoFiscalSelector({ desdeIso, hastaIso, onChange }: Props) {

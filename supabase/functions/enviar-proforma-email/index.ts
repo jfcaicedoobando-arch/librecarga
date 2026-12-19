@@ -212,5 +212,11 @@ Deno.serve(wrapEdgeHandler('enviar-proforma-email', async (req) => {
   );
   if (auth instanceof Response) return auth;
 
-  return procesar(req, auth.adminClient, auth.userId, responder);
+  try {
+    return await procesar(req, auth.adminClient, auth.userId, responder);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.startsWith('503:')) return responder({ error: 'auth_unavailable', message: msg.slice(4) }, 503);
+    throw err;
+  }
 }));

@@ -1,11 +1,12 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { UseFormReturn } from "react-hook-form";
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import type { CotizacionFormValues, FilaCostoLocal } from "@/features/cotizacion/types";
 import { cotizaciones } from "@/features/cotizacion/queryKeys";
 import { fetchPrefillAlmacenaje } from "@/features/cotizacion/services/prefillAlmacenaje";
 import { NOTA_AUTO_ALMACENAJE } from "@/features/cotizacion/domain/buildCostosAlmacenaje";
 import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
+import { puedeRecordarIdentidadPricing, recordarIdentidadPricing } from "./identidadPricing";
 
 const OPTS = { shouldDirty: true, shouldValidate: true } as const;
 
@@ -17,8 +18,12 @@ interface Deps {
 
 export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitudId, enabled, setCostos }: Deps) {
   const aplicadoKey = useRef<string | null>(null);
+  const identidadKey = useRef<string | null>(null);
   const activo = enabled && Boolean(organizationId && tarifaId && solicitudId);
   const llave = activo ? `${organizationId}:${tarifaId}:${solicitudId}` : null;
+  const [clienteId, oportunidadId, esProspecto] = useWatch({
+    control: form.control, name: ["clienteId", "oportunidadId", "esProspecto"],
+  });
   const q = useQuery({
     queryKey: cotizaciones.prefillAlmacenaje(organizationId, tarifaId, solicitudId),
     queryFn: () => fetchPrefillAlmacenaje(organizationId!, tarifaId!, solicitudId!),
@@ -33,7 +38,6 @@ export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitud
     form.setValue("almacenajeFechaSalida", p.salida, OPTS);
     form.setValue("almacenajeCantidad", p.cantidad, OPTS);
     form.setValue("almacenajeNotas", p.notas, OPTS);
-    if (!form.getValues("pricingSolicitudId")) form.setValue("pricingSolicitudId", p.solicitudId, OPTS);
     if (p.commodity && !form.getValues("descripcionMercancia")) form.setValue("descripcionMercancia", p.commodity, OPTS);
     if (p.servicio === "Almacenaje") {
       form.setValue("modo", "Almacenaje", OPTS);
@@ -45,7 +49,21 @@ export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitud
       form.setValue("rutaTexto", `Almacenaje en ${p.proveedor}`, OPTS);
     }
     setCostos((prev) => [...prev.filter((c) => c.notas !== NOTA_AUTO_ALMACENAJE), ...p.costos]);
-  }, [activo, llave, q.data, q.isError, q.isFetching, form, setCostos, tarifaId]);
+    if (organizationId && !form.getValues("pricingSolicitudId") && puedeRecordarIdentidadPricing(form.getValues(), p.solicitudId)) {
+      identidadKey.current = llave;
+      recordarIdentidadPricing(form, p.solicitudId, organizationId);
+    }
+  }, [activo, llave, q.data, q.isError, q.isFetching, form, setCostos, tarifaId, organizationId]);
+
+  useEffect(() => {
+    if (!activo || !llave || !organizationId || !solicitudId || !q.data || q.isFetching || q.isError) return;
+    if (aplicadoKey.current !== llave || identidadKey.current === llave) return;
+    const v = form.getValues();
+    if (v.pricingSolicitudId) { identidadKey.current = llave; return; }
+    if (!puedeRecordarIdentidadPricing(v, q.data.solicitudId)) return;
+    identidadKey.current = llave;
+    recordarIdentidadPricing(form, q.data.solicitudId, organizationId);
+  }, [activo, llave, organizationId, solicitudId, clienteId, oportunidadId, esProspecto, form, q.data, q.isFetching, q.isError]);
 
   if (!activo) return null;
   if (q.isError) {

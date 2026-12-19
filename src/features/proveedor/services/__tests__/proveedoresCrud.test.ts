@@ -163,5 +163,18 @@ describe("proveedor/services/proveedoresCrud", () => {
       mock.setTableResult("proveedores", { data: null, error: { message: "err" } });
       await expect(deleteProveedor("id1")).rejects.toThrow("err");
     });
+
+    it("filtra deleted_at IS NULL y falla si no afecta filas", async () => {
+      mock.setTableResult("proveedores", { data: null, error: null });
+      await expect(deleteProveedor("id1", "u1")).rejects.toThrow(/No se eliminó el proveedor/);
+      const call = mock.tableCalls.find((c) => c.table === "proveedores");
+      expect(call?.ops).toContain("is");
+      expect(call?.opArgs[call.ops.indexOf("is")]).toEqual(["deleted_at", null]);
+    });
+
+    it("resuelve cuando la fila viva fue actualizada", async () => {
+      mock.setTableResult("proveedores", { data: { id: "id1" }, error: null });
+      await expect(deleteProveedor("id1", "u1")).resolves.toBeUndefined();
+    });
   });
 });

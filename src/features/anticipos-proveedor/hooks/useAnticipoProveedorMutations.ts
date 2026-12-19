@@ -1,6 +1,7 @@
 /** Mutaciones del feature Anticipos a Proveedor — usan `useMutationWithFeedback`. */
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSeguroFacturaDependencies";
+import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 import { useMutationWithFeedback } from "@/hooks/shared";
 import { usePayloadRequestId, scopeDePayload } from "@/lib/idempotency";
 import { anticiposProveedorKeys } from "@/features/anticipos-proveedor/queryKeys";
@@ -57,12 +58,14 @@ export function useAplicarAnticipo() {
       ),
     onSuccess: () => {
       void invalidateSeguroFacturaDependencies(qc);
+      invalidateProfitDependencies(qc);
       reqId.reset();
     },
     // Ola 12 · R3P-02.
     invalidate: [
       anticiposProveedorKeys.all,
       queryKeys.cxp.all,
+      queryKeys.proveedorFacturas.all,
       queryKeys.proveedores.all,
       queryKeys.bandejas.all,
     ],

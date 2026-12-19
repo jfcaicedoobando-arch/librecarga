@@ -57,7 +57,10 @@ type ResolvedT =
   | { ok: true; data: Target }
   | { ok: false; status: number; body: unknown };
 
-async function resolveFromNc(supabase: SbClient, id: string): Promise<ResolvedT> {
+async function resolveFromNc(
+  supabase: SbClient, id: string,
+  puedeAcceder: (orgId: string) => Promise<boolean>,
+): Promise<ResolvedT> {
   const { data: nc, error } = await supabase
     .from("factura_notas_credito")
     .select("facturapi_id, organization_id, factura_id, ambiente")
@@ -65,6 +68,7 @@ async function resolveFromNc(supabase: SbClient, id: string): Promise<ResolvedT>
     .is("deleted_at", null)
     .maybeSingle();
   if (error || !nc) return { ok: false, status: 404, body: { error: "nota_credito_not_found" } };
+  if (!(await puedeAcceder(nc.organization_id as string))) return { ok: false, status: 403, body: { error: "forbidden" } };
   const ncId = nc.facturapi_id as string | null;
   if (!ncId) return { ok: false, status: 422, body: { error: "nc_no_timbrada" } };
   if (ncId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
@@ -77,7 +81,10 @@ async function resolveFromNc(supabase: SbClient, id: string): Promise<ResolvedT>
   } };
 }
 
-async function resolveFromPago(supabase: SbClient, id: string): Promise<ResolvedT> {
+async function resolveFromPago(
+  supabase: SbClient, id: string,
+  puedeAcceder: (orgId: string) => Promise<boolean>,
+): Promise<ResolvedT> {
   const { data: pago, error } = await supabase
     .from("pagos_factura")
     .select("facturapi_rep_id, organization_id, factura_id, ambiente")
@@ -85,6 +92,7 @@ async function resolveFromPago(supabase: SbClient, id: string): Promise<Resolved
     .is("deleted_at", null)
     .maybeSingle();
   if (error || !pago) return { ok: false, status: 404, body: { error: "pago_not_found" } };
+  if (!(await puedeAcceder(pago.organization_id as string))) return { ok: false, status: 403, body: { error: "forbidden" } };
   const repId = pago.facturapi_rep_id as string | null;
   if (!repId) return { ok: false, status: 422, body: { error: "rep_no_timbrado" } };
   if (repId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
@@ -97,7 +105,10 @@ async function resolveFromPago(supabase: SbClient, id: string): Promise<Resolved
   } };
 }
 
-async function resolveFromFactura(supabase: SbClient, id: string): Promise<ResolvedT> {
+async function resolveFromFactura(
+  supabase: SbClient, id: string,
+  puedeAcceder: (orgId: string) => Promise<boolean>,
+): Promise<ResolvedT> {
   const { data: factura, error } = await supabase
     .from("facturas")
     .select("facturapi_id, organization_id, cliente_id, ambiente")
@@ -105,6 +116,7 @@ async function resolveFromFactura(supabase: SbClient, id: string): Promise<Resol
     .is("deleted_at", null)
     .maybeSingle();
   if (error || !factura) return { ok: false, status: 404, body: { error: "factura_not_found" } };
+  if (!(await puedeAcceder(factura.organization_id as string))) return { ok: false, status: 403, body: { error: "forbidden" } };
   const fId = factura.facturapi_id as string | null;
   if (!fId) return { ok: false, status: 422, body: { error: "factura_no_timbrada" } };
   if (fId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
@@ -115,10 +127,14 @@ async function resolveFromFactura(supabase: SbClient, id: string): Promise<Resol
   } };
 }
 
-async function resolveTarget(supabase: SbClient, body: ReqBody): Promise<ResolvedT> {
-  if (body.nota_credito_id) return resolveFromNc(supabase, body.nota_credito_id);
-  if (body.pago_id) return resolveFromPago(supabase, body.pago_id);
-  if (body.factura_id) return resolveFromFactura(supabase, body.factura_id);
+async function resolveTarget(
+  supabase: SbClient,
+  body: ReqBody,
+  puedeAcceder: (orgId: string) => Promise<boolean>,
+): Promise<ResolvedT> {
+  if (body.nota_credito_id) return resolveFromNc(supabase, body.nota_credito_id, puedeAcceder);
+  if (body.pago_id) return resolveFromPago(supabase, body.pago_id, puedeAcceder);
+  if (body.factura_id) return resolveFromFactura(supabase, body.factura_id, puedeAcceder);
   return { ok: false, status: 400, body: { error: "missing_id", message: "factura_id, pago_id o nota_credito_id requerido" } };
 }
 
@@ -137,11 +153,10 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
 
   const body = (await req.json().catch(() => ({}))) as ReqBody;
 
-  const target = await resolveTarget(adminClient, body);
+  const puedeAcceder = (orgId: string) =>
+    authorizeOrgRole(adminClient, auth.userId, orgId, ROLES_CONSULTA_FISCAL);
+  const target = await resolveTarget(adminClient, body, puedeAcceder);
   if (!target.ok) return json(target.body, target.status);
-  if (!(await authorizeOrgRole(adminClient, auth.userId, target.data.organizationId, ROLES_CONSULTA_FISCAL))) {
-    return json({ error: "forbidden" }, 403);
-  }
 
   const destinatario = await resolverDestinatarioAutorizado({
     supabase: adminClient,

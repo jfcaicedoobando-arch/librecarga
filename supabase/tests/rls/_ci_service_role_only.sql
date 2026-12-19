@@ -262,5 +262,15 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public._almacenaje_vincular_embarque()'),
   ('public._almacenaje_sync_solicitud()'),
   ('public._almacenaje_sync_cotizacion()'),
-  ('public._almacenaje_cierre_guard()');
+  ('public._almacenaje_cierre_guard()'),
+  -- 0204: auditoría R2 — helpers internos y rutas legacy cerradas a service_role.
+  ('public.get_facturapi_api_key_internal(uuid, text)'),
+  ('public.check_ratelimit(text, integer, integer)'),
+  ('public.soft_delete_pago_factura(uuid)'),
+  ('public.soft_delete_pago_proveedor(uuid)'),
+  ('public._log_provisioning_step(uuid, text, text, text, integer, jsonb)'),
+  ('public._cxc_filas_al_corte(uuid, date)'),
+  ('public._cxc_calcular_corte(uuid, date)'),
+  ('public._crm_pricing_avisar_cambio(uuid, uuid, uuid, text, text)'),
+  ('public._notificar_demora_por_autorizar(uuid, uuid, text)');
 

@@ -7,12 +7,13 @@
 import { Navigate } from "react-router";
 import { lazy, Suspense } from "react";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { getInicioPorRol } from "@/features/auth";
 import { PageSkeleton } from "@/components/shared/skeletons/PageSkeleton";
 
 const Landing = lazy(() => import("./Landing"));
 
 export default function HomeRoute() {
-  const { user, effectiveRole, loading, profileError } = useAuth();
+  const { user, role, effectiveRole, loading, profileError } = useAuth();
 
   // UI-07: skeleton en lugar de spinner de página.
   if (loading) {
@@ -28,7 +29,7 @@ export default function HomeRoute() {
   // (lockout total); en ese caso mostramos la landing pública.
   if (user && !profileError) {
     // RG1: sin rol efectivo, `/inicio` nos rebotaría de vuelta aquí (bucle).
-    return <Navigate to={effectiveRole ? "/inicio" : "/sin-acceso"} replace />;
+    return <Navigate to={effectiveRole ? getInicioPorRol(role ?? effectiveRole) : "/sin-acceso"} replace />;
   }
 
 

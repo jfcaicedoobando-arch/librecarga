@@ -26,9 +26,11 @@ export interface MatchCtx {
   filtroResponsable: FiltroResponsable;
   /** Drill-down desde la tarjeta "ETA vencida" del dashboard ejecutivo. */
   soloEtaVencida: boolean;
+  /** Cuando es true, el filtro "pendientes" oculta hallazgos con snooze activo. */
+  ocultarSnoozed?: boolean;
   userId: string | undefined;
   revisiones:
-    | Map<string, { estado_revision?: string; responsable_id?: string | null; fecha_limite?: string | null }>
+    | Map<string, { estado_revision?: string; responsable_id?: string | null; fecha_limite?: string | null; snoozed_until?: string | null }>
     | undefined;
 }
 
@@ -97,6 +99,9 @@ export function matchHallazgo(h: HallazgoAuditoria, c: MatchCtx): boolean {
   // el drill-down debe usar exactamente la misma definición de "pendiente".
   if (c.soloEtaVencida && estado !== "pendiente") return false;
   if (!matchRevision(estado, !!rev, c.filtroRevision)) return false;
+  if (c.ocultarSnoozed && c.filtroRevision === "pendientes" && rev?.snoozed_until && rev.snoozed_until >= c.today) {
+    return false;
+  }
   if (!matchResponsable(rev, estado, c.filtroResponsable, c.userId, c.today)) return false;
   return true;
 }

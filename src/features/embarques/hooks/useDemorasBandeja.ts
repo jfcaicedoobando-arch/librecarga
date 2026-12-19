@@ -23,6 +23,9 @@ export function useDemorasBandeja(filtro: Parameters<typeof fetchDemorasBandeja>
     onSuccess: (_d, input) => {
       notifySuccess(undefined, { title: input.decision === "autorizar" ? "Demora autorizada" : "Demora rechazada" });
       void client.invalidateQueries({ queryKey: embarques.all });
+      void client.invalidateQueries({ queryKey: embarques.singleRoot });
+      void client.invalidateQueries({ queryKey: embarques.conceptosCosto() });
+      void client.invalidateQueries({ queryKey: embarques.conceptosVenta() });
     },
     onError: (error) => {
       notifyError(undefined, { title: (error as { code?: string }).code === "40001"

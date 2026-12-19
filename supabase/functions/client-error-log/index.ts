@@ -36,9 +36,13 @@ type RpcClient = {
 };
 
 export function getClientIp(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return req.headers.get("cf-connecting-ip") ?? "unknown";
+  if (xff) return xff.split(",")[0].trim() || "unknown";
+  return "unknown";
 }
 
 export function truncate(value: unknown, max: number): string | null {
@@ -48,14 +52,12 @@ export function truncate(value: unknown, max: number): string | null {
 }
 
 /**
- * N51 (Ola 4): llave de rate-limit compuesta. IP sola es spoofeable/compartida
- * por NATs; combinar con x-client-info (truncado) evita mezclar clientes
- * distintos en el mismo bucket sin perder el propósito del límite.
+ * R2 seguridad: llave de rate-limit por IP confiable (cf-connecting-ip /
+ * x-real-ip). No concatena `x-client-info` arbitrario del cliente porque
+ * permitía evadir el límite rotando ese header.
  */
 export function buildRateLimitKey(req: Request): string {
-  const ip = getClientIp(req);
-  const clientInfo = (req.headers.get("x-client-info") ?? "desconocido").slice(0, 100);
-  return `client-error-log:${ip}:${clientInfo}`;
+  return `client-error-log:${getClientIp(req)}`;
 }
 
 function jsonResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {

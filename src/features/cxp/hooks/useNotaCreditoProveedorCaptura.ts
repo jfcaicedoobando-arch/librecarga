@@ -1,6 +1,6 @@
 /** Estado y snapshot de captura de la nota de crédito de proveedor. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { format } from "date-fns/format";
+import { hoyMx } from "@/lib/date/hoyMx";
 import type {
   MotivoNotaCreditoProveedor as MotivoNC,
   MonedaNotaCreditoProveedor as MonedaNC,
@@ -16,7 +16,7 @@ interface CapturaNc {
 }
 function capturaNcVacia(moneda: MonedaNC): CapturaNc {
   return {
-    mode: "manual", folio: "", fecha: format(new Date(), "yyyy-MM-dd"), monto: "", subtotal: "",
+    mode: "manual", folio: "", fecha: hoyMx(), monto: "", subtotal: "",
     moneda, tipoCambio: "", motivo: "Bonificacion", descripcion: "",
     parsedCfdi: null, uuidFiscal: null, xml: null, pdf: null,
   };

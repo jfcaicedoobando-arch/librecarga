@@ -24,6 +24,9 @@ export function useEliminarBorradorFactura() {
       });
       qc.invalidateQueries({ queryKey: queryKeys.facturas.all });
       qc.invalidateQueries({ queryKey: queryKeys.proformas.all });
+      qc.invalidateQueries({ queryKey: queryKeys.facturacion.bandejaPrefix() });
+      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      qc.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
       // A8: ['proforma-detalle'] estaba muerta; la raíz viva es proformas.all
       // (ya invalidada arriba) más el detalle por embarque cuando aplica.
       invalidateHuecoFacturacion(qc);

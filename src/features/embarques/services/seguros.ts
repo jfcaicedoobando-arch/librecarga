@@ -48,18 +48,24 @@ export type SeguroEmbarqueInput = Omit<
 const COLUMNS =
   "id, embarque_id, organization_id, aseguradora, numero_poliza, certificado_url, cobertura_descripcion, suma_asegurada, deducible, prima, moneda, vigencia_desde, vigencia_hasta, contacto, notas, proveedor_factura_id, created_at, updated_at";
 
+function normalizarMonedaSeguro(value: string): MonedaSeguro {
+  if (value === "USD" || value === "MXN" || value === "EUR") return value;
+  throw new Error(`Moneda de seguro no soportada: ${value}`);
+}
+
 export async function fetchSegurosEmbarque(embarqueId: string): Promise<SeguroEmbarque[]> {
-  const data = await unwrapOr(
+  const data = await unwrap(
     supabase
       .from("seguros_embarque")
       .select(COLUMNS)
       .eq("embarque_id", embarqueId)
       .is("deleted_at", null)
       .order("vigencia_desde", { ascending: false }),
-    [],
   );
-  // SAFE-CAST: COLUMNS lista explícita mapea 1:1 a SeguroEmbarque.
-  return data as unknown as SeguroEmbarque[];
+  return (data ?? []).map((row) => ({
+    ...row,
+    moneda: normalizarMonedaSeguro(row.moneda),
+  }));
 }
 
 export async function createSeguroEmbarque(input: SeguroEmbarqueInput): Promise<SeguroEmbarque> {

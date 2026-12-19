@@ -46,8 +46,12 @@ describe("fetchDemorasBandeja", () => {
 
     const res = await fetchDemorasBandeja("org-1");
 
-    expect(costo.ops.some(([op]) => op === "is")).toBe(false);
-    expect(venta.ops.some(([op]) => op === "is")).toBe(false);
+    expect(costo.ops).toContainEqual(["is", "embarques.deleted_at", null]);
+    expect(venta.ops).toContainEqual(["is", "embarques.deleted_at", null]);
+    expect(costo.ops).not.toContainEqual(["is", "deleted_at", null]);
+    expect(venta.ops).not.toContainEqual(["is", "deleted_at", null]);
+    expect(String(costo.ops.find(([op]) => op === "select")?.[1])).toContain("embarques!conceptos_costo_embarque_id_fkey!inner(");
+    expect(String(venta.ops.find(([op]) => op === "select")?.[1])).toContain("embarques!conceptos_venta_embarque_id_fkey!inner(");
     expect(res.map((d) => [d.id, d.estado, d.tipo])).toEqual([
       ["v-pen", "pendiente", "venta"],
       ["c-rej", "rechazada", "costo"],
@@ -65,10 +69,16 @@ describe("fetchDemorasBandeja", () => {
   });
 
   it("cuenta toda la empresa sin limitarse a las filas de la bandeja", async () => {
+    const innerSelects: string[] = [];
+    const parentFilters: Array<[string, unknown]> = [];
     fromMock.mockImplementation((tabla: string) => {
       const query = {
         estado: "", count: null as number | null, error: null,
-        select: (_: string, options: unknown) => { expect(options).toEqual({ count: "exact", head: true }); return query; },
+        select: (cols: string, options: unknown) => {
+          expect(options).toEqual({ count: "exact", head: true });
+          innerSelects.push(cols);
+          return query;
+        },
         eq: (key: string, value: string) => {
           if (key === "organization_id") expect(value).toBe("org");
           if (key === "autorizacion_estado") {
@@ -78,12 +88,19 @@ describe("fetchDemorasBandeja", () => {
           return query;
         },
         is: (key: string, value: unknown) => {
+          if (key === "embarques.deleted_at") {
+            parentFilters.push([key, value]);
+            return query;
+          }
           expect([key, value]).toEqual(["deleted_at", null]); expect(query.estado).not.toBe("rechazada"); return query;
         },
       };
       return query;
     });
     expect(await fetchAvanceDemoras("org")).toEqual({ pendiente: 1400, autorizada: 25, rechazada: 25, total: 1450, porcentaje: 3 });
+    expect(innerSelects).toHaveLength(6);
+    expect(innerSelects.every((s) => s.includes("!inner("))).toBe(true);
+    expect(parentFilters).toHaveLength(6);
   });
 
   it("propaga el error si falla conceptos_costo o conceptos_venta", async () => {

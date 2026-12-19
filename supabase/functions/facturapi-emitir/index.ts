@@ -17,7 +17,7 @@ import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient } from "../_shared/facturapiClient.ts";
-import { jsonResponse, makeJson } from "../_shared/response.ts";
+import { makeJson, withCors } from "../_shared/response.ts";
 import { loadFactura, validarFacturaTimbrable, claimFactura, resolverSustitucion, emitirYActualizar, ESTADOS_FACTURA_TIMBRABLES } from "./emitir.ts";
 import { realinearFechaEmision } from "./fechaEmision.ts";
 import { cargarContexto } from "./contexto.ts";
@@ -47,17 +47,18 @@ interface Preparacion {
  */
 async function prepararEmision(
   supabase: SupabaseClient,
+  adminClient: SupabaseClient,
   facturaId: string,
   user: { id: string; email: string },
   json: ReturnType<typeof makeJson>,
 ): Promise<Preparacion | Response> {
   const factura = await loadFactura(supabase, facturaId);
   if (factura instanceof Response) return factura;
-  if (factura.facturapi_id) return json({ error: "ya_timbrada", message: "Esta factura ya fue timbrada en Facturapi." }, 409);
 
-  if (!(await authorizeOrgRole(supabase, user.id, factura.organization_id, ROLES_EMISOR_FISCAL))) {
+  if (!(await authorizeOrgRole(adminClient, user.id, factura.organization_id, ROLES_EMISOR_FISCAL))) {
     return json({ error: "forbidden", message: "Tu rol no tiene permiso para timbrar facturas de esta organización." }, 403);
   }
+  if (factura.facturapi_id) return json({ error: "ya_timbrada", message: "Esta factura ya fue timbrada en Facturapi." }, 409);
 
   // El SAT certifica con la fecha del timbre: si el borrador quedó fechado otro
   // día se realinea a hoy (y el trigger del DOF recalcula el T/C) en vez de
@@ -89,6 +90,7 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
+  const cors = buildCors(req);
   const json = makeJson(req);
   if (req.method !== "POST") return json({ error: "method_not_allowed", message: "Método no permitido." }, 405);
 
@@ -104,22 +106,22 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir", async (req) => {
   const body = (await req.json().catch(() => ({}))) as ReqBody;
   if (!body.factura_id) return json({ error: "factura_id_required", message: "No se recibió la factura a timbrar. Recarga la página e intenta de nuevo." }, 400);
 
-  const preparada = await prepararEmision(supabase, body.factura_id, user, json);
-  if (preparada instanceof Response) return preparada;
+  const preparada = await prepararEmision(supabase, auth.adminClient, body.factura_id, user, json);
+  if (preparada instanceof Response) return withCors(preparada, cors);
   const facturaVigente = preparada.factura;
 
-  const resolved = await getFacturapiClient(supabase, facturaVigente.organization_id);
+  const resolved = await getFacturapiClient(auth.adminClient, facturaVigente.organization_id);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
   const context = await cargarContexto(supabase, body.factura_id, facturaVigente, preparada.sustituyeUuid);
-  if (context instanceof Response) return context;
+  if (context instanceof Response) return withCors(context, cors);
   if (preparada.isr) {
     const emisor = await validarEmisorFacturapi(preparada.isr, resolved.data);
-    if (emisor instanceof Response) return emisor;
-    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-    return emitirFacturaConIsr({
-      admin, factura: facturaVigente, actorId: user.id, prevalidacion: preparada.isr, emisorObservado: emisor,
+    if (emisor instanceof Response) return withCors(emisor, cors);
+    const resIsr = await emitirFacturaConIsr({
+      admin: auth.adminClient, factura: facturaVigente, actorId: user.id, prevalidacion: preparada.isr, emisorObservado: emisor,
       ctx: context, facturapi: resolved.data.client, apiKey: resolved.data.apiKey,
     });
+    return withCors(resIsr, cors);
   }
 
   // Claim atómico DESPUÉS de validar (comentario espejo de la familia NC): se
@@ -127,10 +129,10 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir", async (req) => {
   // viaja como external_id a FacturAPI para recuperar el CFDI si la edge muere
   // tras timbrar y antes de persistir.
   const claim = await claimFactura(supabase, body.factura_id);
-  if (claim instanceof Response) return claim;
+  if (claim instanceof Response) return withCors(claim, cors);
   context.external_id = claim.claimTag;
 
-  return emitirYActualizar({
+  const res = await emitirYActualizar({
     supabase,
     facturapi: resolved.data.client,
     apiKey: resolved.data.apiKey,
@@ -141,4 +143,5 @@ Deno.serve(wrapEdgeHandler("facturapi-emitir", async (req) => {
     user,
     claim,
   });
+  return withCors(res, cors);
 }));

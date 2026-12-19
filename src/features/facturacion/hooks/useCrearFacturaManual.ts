@@ -10,7 +10,7 @@ import {
 } from "@/features/facturacion/services/facturaManual";
 import { emitirFacturapi } from "@/features/facturacion/services/facturapi";
 import { esPendiente } from "@/features/facturacion/services/timbradoPendiente";
-import { facturas as facturasKeys, facturacion as facturacionKeys } from "@/features/facturacion/queryKeys";
+import { facturas as facturasKeys, facturacion as facturacionKeys, estadoCuenta } from "@/features/facturacion/queryKeys";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { queryKeys } from "@/lib/query";
 import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
@@ -73,6 +73,10 @@ export function useCrearFacturaManual() {
       // Auditoría: la regla `ventas_sin_facturar` depende del estado de facturación
       // de los embarques. Al crear/timbrar una factura, forzamos refetch del reporte.
       qc.invalidateQueries({ queryKey: queryKeys.auditoria.embarques });
+      qc.invalidateQueries({ queryKey: queryKeys.cxc.all });
+      qc.invalidateQueries({ queryKey: estadoCuenta.all });
+      qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
       invalidateHuecoFacturacion(qc);
       invalidateProfitDependencies(qc);
     },

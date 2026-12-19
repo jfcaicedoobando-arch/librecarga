@@ -22,12 +22,12 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
   // que ya no existe.
   const cambiarA = useCallback(
     async (id: string) => {
-      if (await setActiveOrganization(id)) navigate("/", { replace: true });
+      if (await setActiveOrganization(id)) navigate("/inicio", { replace: true });
     },
     [setActiveOrganization, navigate],
   );
   const salirATablero = useCallback(async () => {
-    if (await clearActiveOrganization()) navigate("/", { replace: true });
+    if (await clearActiveOrganization()) navigate("/admin", { replace: true });
   }, [clearActiveOrganization, navigate]);
 
   if (!isSuperAdmin || organizations.length === 0) return null;

@@ -11,6 +11,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException, captureEdgeMessage } from "../_shared/sentry.ts";
 import { computeEventKey, leerCuerpoAcotado, MAX_WEBHOOK_BYTES, type FacturapiWebhookEvent } from "../_shared/facturapi-webhook/helpers.ts";
 import { jsonResponse } from "../_shared/response.ts";
+import { esUuid } from "../_shared/uuid.ts";
 import type { CredencialWebhookRow } from "../_shared/facturapiWebhookConfig.ts";
 import { ambienteDeUrl, COLS_WEBHOOK_CRED, secretosDeCredencial, validarEvento } from "./secretos.ts";
 import { procesarEventoWebhook } from "../_shared/facturapi-webhook/procesamiento.ts";
@@ -70,6 +71,7 @@ Deno.serve(wrapEdgeHandler("facturapi-webhook", async (req) => {
   const url = new URL(req.url);
   const orgId = url.searchParams.get("org");
   if (!orgId) return jsonResponse({ error: "missing_org_param" }, 400);
+  if (!esUuid(orgId)) return jsonResponse({ error: "invalid_org_param" }, 400);
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
@@ -78,11 +80,19 @@ Deno.serve(wrapEdgeHandler("facturapi-webhook", async (req) => {
   const ambienteUrl = ambienteDeUrl(url);
   if (ambienteUrl === "invalido") return jsonResponse({ error: "ambiente_invalido" }, 400);
 
-  const { data: cred } = await supabase
+  const { data: cred, error: credError } = await supabase
     .from("facturapi_credenciales")
     .select(COLS_WEBHOOK_CRED)
     .eq("organization_id", orgId)
     .maybeSingle();
+  if (credError) {
+    await captureEdgeException(credError, {
+      fn: "facturapi-webhook",
+      organization_id: orgId,
+      extra: { step: "load_credentials" },
+    });
+    return jsonResponse({ error: "webhook_unavailable", retryable: true }, 503);
+  }
   // Aislamiento: UN solo secret válido (el del ambiente pedido). Nunca el opuesto.
   const secretos = secretosDeCredencial(cred, ambienteUrl);
   if (secretos.length === 0) return jsonResponse({ error: "webhook_not_configured" }, 412);

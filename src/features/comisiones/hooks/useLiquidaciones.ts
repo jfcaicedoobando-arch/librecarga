@@ -1,8 +1,10 @@
 /**
  * Hooks de liquidaciones de comisión: lectura + generación + registro de pago.
  */
+import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
+import { usePayloadRequestId, scopeDePayload } from "@/lib/idempotency";
 import {
   fetchLiquidaciones,
   generarLiquidacion,
@@ -34,10 +36,21 @@ function mensajeGenerarLiquidacion(error: Error): string {
 
 export function useGenerarLiquidacion() {
   const qc = useQueryClient();
+  const reqId = usePayloadRequestId();
+  const inFlightRef = useRef(false);
   return useMutation({
-    mutationFn: (p: GenerarLiquidacionParams) =>
-      generarLiquidacion({ ...p, request_id: p.request_id ?? crypto.randomUUID() }),
+    mutationFn: async (p: GenerarLiquidacionParams) => {
+      if (inFlightRef.current) throw new Error("Ya hay una liquidación generándose.");
+      inFlightRef.current = true;
+      try {
+        const request_id = p.request_id ?? reqId.get(scopeDePayload([p.organization_id, p.vendedora_id, p.periodo]));
+        return await generarLiquidacion({ ...p, request_id });
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: () => {
+      reqId.reset();
       qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
       notifySuccess(undefined, { title: "Liquidación generada" });
     },

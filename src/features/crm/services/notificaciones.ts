@@ -15,13 +15,16 @@ export interface CrearNotificacionInput {
 /** Inserta una notificación. Falla silenciosamente — nunca debe romper la acción principal. */
 export async function crearNotificacionSilencioso(input: CrearNotificacionInput): Promise<void> {
   try {
-    await supabase.from("crm_notificaciones").insert({
+    const { error } = await supabase.from("crm_notificaciones").insert({
       user_id: input.user_id,
       tipo: input.tipo,
       titulo: input.titulo,
       mensaje: input.mensaje ?? "",
       link: input.link ?? null,
     });
+    if (error) {
+      logger.warn("[crm_notificaciones] insert falló:", error);
+    }
   } catch (e) {
     logger.warn("[crm_notificaciones] insert falló:", e);
   }

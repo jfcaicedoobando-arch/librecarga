@@ -74,12 +74,10 @@ END $$;
 REVOKE ALL ON FUNCTION public.almacenaje_calcular_cargos(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.almacenaje_calcular_cargos(uuid) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.almacenaje_confirmar_cargos(p_servicio_id uuid, p_request_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+CREATE OR REPLACE FUNCTION public.almacenaje_confirmar_cargos(p_servicio_id uuid, p_request_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   s public.almacenaje_servicios;
   c jsonb;
@@ -101,7 +99,6 @@ BEGIN
   SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
   IF NOT FOUND OR s.embarque_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
   PERFORM public._almacenaje_assert_operacion(s.organization_id);
-
   IF s.cargos_request_id = p_request_id THEN
     RETURN public.almacenaje_calcular_cargos(s.id) || jsonb_build_object('replay', true);
   END IF;
@@ -111,10 +108,8 @@ BEGIN
   IF s.cargos_confirmados_at IS NOT NULL THEN
     RAISE EXCEPTION 'LC_ALMACEN_CARGOS_YA_CONFIRMADOS' USING ERRCODE = 'P0001';
   END IF;
-
   PERFORM public._assert_embarque_abierto_locked(s.embarque_id);
   c := public.almacenaje_calcular_cargos(s.id);
-
   -- Una sola base y a lo sumo un ajuste generado de cada lado.
   -- No elegir una partida arbitraria cuando haya más de una candidata.
   BEGIN
@@ -128,7 +123,6 @@ BEGIN
     WHEN no_data_found THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_FALTANTES' USING ERRCODE = 'P0001';
     WHEN too_many_rows THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS' USING ERRCODE = 'P0001';
   END;
-
   FOR fila IN SELECT id FROM public.conceptos_costo
     WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
       AND lower(btrim(concepto)) = lower(ajuste) FOR UPDATE
@@ -143,7 +137,6 @@ BEGIN
     IF ajuste_v IS NOT NULL THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS'; END IF;
     ajuste_v := fila.id;
   END LOOP;
-
   IF EXISTS (
     SELECT 1 FROM public.proveedor_facturas_conceptos pfc
       JOIN public.proveedor_facturas pf ON pf.id = pfc.proveedor_factura_id
@@ -157,7 +150,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS' USING ERRCODE = 'P0001';
   END IF;
-
   -- Los importes de conceptos_venta son bases. El IVA se calcula al facturar.
   cantidad_real := (c->>'cantidad_calculo')::numeric;
   moneda_real := (c->>'moneda')::public.moneda;
@@ -172,12 +164,17 @@ BEGIN
          updated_at = now()
    WHERE id IN (base_c.id, ajuste_c);
   UPDATE public.conceptos_venta
-     SET cantidad = CASE WHEN id = base_v.id THEN cantidad_real ELSE 1 END,
-         precio_unitario = CASE WHEN id = base_v.id THEN (c->>'tarifa_venta')::numeric ELSE delta_v END,
+     SET cantidad = CASE
+           WHEN id = base_v.id THEN CASE WHEN cantidad_real < 1 THEN 1 ELSE cantidad_real END
+           ELSE 1
+         END,
+         precio_unitario = CASE
+           WHEN id = base_v.id THEN CASE WHEN cantidad_real < 1 THEN venta_base ELSE (c->>'tarifa_venta')::numeric END
+           ELSE delta_v
+         END,
          total = CASE WHEN id = base_v.id THEN venta_base ELSE delta_v END,
          moneda = moneda_real, updated_at = now()
    WHERE id IN (base_v.id, ajuste_v);
-
   IF ajuste_c IS NULL AND delta_c > 0 THEN
     INSERT INTO public.conceptos_costo
       (organization_id, embarque_id, concepto, proveedor_id, proveedor_nombre, moneda, monto, tasa_iva_aplicada)
@@ -190,7 +187,6 @@ BEGIN
     VALUES (s.organization_id, s.embarque_id, ajuste, moneda_real, 1, delta_v, delta_v,
             base_v.aplica_iva, base_v.tasa_iva_aplicada, base_v.tipo_iva);
   END IF;
-
   UPDATE public.almacenaje_servicios
      SET cargos_confirmados_at = now(), cargos_confirmados_por = auth.uid(), cargos_request_id = p_request_id, updated_at = now()
    WHERE id = s.id;

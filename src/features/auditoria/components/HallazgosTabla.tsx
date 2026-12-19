@@ -26,6 +26,7 @@ interface Props {
   start: number;
   revisiones: Map<string, AuditoriaRevision> | undefined;
   currentUserId?: string | null;
+  canWriteRevisiones?: boolean;
   onMarcarRevisado: (h: HallazgoAuditoria) => void;
   onAsignarResponsable: (h: HallazgoAuditoria) => void;
   // Selección múltiple
@@ -38,6 +39,7 @@ interface Props {
 export function HallazgosTabla(props: Props) {
   const {
     visibles, start, revisiones, currentUserId,
+    canWriteRevisiones = true,
     onMarcarRevisado, onAsignarResponsable,
     selectedIds, selectablesEnPagina, onToggleSelected, onToggleAllVisible,
   } = props;
@@ -50,7 +52,9 @@ export function HallazgosTabla(props: Props) {
   const getRevision = (h: HallazgoAuditoria) => revisiones?.get(revisionKey(h)) ?? null;
 
   const cols: ColumnDef<HallazgoAuditoria, unknown>[] = defineColumns<HallazgoAuditoria>([
-    buildSelectColumn({ revisiones, selectedIds, selectablesEnPagina, onToggleSelected, onToggleAllVisible }),
+    ...(canWriteRevisiones
+      ? [buildSelectColumn({ revisiones, selectedIds, selectablesEnPagina, onToggleSelected, onToggleAllVisible })]
+      : []),
     { id: "sev", header: "Severidad", meta: { width: COL_W.fecha },
       cell: ({ row }) => <HallazgoSeveridadBadge severidad={row.original.severidad} /> },
     { id: "exp", header: "Expediente", meta: { width: COL_W.monto, className: "font-medium tabular-nums text-body-sm" },
@@ -80,6 +84,7 @@ export function HallazgosTabla(props: Props) {
           hallazgo={row.original}
           revision={getRevision(row.original) ?? undefined}
           currentUserId={currentUserId}
+          canEdit={canWriteRevisiones}
           onAsignarResponsable={onAsignarResponsable}
         />
       ) },
@@ -87,6 +92,19 @@ export function HallazgosTabla(props: Props) {
       cell: ({ row }) => {
         const h = row.original;
         const revision = getRevision(h);
+        if (!canWriteRevisiones) {
+          if (revision?.estado_revision === "revisado") {
+            return (
+              <span className="inline-flex items-center gap-1 text-label text-success">
+                <CheckCircle2 className="h-3.5 w-3.5" /> Revisado
+              </span>
+            );
+          }
+          if (revision?.estado_revision === "en_progreso") {
+            return <span className="text-label text-warning">En progreso</span>;
+          }
+          return <span className="text-label text-muted-foreground">Pendiente</span>;
+        }
         if (revision?.estado_revision === "revisado") {
           return (
             <Hint label={`Por: ${revision.revisado_por_email ?? "—"}\n${formatFechaHoraCorta(revision.updated_at)}\nAcción: ${revision.accion_tomada ?? ""}`}>

@@ -50,6 +50,8 @@ export function useTabDemorasController(embarqueId: string) {
           qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosCosto(context.embarqueId) }),
           qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta(context.embarqueId) }),
           qc.invalidateQueries({ queryKey: queryKeys.embarques.pnlFinanciero(context.embarqueId), exact: true }),
+          qc.invalidateQueries({ queryKey: queryKeys.embarques.demorasPorAutorizarRoot }),
+          qc.invalidateQueries({ queryKey: queryKeys.embarques.demorasBandejaRoot }),
         ]);
       }
     },

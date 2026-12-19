@@ -9,13 +9,27 @@ DECLARE
   _org uuid;
   _uid uuid := auth.uid();
   _deps bigint;
-  _estado text;
 BEGIN
   IF NOT public.is_soft_delete_table(_table) THEN
     RAISE EXCEPTION 'Tabla no permitida para soft delete: %', _table;
   END IF;
   IF _uid IS NULL THEN
     RAISE EXCEPTION 'No autenticado';
+  END IF;
+  IF _table = ANY(ARRAY[
+    'pagos_factura','pagos_proveedor','proveedor_facturas',
+    'factura_notas_credito','proveedor_notas_credito','cuentas_bancarias'
+  ]) THEN
+    RAISE EXCEPTION 'Usa la operación canónica correspondiente para eliminar registros de %', _table
+      USING ERRCODE = '42501';
+  END IF;
+  IF _table = 'embarques' THEN
+    PERFORM public.eliminar_embarque_completo(_id);
+    RETURN;
+  END IF;
+  IF _table = 'facturas' THEN
+    PERFORM public.eliminar_factura_borrador(_id);
+    RETURN;
   END IF;
 
   EXECUTE format('SELECT organization_id FROM public.%I WHERE id = $1 AND deleted_at IS NULL', _table)
@@ -46,18 +60,6 @@ BEGIN
         WHERE c.cliente_id = _id AND c.deleted_at IS NULL
           AND c.estado <> 'Borrador')
       INTO _deps;
-  ELSIF _table = 'embarques' THEN
-    SELECT
-      (SELECT count(*) FROM public.facturas f WHERE f.embarque_id = _id AND f.deleted_at IS NULL)
-      + (SELECT count(*) FROM public.proveedor_facturas pf
-         WHERE pf.embarque_id = _id AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada')
-      INTO _deps;
-  ELSIF _table = 'facturas' THEN
-    SELECT f.estado::text INTO _estado FROM public.facturas f WHERE f.id = _id;
-    IF _estado IS DISTINCT FROM 'Borrador' THEN
-      RAISE EXCEPTION 'LC_BAJA_CON_DEPENDENCIAS: sólo facturas en Borrador pueden eliminarse; cancela o sustituye el CFDI'
-        USING ERRCODE = 'P0001';
-    END IF;
   END IF;
 
   IF COALESCE(_deps, 0) > 0 THEN
@@ -65,8 +67,12 @@ BEGIN
       USING ERRCODE = 'P0001';
   END IF;
 
-  EXECUTE format('UPDATE public.%I SET deleted_at = now(), deleted_by = $1 WHERE id = $2', _table)
-    USING _uid, _id;
+  IF _table = 'seguros_embarque' THEN
+    UPDATE public.seguros_embarque SET deleted_at = now() WHERE id = _id;
+  ELSE
+    EXECUTE format('UPDATE public.%I SET deleted_at = now(), deleted_by = $1 WHERE id = $2', _table)
+      USING _uid, _id;
+  END IF;
 END
 $function$;
 

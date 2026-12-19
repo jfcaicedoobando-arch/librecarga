@@ -285,6 +285,34 @@ describe("useEmbarqueEstadoActions — handleReabrir error y conceptos", () => {
     expect(h.notifySuccess).toHaveBeenCalled();
   });
 
+  it("handleCancelar con pendiente=true avisa en proceso, omite bitácora y conserva requestId para el mismo motivo", async () => {
+    h.avanzar.mockResolvedValueOnce({ replay: false, pendiente: true }).mockResolvedValueOnce({ replay: false, pendiente: false });
+    const { result } = renderH();
+    let ok = true;
+    await act(async () => { ok = await result.current.handleCancelar("Motivo A"); });
+    expect(ok).toBe(false);
+    expect(h.notifyWarning).toHaveBeenCalledWith(undefined, expect.objectContaining({ title: "Cancelación en proceso" }));
+    expect(h.notifySuccess).not.toHaveBeenCalled();
+    expect(h.registrar).not.toHaveBeenCalled();
+    const firstReqId = h.avanzar.mock.calls[0][0].requestId;
+    await act(async () => { ok = await result.current.handleCancelar("Motivo A"); });
+    expect(ok).toBe(true);
+    expect(h.avanzar.mock.calls[1][0].requestId).toBe(firstReqId);
+    expect(h.registrar).toHaveBeenCalledWith(expect.objectContaining({ accion: "cancelar_embarque" }));
+  });
+
+  it("handleCancelar con replay=true omite duplicar bitácora y cambia requestId al cambiar motivo", async () => {
+    h.avanzar.mockRejectedValueOnce(new Error("red")).mockResolvedValueOnce({ replay: true, pendiente: false });
+    const { result } = renderH();
+    await act(async () => { expect(await result.current.handleCancelar("Motivo 1")).toBe(false); });
+    const req1 = h.avanzar.mock.calls[0][0].requestId;
+    await act(async () => { expect(await result.current.handleCancelar("Motivo 2")).toBe(true); });
+    const req2 = h.avanzar.mock.calls[1][0].requestId;
+    expect(req2).not.toBe(req1);
+    expect(h.registrar).not.toHaveBeenCalled();
+    expect(h.notifySuccess).toHaveBeenCalledWith(undefined, expect.objectContaining({ title: "Embarque cancelado" }));
+  });
+
   it("conceptosSinProforma cuenta los que no están en_proforma", () => {
     h.conceptos = [
       { estado_facturacion: "en_proforma" },

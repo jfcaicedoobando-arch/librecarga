@@ -2,7 +2,7 @@
  * Política pura del borrador de NC: derivados, validación y construcción del
  * input. Sin React ni red.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   makeConcepto,
   draftInicialNC,
@@ -118,9 +118,20 @@ describe("notaCreditoDraftPolitica · tipo de cambio e input", () => {
     expect(input.descripcion).toBe("Descuento comercial");
   });
 
-  it("moneda extranjera exige TC finito > 0", () => {
+  it("moneda extranjera exige TC confiable (> 1)", () => {
     expect(() => normalizarTipoCambioNC("USD", 0)).toThrow(MSG_TC_NO_DISPONIBLE);
+    expect(() => normalizarTipoCambioNC("USD", 1)).toThrow(MSG_TC_NO_DISPONIBLE);
     expect(() => normalizarTipoCambioNC("USD", Number.NaN)).toThrow("LC_TC_NO_DISPONIBLE");
     expect(normalizarTipoCambioNC("USD", 17.5)).toBe(17.5);
+  });
+
+  it("draftInicialNC usa fecha de negocio CDMX (hoyMx)", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-10-05T02:00:00Z"));
+      expect(draftInicialNC({ formaPago: "03" }).fecha).toBe("2026-10-04");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

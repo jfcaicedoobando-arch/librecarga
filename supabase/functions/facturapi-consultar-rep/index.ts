@@ -117,6 +117,9 @@ async function resolverPago(
     .maybeSingle();
   if (error || !data) return { resp: json({ error: "pago_not_found" }, 404) };
   const pago = data as LocalPago;
+  if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_CONSULTA_FISCAL))) {
+    return { resp: json({ error: "forbidden" }, 403) };
+  }
   if (!pago.facturapi_rep_id || pago.facturapi_rep_id.startsWith("PENDING:")) {
     return {
       resp: json(
@@ -124,9 +127,6 @@ async function resolverPago(
         409,
       ),
     };
-  }
-  if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_CONSULTA_FISCAL))) {
-    return { resp: json({ error: "forbidden" }, 403) };
   }
   return { pago };
 }

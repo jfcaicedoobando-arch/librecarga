@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { tcConfiable } from "@/lib/financial/convertir";
 import { unwrapOr } from "@/lib/supabase/response";
 import type { EmbarqueER } from "../domain/estadoResultados";
 import type { ReferenciaDofER } from "../domain/valuacion";
@@ -8,12 +9,12 @@ export interface PublicacionDof extends TcFallback { fecha: string; publicacionU
 export type ResolverTc = (fecha: string, moneda: string, documental: number | null, embarque?: EmbarqueER) => TcFallback;
 
 const CAMPOS = "fecha, usd_mxn, eur_mxn, origen, fecha_publicacion_usd";
-const tasaValida = (tc: number | null): tc is number => tc !== null && Number.isFinite(tc) && tc > 0;
+const tasaValida = (tc: number | null): tc is number => tcConfiable(tc) !== null;
 
 /** Arrastre por divisa: una fila de USD puede carecer de EUR. */
 function anteriorAlPeriodo(desde: string, columna: "usd_mxn" | "eur_mxn") {
   return unwrapOr(supabase.from("tipos_cambio_dof").select(CAMPOS)
-    .lt("fecha", desde).gt(columna, 0).order("fecha", { ascending: false }).limit(1), []);
+    .lt("fecha", desde).gt(columna, 1).order("fecha", { ascending: false }).limit(1), []);
 }
 
 /** Máximo 366 días del periodo y un antecedente por moneda. */
