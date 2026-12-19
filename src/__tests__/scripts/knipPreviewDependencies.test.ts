@@ -9,6 +9,7 @@ const previewPackages = [
   "@lovable.dev/vite-plugin-dev-server-bridge",
   "@lovable.dev/vite-plugin-hmr-gate",
 ];
+const edgeLovablePackages = ["@lovable.dev/email-js"];
 const controls = ["@lovable.dev/unused-preview-control", "unused-dependency-control"];
 const require = createRequire(import.meta.url);
 const binary = path.resolve(path.dirname(require.resolve("knip")), "../bin/knip.js");
@@ -19,7 +20,12 @@ describe("Lovable preview dependency inventory", () => {
     const manifest = JSON.parse(readFileSync("package.json", "utf8"));
     const config = JSON.parse(readFileSync("knip.json", "utf8"));
     const ignored: string[] = config.workspaces["."].ignoreDependencies;
-    expect(ignored.filter((name) => name.startsWith("@lovable.dev/"))).toEqual(previewPackages);
+    expect(ignored.filter((name) => name.startsWith("@lovable.dev/")).sort()).toEqual(
+      [...edgeLovablePackages, ...previewPackages].sort(),
+    );
+    for (const name of edgeLovablePackages) {
+      expect(manifest.devDependencies[name]).toEqual(expect.any(String));
+    }
     expect(config.rules.dependencies).toBe("error");
     const versions = previewPackages.map((name) => {
       expect(manifest.devDependencies[name]).toEqual(expect.any(String));

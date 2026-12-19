@@ -23,6 +23,9 @@
       "ignoreDependencies": [
         "@sentry/deno",
         "facturapi",
+        "@lovable.dev/email-js",
+        "@react-email/render",
+        "react-email",
         "@lovable.dev/vite-plugin-dev-server-bridge",
         "@lovable.dev/vite-plugin-hmr-gate"
       ]
