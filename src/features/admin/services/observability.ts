@@ -6,7 +6,6 @@ import { registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import { ilikePattern } from "@/lib/search/ilike";
 import type { Database } from "@/integrations/supabase/types";
-import { CAP_POSTGREST } from "@/constants/queryCaps";
 
 export interface AlertaSistema {
   id: string;
@@ -87,14 +86,12 @@ export async function fetchAppLogs(args: AppLogsQueryInput): Promise<AppLogsQuer
 }
 
 export async function fetchAppLogsFnList(): Promise<string[]> {
-  const { data, error } = await supabase
-    .from("app_logs")
-    .select("fn")
-    .order("fn", { ascending: true })
-    .limit(CAP_POSTGREST);
+  const { data, error } = await supabase.rpc("app_logs_health_summary", { p_hours: 720 });
   if (error) throw new Error(error.message);
   const set = new Set<string>();
-  (data ?? []).forEach((r) => set.add(r.fn));
+  (data ?? []).forEach((r) => {
+    if (r.fn) set.add(r.fn);
+  });
   return Array.from(set).sort();
 }
 

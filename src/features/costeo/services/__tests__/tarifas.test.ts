@@ -68,6 +68,7 @@ describe("costeo/services/tarifas", () => {
       expect(call?.ops).toContain("select");
       expect(call?.ops).toContain("order");
       expect(call?.ops).toContain("limit");
+      expect(call?.opArgs).toContainEqual(["modo", "Marítimo"]);
 
       expect(res[0].agente_nombre).toBe("Sinotrans");
       expect(res[0].naviera_nombre).toBe("COSCO");

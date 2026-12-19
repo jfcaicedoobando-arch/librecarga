@@ -8,6 +8,24 @@ export const EDITAR_DOCUMENTOS_EMBARQUE: readonly AppRole[] = [
   "super_admin", "admin_org", "admin", "operador", "coordinador_logistico", "gerente_operaciones",
 ];
 
+/** Espejo exacto de RLS `Tenant write auditoria_revisiones`. */
+export const EDITAR_AUDITORIA_REVISIONES: readonly AppRole[] = [
+  "super_admin", "admin", "admin_org", "operador", "gerente_operaciones", "coordinador_logistico",
+];
+
+/** Espejo exacto de RLS de edición del directorio comercial (clientes/proveedores). */
+export const EDITAR_DIRECTORIO_COMERCIAL: readonly AppRole[] = [
+  "super_admin",
+  "admin_org",
+  "admin",
+  "operador",
+  "coordinador_logistico",
+  "ejecutivo_pricing",
+  "gerente_operaciones",
+  "contador",
+  "auxiliar_contable",
+];
+
 export const COTIZAR_SIN_DESGLOSE: readonly AppRole[] = [
   "super_admin",
   "admin_org",

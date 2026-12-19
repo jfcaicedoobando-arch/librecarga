@@ -2,13 +2,15 @@
  * Documento PDF para cotización informativa (tarifario).
  * Lista comparativa de tarifas con vigencia global.
  */
-import { Document, Page, Text, View } from "@react-pdf/renderer";
+import { Document, Page, Text } from "@react-pdf/renderer";
 import type { CotizacionRow } from "@/features/cotizacion/types";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatFechaDia } from "@/lib/formatters";
+import { notasParaCliente } from "@/lib/domain/notasVisibilidad";
 import { styles } from "../theme/styles";
 import { BrandHeader, type EmisorInfo } from "../components/BrandHeader";
 import { BillToBlock } from "../components/BillToBlock";
 import { Footer } from "../components/Footer";
+import { NotasSection } from "../components/NotasSection";
 import { DataTable, type PdfColumn } from "../components/DataTable";
 import { parseTarifasInformativas } from "@/features/cotizacion/services";
 import type { TarifaInformativa } from "@/features/cotizacion/types";
@@ -33,7 +35,7 @@ function columnas(): PdfColumn<TarifaInformativa>[] {
     { key: "ruta", title: "Ruta", cellStyle: styles.cellDesc, render: (r) => rutaDe(r) },
     { key: "unidad", title: "Unidad", cellStyle: { width: 70, fontSize: 9 }, render: (r) => r.unidad_medida },
     { key: "precio", title: "Precio", cellStyle: styles.cellNumWide, render: (r) => formatCurrency(r.precio, r.moneda) },
-    { key: "notas", title: "Notas", cellStyle: { width: 160, fontSize: 9 }, render: (r) => r.notas || "—" },
+    { key: "notas", title: "Notas", cellStyle: { width: 160, fontSize: 9 }, render: (r) => notasParaCliente(r.notas) || "—" },
   ];
 }
 
@@ -51,7 +53,7 @@ export function TarifarioDocument({ cotizacion, emisor }: Props) {
           folio={cotizacion.folio}
           meta={[
             { label: "Vigencia", value: vigenciaTexto },
-            { label: "Emisión", value: formatDate(cotizacion.created_at) },
+            { label: "Emisión", value: formatFechaDia(cotizacion.created_at) },
             { label: "Ejecutivo", value: cotizacion.operador },
           ]}
           emisor={emisor}
@@ -67,12 +69,7 @@ export function TarifarioDocument({ cotizacion, emisor }: Props) {
         <Text style={styles.h3}>Tarifas vigentes</Text>
         <DataTable columns={columnas()} rows={tarifas} />
 
-        {cotizacion.notas && (
-          <View style={{ marginTop: 10 }}>
-            <Text style={styles.label}>Notas y condiciones</Text>
-            <Text style={styles.value}>{cotizacion.notas}</Text>
-          </View>
-        )}
+        <NotasSection notas={cotizacion.notas} />
 
         <Footer emisor={emisor} empresaNombre={emisor?.razonSocial} />
       </Page>

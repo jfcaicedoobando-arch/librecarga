@@ -23,11 +23,11 @@
  *
  * v13.710.0
  */
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { jsonResponse } from "../_shared/response.ts";
-import { authenticate, authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
+import { authenticateOrRespond, authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
 import {
   barrerOrganizacion,
   cargarFacturas,
@@ -37,13 +37,33 @@ import {
 } from "../_shared/satBarrido.ts";
 
 async function orgDelUsuario(admin: SupabaseClient, userId: string): Promise<string | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("organization_members")
     .select("organization_id")
     .eq("user_id", userId)
     .limit(1)
     .maybeSingle();
+  if (error) throw new Error("503:No pudimos verificar tus permisos en este momento.");
   return (data as { organization_id?: string } | null)?.organization_id ?? null;
+}
+
+async function resolverOrgYAutorizar(
+  admin: SupabaseClient,
+  userId: string,
+  requestedOrgId: string | undefined,
+  cors: Record<string, string>,
+): Promise<string | Response> {
+  try {
+    const orgId = requestedOrgId ?? (await orgDelUsuario(admin, userId));
+    if (!orgId) return jsonResponse({ error: "organizacion_no_encontrada" }, 422, cors);
+    const permitido = await authorizeOrgRole(admin, userId, orgId, ROLES_VERIFICACION_SAT);
+    return permitido ? orgId : jsonResponse({ error: "forbidden" }, 403, cors);
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("503:")) {
+      return jsonResponse({ error: "auth_unavailable", message: e.message.slice(4) }, 503, cors);
+    }
+    throw e;
+  }
 }
 
 Deno.serve(wrapEdgeHandler("verificar-sat-lote", async (req) => {
@@ -52,17 +72,13 @@ Deno.serve(wrapEdgeHandler("verificar-sat-lote", async (req) => {
   const cors = buildCors(req);
   if (req.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
 
-  let ctx: Awaited<ReturnType<typeof authenticate>>;
-  try {
-    ctx = await authenticate(req);
-  } catch {
-    return jsonResponse({ error: "unauthorized" }, 401, cors);
-  }
-  const admin = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    { auth: { persistSession: false } },
+  const ctx = await authenticateOrRespond(
+    req,
+    (body, status) => jsonResponse(body, status, cors),
+    "unauthorized",
   );
+  if (ctx instanceof Response) return ctx;
+  const admin = ctx.adminClient;
 
   let body: { limite?: unknown; solo_sin_verificar?: boolean; organization_id?: string } = {};
   try {
@@ -71,10 +87,8 @@ Deno.serve(wrapEdgeHandler("verificar-sat-lote", async (req) => {
     body = {};
   }
 
-  const orgId = body.organization_id ?? (await orgDelUsuario(admin, ctx.userId));
-  if (!orgId) return jsonResponse({ error: "organizacion_no_encontrada" }, 422, cors);
-  const permitido = await authorizeOrgRole(admin, ctx.userId, orgId, ROLES_VERIFICACION_SAT);
-  if (!permitido) return jsonResponse({ error: "forbidden" }, 403, cors);
+  const orgId = await resolverOrgYAutorizar(admin, ctx.userId, body.organization_id, cors);
+  if (orgId instanceof Response) return orgId;
 
   // REF-07: throttle por organización (fail-CLOSED, patrón demo-access EF-09).
   // Sin esto, cualquier miembro podía invocar en bucle y provocar throttling o

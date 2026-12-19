@@ -2,7 +2,7 @@
  * P2-6.8 — La ventana "Vencen en 30 días" de la bandeja debe coincidir con el
  * KPI de Tesorería: el día 30 se incluye, sin importar la hora del día.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { filtrarProgramables } from "../pagosProgramadosColumns";
 
 type Row = Parameters<typeof filtrarProgramables>[0][number];
@@ -51,5 +51,16 @@ describe("filtrarProgramables — ventana de 30 días", () => {
   it("no filtra cuando el modo es 'todas'", () => {
     const res = filtrarProgramables([row(isoEnDias(90), "c"), row(null, "d")], "todas");
     expect(res).toHaveLength(2);
+  });
+
+  it("usa la fecha de negocio CDMX cerca de medianoche UTC", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-10-05T02:00:00Z")); // 2026-10-04 en CDMX
+      const res = filtrarProgramables([row("2026-10-04", "hoyMx"), row("2026-11-03", "dia30"), row("2026-11-04", "dia31")], "treinta_dias");
+      expect(res.map((r) => r.id)).toEqual(["hoyMx", "dia30"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

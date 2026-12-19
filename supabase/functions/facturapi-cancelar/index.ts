@@ -15,7 +15,7 @@ import { wrapEdgeHandler } from "../_shared/sentry.ts";
 
 import type { CancelacionInput } from "./helpers.ts";
 import { handleDescargarAcusePdf, handleDescargarAcuseXml } from "./acuseHandlers.ts";
-import { makeJson } from "../_shared/response.ts";
+import { makeJson, withCors } from "../_shared/response.ts";
 import { ejecutarCancelacionFactura } from "./ejecutarCancelacionFactura.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -49,7 +49,7 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   const cors = buildCors(req);
   if (rawBody.solo_descargar_acuse_pdf === true) {
     if (!rawBody.factura_id) return json({ error: "factura_id_required" }, 400);
-    return await handleDescargarAcusePdf(supabase, user.id, rawBody.factura_id, cors);
+    return withCors(await handleDescargarAcusePdf(supabase, user.id, rawBody.factura_id, cors, auth.adminClient), cors);
   }
 
   // Modo "solo descargar acuse": la factura ya se canceló antes y sólo
@@ -57,8 +57,8 @@ Deno.serve(wrapEdgeHandler("facturapi-cancelar", async (req) => {
   // primera cancelación quedó con `acuse_cancelacion_status = 'pending'`).
   if (rawBody.solo_descargar_acuse === true) {
     if (!rawBody.factura_id) return json({ error: "factura_id_required" }, 400);
-    return await handleDescargarAcuseXml(supabase, user.id, rawBody.factura_id, cors);
+    return withCors(await handleDescargarAcuseXml(supabase, user.id, rawBody.factura_id, cors, auth.adminClient), cors);
   }
 
-  return await ejecutarCancelacionFactura(rawBody, supabase, user, json);
+  return withCors(await ejecutarCancelacionFactura(rawBody, supabase, user, json, auth.adminClient), cors);
 }));

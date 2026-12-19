@@ -140,7 +140,7 @@ function debeCancelarse(remoto: { status: string | null; cancellation_status: st
   return cancelado && !yaCancelado;
 }
 
-async function verificarRep(supabase: SupabaseMin, apiKey: string, p: PagoRow): Promise<RepVerificado> {
+async function verificarRep(supabase: SupabaseMin, apiKey: string, p: PagoRow, organizationId: string): Promise<RepVerificado> {
   const base: RepVerificado = {
     pago_id: p.id,
     folio: folioRep(p),
@@ -180,7 +180,9 @@ async function verificarRep(supabase: SupabaseMin, apiKey: string, p: PagoRow): 
           rep_cancellation_status: "accepted",
           rep_cancelado_en: new Date().toISOString(),
         })
-        .eq("id", p.id);
+        .eq("id", p.id)
+        .eq("organization_id", organizationId)
+        .is("deleted_at", null);
       reconciliado = !error;
     }
     return {
@@ -214,6 +216,7 @@ export async function verificarReps(
     .select("id, facturapi_rep_id, facturapi_rep_pendiente_id, uuid_rep, serie_rep, folio_rep, fecha_pago, monto, moneda, estado_rep, rep_cancellation_status")
     .eq("factura_id", facturaId)
     .eq("organization_id", organizationId)
+    .is("deleted_at", null)
     .order("fecha_pago", { ascending: true });
   if (error || !Array.isArray(data) || !data.every(esPagoRow)) {
     throw new Error("No se pudieron verificar los pagos de la factura");
@@ -226,7 +229,7 @@ export async function verificarReps(
   const out: RepVerificado[] = [];
   // Secuencial: cada REP hace 2 llamadas a FacturApi + 1 al SAT; el paralelismo
   // masivo dispara rate limits y agota el tiempo de la edge function.
-  for (const p of pagos) out.push(await verificarRep(supabase, apiKey, p));
+  for (const p of pagos) out.push(await verificarRep(supabase, apiKey, p, organizationId));
   return out;
 }
 

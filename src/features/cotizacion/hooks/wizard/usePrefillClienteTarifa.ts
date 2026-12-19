@@ -22,14 +22,16 @@ export function usePrefillClienteTarifa(
   form: UseFormReturn<CotizacionFormValues>,
   clienteId: string | null,
   prefillAplicado: boolean,
+  organizationId?: string | null,
 ) {
-  const hecho = useRef(false);
+  const hechoKey = useRef<string | null>(null);
+  const llave = clienteId ? `${organizationId ?? ""}:${clienteId}` : null;
   useEffect(() => {
-    if (!clienteId || !prefillAplicado || hecho.current) return;
-    hecho.current = true;
+    if (!clienteId || !llave || !prefillAplicado || hechoKey.current === llave) return;
+    hechoKey.current = llave;
     const v = form.getValues();
     if (v.clienteId || v.esProspecto) return;
     form.setValue("clienteId", clienteId, { shouldDirty: true, shouldValidate: true });
     void form.trigger("clienteId");
-  }, [form, clienteId, prefillAplicado]);
+  }, [form, clienteId, llave, prefillAplicado]);
 }

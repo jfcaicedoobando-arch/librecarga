@@ -19,7 +19,10 @@ export async function precargarPagoRep(
 ): Promise<{ response: Response } | { pago: PagoRep }> {
   const { data: pago, error: pErr } = await supabase
     .from("pagos_factura").select(COLS_PAGO).eq("id", pagoId).is("deleted_at", null).maybeSingle();
-  if (pErr || !pago) return { response: json({ error: "pago_not_found", detail: pErr?.message }, 404) };
+  if (pErr || !pago) return { response: json({ error: "pago_not_found" }, 404) };
+  if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
+    return { response: json({ error: "forbidden" }, 403) };
+  }
 
   // Ola 12 · R3P-21: un REP cancelado no es un candado — el pago puede
   // re-timbrar y el REP anterior se archiva para la sustitución motivo 01.
@@ -34,10 +37,6 @@ export async function precargarPagoRep(
         claim_pendiente: esClaim,
       }, 409),
     };
-  }
-
-  if (!(await authorizeOrgRole(supabase, userId, pago.organization_id, ROLES_COBRANZA_FISCAL))) {
-    return { response: json({ error: "forbidden" }, 403) };
   }
   return { pago };
 }

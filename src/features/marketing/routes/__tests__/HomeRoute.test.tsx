@@ -9,6 +9,7 @@ import HomeRoute from "@/features/marketing/routes/HomeRoute";
 
 const authState = {
   user: null as { id: string } | null,
+  role: null as string | null,
   effectiveRole: null as string | null,
   loading: false,
   profileError: false,
@@ -28,6 +29,10 @@ function renderHome() {
       <Routes>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/inicio" element={<div>Dashboard interno</div>} />
+        <Route path="/admin" element={<div>Panel plataforma</div>} />
+        <Route path="/portal" element={<div>Portal cliente</div>} />
+        <Route path="/broker" element={<div>Portal broker</div>} />
+        <Route path="/agente" element={<div>Portal agente</div>} />
         <Route path="/sin-acceso" element={<div>Sin acceso</div>} />
       </Routes>
     </MemoryRouter>,
@@ -37,6 +42,7 @@ function renderHome() {
 describe("HomeRoute", () => {
   beforeEach(() => {
     authState.user = null;
+    authState.role = null;
     authState.effectiveRole = null;
     authState.loading = false;
     authState.profileError = false;
@@ -66,5 +72,24 @@ describe("HomeRoute", () => {
     renderHome();
     expect(await screen.findByText("Landing pública")).toBeInTheDocument();
     expect(screen.queryByText("Sin acceso")).not.toBeInTheDocument();
+  });
+
+  it("redirige por rol usando getInicioPorRol (priorizando role sobre effectiveRole)", () => {
+    authState.user = { id: "u-sa" };
+    authState.role = "super_admin";
+    authState.effectiveRole = "admin";
+    renderHome();
+    expect(screen.getByText("Panel plataforma")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["cliente", "Portal cliente"],
+    ["broker", "Portal broker"],
+    ["agente_carga", "Portal agente"],
+  ])("redirige %s a su inicio correspondiente", (rol, texto) => {
+    authState.user = { id: `u-${rol}` };
+    authState.effectiveRole = rol;
+    renderHome();
+    expect(screen.getByText(texto)).toBeInTheDocument();
   });
 });

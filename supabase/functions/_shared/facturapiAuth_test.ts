@@ -257,3 +257,13 @@ Deno.test("resolveFacturapiKey: si el RPC vault falla, cae al fallback env", () 
   if (!res.ok) throw new Error("esperaba ok (fallback env)");
   assertEquals(res.data.apiKey, "sk_test_env_fallback");
 }));
+
+Deno.test("resolveFacturapiKey: error de BD en facturapi_credenciales devuelve 503", () => withCleanEnv(async () => {
+  const sb = {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { code: "08006", message: "db down" } }) }) }) }),
+  };
+  const res = await resolveFacturapiKey(sb, "org-1");
+  if (res.ok) throw new Error("esperaba error 503");
+  assertEquals(res.data.error, "facturapi_credentials_unavailable");
+  assertEquals(res.data.status, 503);
+}));

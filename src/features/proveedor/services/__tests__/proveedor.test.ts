@@ -129,7 +129,7 @@ describe("services/proveedor", () => {
   });
 
   it("deleteProveedor resuelve sin error", async () => {
-    mock.setTableResult("proveedores", { data: null, error: null });
+    mock.setTableResult("proveedores", { data: { id: "p1" }, error: null });
     await expect(deleteProveedor("p1")).resolves.toBeUndefined();
   });
 

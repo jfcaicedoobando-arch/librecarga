@@ -40,30 +40,46 @@ export async function resolveOrgScope(
   adminOrgId: string | null,
 ): Promise<string | null> {
   if (isGlobalAdmin || adminOrgId) return adminOrgId;
-  const { data: membership } = await adminClient
+  const { data: membership, error: memErr } = await adminClient
     .from("organization_members")
     .select("organization_id")
     .eq("user_id", userId)
     .limit(1)
     .maybeSingle();
+  if (memErr) throw new Error("503:No pudimos verificar tus permisos en este momento.");
   const orgId = (membership as { organization_id?: string } | null)?.organization_id ?? null;
   if (!orgId) throw new Error("403:Sin organización");
   return orgId;
 }
 
-/** Verifica si el usuario tiene alguno de los roles del conjunto dado. */
+/**
+ * Verifica si el usuario tiene alguno de los roles del conjunto dado,
+ * respetando la precedencia de `organization_members.role` (alineado con
+ * `authorizeOrgRole`): `super_admin` global siempre pasa; si el usuario tiene
+ * rol(es) efectivo(s) de organización, ésos mandan sobre el rol global.
+ */
 export async function tieneAlgunRol(
   adminClient: SupabaseClient,
   callerId: string,
   allowedRoles: Set<string>,
 ): Promise<boolean> {
-  const { data: rolesData } = await adminClient.from("user_roles").select("role").eq("user_id", callerId);
-  const { data: orgRoles } = await adminClient.from("organization_members").select("role").eq("user_id", callerId);
-  const roles = [
-    ...(rolesData ?? []).map((r) => r.role),
-    ...(orgRoles ?? []).map((r) => r.role),
-  ];
-  return roles.some((r) => allowedRoles.has(r));
+  const [{ data: rolesData, error: rolesError }, { data: orgRoles, error: orgRolesError }] =
+    await Promise.all([
+      adminClient.from("user_roles").select("role").eq("user_id", callerId),
+      adminClient.from("organization_members").select("role").eq("user_id", callerId),
+    ]);
+  if (rolesError || orgRolesError) {
+    throw new Error("503:No pudimos verificar tus permisos en este momento.");
+  }
+  const globalRoles = (rolesData ?? []).map((r) => r.role).filter((r): r is string => typeof r === "string");
+  if (globalRoles.includes("super_admin")) return true;
+  const effectiveOrgRoles = (orgRoles ?? [])
+    .map((r) => r.role)
+    .filter((r): r is string => typeof r === "string" && r.length > 0 && r !== "super_admin");
+  if (effectiveOrgRoles.length > 0) {
+    return effectiveOrgRoles.some((r) => allowedRoles.has(r));
+  }
+  return globalRoles.some((r) => allowedRoles.has(r));
 }
 
 /**

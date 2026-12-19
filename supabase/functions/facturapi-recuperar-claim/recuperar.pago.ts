@@ -31,8 +31,9 @@ export async function loadPago(supabase: SupabaseClient, pagoId: string): Promis
     .from("pagos_factura")
     .select("id, organization_id, facturapi_rep_id, facturapi_rep_claim_at, facturapi_rep_pendiente_id, factura_id")
     .eq("id", pagoId)
+    .is("deleted_at", null)
     .maybeSingle<PagoRow>();
-  if (pErr || !pago) return jsonResponse({ error: "pago_not_found", detail: pErr?.message }, 404);
+  if (pErr || !pago) return jsonResponse({ error: "pago_not_found" }, 404);
   return pago;
 }
 
@@ -83,7 +84,10 @@ export async function promoverPago(input: PromoverPagoInput): Promise<Response> 
     .eq("facturapi_rep_id", claimTag)
     .select("id")
     .maybeSingle();
-  if (updErr) return jsonResponse({ error: "db_update_failed", detail: updErr.message }, 500);
+  if (updErr) {
+    console.error("[facturapi-recuperar-claim] db_update_failed (pago)", { pagoId: pago.id, code: (updErr as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "db_update_failed" }, 500);
+  }
   if (!updRow) return jsonResponse({ outcome: "claim_perdido", message: "El claim cambió mientras se recuperaba; revisa el estado actual." }, 409);
 
   await registrarBitacoraEdge(supabase, {
@@ -118,7 +122,10 @@ export async function liberarClaimPago(input: LiberarClaimPagoInput): Promise<Re
     "liberar_claim_rep_huerfano",
     { p_pago_id: pago.id, p_min_edad_minutos: minEdad },
   );
-  if (rpcErr) return jsonResponse({ error: "release_failed", detail: rpcErr.message }, 500);
+  if (rpcErr) {
+    console.error("[facturapi-recuperar-claim] release_failed (pago)", { pagoId: pago.id, code: (rpcErr as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "release_failed" }, 500);
+  }
 
   await registrarBitacoraEdge(supabase, {
     organizationId: pago.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",

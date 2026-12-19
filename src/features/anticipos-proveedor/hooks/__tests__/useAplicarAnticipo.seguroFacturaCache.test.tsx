@@ -21,6 +21,8 @@ const input = { anticipoId: "anticipo-a", facturaId: "factura-a", monto: 100, fe
 describe("aplicar anticipo refresca P&L tras el pago generado", () => {
   it("conserva destino, importe, fecha y llave idempotente", async () => {
     cache.client.setQueryData(queryKeys.bandejas.all, { previo: true });
+    cache.client.setQueryData(queryKeys.proveedorFacturas.all, { previo: true });
+    cache.client.setQueryData(queryKeys.profit.all, { previo: true });
     const { result } = renderHook(useAplicarAnticipo, { wrapper });
     await act(async () => { await result.current.mutateAsync(input); });
     expect(svc.aplicar).toHaveBeenCalledWith("anticipo-a", "factura-a", 100, "2026-10-08", "request-a");
@@ -28,6 +30,8 @@ describe("aplicar anticipo refresca P&L tras el pago generado", () => {
     expect(svc.reset).toHaveBeenCalledTimes(1);
     for (const key of cache.afectadas) expect(cache.client.getQueryState(key)?.isInvalidated).toBe(true);
     expect(cache.client.getQueryState(queryKeys.bandejas.all)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.proveedorFacturas.all)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.profit.all)?.isInvalidated).toBe(true);
     for (const key of cache.ajenas) expect(cache.client.getQueryState(key)?.isInvalidated).toBe(false);
   });
   it("el rechazo conserva caché y llave para reintento", async () => {

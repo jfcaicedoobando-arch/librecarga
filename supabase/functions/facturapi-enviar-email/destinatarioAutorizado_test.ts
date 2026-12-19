@@ -101,3 +101,16 @@ Deno.test("index.ts: la bitácora ya no referencia identificadores inexistentes"
   assert(!src.includes("overrideManual"), "no debe quedar referencia muerta a `overrideManual`");
   assert(src.includes("email_distinto_sugerido: emailDistintoSugerido"), "debe seguir registrando el campo vigente");
 });
+
+Deno.test("resolverDestinatarioAutorizado: webmail público no autoriza override entre terceros", async () => {
+  const supabase = crearClienteFalso({
+    contactos: [], clienteEmail: null,
+    membresia: { role: "operador" },
+  });
+  const r = await resolverDestinatarioAutorizado({
+    supabase, json, userId: "u1", userEmail: "operador@gmail.com",
+    organizationId: "org-1", clienteId: "cli-1", emailSolicitado: "otro@gmail.com",
+  });
+  assert(r instanceof Response);
+  assertEquals((r as Response).status, 403);
+});

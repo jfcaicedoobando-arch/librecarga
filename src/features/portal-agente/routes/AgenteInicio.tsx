@@ -16,6 +16,7 @@ import { diffDiasCalendario } from "@/lib/date/dateOnly";
 import { todayLocalISO } from "@/lib/date/today";
 import { useDocumentTitle } from "@/hooks/shared";
 import { esTarifaUsableEn } from "@/features/costeo";
+import { etiquetaRutaTarifa } from "./_sections/agenteTarifaRutaLabel";
 
 export default function AgenteInicio() {
   useDocumentTitle("Portal agente");
@@ -73,7 +74,7 @@ export default function AgenteInicio() {
                 .slice(0, 3)
                 .map((t) => (
                   <li key={t.id}>
-                    <strong>{t.puerto_origen_nombre} → {t.puerto_destino_nombre}</strong>
+                    <strong>{etiquetaRutaTarifa(t)}</strong>
                     {t.motivo_rechazo ? `: ${t.motivo_rechazo}` : ""}
                   </li>
                 ))}

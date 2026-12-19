@@ -74,6 +74,15 @@ describe("crm/services/notificaciones", () => {
     expect(loggerWarn).toHaveBeenCalled();
   });
 
+  it("notificaciones.crear: registra warning cuando Supabase devuelve error", async () => {
+    mock.setTableResult("crm_notificaciones", { data: null, error: { message: "rls denied" } });
+    await crearNotificacionSilencioso({ user_id: "u", tipo: "x", titulo: "T" });
+    expect(loggerWarn).toHaveBeenCalledWith(
+      "[crm_notificaciones] insert falló:",
+      { message: "rls denied" },
+    );
+  });
+
   it("notificaciones.crear: tabla correcta", async () => {
     mock.setTableResult("crm_notificaciones", { data: null, error: null });
     await crearNotificacionSilencioso({ user_id: "u", tipo: "x", titulo: "T" });

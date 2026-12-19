@@ -39,7 +39,9 @@ export async function fetchBandejaConteos(orgId: string): Promise<BandejaConteos
       .select("id, facturas!inner(id)", { count: "exact", head: true })
       .eq("organization_id", orgId)
       .in("estado_rep", ["Pendiente", "Error"])
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .is("facturas.deleted_at", null)
+      .neq("facturas.estado", "Cancelada"),
   ]);
   // Fail-closed: un error en cualquier cubeta debe pintar error/reintento en
   // el cockpit, nunca un badge parcial (antes `count ?? 0` lo silenciaba).

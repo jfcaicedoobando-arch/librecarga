@@ -36,6 +36,8 @@ it("aplica búsqueda, estado, orden y rango al servidor y devuelve el total filt
   expect(query.get("select")).toContain("facturas!inner");
   expect(query.get("organization_id")).toBe("eq.org-a");
   expect(query.get("deleted_at")).toBe("is.null");
+  expect(query.get("facturas.deleted_at")).toBe("is.null");
+  expect(query.get("facturas.estado")).toBe("neq.Cancelada");
   expect(query.getAll("estado_rep")).toEqual(["in.(Pendiente,Error)", "eq.Error"]);
   expect(query.get("fecha_pago")).toBe("gte.2026-01-01");
   expect(query.get("facturas.or")).toBe('(numero.ilike."%ACME, S.A.%",cliente_nombre.ilike."%ACME, S.A.%")');

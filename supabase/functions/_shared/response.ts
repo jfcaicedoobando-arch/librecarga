@@ -35,3 +35,19 @@ export function makeJson(req: Request) {
   const cors = buildCors(req);
   return (body: unknown, status = 200): Response => jsonResponse(body, status, cors);
 }
+
+/**
+ * EF-10: sobrescribe headers CORS en una `Response` devuelta por un helper
+ * que no recibió `cors`/`json` (evita regresar wildcard `*` en endpoints JWT).
+ */
+export function withCors(res: Response, cors: Record<string, string>): Response {
+  const headers = new Headers(res.headers);
+  for (const [key, value] of Object.entries(cors)) {
+    headers.set(key, value);
+  }
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+}

@@ -62,23 +62,25 @@ function mapRow(r: AnticipoRow): AnticipoConProveedor {
 export async function fetchAnticiposProveedor(
   filtros: AnticiposFiltro = {},
 ): Promise<AnticipoConProveedor[]> {
-  let query = supabase
-    .from("anticipos_proveedor")
-    .select(ANTICIPO_SELECT)
-    .is("deleted_at", null)
-    .order("fecha_anticipo", { ascending: false });
+  const rows = await leerTodasLasPaginas("anticipos.fetchAnticiposProveedor", (desde, hasta) => {
+    let query = supabase
+      .from("anticipos_proveedor")
+      .select(ANTICIPO_SELECT)
+      .is("deleted_at", null)
+      .order("fecha_anticipo", { ascending: false })
+      .order("id", { ascending: true });
 
-  if (filtros.estado) query = query.eq("estado", filtros.estado);
-  if (filtros.proveedorId) query = query.eq("proveedor_id", filtros.proveedorId);
-  if (filtros.embarqueId) query = query.eq("embarque_id", filtros.embarqueId);
-  if (filtros.sinEmbarque) query = query.is("embarque_id", null);
-
-  // SAFE-CAST: unwrapOr devuelve el shape crudo de Supabase con las relaciones
-  // embebidas `proveedores(nombre)` y `embarques(expediente)`; el tipo generado
-  // no incluye esas joins, así que degradamos el cast — el mapper de la
-  // siguiente línea consume exactamente esa forma.
-  const rows = (await unwrapOr(query, [])) as unknown as AnticipoRow[];
-  return rows.map(mapRow);
+    if (filtros.estado) query = query.eq("estado", filtros.estado);
+    if (filtros.proveedorId) query = query.eq("proveedor_id", filtros.proveedorId);
+    if (filtros.embarqueId) query = query.eq("embarque_id", filtros.embarqueId);
+    if (filtros.sinEmbarque) query = query.is("embarque_id", null);
+    return query.range(desde, hasta);
+  });
+  return rows.map((r) => ({
+    ...r,
+    proveedor_nombre: r.proveedores?.nombre ?? null,
+    embarque_expediente: r.embarques?.expediente ?? null,
+  }));
 }
 
 /** Anticipos aplicados a una factura de proveedor (sección "Anticipos aplicados" en el detalle). */

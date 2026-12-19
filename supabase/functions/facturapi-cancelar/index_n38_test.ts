@@ -17,12 +17,16 @@ Deno.test("resolveSustitutaSnapshot: incluye organization_id en el select y en e
 
 Deno.test("cancelación rechaza con 422 una sustituta de otra organización", async () => {
   const supabase = {
-    from() {
+    from(table: string) {
       return {
         select() { return this; },
         eq() { return this; },
+        in() { return this; },
+        limit() { return this; },
         async maybeSingle() {
-          return { data: filas.shift() };
+          if (table === "user_roles") return { data: null, error: null };
+          if (table === "organization_members") return { data: { role: "contador" }, error: null };
+          return { data: filas.shift(), error: null };
         },
       };
     },

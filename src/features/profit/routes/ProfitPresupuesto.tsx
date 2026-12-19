@@ -8,9 +8,10 @@ import { TabCaptura, TabVsReal, TabCategorias } from "@/features/presupuesto";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { ProfitSubNav } from "@/features/profit/components/ProfitSubNav";
 import { usePresupuestoTabUrl } from "@/features/presupuesto/hooks/usePresupuestoTabUrl";
+import { ymMx } from "@/lib/date/mx";
 
 export default function ProfitPresupuesto() {
-  const [anio, setAnio] = useState(new Date().getFullYear());
+  const [anio, setAnio] = useState(() => Number(ymMx().slice(0, 4)));
   const { tab, setTab } = usePresupuestoTabUrl();
 
   return (

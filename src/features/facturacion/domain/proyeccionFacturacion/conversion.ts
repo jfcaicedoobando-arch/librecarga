@@ -1,5 +1,5 @@
 import { type Moneda } from "@/lib/financial/financialUtils";
-import { sumarEnMxn } from "@/lib/financial/convertir";
+import { sumarEnMxn, tcConfiable } from "@/lib/financial/convertir";
 
 /**
  * Suma una colección de conceptos convirtiendo a MXN según moneda y TC del embarque.
@@ -29,13 +29,14 @@ export function sumarConceptosEnUsd(
   tcUsd: number,
   tcEur: number,
 ): number {
-  const usdValido = Number.isFinite(tcUsd) && tcUsd > 0;
-  const eurValido = Number.isFinite(tcEur) && tcEur > 0;
+  const usdValido = tcConfiable(tcUsd) !== null;
+  const eurValido = tcConfiable(tcEur) !== null;
   return conceptos.reduce((acc, c) => {
     const moneda = (c.moneda?.toUpperCase() ?? "MXN") as Moneda;
     if (moneda === "USD") return acc + c.monto;
     if (!usdValido) return acc; // sin TC no se inventa la conversión
     if (moneda === "EUR") return eurValido ? acc + (c.monto * tcEur) / tcUsd : acc;
-    return acc + c.monto / tcUsd; // MXN
+    if (moneda === "MXN") return acc + c.monto / tcUsd;
+    return acc;
   }, 0);
 }

@@ -142,14 +142,26 @@ async function invocarGateway(
   return { ok: true, content };
 }
 
+async function leerEntradaHallazgo(
+  req: Request,
+  cors: Record<string, string>,
+): Promise<Response | { embarqueId: string; regla: string; detalle: string }> {
+  const body = await req.json().catch(() => null) as { embarque_id?: unknown; regla?: unknown; detalle?: unknown } | null;
+  const embarqueId = typeof body?.embarque_id === "string" ? body.embarque_id.trim() : "";
+  const regla = typeof body?.regla === "string" ? body.regla.trim() : "";
+  const detalle = typeof body?.detalle === "string" ? body.detalle.trim() : "";
+  if (!embarqueId || !regla || !detalle) return errorResponse("embarque_id, regla y detalle son requeridos", 400, cors);
+  if (regla.length > 120 || detalle.length > 4000) return errorResponse("regla o detalle exceden la longitud máxima permitida", 400, cors);
+  return { embarqueId, regla, detalle };
+}
+
 async function processRequest(req: Request, cors: Record<string, string>, log: ReturnType<typeof createLogger>): Promise<Response> {
   const auth = await authenticate(req, log);
-  const body = await req.json().catch(() => null) as { embarque_id?: string; regla?: string; detalle?: string } | null;
-  if (!body?.embarque_id || !body?.regla || !body?.detalle) {
-    return errorResponse("embarque_id, regla y detalle son requeridos", 400, cors);
-  }
+  const entrada = await leerEntradaHallazgo(req, cors);
+  if (entrada instanceof Response) return entrada;
+  const { embarqueId, regla, detalle } = entrada;
 
-  const authz = await authorizeEmbarque(auth.adminClient, auth.userId, body.embarque_id);
+  const authz = await authorizeEmbarque(auth.adminClient, auth.userId, embarqueId);
   if (!authz.ok) return errorResponse(authz.message, authz.status, cors);
 
   const { data: rl, error: rlErr } = await auth.adminClient.rpc("check_ratelimit", {
@@ -175,17 +187,15 @@ async function processRequest(req: Request, cors: Record<string, string>, log: R
     });
   }
 
-  const ctx = await buildContexto(auth.adminClient, body.embarque_id);
+  const ctx = await buildContexto(auth.adminClient, embarqueId);
   if (!ctx) return errorResponse("No se pudo cargar el contexto", 404, cors);
 
-  const result = await invocarGateway(ctx, body.regla, body.detalle, log, cors);
+  const result = await invocarGateway(ctx, regla, detalle, log, cors);
   if (!result.ok) return result.response;
 
   log.finish(200, "hallazgo explicado");
   return jsonResponse({ explicacion: result.content, modelo: "google/gemini-3-flash-preview" }, 200, cors);
 }
-
-
 
 export const handler = async (req: Request): Promise<Response> => {
   const preflight = handlePreflightStrict(req);
@@ -196,11 +206,18 @@ export const handler = async (req: Request): Promise<Response> => {
     return await processRequest(req, cors, log);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error desconocido";
+    if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      log.error("auditoria-explicar-hallazgo timeout", { status_code: 504 });
+      await captureEdgeException(error, { fn: "auditoria-explicar-hallazgo", status_code: 504 });
+      return errorResponse("El servicio de IA tardó demasiado en responder, intenta de nuevo.", 504, cors);
+    }
     const [code, ...rest] = message.split(":");
     const status = /^\d+$/.test(code) ? parseInt(code) : 500;
     log.error("auditoria-explicar-hallazgo falló", { status_code: status, payload: { error: message } });
-    // 13.114.19: capturar también 4xx inesperados (antes sólo >=500).
     if (debeReportarStatus(status)) await captureEdgeException(error, { fn: "auditoria-explicar-hallazgo", status_code: status });
-    return errorResponse(rest.join(":") || message, status, cors);
+    const safeMsg = status >= 500 && status !== 503
+      ? "Error interno del servidor"
+      : (status === 503 ? "Servicio temporalmente no disponible. Intenta de nuevo." : (rest.join(":") || message));
+    return errorResponse(safeMsg, status, cors);
   }
 };

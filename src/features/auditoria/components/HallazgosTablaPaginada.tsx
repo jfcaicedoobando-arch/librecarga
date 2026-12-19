@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { EDITAR_AUDITORIA_REVISIONES, hasRole } from "@/lib/access/permissionMatrix";
+import type { AppRole } from "@/types/appRole";
 import { revisionKey } from "@/features/auditoria/hooks";
 import { useHallazgosTablaState, type UseHallazgosTablaStateOptions } from "@/features/auditoria/hooks";
 import { MarcarRevisadoDialog } from "@/features/auditoria/components/MarcarRevisadoDialog";
@@ -34,7 +36,8 @@ export function HallazgosTablaPaginada({
   initialFilters,
   onFiltradosChange,
 }: Props) {
-  const { user } = useAuth();
+  const { user, effectiveRole } = useAuth();
+  const canWriteRevisiones = hasRole(EDITAR_AUDITORIA_REVISIONES, effectiveRole as AppRole | null);
   const state = useHallazgosTablaState(hallazgos, mostrarRevisadosDefault, initialFilters);
   const [dialogHallazgo, setDialogHallazgo] = useState<HallazgoAuditoria | null>(null);
   const [asignarHallazgo, setAsignarHallazgo] = useState<HallazgoAuditoria | null>(null);
@@ -74,17 +77,20 @@ export function HallazgosTablaPaginada({
         conteo={{ filtrados: state.filtrados.length, total: state.totalHallazgos }}
       />
 
-      <HallazgosBulkBar
-        count={state.selectedIds.size}
-        onMarcar={() => setBulkOpen(true)}
-        onLimpiar={state.clearSelection}
-      />
+      {canWriteRevisiones && (
+        <HallazgosBulkBar
+          count={state.selectedIds.size}
+          onMarcar={() => setBulkOpen(true)}
+          onLimpiar={state.clearSelection}
+        />
+      )}
 
       <HallazgosTabla
         visibles={state.visibles}
         start={state.start}
         revisiones={state.revisiones}
         currentUserId={user?.id ?? null}
+        canWriteRevisiones={canWriteRevisiones}
         onMarcarRevisado={setDialogHallazgo}
         onAsignarResponsable={setAsignarHallazgo}
         selectedIds={state.selectedIds}
@@ -93,35 +99,38 @@ export function HallazgosTablaPaginada({
         onToggleAllVisible={state.toggleAllVisible}
       />
 
-      <MarcarRevisadosBulkDialog
-        open={bulkOpen}
-        hallazgos={hallazgosSeleccionados}
-        onOpenChange={setBulkOpen}
-        onSuccess={state.clearSelection}
-      />
+      {canWriteRevisiones && (
+        <>
+          <MarcarRevisadosBulkDialog
+            open={bulkOpen}
+            hallazgos={hallazgosSeleccionados}
+            onOpenChange={setBulkOpen}
+            onSuccess={state.clearSelection}
+          />
 
+          <MarcarRevisadoDialog
+            hallazgo={dialogHallazgo}
+            revisionExistente={
+              dialogHallazgo ? state.revisiones?.get(revisionKey(dialogHallazgo)) ?? null : null
+            }
+            open={!!dialogHallazgo}
+            onOpenChange={(o) => {
+              if (!o) setDialogHallazgo(null);
+            }}
+          />
 
-      <MarcarRevisadoDialog
-        hallazgo={dialogHallazgo}
-        revisionExistente={
-          dialogHallazgo ? state.revisiones?.get(revisionKey(dialogHallazgo)) ?? null : null
-        }
-        open={!!dialogHallazgo}
-        onOpenChange={(o) => {
-          if (!o) setDialogHallazgo(null);
-        }}
-      />
-
-      <AsignarResponsableDialog
-        hallazgo={asignarHallazgo}
-        revisionExistente={
-          asignarHallazgo ? state.revisiones?.get(revisionKey(asignarHallazgo)) ?? null : null
-        }
-        open={!!asignarHallazgo}
-        onOpenChange={(o) => {
-          if (!o) setAsignarHallazgo(null);
-        }}
-      />
+          <AsignarResponsableDialog
+            hallazgo={asignarHallazgo}
+            revisionExistente={
+              asignarHallazgo ? state.revisiones?.get(revisionKey(asignarHallazgo)) ?? null : null
+            }
+            open={!!asignarHallazgo}
+            onOpenChange={(o) => {
+              if (!o) setAsignarHallazgo(null);
+            }}
+          />
+        </>
+      )}
 
       {/* Paginación estándar del ERP (base 0); el estado local es base 1. */}
       <PaginationControls

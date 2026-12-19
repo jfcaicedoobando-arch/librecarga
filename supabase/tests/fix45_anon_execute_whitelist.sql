@@ -23,7 +23,7 @@ BEGIN
       'portal_responder_por_token',
       'get_tracking_public',
       'log_client_error_v1',
-      'check_ratelimit',
+      -- 0204: check_ratelimit se cerró a service_role (solo la invocan RPCs SECURITY DEFINER).
       -- fix3 (20260831200400): handle_new_user_signup salió de la whitelist —
       -- es función trigger de auth.users, nadie la invoca directo y los
       -- triggers no requieren EXECUTE (corren como owner). Se revocó de

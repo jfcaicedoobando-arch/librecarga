@@ -37,6 +37,7 @@ export function createDestinatarioRecordatorioHandler(deps: Dependencies) {
       if (err instanceof RevisionDestinatarioError) return json({ code: err.code, error: err.message }, 409);
       const message = err instanceof Error ? err.message : '';
       if (message.startsWith('401:')) return json({ error: 'No autorizado' }, 401);
+      if (message.startsWith('503:')) return json({ error: 'auth_unavailable', message: message.slice(4) }, 503);
       // No registrar correos ni detalles del documento en mensajes de diagnóstico.
       return json({ error: 'No se pudo consultar el destinatario' }, 500);
     }

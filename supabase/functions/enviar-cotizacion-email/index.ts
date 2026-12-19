@@ -4,7 +4,7 @@
 // carga la cotización y enruta a `handlePrepare` o `handleSend`.
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { buildCors, handlePreflightStrict } from '../_shared/cors.ts';
-import { authenticateOrRespond } from '../_shared/auth.ts';
+import { authenticateOrRespond, authorizeOrgRole, ROLES_ESCRITURA_COTIZACIONES } from '../_shared/auth.ts';
 import { handlePrepare, handleSend } from './handlers.ts';
 import type { AdminClient, Cotizacion } from './sendHelpers.ts';
 
@@ -34,15 +34,10 @@ async function loadCotizacion(
   // El cliente sin tipos devuelve campos `unknown`: se fija la forma esperada.
   const cot = data as Cotizacion | null;
   if (error || !cot) return { res: json({ error: 'Cotización no encontrada' }, 404) };
+  if (!(await authorizeOrgRole(admin, userId, cot.organization_id, ROLES_ESCRITURA_COTIZACIONES))) {
+    return { res: json({ error: 'No tienes acceso a esta cotización' }, 403) };
+  }
   if (cot.deleted_at) return { res: json({ error: 'Cotización eliminada' }, 400) };
-
-  const { data: membership } = await admin
-    .from('organization_members')
-    .select('id')
-    .eq('organization_id', cot.organization_id)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (!membership) return { res: json({ error: 'No tienes acceso a esta cotización' }, 403) };
   return { cot };
 }
 

@@ -10,7 +10,8 @@ import { tieneSaldoMonetario } from "@/lib/financial/toleranciaPago";
  * - TC: MXN = 1; cualquier otra moneda exige un TC finito > 0 (FIX-11).
  */
 import { fechaNotaCreditoValida, validarFechaNotaCredito } from "./fechaNotaCredito";
-import { format } from "date-fns/format";
+import { hoyMx } from "@/lib/date/hoyMx";
+import { tcConfiable } from "@/lib/financial/convertir";
 import type { Tables } from "@/integrations/supabase/types";
 import type {
   ConceptoNotaCredito,
@@ -68,7 +69,7 @@ export function draftInicialNC(params: {
   conceptosSugeridos?: ConceptoNotaCredito[];
 }): DraftNC {
   return {
-    fecha: format(new Date(), "yyyy-MM-dd"),
+    fecha: hoyMx(),
     motivo: "Descuento",
     descripcion: "",
     formaPago: params.formaPago,
@@ -156,8 +157,9 @@ export function derivadosNC(draft: DraftNC, ctx: ContextoFacturaNC): DerivadosNC
  * MXN silenciosamente erróneos.
  */
 export function normalizarTipoCambioNC(moneda: Moneda, tipoCambio: number): number {
-  const tc = moneda === "MXN" ? 1 : Number(tipoCambio);
-  if (!Number.isFinite(tc) || tc <= 0) throw new Error(MSG_TC_NO_DISPONIBLE);
+  if (moneda === "MXN") return 1;
+  const tc = tcConfiable(tipoCambio);
+  if (tc === null) throw new Error(MSG_TC_NO_DISPONIBLE);
   return tc;
 }
 

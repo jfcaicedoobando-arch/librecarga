@@ -60,8 +60,9 @@ export async function loadFactura(supabase: SupabaseClient, facturaId: string): 
     .from("facturas")
     .select("id, organization_id, facturapi_id, facturapi_claim_at, facturapi_pendiente_id, serie, numero, uso_cfdi, evaluacion_fiscal")
     .eq("id", facturaId)
+    .is("deleted_at", null)
     .maybeSingle<FacturaRow>();
-  if (fErr || !factura) return jsonResponse({ error: "factura_not_found", detail: fErr?.message }, 404);
+  if (fErr || !factura) return jsonResponse({ error: "factura_not_found" }, 404);
   return factura;
 }
 
@@ -123,9 +124,8 @@ export async function buscarCfdiPorExternalId(client: FapiClient, claimTag: stri
     if (err instanceof FacturapiTimeoutError) {
       return jsonResponse({ error: "facturapi_timeout", message: err.message, timeout_ms: err.timeoutMs }, 504);
     }
-    const detail = err instanceof Error ? err.message : String(err);
-
-    return jsonResponse({ error: "facturapi_error", message: detail }, 502);
+    console.error("[facturapi-recuperar-claim] error al consultar FacturApi", err instanceof Error ? err.message : String(err));
+    return jsonResponse({ error: "facturapi_error", message: "No pudimos consultar FacturApi en este momento." }, 502);
   }
 }
 
@@ -151,7 +151,10 @@ export async function liberarClaim(input: LiberarClaimInput): Promise<Response> 
     "liberar_claim_facturapi_huerfano",
     { p_factura_id: factura.id, p_min_edad_minutos: minEdad },
   );
-  if (rpcErr) return jsonResponse({ error: "release_failed", detail: rpcErr.message }, 500);
+  if (rpcErr) {
+    console.error("[facturapi-recuperar-claim] release_failed", { facturaId: factura.id, code: (rpcErr as { code?: unknown } | null)?.code });
+    return jsonResponse({ error: "release_failed" }, 500);
+  }
 
   await registrarBitacoraEdge(supabase, {
     organizationId: factura.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",

@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { unwrapOr } from "@/lib/supabase/response";
 import { fetchInChunks } from "@/lib/supabase/chunkedIn";
+import { tcConfiable } from "@/lib/financial/convertir";
 import { FACTURA_ESTADOS_VIVOS } from "@/lib/domain/estadosFactura";
 import { cargarDofDelPeriodo, resolverTcHistorico, type PublicacionDof } from "./estadoResultadosTc";
 import {
@@ -77,8 +78,8 @@ export async function cargarDatosDevengados(
   const embIds = Array.from(new Set([
     ...pfacts.flatMap((f) => f.embarque_id ? [f.embarque_id] : []), ...embPorFacturaProv.values(),
   ]));
-  const requiereDof = [...facturas, ...ncs, ...pncs].some(f => f.moneda !== "MXN" && !(Number(f.tipo_cambio) > 0))
-    || pfacts.some(f => f.moneda !== "MXN" && !(Number(f.tipo_cambio_usd) > 0));
+  const requiereDof = [...facturas, ...ncs, ...pncs].some(f => f.moneda !== "MXN" && tcConfiable(f.tipo_cambio) === null)
+    || pfacts.some(f => f.moneda !== "MXN" && tcConfiable(f.tipo_cambio_usd) === null);
   const [embPorExp, embPorId, publicaciones] = await Promise.all([
     loadEmbarquesPorExpedientes(exps, organizationId), loadEmbarquesPorIds(embIds),
     requiereDof ? cargarDofDelPeriodo(desde, hasta).catch(() => []) : [],

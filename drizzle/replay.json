@@ -1616,5 +1616,13 @@
       "0203_comprobacion_aplicacion_0202.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0204_auditoria_r2_seguridad_y_operacion.sql",
+    "sha256": "9d0538ab5570920095933b2fd5c62f3bb602d251a1e32cfef32a65200fdfd622",
+    "replays": [
+      "0204_auditoria_r2_seguridad_y_operacion.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

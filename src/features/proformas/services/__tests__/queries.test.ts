@@ -314,4 +314,13 @@ describe("O8: selects explícitos (sin comodín) en listados de proformas", () =
     expect(selectArgs[0][1][0]).not.toMatch(/^\*|,\s*\*/);
     expect(selectArgs[0][1][0]).toContain("cliente_nombre");
   });
+
+  it("fetchProformasTodas ordena por id para paginar con leerTodasLasPaginas", async () => {
+    mock.tableCalls.length = 0;
+    mock.setTableResult("proformas", { data: [], error: null });
+    await fetchProformasTodas("org");
+    const call = mock.tableCalls[0];
+    expect(call.opArgs).toContainEqual(["id", { ascending: true }]);
+    expect(call.opArgs).toContainEqual([0, 999]);
+  });
 });

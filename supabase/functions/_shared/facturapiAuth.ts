@@ -94,7 +94,7 @@ export interface FacturapiResolved {
 }
 
 export interface FacturapiResolveError {
-  error: "org_facturapi_not_configured" | "missing_facturapi_key";
+  error: "org_facturapi_not_configured" | "missing_facturapi_key" | "facturapi_credentials_unavailable";
   message: string;
   status: number;
 }
@@ -171,13 +171,28 @@ export async function resolveFacturapiKey(
   organizationId: string,
   ambienteIntento?: FacturapiAmbiente,
 ): Promise<FacturapiResolveResult> {
-  const { data: cred }: { data: FacturapiCredencialRow | null } = await supabase
+  const { data: cred, error: credError }: { data: FacturapiCredencialRow | null; error: unknown } = await supabase
     .from("facturapi_credenciales")
     .select(
       "ambiente, api_key_sandbox_secret_name, api_key_live_secret_name, api_key_sandbox_vault_id, api_key_live_vault_id, facturapi_org_id",
     )
     .eq("organization_id", organizationId)
     .maybeSingle();
+
+  if (credError) {
+    console.error("[facturapiAuth] error al consultar facturapi_credenciales", {
+      organizationId,
+      code: (credError as { code?: unknown } | null)?.code,
+    });
+    return {
+      ok: false,
+      data: {
+        error: "facturapi_credentials_unavailable",
+        message: "No pudimos consultar las credenciales de FacturApi en este momento.",
+        status: 503,
+      },
+    };
+  }
 
   // Fail-closed absoluto: sin credencial explícita no se timbra (Paso 15).
   if (!cred) return credencialNoConfigurada();
@@ -252,13 +267,20 @@ export async function resolveFacturapiKeyOtherAmbiente(
   supabase: SupabaseLike,
   organizationId: string,
 ): Promise<{ apiKey: string; ambiente: FacturapiAmbiente } | null> {
-  const { data: cred }: { data: FacturapiCredencialRow | null } = await supabase
+  const { data: cred, error: credError }: { data: FacturapiCredencialRow | null; error: unknown } = await supabase
     .from("facturapi_credenciales")
     .select(
       "ambiente, api_key_sandbox_secret_name, api_key_live_secret_name, api_key_sandbox_vault_id, api_key_live_vault_id, facturapi_org_id",
     )
     .eq("organization_id", organizationId)
     .maybeSingle();
+  if (credError) {
+    console.error("[facturapiAuth] error al consultar facturapi_credenciales (other ambiente)", {
+      organizationId,
+      code: (credError as { code?: unknown } | null)?.code,
+    });
+    return null;
+  }
   if (!cred) return null;
   const current: FacturapiAmbiente = cred.ambiente === "live" ? "live" : "sandbox";
   const other: FacturapiAmbiente = current === "live" ? "sandbox" : "live";

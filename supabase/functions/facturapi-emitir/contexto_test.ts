@@ -48,9 +48,9 @@ Deno.test("contexto: auth, organización y contexto válido preceden la delegaci
   const pasos = [
     "authenticateOrRespond(req,",
     "prepararEmision(supabase,",
-    "getFacturapiClient(supabase, facturaVigente.organization_id)",
+    "getFacturapiClient(auth.adminClient, facturaVigente.organization_id)",
     "cargarContexto(supabase,",
-    "if (context instanceof Response) return context;",
+    "if (context instanceof Response) return withCors(context, cors);",
     "emitirYActualizar({",
   ];
   let anterior = -1;
@@ -59,8 +59,8 @@ Deno.test("contexto: auth, organización y contexto válido preceden la delegaci
     if (actual <= anterior) throw new Error(`Paso ausente o fuera de orden antes del SDK: ${paso}`);
     anterior = actual;
   }
-  assertStringIncludes(indexSource, "authorizeOrgRole(supabase, user.id, factura.organization_id, ROLES_EMISOR_FISCAL)");
-  assertStringIncludes(indexSource, "if (preparada instanceof Response) return preparada;");
+  assertStringIncludes(indexSource, "authorizeOrgRole(adminClient, user.id, factura.organization_id, ROLES_EMISOR_FISCAL)");
+  assertStringIncludes(indexSource, "if (preparada instanceof Response) return withCors(preparada, cors);");
   assertStringIncludes(contextoSource, "if (base instanceof Response) return base;");
   assertStringIncludes(contextoSource, "if (cuadre) return cuadre;");
 });

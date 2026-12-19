@@ -7,8 +7,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.from.mockImplementation(() => {
     const result = Promise.resolve({ count: 4, error: null });
-    const chain = { select: vi.fn(), eq: vi.fn(), in: vi.fn(), is: vi.fn(), gte: vi.fn(), or: vi.fn(), then: result.then.bind(result) };
-    for (const key of ["select", "eq", "in", "is", "gte", "or"] as const) chain[key].mockReturnValue(chain);
+    const chain = { select: vi.fn(), eq: vi.fn(), neq: vi.fn(), in: vi.fn(), is: vi.fn(), gte: vi.fn(), or: vi.fn(), then: result.then.bind(result) };
+    for (const key of ["select", "eq", "neq", "in", "is", "gte", "or"] as const) chain[key].mockReturnValue(chain);
     return chain;
   });
 });
@@ -20,6 +20,9 @@ describe("Audit141: overdue count uses the full net-balance portfolio", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("cobranza_conteo_vencidas", { p_organization_id: "org-A" });
     expect(mocks.rpc).toHaveBeenCalledWith("cobranza_conteo_por_cobrar", { p_organization_id: "org-A" });
     expect(mocks.from).toHaveBeenCalledTimes(2);
+    const repsChain = mocks.from.mock.results[1].value;
+    expect(repsChain.is).toHaveBeenCalledWith("facturas.deleted_at", null);
+    expect(repsChain.neq).toHaveBeenCalledWith("facturas.estado", "Cancelada");
   });
   it("preserves a legitimate zero count", async () => {
     mocks.rpc.mockResolvedValue({ data: 0, error: null });

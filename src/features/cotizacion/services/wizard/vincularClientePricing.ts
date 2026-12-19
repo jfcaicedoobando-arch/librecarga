@@ -10,19 +10,29 @@ const respuestaSchema = z.object({
   ya_ligada: z.boolean(),
 });
 
+function identidadValida(
+  cotizacionId: string,
+  v: CotizacionFormValues,
+  organizationId: string | null,
+) {
+  const p = v.pricingOrigen;
+  const tarifaId = v.tarifaId || v.almacenajeTarifaId || null;
+  if (!p || !v.pricingSolicitudId || v.pricingSolicitudId !== p.solicitudId || v.esProspecto || !cotizacionId
+    || organizationId !== p.organizationId || v.clienteId !== p.clienteId
+    || v.oportunidadId !== p.oportunidadId || tarifaId !== p.tarifaId) {
+    throw new Error("La identidad de Pricing cambió. Revisa la empresa, oportunidad y respuesta seleccionadas.");
+  }
+  return p;
+}
+
 /** Caller preparado localmente; requiere la migración y ACL revisadas antes de publicar. */
 export async function vincularClientePricing(cotizacionId: string, v: CotizacionFormValues) {
   const scope = captureAuthOperationScope();
-  const p = v.pricingOrigen;
-  if (!p || !v.pricingSolicitudId || v.pricingSolicitudId !== p.solicitudId || v.esProspecto || !cotizacionId
-    || scope.organizationId !== p.organizationId || v.clienteId !== p.clienteId
-    || v.oportunidadId !== p.oportunidadId || v.tarifaId !== p.tarifaId) {
-    throw new Error("La identidad de Pricing cambió. Revisa la empresa, oportunidad y respuesta seleccionadas.");
-  }
+  const p = identidadValida(cotizacionId, v, scope.organizationId);
   scope.assertCurrent();
   const { data, error } = await supabase.rpc("crm_vincular_cotizacion_cliente_pricing", {
     p_cotizacion_id: cotizacionId, p_oportunidad_id: p.oportunidadId,
-    p_solicitud_id: v.pricingSolicitudId, p_tarifa_id: p.tarifaId,
+    p_solicitud_id: v.pricingSolicitudId!, p_tarifa_id: p.tarifaId,
   }).then((result) => { scope.assertCurrent(); return result; }, (error: unknown) => { scope.assertCurrent(); throw error; });
   if (error) throw error;
   const result = respuestaSchema.parse(data);

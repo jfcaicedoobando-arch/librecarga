@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createWrapper } from "@/test/utils/queryWrapper";
@@ -50,4 +50,52 @@ it("re-aplica el prefill cuando cambia la llave org:tarifa:solicitud", async () 
   await waitFor(() => expect(result.current.form.getValues("almacenajeTarifaId")).toBe("t2"));
   expect(result.current.form.getValues("almacenajeNotas")).toBe("Nota t2");
   expect(fetchPrefill).toHaveBeenCalledTimes(2);
+});
+
+it("puebla pricingOrigen y pricingSolicitudId con almacenajeTarifaId cuando hay destinatario y oportunidad", async () => {
+  fetchPrefill.mockResolvedValueOnce(payload("t-alm", "Almacén Central"));
+  const { result } = renderHook(
+    () => {
+      const form = useForm<CotizacionFormValues>({
+        defaultValues: { ...COTIZACION_FORM_DEFAULTS, clienteId: "cli-1", oportunidadId: "opp-1" },
+      });
+      const [, setCostos] = useState<FilaCostoLocal[]>([]);
+      usePrefillAlmacenaje({
+        form, organizationId: "org-1", tarifaId: "t-alm", solicitudId: "sol-t-alm", enabled: true, setCostos,
+      });
+      return form;
+    },
+    { wrapper: createWrapper() },
+  );
+  await waitFor(() => expect(result.current.getValues("pricingSolicitudId")).toBe("sol-t-alm"));
+  expect(result.current.getValues("pricingOrigen")).toEqual({
+    solicitudId: "sol-t-alm",
+    organizationId: "org-1",
+    clienteId: "cli-1",
+    oportunidadId: "opp-1",
+    tarifaId: "t-alm",
+  });
+});
+
+it("espera a que clienteId y oportunidadId lleguen antes de fijar pricingOrigen y respeta un origen previo", async () => {
+  fetchPrefill.mockResolvedValueOnce(payload("t-alm", "Almacén Sur")).mockResolvedValueOnce(payload("t-comb", "Almacén Comb"));
+  const { result } = renderHook(
+    () => {
+      const form = useForm<CotizacionFormValues>({ defaultValues: COTIZACION_FORM_DEFAULTS });
+      const [, setCostos] = useState<FilaCostoLocal[]>([]);
+      usePrefillAlmacenaje({
+        form, organizationId: "org-1", tarifaId: "t-alm", solicitudId: "sol-t-alm", enabled: true, setCostos,
+      });
+      return form;
+    },
+    { wrapper: createWrapper() },
+  );
+  await waitFor(() => expect(result.current.getValues("almacenajeTarifaId")).toBe("t-alm"));
+  expect(result.current.getValues("pricingSolicitudId")).toBeNull();
+  act(() => {
+    result.current.setValue("clienteId", "cli-2");
+    result.current.setValue("oportunidadId", "opp-2");
+  });
+  await waitFor(() => expect(result.current.getValues("pricingSolicitudId")).toBe("sol-t-alm"));
+  expect(result.current.getValues("pricingOrigen")?.tarifaId).toBe("t-alm");
 });

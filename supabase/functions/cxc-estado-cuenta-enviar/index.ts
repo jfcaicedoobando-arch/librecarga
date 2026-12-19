@@ -194,7 +194,7 @@ Deno.serve(wrapEdgeHandler('cxc-estado-cuenta-enviar', async (req) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.startsWith('401:')) return corsJson({ error: msg.slice(4) }, 401, req);
-    if (msg.startsWith('500:')) return corsJson({ error: msg.slice(4) }, 500, req);
+    if (msg.startsWith('503:')) return corsJson({ error: 'auth_unavailable', message: msg.slice(4) }, 503, req);
     console.error('cxc-estado-cuenta-enviar error', err);
     return corsJson({ error: 'Error interno del servidor' }, 500, req);
   }

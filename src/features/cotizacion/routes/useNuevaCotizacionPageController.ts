@@ -121,13 +121,16 @@ export function useNuevaCotizacionPageController() {
     organizationId,
     enabled: permitePrefill(tarifaPrefill, permitePrefillProspecto, w.cotizacionId),
   });
-  const prefillTarifa = usePrefillTarifasEspeciales(w, organizationId, searchParams, borradorBloqueaEdicion);
+  const prefillTarifa = usePrefillTarifasEspeciales(
+    w, organizationId, searchParams,
+    borradorBloqueaEdicion || (Boolean(tarifaPrefill) && prefillPricing.estado !== "aplicado"),
+  );
   const clientePrefill = searchParams.get("cliente");
   const clienteDisponible = permitePrecargarClienteDeFicha({
     params: searchParams, clientes, organizationId, error: catalogoClientes.isError,
     habilitado: permitePrefill(clientePrefill, permitePrefillProspecto, w.cotizacionId),
   });
-  usePrefillClienteTarifa(w.form, clientePrefill, prefillPricing.estado === "aplicado" || clienteDisponible);
+  usePrefillClienteTarifa(w.form, clientePrefill, prefillPricing.estado === "aplicado" || clienteDisponible, organizationId);
 
   const autosaveEnabled = Boolean(userId && organizationId) && !draftFinalizado;
   const { flush: flushDraft, lastSavedAt, conflictoExterno, descartarConflicto } = useCotizacionDraftAutosave({

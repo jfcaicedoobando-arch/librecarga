@@ -14,6 +14,7 @@ export const embarques = {
     effectiveRole: string | null | undefined,
     id: string,
   ) => ['embarque-aprobacion-margen', organizationId, userId, effectiveRole, id] as const,
+  demorasPorAutorizarRoot: ['embarques', 'demoras-por-autorizar'] as const,
   demorasPorAutorizar: (organizationId: string | null | undefined, embarqueId: string) =>
     ['embarques', 'demoras-por-autorizar', organizationId, embarqueId] as const,
   fechaEntrega: (
@@ -23,6 +24,7 @@ export const embarques = {
     generation: number,
     embarque: string,
   ) => ['embarques', 'fechaEntrega', organizationId, userId, role, generation, embarque] as const,
+  demorasBandejaRoot: ['embarques', 'demoras-bandeja'] as const,
   demorasBandeja: (organizationId: string | null | undefined, filtro: string | undefined) =>
     ['embarques', 'demoras-bandeja', organizationId ?? null, 'filas', filtro ?? 'todos'] as const,
   demorasAvance: (organizationId: string | null | undefined) =>

@@ -87,7 +87,8 @@ export function DialogRegistrarPago({ open, onOpenChange, factura }: Props) {
     /^\d{4}-\d{2}-\d{2}$/.test(values.fecha) ? values.fecha : undefined,
   );
 
-  const { clientRequestIdRef, baseline } = useRegistrarPagoInit(open, factura, saldo, setValues);
+  const cargando = [cargandoSaldo, cargandoPagos, cargandoNotas].some(Boolean);
+  const { clientRequestIdRef, baseline } = useRegistrarPagoInit(open, factura, saldo, setValues, cargando);
 
   if (!factura) return null;
 

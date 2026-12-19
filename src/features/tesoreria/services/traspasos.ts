@@ -6,7 +6,7 @@
  * invalida el caché de tesorería.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { run } from "@/lib/supabase/response";
+import { run, unwrapOr } from "@/lib/supabase/response";
 import type { Tables } from "@/integrations/supabase/types";
 import { validarImportesTraspaso, validarMontoDestinoTraspaso } from "@/features/tesoreria/domain/traspasoForm";
 
@@ -121,13 +121,13 @@ export async function cancelarTraspaso(
 }
 
 export async function listarTraspasos(): Promise<TraspasoBancario[]> {
-  const data = await run(
+  return unwrapOr(
     supabase
       .from("traspasos_bancarios")
       .select("*")
       .is("deleted_at", null)
       .order("fecha", { ascending: false })
       .order("created_at", { ascending: false }),
+    [],
   );
-  return data ?? [];
 }

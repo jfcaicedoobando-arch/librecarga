@@ -18,7 +18,8 @@ import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { jsonResponse as _jsonResponse } from "../_shared/response.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
-import { consultarSat, normalizarRfc, SAT_FETCH_TIMEOUT_MS } from "../_shared/satConsulta.ts";
+import { consultarSat, normalizarRfc, SAT_FETCH_TIMEOUT_MS, type EstatusSat } from "../_shared/satConsulta.ts";
+import { patchVerificacionSat } from "../_shared/satBarrido.ts";
 
 /**
  * R4EF-04: timeout del SAT ⇒ 504 dedicado; el resto de errores de red ⇒ 502.
@@ -184,7 +185,7 @@ async function processVerification(
   if (!fact.rfc_emisor) return json(cors, { error: "rfc_emisor_missing" }, 422);
   if (!fact.rfc_receptor) return json(cors, { error: "rfc_receptor_missing" }, 422);
 
-  let result: { estatus: string; raw: string };
+  let result: { estatus: EstatusSat; raw: string };
   try {
     result = await consultarSat(
       fact.rfc_emisor,
@@ -200,12 +201,10 @@ async function processVerification(
 
   const { error: uErr } = await admin
     .from(TARGET_TABLES[tipo])
-    .update({
-      uuid_verificado: result.estatus === "Vigente",
-      uuid_estatus_sat: result.estatus,
-      uuid_verificado_fecha: new Date().toISOString(),
-    })
-    .eq("id", id);
+    .update(patchVerificacionSat(result.estatus, new Date().toISOString()))
+    .eq("id", id)
+    .eq("organization_id", fact.organization_id)
+    .is("deleted_at", null);
   if (uErr) return json(cors, { error: "update_failed" }, 500);
 
   return json(cors, { estatus: result.estatus, raw: result.raw });

@@ -250,15 +250,15 @@ Deno.serve(
       return jsonResponse({ ok: true, meta: servidor }, 200, cors);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      const match = /^(400|401|403|404|409|413):(.*)$/s.exec(msg);
+      const match = /^(400|401|403|404|409|413|503):(.*)$/s.exec(msg);
       if (match) {
         const status = Number(match[1]);
         log.finish(status, "rechazado");
-        return errorResponse(match[2], status, cors);
+        return errorResponse(status === 503 ? "Servicio temporalmente no disponible. Intenta de nuevo." : match[2], status, cors);
       }
       await captureEdgeException(e, { fn: "adjuntar-xml-entrante" });
       log.finish(500, "error");
-      return errorResponse(msg, 500, cors);
+      return errorResponse("Error interno del servidor", 500, cors);
     }
   }),
 );

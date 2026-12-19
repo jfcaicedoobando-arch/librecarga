@@ -139,6 +139,13 @@ Deno.serve(withCronMonitor("tc-dof-diario", "tc-dof-diario", async (req) => {
       if (error) throw error;
     }
 
+    if (registros.length === 0 && omitidos.length > 0) {
+      log.finish(502, "tc_dof_sin_datos", {
+        payload: { guardados: 0, omitidos: omitidos.length },
+      });
+      return json({ ok: false, guardados: 0, omitidos }, 502);
+    }
+
     log.finish(200, "tc_dof_ok", {
       payload: { guardados: registros.length, omitidos: omitidos.length },
     });

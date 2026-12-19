@@ -23,6 +23,9 @@ BEGIN
   IF v_proforma.estado_proforma = 'cancelada' THEN
     RAISE EXCEPTION 'LC_PROFORMA_CANCELADA: crea una nueva proforma para continuar' USING ERRCODE='P0001';
   END IF;
+  IF p_respuesta = 'rechazada' AND v_proforma.estado_proforma = 'facturada' THEN
+    RAISE EXCEPTION 'LC_PROFORMA_FACTURADA: no puedes rechazar una proforma ya facturada' USING ERRCODE='P0001';
+  END IF;
   IF v_proforma.estado_cliente <> 'pendiente' THEN
     RAISE EXCEPTION 'Esta proforma ya fue respondida (estado: %).', v_proforma.estado_cliente;
   END IF;

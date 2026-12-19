@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearCacheSeguroFactura } from "@/test/helpers/seguroFacturaCache";
+import { queryKeys } from "@/lib/query";
 import { getAuthSnapshot, setAuthSnapshot } from "@/lib/auth/authSnapshot";
 
 const svc = vi.hoisted(() => ({ crearPago: vi.fn(), editarPago: vi.fn(), borrarPago: vi.fn(), lote: vi.fn(), cerrar: vi.fn(), crearNc: vi.fn(), aprobarNc: vi.fn(), aplicarNc: vi.fn(), cancelarNc: vi.fn() }));
@@ -101,11 +102,17 @@ describe("movimientos CxP refrescan P&L sin modificar su aritmética", () => {
     await act(async () => { await expect(result.current.cerrar.mutateAsync({ facturaId: "factura-a", motivo: "compensacion" })).rejects.toThrow("No se cerró"); });
     for (const key of cache.afectadas) expect(cache.client.getQueryState(key)?.isInvalidated).toBe(false);
   });
-  it("crear NC no reescribe subtotal ni monto", async () => {
+  it("crear NC no reescribe subtotal ni monto e invalida proveedorFacturas, bandejas y profit", async () => {
+    cache.client.setQueryData(queryKeys.proveedorFacturas.all, []);
+    cache.client.setQueryData(queryKeys.bandejas.all, []);
+    cache.client.setQueryData(queryKeys.profit.all, []);
     const { result } = renderHook(useOperaciones, { wrapper });
     const input = { proveedor_factura_id: "factura-a", organization_id: "org-a", fecha: "2026-10-08", subtotal: 10, monto: 11.6, moneda: "MXN" as const };
     await act(async () => { await result.current.crearNc.mutateAsync(input); });
     expect(svc.crearNc).toHaveBeenCalledWith(input);
+    expect(cache.client.getQueryState(queryKeys.proveedorFacturas.all)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.bandejas.all)?.isInvalidated).toBe(true);
+    expect(cache.client.getQueryState(queryKeys.profit.all)?.isInvalidated).toBe(true);
     expectInvalidada();
   });
   it.each(["aprobarNc", "aplicarNc", "cancelarNc"] as const)("%s sólo refresca después del servicio", async (accion) => {

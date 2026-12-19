@@ -36,7 +36,7 @@ export function useClienteDetalleController() {
   const { data: cotizacionesCliente = [], isLoading: loadingCotizaciones, error: errorCotizaciones,
     refetch: refetchCotizaciones, isFetching: fetchingCotizaciones } = useCotizacionesCliente(id);
   // Permisos / bitácora
-  const { canEdit, canViewFinancials } = usePermissions();
+  const { canEditarDirectorioComercial, canViewFinancials } = usePermissions();
   const registrarActividad = useRegistrarActividad();
 
   const { data: financials, error: errorFinancials, refetch: refetchFinancials,
@@ -75,7 +75,7 @@ export function useClienteDetalleController() {
     errorCotizaciones, refetchCotizaciones, fetchingCotizaciones,
     financials,
     errorFinancials, refetchFinancials, fetchingFinancials,
-    canEdit,
+    canEdit: canEditarDirectorioComercial,
     canViewFinancials,
     isContactSaving: createContacto.isPending || updateContacto.isPending,
     isClientSaving: updateCliente.isPending,

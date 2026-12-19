@@ -8,7 +8,7 @@
  */
 // @ts-nocheck — Deno runtime.
 import { assertEquals, assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { handleList } from "./listHandler.ts";
+import { handleList, tieneAlgunRol } from "./listHandler.ts";
 import { handleListNombres } from "./listNombresHandler.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import type { HandlerCtx, AdminAccess } from "./types.ts";
@@ -133,3 +133,38 @@ for (const role of ["cliente", "agente_carga", "broker", "rol_inexistente"]) {
     assertEquals(res.status, 403);
   });
 }
+
+Deno.test("tieneAlgunRol: rol de organización prevalece sobre rol global permisivo", async () => {
+  const client = {
+    from(table: string) {
+      return {
+        select: () => ({
+          eq: () => Promise.resolve({
+            data: table === "user_roles" ? [{ role: "admin" }] : [{ role: "cliente" }],
+            error: null,
+          }),
+        }),
+      };
+    },
+  } as unknown as SupabaseClient;
+  assertEquals(await tieneAlgunRol(client, CALLER_ID, new Set(["admin", "operador"])), false);
+});
+
+Deno.test("tieneAlgunRol: error de BD lanza 503", async () => {
+  const client = {
+    from() {
+      return {
+        select: () => ({
+          eq: () => Promise.resolve({ data: null, error: { message: "db down" } }),
+        }),
+      };
+    },
+  } as unknown as SupabaseClient;
+  let caught = "";
+  try {
+    await tieneAlgunRol(client, CALLER_ID, new Set(["admin"]));
+  } catch (e) {
+    caught = e instanceof Error ? e.message : String(e);
+  }
+  assert(caught.startsWith("503:"));
+});

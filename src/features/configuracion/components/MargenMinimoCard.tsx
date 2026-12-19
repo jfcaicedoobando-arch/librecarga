@@ -9,16 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/FormField";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { puedeAutorizarMargenBajo } from "@/lib/domain/margenMinimo";
 import { useGuardarMargenMinimo, useMargenMinimo } from "@/features/configuracion/hooks/useMargenMinimo";
 
 export default function MargenMinimoCard() {
   const { effectiveRole } = useAuth();
+  const { organizationId } = useOrgActiva();
   const actual = useMargenMinimo();
   const guardar = useGuardarMargenMinimo();
   const [valor, setValor] = useState(String(actual));
 
-  useEffect(() => { setValor(String(actual)); }, [actual]);
+  useEffect(() => { setValor(String(actual)); }, [actual, organizationId]);
 
   const puedeEditar = puedeAutorizarMargenBajo(effectiveRole);
   const pct = Number(valor);
