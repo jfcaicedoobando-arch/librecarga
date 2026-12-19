@@ -1408,6 +1408,13 @@
       "when": 1797639764629,
       "tag": "0200_almacenaje_cargos_y_conciliacion",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1797645102193,
+      "tag": "0201_comprobacion_aplicacion_0200",
+      "breakpoints": true
     }
   ]
 }
