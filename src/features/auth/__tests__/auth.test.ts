@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveLandingRoute } from "@/features/auth/domain/auth";
-import { getInicioPorRol } from "@/features/auth";
+import { getInicioPorRol } from "@/lib/access/getInicioPorRol";
 
 describe("resolveLandingRoute", () => {
   it("super_admin → /admin", () => {
@@ -17,7 +17,12 @@ describe("resolveLandingRoute", () => {
   it("null → /inicio", () => {
     expect(resolveLandingRoute(null)).toBe("/inicio");
   });
-  it("expone getInicioPorRol desde el barrel de auth", () => {
+  it("getInicioPorRol redirige cada rol a su inicio", () => {
     expect(getInicioPorRol("cliente")).toBe("/portal");
+    expect(getInicioPorRol("agente_carga")).toBe("/agente");
+    expect(getInicioPorRol("broker")).toBe("/broker");
+    expect(getInicioPorRol("super_admin")).toBe("/admin");
+    expect(getInicioPorRol("operador")).toBe("/inicio");
+    expect(getInicioPorRol(null)).toBe("/inicio");
   });
 });

@@ -13,7 +13,7 @@ import { notifyError } from "@/lib/ui/appFeedback";
 import { obtenerEtiquetaRol } from "@/features/admin/domain";
 import type { AppRole } from "@/types/appRole";
 import type { SinAccesoVariant } from "@/features/auth/utils/resolveSinAccesoVariant";
-import { getInicioPorRol } from "@/features/auth/utils/getInicioPorRol";
+import { getInicioPorRol } from "@/lib/access/getInicioPorRol";
 
 interface SinAccesoContentProps {
   variant: SinAccesoVariant;

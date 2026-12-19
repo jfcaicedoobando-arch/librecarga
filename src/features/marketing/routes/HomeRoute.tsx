@@ -7,7 +7,7 @@
 import { Navigate } from "react-router";
 import { lazy, Suspense } from "react";
 import { useAuth } from "@/lib/contexts/AuthContext";
-import { getInicioPorRol } from "@/features/auth";
+import { getInicioPorRol } from "@/lib/access/getInicioPorRol";
 import { PageSkeleton } from "@/components/shared/skeletons/PageSkeleton";
 
 const Landing = lazy(() => import("./Landing"));
