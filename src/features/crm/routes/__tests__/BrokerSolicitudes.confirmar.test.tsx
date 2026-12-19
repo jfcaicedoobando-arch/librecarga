@@ -32,12 +32,12 @@ describe("BrokerSolicitudes", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 
-  it("mantiene abierto el diálogo de rechazo si mutateAsync falla", async () => {
+  it("mantiene abierto el diálogo de rechazo si mutateAsync falla y lo cierra al confirmar o cancelar", async () => {
     mocks.resolver.mockReset();
-    mocks.resolver.mockRejectedValueOnce(new Error("boom"));
+    mocks.resolver.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(undefined);
     render(<BrokerSolicitudes />);
     fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
-    const dialog = screen.getByRole("dialog");
+    let dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "No procede hoy" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Rechazar" }));
     await waitFor(() =>
@@ -48,5 +48,14 @@ describe("BrokerSolicitudes", () => {
       }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Rechazo confirmado" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
