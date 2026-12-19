@@ -122,6 +122,17 @@ it("el nombre por sí solo no sustituye un Tax ID que no coincide", async () => 
   expect(buscarNombre).not.toHaveBeenCalled();
   expect(result.values.provId).toBe("");
   expect(result.askCrearProv?.rfc).toBe("VAT-999");
+  buscarProveedor.mockResolvedValueOnce(null);
+  const { notifyInfo } = await import("@/lib/ui/appFeedback");
+  const deps: ParsedApplyDeps = {
+    organizationId: "org", setValues: vi.fn(), setErrors: vi.fn(), setPendingCfdi: vi.fn(),
+    setCfdiConceptos: vi.fn(), setAskCrearProv: vi.fn(), setTcOrigen: vi.fn(),
+    setTcFechaAplicada: vi.fn(), manualTcRef: { current: false },
+  };
+  await aplicarPdfIaParsed(deps, data, { pdf: new File([], "qa.pdf") });
+  expect(notifyInfo).toHaveBeenCalledWith(undefined, expect.objectContaining({
+    title: "No encontramos el Tax ID del PDF",
+  }));
   buscarProveedor.mockRejectedValueOnce(new Error("Sin conexión"));
   await expect(procesarPdfIaParsed(data, { pdf: new File([], "qa.pdf") }, "org")).rejects.toThrow("Sin conexión");
 });
