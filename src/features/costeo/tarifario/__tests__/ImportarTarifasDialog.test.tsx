@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { readWorkbook } from "@/lib/xlsx/readWorkbook";
 import { ImportarTarifasDialog } from "../ImportarTarifasDialog";
 
 const mock = vi.hoisted(() => ({
@@ -39,6 +40,7 @@ it("ofrece plantilla sin tarifas y conserva el diálogo durante una importación
   Object.defineProperty(archivo, "arrayBuffer", { value: async () => new ArrayBuffer(0) });
   fireEvent.change(screen.getByLabelText("Archivo CSV o Excel"), { target: { files: [archivo] } });
   fireEvent.click(await screen.findByRole("button", { name: /Importar 1 tarifa/ }));
+  expect(readWorkbook).toHaveBeenCalledWith(expect.anything(), { layout: "objects", conservarTexto: true });
   await waitFor(() => expect(mock.crear).toHaveBeenCalledTimes(1));
   expect(screen.getByRole("status")).toHaveTextContent("Procesadas 0 de 1 tarifas.");
   const cerrar = screen.getAllByRole("button", { name: "Cerrar" });

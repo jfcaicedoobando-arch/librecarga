@@ -75,3 +75,19 @@ describe("ajustes fuera de los sugeridores en ambos sentidos", () => {
     expect(result.candidatos.map(p => p.pago_id)).toEqual(["normal"]);
   });
 });
+
+it.each([0.5, 1])("no sugiere abonos para pagos de %s", async monto => {
+  mock.setTableResult("pagos_proveedor", { data: { ...ajuste, es_ajuste: false }, error: null });
+  mock.setTableResult("cuentas_bancarias", { data: [{ id: "cuenta", moneda: "MXN" }], error: null });
+  mock.setTableResult("bbva_movimientos", { data: [{ ...mov, cargo: 0, abono: 150 }], error: null });
+  expect(await sugerirMovsParaPagoProveedor({ ...ajuste, monto })).toEqual([]);
+});
+it.each([{ es_anticipo_aplicado: true }, { anticipos_aplicaciones: [{ deleted_at: null }] }])(
+  "descarta anticipos aplicados en ambos sentidos %j", async datos => {
+    const pago = { ...ajuste, es_ajuste: false, ...datos };
+    mock.setTableResultOnce("pagos_proveedor", { data: [pago], error: null });
+    mock.setTableResultOnce("pagos_proveedor", { data: pago, error: null });
+    expect((await sugerirCandidatosDetalle(mov, "MXN")).candidatos).toEqual([]);
+    expect(await sugerirMovsParaPagoProveedor(pago)).toEqual([]);
+    expect(mock.tableCalls.some(c => c.table === "bbva_movimientos")).toBe(false);
+  });

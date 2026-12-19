@@ -225,6 +225,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0197_almacenaje_confirmacion_conceptos_iva.sql", "b88b7803191a2e19a783976e53cd54a68e5ea484cc5bca0af147ff88974b3670"],
   ["0198_almacenaje_conversion_embarque_ubicacion.sql", "34481ed89d85095be47fd564adfc93a29b5e19bca340845496f499316b65216b"],
   ["0199_almacenaje_tenant_scope.sql", "43bd796bc199e15f57b55ff1a31ba80bf611ad16661cd3a357be501f8f8b7693"],
+  ["0200_almacenaje_cargos_y_conciliacion.sql", "23819d955dbd70e5636c94d260faefd7499a99044f47a472bade87a9e05046aa"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {

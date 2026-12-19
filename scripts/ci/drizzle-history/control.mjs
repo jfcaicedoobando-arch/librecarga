@@ -193,6 +193,7 @@ export const HISTORY = [
   { file: '0197_almacenaje_confirmacion_conceptos_iva.sql', sha256: 'b88b7803191a2e19a783976e53cd54a68e5ea484cc5bca0af147ff88974b3670', eligibleName: '20261218180155_replay_almacenaje_confirmacion_conceptos_iva.sql' },
   { file: '0198_almacenaje_conversion_embarque_ubicacion.sql', sha256: '34481ed89d85095be47fd564adfc93a29b5e19bca340845496f499316b65216b', eligibleName: '20261218180438_replay_almacenaje_conversion_embarque_ubicacion.sql' },
   { file: '0199_almacenaje_tenant_scope.sql', sha256: '43bd796bc199e15f57b55ff1a31ba80bf611ad16661cd3a357be501f8f8b7693', eligibleName: '20261218200215_replay_almacenaje_tenant_scope.sql' },
+  { file: '0200_almacenaje_cargos_y_conciliacion.sql', sha256: '23819d955dbd70e5636c94d260faefd7499a99044f47a472bade87a9e05046aa', eligibleName: '20261219002500_replay_almacenaje_cargos_y_conciliacion.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

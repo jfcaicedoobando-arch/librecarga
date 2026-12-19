@@ -1,6 +1,7 @@
 type WorkbookOptions = {
   layout: "rows" | "objects";
   sheet?: string;
+  conservarTexto?: boolean;
 };
 
 export type WorkbookRequest = WorkbookOptions & { buffer: ArrayBuffer };

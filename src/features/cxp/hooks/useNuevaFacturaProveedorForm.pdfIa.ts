@@ -38,16 +38,15 @@ async function resolverProveedor(
   nombre: string,
   organizationId: string | null,
 ): Promise<{ provId: string; provNombre: string; origen: MatchOrigen }> {
-  if (rfc) {
-    try {
-      const found = await findProveedorByRfcEnOrg(rfc, organizationId);
-      if (found) return { provId: found.id, provNombre: found.nombre, origen: "tax_id" };
-    } catch { /* opcional */ }
-  }
-  try {
+  // El nombre y los alias sólo son evidencia cuando no hay identificador.
+  // Una consulta fallida debe interrumpir la captura, no ofrecer crear un duplicado.
+  if (rfc.trim()) {
+    const found = await findProveedorByRfcEnOrg(rfc.trim(), organizationId);
+    if (found) return { provId: found.id, provNombre: found.nombre, origen: "tax_id" };
+  } else {
     const { proveedor, origen } = await buscarProveedorPorNombreEnOrg(nombre, organizationId);
     if (proveedor) return { provId: proveedor.id, provNombre: proveedor.nombre, origen };
-  } catch { /* opcional */ }
+  }
   return { provId: "", provNombre: nombre, origen: "ninguno" };
 }
 
@@ -63,8 +62,6 @@ export async function procesarPdfIaParsed(
     c.emisor.nombre ?? "",
     organizationId,
   );
-  // Sólo ofrecemos crear proveedor si tampoco hubo match por nombre/alias:
-  // antes se proponía crear duplicados de proveedores ya existentes.
   const askCrearProv = provId ? null : { rfc: c.emisor.rfc ?? "", nombre: c.emisor.nombre ?? "" };
 
   const values = mapCfdiToValues(data, provId, provNombre);

@@ -21,51 +21,14 @@ import { ENCABEZADOS_TARIFARIO } from "./encabezadosTarifario";
 import { formatDate } from "@/lib/formatters/dates";
 import { hoyMx } from "@/lib/date/mx";
 import { agruparTarifas, FILTROS_VIGENCIA, listarTarifasTarifario, type FilaTarifario, type FiltroVigencia } from "./tarifarioService";
+import { aCsv, esModoExtra } from "./exportarTarifas";
+
 const fecha = (d: string | null) => (d ? formatDate(d) : "—");
-
-const esModoExtra = (modo?: string) => Boolean(modo && modo !== "Marítimo");
-
-function csvContenedor20(f: FilaTarifario, t: FilaTarifario["base"], extra: boolean) {
-  return {
-    t20: f.tarifa20?.flete_base ?? (extra ? t.flete_base : ""),
-    moneda20: f.tarifa20?.moneda ?? (extra ? t.moneda : ""),
-  };
-}
-
-function csvMetadata(t: FilaTarifario["base"]) {
-  return {
-    desde: t.vigente_desde ?? "",
-    hasta: t.vigente_hasta ?? "",
-    dias: t.dias_libres_demoras ?? "",
-    obs: t.notas ?? "",
-  };
-}
-
-function filaBaseACsv(f: FilaTarifario, origen: string, destino: string, t = f.base) {
-  const extra = esModoExtra(t.modo);
-  return {
-    origen, destino, tipo: extra ? t.modo! : "FCL",
-    agente: t.agente?.nombre ?? f.agente, naviera: t.naviera?.name ?? f.naviera,
-    ...csvContenedor20(f, t, extra),
-    t40: f.tarifa40?.flete_base ?? "", moneda40: f.tarifa40?.moneda ?? "",
-    ...csvMetadata(t),
-  };
-}
-
-function aCsv(f: FilaTarifario) {
-  if (!f.tarifa20 && !f.tarifa40 && f.otras.length > 0) {
-    return f.otras.map((t) => {
-      const [oriMm, destMm] = rutaTarifarioMultimodo(t);
-      return filaBaseACsv(f, oriMm || f.origen, destMm || f.destino, t);
-    });
-  }
-  return [filaBaseACsv(f, f.origen, f.destino)];
-}
 
 const columns = defineColumns<FilaTarifario>([
   { accessorKey: "origen", header: "Origen" },
   { accessorKey: "destino", header: "Destino" },
-  { id: "tipo", header: "Tipo de carga", accessorFn: () => "FCL" },
+  { id: "tipo", header: "Tipo de carga", accessorFn: (f) => esModoExtra(f.base.modo) ? f.base.modo : "FCL" },
   { accessorKey: "agente", header: "Agente" },
   { accessorKey: "naviera", header: "Naviera" },
   { id: "t20", header: "Tarifa 20'", accessorFn: (f) => importeTarifario(f.tarifa20) },

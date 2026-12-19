@@ -44,5 +44,34 @@ it("consulta una vez por cuenta y por ejecución, también al fallar la lectura"
   mock.setTableResult("pagos_proveedor", { data: [], error: null });
   await act(() => result.current.handleConciliarExactos());
   expect(mock.tableCalls.filter(c => c.table === "cuentas_bancarias")).toHaveLength(4);
-  expect(mock.tableCalls.filter(c => c.table === "pagos_proveedor")).toHaveLength(3);
+  expect(mock.tableCalls.filter(c => c.table === "pagos_proveedor")).toHaveLength(1);
+});
+
+it("envía 100 movimientos idénticos a revisión sin asignar el pago al primero", async () => {
+  mock.setTableResult("pagos_proveedor", { data: [{ ...ajuste, es_ajuste: false }], error: null });
+  const aplicar = vi.fn();
+  const grupo = Array.from({ length: 100 }, (_, i) => ({ ...mov, id: String(i) }));
+  const { result } = renderHook(() => useAutoConciliarExactos(grupo, aplicar));
+  await act(() => result.current.handleConciliarExactos());
+  expect(mock.tableCalls.map(c => c.table)).toEqual(["cuentas_bancarias"]);
+  expect(aplicar).not.toHaveBeenCalled();
+});
+
+it.each([{ forma_pago: "01" }, { forma_pago: " Efectivo " }, { cuenta_bancaria_id: "otra" },
+  { lote_id: "lote" }, { estado_rep: "Cancelado" }])("no autoconcilia cobros incompatibles %j", async datos => {
+  mock.setTableResult("pagos_factura", { data: [{ ...ajuste, ...datos }], error: null });
+  const aplicar = vi.fn();
+  const { result } = renderHook(() => useAutoConciliarExactos([{ ...mov, cargo: 0, abono: 1 }], aplicar));
+  await act(() => result.current.handleConciliarExactos());
+  expect(aplicar).not.toHaveBeenCalled();
+});
+
+it.each(["USD", "EUR"])("incluye los centavos en ambos límites para %s", async moneda => {
+  mock.setTableResult("cuentas_bancarias", { data: { moneda }, error: null });
+  const aplicar = vi.fn();
+  const { result } = renderHook(() => useAutoConciliarExactos([{ ...mov, cargo: 0, abono: 32.02 }], aplicar));
+  await act(() => result.current.handleConciliarExactos());
+  const cobros = mock.tableCalls.find(c => c.table === "pagos_factura");
+  expect(cobros?.opArgs).toContainEqual(["monto", 31.97]);
+  expect(cobros?.opArgs).toContainEqual(["monto", 32.07]);
 });

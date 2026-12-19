@@ -7,6 +7,7 @@
  * moneda de la cuenta y sólo se ofrecen pagos en esa misma moneda. Antes un
  * pago de 1,000 USD podía sugerirse para un cargo de 1,000 MXN.
  */
+import { roundMoney } from "@/lib/financial/financialUtils";
 import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoBBVA } from "./conciliacion";
 import { TOLERANCIA_DIAS, rangoFechasIso, toleranciaMonto } from "../domain/tolerancia";
@@ -73,8 +74,9 @@ export async function sugerirCandidatosDetalle(
   const ventana: Ventana = {
     desdeIso,
     hastaIso,
-    min: monto - tol,
-    max: monto + tol,
+    min: roundMoney(monto - tol),
+    max: roundMoney(monto + tol),
+    cuenta: mov.cuenta_bancaria_id,
     moneda,
     monto,
     fechaMov: mov.fecha,

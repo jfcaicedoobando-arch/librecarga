@@ -37,6 +37,13 @@ beforeEach(() => {
 });
 
 describe("portal/queries", () => {
+  it("comparte la lectura simultánea del usuario sin conservar el resultado", async () => {
+    vi.mocked(mock.supabase.auth.getUser).mockResolvedValue({ data: { user: null }, error: null });
+    await Promise.all([fetchPortalClienteName(), fetchPortalOrgName()]);
+    expect(mock.supabase.auth.getUser).toHaveBeenCalledTimes(1);
+    await fetchPortalClienteName();
+    expect(mock.supabase.auth.getUser).toHaveBeenCalledTimes(2);
+  });
   it("fetchPortalEmbarques: corta y retorna [] cuando no hay clienteIds", async () => {
     const r = await fetchPortalEmbarques([]);
     expect(r).toEqual([]);
@@ -120,14 +127,16 @@ describe("portal/queries", () => {
 
   it("pagina 50 + una pista, con filtro de empresa y expediente heredado", async () => {
     mock.setTableResult("facturas", { data: [], error: null });
-    await fetchPortalFacturas(["cliente"], 1, "EXP, 1", new AbortController().signal);
+    await fetchPortalFacturas(["cliente"], { fecha_emision: "2026-05-04", id: "f50" }, "EXP, 1", new AbortController().signal);
     const call = mock.tableCalls.find(c => c.table === "facturas")!;
     const args = (op: string) => call.opArgs[call.ops.indexOf(op)];
-    expect(args("range")).toEqual([50, 100]);
+    expect(args("limit")).toEqual([51]);
+    expect(args("or")[0]).toBe("fecha_emision.lt.2026-05-04,and(fecha_emision.eq.2026-05-04,id.gt.f50)");
     expect(args("in")).toEqual(["cliente_id", ["cliente"]]);
     expect(args("ilike")).toEqual(["coincide.expediente", "%EXP, 1%"]);
-    expect(args("or")[0]).toContain('numero.ilike."%EXP, 1%"');
-    expect(args("or")[0]).toContain("coincide.not.is.null");
+    const filtro = call.opArgs[call.ops.lastIndexOf("or")][0];
+    expect(filtro).toContain('numero.ilike."%EXP, 1%"');
+    expect(filtro).toContain("coincide.not.is.null");
     expect(call.ops).toContain("abortSignal");
   });
 

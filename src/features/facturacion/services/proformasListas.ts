@@ -16,6 +16,7 @@
  * Sólo I/O — la orquestación vive en `hooks/useProformasListas.ts`.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { CAP_LISTA } from "@/constants/queryCaps";
 
 export interface FilaProformaLista {
@@ -29,7 +30,7 @@ export interface FilaProformaLista {
 }
 
 export async function fetchProformasListas(orgId: string): Promise<FilaProformaLista[]> {
-  const { data, error } = await supabase
+  return leerTodasLasPaginas("facturacion.proformasListas", (desde, hasta) => supabase
     .from("proformas")
     .select("id, numero, cliente_nombre, expediente, total_usd, total_mxn, created_at")
     .eq("organization_id", orgId)
@@ -39,9 +40,8 @@ export async function fetchProformasListas(orgId: string): Promise<FilaProformaL
     .is("factura_id", null)
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
-    .limit(CAP_LISTA);
-  if (error) throw error;
-  return data ?? [];
+    .order("id")
+    .range(desde, hasta), { lote: CAP_LISTA });
 }
 
 export async function fetchProformasListasCount(orgId: string): Promise<number> {

@@ -74,20 +74,19 @@ export async function fetchDocsFaltantesOperador(email: string): Promise<DocsFal
 }
 
 export async function fetchSinTrackingOperador(email: string): Promise<SinTrackingItem[]> {
-  const embarques = await embarquesOperador(email, ["En Tránsito"]);
-  const eventos = await fetchInChunks(embarques.map((e) => e.id), (ids) =>
-    leerTodasLasPaginas("operador.eventosTracking", (desde, hasta) =>
-      supabase.from("eventos_embarque").select("embarque_id, fecha")
-        .in("embarque_id", ids).is("deleted_at", null)
-        .order("fecha", { ascending: false }).order("id").range(desde, hasta)));
-  const ultimo = new Map<string, string>();
-  for (const ev of eventos) {
-    if (!ultimo.has(ev.embarque_id)) ultimo.set(ev.embarque_id, ev.fecha);
-  }
+  // PostgREST aplica el límite por embarque. La relación izquierda conserva los que no tienen hitos.
+  const embarques = await leerTodasLasPaginas("operador.eventosTracking", (desde, hasta) =>
+    supabase.from("embarques")
+      .select("id, expediente, cliente_nombre, estado, eta, eventos_embarque!eventos_embarque_embarque_id_fkey(fecha)")
+      .eq("operador", email).eq("estado", "En Tránsito").is("deleted_at", null)
+      .is("eventos_embarque.deleted_at", null)
+      .order("fecha", { referencedTable: "eventos_embarque", ascending: false, nullsFirst: false })
+      .limit(1, { referencedTable: "eventos_embarque" })
+      .order("id").range(desde, hasta), { lote: 200 });
   const ahoraDate = new Date();
   return embarques
     .map((e): SinTrackingItem => {
-      const last = ultimo.get(e.id) ?? null;
+      const last = e.eventos_embarque[0]?.fecha ?? null;
       const dias = last ? diffDiasCalendario(last, ahoraDate) : null;
       const diasHastaEta = e.eta ? diffDiasCalendario(ahoraDate, e.eta) : null;
       const etaUtc = e.eta ? mxLocalToUtcIso(`${e.eta.slice(0, 10)}T00:00`) : null;

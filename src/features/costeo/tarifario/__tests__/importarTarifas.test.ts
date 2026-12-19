@@ -43,3 +43,15 @@ describe("prepararImportacion", () => {
     expect(fechaIso(new Date(2026, 0, 5))).toBe("2026-01-05");
   });
 });
+
+it("lee moneda y contenedor sin confundirlos con los importes ni cambiar el tipo", () => {
+  const entrada = {"Moneda 20'": "USD", "Contenedor 40'": "40GP", ...fila};
+  const r = prepararImportacion([entrada], cat);
+  expect(r.errores).toEqual([]);
+  expect(r.tarifas.map(t => [t.input.flete_base, t.input.tipo_contenedor_id])).toEqual([[1200, "t20"], [1500, "t40gp"]]);
+  for (const moneda of ["Moneda 20'", "Moneda 40'", "Moneda"]) {
+    const error = prepararImportacion([{ ...fila, [moneda]: "MXN" }], cat);
+    expect(error.tarifas).toEqual([]);
+    expect(error.errores[0]).toContain("USD");
+  }
+});

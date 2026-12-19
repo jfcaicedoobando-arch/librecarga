@@ -1,6 +1,8 @@
+import { useAuth } from "@/lib/contexts/AuthContext";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query";
 import { TAMANO_PAGINA_FACTURAS } from "../services/limits";
+import type { CursorFactura } from "../services/queriesFacturas";
 import { useMemo } from "react";
 import {
   fetchPortalEmbarques, TAMANO_PAGINA_EMBARQUES,
@@ -67,8 +69,12 @@ export function usePortalFacturas(clienteIds: string[], busqueda = "") {
   const query = useInfiniteQuery({
     queryKey: queryKeys.portal.facturasPaginadas(clienteIds, busqueda),
     queryFn: ({ pageParam, signal }) => fetchPortalFacturas(clienteIds, pageParam, busqueda, signal),
-    initialPageParam: 0,
-    getNextPageParam: (filas, paginas) => filas.length > TAMANO_PAGINA_FACTURAS ? paginas.length : undefined,
+    initialPageParam: null as CursorFactura | null,
+    getNextPageParam: (filas) => {
+      if (filas.length <= TAMANO_PAGINA_FACTURAS) return undefined;
+      const { id, fecha_emision } = filas[TAMANO_PAGINA_FACTURAS - 1];
+      return { id, fecha_emision };
+    },
     enabled: clienteIds.length > 0,
   });
   const data = useMemo(() => {
@@ -76,7 +82,15 @@ export function usePortalFacturas(clienteIds: string[], busqueda = "") {
     const filas = query.data.pages.flatMap(p => p.slice(0, TAMANO_PAGINA_FACTURAS));
     return [...new Map(filas.map(f => [f.id, f])).values()];
   }, [query.data]);
-  return { ...query, data };
+  // Al avanzar, reconstruir también la parte visible para retirar bajas e incluir altas.
+  const fetchNextPage = async () => {
+    const actual = await query.refetch({ cancelRefetch: false });
+    const ultima = actual.data?.pages.at(-1);
+    if (!actual.isError && ultima && ultima.length > TAMANO_PAGINA_FACTURAS) {
+      await query.fetchNextPage({ cancelRefetch: false });
+    }
+  };
+  return { ...query, data, fetchNextPage, isFetchNextPageError: query.isFetchNextPageError || query.isRefetchError };
 }
 
 export function usePortalFactura(id?: string) {
@@ -122,23 +136,29 @@ export function usePortalClientUsers() {
 }
 
 export function usePortalClienteName() {
+  const userId = useAuth().user?.id;
   return useQuery({
-    queryKey: queryKeys.portal.clienteName,
-    queryFn: fetchPortalClienteName,
+    queryKey: [...queryKeys.portal.clienteName, userId],
+    queryFn: () => fetchPortalClienteName(userId),
+    enabled: !!userId,
   });
 }
 
 export function usePortalContactoNombre() {
+  const userId = useAuth().user?.id;
   return useQuery({
-    queryKey: queryKeys.portal.contactoName,
-    queryFn: fetchPortalContactoNombre,
+    queryKey: [...queryKeys.portal.contactoName, userId],
+    queryFn: () => fetchPortalContactoNombre(userId),
+    enabled: !!userId,
   });
 }
 
 export function usePortalOrgName() {
+  const userId = useAuth().user?.id;
   return useQuery({
-    queryKey: queryKeys.portal.orgName,
-    queryFn: fetchPortalOrgName,
+    queryKey: [...queryKeys.portal.orgName, userId],
+    queryFn: () => fetchPortalOrgName(userId),
+    enabled: !!userId,
   });
 }
 

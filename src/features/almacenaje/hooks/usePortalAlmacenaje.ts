@@ -21,7 +21,7 @@ export function useSolicitarSalidaAlmacenaje(servicioId: string) {
     }),
     onSuccess: () => {
       intento.reset();
-      void qc.invalidateQueries({ queryKey: almacenajeKeys.portalDetalle(servicioId) });
+      // El prefijo incluye también el detalle abierto.
       void qc.invalidateQueries({ queryKey: almacenajeKeys.portal() });
       notifySuccess(undefined, { title: "Solicitud de salida enviada", description: "Operaciones revisará y confirmará la fecha." });
     },

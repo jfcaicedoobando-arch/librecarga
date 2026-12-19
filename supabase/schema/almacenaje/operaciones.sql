@@ -25,7 +25,7 @@ BEGIN
      SET fecha_ingreso_real = p_fecha, ingreso_request_id = p_request_id, updated_at = now()
    WHERE id = s.id;
   INSERT INTO public.eventos_embarque (organization_id, embarque_id, tipo, descripcion, fecha)
-    VALUES (s.organization_id, s.embarque_id, 'en_progreso', 'Ingreso confirmado en almacén proveedor', p_fecha::timestamptz);
+    VALUES (s.organization_id, s.embarque_id, 'Otro', 'Ingreso confirmado en almacén proveedor', p_fecha::timestamptz);
   PERFORM public.registrar_bitacora(
     'embarques', 'almacenaje_ingreso_confirmado', s.embarque_id, '',
     jsonb_build_object('servicio_id', s.id, 'fecha_ingreso', p_fecha), s.organization_id, auth.uid()

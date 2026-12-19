@@ -43,7 +43,7 @@ export interface TarifaOperacionAlmacenaje {
 export interface OperacionAlmacenaje {
   servicio: Tables<"almacenaje_servicios">;
   salidas: Tables<"almacenaje_salidas">[];
-  cargos: CargoAlmacenaje;
+  cargos: CargoAlmacenaje | null;
   tarifa: TarifaOperacionAlmacenaje | null;
 }
 
@@ -73,6 +73,9 @@ export async function fetchOperacionAlmacenaje(embarqueId: string): Promise<Oper
     supabase.rpc("almacenaje_calcular_cargos", { p_servicio_id: servicio.id }),
   ]);
   if (salidas.error) throw salidas.error;
+  if (calculo.error?.message === "LC_ALMACEN_FECHAS_INCOMPLETAS") {
+    return { servicio, tarifa, salidas: salidas.data ?? [], cargos: null };
+  }
   if (calculo.error) throw calculo.error;
   return { servicio, tarifa, salidas: salidas.data ?? [], cargos: cargoSchema.parse(calculo.data) };
 }

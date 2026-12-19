@@ -4,6 +4,8 @@
  * sirve de plantilla. Cada renglón puede generar una tarifa de 20" y otra de 40".
  * Lógica pura: no toca la base; la pantalla decide qué guardar.
  */
+import { fechaIso, numero } from "./valoresImportacion.ts";
+export { fechaIso } from "./valoresImportacion.ts";
 import type { TarifaInput } from "@/features/costeo/services/tarifas";
 
 export interface CatalogosImport {
@@ -29,39 +31,27 @@ export function erroresVisibles(
 const norm = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
 /** Encabezado normalizado → campo. Acepta variantes comunes. */
+function campoContenedor(h: string): string | null {
+  if (h.startsWith("moneda")) return h.includes("20") ? "moneda20" : h.includes("40") ? "moneda40" : "moneda";
+  if (h.startsWith("contenedor")) return h.includes("20") ? "contenedor20" : "contenedor40";
+  if (h.includes("20")) return "t20";
+  if (h.includes("40")) return "t40";
+  return null;
+}
+
 function campo(header: string): string | null {
   const h = norm(header).replace(/["”]/g, "");
   if (h.startsWith("origen")) return "origen";
   if (h.startsWith("destino")) return "destino";
   if (h.startsWith("agente")) return "agente";
   if (h.startsWith("naviera")) return "naviera";
-  if (h.includes("20")) return "t20";
-  if (h.includes("40")) return "t40";
+  const contenedor = campoContenedor(h);
+  if (contenedor) return contenedor;
   if (h.startsWith("inicio")) return "desde";
   if (h.startsWith("termino") || h.startsWith("fin")) return "hasta";
   if (h.startsWith("dias")) return "dias";
   if (h.startsWith("observ")) return "obs";
   return null;
-}
-
-/** Acepta Date, AAAA-MM-DD o DD/MM/AAAA; devuelve AAAA-MM-DD o null. */
-export function fechaIso(v: unknown): string | null {
-  if (v instanceof Date && !Number.isNaN(v.getTime())) {
-    const p = (n: number) => String(n).padStart(2, "0");
-    return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}`;
-  }
-  const s = String(v ?? "").trim();
-  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
-  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
-  const mx = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-  return mx ? `${mx[3]}-${mx[2].padStart(2, "0")}-${mx[1].padStart(2, "0")}` : null;
-}
-
-function numero(v: unknown): number | null {
-  const s = String(v ?? "").replace(/[$,\s]|USD/gi, "");
-  if (s === "") return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : NaN;
 }
 
 function tipoPara(tipos: CatalogosImport["tipos"], tam: "20" | "40"): string | null {
@@ -86,8 +76,15 @@ function indexarPuertos(puertos: CatalogosImport["puertos"]) {
     return codigos.get(clave) ?? nombres.get(clave);
   };
 }
-const buscarNaviera = (c: Pick<CatalogosImport, "navieras">, v: string) =>
-  c.navieras.find((n) => norm(n.name) === norm(v) || (n.code && norm(n.code) === norm(v)));
+function indice<T>(items: readonly T[], claves: (t: T) => unknown[]) {
+  const mapa = new Map<string, T>();
+  for (const item of items) for (const valor of claves(item)) {
+    const clave = norm(valor);
+    if (clave && !mapa.has(clave)) mapa.set(clave, item);
+  }
+  return (v: unknown) => mapa.get(norm(v));
+}
+const navieras = (c: Pick<CatalogosImport, "navieras">) => indice(c.navieras, n => [n.name, n.code]);
 
 function normalizarFila(raw: Record<string, unknown>): Record<string, unknown> {
   const r: Record<string, unknown> = {};
@@ -104,7 +101,7 @@ interface ReferenciasFila {
 
 function validarReferencias(
   r: Record<string, unknown>, { o, d, ag, nav }: ReferenciasFila, fallas: string[],
-  existencia: Pick<CatalogosImport, "puertos" | "navieras">,
+  navExistente: ReturnType<typeof navieras>,
   buscarExistente: ReturnType<typeof indexarPuertos>,
 ): void {
   for (const [campo, puerto] of [["origen", o], ["destino", d]] as const) {
@@ -117,7 +114,7 @@ function validarReferencias(
   if (!ag) fallas.push(`agente «${String(r.agente ?? "")}» no existe`);
   if (!nav) {
     const valor = String(r.naviera ?? "");
-    const motivo = buscarNaviera(existencia, valor) ? "está inactiva o no visible en esta organización" : "no existe";
+    const motivo = navExistente(valor) ? "está inactiva o no visible en esta organización" : "no existe";
     fallas.push(`naviera «${valor}» ${motivo}`);
   }
 }
@@ -154,10 +151,17 @@ export function prepararImportacion(
 ): ResultadoImport {
   const tarifas: TarifaImport[] = [];
   const errores: string[] = [];
-  const t20 = tipoPara(c.tipos, "20");
-  const t40 = tipoPara(c.tipos, "40");
+  const tipos = new Map(c.tipos.map(t => [norm(t.code), t.id]));
+  const resolver = (tam: "20" | "40", valor: unknown) => {
+    const codigo = norm(valor);
+    if (!codigo) return tipoPara(c.tipos, tam);
+    return codigo.startsWith(tam) ? tipos.get(codigo) ?? null : null;
+  };
   const buscarPuerto = indexarPuertos(c.puertos);
   const buscarExistente = existencia.puertos === c.puertos ? buscarPuerto : indexarPuertos(existencia.puertos);
+  const agente = indice(c.agentes, a => [a.nombre]);
+  const naviera = navieras(c);
+  const navExistente = existencia.navieras === c.navieras ? naviera : navieras(existencia);
   filas.forEach((raw, i) => {
     const fila = i + 2;
     const r = normalizarFila(raw);
@@ -165,16 +169,19 @@ export function prepararImportacion(
     const fallas: string[] = [];
     const o = buscarPuerto(r.origen);
     const d = buscarPuerto(r.destino);
-    const ag = c.agentes.find((a) => norm(a.nombre) === norm(r.agente));
-    const nav = buscarNaviera(c, String(r.naviera ?? ""));
+    const ag = agente(r.agente);
+    const nav = naviera(r.naviera);
     const desde = fechaIso(r.desde);
     const hasta = fechaIso(r.hasta);
     const dias = numero(r.dias);
     const m20 = numero(r.t20);
     const m40 = numero(r.t40);
-    validarReferencias(r, { o, d, ag, nav }, fallas, existencia, buscarExistente);
+    validarReferencias(r, { o, d, ag, nav }, fallas, navExistente, buscarExistente);
     validarVigencia(desde, hasta, dias, fallas);
     validarMontos(m20, m40, fallas);
+    if ([r.moneda, r.moneda20, r.moneda40].some(v => norm(v) && norm(v) !== "usd")) {
+      fallas.push("la tarifa marítima debe estar expresada en USD");
+    }
     if (fallas.length || !o || !d || !ag || !nav || !desde || !hasta) {
       errores.push(`Fila ${fila}: ${fallas.join("; ")}`);
       return;
@@ -184,6 +191,8 @@ export function prepararImportacion(
       agente_id: ag.id, naviera_id: nav.id, ruta_id: ruta?.id ?? "", dias_libres_demoras: Number(dias),
       vigente_desde: desde, vigente_hasta: hasta, notas: String(r.obs ?? "").trim() || null, recargos: [],
     };
+    const t20 = resolver("20", r.contenedor20);
+    const t40 = resolver("40", r.contenedor40);
     agregarTarifas({ fila, origenId: o.id, destinoId: d.id }, base, [[m20, t20, "20"], [m40, t40, "40"]], { tarifas, errores });
   });
   return { tarifas, errores };

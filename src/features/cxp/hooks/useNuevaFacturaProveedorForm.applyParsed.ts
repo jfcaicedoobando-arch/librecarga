@@ -85,6 +85,12 @@ export async function aplicarPdfIaParsed(
   }
   const result = await procesarPdfIaParsed(data, files, deps.organizationId);
   applyResult(deps, result);
+  if (result.matchOrigen === "ninguno" && data.cfdi.emisor.rfc?.trim()) {
+    notifyInfo(undefined, {
+      title: "No encontramos el Tax ID del PDF",
+      description: "Verifica el identificador fiscal antes de seleccionar o crear al proveedor.",
+    });
+  }
   // v13.415.0: muchas facturas internacionales no imprimen Tax ID, así que el
   // proveedor se identifica por nombre/alias. Pedimos verificación explícita.
   if (result.matchOrigen === "nombre" || result.matchOrigen === "alias") {

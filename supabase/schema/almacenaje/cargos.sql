@@ -83,8 +83,18 @@ AS $$
 DECLARE
   s public.almacenaje_servicios;
   c jsonb;
-  v_costo_id uuid;
-  v_venta_id uuid;
+  base_c public.conceptos_costo;
+  base_v public.conceptos_venta;
+  fila record;
+  ajuste constant text := 'Ajuste a mínimo · Almacenaje';
+  ajuste_c uuid;
+  ajuste_v uuid;
+  cantidad_real numeric;
+  moneda_real public.moneda;
+  costo_base numeric;
+  venta_base numeric;
+  delta_c numeric;
+  delta_v numeric;
   v_proveedor text;
 BEGIN
   IF p_request_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_REQUEST_REQUERIDO' USING ERRCODE = '22023'; END IF;
@@ -105,42 +115,81 @@ BEGIN
   PERFORM public._assert_embarque_abierto_locked(s.embarque_id);
   c := public.almacenaje_calcular_cargos(s.id);
 
-  SELECT id INTO v_costo_id FROM public.conceptos_costo
-    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(concepto)) LIKE 'almacenaje%'
-    ORDER BY created_at LIMIT 1 FOR UPDATE;
-  SELECT id INTO v_venta_id FROM public.conceptos_venta
-    WHERE embarque_id = s.embarque_id AND deleted_at IS NULL AND lower(btrim(descripcion)) LIKE 'almacenaje%'
-    ORDER BY created_at LIMIT 1 FOR UPDATE;
-  IF v_costo_id IS NULL OR v_venta_id IS NULL THEN
-    RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_FALTANTES' USING ERRCODE = 'P0001';
-  END IF;
+  -- Una sola base y a lo sumo un ajuste generado de cada lado.
+  -- No elegir una partida arbitraria cuando haya más de una candidata.
+  BEGIN
+    SELECT * INTO STRICT base_c FROM public.conceptos_costo
+      WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
+        AND lower(btrim(concepto)) LIKE 'almacenaje%' FOR UPDATE;
+    SELECT * INTO STRICT base_v FROM public.conceptos_venta
+      WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
+        AND lower(btrim(descripcion)) LIKE 'almacenaje%' FOR UPDATE;
+  EXCEPTION
+    WHEN no_data_found THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_FALTANTES' USING ERRCODE = 'P0001';
+    WHEN too_many_rows THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS' USING ERRCODE = 'P0001';
+  END;
+
+  FOR fila IN SELECT id FROM public.conceptos_costo
+    WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
+      AND lower(btrim(concepto)) = lower(ajuste) FOR UPDATE
+  LOOP
+    IF ajuste_c IS NOT NULL THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS'; END IF;
+    ajuste_c := fila.id;
+  END LOOP;
+  FOR fila IN SELECT id FROM public.conceptos_venta
+    WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
+      AND lower(btrim(descripcion)) = lower(ajuste) FOR UPDATE
+  LOOP
+    IF ajuste_v IS NOT NULL THEN RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_AMBIGUOS'; END IF;
+    ajuste_v := fila.id;
+  END LOOP;
 
   IF EXISTS (
     SELECT 1 FROM public.proveedor_facturas_conceptos pfc
       JOIN public.proveedor_facturas pf ON pf.id = pfc.proveedor_factura_id
-    WHERE pfc.concepto_costo_id = v_costo_id AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada'
+    WHERE pfc.concepto_costo_id IN (base_c.id, ajuste_c) AND pf.deleted_at IS NULL AND pf.estado <> 'Cancelada'
   ) OR EXISTS (
     SELECT 1 FROM public.conceptos_venta
-    WHERE id = v_venta_id AND (proforma_id IS NOT NULL OR estado_facturacion <> 'pendiente')
+    WHERE id IN (base_v.id, ajuste_v) AND (proforma_id IS NOT NULL OR estado_facturacion <> 'pendiente')
+  ) OR EXISTS (
+    SELECT 1 FROM public.conceptos_costo
+    WHERE id IN (base_c.id, ajuste_c) AND estado_liquidacion <> 'Pendiente'
   ) THEN
     RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS' USING ERRCODE = 'P0001';
   END IF;
 
+  -- Los importes de conceptos_venta son bases. El IVA se calcula al facturar.
+  cantidad_real := (c->>'cantidad_calculo')::numeric;
+  moneda_real := (c->>'moneda')::public.moneda;
+  costo_base := round(cantidad_real * (c->>'tarifa_costo')::numeric, 2);
+  venta_base := round(cantidad_real * (c->>'tarifa_venta')::numeric, 2);
+  delta_c := (c->>'costo')::numeric - costo_base;
+  delta_v := (c->>'venta')::numeric - venta_base;
   SELECT nombre INTO v_proveedor FROM public.proveedores WHERE id = s.proveedor_id AND organization_id = s.organization_id;
   UPDATE public.conceptos_costo
-     SET monto = (c->>'costo')::numeric,
-         moneda = (c->>'moneda')::public.moneda,
-         proveedor_id = s.proveedor_id,
-         proveedor_nombre = COALESCE(v_proveedor, ''),
+     SET monto = CASE WHEN id = base_c.id THEN costo_base ELSE delta_c END,
+         moneda = moneda_real, proveedor_id = s.proveedor_id, proveedor_nombre = COALESCE(v_proveedor, ''),
          updated_at = now()
-   WHERE id = v_costo_id;
+   WHERE id IN (base_c.id, ajuste_c);
   UPDATE public.conceptos_venta
-     SET cantidad = (c->>'cantidad_calculo')::numeric,
-         precio_unitario = (c->>'tarifa_venta')::numeric,
-         total = ROUND((c->>'venta')::numeric * (1 + CASE WHEN aplica_iva THEN COALESCE(tasa_iva_aplicada, 0) ELSE 0 END), 2),
-         moneda = (c->>'moneda')::public.moneda,
-         updated_at = now()
-   WHERE id = v_venta_id;
+     SET cantidad = CASE WHEN id = base_v.id THEN cantidad_real ELSE 1 END,
+         precio_unitario = CASE WHEN id = base_v.id THEN (c->>'tarifa_venta')::numeric ELSE delta_v END,
+         total = CASE WHEN id = base_v.id THEN venta_base ELSE delta_v END,
+         moneda = moneda_real, updated_at = now()
+   WHERE id IN (base_v.id, ajuste_v);
+
+  IF ajuste_c IS NULL AND delta_c > 0 THEN
+    INSERT INTO public.conceptos_costo
+      (organization_id, embarque_id, concepto, proveedor_id, proveedor_nombre, moneda, monto, tasa_iva_aplicada)
+    VALUES (s.organization_id, s.embarque_id, ajuste, s.proveedor_id, COALESCE(v_proveedor, ''), moneda_real,
+            delta_c, base_c.tasa_iva_aplicada);
+  END IF;
+  IF ajuste_v IS NULL AND delta_v > 0 THEN
+    INSERT INTO public.conceptos_venta
+      (organization_id, embarque_id, descripcion, moneda, cantidad, precio_unitario, total, aplica_iva, tasa_iva_aplicada, tipo_iva)
+    VALUES (s.organization_id, s.embarque_id, ajuste, moneda_real, 1, delta_v, delta_v,
+            base_v.aplica_iva, base_v.tasa_iva_aplicada, base_v.tipo_iva);
+  END IF;
 
   UPDATE public.almacenaje_servicios
      SET cargos_confirmados_at = now(), cargos_confirmados_por = auth.uid(), cargos_request_id = p_request_id, updated_at = now()

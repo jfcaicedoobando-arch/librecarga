@@ -18,7 +18,7 @@ import { ENCABEZADOS_TARIFARIO } from "./encabezadosTarifario";
 interface Props { open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void }
 
 async function leerArchivo(file: File): Promise<Record<string, unknown>[]> {
-  return readWorkbook(await file.arrayBuffer(), { layout: "objects" });
+  return readWorkbook(await file.arrayBuffer(), { layout: "objects", conservarTexto: true });
 }
 
 import { getErrorMessage } from "@/lib/errors";
@@ -96,7 +96,7 @@ export function ImportarTarifasDialog({ open, onOpenChange, onDone }: Props) {
       description="Sube un archivo CSV o Excel con los encabezados de la plantilla." size="lg" footer={footer} busy={procesadas !== null}>
       <div className="space-y-3 text-body-sm">
         <p className="text-muted-foreground">
-          Escribe el nombre o código de cada puerto. Usa agentes y navieras del catálogo y fechas en DD/MM/AAAA.
+          Importa tarifas marítimas en USD. Usa dos decimales y evita separadores de miles. Escribe el nombre o código de cada puerto. Usa agentes y navieras del catálogo y fechas en DD/MM/AAAA.
           Las tarifas se importan como borrador y quedan pendientes de aprobación.
         </p>
         <Button type="button" variant="outline" size="sm" disabled={cargando}

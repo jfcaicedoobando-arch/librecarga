@@ -13,7 +13,8 @@ import { formatFechaHora } from "@/lib/formatters";
 
 import { useDocumentTitle } from "@/hooks/shared";
 import { useDemoLeads } from "@/features/admin/hooks";
-import { notifySuccess } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { useState } from "react";
 import { todayLocalISO } from "@/lib/date/today";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
@@ -26,6 +27,7 @@ export default function AdminDemoLeads() {
   useDocumentTitle('Leads de la demo');
   const { data, isLoading, isError, refetch } = useDemoLeads();
   const rows = data ?? [];
+  const [visibles, setVisibles] = useState(50);
 
   const handleExport = () => {
     const csv = demoLeadsToCsv(rows);
@@ -34,9 +36,13 @@ export default function AdminDemoLeads() {
     descargarBlob(blob, `demo-leads-${todayLocalISO()}.csv`);
   };
 
-  const copy = (text: string) => {
-    void navigator.clipboard.writeText(text);
-    notifySuccess(undefined, { title: "Copiado", description: text });
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      notifySuccess(undefined, { title: "Copiado", description: text });
+    } catch {
+      notifyError(undefined, { title: "No se pudo copiar", description: "Permite el acceso al portapapeles o copia el dato manualmente." });
+    }
   };
 
   return (
@@ -79,7 +85,7 @@ export default function AdminDemoLeads() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((r) => (
+              {rows.slice(0, visibles).map((r) => (
                 <TableRow key={r.id} className="border-t hover:bg-muted/30">
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {formatFechaHora(r.created_at, {
@@ -132,6 +138,11 @@ export default function AdminDemoLeads() {
               ))}
             </TableBody>
           </Table>
+          {visibles < rows.length && (
+            <Button variant="outline" onClick={() => setVisibles(n => n + 50)}>
+              Cargar más contactos ({visibles} de {rows.length})
+            </Button>
+          )}
         </div>
       )}
     </PageContainer>

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 
 /**
@@ -34,14 +35,35 @@ export async function fetchPortalClientUsers(): Promise<PortalClientUser[]> {
   })) as PortalClientUser[];
 }
 
-export async function fetchPortalClienteName(): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+let usuarioEnCurso: ReturnType<typeof supabase.auth.getUser> | undefined;
+let generacion = -1;
+
+// Compartir sólo peticiones simultáneas de la misma sesión, nunca una respuesta persistida.
+async function usuarioPortal() {
+  const actual = getSessionCacheGeneration();
+  if (generacion !== actual || !usuarioEnCurso) {
+    generacion = actual;
+    usuarioEnCurso = supabase.auth.getUser();
+  }
+  const pendiente = usuarioEnCurso;
+  try {
+    const { data: { user }, error } = await pendiente;
+    if (actual !== getSessionCacheGeneration()) return null;
+    if (error) throw error;
+    return user;
+  } finally {
+    if (pendiente === usuarioEnCurso) usuarioEnCurso = undefined;
+  }
+}
+
+export async function fetchPortalClienteName(userId?: string): Promise<string | null> {
+  const id = userId ?? (await usuarioPortal())?.id;
+  if (!id) return null;
   const data = await unwrap(
     supabase
       .from("client_users")
       .select("cliente_id, clientes!client_users_cliente_id_fkey(nombre)")
-      .eq("user_id", user.id)
+      .eq("user_id", id)
       .limit(1)
       .maybeSingle(),
   );
@@ -49,28 +71,28 @@ export async function fetchPortalClienteName(): Promise<string | null> {
 }
 
 /** UIB-10: nombre de la persona de contacto para el saludo del dashboard. */
-export async function fetchPortalContactoNombre(): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+export async function fetchPortalContactoNombre(userId?: string): Promise<string | null> {
+  const id = userId ?? (await usuarioPortal())?.id;
+  if (!id) return null;
   const data = await unwrap(
     supabase
       .from("client_users")
       .select("cliente_id, clientes!client_users_cliente_id_fkey(contacto)")
-      .eq("user_id", user.id)
+      .eq("user_id", id)
       .limit(1)
       .maybeSingle(),
   );
   return leerTextoDeJoin(data?.clientes ?? null, "contacto");
 }
 
-export async function fetchPortalOrgName(): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+export async function fetchPortalOrgName(userId?: string): Promise<string | null> {
+  const id = userId ?? (await usuarioPortal())?.id;
+  if (!id) return null;
   const data = await unwrap(
     supabase
       .from("client_users")
       .select("organizations(nombre)")
-      .eq("user_id", user.id)
+      .eq("user_id", id)
       .limit(1)
       .maybeSingle(),
   );
