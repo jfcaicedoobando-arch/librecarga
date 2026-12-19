@@ -43,3 +43,13 @@ Deno.test("index.ts: resolveFromNc usa resolveFolioSerieNc (no concatena serie+f
   const indexSource = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertStringIncludes(indexSource, "resolveFolioSerieNc(serie, folio)");
 });
+
+Deno.test("index.ts: selecciona ambiente, rechaza PENDING:, pasa ambiente y aplica timeout 25s", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assertStringIncludes(src, "timbrado_pendiente");
+  assertStringIncludes(src, 'startsWith("PENDING:")');
+  assertStringIncludes(src, "target.data.ambiente");
+  assertStringIncludes(src, "AbortSignal.timeout(25_000)");
+  assertStringIncludes(src, "facturapi_timeout");
+  assertStringIncludes(src, "JSON.parse(");
+});

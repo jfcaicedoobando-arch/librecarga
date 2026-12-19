@@ -8,6 +8,7 @@ import { assert, assertEquals, assertFalse } from "https://deno.land/std@0.224.0
 import {
   cuerpoTimbradoPendiente,
   esIdempotencyKeyEnUso,
+  esTimbradoFallido,
   esTimbradoPendiente,
   esTimbradoValido,
   marcarTimbradoPendiente,
@@ -31,6 +32,17 @@ Deno.test("valid + UUID = timbrado; pending o sin UUID = pendiente", () => {
     assert(esTimbradoPendiente(inv), `debía ser pendiente: ${JSON.stringify(inv)}`);
     assertFalse(esTimbradoValido(inv), `no debía promoverse: ${JSON.stringify(inv)}`);
   }
+});
+
+Deno.test("failed es terminal fallido: no pendiente ni válido", () => {
+  for (const inv of [{ id: "i1", status: "failed" }, { id: "i1", status: "FAILED", uuid: UUID }]) {
+    assert(esTimbradoFallido(inv));
+    assertFalse(esTimbradoPendiente(inv));
+    assertFalse(esTimbradoValido(inv));
+  }
+  assertFalse(esTimbradoFallido({ id: "i1", status: "pending" }));
+  assertFalse(esTimbradoFallido({ id: "i1", status: "valid", uuid: UUID }));
+  assertFalse(esTimbradoFallido(null));
 });
 
 Deno.test("uuidFiscalValido rechaza vacíos y basura", () => {

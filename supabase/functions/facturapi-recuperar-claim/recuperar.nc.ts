@@ -107,12 +107,20 @@ export async function promoverNc(input: PromoverNcInput): Promise<Response> {
  * carrera con un reintento del usuario no puede pisarlo. Nota: con
  * `facturapi_claim_at` NULL no se libera (igual que la RPC de facturas).
  */
-export async function liberarClaimNc(
-  supabase: SupabaseClient, nc: NotaCreditoRow, claimTag: string, edadMin: number, user: UserIdentity,
-): Promise<Response> {
+export interface LiberarClaimNcInput {
+  supabase: SupabaseClient;
+  nc: NotaCreditoRow;
+  claimTag: string;
+  edadMin: number;
+  user: UserIdentity;
+  falloRemotoConfirmado?: boolean;
+}
+
+export async function liberarClaimNc(input: LiberarClaimNcInput): Promise<Response> {
+  const { supabase, nc, claimTag, edadMin, user, falloRemotoConfirmado = false } = input;
   // P0-A.5: ventana segura posterior a la recuperación de FacturAPI (~50 min).
-  const limite = new Date(Date.now() - MIN_EDAD_LIBERACION_MINUTOS * 60_000).toISOString();
-  const { data: liberado, error: updErr } = await supabase
+  // Si FacturAPI confirmó `status: "failed"`, omitimos el filtro de edad.
+  let query = supabase
     .from("factura_notas_credito")
     // P0 correctivo: limpiar también el intento pendiente, o un webhook tardío
     // podría localizar esta fila por el id pendiente viejo tras recapturarla.
@@ -121,8 +129,12 @@ export async function liberarClaimNc(
       facturapi_pendiente_id: null, facturapi_pendiente_at: null,
     })
     .eq("id", nc.id)
-    .eq("facturapi_id", claimTag)
-    .lt("facturapi_claim_at", limite)
+    .eq("facturapi_id", claimTag);
+  if (!falloRemotoConfirmado) {
+    const limite = new Date(Date.now() - MIN_EDAD_LIBERACION_MINUTOS * 60_000).toISOString();
+    query = query.lt("facturapi_claim_at", limite);
+  }
+  const { data: liberado, error: updErr } = await query
     .select("id")
     .maybeSingle();
   if (updErr) return jsonResponse({ error: "release_failed", detail: updErr.message }, 500);
@@ -130,14 +142,23 @@ export async function liberarClaimNc(
   await registrarBitacoraEdge(supabase, {
     organizationId: nc.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
     accion: "facturapi_nc_claim_recuperado_liberado", entidadId: nc.id, entidadNombre: nc.folio ?? "",
-    detalles: { liberado: !!liberado, external_id: claimTag, edad_minutos: Math.round(edadMin * 10) / 10 },
+    detalles: {
+      liberado: !!liberado,
+      external_id: claimTag,
+      edad_minutos: Math.round(edadMin * 10) / 10,
+      ...(falloRemotoConfirmado ? { fallo_remoto_confirmado: true } : {}),
+    },
   });
 
   return jsonResponse({
     outcome: liberado ? "liberado" : "sin_cambios",
     message: liberado
-      ? "No hay CFDI timbrado en FacturAPI; se liberó la reserva de la nota de crédito para reintentar."
-      : "No hay CFDI en FacturAPI, pero el claim ya no cumplía condiciones para liberarse.",
+      ? (falloRemotoConfirmado
+        ? "FacturAPI confirmó que el timbrado falló; se liberó la reserva de la nota de crédito para reintentar."
+        : "No hay CFDI timbrado en FacturAPI; se liberó la reserva de la nota de crédito para reintentar.")
+      : (falloRemotoConfirmado
+        ? "FacturAPI confirmó que el timbrado falló, pero el claim ya no cumplía condiciones para liberarse."
+        : "No hay CFDI en FacturAPI, pero el claim ya no cumplía condiciones para liberarse."),
     edad_minutos: Math.round(edadMin * 10) / 10,
   });
 }

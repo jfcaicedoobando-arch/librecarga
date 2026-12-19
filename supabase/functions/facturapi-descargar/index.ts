@@ -17,7 +17,13 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
-import { resolveFacturapiKey, facturapiResolverClient, FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
+import {
+  resolveFacturapiKey,
+  facturapiResolverClient,
+  FACTURAPI_BASE,
+  basicAuthHeader,
+  type FacturapiAmbiente,
+} from "../_shared/facturapiAuth.ts";
 import { authenticateOrRespond, authorizeOrgRole, authorizePortalCliente, ROLES_DESCARGA_CFDI } from "../_shared/auth.ts";
 import { extractFacturapiMessage } from "../_shared/facturapiClient.ts";
 import { jsonResponse, makeJson } from "../_shared/response.ts";
@@ -36,12 +42,23 @@ interface ReqBody {
 interface ResolvedTarget {
   facturapiId: string;
   organizationId: string;
+  ambiente: FacturapiAmbiente | undefined;
   tipoDoc: CfdiTipoDoc;
   folioSerie: string;
   clienteId: string | null;
   cliente: string | null;
   fecha: string | null;
 }
+
+function normalizarAmbiente(valor: unknown): FacturapiAmbiente | undefined {
+  return valor === "sandbox" || valor === "live" ? valor : undefined;
+}
+
+const TIMBRADO_PENDIENTE_RESP = {
+  ok: false as const,
+  status: 409,
+  body: { error: "timbrado_pendiente", message: "El comprobante aún está en proceso de timbrado." },
+};
 
 type Resolved =
   | { ok: true; data: ResolvedTarget }
@@ -90,11 +107,12 @@ async function resolveFromNc(
 ): Promise<Resolved> {
   const { data: nc, error } = await supabase
     .from("factura_notas_credito")
-    .select("facturapi_id, folio, serie, organization_id, fecha_emision, factura_id")
+    .select("facturapi_id, folio, serie, organization_id, fecha_emision, factura_id, ambiente")
     .eq("id", id).maybeSingle();
   if (error || !nc) return { ok: false, status: 404, body: { error: "nota_credito_not_found" } };
   const ncId = nc.facturapi_id as string | null;
   if (!ncId) return { ok: false, status: 422, body: { error: "nc_no_timbrada" } };
+  if (ncId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
   const serie = (nc.serie as string | null) ?? "";
   const folio = (nc.folio as string | null) ?? "";
   // Cliente/fecha se heredan de la factura padre si no vienen en la NC.
@@ -104,16 +122,10 @@ async function resolveFromNc(
   return {
     ok: true,
     data: {
-      facturapiId: ncId,
-      organizationId: nc.organization_id as string,
-      tipoDoc: "NotaCredito",
-      // Ola 4 · N39: al timbrar, `folio` ya se persiste como `<serie><folio>`
-      // (v13.213.20), así que concatenar serie+folio duplicaba la serie
-      // ("NCNC7.pdf"). Fallback defensivo para filas legacy sin folio.
+      facturapiId: ncId, organizationId: nc.organization_id as string,
+      ambiente: normalizarAmbiente(nc.ambiente), tipoDoc: "NotaCredito",
       folioSerie: resolveFolioSerieNc(serie, folio),
-      clienteId: padre.clienteId,
-      cliente: padre.cliente,
-      fecha,
+      clienteId: padre.clienteId, cliente: padre.cliente, fecha,
     },
   };
 }
@@ -123,11 +135,12 @@ async function resolveFromPago(
 ): Promise<Resolved> {
   const { data: pago, error } = await supabase
     .from("pagos_factura")
-    .select("facturapi_rep_id, folio_rep, serie_rep, organization_id, factura_id, fecha_pago")
+    .select("facturapi_rep_id, folio_rep, serie_rep, organization_id, factura_id, fecha_pago, ambiente")
     .eq("id", id).maybeSingle();
   if (error || !pago) return { ok: false, status: 404, body: { error: "pago_not_found" } };
   const repId = pago.facturapi_rep_id as string | null;
   if (!repId) return { ok: false, status: 422, body: { error: "rep_no_timbrado" } };
+  if (repId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
   const folio = (pago.folio_rep as string | null) ?? "";
   const serie = (pago.serie_rep as string | null) ?? "";
   // Cliente se hereda de la factura padre; fecha usa fecha_pago del REP.
@@ -138,12 +151,9 @@ async function resolveFromPago(
   return {
     ok: true,
     data: {
-      facturapiId: repId,
-      organizationId: pago.organization_id as string,
-      tipoDoc: "REP",
-      folioSerie: `${serie}${folio}`,
-      cliente,
-      clienteId,
+      facturapiId: repId, organizationId: pago.organization_id as string,
+      ambiente: normalizarAmbiente(pago.ambiente), tipoDoc: "REP",
+      folioSerie: `${serie}${folio}`, cliente, clienteId,
       fecha: (pago.fecha_pago as string | null) ?? null,
     },
   };
@@ -154,12 +164,13 @@ async function resolveFromFactura(
 ): Promise<Resolved> {
   const { data: factura, error } = await supabase
     .from("facturas")
-    .select("facturapi_id, folio_fiscal, serie, organization_id, cliente_id, cliente_nombre, fecha_emision, numero, deleted_at")
+    .select("facturapi_id, folio_fiscal, serie, organization_id, cliente_id, cliente_nombre, fecha_emision, numero, deleted_at, ambiente")
     .eq("id", id).maybeSingle();
   if (error || !factura) return { ok: false, status: 404, body: { error: "factura_not_found" } };
   if (factura.deleted_at) return { ok: false, status: 404, body: { error: "factura_eliminada", message: "La factura fue eliminada." } };
   const fId = factura.facturapi_id as string | null;
   if (!fId) return { ok: false, status: 422, body: { error: "factura_no_timbrada" } };
+  if (fId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
   const numero = (factura.numero as string | null) ?? "";
   const serie = (factura.serie as string | null) ?? "";
   const folio = (factura.folio_fiscal as string | null) ?? "";
@@ -167,11 +178,9 @@ async function resolveFromFactura(
   return {
     ok: true,
     data: {
-      facturapiId: fId,
-      organizationId: factura.organization_id as string,
-      tipoDoc: "Factura",
-      folioSerie,
-      clienteId: (factura.cliente_id as string | null) ?? null,
+      facturapiId: fId, organizationId: factura.organization_id as string,
+      ambiente: normalizarAmbiente(factura.ambiente), tipoDoc: "Factura",
+      folioSerie, clienteId: (factura.cliente_id as string | null) ?? null,
       cliente: (factura.cliente_nombre as string | null) ?? null,
       fecha: (factura.fecha_emision as string | null) ?? null,
     },
@@ -187,11 +196,39 @@ async function resolveTarget(
   if (body.factura_id) return resolveFromFactura(supabase, body.factura_id);
   return { ok: false, status: 400, body: { error: "missing_id", message: "factura_id, pago_id o nota_credito_id requerido" } };
 }
+function parseErrorDetail(raw: string): unknown {
+  if (!raw) return raw;
+  try { const parsed: unknown = JSON.parse(raw); return parsed; } catch { return raw; }
+}
 
-
-
-
-
+async function fetchCfdiAsset(url: string, apiKey: string): Promise<
+  | { ok: true; res: Response }
+  | { ok: false; status: number; body: Record<string, unknown> }
+> {
+  let fapiRes: Response;
+  try {
+    fapiRes = await fetch(url, {
+      headers: { Authorization: basicAuthHeader(apiKey) },
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch (err) {
+    if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      return {
+        ok: false, status: 504,
+        body: { error: "facturapi_timeout", message: "Tiempo de espera agotado al descargar el comprobante desde FacturApi (25s)." },
+      };
+    }
+    throw err;
+  }
+  if (!fapiRes.ok) {
+    const parsed = parseErrorDetail(await fapiRes.text().catch(() => ""));
+    return {
+      ok: false, status: 502,
+      body: { error: "facturapi_error", status: fapiRes.status, detail: parsed, message: extractFacturapiMessage(parsed, fapiRes.status) },
+    };
+  }
+  return { ok: true, res: fapiRes };
+}
 
 Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
@@ -235,6 +272,7 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
   const resolved = await resolveFacturapiKey(
     facturapiResolverClient(adminClient),
     target.data.organizationId,
+    target.data.ambiente,
   );
   if (!resolved.ok) {
     return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
@@ -242,15 +280,9 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar", async (req) => {
 
   // FacturApi: tanto facturas como REP usan /invoices/<id>/{pdf,xml}
   const url = `${FACTURAPI_BASE}/invoices/${target.data.facturapiId}/${tipo}`;
-  const fapiRes = await fetch(url, {
-    headers: { Authorization: basicAuthHeader(resolved.data.apiKey) },
-  });
-
-  if (!fapiRes.ok) {
-    const detail = await fapiRes.text().catch(() => "");
-    const message = extractFacturapiMessage(detail, fapiRes.status);
-    return json({ error: "facturapi_error", status: fapiRes.status, detail, message }, 502);
-  }
+  const asset = await fetchCfdiAsset(url, resolved.data.apiKey);
+  if (!asset.ok) return json(asset.body, asset.status);
+  const fapiRes = asset.res;
 
   const contentType = tipo === "pdf" ? "application/pdf" : "application/xml";
   const ext: "pdf" | "xml" = tipo === "pdf" ? "pdf" : "xml";

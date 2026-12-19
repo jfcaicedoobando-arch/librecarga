@@ -55,7 +55,7 @@ Deno.test("el secret legado necesita ventana vigente y ningún secret por ambien
   }
 });
 
-Deno.test("index.ts valida el &amb antes de resolver secretos", async () => {
+Deno.test("index.ts valida el &amb antes de resolver secretos y rechaza mismatch de livemode/organization", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assert(src.includes("ambienteDeUrl(url)"), "el handler debe leer el ambiente aislado de la URL");
   assert(src.includes("ambiente_invalido"), "un &amb desconocido debe rechazarse");
@@ -63,6 +63,11 @@ Deno.test("index.ts valida el &amb antes de resolver secretos", async () => {
     src.includes("secretosDeCredencial(cred, ambienteUrl)"),
     "la firma debe validarse contra el secret del ambiente resuelto",
   );
+  assert(src.includes("ambiente_mismatch"), "un mismatch de event.livemode debe rechazarse con 403");
+  assert(src.includes('origenSecret !== "legacy"'), "legacy no debe bloquear por livemode");
+  assert(src.includes("event.livemode !== (origenSecret === \"live\")"), "livemode debe coincidir con origenSecret");
+  assert(src.includes("organization_mismatch"), "un mismatch de event.organization debe rechazarse con 403");
+  assert(src.includes("credRow?.facturapi_org_id"), "debe validar event.organization contra facturapi_org_id");
 });
 
 Deno.test("la firma y la estructura se validan antes de publicar un evento", async () => {

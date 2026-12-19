@@ -3,9 +3,10 @@
  * Endpoint: GET /invoices/{id}/cancellation_receipt/pdf
  *
  * Devuelve el binario del PDF tal cual lo entrega FacturApi (que a su vez lo
- * genera a partir del acuse SAT). Se separa en un módulo auxiliar por el mismo
- * motivo que `descargarAcuse.ts`: el guardrail multi-tenant prohíbe usar
- * `basicAuthHeader` dentro de `index.ts`.
+ * genera a partir del acuse SAT). Se separa en un módulo auxiliar con timeout
+ * explícito por el mismo motivo que `descargarAcuse.ts`: el guardrail
+ * multi-tenant prohíbe usar `basicAuthHeader` dentro de `index.ts` y el
+ * adaptador compartido del SDK no envuelve la descarga del acuse.
  */
 import { FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
 
@@ -19,7 +20,10 @@ export async function descargarAcuseCancelacionPdf(
   try {
     const res = await fetch(
       `${FACTURAPI_BASE}/invoices/${facturapiId}/cancellation_receipt/pdf`,
-      { headers: { Authorization: basicAuthHeader(apiKey) } },
+      {
+        headers: { Authorization: basicAuthHeader(apiKey) },
+        signal: AbortSignal.timeout(12_000),
+      },
     );
     if (res.status === 200) {
       const pdf = await res.arrayBuffer();

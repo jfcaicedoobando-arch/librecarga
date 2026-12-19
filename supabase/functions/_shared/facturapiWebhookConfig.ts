@@ -18,6 +18,7 @@ export type FacturapiAmbiente = "sandbox" | "live";
 
 export interface CredencialWebhookRow {
   ambiente?: string | null;
+  facturapi_org_id?: string | null;
   webhook_secret?: string | null;
   webhook_secret_sandbox?: string | null;
   webhook_secret_live?: string | null;
@@ -31,7 +32,7 @@ export interface CredencialWebhookRow {
 
 /** Columnas a leer del registro de credenciales (una sola fuente de verdad). */
 export const COLS_WEBHOOK_CRED =
-  "ambiente, webhook_secret, webhook_secret_sandbox, webhook_secret_live, " +
+  "ambiente, facturapi_org_id, webhook_secret, webhook_secret_sandbox, webhook_secret_live, " +
   "webhook_id_sandbox, webhook_id_live, webhook_url_sandbox, webhook_url_live, " +
   "webhook_eventos_sandbox, webhook_eventos_live";
 
@@ -109,15 +110,10 @@ export function resolverSecretosWebhook(
 }
 
 
-/** Eventos que el ERP necesita recibir para mantener el estado fiscal al día. */
+/** Eventos oficiales de FacturAPI v2 que el ERP necesita recibir para facturas, NC y REPs. */
 export const EVENTOS_REQUERIDOS: readonly string[] = [
   "invoice.status_updated",
   "invoice.cancellation_status_updated",
-  "invoice.canceled",
-  "invoice.delivered_to_customer",
-  "receipt.status_updated",
-  "receipt.cancellation_status_updated",
-  "receipt.canceled",
 ];
 
 /**
@@ -212,7 +208,7 @@ function estadoDeConfig(
   if (!remoto) return "no_encontrado";
   const url = remoto.url;
   if (typeof url === "string" && !aceptadas.some((u) => mismaUrl(url, u))) return "url_distinta";
-  if (remoto.status && remoto.status !== "active") return "inactivo";
+  if (remoto.status && remoto.status !== "enabled") return "inactivo";
   if (eventosFaltantes.length > 0) return "eventos_faltantes";
   return "ok";
 }
@@ -227,12 +223,20 @@ export function compararConfigRemota(args: {
   urlEsperada: string | readonly string[];
   secretConfigurado: boolean;
   secretLegado: boolean;
-  remoto: { id: string; url?: string; events?: string[]; status?: string } | null;
+  remoto: {
+    id: string;
+    url?: string;
+    enabled_events?: string[];
+    events?: string[];
+    status?: string;
+  } | null;
   eventosRequeridos?: readonly string[];
 }): DiagnosticoWebhook {
   const requeridos = args.eventosRequeridos ?? EVENTOS_REQUERIDOS;
-  const eventosRemotos = args.remoto?.events ?? [];
-  const eventosFaltantes = requeridos.filter((e) => !eventosRemotos.includes(e));
+  const eventosRemotos = args.remoto?.enabled_events ?? args.remoto?.events ?? [];
+  const eventosFaltantes = eventosRemotos.includes("*")
+    ? []
+    : requeridos.filter((e) => !eventosRemotos.includes(e));
   const aceptadas = urlsAceptadasDe(args.urlEsperada);
   const estado = estadoDeConfig(args.remoto, args.secretConfigurado, aceptadas, eventosFaltantes);
 

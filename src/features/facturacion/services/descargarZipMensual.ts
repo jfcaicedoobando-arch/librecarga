@@ -13,7 +13,17 @@ export interface DescargarZipMensualInput {
   month: number; // 1-12
 }
 
-export async function fetchZipMensual(input: DescargarZipMensualInput): Promise<Blob> {
+interface ZipUrlResponse {
+  ok?: boolean;
+  url?: string;
+  filename?: string;
+  expires_at?: string | null;
+}
+
+async function invokeDescargarZip(
+  input: DescargarZipMensualInput,
+  formato: "url" | "binario",
+): Promise<Response> {
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData.session?.access_token;
   if (!token) throw new Error("Sesión expirada. Vuelve a iniciar sesión.");
@@ -31,6 +41,7 @@ export async function fetchZipMensual(input: DescargarZipMensualInput): Promise<
       organization_id: input.organizationId,
       year: input.year,
       month: input.month,
+      formato,
     }),
   });
 
@@ -43,6 +54,11 @@ export async function fetchZipMensual(input: DescargarZipMensualInput): Promise<
     throw new Error(msg);
   }
 
+  return res;
+}
+
+export async function fetchZipMensual(input: DescargarZipMensualInput): Promise<Blob> {
+  const res = await invokeDescargarZip(input, "binario");
   return await res.blob();
 }
 
@@ -51,14 +67,44 @@ export function nombreZipMensual(year: number, month: number): string {
   return `cfdis-${year}-${mm}.zip`;
 }
 
-export async function descargarZipMensual(input: DescargarZipMensualInput): Promise<void> {
-  const blob = await fetchZipMensual(input);
+function dispararDescargaUrl(url: string, filename: string): void {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("URL de descarga inválida.");
+  }
+  const a = document.createElement("a");
+  a.href = parsed.toString();
+  a.download = filename;
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function dispararDescargaBlob(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = objectUrl;
-  a.download = nombreZipMensual(input.year, input.month);
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+export async function descargarZipMensual(input: DescargarZipMensualInput): Promise<void> {
+  const defaultFilename = nombreZipMensual(input.year, input.month);
+  const res = await invokeDescargarZip(input, "url");
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    const data = (await res.json()) as ZipUrlResponse;
+    if (!data?.url) {
+      throw new Error("El servidor no devolvió una URL de descarga válida.");
+    }
+    dispararDescargaUrl(data.url, data.filename || defaultFilename);
+    return;
+  }
+
+  const blob = await res.blob();
+  dispararDescargaBlob(blob, defaultFilename);
 }

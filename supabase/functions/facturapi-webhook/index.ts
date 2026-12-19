@@ -11,6 +11,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException, captureEdgeMessage } from "../_shared/sentry.ts";
 import { computeEventKey, leerCuerpoAcotado, MAX_WEBHOOK_BYTES, type FacturapiWebhookEvent } from "../_shared/facturapi-webhook/helpers.ts";
 import { jsonResponse } from "../_shared/response.ts";
+import type { CredencialWebhookRow } from "../_shared/facturapiWebhookConfig.ts";
 import { ambienteDeUrl, COLS_WEBHOOK_CRED, secretosDeCredencial, validarEvento } from "./secretos.ts";
 import { procesarEventoWebhook } from "../_shared/facturapi-webhook/procesamiento.ts";
 
@@ -37,6 +38,29 @@ async function confirmarEntrega(supabase: SupabaseClient, orgId: string, eventKe
     });
     return jsonResponse({ error: "webhook_unavailable", retryable: true }, 503);
   }
+}
+
+function validarCoherenciaEvento(
+  event: FacturapiWebhookEvent,
+  origenSecret: "sandbox" | "live" | "legacy",
+  credRow: CredencialWebhookRow | null,
+): Response | null {
+  if (
+    origenSecret !== "legacy" &&
+    typeof event.livemode === "boolean" &&
+    event.livemode !== (origenSecret === "live")
+  ) {
+    return jsonResponse({ error: "ambiente_mismatch" }, 403);
+  }
+  if (
+    credRow?.facturapi_org_id &&
+    typeof event.organization === "string" &&
+    event.organization.length > 0 &&
+    event.organization !== credRow.facturapi_org_id
+  ) {
+    return jsonResponse({ error: "organization_mismatch" }, 403);
+  }
+  return null;
 }
 
 Deno.serve(wrapEdgeHandler("facturapi-webhook", async (req) => {
@@ -79,6 +103,8 @@ Deno.serve(wrapEdgeHandler("facturapi-webhook", async (req) => {
   );
   if (validado instanceof Response) return validado;
   const { event, origen: origenSecret } = validado;
+  const mismatch = validarCoherenciaEvento(event, origenSecret, cred as CredencialWebhookRow | null);
+  if (mismatch) return mismatch;
   if (origenSecret === "legacy") {
     // Diagnóstico accionable sin exponer el secret: la org sigue en el campo
     // legado y debe migrar a la configuración por ambiente.

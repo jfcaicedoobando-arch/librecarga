@@ -30,6 +30,12 @@ Deno.test("un remoto pending (o sin UUID) se reporta pendiente, no encontrado", 
   }
 });
 
+Deno.test("un remoto failed se clasifica como fallido_remoto", async () => {
+  const client = { invoices: { retrieve: () => Promise.resolve({ id: "inv_1", status: "failed" }) } };
+  const r = await buscarPorIdPendiente(client, "inv_1");
+  assertEquals(r?.kind, "fallido_remoto");
+});
+
 Deno.test("un error remoto devuelve null para caer al barrido, sin liberar nada", async () => {
   const client = { invoices: { retrieve: () => Promise.reject(new Error("502")) } };
   assertEquals(await buscarPorIdPendiente(client, "inv_1"), null);

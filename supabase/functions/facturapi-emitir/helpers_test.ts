@@ -1,5 +1,6 @@
 import { assertEquals, assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { isValidRfc, isValidZip, validateContext, buildFacturapiPayload, basicAuthHeader, type FacturaContext } from "./helpers.ts";
+import { isValidRfc, isValidZip, validateContext, buildFacturapiPayload, type FacturaContext } from "./helpers.ts";
+import { basicAuthHeader } from "../_shared/facturapiAuth.ts";
 
 Deno.test("isValidRfc acepta RFC genérico XAXX010101000", () => {
   assert(isValidRfc("XAXX010101000"));

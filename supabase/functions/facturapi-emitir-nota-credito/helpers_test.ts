@@ -59,7 +59,8 @@ Deno.test("buildNcPayload arma type E, related y relationship 01", () => {
     { relationship: "01", documents: ["00000000-0000-0000-0000-000000000001"] },
   ]);
   assertEquals("related" in p, false);
-  assertEquals(p.serie, "NC");
+  assertEquals(p.series, "NC");
+  assertEquals("serie" in p, false);
   assertEquals(p.items.length, 1);
   assertEquals(p.items[0].product.taxes[0].rate, 0.16);
   // Guía de llenado del SAT: los egresos siempre se timbran PUE.

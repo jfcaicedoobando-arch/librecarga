@@ -134,6 +134,8 @@ export interface ProbarConexionResult {
   ambiente?: FacturapiAmbiente;
   facturapi_org_id?: string | null;
   nombre?: string | null;
+  is_production_ready?: boolean | null;
+  pending_steps?: Array<{ type?: string; description?: string }>;
   status?: number;
   detail?: unknown;
   error?: string;

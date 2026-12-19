@@ -96,7 +96,7 @@ export interface PagoContext {
 
 export interface FacturapiRepPayload {
   type: "P";
-  serie?: string;
+  series?: string;
   /** EF-01: external_id = claimTag PENDING:<uuid> para recuperación de huérfanos. */
   external_id?: string;
   /** v13.208.0 — Bloque HTML libre que FacturAPI imprime al pie del PDF. */
@@ -118,7 +118,7 @@ export interface FacturapiRepPayload {
       numOperacion?: string;
       related_documents: Array<{
         uuid: string;
-        folio_number?: string;
+        folio_number?: number;
         series?: string;
         currency: string;
         exchange?: number;
@@ -307,7 +307,7 @@ export function buildRepPayload(ctx: PagoContext): FacturapiRepPayload {
     ],
   };
 
-  if (ctx.serie) payload.serie = ctx.serie;
+  if (ctx.serie) payload.series = ctx.serie;
   if (ctx.receptor.email) payload.customer.email = ctx.receptor.email;
   if (ctx.numero_operacion) payload.complements[0].data[0].numOperacion = ctx.numero_operacion;
   if (ctx.moneda !== "MXN" && ctx.tipo_cambio > 0) {
@@ -315,7 +315,10 @@ export function buildRepPayload(ctx: PagoContext): FacturapiRepPayload {
   }
 
   const rdoc = payload.complements[0].data[0].related_documents[0];
-  if (dr.folio) rdoc.folio_number = dr.folio;
+  if (dr.folio) {
+    const folioNum = Number(dr.folio);
+    if (Number.isSafeInteger(folioNum) && folioNum > 0) rdoc.folio_number = folioNum;
+  }
   if (dr.serie) rdoc.series = dr.serie;
   // AUD92: nunca reconstruir el dinero recibido con la valuación de emisión.
   if (!sameCurrency) rdoc.exchange = equivalencia;

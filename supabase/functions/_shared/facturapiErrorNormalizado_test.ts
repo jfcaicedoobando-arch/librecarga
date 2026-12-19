@@ -40,10 +40,40 @@ Deno.test("429 sin Retry-After devuelve mensaje genérico de espera", () => {
 Deno.test("headers planos en minúsculas/mayúsculas también se leen", () => {
   const norm = normalizarErrorFacturapi({
     status: 429,
-    headers: { "retry-after": 10, "Request-Id": "rq-7" },
+    headers: { "retry-after": 10, "Request-Id": "rq-7", "X-Facturapi-Log-Id": "log-hdr-7" },
   });
   assertEquals(norm.retryAfterSegundos, 10);
   assertEquals(norm.requestId, "rq-7");
+  assertEquals(norm.logId, "log-hdr-7");
+});
+
+Deno.test("logId se lee de x-facturapi-log-id en response.headers y respeta precedencia", () => {
+  const desdeHeader = normalizarErrorFacturapi({
+    response: {
+      status: 500,
+      headers: new Headers({ "x-facturapi-log-id": "log_resp_1" }),
+      data: { message: "server error" },
+    },
+  });
+  assertEquals(desdeHeader.logId, "log_resp_1");
+
+  const desdeError = normalizarErrorFacturapi({
+    status: 500,
+    logId: "log_sdk_1",
+    headers: { "x-facturapi-log-id": "log_hdr_ignorado" },
+  });
+  assertEquals(desdeError.logId, "log_sdk_1");
+
+  const desdeBase = normalizarErrorFacturapi({
+    status: 500,
+    logId: "log_sdk_2",
+    response: {
+      status: 500,
+      headers: new Headers({ "x-facturapi-log-id": "log_hdr_ignorado" }),
+      data: { logId: "log_data_1", message: "boom" },
+    },
+  });
+  assertEquals(desdeBase.logId, "log_data_1");
 });
 
 Deno.test("Retry-After con fecha HTTP se convierte a segundos", () => {

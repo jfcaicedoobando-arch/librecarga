@@ -60,7 +60,7 @@ export interface NotaCreditoContext {
 
 export interface FacturapiNcPayload {
   type: "E";
-  serie?: string;
+  series?: string;
   use: string;
   payment_form: string;
   /** Los CFDI de egreso no admiten parcialidades: siempre PUE. */
@@ -283,7 +283,7 @@ export function buildNcPayload(ctx: NotaCreditoContext): FacturapiNcPayload {
       },
     })),
   };
-  if (ctx.serie) payload.serie = ctx.serie;
+  if (ctx.serie) payload.series = ctx.serie;
   if (ctx.receptor.email) payload.customer.email = ctx.receptor.email;
   if (ctx.moneda !== "MXN" && ctx.tipo_cambio > 0) payload.exchange = ctx.tipo_cambio;
   // Ola 4 · N1 — tag de correlación para recuperar CFDIs "huérfanos".

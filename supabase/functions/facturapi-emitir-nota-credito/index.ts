@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler } from "../_shared/sentry.ts";
-import { resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
+import { FACTURAPI_BASE, resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient, describeFacturapiError, extractFacturapiMessage, withFacturapiTimeout, FacturapiTimeoutError } from "../_shared/facturapiClient.ts";
 import { buildNcPayload, validateNcContext, ncTotalEsCero } from "./helpers.ts";
@@ -28,9 +28,6 @@ import { respuestaSiNcPendiente, cuerpoIdempotencyEnUsoNc } from "./pendiente.ts
 
 
 void resolveFacturapiKey;
-
-const FACTURAPI_BASE = "https://www.facturapi.io/v2";
-
 interface ReqBody { nota_credito_id?: string }
 
 interface FapiInvoice { id: string; uuid: string; folio_number?: number; folio?: number; series?: string; status?: string }
@@ -119,37 +116,29 @@ async function createNcInvoice(
   }
 }
 
+function esUsoCfdiValidoNc(usoCfdi: string, receptor: { tax_id: string; tax_system: string }): boolean {
+  const rfc = receptor.tax_id.trim().toUpperCase();
+  const sinEfectos = rfc === "XEXX010101000" || rfc === "XAXX010101000" || receptor.tax_system === "616";
+  return sinEfectos ? usoCfdi === "G02" || usoCfdi === "S01" : usoCfdi === "G02";
+}
+
 async function prepararNota(supabase: SupabaseClient, notaId: string, usuarioId: string, json: ReturnType<typeof makeJson>) {
   const pre = await preloadNcContext(supabase, notaId);
   if (!pre.ok) return json(pre.body, pre.status);
   const { nc, factura, cliente, email, referencias, origen } = pre;
-  if (!(await authorizeOrgRole(supabase, usuarioId, nc.organization_id, ROLES_EMISOR_FISCAL))) {
-    return json({ error: "forbidden" }, 403);
-  }
-
+  if (!(await authorizeOrgRole(supabase, usuarioId, nc.organization_id, ROLES_EMISOR_FISCAL))) return json({ error: "forbidden" }, 403);
   const resolved = await getFacturapiClient(supabase, nc.organization_id, pre.ambiente);
   if (!resolved.ok) return json({ error: resolved.data.error, message: resolved.data.message }, resolved.data.status);
-  if (resolved.data.ambiente !== pre.ambiente) {
-    return json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);
-  }
-  if (origen && !(await verificarLlaveCfdiOrigen(origen, resolved.data))) {
-    return json({ error: "perfil_cfdi_origen", message: MENSAJE_PERFIL_CFDI_ORIGEN }, 409);
-  }
-
+  if (resolved.data.ambiente !== pre.ambiente) return json({ error: "ambiente_cfdi_origen", message: MENSAJE_AMBIENTE_CFDI_ORIGEN }, 409);
+  if (origen && !(await verificarLlaveCfdiOrigen(origen, resolved.data))) return json({ error: "perfil_cfdi_origen", message: MENSAJE_PERFIL_CFDI_ORIGEN }, 409);
   const ctx = buildNcContextFromRows(nc, factura, cliente, email, referencias);
   const issues = validateNcContext(ctx);
   if (issues.length > 0) return json({ error: "validation_failed", issues }, 422);
-  if (origen && (!nc.updated_at || ctx.uso_cfdi !== "G02" || calcularTotalesNotaFiscal(ctx).total !== Number(nc.monto))) {
+  if (origen && (!nc.updated_at || !esUsoCfdiValidoNc(ctx.uso_cfdi, ctx.receptor) || calcularTotalesNotaFiscal(ctx).total !== Number(nc.monto))) {
     return json({ error: "cuadre_nota_credito", message: "Revisa el uso fiscal y el total de la nota antes de timbrarla." }, 422);
   }
-
-  // Ola 4 · A — una NC en $0 no es timbrable (el SAT la rechaza y en la
-  // práctica es captura incompleta). Se valida ANTES del claim y del PAC.
   if (ncTotalEsCero(ctx)) {
-    return json({
-      error: "nc_total_cero",
-      message: "La nota de crédito tiene un total de $0. Revisa los conceptos (cantidad y precio) antes de timbrar.",
-    }, 422);
+    return json({ error: "nc_total_cero", message: "La nota de crédito tiene un total de $0. Revisa los conceptos (cantidad y precio) antes de timbrar." }, 422);
   }
   return { nc, ctx, origen, facturapi: resolved.data };
 }

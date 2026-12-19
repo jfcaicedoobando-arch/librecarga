@@ -16,7 +16,7 @@ interface Args {
 export async function emitirNotaCreditoIsr(args: Args, request: typeof fetch = fetch): Promise<Response> {
   const { nota, ctx, facturapi, json } = args;
   const solicitar = prepararSolicitudTimbradoIsr(facturapi.client);
-  const { serie, ...datos } = buildNcPayload(ctx);
+  const payload = buildNcPayload(ctx);
   const { data, error } = await nota.admin.rpc("reservar_nota_credito_isr", {
     p_nota_id: nota.notaId, p_organization_id: nota.organizationId, p_actor: args.actor, p_updated_at: args.updatedAt,
   });
@@ -31,11 +31,14 @@ export async function emitirNotaCreditoIsr(args: Args, request: typeof fetch = f
   }
   const intento = { ...nota, esperado, claim };
 
-  const solicitud = await solicitar({ ...datos, ...(serie ? { series: serie } : {}) }, claim);
+  const solicitud = await solicitar(payload, claim);
   if (solicitud.tipo === "sin_cfdi") {
     const estado = await registrarResultadoNotaIsr(intento, solicitud.estado, solicitud.datos);
     if (estado === "rechazado") {
-      return json({ error: "facturapi_rechazo", message: "Facturapi rechazó la nota. Revisa sus datos antes de volver a timbrar." }, solicitud.httpStatus);
+      return json({
+        error: "facturapi_rechazo",
+        message: solicitud.mensajeRechazo ?? "Facturapi rechazó la nota. Revisa sus datos antes de volver a timbrar.",
+      }, solicitud.httpStatus);
     }
     return json(cuerpoTimbradoPendiente({ claimTag: claim }), 202);
   }

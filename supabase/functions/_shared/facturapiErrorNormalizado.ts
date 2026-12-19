@@ -95,6 +95,16 @@ function retryAfterDeError(e: ErrorLike, base: Record<string, unknown>): number 
   return parseRetryAfter(e.retryAfter ?? e.retry_after ?? base.retry_after);
 }
 
+function logIdDeError(e: ErrorLike, base: Record<string, unknown>): string | undefined {
+  if (typeof base.logId === "string" && base.logId.length > 0) return base.logId;
+  if (typeof e.logId === "string" && e.logId.length > 0) return e.logId;
+  for (const bag of headersDeError(e)) {
+    const id = leerHeader(bag, "x-facturapi-log-id");
+    if (id) return id;
+  }
+  return undefined;
+}
+
 function requestIdDeError(e: ErrorLike, base: Record<string, unknown>): string | undefined {
   for (const bag of headersDeError(e)) {
     const id = leerHeader(bag, "x-request-id") ?? leerHeader(bag, "request-id");
@@ -165,7 +175,7 @@ export function normalizarErrorFacturapi(err: unknown): FacturapiErrorNormalizad
     code: codigoNormalizado(base, e, clasificacion),
     message,
     mensajeUsuario: mensajeNormalizado(message, clasificacion),
-    logId: typeof base.logId === "string" ? base.logId : e.logId,
+    logId: logIdDeError(e, base),
     requestId: requestIdDeError(e, base),
     retryAfterSegundos: clasificacion.retryAfterSegundos,
     rateLimited: clasificacion.rateLimited,

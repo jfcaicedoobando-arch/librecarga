@@ -97,10 +97,47 @@ Deno.test("facturapi-verificar-webhook: secretPorAmbiente y compararConfigRemota
   assertEquals(secretPorAmbiente(row as never, "sandbox"), "sec-sbx");
   assertEquals(secretPorAmbiente(row as never, "live"), "sec-live");
 
+  const url = "https://mock.supabase.co/functions/v1/facturapi-webhook?org=1";
   const diag = compararConfigRemota({
+    ambiente: "sandbox",
     remoto: null,
-    secretConfigurado: "sec-sbx",
-    urlEsperada: "https://mock.supabase.co/functions/v1/facturapi-webhook?org=1",
+    secretConfigurado: true,
+    secretLegado: false,
+    urlEsperada: url,
   });
   assertEquals(diag.estado, "no_encontrado");
+
+  const enabled = compararConfigRemota({
+    ambiente: "live",
+    urlEsperada: url,
+    secretConfigurado: true,
+    secretLegado: false,
+    remoto: {
+      id: "wh_1",
+      url,
+      enabled_events: ["invoice.status_updated", "invoice.cancellation_status_updated"],
+      status: "enabled",
+    },
+  });
+  assertEquals(enabled.estado, "ok");
+  assertEquals(enabled.eventosFaltantes, []);
+
+  const wildcard = compararConfigRemota({
+    ambiente: "live",
+    urlEsperada: url,
+    secretConfigurado: true,
+    secretLegado: false,
+    remoto: { id: "wh_2", url, enabled_events: ["*"], status: "enabled" },
+  });
+  assertEquals(wildcard.estado, "ok");
+  assertEquals(wildcard.eventosFaltantes, []);
+
+  const disabled = compararConfigRemota({
+    ambiente: "live",
+    urlEsperada: url,
+    secretConfigurado: true,
+    secretLegado: false,
+    remoto: { id: "wh_3", url, enabled_events: ["*"], status: "disabled" },
+  });
+  assertEquals(disabled.estado, "inactivo");
 });

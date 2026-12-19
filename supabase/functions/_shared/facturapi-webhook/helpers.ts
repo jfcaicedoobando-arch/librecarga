@@ -25,6 +25,8 @@ export type FacturapiEventType =
 
 export interface FacturapiWebhookEvent {
   type: string;
+  livemode?: boolean;
+  organization?: string;
   data?: { object?: Record<string, unknown> };
   ambiente_firma?: "sandbox" | "live" | "legacy";
 }

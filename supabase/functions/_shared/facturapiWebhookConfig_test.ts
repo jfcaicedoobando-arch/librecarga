@@ -4,6 +4,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   ambienteDeCredencial,
+  COLS_WEBHOOK_CRED,
   compararConfigRemota,
   elegirWebhookRemoto,
   EVENTOS_REQUERIDOS,
@@ -12,7 +13,6 @@ import {
   secretPorAmbiente,
   tieneSecretPorAmbiente,
   urlWebhookEsperada,
-
 } from "./facturapiWebhookConfig.ts";
 
 const URL_ESPERADA = urlWebhookEsperada("https://proj.supabase.co", "org-1");
@@ -86,31 +86,87 @@ Deno.test("helpers de secret por ambiente", () => {
 });
 
 
-Deno.test("diagnóstico ok cuando URL, estado y eventos coinciden", () => {
+Deno.test("EVENTOS_REQUERIDOS y COLS_WEBHOOK_CRED reflejan el contrato oficial FacturAPI v2", () => {
+  assertEquals(EVENTOS_REQUERIDOS, [
+    "invoice.status_updated",
+    "invoice.cancellation_status_updated",
+  ]);
+  assert(COLS_WEBHOOK_CRED.includes("facturapi_org_id"));
+});
+
+Deno.test("diagnóstico ok cuando URL, estado enabled y enabled_events coinciden", () => {
   const diag = compararConfigRemota({
     ambiente: "live",
     urlEsperada: URL_ESPERADA,
     secretConfigurado: true,
     secretLegado: false,
-    remoto: { id: "wh_1", url: URL_ESPERADA, events: [...EVENTOS_REQUERIDOS], status: "active" },
+    remoto: {
+      id: "wh_1",
+      url: URL_ESPERADA,
+      enabled_events: [...EVENTOS_REQUERIDOS],
+      status: "enabled",
+    },
   });
   assertEquals(diag.estado, "ok");
   assertEquals(diag.eventosFaltantes, []);
+  assertEquals(diag.eventosRemotos, [...EVENTOS_REQUERIDOS]);
 });
 
-Deno.test("diagnóstico detecta URL distinta, eventos faltantes, inactivo y ausencia", () => {
+Deno.test("diagnóstico acepta wildcard '*' y prefiere enabled_events sobre events", () => {
+  const conWildcard = compararConfigRemota({
+    ambiente: "live",
+    urlEsperada: URL_ESPERADA,
+    secretConfigurado: true,
+    secretLegado: false,
+    remoto: { id: "wh_wild", url: URL_ESPERADA, enabled_events: ["*"], status: "enabled" },
+  });
+  assertEquals(conWildcard.estado, "ok");
+  assertEquals(conWildcard.eventosFaltantes, []);
+
+  const conFallback = compararConfigRemota({
+    ambiente: "sandbox",
+    urlEsperada: URL_ESPERADA,
+    secretConfigurado: true,
+    secretLegado: false,
+    remoto: { id: "wh_old", url: URL_ESPERADA, events: [...EVENTOS_REQUERIDOS], status: "enabled" },
+  });
+  assertEquals(conFallback.estado, "ok");
+  assertEquals(conFallback.eventosFaltantes, []);
+
+  const prefiereEnabled = compararConfigRemota({
+    ambiente: "sandbox",
+    urlEsperada: URL_ESPERADA,
+    secretConfigurado: true,
+    secretLegado: false,
+    remoto: {
+      id: "wh_pref",
+      url: URL_ESPERADA,
+      enabled_events: ["invoice.status_updated"],
+      events: [...EVENTOS_REQUERIDOS],
+      status: "enabled",
+    },
+  });
+  assertEquals(prefiereEnabled.estado, "eventos_faltantes");
+  assertEquals(prefiereEnabled.eventosFaltantes, ["invoice.cancellation_status_updated"]);
+});
+
+Deno.test("diagnóstico detecta URL distinta, eventos faltantes, inactivo (disabled) y ausencia", () => {
   const base = { ambiente: "sandbox" as const, urlEsperada: URL_ESPERADA, secretConfigurado: true, secretLegado: false };
   assertEquals(
-    compararConfigRemota({ ...base, remoto: { id: "w", url: "https://otro/hook", events: [...EVENTOS_REQUERIDOS] } }).estado,
+    compararConfigRemota({ ...base, remoto: { id: "w", url: "https://otro/hook", enabled_events: [...EVENTOS_REQUERIDOS] } }).estado,
     "url_distinta",
   );
   const faltantes = compararConfigRemota({
-    ...base, remoto: { id: "w", url: URL_ESPERADA, events: ["invoice.status_updated"], status: "active" },
+    ...base, remoto: { id: "w", url: URL_ESPERADA, enabled_events: ["invoice.status_updated"], status: "enabled" },
   });
   assertEquals(faltantes.estado, "eventos_faltantes");
-  assert(faltantes.eventosFaltantes.includes("receipt.cancellation_status_updated"));
+  assert(faltantes.eventosFaltantes.includes("invoice.cancellation_status_updated"));
   assertEquals(
-    compararConfigRemota({ ...base, remoto: { id: "w", url: URL_ESPERADA, events: [...EVENTOS_REQUERIDOS], status: "paused" } }).estado,
+    compararConfigRemota({ ...base, remoto: { id: "w", url: URL_ESPERADA, enabled_events: [...EVENTOS_REQUERIDOS], status: "disabled" } }).estado,
+    "inactivo",
+  );
+  assertEquals(
+    compararConfigRemota({ ...base, remoto: { id: "w", url: URL_ESPERADA, enabled_events: [...EVENTOS_REQUERIDOS], status: "active" } }).estado,
     "inactivo",
   );
   assertEquals(compararConfigRemota({ ...base, remoto: null }).estado, "no_encontrado");
@@ -126,7 +182,7 @@ Deno.test("el diagnóstico nunca contiene secretos", () => {
     urlEsperada: URL_ESPERADA,
     secretConfigurado: true,
     secretLegado: true,
-    remoto: { id: "wh_1", url: URL_ESPERADA, events: [...EVENTOS_REQUERIDOS], status: "active" },
+    remoto: { id: "wh_1", url: URL_ESPERADA, enabled_events: [...EVENTOS_REQUERIDOS], status: "enabled" },
   });
   const texto = JSON.stringify(diag).toLowerCase();
   assert(!texto.includes("secret\":\""), texto);
@@ -147,7 +203,7 @@ Deno.test("patchVerificacion escribe sólo columnas del ambiente verificado", ()
     urlEsperada: URL_ESPERADA,
     secretConfigurado: true,
     secretLegado: false,
-    remoto: { id: "wh_9", url: URL_ESPERADA, events: [...EVENTOS_REQUERIDOS], status: "active" },
+    remoto: { id: "wh_9", url: URL_ESPERADA, enabled_events: [...EVENTOS_REQUERIDOS], status: "enabled" },
   });
   const patch = patchVerificacion(diag);
   assertEquals(patch.webhook_estado_sandbox, "ok");

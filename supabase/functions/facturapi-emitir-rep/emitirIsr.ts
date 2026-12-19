@@ -32,6 +32,11 @@ function prevalidacionRep(ctx: PagoContext, origen: PerfilCfdiOrigen, payload: F
   };
 }
 
+function respuestaReservaRepError(error: { code?: string } | null, json: JsonFn): Response {
+  const status = error?.code === "23505" || error?.code === "23514" ? 409 : 503;
+  return json({ error: "reserva_rep_fiscal", message: "Revisa el saldo y las parcialidades anteriores antes de timbrar." }, status);
+}
+
 export async function emitirRepIsr(args: Args, request: typeof fetch = fetch): Promise<Response> {
   const { rep, ctx, origen, facturapi, json } = args;
   const solicitar = prepararSolicitudTimbradoIsr(facturapi.client);
@@ -44,10 +49,7 @@ export async function emitirRepIsr(args: Args, request: typeof fetch = fetch): P
   const { data, error } = await rep.admin.rpc("reservar_rep_isr", { p_pago_id: rep.pagoId, p_organization_id: rep.organizationId,
     p_actor: args.actor, p_updated_at: args.updatedAt, p_esperado: esperado });
   const claim = typeof data?.claim === "string" && data.claim.startsWith("PENDING:") ? data.claim : null;
-  if (error || !claim) {
-    const status = error?.code === "23505" || error?.code === "23514" ? 409 : 503;
-    return json({ error: "reserva_rep_fiscal", message: "Revisa el saldo y las parcialidades anteriores antes de timbrar." }, status);
-  }
+  if (error || !claim) return respuestaReservaRepError(error, json);
   const intento = { ...rep, esperado, claim };
   const pendiente = () => json(cuerpoTimbradoPendiente({ claimTag: claim }), 202);
 
@@ -55,7 +57,10 @@ export async function emitirRepIsr(args: Args, request: typeof fetch = fetch): P
   if (solicitud.tipo === "sin_cfdi") {
     const estado = await registrarResultadoRepIsr(intento, solicitud.estado, solicitud.datos);
     return estado === "rechazado"
-      ? json({ error: "facturapi_rechazo", message: "Facturapi rechazó el complemento. Revisa los datos del cobro." }, solicitud.httpStatus)
+      ? json({
+          error: "facturapi_rechazo",
+          message: solicitud.mensajeRechazo ?? "Facturapi rechazó el complemento. Revisa los datos del cobro.",
+        }, solicitud.httpStatus)
       : pendiente();
   }
   const { remoto } = solicitud;

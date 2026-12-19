@@ -12,6 +12,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { getFacturapiClient, withFacturapiTimeout } from "../_shared/facturapiClient.ts";
+import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import { makeJson } from "../_shared/response.ts";
@@ -143,12 +144,33 @@ async function traerRepRemoto(
     };
   }
   try {
-    const client = resolved.data.client as { invoices: { retrieve: (id: string) => Promise<unknown> } };
-    const remote = (await withFacturapiTimeout(
-      "invoices.retrieve",
-      client.invoices.retrieve(pago.facturapi_rep_id!),
-      15_000,
-    )) as RemoteRep;
+    const invoices = exigirInvoices(resolved.data.client, "retrieve");
+    const maybeUpdateStatus = (invoices as { updateStatus?: (id: string) => Promise<unknown> }).updateStatus;
+    let remote: RemoteRep;
+    if (
+      ["pending", "verifying"].includes((pago.rep_cancellation_status ?? "").toLowerCase()) &&
+      typeof maybeUpdateStatus === "function"
+    ) {
+      try {
+        remote = (await withFacturapiTimeout(
+          "invoices.updateStatus",
+          maybeUpdateStatus.call(invoices, pago.facturapi_rep_id!),
+          15_000,
+        )) as RemoteRep;
+      } catch {
+        remote = (await withFacturapiTimeout(
+          "invoices.retrieve",
+          invoices.retrieve(pago.facturapi_rep_id!),
+          15_000,
+        )) as RemoteRep;
+      }
+    } else {
+      remote = (await withFacturapiTimeout(
+        "invoices.retrieve",
+        invoices.retrieve(pago.facturapi_rep_id!),
+        15_000,
+      )) as RemoteRep;
+    }
     return { remote };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);

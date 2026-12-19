@@ -3,7 +3,7 @@
  * para la org actual es válida llamando a `organizations/me` vía REST directo.
  *
  * Multi-tenant: la key se resuelve por `_shared/facturapiAuth.ts` (vault o env).
- * No expone la key al cliente; sólo devuelve `{ ok, ambiente, facturapi_org_id, nombre }`.
+ * No expone la key al cliente; sólo devuelve `{ ok, ambiente, facturapi_org_id, nombre, is_production_ready, pending_steps }`.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { handlePreflightStrict } from "../_shared/cors.ts";
@@ -88,19 +88,14 @@ function toFacturapiError(res: Response, detail: unknown): FacturapiHttpError {
   return err;
 }
 
-async function fetchFacturapiOrg(apiKey: string, facturapiOrgId: string | null, signal: AbortSignal): Promise<FacturapiOrg> {
-  const orgId = facturapiOrgId ?? "me";
-  const res = await fetch(`${FACTURAPI_BASE}/organizations/${encodeURIComponent(orgId)}`, {
+async function fetchFacturapiOrg(apiKey: string, signal: AbortSignal): Promise<FacturapiOrg> {
+  const res = await fetch(`${FACTURAPI_BASE}/organizations/me`, {
     headers: { Authorization: basicAuthHeader(apiKey), Accept: "application/json" },
     signal,
   });
 
   if (!res.ok) {
     const detail = await readFacturapiDetail(res);
-    if (res.status === 404 && facturapiOrgId) {
-      console.warn("[facturapi-test-conexion] saved-org-id-not-found; retrying-me");
-      return fetchFacturapiOrg(apiKey, null, signal);
-    }
     throw toFacturapiError(res, detail);
   }
 
@@ -163,6 +158,21 @@ function errorResponse(err: unknown, json: JsonResponder) {
   }, httpStatus);
 }
 
+function resolveOrgNombre(me: FacturapiOrg): string | null {
+  return me?.legal?.legal_name ?? me?.legal?.name ?? me?.legal_name ?? me?.name ?? null;
+}
+
+function formatOrgResponse(me: FacturapiOrg, ambiente: "sandbox" | "live") {
+  return {
+    ok: true,
+    ambiente,
+    facturapi_org_id: me?.id ?? null,
+    nombre: resolveOrgNombre(me),
+    is_production_ready: typeof me?.is_production_ready === "boolean" ? me.is_production_ready : null,
+    pending_steps: Array.isArray(me?.pending_steps) ? me.pending_steps : [],
+  };
+}
+
 async function runTest(body: Body, sbAdmin: SupabaseClient, json: JsonResponder) {
   const cred = await loadCredentials(sbAdmin, body.organization_id);
   if (!cred) return json({ error: "org_facturapi_not_configured", message: "Aún no has cargado credenciales." }, 412);
@@ -178,17 +188,11 @@ async function runTest(body: Body, sbAdmin: SupabaseClient, json: JsonResponder)
     // _shared/satConsulta.ts y _shared/respaldarXmlTimbrado.ts).
     const me = await fetchFacturapiOrg(
       resolved.data.apiKey,
-      resolved.data.facturapiOrgId,
       AbortSignal.timeout(15_000),
     );
     console.log("[facturapi-test-conexion] facturapi-call-ok", { id: me?.id });
     await persistOrgId(sbAdmin, body.organization_id, me?.id, resolved.data.facturapiOrgId);
-    return json({
-      ok: true,
-      ambiente: body.ambiente,
-      facturapi_org_id: me?.id ?? null,
-      nombre: me?.legal_name ?? me?.name ?? null,
-    }, 200);
+    return json(formatOrgResponse(me, body.ambiente), 200);
   } catch (err) {
     return errorResponse(err, json);
   }
