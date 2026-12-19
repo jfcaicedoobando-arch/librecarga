@@ -138,7 +138,7 @@ export function usePortalClientUsers() {
 export function usePortalClienteName() {
   const userId = useAuth().user?.id;
   return useQuery({
-    queryKey: [...queryKeys.portal.clienteName, userId],
+    queryKey: queryKeys.portal.clienteName(userId),
     queryFn: () => fetchPortalClienteName(userId),
     enabled: !!userId,
   });
@@ -147,7 +147,7 @@ export function usePortalClienteName() {
 export function usePortalContactoNombre() {
   const userId = useAuth().user?.id;
   return useQuery({
-    queryKey: [...queryKeys.portal.contactoName, userId],
+    queryKey: queryKeys.portal.contactoName(userId),
     queryFn: () => fetchPortalContactoNombre(userId),
     enabled: !!userId,
   });
@@ -156,7 +156,7 @@ export function usePortalContactoNombre() {
 export function usePortalOrgName() {
   const userId = useAuth().user?.id;
   return useQuery({
-    queryKey: [...queryKeys.portal.orgName, userId],
+    queryKey: queryKeys.portal.orgName(userId),
     queryFn: () => fetchPortalOrgName(userId),
     enabled: !!userId,
   });

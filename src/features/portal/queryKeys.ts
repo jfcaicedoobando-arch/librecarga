@@ -22,8 +22,8 @@ export const portal = {
   notasCreditoFactura: (id: string) => ['portal', 'notas_credito_factura', id] as const,
   resumenSaldoFactura: (id: string) => ['portal', 'resumen_saldo_factura', id] as const,
   clientUsers: ['portal', 'client_users'] as const,
-  clienteName: ['portal', 'cliente_nombre'] as const,
-  contactoName: ['portal', 'contacto_nombre'] as const,
-  orgName: ['portal', 'org_name'] as const,
+  clienteName: (userId?: string) => ['portal', 'cliente_nombre', userId] as const,
+  contactoName: (userId?: string) => ['portal', 'contacto_nombre', userId] as const,
+  orgName: (userId?: string) => ['portal', 'org_name', userId] as const,
   perfil: ['portal', 'perfil'] as const,
 } as const;

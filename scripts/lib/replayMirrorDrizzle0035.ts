@@ -22,37 +22,16 @@ const patches = [
 ] as const;
 
 function verificarFuentePosterior(sources: ReadonlyMap<string, string>): void {
-  // Reviewed0037 changes only the authorization guard and margin search_path;
-  // it must not redefine either modeled0035 target. Pin exact bytes independently.
-  const special = sources.get("0037_cotizacion_especial_trigger_permissions.sql");
-  if (!special || createHash("sha256").update(special).digest("hex")
-    !== "e398f843fa18c56f4cfd222d6329c24c3e259c406b817dbac2d7bab5fbb62eb0") {
-    throw new Error("Drizzle0035: unreviewed later source");
-  }
-  // Reviewed0038 changes coordinator assignment, never either modeled target.
-  const coordinator = sources.get("0038_coordinador_fijo_por_cliente.sql");
-  if (!coordinator || createHash("sha256").update(coordinator).digest("hex")
-    !== "6df25cd241868aea34f5d245db90ddc7de931b0fcce5268795eaf22706802c93") {
-    throw new Error("Drizzle0035: unreviewed later source");
-  }
-  // Reviewed0039 only replaces the margin helper, never either modeled target.
-  const margin = sources.get("0039_cotizacion_margen_moneda_homogenea.sql");
-  if (!margin || createHash("sha256").update(margin).digest("hex")
-    !== "4d20a86450c946c2d73845dbf41ff93d4fb93490243f8967737d1165bd163f79") {
-    throw new Error("Drizzle0035: unreviewed later source");
-  }
-  const boundary = sources.get("0040_coordinador_permission_boundary.sql");
-  if (!boundary || createHash("sha256").update(boundary).digest("hex")
-    !== "b50b05b0f00dad9cac4ad6257ef8fa7676eca1a51e686513947e53425723fa6a") {
-    throw new Error("Drizzle0035: unreviewed later source");
-  }
-  // Reviewed0041 only replaces the prospect trigger, never either modeled target.
-  const prospect = sources.get("0041_prospecto_housekeeping_historicos.sql");
-  if (!prospect || createHash("sha256").update(prospect).digest("hex")
-    !== "4bc3ec9e2f34c10bd7091e8f1b9eb5e3458dce2b3f6d7664d8eec129fd27fd53") {
-    throw new Error("Drizzle0035: unreviewed later source");
-  }  // Reviewed0042–0048 apply legacy fixes outside both modeled targets.
-  for (const [file, expected] of REVIEWED_FORWARD_FIXES) {
+  // Pin later sources independently. These must not redefine either modeled target.
+  const posteriores = [
+    ["0037_cotizacion_especial_trigger_permissions.sql", "e398f843fa18c56f4cfd222d6329c24c3e259c406b817dbac2d7bab5fbb62eb0"],
+    ["0038_coordinador_fijo_por_cliente.sql", "6df25cd241868aea34f5d245db90ddc7de931b0fcce5268795eaf22706802c93"],
+    ["0039_cotizacion_margen_moneda_homogenea.sql", "4d20a86450c946c2d73845dbf41ff93d4fb93490243f8967737d1165bd163f79"],
+    ["0040_coordinador_permission_boundary.sql", "b50b05b0f00dad9cac4ad6257ef8fa7676eca1a51e686513947e53425723fa6a"],
+    ["0041_prospecto_housekeeping_historicos.sql", "4bc3ec9e2f34c10bd7091e8f1b9eb5e3458dce2b3f6d7664d8eec129fd27fd53"],
+    ...REVIEWED_FORWARD_FIXES,
+  ] as const;
+  for (const [file, expected] of posteriores) {
     const sql = sources.get(file);
     if (!sql || createHash("sha256").update(sql).digest("hex") !== expected) {
       throw new Error("Drizzle0035: unreviewed later source");
