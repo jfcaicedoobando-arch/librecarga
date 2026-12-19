@@ -55,4 +55,13 @@ describe("DialogRegistrarPagoLiquidacion", () => {
     fireEvent.click(screen.getByRole("button", { name: /registrar/i }));
     expect(reg.mutate).not.toHaveBeenCalled();
   });
+
+  it("evita un segundo mutate si isPending cambia antes del re-render", () => {
+    render(<DialogRegistrarPagoLiquidacion open onOpenChange={vi.fn()} liq={liq("l-1")} />);
+    const button = screen.getByRole("button", { name: /registrar/i });
+    expect(button).not.toBeDisabled();
+    reg.isPending = true;
+    fireEvent.click(button);
+    expect(reg.mutate).not.toHaveBeenCalled();
+  });
 });
