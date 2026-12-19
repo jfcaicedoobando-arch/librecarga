@@ -198,6 +198,7 @@ export const HISTORY = [
   { file: '0202_auditoria_almacenaje_y_demoras.sql', sha256: '417aa33f71aa37ed791f4e8ad978be62066fe9359ccb4c223437bcc0d9ff25fc', eligibleName: '20261219075000_replay_auditoria_almacenaje_y_demoras.sql' },
   { file: '0203_comprobacion_aplicacion_0202.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261219091839_replay_comprobacion_aplicacion_0202.sql' },
   { file: '0204_auditoria_r2_seguridad_y_operacion.sql', sha256: '9d0538ab5570920095933b2fd5c62f3bb602d251a1e32cfef32a65200fdfd622', eligibleName: '20261219180432_replay_auditoria_r2_seguridad_y_operacion.sql' },
+  { file: '0205_comprobacion_aplicacion_0204.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261219193752_replay_comprobacion_aplicacion_0204.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],
