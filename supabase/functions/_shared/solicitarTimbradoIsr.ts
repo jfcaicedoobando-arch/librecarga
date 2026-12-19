@@ -4,11 +4,26 @@ import { asFacturapiApi, exigirOperacion } from "./facturapiSdk.ts";
 import type { DocumentoFacturapiIsr } from "./conciliarCfdiIsr.ts";
 import { esIdempotencyKeyEnUso } from "./timbradoPendiente.ts";
 
+export interface ResultadoSolicitudTimbradoSinCfdi {
+  readonly tipo: "sin_cfdi";
+  readonly estado: "pendiente" | "rechazado";
+  readonly datos: {
+    readonly motivo: "respuesta_vacia" | "rechazo_facturapi" | "respuesta_incierta";
+    readonly http_status?: number;
+  };
+  readonly httpStatus: number | undefined;
+  readonly mensajeRechazo?: string;
+}
+
+export type ResultadoSolicitudTimbrado =
+  | { readonly tipo: "respuesta"; readonly remoto: DocumentoFacturapiIsr }
+  | ResultadoSolicitudTimbradoSinCfdi;
+
 export function prepararSolicitudTimbradoIsr(cliente: unknown) {
   const crear = exigirOperacion<(payload: unknown) => Promise<DocumentoFacturapiIsr>>(
     asFacturapiApi(cliente), "invoices.create",
   );
-  return async (payload: object, claim: string) => {
+  return async (payload: object, claim: string): Promise<ResultadoSolicitudTimbrado> => {
     try {
       const remoto = await withFacturapiTimeout("invoices.create", crear({ ...payload, external_id: claim, idempotency_key: claim }));
       if (remoto) return { tipo: "respuesta", remoto } as const;
