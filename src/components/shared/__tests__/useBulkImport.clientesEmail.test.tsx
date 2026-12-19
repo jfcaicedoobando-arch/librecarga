@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   select: vi.fn(),
   is: vi.fn(),
+  eq: vi.fn(),
   in: vi.fn(),
   rpc: vi.fn(),
 }));
@@ -27,10 +28,11 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
-  const query = { select: mocks.select, is: mocks.is, in: mocks.in };
+  const query = { select: mocks.select, is: mocks.is, eq: mocks.eq, in: mocks.in };
   mocks.from.mockReturnValue(query);
   mocks.select.mockReturnValue(query);
   mocks.is.mockReturnValue(query);
+  mocks.eq.mockReturnValue(query);
   mocks.in.mockResolvedValue({ data: [], error: null });
   mocks.rpc.mockImplementation(async (_name: string, args: { p_clientes: ClienteInsert[] }) => ({
     data: args.p_clientes.map((cliente, index) => ({ ...cliente, id: `nuevo-${index}` })),
@@ -133,6 +135,7 @@ describe("client CSV email preflight through commit", () => {
     expect(accepted.some(({ nombre }) => nombre === "EMAIL MALO" || nombre === "ESPACIOS")).toBe(false);
     expect(mocks.from).toHaveBeenCalledTimes(2);
     expect(mocks.from).toHaveBeenNthCalledWith(1, "clientes");
+    expect(mocks.eq).toHaveBeenCalledWith("organization_id", "org-test");
     expect(mocks.in).toHaveBeenNthCalledWith(1, "rfc", ["AAA010101AAA", "CCC010101AAA", "DDD010101AAA"]);
     expect(mocks.in).toHaveBeenNthCalledWith(2, "nombre", [
       "INVALIDO PRIMERO", "EXISTENTE RFC", "EXISTENTE NOMBRE", "NUEVO RFC",

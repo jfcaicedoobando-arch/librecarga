@@ -10,7 +10,7 @@ import { useBulkImport } from "../useBulkImport";
 
 type ClienteInsert = TablesInsert<"clientes">;
 const transport = vi.hoisted(() => ({
-  from: vi.fn(), select: vi.fn(), is: vi.fn(), in: vi.fn(), rpc: vi.fn(),
+  from: vi.fn(), select: vi.fn(), is: vi.fn(), eq: vi.fn(), in: vi.fn(), rpc: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: transport }));
 
@@ -23,10 +23,11 @@ beforeEach(() => {
   persisted = [];
   failAt = 2;
   writes = 0;
-  const query = { select: transport.select, is: transport.is, in: transport.in };
+  const query = { select: transport.select, is: transport.is, eq: transport.eq, in: transport.in };
   transport.from.mockReturnValue(query);
   transport.select.mockReturnValue(query);
   transport.is.mockReturnValue(query);
+  transport.eq.mockReturnValue(query);
   transport.in.mockImplementation(async (column: "nombre" | "rfc", values: string[]) => ({
     data: persisted.filter((row) => values.includes(row[column] ?? "")), error: null,
   }));
@@ -179,7 +180,7 @@ describe("useBulkImport con el servicio real de clientes y transporte en memoria
     transport.from.mockImplementation((table: string) => {
       expect(table).toBe("proveedores");
       return {
-        select: () => ({ is: () => ({ in: async () => ({ data: [], error: null }) }) }),
+        select: () => ({ is: () => ({ eq: () => ({ in: async () => ({ data: [], error: null }) }) }) }),
         insert: (payload: ProveedorInsert | ProveedorInsert[]) => Array.isArray(payload)
           ? { select: async () => ({ data: null, error: { code: "23505", message: "Conflicto simulado" } }) }
           : { select: () => ({ single: async () => {
