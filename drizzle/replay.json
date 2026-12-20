@@ -1640,5 +1640,13 @@
       "0206_auditoria_r3_seguridad_rls_y_operacion.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0207_comprobacion_aplicacion_0206.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0207_comprobacion_aplicacion_0206.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
