@@ -68,6 +68,13 @@ BEGIN
  SELECT * INTO STRICT l FROM lc_links WHERE company_id='${company}' AND active;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',user_id,'role','authenticated')::text,true) FROM companies WHERE id=l.company_id;
 `;
+// La revisión SQL contrasta las mismas facturas vigentes que la vista previa.
+for(const d of documents){
+ q+=`INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+     receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,metodo_pago,status_sat)
+   VALUES('${d.uuid}',l.company_id,'${d.uuid}','2026-11-15','I','RECIBIDO','${d.emisorRfc}','Proveedor',
+     l.rfc,'Empresa','Flete','${d.moneda}',${d.tipoCambio},${d.total},'<test-invoice/>','PPD','VIGENTE');`;
+}
 for(const [kind,source,d] of events){
  const plan=proposal(kind,d,c,source,documents);
  q+=`e:=gen_random_uuid();
@@ -280,8 +287,8 @@ for (const [amounts,rounding,rate,mixed] of [[[50,1950],0,18.50],[[50.01,1949.99
  accounts(c,'role:rounding','qa_round','601-12-754','MXN','GASTOS');
  accounts(c,'party:supplier:'+data.pay.thirdParty,'qa_payable','201-12-754','USD','PASIVO','ACREEDORA');
  const docs=data.pay.applications.map(a=>({companyId:company,uuid:a.uuid,direction:'RECIBIDO',statusSat:'VIGENTE',metodoPago:'PPD',moneda:a.currency,tipoCambio:a.rate,
-   tipoComprobante:'I',total:a.applied,emisorRfc:data.pay.rfc||'BBB010101BBB',receptorRfc:'PCO010101AA1'}));
- const rep={moneda:'MXN',tipoCambio:1,total:37000,relatedDocs:data.pay.applications.map(a=>({idDocumento:a.uuid,monedaDr:a.currency,impPagado:a.applied,equivalenciaDr:a.currency==='USD'?1:18.5,pagoMoneda:'USD',pagoTipoCambio:18.5,fechaPago:data.pay.date}))};
+   tipoComprobante:'I',total:a.applied,emisorRfc:'AAA010101AAA',receptorRfc:'PCO010101AA1'}));
+ const rep={moneda:'MXN',tipoCambio:1,total:37000,relatedDocs:data.pay.applications.map(a=>({idDocumento:a.uuid,numParcialidad:1,monedaDr:a.currency,impPagado:a.applied,equivalenciaDr:a.currency==='USD'?1:18.5,pagoMoneda:'USD',pagoTipoCambio:18.5,fechaPago:data.pay.date}))};
  const p={kind:'rep',data:data.rep,source:data.source,company_id:company,status:'blocked'};
  const source='lot:'+data.rep.supplierBatch.id;
 
