@@ -136,3 +136,23 @@ El laboratorio crea servicios temporales con datos de prueba. Ejecuta en orden l
 El laboratorio verifica el cargo y el abono de la venta, el cobro parcial, el REP y la factura extranjera. Antes de la aprobación busca cualquier póliza con la clave del evento. Tras aprobar exige una sola póliza de la empresa y el mismo identificador en el acuse de LibreCarga. Al recoger el REP se repite la sincronización y se comprueba que los ocho pesos de IVA se reclasifiquen sin otra partida de banco.
 
 Si falla, conserva la evidencia de ambos commits y revisa primero el evento y su desglose en el entorno aislado. En LibrePaq, ejecuta las pruebas de lectura de CFDI con `LIBREPAQ_DB_PATH=:memory: bun test tests/cfdi-lecturas.test.ts`. Un JSON ilegible debe detener el cálculo antes de usar el total del encabezado. Repite la ejecución completa en ambos repositorios después de corregir el origen.
+
+## Revisión de honorarios con datos anonimizados
+
+Ejecuta el ensayo en el laboratorio aislado, con el puente instalado en ambos ERP y la migración de reclasificación de LibrePaq. Requiere Docker local, red interna y cron inactivo. Mantén los datos fuera del repositorio. No uses una exportación SQL, XML originales, RFC, folios o nombres reales.
+
+```powershell
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/local-history-audit.mjs
+Get-Content -Raw -LiteralPath $revisionAnonima | node scripts/puente/local-reclassification.mjs
+```
+
+La primera entrada usa la proyección histórica de ambos ERP. La segunda conserva sus `docs`, `journals` e `items` y sustituye las cuentas agregadas por el detalle de las partidas.
+
+| Campo | Contenido |
+|---|---|
+| `lines` | Partidas del diario. `p` es la póliza, `u` el UUID sustituido, `c` el código completo de la cuenta y `dr` y `cr` los cargos y abonos en pesos. |
+| `accounts` | Cuentas afectables con `code`, `type`, `nature`, `currency` y `satGroupCode`. |
+| `review` | Una fila por UUID con una sola partida en 601-01-003. Incluye `u`, proveedor ficticio `supplier` con formato ZZZ010101NNN, saldo firmado `mxn` en centavos, subtotal `sub` y `discount` en moneda de origen, indicador booleano `pilot` y `lines`. |
+| `review[].lines` | Por concepto usa etiqueta sintética `label`, clave de ocho dígitos `code`, importe `a` y descuento `discount`. Mantén las diferencias entre conceptos sin copiar textos privados. |
+
+Usa identificadores sustituidos consistentes y referencias en hexadecimal de 18 caracteres. Marca de uno a 25 casos de prueba de flete terrestre, clave 78101802, con compra activa y coincidencia única en fecha, total, moneda y UUID. El simulador crea una regla temporal hacia 501-01-001, reenvía eventos, recorre todas las páginas, prueba aprobación y reversión repetidas y compara el diario original y los comprobantes. El ensayo termina con `ROLLBACK`. El resultado `open` permite revisión individual y nunca equivale a aprobación contable.
