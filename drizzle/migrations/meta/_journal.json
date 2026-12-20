@@ -1450,6 +1450,13 @@
       "when": 1797728214612,
       "tag": "0206_auditoria_r3_seguridad_rls_y_operacion",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1797733339672,
+      "tag": "0207_comprobacion_aplicacion_0206",
+      "breakpoints": true
     }
   ]
 }
