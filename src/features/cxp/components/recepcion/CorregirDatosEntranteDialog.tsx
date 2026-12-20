@@ -35,27 +35,30 @@ export function CorregirDatosEntranteDialog({ row, onOpenChange }: Props) {
   const conceptos = useConceptosProveedorEmbarque(embarqueId, form.proveedor?.id);
 
   const onSubmit = async () => {
-    if (!row) return;
-    await corregir.mutateAsync({
-      id: row.id,
-      nombreArchivo: row.nombre_archivo,
-      proveedorId: form.proveedor?.id ?? null,
-      montoDeclarado: form.montoDeclarado,
-      monedaDeclarada: form.monedaDeclarada,
-      nota: form.nota,
-      sinCostoCapturado: form.sinCostoCapturado,
-      conceptos: form.conceptosSeleccionados.map((c) => ({
-        conceptoId: c.conceptoId,
-        monto: c.monto,
-      })),
-    });
-    onOpenChange(false);
+    if (!row || corregir.isPending) return;
+    try {
+      await corregir.mutateAsync({
+        id: row.id,
+        nombreArchivo: row.nombre_archivo,
+        proveedorId: form.proveedor?.id ?? null,
+        montoDeclarado: form.montoDeclarado,
+        monedaDeclarada: form.monedaDeclarada,
+        nota: form.nota,
+        sinCostoCapturado: form.sinCostoCapturado,
+        conceptos: form.conceptosSeleccionados.map((c) => ({
+          conceptoId: c.conceptoId,
+          monto: c.monto,
+        })),
+      });
+      onOpenChange(false);
+    } catch { /* El hook `useCorregirDatosEntrante` notifica el error real. */ }
   };
 
   return (
     <FormDialogShell
       open={Boolean(row)}
       onOpenChange={onOpenChange}
+      busy={corregir.isPending}
       icon={PencilLine}
       isDirty={form.isDirty}
       title="Corregir datos del documento"

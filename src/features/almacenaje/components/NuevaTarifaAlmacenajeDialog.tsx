@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -23,12 +23,28 @@ interface Props {
   onSaved: () => void;
 }
 
-export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, onSaved }: Props) {
-  const [f, setF] = useState<TarifaAlmacenajeInput>({
+function crearEstadoInicial(solicitudId: string): TarifaAlmacenajeInput {
+  return {
     solicitud_pricing_id: solicitudId, proveedor_id: "", moneda: "MXN", flete_base: 0, minimo: null,
     unidad: "Tarima", periodicidad: "Diaria", vigente_desde: "", vigente_hasta: "", notas: "",
-  });
+  };
+}
+
+export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, onSaved }: Props) {
+  const [f, setF] = useState<TarifaAlmacenajeInput>(() => crearEstadoInicial(solicitudId));
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
+  const prevOpenRef = useRef(open);
+  const prevSolicitudRef = useRef(solicitudId);
+  useEffect(() => {
+    const abrio = open && !prevOpenRef.current;
+    const cambioSolicitud = solicitudId !== prevSolicitudRef.current;
+    prevOpenRef.current = open;
+    prevSolicitudRef.current = solicitudId;
+    if (abrio || (open && cambioSolicitud)) {
+      setF(crearEstadoInicial(solicitudId));
+      setRecargos([]);
+    }
+  }, [open, solicitudId]);
   const set = (patch: Partial<TarifaAlmacenajeInput>) => setF((actual) => ({ ...actual, ...patch }));
   const faltantes = faltantesTarifaAlmacenaje(f);
   const { almacenes, guardar } = useTarifaAlmacenaje(open, () => {
@@ -40,7 +56,7 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Warehouse} size="lg"
       title="Nueva tarifa de almacenaje" description="Registra el costo del almacén proveedor y sus cargos adicionales."
       formId="tarifa-almacenaje" busy={guardar.isPending}
-      onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !guardar.isPending) guardar.mutate({ tarifa: f, recargos }); }}
+      onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !guardar.isPending) guardar.mutate({ tarifa: { ...f, solicitud_pricing_id: solicitudId }, recargos }); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardar.isPending} />
         <Button type="submit" form="tarifa-almacenaje" disabled={guardar.isPending || faltantes.length > 0}>Guardar</Button>

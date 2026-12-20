@@ -4,6 +4,7 @@
  * v13.213.4 — Criterio basado en ETA (llegada) en vez de ETD (salida).
  */
 import { sumarConceptosEnMxn, sumarConceptosEnUsd } from "@/features/facturacion/domain/proyeccionFacturacion";
+import { tcConfiable } from "@/lib/financial/convertir";
 import type { EmbarqueHuecoRow } from "./fetchSources";
 import { diffDiasCalendario } from "@/lib/date/dateOnly";
 
@@ -32,12 +33,10 @@ export function construirFilaHueco(
   hoy: Date,
 ): FilaHueco | null {
   if (!e.eta) return null;
-  // Ola 9 · M5: sin TC capturado NO se asume 1 MXN = 1 USD/EUR. Se marca la
-  // fila como `sin_tc` y las conversiones usan 0 para no inventar pesos.
-  const tcUsdRaw = Number(e.tipo_cambio_usd ?? 0);
-  const tcEurRaw = Number(e.tipo_cambio_eur ?? 0);
-  const tcUsd = tcUsdRaw > 0 ? tcUsdRaw : 0;
-  const tcEur = tcEurRaw > 0 ? tcEurRaw : 0;
+  // Ola 9 · M5 / R3 FIN-M8: sin TC válido (> 1) NO se asume 1 MXN = 1 USD/EUR.
+  // Se marca la fila como `sin_tc` y las conversiones usan 0 para no inventar pesos.
+  const tcUsd = tcConfiable(e.tipo_cambio_usd) ?? 0;
+  const tcEur = tcConfiable(e.tipo_cambio_eur) ?? 0;
   const ventas = ventasMap.get(e.id) ?? [];
   // RG14 (Ola 3): "Sin TC" sólo si hay conceptos en moneda extranjera sin el TC
   // correspondiente; un embarque 100% MXN no lo necesita.

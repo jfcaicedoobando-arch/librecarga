@@ -272,7 +272,10 @@ async function persistTimbradoNc(args: PersistNcArgs): Promise<{ ok: true; body:
     .eq("facturapi_id", claimTag)
     .select("id")
     .maybeSingle();
-  if (updErr) return { ok: false, body: { error: "db_update_failed", detail: updErr.message }, status: 500 };
+  if (updErr) {
+    console.error("[facturapi-emitir-nota-credito] db_update_failed", updErr.message);
+    return { ok: false, body: { error: "db_update_failed" }, status: 500 };
+  }
   if (!updRow) return { ok: false, body: { error: "claim_perdido", message: "El claim de timbrado se perdió; verifica el estado en Facturapi.", facturapi_id: facturapiId, uuid }, status: 409 };
 
   await registrarBitacoraEdge(supabase, {

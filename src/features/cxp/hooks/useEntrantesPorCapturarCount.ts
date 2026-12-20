@@ -10,20 +10,20 @@ import { cxp } from "@/features/cxp/queryKeys";
 import { staleTimes } from "@/lib/query/staleTimes";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 
-export function useEntrantesPorCapturarCount() {
+export function useEntrantesPorCapturarCount({ enabled = true }: { enabled?: boolean } = {}) {
   const queryClient = useQueryClient();
   const { organizationId } = useOrgActiva();
 
   useEffect(() => {
     // EC-09: el canal se filtra por organización; sin org activa no se suscribe.
-    if (!organizationId) return;
+    if (!enabled || !organizationId) return;
     // Realtime: cualquier alta/captura/retiro del buzón invalida el conteo.
     return subscribeEntrantesBuzon(organizationId, () => {
       void queryClient.invalidateQueries({
         queryKey: cxp.facturasEntrantesPorCapturarCount,
       });
     });
-  }, [queryClient, organizationId]);
+  }, [enabled, queryClient, organizationId]);
 
   return useQuery({
     // La org va en la key: al cambiar de tenant (OrgSwitcher del super admin)
@@ -31,6 +31,7 @@ export function useEntrantesPorCapturarCount() {
     // invalidación por realtime sigue matcheando por prefijo.
     queryKey: cxp.facturasEntrantesPorCapturarCountByOrg(organizationId),
     queryFn: () => fetchEntrantesPorCapturarCount(organizationId),
+    enabled,
     staleTime: staleTimes.LONG,
     // PERF (auditoría 2026-08-18, hallazgo #2): antes 60 s → 2,385 llamadas
     // registradas. El canal realtime ya invalida el conteo al instante, así que

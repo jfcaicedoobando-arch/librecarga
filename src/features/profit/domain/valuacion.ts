@@ -43,5 +43,5 @@ export function puedeExportarEerr(data: EstadoResultados | undefined): data is E
 }
 
 export function sinMovimientosEerr(data: EstadoResultados | undefined): boolean {
-  return !!data && !valuacionIncompleta(data) && data.ingresos.length === 0 && data.costos.length === 0;
+  return !!data && !valuacionIncompleta(data) && data.ingresos.length === 0 && data.costos.length === 0 && (data.gastosOperativos?.length ?? 0) === 0;
 }

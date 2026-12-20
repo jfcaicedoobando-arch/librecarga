@@ -205,4 +205,30 @@ describe("useCancelarRep", () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ["pagos_factura", "fac-1"] });
     qc.clear();
   });
+
+  it("FIN-M12: bloquea doble envío síncrono en timbrar y cancelar REP", async () => {
+    let resEmitir!: (v: { uuid: string }) => void;
+    let resCancelar!: (v: { ok: boolean; pending: boolean; cancellation_status: string }) => void;
+    emitirRep.mockImplementation(() => new Promise((r) => { resEmitir = r; }));
+    cancelarRep.mockImplementation(() => new Promise((r) => { resCancelar = r; }));
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const { result } = renderHook(
+      () => ({ timbrar: useTimbrarRep("fac-1"), cancelar: useCancelarRep("fac-1") }),
+      { wrapper: wrapper(qc) },
+    );
+
+    const p1 = result.current.timbrar.mutateAsync("p-dup");
+    await expect(result.current.timbrar.mutateAsync("p-dup")).rejects.toThrow(/en curso/);
+    expect(emitirRep).toHaveBeenCalledTimes(1);
+    resEmitir({ uuid: "REP-DUP" });
+    await p1;
+
+    const c1 = result.current.cancelar.mutateAsync({ pagoId: "p-dup", motivo: "02" });
+    await expect(result.current.cancelar.mutateAsync({ pagoId: "p-dup", motivo: "02" })).rejects.toThrow(/en curso/);
+    expect(cancelarRep).toHaveBeenCalledTimes(1);
+    resCancelar({ ok: true, pending: false, cancellation_status: "accepted" });
+    await c1;
+    expect(notifyError).not.toHaveBeenCalled();
+    qc.clear();
+  });
 });

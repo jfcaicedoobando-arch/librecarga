@@ -14,6 +14,7 @@ import {
   ELIMINAR_COTIZACION,
   COST_VIEWERS,
   COTIZAR_SIN_DESGLOSE,
+  EDITAR_CONTACTOS_CLIENTE,
   EDITAR_COSTOS_EMBARQUE,
   EDITAR_DIRECTORIO_COMERCIAL,
   ELIMINAR_EMBARQUE,
@@ -23,6 +24,7 @@ import {
   FINANCE,
   FINANCE_VIEWERS,
   HANDOFF_COTIZACION,
+  INVITAR_PORTAL_CLIENTE,
   OPERATIONS,
   OVERRIDE_TARIFA_PRICING,
   PAGAR_PROVEEDOR,
@@ -30,10 +32,12 @@ import {
   REGISTRAR_COBRO,
   REGISTRAR_COBRO_LOTE,
   RESPONDER_PROFORMA_MANUAL,
+  REVOCAR_PORTAL_CLIENTE,
   SALES,
   SUBIR_FACTURA_ENTRANTE_EMBARQUE,
   ADJUNTAR_XML_FACTURA_ENTRANTE,
   TENANT_ADMINS,
+  VER_PORTAL_CLIENTE,
   hasRole as has,
   puedeVerCostosCotizacion,
   resolverPermisosCrm,
@@ -74,30 +78,15 @@ export function usePermissions() {
     puedeVerCostosCotizacion(roleStr, !!createdBy && !!user?.id && createdBy === user.id);
 
   const canEditSales = has(SALES, roleStr);
-  /**
-   * v13.823.348 — ESCRITURA de cotizaciones (crear, editar costos, enviar). Espejo de `public.puede_escribir_cotizaciones()` y de
-   * `_assert_writer_cotizacion`: finanzas/contabilidad LEEN el detalle
-   * (`canEdit`) pero las RPC las rechazan con 42501.
-   */
+  // Espejo de `public.puede_escribir_cotizaciones()` / `_assert_writer_cotizacion`.
   const canWriteCotizaciones = canEditSales;
-  /**
-   * v13.823.350 — duplicar y eliminar NO son parte de la escritura amplia:
-   * `duplicar_cotizacion` sólo acepta admin/operador/ejecutivo_pricing y
-   * `soft_delete_record` sólo super_admin/admin/operador. Ventas veía ambas
-   * acciones y recibía 42501.
-   */
+  // `duplicar_cotizacion` y `soft_delete_record` tienen listas más estrechas que escritura.
   const canDuplicateCotizacion = has(DUPLICAR_COTIZACION, roleStr);
   const canDeleteCotizacion = has(ELIMINAR_COTIZACION, roleStr);
-  /** Espejo de `public.puede_aprobar_tarifa_cotizacion` (re-aprobar / re-cotizar). */
   const canApproveTarifaCotizacion = has(APROBAR_TARIFA_COTIZACION, roleStr);
   const canCotizarSinDesglose = has(COTIZAR_SIN_DESGLOSE, roleStr);
-  // v13.303.26 — `canCrearEmbarqueLibre` eliminado.
   const canOverrideTarifaPricing = has(OVERRIDE_TARIFA_PRICING, roleStr);
-  /**
-   * B1 (v13.823.395) — editar costos/pricing del embarque. Falso para
-   * coordinador logístico y gerente de operaciones: ellos sólo LEEN costo,
-   * conciliación y folio de facturas vinculadas.
-   */
+  // B1: falso para coordinador logístico y gerente de operaciones (sólo lectura).
   const canEditCostosEmbarque = has(EDITAR_COSTOS_EMBARQUE, roleStr);
 
   // Bloque Q
@@ -117,6 +106,11 @@ export function usePermissions() {
   const canEliminarEmbarque = has(ELIMINAR_EMBARQUE, roleStr);
   // v13.624.0 — política de autorización del cliente ("cliente de casa").
   const canConfigurarAutorizacionCliente = has(CONFIGURAR_AUTORIZACION_CLIENTE, roleStr);
+  // RBAC-H3 — portal de cliente y contactos con contratos explícitos del backend.
+  const canVerPortalCliente = has(VER_PORTAL_CLIENTE, roleStr);
+  const canInvitarPortalCliente = has(INVITAR_PORTAL_CLIENTE, roleStr);
+  const canRevocarPortalCliente = has(REVOCAR_PORTAL_CLIENTE, roleStr);
+  const canEditarContactosCliente = has(EDITAR_CONTACTOS_CLIENTE, roleStr);
 
   const canEdit = canEditOperations || canEditFinance;
   // R4BD-04: espejo de las policies del expediente (documentos y contactos).
@@ -125,24 +119,10 @@ export function usePermissions() {
   const isSuperAdmin = (role as AppRole) === "super_admin";
   const isOperador = roleStr === "operador" || roleStr === "coordinador_logistico";
   const canEditCrm = canEdit || canEditSales;
-  /**
-   * P0 — alta de clientes (manual, CSV y conversión de prospecto). Espejo del
-   * rol exigido por `convertir_prospecto_a_cliente_rpc`.
-   */
+  // Espejo de `convertir_prospecto_a_cliente_rpc` y `crear_embarque_borrador_core`.
   const canAltaCliente = has(ALTA_CLIENTES, roleStr);
-
-  /**
-   * Handoff Vendedor → Coordinador: crear el borrador de embarque desde una
-   * cotización aceptada. Espejo EXACTO de `crear_embarque_borrador_core`
-   * (administración + operación); comercial, finanzas y lectura NO lo tienen.
-   */
   const canCrearEmbarqueDesdeCotizacion = has(CREAR_EMBARQUE_BORRADOR, roleStr);
-
-  /**
-   * Capacidades del CRM (leads, oportunidades y actividades). La resolución
-   * pura vive en `permissionMatrix.crm` (Power of 10: ≤200 líneas) y es espejo
-   * de las policies RLS; el comportamiento es idéntico.
-   */
+  // Capacidades del CRM resueltas en `permissionMatrix.crm` (espejo de RLS).
   const crm = resolverPermisosCrm(roleStr, user?.id);
 
 
@@ -191,5 +171,9 @@ export function usePermissions() {
     canEditarProforma,
     canEliminarEmbarque,
     canConfigurarAutorizacionCliente,
+    canVerPortalCliente,
+    canInvitarPortalCliente,
+    canRevocarPortalCliente,
+    canEditarContactosCliente,
   };
 }

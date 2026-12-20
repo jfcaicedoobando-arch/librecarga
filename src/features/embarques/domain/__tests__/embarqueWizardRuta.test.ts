@@ -100,3 +100,13 @@ describe("validateStepRuta – Terrestre", () => {
     expect(errors.transportista).toBeDefined();
   });
 });
+
+describe("validateStepRuta – Almacenaje", () => {
+  it("no exige campos de ruta marítima, aérea ni terrestre", () => {
+    expect(validateStepRuta({
+      modo: "Almacenaje",
+      etd: "2024-06-01",
+      eta: "2024-06-15",
+    })).toEqual({});
+  });
+});

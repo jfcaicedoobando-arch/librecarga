@@ -33,7 +33,7 @@ export function StepDatosRuta({ errors = {}, diasTransitoSugerencia }: Props) {
 
 
   const hasErrors = Object.keys(errors).length > 0;
-  const esMaritimo = modo === 'Marítimo' || !modo;
+  const esMaritimo = modo === 'Marítimo' || modo === 'Multimodal' || !modo;
 
   return (
     <div className="space-y-4">

@@ -10,7 +10,7 @@
  * Entrada: { factura_id: string }
  */
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
-import { wrapEdgeHandler } from "../_shared/sentry.ts";
+import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_CONSULTA_FISCAL } from "../_shared/auth.ts";
 import { makeJson, withCors } from "../_shared/response.ts";
 import {
@@ -21,6 +21,40 @@ import {
   reconciliarSiAplica,
   verificarDocumentos,
 } from "./reconciliacion.ts";
+
+const RL_CONSULTA = { windowSeconds: 60, max: 10 } as const;
+
+async function checkRateLimitConsulta(
+  json: (body: unknown, status?: number) => Response,
+  supabase: Parameters<typeof authorizeOrgRole>[0],
+  organizationId: string,
+): Promise<Response | null> {
+  const llave = `facturapi-consultar:${organizationId}`;
+  const { data: rl, error: rlErr } = await supabase.rpc("check_ratelimit", {
+    p_key: llave,
+    p_window_seconds: RL_CONSULTA.windowSeconds,
+    p_max: RL_CONSULTA.max,
+  });
+  if (rlErr) {
+    await captureEdgeException(new Error(`check_ratelimit failed: ${rlErr.message}`), {
+      fn: "facturapi-consultar",
+      status_code: 503,
+      extra: { llave },
+    });
+    return json({ error: "rate_limit_unavailable" }, 503);
+  }
+  const rlResult = rl as { ok?: boolean; retry_after?: number } | null;
+  if (rlResult?.ok === false) {
+    return json(
+      {
+        error: "rate_limited",
+        message: "Demasiadas consultas de estatus seguidas. Espera un momento y vuelve a intentarlo.",
+      },
+      429,
+    );
+  }
+  return null;
+}
 
 async function handle(req: Request): Promise<Response> {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
@@ -37,13 +71,16 @@ async function handle(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => ({}))) as { factura_id?: string };
   if (!body.factura_id) return json({ error: "factura_id_required" }, 400);
 
-  const loaded = await loadFactura(supabase, body.factura_id);
+  const loaded = await loadFactura(
+    supabase,
+    body.factura_id,
+    (orgId) => authorizeOrgRole(supabase, auth.userId, orgId, ROLES_CONSULTA_FISCAL),
+  );
   if (!loaded.ok) return withCors(loaded.res, cors);
   const factura = loaded.factura;
 
-  if (!(await authorizeOrgRole(supabase, auth.userId, factura.organization_id, ROLES_CONSULTA_FISCAL))) {
-    return json({ error: "forbidden" }, 403);
-  }
+  const rlResp = await checkRateLimitConsulta(json, supabase, factura.organization_id);
+  if (rlResp) return rlResp;
 
   const fetched = await fetchRemote(supabase, factura);
   if (!fetched.ok) return withCors(fetched.res, cors);

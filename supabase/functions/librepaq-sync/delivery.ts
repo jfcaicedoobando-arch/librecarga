@@ -177,10 +177,18 @@ export async function synchronize(db: SupabaseClient, initial: Link, scheduled =
 export async function synchronizeAll(db: SupabaseClient) {
   const rows: Link[] =
     requireResult(await db.from("lp_connections").select("*").in("state", ["active", "paused"]).order("org")) ?? [];
-  const results = await Promise.allSettled(rows.map((link) => synchronize(db, link, true)));
+  const CONCURRENCY = 5;
+  let failed = 0;
+  for (let i = 0; i < rows.length; i += CONCURRENCY) {
+    const batch = rows.slice(i, i + CONCURRENCY);
+    const results = await Promise.allSettled(batch.map((link) => synchronize(db, link, true)));
+    failed += results.filter((r) =>
+      r.status === "rejected" || r.value.failed || ("outstanding" in r.value && r.value.outstanding)
+    ).length;
+  }
   await refreshAlerts(db, null);
   return {
     companies: rows.length,
-    failed: results.filter((r) => r.status === "rejected" || r.value.failed || ("outstanding" in r.value && r.value.outstanding)).length,
+    failed,
   };
 }

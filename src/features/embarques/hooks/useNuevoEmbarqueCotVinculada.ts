@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useCotizacionHydration } from "@/features/embarques/hooks/useCotizacionHydration";
 import { type CotizacionRow } from "@/features/cotizacion/hooks";
-import { fetchCotizacionCostosForEmbarque } from "@/features/cotizacion/services";
+import { fetchCotizacionById, fetchCotizacionCostosForEmbarque } from "@/features/cotizacion/services";
 import {
   mapConceptosVentaFromCotizacion,
   mapConceptosCostoFromCotizacion,
@@ -97,12 +97,23 @@ export function useNuevoEmbarqueCotVinculada({
       setCargandoCostosVinculados(true);
       setErrorCostosVinculados(false);
       setConceptosCosto([]);
-      let cot = original;
+      let fullCot: CotizacionRow | null;
       try {
-        cot = await enriquecerAgenteLcl(original);
-      } catch {
-        // Sin agente inferido: se vincula tal cual (no se adivina identidad).
+        fullCot = await fetchCotizacionById(original.id);
+      } catch (error) {
+        if (vinculacionRef.current !== token) return;
+        setCargandoCostosVinculados(false); setErrorCostosVinculados(true);
+        notifyError(undefined, { title: "No se pudo cargar la cotización completa", description: "Reintenta antes de crear el embarque para no perder datos.", error: error instanceof Error ? error : new Error(String(error)), method: "HIDRATAR_COTIZACION_COMPLETA", errorCode: ERROR_CODES.DB_ERROR });
+        return;
       }
+      if (vinculacionRef.current !== token) return;
+      if (!fullCot) {
+        setCargandoCostosVinculados(false); setErrorCostosVinculados(true);
+        notifyError(undefined, { title: "La cotización ya no está disponible", description: "Selecciona otra cotización Aceptada antes de crear el embarque.", method: "HIDRATAR_COTIZACION_COMPLETA", errorCode: ERROR_CODES.NOT_FOUND });
+        return;
+      }
+      let cot = fullCot;
+      try { cot = await enriquecerAgenteLcl(fullCot); } catch { /* sin agente inferido */ }
       // Invalidada (desvincular/restaurar/otra selección): el nuevo dueño del
       // token ya gestionó el estado de carga; no tocamos nada.
       if (vinculacionRef.current !== token) return;

@@ -39,4 +39,11 @@ describe("fetchCobranza · escape del buscador", () => {
     await fetchCobranza({ search: "" });
     expect(paramsUltimaLlamada().p_search).toBeUndefined();
   });
+
+  it("FIN-H1: usa CAP_POSTGREST (1000) como límite y falla visible si se alcanza", async () => {
+    await fetchCobranza({});
+    expect(paramsUltimaLlamada().p_limit).toBe(1000);
+    rpc.mockResolvedValueOnce({ data: Array.from({ length: 1000 }, (_, i) => ({ id: `f-${i}` })), error: null });
+    await expect(fetchCobranza({})).rejects.toThrow(/LC_RESULTADO_TRUNCADO/);
+  });
 });

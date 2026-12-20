@@ -5,7 +5,7 @@
 import { estadoConSaldoPortal } from "../domain/portalFacturaSaldo";
 import { fetchInChunks } from "@/lib/supabase/chunkedIn";
 import { supabase } from "@/integrations/supabase/client";
-import { unwrap, unwrapOr } from "@/lib/supabase/response";
+import { unwrap } from "@/lib/supabase/response";
 import {
   PORTAL_FACTURA_LIST_COLUMNS,
   PORTAL_FACTURA_DETAIL_COLUMNS,
@@ -60,15 +60,15 @@ export async function fetchPortalFacturas(clienteIds: string[], cursor: CursorFa
       .or(`${orIlike(["numero", "expediente"], termino)},and(or(expediente.is.null,expediente.eq.""),coincide.not.is.null)`);
   }
   if (signal) query.abortSignal(signal);
-  const datos = await unwrapOr(query, []);
+  const datos = (await unwrap(query)) ?? [];
 
   const ids = datos.filter((f) => f.estado === "Pagada").map((f) => f.id);
   const embarqueIds = datos.filter((f) => !f.expediente && f.embarque_id).map((f) => f.embarque_id as string);
   const [estados, embs] = await Promise.all([
     estadosPagadas(ids),
-    fetchInChunks(embarqueIds, (lote) => unwrapOr(
-      supabase.from("embarques").select("id, expediente").in("id", lote).is("deleted_at", null), [],
-    )),
+    fetchInChunks(embarqueIds, async (lote) => (await unwrap(
+      supabase.from("embarques").select("id, expediente").in("id", lote).is("deleted_at", null),
+    )) ?? []),
   ]);
   const expById = new Map(embs.map((e) => [e.id, e.expediente]));
   return datos.map((f) => ({
@@ -102,7 +102,7 @@ export async function fetchPortalFactura(id: string) {
 }
 
 export async function fetchPortalPagosFactura(facturaId: string) {
-  return unwrapOr(
+  return (await unwrap(
     supabase
       .from("pagos_factura")
       .select(PORTAL_PAGO_FACTURA_COLUMNS)
@@ -111,14 +111,13 @@ export async function fetchPortalPagosFactura(facturaId: string) {
       .is("deleted_at", null)
       .order("fecha_pago", { ascending: false })
       .limit(PORTAL_RELATED_MAX),
-    [],
-  );
+  )) ?? [];
 }
 
 // B-082: notas de crédito aplicadas de una factura. Misma regla que el
 // estado de cuenta (estadoCuenta.ts): solo "Aplicada" y no borradas.
 export async function fetchPortalNotasCreditoFactura(facturaId: string) {
-  return unwrapOr(
+  return (await unwrap(
     supabase
       .from("factura_notas_credito")
       .select(PORTAL_NOTA_CREDITO_COLUMNS)
@@ -128,6 +127,5 @@ export async function fetchPortalNotasCreditoFactura(facturaId: string) {
       .is("deleted_at", null)
       .order("fecha_emision", { ascending: false })
       .limit(PORTAL_RELATED_MAX),
-    [],
-  );
+  )) ?? [];
 }

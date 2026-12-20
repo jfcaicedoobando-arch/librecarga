@@ -32,4 +32,6 @@ Deno.test("B-1: el candado rechaza cuentas con rol de staff", async () => {
   const src = await leer("./reinvitacion.ts");
   assert(src.includes("LC_CUENTA_NO_REINVITABLE"));
   assert(src.includes("organization_members"), "debe descartar cuentas con membresía de staff");
+  assert(src.includes("listaRoles.length === 0"), "debe fallar cerrado si la cuenta no tiene roles");
+  assert(src.includes("listaPropios.length === 0"), "debe exigir vínculo previo en la tabla del portal");
 });

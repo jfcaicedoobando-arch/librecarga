@@ -17,7 +17,6 @@ DECLARE
   v_is_admin boolean;
   v_forzado boolean := false;
   v_automatico boolean := COALESCE(current_setting('app.cierre_automatico', true), 'off') = 'on';
-  -- BL-09: cursor de recálculo de comisiones pendientes.
   v_pago_recalc uuid;
   v_recalculadas int := 0;
 BEGIN
@@ -25,12 +24,9 @@ BEGIN
     RAISE EXCEPTION 'No autenticado';
   END IF;
   SELECT * INTO v_emb FROM embarques WHERE id = p_embarque_id FOR UPDATE;
-  IF NOT FOUND THEN
+  IF NOT FOUND OR v_emb.deleted_at IS NOT NULL THEN
     RAISE EXCEPTION 'Embarque no encontrado';
   END IF;
-  -- DEFECTO 1: el rol se valida EN LA ORG DEL EMBARQUE (v_emb.organization_id),
-  -- no de forma global. super_admin sigue autorizado globalmente por la
-  -- semántica ya embebida en has_any_role_in_org_exact.
   v_is_admin :=
     NOT v_automatico AND
     public.has_any_role_in_org_exact(v_uid, ARRAY['admin','admin_org']::app_role[], v_emb.organization_id);
@@ -75,11 +71,7 @@ BEGIN
     'automatico', v_automatico,
     'pnl', v_pnl,
     'validaciones', v_validacion,
-    'totales', jsonb_build_object(
-      'cxc_total', (SELECT COALESCE(sum(total),0) FROM facturas WHERE embarque_id = p_embarque_id AND deleted_at IS NULL AND estado <> 'Cancelada'),
-      'cxp_total', (SELECT COALESCE(sum(total),0) FROM proveedor_facturas WHERE embarque_id = p_embarque_id AND deleted_at IS NULL AND estado <> 'Cancelada'),
-      'seguros_prima_total', (SELECT COALESCE(sum(prima),0) FROM seguros_embarque WHERE embarque_id = p_embarque_id AND deleted_at IS NULL)
-    )
+    'totales', public._totales_cierre_embarque(p_embarque_id, v_emb.organization_id)
   );
   PERFORM set_config('app.bypass_cierre','on', true);
   UPDATE embarques

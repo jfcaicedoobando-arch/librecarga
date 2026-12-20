@@ -14,7 +14,6 @@ import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { SelectorFacturaAbierta } from "@/features/anticipos-proveedor/components/SelectorFacturaAbierta";
 import { useAplicarAnticipo } from "@/features/anticipos-proveedor/hooks/useAnticipoProveedorMutations";
 import { formatCurrency } from "@/lib/formatters";
-import { todayLocalISO } from "@/lib/date/today";
 import { hoyMx } from "@/lib/date/mx";
 import type { AnticipoProveedorRow } from "@/features/anticipos-proveedor/hooks/useAnticiposProveedor";
 import { fechaMinimaDesdeAnticipo } from "../domain/fechaAplicacion";
@@ -35,7 +34,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const aplicar = useAplicarAnticipo();
   const saldoDisponible = anticipo?.disponible ?? 0;
   const monedaAnticipo = anticipo?.moneda ?? "MXN";
-  const [fechaTope, setFechaTope] = useState(todayLocalISO());
+  const [fechaTope, setFechaTope] = useState(() => hoyMx());
   const [saldoFacturaTope, setSaldoFacturaTope] = useState(0);
   const [monedaFacturaTope, setMonedaFacturaTope] = useState("MXN");
   const [fechaFactura, setFechaFactura] = useState<string | null>(null);
@@ -61,7 +60,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
 
   const { control, handleSubmit, reset, watch, setValue, formState: { errors, isDirty } } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { facturaId: "", saldoFactura: 0, monedaFactura: "MXN", monto: 0, fechaAplicacion: todayLocalISO() },
+    defaultValues: { facturaId: "", saldoFactura: 0, monedaFactura: "MXN", monto: 0, fechaAplicacion: hoyMx() },
   });
 
   useEffect(() => {
@@ -69,8 +68,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
     setSaldoFacturaTope(0);
     setFechaFactura(null);
     setMonedaFacturaTope("MXN");
-    setFechaTope(todayLocalISO());
-    reset({ facturaId: "", saldoFactura: 0, monedaFactura: "MXN", monto: 0, fechaAplicacion: todayLocalISO() });
+    setFechaTope(hoyMx());
+    reset({ facturaId: "", saldoFactura: 0, monedaFactura: "MXN", monto: 0, fechaAplicacion: hoyMx() });
   }, [open, reset]);
 
   const handleOpenChange = (o: boolean) => {

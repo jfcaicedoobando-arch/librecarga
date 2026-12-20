@@ -1,5 +1,6 @@
 import { createEmailWebhookHandler } from 'npm:@lovable.dev/email-js@0.20.0'
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
+import { wrapEdgeHandler } from '../_shared/sentry.ts'
 
 // Receptor de eventos terminales de entrega (rebote, queja, baja). Sólo
 // registra el resultado en las tablas de bitácora de la app: la supresión real
@@ -7,6 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
 )
 
 type RazonSupresion = 'bounce' | 'complaint' | 'unsubscribe'
@@ -86,7 +88,7 @@ const handler = apiKey
     })
   : null
 
-Deno.serve((req) => {
+Deno.serve(wrapEdgeHandler('handle-email-events', (req) => {
   if (!handler) {
     return new Response(JSON.stringify({ error: 'Server configuration error' }), {
       status: 500,
@@ -94,4 +96,4 @@ Deno.serve((req) => {
     })
   }
   return handler(req)
-})
+}))

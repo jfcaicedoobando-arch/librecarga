@@ -34,7 +34,7 @@ export default function ProveedorDetalle() {
   const {
     proveedor, isLoading, isDeleting, partidas, brecha, huerfanas,
     totalFacturado, totalPagado, totalPendiente, agregados,
-    canEdit, isAdmin, editOpen, setEditOpen,
+    canEdit, canPagarProveedor, isAdmin, editOpen, setEditOpen,
     deleteOpen, setDeleteOpen, handleUpdate, handleDelete,
     isErrorProveedor, errorProveedor, refetchProveedor,
     isLoadingEstadoCuenta, isErrorEstadoCuenta, errorEstadoCuenta, refetchEstadoCuenta, isFetchingEstadoCuenta,
@@ -153,7 +153,7 @@ export default function ProveedorDetalle() {
       <ProveedorAnticiposCard
         proveedorId={proveedor.id}
         proveedorNombre={proveedor.nombre}
-        canEdit={canEdit}
+        canEdit={canPagarProveedor}
         deshabilitarRegistro={Boolean(motivoAnticipo)}
         motivoDeshabilitado={motivoAnticipo}
       />

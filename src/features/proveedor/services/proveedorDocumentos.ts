@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { TIPOS_DOCUMENTO_PROVEEDOR } from "@/features/proveedor/domain/documentosProveedor";
 import { supabase } from "@/integrations/supabase/client";
-import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
+import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import { uploadFile, getSignedUrl } from "@/services/storage";
 import { limpiarBlobBestEffort } from "@/lib/documentoStorage";
 import { logClientError } from "@/services/observability/logClientError";
@@ -98,15 +98,20 @@ export async function eliminarDocumentoProveedor(doc: {
   // El commit del borrado lógico determina el éxito de la operación: una vez
   // confirmado, la limpieza del blob y la bitácora son best-effort y no deben
   // reportarse como error ni revertir la referencia ya guardada.
-  await run(
+  const deleted = await unwrap(
     supabase
       .from("proveedor_documentos")
       .update({
         deleted_at: new Date().toISOString(),
         deleted_by: sesion.user?.id ?? null,
       })
-      .eq("id", doc.id),
+      .eq("id", doc.id)
+      .select("id")
+      .maybeSingle(),
   );
+  if (!deleted) {
+    throw new Error("No se eliminó el documento del proveedor: ya no existe o no tienes permiso.");
+  }
 
   // La limpieza del blob se ejecuta aunque falle la bitácora posterior.
   await limpiarBlobBestEffort(doc.archivo, `eliminarDocumentoProveedor(${doc.id})`);

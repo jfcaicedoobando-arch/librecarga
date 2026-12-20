@@ -78,12 +78,14 @@ async function validarEntrada(
       res: errorResponse("No se pudo leer el archivo enviado", 400, cors),
     };
   }
-  const file = form.get("file") as File | null;
-  const categoriasJson = form.get("categorias") as string | null;
+  const rawFile = form.get("file");
+  const rawCategorias = form.get("categorias");
+  const categoriasJson = typeof rawCategorias === "string" ? rawCategorias : null;
 
-  if (!file) {
+  if (!(rawFile instanceof File)) {
     return { ok: false, res: errorResponse("Falta archivo XML", 400, cors) };
   }
+  const file = rawFile;
   if (file.size > MAX_BYTES) {
     return { ok: false, res: errorResponse("El XML excede 2 MB", 413, cors) };
   }

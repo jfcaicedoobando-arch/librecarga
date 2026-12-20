@@ -31,6 +31,7 @@ import {
 } from "../_shared/facturapiClient.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { makeJson } from "../_shared/response.ts";
+import { esUuid } from "../_shared/uuid.ts";
 
 /** Presupuesto total de espera a que el PAC ensamble el ZIP (~36 s). */
 const POLL_MAX_INTENTOS = 18;
@@ -96,6 +97,7 @@ function validarPeriodo(
   const year = Number(body.year);
   const month = Number(body.month);
   if (!body.organization_id) return { error: { error: "organization_id_required" }, status: 400 };
+  if (!esUuid(body.organization_id)) return { error: { error: "organization_id_invalido" }, status: 400 };
   if (!Number.isInteger(year) || year < 2020 || year > 2100) {
     return { error: { error: "year_invalido", message: "year debe estar entre 2020 y 2100" }, status: 400 };
   }
@@ -208,6 +210,19 @@ async function generarZip(
   return await obtenerResultadoZip(invoices, solicitud.id, year, month, formato);
 }
 
+function parseBodyObject(rawBody: unknown): ReqBody {
+  return rawBody && typeof rawBody === "object" && !Array.isArray(rawBody) ? rawBody as ReqBody : {};
+}
+
+function inicializarInvoicesZip(client: unknown, json: ReturnType<typeof makeJson>): InvoicesZipApi | Response {
+  try {
+    return exigirInvoices(client, "createZipRequest", "retrieveZipRequest", "downloadZipRequest");
+  } catch (err) {
+    console.error("[facturapi-descargar-zip] SDK inválido:", err instanceof Error ? err.message : err);
+    return json({ error: "facturapi_sdk_error", message: "No se pudo inicializar la descarga ZIP en FacturApi." }, 502);
+  }
+}
+
 Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
@@ -219,7 +234,7 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
   if (auth instanceof Response) return auth;
   const adminClient = auth.adminClient;
 
-  const body = (await req.json().catch(() => ({}))) as ReqBody;
+  const body = parseBodyObject(await req.json().catch(() => null));
   const periodo = validarPeriodo(body);
   if ("error" in periodo) return json(periodo.error, periodo.status);
 
@@ -249,12 +264,8 @@ Deno.serve(wrapEdgeHandler("facturapi-descargar-zip", async (req) => {
     }, 412);
   }
 
-  const invoices: InvoicesZipApi = exigirInvoices(
-    resolved.data.client,
-    "createZipRequest",
-    "retrieveZipRequest",
-    "downloadZipRequest",
-  );
+  const invoices = inicializarInvoicesZip(resolved.data.client, json);
+  if (invoices instanceof Response) return invoices;
 
   try {
     const zip = await generarZip(invoices, periodo.year, periodo.month, formato);

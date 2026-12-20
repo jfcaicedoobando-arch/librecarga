@@ -9,6 +9,9 @@ import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
+import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
+
+const NO_SESSION_AUTH = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 
 /** Returns true when the provided secret matches the header value.
  *  R3 · P3: comparación constante en tiempo (patrón _shared/timingSafe.ts). */
@@ -17,6 +20,37 @@ export function checkCronSecret(
   headerValue: string | null,
 ): boolean {
   return !!secret && headerValue != null && timingSafeEqual(headerValue, secret);
+}
+
+async function capturarSnapshotOrg(
+  admin: ReturnType<typeof createClient>,
+  org: { id: string; nombre: string },
+): Promise<{ org: string; ok: boolean; error?: string }> {
+  try {
+    const { error } = await admin.rpc("auditoria_capturar_snapshot", {
+      p_organization_id: org.id,
+    });
+    if (error) {
+      console.error(`[auditoria-snapshot-daily] org=${org.id} failed:`, error);
+      await captureEdgeException(error, {
+        fn: "auditoria-snapshot-daily",
+        status_code: 500,
+        organization_id: org.id,
+        extra: { organization_nombre: org.nombre },
+      });
+    }
+    return { org: org.nombre, ok: !error, error: error?.message };
+  } catch (orgErr) {
+    const msg = orgErr instanceof Error ? orgErr.message : String(orgErr);
+    console.error(`[auditoria-snapshot-daily] unhandled org=${org.id}:`, msg);
+    await captureEdgeException(orgErr, {
+      fn: "auditoria-snapshot-daily",
+      status_code: 500,
+      organization_id: org.id,
+      extra: { organization_nombre: org.nombre },
+    });
+    return { org: org.nombre, ok: false, error: msg };
+  }
 }
 
 Deno.serve(wrapEdgeHandler("auditoria-snapshot-daily", async (req) => {
@@ -42,54 +76,44 @@ Deno.serve(wrapEdgeHandler("auditoria-snapshot-daily", async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const admin = createClient(supabaseUrl, serviceKey);
+    const admin = createClient(supabaseUrl, serviceKey, NO_SESSION_AUTH);
 
-    const { data: orgs, error: orgsErr } = await admin
-      .from("organizations")
-      .select("id, nombre")
-      .eq("activo", true);
-    if (orgsErr) throw orgsErr;
-
-    const resultados: Array<{ org: string; ok: boolean; error?: string }> = [];
-    for (const org of orgs ?? []) {
-      const { error } = await admin.rpc("auditoria_capturar_snapshot", {
-        p_organization_id: org.id,
-      });
-      if (error) {
-        // M-4: registra el fallo por-org en Sentry con organization_id.
-        // Antes solo el catch global enviaba a Sentry, así que un fallo en
-        // una org individual quedaba invisible en monitoreo.
-        console.error(`[auditoria-snapshot-daily] org=${org.id} failed:`, error);
-        await captureEdgeException(error, {
-          fn: "auditoria-snapshot-daily",
-          status_code: 500,
-          organization_id: org.id,
-          extra: { organization_nombre: org.nombre },
-        });
-      }
-      resultados.push({
-        org: org.nombre,
-        ok: !error,
-        error: error?.message,
-      });
+    const lock = await tomarCronLock(admin, "auditoria-snapshot-daily", 3600);
+    if (lock === "ocupado") {
+      log.finish(200, "skipped_locked");
+      return new Response(
+        JSON.stringify({ ok: true, skipped: "locked" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 },
+      );
     }
 
-    const fallos = resultados.filter((r) => !r.ok).length;
-    // Ronda YAGNI · defecto 10: si alguna org falló, el cron debe recibir 500
-    // (antes siempre 200 y el fallo quedaba invisible). El snapshot es
-    // idempotente por UNIQUE(organization_id, fecha), así que reintentar es
-    // seguro y no duplica filas.
-    const status = fallos > 0 ? 500 : 200;
-    log.finish(status, "snapshot_run", {
-      payload: { total: resultados.length, fallos },
-    });
-    return new Response(
-      JSON.stringify({ ok: fallos === 0, total: resultados.length, fallos, resultados }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status,
-      },
-    );
+    try {
+      const { data: orgs, error: orgsErr } = await admin
+        .from("organizations")
+        .select("id, nombre")
+        .eq("activo", true);
+      if (orgsErr) throw orgsErr;
+
+      const resultados: Array<{ org: string; ok: boolean; error?: string }> = [];
+      for (const org of orgs ?? []) {
+        resultados.push(await capturarSnapshotOrg(admin, org));
+      }
+
+      const fallos = resultados.filter((r) => !r.ok).length;
+      const status = fallos > 0 ? 500 : 200;
+      log.finish(status, "snapshot_run", {
+        payload: { total: resultados.length, fallos },
+      });
+      return new Response(
+        JSON.stringify({ ok: fallos === 0, total: resultados.length, fallos, resultados }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status,
+        },
+      );
+    } finally {
+      if (lock === "tomado") await soltarCronLock(admin, "auditoria-snapshot-daily");
+    }
   } catch (err) {
     const msg = (err as Error).message;
     console.error("[auditoria-snapshot-daily] error:", err);

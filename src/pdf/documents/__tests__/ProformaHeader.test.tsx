@@ -52,4 +52,20 @@ describe("ProformaHeader", () => {
     expect(text).toContain("P1");
     expect(text).toContain("EXP-77");
   });
+
+  it("OPS-M7: muestra mawb y hawb en proformas aéreas cuando faltan bl_master y bl_house", () => {
+    const { container } = render(
+      <ProformaHeader
+        proforma={makeProforma({ ...mockProforma, bl_master: null })}
+        cliente={null}
+        embarque={makeEmbarque({
+          ...mockEmbarque, modo: "Aéreo", bl_master: null, bl_house: null, mawb: "074-11112222", hawb: "HAWB-99",
+        })}
+        esConsolidada={false}
+      />,
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("074-11112222");
+    expect(text).toContain("HAWB-99");
+  });
 });

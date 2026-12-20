@@ -7,7 +7,8 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { invokeUserManagement } from "@/services/userManagement/invoke";
-import { unwrap, unwrapOr } from "@/lib/supabase/response";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { unwrap } from "@/lib/supabase/response";
 import type { AppRole } from "@/types/appRole";
 import { fetchAvailableUsers } from "@/features/admin/services/usuario/availableUsers";
 import { errorDeEdgeFunction, traducirMensajeEdge } from "@/features/admin/services/usuario/mutaciones.errores";
@@ -31,17 +32,18 @@ export interface OrgMemberRow {
 }
 
 export async function fetchAdminGlobalUsers(): Promise<GlobalUserRow[]> {
-  const members = (await unwrap(
+  const members = await leerTodasLasPaginas("admin.globalUsers", (desde, hasta) =>
     supabase
       .from("organization_members")
-      .select("user_id, role, organization_id")
-      .order("user_id"),
-  ));
+      .select("id, user_id, role, organization_id")
+      .order("user_id")
+      .order("id")
+      .range(desde, hasta),
+  );
 
-  const orgs = (await unwrapOr(
+  const orgs = (await unwrap(
     supabase.from("organizations").select("id, nombre"),
-    [],
-  ));
+  )) ?? [];
   const orgMap: Record<string, string> = {};
   orgs.forEach((o) => { orgMap[o.id] = o.nombre; });
 
@@ -62,14 +64,15 @@ export async function fetchAdminGlobalUsers(): Promise<GlobalUserRow[]> {
 }
 
 export async function fetchOrgMembers(orgId: string): Promise<OrgMemberRow[]> {
-  const data = (await unwrapOr(
+  const data = await leerTodasLasPaginas("admin.orgMembers", (desde, hasta) =>
     supabase
       .from("organization_members")
       .select("id, user_id, role")
       .eq("organization_id", orgId)
-      .order("created_at"),
-    [],
-  ));
+      .order("created_at")
+      .order("id")
+      .range(desde, hasta),
+  );
 
   const emailMap: Record<string, string> = {};
   try {

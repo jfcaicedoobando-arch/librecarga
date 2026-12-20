@@ -5,12 +5,10 @@
 -- > 0.005 open-balance threshold; rounding each invoice would diverge from CSV.
 -- p_fecha reclassifies current balances only. No data rewrite, ACL change,
 -- helper conversion change, or new historical-cutoff interpretation.
-CREATE OR REPLACE FUNCTION public.cxp_aging_proveedores(p_org uuid DEFAULT NULL::uuid, p_fecha date DEFAULT CURRENT_DATE)
- RETURNS TABLE(proveedor_id uuid, proveedor_nombre text, moneda text, saldo_total numeric, vigente numeric, d_1_30 numeric, d_31_60 numeric, d_61_90 numeric, mas_90 numeric, num_facturas integer)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.cxp_aging_proveedores(p_org uuid DEFAULT NULL::uuid, p_fecha date DEFAULT CURRENT_DATE) RETURNS TABLE(proveedor_id uuid, proveedor_nombre text, moneda text, saldo_total numeric, vigente numeric, d_1_30 numeric, d_31_60 numeric, d_61_90 numeric, mas_90 numeric, num_facturas integer)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_caller_org uuid := public.current_user_org_id();
   v_org uuid;
@@ -29,7 +27,16 @@ BEGIN
   ELSE
     v_org := v_caller_org;
   END IF;
-
+  IF NOT public.rls_tenant_scope_ok(v_org) THEN
+    RAISE EXCEPTION 'LC_ORG_FORBIDDEN: organización fuera del ámbito activo' USING ERRCODE='42501';
+  END IF;
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['super_admin','admin','admin_org','contador','auxiliar_contable','tesorero','gerente_visor','viewer']::public.app_role[],
+    v_org
+  ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para consultar antigüedad de CxP' USING ERRCODE='42501';
+  END IF;
   RETURN QUERY
   WITH saldos AS (
     SELECT pf.proveedor_id,
@@ -41,7 +48,10 @@ BEGIN
       FROM public.proveedor_facturas pf
       JOIN public.v_proveedor_facturas_saldo canon ON canon.proveedor_factura_id = pf.id
      WHERE pf.deleted_at IS NULL
-       AND pf.estado <> 'Cancelada'
+       AND NOT (pf.estado = 'Pagada' AND canon.saldo <= 0.01
+                AND canon.pagado + canon.notas_credito_aplicadas > 0)
+       AND pf.estado NOT IN ('Cancelada'::public.estado_proveedor_factura, 'Borrador'::public.estado_proveedor_factura)
+       AND pf.estado_aprobacion <> 'rechazada'::public.estado_aprobacion_factura_proveedor
        AND (v_org IS NULL OR pf.organization_id = v_org)
   )
   SELECT s.proveedor_id,
@@ -59,8 +69,4 @@ BEGIN
    GROUP BY s.proveedor_id, s.moneda
    ORDER BY SUM(s.saldo) DESC;
 END;
-$function$;
-
--- Reassert the already-existing RPC ACL for migration hygiene (no expansion).
-REVOKE ALL ON FUNCTION public.cxp_aging_proveedores(uuid, date) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.cxp_aging_proveedores(uuid, date) TO authenticated, service_role;
+$$;

@@ -40,7 +40,17 @@ export async function updateContacto(
   id: string,
   updates: Partial<ContactoCliente>,
 ) {
-  await run(supabase.from("contactos_cliente").update(updates).eq("id", id));
+  const updated = await unwrap(
+    supabase
+      .from("contactos_cliente")
+      .update(updates)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle(),
+  );
+  if (!updated) {
+    throw new Error("No se guardaron los cambios del contacto: ya no existe o no tienes permiso.");
+  }
   await registrarActividad({
     modulo: "clientes",
     accion: "Editó contacto de cliente",

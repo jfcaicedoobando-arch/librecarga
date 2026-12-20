@@ -97,4 +97,14 @@ describe("submitProformaDialog", () => {
     });
     await expect(submitProformaDialog(params)).rejects.toThrow("DB fail");
   });
+
+  it("OPS-M7: usa mawb como blMaster cuando bl_master está vacío", async () => {
+    const params = makeParams({
+      embarque: { ...baseEmbarque, bl_master: null, mawb: "123-45678901" } as SubmitProformaParams["embarque"],
+    });
+    await submitProformaDialog(params);
+    expect(params.crearProformaMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ blMaster: "123-45678901" }),
+    );
+  });
 });

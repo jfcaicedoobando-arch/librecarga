@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/FormField";
 import { WizardSection } from "@/components/shared/WizardSection";
 import { useTarifaAlmacenaje } from "../../hooks/wizard/useTarifaAlmacenaje";
+import { esCantidadAlmacenajeValida } from "../../domain/buildCostosAlmacenaje";
 import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import { formatCurrency } from "@/lib/formatters";
 
@@ -26,7 +27,17 @@ export default function SeccionAlmacenajeCotizacion() {
       <Input type="date" aria-label="Fecha estimada de salida del almacén" {...register("almacenajeFechaSalida", { required: "Captura la fecha estimada de salida." })} />
     </FormField>
     <FormField label="Cantidad de unidades" required error={errors.almacenajeCantidad?.message}>
-      <Input type="number" min="1" step="1" aria-label="Cantidad para almacenaje" {...register("almacenajeCantidad", { valueAsNumber: true, min: { value: 1, message: "Captura al menos una unidad." } })} />
+      <Input
+        type="number"
+        min="0.001"
+        step="any"
+        aria-label="Cantidad para almacenaje"
+        {...register("almacenajeCantidad", {
+          valueAsNumber: true,
+          validate: (v) =>
+            esCantidadAlmacenajeValida(v) || "Captura una cantidad mayor a 0 con hasta 3 decimales.",
+        })}
+      />
     </FormField>
     <FormField label="Notas para el almacén">
       <Textarea rows={2} aria-label="Notas de almacenaje" {...register("almacenajeNotas")} />

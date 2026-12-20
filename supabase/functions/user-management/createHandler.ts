@@ -29,7 +29,7 @@ export function validateCreatePayload(body: { email?: string; password?: string 
  * - super_admin global puede pasar `organization_id` para crear en cualquier org.
  * - admin_org siempre crea en su propia org (ignora payload).
  */
-async function resolveTargetOrgId(
+export async function resolveTargetOrgId(
   adminClient: SupabaseClient,
   admin: AdminAccess,
   orgIdPayload: string | undefined,

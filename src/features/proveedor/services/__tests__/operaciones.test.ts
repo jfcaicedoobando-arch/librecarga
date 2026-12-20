@@ -28,12 +28,15 @@ describe("proveedor/services/operaciones", () => {
     expect(r).toEqual([]);
   });
 
-  it("operaciones.fetch: filtra por proveedor_id", async () => {
+  it("operaciones.fetch: filtra por proveedor_id y excluye embarques eliminados", async () => {
     mock.setTableResult("conceptos_costo", { data: [], error: null });
     await fetchProveedorOperaciones("p1");
     const call = mock.tableCalls.find((c) => c.table === "conceptos_costo");
     const idx = call?.ops.indexOf("eq") ?? -1;
     expect(call?.opArgs[idx]).toEqual(["proveedor_id", "p1"]);
+    expect(call?.opArgs).toContainEqual(["deleted_at", null]);
+    expect(call?.opArgs).toContainEqual(["embarques.deleted_at", null]);
+    expect(call?.ops).toContain("range");
   });
 
   it("operaciones.fetch: propaga error", async () => {

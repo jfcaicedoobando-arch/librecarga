@@ -83,6 +83,26 @@ describe("conciliacion service", () => {
       await listarMovimientos({ cuenta_bancaria_id: "c1", estado: "Pendiente" });
       const call = mock.tableCalls.find(c => c.table === "bbva_movimientos");
       expect(call?.ops).toContain("eq");
+      expect(call?.ops).toContain("range");
+    });
+
+    it("FIN-H1: pagina resultados > 1000 filas con desempate por id", async () => {
+      const p1 = Array.from({ length: 1000 }, (_, i) => makeMov({ id: `m-${i}` }));
+      const p2 = [makeMov({ id: "m-1000" })];
+      mock.setTableResultOnce("bbva_movimientos", { data: p1, error: null });
+      mock.setTableResultOnce("bbva_movimientos", { data: p2, error: null });
+      const res = await listarMovimientos({ cuenta_bancaria_id: "c1", desde: "2026-01-01", hasta: "2026-01-31" });
+      expect(res).toHaveLength(1001);
+      const calls = mock.tableCalls.filter(c => c.table === "bbva_movimientos");
+      expect(calls).toHaveLength(2);
+      expect(calls[0]?.opArgs).toContainEqual(["id", { ascending: true }]);
+      expect(calls[0]?.opArgs).toContainEqual(["fecha", "2026-01-01"]);
+      expect(calls[0]?.opArgs).toContainEqual(["fecha", "2026-01-31"]);
+    });
+
+    it("FIN-H1: propaga error de lectura en vez de devolver []", async () => {
+      mock.setTableResultOnce("bbva_movimientos", { data: null, error: new Error("boom movs") });
+      await expect(listarMovimientos({ cuenta_bancaria_id: "c1" })).rejects.toThrow("boom movs");
     });
   });
 

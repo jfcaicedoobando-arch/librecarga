@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { captureEdgeException, initSentryEdge } from "../_shared/sentry.ts";
+import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
+import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";
 import { platformRequest } from "./platform.ts";
@@ -149,8 +150,29 @@ async function retry(db: SupabaseClient, org: string, id: string) {
   }
   return { queued: true };
 }
-initSentryEdge("librepaq-sync");
-Deno.serve(async (req: Request) => {
+const NO_SESSION_AUTH = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+
+async function runCronSync(req: Request, json: (body: unknown, status?: number) => Response) {
+  const secret = Deno.env.get("CRON_SECRET");
+  if (!secret || !timingSafeEqual(secret, req.headers.get("X-Cron-Secret") ?? "")) {
+    return json({ error: "Acceso denegado." }, 401);
+  }
+  const db = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    NO_SESSION_AUTH,
+  );
+  const lock = await tomarCronLock(db, "librepaq-sync", 3600);
+  if (lock === "ocupado") return json({ ok: true, skipped: "locked" }, 200);
+  try {
+    const summary = await synchronizeAll(db);
+    return json(summary, summary.failed > 0 ? 502 : 200);
+  } finally {
+    if (lock === "tomado") await soltarCronLock(db, "librepaq-sync");
+  }
+}
+
+Deno.serve(wrapEdgeHandler("librepaq-sync", async (req: Request) => {
   const headers = buildCors(req);
   const json = (body: unknown, status = 200) =>
     Response.json(body, { status, headers: { ...headers, "Cache-Control": "no-store" } });
@@ -160,12 +182,7 @@ Deno.serve(async (req: Request) => {
     const input = await req.json().catch(() => null);
     if (!input?.action) return json({ error: "Solicitud inválida." }, 400);
     if (input.action !== "cron") return json(await userRequest(req, input));
-    const secret = Deno.env.get("CRON_SECRET");
-    if (!secret || !timingSafeEqual(secret, req.headers.get("X-Cron-Secret") ?? "")) {
-      return json({ error: "Acceso denegado." }, 401);
-    }
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    return json(await synchronizeAll(db));
+    return await runCronSync(req, json);
   } catch (error) {
     const status = error instanceof SyncError ? error.status
       : error instanceof Error && error.message.startsWith("401:") ? 401 : 503;
@@ -179,4 +196,4 @@ Deno.serve(async (req: Request) => {
       status,
     );
   }
-});
+}));

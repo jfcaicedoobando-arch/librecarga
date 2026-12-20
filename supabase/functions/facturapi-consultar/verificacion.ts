@@ -5,6 +5,7 @@
  * SAT/FacturApi lo reportan cancelado y la BD todavía no.
  */
 import { FACTURAPI_BASE, basicAuthHeader } from "../_shared/facturapiAuth.ts";
+import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
 import type { EstatusSat } from "../_shared/satConsulta.ts";
 import {
   CFDI_META_VACIO,
@@ -19,7 +20,6 @@ import {
 } from "./xmlSat.ts";
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-type SupabaseMin = Pick<SupabaseClient, "from">;
 
 export interface XmlVerificado extends CfdiMeta {
   disponible: boolean;
@@ -140,7 +140,31 @@ function debeCancelarse(remoto: { status: string | null; cancellation_status: st
   return cancelado && !yaCancelado;
 }
 
-async function verificarRep(supabase: SupabaseMin, apiKey: string, p: PagoRow, organizationId: string): Promise<RepVerificado> {
+async function reconciliarRepCancelado(
+  supabase: SupabaseClient,
+  args: { p: PagoRow; organizationId: string; remoto: { status: string | null; cancellation_status: string | null }; estatusSat: EstatusSat; user?: { id: string; email?: string } },
+): Promise<boolean> {
+  const { p, organizationId, remoto, estatusSat, user } = args;
+  if (!debeCancelarse(remoto, estatusSat, p)) return false;
+  const patch = { estado_rep: "Cancelado", rep_cancellation_status: "accepted", rep_cancelado_en: new Date().toISOString() };
+  const { error } = await supabase.from("pagos_factura").update(patch)
+    .eq("id", p.id).eq("organization_id", organizationId).is("deleted_at", null);
+  if (error) return false;
+  await registrarBitacoraEdge(supabase, {
+    organizationId, usuarioId: user?.id ?? null, usuarioEmail: user?.email,
+    modulo: "facturacion", accion: "facturapi_rep_consulta_reconciliada",
+    entidadId: p.id, detalles: { via: "consulta_factura", outcome: "accepted", patch },
+  });
+  return true;
+}
+
+async function verificarRep(
+  supabase: SupabaseClient,
+  apiKey: string,
+  p: PagoRow,
+  organizationId: string,
+  user?: { id: string; email?: string },
+): Promise<RepVerificado> {
   const base: RepVerificado = {
     pago_id: p.id,
     folio: folioRep(p),
@@ -171,20 +195,7 @@ async function verificarRep(supabase: SupabaseMin, apiKey: string, p: PagoRow, o
       monto: p.monto ?? null,
       moneda: p.moneda ?? null,
     });
-    let reconciliado = false;
-    if (debeCancelarse(remoto, sat.estatus, p)) {
-      const { error } = await supabase
-        .from("pagos_factura")
-        .update({
-          estado_rep: "Cancelado",
-          rep_cancellation_status: "accepted",
-          rep_cancelado_en: new Date().toISOString(),
-        })
-        .eq("id", p.id)
-        .eq("organization_id", organizationId)
-        .is("deleted_at", null);
-      reconciliado = !error;
-    }
+    const reconciliado = await reconciliarRepCancelado(supabase, { p, organizationId, remoto, estatusSat: sat.estatus, user });
     return {
       ...base,
       uuid: meta.uuid ?? base.uuid,
@@ -206,10 +217,11 @@ async function verificarRep(supabase: SupabaseMin, apiKey: string, p: PagoRow, o
 
 /** Verifica todos los REPs timbrados de la factura (incluidos los cancelados). */
 export async function verificarReps(
-  supabase: SupabaseMin,
+  supabase: SupabaseClient,
   apiKey: string,
   facturaId: string,
   organizationId: string,
+  user?: { id: string; email?: string },
 ): Promise<RepVerificado[]> {
   const { data, error } = await supabase
     .from("pagos_factura")
@@ -217,7 +229,8 @@ export async function verificarReps(
     .eq("factura_id", facturaId)
     .eq("organization_id", organizationId)
     .is("deleted_at", null)
-    .order("fecha_pago", { ascending: true });
+    .order("fecha_pago", { ascending: true })
+    .limit(25);
   if (error || !Array.isArray(data) || !data.every(esPagoRow)) {
     throw new Error("No se pudieron verificar los pagos de la factura");
   }
@@ -229,7 +242,7 @@ export async function verificarReps(
   const out: RepVerificado[] = [];
   // Secuencial: cada REP hace 2 llamadas a FacturApi + 1 al SAT; el paralelismo
   // masivo dispara rate limits y agota el tiempo de la edge function.
-  for (const p of pagos) out.push(await verificarRep(supabase, apiKey, p, organizationId));
+  for (const p of pagos) out.push(await verificarRep(supabase, apiKey, p, organizationId, user));
   return out;
 }
 

@@ -70,6 +70,11 @@ function dedupRecipients(rawDest: unknown, rawCc: unknown) {
   return { destinatarios, validRecipients, ccEmails };
 }
 
+function sanitizeText(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\r\n]+/g, ' ').trim().slice(0, maxLen);
+}
+
 export function parseSendBody(body: Record<string, unknown>): SendBodyParsed {
   const { destinatarios, validRecipients, ccEmails } = dedupRecipients(body.destinatarios, body.cc);
   const totales = (body.totales ?? {}) as { mxn?: unknown; usd?: unknown };
@@ -77,8 +82,8 @@ export function parseSendBody(body: Record<string, unknown>): SendBodyParsed {
     destinatarios,
     validRecipients,
     ccEmails,
-    mensaje: typeof body.mensaje === 'string' ? body.mensaje : '',
-    asunto: typeof body.asunto === 'string' ? body.asunto : '',
+    mensaje: sanitizeText(body.mensaje, 4000),
+    asunto: sanitizeText(body.asunto, 200),
     // W-02 (auditoría R2): `body.pdf_path` se IGNORA. El path se resuelve
     // server-side bajo `${organization_id}/${cotizacion_id}/`; antes cualquier
     // miembro podía pedir un link firmado a CUALQUIER PDF del bucket, incluido

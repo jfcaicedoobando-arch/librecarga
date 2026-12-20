@@ -4,7 +4,7 @@
  * componente → service → supabase.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrapOr, run } from "@/lib/supabase/response";
+import { unwrap, run } from "@/lib/supabase/response";
 import { registrarActividad } from "@/services/bitacora/registrar";
 
 export interface CatalogoClaveRow {
@@ -33,14 +33,14 @@ const COLUMNS =
 export async function fetchCatalogoClavesSat(
   organizationId: string,
 ): Promise<CatalogoClaveRow[]> {
-  return (await unwrapOr(
+  const data = await unwrap(
     supabase
       .from("catalogo_claves_sat")
       .select(COLUMNS)
       .eq("organization_id", organizationId)
       .order("patron", { ascending: true }),
-    [],
-  ));
+  );
+  return data ?? [];
 }
 
 export async function insertCatalogoClaveSat(

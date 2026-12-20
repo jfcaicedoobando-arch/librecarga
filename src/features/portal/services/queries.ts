@@ -32,7 +32,7 @@ export async function fetchPortalEmbarques(clienteIds: string[], pagina?: number
   let consulta = embarquesPortal(clienteIds).order("portal_orden_eta").order("id");
   if (pagina === undefined) consulta = consulta.limit(PORTAL_LIST_MAX);
   else consulta = consulta.range(pagina * TAMANO_PAGINA_EMBARQUES, (pagina + 1) * TAMANO_PAGINA_EMBARQUES - 1);
-  return unwrapOr(consulta, []);
+  return (await unwrap(consulta)) ?? [];
 }
 
 export const TAMANO_PAGINA_EMBARQUES = 50;
@@ -109,7 +109,7 @@ export async function contarCotizacionesPendientes(clienteIds: string[], hoy: st
 
 export async function fetchPortalCotizaciones(clienteIds: string[]) {
   if (!clienteIds.length) return [];
-  const cotizaciones = await unwrapOr(
+  const cotizaciones = await leerTodasLasPaginas("portal.cotizaciones", (desde, hasta) =>
     supabase
       .from("cotizaciones")
       .select(PORTAL_COTIZACION_LIST_COLUMNS)
@@ -118,8 +118,9 @@ export async function fetchPortalCotizaciones(clienteIds: string[]) {
       // v13.756.0: el portal nunca debe mostrar cotizaciones eliminadas.
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(PORTAL_LIST_MAX),
-    [],
+      .order("id")
+      .range(desde, hasta),
+    { lote: PORTAL_LIST_MAX },
   );
 
   // Resolver expediente del embarque vinculado (cuando exista) en una segunda query batch.
@@ -129,10 +130,9 @@ export async function fetchPortalCotizaciones(clienteIds: string[]) {
   if (embarqueIds.length === 0) {
     return cotizaciones.map((c) => ({ ...c, embarque_expediente: null as string | null }));
   }
-  const embs = await unwrapOr(
+  const embs = (await unwrap(
     supabase.from("embarques").select("id, expediente").in("id", embarqueIds).is("deleted_at", null),
-    [],
-  );
+  )) ?? [];
   const expById = new Map(embs.map((e) => [e.id, e.expediente]));
   return cotizaciones.map((c) => ({
     ...c,

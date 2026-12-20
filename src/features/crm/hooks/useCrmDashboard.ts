@@ -23,13 +23,13 @@ export function useCrmDashboardData() {
 }
 
 /** Conteo de actividades vencidas (no completadas, fecha_programada < ahora) del usuario. */
-export function useActividadesVencidasCount() {
+export function useActividadesVencidasCount({ enabled = true }: { enabled?: boolean } = {}) {
   const { user } = useAuth();
   const userId = user?.id;
   const userEmail = user?.email;
   return useQuery({
     queryKey: queryKeys.crm.actividades.vencidasCount(userId),
-    enabled: !!userId,
+    enabled: enabled && !!userId,
     queryFn: () => (userId ? countActividadesVencidas(userId, userEmail) : Promise.resolve(0)),
     staleTime: 60_000,
   });

@@ -99,3 +99,25 @@ it("espera a que clienteId y oportunidadId lleguen antes de fijar pricingOrigen 
   await waitFor(() => expect(result.current.getValues("pricingSolicitudId")).toBe("sol-t-alm"));
   expect(result.current.getValues("pricingOrigen")?.tarifaId).toBe("t-alm");
 });
+
+it("no sobrescribe una tarifa de almacenaje ya restaurada en el formulario", async () => {
+  fetchPrefill.mockResolvedValueOnce(payload("t-nuevo", "Almacén Nuevo"));
+  const setCostos = vi.fn();
+  const { result } = renderHook(
+    () => {
+      const form = useForm<CotizacionFormValues>({
+        defaultValues: { ...COTIZACION_FORM_DEFAULTS, almacenajeTarifaId: "t-draft", almacenajeNotas: "Draft" },
+      });
+      usePrefillAlmacenaje({
+        form, organizationId: "org-1", tarifaId: "t-nuevo", solicitudId: "s1", enabled: true, setCostos,
+      });
+      return form;
+    },
+    { wrapper: createWrapper() },
+  );
+  await waitFor(() => expect(fetchPrefill).toHaveBeenCalledTimes(1));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(result.current.getValues("almacenajeTarifaId")).toBe("t-draft");
+  expect(result.current.getValues("almacenajeNotas")).toBe("Draft");
+  expect(setCostos).not.toHaveBeenCalled();
+});

@@ -52,9 +52,13 @@ export const appLogs = {
 
 export const papelera = Object.assign(
   (tabla: string) => ['papelera', tabla] as const,
-  { counts: ['papelera', 'counts'] as const },
+  {
+    counts: ['papelera', 'counts'] as const,
+    pagina: (tabla: string, page: number) => ['papelera', tabla, page] as const,
+  },
 );
 export const idempotenciaLog = ['idempotencia-log'] as const;
+export const idempotenciaLogPagina = (page: number) => ['idempotencia-log', page] as const;
 
 export const alertasSistema = {
   pending: ['alertas-sistema', 'pending-count'] as const,

@@ -14,7 +14,7 @@ import { esCorreoDuplicado, mensajeSeguro, MENSAJE_CORREO_NO_DISPONIBLE } from "
 import { captureEdgeException } from "../_shared/sentry.ts";
 import { esUuid } from "../_shared/uuid.ts";
 import { resolveRedirectTo } from "./clientHandlers.ts";
-import { asignarRolYMembresia } from "./createHandler.ts";
+import { asignarRolYMembresia, resolveTargetOrgId } from "./createHandler.ts";
 import { tieneVinculosOtrasOrgs } from "./deleteHandler.ts";
 
 declare const Deno: { env: { get(key: string): string | undefined } };
@@ -22,7 +22,7 @@ declare const Deno: { env: { get(key: string): string | undefined } };
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** R4EF-03: topes de correos vía GoTrue (invite / reset-password). */
-const RL_INVITE = { windowSeconds: 3600, max: 10 } as const;
+export const RL_INVITE = { windowSeconds: 3600, max: 10 } as const;
 const RL_RESET = { windowSeconds: 3600, max: 3 } as const;
 
 /**
@@ -30,7 +30,7 @@ const RL_RESET = { windowSeconds: 3600, max: 3 } as const;
  * (patrón REF-07 de verificar-sat-lote). Devuelve `Response` si hay que cortar
  * (503/429) o `null` si se puede continuar.
  */
-async function checkRateLimitCorreo(
+export async function checkRateLimitCorreo(
   ctx: HandlerCtx,
   llave: string,
   tope: { windowSeconds: number; max: number },
@@ -67,18 +67,8 @@ function anonClient(): SupabaseClient {
   return createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
+    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
   );
-}
-
-async function resolverOrg(
-  adminClient: SupabaseClient,
-  admin: AdminAccess,
-  orgIdPayload: string | undefined,
-): Promise<string | null> {
-  if (!admin.isGlobalAdmin || !orgIdPayload) return admin.orgId;
-  const { data } = await adminClient
-    .from("organizations").select("id").eq("id", orgIdPayload).maybeSingle();
-  return (data?.id as string | undefined) ?? null;
 }
 
 /** Valida permisos y payload de la invitación. Devuelve `Response` si falla. */
@@ -116,8 +106,13 @@ export async function handleInvite(ctx: HandlerCtx, admin: AdminAccess): Promise
     organization_id?: string; redirect_to?: string;
   };
 
-  const targetOrgId = await resolverOrg(adminClient, admin, orgIdPayload);
-  const safeRedirectTo = redirectTo ? resolveRedirectTo(redirectTo) : undefined;
+  const orgResolution = await resolveTargetOrgId(adminClient, admin, orgIdPayload);
+  if ("error" in orgResolution) {
+    log.finish(400, "invalid_organization_id", { user_id: callerId, payload: { organization_id: orgIdPayload } });
+    return errorResponse(orgResolution.error, 400, cors);
+  }
+  const targetOrgId = orgResolution.targetOrgId;
+  const safeRedirectTo = redirectTo ? resolveRedirectTo(redirectTo, "invitacion") : undefined;
 
   // R4EF-03: tope por organización antes de enviar el correo de invitación.
   const rlInvite = await checkRateLimitCorreo(
@@ -258,7 +253,7 @@ export async function handleResetPassword(ctx: HandlerCtx, admin: AdminAccess): 
   );
   if (rlReset) return rlReset;
 
-  const safeRedirectTo = redirectTo ? resolveRedirectTo(redirectTo) : undefined;
+  const safeRedirectTo = redirectTo ? resolveRedirectTo(redirectTo, "reset") : undefined;
   const { error: resetErr } = await anonClient().auth.resetPasswordForEmail(
     target.user.email,
     safeRedirectTo ? { redirectTo: safeRedirectTo } : undefined,

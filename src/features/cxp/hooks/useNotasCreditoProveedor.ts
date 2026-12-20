@@ -33,6 +33,7 @@ function useInvalidateNc(facturaId: string | undefined) {
   return () => {
     void invalidateSeguroFacturaDependencies(qc);
     invalidateProfitDependencies(qc);
+    qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
     if (facturaId) qc.invalidateQueries({ queryKey: queryKeys.cxp.notasCredito(facturaId) });
   };
 }

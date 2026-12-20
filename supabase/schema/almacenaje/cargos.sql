@@ -1,10 +1,7 @@
-CREATE OR REPLACE FUNCTION public.almacenaje_calcular_cargos(p_servicio_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
+CREATE OR REPLACE FUNCTION public.almacenaje_calcular_cargos(p_servicio_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   s public.almacenaje_servicios;
   t public.costeo_tarifas;
@@ -14,6 +11,8 @@ DECLARE
   v_periodos integer;
   v_venta numeric;
   v_costo numeric;
+  v_minimo numeric;
+  v_minimo_venta numeric;
   v_base numeric;
   v_precio_venta numeric;
 BEGIN
@@ -21,24 +20,20 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
   PERFORM public._almacenaje_assert_operacion(s.organization_id);
   IF s.tarifa_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_TARIFA_REQUERIDA' USING ERRCODE = 'P0001'; END IF;
-
   SELECT * INTO t FROM public.costeo_tarifas
     WHERE id = s.tarifa_id AND organization_id = s.organization_id AND modo = 'Almacenaje';
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_ALMACEN_TARIFA_INVALIDA' USING ERRCODE = '22023'; END IF;
-
   v_entrada := COALESCE(s.fecha_ingreso_real, s.fecha_ingreso_estimada);
   v_salida := COALESCE(s.fecha_salida_real, s.fecha_salida_estimada);
   IF v_entrada IS NULL OR v_salida IS NULL OR v_salida < v_entrada THEN
     RAISE EXCEPTION 'LC_ALMACEN_FECHAS_INCOMPLETAS' USING ERRCODE = 'P0001';
   END IF;
-
   v_dias := v_salida - v_entrada + 1;
   v_periodos := CASE s.periodicidad
     WHEN 'Diaria' THEN v_dias
     WHEN 'Semanal' THEN CEIL(v_dias / 7.0)::integer
     ELSE CEIL(v_dias / 30.0)::integer
   END;
-
   SELECT cc.precio_venta INTO v_precio_venta
     FROM public.cotizacion_costos cc
    WHERE cc.cotizacion_id = s.cotizacion_id
@@ -49,9 +44,13 @@ BEGIN
    LIMIT 1;
   v_precio_venta := COALESCE(v_precio_venta, t.flete_base);
   v_base := v_periodos * s.cantidad_unidades;
-  v_costo := ROUND(GREATEST(COALESCE(s.minimo, t.minimo, 0), v_base * t.flete_base), 2);
-  v_venta := ROUND(GREATEST(COALESCE(s.minimo, t.minimo, 0), v_base * v_precio_venta), 2);
-
+  v_minimo := COALESCE(s.minimo, t.minimo, 0);
+  v_minimo_venta := CASE
+    WHEN t.flete_base > 0 THEN ROUND(v_minimo * (v_precio_venta / t.flete_base), 2)
+    ELSE v_minimo
+  END;
+  v_costo := ROUND(GREATEST(v_minimo, v_base * t.flete_base), 2);
+  v_venta := ROUND(GREATEST(v_minimo_venta, v_base * v_precio_venta), 2);
   RETURN jsonb_build_object(
     'servicio_id', s.id,
     'moneda', t.moneda,
@@ -65,7 +64,8 @@ BEGIN
     'cantidad_calculo', v_base,
     'tarifa_costo', t.flete_base,
     'tarifa_venta', v_precio_venta,
-    'minimo', COALESCE(s.minimo, t.minimo, 0),
+    'minimo', v_minimo,
+    'minimo_venta', v_minimo_venta,
     'costo', v_costo,
     'venta', v_venta
   );
@@ -110,8 +110,6 @@ BEGIN
   END IF;
   PERFORM public._assert_embarque_abierto_locked(s.embarque_id);
   c := public.almacenaje_calcular_cargos(s.id);
-  -- Una sola base y a lo sumo un ajuste generado de cada lado.
-  -- No elegir una partida arbitraria cuando haya más de una candidata.
   BEGIN
     SELECT * INTO STRICT base_c FROM public.conceptos_costo
       WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
@@ -150,7 +148,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS' USING ERRCODE = 'P0001';
   END IF;
-  -- Los importes de conceptos_venta son bases. El IVA se calcula al facturar.
   cantidad_real := (c->>'cantidad_calculo')::numeric;
   moneda_real := (c->>'moneda')::public.moneda;
   costo_base := round(cantidad_real * (c->>'tarifa_costo')::numeric, 2);
@@ -159,29 +156,48 @@ BEGIN
   delta_v := (c->>'venta')::numeric - venta_base;
   SELECT nombre INTO v_proveedor FROM public.proveedores WHERE id = s.proveedor_id AND organization_id = s.organization_id;
   UPDATE public.conceptos_costo
-     SET monto = CASE WHEN id = base_c.id THEN costo_base ELSE delta_c END,
+     SET monto = costo_base,
          moneda = moneda_real, proveedor_id = s.proveedor_id, proveedor_nombre = COALESCE(v_proveedor, ''),
          updated_at = now()
-   WHERE id IN (base_c.id, ajuste_c);
-  UPDATE public.conceptos_venta
-     SET cantidad = CASE
-           WHEN id = base_v.id THEN CASE WHEN cantidad_real < 1 THEN 1 ELSE cantidad_real END
-           ELSE 1
-         END,
-         precio_unitario = CASE
-           WHEN id = base_v.id THEN CASE WHEN cantidad_real < 1 THEN venta_base ELSE (c->>'tarifa_venta')::numeric END
-           ELSE delta_v
-         END,
-         total = CASE WHEN id = base_v.id THEN venta_base ELSE delta_v END,
-         moneda = moneda_real, updated_at = now()
-   WHERE id IN (base_v.id, ajuste_v);
-  IF ajuste_c IS NULL AND delta_c > 0 THEN
+   WHERE id = base_c.id;
+  IF ajuste_c IS NOT NULL THEN
+    IF delta_c > 0 THEN
+      UPDATE public.conceptos_costo
+         SET monto = delta_c,
+             moneda = moneda_real, proveedor_id = s.proveedor_id, proveedor_nombre = COALESCE(v_proveedor, ''),
+             updated_at = now()
+       WHERE id = ajuste_c;
+    ELSE
+      UPDATE public.conceptos_costo
+         SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
+       WHERE id = ajuste_c;
+    END IF;
+  ELSIF delta_c > 0 THEN
     INSERT INTO public.conceptos_costo
       (organization_id, embarque_id, concepto, proveedor_id, proveedor_nombre, moneda, monto, tasa_iva_aplicada)
     VALUES (s.organization_id, s.embarque_id, ajuste, s.proveedor_id, COALESCE(v_proveedor, ''), moneda_real,
             delta_c, base_c.tasa_iva_aplicada);
   END IF;
-  IF ajuste_v IS NULL AND delta_v > 0 THEN
+  UPDATE public.conceptos_venta
+     SET cantidad = CASE WHEN cantidad_real < 1 THEN 1 ELSE cantidad_real END,
+         precio_unitario = CASE WHEN cantidad_real < 1 THEN venta_base ELSE (c->>'tarifa_venta')::numeric END,
+         total = venta_base,
+         moneda = moneda_real, updated_at = now()
+   WHERE id = base_v.id;
+  IF ajuste_v IS NOT NULL THEN
+    IF delta_v > 0 THEN
+      UPDATE public.conceptos_venta
+         SET cantidad = 1,
+             precio_unitario = delta_v,
+             total = delta_v,
+             moneda = moneda_real, updated_at = now()
+       WHERE id = ajuste_v;
+    ELSE
+      UPDATE public.conceptos_venta
+         SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
+       WHERE id = ajuste_v;
+    END IF;
+  ELSIF delta_v > 0 THEN
     INSERT INTO public.conceptos_venta
       (organization_id, embarque_id, descripcion, moneda, cantidad, precio_unitario, total, aplica_iva, tasa_iva_aplicada, tipo_iva)
     VALUES (s.organization_id, s.embarque_id, ajuste, moneda_real, 1, delta_v, delta_v,

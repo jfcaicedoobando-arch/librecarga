@@ -24,4 +24,7 @@ it("invalida la bandeja de demoras al autorizar o rechazar", async () => {
     });
   });
   expect(spy).toHaveBeenCalledWith({ queryKey: ["embarques", "demoras-bandeja"] });
+  expect(spy).toHaveBeenCalledWith({ queryKey: ["embarques", "reconciliacion", "emb-1"] });
+  expect(spy).toHaveBeenCalledWith({ queryKey: ["embarques", "reconciliacion3c", "emb-1"] });
+  expect(spy).toHaveBeenCalledWith({ queryKey: ["embarques", "alertas-conteos"] });
 });

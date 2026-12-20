@@ -28,6 +28,13 @@ export function CancelarFacturaProveedorDialog({
 }: Props) {
   const [motivo, setMotivo] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  const resetKey = `${open}:${factura?.id ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setMotivo("");
+    setConfirmText("");
+  }
   const puedeConfirmar = motivo.trim().length >= 4 && confirmText.trim().toUpperCase() === "CANCELAR";
 
   const handleOpenChange = (o: boolean) => {

@@ -23,6 +23,8 @@ export type EmbarqueLite = Pick<
   | "expediente"
   | "bl_master"
   | "bl_house"
+  | "mawb"
+  | "hawb"
   | "modo"
   | "tipo"
   | "incoterm"

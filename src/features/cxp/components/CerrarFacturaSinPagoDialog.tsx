@@ -46,6 +46,14 @@ export function CerrarFacturaSinPagoDialog({
   const [motivo, setMotivo] = useState<MotivoCierreSinPago | "">("");
   const [comentario, setComentario] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  const resetKey = `${open}:${factura?.id ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setMotivo("");
+    setComentario("");
+    setConfirmText("");
+  }
   const descripcionMotivo = MOTIVOS_CIERRE_SIN_PAGO.find((m) => m.value === motivo)?.descripcion;
   const puedeConfirmar = motivo !== "" && confirmText.trim().toUpperCase() === "CERRAR";
 

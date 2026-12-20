@@ -8,8 +8,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoBBVA } from "../domain/conciliacionTypes";
-import { unwrapOr } from "@/lib/supabase/response";
-import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 
 export type { MovimientoBBVA } from "../domain/conciliacionTypes";
 
@@ -57,23 +56,21 @@ const BBVA_MOVIMIENTO_COLUMNS =
   // depósito de cliente que cubre varias facturas (cobro en lote).
   "id, organization_id, cuenta_bancaria_id, fecha, concepto, referencia, cargo, abono, saldo, hash_dedupe, estado_conciliacion, pago_factura_id, pago_factura_lote_id, pago_proveedor_id, pago_proveedor_lote_id, anticipo_proveedor_id, traspaso_id, motivo_ignorar, conciliado_por, conciliado_at, importado_por, importado_en, origen, deleted_at, deleted_by";
 
-// FIX C3 (S6-05): bbva_movimientos es append-only; es la primera tabla que
-// supera 1000 filas en una org activa.
-const LIMITE_MOVIMIENTOS = 2000;
-
 export async function listarMovimientos(f: FiltrosMovimientos): Promise<MovimientoBBVA[]> {
-  let q = supabase
-    .from("bbva_movimientos")
-    .select(BBVA_MOVIMIENTO_COLUMNS)
-    .eq("cuenta_bancaria_id", f.cuenta_bancaria_id)
-    .is("deleted_at", null)
-    .order("fecha", { ascending: false })
-    .limit(LIMITE_MOVIMIENTOS);
-  if (f.estado && f.estado !== "todos") q = q.eq("estado_conciliacion", f.estado);
-  if (f.desde) q = q.gte("fecha", f.desde);
-  if (f.hasta) q = q.lte("fecha", f.hasta);
-  const filas = await unwrapOr(q, []);
-  return assertNotTruncated(filas, LIMITE_MOVIMIENTOS, "tesoreria.listarMovimientos");
+  return leerTodasLasPaginas("tesoreria.listarMovimientos", (desde, hasta) => {
+    let q = supabase
+      .from("bbva_movimientos")
+      .select(BBVA_MOVIMIENTO_COLUMNS)
+      .eq("cuenta_bancaria_id", f.cuenta_bancaria_id)
+      .is("deleted_at", null)
+      .order("fecha", { ascending: false })
+      .order("id", { ascending: true })
+      .range(desde, hasta);
+    if (f.estado && f.estado !== "todos") q = q.eq("estado_conciliacion", f.estado);
+    if (f.desde) q = q.gte("fecha", f.desde);
+    if (f.hasta) q = q.lte("fecha", f.hasta);
+    return q;
+  });
 }
 
 export { sugerirCandidatos, sugerirCandidatosDetalle } from "./sugerirCandidatos";

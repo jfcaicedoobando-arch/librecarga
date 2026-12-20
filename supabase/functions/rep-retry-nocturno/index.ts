@@ -104,12 +104,18 @@ async function ejecutar(admin: SupabaseClient): Promise<Response> {
   // El índice único de dedupe_key es parcial (WHERE acknowledged_at IS NULL) —
   // filtramos manualmente para no duplicar alertas ya abiertas.
   const keys = alertas.map((a) => a.dedupe_key);
-  const { data: existentes } = await admin
-    .from("alertas_sistema")
-    .select("dedupe_key")
-    .in("dedupe_key", keys)
-    .is("acknowledged_at", null);
-  const abiertos = new Set((existentes ?? []).map((e) => e.dedupe_key));
+  const abiertos = new Set<string>();
+  const DEDUPE_CHUNK = 100;
+  for (let i = 0; i < keys.length; i += DEDUPE_CHUNK) {
+    const chunk = keys.slice(i, i + DEDUPE_CHUNK);
+    const { data: existentes, error: existErr } = await admin
+      .from("alertas_sistema")
+      .select("dedupe_key")
+      .in("dedupe_key", chunk)
+      .is("acknowledged_at", null);
+    if (existErr) return jsonResponse({ error: "dedupe_query_failed", detail: existErr.message }, 500);
+    for (const e of existentes ?? []) abiertos.add(e.dedupe_key);
+  }
   const nuevas = alertas.filter((a) => !abiertos.has(a.dedupe_key));
   if (nuevas.length === 0) return jsonResponse({ ok: true, revisados: rows.length, alertas: 0, reabiertas: 0 });
 

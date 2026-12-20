@@ -9,7 +9,7 @@ import { usePermissions } from "@/hooks/shared/usePermissions";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { useState, useCallback, useRef } from "react";
-import { useStableRequestId } from "@/lib/idempotency";
+import { scopeDePayload, usePayloadRequestId } from "@/lib/idempotency";
 import {
   getSiguienteEstado,
   clasificarBloqueoAvance,
@@ -32,7 +32,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
   const { user } = useAuth();
   const registrarActividad = useRegistrarActividad();
   const avanzarEstado = useAvanzarEstadoEmbarque();
-  const reqIdAvance = useStableRequestId();
+  const reqIdAvance = usePayloadRequestId();
   const siguienteEstado = embarque ? getSiguienteEstado(embarque.estado) : null;
   const conceptosQuery = useEmbarqueConceptosVenta(siguienteEstado === "Cerrado" ? id : undefined);
   const conceptosVenta = conceptosQuery.data ?? [];
@@ -106,7 +106,7 @@ export function useEmbarqueEstadoActions(embarque: EmbarqueRow | undefined, id: 
         embarqueId: id,
         nuevoEstado: siguiente,
         usuarioEmail,
-        requestId: reqIdAvance.get(),
+        requestId: reqIdAvance.get(scopeDePayload([id, siguiente, fechaEntrega ?? ""])),
         ...(fechaEntrega ? { fechaEntrega } : {}),
       });
       if (resultado?.pendiente) {

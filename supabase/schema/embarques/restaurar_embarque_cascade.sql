@@ -19,16 +19,15 @@ BEGIN
   IF v_org IS NULL THEN
     RAISE EXCEPTION 'Embarque no encontrado en papelera';
   END IF;
-  -- Keep the legacy restore role gate, independently of delete capabilities.
-  IF (
-    public.has_role(v_uid, 'super_admin'::app_role)
-    OR (v_org = public.current_user_org_id()
-        AND (public.has_role(v_uid, 'admin'::app_role) OR public.has_role(v_uid, 'operador'::app_role)))
-  ) IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'Permisos insuficientes';
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org','operador']::public.app_role[],
+       v_org
+     ) THEN
+    RAISE EXCEPTION 'Permisos insuficientes' USING ERRCODE = '42501';
   END IF;
-  -- Use the same org-before-parent order as deletion. The mutex enforces RC;
-  -- writers still reject contention instead of waiting with child rows locked.
   PERFORM public._h14_mutex_baja_embarque(v_org, true);
   SELECT organization_id, deleted_at INTO v_locked_org, v_deleted_at
     FROM public.embarques WHERE id = p_embarque_id FOR UPDATE;
@@ -39,20 +38,18 @@ BEGIN
     RAISE EXCEPTION 'LC_EMBARQUE_EN_USO: el embarque cambió de organización; consulta el estado y vuelve a intentarlo'
       USING ERRCODE = '55P03';
   END IF;
-  -- A waiter must not retain a revoked role, a changed identity or a stale org.
   IF auth.uid() IS DISTINCT FROM v_uid THEN
     RAISE EXCEPTION 'No autenticado';
   END IF;
-  IF (
-    public.has_role(v_uid, 'super_admin'::app_role)
-    OR (v_locked_org = public.current_user_org_id()
-        AND (public.has_role(v_uid, 'admin'::app_role) OR public.has_role(v_uid, 'operador'::app_role)))
-  ) IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'Permisos insuficientes';
+  IF v_locked_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_locked_org)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org','operador']::public.app_role[],
+       v_locked_org
+     ) THEN
+    RAISE EXCEPTION 'Permisos insuficientes' USING ERRCODE = '42501';
   END IF;
-  -- D-01: official restore gate only. No financial writer bypass is added.
-  -- All changes, including the parent and this local setting, roll back if any
-  -- child fails. Recapture the deletion episode only after locking the parent.
   PERFORM set_config('app.papelera_restore', 'on', true);
   UPDATE public.embarques SET deleted_at = NULL, deleted_by = NULL WHERE id = p_embarque_id;
   UPDATE public.conceptos_venta       SET deleted_at = NULL, deleted_by = NULL WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;

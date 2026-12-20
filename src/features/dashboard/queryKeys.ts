@@ -38,7 +38,9 @@ export const reportes = {
 
 export const sidebar = {
   alertCounts: ['sidebar-alert-counts'] as const,
+  alertCountsByOrg: (orgId: string | null) => ['sidebar-alert-counts', orgId] as const,
   adminPendientes: ['sidebar', 'embarques-admin-pendientes'] as const,
+  adminPendientesByOrg: (orgId: string | null) => ['sidebar', 'embarques-admin-pendientes', orgId] as const,
 } as const;
 
 export const direccion = {

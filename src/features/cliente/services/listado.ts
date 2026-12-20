@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { unwrap, unwrapOr } from "@/lib/supabase/response";
 
 type Cliente = Tables<"clientes">;
@@ -80,13 +81,17 @@ function dedupePorId<T extends Pick<Cliente, "id">>(rows: T[]): T[] {
 }
 
 export async function fetchClientesForSelect(organizationId: string | null) {
-  let query = supabase
-    .from("clientes")
-    .select("id, nombre")
-    .is("deleted_at", null)
-    .order("nombre");
-  if (organizationId) query = query.eq("organization_id", organizationId);
-  return unwrapOr(query, []);
+  return leerTodasLasPaginas("clientes.select", (desde, hasta) => {
+    let query = supabase
+      .from("clientes")
+      .select("id, nombre")
+      .is("deleted_at", null)
+      .order("nombre")
+      .order("id")
+      .range(desde, hasta);
+    if (organizationId) query = query.eq("organization_id", organizationId);
+    return query;
+  });
 }
 
 /** Clientes especiales (tarifa propia) de la organización, para "Cotizar y guardar tarifa". */

@@ -66,7 +66,7 @@ BEGIN
     respuesta := public.almacenaje_confirmar_cargos(servicio, solicitud);
     PERFORM pg_temp.assert((public.almacenaje_confirmar_cargos(servicio, solicitud)->>'replay')::boolean, 'Reintento de cargos');
     PERFORM pg_temp.as_postgres();
-    PERFORM pg_temp.assert((respuesta->>'venta')::numeric = CASE WHEN caso = 1 THEN 138 ELSE 100 END, 'Venta calculada');
+    PERFORM pg_temp.assert((respuesta->>'venta')::numeric = CASE WHEN caso = 1 THEN 138 ELSE 115 END, 'Venta calculada');
     PERFORM pg_temp.assert((respuesta->>'costo')::numeric = CASE WHEN caso = 1 THEN 120 ELSE 100 END, 'Costo calculado');
     PERFORM pg_temp.assert((SELECT sum(monto) = (respuesta->>'costo')::numeric FROM public.conceptos_costo
       WHERE embarque_id = emb AND deleted_at IS NULL), 'Costo real sin duplicar mínimo');

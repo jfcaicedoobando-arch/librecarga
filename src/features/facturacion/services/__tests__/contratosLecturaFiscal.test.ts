@@ -55,4 +55,15 @@ describe("contratos de lectura fiscal", () => {
     mock.setRpcResult("facturas_listado", { data: [], error: null });
     expect(await fetchFacturasListado({ organizationId: "org" })).toEqual({ data: [], count: 0 });
   });
+
+  it("FIN-H1: pagina clientes fiscales más allá de 1000 con orden determinista por id", async () => {
+    const p1 = Array.from({ length: 1000 }, (_, i) => ({ id: `c-${i}`, nombre: "A" }));
+    const p2 = [{ id: "c-1000", nombre: "Z" }];
+    mock.setTableResultOnce("clientes", { data: p1, error: null });
+    mock.setTableResultOnce("clientes", { data: p2, error: null });
+    const res = await fetchClientesFiscalOpts();
+    expect(res).toHaveLength(1001);
+    expect(mock.tableCalls[0].ops).toContain("range");
+    expect(mock.tableCalls[0].opArgs).toContainEqual(["id", { ascending: true }]);
+  });
 });

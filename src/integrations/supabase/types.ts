@@ -15220,6 +15220,25 @@ export type Database = {
           nombre: string
         }[]
       }
+      fn_admin_org_config: {
+        Args: { p_org: string }
+        Returns: {
+          categoria: string
+          clave: string
+          created_at: string
+          descripcion: string
+          id: string
+          organization_id: string
+          updated_at: string
+          valor: NonNullable<Json>
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "configuracion"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       fn_admin_org_counts: {
         Args: { _org: string }
         Returns: {
@@ -16839,6 +16858,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_iva_frontera_habilitada: {
+        Args: { p_habilitada: boolean; p_org: string }
+        Returns: undefined
       }
       set_margen_minimo_utilidad: { Args: { p_pct: number }; Returns: number }
       set_super_admin_org: { Args: { p_org: string }; Returns: undefined }

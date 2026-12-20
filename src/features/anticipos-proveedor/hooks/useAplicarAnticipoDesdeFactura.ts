@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hoyMx } from "@/lib/date/mx";
 import { fechaMinimaDesdeAnticipo, errorFechaAplicacion } from "../domain/fechaAplicacion";
-import { todayLocalISO } from "@/lib/date/today";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { parseMonto } from "@/lib/format/parseMonto";
 import { useTcDofPorFecha } from "@/features/catalogos/hooks";
@@ -43,7 +42,7 @@ export function useAplicarAnticipoDesdeFactura({
   );
   const [anticipoId, setAnticipoId] = useState("");
   const [monto, setMonto] = useState("0");
-  const [fecha, setFecha] = useState(todayLocalISO());
+  const [fecha, setFecha] = useState(() => hoyMx());
 
   const anticipo = useMemo(
     () => anticiposOrdenados.find((a) => a.id === anticipoId) ?? null,
@@ -89,7 +88,7 @@ export function useAplicarAnticipoDesdeFactura({
   const handleOpenChange = (o: boolean) => {
     if (!o) {
       sugeridoRef.current = null;
-      setAnticipoId(""); setMonto("0"); setFecha(todayLocalISO());
+      setAnticipoId(""); setMonto("0"); setFecha(hoyMx());
     }
     onOpenChange(o);
   };
@@ -137,10 +136,12 @@ export function useAplicarAnticipoDesdeFactura({
       }
       return;
     }
-    await aplicar.mutateAsync({
-      anticipoId: anticipo.id, facturaId, monto: montoNum, fechaAplicacion: fecha,
-    });
-    handleOpenChange(false);
+    try {
+      await aplicar.mutateAsync({
+        anticipoId: anticipo.id, facturaId, monto: montoNum, fechaAplicacion: fecha,
+      });
+      handleOpenChange(false);
+    } catch { /* El hook `useAplicarAnticipo` notifica el error real. */ }
   };
 
   return {

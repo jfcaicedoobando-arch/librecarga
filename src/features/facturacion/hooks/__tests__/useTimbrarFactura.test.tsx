@@ -133,6 +133,22 @@ describe("useTimbrarFactura", () => {
     expect((errArg.error as Error).message).toContain("boom");
     qc.clear();
   });
+
+  it("FIN-M12: bloquea doble timbrado síncrono mientras hay uno en vuelo", async () => {
+    let resolver!: (v: { uuid: string }) => void;
+    emitirFacturapi.mockImplementation(() => new Promise((r) => { resolver = r; }));
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const { result } = renderHook(() => useTimbrarFactura(), { wrapper: wrapper(qc) });
+
+    const p1 = result.current.mutateAsync("fac-dup");
+    await expect(result.current.mutateAsync("fac-dup")).rejects.toThrow(/en curso/);
+    expect(emitirFacturapi).toHaveBeenCalledTimes(1);
+    expect(notifyError).not.toHaveBeenCalled();
+
+    resolver({ uuid: "UUID-DUP" });
+    await p1;
+    qc.clear();
+  });
 });
 
 describe("useCancelarFactura", () => {

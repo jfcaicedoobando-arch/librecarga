@@ -28,10 +28,12 @@ export interface ReporteInput {
 
 // ---------- Tableros ----------
 
-export async function listTableros(): Promise<CrmTableroRow[]> {
+export async function listTableros(organizationId: string): Promise<CrmTableroRow[]> {
+  if (!organizationId) return [];
   const { data, error } = await supabase
     .from("crm_tableros")
     .select("id, organization_id, nombre, orden, created_at")
+    .eq("organization_id", organizationId)
     .is("deleted_at", null)
     .order("orden", { ascending: true })
     .order("created_at", { ascending: true });
@@ -81,12 +83,14 @@ function mapReporte(r: ReporteDbRow): CrmReporteRow {
   };
 }
 
-export async function listReportes(tableroId: string): Promise<CrmReporteRow[]> {
-  const { data, error } = await supabase
+export async function listReportes(tableroId: string, organizationId?: string | null): Promise<CrmReporteRow[]> {
+  let query = supabase
     .from("crm_reportes")
     .select("id, tablero_id, organization_id, nombre, objeto, medida, agrupacion, filtro, tipo_grafica, posicion")
     .eq("tablero_id", tableroId)
-    .is("deleted_at", null)
+    .is("deleted_at", null);
+  if (organizationId) query = query.eq("organization_id", organizationId);
+  const { data, error } = await query
     .order("posicion", { ascending: true })
     .order("created_at", { ascending: true });
   if (error) throw error;

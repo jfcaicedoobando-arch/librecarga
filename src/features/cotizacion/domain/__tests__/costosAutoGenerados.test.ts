@@ -16,7 +16,12 @@ import {
   reemplazarCostosAutoFleteLcl,
   desajusteCantidadTarifa,
   fleteLclDesactualizado,
+  esCostoAutoAlmacenaje,
+  firmaAlmacenajeAuto,
+  almacenajeDesactualizado,
+  reemplazarCostosAutoAlmacenaje,
 } from "@/features/cotizacion/domain/costosAutoGenerados";
+import { NOTA_AUTO_ALMACENAJE } from "@/features/cotizacion/domain/buildCostosAlmacenaje";
 import type { FilaCostoLocal } from "@/features/cotizacion/types";
 
 function fila(over: Partial<FilaCostoLocal> = {}): FilaCostoLocal {
@@ -82,6 +87,34 @@ describe("Q2 · desajuste de cantidad de contenedores", () => {
 
   it("sin filas de tarifa no hay desajuste", () => {
     expect(desajusteCantidadTarifa([manual()], 3)).toBe(false);
+  });
+
+  it("OPS-H5: recargo por embarque queda exento; flete base por embarque depende de cambioCapturaPeso", () => {
+    const recargo = autoTarifa({ unidad_medida: "embarque", costeo_tarifa_recargo_id: "rec-1", cantidad: 1 });
+    const fleteBase = autoTarifa({ unidad_medida: "embarque", costeo_tarifa_recargo_id: null, cantidad: 1 });
+    expect(desajusteCantidadTarifa([recargo], 2, true)).toBe(false);
+    expect(desajusteCantidadTarifa([fleteBase], 2, false)).toBe(false);
+    expect(desajusteCantidadTarifa([fleteBase], 2, true)).toBe(true);
+  });
+});
+
+describe("OPS-H3 · costos auto-generados de almacenaje", () => {
+  const alm = (over: Partial<FilaCostoLocal> = {}) =>
+    fila({ concepto: "Almacenaje · Tarima", notas: NOTA_AUTO_ALMACENAJE, costeo_tarifa_id: "t-alm", cantidad: 5, unidad_medida: "Tarima", ...over });
+
+  it("reconoce, firma, detecta desajuste y reemplaza sin tocar manuales", () => {
+    expect(esCostoAutoAlmacenaje(alm())).toBe(true);
+    expect(esCostoAutoAlmacenaje(manual())).toBe(false);
+    expect(firmaAlmacenajeAuto([alm(), manual()])).toBe(firmaAlmacenajeAuto([alm()]));
+    expect(almacenajeDesactualizado([manual()], [], "t-alm")).toBe(false);
+    expect(almacenajeDesactualizado([alm()], [], null)).toBe(true);
+    expect(almacenajeDesactualizado([alm()], [], "t-alm")).toBe(false);
+    expect(almacenajeDesactualizado([alm({ cantidad: 5 })], [alm({ cantidad: 5, precio_venta: 9999 })], "t-alm")).toBe(false);
+    expect(almacenajeDesactualizado([alm({ cantidad: 5 })], [alm({ cantidad: 8 })], "t-alm")).toBe(true);
+    const out = reemplazarCostosAutoAlmacenaje([alm({ cantidad: 5 }), manual()], [alm({ cantidad: 8 })]);
+    expect(out).toHaveLength(2);
+    expect(out[0].concepto).toBe("Maniobras destino");
+    expect(out[1].cantidad).toBe(8);
   });
 });
 

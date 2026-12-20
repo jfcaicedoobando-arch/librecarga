@@ -36,14 +36,35 @@ CREATE OR REPLACE FUNCTION public.bloquear_conceptos_en_embarque_cerrado() RETUR
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_embs uuid[] := ARRAY[]::uuid[];
+  v_emb uuid;
   v_estado text;
+  v_hay_cerrado boolean := false;
 BEGIN
   IF current_setting('app.bypass_cierre', true) = 'on' THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_estado := public._assert_embarque_abierto_locked(COALESCE(NEW.embarque_id, OLD.embarque_id));
-  IF v_estado = 'Cerrado' THEN
-    IF TG_OP = 'UPDATE' AND NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL THEN
+  IF NEW.embarque_id IS NOT NULL THEN
+    v_embs := array_append(v_embs, NEW.embarque_id);
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.embarque_id IS NOT NULL THEN
+    v_embs := array_append(v_embs, OLD.embarque_id);
+  END IF;
+  FOR v_emb IN
+    SELECT DISTINCT u FROM unnest(v_embs) AS u
+     WHERE u IS NOT NULL
+     ORDER BY u
+  LOOP
+    v_estado := public._assert_embarque_abierto_locked(v_emb);
+    IF v_estado = 'Cerrado' THEN
+      v_hay_cerrado := true;
+    END IF;
+  END LOOP;
+  IF v_hay_cerrado THEN
+    IF TG_OP = 'UPDATE'
+       AND NEW.deleted_at IS NOT NULL
+       AND OLD.deleted_at IS NULL
+       AND NEW.embarque_id IS NOT DISTINCT FROM OLD.embarque_id THEN
       RETURN NEW;
     END IF;
     IF TG_TABLE_NAME = 'conceptos_venta' AND TG_OP = 'UPDATE' THEN
@@ -66,24 +87,39 @@ CREATE OR REPLACE FUNCTION public.tg_bloquear_si_embarque_cerrado() RETURNS trig
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_embs uuid[] := ARRAY[]::uuid[];
   v_emb_id uuid;
   v_estado text;
 BEGIN
   IF current_setting('app.bypass_cierre', true) = 'on' THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_emb_id := COALESCE(
-    (CASE WHEN TG_OP IN ('INSERT','UPDATE') THEN row_to_json(NEW)->>'embarque_id' ELSE NULL END)::uuid,
-    (CASE WHEN TG_OP IN ('UPDATE','DELETE') THEN row_to_json(OLD)->>'embarque_id' ELSE NULL END)::uuid
-  );
-  IF v_emb_id IS NULL THEN
+  IF TG_OP IN ('INSERT','UPDATE') THEN
+    v_emb_id := (row_to_json(NEW)->>'embarque_id')::uuid;
+    IF v_emb_id IS NOT NULL THEN
+      v_embs := array_append(v_embs, v_emb_id);
+    END IF;
+  END IF;
+  IF TG_OP IN ('UPDATE','DELETE') THEN
+    v_emb_id := (row_to_json(OLD)->>'embarque_id')::uuid;
+    IF v_emb_id IS NOT NULL THEN
+      v_embs := array_append(v_embs, v_emb_id);
+    END IF;
+  END IF;
+  IF array_length(v_embs, 1) IS NULL THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_estado := public._assert_embarque_abierto_locked(v_emb_id);
-  IF v_estado = 'Cerrado' THEN
-    RAISE EXCEPTION 'Embarque cerrado: edición bloqueada (tabla %)', TG_TABLE_NAME
-      USING ERRCODE = 'check_violation';
-  END IF;
+  FOR v_emb_id IN
+    SELECT DISTINCT u FROM unnest(v_embs) AS u
+     WHERE u IS NOT NULL
+     ORDER BY u
+  LOOP
+    v_estado := public._assert_embarque_abierto_locked(v_emb_id);
+    IF v_estado = 'Cerrado' THEN
+      RAISE EXCEPTION 'Embarque cerrado: edición bloqueada (tabla %)', TG_TABLE_NAME
+        USING ERRCODE = 'check_violation';
+    END IF;
+  END LOOP;
   RETURN COALESCE(NEW, OLD);
 END;
 $$;

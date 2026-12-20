@@ -1443,6 +1443,13 @@
       "when": 1797709072697,
       "tag": "0205_comprobacion_aplicacion_0204",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1797728214612,
+      "tag": "0206_auditoria_r3_seguridad_rls_y_operacion",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,23 @@
+/** @vitest-environment jsdom */
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { Settings } from "../Settings";
+
+afterEach(cleanup);
+
+describe("contabilidad Settings double-submit guard (FIN-M12)", () => {
+  it("no invoca run.mutate cuando busy es true aunque se dispare submit del form", () => {
+    const mutate = vi.fn();
+    render(
+      <Settings
+        result={{ canManage: true, link: null } as never}
+        busy={true}
+        run={{ mutate } as never}
+      />,
+    );
+    const input = screen.getByLabelText("Código temporal de LibrePaq");
+    fireEvent.change(input, { target: { value: "CODE-123" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(mutate).not.toHaveBeenCalled();
+  });
+});

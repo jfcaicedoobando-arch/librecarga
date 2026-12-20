@@ -24,7 +24,7 @@ export const costosPaso2Schema = z
      * Q2/Q6 (v13.823.396): los costos automáticos ya no corresponden al Paso 1
      * (cantidad de contenedores o entradas del flete LCL). Se exige recalcular.
      */
-    desajusteAutomaticos: z.enum(["tarifa_cantidad", "flete_lcl", "tarifa_distinta"]).nullish(),
+    desajusteAutomaticos: z.enum(["tarifa_cantidad", "flete_lcl", "tarifa_distinta", "almacenaje"]).nullish(),
   })
   .superRefine((v, ctx) => {
     if (v.totalCostos === 0) {
@@ -72,4 +72,5 @@ const MSG_DESAJUSTE = {
   tarifa_cantidad: COPY_VALIDACION.costosTarifaDesactualizados,
   flete_lcl: COPY_VALIDACION.costosFleteLclDesactualizado,
   tarifa_distinta: COPY_VALIDACION.costosDeOtraTarifa,
+  almacenaje: "Los costos automáticos de almacenaje no corresponden a los datos capturados en el Paso 1. Recalcula los costos antes de continuar.",
 } as const;

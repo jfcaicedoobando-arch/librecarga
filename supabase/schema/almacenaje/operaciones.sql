@@ -1,9 +1,7 @@
-CREATE OR REPLACE FUNCTION public.almacenaje_confirmar_ingreso(p_servicio_id uuid, p_fecha date, p_request_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+CREATE OR REPLACE FUNCTION public.almacenaje_confirmar_ingreso(p_servicio_id uuid, p_fecha date, p_request_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   s public.almacenaje_servicios;
 BEGIN
@@ -13,19 +11,23 @@ BEGIN
   SELECT * INTO s FROM public.almacenaje_servicios WHERE id = p_servicio_id AND deleted_at IS NULL FOR UPDATE;
   IF NOT FOUND OR s.embarque_id IS NULL THEN RAISE EXCEPTION 'LC_ALMACEN_NO_ENCONTRADO' USING ERRCODE = 'P0002'; END IF;
   PERFORM public._almacenaje_assert_operacion(s.organization_id);
-
   IF s.ingreso_request_id = p_request_id OR s.fecha_ingreso_real = p_fecha THEN
     RETURN jsonb_build_object('id', s.id, 'replay', true);
   END IF;
   IF s.fecha_ingreso_real IS NOT NULL OR s.cargos_confirmados_at IS NOT NULL THEN
     RAISE EXCEPTION 'LC_ALMACEN_INGRESO_INMUTABLE' USING ERRCODE = 'P0001';
   END IF;
-
   UPDATE public.almacenaje_servicios
      SET fecha_ingreso_real = p_fecha, ingreso_request_id = p_request_id, updated_at = now()
    WHERE id = s.id;
   INSERT INTO public.eventos_embarque (organization_id, embarque_id, tipo, descripcion, fecha)
-    VALUES (s.organization_id, s.embarque_id, 'Otro', 'Ingreso confirmado en almacén proveedor', p_fecha::timestamptz);
+    VALUES (
+      s.organization_id,
+      s.embarque_id,
+      'Otro',
+      'Ingreso confirmado en almacén proveedor',
+      (p_fecha + time '12:00') AT TIME ZONE 'America/Mexico_City'
+    );
   PERFORM public.registrar_bitacora(
     'embarques', 'almacenaje_ingreso_confirmado', s.embarque_id, '',
     jsonb_build_object('servicio_id', s.id, 'fecha_ingreso', p_fecha), s.organization_id, auth.uid()

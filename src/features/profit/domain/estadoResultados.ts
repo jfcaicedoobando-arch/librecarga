@@ -5,9 +5,10 @@
  * Conversión a MXN usando tipo_cambio_usd / tipo_cambio_eur del embarque.
  */
 import currency from "currency.js";
+import Decimal from "decimal.js";
 import { normalizeKey, resolverModoColumna } from "./estadoResultadosConceptos";
 import type { ExclusionTcER, ValuacionER } from "./valuacion";
-import { calcularMargen } from "@/lib/financial/financialUtils";
+import { calcularMargen, roundMoney } from "@/lib/financial/financialUtils";
 import { convertirMxn } from "@/lib/financial/convertir";
 
 export type ModoColumna = "Marítimo" | "Aéreo" | "Terrestre" | "Otros";
@@ -93,7 +94,7 @@ function materializar(
       "Terrestre": (porModo["Terrestre"] as currency).value,
       "Otros": (porModo["Otros"] as currency).value,
     };
-    const total = por["Marítimo"] + por["Aéreo"] + por["Terrestre"] + por["Otros"];
+    const total = roundMoney(new Decimal(por["Marítimo"]).plus(por["Aéreo"]).plus(por["Terrestre"]).plus(por["Otros"]).toNumber());
     // Ocultar filas en cero en todas las columnas.
     if (MODOS_COLUMNAS.every((modo) => por[modo] === 0)) continue;
     out.push({ concepto: display, porModo: por, total });
@@ -134,30 +135,28 @@ function pivotConceptos<T extends { embarque_id: string; moneda: string }>(
 
 
 function sumarFilas(rows: FilaER[]): TotalER {
-  const porModo = emptyModos();
-  let total = 0;
+  const porModoDec: Record<ModoColumna, Decimal> = {
+    "Marítimo": new Decimal(0), "Aéreo": new Decimal(0), "Terrestre": new Decimal(0), "Otros": new Decimal(0),
+  };
+  let totalDec = new Decimal(0);
   for (const r of rows) {
-    for (const col of MODOS_COLUMNAS) porModo[col] += r.porModo[col];
-    total += r.total;
+    for (const col of MODOS_COLUMNAS) porModoDec[col] = porModoDec[col].plus(r.porModo[col]);
+    totalDec = totalDec.plus(r.total);
   }
-  return { porModo, total };
+  const porModo = emptyModos();
+  for (const col of MODOS_COLUMNAS) porModo[col] = roundMoney(porModoDec[col].toNumber());
+  return { porModo, total: roundMoney(totalDec.toNumber()) };
 }
 
-
-function calcularUtilidadYMargen(
-  totalIngresos: TotalER,
-  totalCostos: TotalER,
-): { utilidad: TotalER; margen: TotalER } {
+function calcularUtilidadYMargen(totalIngresos: TotalER, totalCostos: TotalER): { utilidad: TotalER; margen: TotalER } {
   const utilPorModo = emptyModos();
   const margenPorModo = emptyModos();
   for (const col of MODOS_COLUMNAS) {
-    utilPorModo[col] = totalIngresos.porModo[col] - totalCostos.porModo[col];
+    utilPorModo[col] = roundMoney(new Decimal(totalIngresos.porModo[col]).minus(totalCostos.porModo[col]).toNumber());
     margenPorModo[col] = calcularMargen(totalIngresos.porModo[col], totalCostos.porModo[col]);
   }
-  return {
-    utilidad: { porModo: utilPorModo, total: totalIngresos.total - totalCostos.total },
-    margen: { porModo: margenPorModo, total: calcularMargen(totalIngresos.total, totalCostos.total) },
-  };
+  const total = roundMoney(new Decimal(totalIngresos.total).minus(totalCostos.total).toNumber());
+  return { utilidad: { porModo: utilPorModo, total }, margen: { porModo: margenPorModo, total: calcularMargen(totalIngresos.total, totalCostos.total) } };
 }
 
 export function buildEstadoResultados(

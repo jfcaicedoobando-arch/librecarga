@@ -53,7 +53,8 @@ export async function handlePrepare(
     .storage.from(BUCKET_PDF)
     .createSignedUploadUrl(path);
   if (upErr || !upload) {
-    return jsonResponse({ error: 'No se pudo preparar la subida', detail: upErr?.message }, 500, cors);
+    console.error('enviar-cotizacion-email createSignedUploadUrl failed', upErr?.message);
+    return jsonResponse({ error: 'No se pudo preparar la subida' }, 500, cors);
   }
   return jsonResponse({ upload_url: upload.signedUrl, upload_token: upload.token, path }, 200, cors);
 }
@@ -76,7 +77,9 @@ async function sendEmailsToRecipients(
   params: SendBatchParams,
 ): Promise<{ email: string; tipo: string; ok: boolean; error?: string }[]> {
   const { supabaseUrl, supabaseServiceKey, recipients, templateData, cotId, timestamp } = params;
-  const admin = createClient(supabaseUrl, supabaseServiceKey);
+  const admin = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
   const resultados: { email: string; tipo: string; ok: boolean; error?: string }[] = [];
   for (const r of recipients) {
     const idem = `cot-${cotId}-${timestamp}-${r.email}`;
@@ -245,7 +248,8 @@ export async function handleSend(params: SendParams): Promise<Response> {
       download: `${orgSlug}_Cotizacion-${safeFolio}.pdf`,
     });
   if (signErr || !signed) {
-    return jsonResponse({ error: 'No se pudo generar link al PDF', detail: signErr?.message }, 500, cors);
+    console.error('enviar-cotizacion-email createSignedUrl failed', signErr?.message);
+    return jsonResponse({ error: 'No se pudo generar link al PDF' }, 500, cors);
   }
 
   const pdfLink = signed.signedUrl;

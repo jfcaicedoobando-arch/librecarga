@@ -27,10 +27,18 @@ interface Body { organization_id?: string }
 
 
 
-async function authorize(req: Request, cors: Record<string, string>) {
+async function authorize(
+  req: Request,
+  cors: Record<string, string>,
+  targetOrgId?: string,
+) {
   try {
     const auth = await authenticate(req);
-    const { isGlobalAdmin, orgId: callerOrgId } = await checkAdminAccess(auth.adminClient, auth.userId);
+    const { isGlobalAdmin, orgId: callerOrgId } = await checkAdminAccess(
+      auth.adminClient,
+      auth.userId,
+      targetOrgId,
+    );
     if (!isGlobalAdmin && !callerOrgId) {
       return {
         ok: false as const,
@@ -71,11 +79,11 @@ Deno.serve(wrapEdgeHandler("cxc-recordatorios", async (req) => {
   const cors = buildCors(req);
 
   try {
-    const authResult = await authorize(req, cors);
+    const body = (await req.json().catch(() => ({}))) as Body;
+    const authResult = await authorize(req, cors, body.organization_id);
     if (!authResult.ok) return authResult.error;
     const { auth, isGlobalAdmin, callerOrgId } = authResult;
 
-    const body = (await req.json().catch(() => ({}))) as Body;
     let effectiveOrgId = isGlobalAdmin ? body.organization_id : callerOrgId;
     if (isGlobalAdmin && !effectiveOrgId) {
       const { data: activa } = await auth.adminClient

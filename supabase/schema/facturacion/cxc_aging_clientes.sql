@@ -1,9 +1,7 @@
-CREATE OR REPLACE FUNCTION public.cxc_aging_clientes(p_org uuid DEFAULT NULL::uuid, p_fecha date DEFAULT CURRENT_DATE)
- RETURNS TABLE(cliente_id uuid, cliente_nombre text, moneda text, saldo_total numeric, vigente numeric, d_1_30 numeric, d_31_60 numeric, d_61_90 numeric, mas_90 numeric, num_facturas integer)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.cxc_aging_clientes(p_org uuid DEFAULT NULL::uuid, p_fecha date DEFAULT CURRENT_DATE) RETURNS TABLE(cliente_id uuid, cliente_nombre text, moneda text, saldo_total numeric, vigente numeric, d_1_30 numeric, d_31_60 numeric, d_61_90 numeric, mas_90 numeric, num_facturas integer)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_caller_org uuid := public.current_user_org_id();
   v_org uuid;
@@ -22,7 +20,6 @@ BEGIN
   ELSE
     v_org := v_caller_org;
   END IF;
-
   RETURN QUERY
   WITH pagado AS (
     SELECT pf.factura_id, COALESCE(SUM(pf.monto_aplicado_factura), 0) AS pagado
@@ -33,7 +30,6 @@ BEGIN
       AND (v_org IS NULL OR f.organization_id = v_org)
     GROUP BY pf.factura_id
   ),
-  -- Ola v17: antes restaba ncf.monto EN CRUDO (NC en USD contra facturas MXN).
   nc AS (
     SELECT ncf.factura_id,
            COALESCE(SUM(public.nc_convertida_a_moneda_factura(
@@ -59,7 +55,7 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0))
       AND COALESCE(f.cancellation_status, 'none') NOT IN ('pending','verifying','accepted')
-      AND f.sustituida_por IS NULL
+      AND f.estado <> 'Sustituida'
       AND NOT EXISTS (
         SELECT 1 FROM public.refacturaciones r
         WHERE r.factura_original_id = f.id AND r.estado = 'completado'
@@ -82,28 +78,4 @@ BEGIN
   GROUP BY s.cliente_id, s.moneda
   ORDER BY SUM(ROUND(s.saldo, 2)) DESC;
 END;
-$function$;
-
-REVOKE ALL ON FUNCTION public.cxc_aging_clientes(uuid, date) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.cxc_aging_clientes(uuid, date) FROM anon;
-GRANT EXECUTE ON FUNCTION public.cxc_aging_clientes(uuid, date) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.cxc_aging_clientes(uuid, date) TO service_role;
-
--- 3) Backfill: proformas ligadas a facturas ya refacturadas
-UPDATE public.proformas p
-   SET factura_id = r.factura_nueva_id, updated_at = now()
-  FROM public.refacturaciones r
- WHERE r.estado = 'completado'
-   AND r.factura_nueva_id IS NOT NULL
-   AND p.factura_id = r.factura_original_id
-   AND p.organization_id = r.organization_id
-   AND p.deleted_at IS NULL;
-
-UPDATE public.proformas p
-   SET factura_secundaria_id = r.factura_nueva_id, updated_at = now()
-  FROM public.refacturaciones r
- WHERE r.estado = 'completado'
-   AND r.factura_nueva_id IS NOT NULL
-   AND p.factura_secundaria_id = r.factura_original_id
-   AND p.organization_id = r.organization_id
-   AND p.deleted_at IS NULL;
+$$;

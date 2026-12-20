@@ -6,11 +6,11 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate, Enums } from "@/integrations/supabase/types";
 import { fromDb } from "@/lib/supabase/cast";
-import { unwrap, unwrapOr } from "@/lib/supabase/response";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
+import { unwrap } from "@/lib/supabase/response";
 import { normalizarRazonSocial } from "@/lib/text/razonSocial";
 import { ProveedorDuplicadoError, findProveedorByRfcEnOrg } from "./duplicadoRfc";
 import { bitacoraProveedor } from "./proveedoresBitacora";
-import { CAP_LISTA } from "@/constants/queryCaps";
 import { conflictoConcurrenciaError } from "@/lib/errors/concurrencia";
 
 type TipoProveedor = Enums<"tipo_proveedor">;
@@ -92,10 +92,15 @@ export interface ProveedorLite { id: string; nombre: string; dias_credito: numbe
 export async function fetchProveedoresLite(organizationId?: string | null): Promise<ProveedorLite[]> {
   // v13.315.8 (QW2) — incluimos `dias_credito` para prellenar el vencimiento
   // al capturar facturas de proveedor.
-  let query = supabase.from("proveedores").select("id, nombre, dias_credito");
-  if (organizationId) query = query.eq("organization_id", organizationId);
-  query = query.is("deleted_at", null);
-  return unwrapOr(query.order("nombre", { ascending: true }).limit(CAP_LISTA), []) as Promise<ProveedorLite[]>;
+  return leerTodasLasPaginas("proveedores.lite", (desde, hasta) => {
+    let query = supabase.from("proveedores").select("id, nombre, dias_credito");
+    if (organizationId) query = query.eq("organization_id", organizationId);
+    return query
+      .is("deleted_at", null)
+      .order("nombre", { ascending: true })
+      .order("id")
+      .range(desde, hasta);
+  });
 }
 
 export async function findProveedorByRfc(rfc: string): Promise<{ id: string; nombre: string } | null> {

@@ -272,5 +272,12 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public._cxc_filas_al_corte(uuid, date)'),
   ('public._cxc_calcular_corte(uuid, date)'),
   ('public._crm_pricing_avisar_cambio(uuid, uuid, uuid, text, text)'),
-  ('public._notificar_demora_por_autorizar(uuid, uuid, text)');
+  ('public._notificar_demora_por_autorizar(uuid, uuid, text)'),
+  -- 0206: auditoría R3 — helpers internos y guardias cerrados a service_role.
+  ('public._assert_facturapi_admin(uuid)'),
+  ('public._crm_empresa_proteger_broker()'),
+  ('public.resolver_porcentaje_comision(uuid, uuid, uuid, uuid)'),
+  ('public.resolver_clave_sat(uuid, text)'),
+  ('public.cxp_umbral_sin_vinculo(uuid)'),
+  ('public._cerrar_embarque_confirmado(uuid, boolean)');
 

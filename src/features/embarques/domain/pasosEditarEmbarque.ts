@@ -34,6 +34,12 @@ export function embarqueEstaCerrado(estado: string | null | undefined): boolean 
   return (estado ?? "").toLowerCase() === "cerrado";
 }
 
+/** Un embarque cerrado o cancelado bloquea la edición en el wizard. */
+export function embarqueEstaBloqueado(estado: string | null | undefined): boolean {
+  const normalizado = (estado ?? "").toLowerCase();
+  return normalizado === "cerrado" || normalizado === "cancelado";
+}
+
 /**
  * Paso al que se debe ir dado el `?step=` de la URL.
  *

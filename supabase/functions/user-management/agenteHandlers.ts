@@ -9,6 +9,7 @@ import { validarReinvitacionPortal } from "./reinvitacion.ts";
 import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 import type { HandlerCtx, AdminAccess } from "./handlers.ts";
 import { resolveRedirectTo } from "./clientHandlers.ts";
+import { checkRateLimitCorreo, RL_INVITE } from "./inviteHandler.ts";
 // Ola 14 · R5EF-01: mismo catálogo LC_* que inviteHandler.ts (R4EF-01); el
 // detalle crudo se conserva en log.finish(..., payload.error), no al cliente.
 import { mensajeSeguro } from "./errores.ts";
@@ -61,6 +62,7 @@ async function inviteOrLinkUser(
     const anon = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
+      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
     );
     const { error: resetError } = await anon.auth.resetPasswordForEmail(email, { redirectTo });
     if (resetError) return { error: resetError.message };
@@ -168,6 +170,33 @@ async function registrarBitacoraPassword(
   });
 }
 
+async function validarPrecondicionesAgente(
+  ctx: HandlerCtx,
+  admin: AdminAccess,
+  input: InviteInput,
+): Promise<Response | null> {
+  const { cors, log, callerId, adminClient } = ctx;
+  const { email, agente_id, organization_id } = input;
+  if (!admin.isGlobalAdmin && admin.orgId !== organization_id) {
+    log.finish(403, "cross_org_invite_blocked", {
+      user_id: callerId, organization_id: admin.orgId, payload: { target_org: organization_id },
+    });
+    return errorResponse("No autorizado para invitar agentes de esa organización", 403, cors);
+  }
+  // B-1: bloquear toma de cuentas existentes que no sean de portal de esta org.
+  const motivo = await validarReinvitacionPortal(adminClient, email, organization_id, "agente_carga");
+  if (motivo) {
+    log.finish(409, "cuenta_no_reinvitable", { user_id: callerId, organization_id });
+    return errorResponse(motivo, 409, cors);
+  }
+  const ok = await ensureAgenteEnOrg(adminClient, agente_id, organization_id);
+  if (!ok) {
+    log.finish(400, "invalid_agente", { user_id: callerId, organization_id, payload: { agente_id } });
+    return errorResponse("Agente inválido para esa organización", 400, cors);
+  }
+  return null;
+}
+
 export async function handleInviteAgente(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
   const { req, cors, log, callerId, adminClient, body } = ctx;
   if (!admin.isGlobalAdmin && !admin.orgId) {
@@ -182,25 +211,16 @@ export async function handleInviteAgente(ctx: HandlerCtx, admin: AdminAccess): P
   const { email, agente_id, organization_id, mode, password } = inputOrErr;
   const isPasswordMode = mode === "password";
 
-  if (!admin.isGlobalAdmin && admin.orgId !== organization_id) {
-    log.finish(403, "cross_org_invite_blocked", {
-      user_id: callerId, organization_id: admin.orgId, payload: { target_org: organization_id },
-    });
-    return errorResponse("No autorizado para invitar agentes de esa organización", 403, cors);
-  }
+  const bloqueo = await validarPrecondicionesAgente(ctx, admin, inputOrErr);
+  if (bloqueo) return bloqueo;
 
-  // B-1: bloquear toma de cuentas existentes que no sean de portal de esta org.
-  const motivo = await validarReinvitacionPortal(adminClient, email, organization_id);
-  if (motivo) {
-    log.finish(409, "cuenta_no_reinvitable", { user_id: callerId, organization_id });
-    return errorResponse(motivo, 409, cors);
-  }
-
-  const ok = await ensureAgenteEnOrg(adminClient, agente_id, organization_id);
-  if (!ok) {
-    log.finish(400, "invalid_agente", { user_id: callerId, organization_id, payload: { agente_id } });
-    return errorResponse("Agente inválido para esa organización", 400, cors);
-  }
+  const rl = await checkRateLimitCorreo(
+    ctx,
+    `user-management:invite-agente:${organization_id}`,
+    RL_INVITE,
+    "Demasiadas invitaciones de agente seguidas. Espera un momento y vuelve a intentarlo.",
+  );
+  if (rl) return rl;
 
   const originHeader = req.headers.get("origin") ?? "";
   const inviteResult = await executeInvitePath(adminClient, originHeader, { email, agente_id, organization_id, mode, password });

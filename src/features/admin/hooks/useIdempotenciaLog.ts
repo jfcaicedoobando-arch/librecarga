@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listIdempotencyLog, type IdempotenciaRow } from "@/features/admin/services";
-import { queryKeys } from "@/lib/query";
+import { idempotenciaLogPagina } from "@/features/admin/queryKeys";
 
 export type FnFilter =
   | "todos"
@@ -19,16 +19,25 @@ export type FnFilter =
   | "actualizar_cotizacion_costos"
   | "upload_documento_embarque";
 
+export const IDEMPOTENCIA_PAGE_SIZE = 50;
+
 export function useIdempotenciaLog(enabled: boolean) {
-  const [filtroFn, setFiltroFn] = useState<FnFilter>("todos");
+  const [filtroFn, setFiltroFnState] = useState<FnFilter>("todos");
+  const [page, setPage] = useState(0);
+
+  const setFiltroFn = (next: FnFilter) => {
+    setFiltroFnState(next);
+    setPage(0);
+  };
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: queryKeys.idempotenciaLog,
-    queryFn: () => listIdempotencyLog(200, 0),
+    queryKey: idempotenciaLogPagina(page),
+    queryFn: () => listIdempotencyLog(IDEMPOTENCIA_PAGE_SIZE, page * IDEMPOTENCIA_PAGE_SIZE),
     enabled,
   });
 
-  const rows: IdempotenciaRow[] = (data ?? []).filter(
+  const paginaCruda = data ?? [];
+  const rows: IdempotenciaRow[] = paginaCruda.filter(
     (r) => filtroFn === "todos" || r.fn === filtroFn,
   );
 
@@ -39,6 +48,10 @@ export function useIdempotenciaLog(enabled: boolean) {
   return {
     filtroFn,
     setFiltroFn,
+    page,
+    setPage,
+    pageSize: IDEMPOTENCIA_PAGE_SIZE,
+    hasNextPage: paginaCruda.length === IDEMPOTENCIA_PAGE_SIZE,
     rows,
     isLoading,
     isError,

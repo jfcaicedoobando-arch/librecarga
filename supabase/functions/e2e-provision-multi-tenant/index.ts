@@ -20,6 +20,7 @@
 // secreto compartido; NO exponer esta función a usuarios finales.
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { corsHeaders } from "../_shared/cors.ts";
+import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import {
   cleanupOrgsByName,
@@ -31,7 +32,7 @@ import {
 
 const json = (body: unknown, status = 200) => jsonResponse(body, status, corsHeaders);
 
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("e2e-provision-multi-tenant", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 
   const url = new URL(req.url);
@@ -89,5 +90,5 @@ Deno.serve(async (req) => {
       noPermitido ? 400 : 500,
     );
   }
-});
+}));
 

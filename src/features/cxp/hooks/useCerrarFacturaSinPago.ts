@@ -36,6 +36,7 @@ export function useCerrarFacturaProveedorSinPago() {
       qc.invalidateQueries({ queryKey: queryKeys.cxp.aging() });
       qc.invalidateQueries({ queryKey: queryKeys.proveedores.all });
       qc.invalidateQueries({ queryKey: queryKeys.bandejas.all });
+      qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
       invalidateProfitDependencies(qc);
     },
     onError: (err: Error) => {

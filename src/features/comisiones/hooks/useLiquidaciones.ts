@@ -60,16 +60,30 @@ export function useGenerarLiquidacion() {
   });
 }
 
+class LiquidacionEnCursoError extends Error {
+  constructor(message: string) { super(message); }
+}
+
 export function useRegistrarPagoLiquidacion() {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
-    mutationFn: (p: RegistrarPagoLiquidacionParams) => registrarPagoLiquidacion(p),
+    mutationFn: async (p: RegistrarPagoLiquidacionParams) => {
+      if (inFlightRef.current) throw new LiquidacionEnCursoError("Ya hay un pago de liquidación en curso.");
+      inFlightRef.current = true;
+      try {
+        return await registrarPagoLiquidacion(p);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
       qc.invalidateQueries({ queryKey: queryKeys.tesoreria.all });
       notifySuccess(undefined, { title: "Pago de liquidación registrado" });
     },
     onError: (error: Error) => {
+      if (error instanceof LiquidacionEnCursoError) return;
       notifyError(undefined, { title: "No se pudo registrar pago", description: getErrorMessage(error), error, method: "REGISTER_LIQUIDACION_PAYMENT" });
     },
   });
@@ -78,8 +92,17 @@ export function useRegistrarPagoLiquidacion() {
 /** Ola 2 · O2.6 — cancelar liquidación no pagada (libera sus comisiones). */
 export function useCancelarLiquidacion() {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
-    mutationFn: (p: CancelarLiquidacionParams) => cancelarLiquidacion(p),
+    mutationFn: async (p: CancelarLiquidacionParams) => {
+      if (inFlightRef.current) throw new LiquidacionEnCursoError("Ya hay una cancelación de liquidación en curso.");
+      inFlightRef.current = true;
+      try {
+        return await cancelarLiquidacion(p);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.comisiones.all });
       notifySuccess(undefined, {
@@ -88,6 +111,7 @@ export function useCancelarLiquidacion() {
       });
     },
     onError: (error: Error) => {
+      if (error instanceof LiquidacionEnCursoError) return;
       notifyError(undefined, {
         title: "No se pudo cancelar la liquidación",
         description: getErrorMessage(error),

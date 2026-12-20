@@ -19,10 +19,50 @@ import { buildPapeleraColumns } from "./papelera/columns";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { ErrorState } from "@/components/shared/states/ErrorState";
 
+function calcularPaginacionPapelera(args: {
+  totalTabla: number | null;
+  page: number;
+  pageSize: number;
+  rowsLength: number;
+  hasNextPage: boolean;
+}) {
+  return {
+    totalMostrado: args.totalTabla ?? args.rowsLength,
+    canNext: args.totalTabla !== null ? (args.page + 1) * args.pageSize < args.totalTabla : args.hasNextPage,
+  };
+}
+
+function PapeleraPaginacion({
+  page,
+  canNext,
+  isLoading,
+  onPrev,
+  onNext,
+}: {
+  page: number;
+  canNext: boolean;
+  isLoading: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  if (page === 0 && !canNext) return null;
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <span className="text-body-sm text-muted-foreground mr-2">Página {page + 1}</span>
+      <Button variant="outline" size="sm" disabled={page === 0 || isLoading} onClick={onPrev}>
+        Anterior
+      </Button>
+      <Button variant="outline" size="sm" disabled={!canNext || isLoading} onClick={onNext}>
+        Siguiente
+      </Button>
+    </div>
+  );
+}
+
 export default function Papelera() {
   useDocumentTitle('Papelera');
   const { isAdmin } = usePermissions();
-  const { tabla, setTabla, rows, isLoading, isError, refetch, counts, restore, purge,
+  const { tabla, setTabla, page, setPage, pageSize, hasNextPage, rows, isLoading, isError, refetch, counts, restore, purge,
     countsLoading, countsError, countsFetching, refetchCounts } = usePapelera(isAdmin);
   const [purgeTarget, setPurgeTarget] = useState<TrashRow | null>(null);
 
@@ -40,6 +80,10 @@ export default function Papelera() {
   if (!isAdmin) return <Navigate to="/" replace />;
 
   const categoria = TABLAS.find((opcion) => opcion.value === tabla)?.label;
+  const totalTabla = !countsError && countByTable.has(tabla) ? (countByTable.get(tabla) ?? 0) : null;
+  const { totalMostrado, canNext } = calcularPaginacionPapelera({
+    totalTabla, page, pageSize, rowsLength: rows.length, hasNextPage,
+  });
   const columns = buildPapeleraColumns({
     onRestore: (id) => { if (!restore.isPending && !purge.isPending) restore.mutate(id); },
     onPurgeTarget: setPurgeTarget,
@@ -83,7 +127,7 @@ export default function Papelera() {
           </SelectContent>
         </Select>
         <span className="text-body-sm text-muted-foreground">
-          {rows.length} {rows.length === 1 ? "registro" : "registros"} en esta tabla
+          {totalMostrado} {totalMostrado === 1 ? "registro" : "registros"} en esta tabla
         </span>
         <div className="ml-auto flex items-center gap-2 text-body-sm text-muted-foreground">
           {countsLoading ? <span role="status">Calculando total…</span> : countsError ? (
@@ -113,6 +157,14 @@ export default function Papelera() {
           )}
         </CardContent>
       </Card>
+
+      <PapeleraPaginacion
+        page={page}
+        canNext={canNext}
+        isLoading={isLoading}
+        onPrev={() => setPage((p) => Math.max(0, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <DoubleConfirmDeleteDialog
         open={!!purgeTarget}

@@ -8,7 +8,7 @@
  * ni señales de sesión).
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrapOr } from "@/lib/supabase/response";
+import { unwrap } from "@/lib/supabase/response";
 import { fetchNombresUsuarios } from "@/features/admin/services/usuario/availableUsers";
 import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario";
 import { roleSatisfies } from "@/lib/auth/roleHierarchy";
@@ -24,13 +24,12 @@ export async function fetchMiembrosAsignables(
 ): Promise<ResponsableOption[]> {
   if (!organizationId) return [];
 
-  const members = (await unwrapOr(
+  const members = (await unwrap(
     supabase
       .from("organization_members")
       .select("user_id, role")
       .eq("organization_id", organizationId),
-    [],
-  ));
+  )) ?? [];
 
   const elegibles = members.filter((m) => roleSatisfies("operador", m.role));
   if (elegibles.length === 0) return [];

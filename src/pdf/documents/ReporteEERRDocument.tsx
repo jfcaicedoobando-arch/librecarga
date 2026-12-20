@@ -1,4 +1,5 @@
 import { exigirValuacionCompleta } from "@/features/profit/domain/valuacion";
+import { resultadosOperativos } from "@/features/profit/components/EstadoResultadosTable.helpers";
 import { avisoNcProveedorSinBase } from "@/lib/financial/baseNcProveedor";
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 import { formatCurrency } from "@/lib/formatters";
@@ -51,16 +52,34 @@ const cols: PdfColumn<FilaPlana>[] = [
 
 export function ReporteEERRDocument({ periodo, fuente, data, emisor }: Props) {
   exigirValuacionCompleta(data);
+  const { gastosOp, totalGastosOp, utilidadOp, margenOp } = resultadosOperativos(data);
   const ingresos = aplanar(data.ingresos);
   const costos = aplanar(data.costos);
+  const gastosOperativos = aplanar(gastosOp);
   const utilidadModos = MODOS.map((m) => data.utilidad.porModo[m] ?? 0);
+  const utilidadOpModos = MODOS.map((m) => utilidadOp.porModo[m] ?? 0);
   const resumenModos = (
     <View style={[styles.summaryBox, { padding: 7, marginTop: 6 }]} wrap={false}>
       <Text style={styles.contextText}>
-        Utilidad por modo: Marítimo {formatCurrency(utilidadModos[0], "MXN")} ·
+        Utilidad bruta por modo: Marítimo {formatCurrency(utilidadModos[0], "MXN")} ·
         Aéreo {formatCurrency(utilidadModos[1], "MXN")} ·
         Terrestre {formatCurrency(utilidadModos[2], "MXN")} ·
         Otros {formatCurrency(utilidadModos[3], "MXN")}
+      </Text>
+    </View>
+  );
+  const resumenOperativo = (
+    <View style={[styles.summaryBox, { padding: 7, marginTop: 6 }]} wrap={false}>
+      <Text style={styles.contextText}>
+        TOTAL GASTOS OPERATIVOS: {formatCurrency(totalGastosOp.total, "MXN")} ·
+        UTILIDAD OPERATIVA: {formatCurrency(utilidadOp.total, "MXN")} ·
+        MARGEN OPERATIVO %: {data.totalIngresos.total === 0 ? "No calculable" : `${margenOp.total.toFixed(1)}%`}
+      </Text>
+      <Text style={styles.contextText}>
+        Utilidad operativa por modo: Marítimo {formatCurrency(utilidadOpModos[0], "MXN")} ·
+        Aéreo {formatCurrency(utilidadOpModos[1], "MXN")} ·
+        Terrestre {formatCurrency(utilidadOpModos[2], "MXN")} ·
+        Otros {formatCurrency(utilidadOpModos[3], "MXN")}
       </Text>
     </View>
   );
@@ -85,6 +104,11 @@ export function ReporteEERRDocument({ periodo, fuente, data, emisor }: Props) {
           { label: "Utilidad bruta", value: formatCurrency(data.utilidad.total, "MXN") },
           { label: "Margen", value: data.totalIngresos.total === 0 ? "No calculable" : `${data.margen.total.toFixed(1)}%` },
         ]} />
+        <ReportSummary columns={3} items={[
+          { label: "TOTAL GASTOS OPERATIVOS", value: formatCurrency(totalGastosOp.total, "MXN") },
+          { label: "UTILIDAD OPERATIVA", value: formatCurrency(utilidadOp.total, "MXN") },
+          { label: "MARGEN OPERATIVO %", value: data.totalIngresos.total === 0 ? "No calculable" : `${margenOp.total.toFixed(1)}%` },
+        ]} />
 
         <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Ingresos</Text>
         <DataTable columns={cols} rows={ingresos} />
@@ -92,6 +116,8 @@ export function ReporteEERRDocument({ periodo, fuente, data, emisor }: Props) {
         <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Costos</Text>
         <DataTable columns={cols} rows={costos} afterLastRow={resumenModos} />
 
+        <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Gastos operativos</Text>
+        <DataTable columns={cols} rows={gastosOperativos} afterLastRow={resumenOperativo} />
 
         <Footer emisor={emisor} empresaNombre={emisor?.razonSocial} />
       </Page>

@@ -21,6 +21,38 @@ import { authenticateOrRespond, authorizeOrgRole, ROLES_VERIFICACION_SAT } from 
 import { consultarSat, normalizarRfc, SAT_FETCH_TIMEOUT_MS, type EstatusSat } from "../_shared/satConsulta.ts";
 import { patchVerificacionSat } from "../_shared/satBarrido.ts";
 
+const RL_VERIFICAR_UUID = { windowSeconds: 60, max: 30 } as const;
+
+async function checkRateLimitUuid(
+  cors: Record<string, string>,
+  admin: SupabaseClient,
+  orgId: string,
+): Promise<Response | null> {
+  const llave = `verificar-uuid-sat:${orgId}`;
+  const { data: rl, error: rlErr } = await admin.rpc("check_ratelimit", {
+    p_key: llave,
+    p_window_seconds: RL_VERIFICAR_UUID.windowSeconds,
+    p_max: RL_VERIFICAR_UUID.max,
+  });
+  if (rlErr) {
+    await captureEdgeException(new Error(`check_ratelimit failed: ${rlErr.message}`), {
+      fn: "verificar-uuid-sat",
+      status_code: 503,
+      extra: { llave },
+    });
+    return json(cors, { error: "rate_limit_unavailable" }, 503);
+  }
+  const rlResult = rl as { ok?: boolean; retry_after?: number } | null;
+  if (rlResult?.ok === false) {
+    return _jsonResponse(
+      { error: "rate_limited", message: "Demasiadas verificaciones ante el SAT seguidas. Espera un momento." },
+      429,
+      { ...cors, "Retry-After": String(rlResult.retry_after ?? RL_VERIFICAR_UUID.windowSeconds) },
+    );
+  }
+  return null;
+}
+
 /**
  * R4EF-04: timeout del SAT ⇒ 504 dedicado; el resto de errores de red ⇒ 502.
  */
@@ -181,6 +213,10 @@ async function processVerification(
 
   const authErr = await authorizeSatAccess(cors, admin, userId, fact.organization_id);
   if (authErr) return authErr;
+
+  const rlErr = await checkRateLimitUuid(cors, admin, fact.organization_id);
+  if (rlErr) return rlErr;
+
   if (!fact.uuid_fiscal) return json(cors, { error: "uuid_fiscal_missing" }, 422);
   if (!fact.rfc_emisor) return json(cors, { error: "rfc_emisor_missing" }, 422);
   if (!fact.rfc_receptor) return json(cors, { error: "rfc_receptor_missing" }, 422);

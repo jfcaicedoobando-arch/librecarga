@@ -83,6 +83,7 @@ export async function fetchProformaPorId(id: string): Promise<ProformaDetalleFul
       // Una proforma en papelera se trata como inexistente en el detalle; la
       // recuperación vive en `/admin/papelera`.
       .is("deleted_at", null)
+      .is("embarque_full.contenedores.deleted_at", null)
       .maybeSingle(),
   );
   if (!data) return null;
@@ -143,7 +144,7 @@ export async function fetchProformasPendientes(
   // Trae también los conceptos_venta con su contenedor hijo asignado, para que el
   // agrupador en cliente pueda separar correctamente proformas de embarques con
   // múltiples contenedores (modelo 1↔N v12.10).
-  const data = await unwrapOr(
+  const data = await leerTodasLasPaginas("proformas.fetchProformasPendientes", (desde, hasta) =>
     supabase
       .from("proformas")
       .select(
@@ -156,8 +157,10 @@ export async function fetchProformasPendientes(
       .is("factura_id", null)
       .is("deleted_at", null)
       .is("conceptos_venta.deleted_at", null)
-      .order("created_at", { ascending: false }),
-    [],
+      .is("conceptos_venta.embarque_contenedores.deleted_at", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(desde, hasta),
   );
 
   const enriched = data.map(enriquecerContenedoresPendiente);

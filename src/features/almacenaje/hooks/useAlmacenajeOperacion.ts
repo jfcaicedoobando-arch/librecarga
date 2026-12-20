@@ -25,6 +25,9 @@ function useInvalidarAlmacenaje(embarqueId: string) {
     void qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosCosto(embarqueId) });
     void qc.invalidateQueries({ queryKey: queryKeys.embarques.conceptosVenta(embarqueId) });
     void qc.invalidateQueries({ queryKey: queryKeys.embarques.full(embarqueId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.embarques.reconciliacion(embarqueId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.embarques.reconciliacion3cRoot(embarqueId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.embarques.alertasResumenRoot });
   };
 }
 

@@ -1,5 +1,5 @@
 /** Public Sentry transport: validate the destination and forward exact bytes. */
-import { excedeContentLength, leerEnvelopeAcotado, readEnvelopeDestination } from "./envelope.ts";
+import { ALLOWED_PROJECT_IDS, excedeContentLength, leerEnvelopeAcotado, readEnvelopeDestination } from "./envelope.ts";
 
 const ALLOWED_HOSTS = new Set(["o4511415732404224.ingest.us.sentry.io"]);
 const corsHeaders = {
@@ -10,7 +10,10 @@ const corsHeaders = {
 };
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 180;
+const RATE_LIMIT_GLOBAL_MAX = 2000;
+const RATE_BUCKETS_MAX = 5000;
 const rateBuckets = new Map<string, number[]>();
+let globalBucket: number[] = [];
 
 function getClientIp(req: Request): string {
   return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip")
@@ -19,15 +22,29 @@ function getClientIp(req: Request): string {
 
 export function checkRateLimit(ip: string, now = Date.now()): boolean {
   const cutoff = now - RATE_LIMIT_WINDOW_MS;
-  const bucket = (rateBuckets.get(ip) ?? []).filter((time) => time > cutoff);
+  globalBucket = globalBucket.filter((time) => time > cutoff);
+  if (globalBucket.length >= RATE_LIMIT_GLOBAL_MAX) return false;
+  const existing = rateBuckets.get(ip);
+  const bucket = (existing ?? []).filter((time) => time > cutoff);
   if (bucket.length >= RATE_LIMIT_MAX) return false;
   bucket.push(now);
-  rateBuckets.set(ip, bucket);
-  if (rateBuckets.size > 5000) {
+  globalBucket.push(now);
+  if (existing !== undefined) {
+    // Re-insert so Map iteration order tracks recency (FIFO eviction).
+    rateBuckets.delete(ip);
+  } else if (rateBuckets.size >= RATE_BUCKETS_MAX) {
     for (const [key, values] of rateBuckets) {
-      if (values.length === 0 || values[values.length - 1] < cutoff) rateBuckets.delete(key);
+      if (values.length === 0 || values[values.length - 1] <= cutoff) {
+        rateBuckets.delete(key);
+      }
+    }
+    while (rateBuckets.size >= RATE_BUCKETS_MAX) {
+      const oldestKey = rateBuckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      rateBuckets.delete(oldestKey);
     }
   }
+  rateBuckets.set(ip, bucket);
   return true;
 }
 
@@ -58,7 +75,7 @@ export async function handleEnvelopeRequest(req: Request): Promise<Response> {
     if (!destination) {
       return finish(new Response("invalid_envelope", { status: 400, headers: corsHeaders }), "invalid_envelope");
     }
-    if (!ALLOWED_HOSTS.has(destination.host)) {
+    if (!ALLOWED_HOSTS.has(destination.host) || !ALLOWED_PROJECT_IDS.has(destination.projectId)) {
       return finish(new Response("host_not_allowed", { status: 403, headers: corsHeaders }), "host_not_allowed");
     }
     const res = await fetch(`https://${destination.host}/api/${destination.projectId}/envelope/`, {

@@ -151,7 +151,7 @@ export async function submitProformaDialog(params: SubmitProformaParams): Promis
     clienteId: embarque.cliente_id,
     clienteNombre: embarque.cliente_nombre,
     expediente: embarque.expediente ?? "",
-    blMaster: embarque.bl_master,
+    blMaster: embarque.bl_master || embarque.mawb,
     conceptoIds: Array.from(seleccionados),
     totales,
     notas: notasFinal,

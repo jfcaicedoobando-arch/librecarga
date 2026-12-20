@@ -97,8 +97,16 @@ export async function sendToRecipients(args: SendArgs) {
         enlace: args.enlace,
       },
     });
-    if (!envio.ok) failures.push({ email: r.email, error: envio.error ?? "Error al enviar correo" });
-    else sent += 1;
+    if (!envio.ok) {
+      console.error("notificar-respuesta-cotizacion send failed", {
+        cotizacion_id: args.cotizacionId,
+        user_id: r.user_id,
+        error: envio.error ?? "Error al enviar correo",
+      });
+      failures.push({ email: r.email, error: envio.error ?? "Error al enviar correo" });
+    } else {
+      sent += 1;
+    }
   }
-  return { sent, failures };
+  return { sent, failed: failures.length };
 }

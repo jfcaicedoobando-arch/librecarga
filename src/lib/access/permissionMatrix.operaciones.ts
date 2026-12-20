@@ -156,3 +156,19 @@ export const EDITAR_COSTOS_EMBARQUE: readonly AppRole[] = [
   "vendedor",
 ];
 
+/** Espejo exacto de `handleListClients` (`user-management/clientHandlers.ts`). */
+export const VER_PORTAL_CLIENTE: readonly AppRole[] = [
+  "super_admin", "admin_org", "admin", "operador", "coordinador_logistico", "ejecutivo_pricing", "gerente_operaciones",
+];
+
+/** Espejo exacto de `handleInviteClient` / `checkAdminAccess` (`user-management/clientHandlers.ts`). */
+export const INVITAR_PORTAL_CLIENTE: readonly AppRole[] = ["super_admin", "admin_org", "admin"];
+
+/** Espejo exacto de `public.revocar_usuario_portal_cliente` (`has_any_role_in_org_exact`). */
+export const REVOCAR_PORTAL_CLIENTE: readonly AppRole[] = ["super_admin", "admin_org", "admin", "operador"];
+
+/** Espejo exacto de RLS `"Tenant CRUD contactos_cliente"` (`has_role` expandido con `roles_jerarquia`). */
+export const EDITAR_CONTACTOS_CLIENTE: readonly AppRole[] = [
+  "super_admin", "admin_org", "admin", "gerente_operaciones", "coordinador_logistico", "operador", "contador", "auxiliar_contable",
+];
+

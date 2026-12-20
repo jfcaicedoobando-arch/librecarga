@@ -29,6 +29,7 @@ export function useCrearCuenta() {
   return useMutation({
     mutationFn: (p: TablesInsert<"cuentas_bancarias">) => crearCuenta(p),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: tesoreria.all });
       void qc.invalidateQueries({ queryKey: tesoreria.cuentasAll });
       void qc.invalidateQueries({ queryKey: tesoreria.saldosCuentas });
       notifySuccess(undefined, { title: "Cuenta bancaria creada" });
@@ -49,6 +50,7 @@ export function useActualizarCuenta() {
       expectedUpdatedAt?: string | null;
     }) => actualizarCuenta(vars.id, vars.patch, vars.expectedUpdatedAt),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: tesoreria.all });
       void qc.invalidateQueries({ queryKey: tesoreria.cuentasAll });
       void qc.invalidateQueries({ queryKey: tesoreria.saldosCuentas });
       notifySuccess(undefined, { title: "Cuenta bancaria actualizada" });
@@ -75,6 +77,7 @@ export function useEliminarCuenta() {
   return useMutation({
     mutationFn: (id: string) => eliminarCuenta(id, user?.id ?? null),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: tesoreria.all });
       void qc.invalidateQueries({ queryKey: tesoreria.cuentasAll });
       void qc.invalidateQueries({ queryKey: tesoreria.saldosCuentas });
       notifySuccess(undefined, { title: "Cuenta bancaria eliminada" });

@@ -1,9 +1,7 @@
-CREATE OR REPLACE FUNCTION public.duplicar_factura_para_sustitucion(p_factura_id uuid)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $function$
+CREATE OR REPLACE FUNCTION public.duplicar_factura_para_sustitucion(p_factura_id uuid) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_caller uuid := auth.uid();
   v_old public.facturas%ROWTYPE;
@@ -14,43 +12,40 @@ BEGIN
   IF v_caller IS NULL THEN
     RAISE EXCEPTION 'unauthenticated' USING ERRCODE = '28000';
   END IF;
-
   SELECT * INTO v_old FROM public.facturas
   WHERE id = p_factura_id AND deleted_at IS NULL
   FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'factura_not_found' USING ERRCODE = 'P0002';
   END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM public.organization_members
-    WHERE user_id = v_caller
-      AND organization_id = v_old.organization_id
-      AND role IN ('admin_org','admin','super_admin','contador','auxiliar_contable','tesorero')
-  ) THEN
+  IF v_old.organization_id IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_old.organization_id)
+     OR NOT public.has_any_role_in_org_exact(
+       v_caller,
+       ARRAY['admin_org','admin','super_admin','contador','auxiliar_contable','tesorero']::public.app_role[],
+       v_old.organization_id
+     ) THEN
     RAISE EXCEPTION 'forbidden: requiere rol admin, contador o tesorero' USING ERRCODE = '42501';
   END IF;
-
   IF v_old.uuid_fiscal IS NULL THEN
     RAISE EXCEPTION 'factura_sin_uuid: sólo se puede sustituir un CFDI timbrado' USING ERRCODE = 'P0001';
   END IF;
-
   IF v_old.sustituida_por IS NOT NULL THEN
-    SELECT estado::text INTO v_sust_estado FROM public.facturas WHERE id = v_old.sustituida_por;
+    SELECT estado::text INTO v_sust_estado
+      FROM public.facturas
+     WHERE id = v_old.sustituida_por
+       AND deleted_at IS NULL;
     IF v_sust_estado IS NOT NULL AND v_sust_estado NOT IN ('Cancelada','Sustituida') THEN
       RAISE EXCEPTION 'factura_ya_sustituida' USING ERRCODE = 'P0001';
     END IF;
   END IF;
-
   IF v_old.estado = 'Cancelada' THEN
     RAISE EXCEPTION 'factura_ya_cancelada' USING ERRCODE = 'P0001';
   END IF;
-
   v_new_numero := v_old.numero || '-R';
   WHILE EXISTS (SELECT 1 FROM public.facturas WHERE organization_id = v_old.organization_id AND numero = v_new_numero) LOOP
     v_new_numero := v_new_numero || '1';
   END LOOP;
-
   INSERT INTO public.facturas (
     id, organization_id, cliente_id, cliente_nombre, expediente,
     cotizacion_id, embarque_id, proforma_id,
@@ -75,19 +70,13 @@ BEGIN
     'Borrador', v_old.origen,
     v_old.id
   );
-
   UPDATE public.facturas SET sustituida_por = v_new_id WHERE id = v_old.id;
-
   PERFORM public._copiar_conceptos_factura_reemplazo(v_new_id,v_old.id,NULL);
-
-  -- Copiar los vínculos con embarques (tabla puente) al borrador sustituto.
-  -- La original queda con activa=false al cancelarse; la nueva nace activa.
   INSERT INTO public.factura_embarques (factura_id, embarque_id, organization_id, activa)
   SELECT v_new_id, embarque_id, organization_id, true
   FROM public.factura_embarques
   WHERE factura_id = v_old.id
   ON CONFLICT DO NOTHING;
-
   INSERT INTO public.bitacora_actividad (
     organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles
   ) VALUES (
@@ -100,7 +89,6 @@ BEGIN
     COALESCE(v_new_numero, ''),
     jsonb_build_object('factura_original_id', v_old.id, 'factura_original_uuid', v_old.uuid_fiscal, 'numero_nuevo', v_new_numero)
   );
-
   RETURN v_new_id;
 END;
-$function$;
+$$;

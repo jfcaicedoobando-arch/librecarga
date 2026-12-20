@@ -118,28 +118,40 @@ Deno.serve(withCronMonitor("tc-dof-diario", "tc-dof-diario", async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const admin = createClient(supabaseUrl, serviceKey);
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
 
-    const registros: RegistroTc[] = [];
+    const BATCH_SIZE = 10;
+    let pendientes: RegistroTc[] = [];
+    let guardados = 0;
     const omitidos: string[] = [];
     const fechas = fechasObjetivo(new Date(), dias);
 
-    for (let i = 0; i < fechas.length; i++) {
-      const reg = await construirRegistro(token, fechas[i], i === 0, ctrl.signal);
-      if (reg) registros.push(reg);
-      else omitidos.push(isoDiaMexico(fechas[i]));
-    }
-
-    if (registros.length > 0) {
+    const flush = async () => {
+      if (pendientes.length === 0) return;
       // Idempotente: la PK es `fecha`, así que correr dos veces el mismo día
       // actualiza en vez de duplicar.
       const { error } = await admin
         .from("tipos_cambio_dof")
-        .upsert(registros, { onConflict: "fecha" });
+        .upsert(pendientes, { onConflict: "fecha" });
       if (error) throw error;
-    }
+      guardados += pendientes.length;
+      pendientes = [];
+    };
 
-    if (registros.length === 0 && omitidos.length > 0) {
+    for (let i = 0; i < fechas.length; i++) {
+      const reg = await construirRegistro(token, fechas[i], i === 0, ctrl.signal);
+      if (reg) {
+        pendientes.push(reg);
+        if (pendientes.length >= BATCH_SIZE) await flush();
+      } else {
+        omitidos.push(isoDiaMexico(fechas[i]));
+      }
+    }
+    await flush();
+
+    if (guardados === 0 && omitidos.length > 0) {
       log.finish(502, "tc_dof_sin_datos", {
         payload: { guardados: 0, omitidos: omitidos.length },
       });
@@ -147,9 +159,9 @@ Deno.serve(withCronMonitor("tc-dof-diario", "tc-dof-diario", async (req) => {
     }
 
     log.finish(200, "tc_dof_ok", {
-      payload: { guardados: registros.length, omitidos: omitidos.length },
+      payload: { guardados, omitidos: omitidos.length },
     });
-    return json({ ok: true, guardados: registros.length, omitidos }, 200);
+    return json({ ok: true, guardados, omitidos }, 200);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[tc-dof-diario]", message);

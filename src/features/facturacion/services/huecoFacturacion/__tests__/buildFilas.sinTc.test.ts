@@ -32,4 +32,14 @@ describe("Ola 9 · M5 — construirFilaHueco sin tipo de cambio", () => {
     expect(fila?.sin_tc).toBe(false);
     expect(fila?.ventaMxn).toBe(1800);
   });
+
+  it("FIN-M8: marca sin_tc y usa 0 cuando TC <= 1 (ej. 1)", () => {
+    const fila = construirFilaHueco(embarque(1), ventas, hoy);
+    expect(fila?.sin_tc).toBe(true);
+    expect(fila?.ventaMxn).toBe(0);
+    const eurVentas = new Map([["e1", [{ monto: 50, moneda: "EUR" }]]]);
+    const filaEur = construirFilaHueco({ ...embarque(18), tipo_cambio_eur: 1 }, eurVentas, hoy);
+    expect(filaEur?.sin_tc).toBe(true);
+    expect(filaEur?.ventaMxn).toBe(0);
+  });
 });

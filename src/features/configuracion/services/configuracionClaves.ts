@@ -4,25 +4,20 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
+import { CONFIG_IVA_FRONTERA } from "@/lib/financial/ivaFrontera";
 import { fromDb } from "@/lib/supabase/cast";
-import { unwrapOr } from "@/lib/supabase/response";
+import { unwrap } from "@/lib/supabase/response";
 import { registrarActividad } from "@/services/bitacora/registrar";
 import type { ConfigGlobalItem, ConfigItem, ConfigTable } from "./configuracionTypes";
 import { invalidarEmisorCache } from "./emisor";
 
 // ── Configuración por organización (usada por panel de admin de ORG) ───────
 export async function fetchConfiguracionByOrg(orgId: string): Promise<ConfigItem[]> {
-  return fromDb<ConfigItem[]>(
-    await unwrapOr(
-      supabase
-        .from("configuracion")
-        .select("*")
-        .eq("organization_id", orgId)
-        .order("categoria")
-        .order("clave"),
-      [],
-    ),
-  );
+  if (!orgId) {
+    throw new Error("fetchConfiguracionByOrg requiere organizationId.");
+  }
+  const data = await unwrap(supabase.rpc("fn_admin_org_config", { p_org: orgId }));
+  return fromDb<ConfigItem[]>(data ?? []);
 }
 
 // ── Configuración de la organización activa (hook useConfiguracion) ─────────
@@ -33,17 +28,15 @@ export async function fetchConfiguracion(orgId: string): Promise<ConfigItem[]> {
   if (!orgId) {
     throw new Error("fetchConfiguracion requiere organizationId (fail-closed N11).");
   }
-  return fromDb<ConfigItem[]>(
-    await unwrapOr(
-      supabase
-        .from("configuracion")
-        .select("*")
-        .eq("organization_id", orgId)
-        .order("categoria")
-        .order("clave"),
-      [],
-    ),
+  const data = await unwrap(
+    supabase
+      .from("configuracion")
+      .select("*")
+      .eq("organization_id", orgId)
+      .order("categoria")
+      .order("clave"),
   );
+  return fromDb<ConfigItem[]>(data ?? []);
 }
 
 /**
@@ -129,20 +122,32 @@ export async function updateConfiguracionByCategoriaClave(
     if (error) throw error;
     return;
   }
+  const ivaFrontera = items.find(
+    (i) => i.categoria === CONFIG_IVA_FRONTERA.categoria && i.clave === CONFIG_IVA_FRONTERA.clave,
+  );
+  if (ivaFrontera) {
+    if (items.length !== 1 || typeof ivaFrontera.valor !== "boolean") {
+      throw new Error("El ajuste de IVA 8% fronterizo debe guardarse de forma individual como booleano.");
+    }
+    const { error } = await supabase.rpc("set_iva_frontera_habilitada", {
+      p_org: orgId,
+      p_habilitada: ivaFrontera.valor,
+    });
+    if (error) throw error;
+    return;
+  }
   return updateConfigItems("configuracion", items, orgId);
 }
 
 export async function fetchConfiguracionGlobal(): Promise<ConfigGlobalItem[]> {
-  return fromDb<ConfigGlobalItem[]>(
-    await unwrapOr(
-      supabase
-        .from("configuracion_global")
-        .select("*")
-        .order("categoria")
-        .order("clave"),
-      [],
-    ),
+  const data = await unwrap(
+    supabase
+      .from("configuracion_global")
+      .select("*")
+      .order("categoria")
+      .order("clave"),
   );
+  return fromDb<ConfigGlobalItem[]>(data ?? []);
 }
 
 export async function updateConfiguracionGlobalItems(

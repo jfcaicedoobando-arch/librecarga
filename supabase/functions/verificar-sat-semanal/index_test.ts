@@ -194,9 +194,11 @@ Deno.test("verificar-sat-semanal: procesa lote semanal, notifica canceladas y li
       method: "POST",
       headers: { "X-Cron-Secret": CRON_SECRET },
     }));
-    assertEquals(res.status, 200);
+    assertEquals(res.status, 502);
     const body = await res.json();
+    assertEquals(body.error, "partial_orgs_failed");
     assertEquals(body.organizaciones, 2);
+    assertEquals(body.fallidas, 1);
     assertEquals(body.procesadas, 1);
     assertEquals(body.canceladas, 1);
     assertEquals(body.avisos, 2);

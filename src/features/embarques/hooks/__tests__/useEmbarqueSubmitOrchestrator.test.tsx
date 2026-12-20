@@ -149,4 +149,23 @@ describe("useEmbarqueSubmitOrchestrator", () => {
     expect(updateEstadoMock).not.toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.cotizaciones.all });
   });
+
+  it("OPS-H4: mutex síncrono evita doble envío simultáneo y expone isPending", async () => {
+    let resolver: (v: { id: string }) => void = () => undefined;
+    createEmbarqueMock.mockClear();
+    createEmbarqueMock.mockReturnValueOnce(new Promise((r) => { resolver = r; }));
+    const { result } = renderHook(() => useEmbarqueSubmitOrchestrator(), { wrapper: makeWrapper() });
+    let r1: Promise<boolean> | undefined;
+    let r2: Promise<boolean> | undefined;
+    act(() => {
+      r1 = result.current.submit(makeSubmitParams());
+      r2 = result.current.submit(makeSubmitParams());
+    });
+    expect(result.current.isPending).toBe(true);
+    expect(await r2).toBe(false);
+    await act(async () => { resolver({ id: "emb-mutex" }); });
+    expect(await r1).toBe(true);
+    expect(result.current.isPending).toBe(false);
+    expect(createEmbarqueMock).toHaveBeenCalledTimes(1);
+  });
 });

@@ -35,8 +35,8 @@ describe("contratos de lectura comerciales", () => {
     mock.setTableResult("crm_tableros", { data: [{ id: "tab" }], error: null });
     mock.setTableResult("crm_reportes", { data: [], error: null });
     expect(await fetchProximasActividades("oportunidad", ["o"])).toEqual(new Map());
-    expect(await listTableros()).toEqual([{ id: "tab" }]);
-    expect(await listReportes("tab")).toEqual([]);
+    expect(await listTableros("org-1")).toEqual([{ id: "tab" }]);
+    expect(await listReportes("tab", "org-1")).toEqual([]);
     expect(mock.tableCalls[0].opArgs).toContainEqual(["fecha_completada", null]);
     expect(mock.tableCalls[2].opArgs).toContainEqual(["tablero_id", "tab"]);
     for (const llamada of mock.tableCalls) expect(llamada.opArgs).toContainEqual(["deleted_at", null]);

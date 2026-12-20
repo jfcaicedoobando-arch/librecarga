@@ -2,8 +2,10 @@
 export const crmReportesKeys = {
   all: ["crm", "reportes"] as const,
   tableros: ["crm", "reportes", "tableros"] as const,
+  tablerosOrg: (organizationId: string | null) => ["crm", "reportes", "tableros", organizationId] as const,
   listas: ["crm", "reportes", "lista"] as const,
-  lista: (tableroId: string | null) => ["crm", "reportes", "lista", tableroId] as const,
+  lista: (tableroId: string | null, organizationId?: string | null) =>
+    ["crm", "reportes", "lista", organizationId ?? null, tableroId] as const,
   datos: (reporteId: string) => ["crm", "reportes", "datos", reporteId] as const,
 };
 

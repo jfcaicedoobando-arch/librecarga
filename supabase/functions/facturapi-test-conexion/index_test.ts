@@ -74,11 +74,23 @@ Deno.test("facturapi-test-conexion: body inválido responde 400", withEnv(ENV, a
   assertEquals((await res.json()).error, "invalid_body");
 }));
 
-Deno.test("facturapi-test-conexion: sin Bearer token responde 401", withEnv(ENV, async () => {
+const ORG_UUID = "11111111-1111-4111-8111-111111111111";
+
+Deno.test("facturapi-test-conexion: rechaza organization_id no UUID con 400", withEnv(ENV, async () => {
   const handler = await loadHandler();
   const res = await handler(new Request("https://mock.invalid/", {
     method: "POST",
     body: JSON.stringify({ organization_id: "org-1", ambiente: "sandbox" }),
+  }));
+  assertEquals(res.status, 400);
+  assertEquals((await res.json()).error, "invalid_body");
+}));
+
+Deno.test("facturapi-test-conexion: sin Bearer token responde 401", withEnv(ENV, async () => {
+  const handler = await loadHandler();
+  const res = await handler(new Request("https://mock.invalid/", {
+    method: "POST",
+    body: JSON.stringify({ organization_id: ORG_UUID, ambiente: "sandbox" }),
   }));
   assertEquals(res.status, 401);
   assertEquals((await res.json()).error, "unauthorized");
@@ -162,7 +174,7 @@ Deno.test("facturapi-test-conexion: llama /organizations/me y devuelve legal.leg
     const res = await handler(new Request("https://mock.invalid/", {
       method: "POST",
       headers: { Authorization: "Bearer valid-token", "Content-Type": "application/json" },
-      body: JSON.stringify({ organization_id: "org-1", ambiente: "sandbox" }),
+      body: JSON.stringify({ organization_id: ORG_UUID, ambiente: "sandbox" }),
     }));
     assertEquals(res.status, 200);
     const body = await res.json();

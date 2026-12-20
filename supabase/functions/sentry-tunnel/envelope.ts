@@ -1,5 +1,6 @@
 /** Binary envelopes must never round-trip through a UTF-8 string. */
 export const MAX_ENVELOPE_BYTES = 1_048_576;
+export const ALLOWED_PROJECT_IDS = new Set(["4511415734108160"]);
 const MAX_HEADER_BYTES = 8192;
 
 export function excedeContentLength(req: Request): boolean {

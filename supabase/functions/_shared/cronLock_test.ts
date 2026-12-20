@@ -15,6 +15,9 @@ const CRONS = [
   "../rep-retry-nocturno/index.ts",
   "../verificar-sat-semanal/index.ts",
   "../facturapi-reconciliar-cancelaciones/index.ts",
+  "../auditoria-weekly-digest/index.ts",
+  "../auditoria-snapshot-daily/index.ts",
+  "../librepaq-sync/index.ts",
 ];
 
 for (const archivo of CRONS) {

@@ -28,7 +28,7 @@ export function useProveedorDetalleController() {
   const { updateProveedor, deleteProveedor, isDeleting } = useProveedorMutations();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const { canEditarDirectorioComercial, isAdmin } = usePermissions();
+  const { canEditarDirectorioComercial, canPagarProveedor, isAdmin } = usePermissions();
   const registrarActividad = useRegistrarActividad();
 
   const {
@@ -128,6 +128,7 @@ export function useProveedorDetalleController() {
     totalPendiente,
     agregados,
     canEdit: canEditarDirectorioComercial,
+    canPagarProveedor,
     isAdmin,
     editOpen,
     setEditOpen,

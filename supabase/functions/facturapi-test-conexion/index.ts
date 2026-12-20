@@ -10,7 +10,8 @@ import { handlePreflightStrict } from "../_shared/cors.ts";
 import { basicAuthHeader, FACTURAPI_BASE, resolveFacturapiKey } from "../_shared/facturapiAuth.ts";
 import { makeJson } from "../_shared/response.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
-import { wrapEdgeHandler } from "../_shared/sentry.ts";
+import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
+import { esUuid } from "../_shared/uuid.ts";
 
 interface Body {
   organization_id: string;
@@ -20,7 +21,7 @@ interface Body {
 async function parseBody(req: Request): Promise<Body | null> {
   try {
     const body = (await req.json()) as Body;
-    if (!body?.organization_id) return null;
+    if (!body?.organization_id || !esUuid(body.organization_id)) return null;
     if (body.ambiente !== "sandbox" && body.ambiente !== "live") return null;
     return body;
   } catch {
@@ -107,13 +108,23 @@ async function fetchFacturapiOrg(apiKey: string, signal: AbortSignal): Promise<F
 // `AbortSignal.timeout(15_000)` en runTest aborta la conexión y el
 // DOMException resultante se mapea a 504 en errorResponse.
 
-async function loadCredentials(sbAdmin: SupabaseClient, organizationId: string) {
-  const { data } = await sbAdmin
+async function loadCredentials(sbAdmin: SupabaseClient, organizationId: string): Promise<
+  { ok: true; cred: CredRow | null } | { ok: false; error: string }
+> {
+  const { data, error } = await sbAdmin
     .from("facturapi_credenciales")
     .select("api_key_sandbox_vault_id, api_key_live_vault_id, api_key_sandbox_secret_name, api_key_live_secret_name, facturapi_org_id")
     .eq("organization_id", organizationId)
     .maybeSingle();
-  return data as CredRow | null;
+  if (error) {
+    console.error("[facturapi-test-conexion] load credentials failed", error.message);
+    await captureEdgeException(new Error(`facturapi_credenciales read failed: ${error.message}`), {
+      fn: "facturapi-test-conexion",
+      status_code: 503,
+    });
+    return { ok: false, error: "db_unavailable" };
+  }
+  return { ok: true, cred: data as CredRow | null };
 }
 
 async function persistOrgId(
@@ -137,24 +148,31 @@ type JsonResponder = ReturnType<typeof makeJson>;
 function errorResponse(err: unknown, json: JsonResponder) {
   const e = (err ?? {}) as FacturapiHttpError;
   const status = e.status ?? 502;
-  const detail = e.detail ?? { message: e.message ?? String(err) };
   // REF-08: AbortSignal.timeout arroja DOMException TimeoutError (AbortError
   // por robustez); ambos significan "FacturApi no respondió a tiempo".
   const isTimeout =
     (err as Error)?.message === "facturapi_timeout" ||
     (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError"));
-  console.error("[facturapi-test-conexion] facturapi-call-error", { status, isTimeout });
+  console.error("[facturapi-test-conexion] facturapi-call-error", {
+    status,
+    isTimeout,
+    detail: e.detail ?? e.message ?? String(err),
+  });
   const isAuthError = status === 401 || status === 403;
   // EF-11: propagar el status HTTP real — con 200 los clientes que sólo
   // evalúan response.ok trataban los errores de FacturApi como éxito.
   const httpStatus = isTimeout
     ? 504
     : (Number.isInteger(status) && status >= 400 && status < 600 ? status : 502);
+  const safeMessage = isTimeout
+    ? "Tiempo de espera agotado al contactar FacturApi (15s)."
+    : isAuthError
+    ? "La API key de FacturApi no es válida para este ambiente."
+    : "No se pudo validar la conexión con FacturApi.";
   return json({
     ok: false,
     status: httpStatus,
-    detail: isTimeout ? { message: "Tiempo de espera agotado al contactar FacturApi (15s)." } : detail,
-    message: isAuthError ? "La API key de FacturApi no es válida para este ambiente." : undefined,
+    message: safeMessage,
   }, httpStatus);
 }
 
@@ -174,7 +192,9 @@ function formatOrgResponse(me: FacturapiOrg, ambiente: "sandbox" | "live") {
 }
 
 async function runTest(body: Body, sbAdmin: SupabaseClient, json: JsonResponder) {
-  const cred = await loadCredentials(sbAdmin, body.organization_id);
+  const loadedCred = await loadCredentials(sbAdmin, body.organization_id);
+  if (!loadedCred.ok) return json({ error: loadedCred.error }, 503);
+  const cred = loadedCred.cred;
   if (!cred) return json({ error: "org_facturapi_not_configured", message: "Aún no has cargado credenciales." }, 412);
 
   const sbForHelper = buildSupabaseLike(sbAdmin, cred, body.ambiente);

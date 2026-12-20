@@ -33,6 +33,7 @@ import {
 const MAX_BYTES = 10 * 1024 * 1024;
 // Margen para el overhead del multipart (boundary + headers de la parte).
 const MAX_CONTENT_LENGTH = MAX_BYTES + 512 * 1024;
+const MAX_CATEGORIAS_CHARS = 32 * 1024;
 
 /**
  * Validación y lectura del PDF del multipart. Devuelve un `Response` de error
@@ -68,12 +69,17 @@ async function leerPdfDelRequest(
   } catch {
     return errorResponse("No se pudo leer el archivo enviado", 400, cors);
   }
-  const file = form.get("file") as File | null;
-  const categoriasJson = form.get("categorias") as string | null;
+  const rawFile = form.get("file");
+  const rawCategorias = form.get("categorias");
+  const categoriasJson = typeof rawCategorias === "string" ? rawCategorias : null;
 
-  if (!file) return errorResponse("Falta archivo PDF", 400, cors);
+  if (!(rawFile instanceof File)) return errorResponse("Falta archivo PDF", 400, cors);
+  const file = rawFile;
   if (file.size > MAX_BYTES) {
     return errorResponse("El PDF excede 10 MB", 413, cors);
+  }
+  if (categoriasJson && categoriasJson.length > MAX_CATEGORIAS_CHARS) {
+    return errorResponse("El catálogo de categorías enviado es demasiado grande", 413, cors);
   }
   const isPdf = file.type === "application/pdf" ||
     file.name.toLowerCase().endsWith(".pdf");

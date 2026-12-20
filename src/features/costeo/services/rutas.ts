@@ -2,6 +2,7 @@
  * Servicio: CRUD de rutas de costeo (par puerto origen → puerto destino).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import type { CosteoRuta } from "@/features/costeo/types";
 import { todayLocalISO } from "@/lib/date/today";
 import { registrarActividad } from "@/services/bitacora/registrar";
@@ -9,15 +10,18 @@ import { ReglaNegocioError } from "@/lib/errors/reglaNegocio";
 import { agregarTarifasRuta } from "@/features/costeo/utils/rutaTarifasAgregado";
 
 export async function fetchCosteoRutas(organizationId: string): Promise<CosteoRuta[]> {
-  const { data, error } = await supabase
-    .from("costeo_rutas")
-    .select(
-      "*, puerto_origen:puertos!costeo_rutas_puerto_origen_id_fkey(name,code,country), puerto_destino:puertos!costeo_rutas_puerto_destino_id_fkey(name,code,country), costeo_tarifas!costeo_tarifas_ruta_id_fkey(estado,estado_aprobacion,vigente_desde,vigente_hasta,updated_at,agente_id)",
-    )
-    .eq("organization_id", organizationId);
-  if (error) throw error;
+  const data = await leerTodasLasPaginas("costeo.rutas", (desde, hasta) =>
+    supabase
+      .from("costeo_rutas")
+      .select(
+        "*, puerto_origen:puertos!costeo_rutas_puerto_origen_id_fkey(name,code,country), puerto_destino:puertos!costeo_rutas_puerto_destino_id_fkey(name,code,country), costeo_tarifas!costeo_tarifas_ruta_id_fkey(estado,estado_aprobacion,vigente_desde,vigente_hasta,updated_at,agente_id)",
+      )
+      .eq("organization_id", organizationId)
+      .order("id")
+      .range(desde, hasta),
+  );
   const hoyIso = todayLocalISO();
-  return (data ?? []).map((r) => ({
+  return data.map((r) => ({
     ...r,
     puerto_origen_nombre: r.puerto_origen?.name,
     puerto_origen_code: r.puerto_origen?.code ?? null,
@@ -60,10 +64,11 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 async function nombreRuta(puertoOrigenId: string, puertoDestinoId: string): Promise<string> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("puertos")
     .select("id, name")
     .in("id", [puertoOrigenId, puertoDestinoId]);
+  if (error) throw error;
   const porId = new Map((data ?? []).map((p: { id: string; name: string }) => [p.id, p.name]));
   return `${porId.get(puertoOrigenId) ?? puertoOrigenId} → ${porId.get(puertoDestinoId) ?? puertoDestinoId}`;
 }
