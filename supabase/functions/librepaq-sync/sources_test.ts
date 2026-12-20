@@ -86,6 +86,32 @@ Deno.test("La nota de crédito recibe el XML E propio de una URL histórica, sin
   assert.equal((await test.read("purchase_credit")).xml, sample("E"));
   assert.deepEqual(test.paths, [path]);
 });
+Deno.test("Compra y nota de proveedor extranjero con UUID requieren su propio XML sin caer al PDF", async () => {
+  for (const [kind, folder, type] of [["purchase", "cfdi", "I"], ["purchase_credit", "nc", "E"]]) {
+    const prefix = org + "/" + folder + "/" + invoice + "/factura";
+    const fields = {
+      _xml: prefix + ".xml", _pdf: prefix + ".pdf", support: "anterior", uuid: " " + uuid + " ", foreign: true,
+    };
+    const ok = fixture(fields, sample(type));
+    const data = await ok.read(kind);
+    assert.deepEqual(ok.paths, [fields._xml]);
+    assert.equal(data.foreign, false);
+    assert.equal(data.uuid, uuid);
+    assert.equal(data.xml, sample(type));
+    assert.equal(data.issue, undefined);
+    assert.equal("_pdf" in data || "_xml" in data || "support" in data, false);
+    const missing = fixture(fields, sample(type), 404);
+    const blocked = await missing.read(kind);
+    assert.deepEqual(missing.paths, [fields._xml]);
+    assert.equal(blocked.foreign, false);
+    assert.equal(blocked.uuid, uuid);
+    assert.equal(blocked.xml, undefined);
+    assert.match(blocked.issue ?? "", /Falta el XML original verificable/);
+    const cancelled = fixture({ ...fields, state: "cancelled" });
+    assert.equal((await cancelled.read(kind)).foreign, false);
+    assert.deepEqual(cancelled.paths, []);
+  }
+});
 Deno.test("Diferencias de identidad, moneda o total impiden entregar el XML", async () => {
   for (
     const xml of [
@@ -129,7 +155,7 @@ Deno.test("Una fuente sin soporte se revisa y las fallas de Storage se reintenta
 });
 Deno.test("Egresos extranjeros, eventos bancarios, bajas y REP pendientes no descargan XML", async () => {
   for (
-    const [kind, fields] of [["purchase", { foreign: true }], ["payment", {}], ["sale", { state: "cancelled" }], [
+    const [kind, fields] of [["purchase", { foreign: true, uuid: null }], ["payment", {}], ["sale", { state: "cancelled" }], [
       "purchase",
       { state: "excluded" },
     ], ["rep", { state: "pending" }]] as const

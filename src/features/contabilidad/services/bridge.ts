@@ -7,6 +7,8 @@ export type BridgeAction =
   | "connect"
   | "pause"
   | "resume"
+  | "history-preview"
+  | "seed-month"
   | "seed"
   | "sync"
   | "revoke"

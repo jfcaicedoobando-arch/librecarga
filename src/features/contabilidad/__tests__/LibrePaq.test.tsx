@@ -157,6 +157,11 @@ describe("Contabilidad · LibrePaq", () => {
   it("preparar históricos no activa la sincronización y permite revisar el documento", async () => {
     renderModule(true);
     fireEvent.click(await screen.findByRole("button", { name: /Preparar históricos/ }));
+    expect(mock.invoke.mock.calls.some(([, options]) => options.body.action === "seed")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar todos los meses" }));
+    await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", {
+      body: { action: "seed", org: "empresa-a", historyMonth: null, cutoff: "2026-01-01" },
+    }));
     fireEvent.click(await screen.findByRole("button", { name: /Venta · F001/ }));
     expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
     expect(mock.invoke.mock.calls.some(([, options]) => options.body.action === "resume")).toBe(false);

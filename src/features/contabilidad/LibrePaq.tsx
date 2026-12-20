@@ -1,4 +1,4 @@
-import { formatFechaHoraTexto } from "@/lib/formatters";
+import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { BridgeError, Navigation } from "./BridgeNavigation";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { bridge, type BridgeAction, label, type Overview, requiresConnection } from "./bridge";
+import { bridge, type BridgeAction, type HistoryPreview, label, type Overview, requiresConnection } from "./bridge";
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
@@ -34,27 +34,34 @@ export default function LibrePaq() {
 function useBridgePages() {
   const [movementPage, setMovementPage] = useState(0);
   const [historyPage, setHistoryPage] = useState(0);
+  const [batchOnly, setBatchOnly] = useState(false);
   const [tab, setTab] = useState("Configuración");
   const history = tab === "Historial";
   const page = history ? historyPage : movementPage;
   const setPage = history ? setHistoryPage : setMovementPage;
-  const pages = { page: tab === "Movimientos" ? movementPage : 0, historyPage: history ? historyPage : 0 };
+  const pages = {
+    page: tab === "Movimientos" ? movementPage : 0,
+    historyPage: history ? historyPage : 0,
+    batchOnly: tab === "Movimientos" && batchOnly,
+  };
   const reset = () => {
     setMovementPage(0);
     setHistoryPage(0);
   };
-  return { tab, setTab, page, setPage, pages, reset };
+  return { tab, setTab, page, setPage, pages, reset, setBatchOnly };
 }
 
 type BridgeRequest = { action: BridgeAction; options?: Record<string, unknown> };
-type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number };
+type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number }
+  & Partial<Pick<HistoryPreview, "month" | "newEvents" | "deferred">>;
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
 function CompanyBridge({ org }: { org: string }) {
-  const { tab, setTab, page, setPage, pages, reset } = useBridgePages();
+  const { tab, setTab, page, setPage, pages, reset, setBatchOnly } = useBridgePages();
   const queries = useQueryClient();
+  const statusKey = bridgeKeys.status(org, pages.page, pages.historyPage, pages.batchOnly);
   const overview = useQuery({
-    queryKey: bridgeKeys.status(org, pages.page, pages.historyPage),
+    queryKey: statusKey,
     queryFn: () => bridge<Overview>(org, "status", pages),
     refetchInterval: 60_000,
     retry: false,
@@ -63,12 +70,15 @@ function CompanyBridge({ org }: { org: string }) {
     mutationFn: ({ action, options }: BridgeRequest) => bridge<BridgeResponse>(org, action, options),
     onSuccess: async (_, variables) => {
       reset();
-      if (variables.action === "seed") setTab("Movimientos");
+      if (variables.action === "seed" || variables.action === "seed-month") {
+        setBatchOnly(variables.action === "seed-month");
+        setTab("Movimientos");
+      }
       await queries.invalidateQueries({ queryKey: bridgeKeys.all(org) });
     },
     // La sincronización puede guardar una revocación antes de devolver un 409.
     // Releer el estado sin asumir que una falla transitoria rompió el vínculo.
-    onError: () => queries.invalidateQueries({ queryKey: bridgeKeys.status(org, pages.page, pages.historyPage) }),
+    onError: () => queries.invalidateQueries({ queryKey: statusKey }),
   });
   const result = overview.data;
   if (overview.error) {
@@ -93,18 +103,30 @@ function CompanyBridge({ org }: { org: string }) {
   return (
     <div className="space-y-4">
       {connected && (
-        <ConnectionSummary link={link} total={result.total} canManage={result.canManage} run={run} />
+        <ConnectionSummary link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
       )}
       <Feedback run={run} />
       <Tabs value={visibleTab} onValueChange={setTab}>
         <Navigation connected={!!connected} />
         <TabsContent value="Configuración" className="max-w-xl space-y-4 pt-4">
-          <Settings key={link?.state} result={result} busy={busy} run={run} />
+          <Settings key={link?.state} org={org} result={result} busy={busy} run={run} />
         </TabsContent>
         <TabsContent value="Equivalencias">
           <Equivalences org={org} />
         </TabsContent>
         <TabsContent value="Movimientos">
+          {connected && link.history_month && (
+            <Button
+              variant="outline"
+              className="mb-3"
+              onClick={() => {
+                setPage(0);
+                setBatchOnly(!result.batchOnly);
+              }}
+            >
+              {result.batchOnly ? "Ver todos los movimientos" : "Ver solo el lote mensual"}
+            </Button>
+          )}
           <Movements
             org={org}
             events={result.events}
@@ -117,7 +139,7 @@ function CompanyBridge({ org }: { org: string }) {
           {result.history.map((row, i) => (
             <p key={i} className="break-words border-b py-3">
               {formatFechaHoraTexto(row.created_at)} · {label(row.action)} · {row.event_id ?? row.actor}{" "}
-              {row.reason}
+              {row.action === "history_month" && row.reason ? formatDate(row.reason, "MMMM yyyy") : row.reason}
             </p>
           ))}
         </TabsContent>

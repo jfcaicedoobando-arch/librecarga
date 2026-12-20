@@ -1457,6 +1457,13 @@
       "when": 1797733339672,
       "tag": "0207_comprobacion_aplicacion_0206",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1797800637117,
+      "tag": "0208_librepaq_historicos_por_mes",
+      "breakpoints": true
     }
   ]
 }

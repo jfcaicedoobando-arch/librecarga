@@ -1,0 +1,110 @@
+-- Run on the isolated LP database only. Input is a masked ledger, never raw XML or credentials.
+BEGIN;
+SET LOCAL statement_timeout='150s';
+CREATE TEMP TABLE fixture AS SELECT MASKED_INPUT input;
+DO $test$
+DECLARE
+  actor uuid:=gen_random_uuid(); org uuid:=gen_random_uuid(); co text:='year_'||org;
+  h text:=md5(co)||md5(co); company_rfc text:='XAXX010101001';
+  base text; after_run text; n integer; p integer;
+  report jsonb; monthly int;
+BEGIN
+  INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
+  INSERT INTO organizations(id,name,owner_user_id) VALUES(co,'Replay',actor);
+  INSERT INTO companies(id,user_id,organization_id,name,rfc,regimen_fiscal,codigo_postal)
+    VALUES(co,actor,co,'Replay',company_rfc,'601','64000');
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+  PERFORM lc_set_enabled(co,true);
+  INSERT INTO lc_links(company_id,org_id,rfc,cutoff,token_hash) VALUES(co,org,company_rfc,'2026-01-01',h);
+  INSERT INTO accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,initial_balance)
+    SELECT DISTINCT co||c,co,c||'.01',c,'ACTIVO','DEUDORA',1,true,c||'.01',0
+    FROM fixture,jsonb_to_recordset(input->'lines') x(c text);
+  INSERT INTO polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto,cfdi_uuid,origin,review_status)
+    SELECT co||id,co,tipo,f,d,2026,extract(month from d),'Replay',u,'ADD_AUTO',s
+    FROM fixture,jsonb_to_recordset(input->'journals') x(id text,tipo text,f int,d date,u text,s text);
+  INSERT INTO poliza_movements(id,poliza_id,account_id,account_code,account_name,cargo,abono,cfdi_uuid)
+    SELECT gen_random_uuid()::text,co||x.p,co||c,c||'.01',c,dr,cr,u
+    FROM fixture,jsonb_to_recordset(input->'lines') x(p text,c text,dr numeric,cr numeric,u text);
+  INSERT INTO cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+    receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,status_sat,metodo_pago,poliza_id,folio)
+    SELECT co||u,co,u,d,kind,dir,CASE WHEN dir='EMITIDO' THEN company_rfc ELSE 'CCC010101CC1' END,'A',
+      CASE WHEN dir='RECIBIDO' THEN company_rfc ELSE 'CCC010101CC1' END,'B','Replay',cur,coalesce(rate,1),a,'<doc/>',s,method,co||x.p,coalesce(x.ref,'')
+    FROM fixture,jsonb_to_recordset(input->'docs') x(u text,d date,kind text,dir text,cur text,rate numeric,a numeric,s text,method text,p text,ref text);
+  SET CONSTRAINTS ALL IMMEDIATE;
+  ANALYZE public.polizas;
+  ANALYZE public.poliza_movements;
+  ANALYZE public.cfdi_documents;
+  EXECUTE format($view$CREATE TEMP VIEW ledger AS SELECT md5(string_agg(md5(row_to_json(j)::text||row_to_json(m)::text),'' ORDER BY j.id,m.id)) fingerprint
+    FROM polizas j LEFT JOIN poliza_movements m ON m.poliza_id=j.id WHERE j.company_id=%L$view$,co);
+  SELECT fingerprint INTO base FROM ledger;
+
+  -- Only project what is available. Missing evidence stays in review.
+  -- Correlation with the archive is by UUID. The candidate column is a test oracle only.
+  CREATE TEMP TABLE requests AS
+  SELECT jsonb_build_object('id',gen_random_uuid(),'org',org,'source',
+    CASE WHEN t.kind='rep_supplier' THEN 'supplier:'||t.id ELSE t.id END,
+    'version',1,'kind',CASE WHEN t.kind='rep_supplier' THEN 'rep' ELSE t.kind END,
+    'data',jsonb_strip_nulls(jsonb_build_object('state',t.state,'date',t.d,
+      'reference',coalesce(t.ref,t.id),'amount',t.a,'currency',t.cur,'rate',CASE WHEN t.cur='MXN' THEN 1 ELSE t.rate END,
+      'uuid',t.u,'foreign',t.foreign_doc AND t.u IS NULL,'rfc','CCC010101CC1',
+      'issue',CASE WHEN t.state='cancelled' THEN 'Fecha de baja no disponible en la proyección'
+                   WHEN t.foreign_doc AND t.u IS NULL THEN 'El PDF original no forma parte de la proyección'
+                   WHEN t.issue OR (t.cur<>'MXN' AND t.rate IS NULL) THEN 'Revisar soporte de origen' END)))
+    AS event,t.candidate,t.trash,t.confirmed,t.expected
+  FROM fixture,jsonb_to_recordset(input->'items') t(id text,kind text,d date,cur text,a numeric,ref text,
+      u text,state text,foreign_doc boolean,issue boolean,rate numeric,candidate text,trash boolean,confirmed boolean,expected boolean)
+  WHERE t.kind IN ('purchase','sale','rep','sale_credit','rep_supplier');
+  SELECT count(*) INTO n FROM requests;
+  IF n=0 OR base IS NULL OR (SELECT count(distinct periodo) FROM polizas WHERE company_id=co)<>12
+    THEN RAISE EXCEPTION 'Incomplete history'; END IF;
+  CREATE TEMP TABLE first_pass AS SELECT *,lc_receive(h,event) ack FROM requests;
+  IF EXISTS(SELECT FROM first_pass WHERE
+      (event->'data'->>'state'='cancelled' OR candidate IS NOT NULL) AND ack->>'status' IN ('linked','approved'))
+    THEN RAISE EXCEPTION 'Unsafe historic match'; END IF;
+  IF EXISTS(SELECT FROM first_pass f LEFT JOIN cfdi_documents d
+         ON d.company_id=co AND d.uuid=f.event->'data'->>'uuid'
+         WHERE f.ack->>'status'='linked' AND (d.poliza_id IS NULL OR d.poliza_id IS DISTINCT FROM f.ack->>'poliza_id'))
+    THEN RAISE EXCEPTION 'Wrong journal'; END IF;
+  IF EXISTS(SELECT FROM first_pass WHERE ack->>'status'='linked' AND expected IS DISTINCT FROM true)
+    THEN RAISE EXCEPTION 'Unexplained automatic match outside the reference set'; END IF;
+  FOR p IN 1..10 LOOP
+    IF EXISTS(SELECT FROM first_pass WHERE lc_receive(h,event) IS DISTINCT FROM ack)
+      THEN RAISE EXCEPTION 'Receipt changed'; END IF;
+    IF (SELECT count(*) FROM lc_proposals WHERE company_id=co)<>n THEN RAISE EXCEPTION 'Duplicate event'; END IF;
+  END LOOP;
+  report:=public.lc_history_report(co,2026);
+  SELECT sum((public.lc_history_report(co,2026,m)->>'total')::int) INTO monthly FROM generate_series(1,12) m;
+  IF (report->>'total')::int<>monthly OR (report->>'total')::int<>
+      n+(SELECT count(*) FROM cfdi_documents d WHERE company_id=co AND NOT EXISTS(
+        SELECT FROM requests r WHERE r.event->'data'->>'uuid'=d.uuid))
+    THEN RAISE EXCEPTION 'Month rows do not sum to annual population'; END IF;
+  IF (report->'counts'->>'cancellation_conflict')::int IS DISTINCT FROM
+       (SELECT count(*)::int FROM requests WHERE event->'data'->>'state'='cancelled')
+    THEN RAISE EXCEPTION 'Missing cancellation conflict'; END IF;
+  IF (report->>'uniqueUuids')::int IS DISTINCT FROM (SELECT count(DISTINCT u)::int FROM (
+     SELECT upper(uuid) u FROM cfdi_documents WHERE company_id=co
+     UNION ALL SELECT upper(event->'data'->>'uuid') FROM requests
+  ) ids) THEN RAISE EXCEPTION 'Duplicate UUID count'; END IF;
+  IF EXISTS(SELECT FROM first_pass WHERE candidate IS NOT NULL AND ack->>'poliza_id' IS NOT NULL)
+    THEN RAISE EXCEPTION 'Candidate altered the ledger link'; END IF;
+  SELECT fingerprint INTO after_run FROM ledger;
+  IF base IS DISTINCT FROM after_run THEN RAISE EXCEPTION 'Ledger drift'; END IF;
+  CREATE TEMP TABLE result AS SELECT jsonb_build_object('events',n,'annual',monthly,'uniqueUuids',report->'uniqueUuids',
+    'journals',(SELECT count(*) FROM polizas WHERE company_id=co),
+    'candidatesInInput',(SELECT count(*) FROM requests WHERE candidate IS NOT NULL),
+    'candidateConfirmedBySnapshot',(SELECT count(*) FROM requests r WHERE r.candidate IS NOT NULL AND
+      r.candidate=ANY(public.lc_history_candidates(co,company_rfc,r.event->>'kind',r.event->'data'))),
+    'trash',(SELECT count(*) FROM requests WHERE trash),
+    'possibleLinks',(SELECT count(*) FROM first_pass WHERE expected),
+    'heldForRate',(SELECT count(*) FROM first_pass f JOIN cfdi_documents d
+      ON d.company_id=co AND d.uuid=f.event->'data'->>'uuid'
+      WHERE expected AND ack->>'status'<>'linked' AND f.event->>'kind'='rep'
+        AND d.moneda='MXN' AND f.event->'data'->>'currency'='USD' AND f.event->'data'->>'rate' IS NULL),
+    'acceptedOrigin',(SELECT count(*) FROM requests WHERE confirmed),
+    'sharedWithActive',(SELECT count(*) FROM requests c WHERE c.trash AND EXISTS(
+      SELECT FROM requests a WHERE a.event->'data'->>'state'='active'
+        AND a.event->'data'->>'uuid'=c.event->'data'->>'uuid')) ,
+    'replays',10,'ledgerUnchanged',true,'counts',report->'counts') AS summary;
+END $test$;
+SELECT summary FROM result;
+ROLLBACK;

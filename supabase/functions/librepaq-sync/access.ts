@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { requireResult, SyncError } from "./client.ts";
 
-const management = new Set(["connect", "pause", "resume", "revoke", "seed"]);
+const management = new Set(["connect", "pause", "resume", "revoke", "seed", "seed-month"]);
 
 export async function isPlatformAdmin(db: SupabaseClient, userId: string) {
   return !!requireResult(

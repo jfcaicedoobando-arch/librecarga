@@ -1,0 +1,74 @@
+/** Read a masked, offline projection on stdin. Never open an ERP connection outside the isolated pair. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { assertLocalDocker, containerName, docker, net, sql } from "./local-docker.mjs";
+
+assertLocalDocker();
+assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
+const targets = process.argv.slice(2);
+if (!targets.length) targets.push("lc", "lp");
+const input = JSON.parse(readFileSync(0, "utf8"));
+for (const group of ["items", "journals", "docs", "lines", "extra"])
+  assert.ok(Array.isArray(input[group]), group);
+const docByUuid = new Map(input.docs.map((doc) => [doc.u, doc]));
+assert.equal(docByUuid.size, input.docs.length);
+for (const doc of input.extra) {
+  assert.ok(!docByUuid.has(doc.u) && !doc.p);
+  docByUuid.set(doc.u, doc);
+}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+for (const row of [...input.items, ...input.docs, ...input.extra, ...input.lines, ...input.journals]) {
+  for (const key of ["u", "candidate", "id", "p"]) if (row[key]) assert.match(row[key], uuid);
+  if (row.ref) assert.match(row.ref, /^[A-F0-9]{18}$/);
+  if (row.d) assert.match(row.d, /^2026-\d{2}-\d{2}$/);
+  assert.ok(
+    Object.values(row).every(
+      (v) =>
+        v == null ||
+        typeof v === "number" ||
+        typeof v === "boolean" ||
+        (typeof v === "string" && /^[a-zA-Z0-9_.-]{1,40}$/.test(v)),
+    ),
+    "Only masked scalar data is allowed",
+  );
+}
+// No original XML, bank details, vendor names, production credentials or raw SQL.
+const items = input.items.map((row) => {
+  const doc = docByUuid.get(row.u);
+  // A REP denominated in MXN cannot supply the FX rate of a USD bank payment.
+  const compatible = doc?.cur === row.cur && !row.blocked_tc;
+  return { ...row, rate: compatible ? doc.rate : null };
+});
+const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+for (const key of targets) {
+  assert.ok(key === "lc" || key === "lp");
+  const network = JSON.parse(
+    docker(["inspect", "--format", "{{json .NetworkSettings.Networks}}", containerName(key, "db")]).stdout,
+  );
+  assert.deepEqual(Object.keys(network), [net]);
+  assert.equal(
+    sql(
+      key,
+      "SELECT to_regclass('puente_test.migrations') IS NOT NULL AND current_setting('cron.launch_active_jobs')='off'",
+    ),
+    "t",
+  );
+  const payload =
+    key === "lc"
+      ? { items }
+      : { items, docs: [...docByUuid.values()], lines: input.lines, journals: input.journals };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64");
+  const statement = read(key === "lc" ? "history-months.sql" : "history-vault.sql").replace(
+    "MASKED_INPUT",
+    "convert_from(decode('" + encoded + "','base64'),'UTF8')::jsonb",
+  );
+  assert.match(statement, /ROLLBACK;\s*$/);
+  const check =
+    key === "lc"
+      ? "select md5(pg_get_viewdef('public.lp_financial_sources'::regclass)),count(*) from lp_outbox"
+      : "select (select count(*) from polizas),(select count(*) from poliza_movements),count(*) from lc_proposals";
+  const before = sql(key, check);
+  const report = JSON.parse(sql(key, statement));
+  assert.equal(sql(key, check), before, "The test must restore the initial state");
+  console.log(JSON.stringify({ key, ...report, rollback: true }));
+}

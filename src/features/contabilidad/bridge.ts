@@ -22,11 +22,36 @@ export interface Operation {
 }
 export interface Overview {
   canManage: boolean;
-  link: { company: string; rfc: string; cutoff: string; requested_cutoff?: string | null; state: string; suspended?: boolean; remote_suspended?: boolean } | null;
+  batchOnly?: boolean;
+  link: {
+    company: string;
+    rfc: string;
+    cutoff: string;
+    requested_cutoff?: string | null;
+    history_month?: string | null;
+    state: string;
+    suspended?: boolean;
+    remote_suspended?: boolean;
+  } | null;
   events: Operation[];
   total: number;
   historyTotal: number;
   history: Array<{ action: string; event_id?: string; reason?: string; created_at: string; actor?: string }>;
+}
+export interface HistoryPreview {
+  month: string;
+  cutoff: string;
+  total: number;
+  ready: number;
+  review: number;
+  cancelled: number;
+  openings: number;
+  queued: number;
+  unchanged: number;
+  newEvents: number;
+  deferred: number;
+  kinds: Array<{ kind: string; total: number }>;
+  issues: Array<{ issue: string; total: number }>;
 }
 export interface Catalog {
   accounts: Array<{ id: string; code: string; name: string }>;
@@ -87,6 +112,8 @@ const labels: Record<string, string> = {
   approved: "Aprobado",
   rejected: "Rechazado",
   superseded: "Sustituido",
+  history_month: "Lote mensual preparado",
+  history_all: "Históricos completos preparados",
   sale: "Venta",
   purchase: "Compra",
   sale_credit: "NC cliente",

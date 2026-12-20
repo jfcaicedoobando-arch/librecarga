@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/formatters";
 import { label, type Overview } from "./bridge";
 import type { BridgeRun } from "./LibrePaq";
 
@@ -8,9 +9,16 @@ export function Feedback({ run }: { run: BridgeRun }) {
     <>
       {run.error && <p role="alert" className="text-destructive">{run.error.message}</p>}
       {busy && <p role="status">Procesando solicitud…</p>}
+      {run.data?.month && (
+        <p role="status">
+          Se preparó {formatDate(run.data.month, "MMMM yyyy")} en pausa. Eventos nuevos · {run.data.newEvents}.
+          {" "}Pendientes fuera del lote · {run.data.deferred}. Revisa los movimientos antes de activar.
+        </p>
+      )}
       {run.data?.count != null && (
         <p role="status">
-          Se revisaron {run.data.count} movimientos. Abre cada fila para consultar los importes antes de activar.
+          Se revisaron {run.data.count} movimientos de todos los meses desde el corte.
+          {" "}Abre cada fila para consultar los importes antes de activar.
         </p>
       )}
       {run.data?.delivered != null && (
@@ -30,9 +38,10 @@ export function Feedback({ run }: { run: BridgeRun }) {
   );
 }
 
-export function ConnectionSummary({ link, total, canManage, run }: {
+export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
   link: NonNullable<Overview["link"]>;
   total: number;
+  batchOnly?: boolean;
   canManage: boolean;
   run: BridgeRun;
 }) {
@@ -42,7 +51,13 @@ export function ConnectionSummary({ link, total, canManage, run }: {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
       <div>
         <strong>{link.rfc} · {label(link.state)}</strong>
-        <p className="text-sm">Desde {link.cutoff} · {total} eventos</p>
+        <p className="text-sm">Desde {link.cutoff} · {total} eventos{batchOnly ? " del lote" : ""}</p>
+        {link.history_month && (
+          <p className="mt-2 text-sm font-medium">
+            Envíos limitados a {formatDate(link.history_month, "MMMM yyyy")}.
+            {" "}Los demás meses quedan en espera.
+          </p>
+        )}
         {suspension && (
           <p role="status" className="mt-2 text-sm font-medium">
             Envíos suspendidos por {suspension}. Los movimientos en cola se conservan.
@@ -54,7 +69,9 @@ export function ConnectionSummary({ link, total, canManage, run }: {
           <Button
             variant="outline"
             disabled={busy}
-            onClick={() => run.mutate({ action: link.state === "active" ? "pause" : "resume" })}
+            onClick={() => run.mutate(link.state === "active" ? { action: "pause" } : {
+              action: "resume", options: { historyMonth: link.history_month ?? null, cutoff: link.cutoff },
+            })}
           >
             {link.state === "active" ? "Pausar" : "Activar sincronización"}
           </Button>

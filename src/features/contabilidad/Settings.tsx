@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { todayLocalISO } from "@/lib/date/today";
 import type { Overview } from "./bridge";
 import type { BridgeRun } from "./LibrePaq";
+import { HistoryPlanner } from "./HistoryPlanner";
 
 function cutoffRules(link: Overview["link"]) {
   const originalCutoff = link?.company && link.state === "revoked" && link.cutoff;
@@ -11,7 +12,7 @@ function cutoffRules(link: Overview["link"]) {
   return { originalCutoff, pending };
 }
 
-export function Settings({ result, busy, run }: { result: Overview; busy: boolean; run: BridgeRun }) {
+export function Settings({ org, result, busy, run }: { org: string; result: Overview; busy: boolean; run: BridgeRun }) {
   const [code, setCode] = useState("");
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
@@ -27,14 +28,17 @@ export function Settings({ result, busy, run }: { result: Overview; busy: boolea
             <p className="text-sm text-muted-foreground">
               Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
             </p>
-            {result.canManage && link.state === "paused" && (
-              <Button
-                disabled={busy}
-                onClick={() => run.mutate({ action: "seed" })}
-              >
-                Preparar históricos y saldos abiertos
-              </Button>
-            )}
+            {link.cutoff
+              ? (
+                <HistoryPlanner
+                  key={[link.company, link.cutoff, link.history_month, result.canManage].join("-")}
+                  org={org}
+                  link={link}
+                  canManage={result.canManage}
+                  run={run}
+                />
+              )
+              : <p>Falta la fecha de corte para revisar los históricos.</p>}
             {result.canManage && (
               <div className="space-y-2">
                 {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}

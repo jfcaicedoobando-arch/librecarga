@@ -167,6 +167,28 @@ Deno.test("Un PDF sin soporte verificable se envía a revisión sin huella", asy
   f.config.status = 503;
   await assert.rejects(f.prepare(), /consultar el respaldo/);
 });
+Deno.test("Un UUID vacío de una compra extranjera se omite al presentar el PDF", async () => {
+  const f = setup();
+  f.config.raw.uuid = "   ";
+  const result = await f.prepare();
+  assert.equal(result.data.foreign, true);
+  assert.equal(result.data.uuid, undefined);
+  assert.equal(result.pdf, f.config.pdf);
+});
+Deno.test("Una compra con UUID y sólo PDF llega como incidencia de XML, sin enviar ni abrir el PDF", async () => {
+  const f = setup();
+  f.config.raw.uuid = id;
+  await transport(f.db, row, (_route, init) => {
+    assert.equal(new Headers(init.headers).get("Content-Type"), "application/json");
+    const { data } = JSON.parse(String(init.body));
+    assert.equal(data.foreign, false);
+    assert.equal(data.uuid, id);
+    assert.match(data.issue, /Falta el XML/);
+    assert.equal(data.support, undefined);
+    return Response.json({ id, status: "blocked" });
+  });
+  assert.deepEqual(f.paths, []);
+});
 Deno.test("Otros eventos no exportan el identificador privado ni leen el PDF", async () => {
   const f = setup();
   const cases = [
@@ -249,4 +271,29 @@ Deno.test("El intento sin PDF conserva contenido JSON y motiva expresamente la r
     return Response.json({ id, status: "blocked" });
   });
   assert.equal(sends, 1);
+});
+Deno.test("Una compra congelada con UUID recupera su acuse o requiere otra versión, sin enviar el PDF", async () => {
+  for (const kind of ["purchase", "purchase_credit"] as const) {
+    for (const uuid of [undefined, id]) {
+      const f = setup();
+      const payload = { ...doc, support: (await pdfSupport(f.config.pdf))!, uuid };
+      const event = { ...row, kind, payload };
+      f.config.raw.uuid = id;
+      await transport(f.db, event, (route, init) => {
+        assert.equal(route, "/v1/events/" + id);
+        assert.equal(init.method, "GET");
+        return Response.json({ id, status: "linked", poliza_id: "pol_existente" });
+      });
+      assert.equal(f.writes.at(-1)?.poliza_id, "pol_existente");
+      await transport(f.db, event, (route, init) => {
+        assert.equal(route, "/v1/events/" + id);
+        assert.equal(init.method, "GET");
+        return Response.json({ error: "LC_NOT_FOUND" }, { status: 404 });
+      }, false);
+      assert.equal(f.writes.at(-1)?.reason, "LC_CFDI_REQUIRES_NEW_VERSION");
+      assert.equal(f.writes.at(-1)?.status, "failed");
+      assert.equal(f.config.downloads, 0);
+      assert.equal(f.writes.some((write) => "payload" in write), false);
+    }
+  }
 });

@@ -1,0 +1,83 @@
+-- Disposable lab only. Reconstruct the financial source view from the masked
+-- projection. All read, seed, retry and claim logic below is the installed code.
+BEGIN;
+SET LOCAL lock_timeout='4s';
+SET LOCAL statement_timeout='150s';
+SET LOCAL ROLE postgres;
+CREATE TEMP TABLE snapshot AS SELECT gen_random_uuid() AS tenant, MASKED_INPUT AS data;
+INSERT INTO public.organizations(id,nombre) SELECT tenant,'Histórico local' FROM snapshot;
+INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial)
+  SELECT id,tenant,id::text,'BBVA',cur::public.moneda,a,d FROM snapshot,
+    jsonb_to_recordset(data->'items') x(id uuid,kind text,cur text,a numeric,d date)
+  WHERE kind='opening';
+INSERT INTO public.lp_connections(org,company,rfc,cutoff,state)
+  SELECT tenant,'hist_local','AAA010101AAA','2026-01-01','paused' FROM snapshot;
+-- Use a separate staging table, never write operational rows from inferred relations.
+CREATE TABLE public.history_replay_fixture AS
+SELECT tenant AS organization_id,
+  CASE kind WHEN 'opening' THEN 'receipt' WHEN 'statement' THEN 'receipt'
+    WHEN 'rep_supplier' THEN 'rep' ELSE kind END AS kind,id,
+  CASE kind WHEN 'opening' THEN 'opening' WHEN 'statement' THEN 'bank'
+    WHEN 'rep_supplier' THEN 'supplier' ELSE '' END AS variant,
+  d AS day,cur AS currency,a AS amount,
+  CASE WHEN cur='MXN' THEN 1::numeric WHEN NOT coalesce(blocked_tc,false) THEN rate END AS doc_rate,
+  coalesce(ref,id::text) AS reference,state,
+  jsonb_strip_nulls(jsonb_build_object('uuid',u,'foreign',foreign_doc,'rfc','CCC010101CC1',
+    'fiscalCancellationConfirmed',confirmed,'bankId',CASE WHEN kind='opening' THEN id END,
+    'category',CASE kind WHEN 'opening' THEN 'apertura_bancaria' WHEN 'statement' THEN 'banco_sin_aplicacion' END)) AS details
+FROM snapshot,jsonb_to_recordset(data->'items') AS t(id uuid,kind text,d date,cur text,a numeric,
+  u text,ref text,state text,foreign_doc boolean,blocked_tc boolean,confirmed boolean,rate numeric);
+CREATE UNIQUE INDEX history_replay_identity ON public.history_replay_fixture(organization_id,kind,id,variant);
+ANALYZE public.history_replay_fixture;
+CREATE OR REPLACE VIEW public.lp_financial_sources AS SELECT * FROM public.history_replay_fixture;
+CREATE TEMP TABLE totals(m date, n int, ready int, review int, cancelled int, unchanged int);
+DO $test$
+DECLARE
+  tenant_id uuid:=(SELECT tenant FROM snapshot);
+  first_day date:='2026-01-01';
+  current_month date;
+  previous_month date;
+  preview jsonb;
+  generated jsonb;
+  expected int;
+  before_rows bigint;
+  selected_count int;
+BEGIN
+  FOR i IN 1..12 LOOP
+    current_month:=make_date(2026,i,1);
+    SELECT count(*) INTO expected FROM public.history_replay_fixture
+      WHERE day>=current_month AND day<current_month+interval '1 month';
+    SELECT count(*) INTO before_rows FROM public.lp_outbox WHERE org=tenant_id;
+    preview:=public.lp_history_preview(tenant_id,first_day,current_month);
+    IF (preview->>'total')::int<>expected OR (preview->>'newEvents')::int<>expected
+      OR (preview->>'ready')::int+(preview->>'review')::int+(preview->>'cancelled')::int<>expected
+      OR before_rows<>(SELECT count(*) FROM public.lp_outbox WHERE org=tenant_id)
+    THEN RAISE EXCEPTION 'Month % expected % got %',i,expected,preview; END IF;
+    generated:=public.lp_prepare_history(tenant_id,first_day,current_month,previous_month);
+    IF generated<>preview THEN RAISE EXCEPTION 'Preview drift in month %',i; END IF;
+    generated:=public.lp_prepare_history(tenant_id,first_day,current_month,current_month);
+    IF (generated->>'newEvents')::int<>0 OR (generated->>'queued')::int<>expected
+      OR expected<>(SELECT count(*) FROM public.lp_outbox WHERE org=tenant_id AND history_month=current_month)
+      OR before_rows+expected<>(SELECT count(*) FROM public.lp_outbox WHERE org=tenant_id)
+    THEN RAISE EXCEPTION 'Replay drift in month %',i; END IF;
+    UPDATE public.lp_connections SET state='active' WHERE org=tenant_id;
+    SELECT count(*) INTO selected_count FROM public.lp_claim(tenant_id);
+    IF selected_count<>least(20,expected) OR EXISTS(SELECT FROM public.lp_outbox q
+        WHERE org=tenant_id AND status='sending' AND history_month IS DISTINCT FROM current_month)
+    THEN RAISE EXCEPTION 'Claim escaped month %',i; END IF;
+    UPDATE public.lp_connections SET state='paused' WHERE org=tenant_id;
+    UPDATE public.lp_outbox SET status='retry',next_attempt=now() WHERE org=tenant_id AND status='sending';
+    INSERT INTO totals VALUES(current_month,expected,(preview->>'ready')::int,(preview->>'review')::int,
+      (preview->>'cancelled')::int,(generated->>'queued')::int);
+    previous_month:=current_month;
+  END LOOP;
+  generated:=public.lp_prepare_history(tenant_id,first_day,NULL,previous_month);
+  IF (generated->>'count')::int<>(SELECT sum(n) FROM totals) OR
+     (SELECT count(*) FROM public.lp_outbox WHERE org=tenant_id)<>(SELECT sum(n) FROM totals)
+     OR EXISTS(SELECT FROM public.history_replay_fixture f LEFT JOIN public.lp_outbox q ON q.org=tenant_id
+       AND f.kind=q.kind AND q.source=CASE WHEN f.variant='' THEN f.id::text ELSE f.variant||':'||f.id END WHERE q.id IS NULL)
+  THEN RAISE EXCEPTION 'Annual seed differs from the union of monthly batches'; END IF;
+END $test$;
+SELECT json_build_object('months',count(*),'sources',sum(n),'ready',sum(ready),'review',sum(review),
+  'cancelled',sum(cancelled),'stable',sum(unchanged),'byMonth',json_agg(n ORDER BY m)) FROM totals;
+ROLLBACK;

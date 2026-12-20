@@ -2,6 +2,7 @@
 
 Esta entrega se validó con empresas sintéticas. La activación en la nube requiere autorización posterior. Cada alta comienza pausada. La sincronización genera propuestas separadas del diario y las decisiones se toman en LibrePaq con la identidad del contador.
 
+- [Históricos mensuales, cruce documental y validación aislada](historicos-mensuales.md)
 - [Correcciones de cierre y matriz AF-01 a AF-15](regresion-15.md)
 - [Integridad de la integración y pruebas A01 a A17](regresion-17.md)
 - [Correcciones de los 19 hallazgos y pasos de verificación](regresion-19.md)

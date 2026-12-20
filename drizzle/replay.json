@@ -1648,5 +1648,13 @@
       "0207_comprobacion_aplicacion_0206.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0208_librepaq_historicos_por_mes.sql",
+    "sha256": "4b24aeeaaacb8a80ca513bb2a1d8585ee9c59e58c946549562c5fe348789d045",
+    "replays": [
+      "0208_librepaq_historicos_por_mes.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

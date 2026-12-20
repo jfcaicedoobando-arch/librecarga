@@ -88,7 +88,7 @@ export function Movements(
             </button>
             {event.amount && <span className="tabular-nums">{money(Number(event.amount), event.currency)}</span>}
             <strong>{label(event.status)}</strong>
-            {["rejected", "blocked", "retry", "failed"].includes(event.status) &&
+            {event.reason !== "LC_CFDI_REQUIRES_NEW_VERSION" && ["rejected", "blocked", "retry", "failed"].includes(event.status) &&
               (
                 <Button
                   variant="outline"
@@ -99,7 +99,13 @@ export function Movements(
                 </Button>
               )}
           </div>
-          {event.reason && <p className="text-sm">{event.reason}</p>}
+          {event.reason && (
+            <p className="text-sm">
+              {event.reason === "LC_CFDI_REQUIRES_NEW_VERSION"
+                ? "La compra tiene UUID. Un administrador debe preparar de nuevo el mes para cotejar el XML."
+                : event.reason}
+            </p>
+          )}
           {event.poliza_id && (
             <p className="break-all text-sm">
               {event.origin_state === "cancelled" ? "Póliza de reversión" : "Póliza"} {event.poliza_id}
