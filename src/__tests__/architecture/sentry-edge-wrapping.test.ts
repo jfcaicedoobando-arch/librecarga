@@ -82,6 +82,7 @@ const CRITICAL = [
   "supabase/functions/auditoria-explicar-hallazgo/index.ts",
   "supabase/functions/tracking-public/index.ts",
   "supabase/functions/client-error-log/index.ts",
+  "supabase/functions/librepaq-sync/index.ts",
 ];
 
 describe("Edge functions críticas envueltas con wrapEdgeHandler", () => {

@@ -3,7 +3,8 @@
  * Extraído de `costosAutoGenerados.ts` para mantener cada módulo ≤200 líneas.
  */
 import type { FilaCostoLocal } from "@/features/cotizacion/types";
-import { NOTA_AUTO_ALMACENAJE } from "./buildCostosAlmacenaje";
+
+export const NOTA_AUTO_ALMACENAJE = "Auto-cargado desde tarifa de almacenaje";
 
 type FilaConNota = Pick<FilaCostoLocal, "notas">;
 

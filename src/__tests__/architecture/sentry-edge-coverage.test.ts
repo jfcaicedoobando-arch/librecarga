@@ -20,7 +20,6 @@ const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions");
 
 const MANUAL_COVERAGE: string[] = [
   "supabase/functions/demo-access/index.ts",
-  "supabase/functions/librepaq-sync/index.ts",
 ];
 
 // Sincronizado con CRITICAL en sentry-edge-wrapping.test.ts.
@@ -84,6 +83,7 @@ const WRAPPED_COVERAGE = [
   "supabase/functions/auditoria-explicar-hallazgo/index.ts",
   "supabase/functions/tracking-public/index.ts",
   "supabase/functions/client-error-log/index.ts",
+  "supabase/functions/librepaq-sync/index.ts",
 ];
 
 // Funciones intencionalmente exentas de Sentry (proxy puro, sin lógica propia

@@ -4,7 +4,7 @@
  *
  * Auth: requiere header X-Cron-Secret == CRON_SECRET (cron-only).
  */
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
@@ -23,7 +23,7 @@ export function checkCronSecret(
 }
 
 async function capturarSnapshotOrg(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient,
   org: { id: string; nombre: string },
 ): Promise<{ org: string; ok: boolean; error?: string }> {
   try {

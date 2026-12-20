@@ -3,8 +3,9 @@ import { periodosCobro, type PeriodicidadAlmacenaje } from "@/features/almacenaj
 import { roundMoney } from "@/lib/financial/financialUtils";
 import type { FilaCostoLocal } from "@/features/cotizacion/types";
 import { ajusteMinimoRecargo, filasDesdeRecargos, monedaRecargo } from "./buildCostosDesdeTarifa";
+import { NOTA_AUTO_ALMACENAJE } from "./costosAutoAlmacenaje";
 
-export const NOTA_AUTO_ALMACENAJE = "Auto-cargado desde tarifa de almacenaje";
+export { NOTA_AUTO_ALMACENAJE };
 
 export interface TarifaAlmacenajeCosteo {
   id: string; flete_base: number; minimo: number | null; moneda: string | null;

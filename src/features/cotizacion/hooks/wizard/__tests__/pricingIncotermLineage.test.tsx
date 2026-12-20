@@ -2,6 +2,7 @@ const disponibilidad = vi.hoisted(() => vi.fn<() => Promise<void>>());
 vi.mock("@/features/cotizacion/services/wizard/disponibilidadVinculoPricing", () => ({ comprobarVinculoClientePricing: disponibilidad }));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
 import { COTIZACION_FORM_DEFAULTS, type CotizacionFormValues, type FilaCostoLocal } from "@/features/cotizacion/types";
@@ -60,10 +61,13 @@ function Wizard({ costos = [], values = initial, precargar = true }: {
   const [filas, setFilas] = useState(costos);
   useInvalidarTarifaAutomatica({ form, setCostosInternos: setFilas });
   const handlers = usePaso1Handlers({ form, cotizacionId: null, setCotizacionId: vi.fn(), setCurrentStep: m.next, msdsFile: null, buildPaso1Data: () => ({ tarifa_id: form.getValues("tarifaId") }), mutations: { crearCotizacion: { mutateAsync: vi.fn(), isPending: false }, updateCotizacion: { mutateAsync: vi.fn(), isPending: false, resincronizarSello: m.stamp }, registrarActividad: { mutate: vi.fn() } } });
+  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return (
-    <FormProvider {...form}>
-      <Costs filas={filas} setFilas={setFilas} form={form} handlers={handlers} precargar={precargar} />
-    </FormProvider>
+    <QueryClientProvider client={qc}>
+      <FormProvider {...form}>
+        <Costs filas={filas} setFilas={setFilas} form={form} handlers={handlers} precargar={precargar} />
+      </FormProvider>
+    </QueryClientProvider>
   );
 }
 function session(org = "org") {

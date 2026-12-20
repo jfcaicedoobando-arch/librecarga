@@ -61,7 +61,7 @@ export function ReporteEERRDocument({ periodo, fuente, data, emisor }: Props) {
   const resumenModos = (
     <View style={[styles.summaryBox, { padding: 7, marginTop: 6 }]} wrap={false}>
       <Text style={styles.contextText}>
-        Utilidad bruta por modo: Marítimo {formatCurrency(utilidadModos[0], "MXN")} ·
+        Utilidad por modo: Marítimo {formatCurrency(utilidadModos[0], "MXN")} ·
         Aéreo {formatCurrency(utilidadModos[1], "MXN")} ·
         Terrestre {formatCurrency(utilidadModos[2], "MXN")} ·
         Otros {formatCurrency(utilidadModos[3], "MXN")}
@@ -104,11 +104,13 @@ export function ReporteEERRDocument({ periodo, fuente, data, emisor }: Props) {
           { label: "Utilidad bruta", value: formatCurrency(data.utilidad.total, "MXN") },
           { label: "Margen", value: data.totalIngresos.total === 0 ? "No calculable" : `${data.margen.total.toFixed(1)}%` },
         ]} />
-        <ReportSummary columns={3} items={[
-          { label: "TOTAL GASTOS OPERATIVOS", value: formatCurrency(totalGastosOp.total, "MXN") },
-          { label: "UTILIDAD OPERATIVA", value: formatCurrency(utilidadOp.total, "MXN") },
-          { label: "MARGEN OPERATIVO %", value: data.totalIngresos.total === 0 ? "No calculable" : `${margenOp.total.toFixed(1)}%` },
-        ]} />
+        {gastosOperativos.length > 0 && (
+          <ReportSummary columns={3} items={[
+            { label: "TOTAL GASTOS OPERATIVOS", value: formatCurrency(totalGastosOp.total, "MXN") },
+            { label: "UTILIDAD OPERATIVA", value: formatCurrency(utilidadOp.total, "MXN") },
+            { label: "MARGEN OPERATIVO %", value: data.totalIngresos.total === 0 ? "No calculable" : `${margenOp.total.toFixed(1)}%` },
+          ]} />
+        )}
 
         <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Ingresos</Text>
         <DataTable columns={cols} rows={ingresos} />
@@ -116,8 +118,12 @@ export function ReporteEERRDocument({ periodo, fuente, data, emisor }: Props) {
         <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Costos</Text>
         <DataTable columns={cols} rows={costos} afterLastRow={resumenModos} />
 
-        <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Gastos operativos</Text>
-        <DataTable columns={cols} rows={gastosOperativos} afterLastRow={resumenOperativo} />
+        {gastosOperativos.length > 0 && (
+          <>
+            <Text minPresenceAhead={70} style={[styles.h3, { marginTop: 8 }]}>Gastos operativos</Text>
+            <DataTable columns={cols} rows={gastosOperativos} afterLastRow={resumenOperativo} />
+          </>
+        )}
 
         <Footer emisor={emisor} empresaNombre={emisor?.razonSocial} />
       </Page>
