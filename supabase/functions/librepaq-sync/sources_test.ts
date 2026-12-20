@@ -42,6 +42,19 @@ function fixture(fields: Record<string, unknown> = {}, xml = sample(), status = 
   return { paths, read: (kind = "sale", id = invoice) => getSource(client, org, kind, id, "2026-05-01") };
 }
 
+Deno.test("La entrega conserva el saldo parcial y el soporte de la comisión sin descargar adjuntos", async () => {
+  const rows = [
+    { kind: "accrual_income", fields: { originalAmount: 156, coveredAmount: 40, coveredOn: "2026-05-12", support: invoice } },
+    { kind: "commission", fields: { support: invoice, paymentId: uuid, thirdParty: org } },
+    { kind: "commission_payment", fields: { commissions: [{ source: uuid, amount: 116 }] } },
+  ];
+  for (const { kind, fields } of rows) {
+    const test = fixture({ ...fields, _xml: "private", _pdf: "private" });
+    assert.deepEqual(await test.read(kind), { ...source, ...fields });
+    assert.deepEqual(test.paths, []);
+  }
+});
+
 Deno.test("La venta conserva el XML original y quita su ubicación del evento", async () => {
   const test = fixture();
   const data = await test.read();

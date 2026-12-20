@@ -39,11 +39,11 @@ assert.equal(state.link.rfc,rfc); assert.equal(state.link.company,company);
 const other = ok(await call("lc","/functions/v1/librepaq-sync",{method:"POST",token:secondAdmin.access_token,body:{org:fixture.otherOrg,action:"status"}}),"Estado de segunda organización");
 assert.ok(other.link===null || other.link.state==="revoked"); assert.equal(other.total,0);
 console.log("Conexión fiscal persistida en ambos proyectos.");
-seedAccounts();
+const shipment="83380000-0000-4000-8000-000000000141";
+seedAccounts(shipment);
 const cat = ok(await edge("catalogs"),"Catálogos LP");
 assert.ok(cat.accounts.some(x=>x.id==="pc_cta_cxc") && cat.accounts.some(x=>x.id==="pc_cta_venta"));
 console.log("Catálogos remotos, cuentas:",cat.accounts.length);
-const shipment="83380000-0000-4000-8000-000000000141";
 const client="83380000-0000-4000-8000-000000000142";
 const concept="83380000-0000-4000-8000-000000000143";
 sql("lc", "BEGIN; SET LOCAL ROLE postgres; INSERT INTO public.clientes(id,organization_id,nombre,email) VALUES('"+client+"','"+org+"','Cliente sintético','pc@example.test') ON CONFLICT(id) DO NOTHING;" +
@@ -74,6 +74,9 @@ const rows = ok(await call("lp","/rest/v1/lc_proposals?select=id,status,kind,sou
 assert.equal(rows.length,1,"Se espera un devengo, recibido una sola vez");
 const event=rows[0];
 assert.equal(event.kind,"accrual_income"); assert.equal(event.data.amount,125);
+assert.equal(event.data.support,concept);
+assert.equal(event.data.originalAmount-event.data.coveredAmount,125);
+assert.equal(event.data.allocations[0].shipmentId,shipment);
 console.log("Devengo 125 MXN; fuente, embarque y evento persistidos.",event.id,status.events.find(x=>x.id===event.id)?.status);
 ok(await edge("sync"),"Reentrega sin cambios");
 const unique=sql("lp","SELECT count(*) FROM public.lc_proposals WHERE id='"+event.id+"'");
@@ -89,7 +92,7 @@ for (const metric of ["exceptions","cxc","cxp","banks","revenue","costs"]) {
   const detail=ok(await edge("reconciliation",{period,metric,page:0}),"Detalle de "+metric);
   assert.ok(Array.isArray(detail),metric);
   if (metric==="cxc") {
-    assert.ok(detail.some(row=>row.event_id===event.id && Number(row.amount)===125 && row.shipment==="ELIMP00141"),metric+" conserva importe y expediente");
+    assert.ok(detail.some(row=>row.event_id===event.id && Number(row.amount)===125 && row.shipment==null),metric+" conserva importe y evento sin duplicar la distribución del ingreso");
   }
   if (metric==="revenue") assert.ok(detail.every(row=>row.event_id!==event.id),"El devengo aún no se ha facturado");
 }

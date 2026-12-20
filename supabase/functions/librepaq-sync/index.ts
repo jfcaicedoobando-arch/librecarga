@@ -109,7 +109,8 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
   if (action === "catalogs") return request(link, "catalogs");
   if (action === "detail" && input.id) {
     const row = requireResult(
-      await db.from("lp_outbox").select("kind,source,payload").eq("org", org).eq("id", input.id).single(),
+      await db.from("lp_outbox").select("kind,source,payload,poliza_id,status").eq("org", org).eq("id", input.id)
+        .maybeSingle(),
     );
     if (!row) throw new SyncError("Movimiento inexistente.", 404);
     const item = row.payload ?? requireResult(
@@ -120,7 +121,13 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
         p_cutoff: link.cutoff,
       }),
     );
-    return Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_") && key !== "xml"));
+    return {
+      ...Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_") && key !== "xml")),
+      kind: row.kind,
+      source: row.source,
+      status: row.status,
+      polizaId: row.poliza_id,
+    };
   }
   if (action === "sync") return synchronize(db, link);
   if (action === "retry" && input.id) return retry(db, org, input.id);

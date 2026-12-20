@@ -19,7 +19,7 @@ vi.mock("@/features/comisiones/components/ComisionesKpis", () => ({ ComisionesKp
 vi.mock("@/features/comisiones/components/TabLiquidaciones", () => ({ TabLiquidaciones: () => null }));
 vi.mock("@/features/comisiones/components/TabVendedorasConfig", () => ({ TabVendedorasConfig: () => null }));
 
-function mostrar() {
+function mostrar(params = "?q=A2") {
   const base: ComisionDevengada = {
     id: "c1", organization_id: "org", pago_factura_id: "p1", embarque_id: null, factura_id: "f2",
     vendedora_id: null, vendedora_nombre: null, factura_numero: "A2", cliente_nombre: "Aceros", expediente: null,
@@ -30,8 +30,8 @@ function mostrar() {
     ...base, id: "c3", factura_id: "f3", factura_numero: "A3",
   });
   return render(
-    <NuqsTestingAdapter searchParams="?q=A2" hasMemory>
-      <MemoryRouter initialEntries={["/comisiones?q=A2"]}>
+    <NuqsTestingAdapter searchParams={params} hasMemory>
+      <MemoryRouter initialEntries={["/comisiones" + params]}>
         <Routes>
           <Route path="/comisiones" element={<Comisiones />} />
           <Route path="/facturacion/f2" element={<p>Detalle factura A2</p>} />
@@ -42,6 +42,11 @@ function mostrar() {
 }
 
 describe("82: factura identificable y navegable en Comisiones", () => {
+  it("abre la comisión referenciada sin mezclar otros cobros de la misma factura", () => {
+    mostrar("?origen=c2");
+    expect(screen.getAllByRole("link", { name: "Abrir factura A2" })).toHaveLength(1);
+    expect(screen.queryByText("A3")).not.toBeInTheDocument();
+  });
   it("muestra los dos cobros de A2 con encabezado y folio sin clases que los oculten", () => {
     mostrar();
     const header = screen.getByRole("columnheader", { name: "Factura" });

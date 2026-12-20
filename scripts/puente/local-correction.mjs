@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { call } from "./local-fixtures.mjs";
 import { sql } from "./local-docker.mjs";
+import { accrualLines } from "./local-review.mjs";
 
 export async function verifyCorrection(ctx) {
   const {org,company,concept,shipment,period,admin,contador,edge,rpc,ok,initial}=ctx;
@@ -23,10 +24,10 @@ export async function verifyCorrection(ctx) {
     assert.equal(item.data.state,amount?"active":"cancelled");
     if(amount)assert.equal(item.data.amount,amount);
     assert.ok(previous.some(x=>x.id===initial));
-    const movement=(accountId,cargo,abono)=>({accountId,cargo,abono,concepto:"Corrección",referencia:"Cambio del embarque",shipmentId:shipment});
+    if(amount)assert.equal(item.data.originalAmount-item.data.coveredAmount,amount);
     const payload={p_company:company,p_event:item.id,p_action:"approve",p_reason:"Corrección desde origen",
       p_poliza:{fecha:period,tipo:"DIARIO",concepto:"Corrección del devengo"},p_movements:amount?
-        [movement("pc_cta_cxc",amount,0),movement("pc_cta_venta",0,amount)]:[]};
+        accrualLines(shipment,amount,"Corrección"):[]};
     const accepted=ok(await rpc("lc_review",payload,contador),"Aprobar corrección");
     assert.ok(accepted.reverse_id);assert.ok(accepted.poliza_id);
     const reversal=sql("lp","SELECT reversed_poliza_id FROM public.polizas WHERE company_id='"+company+"' AND id='"+accepted.reverse_id+"'");

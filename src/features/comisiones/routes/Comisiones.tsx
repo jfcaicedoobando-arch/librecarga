@@ -5,6 +5,7 @@
  */
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
@@ -49,6 +50,8 @@ export default function Comisiones() {
     v: parseAsString.withDefault("todas"),
     estado: parseAsStringLiteral(ESTADO_VALUES).withDefault("todos"),
     m: parseAsString.withDefault(""),
+    origen: parseAsString.withDefault(""),
+    liquidacion: parseAsString.withDefault(""),
   });
 
   const setVendedora = (value: string) => setServer({ v: value === "todas" ? null : value });
@@ -67,7 +70,7 @@ export default function Comisiones() {
   const columns = useMemo(() => buildComisionesColumns(), []);
 
   const paged = useClientPagedList<ComisionDevengada, ClientFilters>({
-    data: comisiones,
+    data: server.origen ? comisiones.filter((row) => row.id === server.origen) : comisiones,
     isLoading,
     defaultFilters: CLIENT_DEFAULTS,
     defaultSort: { key: "fecha", dir: "desc" },
@@ -76,6 +79,7 @@ export default function Comisiones() {
   });
 
   const serverChips: ChipItem[] = [
+    ...(server.origen ? [{ key: "origen", label: "Comisión de origen", onRemove: () => setServer({ origen: null }) }] : []),
     ...(server.v !== "todas" ? [{
       key: "v",
       label: `Vendedora: ${vendedoras.find((x) => x.id === server.v)?.nombre ?? server.v}`,
@@ -132,7 +136,7 @@ export default function Comisiones() {
             }
             chips={[...paged.activeChips, ...serverChips]}
             activeCount={paged.activeCount + serverChips.length}
-            onClearAll={() => { paged.resetAll(); setServer({ v: null, estado: null, m: null }); }}
+            onClearAll={() => { paged.resetAll(); setServer({ v: null, estado: null, m: null, origen: null }); }}
           />
 
           <CargaGuard
@@ -165,7 +169,12 @@ export default function Comisiones() {
         </TabsContent>
 
         <TabsContent value="liquidaciones">
-          <TabLiquidaciones vendedoras={vendedoras} />
+          {server.liquidacion && (
+            <Button variant="outline" className="mb-3" onClick={() => setServer({ liquidacion: null })}>
+              Ver todas las liquidaciones
+            </Button>
+          )}
+          <TabLiquidaciones vendedoras={vendedoras} origen={server.liquidacion} />
         </TabsContent>
 
         <TabsContent value="config">

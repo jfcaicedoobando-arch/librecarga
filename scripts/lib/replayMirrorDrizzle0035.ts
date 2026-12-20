@@ -214,6 +214,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0207_comprobacion_aplicacion_0206.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0208_librepaq_historicos_por_mes.sql", "4b24aeeaaacb8a80ca513bb2a1d8585ee9c59e58c946549562c5fe348789d045"],
   ["0209_librepaq_paridad_de_tesoreria.sql", "78d501c9f9faf398e5a9f717af0b20d8364965fa0de5505d6f3cd6ddc4ddf4cf"],
+  ["0210_librepaq_soporte_devengos.sql", "753e776ac5115c04ce89500dbc9068fe743ea8360ff3105130265dc2a22b3ae4"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {

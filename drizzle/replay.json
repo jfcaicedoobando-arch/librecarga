@@ -1664,5 +1664,13 @@
       "0209_librepaq_paridad_de_tesoreria.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0210_librepaq_soporte_devengos.sql",
+    "sha256": "753e776ac5115c04ce89500dbc9068fe743ea8360ff3105130265dc2a22b3ae4",
+    "replays": [
+      "0210_librepaq_soporte_devengos.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

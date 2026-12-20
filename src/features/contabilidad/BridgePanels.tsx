@@ -1,5 +1,7 @@
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
+import { Link } from "react-router";
+import { esUuid } from "@/lib/esUuid";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { bridge, type Catalog, type Detail, label, money, type Operation } from "./bridge";
@@ -36,6 +38,53 @@ export function Equivalences({ org }: { org: string }) {
     </section>
   );
 }
+function SourceLinks({ data }: { data: Detail }) {
+  const { source, support, kind } = data;
+  const linkStyle = "text-primary underline";
+  return (
+    <>
+      {data.originalAmount != null && data.coveredAmount != null && (
+        <p>
+          Original {money(data.originalAmount, data.currency)} · Facturado {money(data.coveredAmount, data.currency)}
+          {data.coveredOn && <> al {data.coveredOn}</>}
+        </p>
+      )}
+      {data.allocations?.map((part, index) => (
+        <p key={part.shipmentId + index}>
+          {esUuid(part.shipmentId)
+            ? <Link className={linkStyle} to={`/embarques/${part.shipmentId}?tab=${kind === "accrual_cost" ? "costos" : "facturacion"}`}>
+              {part.reference}
+            </Link>
+            : part.reference}
+          {" · "}{part.mode} · {money(part.amount, data.currency)}
+        </p>
+      ))}
+      {kind === "commission" && esUuid(support) &&
+        <Link className={linkStyle} to={`/facturacion/${support}`}>Abrir factura del cobro</Link>}
+      {kind === "commission" && esUuid(source) &&
+        <Link className={linkStyle} to={`/comisiones?origen=${source}`}>Revisar comisión</Link>}
+      {kind === "commission_payment" && esUuid(source) &&
+        <Link className={linkStyle} to={`/comisiones?tab=liquidaciones&liquidacion=${source}`}>Revisar liquidación</Link>}
+      {data.commissions?.map((item) => (
+        <p key={item.source}>
+          {esUuid(item.source)
+            ? <Link className={linkStyle} to={`/comisiones?origen=${item.source}`}>Revisar comisión</Link>
+            : "Comisión de broker"} · {money(item.amount, "MXN")}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function SourceHeading({ data }: { data: Detail }) {
+  return (
+    <>
+      {data.kind && <strong>{label(data.kind)}{data.status && " · " + label(data.status)}</strong>}
+      {data.polizaId && <p>Póliza {data.polizaId}</p>}
+    </>
+  );
+}
+
 export function EventDetail({ org, id }: { org: string; id: string }) {
   const query = useQuery({
     queryKey: bridgeKeys.detail(org, id),
@@ -47,6 +96,7 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
   if (!data) return <p role="status">Consultando documento…</p>;
   return (
     <div className="grid gap-1 break-words rounded-md bg-muted p-3 text-sm">
+      <SourceHeading data={data} />
       <p>{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
       {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
       {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
@@ -56,9 +106,7 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
       {data.uuid && <p>UUID {data.uuid}</p>}
       {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}
       {data.bankId && <p>Cuenta {data.bankId}</p>}
-      {data.allocations?.map((part, index) => (
-        <p key={part.shipmentId + index}>{part.reference} · {part.mode} · {money(part.amount, data.currency)}</p>
-      ))}
+      <SourceLinks data={data} />
       {data.applications?.map((part) => (
         <p key={part.id}>Aplicación {part.uuid || part.id} · {money(part.applied, part.currency)}</p>
       ))}

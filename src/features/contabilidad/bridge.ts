@@ -60,6 +60,15 @@ export interface Catalog {
   mappings: Array<{ key: string; account_id?: string; segment_id?: string }>;
 }
 export interface Detail {
+  kind?: string;
+  source?: string;
+  support?: string;
+  status?: string;
+  polizaId?: string | null;
+  originalAmount?: number;
+  coveredAmount?: number;
+  coveredOn?: string;
+  commissions?: Array<{ source: string; amount: number }>;
   state?: string;
   cancelledOn?: string;
   reclassifiedOn?: string;

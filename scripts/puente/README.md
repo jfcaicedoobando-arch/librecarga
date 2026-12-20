@@ -156,3 +156,20 @@ La primera entrada usa la proyección histórica de ambos ERP. La segunda conser
 | `review[].lines` | Por concepto usa etiqueta sintética `label`, clave de ocho dígitos `code`, importe `a` y descuento `discount`. Mantén las diferencias entre conceptos sin copiar textos privados. |
 
 Usa identificadores sustituidos consistentes y referencias en hexadecimal de 18 caracteres. Marca de uno a 25 casos de prueba de flete terrestre, clave 78101802, con compra activa y coincidencia única en fecha, total, moneda y UUID. El simulador crea una regla temporal hacia 501-01-001, reenvía eventos, recorre todas las páginas, prueba aprobación y reversión repetidas y compara el diario original y los comprobantes. El ensayo termina con `ROLLBACK`. El resultado `open` permite revisión individual y nunca equivale a aprobación contable.
+
+## Provisiones, comisiones y revisión por causa
+
+Usa las dos bases desechables y las aplicaciones compiladas del puente. Termina las otras pruebas de navegador y de escritura antes de ejecutar esta secuencia. La primera prueba compara conteos antes y después de cada transacción. Las demás dejan dos empresas de prueba y una aprobación de laboratorio, que se descartan al retirarlo.
+
+```powershell
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/local-accrual-replay.mjs
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/local-review-sample.mjs
+node scripts/puente/browser/accrual-review.mjs --built
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/browser/accrual-origins.mjs --built
+```
+
+La proyección usa sólo `items` con `kind` igual a `accrual_income` o `accrual_cost`, UUID sustituidos en `id`, fecha de 2026 en `d`, importe positivo en `a`, moneda en `cur` y estado `active` o `pending`. La relación pendiente se reproduce en ingresos sin proforma. El expediente, la paridad de prueba en USD, los terceros y las 97 comisiones son sintéticos. El ensayo contrasta la semilla anual con la lectura individual, verifica las asignaciones, descarta los 95 ceros iniciales y comprueba dos entregas a LibrePaq sin cambiar el diario. Las regresiones COM-01 y A07 cubren los cobros de vendedor y broker y las liquidaciones por transferencia y efectivo.
+
+El último recorrido requiere ingresos pendientes. Crea una empresa adicional para comprobar el bloqueo de la previsualización, el enlace al expediente y la navegación a la comisión de un cobro de control. Su diario permanece vacío.
+
+Para el recorrido HTTP se necesitan al menos 21 costos activos en MXN y nueve en USD. El operador de prueba vincula otra empresa de laboratorio. Chromium compara el diagnóstico de los mismos 30 eventos por separado y por causa, con un ejemplo y dos páginas de afectados. La duración mide interacción automatizada local. La exclusión aparta una versión durante la revisión. La equivalencia se configura para la empresa y el contador sigue aprobando cada propuesta individualmente. El ensayo exige una sola póliza balanceada después de la acción de aprobar.

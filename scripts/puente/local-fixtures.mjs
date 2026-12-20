@@ -12,6 +12,9 @@ export const address = (key) => "http://127.0.0.1:" + projects[key].gateway;
 export const email = (role) => role + "@puente.example.test";
 export async function call(key, route, { method = "GET", body, token = jwt("anon"), headers = {} } = {}) {
   const result = await fetch(address(key) + route, {
+    // En Bun, una pausa de Chromium puede dejar abierto el extremo local de un
+    // socket ya cerrado en Docker. Usa conexiones nuevas sin repetir peticiones.
+    ...(process.versions.bun ? { keepalive: false } : {}),
     method, headers: { apikey:jwt("anon"), Authorization:"Bearer " + token, "Content-Type":"application/json", ...headers },
     body:body === undefined ? undefined : JSON.stringify(body), signal:AbortSignal.timeout(45000),
   });

@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import LibrePaq from "../LibrePaq";
+import { EventDetail } from "../BridgePanels";
 import { difference } from "../bridge";
 import { getRouteExcludedRoles, hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 
@@ -17,7 +19,9 @@ afterEach(() => {
   cleanup();
   mock.invoke.mockReset();
 });
-function renderModule(manage: boolean, state = "paused", suspended = false, remote = false) {
+const eventId = "3fb48fc6-0b13-400f-98a9-b9da8109b197";
+const shipmentId = "f6e204c4-620f-498b-b633-fde21fc88e30";
+function renderModule(manage: boolean, state = "paused", suspended = false, remote = false, path = "/") {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const amounts = { cxc: 10, cxp: 20, banks: 30, revenue: 40, costs: 50 };
   mock.invoke.mockImplementation((_name, { body }) => {
@@ -53,6 +57,13 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
       return { data: [{ kind: "sale", status: "rejected", reason: "Falta equivalencia" }] };
     }
     if (body.action === "detail") {
+      if (body.id === eventId) {
+        return { data: {
+          kind: "accrual_cost", status: "pending", date: "2026-02-04", reference: "Flete",
+          amount: 60.19, currency: "USD", rate: 20, originalAmount: 100.19, coveredAmount: 40,
+          allocations: [{ shipmentId, reference: "EXP-04", mode: "Marítimo", amount: 60.19 }],
+        } };
+      }
       return {
         data: { date: "2026-02-04", reference: "F001", amount: 10.01, currency: "MXN", rate: 1, uuid: "ABC-UUID" },
       };
@@ -61,11 +72,45 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
   });
   return render(
     <QueryClientProvider client={cache}>
-      <LibrePaq />
+      <MemoryRouter initialEntries={[path]}><LibrePaq /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
 describe("Contabilidad · LibrePaq", () => {
+  it.each(["commission", "commission_payment"])("vincula el soporte de %s con su origen exacto", async (kind) => {
+    mock.invoke.mockResolvedValue({ data: {
+      kind, status: "approved", polizaId: "AS-101", source: eventId, support: shipmentId, date: "2026-02-04",
+      amount: 40, currency: "MXN", rate: 1, reference: "Pago",
+      commissions: kind === "commission_payment" ? [{ source: shipmentId, amount: 40 }] : undefined,
+    } });
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(<QueryClientProvider client={cache}><MemoryRouter>
+      <EventDetail org={mock.org} id={eventId} />
+    </MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText("Póliza AS-101")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Revisar comisión" })).toHaveAttribute(
+      "href", "/comisiones?origen=" + (kind === "commission" ? eventId : shipmentId),
+    );
+    if (kind === "commission") {
+      expect(screen.getByRole("link", { name: "Abrir factura del cobro" })).toHaveAttribute("href", "/facturacion/" + shipmentId);
+    } else {
+      expect(screen.getByRole("link", { name: "Revisar liquidación" })).toHaveAttribute(
+        "href", "/comisiones?tab=liquidaciones&liquidacion=" + eventId,
+      );
+    }
+  });
+  it("llega al soporte de un evento fuera de página y explica el remanente", async () => {
+    renderModule(false, "paused", false, false, "/contabilidad/librepaq?evento=" + eventId);
+    expect(await screen.findByText(/Provisión de costo · Por aprobar/)).toBeVisible();
+    expect(screen.getByText(/Original .*100\.19.*Facturado .*40\.00/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "EXP-04" })).toHaveAttribute("href", `/embarques/${shipmentId}?tab=costos`);
+    expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", { body: { action: "detail", id: eventId, org: mock.org } });
+  });
+  it("ignora parámetros de evento inválidos sin consultar el detalle", async () => {
+    renderModule(false, "active", false, false, "/contabilidad/librepaq?evento=../otra");
+    expect(await screen.findByRole("tab", { name: "Configuración" })).toHaveAttribute("aria-selected", "true");
+    expect(mock.invoke.mock.calls.some(([, args]) => args.body.action === "detail")).toBe(false);
+  });
   it("limita la ruta a los perfiles autorizados", () => {
     const path = "/contabilidad/librepaq";
     expect(hasRouteAccess("contador", path)).toBe(true);

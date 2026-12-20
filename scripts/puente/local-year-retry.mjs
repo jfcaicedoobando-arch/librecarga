@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { call, login, fixture } from "./local-fixtures.mjs";
 import { docker, net, sql } from "./local-docker.mjs";
+import { accrualLines } from "./local-review.mjs";
 
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
 const { org, company } = fixture;
@@ -66,11 +67,10 @@ for (const [index, item] of events.entries()) {
   assert.equal(item.day, `2026-${month}-08`);
   assert.equal(item.amount, 101+index);
   assert.equal(item.status, "pending");
-  const movement = (accountId, cargo, abono) => ({ accountId, cargo, abono, concepto: "Prueba anual", shipmentId: shipment });
   const approve = () => rpc("lc_review", accountant, {
     p_event: item.id, p_action: "approve", p_reason: "Repetición sintética 2026",
     p_poliza: { fecha: item.day, tipo: "DIARIO", concepto: "Prueba anual" },
-    p_movements: [movement("pc_cta_cxc", item.amount, 0), movement("pc_cta_venta", 0, item.amount)],
+    p_movements: accrualLines(shipment, item.amount, "Prueba anual"),
   });
   const [first, second] = await Promise.all([approve(), approve()]);
   assert.ok(first.poliza_id);

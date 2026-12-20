@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import LibrePaq from "../LibrePaq";
 import { Movements } from "../BridgePanels";
 import type { HistoryPreview } from "../bridge";
@@ -50,7 +51,7 @@ function mount({ canManage = true, state = "paused", historyMonth = null }: {
     if (action === "seed-month") historyMonth = options.month;
     return { ...preview, month: options.month };
   });
-  const tree = () => <QueryClientProvider client={cache}><LibrePaq /></QueryClientProvider>;
+  const tree = () => <QueryClientProvider client={cache}><MemoryRouter><LibrePaq /></MemoryRouter></QueryClientProvider>;
   const view = render(tree());
   return () => view.rerender(tree());
 }

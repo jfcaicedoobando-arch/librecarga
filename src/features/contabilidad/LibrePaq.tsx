@@ -1,6 +1,8 @@
 import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { esUuid } from "@/lib/esUuid";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
@@ -13,11 +15,14 @@ import { bridge, type BridgeAction, type HistoryPreview, label, type Overview, r
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
-import { Equivalences, Movements } from "./BridgePanels";
+import { Equivalences, EventDetail, Movements } from "./BridgePanels";
 
 export default function LibrePaq() {
   useDocumentTitle("Contabilidad · LibrePaq");
   const { organizationId } = useOrgActiva();
+  const [params] = useSearchParams();
+  const id = params.get("evento");
+  const eventId = id && esUuid(id) ? id : null;
   return (
     <PageContainer>
       <PageHeader
@@ -25,17 +30,17 @@ export default function LibrePaq() {
         description="Sincronización de documentos, pagos y saldos para revisión contable."
       />
       {organizationId
-        ? <CompanyBridge key={organizationId} org={organizationId} />
+        ? <CompanyBridge key={organizationId + eventId} org={organizationId} eventId={eventId} />
         : <p>Selecciona una organización.</p>}
     </PageContainer>
   );
 }
 
-function useBridgePages() {
+function useBridgePages(eventId: string | null) {
   const [movementPage, setMovementPage] = useState(0);
   const [historyPage, setHistoryPage] = useState(0);
   const [batchOnly, setBatchOnly] = useState(false);
-  const [tab, setTab] = useState("Configuración");
+  const [tab, setTab] = useState(eventId ? "Movimientos" : "Configuración");
   const history = tab === "Historial";
   const page = history ? historyPage : movementPage;
   const setPage = history ? setHistoryPage : setMovementPage;
@@ -56,8 +61,18 @@ type BridgeResponse = { count?: number; delivered?: number; failed?: number; out
   & Partial<Pick<HistoryPreview, "month" | "newEvents" | "deferred">>;
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
-function CompanyBridge({ org }: { org: string }) {
-  const { tab, setTab, page, setPage, pages, reset, setBatchOnly } = useBridgePages();
+function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
+  if (!id || !connected) return null;
+  return (
+    <section aria-label="Movimiento de origen" className="mb-4 space-y-2">
+      <h2 className="font-semibold">Movimiento de origen</h2>
+      <EventDetail org={org} id={id} />
+    </section>
+  );
+}
+
+function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
+  const { tab, setTab, page, setPage, pages, reset, setBatchOnly } = useBridgePages(eventId);
   const queries = useQueryClient();
   const statusKey = bridgeKeys.status(org, pages.page, pages.historyPage, pages.batchOnly);
   const overview = useQuery({
@@ -115,6 +130,7 @@ function CompanyBridge({ org }: { org: string }) {
           <Equivalences org={org} />
         </TabsContent>
         <TabsContent value="Movimientos">
+          <MovementSource org={org} id={eventId} connected={!!connected} />
           {connected && link.history_month && (
             <Button
               variant="outline"
