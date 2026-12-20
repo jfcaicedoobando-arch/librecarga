@@ -172,29 +172,24 @@ async function registrarBitacoraPassword(
 
 async function validarPrecondicionesAgente(
   ctx: HandlerCtx,
-  admin: AdminAccess,
   input: InviteInput,
 ): Promise<Response | null> {
   const { cors, log, callerId, adminClient } = ctx;
-  const { email, agente_id, organization_id } = input;
-  if (!admin.isGlobalAdmin && admin.orgId !== organization_id) {
-    log.finish(403, "cross_org_invite_blocked", {
-      user_id: callerId, organization_id: admin.orgId, payload: { target_org: organization_id },
-    });
-    return errorResponse("No autorizado para invitar agentes de esa organización", 403, cors);
-  }
-  // B-1: bloquear toma de cuentas existentes que no sean de portal de esta org.
-  const motivo = await validarReinvitacionPortal(adminClient, email, organization_id, "agente_carga");
-  if (motivo) {
-    log.finish(409, "cuenta_no_reinvitable", { user_id: callerId, organization_id });
-    return errorResponse(motivo, 409, cors);
-  }
+  const { agente_id, organization_id } = input;
   const ok = await ensureAgenteEnOrg(adminClient, agente_id, organization_id);
   if (!ok) {
     log.finish(400, "invalid_agente", { user_id: callerId, organization_id, payload: { agente_id } });
     return errorResponse("Agente inválido para esa organización", 400, cors);
   }
   return null;
+}
+
+function verificarCrossOrgAgente(ctx: HandlerCtx, admin: AdminAccess, organization_id: string): Response | null {
+  if (admin.isGlobalAdmin || admin.orgId === organization_id) return null;
+  ctx.log.finish(403, "cross_org_invite_blocked", {
+    user_id: ctx.callerId, organization_id: admin.orgId, payload: { target_org: organization_id },
+  });
+  return errorResponse("No autorizado para invitar agentes de esa organización", 403, ctx.cors);
 }
 
 export async function handleInviteAgente(ctx: HandlerCtx, admin: AdminAccess): Promise<Response> {
@@ -211,7 +206,15 @@ export async function handleInviteAgente(ctx: HandlerCtx, admin: AdminAccess): P
   const { email, agente_id, organization_id, mode, password } = inputOrErr;
   const isPasswordMode = mode === "password";
 
-  const bloqueo = await validarPrecondicionesAgente(ctx, admin, inputOrErr);
+  const crossOrgErr = verificarCrossOrgAgente(ctx, admin, organization_id);
+  if (crossOrgErr) return crossOrgErr;
+  // B-1: bloquear toma de cuentas existentes que no sean de portal de esta org.
+  const motivo = await validarReinvitacionPortal(adminClient, email, organization_id, "agente_carga");
+  if (motivo) {
+    log.finish(409, "cuenta_no_reinvitable", { user_id: callerId, organization_id });
+    return errorResponse(motivo, 409, cors);
+  }
+  const bloqueo = await validarPrecondicionesAgente(ctx, inputOrErr);
   if (bloqueo) return bloqueo;
 
   const rl = await checkRateLimitCorreo(

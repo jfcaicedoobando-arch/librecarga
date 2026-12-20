@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 
 const corregirMutateAsync = vi.fn();
+const formState = vi.hoisted(() => ({ conceptosSeleccionados: [] as Array<{ conceptoId: string; monto: number }> }));
 
 vi.mock("@/features/cxp/hooks", () => ({
   useCorregirDatosEntrante: () => ({ mutateAsync: (...a: unknown[]) => corregirMutateAsync(...a), isPending: false }),
@@ -18,7 +19,7 @@ vi.mock("@/features/cxp/hooks", () => ({
     sinCostoCapturado: false,
     marcarSinCosto: vi.fn(),
     conceptos: {},
-    conceptosSeleccionados: [],
+    conceptosSeleccionados: formState.conceptosSeleccionados,
     toggleConcepto: vi.fn(),
     setMontoConcepto: vi.fn(),
     usarSumaSugerida: vi.fn(),
@@ -57,5 +58,25 @@ describe("CorregirDatosEntranteDialog (FIN-M10)", () => {
     });
     expect(corregirMutateAsync).toHaveBeenCalledTimes(1);
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("mapea conceptos seleccionados y cierra el diálogo cuando mutateAsync resuelve", async () => {
+    const onOpenChange = vi.fn();
+    formState.conceptosSeleccionados = [{ conceptoId: "c1", monto: 100 }];
+    corregirMutateAsync.mockResolvedValueOnce(undefined);
+    render(
+      <CorregirDatosEntranteDialog
+        row={{ id: "e1", embarque_id: "emb-1", nombre_archivo: "f.pdf" } as never}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Guardar cambios/i }));
+    });
+    expect(corregirMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ conceptos: [{ conceptoId: "c1", monto: 100 }] }),
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    formState.conceptosSeleccionados = [];
   });
 });

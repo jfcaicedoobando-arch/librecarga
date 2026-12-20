@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BloqueVinculacion } from "../secciones/BloqueVinculacion";
 
@@ -28,5 +28,6 @@ describe("BloqueVinculacion (OPS-M10)", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Desvincular cotización" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Desvincular cotización" }));
   });
 });

@@ -73,7 +73,7 @@ Deno.test("facturapi-verificar-webhook: ambiente inválido responde 400", withEn
   const handler = await loadHandler();
   const res = await handler(new Request("https://mock.invalid/", {
     method: "POST",
-    body: JSON.stringify({ organization_id: "org-1", ambiente: "prod" }),
+    body: JSON.stringify({ organization_id: "11111111-1111-4111-8111-111111111111", ambiente: "prod" }),
   }));
   assertEquals(res.status, 400);
   assertEquals((await res.json()).error, "ambiente_invalido");
@@ -83,7 +83,7 @@ Deno.test("facturapi-verificar-webhook: sin Authorization responde 401", withEnv
   const handler = await loadHandler();
   const res = await handler(new Request("https://mock.invalid/", {
     method: "POST",
-    body: JSON.stringify({ organization_id: "org-1", ambiente: "sandbox" }),
+    body: JSON.stringify({ organization_id: "11111111-1111-4111-8111-111111111111", ambiente: "sandbox" }),
   }));
   assertEquals(res.status, 401);
   assertEquals((await res.json()).error, "unauthorized");

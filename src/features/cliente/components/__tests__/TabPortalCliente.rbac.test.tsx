@@ -1,12 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import TabPortalCliente from "../TabPortalCliente";
+import { ClientUserMobileCard } from "../ClientUserMobileCard";
 
-const mocks = vi.hoisted(() => ({ portal: vi.fn() }));
+const mocks = vi.hoisted(() => ({ portal: vi.fn(), revoke: vi.fn() }));
 vi.mock("@/features/cliente/hooks", () => ({
   useClientUsers: mocks.portal,
-  useRevokeClientUser: () => ({ mutate: vi.fn(), isPending: false }),
+  useRevokeClientUser: () => ({ mutate: mocks.revoke, isPending: false }),
   useResendClientUserInvite: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("../PortalInviteDialog", () => ({
@@ -64,5 +65,60 @@ describe("RBAC-H3 TabPortalCliente independent gating", () => {
     expect(screen.getByRole("button", { name: /^Invitar$/i })).toBeVisible();
     expect(screen.getAllByRole("button", { name: /Reenviar invitación/i }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /Revocar acceso/i })).not.toBeInTheDocument();
+  });
+
+  it("ejecuta revocar y renderiza último acceso antiguo en escritorio y móvil", () => {
+    mocks.portal.mockReturnValue({
+      data: [
+        {
+          id: "cu-2",
+          email: "activo@ejemplo.test",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+          last_sign_in_at: "2026-01-01T10:00:00Z",
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    render(
+      <MemoryRouter>
+        <TabPortalCliente
+          clienteId="cli-1"
+          organizationId="org-1"
+          canEdit
+          canInvite={false}
+          canRevoke
+        />
+      </MemoryRouter>,
+    );
+    const revokeBtns = screen.getAllByRole("button", { name: /Revocar acceso/i });
+    fireEvent.click(revokeBtns[0]);
+    expect(mocks.revoke).toHaveBeenCalledWith("cu-2");
+
+    const onRevoke = vi.fn();
+    render(
+      <ClientUserMobileCard
+        usuario={{
+          id: "cu-3",
+          email: "movil@ejemplo.test",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+          last_sign_in_at: "2026-01-01T10:00:00Z",
+          created_at: "2026-01-01T00:00:00Z",
+        } as never}
+        canEdit
+        canResend={false}
+        canRevoke
+        onResend={vi.fn()}
+        onRevoke={onRevoke}
+        resendPending={false}
+        revokePending={false}
+      />,
+    );
+    const allRevoke = screen.getAllByRole("button", { name: /Revocar acceso/i });
+    fireEvent.click(allRevoke[allRevoke.length - 1]);
+    expect(onRevoke).toHaveBeenCalledWith("cu-3");
   });
 });

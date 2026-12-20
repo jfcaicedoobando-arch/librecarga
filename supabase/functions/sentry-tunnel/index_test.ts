@@ -38,7 +38,7 @@ Deno.test("EF-H5: ALLOWED_PROJECT_IDS permite sólo el proyecto productivo", () 
 });
 
 Deno.test("EF-H5: checkRateLimit acota buckets con evicción FIFO y tope global", () => {
-  const now = Date.now();
+  const now = Date.now() + 120_000;
   let allowed = 0;
   for (let i = 0; i < 2005; i++) {
     if (checkRateLimit(`ip-${i}`, now)) allowed++;

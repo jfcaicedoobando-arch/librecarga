@@ -55,17 +55,10 @@ function makeCtx(
               eq: async () => ({ data: rows, error: null }),
             };
           }
-          assertEquals(table, "organization_members");
+          assertEquals(["organization_members", "client_users", "agente_users"].includes(table), true);
           assertEquals(columns, "id");
-          return {
-            eq: () => ({
-              eq: (_column: string, orgId: string) => ({
-                maybeSingle: async () => ({
-                  data: orgs.includes(orgId) ? { id: "membership" } : null, error: null,
-                }),
-              }),
-            }),
-          };
+          if (table !== "organization_members") return { eq: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }) };
+          return { eq: () => ({ eq: (_c: string, orgId: string) => ({ maybeSingle: async () => ({ data: orgs.includes(orgId) ? { id: "membership" } : null, error: null }) }) }) };
         },
         delete() {
           calls.tableDeletes.push(table);

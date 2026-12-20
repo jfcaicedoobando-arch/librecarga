@@ -92,4 +92,38 @@ describe("FIN-M10 & FIN-M11: anticipos dialogs & hook", () => {
     render(<AplicarAnticipoDialog open={true} onOpenChange={vi.fn()} anticipo={anticipo} />);
     expect(screen.getByTestId("selector-factura")).toBeTruthy();
   });
+
+  it("useAplicarAnticipoDesdeFactura cierra el diálogo cuando mutateAsync resuelve", async () => {
+    const onOpenChange = vi.fn();
+    mutateAsync.mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() =>
+      useAplicarAnticipoDesdeFactura({
+        open: true,
+        onOpenChange,
+        facturaId: "f1",
+        saldoFactura: 200,
+        monedaFactura: "MXN",
+        anticipos: [anticipo],
+      }),
+    );
+    await act(async () => {
+      await result.current.onSubmit();
+    });
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("VincularEmbarqueAnticipoDialog cierra el diálogo cuando mutateAsync resuelve", async () => {
+    const onOpenChange = vi.fn();
+    vincularMutateAsync.mockResolvedValueOnce(undefined);
+    render(
+      <VincularEmbarqueAnticipoDialog open={true} onOpenChange={onOpenChange} anticipo={anticipo} />,
+    );
+    fireEvent.click(screen.getByText("Pick"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Vincular al embarque/i }));
+    });
+    expect(vincularMutateAsync).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });
