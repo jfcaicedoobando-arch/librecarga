@@ -166,7 +166,7 @@ for (const action of ACTIONS) {
       assertCors(response, fixture);
       assertEquals(fixture.calls.lookups, [TARGET_ID]);
       if (action.name === "delete") {
-        assertEquals(fixture.calls.tableDeletes, ["organization_members", "user_roles"]);
+        assertEquals(fixture.calls.tableDeletes, ["organization_members", "user_roles", "client_users", "agente_users"]);
         assertEquals(fixture.calls.authDeletes, [TARGET_ID]);
         assertEquals(fixture.calls.updates, []);
       } else {
