@@ -23,6 +23,7 @@ import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { authenticateOrRespond, checkAdminAccess } from "../_shared/auth.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { wrapEdgeHandler, captureEdgeException, debeReportarStatus } from "../_shared/sentry.ts";
+import { esUuid } from "../_shared/uuid.ts";
 import {
   handleCreate,
   handleDelete,
@@ -108,6 +109,13 @@ const HANDLERS: Record<Action, (ctx: Ctx, admin: AdminArg) => Promise<Response>>
   "set-active": handleSetActive,
 };
 
+function extraerTargetOrgId(body: Record<string, unknown>): { ok: true; orgId: string | null } | { ok: false } {
+  const rawOrgId = body.organization_id;
+  if (rawOrgId === undefined || rawOrgId === null || rawOrgId === "") return { ok: true, orgId: null };
+  if (!esUuid(rawOrgId)) return { ok: false };
+  return { ok: true, orgId: rawOrgId };
+}
+
 Deno.serve(wrapEdgeHandler("user-management", async (req) => {
   const preflight = handlePreflightStrict(req);
   if (preflight) return preflight;
@@ -134,9 +142,12 @@ Deno.serve(wrapEdgeHandler("user-management", async (req) => {
 
     const ctx = { req, cors, log, callerId, adminClient, body: body as Record<string, unknown> };
 
-    const targetOrgId = typeof (body as Record<string, unknown>)?.organization_id === "string"
-      ? (body as Record<string, unknown>).organization_id as string
-      : null;
+    const parsedOrg = extraerTargetOrgId(ctx.body);
+    if (!parsedOrg.ok) {
+      log.finish(400, "invalid_organization_id", { user_id: callerId });
+      return errorResponse("organization_id debe ser un UUID válido", 400, cors);
+    }
+    const targetOrgId = parsedOrg.orgId;
     const admin = ACCIONES_ADMIN.has(action)
       ? await checkAdminAccess(adminClient, callerId, targetOrgId)
       : { isGlobalAdmin: false, orgId: null };

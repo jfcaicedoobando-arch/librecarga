@@ -4,7 +4,7 @@ import { handleEnvelopeRequest } from "../../../../../supabase/functions/sentry-
 import { leerEnvelopeAcotado, MAX_ENVELOPE_BYTES } from "../../../../../supabase/functions/sentry-tunnel/envelope";
 
 const envelope = () => serializeEnvelope([
-  { dsn: "https://mock@o4511415732404224.ingest.us.sentry.io/1",
+  { dsn: "https://mock@o4511415732404224.ingest.us.sentry.io/4511415734108160",
     event_id: "0".repeat(32), sent_at: new Date(0).toISOString() },
   [[{ type: "attachment", filename: "mock.png", length: 6 },
     new Uint8Array([0x89, 0xff, 0x00, 0x80, 0xfe, 0x9c])]],
@@ -53,6 +53,16 @@ describe("Sentry binary tunnel contract", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const response = await handleEnvelopeRequest(request('{"dsn":"https://mock@evil.invalid/1"}\n{}\n{}'));
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects disallowed project IDs on the allowed Sentry host", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await handleEnvelopeRequest(
+      request('{"dsn":"https://mock@o4511415732404224.ingest.us.sentry.io/1"}\n{}\n{}'),
+    );
     expect(response.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });

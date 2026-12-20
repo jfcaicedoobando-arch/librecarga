@@ -25,10 +25,12 @@ const TEXTO: Record<DesajusteCostos, string> = {
   tarifa_cantidad: "Los costos automáticos de la tarifa se calcularon con otro número de contenedores.",
   flete_lcl: "El flete LCL automático no corresponde a los datos capturados en el Paso 1.",
   tarifa_distinta: "Hay costos automáticos de una tarifa que ya no está vinculada.",
+  almacenaje: "Los costos automáticos de almacenaje no corresponden a la tarifa, fechas o cantidad capturadas en el Paso 1.",
 };
 
 function etiquetaBoton(desajuste: DesajusteCostos, sinTarifa?: boolean): string {
   if (desajuste === "flete_lcl") return "Recalcular flete LCL";
+  if (desajuste === "almacenaje") return "Recalcular almacenaje";
   if (desajuste === "tarifa_distinta" && sinTarifa) return "Quitar costos de la tarifa anterior";
   return "Recalcular costos desde tarifa";
 }

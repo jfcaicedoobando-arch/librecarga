@@ -58,6 +58,7 @@ export function Settings({ result, busy, run }: { result: Overview; busy: boolea
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
+              if (busy) return;
               run.mutate({ action: "connect", options: { code: code.trim(), cutoff: pending ?? cutoff } });
             }}
           >

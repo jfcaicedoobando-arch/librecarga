@@ -83,3 +83,26 @@ Deno.test("resolveRedirectTo: rechaza string vacío", () => {
   assertEquals(resolveRedirectTo(""), "https://librecarga.com/reset-password?origen=invitacion");
 });
 
+Deno.test("resolveRedirectTo: normaliza URL con path/query al origin y rechaza malformada o userinfo spoofing", () => {
+  assertEquals(resolveRedirectTo("not-a-url"), "https://librecarga.com/reset-password?origen=invitacion");
+  assertEquals(
+    resolveRedirectTo("http://localhost:8080@evil.com"),
+    "https://librecarga.com/reset-password?origen=invitacion",
+  );
+  assertEquals(
+    resolveRedirectTo("https://librecarga.com/phishing?x=1"),
+    "https://librecarga.com/reset-password?origen=invitacion",
+  );
+});
+
+Deno.test("resolveRedirectTo: kind=reset omite ?origen=invitacion", () => {
+  assertEquals(
+    resolveRedirectTo("https://librecarga.com", "reset"),
+    "https://librecarga.com/reset-password",
+  );
+  assertEquals(
+    resolveRedirectTo("https://evil.com", "reset"),
+    "https://librecarga.com/reset-password",
+  );
+});
+

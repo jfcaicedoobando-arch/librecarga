@@ -18,9 +18,15 @@ export interface LayoutContableRow {
   fecha_emision: string;
   subtotal: number | null;
   iva: number | null;
+  ret_isr: number | null;
+  ret_iva: number | null;
   total: number;
   moneda: string;
   tipo_cambio: number | null;
+  forma_pago: string | null;
+  metodo_pago: string | null;
+  uso_cfdi: string | null;
+  rfc_cliente: string | null;
   expediente: string;
   referencia_bl: string | null;
   estado: string;
@@ -49,7 +55,7 @@ export async function fetchLayoutContableData(
     scope.assertCurrent();
     const { data: rows, error } = await supabase
       .from("facturas")
-      .select("id, numero, fecha_emision, subtotal, iva, total, moneda, tipo_cambio, expediente, referencia_bl, estado, cliente_id, cliente_nombre")
+      .select("id, numero, fecha_emision, subtotal, iva, ret_isr, ret_iva, total, moneda, tipo_cambio, forma_pago, metodo_pago, uso_cfdi, rfc_cliente, expediente, referencia_bl, estado, cliente_id, cliente_nombre")
       .eq("organization_id", organizationId)
       .in("id", lote)
       .is("deleted_at", null);

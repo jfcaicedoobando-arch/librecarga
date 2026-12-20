@@ -25,6 +25,7 @@ import { fetchSidebarAlertCounts } from '@/features/reportes/services';
 import { fetchAdminPendientesCount } from '@/features/embarques/services/cierre';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useAuthSessionToken } from '@/lib/contexts/auth/AuthSessionContext';
+import { useOrgActiva } from '@/hooks/shared/useOrgActiva';
 
 const SIDEBAR_QUERY_TUNING = {
   staleTime: staleTimes.VERY_LONG,
@@ -77,21 +78,23 @@ export function useSidebarAlerts() {
   // rotación del token ya no re-renderiza a los consumidores de `useAuth`.
   const { user } = useAuth();
   const session = useAuthSessionToken();
+  const { organizationId } = useOrgActiva();
   const conSesion = Boolean(user && session?.access_token);
+  const habilitado = conSesion && Boolean(organizationId);
 
   const { data } = useQuery({
-    queryKey: queryKeys.sidebar.alertCounts,
+    queryKey: queryKeys.sidebar.alertCountsByOrg(organizationId ?? null),
     queryFn: () => sinRuidoDeSesion(fetchSidebarAlertCounts, null),
-    enabled: conSesion,
+    enabled: habilitado,
     ...SIDEBAR_QUERY_TUNING,
   });
 
   // v13.89.0 — conteo de embarques con pendientes administrativos.
   // v13.380.1 — incluye Entregado / EIR / Por liquidar (ver embarques_admin_pendientes_count).
   const { data: adminPendientes = 0 } = useQuery({
-    queryKey: queryKeys.sidebar.adminPendientes,
+    queryKey: queryKeys.sidebar.adminPendientesByOrg(organizationId ?? null),
     queryFn: () => sinRuidoDeSesion(fetchAdminPendientesCount, 0),
-    enabled: conSesion,
+    enabled: habilitado,
     ...SIDEBAR_QUERY_TUNING,
   });
 

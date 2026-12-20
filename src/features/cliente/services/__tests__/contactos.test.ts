@@ -55,9 +55,15 @@ describe("services/cliente/contactos", () => {
   });
 
   it("updateContacto actualiza", async () => {
-    mock.setTableResult("contactos_cliente", { data: null, error: null });
+    mock.setTableResult("contactos_cliente", { data: { id: "c1" }, error: null });
     await expect(updateContacto("c1", { nombre: "Y" })).resolves.toBeUndefined();
     expect(mock.tableCalls[0].ops).toContain("update");
+    expect(mock.tableCalls[0].ops).toContain("select");
+  });
+
+  it("updateContacto falla si no actualiza ninguna fila", async () => {
+    mock.setTableResult("contactos_cliente", { data: null, error: null });
+    await expect(updateContacto("c1", { nombre: "Y" })).rejects.toThrow(/No se guardaron los cambios/);
   });
 
   it("updateContacto propaga error", async () => {

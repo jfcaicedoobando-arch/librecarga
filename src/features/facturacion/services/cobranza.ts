@@ -13,6 +13,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { CAP_POSTGREST } from "@/constants/queryCaps";
 import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
 import { kpisCobranzaSchema, type KpisCobranzaRemotos } from "./cobranzaWire";
 export type { KpisCobranzaRemotos } from "./cobranzaWire";
@@ -78,8 +79,9 @@ export async function fetchCobranzaKpis(
 }
 
 
-// FIX C3 (S6-02): cap explícito verificado por assertNotTruncated.
-const LIMITE_COBRANZA = 2000;
+// FIX C3 (S6-02): cap explícito <= CAP_POSTGREST para que assertNotTruncated
+// detecte el tope real de 1000 filas de PostgREST en vez de quedar desarmado.
+const LIMITE_COBRANZA = CAP_POSTGREST;
 
 /**
  * B.5 — El filtrado por estatus vive en la BD (`cobranza_listado`), no en el

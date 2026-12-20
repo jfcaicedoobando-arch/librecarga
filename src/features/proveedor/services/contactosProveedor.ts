@@ -4,7 +4,7 @@
  * garantiza un solo contacto principal por proveedor.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { unwrap, unwrapOr, run } from "@/lib/supabase/response";
+import { unwrap, unwrapOr } from "@/lib/supabase/response";
 import { primeraFila } from "@/lib/supabase/primeraFila";
 import { conflictoConcurrenciaError } from "@/lib/errors/concurrencia";
 import type {
@@ -86,7 +86,7 @@ export async function actualizarContactoProveedor(input: {
 /** Borrado lógico: conservamos el histórico de con quién tratábamos. */
 export async function eliminarContactoProveedor(id: string): Promise<void> {
   const { data: sesion } = await supabase.auth.getUser();
-  await run(
+  const deleted = await unwrap(
     supabase
       .from("proveedor_contactos")
       .update({
@@ -94,6 +94,11 @@ export async function eliminarContactoProveedor(id: string): Promise<void> {
         deleted_by: sesion.user?.id ?? null,
         es_principal: false,
       })
-      .eq("id", id),
+      .eq("id", id)
+      .select("id")
+      .maybeSingle(),
   );
+  if (!deleted) {
+    throw new Error("No se eliminó el contacto del proveedor: ya no existe o no tienes permiso.");
+  }
 }

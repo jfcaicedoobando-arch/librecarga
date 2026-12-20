@@ -755,19 +755,14 @@ BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'no_auth' USING ERRCODE = '28000';
   END IF;
-  -- super_admin o contador (roles globales) siempre pueden
-  IF public.has_role(v_uid, 'super_admin'::public.app_role)
-     OR public.has_role(v_uid, 'contador'::public.app_role) THEN
-    RETURN;
-  END IF;
-  -- admin_org / admin dentro de la organización también
-  IF NOT EXISTS (
-    SELECT 1
-      FROM public.organization_members om
-     WHERE om.user_id = v_uid
-       AND om.organization_id = p_org_id
-       AND om.role IN ('admin_org','admin')
-  ) THEN
+  IF p_org_id IS NULL
+     OR p_org_id IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(p_org_id)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org','contador']::public.app_role[],
+       p_org_id
+     ) THEN
     RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
   END IF;
 END;
@@ -2339,7 +2334,6 @@ DECLARE
   v_is_admin boolean;
   v_forzado boolean := false;
   v_automatico boolean := COALESCE(current_setting('app.cierre_automatico', true), 'off') = 'on';
-  -- BL-09: cursor de recálculo de comisiones pendientes.
   v_pago_recalc uuid;
   v_recalculadas int := 0;
 BEGIN
@@ -2347,12 +2341,9 @@ BEGIN
     RAISE EXCEPTION 'No autenticado';
   END IF;
   SELECT * INTO v_emb FROM embarques WHERE id = p_embarque_id FOR UPDATE;
-  IF NOT FOUND THEN
+  IF NOT FOUND OR v_emb.deleted_at IS NOT NULL THEN
     RAISE EXCEPTION 'Embarque no encontrado';
   END IF;
-  -- DEFECTO 1: el rol se valida EN LA ORG DEL EMBARQUE (v_emb.organization_id),
-  -- no de forma global. super_admin sigue autorizado globalmente por la
-  -- semántica ya embebida en has_any_role_in_org_exact.
   v_is_admin :=
     NOT v_automatico AND
     public.has_any_role_in_org_exact(v_uid, ARRAY['admin','admin_org']::app_role[], v_emb.organization_id);
@@ -3758,6 +3749,39 @@ BEGIN
   END IF;
   RETURN v_emp.id;
 END $$;
+CREATE FUNCTION public._crm_empresa_proteger_broker() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text := COALESCE(NULLIF(NULLIF(current_setting('role', true), 'none'), ''), session_user::text);
+BEGIN
+  IF TG_OP = 'INSERT' AND NEW.broker_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.broker_id IS NOT DISTINCT FROM OLD.broker_id THEN
+    RETURN NEW;
+  END IF;
+  IF COALESCE(current_setting('lc.crm_broker_assign', true), '') = '1' THEN
+    RETURN NEW;
+  END IF;
+  IF v_role IN ('postgres','service_role','supabase_admin') THEN
+    RETURN NEW;
+  END IF;
+  IF v_uid IS NOT NULL
+     AND NEW.organization_id = public.org_scope()
+     AND public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org','gerente_comercial']::public.app_role[],
+       NEW.organization_id
+     ) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'LC_CRM_BROKER_PROTEGIDO: sólo administración o gerencia comercial puede asignar o cambiar el broker de una empresa'
+    USING ERRCODE = '42501';
+END;
+$$;
 CREATE FUNCTION public._crm_empresa_proteger_creador() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
@@ -5415,6 +5439,12 @@ BEGIN
       v_cambio := v_es AND NEW.deleted_at IS NULL;
     ELSE
       v_old := to_jsonb(OLD);
+      IF OLD.autorizacion_estado = 'rechazada'
+         AND OLD.deleted_at IS NOT NULL
+         AND NEW.deleted_at IS NULL THEN
+        RAISE EXCEPTION 'LC_DEMORA_RECHAZADA_NO_RESTAURABLE: una demora rechazada no puede restaurarse'
+          USING ERRCODE = '23514';
+      END IF;
       NEW.autorizacion_estado := OLD.autorizacion_estado; NEW.autorizada_por := OLD.autorizada_por;
       NEW.autorizada_at := OLD.autorizada_at; NEW.motivo_rechazo := OLD.motivo_rechazo;
       v_reclasificada := v_es IS DISTINCT FROM public._es_concepto_demora(
@@ -11767,21 +11797,35 @@ CREATE FUNCTION public.actualizar_datos_entrante(p_documento_id uuid, p_proveedo
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_caller_org uuid := public.current_user_org_id();
+  v_caller_org uuid := public.org_scope();
   v_doc public.embarque_facturas_entrantes%ROWTYPE;
   v_filas int;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para editar facturas entrantes' USING ERRCODE = '42501';
+  END IF;
   SELECT * INTO v_doc FROM public.embarque_facturas_entrantes
-   WHERE id = p_documento_id AND deleted_at IS NULL;
+   WHERE id = p_documento_id AND deleted_at IS NULL
+   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_NOT_FOUND: documento no encontrado'; END IF;
-  IF v_doc.organization_id IS DISTINCT FROM v_caller_org AND NOT public.has_role(auth.uid(), 'super_admin') THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización';
+  IF v_doc.organization_id IS DISTINCT FROM v_caller_org
+     OR NOT public.rls_tenant_scope_ok(v_doc.organization_id) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['contador','auxiliar_contable','admin','admin_org','super_admin','operador']::public.app_role[],
+    v_doc.organization_id
+  ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para editar facturas entrantes' USING ERRCODE = '42501';
   END IF;
   IF p_proveedor_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.proveedores p
-     WHERE p.id = p_proveedor_id AND p.organization_id = v_doc.organization_id
+     WHERE p.id = p_proveedor_id
+       AND p.organization_id = v_doc.organization_id
+       AND p.deleted_at IS NULL
   ) THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: proveedor de otra organización';
+    RAISE EXCEPTION 'LC_FORBIDDEN: proveedor no disponible en esta organización' USING ERRCODE = '42501';
   END IF;
   UPDATE public.embarque_facturas_entrantes
      SET proveedor_id = COALESCE(p_proveedor_id, proveedor_id),
@@ -12775,6 +12819,8 @@ DECLARE
   v_periodos integer;
   v_venta numeric;
   v_costo numeric;
+  v_minimo numeric;
+  v_minimo_venta numeric;
   v_base numeric;
   v_precio_venta numeric;
 BEGIN
@@ -12806,8 +12852,13 @@ BEGIN
    LIMIT 1;
   v_precio_venta := COALESCE(v_precio_venta, t.flete_base);
   v_base := v_periodos * s.cantidad_unidades;
-  v_costo := ROUND(GREATEST(COALESCE(s.minimo, t.minimo, 0), v_base * t.flete_base), 2);
-  v_venta := ROUND(GREATEST(COALESCE(s.minimo, t.minimo, 0), v_base * v_precio_venta), 2);
+  v_minimo := COALESCE(s.minimo, t.minimo, 0);
+  v_minimo_venta := CASE
+    WHEN t.flete_base > 0 THEN ROUND(v_minimo * (v_precio_venta / t.flete_base), 2)
+    ELSE v_minimo
+  END;
+  v_costo := ROUND(GREATEST(v_minimo, v_base * t.flete_base), 2);
+  v_venta := ROUND(GREATEST(v_minimo_venta, v_base * v_precio_venta), 2);
   RETURN jsonb_build_object(
     'servicio_id', s.id,
     'moneda', t.moneda,
@@ -12821,7 +12872,8 @@ BEGIN
     'cantidad_calculo', v_base,
     'tarifa_costo', t.flete_base,
     'tarifa_venta', v_precio_venta,
-    'minimo', COALESCE(s.minimo, t.minimo, 0),
+    'minimo', v_minimo,
+    'minimo_venta', v_minimo_venta,
     'costo', v_costo,
     'venta', v_venta
   );
@@ -12862,8 +12914,6 @@ BEGIN
   END IF;
   PERFORM public._assert_embarque_abierto_locked(s.embarque_id);
   c := public.almacenaje_calcular_cargos(s.id);
-  -- Una sola base y a lo sumo un ajuste generado de cada lado.
-  -- No elegir una partida arbitraria cuando haya más de una candidata.
   BEGIN
     SELECT * INTO STRICT base_c FROM public.conceptos_costo
       WHERE embarque_id = s.embarque_id AND organization_id = s.organization_id AND deleted_at IS NULL
@@ -12902,7 +12952,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'LC_ALMACEN_CONCEPTOS_YA_DOCUMENTADOS' USING ERRCODE = 'P0001';
   END IF;
-  -- Los importes de conceptos_venta son bases. El IVA se calcula al facturar.
   cantidad_real := (c->>'cantidad_calculo')::numeric;
   moneda_real := (c->>'moneda')::public.moneda;
   costo_base := round(cantidad_real * (c->>'tarifa_costo')::numeric, 2);
@@ -12911,29 +12960,48 @@ BEGIN
   delta_v := (c->>'venta')::numeric - venta_base;
   SELECT nombre INTO v_proveedor FROM public.proveedores WHERE id = s.proveedor_id AND organization_id = s.organization_id;
   UPDATE public.conceptos_costo
-     SET monto = CASE WHEN id = base_c.id THEN costo_base ELSE delta_c END,
+     SET monto = costo_base,
          moneda = moneda_real, proveedor_id = s.proveedor_id, proveedor_nombre = COALESCE(v_proveedor, ''),
          updated_at = now()
-   WHERE id IN (base_c.id, ajuste_c);
-  UPDATE public.conceptos_venta
-     SET cantidad = CASE
-           WHEN id = base_v.id THEN CASE WHEN cantidad_real < 1 THEN 1 ELSE cantidad_real END
-           ELSE 1
-         END,
-         precio_unitario = CASE
-           WHEN id = base_v.id THEN CASE WHEN cantidad_real < 1 THEN venta_base ELSE (c->>'tarifa_venta')::numeric END
-           ELSE delta_v
-         END,
-         total = CASE WHEN id = base_v.id THEN venta_base ELSE delta_v END,
-         moneda = moneda_real, updated_at = now()
-   WHERE id IN (base_v.id, ajuste_v);
-  IF ajuste_c IS NULL AND delta_c > 0 THEN
+   WHERE id = base_c.id;
+  IF ajuste_c IS NOT NULL THEN
+    IF delta_c > 0 THEN
+      UPDATE public.conceptos_costo
+         SET monto = delta_c,
+             moneda = moneda_real, proveedor_id = s.proveedor_id, proveedor_nombre = COALESCE(v_proveedor, ''),
+             updated_at = now()
+       WHERE id = ajuste_c;
+    ELSE
+      UPDATE public.conceptos_costo
+         SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
+       WHERE id = ajuste_c;
+    END IF;
+  ELSIF delta_c > 0 THEN
     INSERT INTO public.conceptos_costo
       (organization_id, embarque_id, concepto, proveedor_id, proveedor_nombre, moneda, monto, tasa_iva_aplicada)
     VALUES (s.organization_id, s.embarque_id, ajuste, s.proveedor_id, COALESCE(v_proveedor, ''), moneda_real,
             delta_c, base_c.tasa_iva_aplicada);
   END IF;
-  IF ajuste_v IS NULL AND delta_v > 0 THEN
+  UPDATE public.conceptos_venta
+     SET cantidad = CASE WHEN cantidad_real < 1 THEN 1 ELSE cantidad_real END,
+         precio_unitario = CASE WHEN cantidad_real < 1 THEN venta_base ELSE (c->>'tarifa_venta')::numeric END,
+         total = venta_base,
+         moneda = moneda_real, updated_at = now()
+   WHERE id = base_v.id;
+  IF ajuste_v IS NOT NULL THEN
+    IF delta_v > 0 THEN
+      UPDATE public.conceptos_venta
+         SET cantidad = 1,
+             precio_unitario = delta_v,
+             total = delta_v,
+             moneda = moneda_real, updated_at = now()
+       WHERE id = ajuste_v;
+    ELSE
+      UPDATE public.conceptos_venta
+         SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
+       WHERE id = ajuste_v;
+    END IF;
+  ELSIF delta_v > 0 THEN
     INSERT INTO public.conceptos_venta
       (organization_id, embarque_id, descripcion, moneda, cantidad, precio_unitario, total, aplica_iva, tasa_iva_aplicada, tipo_iva)
     VALUES (s.organization_id, s.embarque_id, ajuste, moneda_real, 1, delta_v, delta_v,
@@ -12968,7 +13036,13 @@ BEGIN
      SET fecha_ingreso_real = p_fecha, ingreso_request_id = p_request_id, updated_at = now()
    WHERE id = s.id;
   INSERT INTO public.eventos_embarque (organization_id, embarque_id, tipo, descripcion, fecha)
-    VALUES (s.organization_id, s.embarque_id, 'Otro', 'Ingreso confirmado en almacén proveedor', p_fecha::timestamptz);
+    VALUES (
+      s.organization_id,
+      s.embarque_id,
+      'Otro',
+      'Ingreso confirmado en almacén proveedor',
+      (p_fecha + time '12:00') AT TIME ZONE 'America/Mexico_City'
+    );
   PERFORM public.registrar_bitacora(
     'embarques', 'almacenaje_ingreso_confirmado', s.embarque_id, '',
     jsonb_build_object('servicio_id', s.id, 'fecha_ingreso', p_fecha), s.organization_id, auth.uid()
@@ -13611,17 +13685,31 @@ CREATE FUNCTION public.aprobar_nota_credito_proveedor(_nc_id uuid) RETURNS void
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_org uuid;
   v_estado public.estado_nota_credito_proveedor;
 BEGIN
-  IF NOT (has_role(auth.uid(),'admin') OR has_role(auth.uid(),'super_admin')) THEN
-    RAISE EXCEPTION 'No autorizado';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'No autorizado' USING ERRCODE = '42501';
   END IF;
-  -- N18: serializa dos llamadas concurrentes sobre la misma nota.
-  SELECT estado INTO v_estado
-  FROM public.proveedor_notas_credito
-  WHERE id = _nc_id AND organization_id = public.org_scope()
-  FOR UPDATE;
-  IF NOT FOUND OR v_estado <> 'Borrador' THEN
+  SELECT organization_id, estado
+    INTO v_org, v_estado
+    FROM public.proveedor_notas_credito
+   WHERE id = _nc_id
+     AND deleted_at IS NULL
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Nota de crédito no encontrada o no está en Borrador';
+  END IF;
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       auth.uid(),
+       ARRAY['admin','admin_org','super_admin']::public.app_role[],
+       v_org
+     ) THEN
+    RAISE EXCEPTION 'No autorizado' USING ERRCODE = '42501';
+  END IF;
+  IF v_estado <> 'Borrador' THEN
     RAISE EXCEPTION 'Nota de crédito no encontrada o no está en Borrador';
   END IF;
   UPDATE public.proveedor_notas_credito
@@ -14113,13 +14201,9 @@ DECLARE
   v_ant_estado text;
   v_ant_devuelto numeric;
   v_es_devolucion boolean := false;
-  v_tol numeric := 0; -- MNY P1.3: tolerancia según la MONEDA del movimiento
+  v_tol numeric := 0;
 BEGIN
   IF NEW.pago_proveedor_id IS NOT NULL OR NEW.pago_proveedor_lote_id IS NOT NULL THEN
-    -- BEFORE se ejecuta antes del WITH CHECK de RLS. Validar el ámbito antes
-    -- de consultar clasificaciones que el caller podría no poder leer.
-    -- role/session_user conservan el caller SQL aun dentro de SECURITY DEFINER;
-    -- current_user aquí sería el owner y no sirve para reconocer llamadas internas.
     IF COALESCE(NULLIF(NULLIF(current_setting('role', true), 'none'), ''), session_user::text)
          NOT IN ('postgres', 'service_role', 'supabase_admin')
        AND (public.org_scope() IS NULL OR NEW.organization_id IS DISTINCT FROM public.org_scope()) THEN
@@ -14144,8 +14228,8 @@ BEGIN
     WHERE id = NEW.cuenta_bancaria_id AND deleted_at IS NULL;
   END IF;
   IF NEW.pago_factura_id IS NOT NULL THEN
-    SELECT organization_id, moneda::text, COALESCE(monto,0), cuenta_bancaria_id, forma_pago
-      INTO v_pago_org, v_pago_moneda, v_pago_monto, v_cuenta_cobro, v_forma_cobro
+    SELECT organization_id, moneda::text, COALESCE(monto,0), tipo_cambio, cuenta_bancaria_id, forma_pago
+      INTO v_pago_org, v_pago_moneda, v_pago_monto, v_pago_tc, v_cuenta_cobro, v_forma_cobro
     FROM public.pagos_factura
     WHERE id = NEW.pago_factura_id AND deleted_at IS NULL;
     IF v_pago_org IS NULL THEN
@@ -14157,9 +14241,23 @@ BEGIN
         USING ERRCODE = 'P0001';
     END IF;
     IF v_cuenta_moneda IS NOT NULL AND v_pago_moneda IS DISTINCT FROM v_cuenta_moneda THEN
-      RAISE EXCEPTION 'LC_MOVIMIENTO_DIVISA_MISMATCH: la moneda del pago (%) no coincide con la cuenta bancaria (%)',
-        v_pago_moneda, v_cuenta_moneda
-        USING ERRCODE = 'P0001';
+      IF NOT (
+        (v_pago_moneda IN ('USD','EUR') AND v_cuenta_moneda = 'MXN')
+        OR (v_pago_moneda = 'MXN' AND v_cuenta_moneda IN ('USD','EUR'))
+      ) THEN
+        RAISE EXCEPTION 'LC_MOVIMIENTO_DIVISA_MISMATCH: no hay conversión compatible entre pago (%) y cuenta (%)',
+          v_pago_moneda, v_cuenta_moneda
+          USING ERRCODE = 'P0001';
+      END IF;
+      IF COALESCE(v_pago_tc, 0) <= 0 OR v_pago_tc::text IN ('NaN','Infinity','-Infinity') THEN
+        RAISE EXCEPTION 'LC_PAGO_TC_REQUERIDO: falta tipo de cambio para comparar el pago en % con la cuenta en %',
+          v_pago_moneda, v_cuenta_moneda
+          USING ERRCODE = 'P0001';
+      END IF;
+      v_pago_monto := ROUND(CASE
+        WHEN v_pago_moneda IN ('USD','EUR') AND v_cuenta_moneda = 'MXN' THEN v_pago_monto * v_pago_tc
+        ELSE v_pago_monto / v_pago_tc
+      END, 2);
     END IF;
     IF v_cuenta_cobro IS NOT NULL AND v_cuenta_cobro IS DISTINCT FROM NEW.cuenta_bancaria_id THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_CUENTA_COBRO: el cobro corresponde a otra cuenta bancaria'
@@ -14169,12 +14267,10 @@ BEGIN
       RAISE EXCEPTION 'LC_MOVIMIENTO_COBRO_EFECTIVO: un cobro en efectivo no es un depósito bancario'
         USING ERRCODE = 'P0001';
     END IF;
-    -- N5: un cobro de cliente entra a la cuenta (abono), nunca sale.
     IF COALESCE(NEW.abono, 0) <= 0 OR COALESCE(NEW.cargo, 0) <> 0 THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_SENTIDO_COBRO: un cobro de cliente sólo puede vincularse a un depósito (abono) en la cuenta, no a un cargo'
         USING ERRCODE = 'P0001';
     END IF;
-    -- N11: cobro ⇒ abono en la cuenta.
     v_tol := public.tolerancia_conciliacion_moneda(COALESCE(v_cuenta_moneda, v_pago_moneda));
     v_mov := GREATEST(COALESCE(NEW.abono,0), COALESCE(NEW.cargo,0));
     IF v_mov > 0 AND v_pago_monto > 0 AND abs(v_mov - v_pago_monto) > v_tol THEN
@@ -14196,8 +14292,6 @@ BEGIN
       RAISE EXCEPTION 'LC_MOVIMIENTO_ORG_MISMATCH: el pago de proveedor pertenece a otra organización'
         USING ERRCODE = 'P0001';
     END IF;
-    -- AUD99/121: la clasificación es inmutable desde INSERT. No necesita
-    -- locks cruzados ni escrituras al pago para impedir carreras de reclasificación.
     IF v_pago_es_ajuste THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_AJUSTE_NO_MONETARIO: un ajuste no monetario no puede vincularse a un movimiento bancario'
         USING ERRCODE = 'P0001';
@@ -14209,7 +14303,6 @@ BEGIN
       RAISE EXCEPTION 'LC_MOVIMIENTO_PAGO_NO_CONCILIABLE: usa el cargo compartido para el lote y deja el efectivo fuera del banco'
         USING ERRCODE = 'P0001';
     END IF;
-    -- AUD42: comparar en la moneda de la cuenta, igual que _asegurar_movimiento_pago_proveedor.
     IF v_cuenta_moneda IS NOT NULL AND v_pago_moneda IS DISTINCT FROM v_cuenta_moneda THEN
       IF NOT ((v_pago_moneda = 'USD' AND v_cuenta_moneda = 'MXN')
               OR (v_pago_moneda = 'MXN' AND v_cuenta_moneda = 'USD')) THEN
@@ -14223,7 +14316,6 @@ BEGIN
       v_pago_monto := ROUND(CASE WHEN v_pago_moneda = 'USD' THEN v_pago_monto * v_pago_tc
                                ELSE v_pago_monto / v_pago_tc END, 2);
     END IF;
-    -- N5: un pago a proveedor sale de la cuenta (cargo), nunca entra.
     IF COALESCE(NEW.cargo, 0) <= 0 OR COALESCE(NEW.abono, 0) <> 0 THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_SENTIDO_PAGO: un pago a proveedor sólo puede vincularse a un retiro (cargo) de la cuenta, no a un abono'
         USING ERRCODE = 'P0001';
@@ -14253,23 +14345,18 @@ BEGIN
         v_pago_moneda, v_cuenta_moneda
         USING ERRCODE = 'P0001';
     END IF;
-    -- Una composición histórica cruzada se rechaza por ámbito, sin revelar
-    -- si sus miembros inaccesibles son pagos o ajustes.
     IF EXISTS (SELECT 1 FROM public.pagos_proveedor p
                WHERE p.lote_id = NEW.pago_proveedor_lote_id
                  AND p.organization_id IS DISTINCT FROM NEW.organization_id) THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_ORG_MISMATCH: el lote contiene registros de otra organización'
         USING ERRCODE = 'P0001';
     END IF;
-    -- No convertir una composición histórica inconsistente en dinero nuevo.
-    -- El guard de pagos impide agregar o mover ajustes a lotes desde este forward.
     IF EXISTS (SELECT 1 FROM public.pagos_proveedor p
                WHERE p.lote_id = NEW.pago_proveedor_lote_id
                  AND p.organization_id = NEW.organization_id AND p.es_ajuste) THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_AJUSTE_NO_MONETARIO: un lote con ajustes no monetarios no puede vincularse a un movimiento bancario'
         USING ERRCODE = 'P0001';
     END IF;
-    -- N5: el lote de pago a proveedores también es salida de dinero.
     IF COALESCE(NEW.cargo, 0) <= 0 OR COALESCE(NEW.abono, 0) <> 0 THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_SENTIDO_PAGO: un pago en lote a proveedores sólo puede vincularse a un retiro (cargo) de la cuenta, no a un abono'
         USING ERRCODE = 'P0001';
@@ -14292,7 +14379,6 @@ BEGIN
         v_pago_moneda, v_cuenta_moneda
         USING ERRCODE = 'P0001';
     END IF;
-    -- N5: el lote de cobro a clientes entra a la cuenta.
     IF COALESCE(NEW.abono, 0) <= 0 OR COALESCE(NEW.cargo, 0) <> 0 THEN
       RAISE EXCEPTION 'LC_MOVIMIENTO_SENTIDO_COBRO: un cobro en lote a clientes sólo puede vincularse a un depósito (abono) en la cuenta, no a un cargo'
         USING ERRCODE = 'P0001';
@@ -14316,10 +14402,6 @@ BEGIN
         v_pago_moneda, v_cuenta_moneda
         USING ERRCODE = 'P0001';
     END IF;
-    -- MNY P1.1 (lote anticipos): la DEVOLUCIÓN de un anticipo sí es un abono
-    -- (el proveedor regresa el dinero). Se acepta sólo como devolución genuina:
-    -- anticipo en estado `devuelto`, hash de devolución esperado y abono igual
-    -- al monto_devuelto. El anticipo ORIGINAL sigue exigiendo cargo.
     v_es_devolucion := NEW.hash_dedupe = 'devolucion-' || NEW.anticipo_proveedor_id::text;
     IF v_es_devolucion THEN
       IF v_ant_estado IS DISTINCT FROM 'devuelto' THEN
@@ -14337,7 +14419,6 @@ BEGIN
           USING ERRCODE = 'P0001';
       END IF;
     ELSE
-      -- N5: el anticipo a proveedor es salida de dinero.
       IF COALESCE(NEW.cargo, 0) <= 0 OR COALESCE(NEW.abono, 0) <> 0 THEN
         RAISE EXCEPTION 'LC_MOVIMIENTO_SENTIDO_PAGO: un anticipo a proveedor sólo puede vincularse a un retiro (cargo) de la cuenta, no a un abono'
           USING ERRCODE = 'P0001';
@@ -15540,14 +15621,16 @@ BEGIN
       autorizacion_estado = CASE WHEN p_decision = 'autorizar' THEN 'autorizada' ELSE 'rechazada' END,
       autorizada_por = auth.uid(), autorizada_at = now(),
       motivo_rechazo = CASE WHEN p_decision = 'rechazar' THEN v_motivo END,
-      deleted_at = CASE WHEN p_decision = 'rechazar' THEN now() ELSE deleted_at END
+      deleted_at = CASE WHEN p_decision = 'rechazar' THEN now() ELSE deleted_at END,
+      deleted_by = CASE WHEN p_decision = 'rechazar' THEN auth.uid() ELSE deleted_by END
     WHERE id = p_concepto_id;
   ELSE
     UPDATE public.conceptos_venta SET
       autorizacion_estado = CASE WHEN p_decision = 'autorizar' THEN 'autorizada' ELSE 'rechazada' END,
       autorizada_por = auth.uid(), autorizada_at = now(),
       motivo_rechazo = CASE WHEN p_decision = 'rechazar' THEN v_motivo END,
-      deleted_at = CASE WHEN p_decision = 'rechazar' THEN now() ELSE deleted_at END
+      deleted_at = CASE WHEN p_decision = 'rechazar' THEN now() ELSE deleted_at END,
+      deleted_by = CASE WHEN p_decision = 'rechazar' THEN auth.uid() ELSE deleted_by END
     WHERE id = p_concepto_id;
   END IF;
   PERFORM set_config('lc.demora_autorizacion', '', true);
@@ -15883,14 +15966,35 @@ CREATE FUNCTION public.bloquear_conceptos_en_embarque_cerrado() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_embs uuid[] := ARRAY[]::uuid[];
+  v_emb uuid;
   v_estado text;
+  v_hay_cerrado boolean := false;
 BEGIN
   IF current_setting('app.bypass_cierre', true) = 'on' THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_estado := public._assert_embarque_abierto_locked(COALESCE(NEW.embarque_id, OLD.embarque_id));
-  IF v_estado = 'Cerrado' THEN
-    IF TG_OP = 'UPDATE' AND NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL THEN
+  IF NEW.embarque_id IS NOT NULL THEN
+    v_embs := array_append(v_embs, NEW.embarque_id);
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.embarque_id IS NOT NULL THEN
+    v_embs := array_append(v_embs, OLD.embarque_id);
+  END IF;
+  FOR v_emb IN
+    SELECT DISTINCT u FROM unnest(v_embs) AS u
+     WHERE u IS NOT NULL
+     ORDER BY u
+  LOOP
+    v_estado := public._assert_embarque_abierto_locked(v_emb);
+    IF v_estado = 'Cerrado' THEN
+      v_hay_cerrado := true;
+    END IF;
+  END LOOP;
+  IF v_hay_cerrado THEN
+    IF TG_OP = 'UPDATE'
+       AND NEW.deleted_at IS NOT NULL
+       AND OLD.deleted_at IS NULL
+       AND NEW.embarque_id IS NOT DISTINCT FROM OLD.embarque_id THEN
       RETURN NEW;
     END IF;
     IF TG_TABLE_NAME = 'conceptos_venta' AND TG_OP = 'UPDATE' THEN
@@ -15996,8 +16100,10 @@ BEGIN
     p_empresa->>'rutas', upper(coalesce(p_empresa->>'rfc', '')), p_empresa->>'sector', p_empresa->>'origen',
     p_empresa->>'destino', p_empresa->>'incoterm', p_empresa->>'proveedor_actual', v_notas)
   RETURNING id INTO v_lead;
+  PERFORM set_config('lc.crm_broker_assign', '1', true);
   INSERT INTO public.crm_empresas (organization_id, nombre, lead_origen_id, estado_crm, broker_id, created_by)
   VALUES (v.organization_id, v_nombre, v_lead, 'Prospecto externo', v.id, auth.uid()) RETURNING id INTO v_emp;
+  PERFORM set_config('lc.crm_broker_assign', '', true);
   INSERT INTO public.crm_oportunidades (organization_id, nombre, cliente_nombre, lead_id, etapa_id, vendedor_id,
     vendedor_email, created_by, origen, destino, incoterm, proveedor_actual, sector, rutas, volumen, modo, notas)
   VALUES (v.organization_id, v_nombre, v_nombre, v_lead, v_etapa, v_kam, coalesce(v_kam_email, ''), auth.uid(),
@@ -16216,7 +16322,7 @@ BEGIN
          v.nombre || ' pide trabajar la empresa ' || e.nombre || '.', '/crm/brokers/solicitudes', 'crm_broker_solicitud', v_id
     FROM (
       SELECT om.user_id AS uid FROM public.organization_members om
-       WHERE om.organization_id = v.organization_id AND om.role::text IN ('admin_org','gerente_comercial')
+       WHERE om.organization_id = v.organization_id AND om.role::text IN ('admin','admin_org','gerente_comercial')
       UNION
       SELECT op.vendedor_id FROM public.crm_oportunidad_empresa oe
         JOIN public.crm_oportunidades op ON op.id = oe.oportunidad_id AND op.deleted_at IS NULL
@@ -17668,24 +17774,28 @@ CREATE FUNCTION public.capturar_factura_entrante(p_documento_id uuid, p_factura_
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_caller_org uuid := public.current_user_org_id();
+  v_caller_org uuid := public.org_scope();
   v_doc public.embarque_facturas_entrantes%ROWTYPE;
   v_fac_org uuid;
 BEGIN
-  IF NOT (public.has_role(auth.uid(), 'contador')
-          OR public.has_role(auth.uid(), 'auxiliar_contable')
-          OR public.has_role(auth.uid(), 'admin')
-          OR public.has_role(auth.uid(), 'super_admin')) THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para capturar facturas entrantes';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para capturar facturas entrantes' USING ERRCODE = '42501';
   END IF;
   SELECT * INTO v_doc FROM public.embarque_facturas_entrantes
-   WHERE id = p_documento_id AND deleted_at IS NULL;
+   WHERE id = p_documento_id AND deleted_at IS NULL
+   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_NOT_FOUND: documento no encontrado'; END IF;
-  IF v_doc.organization_id IS DISTINCT FROM v_caller_org AND NOT public.has_role(auth.uid(), 'super_admin') THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización';
+  IF v_doc.organization_id IS DISTINCT FROM v_caller_org
+     OR NOT public.rls_tenant_scope_ok(v_doc.organization_id) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización' USING ERRCODE = '42501';
   END IF;
-  -- Idempotencia: el trigger trg_cerrar_entrantes_por_uuid pudo cerrar ya este
-  -- documento contra la misma factura. En ese caso no hay nada que hacer.
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['contador','auxiliar_contable','admin','admin_org','super_admin']::public.app_role[],
+    v_doc.organization_id
+  ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para capturar facturas entrantes' USING ERRCODE = '42501';
+  END IF;
   IF v_doc.estado = 'capturada' AND v_doc.proveedor_factura_id = p_factura_id THEN
     RETURN;
   END IF;
@@ -17698,10 +17808,13 @@ BEGIN
   IF v_doc.estado <> 'por_capturar' THEN
     RAISE EXCEPTION 'LC_ESTADO_INVALIDO: el documento no está disponible para captura';
   END IF;
-  SELECT organization_id INTO v_fac_org FROM public.proveedor_facturas WHERE id = p_factura_id;
+  SELECT organization_id INTO v_fac_org
+    FROM public.proveedor_facturas
+   WHERE id = p_factura_id
+     AND deleted_at IS NULL;
   IF v_fac_org IS NULL THEN RAISE EXCEPTION 'LC_NOT_FOUND: factura de proveedor no encontrada'; END IF;
   IF v_fac_org <> v_doc.organization_id THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: la factura pertenece a otra organización';
+    RAISE EXCEPTION 'LC_FORBIDDEN: la factura pertenece a otra organización' USING ERRCODE = '42501';
   END IF;
   UPDATE public.embarque_facturas_entrantes
      SET estado = 'capturada',
@@ -22564,7 +22677,7 @@ BEGIN
   IF NOT FOUND OR s.organization_id IS DISTINCT FROM public.org_scope() THEN
     RAISE EXCEPTION 'LC_BROKER_SOLICITUD_NO_ENCONTRADA' USING ERRCODE = 'P0002';
   END IF;
-  IF NOT (public.has_any_role_in_org(auth.uid(), ARRAY['admin_org','gerente_comercial']::public.app_role[], s.organization_id)
+  IF NOT (public.has_any_role_in_org(auth.uid(), ARRAY['admin','admin_org','gerente_comercial']::public.app_role[], s.organization_id)
     OR EXISTS (SELECT 1 FROM public.crm_oportunidad_empresa oe
       JOIN public.crm_oportunidades op ON op.id = oe.oportunidad_id AND op.deleted_at IS NULL
      WHERE oe.empresa_id = s.empresa_id AND op.vendedor_id = auth.uid())) THEN
@@ -22574,10 +22687,12 @@ BEGIN
   IF NOT p_autorizar AND length(btrim(coalesce(p_motivo, ''))) = 0 THEN RAISE EXCEPTION 'LC_BROKER_MOTIVO_REQUERIDO'; END IF;
   SELECT * INTO b FROM public.crm_brokers WHERE id = s.broker_id;
   IF p_autorizar THEN
+    PERFORM set_config('lc.crm_broker_assign', '1', true);
     UPDATE public.crm_empresas SET broker_id = s.broker_id
      WHERE id = s.empresa_id AND broker_id IS NULL AND deleted_at IS NULL
        AND estado_crm <> 'Cliente' AND cliente_id IS NULL
     RETURNING nombre INTO v_nombre;
+    PERFORM set_config('lc.crm_broker_assign', '', true);
     IF v_nombre IS NULL THEN RAISE EXCEPTION 'LC_BROKER_EMPRESA_YA_ASIGNADA'; END IF;
     UPDATE public.crm_broker_solicitudes SET estado = 'rechazada', motivo = 'Otro broker fue autorizado',
            resuelto_por = auth.uid(), resuelto_at = now()
@@ -22622,7 +22737,7 @@ CREATE FUNCTION public.crm_broker_solicitudes_pendientes() RETURNS TABLE(id uuid
     JOIN public.crm_brokers b ON b.id = s.broker_id
     JOIN public.crm_empresas e ON e.id = s.empresa_id
    WHERE s.estado = 'pendiente' AND s.organization_id = public.org_scope()
-     AND (public.has_any_role_in_org(auth.uid(), ARRAY['admin_org','gerente_comercial']::public.app_role[], s.organization_id)
+     AND (public.has_any_role_in_org(auth.uid(), ARRAY['admin','admin_org','gerente_comercial']::public.app_role[], s.organization_id)
           OR EXISTS (SELECT 1 FROM public.crm_oportunidad_empresa oe
                JOIN public.crm_oportunidades op ON op.id = oe.oportunidad_id AND op.deleted_at IS NULL
               WHERE oe.empresa_id = s.empresa_id AND op.vendedor_id = auth.uid()))
@@ -24612,7 +24727,6 @@ BEGIN
       AND (v_org IS NULL OR f.organization_id = v_org)
     GROUP BY pf.factura_id
   ),
-  -- Ola v17: antes restaba ncf.monto EN CRUDO (NC en USD contra facturas MXN).
   nc AS (
     SELECT ncf.factura_id,
            COALESCE(SUM(public.nc_convertida_a_moneda_factura(
@@ -24638,7 +24752,7 @@ BEGIN
       AND (f.estado IN ('Emitida', 'Parcialmente pagada', 'Vencida')
         OR (f.estado = 'Pagada' AND COALESCE(pg.pagado, 0) > 0))
       AND COALESCE(f.cancellation_status, 'none') NOT IN ('pending','verifying','accepted')
-      AND f.sustituida_por IS NULL
+      AND f.estado <> 'Sustituida'
       AND NOT EXISTS (
         SELECT 1 FROM public.refacturaciones r
         WHERE r.factura_original_id = f.id AND r.estado = 'completado'
@@ -24684,6 +24798,16 @@ BEGIN
   ELSE
     v_org := v_caller_org;
   END IF;
+  IF NOT public.rls_tenant_scope_ok(v_org) THEN
+    RAISE EXCEPTION 'LC_ORG_FORBIDDEN: organización fuera del ámbito activo' USING ERRCODE='42501';
+  END IF;
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['super_admin','admin','admin_org','contador','auxiliar_contable','tesorero','gerente_visor','viewer']::public.app_role[],
+    v_org
+  ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para consultar antigüedad de CxP' USING ERRCODE='42501';
+  END IF;
   RETURN QUERY
   WITH saldos AS (
     SELECT pf.proveedor_id,
@@ -24697,7 +24821,8 @@ BEGIN
      WHERE pf.deleted_at IS NULL
        AND NOT (pf.estado = 'Pagada' AND canon.saldo <= 0.01
                 AND canon.pagado + canon.notas_credito_aplicadas > 0)
-       AND pf.estado <> 'Cancelada'
+       AND pf.estado NOT IN ('Cancelada'::public.estado_proveedor_factura, 'Borrador'::public.estado_proveedor_factura)
+       AND pf.estado_aprobacion <> 'rechazada'::public.estado_aprobacion_factura_proveedor
        AND (v_org IS NULL OR pf.organization_id = v_org)
   )
   SELECT s.proveedor_id,
@@ -26372,19 +26497,23 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'factura_not_found' USING ERRCODE = 'P0002';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.organization_members
-    WHERE user_id = v_caller
-      AND organization_id = v_old.organization_id
-      AND role IN ('admin_org','admin','super_admin','contador','auxiliar_contable','tesorero')
-  ) THEN
+  IF v_old.organization_id IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_old.organization_id)
+     OR NOT public.has_any_role_in_org_exact(
+       v_caller,
+       ARRAY['admin_org','admin','super_admin','contador','auxiliar_contable','tesorero']::public.app_role[],
+       v_old.organization_id
+     ) THEN
     RAISE EXCEPTION 'forbidden: requiere rol admin, contador o tesorero' USING ERRCODE = '42501';
   END IF;
   IF v_old.uuid_fiscal IS NULL THEN
     RAISE EXCEPTION 'factura_sin_uuid: sólo se puede sustituir un CFDI timbrado' USING ERRCODE = 'P0001';
   END IF;
   IF v_old.sustituida_por IS NOT NULL THEN
-    SELECT estado::text INTO v_sust_estado FROM public.facturas WHERE id = v_old.sustituida_por;
+    SELECT estado::text INTO v_sust_estado
+      FROM public.facturas
+     WHERE id = v_old.sustituida_por
+       AND deleted_at IS NULL;
     IF v_sust_estado IS NOT NULL AND v_sust_estado NOT IN ('Cancelada','Sustituida') THEN
       RAISE EXCEPTION 'factura_ya_sustituida' USING ERRCODE = 'P0001';
     END IF;
@@ -26422,8 +26551,6 @@ BEGIN
   );
   UPDATE public.facturas SET sustituida_por = v_new_id WHERE id = v_old.id;
   PERFORM public._copiar_conceptos_factura_reemplazo(v_new_id,v_old.id,NULL);
-  -- Copiar los vínculos con embarques (tabla puente) al borrador sustituto.
-  -- La original queda con activa=false al cancelarse; la nueva nace activa.
   INSERT INTO public.factura_embarques (factura_id, embarque_id, organization_id, activa)
   SELECT v_new_id, embarque_id, organization_id, true
   FROM public.factura_embarques
@@ -27087,7 +27214,6 @@ BEGIN
     RAISE EXCEPTION 'No puedes eliminar borradores de otra organización';
   END IF;
   PERFORM public._assert_writer(v_factura.organization_id);
-  -- Reintentos seguros: no tocar proformas que ya pudieron reconvertirse.
   IF v_factura.deleted_at IS NOT NULL THEN
     RETURN;
   END IF;
@@ -27095,18 +27221,13 @@ BEGIN
      OR v_factura.snapshot_emision IS NOT NULL THEN
     RAISE EXCEPTION 'La factura tiene una emisión pendiente o registrada y no puede eliminarse';
   END IF;
-  -- Fuente 1: vínculos directos (incluye el segundo borrador por moneda).
   SELECT COALESCE(array_agg(id), ARRAY[]::uuid[])
     INTO v_candidatas
   FROM public.proformas
   WHERE factura_id = p_factura_id OR factura_secundaria_id = p_factura_id;
-  -- Fuente 2: link inverso (facturas.proforma_id) — caso 1:1.
   IF v_factura.proforma_id IS NOT NULL THEN
     v_candidatas := array(SELECT DISTINCT unnest(v_candidatas || ARRAY[v_factura.proforma_id]));
   END IF;
-  -- Fuente 3 (H7): conceptos_factura.proforma_id_origen — fuente autoritativa
-  -- para borradores consolidados. Reemplaza la lectura previa de bitacora_actividad,
-  -- que era un log de auditoría inmutable, no una fuente de verdad.
   v_candidatas := array(
     SELECT DISTINCT x
     FROM unnest(
@@ -27123,13 +27244,9 @@ BEGIN
     ) AS t(x)
     WHERE x IS NOT NULL
   );
-  -- Bloquear las proformas en orden estable antes de decidir si se liberan.
   PERFORM id FROM public.proformas
    WHERE id = ANY(v_candidatas)
    ORDER BY id FOR UPDATE;
-  -- Bug 3: sibling-alive check por proforma.
-  -- Sólo revertimos las que NO tienen otra factura viva consumiéndolas
-  -- (directamente vía facturas.proforma_id o vía conceptos_factura.proforma_id_origen).
   IF array_length(v_candidatas, 1) IS NOT NULL THEN
     FOREACH v_pid IN ARRAY v_candidatas LOOP
       SELECT EXISTS (
@@ -27162,29 +27279,31 @@ BEGIN
   END IF;
   IF array_length(v_revertidas, 1) IS NOT NULL THEN
     UPDATE public.proformas
-       SET factura_id        = NULL,
+       SET factura_id            = NULL,
            factura_secundaria_id = NULL,
-           estado_proforma   = 'pendiente',
-           fecha_facturacion = NULL,
-           updated_at        = now()
+           estado_proforma       = 'pendiente',
+           fecha_facturacion     = NULL,
+           updated_at            = now()
      WHERE id = ANY(v_revertidas);
   END IF;
-  -- Una proforma compartida conserva su estado y su otra factura.
-  -- Sólo retirar los enlaces al borrador que deja de estar activo.
   UPDATE public.proformas
      SET factura_id = CASE WHEN factura_id = p_factura_id THEN NULL ELSE factura_id END,
          factura_secundaria_id = CASE WHEN factura_secundaria_id = p_factura_id THEN NULL ELSE factura_secundaria_id END,
          updated_at = now()
    WHERE id = ANY(v_conservadas)
      AND (factura_id = p_factura_id OR factura_secundaria_id = p_factura_id);
-  -- Los conceptos deben darse de baja ANTES del padre: su guardia exige
-  -- una factura Borrador activa. No desactivar triggers ni borrar físicamente.
   UPDATE public.conceptos_factura
      SET deleted_at = now(), deleted_by = auth.uid()
    WHERE factura_id = p_factura_id AND deleted_at IS NULL;
   UPDATE public.facturas
      SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
    WHERE id = p_factura_id;
+  IF v_factura.sustituye_a IS NOT NULL THEN
+    UPDATE public.facturas
+       SET sustituida_por = NULL
+     WHERE id = v_factura.sustituye_a
+       AND sustituida_por = p_factura_id;
+  END IF;
   INSERT INTO public.bitacora_actividad (
     organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles
   )
@@ -29387,6 +29506,34 @@ CREATE FUNCTION public.fn_admin_org_activity() RETURNS TABLE(id uuid, nombre tex
   ORDER BY o.nombre
   LIMIT 500;
 $$;
+CREATE TABLE public.configuracion (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    categoria text NOT NULL,
+    clave text NOT NULL,
+    valor jsonb DEFAULT '{}'::jsonb NOT NULL,
+    descripcion text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL
+);
+CREATE FUNCTION public.fn_admin_org_config(p_org uuid) RETURNS SETOF public.configuracion
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NOT public.has_role(auth.uid(), 'super_admin'::public.app_role) THEN
+    RAISE EXCEPTION 'LC_SOLO_SUPER_ADMIN: configuración de plataforma restringida' USING ERRCODE = '42501';
+  END IF;
+  IF p_org IS NULL THEN
+    RAISE EXCEPTION 'LC_ORG_REQUERIDA: falta la organización' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+  SELECT c.*
+    FROM public.configuracion c
+   WHERE c.organization_id = p_org
+   ORDER BY c.categoria, c.clave;
+END;
+$$;
 CREATE FUNCTION public.fn_admin_org_counts(_org uuid) RETURNS TABLE(miembros bigint, embarques bigint, clientes bigint, cotizaciones bigint)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
@@ -30565,8 +30712,6 @@ CREATE FUNCTION public.guard_edicion_factura_proveedor() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 BEGIN
-  -- La moneda es la unidad de las aplicaciones históricas. Para corregirla se
-  -- requiere el flujo explícito de reverso; editar la cabecera no reconvierte pagos.
   IF NEW.moneda IS DISTINCT FROM OLD.moneda AND (
     EXISTS (SELECT 1 FROM public.pagos_proveedor pp
              WHERE pp.proveedor_factura_id = OLD.id AND pp.deleted_at IS NULL)
@@ -30578,10 +30723,23 @@ BEGIN
     RAISE EXCEPTION 'LC_CXP_MONEDA_CON_APLICACIONES: la moneda no puede cambiar mientras existan pagos, notas de crédito o anticipos aplicados. Usa el flujo autorizado de reverso antes de corregir la moneda.'
       USING ERRCODE = '23514';
   END IF;
+  IF NEW.proveedor_id IS DISTINCT FROM OLD.proveedor_id AND (
+    EXISTS (SELECT 1 FROM public.pagos_proveedor pp
+             WHERE pp.proveedor_factura_id = OLD.id AND pp.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM public.proveedor_notas_credito nc
+                WHERE nc.proveedor_factura_id = OLD.id AND nc.estado = 'Aplicada' AND nc.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM public.anticipos_aplicaciones aa
+                WHERE aa.proveedor_factura_id = OLD.id AND aa.deleted_at IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'LC_CXP_PROVEEDOR_CON_APLICACIONES: el proveedor no puede cambiar mientras existan pagos, notas de crédito o anticipos aplicados. Usa el flujo autorizado de reverso antes de cambiar el proveedor.'
+      USING ERRCODE = '23514';
+  END IF;
   IF OLD.estado_aprobacion = 'aprobada' AND (
     NEW.folio_proveedor IS DISTINCT FROM OLD.folio_proveedor
     OR NEW.fecha_emision IS DISTINCT FROM OLD.fecha_emision
     OR NEW.moneda IS DISTINCT FROM OLD.moneda
+    OR NEW.proveedor_id IS DISTINCT FROM OLD.proveedor_id
+    OR NEW.embarque_id IS DISTINCT FROM OLD.embarque_id
     OR ROUND(NEW.tipo_cambio_usd, 4) IS DISTINCT FROM ROUND(OLD.tipo_cambio_usd, 4)
     OR ROUND(NEW.subtotal, 2) IS DISTINCT FROM ROUND(OLD.subtotal, 2)
     OR ROUND(NEW.iva, 2) IS DISTINCT FROM ROUND(OLD.iva, 2)
@@ -31685,22 +31843,24 @@ DECLARE
   v_org uuid;
   v_liberado boolean := false;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
+  END IF;
   SELECT organization_id INTO v_org
   FROM public.facturas
   WHERE id = p_factura_id;
   IF v_org IS NULL THEN
     RAISE EXCEPTION 'factura no encontrada' USING ERRCODE = 'P0002';
   END IF;
-  -- Autorización: sólo miembros de la organización pueden liberar claims.
-  IF NOT EXISTS (
-    SELECT 1 FROM public.organization_members
-    WHERE user_id = auth.uid() AND organization_id = v_org
-  ) THEN
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       auth.uid(),
+       ARRAY['super_admin','admin','admin_org','contador','tesorero']::public.app_role[],
+       v_org
+     ) THEN
     RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
   END IF;
-  -- P0 correctivo: limpiar atómicamente claim + intento pendiente. Si el
-  -- pendiente sobrevive a la liberación, un webhook tardío del intento viejo
-  -- podría localizar la fila ya recapturada y promover el CFDI equivocado.
   UPDATE public.facturas
   SET facturapi_id = NULL,
       facturapi_claim_at = NULL,
@@ -31709,7 +31869,7 @@ BEGIN
   WHERE id = p_factura_id
     AND facturapi_id LIKE 'PENDING:%'
     AND facturapi_claim_at IS NOT NULL
-    AND facturapi_claim_at < now() - make_interval(mins => GREATEST(p_min_edad_minutos, 1));
+    AND facturapi_claim_at < now() - make_interval(mins => GREATEST(COALESCE(p_min_edad_minutos, 5), 5));
   GET DIAGNOSTICS v_liberado = ROW_COUNT;
   RETURN v_liberado;
 END;
@@ -31722,20 +31882,24 @@ DECLARE
   v_org uuid;
   v_filas int := 0;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
+  END IF;
   SELECT organization_id INTO v_org
   FROM public.pagos_factura
   WHERE id = p_pago_id;
   IF v_org IS NULL THEN
     RAISE EXCEPTION 'pago no encontrado' USING ERRCODE = 'P0002';
   END IF;
-  -- Autorización: sólo miembros de la organización pueden liberar claims.
-  IF NOT EXISTS (
-    SELECT 1 FROM public.organization_members
-    WHERE user_id = auth.uid() AND organization_id = v_org
-  ) THEN
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       auth.uid(),
+       ARRAY['super_admin','admin','admin_org','contador','tesorero']::public.app_role[],
+       v_org
+     ) THEN
     RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
   END IF;
-  -- P0 correctivo: limpiar atómicamente claim + intento pendiente del REP.
   UPDATE public.pagos_factura
   SET facturapi_rep_id = NULL,
       facturapi_rep_claim_at = NULL,
@@ -31744,7 +31908,7 @@ BEGIN
   WHERE id = p_pago_id
     AND facturapi_rep_id LIKE 'PENDING:%'
     AND facturapi_rep_claim_at IS NOT NULL
-    AND facturapi_rep_claim_at < now() - make_interval(mins => GREATEST(p_min_edad_minutos, 1));
+    AND facturapi_rep_claim_at < now() - make_interval(mins => GREATEST(COALESCE(p_min_edad_minutos, 5), 5));
   GET DIAGNOSTICS v_filas = ROW_COUNT;
   RETURN v_filas > 0;
 END;
@@ -33834,13 +33998,34 @@ CREATE FUNCTION public.marcar_proforma_facturada(p_id uuid, p_folio text, p_fech
     AS $$
 DECLARE
   v_cached jsonb;
-  v_org_id uuid;
+  v_prof public.proformas%ROWTYPE;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sesión requerida' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_prof
+    FROM public.proformas
+   WHERE id = p_id
+     AND deleted_at IS NULL
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Proforma no encontrada' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_prof.organization_id IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_prof.organization_id)
+     OR NOT public.has_any_role_in_org_exact(
+       auth.uid(),
+       ARRAY['super_admin','admin','admin_org','contador','tesorero','auxiliar_contable']::public.app_role[],
+       v_prof.organization_id
+     ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para marcar la proforma como facturada' USING ERRCODE = '42501';
+  END IF;
   v_cached := public.idempotency_claim(p_request_id, 'marcar_proforma_facturada');
   IF v_cached IS NOT NULL THEN RETURN; END IF;
-  SELECT organization_id INTO v_org_id FROM public.proformas WHERE id = p_id;
-  IF v_org_id IS NULL THEN RAISE EXCEPTION 'Proforma no encontrada'; END IF;
-  PERFORM public._assert_writer(v_org_id);
+  IF v_prof.estado_proforma <> 'pendiente' OR v_prof.estado_cliente <> 'aceptada' THEN
+    RAISE EXCEPTION 'LC_PROFORMA_NO_FACTURABLE: la proforma debe estar pendiente y aceptada por el cliente'
+      USING ERRCODE = '23514';
+  END IF;
   UPDATE public.proformas
      SET estado_proforma = 'facturada',
          folio_factura_externa = p_folio,
@@ -33856,6 +34041,7 @@ CREATE FUNCTION public.materializar_factura_retencion_garantia(p_garantia_id uui
     AS $$
 DECLARE
   v_garantia record;
+  v_emb public.embarques%ROWTYPE;
   v_uid uuid := auth.uid();
   v_naviera_nombre text;
   v_proveedor_id uuid;
@@ -33863,6 +34049,8 @@ DECLARE
   v_categoria_id uuid;
   v_folio text;
   v_factura_id uuid;
+  v_fecha date;
+  v_tc numeric;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'LC_GARANTIA_SIN_ROL';
@@ -33891,8 +34079,29 @@ BEGIN
   IF v_garantia.proveedor_factura_id IS NOT NULL THEN
     RAISE EXCEPTION 'LC_GARANTIA_FACTURA_YA_MATERIALIZADA';
   END IF;
+  IF COALESCE(v_garantia.monto_deposito_usd, 0) <= 0 THEN
+    RAISE EXCEPTION 'LC_GARANTIA_MONTO_INVALIDO' USING ERRCODE = '22023';
+  END IF;
   IF v_garantia.naviera_id IS NULL THEN
     RAISE EXCEPTION 'LC_GARANTIA_SIN_NAVIERA';
+  END IF;
+  SELECT * INTO v_emb
+    FROM public.embarques
+   WHERE id = v_garantia.embarque_id
+     AND organization_id = v_garantia.organization_id
+     AND deleted_at IS NULL
+   FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'LC_GARANTIA_EMBARQUE_NO_DISPONIBLE' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_emb.estado::text = 'Cerrado' THEN
+    RAISE EXCEPTION 'LC_EMBARQUE_CERRADO: el embarque está cerrado; reábrelo antes de materializar la retención.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  v_fecha := public.fecha_negocio_mx();
+  v_tc := COALESCE(NULLIF(public.tc_dof_moneda(v_fecha, 'USD'), 0), NULLIF(v_emb.tipo_cambio_usd, 0));
+  IF v_tc IS NULL OR v_tc <= 1 OR v_tc::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_GARANTIA_TC_REQUERIDO' USING ERRCODE = '22023';
   END IF;
   SELECT name INTO v_naviera_nombre FROM public.navieras WHERE id = v_garantia.naviera_id;
   SELECT id, nombre INTO v_proveedor_id, v_proveedor_nombre
@@ -33930,8 +34139,8 @@ BEGIN
   ) VALUES (
     v_garantia.organization_id, v_proveedor_id, v_proveedor_nombre, v_garantia.embarque_id,
     'RET-GAR-' || substr(v_garantia.id::text, 1, 8),
-    CURRENT_DATE, 0,
-    'USD', 1,
+    v_fecha, 0,
+    'USD', v_tc,
     v_garantia.monto_deposito_usd, 0, 0, v_garantia.monto_deposito_usd,
     'Borrador',
     'Retención automática de garantía #' || v_garantia.id::text,
@@ -38426,9 +38635,14 @@ BEGIN
   SELECT organization_id, deleted_at INTO v_org, v_deleted_at FROM public.embarques
     WHERE id = p_embarque_id AND deleted_at IS NOT NULL;
   IF v_org IS NULL THEN RAISE EXCEPTION 'Sólo embarques en papelera pueden purgarse'; END IF;
-  IF (public.has_role(v_uid, 'super_admin'::public.app_role)
-    OR (v_org = public.current_user_org_id() AND public.has_role(v_uid, 'admin'::public.app_role))) IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'Sólo admin / super_admin pueden purgar';
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org']::public.app_role[],
+       v_org
+     ) THEN
+    RAISE EXCEPTION 'Sólo admin / super_admin pueden purgar' USING ERRCODE = '42501';
   END IF;
   v_org_mutex := v_org;
   PERFORM public._h14_mutex_baja_embarque(v_org_mutex, true);
@@ -38439,12 +38653,15 @@ BEGIN
     RAISE EXCEPTION 'LC_EMBARQUE_EN_USO: el embarque cambió de organización; consulta el estado y vuelve a intentarlo'
       USING ERRCODE = '55P03';
   END IF;
-  IF (public.has_role(v_uid, 'super_admin'::public.app_role)
-    OR (v_org = public.current_user_org_id() AND public.has_role(v_uid, 'admin'::public.app_role))) IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'Sólo admin / super_admin pueden purgar';
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org']::public.app_role[],
+       v_org
+     ) THEN
+    RAISE EXCEPTION 'Sólo admin / super_admin pueden purgar' USING ERRCODE = '42501';
   END IF;
-  -- Check BEFORE purging any source anchors, otherwise the final parent DELETE
-  -- could observe a graph already stripped by this same transaction.
   v_motivos := public._h14_dependencias_baja_embarque(p_embarque_id, v_org,
     v_org = public.current_user_org_id());
   IF v_motivos IS NULL THEN
@@ -38454,7 +38671,15 @@ BEGIN
     RAISE EXCEPTION 'LC_EMBARQUE_BLOQUEADO: el embarque % tiene dependencias fiscales o está cerrado', v_motivos->>'expediente'
       USING HINT = v_motivos::text, ERRCODE = '23514';
   END IF;
-  -- Borrar físicamente hijos del mismo lote
+  IF EXISTS (
+    SELECT 1 FROM public.almacenaje_servicios s
+     WHERE s.embarque_id = p_embarque_id
+       AND s.organization_id = v_org
+       AND s.deleted_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'LC_EMBARQUE_BLOQUEADO: el embarque tiene servicios de almacenaje activos'
+      USING ERRCODE = '23514';
+  END IF;
   DELETE FROM public.conceptos_venta       WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
   DELETE FROM public.conceptos_costo       WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
   DELETE FROM public.documentos_embarque   WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
@@ -38469,12 +38694,12 @@ BEGIN
        FROM public.almacenaje_servicios s
       WHERE s.embarque_id = p_embarque_id
         AND s.organization_id = v_org
-        AND s.deleted_at = v_deleted_at
+        AND s.deleted_at IS NOT NULL
    );
   DELETE FROM public.almacenaje_servicios
    WHERE embarque_id = p_embarque_id
      AND organization_id = v_org
-     AND deleted_at = v_deleted_at;
+     AND deleted_at IS NOT NULL;
   DELETE FROM public.embarques WHERE id = p_embarque_id;
 END;
 $$;
@@ -38681,24 +38906,28 @@ CREATE FUNCTION public.reactivar_factura_entrante(p_documento_id uuid) RETURNS v
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_caller_org uuid := public.current_user_org_id();
+  v_caller_org uuid := public.org_scope();
   v_doc public.embarque_facturas_entrantes%ROWTYPE;
   v_filas int := 0;
 BEGIN
-  IF NOT (public.has_role(auth.uid(), 'operador')
-          OR public.has_role(auth.uid(), 'contador')
-          OR public.has_role(auth.uid(), 'auxiliar_contable')
-          OR public.has_role(auth.uid(), 'admin')
-          OR public.has_role(auth.uid(), 'super_admin')) THEN
-    RAISE EXCEPTION 'LC_ENTRANTE_REACTIVAR_FORBIDDEN: sin permiso para devolver documentos al buzón';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_ENTRANTE_REACTIVAR_FORBIDDEN: sin permiso para devolver documentos al buzón' USING ERRCODE = '42501';
   END IF;
   SELECT * INTO v_doc FROM public.embarque_facturas_entrantes
-   WHERE id = p_documento_id AND deleted_at IS NULL;
+   WHERE id = p_documento_id AND deleted_at IS NULL
+   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_NOT_FOUND: documento no encontrado'; END IF;
-  IF v_doc.organization_id IS DISTINCT FROM v_caller_org AND NOT public.has_role(auth.uid(), 'super_admin') THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización';
+  IF v_doc.organization_id IS DISTINCT FROM v_caller_org
+     OR NOT public.rls_tenant_scope_ok(v_doc.organization_id) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización' USING ERRCODE = '42501';
   END IF;
-  -- Ola 6 · RG5-4: condición dentro del UPDATE (ver retirar_factura_entrante).
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['operador','contador','auxiliar_contable','admin','admin_org','super_admin']::public.app_role[],
+    v_doc.organization_id
+  ) THEN
+    RAISE EXCEPTION 'LC_ENTRANTE_REACTIVAR_FORBIDDEN: sin permiso para devolver documentos al buzón' USING ERRCODE = '42501';
+  END IF;
   UPDATE public.embarque_facturas_entrantes
      SET estado = 'por_capturar',
          rechazo_motivo = NULL,
@@ -39478,15 +39707,27 @@ CREATE FUNCTION public.reemplazar_conceptos_entrante(p_documento_id uuid, p_conc
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_caller_org uuid := public.current_user_org_id();
+  v_caller_org uuid := public.org_scope();
   v_doc public.embarque_facturas_entrantes%ROWTYPE;
   v_insertados int := 0;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para editar conceptos de facturas entrantes' USING ERRCODE = '42501';
+  END IF;
   SELECT * INTO v_doc FROM public.embarque_facturas_entrantes
-   WHERE id = p_documento_id AND deleted_at IS NULL;
+   WHERE id = p_documento_id AND deleted_at IS NULL
+   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_NOT_FOUND: documento no encontrado'; END IF;
-  IF v_doc.organization_id IS DISTINCT FROM v_caller_org AND NOT public.has_role(auth.uid(), 'super_admin') THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización';
+  IF v_doc.organization_id IS DISTINCT FROM v_caller_org
+     OR NOT public.rls_tenant_scope_ok(v_doc.organization_id) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['contador','auxiliar_contable','admin','admin_org','super_admin','operador']::public.app_role[],
+    v_doc.organization_id
+  ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para editar conceptos de facturas entrantes' USING ERRCODE = '42501';
   END IF;
   IF v_doc.estado <> 'por_capturar' THEN
     RAISE EXCEPTION 'LC_ESTADO_INVALIDO: sólo se pueden corregir documentos por capturar';
@@ -39504,6 +39745,7 @@ BEGIN
       WHERE cc.id = (x->>'conceptoId')::uuid
         AND cc.embarque_id = v_doc.embarque_id
         AND cc.organization_id = v_doc.organization_id
+        AND cc.deleted_at IS NULL
    )
   ON CONFLICT (entrante_id, concepto_costo_id) DO NOTHING;
   GET DIAGNOSTICS v_insertados = ROW_COUNT;
@@ -41820,14 +42062,18 @@ BEGIN
   IF p_cuenta_origen_id = p_cuenta_destino_id THEN
     RAISE EXCEPTION 'LC_TRASPASO_MISMA_CUENTA: la cuenta origen y destino deben ser distintas';
   END IF;
-  IF COALESCE(p_monto_origen, 0) <= 0 THEN
+  IF p_monto_origen IS NULL
+     OR p_monto_origen::text IN ('NaN','Infinity','-Infinity')
+     OR p_monto_origen <= 0 THEN
     RAISE EXCEPTION 'LC_TRASPASO_MONTO_INVALIDO: el monto debe ser mayor a cero';
   END IF;
-  IF v_comision < 0 THEN
+  IF v_comision::text IN ('NaN','Infinity','-Infinity') OR v_comision < 0 THEN
     RAISE EXCEPTION 'LC_TRASPASO_COMISION_INVALIDA: la comisión no puede ser negativa';
   END IF;
-  -- D3: fecha obligatoria y nunca futura (canon de fecha de negocio México).
-  -- Se valida ANTES de crear el traspaso y sus movimientos bancarios.
+  IF p_tipo_cambio IS NOT NULL
+     AND p_tipo_cambio::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_TRASPASO_TC_REQUERIDO: el tipo de cambio debe ser un número finito positivo';
+  END IF;
   IF p_fecha IS NULL THEN
     RAISE EXCEPTION 'LC_TRASPASO_FECHA_REQUERIDA: captura la fecha del traspaso'
       USING ERRCODE = '22023';
@@ -41847,23 +42093,12 @@ BEGIN
   IF NOT v_origen.activa OR NOT v_destino.activa THEN
     RAISE EXCEPTION 'LC_TRASPASO_CUENTA_INACTIVA: ambas cuentas deben estar activas';
   END IF;
-  -- Defecto 3: p_fecha no puede ser anterior al corte de saldo inicial de
-  -- ninguna de las dos cuentas; si no, el movimiento queda conciliado sin
-  -- afectar el saldo (o afectando sólo una pierna).
   v_fecha_min_corte := GREATEST(v_origen.fecha_saldo_inicial, v_destino.fecha_saldo_inicial);
   IF p_fecha < v_fecha_min_corte THEN
     RAISE EXCEPTION 'LC_TRASPASO_FECHA_ANTERIOR_CORTE: la fecha del traspaso (%) es anterior a la fecha de corte de saldo inicial de alguna cuenta (mínimo permitido: %). Corrige la fecha del traspaso o la fecha de corte de la cuenta.',
       p_fecha, v_fecha_min_corte
       USING ERRCODE = '22023';
   END IF;
-  -- Defecto 2: bloquea ambas cuentas en orden determinista (por id
-  -- ascendente) antes de calcular/validar el saldo, para que dos
-  -- traspasos concurrentes desde la misma cuenta origen no lean el mismo
-  -- saldo disponible. El orden fijo evita deadlocks cuando dos traspasos
-  -- cruzan origen/destino entre sí.
-  -- MNY: el candado pasa por `_lock_cuenta_bancaria` (SECURITY DEFINER).
-  -- Con `FOR UPDATE` directo, un rol con sólo lectura sobre cuentas
-  -- (contador) no bloqueaba nada y la protección quedaba inerte.
   FOR v_cta_lock IN
     SELECT id FROM public.cuentas_bancarias
      WHERE id IN (p_cuenta_origen_id, p_cuenta_destino_id)
@@ -41881,16 +42116,12 @@ BEGIN
     v_tc := 1;
     v_monto_destino := ROUND(p_monto_origen, 2);
   ELSE
-    IF p_tipo_cambio IS NULL OR p_tipo_cambio <= 0 THEN
+    IF p_tipo_cambio IS NULL OR p_tipo_cambio::text IN ('NaN','Infinity','-Infinity') OR p_tipo_cambio <= 0 THEN
       RAISE EXCEPTION 'LC_TRASPASO_TC_REQUERIDO: captura el tipo de cambio para un traspaso entre monedas distintas';
     END IF;
     v_tc := p_tipo_cambio;
     v_monto_destino := ROUND(p_monto_origen * v_tc, 2);
   END IF;
-  -- B-6 (v14): monto + comisión no pueden exceder el saldo de la cuenta origen.
-  -- Se recalcula DESPUÉS de tomar el candado (FOR UPDATE de arriba), así que
-  -- ve el saldo ya actualizado por cualquier traspaso concurrente que haya
-  -- comitteado mientras esta transacción esperaba el lock.
   v_saldo_origen := COALESCE(public.saldo_cuenta_bancaria(p_cuenta_origen_id), 0);
   IF ROUND(p_monto_origen, 2) + ROUND(v_comision, 2) > ROUND(v_saldo_origen, 2) + 0.005 THEN
     RAISE EXCEPTION 'LC_TRASPASO_SALDO_INSUFICIENTE: el saldo de la cuenta origen (%) no cubre el traspaso más la comisión (%).',
@@ -42688,16 +42919,15 @@ BEGIN
   IF v_org IS NULL THEN
     RAISE EXCEPTION 'Embarque no encontrado en papelera';
   END IF;
-  -- Keep the legacy restore role gate, independently of delete capabilities.
-  IF (
-    public.has_role(v_uid, 'super_admin'::app_role)
-    OR (v_org = public.current_user_org_id()
-        AND (public.has_role(v_uid, 'admin'::app_role) OR public.has_role(v_uid, 'operador'::app_role)))
-  ) IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'Permisos insuficientes';
+  IF v_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_org)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org','operador']::public.app_role[],
+       v_org
+     ) THEN
+    RAISE EXCEPTION 'Permisos insuficientes' USING ERRCODE = '42501';
   END IF;
-  -- Use the same org-before-parent order as deletion. The mutex enforces RC;
-  -- writers still reject contention instead of waiting with child rows locked.
   PERFORM public._h14_mutex_baja_embarque(v_org, true);
   SELECT organization_id, deleted_at INTO v_locked_org, v_deleted_at
     FROM public.embarques WHERE id = p_embarque_id FOR UPDATE;
@@ -42708,20 +42938,18 @@ BEGIN
     RAISE EXCEPTION 'LC_EMBARQUE_EN_USO: el embarque cambió de organización; consulta el estado y vuelve a intentarlo'
       USING ERRCODE = '55P03';
   END IF;
-  -- A waiter must not retain a revoked role, a changed identity or a stale org.
   IF auth.uid() IS DISTINCT FROM v_uid THEN
     RAISE EXCEPTION 'No autenticado';
   END IF;
-  IF (
-    public.has_role(v_uid, 'super_admin'::app_role)
-    OR (v_locked_org = public.current_user_org_id()
-        AND (public.has_role(v_uid, 'admin'::app_role) OR public.has_role(v_uid, 'operador'::app_role)))
-  ) IS DISTINCT FROM TRUE THEN
-    RAISE EXCEPTION 'Permisos insuficientes';
+  IF v_locked_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(v_locked_org)
+     OR NOT public.has_any_role_in_org_exact(
+       v_uid,
+       ARRAY['super_admin','admin','admin_org','operador']::public.app_role[],
+       v_locked_org
+     ) THEN
+    RAISE EXCEPTION 'Permisos insuficientes' USING ERRCODE = '42501';
   END IF;
-  -- D-01: official restore gate only. No financial writer bypass is added.
-  -- All changes, including the parent and this local setting, roll back if any
-  -- child fails. Recapture the deletion episode only after locking the parent.
   PERFORM set_config('app.papelera_restore', 'on', true);
   UPDATE public.embarques SET deleted_at = NULL, deleted_by = NULL WHERE id = p_embarque_id;
   UPDATE public.conceptos_venta       SET deleted_at = NULL, deleted_by = NULL WHERE embarque_id = p_embarque_id AND deleted_at = v_deleted_at;
@@ -42785,30 +43013,39 @@ CREATE FUNCTION public.retirar_factura_entrante(p_documento_id uuid) RETURNS voi
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_caller_org uuid := public.current_user_org_id();
-  v_es_admin boolean := public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'super_admin');
+  v_caller_org uuid := public.org_scope();
+  v_es_admin boolean;
   v_doc public.embarque_facturas_entrantes%ROWTYPE;
   v_filas int := 0;
 BEGIN
-  IF NOT (v_es_admin
-          OR public.has_role(auth.uid(), 'operador')
-          OR public.has_role(auth.uid(), 'contador')
-          OR public.has_role(auth.uid(), 'auxiliar_contable')) THEN
-    RAISE EXCEPTION 'LC_ENTRANTE_RETIRO_FORBIDDEN: sin permiso para retirar documentos del buzón';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_ENTRANTE_RETIRO_FORBIDDEN: sin permiso para retirar documentos del buzón' USING ERRCODE = '42501';
   END IF;
   SELECT * INTO v_doc FROM public.embarque_facturas_entrantes
-   WHERE id = p_documento_id AND deleted_at IS NULL;
+   WHERE id = p_documento_id AND deleted_at IS NULL
+   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'LC_NOT_FOUND: documento no encontrado'; END IF;
-  IF v_doc.organization_id IS DISTINCT FROM v_caller_org AND NOT public.has_role(auth.uid(), 'super_admin') THEN
-    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización';
+  IF v_doc.organization_id IS DISTINCT FROM v_caller_org
+     OR NOT public.rls_tenant_scope_ok(v_doc.organization_id) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: documento de otra organización' USING ERRCODE = '42501';
+  END IF;
+  v_es_admin := public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['admin','admin_org','super_admin']::public.app_role[],
+    v_doc.organization_id
+  );
+  IF NOT v_es_admin
+     AND NOT public.has_any_role_in_org_exact(
+       auth.uid(),
+       ARRAY['operador','contador','auxiliar_contable']::public.app_role[],
+       v_doc.organization_id
+     ) THEN
+    RAISE EXCEPTION 'LC_ENTRANTE_RETIRO_FORBIDDEN: sin permiso para retirar documentos del buzón' USING ERRCODE = '42501';
   END IF;
   IF NOT v_es_admin AND v_doc.subido_por IS DISTINCT FROM auth.uid()
      AND v_doc.estado = 'por_capturar' THEN
-    RAISE EXCEPTION 'LC_ENTRANTE_RETIRO_FORBIDDEN: sólo quien subió el archivo o un administrador puede retirarlo';
+    RAISE EXCEPTION 'LC_ENTRANTE_RETIRO_FORBIDDEN: sólo quien subió el archivo o un administrador puede retirarlo' USING ERRCODE = '42501';
   END IF;
-  -- Ola 6 · RG5-4: la validación de estado/vínculo viaja DENTRO del UPDATE
-  -- para que una captura concurrente no se cuele entre el SELECT y el
-  -- UPDATE (antes: check-then-act).
   UPDATE public.embarque_facturas_entrantes
      SET deleted_at = now()
    WHERE id = p_documento_id
@@ -43062,8 +43299,6 @@ BEGIN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: la factura pertenece a otra organización'
         USING ERRCODE = '42501';
     END IF;
-    -- Rol financiero por organización: liberar proformas mueve dinero
-    -- facturable, no basta con pertenecer a la organización.
     IF public.has_role(v_uid, 'super_admin'::public.app_role) IS NOT TRUE
        AND public.has_any_role_in_org(
              v_uid,
@@ -43079,6 +43314,11 @@ BEGIN
     RAISE EXCEPTION 'LC_FACTURA_NO_CANCELADA: sólo se pueden liberar proformas de facturas canceladas, sustituidas o eliminadas'
       USING ERRCODE = '23514';
   END IF;
+  SELECT COALESCE(array_agg(id), ARRAY[]::uuid[])
+    INTO v_ids
+    FROM public.proformas
+   WHERE (factura_id = p_factura_id OR factura_secundaria_id = p_factura_id)
+     AND organization_id = v_org;
   IF v_proforma_id_directa IS NOT NULL THEN
     v_ids := array_append(v_ids, v_proforma_id_directa);
   END IF;
@@ -43091,17 +43331,18 @@ BEGIN
     ARRAY[]::uuid[]
   );
   v_ids := array(
-    SELECT DISTINCT x FROM unnest(v_ids) AS x WHERE x IS NOT NULL
+    SELECT DISTINCT x FROM unnest(v_ids) AS x WHERE x IS NOT NULL ORDER BY x
   );
   IF array_length(v_ids, 1) IS NULL THEN
     RETURN v_liberadas;
   END IF;
+  PERFORM id
+    FROM public.proformas
+   WHERE id = ANY(v_ids)
+     AND organization_id = v_org
+   ORDER BY id
+   FOR UPDATE;
   FOREACH v_id IN ARRAY v_ids LOOP
-    PERFORM 1
-      FROM public.proformas
-     WHERE id = v_id
-       AND organization_id = v_org
-     FOR UPDATE;
     SELECT count(*) INTO v_facturas_vivas
     FROM public.facturas f
     WHERE f.deleted_at IS NULL
@@ -43109,6 +43350,11 @@ BEGIN
       AND f.id <> p_factura_id
       AND (
         f.proforma_id = v_id
+        OR EXISTS (
+          SELECT 1 FROM public.proformas p
+           WHERE p.id = v_id
+             AND f.id IN (p.factura_id, p.factura_secundaria_id)
+        )
         OR EXISTS (
           SELECT 1 FROM public.conceptos_factura cf
            WHERE cf.factura_id = f.id
@@ -43118,9 +43364,11 @@ BEGIN
       );
     IF v_facturas_vivas = 0 THEN
       UPDATE public.proformas
-         SET estado_proforma   = 'pendiente',
-             fecha_facturacion = NULL,
-             updated_at        = now()
+         SET factura_id            = NULL,
+             factura_secundaria_id = NULL,
+             estado_proforma       = 'pendiente',
+             fecha_facturacion     = NULL,
+             updated_at            = now()
        WHERE id = v_id
          AND organization_id = v_org
          AND estado_proforma = 'facturada';
@@ -43136,6 +43384,14 @@ BEGIN
           jsonb_build_object('factura_id', p_factura_id)
         );
       END IF;
+    ELSE
+      UPDATE public.proformas
+         SET factura_id            = CASE WHEN factura_id = p_factura_id THEN NULL ELSE factura_id END,
+             factura_secundaria_id = CASE WHEN factura_secundaria_id = p_factura_id THEN NULL ELSE factura_secundaria_id END,
+             updated_at            = now()
+       WHERE id = v_id
+         AND organization_id = v_org
+         AND (factura_id = p_factura_id OR factura_secundaria_id = p_factura_id);
     END IF;
   END LOOP;
   RETURN v_liberadas;
@@ -43976,12 +44232,10 @@ DECLARE
   v_org uuid;
   v_mantenimiento boolean;
 BEGIN
-  -- `pg_has_role(current_user,'service_role','MEMBER')` cubre los callers de
-  -- mantenimiento (postgres/superuser, replay de migraciones y suites RLS del
-  -- CI). `authenticated` NO es miembro de service_role.
   v_mantenimiento := public.has_role(auth.uid(), 'super_admin'::app_role)
      OR COALESCE(auth.role()::text, '') = 'service_role'
-     OR pg_has_role(current_user, 'service_role', 'MEMBER');
+     OR COALESCE(NULLIF(NULLIF(current_setting('role', true), 'none'), ''), session_user::text)
+        IN ('postgres', 'service_role', 'supabase_admin');
   IF v_mantenimiento THEN
     v_org := p_organization_id;
   ELSE
@@ -43990,8 +44244,15 @@ BEGIN
       RAISE EXCEPTION 'LC_ROL_FORBIDDEN: solo un administrador puede sembrar las categorías de presupuesto'
         USING ERRCODE = '42501';
     END IF;
-    v_org := public.current_user_org_id();
-    IF v_org IS NULL OR p_organization_id IS DISTINCT FROM v_org THEN
+    v_org := public.org_scope();
+    IF v_org IS NULL
+       OR p_organization_id IS DISTINCT FROM v_org
+       OR NOT public.rls_tenant_scope_ok(p_organization_id)
+       OR NOT public.has_any_role_in_org_exact(
+         auth.uid(),
+         ARRAY['super_admin','admin','admin_org']::public.app_role[],
+         p_organization_id
+       ) THEN
       RAISE EXCEPTION 'LC_ORG_FORBIDDEN: no puedes sembrar categorías de otra organización'
         USING ERRCODE = '42501';
     END IF;
@@ -44615,6 +44876,39 @@ BEGIN
    WHERE id = p_id
   RETURNING * INTO v_row;
   RETURN v_row;
+END;
+$$;
+CREATE FUNCTION public.set_iva_frontera_habilitada(p_org uuid, p_habilitada boolean) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sesión requerida' USING ERRCODE = '42501';
+  END IF;
+  IF p_org IS NULL OR p_habilitada IS NULL THEN
+    RAISE EXCEPTION 'LC_ORG_REQUERIDA: falta la organización o el valor del interruptor' USING ERRCODE = '22023';
+  END IF;
+  IF p_org IS DISTINCT FROM public.org_scope()
+     OR NOT public.rls_tenant_scope_ok(p_org)
+     OR NOT public.has_any_role_in_org_exact(
+       auth.uid(),
+       ARRAY['super_admin','admin','admin_org','contador']::public.app_role[],
+       p_org
+     ) THEN
+    RAISE EXCEPTION 'LC_FORBIDDEN: sin permiso para modificar el estímulo de IVA fronterizo' USING ERRCODE = '42501';
+  END IF;
+  INSERT INTO public.configuracion (organization_id, categoria, clave, valor, descripcion, updated_at)
+  VALUES (
+    p_org,
+    'facturacion',
+    'iva_frontera_habilitado',
+    to_jsonb(p_habilitada),
+    'Habilita la tasa de IVA 8% de región fronteriza',
+    now()
+  )
+  ON CONFLICT (organization_id, categoria, clave)
+  DO UPDATE SET valor = EXCLUDED.valor, updated_at = now();
 END;
 $$;
 CREATE FUNCTION public.set_margen_minimo_utilidad(p_pct numeric) RETURNS numeric
@@ -45684,9 +45978,12 @@ CREATE FUNCTION public.tg_bloquear_financiero_embarque_cerrado() RETURNS trigger
     AS $$
 DECLARE
   v_row jsonb;
+  v_embs uuid[] := ARRAY[]::uuid[];
   v_emb uuid;
   v_pf uuid;
+  v_fac uuid;
   v_estado text;
+  v_hay_cerrado boolean := false;
   v_prot text[] := ARRAY[
     'embarque_id','factura_id','proveedor_factura_id','concepto_costo_id',
     'cliente_id','proveedor_id','monto','monto_mxn','monto_aplicado_factura',
@@ -45699,19 +45996,56 @@ BEGIN
   IF current_setting('app.bypass_cierre', true) = 'on' THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_row := to_jsonb(COALESCE(NEW, OLD));
-  v_emb := NULLIF(v_row->>'embarque_id','')::uuid;
-  IF v_emb IS NULL THEN
-    v_pf := NULLIF(v_row->>'proveedor_factura_id','')::uuid;
-    IF v_pf IS NOT NULL THEN
-      SELECT pf.embarque_id INTO v_emb FROM public.proveedor_facturas pf WHERE pf.id = v_pf;
+  IF TG_OP IN ('INSERT','UPDATE') THEN
+    v_row := to_jsonb(NEW);
+    v_emb := NULLIF(v_row->>'embarque_id','')::uuid;
+    IF v_emb IS NULL THEN
+      v_pf := NULLIF(v_row->>'proveedor_factura_id','')::uuid;
+      IF v_pf IS NOT NULL THEN
+        SELECT pf.embarque_id INTO v_emb FROM public.proveedor_facturas pf WHERE pf.id = v_pf;
+      ELSIF TG_TABLE_NAME = 'pagos_factura' THEN
+        v_fac := NULLIF(v_row->>'factura_id','')::uuid;
+        IF v_fac IS NOT NULL THEN
+          SELECT f.embarque_id INTO v_emb FROM public.facturas f WHERE f.id = v_fac;
+        END IF;
+      END IF;
+    END IF;
+    IF v_emb IS NOT NULL THEN
+      v_embs := array_append(v_embs, v_emb);
     END IF;
   END IF;
-  IF v_emb IS NULL THEN
+  IF TG_OP IN ('UPDATE','DELETE') THEN
+    v_row := to_jsonb(OLD);
+    v_emb := NULLIF(v_row->>'embarque_id','')::uuid;
+    IF v_emb IS NULL THEN
+      v_pf := NULLIF(v_row->>'proveedor_factura_id','')::uuid;
+      IF v_pf IS NOT NULL THEN
+        SELECT pf.embarque_id INTO v_emb FROM public.proveedor_facturas pf WHERE pf.id = v_pf;
+      ELSIF TG_TABLE_NAME = 'pagos_factura' THEN
+        v_fac := NULLIF(v_row->>'factura_id','')::uuid;
+        IF v_fac IS NOT NULL THEN
+          SELECT f.embarque_id INTO v_emb FROM public.facturas f WHERE f.id = v_fac;
+        END IF;
+      END IF;
+    END IF;
+    IF v_emb IS NOT NULL THEN
+      v_embs := array_append(v_embs, v_emb);
+    END IF;
+  END IF;
+  IF array_length(v_embs, 1) IS NULL THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_estado := public._assert_embarque_abierto_locked(v_emb);
-  IF v_estado IS DISTINCT FROM 'Cerrado' THEN
+  FOR v_emb IN
+    SELECT DISTINCT u FROM unnest(v_embs) AS u
+     WHERE u IS NOT NULL
+     ORDER BY u
+  LOOP
+    v_estado := public._assert_embarque_abierto_locked(v_emb);
+    IF v_estado = 'Cerrado' THEN
+      v_hay_cerrado := true;
+    END IF;
+  END LOOP;
+  IF NOT v_hay_cerrado THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
   -- Invariante previo (supabase/tests/cxp_pago_embarque_cerrado.sql): liquidar
@@ -45739,24 +46073,39 @@ CREATE FUNCTION public.tg_bloquear_si_embarque_cerrado() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 DECLARE
+  v_embs uuid[] := ARRAY[]::uuid[];
   v_emb_id uuid;
   v_estado text;
 BEGIN
   IF current_setting('app.bypass_cierre', true) = 'on' THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_emb_id := COALESCE(
-    (CASE WHEN TG_OP IN ('INSERT','UPDATE') THEN row_to_json(NEW)->>'embarque_id' ELSE NULL END)::uuid,
-    (CASE WHEN TG_OP IN ('UPDATE','DELETE') THEN row_to_json(OLD)->>'embarque_id' ELSE NULL END)::uuid
-  );
-  IF v_emb_id IS NULL THEN
+  IF TG_OP IN ('INSERT','UPDATE') THEN
+    v_emb_id := (row_to_json(NEW)->>'embarque_id')::uuid;
+    IF v_emb_id IS NOT NULL THEN
+      v_embs := array_append(v_embs, v_emb_id);
+    END IF;
+  END IF;
+  IF TG_OP IN ('UPDATE','DELETE') THEN
+    v_emb_id := (row_to_json(OLD)->>'embarque_id')::uuid;
+    IF v_emb_id IS NOT NULL THEN
+      v_embs := array_append(v_embs, v_emb_id);
+    END IF;
+  END IF;
+  IF array_length(v_embs, 1) IS NULL THEN
     RETURN COALESCE(NEW, OLD);
   END IF;
-  v_estado := public._assert_embarque_abierto_locked(v_emb_id);
-  IF v_estado = 'Cerrado' THEN
-    RAISE EXCEPTION 'Embarque cerrado: edición bloqueada (tabla %)', TG_TABLE_NAME
-      USING ERRCODE = 'check_violation';
-  END IF;
+  FOR v_emb_id IN
+    SELECT DISTINCT u FROM unnest(v_embs) AS u
+     WHERE u IS NOT NULL
+     ORDER BY u
+  LOOP
+    v_estado := public._assert_embarque_abierto_locked(v_emb_id);
+    IF v_estado = 'Cerrado' THEN
+      RAISE EXCEPTION 'Embarque cerrado: edición bloqueada (tabla %)', TG_TABLE_NAME
+        USING ERRCODE = 'check_violation';
+    END IF;
+  END LOOP;
   RETURN COALESCE(NEW, OLD);
 END;
 $$;
@@ -45872,18 +46221,25 @@ CREATE FUNCTION public.tg_liberar_folio_proveedor_factura() RETURNS trigger
     AS $$
 DECLARE
   v_num      bigint;
+  v_ultimo   bigint;
   v_max_vivo bigint;
 BEGIN
-  -- Sólo cuando pasa a borrado (soft delete). Ignora restore o updates normales.
   IF NEW.deleted_at IS NULL OR OLD.deleted_at IS NOT NULL THEN
     RETURN NEW;
   END IF;
-  -- Extrae número: FP-000046 -> 46
   v_num := NULLIF(regexp_replace(COALESCE(NEW.folio_interno, ''), '\D', '', 'g'), '')::bigint;
   IF v_num IS NULL THEN
     RETURN NEW;
   END IF;
-  -- MAX numérico de folios activos (no borrados) para esta org
+  SELECT ultimo_numero
+    INTO v_ultimo
+    FROM public.folio_secuencias
+   WHERE organization_id = NEW.organization_id
+     AND tipo            = 'factura_proveedor'
+   FOR UPDATE;
+  IF NOT FOUND OR v_ultimo IS DISTINCT FROM v_num THEN
+    RETURN NEW;
+  END IF;
   SELECT COALESCE(
            MAX(NULLIF(regexp_replace(folio_interno, '\D', '', 'g'), '')::bigint),
            0
@@ -45892,13 +46248,12 @@ BEGIN
     FROM public.proveedor_facturas
    WHERE organization_id = NEW.organization_id
      AND deleted_at IS NULL;
-  -- Sólo retrocede el contador si NO quedan folios activos con número mayor.
-  -- Reusar sólo si borraste la última; cubre borrado en cadena de las últimas.
   UPDATE public.folio_secuencias
      SET ultimo_numero = v_max_vivo,
          updated_at    = now()
    WHERE organization_id = NEW.organization_id
      AND tipo            = 'factura_proveedor'
+     AND ultimo_numero   = v_num
      AND ultimo_numero   > v_max_vivo;
   RETURN NEW;
 END;
@@ -46679,17 +47034,13 @@ CREATE FUNCTION public.validar_captura_entrante(p_documento_id uuid) RETURNS jso
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_caller_org uuid := public.current_user_org_id();
+  v_caller_org uuid := public.org_scope();
   v_doc public.embarque_facturas_entrantes%ROWTYPE;
   v_motivos text[] := ARRAY[]::text[];
   v_dup jsonb := NULL;
   v_proveedor jsonb := NULL;
 BEGIN
-  IF NOT (public.has_role(auth.uid(), 'contador')
-          OR public.has_role(auth.uid(), 'auxiliar_contable')
-          OR public.has_role(auth.uid(), 'admin')
-          OR public.has_role(auth.uid(), 'admin_org')
-          OR public.has_role(auth.uid(), 'super_admin')) THEN
+  IF auth.uid() IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'codigo', 'LC_FORBIDDEN',
       'motivos', to_jsonb(ARRAY['Tu rol no puede capturar facturas de proveedor.']));
   END IF;
@@ -46699,9 +47050,18 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'codigo', 'LC_NOT_FOUND',
       'motivos', to_jsonb(ARRAY['El documento ya no existe en el buzón.']));
   END IF;
-  IF v_doc.organization_id IS DISTINCT FROM v_caller_org AND NOT public.has_role(auth.uid(), 'super_admin') THEN
+  IF v_doc.organization_id IS DISTINCT FROM v_caller_org
+     OR NOT public.rls_tenant_scope_ok(v_doc.organization_id) THEN
     RETURN jsonb_build_object('ok', false, 'codigo', 'LC_FORBIDDEN',
       'motivos', to_jsonb(ARRAY['El documento pertenece a otra organización.']));
+  END IF;
+  IF NOT public.has_any_role_in_org_exact(
+    auth.uid(),
+    ARRAY['contador','auxiliar_contable','admin','admin_org','super_admin']::public.app_role[],
+    v_doc.organization_id
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'codigo', 'LC_FORBIDDEN',
+      'motivos', to_jsonb(ARRAY['Tu rol no puede capturar facturas de proveedor.']));
   END IF;
   IF v_doc.estado <> 'por_capturar' THEN
     v_motivos := v_motivos || format('El documento ya fue %s.', v_doc.estado);
@@ -46734,7 +47094,9 @@ BEGIN
     SELECT jsonb_build_object('id', p.id, 'nombre', p.nombre, 'rfc', p.rfc)
       INTO v_proveedor
       FROM public.proveedores p
-     WHERE p.id = v_doc.proveedor_id AND p.deleted_at IS NULL;
+     WHERE p.id = v_doc.proveedor_id
+       AND p.organization_id = v_doc.organization_id
+       AND p.deleted_at IS NULL;
   END IF;
   RETURN jsonb_build_object(
     'ok', cardinality(v_motivos) = 0,
@@ -47763,16 +48125,6 @@ CREATE TABLE public.conceptos_venta (
     CONSTRAINT conceptos_venta_tasa_iva_chk CHECK (((tasa_iva_aplicada >= (0)::numeric) AND (tasa_iva_aplicada <= (1)::numeric))),
     CONSTRAINT conceptos_venta_tipo_iva_chk CHECK (((tipo_iva IS NULL) OR (tipo_iva = ANY (ARRAY['gravado_16'::text, 'gravado_8'::text, 'tasa_0'::text, 'exento'::text, 'no_objeto'::text])))),
     CONSTRAINT conceptos_venta_total_nonneg CHECK ((total >= (0)::numeric))
-);
-CREATE TABLE public.configuracion (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    categoria text NOT NULL,
-    clave text NOT NULL,
-    valor jsonb DEFAULT '{}'::jsonb NOT NULL,
-    descripcion text DEFAULT ''::text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    organization_id uuid DEFAULT public.current_user_org_id() NOT NULL
 );
 CREATE TABLE public.configuracion_global (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -51158,8 +51510,8 @@ CREATE TRIGGER trg_00_pago_anticipo_aplicado_edicion BEFORE UPDATE OF proveedor_
 CREATE TRIGGER trg_00_pago_clasificacion BEFORE INSERT OR UPDATE OF es_ajuste, lote_id ON public.pagos_proveedor FOR EACH ROW EXECUTE FUNCTION public._guard_pago_clasificacion();
 CREATE TRIGGER trg_agentes_propaga_nombre AFTER UPDATE OF nombre ON public.costeo_agentes FOR EACH ROW EXECUTE FUNCTION public.trg_agentes_propaga_nombre();
 CREATE TRIGGER trg_almacenaje_cierre_guard BEFORE UPDATE OF estado ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._almacenaje_cierre_guard();
-CREATE TRIGGER trg_almacenaje_sync_cotizacion AFTER INSERT OR UPDATE OF pricing_solicitud_id, almacenaje_tarifa_id, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_cotizacion();
-CREATE TRIGGER trg_almacenaje_sync_solicitud AFTER INSERT OR UPDATE OF servicio, incluye_almacenaje, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas ON public.crm_solicitudes_pricing FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_solicitud();
+CREATE TRIGGER trg_almacenaje_sync_cotizacion AFTER INSERT OR UPDATE OF pricing_solicitud_id, almacenaje_tarifa_id, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas, almacenaje_cantidad, modo ON public.cotizaciones FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_cotizacion();
+CREATE TRIGGER trg_almacenaje_sync_solicitud AFTER INSERT OR UPDATE OF servicio, incluye_almacenaje, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_notas, almacenaje_cantidad ON public.crm_solicitudes_pricing FOR EACH ROW EXECUTE FUNCTION public._almacenaje_sync_solicitud();
 CREATE TRIGGER trg_almacenaje_vincular_embarque AFTER INSERT OR UPDATE OF cotizacion_id ON public.embarques FOR EACH ROW EXECUTE FUNCTION public._almacenaje_vincular_embarque();
 CREATE TRIGGER trg_anticipo_saldo AFTER INSERT OR DELETE OR UPDATE ON public.anticipos_aplicaciones FOR EACH ROW EXECUTE FUNCTION public.tg_anticipo_saldo();
 CREATE TRIGGER trg_auditoria_revisiones_updated_at BEFORE UPDATE ON public.auditoria_revisiones FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
@@ -51261,6 +51613,7 @@ CREATE TRIGGER trg_crm_cuotas_updated_at BEFORE UPDATE ON public.crm_cuotas_vend
 CREATE TRIGGER trg_crm_empresa_estado_por_cliente BEFORE INSERT OR UPDATE OF cliente_id ON public.crm_empresas FOR EACH ROW EXECUTE FUNCTION public._crm_empresa_estado_por_cliente();
 CREATE TRIGGER trg_crm_empresa_no_borrar_cliente BEFORE INSERT OR UPDATE OF deleted_at, cliente_id, estado_crm ON public.crm_empresas FOR EACH ROW EXECUTE FUNCTION public._crm_empresa_no_borrar_cliente();
 CREATE TRIGGER trg_crm_empresa_no_delete_fisico BEFORE DELETE ON public.crm_empresas FOR EACH ROW EXECUTE FUNCTION public._crm_empresa_no_delete_fisico();
+CREATE TRIGGER trg_crm_empresa_proteger_broker BEFORE INSERT OR UPDATE OF broker_id ON public.crm_empresas FOR EACH ROW EXECUTE FUNCTION public._crm_empresa_proteger_broker();
 CREATE TRIGGER trg_crm_empresa_proteger_creador BEFORE INSERT OR DELETE OR UPDATE OF id, created_by ON public.crm_empresas FOR EACH ROW EXECUTE FUNCTION public._crm_empresa_proteger_creador();
 CREATE TRIGGER trg_crm_empresa_validar_lead BEFORE INSERT OR UPDATE OF lead_origen_id, organization_id ON public.crm_empresas FOR EACH ROW EXECUTE FUNCTION public._crm_empresa_validar_lead();
 CREATE TRIGGER trg_crm_etapa_criterios_updated_at BEFORE UPDATE ON public.crm_etapa_criterios FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
@@ -52765,31 +53118,46 @@ CREATE POLICY "cotizacion_versiones insert por trigger/service" ON public.cotiza
 CREATE POLICY "cotizacion_versiones lectura por org" ON public.cotizacion_versiones FOR SELECT TO authenticated USING (((organization_id = ( SELECT public.current_user_org_id() AS current_user_org_id)) AND (( SELECT public.has_role(( SELECT auth.uid() AS uid), 'admin'::public.app_role) AS has_role) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'operador'::public.app_role) AS has_role) OR ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'viewer'::public.app_role) AS has_role))));
 ALTER TABLE public.cotizaciones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_actividad_contacto ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_actividad_contacto_org ON public.crm_actividad_contacto TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_actividad_contacto_delete ON public.crm_actividad_contacto FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_actividad_contacto_insert ON public.crm_actividad_contacto FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_actividad_contacto_select ON public.crm_actividad_contacto FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_actividad_contacto_tenant_restrictive ON public.crm_actividad_contacto AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_actividad_contacto_update ON public.crm_actividad_contacto FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.crm_actividad_empresa ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_actividad_empresa_org ON public.crm_actividad_empresa TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_actividad_empresa_delete ON public.crm_actividad_empresa FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_actividad_empresa_insert ON public.crm_actividad_empresa FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_actividad_empresa_select ON public.crm_actividad_empresa FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_actividad_empresa_tenant_restrictive ON public.crm_actividad_empresa AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_actividad_empresa_update ON public.crm_actividad_empresa FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.crm_actividades ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_broker_solicitudes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY crm_broker_solicitudes_select ON public.crm_broker_solicitudes FOR SELECT TO authenticated USING (((EXISTS ( SELECT 1
    FROM public.crm_brokers b
-  WHERE ((b.id = crm_broker_solicitudes.broker_id) AND (b.user_id = ( SELECT auth.uid() AS uid))))) OR public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+  WHERE ((b.id = crm_broker_solicitudes.broker_id) AND (b.user_id = ( SELECT auth.uid() AS uid))))) OR public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 CREATE POLICY crm_broker_solicitudes_tenant_restrictive ON public.crm_broker_solicitudes AS RESTRICTIVE TO authenticated USING (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id))) WITH CHECK (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id)));
 ALTER TABLE public.crm_brokers ENABLE ROW LEVEL SECURITY;
 CREATE POLICY crm_brokers_select ON public.crm_brokers FOR SELECT TO authenticated USING (((user_id = ( SELECT auth.uid() AS uid)) OR public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['admin_org'::public.app_role, 'gerente_comercial'::public.app_role], organization_id)));
 CREATE POLICY crm_brokers_tenant_restrictive ON public.crm_brokers AS RESTRICTIVE TO authenticated USING (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id))) WITH CHECK (((NOT ( SELECT public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role) AS has_role)) OR public.rls_tenant_scope_ok(organization_id)));
 ALTER TABLE public.crm_comentarios_oportunidad ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_contactos ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_contactos_org ON public.crm_contactos TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_contactos_delete ON public.crm_contactos FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_contactos_insert ON public.crm_contactos FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_contactos_select ON public.crm_contactos FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_contactos_tenant_restrictive ON public.crm_contactos AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_contactos_update ON public.crm_contactos FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.crm_cuotas_vendedor ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_empresa_contacto ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_empresa_contacto_org ON public.crm_empresa_contacto TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_empresa_contacto_delete ON public.crm_empresa_contacto FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_empresa_contacto_insert ON public.crm_empresa_contacto FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_empresa_contacto_select ON public.crm_empresa_contacto FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_empresa_contacto_tenant_restrictive ON public.crm_empresa_contacto AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_empresa_contacto_update ON public.crm_empresa_contacto FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.crm_empresas ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_empresas_org ON public.crm_empresas TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_empresas_delete ON public.crm_empresas FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND (public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role], organization_id) OR (public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['vendedor'::public.app_role], organization_id) AND (created_by = ( SELECT auth.uid() AS uid))))));
+CREATE POLICY crm_empresas_insert ON public.crm_empresas FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_empresas_select ON public.crm_empresas FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_empresas_tenant_restrictive ON public.crm_empresas AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_empresas_update ON public.crm_empresas FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND (public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role], organization_id) OR (public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['vendedor'::public.app_role], organization_id) AND (created_by = ( SELECT auth.uid() AS uid)))))) WITH CHECK (((organization_id = public.org_scope()) AND (public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role], organization_id) OR (public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['vendedor'::public.app_role], organization_id) AND (created_by = ( SELECT auth.uid() AS uid))))));
 ALTER TABLE public.crm_etapa_criterios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_etapas_pipeline ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_historial_etapas ENABLE ROW LEVEL SECURITY;
@@ -52798,12 +53166,18 @@ ALTER TABLE public.crm_metas_actividad ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_motivos_perdida ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_notificaciones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_oportunidad_contacto ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_oportunidad_contacto_org ON public.crm_oportunidad_contacto TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_oportunidad_contacto_delete ON public.crm_oportunidad_contacto FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_oportunidad_contacto_insert ON public.crm_oportunidad_contacto FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_oportunidad_contacto_select ON public.crm_oportunidad_contacto FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_oportunidad_contacto_tenant_restrictive ON public.crm_oportunidad_contacto AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_oportunidad_contacto_update ON public.crm_oportunidad_contacto FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.crm_oportunidad_criterios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_oportunidad_empresa ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_oportunidad_empresa_org ON public.crm_oportunidad_empresa TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_oportunidad_empresa_delete ON public.crm_oportunidad_empresa FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_oportunidad_empresa_insert ON public.crm_oportunidad_empresa FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_oportunidad_empresa_select ON public.crm_oportunidad_empresa FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_oportunidad_empresa_tenant_restrictive ON public.crm_oportunidad_empresa AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_oportunidad_empresa_update ON public.crm_oportunidad_empresa FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.crm_oportunidades ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_plantillas_mensaje ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_presupuesto_mensual ENABLE ROW LEVEL SECURITY;
@@ -52828,7 +53202,7 @@ CREATE POLICY crm_propiedades_leer ON public.crm_propiedades FOR SELECT TO authe
   WHERE (om.user_id = ( SELECT auth.uid() AS uid))))));
 ALTER TABLE public.crm_reportes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY crm_reportes_escribir ON public.crm_reportes TO authenticated USING ((public.rls_tenant_scope_ok(organization_id) AND public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role))) WITH CHECK ((public.rls_tenant_scope_ok(organization_id) AND public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role)));
-CREATE POLICY crm_reportes_leer ON public.crm_reportes FOR SELECT TO authenticated USING (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_reportes_leer ON public.crm_reportes FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'super_admin'::public.app_role, 'vendedor'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role], organization_id)));
 CREATE POLICY crm_reportes_tenant_restrictive ON public.crm_reportes AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
 ALTER TABLE public.crm_scoring_cortes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY crm_scoring_cortes_borrar ON public.crm_scoring_cortes FOR DELETE TO authenticated USING (public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role));
@@ -52851,11 +53225,14 @@ ALTER TABLE public.crm_solicitudes_pricing ENABLE ROW LEVEL SECURITY;
 CREATE POLICY crm_solicitudes_pricing_tenant_restrictive ON public.crm_solicitudes_pricing AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
 ALTER TABLE public.crm_tableros ENABLE ROW LEVEL SECURITY;
 CREATE POLICY crm_tableros_escribir ON public.crm_tableros TO authenticated USING ((public.rls_tenant_scope_ok(organization_id) AND public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role))) WITH CHECK ((public.rls_tenant_scope_ok(organization_id) AND public.has_role(( SELECT auth.uid() AS uid), 'super_admin'::public.app_role)));
-CREATE POLICY crm_tableros_leer ON public.crm_tableros FOR SELECT TO authenticated USING (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_tableros_leer ON public.crm_tableros FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org(( SELECT auth.uid() AS uid), ARRAY['admin'::public.app_role, 'admin_org'::public.app_role, 'super_admin'::public.app_role, 'vendedor'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role], organization_id)));
 CREATE POLICY crm_tableros_tenant_restrictive ON public.crm_tableros AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
 ALTER TABLE public.crm_valores ENABLE ROW LEVEL SECURITY;
-CREATE POLICY crm_valores_org ON public.crm_valores TO authenticated USING ((organization_id = public.current_user_org_id())) WITH CHECK ((organization_id = public.current_user_org_id()));
+CREATE POLICY crm_valores_delete ON public.crm_valores FOR DELETE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_valores_insert ON public.crm_valores FOR INSERT TO authenticated WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
+CREATE POLICY crm_valores_select ON public.crm_valores FOR SELECT TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'gerente_operaciones'::public.app_role, 'vendedor'::public.app_role, 'ejecutivo_pricing'::public.app_role, 'operador'::public.app_role, 'coordinador_logistico'::public.app_role, 'customer_service'::public.app_role, 'viewer'::public.app_role, 'gerente_visor'::public.app_role], organization_id)));
 CREATE POLICY crm_valores_tenant_restrictive ON public.crm_valores AS RESTRICTIVE TO authenticated USING (public.rls_tenant_scope_ok(organization_id)) WITH CHECK (public.rls_tenant_scope_ok(organization_id));
+CREATE POLICY crm_valores_update ON public.crm_valores FOR UPDATE TO authenticated USING (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id))) WITH CHECK (((organization_id = public.org_scope()) AND public.has_any_role_in_org_exact(( SELECT auth.uid() AS uid), ARRAY['super_admin'::public.app_role, 'admin'::public.app_role, 'admin_org'::public.app_role, 'gerente_comercial'::public.app_role, 'vendedor'::public.app_role], organization_id)));
 ALTER TABLE public.cron_locks ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "cron_locks sin acceso desde la app" ON public.cron_locks TO anon, authenticated USING (false) WITH CHECK (false);
 ALTER TABLE public.cuentas_bancarias ENABLE ROW LEVEL SECURITY;
@@ -53029,7 +53406,6 @@ GRANT ALL ON FUNCTION public._assert_email_unico_org() TO service_role;
 REVOKE ALL ON FUNCTION public._assert_embarque_abierto_locked(p_embarque_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._assert_embarque_abierto_locked(p_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public._assert_facturapi_admin(p_org_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public._assert_facturapi_admin(p_org_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public._assert_facturapi_admin(p_org_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public._assert_internal_reader(p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._assert_internal_reader(p_org uuid) TO authenticated;
@@ -53120,7 +53496,6 @@ GRANT ALL ON FUNCTION public._broker_tabulador(p_servicio text) TO service_role;
 REVOKE ALL ON FUNCTION public._calcular_demoras_montos_contenedor(p_cond_id uuid, p_org uuid, p_tipo_cont_id uuid, p_dias_excedidos integer, p_moneda_default text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._calcular_demoras_montos_contenedor(p_cond_id uuid, p_org uuid, p_tipo_cont_id uuid, p_dias_excedidos integer, p_moneda_default text) TO service_role;
 REVOKE ALL ON FUNCTION public._cerrar_embarque_confirmado(p_embarque_id uuid, p_forzar boolean) FROM PUBLIC;
-GRANT ALL ON FUNCTION public._cerrar_embarque_confirmado(p_embarque_id uuid, p_forzar boolean) TO authenticated;
 GRANT ALL ON FUNCTION public._cerrar_embarque_confirmado(p_embarque_id uuid, p_forzar boolean) TO service_role;
 REVOKE ALL ON FUNCTION public._cerrar_entrantes_por_uuid() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._cerrar_entrantes_por_uuid() TO authenticated;
@@ -53206,6 +53581,8 @@ REVOKE ALL ON FUNCTION public._crm_empresa_no_borrar_cliente() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._crm_empresa_no_delete_fisico() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public._crm_empresa_para_conversion(p_org uuid, p_lead uuid, p_oportunidad uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public._crm_empresa_para_conversion(p_org uuid, p_lead uuid, p_oportunidad uuid) TO service_role;
+REVOKE ALL ON FUNCTION public._crm_empresa_proteger_broker() FROM PUBLIC;
+GRANT ALL ON FUNCTION public._crm_empresa_proteger_broker() TO service_role;
 REVOKE ALL ON FUNCTION public._crm_empresa_proteger_creador() FROM PUBLIC;
 GRANT ALL ON FUNCTION public._crm_empresa_proteger_creador() TO service_role;
 REVOKE ALL ON FUNCTION public._crm_empresa_validar_lead() FROM PUBLIC;
@@ -54196,7 +54573,6 @@ REVOKE ALL ON FUNCTION public.cxp_por_pagar_count() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cxp_por_pagar_count() TO authenticated;
 GRANT ALL ON FUNCTION public.cxp_por_pagar_count() TO service_role;
 REVOKE ALL ON FUNCTION public.cxp_umbral_sin_vinculo(p_org uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.cxp_umbral_sin_vinculo(p_org uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.cxp_umbral_sin_vinculo(p_org uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.cxp_umbral_sin_vinculo_actual() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.cxp_umbral_sin_vinculo_actual() TO authenticated;
@@ -54384,6 +54760,12 @@ GRANT ALL ON FUNCTION public.finalizar_proforma_email(p_intento uuid, p_usuario_
 REVOKE ALL ON FUNCTION public.fn_admin_org_activity() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.fn_admin_org_activity() TO authenticated;
 GRANT ALL ON FUNCTION public.fn_admin_org_activity() TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.configuracion TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.configuracion TO authenticated;
+GRANT ALL ON TABLE public.configuracion TO service_role;
+REVOKE ALL ON FUNCTION public.fn_admin_org_config(p_org uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.fn_admin_org_config(p_org uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.fn_admin_org_config(p_org uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.fn_admin_org_counts(_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.fn_admin_org_counts(_org uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.fn_admin_org_counts(_org uuid) TO service_role;
@@ -55152,7 +55534,6 @@ GRANT ALL ON FUNCTION public.reservar_rep_isr(p_pago_id uuid, p_organization_id 
 REVOKE ALL ON FUNCTION public.reservar_timbrado_isr(p_factura_id uuid, p_actor uuid, p_prevalidacion jsonb, p_emisor_observado jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.reservar_timbrado_isr(p_factura_id uuid, p_actor uuid, p_prevalidacion jsonb, p_emisor_observado jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.resolver_clave_sat(p_org uuid, p_descripcion text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.resolver_clave_sat(p_org uuid, p_descripcion text) TO authenticated;
 GRANT ALL ON FUNCTION public.resolver_clave_sat(p_org uuid, p_descripcion text) TO service_role;
 REVOKE ALL ON FUNCTION public.resolver_expediente_por_bl(_bl_master text, _tipo_op text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.resolver_expediente_por_bl(_bl_master text, _tipo_op text) TO authenticated;
@@ -55161,7 +55542,6 @@ REVOKE ALL ON FUNCTION public.resolver_fecha_entrega(p_solicitud uuid, p_aprobar
 GRANT ALL ON FUNCTION public.resolver_fecha_entrega(p_solicitud uuid, p_aprobar boolean, p_motivo text) TO authenticated;
 GRANT ALL ON FUNCTION public.resolver_fecha_entrega(p_solicitud uuid, p_aprobar boolean, p_motivo text) TO service_role;
 REVOKE ALL ON FUNCTION public.resolver_porcentaje_comision(p_organization_id uuid, p_vendedora_id uuid, p_cliente_id uuid, p_embarque_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.resolver_porcentaje_comision(p_organization_id uuid, p_vendedora_id uuid, p_cliente_id uuid, p_embarque_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.resolver_porcentaje_comision(p_organization_id uuid, p_vendedora_id uuid, p_cliente_id uuid, p_embarque_id uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.resolver_producto_sat(p_org uuid, p_nombre text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.resolver_producto_sat(p_org uuid, p_nombre text) TO authenticated;
@@ -55260,6 +55640,9 @@ GRANT ALL ON TABLE public.embarque_garantias_contenedor TO service_role;
 REVOKE ALL ON FUNCTION public.set_garantia_estado(p_id uuid, p_estado text, p_fecha_deposito date, p_fecha_liberacion date, p_monto numeric, p_referencia text, p_notas text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_garantia_estado(p_id uuid, p_estado text, p_fecha_deposito date, p_fecha_liberacion date, p_monto numeric, p_referencia text, p_notas text) TO authenticated;
 GRANT ALL ON FUNCTION public.set_garantia_estado(p_id uuid, p_estado text, p_fecha_deposito date, p_fecha_liberacion date, p_monto numeric, p_referencia text, p_notas text) TO service_role;
+REVOKE ALL ON FUNCTION public.set_iva_frontera_habilitada(p_org uuid, p_habilitada boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_iva_frontera_habilitada(p_org uuid, p_habilitada boolean) TO authenticated;
+GRANT ALL ON FUNCTION public.set_iva_frontera_habilitada(p_org uuid, p_habilitada boolean) TO service_role;
 REVOKE ALL ON FUNCTION public.set_margen_minimo_utilidad(p_pct numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_margen_minimo_utilidad(p_pct numeric) TO authenticated;
 GRANT ALL ON FUNCTION public.set_margen_minimo_utilidad(p_pct numeric) TO service_role;
@@ -55534,9 +55917,6 @@ GRANT ALL ON TABLE public.conceptos_factura TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_venta TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.conceptos_venta TO authenticated;
 GRANT ALL ON TABLE public.conceptos_venta TO service_role;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.configuracion TO anon;
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.configuracion TO authenticated;
-GRANT ALL ON TABLE public.configuracion TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.configuracion_global TO anon;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.configuracion_global TO authenticated;
 GRANT ALL ON TABLE public.configuracion_global TO service_role;

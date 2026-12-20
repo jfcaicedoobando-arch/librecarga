@@ -116,8 +116,8 @@ describe("fetchAppLogs", () => {
     expect(q.eq).toHaveBeenCalledWith("level", "error");
     expect(q.eq).toHaveBeenCalledWith("fn", "miFn");
     expect(q.ilike).toHaveBeenCalledWith("msg", "%fallo%");
-    expect(q.gte).toHaveBeenCalledWith("ts", "2026-01-01T00:00:00.000Z");
-    expect(q.lte).toHaveBeenCalledWith("ts", "2026-01-31T23:59:59.999Z");
+    expect(q.gte).toHaveBeenCalledWith("ts", "2026-01-01T06:00:00.000Z");
+    expect(q.lte).toHaveBeenCalledWith("ts", "2026-02-01T05:59:59.999Z");
     // page 2 con pageSize 25 → range(25, 49)
     expect(q.range).toHaveBeenCalledWith(25, 49);
   });

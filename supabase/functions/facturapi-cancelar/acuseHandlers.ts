@@ -90,14 +90,25 @@ export async function handleDescargarAcuseXml(
   const cli = await getFacturapiClient(adminClient, fac.organization_id, ambiente);
   if (!cli.ok) return jsonResponse({ error: cli.data.error, message: cli.data.message }, cli.data.status, cors);
   const acuseSolo = await descargarAcuseCancelacion(fac.facturapi_id, cli.data.apiKey);
-  const { error: updErr2 } = await supabase
-    .from("facturas")
-    .update({
-      acuse_cancelacion_xml: acuseSolo.xml ?? null,
-      acuse_cancelacion_fecha: acuseSolo.xml ? new Date().toISOString() : null,
-      acuse_cancelacion_status: acuseSolo.status,
-    })
-    .eq("id", fac.id);
+  const updateQuery = acuseSolo.xml
+    ? supabase
+      .from("facturas")
+      .update({
+        acuse_cancelacion_xml: acuseSolo.xml,
+        acuse_cancelacion_fecha: new Date().toISOString(),
+        acuse_cancelacion_status: acuseSolo.status,
+      })
+      .eq("id", fac.id)
+      .eq("organization_id", fac.organization_id)
+      .is("deleted_at", null)
+    : supabase
+      .from("facturas")
+      .update({ acuse_cancelacion_status: acuseSolo.status })
+      .eq("id", fac.id)
+      .eq("organization_id", fac.organization_id)
+      .is("deleted_at", null)
+      .is("acuse_cancelacion_xml", null);
+  const { error: updErr2 } = await updateQuery;
   if (updErr2) return jsonResponse({ error: "db_update_failed" }, 500, cors);
   return jsonResponse({
     ok: true,

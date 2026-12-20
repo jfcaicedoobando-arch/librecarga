@@ -71,6 +71,8 @@ describe("services/cotizacion/queries", () => {
     const call = mock.tableCalls[0];
     const inIdx = call.ops.indexOf("in");
     expect(call.opArgs[inIdx]).toEqual(["estado", ["Aceptada", "En operación"]]);
+    const neqIdx = call.ops.indexOf("neq");
+    expect(call.opArgs[neqIdx]).toEqual(["tipo_documento", "informativa"]);
   });
 
   it("fetchCotizacionById devuelve cotización", async () => {

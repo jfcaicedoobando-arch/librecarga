@@ -82,8 +82,10 @@ export function ProformaHeader({ proforma, cliente, embarque, esConsolidada, emi
     { label: "Fecha emisión", value: formatDate(proforma.fecha_emision) },
     { label: "Expediente", value: proforma.expediente },
   ];
-  if (proforma.bl_master) meta.push({ label: "BL Master / MAWB", value: proforma.bl_master });
-  if (embarque.bl_house) meta.push({ label: "BL House / HAWB", value: embarque.bl_house });
+  const master = proforma.bl_master || embarque.mawb;
+  const house = embarque.bl_house || embarque.hawb;
+  if (master) meta.push({ label: "BL Master / MAWB", value: master });
+  if (house) meta.push({ label: "BL House / HAWB", value: house });
   if (proforma.operador) meta.push({ label: "Ejecutivo", value: proforma.operador });
 
   return (

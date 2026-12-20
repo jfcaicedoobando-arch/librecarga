@@ -156,14 +156,19 @@ function dedupFacturaRecipients(rawDest: unknown, rawCc: unknown) {
   return { destinatarios, validRecipients, ccEmails };
 }
 
+function sanitizeText(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\r\n]+/g, ' ').trim().slice(0, maxLen);
+}
+
 export function parseBody(body: Record<string, unknown>): SendParsed {
   const { destinatarios, validRecipients, ccEmails } = dedupFacturaRecipients(body.destinatarios, body.cc);
   return {
     destinatarios,
     validRecipients,
     ccEmails,
-    mensaje: typeof body.mensaje === 'string' ? body.mensaje : '',
-    asunto: typeof body.asunto === 'string' ? body.asunto : '',
+    mensaje: sanitizeText(body.mensaje, 4000),
+    asunto: sanitizeText(body.asunto, 200),
     ejecutivo: {},
   };
 }
@@ -177,7 +182,9 @@ export async function sendToRecipients(params: {
   timestamp: number;
 }): Promise<{ email: string; tipo: string; ok: boolean; error?: string }[]> {
   const { supabaseUrl, supabaseServiceKey, recipients, templateData, facturaId, timestamp } = params;
-  const admin = createClient(supabaseUrl, supabaseServiceKey, { auth: { persistSession: false } });
+  const admin = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
   const resultados: { email: string; tipo: string; ok: boolean; error?: string }[] = [];
   for (const r of recipients) {
     const idem = `fac-${facturaId}-${timestamp}-${r.email}`;

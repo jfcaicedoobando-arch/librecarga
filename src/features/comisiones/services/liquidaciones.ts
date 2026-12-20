@@ -13,11 +13,14 @@ import { registrarActividad } from "@/services/bitacora/registrar";
 import { CAP_LISTA } from "@/constants/queryCaps";
 import { ymMx } from "@/lib/date/mx";
 
-export type LiquidacionRow = Tables<"liquidaciones_comision">;
+export type LiquidacionRow = Omit<
+  Tables<"liquidaciones_comision">,
+  "cancelada_por" | "deleted_at" | "deleted_by"
+>;
 
 // v13.56.1 — Columnas explícitas (auditoría: evitar SELECT * en tablas financieras).
 const LIQUIDACION_COLUMNS =
-  "id, organization_id, vendedora_id, periodo, total_mxn, fecha_pago, metodo_pago, referencia, notas, estado, cancelada_at, motivo_cancelacion, creada_por, created_at, updated_at";
+  "id, organization_id, vendedora_id, periodo, total_mxn, fecha_pago, metodo_pago, referencia, notas, estado, cancelada_at, motivo_cancelacion, creada_por, created_at, updated_at" as const;
 
 /**
  * MNY: historial COMPLETO. Antes se pedía un solo `.limit(CAP_LISTA)` y con más
@@ -32,14 +35,8 @@ export async function fetchLiquidaciones(): Promise<LiquidacionRow[]> {
       .select(LIQUIDACION_COLUMNS).is("deleted_at", null)
       .order("periodo", { ascending: false })
       .order("created_at", { ascending: false })
-      // SAFE-CAST: el builder de PostgREST ya devuelve { data, error }; el cast
-      // sólo adapta su tipo al contrato de `leerTodasLasPaginas` (columnas
-      // explícitas de la misma tabla, sin cambio de forma en runtime).
-      .range(desde, hasta) as unknown as PromiseLike<{
-
-        data: LiquidacionRow[] | null;
-        error: { message: string } | null;
-      }>,
+      .order("id", { ascending: true })
+      .range(desde, hasta),
   );
 }
 

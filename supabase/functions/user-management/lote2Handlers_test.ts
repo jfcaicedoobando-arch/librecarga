@@ -22,6 +22,7 @@ interface MockOpts {
 
 interface SelectChain {
   eq: () => SelectChain;
+  is: () => SelectChain;
   ilike: () => SelectChain;
   limit: () => Promise<{ data: unknown[]; error: null }>;
   maybeSingle: () => Promise<{ data: unknown; error: null }>;
@@ -49,6 +50,7 @@ function makeFixture(body: Record<string, unknown>, opts: MockOpts = {}) {
         select(): SelectChain {
           const chain: SelectChain = {
             eq: () => chain,
+            is: () => chain,
             ilike: () => chain,
             limit: async () => emptyList,
             maybeSingle: async () => {

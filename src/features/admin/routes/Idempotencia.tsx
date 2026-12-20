@@ -45,7 +45,7 @@ import { Hint } from "@/components/shared/Hint";
 export default function Idempotencia() {
   useDocumentTitle('Idempotencia');
   const { isAdmin } = usePermissions();
-  const { filtroFn, setFiltroFn, rows, isLoading, isFetching, isError, refetch, totales } =
+  const { filtroFn, setFiltroFn, page, setPage, hasNextPage, rows, isLoading, isFetching, isError, refetch, totales } =
     useIdempotenciaLog(isAdmin);
 
   if (!isAdmin) return <Navigate to="/" replace />;
@@ -172,6 +172,28 @@ export default function Idempotencia() {
           )}
         </CardContent>
       </Card>
+
+      {(page > 0 || hasNextPage) && (
+        <div className="flex items-center justify-end gap-2">
+          <span className="text-body-sm text-muted-foreground mr-2">Página {page + 1}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page === 0 || isLoading}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            Anterior
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!hasNextPage || isLoading}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Siguiente
+          </Button>
+        </div>
+      )}
     </PageContainer>
   );
 }

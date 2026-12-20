@@ -127,6 +127,36 @@ describe("useCancelarNotaCredito", () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: facturasKeys.notasCredito("fac-2") });
     qc.clear();
   });
+
+  it("FIN-M12: bloquea doble envío síncrono en timbrar y cancelar NC sin toast de error ni invalidación extra", async () => {
+    let resTimbrar!: (v: { uuid: string }) => void;
+    let resCancelar!: (v: { ok: boolean }) => void;
+    timbrarNotaCreditoFacturapi.mockImplementation(() => new Promise((r) => { resTimbrar = r; }));
+    cancelarNotaCreditoFacturapi.mockImplementation(() => new Promise((r) => { resCancelar = r; }));
+    const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const { result } = renderHook(
+      () => ({ timbrar: useTimbrarNotaCredito("fac-dup"), cancelar: useCancelarNotaCredito("fac-dup") }),
+      { wrapper: wrapper(qc) },
+    );
+
+    const p1 = result.current.timbrar.mutateAsync("nc-dup");
+    await expect(result.current.timbrar.mutateAsync("nc-dup")).rejects.toThrow(/en curso/);
+    expect(timbrarNotaCreditoFacturapi).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+    resTimbrar({ uuid: "NC-DUP" });
+    await p1;
+
+    spy.mockClear();
+    const c1 = result.current.cancelar.mutateAsync({ notaCreditoId: "nc-dup", motivo: "02" });
+    await expect(result.current.cancelar.mutateAsync({ notaCreditoId: "nc-dup", motivo: "02" })).rejects.toThrow(/en curso/);
+    expect(cancelarNotaCreditoFacturapi).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+    resCancelar({ ok: true });
+    await c1;
+    expect(notifyError).not.toHaveBeenCalled();
+    qc.clear();
+  });
 });
 
 describe("AUD141: notas de crédito refrescan contadores y cartera", () => {

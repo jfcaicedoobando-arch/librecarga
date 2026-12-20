@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { duplicarFacturaParaSustitucion } from "@/features/facturacion/services/facturapi";
 import { listarSustitutas } from "@/features/facturacion/services/sustitutasDeFactura";
 import { writePersisted } from "@/features/facturacion/services/sustitucionPersistence";
+import { facturacion, facturas } from "@/features/facturacion/queryKeys";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/ui/appFeedback";
 
@@ -51,6 +52,7 @@ export function useDuplicarParaSustitucion({
   capturar,
   onDuplicada,
 }: UseDuplicarParaSustitucionOptions) {
+  const qc = useQueryClient();
   const [duplicandoEn, setDuplicandoEn] = useState<ScopeToken | null>(null);
 
   const mutation = useMutation<DuplicarResultado, unknown, DuplicarVars>({
@@ -71,6 +73,8 @@ export function useDuplicarParaSustitucion({
     onSuccess: (resultado, { targetId, vigente }) => {
       if (resultado.kind === "stale" || !vigente()) return;
       writePersisted(targetId, resultado.id);
+      qc.invalidateQueries({ queryKey: facturas.all });
+      qc.invalidateQueries({ queryKey: facturacion.bandejaPrefix() });
       if (resultado.kind === "existing") {
         notifyInfo(undefined, { title: "Esta factura ya tiene un borrador sustituto. Te llevamos a él." });
       } else {

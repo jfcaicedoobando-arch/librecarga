@@ -11,6 +11,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { corsHeaders } from "../_shared/cors.ts";
+import { wrapEdgeHandler } from "../_shared/sentry.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { primerEmailNoPermitido } from "./emailAllowlist.ts";
 import {
@@ -25,7 +26,7 @@ import {
 
 const json = (body: unknown, status = 200) => jsonResponse(body, status, corsHeaders);
 
-Deno.serve(async (req) => {
+Deno.serve(wrapEdgeHandler("e2e-provision-users", async (req) => {
   const guarded = await guard(req);
   if (guarded instanceof Response) return guarded;
   const { payload } = guarded;
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 
   try {
@@ -64,9 +65,10 @@ Deno.serve(async (req) => {
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return json({ error: "provision_failed", message }, 500);
+    console.error("[e2e-provision-users]", message.replace(/[^\s@:]+@[^\s@]+/g, "<email>"));
+    return json({ error: "provision_failed" }, 500);
   }
-});
+}));
 
 async function guard(
   req: Request,

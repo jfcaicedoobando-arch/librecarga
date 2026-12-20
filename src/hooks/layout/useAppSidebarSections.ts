@@ -65,18 +65,21 @@ function patchSidebarBadges(sections: SidebarSection[], counts: BadgeCounts): Si
 
 export function useAppSidebarSections(): SidebarSection[] {
   const { role, effectiveRole } = useAuth();
+  const rolActivo = effectiveRole ?? role;
   const canVerAuditoria =
     role === "super_admin" || effectiveRole === "admin" || effectiveRole === "admin_org";
   const isAdmin = effectiveRole === "admin" || effectiveRole === "admin_org" || role === "super_admin";
+  const canVerCrm = hasRouteAccess(rolActivo, "/crm");
+  const canVerCxpPorAprobar = hasRouteAccess(rolActivo, "/compras/por-aprobar");
+  const canVerCxpPorPagar = hasRouteAccess(rolActivo, "/compras/por-pagar");
+  const canVerBuzon = hasRouteAccess(rolActivo, "/compras/buzon");
   const { data: auditoriaCount = 0 } = useAuditoriaCount({ enabled: canVerAuditoria });
   const { count: alertasSistemaCount } = useAlertasPendingCount();
-  const { data: crmVencidas = 0 } = useActividadesVencidasCount();
+  const { data: crmVencidas = 0 } = useActividadesVencidasCount({ enabled: canVerCrm });
   const { embarquesDemora, facturasVencidas, garantiasAtoradas, adminPendientes } = useSidebarAlerts();
-  const { data: cxpPorAprobar = 0 } = useCxpPendientesAprobacion();
-  const rolActivo = effectiveRole ?? role;
-  const canVerCxpPorPagar = hasRouteAccess(rolActivo, "/compras/por-pagar");
+  const { data: cxpPorAprobar = 0 } = useCxpPendientesAprobacion({ enabled: canVerCxpPorAprobar });
   const { data: cxpPorPagar = 0 } = useCxpPorPagarCount({ enabled: canVerCxpPorPagar });
-  const { data: buzonPorCapturar = 0 } = useEntrantesPorCapturarCount();
+  const { data: buzonPorCapturar = 0 } = useEntrantesPorCapturarCount({ enabled: canVerBuzon });
   const embarquesAlertas = embarquesDemora + garantiasAtoradas + adminPendientes;
   // VB-19: el badge NO cuenta los embarques activos del encabezado de la
   // pantalla, sino los que requieren atención; el tooltip lo dice explícito

@@ -9,26 +9,31 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 import {
   fetchConfiguracionByOrg,
   fetchConfiguracion,
+  fetchConfiguracionGlobal,
   updateConfiguracionByCategoriaClave,
 } from "../index";
 
 describe("configuracion service", () => {
   beforeEach(() => {
     mock.tableCalls.length = 0;
+    mock.rpcCalls.length = 0;
     vi.clearAllMocks();
   });
 
-  it("fetchConfiguracionByOrg filtra por organization_id", async () => {
-    mock.setTableResult("configuracion", { data: [], error: null });
-    await fetchConfiguracionByOrg("org1");
-    const call = mock.tableCalls.find((c) => c.table === "configuracion");
-    expect(call?.ops).toEqual(
-      expect.arrayContaining(["select", "eq", "order", "order"]),
-    );
+  it("fetchConfiguracionByOrg consume la RPC fn_admin_org_config", async () => {
+    mock.setRpcResult("fn_admin_org_config", { data: [], error: null });
+    const res = await fetchConfiguracionByOrg("org1");
+    expect(res).toEqual([]);
+    expect(mock.rpcCalls).toEqual([{ fn: "fn_admin_org_config", args: { p_org: "org1" } }]);
+    expect(mock.tableCalls.find((c) => c.table === "configuracion")).toBeUndefined();
+  });
+
+  it("fetchConfiguracionByOrg exige orgId", async () => {
+    await expect(fetchConfiguracionByOrg("")).rejects.toThrow(/organizationId/);
   });
 
   it("fetchConfiguracionByOrg propaga error de Supabase", async () => {
-    mock.setTableResult("configuracion", {
+    mock.setRpcResult("fn_admin_org_config", {
       data: null,
       error: { message: "boom" },
     });
@@ -85,6 +90,34 @@ describe("configuracion service", () => {
     const call = mock.tableCalls.find((c) => c.table === "configuracion");
     expect(JSON.stringify(call?.opArgs)).toContain("org-9");
   });
+});
+
+it("RBAC-H2 guarda IVA 8% fronterizo vía set_iva_frontera_habilitada y propaga error", async () => {
+  mock.resetResults();
+  mock.rpcCalls.length = 0;
+  mock.tableCalls.length = 0;
+  const item = [{ categoria: "facturacion", clave: "iva_frontera_habilitado", valor: true }];
+  mock.setRpcResult("set_iva_frontera_habilitada", { data: null, error: null });
+  await expect(updateConfiguracionByCategoriaClave("org9", item)).resolves.toBeUndefined();
+  expect(mock.rpcCalls).toEqual([
+    { fn: "set_iva_frontera_habilitada", args: { p_org: "org9", p_habilitada: true } },
+  ]);
+  expect(mock.tableCalls).toHaveLength(0);
+
+  mock.setRpcResult("set_iva_frontera_habilitada", { data: null, error: { message: "sin permiso" } });
+  await expect(updateConfiguracionByCategoriaClave("org9", item)).rejects.toMatchObject({ message: "sin permiso" });
+
+  await expect(
+    updateConfiguracionByCategoriaClave("org9", [{ categoria: "facturacion", clave: "iva_frontera_habilitado", valor: "si" }]),
+  ).rejects.toThrow(/booleano/);
+});
+
+it("RBAC-M2 fetchConfiguracionGlobal devuelve [] con data null y propaga error", async () => {
+  mock.resetResults();
+  mock.setTableResult("configuracion_global", { data: null, error: null });
+  expect(await fetchConfiguracionGlobal()).toEqual([]);
+  mock.setTableResult("configuracion_global", { data: null, error: { message: "global-fail" } });
+  await expect(fetchConfiguracionGlobal()).rejects.toThrow();
 });
 
 it("FIN-H03 guarda la pareja en una sola RPC y propaga su fallo", async () => {

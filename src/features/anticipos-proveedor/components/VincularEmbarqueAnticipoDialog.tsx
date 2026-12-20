@@ -30,9 +30,11 @@ export function VincularEmbarqueAnticipoDialog({ open, onOpenChange, anticipo }:
   }, [open, anticipo]);
 
   const onSubmit = async () => {
-    if (!anticipo) return;
-    await vincular.mutateAsync({ id: anticipo.id, embarqueId });
-    onOpenChange(false);
+    if (!anticipo || vincular.isPending) return;
+    try {
+      await vincular.mutateAsync({ id: anticipo.id, embarqueId });
+      onOpenChange(false);
+    } catch { /* El hook `useVincularAnticipoEmbarque` notifica el error real. */ }
   };
 
   const sinCambios = (anticipo?.embarque_id ?? null) === embarqueId;
@@ -52,6 +54,7 @@ export function VincularEmbarqueAnticipoDialog({ open, onOpenChange, anticipo }:
     <FormDialogShell
       open={open}
       onOpenChange={onOpenChange}
+      busy={vincular.isPending}
       icon={Ship}
       title="Vincular anticipo a un embarque"
       description="Indica el expediente al que corresponde el anticipo para vincularlo después con la factura del proveedor. Desvincularlo sólo retira esta referencia; no elimina el embarque ni el anticipo."

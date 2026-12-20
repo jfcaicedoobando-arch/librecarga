@@ -9,7 +9,7 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { handlePreflightStrict } from "../_shared/cors.ts";
-import { wrapEdgeHandler } from "../_shared/sentry.ts";
+import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
 import {
   resolveFacturapiKey,
   facturapiResolverClient,
@@ -72,12 +72,18 @@ async function resolveFromNc(
   const ncId = nc.facturapi_id as string | null;
   if (!ncId) return { ok: false, status: 422, body: { error: "nc_no_timbrada" } };
   if (ncId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
-  const { data: fact } = await supabase
-    .from("facturas").select("cliente_id").eq("id", nc.factura_id as string).maybeSingle();
+  const { data: fact, error: factErr } = await supabase
+    .from("facturas")
+    .select("cliente_id")
+    .eq("id", nc.factura_id as string)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (factErr) return { ok: false, status: 503, body: { error: "db_unavailable" } };
+  if (!fact) return { ok: false, status: 404, body: { error: "factura_not_found" } };
   return { ok: true, data: {
     facturapiId: ncId, organizationId: nc.organization_id as string,
     ambiente: normalizarAmbiente(nc.ambiente),
-    clienteId: (fact?.cliente_id as string) ?? "", tipo: "nota_credito", entidadId: id,
+    clienteId: (fact.cliente_id as string) ?? "", tipo: "nota_credito", entidadId: id,
   } };
 }
 
@@ -96,12 +102,18 @@ async function resolveFromPago(
   const repId = pago.facturapi_rep_id as string | null;
   if (!repId) return { ok: false, status: 422, body: { error: "rep_no_timbrado" } };
   if (repId.startsWith("PENDING:")) return TIMBRADO_PENDIENTE_RESP;
-  const { data: fact } = await supabase
-    .from("facturas").select("cliente_id").eq("id", pago.factura_id as string).maybeSingle();
+  const { data: fact, error: factErr } = await supabase
+    .from("facturas")
+    .select("cliente_id")
+    .eq("id", pago.factura_id as string)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (factErr) return { ok: false, status: 503, body: { error: "db_unavailable" } };
+  if (!fact) return { ok: false, status: 404, body: { error: "factura_not_found" } };
   return { ok: true, data: {
     facturapiId: repId, organizationId: pago.organization_id as string,
     ambiente: normalizarAmbiente(pago.ambiente),
-    clienteId: (fact?.cliente_id as string) ?? "", tipo: "rep", entidadId: id,
+    clienteId: (fact.cliente_id as string) ?? "", tipo: "rep", entidadId: id,
   } };
 }
 
@@ -140,6 +152,29 @@ async function resolveTarget(
 
 
 
+const RL_ENVIAR_EMAIL = { windowSeconds: 60, max: 15 } as const;
+
+async function checkRateLimitEmail(
+  json: ReturnType<typeof makeJson>,
+  adminClient: SbClient,
+  organizationId: string,
+): Promise<Response | null> {
+  const llave = `facturapi-enviar-email:${organizationId}`;
+  const { data: rl, error: rlErr } = await adminClient.rpc("check_ratelimit", {
+    p_key: llave, p_window_seconds: RL_ENVIAR_EMAIL.windowSeconds, p_max: RL_ENVIAR_EMAIL.max,
+  });
+  if (rlErr) {
+    await captureEdgeException(new Error(`check_ratelimit failed: ${rlErr.message}`), {
+      fn: "facturapi-enviar-email", status_code: 503, extra: { llave },
+    });
+    return json({ error: "rate_limit_unavailable" }, 503);
+  }
+  if ((rl as { ok?: boolean } | null)?.ok === false) {
+    return json({ error: "rate_limited", message: "Demasiados envíos de CFDI por correo seguidos. Espera un momento." }, 429);
+  }
+  return null;
+}
+
 Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
   // EF-10: endpoints con JWT usan CORS de whitelist (guía _shared/cors.ts).
   const preflight = handlePreflightStrict(req);
@@ -157,6 +192,9 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
     authorizeOrgRole(adminClient, auth.userId, orgId, ROLES_CONSULTA_FISCAL);
   const target = await resolveTarget(adminClient, body, puedeAcceder);
   if (!target.ok) return json(target.body, target.status);
+
+  const rlResp = await checkRateLimitEmail(json, adminClient, target.data.organizationId);
+  if (rlResp) return rlResp;
 
   const destinatario = await resolverDestinatarioAutorizado({
     supabase: adminClient,
@@ -221,7 +259,7 @@ Deno.serve(wrapEdgeHandler("facturapi-enviar-email", async (req) => {
     const message = fapiRes.status === 404
       ? "CFDI no encontrado en FacturApi (puede estar cancelado)."
       : `FacturApi rechazó el envío (${fapiRes.status}).`;
-    return json({ error: "facturapi_error", status: fapiRes.status, detail, message }, 502);
+    return json({ error: "facturapi_error", status: fapiRes.status, message }, 502);
   }
 
   await registrarBitacoraEdge(adminClient, {

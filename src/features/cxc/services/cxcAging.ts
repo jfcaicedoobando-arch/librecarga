@@ -5,9 +5,11 @@
  * y EUR NO se sumen entre sí (mismo criterio que el aging de CxP).
  * Cubetas estándar compartidas: vigente, 1-30, 31-60, 61-90, +90 días.
  */
+import Decimal from "decimal.js";
 import { supabase } from "@/integrations/supabase/client";
 import { todayLocalISO } from "@/lib/date/today";
 import { monedasPresentes } from "@/lib/aging/buckets";
+import { roundMoney } from "@/lib/financial/financialUtils";
 
 export interface CxcAgingRow {
   cliente_id: string;
@@ -30,10 +32,6 @@ export interface CxcAgingTotals {
   mas_90: number;
   total: number;
 }
-
-const EMPTY_TOTALS: CxcAgingTotals = {
-  vigente: 0, d_1_30: 0, d_31_60: 0, d_61_90: 0, mas_90: 0, total: 0,
-};
 
 export async function fetchCxcAging(
   fecha?: string,
@@ -63,33 +61,43 @@ export async function fetchCxcAging(
  * Si se le pasan monedas distintas el resultado no es interpretable.
  */
 export function calcularTotalesAging(rows: readonly CxcAgingRow[]): CxcAgingTotals {
-  return (rows ?? []).reduce<CxcAgingTotals>(
-    (acc, r) => ({
-      vigente: acc.vigente + r.vigente,
-      d_1_30: acc.d_1_30 + r.d_1_30,
-      d_31_60: acc.d_31_60 + r.d_31_60,
-      d_61_90: acc.d_61_90 + r.d_61_90,
-      mas_90: acc.mas_90 + r.mas_90,
-      total: acc.total + r.saldo_total,
-    }),
-    { ...EMPTY_TOTALS },
-  );
+  let vigente = new Decimal(0);
+  let d_1_30 = new Decimal(0);
+  let d_31_60 = new Decimal(0);
+  let d_61_90 = new Decimal(0);
+  let mas_90 = new Decimal(0);
+  let total = new Decimal(0);
+  for (const r of rows ?? []) {
+    vigente = vigente.plus(r.vigente);
+    d_1_30 = d_1_30.plus(r.d_1_30);
+    d_31_60 = d_31_60.plus(r.d_31_60);
+    d_61_90 = d_61_90.plus(r.d_61_90);
+    mas_90 = mas_90.plus(r.mas_90);
+    total = total.plus(r.saldo_total);
+  }
+  return {
+    vigente: roundMoney(vigente.toNumber()),
+    d_1_30: roundMoney(d_1_30.toNumber()),
+    d_31_60: roundMoney(d_31_60.toNumber()),
+    d_61_90: roundMoney(d_61_90.toNumber()),
+    mas_90: roundMoney(mas_90.toNumber()),
+    total: roundMoney(total.toNumber()),
+  };
 }
 
 /** Totales agrupados por moneda (`MXN`, `USD`, `EUR`, …). */
 export function calcularTotalesPorMoneda(
   rows: readonly CxcAgingRow[],
 ): Record<string, CxcAgingTotals> {
-  const map: Record<string, CxcAgingTotals> = {};
+  const porMoneda = new Map<string, CxcAgingRow[]>();
   for (const r of rows ?? []) {
-    const acc = map[r.moneda] ?? { ...EMPTY_TOTALS };
-    acc.vigente += r.vigente;
-    acc.d_1_30 += r.d_1_30;
-    acc.d_31_60 += r.d_31_60;
-    acc.d_61_90 += r.d_61_90;
-    acc.mas_90 += r.mas_90;
-    acc.total += r.saldo_total;
-    map[r.moneda] = acc;
+    const lista = porMoneda.get(r.moneda) ?? [];
+    lista.push(r);
+    porMoneda.set(r.moneda, lista);
+  }
+  const map: Record<string, CxcAgingTotals> = {};
+  for (const [moneda, grupo] of porMoneda) {
+    map[moneda] = calcularTotalesAging(grupo);
   }
   return map;
 }

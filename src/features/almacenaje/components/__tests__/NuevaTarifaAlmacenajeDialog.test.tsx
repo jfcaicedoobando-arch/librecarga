@@ -80,3 +80,27 @@ it("deshabilita el envío incompleto, conserva el vínculo con Pricing y cierra 
     }) },
   }]);
 });
+
+it("OPS-M11: reinicia el formulario al reabrir o cambiar solicitudId y siempre envía el prop", async () => {
+  const { rerender } = render(
+    <NuevaTarifaAlmacenajeDialog open onOpenChange={vi.fn()} solicitudId="s1" onSaved={vi.fn()} />,
+    { wrapper: createWrapper() },
+  );
+  fireEvent.change(screen.getByLabelText(/Notas/), { target: { value: "Borrador viejo" } });
+  expect(screen.getByLabelText(/Notas/)).toHaveValue("Borrador viejo");
+
+  rerender(<NuevaTarifaAlmacenajeDialog open={false} onOpenChange={vi.fn()} solicitudId="s1" onSaved={vi.fn()} />);
+  rerender(<NuevaTarifaAlmacenajeDialog open onOpenChange={vi.fn()} solicitudId="s2" onSaved={vi.fn()} />);
+  expect(screen.getByLabelText(/Notas/)).toHaveValue("");
+
+  fireEvent.keyDown(screen.getByLabelText(/Almacén proveedor/), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Almacén Norte" }));
+  fireEvent.change(screen.getByLabelText(/Tarifa por unidad/), { target: { value: "50" } });
+  fireEvent.change(screen.getByLabelText(/Vigente desde/), { target: { value: "2026-10-01" } });
+  fireEvent.change(screen.getByLabelText(/Vigente hasta/), { target: { value: "2026-12-31" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(mock.rpcCalls).toHaveLength(1));
+  expect(mock.rpcCalls[0].args).toEqual(expect.objectContaining({
+    p_tarifa: expect.objectContaining({ solicitud_pricing_id: "s2" }),
+  }));
+});

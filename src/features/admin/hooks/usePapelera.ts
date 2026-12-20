@@ -16,13 +16,21 @@ import { invalidateSeguroFacturaDependencies } from "@/lib/query/invalidateSegur
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 export type { SoftTable, TrashRow,  };
 
+export const PAPELERA_PAGE_SIZE = 50;
+
 export function usePapelera(enabled: boolean) {
   const qc = useQueryClient();
-  const [tabla, setTabla] = useState<SoftTable>("embarques");
+  const [tabla, setTablaState] = useState<SoftTable>("embarques");
+  const [page, setPage] = useState(0);
+
+  const setTabla = (next: SoftTable) => {
+    setTablaState(next);
+    setPage(0);
+  };
 
   const query = useQuery({
-    queryKey: queryKeys.papelera(tabla),
-    queryFn: () => listTrash(tabla, 200, 0),
+    queryKey: queryKeys.papelera.pagina(tabla, page),
+    queryFn: () => listTrash(tabla, PAPELERA_PAGE_SIZE, page * PAPELERA_PAGE_SIZE),
     enabled,
   });
 
@@ -68,10 +76,16 @@ export function usePapelera(enabled: boolean) {
       notifyError(undefined, { title: "Error al purgar", description: getErrorMessage(e), error: e, method: "FEATURES_ADMIN_HOOKS_USEPAPELERA_2" }),
   });
 
+  const rows = query.data ?? [];
+
   return {
     tabla,
     setTabla,
-    rows: query.data ?? [],
+    page,
+    setPage,
+    pageSize: PAPELERA_PAGE_SIZE,
+    hasNextPage: rows.length === PAPELERA_PAGE_SIZE,
+    rows,
     isLoading: query.isLoading,
     isError: query.isError,
     refetch: query.refetch,

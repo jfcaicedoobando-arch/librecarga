@@ -8,7 +8,7 @@
  * La ruta queda sólo como composición/render. No cambia reglas fiscales,
  * permisos, navegación ni textos.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
@@ -21,6 +21,8 @@ import {
   EMBARQUE_DRAFT_NO_RESTAURADO,
   type StoredEmbarqueDraft,
 } from "@/features/embarques/hooks/wizard/embarqueDraftStorage";
+import { fetchCotizacionById } from "@/features/cotizacion/services";
+import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 import { useNuevoEmbarqueWizard } from "./useNuevoEmbarqueWizard";
 
 export interface NuevoEmbarquePageController {
@@ -63,6 +65,11 @@ export function useNuevoEmbarquePageController(): NuevoEmbarquePageController {
   const userId = user?.id ?? "";
   const [restaurando, setRestaurando] = useState(false);
   const [banderaBorrador, setBanderaBorrador] = useState(false);
+  const restoreTokenRef = useRef(0);
+
+  useEffect(() => () => {
+    restoreTokenRef.current += 1;
+  }, []);
 
   const { clear: clearBorrador, conflictoExterno, descartarConflicto } = useEmbarqueDraftAutosave({
     form: w.methods,
@@ -91,25 +98,62 @@ export function useNuevoEmbarquePageController(): NuevoEmbarquePageController {
 
   const handleRestore = useCallback(() => {
     if (!draftDetectado) return;
+    const token = ++restoreTokenRef.current;
     // Congelamos el autosave mientras RHF aplica el reset (mismo patrón R-09).
     setRestaurando(true);
-    // R201-COT-09: la vinculación se aplica ANTES del reset. Al vincular se
-    // siembran los campos heredados de la cotización; si eso corriera después
-    // pisaría lo capturado por el usuario y guardado en el borrador.
-    if (draftDetectado.cotizacionVinculadaId) {
-      const cot = w.cotizacionesAceptadas.find((c) => c.id === draftDetectado.cotizacionVinculadaId);
-      if (cot) w.restaurarVinculacion(cot);
+    const aplicarBorrador = (cotFull: Awaited<ReturnType<typeof fetchCotizacionById>> | null) => {
+      if (restoreTokenRef.current !== token) return;
+      // R201-COT-09: la vinculación se aplica ANTES del reset. Al vincular se
+      // siembran los campos heredados de la cotización; si eso corriera después
+      // pisaría lo capturado por el usuario y guardado en el borrador.
+      if (cotFull) w.restaurarVinculacion(cotFull);
+      w.methods.reset(draftDetectado.values);
+      w.setCurrentStep(draftDetectado.currentStep);
+      if (draftDetectado.conceptosVenta.length > 0) w.setConceptosVenta(draftDetectado.conceptosVenta);
+      if (draftDetectado.conceptosCosto.length > 0) w.setConceptosCosto(draftDetectado.conceptosCosto);
+      notifyWarning(undefined, {
+        title: "Borrador restaurado parcialmente",
+        description: `No se pudo recuperar: ${EMBARQUE_DRAFT_NO_RESTAURADO.join("; ")}.`,
+      });
+      setBanderaBorrador(false);
+      setTimeout(() => {
+        if (restoreTokenRef.current === token) setRestaurando(false);
+      }, 0);
+    };
+
+    if (!draftDetectado.cotizacionVinculadaId) {
+      aplicarBorrador(null);
+      return;
     }
-    w.methods.reset(draftDetectado.values);
-    w.setCurrentStep(draftDetectado.currentStep);
-    if (draftDetectado.conceptosVenta.length > 0) w.setConceptosVenta(draftDetectado.conceptosVenta);
-    if (draftDetectado.conceptosCosto.length > 0) w.setConceptosCosto(draftDetectado.conceptosCosto);
-    notifyWarning(undefined, {
-      title: "Borrador restaurado parcialmente",
-      description: `No se pudo recuperar: ${EMBARQUE_DRAFT_NO_RESTAURADO.join("; ")}.`,
-    });
-    setBanderaBorrador(false);
-    setTimeout(() => setRestaurando(false), 0);
+
+    const cotId = draftDetectado.cotizacionVinculadaId;
+    void fetchCotizacionById(cotId).then(
+      (cotFull) => {
+        if (restoreTokenRef.current !== token) return;
+        if (!cotFull) {
+          setRestaurando(false);
+          notifyError(undefined, {
+            title: "La cotización del borrador ya no está disponible",
+            description: "Selecciona una cotización Aceptada vigente para continuar.",
+            method: "RESTAURAR_BORRADOR_EMBARQUE",
+            errorCode: ERROR_CODES.NOT_FOUND,
+          });
+          return;
+        }
+        aplicarBorrador(cotFull);
+      },
+      (error: unknown) => {
+        if (restoreTokenRef.current !== token) return;
+        setRestaurando(false);
+        notifyError(undefined, {
+          title: "No se pudo cargar la cotización del borrador",
+          description: "Vuelve a intentar antes de restaurar el borrador.",
+          error: error instanceof Error ? error : new Error(String(error)),
+          method: "RESTAURAR_BORRADOR_EMBARQUE",
+          errorCode: ERROR_CODES.DB_ERROR,
+        });
+      },
+    );
   }, [draftDetectado, w]);
 
   const handleDiscard = useCallback(() => {

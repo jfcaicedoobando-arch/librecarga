@@ -147,6 +147,30 @@ async function descargarYParsear(
   }
 }
 
+async function parseJsonObject(req: Request): Promise<Cuerpo> {
+  const rawBody = await req.json().catch(() => {
+    throw new Error("400:JSON inválido");
+  });
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    throw new Error("400:Cuerpo JSON inválido");
+  }
+  return rawBody as Cuerpo;
+}
+
+function responderRpcError(
+  rpcError: { message: string },
+  cors: Record<string, string>,
+  log: ReturnType<typeof createLogger>,
+): Response {
+  const esPermiso = /LC_FORBIDDEN|LC_NO_AUTORIZADO/.test(rpcError.message);
+  console.error("adjuntar-xml-entrante rpc_error", { message: rpcError.message });
+  const safeMessage = /^LC_[A-Z0-9_]+/.test(rpcError.message ?? "")
+    ? rpcError.message
+    : (esPermiso ? "LC_FORBIDDEN: No autorizado para adjuntar XML" : "No se pudo adjuntar el XML al documento");
+  log.finish(esPermiso ? 403 : 400, "rpc_error");
+  return errorResponse(safeMessage, esPermiso ? 403 : 400, cors);
+}
+
 Deno.serve(
   wrapEdgeHandler("adjuntar-xml-entrante", async (req: Request) => {
     const preflight = handlePreflightStrict(req);
@@ -157,7 +181,7 @@ Deno.serve(
     try {
       const auth = await authenticate(req, log);
       const { userId, adminClient } = auth;
-      const datos = leerCuerpo((await req.json()) as Cuerpo);
+      const datos = leerCuerpo(await parseJsonObject(req));
       const { data: docRow, error: docError } = await adminClient
         .from("embarque_facturas_entrantes")
         .select("id, organization_id, embarque_id, estado")
@@ -238,13 +262,7 @@ Deno.serve(
           p_subtotal_detectado: servidor.subtotal,
         },
       );
-      if (rpcError) {
-        const esPermiso = /LC_FORBIDDEN|LC_NO_AUTORIZADO/.test(
-          rpcError.message,
-        );
-        log.finish(esPermiso ? 403 : 400, "rpc_error");
-        return errorResponse(rpcError.message, esPermiso ? 403 : 400, cors);
-      }
+      if (rpcError) return responderRpcError(rpcError, cors, log);
 
       log.finish(200, "ok");
       return jsonResponse({ ok: true, meta: servidor }, 200, cors);

@@ -66,4 +66,7 @@ it("conserva el identificador de cargos al reintentar el mismo servicio e invali
   expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.conceptosCosto("e-2") });
   expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.conceptosVenta("e-2") });
   expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.full("e-2") });
+  expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.reconciliacion("e-2") });
+  expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.reconciliacion3cRoot("e-2") });
+  expect(spy).toHaveBeenCalledWith({ queryKey: queryKeys.embarques.alertasResumenRoot });
 });

@@ -55,27 +55,29 @@ async function limpiarRegistrosBaja(
   userId: string,
 ): Promise<Response | null> {
   const { cors, log, callerId, adminClient } = ctx;
-  const { error: memberDelError } = await adminClient
-    .from("organization_members")
-    .delete()
-    .eq("user_id", userId);
-  const { error: roleDelError } = await adminClient
-    .from("user_roles")
-    .delete()
-    .eq("user_id", userId);
-  if (!memberDelError && !roleDelError) return null;
+  const [memberRes, roleRes, clientRes, agenteRes] = await Promise.all([
+    adminClient.from("organization_members").delete().eq("user_id", userId),
+    adminClient.from("user_roles").delete().eq("user_id", userId),
+    adminClient.from("client_users").delete().eq("user_id", userId),
+    adminClient.from("agente_users").delete().eq("user_id", userId),
+  ]);
+  const errores = [memberRes.error, roleRes.error, clientRes.error, agenteRes.error];
+  const primerError = errores.find(Boolean);
+  if (!primerError) return null;
   log.finish(500, "post_delete_cleanup_failed", {
     user_id: callerId,
     organization_id: admin.orgId ?? null,
     payload: {
       target_user_id: userId,
-      member_error: memberDelError?.message,
-      role_error: roleDelError?.message,
+      member_error: memberRes.error?.message,
+      role_error: roleRes.error?.message,
+      client_error: clientRes.error?.message,
+      agente_error: agenteRes.error?.message,
     },
   });
   return errorResponse(
     mensajeSeguro(
-      memberDelError?.message ?? roleDelError?.message,
+      primerError.message,
       "LC_USUARIO_BAJA_FALLIDA: La cuenta se eliminó pero falló la limpieza de membresía o rol.",
     ),
     500,
@@ -89,21 +91,42 @@ async function verificarAlcanceBajaOrg(
   userId: string,
 ): Promise<Response | null> {
   const { cors, log, callerId, adminClient } = ctx;
-  const { data: targetMember } = await adminClient
-    .from("organization_members")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("organization_id", admin.orgId!)
-    .maybeSingle();
-  if (!targetMember) {
-    log.finish(403, "cross_org_delete_blocked", {
-      user_id: callerId,
-      organization_id: admin.orgId,
-      payload: { target_user_id: userId },
-    });
-    return errorResponse("El usuario no pertenece a tu organización", 403, cors);
-  }
   try {
+    const [memberRes, clientRes, agenteRes] = await Promise.all([
+      adminClient
+        .from("organization_members")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("organization_id", admin.orgId!)
+        .maybeSingle(),
+      adminClient
+        .from("client_users")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("organization_id", admin.orgId!)
+        .limit(1),
+      adminClient
+        .from("agente_users")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("organization_id", admin.orgId!)
+        .limit(1),
+    ]);
+    if (memberRes.error) throw memberRes.error;
+    if (clientRes.error) throw clientRes.error;
+    if (agenteRes.error) throw agenteRes.error;
+    const perteneceOrg =
+      Boolean(memberRes.data) ||
+      (clientRes.data ?? []).length > 0 ||
+      (agenteRes.data ?? []).length > 0;
+    if (!perteneceOrg) {
+      log.finish(403, "cross_org_delete_blocked", {
+        user_id: callerId,
+        organization_id: admin.orgId,
+        payload: { target_user_id: userId },
+      });
+      return errorResponse("El usuario no pertenece a tu organización", 403, cors);
+    }
     const { data: targetRoles, error: rolesError } = await adminClient
       .from("user_roles")
       .select("role")

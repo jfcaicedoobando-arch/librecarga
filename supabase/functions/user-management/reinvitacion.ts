@@ -11,17 +11,16 @@
  * conocer su correo.
  *
  * Regla: una cuenta existente sólo puede re-invitarse si es una cuenta de
- * portal (rol `cliente` o `agente_carga`) y todos sus vínculos de portal
- * pertenecen a la organización objetivo. En cualquier otro caso se rechaza con
- * `LC_CUENTA_NO_REINVITABLE`.
+ * portal del mismo tipo (`rolEsperado`: `cliente` o `agente_carga`), tiene
+ * al menos un vínculo en la tabla correspondiente para la organización
+ * objetivo, y no tiene vínculos en otras organizaciones ni en otras tablas.
+ * En cualquier otro caso se rechaza con `LC_CUENTA_NO_REINVITABLE`.
  */
 // Import de tipo remoto: Deno lo resuelve sin necesidad de suprimir el chequeo.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
 
-
-/** Roles que sí corresponden a cuentas de portal re-invitables. */
-const ROLES_PORTAL = ["cliente", "agente_carga"];
+export type RolPortalReinvitable = "cliente" | "agente_carga";
 
 export const LC_CUENTA_NO_REINVITABLE =
   "LC_CUENTA_NO_REINVITABLE: Ese correo ya tiene una cuenta que no es de portal " +
@@ -32,6 +31,29 @@ export function escapeLikeLiteral(val: string): string {
   return val.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
+async function validarVinculosPortal(
+  adminClient: SupabaseClient,
+  userId: string,
+  organizationId: string,
+  rolEsperado: RolPortalReinvitable,
+): Promise<boolean> {
+  const tablaPropia = rolEsperado === "cliente" ? "client_users" : "agente_users";
+  const tablaAjena = rolEsperado === "cliente" ? "agente_users" : "client_users";
+  const [propiosRes, ajenosRes, membresiasRes] = await Promise.all([
+    adminClient.from(tablaPropia).select("organization_id").eq("user_id", userId),
+    adminClient.from(tablaAjena).select("organization_id").eq("user_id", userId).limit(1),
+    adminClient.from("organization_members").select("organization_id").eq("user_id", userId).limit(1),
+  ]);
+  if (propiosRes.error) throw propiosRes.error;
+  if (ajenosRes.error) throw ajenosRes.error;
+  if (membresiasRes.error) throw membresiasRes.error;
+  const listaPropios = propiosRes.data ?? [];
+  if (listaPropios.length === 0 || listaPropios.some((v) => v.organization_id !== organizationId)) {
+    return false;
+  }
+  return (ajenosRes.data ?? []).length === 0 && (membresiasRes.data ?? []).length === 0;
+}
+
 /**
  * Valida si el correo puede invitarse/re-invitarse a la organización dada.
  * Devuelve `null` si es seguro continuar, o el mensaje de rechazo.
@@ -40,6 +62,7 @@ export async function validarReinvitacionPortal(
   adminClient: SupabaseClient,
   email: string,
   organizationId: string,
+  rolEsperado: RolPortalReinvitable,
 ): Promise<string | null> {
   const cleanEmail = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return LC_CUENTA_NO_REINVITABLE;
@@ -54,29 +77,12 @@ export async function validarReinvitacionPortal(
     .eq("user_id", userId);
   if (rolesError) throw rolesError;
   const listaRoles = (roles ?? []).map((r) => r.role);
-  // Cualquier rol de staff/plataforma bloquea la re-invitación.
-  if (listaRoles.some((r) => !ROLES_PORTAL.includes(r))) return LC_CUENTA_NO_REINVITABLE;
-
-  for (const tabla of ["client_users", "agente_users"] as const) {
-    const { data: vinculos, error: vinculosError } = await adminClient
-      .from(tabla)
-      .select("organization_id")
-      .eq("user_id", userId);
-    if (vinculosError) throw vinculosError;
-    const ajeno = (vinculos ?? []).some(
-      (v) => v.organization_id !== organizationId,
-    );
-    if (ajeno) return LC_CUENTA_NO_REINVITABLE;
+  // Fail-closed: la cuenta existente debe tener exactamente el rol esperado.
+  if (listaRoles.length === 0 || listaRoles.some((r) => r !== rolEsperado)) {
+    return LC_CUENTA_NO_REINVITABLE;
   }
 
-  // Membresía de staff en cualquier organización: tampoco es cuenta de portal.
-  const { data: membresias, error: membresiasError } = await adminClient
-    .from("organization_members")
-    .select("organization_id")
-    .eq("user_id", userId)
-    .limit(1);
-  if (membresiasError) throw membresiasError;
-  if ((membresias ?? []).length > 0) return LC_CUENTA_NO_REINVITABLE;
-
-  return null;
+  return (await validarVinculosPortal(adminClient, userId, organizationId, rolEsperado))
+    ? null
+    : LC_CUENTA_NO_REINVITABLE;
 }

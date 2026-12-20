@@ -8,6 +8,7 @@
  * del usuario: se avisa en tono informativo y se refresca la pantalla, que era
  * justo lo que estaba desactualizado.
  */
+import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import {
@@ -25,11 +26,24 @@ import { invalidarTrasRep } from "./invalidarRep";
 import { tituloTimbrado } from "@/features/facturacion/utils/uuidCorto";
 
 
+class RepOperacionEnCursoError extends Error {
+  constructor(message: string) { super(message); }
+}
+
 export function useTimbrarRep(facturaId?: string) {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.emitirRep,
-    mutationFn: (pagoId: string) => emitirRep(pagoId),
+    mutationFn: async (pagoId: string) => {
+      if (inFlightRef.current) throw new RepOperacionEnCursoError("Ya hay un timbrado de REP en curso.");
+      inFlightRef.current = true;
+      try {
+        return await emitirRep(pagoId);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: (res, pagoId) => {
       if (esPendiente(res)) {
         // 202: sin UUID; el pago sigue sin REP timbrado. No invitar a reintentar.
@@ -55,6 +69,7 @@ export function useTimbrarRep(facturaId?: string) {
       });
     },
     onError: (err: Error) => {
+      if (err instanceof RepOperacionEnCursoError) return;
       if (esRepYaTimbrado(err)) {
         // La pantalla estaba desactualizada: refrescar y avisar sin alarma.
         invalidarTrasRep(qc, facturaId);
@@ -84,10 +99,18 @@ export function useCancelarRep(
   options?: { silenciarToasts?: boolean },
 ) {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.cancelarRep,
-    mutationFn: (vars: { pagoId: string; motivo: MotivoCancelacionSat; sustituyeUuid?: string }) =>
-      cancelarRep(vars.pagoId, vars.motivo, vars.sustituyeUuid),
+    mutationFn: async (vars: { pagoId: string; motivo: MotivoCancelacionSat; sustituyeUuid?: string }) => {
+      if (inFlightRef.current) throw new RepOperacionEnCursoError("Ya hay una cancelación de REP en curso.");
+      inFlightRef.current = true;
+      try {
+        return await cancelarRep(vars.pagoId, vars.motivo, vars.sustituyeUuid);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: (resultado) => {
       if (!options?.silenciarToasts) {
         if (resultado.uncertain) {
@@ -112,6 +135,7 @@ export function useCancelarRep(
       invalidarTrasRep(qc, facturaId);
     },
     onError: (err: Error) => {
+      if (err instanceof RepOperacionEnCursoError) return;
       if (!options?.silenciarToasts) {
         notifyError(undefined, {
           title: "No se pudo cancelar el REP",

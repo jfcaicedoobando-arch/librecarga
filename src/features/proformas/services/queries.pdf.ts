@@ -25,7 +25,7 @@ export async function fetchEmbarqueParaPdf(embarqueId: string) {
     supabase
       .from("embarques")
       .select(
-        "expediente, bl_master, bl_house, modo, tipo, incoterm, puerto_origen, puerto_destino, aeropuerto_origen, aeropuerto_destino, ciudad_origen, ciudad_destino, naviera, aerolinea, descripcion_mercancia, contenedores:embarque_contenedores(id, numero_contenedor, tipo_contenedor)",
+        "expediente, bl_master, bl_house, mawb, hawb, modo, tipo, incoterm, puerto_origen, puerto_destino, aeropuerto_origen, aeropuerto_destino, ciudad_origen, ciudad_destino, naviera, aerolinea, descripcion_mercancia, contenedores:embarque_contenedores(id, numero_contenedor, tipo_contenedor)",
       )
       .eq("id", embarqueId)
       .is("deleted_at", null)

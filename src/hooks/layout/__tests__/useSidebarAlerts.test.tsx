@@ -23,11 +23,15 @@ vi.mock('@/features/embarques/services/cierre', () => ({
 // Paso 11: user viene de useAuth; el token del contexto estrecho de sesión.
 let usuarioActual: { id: string } | null = { id: 'u-1' };
 let sesionActual: { access_token: string } | null = { access_token: 'tok' };
+let orgActual: string | null = 'org-1';
 vi.mock('@/lib/contexts/AuthContext', () => ({
   useAuth: () => ({ user: usuarioActual }),
 }));
 vi.mock('@/lib/contexts/auth/AuthSessionContext', () => ({
   useAuthSessionToken: () => sesionActual,
+}));
+vi.mock('@/hooks/shared/useOrgActiva', () => ({
+  useOrgActiva: () => ({ organizationId: orgActual }),
 }));
 
 import { useSidebarAlerts, invalidateSidebarAlerts } from '../useSidebarAlerts';
@@ -53,6 +57,7 @@ describe('useSidebarAlerts', () => {
     fetchAdminPendientesCount.mockResolvedValue(4);
     usuarioActual = { id: 'u-1' };
     sesionActual = { access_token: 'tok' };
+    orgActual = 'org-1';
   });
 
   afterEach(() => {
@@ -129,6 +134,35 @@ describe('useSidebarAlerts', () => {
     await waitFor(() => expect(result.current.totalAlertas).toBe(0));
     expect(fetchSidebarAlertCounts).not.toHaveBeenCalled();
     expect(fetchAdminPendientesCount).not.toHaveBeenCalled();
+    client.clear();
+  });
+
+  it('RBAC-M7 sin organizationId no consulta y separa caché por organización', async () => {
+    orgActual = null;
+    const client = makeClient();
+    const wrapper = wrapperFor(client);
+    const sinOrg = renderHook(() => useSidebarAlerts(), { wrapper });
+    await waitFor(() => expect(sinOrg.result.current.totalAlertas).toBe(0));
+    expect(fetchSidebarAlertCounts).not.toHaveBeenCalled();
+    expect(fetchAdminPendientesCount).not.toHaveBeenCalled();
+    sinOrg.unmount();
+
+    orgActual = 'org-a';
+    const orgA = renderHook(() => useSidebarAlerts(), { wrapper });
+    await waitFor(() => expect(orgA.result.current.totalAlertas).toBe(10));
+    expect(fetchSidebarAlertCounts).toHaveBeenCalledTimes(1);
+    orgA.unmount();
+
+    orgActual = 'org-b';
+    fetchSidebarAlertCounts.mockResolvedValue({
+      embarquesDemora: 1,
+      facturasVencidas: 0,
+      garantiasAtoradas: 0,
+    });
+    fetchAdminPendientesCount.mockResolvedValue(2);
+    const orgB = renderHook(() => useSidebarAlerts(), { wrapper });
+    await waitFor(() => expect(orgB.result.current.totalAlertas).toBe(3));
+    expect(fetchSidebarAlertCounts).toHaveBeenCalledTimes(2);
     client.clear();
   });
 });

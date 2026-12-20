@@ -5,7 +5,11 @@ import { useNuevoEmbarqueCotVinculada } from "../useNuevoEmbarqueCotVinculada";
 import { MemoryRouter } from "react-router";
 
 const fetchCostos = vi.hoisted(() => vi.fn());
-vi.mock("@/features/cotizacion/services", () => ({ fetchCotizacionCostosForEmbarque: fetchCostos }));
+const fetchCotizacionById = vi.hoisted(() => vi.fn());
+vi.mock("@/features/cotizacion/services", () => ({
+  fetchCotizacionCostosForEmbarque: fetchCostos,
+  fetchCotizacionById,
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
 
 vi.mock("../useCotizacionHydration", () => ({
@@ -25,6 +29,7 @@ describe("useNuevoEmbarqueCotVinculada", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchCostos.mockResolvedValue([]);
+    fetchCotizacionById.mockImplementation(async (id: string) => ({ id, folio: "COT-001" }));
   });
   it("gestiona la vinculación de cotización", async () => {
     const mockForm = {
@@ -202,6 +207,42 @@ describe("useNuevoEmbarqueCotVinculada", () => {
     act(() => { result.current.marcarCostosEditados(); });
     await act(async () => { resolver([{ concepto: "Flete", costo_unitario: 1, cantidad: 1, costo_total: 1, moneda: "USD", proveedor: null }]); });
     expect(result.current.errorCostosVinculados).toBe(true);
+  });
+
+  it("C-5: carga la cotización completa antes de vincular y descartar si falla o falta", async () => {
+    const full = { id: "cot-full", folio: "COT-FULL", observaciones: "extra" };
+    fetchCotizacionById.mockResolvedValueOnce(full);
+    const mockForm = { vincularCotizacion: vi.fn(), desvincularCotizacion: vi.fn() };
+    const { result } = renderHook(() => useNuevoEmbarqueCotVinculada({
+      form: mockForm as never, setConceptosVenta: vi.fn(), setConceptosCosto: vi.fn(), proveedoresDb: [], onClearExpediente: vi.fn(),
+    }), { wrapper });
+    await act(async () => { await result.current.handleVincularCotizacion({ id: "cot-full", folio: "COT-FULL" } as never); });
+    expect(fetchCotizacionById).toHaveBeenCalledWith("cot-full");
+    expect(mockForm.vincularCotizacion).toHaveBeenCalledWith(full);
+
+    fetchCotizacionById.mockRejectedValueOnce(new Error("red"));
+    await act(async () => { await result.current.handleVincularCotizacion({ id: "cot-err" } as never); });
+    expect(result.current.errorCostosVinculados).toBe(true);
+    expect(result.current.costosBloqueados).toBe(false);
+    expect(mockForm.vincularCotizacion).toHaveBeenCalledTimes(1);
+
+    fetchCotizacionById.mockResolvedValueOnce(null);
+    await act(async () => { await result.current.handleVincularCotizacion({ id: "cot-null" } as never); });
+    expect(result.current.errorCostosVinculados).toBe(true);
+    expect(mockForm.vincularCotizacion).toHaveBeenCalledTimes(1);
+  });
+
+  it("C-5: ignora respuesta tardía de fetchCotizacionById tras desvincular", async () => {
+    let resolver: (v: unknown) => void = () => undefined;
+    fetchCotizacionById.mockReturnValueOnce(new Promise((r) => { resolver = r; }));
+    const mockForm = { vincularCotizacion: vi.fn(), desvincularCotizacion: vi.fn() };
+    const { result } = renderHook(() => useNuevoEmbarqueCotVinculada({
+      form: mockForm as never, setConceptosVenta: vi.fn(), setConceptosCosto: vi.fn(), proveedoresDb: [], onClearExpediente: vi.fn(),
+    }), { wrapper });
+    act(() => { void result.current.handleVincularCotizacion({ id: "cot-stale" } as never); });
+    act(() => { result.current.handleDesvincularCotizacion("limpiar"); });
+    await act(async () => { resolver({ id: "cot-stale", folio: "OLD" }); });
+    expect(mockForm.vincularCotizacion).not.toHaveBeenCalled();
   });
 });
 

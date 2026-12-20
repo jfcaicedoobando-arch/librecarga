@@ -64,7 +64,7 @@ export async function candidatosCxp(v: Ventana): Promise<SugerenciasResultado> {
     (desde, hasta) =>
       supabase
         .from("pagos_proveedor")
-        .select("id, fecha_pago, monto, moneda, referencia, lote_id, es_ajuste, metodo_pago, es_anticipo_aplicado, anticipos_aplicaciones(deleted_at), proveedor_facturas(proveedor_nombre)")
+        .select("id, fecha_pago, monto, moneda, referencia, lote_id, es_ajuste, metodo_pago, cuenta_bancaria_id, es_anticipo_aplicado, anticipos_aplicaciones(deleted_at), proveedor_facturas!inner(proveedor_nombre, deleted_at, estado)")
         .eq("es_ajuste", false)
         .is("lote_id", null)
         .gte("fecha_pago", v.desdeIso)
@@ -73,6 +73,8 @@ export async function candidatosCxp(v: Ventana): Promise<SugerenciasResultado> {
         .lte("monto", v.max)
         .eq("moneda", v.moneda)
         .is("deleted_at", null)
+        .is("proveedor_facturas.deleted_at", null)
+        .neq("proveedor_facturas.estado", "Cancelada")
         .order("fecha_pago", { ascending: true })
         .order("id", { ascending: true })
         .range(desde, hasta),
@@ -91,12 +93,15 @@ interface FilaCxp {
   referencia: string | null;
   lote_id?: string | null;
   metodo_pago?: string | null;
+  cuenta_bancaria_id?: string | null;
   proveedor_facturas?: { proveedor_nombre?: string } | null;
 }
 
 /** Descarta pagos ya conciliados (individuales y miembros de un lote vivo). */
 async function candidatosCxpDePagina(pagina: FilaCxp[], v: Ventana): Promise<Candidato[]> {
-  const filas = pagina.filter(esPagoProveedorConciliable);
+  const filas = pagina.filter(
+    (p) => esPagoProveedorConciliable(p) && (!p.cuenta_bancaria_id || p.cuenta_bancaria_id === v.cuenta),
+  );
   if (filas.length === 0) return [];
   const vinculados = await pagosYaVinculados(filas.map((p) => p.id), "cxp");
   const out: Candidato[] = [];
@@ -137,13 +142,15 @@ export async function candidatosCxc(v: Ventana): Promise<SugerenciasResultado> {
     (desde, hasta) =>
       supabase
         .from("pagos_factura")
-        .select("id, fecha_pago, monto, moneda, referencia, estado_rep, cuenta_bancaria_id, forma_pago, lote_id, facturas(cliente_nombre)")
+        .select("id, fecha_pago, monto, moneda, referencia, estado_rep, cuenta_bancaria_id, forma_pago, lote_id, facturas!inner(cliente_nombre, deleted_at, estado)")
         .gte("fecha_pago", v.desdeIso)
         .lte("fecha_pago", v.hastaIso)
         .gte("monto", v.min)
         .lte("monto", v.max)
         .eq("moneda", v.moneda)
         .is("deleted_at", null)
+        .is("facturas.deleted_at", null)
+        .neq("facturas.estado", "Cancelada")
         .order("fecha_pago", { ascending: true })
         .order("id", { ascending: true })
         .range(desde, hasta),

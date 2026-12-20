@@ -25,10 +25,11 @@ const filas = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  const consulta = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), range };
+  const consulta = { select: vi.fn(), eq: vi.fn(), is: vi.fn(), order: vi.fn(), range };
   consulta.order.mockReturnValue(consulta);
   consulta.select.mockReturnValue(consulta);
   consulta.eq.mockReturnValue(consulta);
+  consulta.is.mockReturnValue(consulta);
   from.mockReturnValue(consulta);
   range.mockResolvedValue({ data: filas, error: null });
 });

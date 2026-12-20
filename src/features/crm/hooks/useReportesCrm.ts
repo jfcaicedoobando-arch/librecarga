@@ -17,12 +17,14 @@ import {
   type ReporteInput,
 } from "@/features/crm/services/reportes/reportesCrm";
 import type { CrmReporteRow, CrmTableroRow, ReporteDato } from "@/features/crm/services/reportes/tiposReportes";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 
 function useInvalidarTableros() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: crmReportesKeys.tableros, exact: true });
+  const { organizationId } = useOrgActiva();
+  return () => qc.invalidateQueries({ queryKey: crmReportesKeys.tablerosOrg(organizationId ?? null), exact: true });
 }
 
 function alFallar(accion: string) {
@@ -31,14 +33,20 @@ function alFallar(accion: string) {
 }
 
 export function useTablerosCrm() {
-  return useQuery({ queryKey: crmReportesKeys.tableros, queryFn: listTableros });
+  const { organizationId } = useOrgActiva();
+  return useQuery({
+    queryKey: crmReportesKeys.tablerosOrg(organizationId ?? null),
+    queryFn: () => listTableros(organizationId as string),
+    enabled: Boolean(organizationId),
+  });
 }
 
 export function useReportesDeTablero(tableroId: string | null) {
+  const { organizationId } = useOrgActiva();
   return useQuery({
-    queryKey: crmReportesKeys.lista(tableroId),
-    queryFn: () => listReportes(tableroId as string),
-    enabled: tableroId !== null,
+    queryKey: crmReportesKeys.lista(tableroId, organizationId ?? null),
+    queryFn: () => listReportes(tableroId as string, organizationId),
+    enabled: tableroId !== null && Boolean(organizationId),
   });
 }
 
@@ -75,11 +83,14 @@ export function useRenombrarTablero() {
 
 export function useEliminarTablero() {
   const qc = useQueryClient();
+  const { organizationId } = useOrgActiva();
   return useMutation({
     mutationFn: (id: string) => eliminarTablero(id),
     onSuccess: async (_data, id) => {
       notifySuccess(undefined, { title: "Tablero eliminado" });
-      const lista = crmReportesKeys.lista(id);
+      const orgKey = organizationId ?? null;
+      const lista = crmReportesKeys.lista(id, orgKey);
+      const tablerosKey = crmReportesKeys.tablerosOrg(orgKey);
       const reportes = qc.getQueryData<CrmReporteRow[]>(lista) ?? [];
       // No recalcular datos de reportes borrados; cancelar también lecturas en vuelo.
       await qc.cancelQueries({ queryKey: lista, exact: true });
@@ -88,9 +99,9 @@ export function useEliminarTablero() {
         qc.removeQueries({ queryKey: crmReportesKeys.datos(reporte.id), exact: true });
       }
       qc.removeQueries({ queryKey: lista, exact: true });
-      await qc.cancelQueries({ queryKey: crmReportesKeys.tableros, exact: true });
-      qc.setQueryData<CrmTableroRow[]>(crmReportesKeys.tableros, (prev) => prev?.filter((t) => t.id !== id));
-      void qc.invalidateQueries({ queryKey: crmReportesKeys.tableros, exact: true });
+      await qc.cancelQueries({ queryKey: tablerosKey, exact: true });
+      qc.setQueryData<CrmTableroRow[]>(tablerosKey, (prev) => prev?.filter((t) => t.id !== id));
+      void qc.invalidateQueries({ queryKey: tablerosKey, exact: true });
     },
     onError: alFallar("eliminar el tablero"),
   });
@@ -98,13 +109,14 @@ export function useEliminarTablero() {
 
 export function useGuardarReporte() {
   const qc = useQueryClient();
+  const { organizationId } = useOrgActiva();
   return useMutation({
     mutationFn: ({ id, tableroId, input }: { id?: string; tableroId: string; input: ReporteInput }) =>
       id ? actualizarReporte(id, input) : crearReporte(tableroId, input),
     onSuccess: (_data, { id, tableroId }) => {
       notifySuccess(undefined, { title: "Reporte guardado" });
       void Promise.all([
-        qc.invalidateQueries({ queryKey: crmReportesKeys.lista(tableroId), exact: true }),
+        qc.invalidateQueries({ queryKey: crmReportesKeys.lista(tableroId, organizationId ?? null), exact: true }),
         ...(id ? [qc.invalidateQueries({ queryKey: crmReportesKeys.datos(id), exact: true })] : []),
       ]);
     },

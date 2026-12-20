@@ -193,8 +193,14 @@ export async function claimNotaCredito(supabase: SupabaseLike, notaCreditoId: st
     .in("estado", ESTADOS_NC_TIMBRABLES);
   if (updatedAt) query = query.eq("updated_at", updatedAt);
   const { data: claimed, error: claimErr } = await query.select("id").maybeSingle();
-  if (claimErr) return { ok: false, status: claimErr.code === "23514" ? 409 : 500,
-    body: { error: "claim_failed", message: claimErr.message } };
+  if (claimErr) {
+    console.error("[facturapi-emitir-nota-credito] claim_failed", claimErr.message);
+    const safeMsg = /^LC_[A-Z0-9_]+/.test(claimErr.message ?? "")
+      ? claimErr.message
+      : "No se pudo reservar la nota de crédito para timbrado.";
+    return { ok: false, status: claimErr.code === "23514" ? 409 : 500,
+      body: { error: "claim_failed", message: safeMsg } };
+  }
   if (!claimed) {
     return { ok: false, status: 409, body: { error: "ya_timbrada", message: "Otro proceso ya está timbrando esta nota de crédito." } };
   }

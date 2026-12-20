@@ -1,16 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { from, select, eq, range } = vi.hoisted(() => ({
-  from: vi.fn(), select: vi.fn(), eq: vi.fn(), range: vi.fn(),
+const { from, select, eq, is, range } = vi.hoisted(() => ({
+  from: vi.fn(), select: vi.fn(), eq: vi.fn(), is: vi.fn(), range: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
-import { empresasDeContacto, empresasDeOportunidad } from "../vinculosCrm";
+import {
+  contactosDeEmpresa,
+  contactosDeOportunidad,
+  empresasDeContacto,
+  empresasDeOportunidad,
+  oportunidadesDe,
+} from "../vinculosCrm";
 
 beforeEach(() => {
   vi.clearAllMocks();
   from.mockReturnValue({ select });
   select.mockReturnValue({ eq });
-  eq.mockReturnValue({ order: () => ({ range }) });
+  eq.mockReturnValue({ is, order: () => ({ range }) });
+  is.mockReturnValue({ order: () => ({ range }) });
 });
 
 describe.each([
@@ -53,5 +60,28 @@ describe.each([
     const error = new Error("lectura rechazada");
     range.mockResolvedValue({ data: null, error });
     await expect(leer("dueno")).rejects.toBe(error);
+  });
+});
+
+describe("RBAC-M5 excluye contactos y oportunidades con deleted_at", () => {
+  it("contactosDeEmpresa usa !inner y filtra crm_contactos.deleted_at IS NULL", async () => {
+    range.mockResolvedValue({ data: [{ crm_contactos: { id: "c1", nombre: "Ana" } }], error: null });
+    expect(await contactosDeEmpresa("emp-1")).toEqual([{ id: "c1", nombre: "Ana" }]);
+    expect(select).toHaveBeenCalledWith("crm_contactos!inner(id, nombre)");
+    expect(is).toHaveBeenCalledWith("crm_contactos.deleted_at", null);
+  });
+
+  it("contactosDeOportunidad usa !inner y filtra crm_contactos.deleted_at IS NULL", async () => {
+    range.mockResolvedValue({ data: [{ crm_contactos: { id: "c2", nombre: "Luis" } }], error: null });
+    expect(await contactosDeOportunidad("op-1")).toEqual([{ id: "c2", nombre: "Luis" }]);
+    expect(select).toHaveBeenCalledWith("crm_contactos!inner(id, nombre)");
+    expect(is).toHaveBeenCalledWith("crm_contactos.deleted_at", null);
+  });
+
+  it.each(["empresa", "contacto"] as const)("oportunidadesDe(%s) usa !inner y filtra crm_oportunidades.deleted_at IS NULL", async (tipo) => {
+    range.mockResolvedValue({ data: [{ crm_oportunidades: { id: "o1", nombre: "Oport" } }], error: null });
+    expect(await oportunidadesDe(tipo, "id-1")).toEqual([{ id: "o1", nombre: "Oport" }]);
+    expect(select).toHaveBeenCalledWith("crm_oportunidades!inner(id, nombre)");
+    expect(is).toHaveBeenCalledWith("crm_oportunidades.deleted_at", null);
   });
 });

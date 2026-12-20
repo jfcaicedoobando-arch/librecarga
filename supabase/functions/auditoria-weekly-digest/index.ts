@@ -11,8 +11,14 @@ import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { registrarEstadoEmail } from "../_shared/emailSendLog.ts";
+import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/resend";
+const NO_SESSION_AUTH = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+
+function sanitizeHeaderValue(value: string, maxLen = 180): string {
+  return value.replace(/[\r\n]+/g, " ").trim().slice(0, maxLen);
+}
 
 interface ReporteRow {
   total_hallazgos?: number;
@@ -140,7 +146,7 @@ async function sendDigest({ org, emails, html, lovableKey, resendKey, admin, mes
     body: JSON.stringify({
       from: "Libre Carga <noreply@librecarga.com>",
       to: emails,
-      subject: `Resumen semanal de auditoría — ${org.nombre}`,
+      subject: sanitizeHeaderValue(`Resumen semanal de auditoría — ${org.nombre}`),
       html,
     }),
     signal: AbortSignal.timeout(30_000),
@@ -211,33 +217,57 @@ Deno.serve(wrapEdgeHandler("auditoria-weekly-digest", async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const lovableKey = Deno.env.get("LOVABLE_API_KEY");
     const resendKey = Deno.env.get("RESEND_API_KEY");
-    const admin = createClient(supabaseUrl, serviceKey);
+    const admin = createClient(supabaseUrl, serviceKey, NO_SESSION_AUTH);
 
-    const { data: orgs, error: orgsErr } = await admin.from("organizations").select("id, nombre").eq("activo", true);
-    if (orgsErr) {
-      await captureEdgeException(orgsErr, { fn: "auditoria-weekly-digest", extra: { phase: "select_organizations" } });
-      log.finish(500, "organizations_query_failed", { payload: { error: orgsErr.message } });
-      return new Response(JSON.stringify({ ok: false, error: orgsErr.message }), {
+    const lock = await tomarCronLock(admin, "auditoria-weekly-digest", 3600);
+    if (lock === "ocupado") {
+      log.finish(200, "skipped_locked");
+      return new Response(JSON.stringify({ ok: true, skipped: "locked" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 500,
+        status: 200,
       });
     }
-    const resultados: ProcessResult[] = [];
-    for (const org of (orgs ?? [])) {
-      resultados.push(await processOrg(admin, org, lovableKey, resendKey));
-    }
 
-    const enviados = resultados.filter((r) => r.enviado).length;
-    const dryRun = resultados.filter((r) => r.dryRun).length;
-    // Defecto 10: un fallo por-org ya no se reporta como 200; el cron debe ver
-    // 500 para alertar y reintentar (el envío es idempotente por semana).
-    const fallos = resultados.filter((r) => r.error).length;
-    const status = fallos > 0 ? 500 : 200;
-    log.finish(status, "digest_run", { payload: { total: resultados.length, enviados, dryRun, fallos } });
-    return new Response(JSON.stringify({ ok: fallos === 0, total: resultados.length, fallos, resultados }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status,
-    });
+    try {
+      const { data: orgs, error: orgsErr } = await admin.from("organizations").select("id, nombre").eq("activo", true);
+      if (orgsErr) {
+        await captureEdgeException(orgsErr, { fn: "auditoria-weekly-digest", extra: { phase: "select_organizations" } });
+        log.finish(500, "organizations_query_failed", { payload: { error: orgsErr.message } });
+        return new Response(JSON.stringify({ ok: false, error: orgsErr.message }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 500,
+        });
+      }
+      const resultados: ProcessResult[] = [];
+      for (const org of (orgs ?? [])) {
+        try {
+          resultados.push(await processOrg(admin, org, lovableKey, resendKey));
+        } catch (orgErr) {
+          const msg = orgErr instanceof Error ? orgErr.message : String(orgErr);
+          console.error(`[auditoria-weekly-digest] unhandled org=${org.id}:`, msg);
+          await captureEdgeException(orgErr, {
+            fn: "auditoria-weekly-digest",
+            organization_id: org.id,
+            extra: { phase: "process_org" },
+          });
+          resultados.push({ org: org.nombre, destinatarios: 0, enviado: false, error: "Error al procesar la organización" });
+        }
+      }
+
+      const enviados = resultados.filter((r) => r.enviado).length;
+      const dryRun = resultados.filter((r) => r.dryRun).length;
+      // Defecto 10: un fallo por-org ya no se reporta como 200; el cron debe ver
+      // 500 para alertar y reintentar (el envío es idempotente por semana).
+      const fallos = resultados.filter((r) => r.error).length;
+      const status = fallos > 0 ? 500 : 200;
+      log.finish(status, "digest_run", { payload: { total: resultados.length, enviados, dryRun, fallos } });
+      return new Response(JSON.stringify({ ok: fallos === 0, total: resultados.length, fallos, resultados }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status,
+      });
+    } finally {
+      if (lock === "tomado") await soltarCronLock(admin, "auditoria-weekly-digest");
+    }
   } catch (err) {
     const msg = (err as Error).message;
     console.error("[auditoria-weekly-digest] error:", err);

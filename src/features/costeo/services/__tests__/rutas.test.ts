@@ -181,4 +181,40 @@ describe("costeo/services/rutas · identidad de puertos (Etapa 2)", () => {
     expect(ruta.puerto_origen_code).toBeNull();
     expect(ruta.puerto_destino_country).toBeNull();
   });
+
+  it("OPS-M12: pagina fetchCosteoRutas con order('id') y range", async () => {
+    const page1 = Array.from({ length: 1000 }, (_, i) => ({
+      id: `r-${i}`, puerto_origen_id: "po", puerto_destino_id: "pd",
+      puerto_origen: { name: "A" }, puerto_destino: { name: "B" }, costeo_tarifas: [],
+    }));
+    const page2 = [{
+      id: "r-1000", puerto_origen_id: "po", puerto_destino_id: "pd",
+      puerto_origen: { name: "C" }, puerto_destino: { name: "D" }, costeo_tarifas: [],
+    }];
+    mock.setTableResult("costeo_rutas", { data: page1, error: null });
+    let callIdx = 0;
+    const origFrom = mock.supabase.from;
+    mock.supabase.from = vi.fn((table: string) => {
+      if (table === "costeo_rutas") {
+        callIdx += 1;
+        mock.setTableResult("costeo_rutas", { data: callIdx === 1 ? page1 : page2, error: null });
+      }
+      return origFrom(table);
+    });
+    const rows = await fetchCosteoRutas(ORG);
+    mock.supabase.from = origFrom;
+    expect(rows).toHaveLength(1001);
+    expect(rows[1000].puerto_origen_nombre).toBe("C");
+    const call = mock.tableCalls[0];
+    expect(call.opArgs).toContainEqual(["id"]);
+    expect(call.opArgs).toContainEqual([0, 999]);
+    expect(mock.tableCalls[1].opArgs).toContainEqual([1000, 1999]);
+  });
+
+  it("OPS-M12: propaga error de puertos en nombreRuta al insertar", async () => {
+    mock.setTableResult("costeo_rutas", { data: { id: "r-err" }, error: null });
+    mock.setTableResult("puertos", { data: null, error: new Error("puertos fail") });
+    await expect(insertCosteoRuta(ORG, { puerto_origen_id: "po", puerto_destino_id: "pd" }))
+      .rejects.toThrow("puertos fail");
+  });
 });

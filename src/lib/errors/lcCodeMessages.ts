@@ -181,4 +181,18 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
     "La factura debe estar cancelada antes de poder enviarse a la papelera.",
   LC_PROFORMA_ESTADO_INVALIDO:
     "La proforma no está en un estado válido para esta operación. Actualiza la pantalla y revisa su estado.",
+  LC_DEMORA_RECHAZADA_NO_RESTAURABLE:
+    "Una demora rechazada no puede restaurarse desde la papelera. Registra un nuevo cargo si procede.",
+  LC_CRM_BROKER_PROTEGIDO:
+    "Sólo administración o gerencia comercial puede asignar o cambiar el broker de una empresa.",
+  LC_CXP_PROVEEDOR_CON_APLICACIONES:
+    "El proveedor no puede cambiar mientras existan pagos, notas de crédito o anticipos aplicados.",
+  LC_GARANTIA_MONTO_INVALIDO:
+    "El monto del depósito en garantía debe ser mayor a cero.",
+  LC_GARANTIA_EMBARQUE_NO_DISPONIBLE:
+    "El embarque asociado a la garantía no existe o está en la papelera.",
+  LC_GARANTIA_TC_REQUERIDO:
+    "No se encontró un tipo de cambio USD/MXN válido para materializar la retención de garantía.",
+  LC_PROFORMA_NO_FACTURABLE:
+    "La proforma debe estar pendiente y aceptada por el cliente para marcarse como facturada.",
 };

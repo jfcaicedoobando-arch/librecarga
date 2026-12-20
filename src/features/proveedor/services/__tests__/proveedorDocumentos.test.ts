@@ -91,11 +91,19 @@ describe("subirDocumentoProveedor — falla el almacenamiento", () => {
 
 describe("eliminarDocumentoProveedor", () => {
   it("marca el borrado lógico y quita el archivo del almacenamiento", async () => {
-    mock.setTableResult("proveedor_documentos", { data: null, error: null });
+    mock.setTableResult("proveedor_documentos", { data: { id: "d1" }, error: null });
     await eliminarDocumentoProveedor({ id: "d1", archivo: "proveedores/p1/c.pdf" });
     expect(mock.getMutationPayload("proveedor_documentos", "update")).toMatchObject({
       deleted_by: "u1",
     });
     expect(storage.deleteFile).toHaveBeenCalledWith("proveedores/p1/c.pdf");
+  });
+
+  it("lanza y NO borra el blob si el update no afecta filas", async () => {
+    mock.setTableResult("proveedor_documentos", { data: null, error: null });
+    await expect(
+      eliminarDocumentoProveedor({ id: "d-ajeno", archivo: "proveedores/p1/c.pdf" }),
+    ).rejects.toThrow(/No se eliminó el documento/);
+    expect(storage.deleteFile).not.toHaveBeenCalled();
   });
 });

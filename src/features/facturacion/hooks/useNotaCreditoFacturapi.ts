@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { notifySuccess, notifyError, notifyInfo, notifyWarning } from "@/lib/ui/appFeedback";
 import {
@@ -13,11 +14,24 @@ import { tituloTimbrado } from "@/features/facturacion/utils/uuidCorto";
 import { getErrorMessage } from "@/lib/errors";
 import { invalidarTrasTimbrado } from "@/features/facturacion/hooks/invalidarTrasTimbrado";
 
+class NcOperacionEnCursoError extends Error {
+  constructor(message: string) { super(message); }
+}
+
 export function useTimbrarNotaCredito(facturaId: string) {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.emitirNotaCredito,
-    mutationFn: (notaCreditoId: string) => timbrarNotaCreditoFacturapi(notaCreditoId),
+    mutationFn: async (notaCreditoId: string) => {
+      if (inFlightRef.current) throw new NcOperacionEnCursoError("Ya hay un timbrado de nota de crédito en curso.");
+      inFlightRef.current = true;
+      try {
+        return await timbrarNotaCreditoFacturapi(notaCreditoId);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: (res) => {
       if (esPendiente(res)) {
         notifyInfo(undefined, {
@@ -31,12 +45,16 @@ export function useTimbrarNotaCredito(facturaId: string) {
     },
     // Una respuesta incierta o un error tras persistir también exige relectura.
     // Esperar el P&L activo no transforma un fallo fiscal en éxito ni lo reintenta.
-    onSettled: () => Promise.all([
-      qc.invalidateQueries({ queryKey: facturasKeys.notasCredito(facturaId) }),
-      qc.invalidateQueries({ queryKey: facturasKeys.notasCreditoRecientes() }),
-      invalidarTrasTimbrado(qc, facturaId),
-    ]),
+    onSettled: (_data, err) => {
+      if (err instanceof NcOperacionEnCursoError) return;
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: facturasKeys.notasCredito(facturaId) }),
+        qc.invalidateQueries({ queryKey: facturasKeys.notasCreditoRecientes() }),
+        invalidarTrasTimbrado(qc, facturaId),
+      ]);
+    },
     onError: (err: Error) => {
+      if (err instanceof NcOperacionEnCursoError) return;
       if (err instanceof TimbradoContratoError) {
         notifyWarning(undefined, {
           title: "Timbrado sin confirmar",
@@ -59,10 +77,18 @@ export function useTimbrarNotaCredito(facturaId: string) {
 
 export function useCancelarNotaCredito(facturaId: string) {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
     mutationKey: queryKeys.facturacion.cancelarNotaCredito,
-    mutationFn: (vars: { notaCreditoId: string; motivo: MotivoCancelacionSat; sustituyeUuid?: string }) =>
-      cancelarNotaCreditoFacturapi(vars.notaCreditoId, vars.motivo, vars.sustituyeUuid),
+    mutationFn: async (vars: { notaCreditoId: string; motivo: MotivoCancelacionSat; sustituyeUuid?: string }) => {
+      if (inFlightRef.current) throw new NcOperacionEnCursoError("Ya hay una cancelación de nota de crédito en curso.");
+      inFlightRef.current = true;
+      try {
+        return await cancelarNotaCreditoFacturapi(vars.notaCreditoId, vars.motivo, vars.sustituyeUuid);
+      } finally {
+        inFlightRef.current = false;
+      }
+    },
     onSuccess: (res) => {
       if (res.uncertain) {
         // v13.821.6 (P1-2) — timeout con `verifying` persistido: éxito
@@ -85,16 +111,21 @@ export function useCancelarNotaCredito(facturaId: string) {
     },
     // Una respuesta incierta o un error tras persistir también exige relectura.
     // Esperar el P&L activo no transforma un fallo fiscal en éxito ni lo reintenta.
-    onSettled: () => Promise.all([
-      qc.invalidateQueries({ queryKey: facturasKeys.notasCredito(facturaId) }),
-      qc.invalidateQueries({ queryKey: facturasKeys.notasCreditoRecientes() }),
-      invalidarTrasTimbrado(qc, facturaId),
-    ]),
-    onError: (err: Error) =>
+    onSettled: (_data, err) => {
+      if (err instanceof NcOperacionEnCursoError) return;
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: facturasKeys.notasCredito(facturaId) }),
+        qc.invalidateQueries({ queryKey: facturasKeys.notasCreditoRecientes() }),
+        invalidarTrasTimbrado(qc, facturaId),
+      ]);
+    },
+    onError: (err: Error) => {
+      if (err instanceof NcOperacionEnCursoError) return;
       notifyError(undefined, {
         title: "No se pudo cancelar la nota de crédito", description: getErrorMessage(err),
         error: err,
         method: "FEATURES_FACTURACION_HOOKS_USENOTACREDITOFACTURAPI_2",
-      }),
+      });
+    },
   });
 }

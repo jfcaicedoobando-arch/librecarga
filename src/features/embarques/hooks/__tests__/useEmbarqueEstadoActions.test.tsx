@@ -139,4 +139,21 @@ describe("useEmbarqueEstadoActions", () => {
     const lastTitle = sonnerError.mock.calls.at(-1)?.[0] as string | undefined;
     expect(lastTitle ?? "").toMatch(/Error al cambiar estado/i);
   });
+
+  it("OPS-M9: requestId depende de [id, siguiente, fechaEntrega]", async () => {
+    avanzarMutateAsync.mockClear();
+    avanzarMutateAsync.mockRejectedValueOnce(new Error("red1")).mockRejectedValueOnce(new Error("red2")).mockResolvedValueOnce({});
+    const { result } = renderHook(
+      () => useEmbarqueEstadoActions({ ...embarque, estado: "En Aduana" } as Parameters<typeof useEmbarqueEstadoActions>[0], "e-1"),
+      { wrapper: createWrapper() },
+    );
+    await act(async () => { await result.current.handleAvanzarEstado("2026-10-01"); });
+    await act(async () => { await result.current.handleAvanzarEstado("2026-10-01"); });
+    await act(async () => { await result.current.handleAvanzarEstado("2026-10-02"); });
+    const req1 = avanzarMutateAsync.mock.calls[0][0].requestId;
+    const req2 = avanzarMutateAsync.mock.calls[1][0].requestId;
+    const req3 = avanzarMutateAsync.mock.calls[2][0].requestId;
+    expect(req2).toBe(req1);
+    expect(req3).not.toBe(req1);
+  });
 });

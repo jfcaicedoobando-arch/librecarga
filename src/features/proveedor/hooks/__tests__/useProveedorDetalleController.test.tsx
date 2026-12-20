@@ -40,7 +40,7 @@ vi.mock("@/features/proveedor/hooks/useProveedorEstadoCuenta", () => ({
 
 vi.mock("@/hooks/shared", () => ({
   useToast: vi.fn(() => ({ toast: vi.fn() })),
-  usePermissions: vi.fn(() => ({ canEditarDirectorioComercial: false, isAdmin: false })),
+  usePermissions: vi.fn(() => ({ canEditarDirectorioComercial: false, canPagarProveedor: false, isAdmin: false })),
 }));
 vi.mock("@/features/auditoria", () => ({ useRegistrarActividad: vi.fn(() => ({ mutate: vi.fn() })) }));
 
@@ -86,9 +86,10 @@ describe("useProveedorDetalleController", () => {
     expect(notifyError).not.toHaveBeenCalled();
   });
 
-  it("proveedor: expone canEdit desde canEditarDirectorioComercial", () => {
+  it("proveedor: expone canEdit desde canEditarDirectorioComercial y canPagarProveedor", () => {
     const { result } = renderHook(() => useProveedorDetalleController(), { wrapper: createWrapper() });
     expect(result.current.canEdit).toBe(false);
+    expect(result.current.canPagarProveedor).toBe(false);
   });
 });
 

@@ -49,15 +49,20 @@ function normalizarAmbiente(raw: string | null | undefined): "sandbox" | "live" 
 
 export type SBClient = SupabaseClient;
 
-export async function loadFactura(supabase: SBClient, facturaId: string): Promise<
-  { ok: true; factura: LocalFactura } | { ok: false; res: Response }
-> {
+export async function loadFactura(
+  supabase: SBClient,
+  facturaId: string,
+  authorize?: (organizationId: string) => Promise<boolean>,
+): Promise<{ ok: true; factura: LocalFactura } | { ok: false; res: Response }> {
   const { data, error } = await supabase
     .from("facturas")
     .select("id, facturapi_id, organization_id, estado, cancellation_status, uuid_fiscal, sustituida_por, total, moneda, rfc_cliente, ambiente, deleted_at")
     .eq("id", facturaId)
     .maybeSingle();
   if (error || !data) return { ok: false, res: jsonResponse({ error: "factura_not_found" }, 404) };
+  if (authorize && !(await authorize(data.organization_id))) {
+    return { ok: false, res: jsonResponse({ error: "forbidden" }, 403) };
+  }
   if (data.deleted_at) {
     return { ok: false, res: jsonResponse({ error: "factura_eliminada", message: "La factura fue eliminada." }, 404) };
   }
@@ -246,7 +251,7 @@ export async function verificarDocumentos(
     moneda: factura.moneda,
     rfc_cliente: factura.rfc_cliente,
   });
-  const reps = await verificarReps(supabase, apiKey, factura.id, factura.organization_id);
+  const reps = await verificarReps(supabase, apiKey, factura.id, factura.organization_id, user);
   const divergencias = divergenciasDocumentales(xml, reps);
   await registrarBitacoraEdge(supabase, {
     organizationId: factura.organization_id,

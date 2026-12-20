@@ -54,7 +54,13 @@ Deno.test("búsqueda incompleta nunca significa cuenta nueva", async () => {
 
 Deno.test("reinvitación de portal conserva bloqueo de cuenta interna", async () => {
   const { client } = clientFor({ email: "staff@example.test", role: "admin_org" });
-  assertEquals(await validarReinvitacionPortal(client, "staff@example.test", "org"), LC_CUENTA_NO_REINVITABLE);
+  assertEquals(await validarReinvitacionPortal(client, "staff@example.test", "org", "cliente"), LC_CUENTA_NO_REINVITABLE);
+});
+
+Deno.test("reinvitación de portal rechaza cuenta sin roles o de otro portal", async () => {
+  const sinRol = clientFor({ email: "portal@example.test", role: "agente_carga" });
+  assertEquals(await validarReinvitacionPortal(sinRol.client, "portal@example.test", "org", "cliente"), LC_CUENTA_NO_REINVITABLE);
+  assertEquals(await validarReinvitacionPortal(sinRol.client, "portal@example.test", "org", "agente_carga"), LC_CUENTA_NO_REINVITABLE);
 });
 
 for (const opts of [

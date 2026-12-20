@@ -214,6 +214,9 @@ describe("proformas queries", () => {
   it("fetchEmbarqueParaPdf delega a single y propaga error", async () => {
     mock.setTableResult("embarques", { data: null, error: new Error("404") });
     await expect(fetchEmbarqueParaPdf("e")).rejects.toThrow("404");
+    const call = mock.tableCalls[0];
+    expect(call.opArgs[call.ops.indexOf("select")][0]).toContain("mawb");
+    expect(call.opArgs[call.ops.indexOf("select")][0]).toContain("hawb");
   });
 
   it("fetchConceptosProforma devuelve filas", async () => {

@@ -88,11 +88,13 @@ export const embarques = {
   tarifaInfo: (embarqueId?: string, scope: readonly unknown[] = []) => ['embarques', 'tarifa-info', embarqueId, ...scope] as const,
   /** Columnas internas (sólo staff) leídas vía `embarques_interno_v`. */
   interno: (embarqueId?: string, scope: readonly unknown[] = []) => ['embarques', 'interno', embarqueId, ...scope] as const,
+  alertasResumenRoot: ['embarques', 'alertas-conteos'] as const,
   alertasResumen: (organizationId: string | null) => ['embarques', 'alertas-conteos', organizationId] as const,
   garantias: (embarqueId?: string) => ['garantias-embarque', embarqueId] as const,
   pnlFinanciero: (embarqueId?: string) => ['embarque', embarqueId, 'pnl-financiero'] as const,
   /** v13.553.0 — Contexto DOF del tipo de cambio guardado en el embarque. */
   tcContexto: (embarqueId?: string) => ['embarque', embarqueId, 'tc-contexto'] as const,
+  reconciliacion3cRoot: (embarqueId?: string) => ['embarques', 'reconciliacion3c', embarqueId] as const,
   reconciliacion3Columnas: (embarqueId?: string, umbrales?: unknown, scope: readonly unknown[] = []) =>
     ['embarques', 'reconciliacion3c', embarqueId, umbrales, ...scope] as const,
   reconciliacion: (embarqueId?: string) => ['embarques', 'reconciliacion', embarqueId] as const,

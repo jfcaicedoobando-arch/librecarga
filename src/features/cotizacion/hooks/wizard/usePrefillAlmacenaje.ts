@@ -18,6 +18,8 @@ interface Deps {
 
 export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitudId, enabled, setCostos }: Deps) {
   const aplicadoKey = useRef<string | null>(null);
+  const aplicadoTarifaRef = useRef<string | null>(null);
+  const tarifaAplicadaKey = useRef<string | null>(null);
   const identidadKey = useRef<string | null>(null);
   const activo = enabled && Boolean(organizationId && tarifaId && solicitudId);
   const llave = activo ? `${organizationId}:${tarifaId}:${solicitudId}` : null;
@@ -31,8 +33,14 @@ export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitud
   });
   useEffect(() => {
     if (!activo || !llave || aplicadoKey.current === llave || q.isFetching || q.isError || !q.data) return;
-    const p = q.data;
     aplicadoKey.current = llave;
+    const tarifaActual = form.getValues("almacenajeTarifaId");
+    // No sobrescribe un borrador restaurado ni una tarifa elegida externamente,
+    // pero permite re-aplicar cuando cambia la llave tras un prefill propio.
+    if (tarifaActual && tarifaActual !== aplicadoTarifaRef.current) return;
+    const p = q.data;
+    aplicadoTarifaRef.current = tarifaId;
+    tarifaAplicadaKey.current = llave;
     form.setValue("almacenajeTarifaId", tarifaId, OPTS);
     form.setValue("almacenajeFechaIngreso", p.ingreso, OPTS);
     form.setValue("almacenajeFechaSalida", p.salida, OPTS);
@@ -57,7 +65,7 @@ export function usePrefillAlmacenaje({ form, organizationId, tarifaId, solicitud
 
   useEffect(() => {
     if (!activo || !llave || !organizationId || !solicitudId || !q.data || q.isFetching || q.isError) return;
-    if (aplicadoKey.current !== llave || identidadKey.current === llave) return;
+    if (tarifaAplicadaKey.current !== llave || identidadKey.current === llave) return;
     const v = form.getValues();
     if (v.pricingSolicitudId) { identidadKey.current = llave; return; }
     if (!puedeRecordarIdentidadPricing(v, q.data.solicitudId)) return;

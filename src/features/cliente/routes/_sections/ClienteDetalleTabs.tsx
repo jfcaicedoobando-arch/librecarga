@@ -16,9 +16,14 @@ import type { ContactoCliente } from "@/features/cliente/types/cliente";
 
 
 /** Pestañas válidas del detalle de cliente (UX-04: persistidas en ?tab=). */
-const CLIENTE_TABS = [
+const CLIENTE_TABS_CON_PORTAL = [
   "informacion", "embarques", "cotizaciones", "estado_cuenta",
   "documentos", "crm", "portal",
+] as const;
+
+const CLIENTE_TABS_SIN_PORTAL = [
+  "informacion", "embarques", "cotizaciones", "estado_cuenta",
+  "documentos", "crm",
 ] as const;
 
 /** Sólo los campos del cliente que consumen las pestañas (evita acoplarse a la fila completa). */
@@ -76,9 +81,17 @@ export function ClienteDetalleTabs({
   openEditContact,
   startDelete,
 }: Props) {
-  const { canEditExpediente, canEnviarEstadoCuenta } = usePermissions();
+  const {
+    canEditExpediente,
+    canEnviarEstadoCuenta,
+    canVerPortalCliente,
+    canInvitarPortalCliente,
+    canRevocarPortalCliente,
+    canEditarContactosCliente,
+  } = usePermissions();
   // UX-04: la pestaña vive en la URL (?tab=) para que sobreviva a recargas y deep-links.
-  const { activeTab, setActiveTab } = useTabsParam(CLIENTE_TABS, "informacion");
+  const tabsPermitidos = canVerPortalCliente ? CLIENTE_TABS_CON_PORTAL : CLIENTE_TABS_SIN_PORTAL;
+  const { activeTab, setActiveTab } = useTabsParam(tabsPermitidos, "informacion");
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab}>
       <ScrollableTabsList activeValue={activeTab}>
@@ -92,7 +105,7 @@ export function ClienteDetalleTabs({
         <TabsTrigger value="estado_cuenta">Estado de cuenta</TabsTrigger>
         <TabsTrigger value="documentos">Documentos</TabsTrigger>
         <TabsTrigger value="crm">CRM</TabsTrigger>
-        <TabsTrigger value="portal">Portal</TabsTrigger>
+        {canVerPortalCliente && <TabsTrigger value="portal">Portal</TabsTrigger>}
       </ScrollableTabsList>
 
       <TabsContent
@@ -115,7 +128,7 @@ export function ClienteDetalleTabs({
 
         <TablaContactos
           {...consultaContactos}
-          canEdit={canEdit}
+          canEdit={canEditarContactosCliente}
           onAdd={openNewContact}
           onEdit={openEditContact}
           onDelete={startDelete}
@@ -158,9 +171,17 @@ export function ClienteDetalleTabs({
         <Cliente360Panel clienteId={cliente.id} />
       </TabsContent>
 
-      <TabsContent value="portal" className="mt-4">
-        <TabPortalCliente clienteId={cliente.id} organizationId={cliente.organization_id} canEdit={canEdit} />
-      </TabsContent>
+      {canVerPortalCliente && (
+        <TabsContent value="portal" className="mt-4">
+          <TabPortalCliente
+            clienteId={cliente.id}
+            organizationId={cliente.organization_id}
+            canEdit={canInvitarPortalCliente || canRevocarPortalCliente}
+            canInvite={canInvitarPortalCliente}
+            canRevoke={canRevocarPortalCliente}
+          />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }

@@ -3,8 +3,6 @@ import { useParams, useSearchParams, Navigate } from "react-router";
 import { FormProvider } from "react-hook-form";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Lock } from "lucide-react";
 
 import { useEditarEmbarqueWizard } from "@/features/embarques/hooks";
 import { EmbarqueWizardLayout } from "@/features/embarques/components/EmbarqueWizardLayout";
@@ -17,11 +15,12 @@ import { useVolver } from "@/hooks/shared/useVolver";
 import { useDocumentTitle } from "@/hooks/shared";
 
 import {
-  pasosEditarEmbarque, resolverPasoEditarEmbarque, subtituloEditarEmbarque, embarqueEstaCerrado,
+  pasosEditarEmbarque, resolverPasoEditarEmbarque, subtituloEditarEmbarque, embarqueEstaBloqueado,
 } from "@/features/embarques/domain/pasosEditarEmbarque";
 
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { EmbarqueBloqueadoAlert } from "@/features/embarques/components/EmbarqueBloqueadoAlert";
 import { EditarEmbarqueError } from "@/features/embarques/components/EditarEmbarqueError";
 import { EditarEmbarqueModales } from "@/features/embarques/components/facturacion/EditarEmbarqueModales";
 
@@ -36,7 +35,7 @@ export default function EditarEmbarque() {
     clientes, proveedoresDb, contactos, selectedCliente,
     handleMsdsUpload, handleSave, isPending, revisionFiscal, responderRevisionFiscal,
     margenConfirmacion, responderMargenConfirmacion, volverAlDetalle, conceptosForm,
-    validateStep, cotizacionVinculada, cotizacionesAceptadas,
+    validateStep, validationErrors, cotizacionVinculada, cotizacionesAceptadas,
   } = useEditarEmbarqueWizard(id);
   useRegisterBreadcrumbLabel(id, embarque?.expediente);
   // Antes el título del navegador quedaba con el de la pantalla anterior
@@ -109,27 +108,16 @@ export default function EditarEmbarque() {
     );
   }
 
-  // La base de datos bloquea cualquier escritura sobre un embarque cerrado
+  // La base de datos bloquea cualquier escritura sobre un embarque cerrado o cancelado
   // (`Embarque cerrado: usa reabrir_embarque…`). Evitamos que el usuario llene
   // el wizard para toparse con el error hasta el guardado final.
-  if (embarqueEstaCerrado(embarque.estado)) {
+  if (embarqueEstaBloqueado(embarque.estado)) {
     return (
-      <PageContainer className="max-w-xl">
-        <Alert>
-          <Lock className="h-4 w-4" />
-          <AlertTitle>Embarque cerrado</AlertTitle>
-          <AlertDescription className="space-y-3">
-            <p>
-              El expediente {embarque.expediente} está cerrado, por lo que sus datos ya no
-              se pueden editar. Un administrador debe reabrirlo desde la pestaña
-              «Cierre» del detalle para volver a modificarlo.
-            </p>
-            <Button variant="outline" size="sm" onClick={volverAlDetalle}>
-              Ir al detalle del embarque
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </PageContainer>
+      <EmbarqueBloqueadoAlert
+        estado={embarque.estado}
+        expediente={embarque.expediente}
+        onVolver={volverAlDetalle}
+      />
     );
   }
 
@@ -166,7 +154,7 @@ export default function EditarEmbarque() {
             esBorrador={embarque.estado === "Borrador"}
           />
         )}
-        {currentStep === 2 && <StepDatosRuta />}
+        {currentStep === 2 && <StepDatosRuta errors={validationErrors[2]} />}
         {currentStep === 3 && canEditCostosEmbarque && (
           <StepCostosPrecios
             conceptosVenta={conceptosVenta}

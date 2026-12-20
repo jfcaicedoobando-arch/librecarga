@@ -169,8 +169,9 @@ export async function handleList(ctx: HandlerCtx, admin: AdminAccess): Promise<R
     orgId = await resolveOrgScope(adminClient, callerId, admin.isGlobalAdmin, admin.orgId);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "403:Sin organización";
-    log.finish(403, "no_org_membership", { user_id: callerId });
-    return errorResponse(msg.replace(/^403:/, ""), 403, cors);
+    const status = msg.startsWith("503:") ? 503 : 403;
+    log.finish(status, status === 503 ? "permissions_unavailable" : "no_org_membership", { user_id: callerId });
+    return errorResponse(msg.replace(/^(?:403|503):/, ""), status, cors);
   }
 
   let result: AuthUserRow[];

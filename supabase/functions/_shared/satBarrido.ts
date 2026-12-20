@@ -150,6 +150,7 @@ export async function procesarFactura(
   f: FilaFactura,
   rfcReceptor: string,
   out: Salida,
+  orgId: string,
 ): Promise<void> {
   const rfcEmisor = normalizarRfc(f.rfc_proveedor);
   const uuid = (f.uuid_fiscal ?? "").trim().toUpperCase();
@@ -177,8 +178,13 @@ export async function procesarFactura(
   const { error } = await admin
     .from("proveedor_facturas")
     .update(patchVerificacionSat(res.estatus, new Date().toISOString()))
-    .eq("id", f.id);
-  if (error) out.fallos.push({ id: f.id, motivo: `No se pudo guardar: ${error.message}` });
+    .eq("id", f.id)
+    .eq("organization_id", orgId)
+    .is("deleted_at", null);
+  if (error) {
+    console.error("satBarrido update failed", { factura_id: f.id, organization_id: orgId, error: error.message });
+    out.fallos.push({ id: f.id, motivo: "No se pudo guardar el resultado de verificación SAT" });
+  }
 }
 
 /** Barre una organización completa y devuelve su resumen. */
@@ -192,9 +198,14 @@ export async function barrerOrganizacion(
   out.total = facturas.length;
   for (const f of facturas) {
     try {
-      await procesarFactura(admin, f, rfcReceptor, out);
+      await procesarFactura(admin, f, rfcReceptor, out, orgId);
     } catch (e) {
-      out.fallos.push({ id: f.id, motivo: (e as Error).message });
+      console.error("satBarrido procesarFactura failed", {
+        factura_id: f.id,
+        organization_id: orgId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+      out.fallos.push({ id: f.id, motivo: "Error al verificar comprobante ante el SAT" });
       out.resumen.Error += 1;
     }
     await dormir(PAUSA_MS);

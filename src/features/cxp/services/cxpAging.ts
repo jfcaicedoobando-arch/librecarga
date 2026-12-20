@@ -3,8 +3,10 @@
  * QW3 (v13.315.9): la RPC ahora devuelve una fila por (proveedor, moneda) para
  * que MXN, USD y EUR no se sumen entre sí en el reporte de antigüedad.
  */
+import Decimal from "decimal.js";
 import { supabase } from "@/integrations/supabase/client";
 import { todayLocalISO } from "@/lib/date/today";
+import { roundMoney } from "@/lib/financial/financialUtils";
 import type { Moneda } from "@/types/db";
 
 /**
@@ -34,10 +36,6 @@ export interface CxpAgingTotals {
   mas_90: number;
   total: number;
 }
-
-const EMPTY_TOTALS: CxpAgingTotals = {
-  vigente: 0, d_1_30: 0, d_31_60: 0, d_61_90: 0, mas_90: 0, total: 0,
-};
 
 /** Alcance temporal de la cartera tanto en pantalla como en CSV. */
 export const CXP_AGING_ALCANCE = "Cartera actual reclasificada por antigüedad; no es un cierre histórico. Incluye facturas posteriores a la fecha seleccionada y los pagos y notas de crédito aplicados actualmente.";
@@ -72,17 +70,28 @@ export async function fetchCxpAging(
  * distintas devuelve una suma numérica que no es interpretable económicamente.
  */
 export function calcularTotalesAging(rows: CxpAgingRow[]): CxpAgingTotals {
-  return rows.reduce<CxpAgingTotals>(
-    (acc, r) => ({
-      vigente: acc.vigente + r.vigente,
-      d_1_30: acc.d_1_30 + r.d_1_30,
-      d_31_60: acc.d_31_60 + r.d_31_60,
-      d_61_90: acc.d_61_90 + r.d_61_90,
-      mas_90: acc.mas_90 + r.mas_90,
-      total: acc.total + r.saldo_total,
-    }),
-    { ...EMPTY_TOTALS },
-  );
+  let vigente = new Decimal(0);
+  let d_1_30 = new Decimal(0);
+  let d_31_60 = new Decimal(0);
+  let d_61_90 = new Decimal(0);
+  let mas_90 = new Decimal(0);
+  let total = new Decimal(0);
+  for (const r of rows) {
+    vigente = vigente.plus(r.vigente);
+    d_1_30 = d_1_30.plus(r.d_1_30);
+    d_31_60 = d_31_60.plus(r.d_31_60);
+    d_61_90 = d_61_90.plus(r.d_61_90);
+    mas_90 = mas_90.plus(r.mas_90);
+    total = total.plus(r.saldo_total);
+  }
+  return {
+    vigente: roundMoney(vigente.toNumber()),
+    d_1_30: roundMoney(d_1_30.toNumber()),
+    d_31_60: roundMoney(d_31_60.toNumber()),
+    d_61_90: roundMoney(d_61_90.toNumber()),
+    mas_90: roundMoney(mas_90.toNumber()),
+    total: roundMoney(total.toNumber()),
+  };
 }
 
 /**
@@ -90,16 +99,15 @@ export function calcularTotalesAging(rows: CxpAgingRow[]): CxpAgingTotals {
  * y el valor son las cubetas sumadas para esa moneda.
  */
 export function calcularTotalesPorMoneda(rows: CxpAgingRow[]): Record<string, CxpAgingTotals> {
-  const map: Record<string, CxpAgingTotals> = {};
+  const porMoneda = new Map<string, CxpAgingRow[]>();
   for (const r of rows) {
-    const acc = map[r.moneda] ?? { ...EMPTY_TOTALS };
-    acc.vigente += r.vigente;
-    acc.d_1_30 += r.d_1_30;
-    acc.d_31_60 += r.d_31_60;
-    acc.d_61_90 += r.d_61_90;
-    acc.mas_90 += r.mas_90;
-    acc.total += r.saldo_total;
-    map[r.moneda] = acc;
+    const lista = porMoneda.get(r.moneda) ?? [];
+    lista.push(r);
+    porMoneda.set(r.moneda, lista);
+  }
+  const map: Record<string, CxpAgingTotals> = {};
+  for (const [moneda, grupo] of porMoneda) {
+    map[moneda] = calcularTotalesAging(grupo);
   }
   return map;
 }

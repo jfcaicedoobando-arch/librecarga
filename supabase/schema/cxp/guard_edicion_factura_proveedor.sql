@@ -1,11 +1,9 @@
 -- Auditoría 65–68. No modifica documentos históricos: protege nuevas ediciones.
 CREATE OR REPLACE FUNCTION public.guard_edicion_factura_proveedor() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
 BEGIN
-  -- La moneda es la unidad de las aplicaciones históricas. Para corregirla se
-  -- requiere el flujo explícito de reverso; editar la cabecera no reconvierte pagos.
   IF NEW.moneda IS DISTINCT FROM OLD.moneda AND (
     EXISTS (SELECT 1 FROM public.pagos_proveedor pp
              WHERE pp.proveedor_factura_id = OLD.id AND pp.deleted_at IS NULL)
@@ -17,11 +15,23 @@ BEGIN
     RAISE EXCEPTION 'LC_CXP_MONEDA_CON_APLICACIONES: la moneda no puede cambiar mientras existan pagos, notas de crédito o anticipos aplicados. Usa el flujo autorizado de reverso antes de corregir la moneda.'
       USING ERRCODE = '23514';
   END IF;
-
+  IF NEW.proveedor_id IS DISTINCT FROM OLD.proveedor_id AND (
+    EXISTS (SELECT 1 FROM public.pagos_proveedor pp
+             WHERE pp.proveedor_factura_id = OLD.id AND pp.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM public.proveedor_notas_credito nc
+                WHERE nc.proveedor_factura_id = OLD.id AND nc.estado = 'Aplicada' AND nc.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM public.anticipos_aplicaciones aa
+                WHERE aa.proveedor_factura_id = OLD.id AND aa.deleted_at IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'LC_CXP_PROVEEDOR_CON_APLICACIONES: el proveedor no puede cambiar mientras existan pagos, notas de crédito o anticipos aplicados. Usa el flujo autorizado de reverso antes de cambiar el proveedor.'
+      USING ERRCODE = '23514';
+  END IF;
   IF OLD.estado_aprobacion = 'aprobada' AND (
     NEW.folio_proveedor IS DISTINCT FROM OLD.folio_proveedor
     OR NEW.fecha_emision IS DISTINCT FROM OLD.fecha_emision
     OR NEW.moneda IS DISTINCT FROM OLD.moneda
+    OR NEW.proveedor_id IS DISTINCT FROM OLD.proveedor_id
+    OR NEW.embarque_id IS DISTINCT FROM OLD.embarque_id
     OR ROUND(NEW.tipo_cambio_usd, 4) IS DISTINCT FROM ROUND(OLD.tipo_cambio_usd, 4)
     OR ROUND(NEW.subtotal, 2) IS DISTINCT FROM ROUND(OLD.subtotal, 2)
     OR ROUND(NEW.iva, 2) IS DISTINCT FROM ROUND(OLD.iva, 2)

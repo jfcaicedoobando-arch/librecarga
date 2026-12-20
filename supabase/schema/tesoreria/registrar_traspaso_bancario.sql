@@ -9,11 +9,10 @@
 -- cuentas (contador) no bloqueaba nada y la protección quedaba inerte.
 -- Ver supabase/schema/README.md para el flujo obligatorio de este directorio.
 
-CREATE OR REPLACE FUNCTION public.registrar_traspaso_bancario(p_cuenta_origen_id uuid, p_cuenta_destino_id uuid, p_fecha date, p_monto_origen numeric, p_tipo_cambio numeric DEFAULT NULL::numeric, p_comision numeric DEFAULT 0, p_concepto text DEFAULT ''::text, p_referencia text DEFAULT ''::text, p_client_request_id uuid DEFAULT NULL::uuid)
- RETURNS uuid
- LANGUAGE plpgsql
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION public.registrar_traspaso_bancario(p_cuenta_origen_id uuid, p_cuenta_destino_id uuid, p_fecha date, p_monto_origen numeric, p_tipo_cambio numeric DEFAULT NULL::numeric, p_comision numeric DEFAULT 0, p_concepto text DEFAULT ''::text, p_referencia text DEFAULT ''::text, p_client_request_id uuid DEFAULT NULL::uuid) RETURNS uuid
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
 DECLARE
   v_org uuid := public.org_scope();
   v_uid uuid := auth.uid();
@@ -41,14 +40,18 @@ BEGIN
   IF p_cuenta_origen_id = p_cuenta_destino_id THEN
     RAISE EXCEPTION 'LC_TRASPASO_MISMA_CUENTA: la cuenta origen y destino deben ser distintas';
   END IF;
-  IF COALESCE(p_monto_origen, 0) <= 0 THEN
+  IF p_monto_origen IS NULL
+     OR p_monto_origen::text IN ('NaN','Infinity','-Infinity')
+     OR p_monto_origen <= 0 THEN
     RAISE EXCEPTION 'LC_TRASPASO_MONTO_INVALIDO: el monto debe ser mayor a cero';
   END IF;
-  IF v_comision < 0 THEN
+  IF v_comision::text IN ('NaN','Infinity','-Infinity') OR v_comision < 0 THEN
     RAISE EXCEPTION 'LC_TRASPASO_COMISION_INVALIDA: la comisión no puede ser negativa';
   END IF;
-  -- D3: fecha obligatoria y nunca futura (canon de fecha de negocio México).
-  -- Se valida ANTES de crear el traspaso y sus movimientos bancarios.
+  IF p_tipo_cambio IS NOT NULL
+     AND p_tipo_cambio::text IN ('NaN','Infinity','-Infinity') THEN
+    RAISE EXCEPTION 'LC_TRASPASO_TC_REQUERIDO: el tipo de cambio debe ser un número finito positivo';
+  END IF;
   IF p_fecha IS NULL THEN
     RAISE EXCEPTION 'LC_TRASPASO_FECHA_REQUERIDA: captura la fecha del traspaso'
       USING ERRCODE = '22023';
@@ -68,23 +71,12 @@ BEGIN
   IF NOT v_origen.activa OR NOT v_destino.activa THEN
     RAISE EXCEPTION 'LC_TRASPASO_CUENTA_INACTIVA: ambas cuentas deben estar activas';
   END IF;
-  -- Defecto 3: p_fecha no puede ser anterior al corte de saldo inicial de
-  -- ninguna de las dos cuentas; si no, el movimiento queda conciliado sin
-  -- afectar el saldo (o afectando sólo una pierna).
   v_fecha_min_corte := GREATEST(v_origen.fecha_saldo_inicial, v_destino.fecha_saldo_inicial);
   IF p_fecha < v_fecha_min_corte THEN
     RAISE EXCEPTION 'LC_TRASPASO_FECHA_ANTERIOR_CORTE: la fecha del traspaso (%) es anterior a la fecha de corte de saldo inicial de alguna cuenta (mínimo permitido: %). Corrige la fecha del traspaso o la fecha de corte de la cuenta.',
       p_fecha, v_fecha_min_corte
       USING ERRCODE = '22023';
   END IF;
-  -- Defecto 2: bloquea ambas cuentas en orden determinista (por id
-  -- ascendente) antes de calcular/validar el saldo, para que dos
-  -- traspasos concurrentes desde la misma cuenta origen no lean el mismo
-  -- saldo disponible. El orden fijo evita deadlocks cuando dos traspasos
-  -- cruzan origen/destino entre sí.
-  -- MNY: el candado pasa por `_lock_cuenta_bancaria` (SECURITY DEFINER).
-  -- Con `FOR UPDATE` directo, un rol con sólo lectura sobre cuentas
-  -- (contador) no bloqueaba nada y la protección quedaba inerte.
   FOR v_cta_lock IN
     SELECT id FROM public.cuentas_bancarias
      WHERE id IN (p_cuenta_origen_id, p_cuenta_destino_id)
@@ -102,16 +94,12 @@ BEGIN
     v_tc := 1;
     v_monto_destino := ROUND(p_monto_origen, 2);
   ELSE
-    IF p_tipo_cambio IS NULL OR p_tipo_cambio <= 0 THEN
+    IF p_tipo_cambio IS NULL OR p_tipo_cambio::text IN ('NaN','Infinity','-Infinity') OR p_tipo_cambio <= 0 THEN
       RAISE EXCEPTION 'LC_TRASPASO_TC_REQUERIDO: captura el tipo de cambio para un traspaso entre monedas distintas';
     END IF;
     v_tc := p_tipo_cambio;
     v_monto_destino := ROUND(p_monto_origen * v_tc, 2);
   END IF;
-  -- B-6 (v14): monto + comisión no pueden exceder el saldo de la cuenta origen.
-  -- Se recalcula DESPUÉS de tomar el candado (FOR UPDATE de arriba), así que
-  -- ve el saldo ya actualizado por cualquier traspaso concurrente que haya
-  -- comitteado mientras esta transacción esperaba el lock.
   v_saldo_origen := COALESCE(public.saldo_cuenta_bancaria(p_cuenta_origen_id), 0);
   IF ROUND(p_monto_origen, 2) + ROUND(v_comision, 2) > ROUND(v_saldo_origen, 2) + 0.005 THEN
     RAISE EXCEPTION 'LC_TRASPASO_SALDO_INSUFICIENTE: el saldo de la cuenta origen (%) no cubre el traspaso más la comisión (%).',
@@ -164,8 +152,4 @@ BEGIN
   END IF;
   RETURN v_id;
 END;
-$function$;
-
-REVOKE ALL ON FUNCTION public.registrar_traspaso_bancario(uuid, uuid, date, numeric, numeric, numeric, text, text, uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.registrar_traspaso_bancario(uuid, uuid, date, numeric, numeric, numeric, text, text, uuid) FROM anon;
-GRANT EXECUTE ON FUNCTION public.registrar_traspaso_bancario(uuid, uuid, date, numeric, numeric, numeric, text, text, uuid) TO authenticated, service_role;
+$$;

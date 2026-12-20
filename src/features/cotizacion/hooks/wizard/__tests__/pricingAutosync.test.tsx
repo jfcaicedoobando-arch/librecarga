@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { expect, it, vi } from "vitest";
@@ -30,7 +31,8 @@ function Wizard() {
       numContenedores: 3,
     },
   });
-  return <FormProvider {...form}><Costos /></FormProvider>;
+  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  return <QueryClientProvider client={qc}><FormProvider {...form}><Costos /></FormProvider></QueryClientProvider>;
 }
 
 it("precarga el paso 2 con la cantidad y el margen configurado aunque la tarifa venga de Pricing", async () => {

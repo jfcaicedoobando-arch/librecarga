@@ -34,6 +34,8 @@ export function EstadoUsuarioPortalCliente({ usuario: u }: { usuario: ClientUser
 interface Props {
   usuario: ClientUserEnriched;
   canEdit: boolean;
+  canResend?: boolean;
+  canRevoke?: boolean;
   onResend: (u: ClientUserEnriched) => void;
   onRevoke: (id: string) => void;
   resendPending: boolean;
@@ -41,10 +43,12 @@ interface Props {
 }
 
 export function ClientUserMobileCard({
-  usuario: u, canEdit, onResend, onRevoke, resendPending, revokePending,
+  usuario: u, canEdit, canResend, canRevoke, onResend, onRevoke, resendPending, revokePending,
 }: Props) {
   const { text: ultimo, muted } = renderUltimoAcceso(u.last_sign_in_at);
   const pendiente = !u.email_confirmed_at || !u.last_sign_in_at;
+  const mostrarReenviar = (canResend ?? canEdit) && pendiente;
+  const mostrarRevocar = canRevoke ?? canEdit;
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
@@ -57,9 +61,9 @@ export function ClientUserMobileCard({
           Vinculado: {u.created_at ? formatDate(u.created_at, "dd MMM yyyy") : "—"}
         </div>
       </div>
-      {canEdit && (
+      {(mostrarReenviar || mostrarRevocar) && (
         <div className="flex items-center gap-1 shrink-0">
-          {pendiente && (
+          {mostrarReenviar && (
             <Button
               variant="ghost"
               size="icon"
@@ -70,15 +74,17 @@ export function ClientUserMobileCard({
               <Mail className="h-4 w-4" />
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Revocar acceso"
-            onClick={(e) => { e.stopPropagation(); onRevoke(u.id); }}
-            disabled={revokePending}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+          {mostrarRevocar && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Revocar acceso"
+              onClick={(e) => { e.stopPropagation(); onRevoke(u.id); }}
+              disabled={revokePending}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          )}
         </div>
       )}
     </div>

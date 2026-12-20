@@ -13,6 +13,9 @@ vi.mock("@/hooks/shared", async (original) => ({
   ...await original<typeof import("@/hooks/shared")>(),
   usePermissions: () => ({ isSuperAdmin: false }),
 }));
+vi.mock("@/hooks/shared/useOrgActiva", () => ({
+  useOrgActiva: () => ({ organizationId: "org-test" }),
+}));
 
 function mostrar() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

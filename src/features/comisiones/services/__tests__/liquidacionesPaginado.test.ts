@@ -30,6 +30,7 @@ describe("fetchLiquidaciones", () => {
     const calls = mock.tableCalls.filter((c) => c.table === "liquidaciones_comision");
     expect(calls.length).toBe(2);
     expect(calls[0].ops).toContain("range");
+    expect(calls[0].opArgs).toContainEqual(["id", { ascending: true }]);
   });
 
   it("propaga el error de lectura en vez de devolver una lista parcial", async () => {

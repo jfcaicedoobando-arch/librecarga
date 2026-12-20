@@ -26,6 +26,9 @@ export function useDemorasPorAutorizar(embarqueId: string) {
       void client.invalidateQueries({ queryKey: embarques.conceptosVenta(embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.full(embarqueId) });
       void client.invalidateQueries({ queryKey: embarques.single(embarqueId) });
+      void client.invalidateQueries({ queryKey: embarques.reconciliacion(embarqueId) });
+      void client.invalidateQueries({ queryKey: embarques.reconciliacion3cRoot(embarqueId) });
+      void client.invalidateQueries({ queryKey: embarques.alertasResumenRoot });
     },
     onError: (error) => {
       notifyError(undefined, { title: (error as { code?: string }).code === "40001"

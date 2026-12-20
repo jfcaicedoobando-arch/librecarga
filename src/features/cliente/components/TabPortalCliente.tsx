@@ -24,40 +24,35 @@ interface Props {
   clienteId: string;
   organizationId: string;
   canEdit: boolean;
+  canInvite?: boolean;
+  canRevoke?: boolean;
 }
 
 function diasDesde(fecha: string | null): number | null {
-  if (!fecha) return null;
-  return diffDiasCalendario(fecha, new Date());
+  return fecha ? diffDiasCalendario(fecha, new Date()) : null;
 }
 
 function renderUltimoAcceso(last: string | null): { text: string; muted: boolean } {
   if (!last) return { text: "Nunca", muted: true };
-  const dias = diasDesde(last) ?? 0;
-  return {
-    text: formatDate(last, "dd MMM yyyy HH:mm"),
-    muted: dias > 30,
-  };
+  return { text: formatDate(last, "dd MMM yyyy HH:mm"), muted: (diasDesde(last) ?? 0) > 30 };
 }
 
-export default function TabPortalCliente({ clienteId, organizationId, canEdit }: Props) {
+export default function TabPortalCliente({
+  clienteId, organizationId, canEdit, canInvite, canRevoke,
+}: Props) {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const puedeInvitar = canInvite ?? canEdit;
+  const puedeRevocar = canRevoke ?? canEdit;
 
   const { data: clientUsers = [], isLoading, isError, isFetching, refetch } = useClientUsers(clienteId);
 
   const revokeMutation = useRevokeClientUser(clienteId);
   const resendMutation = useResendClientUserInvite(clienteId);
 
-  // 13.85.10 — Los toasts los emiten los hooks (`useRevokeClientUser`, `useResendClientUserInvite`).
-  // No pasar callbacks de notificación aquí: causaría doble toast.
-  const handleRevoke = (id: string) => {
-    revokeMutation.mutate(id);
-  };
-
-  const handleResend = (u: ClientUserEnriched) => {
+  // Los toasts los emiten `useRevokeClientUser` y `useResendClientUserInvite`.
+  const handleRevoke = (id: string) => revokeMutation.mutate(id);
+  const handleResend = (u: ClientUserEnriched) =>
     resendMutation.mutate({ email: u.email, cliente_id: clienteId, organization_id: organizationId });
-  };
-
 
   const count = clientUsers.length;
   const countBadge = count === 0
@@ -97,12 +92,13 @@ export default function TabPortalCliente({ clienteId, organizationId, canEdit }:
       header: "",
       meta: { width: "w-32" },
       cell: ({ row }) => {
-        if (!canEdit) return null;
         const u = row.original;
         const pendiente = !u.email_confirmed_at || !u.last_sign_in_at;
+        const mostrarReenviar = puedeInvitar && pendiente;
+        if (!mostrarReenviar && !puedeRevocar) return null;
         return (
           <div className="flex items-center gap-1">
-            {pendiente && (
+            {mostrarReenviar && (
               <Hint label="Reenviar invitación">
                 <Button
                   variant="ghost"
@@ -115,17 +111,19 @@ export default function TabPortalCliente({ clienteId, organizationId, canEdit }:
                 </Button>
               </Hint>
             )}
-            <Hint label="Revocar acceso">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="Revocar acceso"
-                onClick={(e) => { e.stopPropagation(); handleRevoke(u.id); }}
-                disabled={revokeMutation.isPending}
-              >
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            </Hint>
+            {puedeRevocar && (
+              <Hint label="Revocar acceso">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Revocar acceso"
+                  onClick={(e) => { e.stopPropagation(); handleRevoke(u.id); }}
+                  disabled={revokeMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </Hint>
+            )}
           </div>
         );
       },
@@ -141,7 +139,7 @@ export default function TabPortalCliente({ clienteId, organizationId, canEdit }:
             <span>Acceso al Portal de Cliente</span>
             {!isLoading && !isError && countBadge}
           </CardTitle>
-          {canEdit && (
+          {puedeInvitar && (
             <Button size="sm" className="min-h-11 sm:min-h-9 self-start sm:self-auto" onClick={() => setInviteOpen(true)}>
               <UserPlus className="h-4 w-4 mr-1" aria-hidden="true" /> Invitar
             </Button>
@@ -169,6 +167,8 @@ export default function TabPortalCliente({ clienteId, organizationId, canEdit }:
                 <ClientUserMobileCard
                   usuario={cu}
                   canEdit={canEdit}
+                  canResend={puedeInvitar}
+                  canRevoke={puedeRevocar}
                   onResend={handleResend}
                   onRevoke={handleRevoke}
                   resendPending={resendMutation.isPending}
@@ -180,12 +180,9 @@ export default function TabPortalCliente({ clienteId, organizationId, canEdit }:
         </CardContent>
       </Card>
 
-      <PortalInviteDialog
-        open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        clienteId={clienteId}
-        organizationId={organizationId}
-      />
+      {puedeInvitar && (
+        <PortalInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} clienteId={clienteId} organizationId={organizationId} />
+      )}
     </div>
   );
 }

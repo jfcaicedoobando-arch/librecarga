@@ -6,10 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchPendientesAprobacionCount } from "@/features/cxp/services";
 import { queryKeys } from "@/lib/query";
 
-export function useCxpPendientesAprobacion() {
+export function useCxpPendientesAprobacion({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.cxp.pendientesAprobacionCount,
     queryFn: fetchPendientesAprobacionCount,
+    enabled,
     staleTime: 60_000,
   });
 }

@@ -159,7 +159,9 @@ export async function leerTcDeTabla(fechaIso: string): Promise<Rates | null> {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return null;
-    const admin = createClient(supabaseUrl, serviceKey);
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
     const { data, error } = await admin
       .from("tipos_cambio_dof")
       .select("fecha, usd_mxn, eur_mxn, fecha_publicacion_usd")
@@ -270,7 +272,9 @@ async function manejarExchangeRates(req: Request): Promise<Response> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (supabaseUrl && serviceKey) {
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
     const corte = await limitarPeticionesPublicas(admin, req, {
       fn: "exchange-rates",
       porIp: { windowSeconds: 60, max: 30 },

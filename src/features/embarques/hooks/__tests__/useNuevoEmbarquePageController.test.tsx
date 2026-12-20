@@ -70,6 +70,9 @@ vi.mock("@/hooks/shared/useOrgActiva", () => ({
   useOrgActiva: () => ({ organizationId: "org-1" }),
 }));
 
+const fetchCotizacionById = vi.hoisted(() => vi.fn());
+vi.mock("@/features/cotizacion/services", () => ({ fetchCotizacionById }));
+
 import { useNuevoEmbarquePageController } from "../useNuevoEmbarquePageController";
 import { notifyError } from "@/lib/ui/appFeedback";
 
@@ -93,6 +96,7 @@ beforeEach(() => {
   orden.length = 0;
   autosaveArgs.length = 0;
   loadEmbarqueDraft.mockReturnValue(null);
+  fetchCotizacionById.mockResolvedValue(cotAceptada);
 });
 
 describe("useNuevoEmbarquePageController — acceso por cotización", () => {
@@ -147,14 +151,17 @@ describe("useNuevoEmbarquePageController — borrador", () => {
     expect(result.current.banderaBorrador).toBe(false);
   });
 
-  it("restaura vinculando antes del reset y repone paso y conceptos", () => {
+  it("restaura vinculando antes del reset y repone paso y conceptos", async () => {
+    const cotFull = { ...cotAceptada, observaciones: "completo" };
+    fetchCotizacionById.mockResolvedValueOnce(cotFull);
     loadEmbarqueDraft.mockReturnValue(draftBase);
     const { result } = renderHook(() => useNuevoEmbarquePageController(), { wrapper: wrapperConCot() });
     expect(result.current.banderaBorrador).toBe(true);
 
     act(() => { result.current.handleRestore(); });
+    await waitFor(() => expect(restaurarVinculacion).toHaveBeenCalledWith(cotFull));
 
-    expect(restaurarVinculacion).toHaveBeenCalledWith(cotAceptada);
+    expect(fetchCotizacionById).toHaveBeenCalledWith("cot-1");
     expect(orden).toEqual(["vincular", "reset"]);
     expect(reset).toHaveBeenCalledWith(draftBase.values);
     expect(setCurrentStep).toHaveBeenCalledWith(3);
@@ -163,6 +170,28 @@ describe("useNuevoEmbarquePageController — borrador", () => {
     expect(result.current.banderaBorrador).toBe(false);
     // El autosave se congela durante el reset.
     expect(autosaveArgs.some((a) => a.paused === true)).toBe(true);
+  });
+
+  it("restaura sin cotizacionVinculadaId sin llamar fetchCotizacionById", () => {
+    loadEmbarqueDraft.mockReturnValue({ ...draftBase, cotizacionVinculadaId: null });
+    const { result } = renderHook(() => useNuevoEmbarquePageController(), { wrapper: wrapperConCot() });
+    act(() => { result.current.handleRestore(); });
+    expect(fetchCotizacionById).not.toHaveBeenCalled();
+    expect(reset).toHaveBeenCalledWith(draftBase.values);
+  });
+
+  it("maneja null o error al cargar la cotización del borrador sin resetear", async () => {
+    loadEmbarqueDraft.mockReturnValue(draftBase);
+    const { result } = renderHook(() => useNuevoEmbarquePageController(), { wrapper: wrapperConCot() });
+    fetchCotizacionById.mockResolvedValueOnce(null);
+    act(() => { result.current.handleRestore(); });
+    await waitFor(() => expect(notifyError).toHaveBeenCalled());
+    expect(reset).not.toHaveBeenCalled();
+
+    fetchCotizacionById.mockRejectedValueOnce(new Error("sin red"));
+    act(() => { result.current.handleRestore(); });
+    await waitFor(() => expect(notifyError).toHaveBeenCalledTimes(2));
+    expect(reset).not.toHaveBeenCalled();
   });
 
   it("descartar borra el borrador y oculta el banner", () => {

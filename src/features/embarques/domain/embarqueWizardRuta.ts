@@ -143,6 +143,7 @@ function validateTerrestreRuta(input: StepRutaInput): StepValidationErrors {
 function validateRutaModo(input: StepRutaInput): StepValidationErrors {
   if (input.modo === "Aéreo") return validateAereoRuta(input);
   if (input.modo === "Terrestre") return validateTerrestreRuta(input);
+  if (input.modo === "Almacenaje") return {};
   return validateMaritimoRuta(input);
 }
 

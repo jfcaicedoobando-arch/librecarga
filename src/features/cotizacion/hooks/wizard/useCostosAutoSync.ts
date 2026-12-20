@@ -21,17 +21,20 @@ import { useProveedoresLite } from "@/features/proveedor/hooks/useProveedores";
 import type { TopTarifaRow } from "@/features/costeo/types";
 import { CAMPOS_COSTO_TARIFA, useCargaCostosTarifa } from "./useCargaCostosTarifa";
 import {
+  almacenajeDesactualizado,
   conservarComoManuales,
   costosAutoDeOtraTarifa,
   esCostoAutoFleteLcl,
   sinCostosAutoTarifa,
   desajusteCantidadTarifa,
   fleteLclDesactualizado,
+  reemplazarCostosAutoAlmacenaje,
   reemplazarCostosAutoFleteLcl,
   type DesajusteCostos,
 } from "@/features/cotizacion/domain/costosAutoGenerados";
 import type { CotizacionFormValues, FilaCostoLocal } from "@/features/cotizacion/types";
 import { NOTA_AUTO_ALMACENAJE } from "@/features/cotizacion/domain/buildCostosAlmacenaje";
+import { useAlmacenajeAutoEsperado } from "./useAlmacenajeAutoEsperado";
 
 interface Args {
   filas: FilaCostoLocal[];
@@ -63,13 +66,24 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
   // Una tarifa retenida como origen Pricing no autoriza generar flete.
   // Aéreo/Terrestre sólo cargan su propia tarifa multimodo (ver useCargaCostosTarifa).
   const tarifaId = (modo === "Marítimo" || modo === "Aéreo" || modo === "Terrestre") && !sinFleteVenta ? tarifaOrigenId : null;
-  const [lclFleteManual, dimensionesLCL, pesoKg] = useWatch({
-    control, name: ["lclFleteManual", "dimensionesLCL", "pesoKg"],
+  const [lclFleteManual, dimensionesLCL, pesoKg, almacenajeTarifaId, almacenajeFechaIngreso, almacenajeFechaSalida, almacenajeCantidad] = useWatch({
+    control, name: [
+      "lclFleteManual", "dimensionesLCL", "pesoKg",
+      "almacenajeTarifaId", "almacenajeFechaIngreso", "almacenajeFechaSalida", "almacenajeCantidad",
+    ],
   });
 
   const { data: tarifa } = useTarifaVinculada(precargar && modo === "Marítimo" ? tarifaId : null);
   const { data: proveedores = [] } = useProveedoresLite(precargar && tipoEmbarque === "LCL");
   const markup = useConfigValue<number>("cotizaciones", "markup_default_maritimo", 0.15);
+  const filasAlmacenajeEsperadas = useAlmacenajeAutoEsperado({
+    enabled: precargar,
+    tarifaId: almacenajeTarifaId,
+    fechaIngreso: almacenajeFechaIngreso,
+    fechaSalida: almacenajeFechaSalida,
+    cantidad: almacenajeCantidad,
+    markup,
+  });
   const { cargar, fase, firmaActual, cambioCaptura } = useCargaCostosTarifa({ getValues, captura, markup, setFilas });
 
   const cantidad = Math.max(1, Number(numContenedores) || 1);
@@ -119,8 +133,9 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
     if (costosAutoDeOtraTarifa(filas, tarifaId).length > 0) return "tarifa_distinta";
     if (tarifaId && desajusteCantidadTarifa(filas, cantidad, cambioCaptura)) return "tarifa_cantidad";
     if (fleteLclDesactualizado(filas, filasLclEsperadas)) return "flete_lcl";
+    if (almacenajeDesactualizado(filas, filasAlmacenajeEsperadas, almacenajeTarifaId)) return "almacenaje";
     return null;
-  }, [tarifaId, filas, cantidad, cambioCaptura, filasLclEsperadas]);
+  }, [tarifaId, filas, cantidad, cambioCaptura, filasLclEsperadas, filasAlmacenajeEsperadas, almacenajeTarifaId]);
 
   useEffect(() => {
     onDesajusteChange?.(precargar ? desajuste : null);
@@ -128,6 +143,10 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
   }, [desajuste, onDesajusteChange, precargar]);
 
   const recalcular = useCallback(() => {
+    if (desajuste === "almacenaje") {
+      setFilas((prev) => reemplazarCostosAutoAlmacenaje(prev, filasAlmacenajeEsperadas));
+      return;
+    }
     if (desajuste === "flete_lcl") {
       setFilas((prev) => reemplazarCostosAutoFleteLcl(prev, filasLclEsperadas));
       return;
@@ -138,7 +157,7 @@ export function useCostosAutoSync({ filas, setFilas, precargar, onDesajusteChang
     }
     if (desajuste !== "tarifa_cantidad" && desajuste !== "tarifa_distinta") return;
     void cargar();
-  }, [desajuste, tarifaId, filasLclEsperadas, cargar, setFilas]);
+  }, [desajuste, tarifaId, filasAlmacenajeEsperadas, filasLclEsperadas, cargar, setFilas]);
 
   const conservarManuales = useCallback(
     () => setFilas((prev) => conservarComoManuales(prev, tarifaId)),

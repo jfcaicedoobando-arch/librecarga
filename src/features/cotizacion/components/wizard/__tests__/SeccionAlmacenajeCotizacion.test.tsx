@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm } from "react-hook-form";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createWrapper } from "@/test/utils/queryWrapper";
@@ -90,4 +90,32 @@ it("la precarga desde Pricing conserva cantidades decimales y rechaza más de 3 
     error: null,
   });
   await expect(fetchPrefillAlmacenaje("org-a", "t1", "s1")).rejects.toThrow(/3 decimales/);
+});
+
+it("OPS-H3: permite cantidades fraccionarias con hasta 3 decimales y rechaza inválidas", async () => {
+  function FormConSubmit() {
+    const form = useForm<CotizacionFormValues>({
+      defaultValues: { almacenajeTarifaId: "t1", almacenajeFechaIngreso: "2027-01-01", almacenajeFechaSalida: "2027-01-02", almacenajeCantidad: 1 },
+    });
+    return (
+      <FormProvider {...form}>
+        <form onSubmit={form.handleSubmit(() => undefined)}>
+          <SeccionAlmacenajeCotizacion />
+          <button type="submit">Validar</button>
+        </form>
+      </FormProvider>
+    );
+  }
+  render(<FormConSubmit />, { wrapper: createWrapper() });
+  const input = screen.getByLabelText("Cantidad para almacenaje");
+  expect(input).toHaveAttribute("min", "0.001");
+  expect(input).toHaveAttribute("step", "any");
+
+  fireEvent.change(input, { target: { value: "2.375" } });
+  fireEvent.click(screen.getByRole("button", { name: "Validar" }));
+  expect(screen.queryByText(/hasta 3 decimales/)).toBeNull();
+
+  fireEvent.change(input, { target: { value: "1.2345" } });
+  fireEvent.click(screen.getByRole("button", { name: "Validar" }));
+  expect(await screen.findByText(/hasta 3 decimales/)).toBeVisible();
 });

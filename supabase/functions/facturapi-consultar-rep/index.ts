@@ -207,7 +207,13 @@ async function sincronizarPago(
     .eq("id", pago.id).eq("organization_id", pago.organization_id).eq("facturapi_rep_id", pago.facturapi_rep_id!)
     .is("deleted_at", null).select("id").maybeSingle();
   // No silenciar: si un candado de BD impide sincronizar, el contador debe verlo.
-  if (upErr) return { actualizado: false, errorGuardado: upErr.message };
+  if (upErr) {
+    console.error("facturapi-consultar-rep pagos_factura update:", upErr.message);
+    const msg = /^LC_[A-Z0-9_]+/.test(upErr.message ?? "")
+      ? upErr.message
+      : "No se pudo actualizar el estado del REP en la base de datos.";
+    return { actualizado: false, errorGuardado: msg };
+  }
   if (!data) return { actualizado: false, errorGuardado: "El REP cambió durante la consulta." };
   await registrarBitacoraEdge(supabase, {
     organizationId: pago.organization_id,

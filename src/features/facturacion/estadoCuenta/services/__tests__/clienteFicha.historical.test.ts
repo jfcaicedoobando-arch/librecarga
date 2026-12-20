@@ -111,10 +111,10 @@ it("leer una ficha dada de baja no amplía el universo operativo del estado de c
   expect(await fetchEstadoCuenta({ clienteIds: ["cliente-a"], desde: "2026-01-01",
     hasta: "2026-10-01", moneda: "USD", soloConSaldo: true })).toEqual([]);
   expect(h.operational.tableCalls).toEqual([{
-    table: "facturas", ops: ["select", "in", "in", "is", "order", "limit", "gte", "lte", "eq"],
+    table: "facturas", ops: ["select", "in", "in", "is", "order", "order", "range", "gte", "lte", "eq"],
     opArgs: [[expect.any(String)], ["cliente_id", ["cliente-a"]],
       ["estado", ["Emitida", "Parcialmente pagada", "Vencida", "Pagada"]],
-      ["deleted_at", null], ["fecha_emision", { ascending: false }], [2000],
+      ["deleted_at", null], ["fecha_emision", { ascending: false }], ["id", { ascending: true }], [0, 999],
       ["fecha_emision", "2026-01-01"], ["fecha_emision", "2026-10-01"], ["moneda", "USD"]],
   }]);
   expect(h.operational.supabase.rpc).not.toHaveBeenCalled();

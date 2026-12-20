@@ -20,7 +20,7 @@ export const NOTA_AUTO_TARIFA = "Auto-cargado desde tarifa marítima";
 export const NOTA_AUTO_FLETE_LCL = "Auto-cargado desde Flete LCL manual";
 
 /** Motivo por el que los costos automáticos quedaron desactualizados. */
-export type DesajusteCostos = "tarifa_cantidad" | "flete_lcl" | "tarifa_distinta";
+export type DesajusteCostos = "tarifa_cantidad" | "flete_lcl" | "tarifa_distinta" | "almacenaje";
 
 type FilaConNota = Pick<FilaCostoLocal, "notas">;
 
@@ -153,7 +153,10 @@ export function desajusteCantidadTarifa(
 ): boolean {
   const qty = Number.isFinite(cantidadEsperada) && cantidadEsperada >= 1 ? cantidadEsperada : 1;
   return filas.some((fila) => {
-    if (!esCostoAutoTarifa(fila) || fila.unidad_medida === "embarque") return false;
+    if (!esCostoAutoTarifa(fila)) return false;
+    if (fila.unidad_medida === "embarque") {
+      return fila.costeo_tarifa_recargo_id ? false : cambioCapturaPeso;
+    }
     // El peso tasable puede incluir peso volumétrico o un escalón superior.
     if (fila.unidad_medida === "kg") return cambioCapturaPeso;
     return Number(fila.cantidad) !== qty;
@@ -186,3 +189,10 @@ export function fleteLclDesactualizado(
   if (actuales.length === 0 || filasEsperadas.length === 0) return false;
   return firmaFleteLclAuto(filasActuales) !== firmaFleteLclAuto(filasEsperadas);
 }
+
+export {
+  esCostoAutoAlmacenaje,
+  firmaAlmacenajeAuto,
+  almacenajeDesactualizado,
+  reemplazarCostosAutoAlmacenaje,
+} from "./costosAutoAlmacenaje";

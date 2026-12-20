@@ -27,6 +27,7 @@ import { type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { jsonResponse } from "../_shared/response.ts";
+import { esUuid } from "../_shared/uuid.ts";
 import { authenticateOrRespond, authorizeOrgRole, ROLES_VERIFICACION_SAT } from "../_shared/auth.ts";
 import {
   barrerOrganizacion,
@@ -54,6 +55,9 @@ async function resolverOrgYAutorizar(
   cors: Record<string, string>,
 ): Promise<string | Response> {
   try {
+    if (requestedOrgId !== undefined && !esUuid(requestedOrgId)) {
+      return jsonResponse({ error: "organization_id_invalido" }, 400, cors);
+    }
     const orgId = requestedOrgId ?? (await orgDelUsuario(admin, userId));
     if (!orgId) return jsonResponse({ error: "organizacion_no_encontrada" }, 422, cors);
     const permitido = await authorizeOrgRole(admin, userId, orgId, ROLES_VERIFICACION_SAT);

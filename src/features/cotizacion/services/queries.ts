@@ -95,6 +95,7 @@ export async function fetchCotizacionesAceptadas(organizationId: string | null) 
     .from("cotizaciones")
     .select(COTIZACION_ACEPTADA_COLUMNS)
     .in("estado", ["Aceptada", "En operación"])
+    .neq("tipo_documento", "informativa")
     // v13.756.0: una cotización eliminada no debe poder vincularse a embarques.
     .is("deleted_at", null)
     .order("created_at", { ascending: false })

@@ -15,20 +15,32 @@ import { invalidateHuecoFacturacion } from "@/features/facturacion/hooks/invalid
 import { invalidarTrasTimbrado } from "@/features/facturacion/hooks/invalidarTrasTimbrado";
 import { getErrorMessage } from "@/lib/errors";
 
+class TimbradoEnCursoError extends Error {
+  constructor() { super("Ya hay un timbrado en curso para esta factura."); }
+}
+
 /**
  * Timbrado: feedback e invalidaciones se acotan a la confirmación original.
  * El resultado fiscal en vuelo no se cancela ni se convierte en un fallo local.
  */
 export function useTimbrarFactura() {
   const qc = useQueryClient();
+  const inFlightRef = useRef(false);
   return useMutation({
     retry: false,
     mutationKey: queryKeys.facturacion.emitirFactura,
-    mutationFn: (vars: string | { facturaId: string; facturaNumero?: string; scope: TimbradoScope }) => {
+    mutationFn: async (vars: string | { facturaId: string; facturaNumero?: string; scope: TimbradoScope }) => {
+      if (inFlightRef.current) throw new TimbradoEnCursoError();
       if (typeof vars !== "string") vars.scope.authScope.assertCurrent();
-      return emitirFacturapi(typeof vars === "string" ? vars : vars.facturaId);
+      inFlightRef.current = true;
+      try {
+        return await emitirFacturapi(typeof vars === "string" ? vars : vars.facturaId);
+      } finally {
+        inFlightRef.current = false;
+      }
     },
     onError: (error, vars) => {
+      if (error instanceof TimbradoEnCursoError) return;
       if (typeof vars !== "string" && !vars.scope.isAuthCurrent()) return;
       if (error instanceof TimbradoContratoError || error instanceof TimbradoRecuperacionError) {
         const facturaId = typeof vars === "string" ? vars : vars.facturaId;

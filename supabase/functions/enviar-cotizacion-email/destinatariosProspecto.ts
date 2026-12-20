@@ -14,13 +14,21 @@ export async function emailsPermitidosProspecto(
   const correos: (string | null | undefined)[] = [prospectoEmail];
   if (oportunidadId) {
     const { data: op, error } = await admin.from('crm_oportunidades')
-      .select('lead_id').eq('id', oportunidadId).eq('organization_id', org).maybeSingle();
+      .select('lead_id')
+      .eq('id', oportunidadId)
+      .eq('organization_id', org)
+      .is('deleted_at', null)
+      .maybeSingle();
     if (error) throw error;
     if (op) {
       const leadId = (op as { lead_id?: string | null }).lead_id;
       if (leadId) {
         const { data: lead, error: e2 } = await admin.from('crm_leads')
-          .select('email').eq('id', leadId).eq('organization_id', org).maybeSingle();
+          .select('email')
+          .eq('id', leadId)
+          .eq('organization_id', org)
+          .is('deleted_at', null)
+          .maybeSingle();
         if (e2) throw e2;
         correos.push((lead as { email?: string | null } | null)?.email);
       }

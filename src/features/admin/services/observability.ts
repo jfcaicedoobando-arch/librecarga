@@ -4,6 +4,7 @@
  */
 import { registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
+import { mxLocalToUtcIso } from "@/lib/date/mx";
 import { ilikePattern } from "@/lib/search/ilike";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -76,8 +77,14 @@ export async function fetchAppLogs(args: AppLogsQueryInput): Promise<AppLogsQuer
   if (level !== "todos") q = q.eq("level", level);
   if (fn !== "todos") q = q.eq("fn", fn);
   if (search.trim()) q = q.ilike("msg", ilikePattern(search));
-  if (from) q = q.gte("ts", `${from}T00:00:00.000Z`);
-  if (to) q = q.lte("ts", `${to}T23:59:59.999Z`);
+  if (from) {
+    const fromIso = mxLocalToUtcIso(`${from}T00:00:00`);
+    if (fromIso) q = q.gte("ts", fromIso);
+  }
+  if (to) {
+    const toIso = mxLocalToUtcIso(`${to}T23:59:59`);
+    if (toIso) q = q.lte("ts", toIso.replace(/\.000Z$/, ".999Z"));
+  }
   const fromIdx = (page - 1) * pageSize;
   q = q.range(fromIdx, fromIdx + pageSize - 1);
   const { data, error, count } = await q;

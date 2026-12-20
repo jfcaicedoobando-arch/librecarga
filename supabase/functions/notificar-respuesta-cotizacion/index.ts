@@ -2,7 +2,6 @@
  * AUDIT-17.1 — Notifica por email a operadores/admins de la organización
  * cuando un cliente responde una cotización desde el portal.
  */
-import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildCors, handlePreflightStrict } from "../_shared/cors.ts";
 import { authenticate, type AuthContext } from "../_shared/auth.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
@@ -102,7 +101,7 @@ Deno.serve(
 
     const { data: cot, error: cotErr } = await ctx.adminClient
       .from("cotizaciones")
-      .select("folio,cliente_nombre,organization_id")
+      .select("folio,cliente_nombre,organization_id,estado")
       .eq("id", parsed.cotizacionId)
       .is("deleted_at", null)
       .maybeSingle();
@@ -110,15 +109,15 @@ Deno.serve(
       console.error("cotizacion fetch failed", cotErr);
       return badRequest("Cotización no encontrada", 404, cors);
     }
+    if (cot.estado !== parsed.estado) {
+      return badRequest("El estado de la cotización no coincide con la notificación solicitada", 409, cors);
+    }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const invoker = createClient(supabaseUrl, serviceKey);
     const baseUrl = Deno.env.get("PUBLIC_SITE_URL") ?? "https://librecarga.com";
     const enlace = `${baseUrl.replace(/\/+$/, "")}/cotizaciones/${parsed.cotizacionId}`;
 
     const result = await sendToRecipients({
-      invoker,
+      invoker: ctx.adminClient,
       recipients,
       cotizacionId: parsed.cotizacionId,
       estado: parsed.estado,

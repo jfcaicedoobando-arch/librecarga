@@ -12,14 +12,9 @@
  * rate-limit compuesta IP + x-client-info (evita mezclar clientes tras NAT).
  */
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { corsHeaders, handlePreflight } from "../_shared/cors.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { esClientErrorPayload, type ClientErrorPayload } from "./payload.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 /**
  * N51 (Ola 4): límite de tamaño del body. El payload real son 6 strings
@@ -200,9 +195,8 @@ Deno.serve(wrapEdgeHandler("client-error-log", async (req: Request) => {
     headerReqId && UUID_RE.test(headerReqId) ? headerReqId : crypto.randomUUID();
 
   try {
-    if (req.method === "OPTIONS") {
-      return new Response("ok", { headers: corsHeaders });
-    }
+    const preflight = handlePreflight(req);
+    if (preflight) return preflight;
     if (req.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405);
     }

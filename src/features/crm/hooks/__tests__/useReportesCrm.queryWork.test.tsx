@@ -11,6 +11,7 @@ const services = vi.hoisted(() => ({
   listTableros: vi.fn(), listReportes: vi.fn(), fetchReporteDatos: vi.fn(),
 }));
 vi.mock("@/features/crm/services/reportes/reportesCrm", () => services);
+vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: "org-1" }) }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 import {
   useCrearTablero, useRenombrarTablero, useEliminarTablero,
@@ -43,8 +44,8 @@ afterEach(() => { cleanup(); subscriptions.forEach((stop) => stop()); client.cle
 
 describe("trabajo de consultas de reportes CRM", () => {
   it.each([1, 6, 20])("crear/renombrar tablero con %i reportes no recalcula agregados", async (count) => {
-    const tableros = observe(keys.tableros, [{ id: "t1" }]);
-    const lista = observe(keys.lista("t1"), Array.from({ length: count }, (_, i) => ({ id: `r${i}` })));
+    const tableros = observe(keys.tablerosOrg("org-1"), [{ id: "t1" }]);
+    const lista = observe(keys.lista("t1", "org-1"), Array.from({ length: count }, (_, i) => ({ id: `r${i}` })));
     const datos = Array.from({ length: count }, (_, i) => observe(keys.datos(`r${i}`), [{ etiqueta: "A", valor: i }]));
     const { result } = renderHook(() => ({ crear: useCrearTablero(), renombrar: useRenombrarTablero() }), { wrapper: Wrapper });
 
@@ -57,11 +58,11 @@ describe("trabajo de consultas de reportes CRM", () => {
   });
 
   it("guardar filtro refresca una lista y un agregado, sin tocar los demás", async () => {
-    const lista = observe(keys.lista("t1"), [{ id: "r1" }, { id: "r2" }]);
-    const otraLista = observe(keys.lista("t2"), [{ id: "r3" }]);
+    const lista = observe(keys.lista("t1", "org-1"), [{ id: "r1" }, { id: "r2" }]);
+    const otraLista = observe(keys.lista("t2", "org-1"), [{ id: "r3" }]);
     const datos = observe(keys.datos("r1"), [{ etiqueta: "Antes", valor: 1 }]);
     const otrosDatos = observe(keys.datos("r2"), []);
-    const tableros = observe(keys.tableros, []);
+    const tableros = observe(keys.tablerosOrg("org-1"), []);
     datos.read.mockResolvedValue([{ etiqueta: "Después", valor: 2 }]);
     const { result } = renderHook(useGuardarReporte, { wrapper: Wrapper });
 
@@ -74,7 +75,7 @@ describe("trabajo de consultas de reportes CRM", () => {
   });
 
   it("crear reporte sólo refresca las definiciones del tablero", async () => {
-    const lista = observe(keys.lista("t1"), []);
+    const lista = observe(keys.lista("t1", "org-1"), []);
     const datos = observe(keys.datos("r1"), []);
     const { result } = renderHook(useGuardarReporte, { wrapper: Wrapper });
     await act(() => result.current.mutateAsync({ tableroId: "t1", input }));
@@ -84,27 +85,27 @@ describe("trabajo de consultas de reportes CRM", () => {
   });
 
   it("borrar reporte elimina su caché y refresca sólo su lista", async () => {
-    const lista = observe(keys.lista("t1"), [{ id: "r1" }, { id: "r2" }]);
+    const lista = observe(keys.lista("t1", "org-1"), [{ id: "r1" }, { id: "r2" }]);
     lista.read.mockResolvedValue([{ id: "r2" }]);
-    const otraLista = observe(keys.lista("t2"), [{ id: "r3" }]);
+    const otraLista = observe(keys.lista("t2", "org-1"), [{ id: "r3" }]);
     const datos = observe(keys.datos("r1"), [{ etiqueta: "A", valor: 1 }]);
     const otrosDatos = observe(keys.datos("r2"), []);
     const { result } = renderHook(useEliminarReporte, { wrapper: Wrapper });
     await act(() => result.current.mutateAsync("r1"));
     expect(client.getQueryData(keys.datos("r1"))).toBeUndefined();
-    expect(client.getQueryData(keys.lista("t1"))).toEqual([{ id: "r2" }]);
+    expect(client.getQueryData(keys.lista("t1", "org-1"))).toEqual([{ id: "r2" }]);
     expect(lista.read).toHaveBeenCalledTimes(1);
     for (const q of [otraLista, datos, otrosDatos]) expect(q.read).not.toHaveBeenCalled();
   });
 
   it("borrar tablero retira sus definiciones/resultados sin recalcular otros tableros", async () => {
-    const tableros = observe(keys.tableros, [{ id: "t1" }, { id: "t2" }]);
-    const lista = observe(keys.lista("t1"), [{ id: "r1" }]);
+    const tableros = observe(keys.tablerosOrg("org-1"), [{ id: "t1" }, { id: "t2" }]);
+    const lista = observe(keys.lista("t1", "org-1"), [{ id: "r1" }]);
     const datos = observe(keys.datos("r1"), []);
     const otros = observe(keys.datos("r2"), [{ etiqueta: "Otro", valor: 3 }]);
     const { result } = renderHook(useEliminarTablero, { wrapper: Wrapper });
     await act(() => result.current.mutateAsync("t1"));
-    expect(client.getQueryData(keys.lista("t1"))).toBeUndefined();
+    expect(client.getQueryData(keys.lista("t1", "org-1"))).toBeUndefined();
     expect(client.getQueryData(keys.datos("r1"))).toBeUndefined();
     expect(client.getQueryData(keys.datos("r2"))).toEqual([{ etiqueta: "Otro", valor: 3 }]);
     expect(tableros.read).toHaveBeenCalledTimes(1);

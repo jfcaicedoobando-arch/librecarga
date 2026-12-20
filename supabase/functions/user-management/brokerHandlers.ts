@@ -11,6 +11,7 @@ import { mensajeSeguro } from "./errores.ts";
 import { validarAltaBroker } from "./brokerValidacion.ts";
 import { escapeLikeLiteral } from "./reinvitacion.ts";
 import { buscarUsuarioPorCorreo } from "./authUserLookup.ts";
+import { checkRateLimitCorreo, RL_INVITE } from "./inviteHandler.ts";
 
 const LC_BROKER_CUENTA_NO_REINVITABLE =
   "LC_BROKER_CUENTA_NO_REINVITABLE: Ese correo ya tiene una cuenta que no es de broker. Usa otro correo.";
@@ -23,13 +24,23 @@ async function cuentaExistente(
   const u = await buscarUsuarioPorCorreo(adminClient, email);
   const userId = u?.id ?? null;
   if (!userId) return { userId: null, bloqueada: false };
-  const { data: roles, error: rolesError } = await adminClient.from("user_roles").select("role").eq("user_id", userId);
-  if (rolesError) throw rolesError;
-  const lista = (roles ?? []).map((r) => r.role);
-  const { data: miembros, error: miembrosError } = await adminClient
-    .from("organization_members").select("organization_id").eq("user_id", userId).limit(1);
-  if (miembrosError) throw miembrosError;
-  const bloqueada = lista.some((r) => r !== "broker") || (miembros ?? []).length > 0;
+  const [rolesRes, miembrosRes, clientesRes, agentesRes] = await Promise.all([
+    adminClient.from("user_roles").select("role").eq("user_id", userId),
+    adminClient.from("organization_members").select("organization_id").eq("user_id", userId).limit(1),
+    adminClient.from("client_users").select("organization_id").eq("user_id", userId).limit(1),
+    adminClient.from("agente_users").select("organization_id").eq("user_id", userId).limit(1),
+  ]);
+  if (rolesRes.error) throw rolesRes.error;
+  if (miembrosRes.error) throw miembrosRes.error;
+  if (clientesRes.error) throw clientesRes.error;
+  if (agentesRes.error) throw agentesRes.error;
+  const lista = (rolesRes.data ?? []).map((r) => r.role);
+  const bloqueada =
+    lista.length === 0 ||
+    lista.some((r) => r !== "broker") ||
+    (miembrosRes.data ?? []).length > 0 ||
+    (clientesRes.data ?? []).length > 0 ||
+    (agentesRes.data ?? []).length > 0;
   return { userId, bloqueada };
 }
 
@@ -93,6 +104,13 @@ export async function handleInviteBroker(ctx: HandlerCtx, admin: AdminAccess): P
   const isNew = !previa.userId;
   let userId = previa.userId;
   if (!userId) {
+    const rl = await checkRateLimitCorreo(
+      ctx,
+      `user-management:invite-broker:${organization_id}`,
+      RL_INVITE,
+      "Demasiadas invitaciones de broker seguidas. Espera un momento y vuelve a intentarlo.",
+    );
+    if (rl) return rl;
     const r = await invitarNuevo(adminClient, email, nombre, resolveRedirectTo(req.headers.get("origin") ?? ""));
     if ("error" in r) {
       log.finish(500, "invite_email_failed", { organization_id, payload: { error: r.error } });
