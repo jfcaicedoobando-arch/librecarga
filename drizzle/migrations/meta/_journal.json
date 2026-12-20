@@ -1464,6 +1464,13 @@
       "when": 1797800637117,
       "tag": "0208_librepaq_historicos_por_mes",
       "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1797804551542,
+      "tag": "0209_librepaq_paridad_de_tesoreria",
+      "breakpoints": true
     }
   ]
 }

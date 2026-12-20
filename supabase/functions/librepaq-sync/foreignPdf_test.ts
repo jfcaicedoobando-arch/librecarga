@@ -30,14 +30,29 @@ const doc = {
   state: "active",
   foreign: true,
 } satisfies SourceData;
+function samplePdf(marker = "A") {
+  let body = "%PDF-1.7\n% " + marker + "\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+  ];
+  const offsets = objects.map((value, n) => {
+    const index = body.length;
+    body += (n + 1) + " 0 obj\n" + value + "\nendobj\n";
+    return String(index).padStart(10, "0") + " 00000 n \n";
+  });
+  return body + "xref\n0 4\n0000000000 65535 f \n" + offsets.join("") +
+    "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n" + body.length + "\n%%EOF\n";
+}
 const pdf = (marker = "A", type = "application/pdf") =>
-  new Blob(["%PDF-1.4\nobj " + marker + "\n%%EOF\n"], { type });
+  new Blob([samplePdf(marker)], { type });
 const path = org + "/cfdi/" + source + "/factura-original.pdf";
 function setup() {
   const config = {
     raw: { ...doc, _pdf: path } as Record<string, unknown>,
     pdf: pdf(),
-    size: 22,
+    size: pdf().size,
     status: 200,
     downloads: 0,
     rpc: 0,
@@ -62,7 +77,8 @@ function setup() {
               ? { data: { size: config.size }, error: null }
               : { data: null, error: { message: "Storage", status: config.status } };
           },
-          download: (p: string) => {
+          download: (p: string, _: unknown, options: RequestInit) => {
+            assert.equal(options.cache, "no-store");
             config.downloads++;
             assert.equal(p, paths.at(-1));
             return { data: config.pdf, error: null };
@@ -156,6 +172,8 @@ Deno.test("Un PDF sin soporte verificable se envía a revisión sin huella", asy
     const invalid of [
       pdf("A", "application/octet-stream"),
       new Blob(["%PDF-1.4\ntruncado!"], { type: "application/pdf" }),
+      new Blob(["%PDF-1.4\ntexto sin objetos\n%%EOF"], { type: "application/pdf" }),
+      new Blob([samplePdf().replace(/startxref\n\d+/, "startxref\n1")], { type: "application/pdf" }),
       new Blob(["incorrecto     %%EOF"], { type: "application/pdf" }),
     ]
   ) {

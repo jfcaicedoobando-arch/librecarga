@@ -96,12 +96,12 @@ BEGIN
   blocked:=false;
   BEGIN
     PERFORM public.lc_review(p.company_id,different,'approve',NULL,header,'[]',doc||'{"third_party_id":"sin-proveedor"}');
-  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='LC_FOREIGN_SUPPLIER'; END;
+  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='LC_FOREIGN_IDENTITY'; END;
   IF NOT blocked THEN RAISE EXCEPTION 'Proveedor ajeno aceptado'; END IF;
   blocked:=false;
   BEGIN
     PERFORM public.lc_review(p.company_id,different,'approve',NULL,header,'[]',doc);
-  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='LC_ALREADY_POSTED'; END;
+  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='LC_FOREIGN_DUPLICATE'; END;
   IF NOT blocked THEN RAISE EXCEPTION 'Segunda contabilización aceptada'; END IF;
 
   -- La desactivación detiene la aprobación y la entrega. El mismo contador

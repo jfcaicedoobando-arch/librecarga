@@ -50,6 +50,10 @@ for (const mode of ["normal", "cuenta", "gastos", "iva"]) {
   const { ctx, seed } = mappings(extra);
   ctx.parties = [party];
   const insertCfdi = await foreignRow(company, bill, party);
+  if (mode === "cuenta") {
+    assert.throws(() => plan(bill, { ...ctx, insertCfdi }, f.date, { thirdPartyId: party.id }), /auxiliar/);
+    ctx.parties = [{ ...party, cuentaContrapartidaCode: "201-71-007" }];
+  }
   const a = plan(bill, { ...ctx, insertCfdi }, f.date, { thirdPartyId: party.id }), b = plan(pay, ctx);
   const wrong = structuredClone(b);
   wrong.movements.find((m) => m.cargo > 0).accountId = "pc_cxp_ext827";
@@ -76,7 +80,9 @@ for (const mode of ["normal", "cuenta", "gastos", "iva"]) {
       )
     }
 `,
-    seed,
+    seed + (mode === "cuenta"
+      ? ` UPDATE third_parties SET cuenta_contrapartida_code='201-71-007' WHERE company_id='${co}' AND id='pc_proveedor_ext827';`
+      : ""),
   );
   assert.equal(res.apruebaFactura, "approved");
   assert.equal(res.apruebaPago, "approved");

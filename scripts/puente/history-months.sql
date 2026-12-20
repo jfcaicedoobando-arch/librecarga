@@ -60,6 +60,14 @@ BEGIN
       OR expected<>(SELECT count(*) FROM public.lp_outbox WHERE org=tenant_id AND history_month=current_month)
       OR before_rows+expected<>(SELECT count(*) FROM public.lp_outbox WHERE org=tenant_id)
     THEN RAISE EXCEPTION 'Replay drift in month %',i; END IF;
+    -- Only the selected month is tagged. The next batch clears the tag.
+    IF EXISTS (
+      SELECT FROM public.cuentas_bancarias b
+      LEFT JOIN public.lp_outbox q ON q.org=b.organization_id AND q.source='opening:'||b.id
+      WHERE b.organization_id=tenant_id AND date_trunc('month',b.fecha_saldo_inicial)::date=current_month
+        AND (q.history_month IS DISTINCT FROM current_month
+          OR (public.lp_source(q.org,q.kind,q.source,first_day)->>'openAmount')::numeric IS DISTINCT FROM abs(b.saldo_inicial))
+    ) THEN RAISE EXCEPTION 'Opening in the wrong month or with a different balance'; END IF;
     UPDATE public.lp_connections SET state='active' WHERE org=tenant_id;
     SELECT count(*) INTO selected_count FROM public.lp_claim(tenant_id);
     IF selected_count<>least(20,expected) OR EXISTS(SELECT FROM public.lp_outbox q

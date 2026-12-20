@@ -42,22 +42,31 @@ BEGIN
   -- Correlation with the archive is by UUID. The candidate column is a test oracle only.
   CREATE TEMP TABLE requests AS
   SELECT jsonb_build_object('id',gen_random_uuid(),'org',org,'source',
-    CASE WHEN t.kind='rep_supplier' THEN 'supplier:'||t.id ELSE t.id END,
-    'version',1,'kind',CASE WHEN t.kind='rep_supplier' THEN 'rep' ELSE t.kind END,
+    CASE t.kind WHEN 'rep_supplier' THEN 'supplier:'||t.id WHEN 'opening' THEN 'opening:'||t.id ELSE t.id END,
+    'version',1,'kind',CASE t.kind WHEN 'rep_supplier' THEN 'rep'
+      WHEN 'opening' THEN CASE WHEN t.a<0 THEN 'payment' ELSE 'receipt' END ELSE t.kind END,
     'data',jsonb_strip_nulls(jsonb_build_object('state',t.state,'date',t.d,
-      'reference',coalesce(t.ref,t.id),'amount',t.a,'currency',t.cur,'rate',CASE WHEN t.cur='MXN' THEN 1 ELSE t.rate END,
+      'reference',coalesce(t.ref,t.id),'amount',CASE WHEN t.kind='opening' THEN abs(t.a) ELSE t.a END,
+      'currency',t.cur,'rate',CASE WHEN t.cur='MXN' THEN 1 ELSE t.rate END,
+      'bankId',CASE WHEN t.kind='opening' THEN t.id END,'openAmount',CASE WHEN t.kind='opening' THEN abs(t.a) END,
+      'category',CASE WHEN t.kind='opening' THEN 'apertura_bancaria' END,
       'uuid',t.u,'foreign',t.foreign_doc AND t.u IS NULL,'rfc','CCC010101CC1',
       'issue',CASE WHEN t.state='cancelled' THEN 'Fecha de baja no disponible en la proyección'
+                   WHEN t.kind IN ('payment','receipt') THEN 'La proyección carece de banco y aplicaciones acreditadas'
+                   WHEN t.kind='opening' THEN 'Saldo inicial pendiente de extracto y auxiliar'
                    WHEN t.foreign_doc AND t.u IS NULL THEN 'El PDF original no forma parte de la proyección'
                    WHEN t.issue OR (t.cur<>'MXN' AND t.rate IS NULL) THEN 'Revisar soporte de origen' END)))
     AS event,t.candidate,t.trash,t.confirmed,t.expected
   FROM fixture,jsonb_to_recordset(input->'items') t(id text,kind text,d date,cur text,a numeric,ref text,
       u text,state text,foreign_doc boolean,issue boolean,rate numeric,candidate text,trash boolean,confirmed boolean,expected boolean)
-  WHERE t.kind IN ('purchase','sale','rep','sale_credit','rep_supplier');
+  WHERE t.kind IN ('purchase','sale','rep','sale_credit','rep_supplier','receipt','payment','opening');
   SELECT count(*) INTO n FROM requests;
   IF n=0 OR base IS NULL OR (SELECT count(distinct periodo) FROM polizas WHERE company_id=co)<>12
     THEN RAISE EXCEPTION 'Incomplete history'; END IF;
   CREATE TEMP TABLE first_pass AS SELECT *,lc_receive(h,event) ack FROM requests;
+  IF EXISTS (SELECT FROM first_pass WHERE event->>'kind' IN ('receipt','payment')
+    AND (ack->>'status' IS DISTINCT FROM 'blocked' OR ack->>'poliza_id' IS NOT NULL))
+    THEN RAISE EXCEPTION 'An unverified bank movement escaped review'; END IF;
   IF EXISTS(SELECT FROM first_pass WHERE
       (event->'data'->>'state'='cancelled' OR candidate IS NOT NULL) AND ack->>'status' IN ('linked','approved'))
     THEN RAISE EXCEPTION 'Unsafe historic match'; END IF;
@@ -75,7 +84,8 @@ BEGIN
   report:=public.lc_history_report(co,2026);
   SELECT sum((public.lc_history_report(co,2026,m)->>'total')::int) INTO monthly FROM generate_series(1,12) m;
   IF (report->>'total')::int<>monthly OR (report->>'total')::int<>
-      n+(SELECT count(*) FROM cfdi_documents d WHERE company_id=co AND NOT EXISTS(
+      (SELECT count(*) FROM requests WHERE event->>'kind' NOT IN ('receipt','payment'))+
+      (SELECT count(*) FROM cfdi_documents d WHERE company_id=co AND NOT EXISTS(
         SELECT FROM requests r WHERE r.event->'data'->>'uuid'=d.uuid))
     THEN RAISE EXCEPTION 'Month rows do not sum to annual population'; END IF;
   IF (report->'counts'->>'cancellation_conflict')::int IS DISTINCT FROM
@@ -90,6 +100,10 @@ BEGIN
   SELECT fingerprint INTO after_run FROM ledger;
   IF base IS DISTINCT FROM after_run THEN RAISE EXCEPTION 'Ledger drift'; END IF;
   CREATE TEMP TABLE result AS SELECT jsonb_build_object('events',n,'annual',monthly,'uniqueUuids',report->'uniqueUuids',
+    'moneyHeld',(SELECT count(*) FROM first_pass WHERE event->>'kind' IN ('receipt','payment')
+      AND event->>'source' NOT LIKE 'opening:%'),
+    'openingsHeld',(SELECT count(*) FROM first_pass WHERE event->>'source' LIKE 'opening:%'),
+    'bankLines',(SELECT count(*) FROM poliza_movements WHERE account_id=co||'102'),
     'journals',(SELECT count(*) FROM polizas WHERE company_id=co),
     'candidatesInInput',(SELECT count(*) FROM requests WHERE candidate IS NOT NULL),
     'candidateConfirmedBySnapshot',(SELECT count(*) FROM requests r WHERE r.candidate IS NOT NULL AND

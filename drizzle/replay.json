@@ -1656,5 +1656,13 @@
       "0208_librepaq_historicos_por_mes.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0209_librepaq_paridad_de_tesoreria.sql",
+    "sha256": "78d501c9f9faf398e5a9f717af0b20d8364965fa0de5505d6f3cd6ddc4ddf4cf",
+    "replays": [
+      "0209_librepaq_paridad_de_tesoreria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
