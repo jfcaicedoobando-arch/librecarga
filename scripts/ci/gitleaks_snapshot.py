@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Scan final changed blobs, independently of the action's history traversal."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -206,6 +207,22 @@ def finding_metadata(report, selected_paths):
             for path, rule, line in sorted(locations)]
 
 
+def public_anon_fingerprints(source, snapshot_head):
+    """Only the two exact public assignments reviewed in the root .env."""
+    path = source / ".env"
+    if not path.is_file():
+        return []
+    # Digest of the complete SUPABASE_PUBLISHABLE_KEY assignment, including quotes.
+    # A new value, another variable or an appended assignment must be scanned.
+    reviewed = "28d8b35fcc4ef934714e830702df9c806b4ce85f065e44b469fcc77b124202b3"
+    fingerprints = []
+    for number, raw in enumerate(path.read_bytes().split(b"\n"), 1):
+        line = raw.removesuffix(b"\r").removeprefix(b"VITE_")
+        if hashlib.sha256(line).hexdigest() == reviewed:
+            fingerprints.append(f"{snapshot_head}:.env:jwt:{number}")
+    return fingerprints
+
+
 def scan(repo, event_name, event, github_sha, binary="gitleaks"):
     base, head = endpoints(repo, event_name, event, github_sha)
     entries = tree(repo, head)
@@ -241,6 +258,11 @@ def scan(repo, event_name, event, github_sha, binary="gitleaks"):
         # One root patch gives literal file paths without walking/pruning directories.
         # Plumbing copies exact bytes without clean filters, hooks, signing or credentials.
         shadow, snapshot_head = snapshot_repository(root, entries, paths, source)
+        # A synthetic root has its own commit ID, unrelated to historical fingerprints.
+        public = public_anon_fingerprints(source, snapshot_head)
+        if public:
+            with ignore.open("ab") as stream:
+                stream.write(("\n" + "\n".join(public) + "\n").encode("ascii"))
         report = root / "findings.json"
         result = subprocess.run(
             [executable, "git", "--config", str(config),
