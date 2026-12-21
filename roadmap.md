@@ -1,5 +1,9 @@
 # Roadmap — Pricing por modo
 
+## Oportunidad perdida cierra cotizaciones y Pricing
+- [ ] Regla en base (trigger AFTER UPDATE OF etapa_id en crm_oportunidades, al entrar a etapa tipo perdida): cotizaciones vivas Borrador/Solicitada/Enviada -> Rechazada con fecha_rechazo; solicitudes borrador/enviada/asignada/en_proceso/info_requerida -> cancelada bajo lc.pricing_rpc; respondidas -> perdida con el motivo de la oportunidad. Sin tocar guard_estado_cotizacion ni LC_COT_EMBARQUE_VIVO. Espera autorización: producción va en 0207 y aplicar arrastra 0208-0213 (LibrePaq).
+- [ ] Pantalla: aviso en el diálogo de motivo de pérdida y refresco de cotizaciones/Pricing al mover etapa; prueba focalizada.
+
 ## Almacenaje con almacén proveedor
 - [x] Base: modo Almacenaje, tarifas con proveedor, fechas, servicios y salidas con RLS.
 - [x] Base: cálculo de estadía, confirmación de ingreso/cargos, resolución de salidas, portal y cierre.
