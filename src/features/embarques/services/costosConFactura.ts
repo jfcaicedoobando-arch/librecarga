@@ -38,8 +38,7 @@ export async function fetchCostosConFactura(embarqueId: string): Promise<Set<str
       supabase.from("proveedor_facturas_conceptos")
         .select("concepto_costo_id, proveedor_facturas!proveedor_facturas_conceptos_proveedor_factura_id_fkey(estado, deleted_at)")
         .in("concepto_costo_id", lote).order("id").range(desde, hasta));
-    // SAFE-CAST: la FK de la factura modela una relación muchos a uno.
-    for (const r of registros as unknown as PFCEstadoRow[]) {
+    for (const r of registros) {
       if (r.concepto_costo_id && esFacturaViva(r.proveedor_facturas)) set.add(r.concepto_costo_id);
     }
   }

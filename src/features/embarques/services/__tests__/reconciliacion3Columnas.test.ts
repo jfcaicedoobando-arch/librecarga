@@ -12,6 +12,18 @@ describe("buildFilas3C", () => {
       precio_venta: 240, precio_total: 240 },
   ];
 
+  it("respeta el primer ajuste por divisa, incluso si es nulo, y el primer legado no ambiguo", () => {
+    const delta = [
+      { concepto: "Flete", monto_actual: 1100 },
+      { concepto: "FLETE", moneda: " usd ", monto_actual: null },
+      { concepto: "Flete", moneda: "USD", monto_actual: 900 },
+      { concepto: " thc ", monto_actual: 80 },
+      { concepto: "THC", monto_actual: 100 },
+    ];
+    expect(buildFilas3C(cotizados, delta, []).map(f => f.refrescado)).toEqual([1000, 80]);
+    const mixto = [...cotizados, { ...cotizados[1], moneda: "MXN", costo_total: 3200 }];
+    expect(buildFilas3C(mixto, delta, []).map(f => f.refrescado)).toEqual([1000, 200, 3200]);
+  });
   it("aplica el delta sólo a los conceptos que cambiaron", () => {
     const delta = [{ concepto: "Flete", monto_anterior: 1000, monto_actual: 1100 }];
     const filas = buildFilas3C(cotizados, delta, []);

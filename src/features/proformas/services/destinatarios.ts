@@ -25,9 +25,7 @@ export async function fetchEnviosDestinatariosPorCliente(
     .order("created_at", { ascending: false })
     .limit(20);
   if (error) throw error;
-  // SAFE-CAST: PostgREST devuelve el join anidado `proformas` como objeto;
-  // sólo leemos los campos planos ya seleccionados en el .select().
-  return (data ?? []) as unknown as EnvioDestinatariosRow[];
+  return data ?? [];
 }
 
 export async function fetchContactosEmailPorCliente(
@@ -41,6 +39,5 @@ export async function fetchContactosEmailPorCliente(
     // Defensivo: un cliente con cientos de contactos no debe traer todo.
     .limit(200);
   if (error) throw error;
-  // SAFE-CAST: fila plana; el tipo generado incluye columnas no seleccionadas.
-  return (data ?? []) as unknown as ContactoEmailRow[];
+  return data ?? [];
 }
