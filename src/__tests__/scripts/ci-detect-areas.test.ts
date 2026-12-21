@@ -176,6 +176,8 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
     [".nvmrc", "true", "true"],
     ["scripts/ci/install.sh", "true", "true"],
     ["scripts/ci/edge.sh", "true", "false"],
+    ["scripts/qa/resico-preview-pdf.ts", "true", "false"],
+    ["scripts/sandbox/facturapi-e2e-ppd-noobjeto.ts", "true", "false"],
     ["scripts/ci/setup-pg.sh", "false", "true"],
     ["unknown/new.config", "false", "false"],
     [".github/workflows/e2e.yml", "false", "false"],

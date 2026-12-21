@@ -45,7 +45,7 @@ function CarteraActual() {
   const [busqueda, setBusqueda] = useState("");
   const busquedaActiva = Boolean(busqueda.trim());
 
-  const { dataScope, tc, tcLoading, tcError, cxc, cxp, isLoading, isError, refetch } = useCarteraAging(fechaCorte, busqueda);
+  const { dataScope, tc, tcLoading, tcError, cxc, cxp, isLoading, isError, truncada, refetch } = useCarteraAging(fechaCorte, busqueda);
   const bloques = useMemo(() => [cxc, cxp], [cxc, cxp]);
   const leyenda = tcLoading ? "Consultando TC DOF…"
     : tcError ? "No se pudo consultar el TC DOF. Reintenta para generar el reporte."
@@ -87,6 +87,12 @@ function CarteraActual() {
         }
       />
 
+      {truncada && (
+        <p role="alert" className="text-body text-destructive">
+          La consulta alcanzó el límite de registros. Ocultamos los saldos y desactivamos las exportaciones
+          para evitar cifras parciales. Puedes consultar un corte mensual certificado de CxC.
+        </p>
+      )}
       <Card>
         <CardContent className="flex flex-wrap items-end gap-4 p-4">
           <div className="space-y-1">

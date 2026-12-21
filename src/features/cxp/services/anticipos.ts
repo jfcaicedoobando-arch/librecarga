@@ -51,8 +51,7 @@ export async function registrarAnticipo(input: RegistrarAnticipoInput): Promise<
     p_request_id: input.requestId ?? undefined,
   });
   if (error) throw mapApiError(error);
-  // SAFE-CAST: la RPC retorna el row completo tipado en el server.
-  return data as unknown as Anticipo;
+  return data;
 }
 
 /**
@@ -70,8 +69,7 @@ export async function vincularAnticipoEmbarque(
     p_embarque_id: embarqueId ?? undefined,
   });
   if (error) throw mapApiError(error);
-  // SAFE-CAST: RPC devuelve fila de anticipos_proveedor (validado por schema DB).
-  return data as unknown as Anticipo;
+  return data;
 }
 
 
@@ -96,8 +94,7 @@ export async function aplicarAnticipo(
     p_request_id: requestId ?? undefined,
   });
   if (error) throw mapApiError(error);
-  // SAFE-CAST: RPC devuelve fila de anticipos_aplicaciones (validado por schema DB).
-  return data as unknown as AnticipoAplicacion;
+  return data;
 }
 
 export async function cancelarAnticipo(id: string, motivo: string): Promise<Anticipo> {
@@ -114,8 +111,7 @@ export async function cancelarAnticipo(id: string, motivo: string): Promise<Anti
     p_motivo: limpio,
   });
   if (error) throw mapApiError(error);
-  // SAFE-CAST: RPC devuelve fila de anticipos_proveedor (validado por schema DB).
-  return data as unknown as Anticipo;
+  return data;
 }
 
 export interface DevolverAnticipoInput {
@@ -166,6 +162,5 @@ export async function devolverAnticipo(input: DevolverAnticipoInput): Promise<An
     p_motivo: motivo,
   });
   if (error) throw mapApiError(error);
-  // SAFE-CAST: RPC devuelve fila de anticipos_proveedor (validado por schema DB).
-  return data as unknown as Anticipo;
+  return data;
 }

@@ -51,3 +51,26 @@ export async function registrarBitacoraEdge(
     console.warn("[bitacora-edge] excepción:", err);
   }
 }
+
+/** Con JWT de usuario, PostgreSQL comprueba la organización y deriva identidad y correo. */
+export async function registrarBitacoraAutenticada(
+  supabase: {
+    rpc(fn: "registrar_bitacora", args: Record<string, unknown>): PromiseLike<{ error: { code: string } | null }>;
+  },
+  input: EdgeBitacoraInput,
+): Promise<void> {
+  try {
+    const { error } = await supabase.rpc("registrar_bitacora", {
+      p_organization_id: input.organizationId,
+      p_modulo: input.modulo,
+      p_accion: input.accion,
+      p_entidad_id: input.entidadId ?? null,
+      p_entidad_nombre: input.entidadNombre ?? "",
+      p_detalles: input.detalles ?? {},
+    });
+    if (error) console.warn("[bitacora-edge] RPC falló", input.accion, error.code);
+  } catch {
+    // Repetir la emisión por una falla de bitácora podría generar un segundo CFDI.
+    console.warn("[bitacora-edge] RPC sin respuesta", input.accion);
+  }
+}

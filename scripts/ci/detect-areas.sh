@@ -63,7 +63,7 @@ while IFS= read -r -d '' path; do
     edge=true
     database=true
   fi
-  [[ "$path" == scripts/ci/edge.sh ]] && edge=true
+  [[ "$path" == scripts/ci/edge.sh || "$path" == scripts/qa/*.ts || "$path" == scripts/sandbox/*.ts ]] && edge=true
   if [[ "$path" == scripts/ci/setup-pg.sh || "$path" == scripts/ci/database-full.sh ]]; then
     database=true
   fi

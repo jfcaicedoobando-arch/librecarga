@@ -3,6 +3,7 @@
  * Lee la RPC `estado_cuenta_bancario`, que calcula el saldo inicial del
  * periodo y el saldo corrido movimiento por movimiento en SQL.
  */
+import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   EstadoCuentaBancario,
@@ -54,15 +55,14 @@ export async function fetchEstadoCuentaBancario(
     p_hasta: hasta,
   });
   if (error) throw error;
-  // SAFE-CAST: jsonb con el shape declarado en la migración `estado_cuenta_bancario`.
-  const raw = (data ?? {}) as unknown as Record<string, unknown>;
+  const raw = registroOpcional(data) ?? {};
   return mapEstadoCuenta(raw, cuentaBancariaId, desde, hasta);
 }
 
 function mapEstadoCuenta(
   raw: Record<string, unknown>, cuentaBancariaId: string, desde: string, hasta: string,
 ): EstadoCuentaBancario {
-  const movs = Array.isArray(raw.movimientos) ? raw.movimientos : [];
+  const movs = filasDeRegistros(raw.movimientos);
   const corte = str(raw.fecha_saldo_inicial);
   // Derivar también de las fechas protege el despliegue gradual frente a una
   // RPC anterior que todavía devuelva la apertura como saldo histórico.
@@ -86,6 +86,6 @@ function mapEstadoCuenta(
     saldo_final: importe(raw.saldo_final),
     fecha_saldo_inicial: corte,
     movimientos_previos_corte: num(raw.movimientos_previos_corte),
-    movimientos: sinCobertura ? [] : movs.map((m) => mapMovimiento(m as Record<string, unknown>)),
+    movimientos: sinCobertura ? [] : movs.map(mapMovimiento),
   };
 }

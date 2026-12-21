@@ -16,6 +16,11 @@ const base = {
 describe("Estado de cuenta: cobertura histórica (86)", () => {
   beforeEach(() => rpc.mockReset());
 
+  it("un movimiento inválido no se presenta como estado de cuenta vacío", async () => {
+    rpc.mockResolvedValue({ data: { ...base, movimientos: {} }, error: null });
+    await expect(fetchEstadoCuentaBancario("cuenta", "2026-10-03", "2026-10-05")).rejects.toThrow(/formato inválido/);
+  });
+
   it.each([
     { ...base, cobertura_historica: "sin_cobertura", saldo_inicial: null, total_entradas: null, total_salidas: null, saldo_final: null },
     { ...base, saldo_inicial: 1000, total_entradas: 0, total_salidas: 0, saldo_final: 1000 },

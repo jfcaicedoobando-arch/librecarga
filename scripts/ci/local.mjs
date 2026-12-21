@@ -71,6 +71,7 @@ export function fullPlan(c, files, dir) {
     ['lint',['bun','run','lint','--','--max-warnings','0']],
     ['unused',['bun','run','lint:unused']],
     ['typecheck',['bun','run','typecheck']],
+    ['remotion',['bash','scripts/ci/typecheck-remotion.sh']],
     ['casts',[node,'scripts/ci/casts.mjs']],
     ['contracts',['bun','run','test:dependencies']],
     ['guards',[node,'--test',...['casts','inventario-deuda','resumen-deuda','runtime-coverage'].map(k=>'scripts/ci/'+k+'.check.mjs'),'scripts/ci/puente.test.mjs']],

@@ -27,12 +27,11 @@ export async function fetchPortalClientUsers(): Promise<PortalClientUser[]> {
     supabase.from("client_users").select("*, clientes!client_users_cliente_id_fkey(nombre)").limit(PORTAL_LIST_MAX),
     [],
   );
-  // SAFE-CAST: el select incluye todas las columnas más el embed `clientes`.
-  return (rows as unknown as Array<Record<string, unknown>>).map((r) => ({
+  return rows.map((r) => ({
     ...r,
     cliente_id: typeof r.cliente_id === "string" ? r.cliente_id : "",
     cliente_nombre: leerTextoDeJoin(r.clientes ?? null, "nombre"),
-  })) as PortalClientUser[];
+  }));
 }
 
 let usuarioEnCurso: ReturnType<typeof supabase.auth.getUser> | undefined;

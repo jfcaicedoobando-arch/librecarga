@@ -1,3 +1,17 @@
+/** Guardas de sustitución que también pueden llegar como SQLSTATE 23514. */
+export const LC_CODE_MESSAGES_SUSTITUCION: Record<string, string> = {
+  LC_PAGO_FACTURA_EN_SUSTITUCION:
+    "Hay una sustitución en curso. Revisa cuál es la factura vigente antes de registrar el cobro.",
+  LC_FAC_SUSTITUCION_CON_PAGOS:
+    "Esta factura ya tiene cobros. Usa la refacturación para revisar y reasignar los pagos.",
+  LC_SUSTITUCION_PROFORMA_NO_VIGENTE:
+    "La proforma ya no está vinculada a esta factura. Actualiza el detalle y revisa sus facturas.",
+  LC_SUSTITUCION_CIERRE_INCOMPATIBLE:
+    "La cancelación ya se cerró con otra referencia. Actualiza el detalle para ver el resultado.",
+  LC_SUSTITUCION_CFDI_NO_VIGENTE:
+    "Revisa que la factura sustituta esté timbrada, vigente y vinculada a la original antes de continuar.",
+};
+
 /**
  * Mensajes amigables de los códigos `LC_REFACT_*` del caso de refacturación
  * a otro receptor (cancelación de REP, nueva factura y reasignación de pago).

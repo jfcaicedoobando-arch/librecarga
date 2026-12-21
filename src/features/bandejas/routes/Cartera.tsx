@@ -1,4 +1,3 @@
-import { errorCobroPuePrevio } from "@/features/facturacion/domain/pueCobroPrevio";
 import { useMemo, useState } from "react";
 import type { RowSelectionState } from "@/components/shared/dataTable/tanstackTypes";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,7 +18,7 @@ import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { DialogRecordatorioCobranza, type FacturaRecordatorio } from "@/features/cobranza";
 import { rangoLabel } from "@/lib/ui/rangoFechasCopy";
 import { CobrosSinConfirmar, DialogCobroLoteCliente } from "@/features/facturacion";
-import { derivarLoteCobro, hayEnTramiteCancelacion, puedeSeleccionarCobro } from "./_sections/carteraLote";
+import { derivarLoteCobro, hayEnTramiteCancelacion, motivoBloqueoCobro, puedeSeleccionarCobro } from "./_sections/carteraLote";
 import { CarteraSelectionBar } from "./_sections/CarteraSelectionBar";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useDocumentTitle } from "@/hooks/shared";
@@ -73,7 +72,7 @@ export default function Cartera() {
           total={selectedIds.length}
           lote={lote}
           hayEnCancelacion={hayEnCancelacion}
-          bloqueoCobro={seleccionadas.map(errorCobroPuePrevio).find(Boolean)}
+          bloqueoCobro={seleccionadas.map(motivoBloqueoCobro).find(Boolean)}
           onCobroLote={() => setLoteOpen(true)}
           onLimpiar={() => setRowSelection({})}
         />

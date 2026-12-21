@@ -177,8 +177,7 @@ async function leerTodosLosConceptos(filtros: FiltrosConciliacion): Promise<RowC
     // El error de cualquier lote se propaga: nunca se devuelve un resultado
     // parcial como si fuera completo.
     if (error) throw error;
-    // SAFE-CAST: modelo definido por el select con embed !inner.
-    const lote = (data as unknown as RowConcepto[] | null) ?? [];
+    const lote = data;
     acumulado.push(...lote);
     if (acumulado.length >= CAP_LOTES_DURO) {
       throw new ResultadoTruncadoError("compras.conciliacionEmbarques", CAP_LOTES_DURO);

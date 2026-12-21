@@ -3,6 +3,7 @@
  * Lee la RPC `libro_pagos`, que une cobros de clientes, pagos a proveedores y
  * anticipos vigentes del periodo, ya acotados a la organización del usuario.
  */
+import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import type { LibroPagos, PagoLibro, TipoPago } from "@/features/tesoreria/domain/libroPagos";
 
@@ -70,12 +71,11 @@ export async function fetchLibroPagos(
     p_org: organizationId ?? undefined,
   });
   if (error) throw error;
-  // SAFE-CAST: jsonb con el shape declarado en la migración `libro_pagos`.
-  const raw = (data ?? {}) as unknown as Record<string, unknown>;
-  const filas = Array.isArray(raw.pagos) ? raw.pagos : [];
+  const raw = registroOpcional(data) ?? {};
+  const filas = filasDeRegistros(raw.pagos);
   return {
     desde: String(raw.desde ?? desde),
     hasta: String(raw.hasta ?? hasta),
-    pagos: filas.map((f) => mapPago(f as Record<string, unknown>)),
+    pagos: filas.map(mapPago),
   };
 }

@@ -1,22 +1,19 @@
-/**
- * Servicio: ejecuta la RPC `run_auditoria_backfill_legacy` (super_admin only).
- * Aísla el acceso a Supabase para que los componentes/pages no importen el cliente.
- */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 
-export interface BackfillLegacyResult {
-  ejecutado_at: string;
-  totales: {
-    conceptos_actualizados: number;
-    embarques_afectados: number;
-    proformas_actualizadas: number;
-  };
-}
+const conteo = z.number().int().nonnegative();
+const resultado = z.object({
+  ejecutado_at: z.string(),
+  totales: z.object({
+    conceptos_actualizados: conteo,
+    embarques_afectados: conteo,
+    proformas_actualizadas: conteo,
+  }),
+});
+export type BackfillLegacyResult = z.infer<typeof resultado>;
 
 export async function runAuditoriaBackfillLegacy(): Promise<BackfillLegacyResult> {
   const { data, error } = await supabase.rpc("run_auditoria_backfill_legacy");
   if (error) throw error;
-  // SAFE-CAST: la RPC devuelve un jsonb con la forma documentada en BackfillLegacyResult,
-  // validada por contrato del backend (ver migración run_auditoria_backfill_legacy).
-  return data as unknown as BackfillLegacyResult;
+  return resultado.parse(data);
 }

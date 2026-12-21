@@ -20,8 +20,7 @@ export async function fetchVinculosReconciliacion(
       if (organizationId) query = query.eq("organization_id", organizationId);
       return query.order("id").range(ini, fin);
     });
-    // SAFE-CAST: el select explícito corresponde a PFCRow.
-    rows.push(...lote as unknown as PFCRow[]);
+    rows.push(...lote);
     if (rows.length >= CAP_LOTES_DURO) {
       throw new ResultadoTruncadoError("embarques.vinculosReconciliacion", CAP_LOTES_DURO);
     }
@@ -62,8 +61,7 @@ export async function fetchFacturasCabeceraEmbarque(
       .order("id")
       .range(ini, fin),
   );
-  // SAFE-CAST: select explícito corresponde a FacturaCabeceraRow.
-  return rows as unknown as FacturaCabeceraRow[];
+  return rows;
 }
 
 export async function fetchIdsFacturasConAsignacion(
@@ -80,13 +78,7 @@ export async function fetchIdsFacturasConAsignacion(
         .order("id")
         .range(ini, fin),
     );
-    // SAFE-CAST: el select explícito corresponde al shape de asignación de facturas.
-    const items = rows as unknown as Array<{
-      proveedor_factura_id: string;
-      monto: number | string;
-      conceptos_costo: { deleted_at: string | null; origen: string | null } | null;
-    }>;
-    for (const r of items) {
+    for (const r of rows) {
       if (
         Number(r.monto) > 0 &&
         r.conceptos_costo &&

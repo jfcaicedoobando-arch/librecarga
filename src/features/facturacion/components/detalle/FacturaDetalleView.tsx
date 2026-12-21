@@ -26,12 +26,8 @@ import type { useConceptosFactura } from "@/features/facturacion/hooks/useConcep
 import type { useFacturaDetalleDialogs } from "@/features/facturacion/hooks/useFacturaDetalleDialogs";
 import type { usePagosFactura } from "@/features/facturacion/hooks/usePagosFactura";
 
-type AcuseState = ReturnType<typeof useAcuseCancelacion>;
-type TimbrarRepMutation = ReturnType<typeof useTimbrarRep>;
-type DescargarCfdiHandler = ReturnType<typeof useDescargarCfdi>;
 type ConceptosVivos = NonNullable<ReturnType<typeof useConceptosFactura>["data"]>;
-type PagosVivos = NonNullable<ReturnType<typeof usePagosFactura>["data"]>;
-type PagoRep = PagosVivos[number];
+type PagoRep = NonNullable<ReturnType<typeof usePagosFactura>["data"]>[number];
 type DialogsBundle = ReturnType<typeof useFacturaDetalleDialogs>;
 
 function expedienteCabecera(factura: FacturaDetalle, conceptos: ConceptosVivos) {
@@ -47,12 +43,12 @@ interface FacturaDetalleViewProps {
   canEdit: boolean;
   puedeEmitir: boolean;
   flags: FacturaFlags;
-  acuse: AcuseState;
+  acuse: ReturnType<typeof useAcuseCancelacion>;
   eliminando: boolean;
   conceptosVivos: ConceptosVivos;
   pagoRepPendiente: PagoRep | undefined;
-  timbrarRep: TimbrarRepMutation;
-  handleDownload: DescargarCfdiHandler;
+  timbrarRep: ReturnType<typeof useTimbrarRep>;
+  handleDownload: ReturnType<typeof useDescargarCfdi>;
   onEliminar: () => void;
   volverHref: string | (() => void);
   volverLabel: string;
@@ -62,6 +58,15 @@ interface FacturaDetalleViewProps {
   /** P1: falló la lectura de pagos o notas de crédito (saldo no confiable). */
   saldoError?: boolean;
   onRetrySaldo?: () => void;
+}
+
+function dialogosHabilitados(dialogs: DialogsBundle, flags: FacturaFlags) {
+  return {
+    ...dialogs,
+    pagoOpen: dialogs.pagoOpen && flags.puedeRegistrarPago,
+    cancelarOpen: dialogs.cancelarOpen && flags.puedeCancelarCfdi,
+    sustituirOpen: dialogs.sustituirOpen && flags.puedeCancelarCfdi,
+  };
 }
 
 export function FacturaDetalleView(props: FacturaDetalleViewProps) {
@@ -78,7 +83,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
     cancelarOpen, setCancelarOpen, eliminarOpen, setEliminarOpen,
     consultarOpen, setConsultarOpen,
     recordatorioOpen, setRecordatorioOpen,
-  } = dialogs;
+  } = dialogosHabilitados(dialogs, flags);
   const saldoFactura = Number(props.saldo ?? 0);
   const vigente = esFacturaVigenteParaOperar(factura);
 

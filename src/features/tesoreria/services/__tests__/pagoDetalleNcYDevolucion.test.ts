@@ -9,6 +9,14 @@ import { fetchLibroPagos } from "../libroPagos";
 import { saldoAplicacion } from "../../domain/pagoDetalle";
 beforeEach(() => { mock.resetResults(); mock.rpcCalls.length = 0; });
 describe("detalle y libro preservan datos de NC/devolución", () => {
+  it("rechaza filas dañadas en lugar de presentar un libro parcial", async () => {
+    mock.setRpcResult("libro_pagos", { data: { pagos: [{ id: "p1" }, "incompleta"] }, error: null });
+    await expect(fetchLibroPagos("2026-10-01", "2026-10-31")).rejects.toThrow(/formato inválido/);
+  });
+  it("rechaza el detalle si el movimiento bancario no es un objeto", async () => {
+    mock.setRpcResult("pago_detalle", { data: { pago: { id: "p1" }, movimiento: [] }, error: null });
+    await expect(fetchPagoDetalle({ tipo: "pago", id: "p1" })).rejects.toThrow(/formato inválido/);
+  });
   it("conserva NC convertida sin confundirla con pago recibido", async () => {
     mock.setRpcResult("pago_detalle", { data: { tipo: "pago", pago: { id: "p", monto: 10, moneda: "MXN" },
       aplicaciones: [{ documento_id: "fp11", documento_tipo: "proveedor", moneda: "USD", monto_aplicado: 0.5,

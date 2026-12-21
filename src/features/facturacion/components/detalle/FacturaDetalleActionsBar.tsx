@@ -1,3 +1,4 @@
+import { sustitutaReanudable } from "../../domain/sustitucionCfdi";
 import { esFacturaVigenteParaOperar } from "../../domain/facturaVigencia";
 /**
  * FacturaDetalleActionsBar — construye las listas declarativas de acciones
@@ -66,6 +67,10 @@ function buildHistoricalMore(factura: Props["factura"]): DetalleActionItem[] {
   }];
 }
 
+function puedeAbrirSustitucion({ flags, factura }: Props): boolean {
+  return flags.puedeSustituirCfdi || (flags.puedeCancelarCfdi && !!sustitutaReanudable(factura));
+}
+
 function buildMore(
   props: Props,
   primaryId: string | null,
@@ -96,7 +101,7 @@ function buildMore(
   }
   items.push(...buildHistoricalMore(factura));
 
-  if (flags.puedeSustituirCfdi) {
+  if (puedeAbrirSustitucion(props)) {
     items.push({ id: "sustituir", label: "Sustituir CFDI", icon: Replace, onClick: props.onSustituir });
   }
   // Ola 12 — refacturación a otro receptor (cliente pagó desde otra empresa).

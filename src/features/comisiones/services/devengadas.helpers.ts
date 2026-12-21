@@ -11,13 +11,13 @@ import { fetchNombresUsuarios } from "@/features/admin/services/usuario/availabl
  * y de forma best-effort: si falla, la columna muestra "—".
  */
 export async function buildNombreVendedoraMap(ids: string[]): Promise<Record<string, string>> {
-  const unicos = [...new Set(ids)];
-  if (unicos.length === 0) return {};
+  const unicos = new Set(ids);
+  if (unicos.size === 0) return {};
   try {
     const users = await fetchNombresUsuarios();
     const map: Record<string, string> = {};
     for (const u of users) {
-      if (unicos.includes(u.id) && u.full_name) map[u.id] = u.full_name;
+      if (unicos.has(u.id) && u.full_name) map[u.id] = u.full_name;
     }
     return map;
   } catch {

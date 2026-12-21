@@ -7,7 +7,7 @@ import { type FacturapiErrorDetail, withFacturapiTimeout } from "../_shared/fact
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
 import { manejarFalloCancelacionFacturapi } from "../_shared/facturapiCancelacion.ts";
 import { marcarTimeoutCancelacion } from "./timeoutCancelacion.ts";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
+import { registrarBitacoraAutenticada } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 
 type FapiInvoicesLike = { invoices: { retrieve: (id: string) => Promise<unknown> } };
@@ -43,7 +43,7 @@ export async function runPreflightSustitucion(params: {
   );
   if (check.ok) return null;
 
-  await registrarBitacoraEdge(params.supabase, {
+  await registrarBitacoraAutenticada(params.supabase, {
     organizationId: params.organizationId,
     usuarioId: params.usuarioId,
     usuarioEmail: params.usuarioEmail,
@@ -214,17 +214,18 @@ export async function resolveSustitutaSnapshot(
   supabase: SupabaseClient,
   sustituidaPorFacturaId: string,
 ): Promise<
-  | { ok: true; uuid: string; facturapiId: string; organizationId: string; ambiente: "sandbox" | "live" | null }
+  | { ok: true; uuid: string; facturapiId: string; organizationId: string; ambiente: "sandbox" | "live" | null;
+      clienteId: string; moneda: string; estado: string; original: string | null }
   | { ok: false }
 > {
   const { data } = await supabase
     .from("facturas")
-    .select("id, uuid_fiscal, facturapi_id, organization_id, ambiente, estado, deleted_at")
+    .select("id, uuid_fiscal, facturapi_id, organization_id, ambiente, estado, deleted_at, cliente_id, moneda, sustituye_a")
     .eq("id", sustituidaPorFacturaId)
     .maybeSingle();
   if (!data?.uuid_fiscal || !data.facturapi_id || data.facturapi_id.startsWith("PENDING:")
     || data.deleted_at || ["Borrador", "Cancelada", "Sustituida"].includes(data.estado)) return { ok: false };
   return { ok: true, uuid: data.uuid_fiscal as string, facturapiId: data.facturapi_id as string,
-    organizationId: data.organization_id as string, ambiente: data.ambiente ?? null };
+    organizationId: data.organization_id as string, ambiente: data.ambiente ?? null,
+    clienteId: data.cliente_id, moneda: data.moneda, estado: data.estado, original: data.sustituye_a };
 }
-

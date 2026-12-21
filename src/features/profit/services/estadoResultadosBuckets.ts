@@ -124,12 +124,12 @@ export function ingresosDeNotas(
 
 export function costosDeProveedorFacturas(
   pfacts: ProveedorFacturaRow[],
-  embPorId: EmbarqueER[],
+  embPorId: ReadonlyMap<string, EmbarqueER>,
   out: CostosBucket,
   tc: ResolverTc,
 ): void {
   for (const pf of pfacts) {
-    const emb = pf.embarque_id ? embPorId.find((e) => e.id === pf.embarque_id) : undefined;
+    const emb = pf.embarque_id ? embPorId.get(pf.embarque_id) : undefined;
     const id = `pf-${pf.id}`;
     const tipos = tc(pf.fecha_emision, pf.moneda, pf.tipo_cambio_usd, emb);
     out.embarques.push({
@@ -156,7 +156,7 @@ export function costosDeProveedorFacturas(
  */
 export function costosDeNotasProveedor(
   ncs: ProveedorNotaCreditoRow[],
-  embPorId: EmbarqueER[],
+  embPorId: ReadonlyMap<string, EmbarqueER>,
   origenes: {
     embarquesPorFactura: ReadonlyMap<string, string>;
     facturasDelMes?: readonly ProveedorFacturaRow[];
@@ -172,7 +172,7 @@ export function costosDeNotasProveedor(
       continue;
     }
     const embId = origenes.embarquesPorFactura.get(nc.proveedor_factura_id);
-    const emb = embId ? embPorId.find((e) => e.id === embId) : undefined;
+    const emb = embId ? embPorId.get(embId) : undefined;
     const id = `pnc-${nc.id}`;
     const tipos = tc(nc.fecha, nc.moneda, nc.tipo_cambio, emb);
     out.embarques.push({

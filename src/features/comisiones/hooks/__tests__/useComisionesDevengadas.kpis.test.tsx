@@ -34,6 +34,17 @@ describe("useComisionesDevengadas · estado de KPIs", () => {
     expect(result.current.kpis).toBeNull();
   });
 
+  it("la opción Todas se omite al consultar el UUID de vendedora", async () => {
+    mocks.kpiRows.mockResolvedValue([]);
+    mocks.liquidado.mockResolvedValue(0);
+    const { result } = renderHook(
+      () => useComisionesDevengadas({ vendedora_id: "todas" }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.kpis).not.toBeNull());
+    expect(mocks.liquidado).toHaveBeenCalledWith(undefined, undefined);
+  });
+
   it("no muestra liquidado=0 si falla la consulta de liquidaciones", async () => {
     mocks.kpiRows.mockResolvedValue([]);
     mocks.liquidado.mockRejectedValue(new Error("Liquidaciones no disponibles"));

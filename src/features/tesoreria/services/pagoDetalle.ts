@@ -3,6 +3,7 @@
  * Lee la RPC `pago_detalle`, que devuelve el encabezado del pago, el
  * movimiento bancario conciliado y las facturas a las que se aplicó.
  */
+import { filasDeRegistros, registroOpcional } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   AplicacionPago,
@@ -112,15 +113,14 @@ export async function fetchPagoDetalle(ref: RefPago): Promise<PagoDetalle> {
     p_id: ref.id,
   });
   if (error) throw error;
-  // SAFE-CAST: jsonb con el shape declarado en la migración `pago_detalle`.
-  const raw = (data ?? {}) as unknown as Record<string, unknown>;
-  const pagoRaw = (raw.pago ?? {}) as Record<string, unknown>;
-  const movRaw = raw.movimiento as Record<string, unknown> | null | undefined;
-  const aplicaciones = Array.isArray(raw.aplicaciones) ? raw.aplicaciones : [];
+  const raw = registroOpcional(data) ?? {};
+  const pagoRaw = registroOpcional(raw.pago) ?? {};
+  const movRaw = registroOpcional(raw.movimiento);
+  const aplicaciones = filasDeRegistros(raw.aplicaciones);
   return {
     tipo: tipo(raw.tipo),
     pago: mapPago(pagoRaw),
     movimiento: movRaw ? mapMovimiento(movRaw) : null,
-    aplicaciones: aplicaciones.map((a) => mapAplicacion(a as Record<string, unknown>)),
+    aplicaciones: aplicaciones.map(mapAplicacion),
   };
 }

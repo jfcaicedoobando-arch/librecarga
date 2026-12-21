@@ -20,7 +20,7 @@
 import currency from "currency.js";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarActividad } from "@/services/bitacora/registrar";
-import type { Database, Json } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
 import type { VinculoLinea } from "@/features/cxp/types";
 
 type Moneda = Database["public"]["Enums"]["moneda"];
@@ -105,8 +105,7 @@ export async function crearAjustesFacturaProveedor(
     if (!ok) return { ajustesCreados: 0, rechazados: true };
   }
 
-  // SAFE-CAST: `ajustes` es un arreglo de objetos planos serializables a jsonb.
-  const payload = ajustes.map(({ embarque_id, descripcion, monto }) => ({ embarque_id, descripcion, monto })) as unknown as Json;
+  const payload = ajustes.map(({ embarque_id, descripcion, monto }) => ({ embarque_id, descripcion, monto }));
   const { data, error } = await supabase.rpc("crear_ajustes_factura_proveedor_rpc", {
     p_factura_id: input.facturaId,
     p_ajustes: payload,

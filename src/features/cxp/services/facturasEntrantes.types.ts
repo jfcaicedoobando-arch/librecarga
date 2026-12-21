@@ -54,17 +54,17 @@ export interface FacturaEntranteRow {
   } | null;
 }
 
-export const SELECT_COLS_ENTRANTES =
-  "id, embarque_id, organization_id, archivo_path, archivo_hash, nombre_archivo, nota, estado," +
-  " xml_path, xml_nombre, uuid_fiscal, rfc_emisor, folio_serie, fecha_emision," +
-  " proveedor_id, proveedor_factura_id, folio_detectado, total_detectado, subtotal_detectado, moneda_detectada," +
-  " monto_declarado, moneda_declarada, sin_costo_capturado," +
-
-  " rechazo_motivo, subido_por, capturado_por, created_at," +
-  " embarques:embarque_id(expediente, operador), proveedores:proveedor_id(nombre, origen_proveedor)," +
-  " proveedor_facturas:proveedor_factura_id(folio_interno, estado, total)," +
-  " embarque_facturas_entrantes_conceptos(concepto_costo_id, monto_sugerido," +
-  " conceptos_costo:concepto_costo_id(concepto, moneda))";
+export const SELECT_COLS_ENTRANTES = `
+  id, embarque_id, organization_id, archivo_path, archivo_hash, nombre_archivo, nota, estado,
+  xml_path, xml_nombre, uuid_fiscal, rfc_emisor, folio_serie, fecha_emision,
+  proveedor_id, proveedor_factura_id, folio_detectado, total_detectado, subtotal_detectado, moneda_detectada,
+  monto_declarado, moneda_declarada, sin_costo_capturado,
+  rechazo_motivo, subido_por, capturado_por, created_at,
+  embarques:embarque_id(expediente, operador), proveedores:proveedor_id(nombre, origen_proveedor),
+  proveedor_facturas:proveedor_factura_id(folio_interno, estado, total),
+  embarque_facturas_entrantes_conceptos(concepto_costo_id, monto_sugerido,
+  conceptos_costo:concepto_costo_id(concepto, moneda))
+`;
 
 export interface SubirFacturaEntranteInput {
   /** PDF de la factura (opcional si el proveedor sólo mandó el XML). */

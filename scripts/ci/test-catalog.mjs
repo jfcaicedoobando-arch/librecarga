@@ -121,6 +121,7 @@ export function classifyFiles(files, guards, sqlSupport) {
         'e2e/visual/deferred-erp/specs/correo.spec.ts',
         'e2e/visual/deferred-erp/specs/crm.spec.ts',
         'e2e/visual/deferred-erp/specs/xml.spec.ts',
+        'e2e/visual/ts9-comercial/specs/flujo.spec.ts',
       ].includes(file)) { lane = 'playwright-isolated'; mode = 'manual'; }
       else if (file === 'e2e/visual/specs/shared-ui.spec.ts' || file === 'e2e/visual/specs/calendarios.spec.ts') { lane = 'playwright-visual'; mode = 'manual'; }
       else if (file === 'docs/qa/tailwind-integration-20261017/compare-css.test.mjs') {

@@ -81,6 +81,7 @@ export function useCarteraAging(fechaCorte: string, busqueda: string) {
     cxp: useMemo(() => filtrar(bloqueCxp, busqueda), [bloqueCxp, busqueda]),
     isLoading: snapshot.isLoading || tcQuery.isPending || tcQuery.isFetching,
     isError: snapshot.isError || tcQuery.isError,
+    truncada: snapshot.truncada,
     refetch: () => {
       void snapshot.refetch();
       void tcQuery.refetch();

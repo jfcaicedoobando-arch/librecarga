@@ -4,7 +4,7 @@
  * y mantener `max-lines-per-function` bajo 200.
  */
 import { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
+import { registrarBitacoraAutenticada } from "../_shared/bitacora.ts";
 import {
   respuestaCancelacionPendiente,
   respuestaCancelacionRechazada,
@@ -32,7 +32,7 @@ export async function handleRechazada(ctx: CtxBase & { cancellationStatus: strin
     console.error("[facturapi-cancelar] error actualizando factura rechazada", { facturaId: ctx.facturaId, code: (updErr as { code?: unknown } | null)?.code });
     return jsonResponse({ error: "db_update_failed" }, 500);
   }
-  await registrarBitacoraEdge(ctx.supabase, {
+  await registrarBitacoraAutenticada(ctx.supabase, {
     organizationId: ctx.organizationId,
     usuarioId: ctx.usuarioId,
     usuarioEmail: ctx.usuarioEmail,
@@ -60,7 +60,7 @@ export async function handlePendiente(ctx: CtxBase & { cancellationStatus: strin
   const { error: updErr } = await ctx.supabase.from("facturas").update(pendingPatch).eq("id", ctx.facturaId);
   if (updErr) return jsonResponse({ error: "db_update_failed", detail: updErr.message }, 500);
 
-  await registrarBitacoraEdge(ctx.supabase, {
+  await registrarBitacoraAutenticada(ctx.supabase, {
     organizationId: ctx.organizationId,
     usuarioId: ctx.usuarioId,
     usuarioEmail: ctx.usuarioEmail,
@@ -114,7 +114,7 @@ export async function handleAceptada(ctx: CtxBase & {
     .eq("id", ctx.facturaId);
   if (acuseErr) return jsonResponse({ error: "db_update_failed", detail: acuseErr.message }, 500);
 
-  await registrarBitacoraEdge(ctx.supabase, {
+  await registrarBitacoraAutenticada(ctx.supabase, {
     organizationId: ctx.organizationId,
     usuarioId: ctx.usuarioId,
     usuarioEmail: ctx.usuarioEmail,
@@ -141,7 +141,7 @@ export async function handleAceptada(ctx: CtxBase & {
 }
 
 export async function handleEstadoDesconocido(ctx: CtxBase & { cancellationStatus: string; invoiceStatus: string }): Promise<Response> {
-  await registrarBitacoraEdge(ctx.supabase, {
+  await registrarBitacoraAutenticada(ctx.supabase, {
     organizationId: ctx.organizationId,
     usuarioId: ctx.usuarioId,
     modulo: "facturacion",

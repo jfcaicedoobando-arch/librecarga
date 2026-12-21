@@ -32,6 +32,8 @@ BEGIN
        SET factura_id = NEW.id
      WHERE id = NEW.proforma_id
        AND (factura_id IS NULL OR factura_id <> NEW.id)
+       -- Cobrar la secundaria cambia su estado, no la moneda de la primaria.
+       AND factura_secundaria_id IS DISTINCT FROM NEW.id
        AND deleted_at IS NULL;
   END IF;
   RETURN NEW;

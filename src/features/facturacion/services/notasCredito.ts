@@ -18,7 +18,7 @@ import { registrarActividad } from "@/services/bitacora/registrar";
 export type NotaCredito = Tables<"factura_notas_credito">;
 export type EstadoNotaCredito = NotaCredito["estado"];
 
-export interface ConceptoNotaCredito {
+export type ConceptoNotaCredito = {
   descripcion: string;
   cantidad: number;
   precio_unitario: number;
@@ -47,7 +47,7 @@ export interface ConceptoNotaCredito {
    * base resta en el embarque de ese concepto; sin id se prorratea.
    */
   concepto_factura_id?: string | null;
-}
+};
 
 export interface CrearNotaCreditoInput {
   factura_id: string;
@@ -114,9 +114,7 @@ export async function listarNotasCreditoRecientes(
   if (filtros.estado && filtros.estado !== "todos") query = query.eq("estado", filtros.estado);
 
   const data = await unwrapOr(query, []);
-  type RawRow = NotaCredito & { facturas: { numero: string; cliente_id: string; cliente_nombre: string } | null };
-  // SAFE-CAST: el join embebido `facturas!inner` viene como objeto anidado.
-  return (data as unknown as RawRow[]).map((row) => {
+  return data.map((row) => {
     const { facturas, ...nota } = row;
     return {
       ...nota,
@@ -138,8 +136,7 @@ export async function crearNotaCredito(input: CrearNotaCreditoInput): Promise<No
   const payload: TablesInsert<"factura_notas_credito"> = {
     ...rest,
     folio: folioFinal,
-    // SAFE-CAST: ConceptoNotaCredito[] es serializable a Json (objetos planos).
-    conceptos: (conceptos ?? []) as unknown as TablesInsert<"factura_notas_credito">["conceptos"],
+    conceptos: conceptos ?? [],
     created_by: user.id,
     estado: "Borrador",
   };

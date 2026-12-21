@@ -135,6 +135,19 @@ describe("resolver Pricing real con I/O sustituido", () => {
     const opciones = await fetchOpcionesPricingCotizacion({ organizationId: "org", clienteId: "cliente" });
     expect(opciones).toHaveLength(2); expect(opciones.map((o) => [o.solicitudId, o.incoterm, o.cantidad])).toEqual([["sol", "FOB", 3], ["sol2", "CIF", 5]]);
   });
+  it("indexa tarifas por solicitud, conserva el orden y evita duplicar la elegida", async () => {
+    m.rows.crm_solicitudes_pricing = [solicitud, { ...solicitud, id: "sol2" }];
+    m.rows.costeo_tarifas = [
+      { id: "otra", organization_id: "org", solicitud_pricing_id: "sol" },
+      { id: "tarifa", organization_id: "org", solicitud_pricing_id: "sol" },
+      { id: "final", organization_id: "org", solicitud_pricing_id: "sol2" },
+    ];
+    m.rows.costeo_tarifas_vigentes_v = ["tarifa", "final", "otra"].map(id => ({ id, organization_id: "org" }));
+    const opciones = await fetchOpcionesPricingCotizacion({ organizationId: "org", clienteId: "cliente" });
+    expect(opciones.map(o => [o.solicitudId, o.tarifa.id])).toEqual([
+      ["sol", "otra"], ["sol", "tarifa"], ["sol2", "final"], ["sol2", "tarifa"],
+    ]);
+  });
   it("lee solicitudes de la segunda página y mantiene ambos filtros", async () => {
     m.rows.crm_solicitudes_pricing = Array.from({ length: 1001 }, (_, i) => ({ ...solicitud, id: `sol${i}` }));
     expect(await fetchOpcionesPricingCotizacion({ organizationId: "org", clienteId: "cliente", oportunidadId: "op" })).toHaveLength(1001);

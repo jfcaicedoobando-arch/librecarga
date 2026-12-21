@@ -98,8 +98,7 @@ async function leerTodosLosLotes(filtros: FetchCxPFiltros, signal?: AbortSignal)
     const { data, error } = await conAbortSignal(aplicarCursor(aplicarFiltrosServidor(base, filtros), ["id"], despues), signal);
     // El error de cualquier lote se propaga: nunca devolvemos un resultado
     // parcial como si fuera completo.
-    // SAFE-CAST: `Joined` modela el shape del select con embeds; Supabase devuelve unknown.
-    return { data: data as unknown as Joined[] | null, error };
+    return { data, error };
   }, (fila) => [fila.id], { lote: CXP_BATCH_SIZE, capDuro: Infinity, signal });
 }
 
@@ -132,10 +131,8 @@ export async function fetchFacturaProveedor(id: string): Promise<FacturaCxP | nu
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  // SAFE-CAST: mismo shape `Joined` validado por el select de arriba.
-  const fila = data as unknown as Joined;
-  const saldos = await fetchSaldosProveedorFacturas([fila.id]);
-  return mapJoinedRow(fila, saldos.get(fila.id));
+  const saldos = await fetchSaldosProveedorFacturas([data.id]);
+  return mapJoinedRow(data, saldos.get(data.id));
 }
 
 export { calcularKPIsCxP, type KPIsCxP } from "./cxpKpis";

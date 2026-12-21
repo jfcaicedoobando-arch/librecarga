@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readSync, rmSync, writeSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Resolve the installed compiler beside this script, including when a test
@@ -14,19 +14,23 @@ const ts = require('typescript');
 // ESLint and config parsing use the TypeScript 6 API. The compiler runs TypeScript 7.
 const compiler = resolve(require.resolve('typescript7/package.json'), '../bin/tsc');
 const projectNames = ['tsconfig.app.json', 'tsconfig.node.json'];
+const auxiliaryProjects = ['tsconfig.test-tooling.json', 'tsconfig.bun.json'];
+// The configuration API compares slash-normalized paths, including on Windows.
+const configPath = file => file.split(sep).join('/');
 
 function independentProjects(cwd) {
   const diagnostics = [];
   const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: diagnostic => diagnostics.push(diagnostic) };
-  const root = ts.getParsedCommandLineOfConfigFile(join(cwd, 'tsconfig.json'), {}, host);
+  const root = ts.getParsedCommandLineOfConfigFile(configPath(join(cwd, 'tsconfig.json')), {}, host);
   if (!root || diagnostics.length || root.errors.length || root.fileNames.length) return;
   if (!Array.isArray(root.raw.files) || root.raw.files.length) return;
-  const expected = projectNames.map(name => join(cwd, name));
-  const references = (root.projectReferences || []).map(reference => ts.resolveProjectReferencePath(reference));
+  const references = (root.projectReferences || []).map(reference => resolve(ts.resolveProjectReferencePath(reference)));
+  const names = references.length === projectNames.length ? projectNames : [...projectNames, ...auxiliaryProjects];
+  const expected = names.map(name => join(cwd, name));
   if (references.length !== expected.length || references.some(reference => !expected.includes(reference)) || new Set(references).size !== expected.length) return;
   const buildInfoPaths = [];
   for (const project of expected) {
-    const parsed = ts.getParsedCommandLineOfConfigFile(project, {}, host);
+    const parsed = ts.getParsedCommandLineOfConfigFile(configPath(project), {}, host);
     if (!parsed || diagnostics.length || parsed.errors.length || parsed.projectReferences?.length ||
         parsed.options.incremental !== true || parsed.options.noEmit !== true || !parsed.options.tsBuildInfoFile) return;
     buildInfoPaths.push(resolve(parsed.options.tsBuildInfoFile));
@@ -61,7 +65,7 @@ function replay(file, outputFd) {
 }
 
 /**
- * Check both independent projects, even if the first has ordinary diagnostics.
+ * Check all independent projects, even after ordinary diagnostics.
  * A failed check or an unsupported graph uses a full canonical build so that
  * root/config diagnostics and corrupt-cache recovery retain the build contract.
  * Signals and launch failures are infrastructure failures, never retry triggers.
