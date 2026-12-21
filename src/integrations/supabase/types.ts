@@ -8679,6 +8679,7 @@ export type Database = {
           cursor_seq: number
           cutoff: string
           error_code: string | null
+          history_month: string | null
           last_attempt_at: string | null
           last_contact_at: string | null
           last_success_at: string | null
@@ -8704,6 +8705,7 @@ export type Database = {
           cursor_seq?: number
           cutoff: string
           error_code?: string | null
+          history_month?: string | null
           last_attempt_at?: string | null
           last_contact_at?: string | null
           last_success_at?: string | null
@@ -8728,6 +8730,7 @@ export type Database = {
           cursor_seq?: number
           cutoff?: string
           error_code?: string | null
+          history_month?: string | null
           last_attempt_at?: string | null
           last_contact_at?: string | null
           last_success_at?: string | null
@@ -8752,6 +8755,42 @@ export type Database = {
             columns: ["org"]
             isOneToOne: true
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lp_exception_steps: {
+        Row: {
+          event_id: string
+          history_id: number
+          observed_status: string
+          org: string
+          owner_id: string | null
+          stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          history_id: number
+          observed_status: string
+          org: string
+          owner_id?: string | null
+          stage: string
+        }
+        Update: {
+          event_id?: string
+          history_id?: number
+          observed_status?: string
+          org?: string
+          owner_id?: string | null
+          stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_exception_steps_history_id_fkey"
+            columns: ["history_id"]
+            isOneToOne: true
+            referencedRelation: "lp_history"
             referencedColumns: ["id"]
           },
         ]
@@ -8799,6 +8838,7 @@ export type Database = {
         Row: {
           attempts: number
           created_at: string
+          history_month: string | null
           id: string
           kind: string
           next_attempt: string
@@ -8816,6 +8856,7 @@ export type Database = {
         Insert: {
           attempts?: number
           created_at?: string
+          history_month?: string | null
           id?: string
           kind: string
           next_attempt?: string
@@ -8832,6 +8873,7 @@ export type Database = {
         Update: {
           attempts?: number
           created_at?: string
+          history_month?: string | null
           id?: string
           kind?: string
           next_attempt?: string
@@ -11947,6 +11989,23 @@ export type Database = {
           organization_id: string | null
           reabierto_motivo: string | null
           tarifa_delta_jsonb: Json | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      lp_commission_origins: {
+        Row: {
+          amount: number | null
+          beneficiary: string | null
+          broker: boolean | null
+          invoice: string | null
+          live: boolean | null
+          org: string | null
+          payment: string | null
+          settlement: string | null
+          shipment: string | null
+          source: string | null
+          state: string | null
         }
         ComputedFields: never
         Relationships: []
@@ -15657,6 +15716,16 @@ export type Database = {
         }
         Returns: string
       }
+      lp_accrual: {
+        Args: {
+          p_cutoff: string
+          p_data: Json
+          p_id: string
+          p_kind: string
+          p_org: string
+        }
+        Returns: Json
+      }
       lp_ack: { Args: { p_changes: Json; p_org: string }; Returns: undefined }
       lp_adjustment: {
         Args: { p_org: string; p_source: string; result: Json }
@@ -15707,11 +15776,16 @@ export type Database = {
         Returns: Json
       }
       lp_capture_row: { Args: { p_table: string; r: Json }; Returns: undefined }
+      lp_capture_row_before_accruals: {
+        Args: { p_table: string; r: Json }
+        Returns: undefined
+      }
       lp_claim: {
         Args: { p_org: string }
         Returns: {
           attempts: number
           created_at: string
+          history_month: string | null
           id: string
           kind: string
           next_attempt: string
@@ -15732,8 +15806,58 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      lp_closing_components: {
+        Args: { p_metric: string; p_org: string; p_period: string }
+        Returns: {
+          currency: string
+          day: string
+          kind: string
+          nominal: number
+          parts: Json
+          rate: number
+          reference: string
+          source: string
+          value: number
+        }[]
+      }
+      lp_closing_coverage: {
+        Args: { p_cutoff: string; p_org: string; p_period: string }
+        Returns: {
+          awaiting_delivery: boolean
+          currency: string
+          day: string
+          issue: string
+          kind: string
+          nominal: number
+          parts: Json
+          rate: number
+          reference: string
+          source: string
+        }[]
+      }
+      lp_closing_cutoff: {
+        Args: { p_org: string; p_period: string }
+        Returns: string
+      }
+      lp_closing_detail: {
+        Args: {
+          p_metric?: string
+          p_org: string
+          p_page?: number
+          p_period: string
+        }
+        Returns: Json
+      }
       lp_closing_origin: {
         Args: { p_org: string; p_page?: number; p_period: string }
+        Returns: Json
+      }
+      lp_closing_summary: {
+        Args: { p_org: string; p_period: string }
+        Returns: Json
+      }
+      lp_commission_support: {
+        Args: { p_data: Json; p_kind: string; p_org: string; p_source: string }
         Returns: Json
       }
       lp_customs_category: { Args: { label: string }; Returns: string }
@@ -15780,6 +15904,108 @@ export type Database = {
         }
         Returns: Json
       }
+      lp_exception_action: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_event: string
+          p_org: string
+          p_owner?: string
+          p_revision: number
+        }
+        Returns: Json
+      }
+      lp_exception_area: {
+        Args: { p_cause: string; p_kind: string; p_ship: string }
+        Returns: string
+      }
+      lp_exception_hint: {
+        Args: { p_kind: string; p_reason: string; p_status: string }
+        Returns: string
+      }
+      lp_exception_history: {
+        Args: {
+          p_actor: string
+          p_event: string
+          p_org: string
+          p_page?: number
+        }
+        Returns: Json
+      }
+      lp_exception_manager: {
+        Args: { p_actor: string; p_org: string }
+        Returns: boolean
+      }
+      lp_exception_roster: {
+        Args: { p_org: string }
+        Returns: {
+          id: string
+          manager: boolean
+          name: string
+          role: string
+        }[]
+      }
+      lp_exception_rows: {
+        Args: {
+          p_actor: string
+          p_closed: boolean
+          p_event: string
+          p_manage: boolean
+          p_org: string
+        }
+        Returns: {
+          area: string
+          created_at: string
+          day: string
+          id: string
+          kind: string
+          owner_id: string
+          owner_name: string
+          reason: string
+          reference: string
+          revision: number
+          shipment_id: string
+          source: string
+          stage: string
+          status: string
+          suggestion: string
+          updated_at: string
+          version: number
+        }[]
+      }
+      lp_exceptions: {
+        Args: { p_actor: string; p_org: string; p_query?: Json }
+        Returns: Json
+      }
+      lp_history_action: {
+        Args: {
+          p_digest: string
+          p_doc: Json
+          p_payload: Json
+          p_status: string
+        }
+        Returns: string
+      }
+      lp_history_month: {
+        Args: { p_cutoff: string; p_doc: Json }
+        Returns: string
+      }
+      lp_history_plan: {
+        Args: { p_cutoff: string; p_month: string; p_org: string }
+        Returns: Json
+      }
+      lp_history_preview: {
+        Args: { p_cutoff: string; p_month: string; p_org: string }
+        Returns: Json
+      }
+      lp_history_sources: {
+        Args: { p_cutoff: string; p_month: string; p_org: string }
+        Returns: {
+          doc: Json
+          kind: string
+          source: string
+        }[]
+      }
       lp_identify_commission: {
         Args: { base: Json; p_org: string; p_source: string }
         Returns: Json
@@ -15787,6 +16013,20 @@ export type Database = {
       lp_open_at: {
         Args: { as_of: string; doc: string; k: string; p_org: string }
         Returns: number
+      }
+      lp_origin_inspection: {
+        Args: { p_id: string; p_org: string; p_scope: string }
+        Returns: Json
+      }
+      lp_prepare_history: {
+        Args: {
+          p_actor?: string
+          p_cutoff: string
+          p_expected_month: string
+          p_month: string
+          p_org: string
+        }
+        Returns: Json
       }
       lp_rate: {
         Args: { currency: string; documented: number; fiscal_day: string }
@@ -15802,6 +16042,14 @@ export type Database = {
         }
         Returns: Json
       }
+      lp_sale_coverage: {
+        Args: { p_id: string; p_org: string }
+        Returns: {
+          billed_on: string
+          covered: number
+          issue: string
+        }[]
+      }
       lp_seed: { Args: { p_cutoff: string; p_org: string }; Returns: number }
       lp_source: {
         Args: {
@@ -15813,6 +16061,15 @@ export type Database = {
         Returns: Json
       }
       lp_source_base: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_accruals: {
         Args: {
           p_cutoff: string
           p_kind: string
