@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import LibrePaq from "../LibrePaq";
-import { EventDetail } from "../BridgePanels";
+import { Equivalences, EventDetail } from "../BridgePanels";
 import { difference } from "../bridge";
 import { getRouteExcludedRoles, hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 
@@ -254,4 +254,24 @@ describe("Contabilidad · LibrePaq", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver movimiento de LibreCarga" }));
     expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
   });
+});
+
+it("resuelve equivalencias por tipo, respeta el orden y marca destinos ausentes", async () => {
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  mock.invoke.mockResolvedValueOnce({ data: {
+    accounts: [{ id: "1", code: "101", name: "Banco" }],
+    parties: [],
+    segments: [{ id: "1", code: "MAR", name: "Marítimo" }],
+    mappings: [
+      { key: "Flete", segment_id: "1" },
+      { key: "Pago", account_id: "1" },
+      { key: "Faltante", account_id: "otra", segment_id: "1" },
+      { key: "Sin destino" },
+    ],
+  } });
+  render(<QueryClientProvider client={cache}><Equivalences org="empresa-a" /></QueryClientProvider>);
+  expect(await screen.findByText(/1 cuentas afectables · 0 terceros · 1 segmentos/)).toBeVisible();
+  expect(screen.getAllByRole("definition").map((node) => node.textContent)).toEqual([
+    "MAR · Marítimo", "101 · Banco", "Revisar destino", "Revisar destino",
+  ]);
 });

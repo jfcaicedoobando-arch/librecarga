@@ -50,19 +50,17 @@ async function leerTodosLosLotes<T>(build: () => Builder<T>): Promise<T[]> {
 export async function fetchEstadoResultadosMes(p: Params): Promise<EstadoResultados> {
   const { desde, hasta } = rangoMes(p.year, p.month);
 
-  const embarques = await leerTodosLosLotes<EmbarqueER & { estado: string }>(() => {
+  const embarques = await leerTodosLosLotes(() => {
     let q = supabase
       .from("embarques")
-      .select("id, modo, tipo_cambio_usd, tipo_cambio_eur, estado")
+      .select("id, modo, tipo_cambio_usd, tipo_cambio_eur")
       .gte("eta", desde)
       .lte("eta", hasta)
       .not("estado", "in", `(${ESTADOS_EMBARQUE_NO_CONTABLES.join(",")})`)
       .is("deleted_at", null)
       .order("id", { ascending: true });
     if (p.organizationId) q = q.eq("organization_id", p.organizationId);
-    // SAFE-CAST: el builder de Supabase no infiere el tipo de fila del select
-    // literal; las columnas pedidas coinciden 1:1 con EmbarqueER + estado.
-    return q as unknown as Builder<EmbarqueER & { estado: string }>;
+    return q;
   });
 
   const ids = embarques.map((e) => e.id);

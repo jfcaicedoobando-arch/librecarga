@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
@@ -27,6 +28,7 @@ export function useCarteraSnapshot(diaNegocio: string) {
     data: dataReady ? query.data : undefined,
     isLoading: !ready || query.isPending || query.isFetching,
     isError: query.isError,
+    truncada: query.error instanceof ResultadoTruncadoError,
     refetch: query.refetch,
   };
 }

@@ -1,6 +1,7 @@
 /**
  * Loaders (I/O) del Dashboard Dirección. Sin lógica de cómputo.
  */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { fetchInChunks } from "@/lib/supabase/chunkedIn";
@@ -9,13 +10,15 @@ import { fetchVentaFacturadaEmbarques } from "@/features/facturacion";
 
 
 /** Totales por moneda del dashboard de Dirección (jsonb de `direccion_totales`, C3c). */
-export interface DireccionTotales {
-  embarques: number;
-  ventas: Record<string, number>;
-  costos: Record<string, number>;
-  facturado: Record<string, number>;
-  cobrado: Record<string, number>;
-}
+const porMoneda = z.record(z.string(), z.number());
+const totales = z.object({
+  embarques: z.number().int().nonnegative(),
+  ventas: porMoneda,
+  costos: porMoneda,
+  facturado: porMoneda,
+  cobrado: porMoneda,
+});
+export type DireccionTotales = z.infer<typeof totales>;
 
 /**
  * FIX C3c (S6-04): totales de Dirección agregados en SQL por moneda, sin
@@ -25,8 +28,7 @@ export interface DireccionTotales {
 export async function fetchDireccionTotales(desdeIso: string): Promise<DireccionTotales> {
   const { data, error } = await supabase.rpc("direccion_totales", { p_desde: desdeIso });
   if (error) throw error;
-  // SAFE-CAST: jsonb con el shape de la migración C3c.
-  return data as unknown as DireccionTotales;
+  return totales.parse(data);
 }
 
 export type EmbarqueRow = {
