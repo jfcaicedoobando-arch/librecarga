@@ -81,3 +81,35 @@ export async function reviewPair(prefix) {
   await rpc("lc_set_enabled", { p_enabled: true });
   return { check, count, rpc, edge, company, org, cutoff, adminId, rfc };
 }
+
+// Verificar los acuses en la organización de origen, incluso al repetir el sondeo.
+export async function checkBatchAcknowledgements(company) {
+  checkNetwork();
+  assert.match(company, /^batch_[0-9a-f]{8}-[0-9a-f]{3}$/);
+  const org = sql("lc", `SELECT org FROM lp_connections WHERE company='${company}' AND state='paused'`);
+  assert.match(org, /^[0-9a-f-]{36}$/);
+  const admin = await login("lc", "lc-" + company);
+  const run = async (action) => {
+    const r = await call("lc", "/functions/v1/librepaq-sync", {
+      method: "POST", token: admin.access_token, body: { action, org },
+    });
+    assert.equal(r.status, 200, action + " " + (r.data?.message ?? r.status));
+    if (action === "sync") assert.equal(r.data.failed, 0);
+  };
+  const dest = () => sql("lp", `SELECT id,status,poliza_id FROM lc_proposals
+    WHERE company_id='${company}' ORDER BY id`);
+  const expected = dest();
+  assert.ok(expected.includes("|approved|"));
+  await run("resume");
+  try {
+    for (let i = 0; i < 2; i++) {
+      await run("sync");
+      assert.equal(sql("lc", `SELECT id,status,poliza_id FROM lp_outbox
+        WHERE org='${org}' ORDER BY id`), expected);
+      assert.equal(dest(), expected);
+    }
+  } finally {
+    await run("pause");
+  }
+  console.log("Acuses y pólizas coinciden en ambos ERP después de dos sincronizaciones.");
+}

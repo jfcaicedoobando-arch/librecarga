@@ -6,11 +6,13 @@ import { reviewPair } from "./local-review-pair.mjs";
 import { sql } from "./local-docker.mjs";
 
 const items = JSON.parse(readFileSync(0, "utf8")).items;
-const sample = ["MXN", "USD"]
+const batch = process.argv.includes("--batch");
+const sample = (batch ? ["MXN"] : ["MXN", "USD"])
   .flatMap((c) =>
     items
       .filter(
-        (i) => i.kind === "accrual_cost" && i.cur === c && i.state === "active",
+        (i) => i.kind === "accrual_cost" && i.cur === c && i.state === "active" &&
+          (!batch || i.d.startsWith("2026-04-")),
       )
       .slice(0, c === "MXN" ? 21 : 9),
   )
@@ -19,8 +21,8 @@ const sample = ["MXN", "USD"]
     assert.ok(Number.isFinite(a) && a > 0);
     return { d, a, cur, n: i + 1 };
   });
-assert.equal(sample.length, 30);
-const { company, org, check, cutoff, rpc, count } = await reviewPair("review_");
+assert.equal(sample.length, batch ? 5 : 30);
+const { company, org, check, cutoff, rpc, count } = await reviewPair(batch ? "batch_" : "review_");
 await check("connect", { code: await rpc("lc_issue_code"), cutoff });
 const ship = randomUUID(),
   client = randomUUID(),
@@ -49,6 +51,10 @@ sql(
       ('${company}','category:accrual_cost:manual','${company}_c');
 COMMIT;`,
 );
+if (batch) {
+  sql("lp", `INSERT INTO lc_mappings(company_id,key,account_id)
+    VALUES('${company}','role:accrual_cost','${company}_p')`);
+}
 await check("seed", { historyMonth: null, cutoff });
 await check("resume", { historyMonth: null, cutoff });
 for (let i = 0; i < 6 && count() < sample.length; i++) {
@@ -63,8 +69,8 @@ assert.equal(
     "lp",
     `SELECT count(*) FROM lc_proposals WHERE company_id='${company}' AND status='pending'`,
   ),
-  "30",
+  String(sample.length),
 );
 console.log(
-  "30 costos de muestra recibidos por HTTP. Relación y paridad sintéticas.",
+  sample.length + " costos de muestra recibidos por HTTP. Relación y paridad sintéticas.",
 );
