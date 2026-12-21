@@ -1,50 +1,45 @@
-/**
- * Servicio: ejecuta las RPCs `migrar_roles_legacy_dry_run` y
- * `migrar_roles_legacy_ejecutar` (super_admin only).
- */
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 
-export interface MigrarRolesLegacyItem {
-  id: string;
-  user_id: string;
-  rol_actual: "admin" | "operador" | "viewer";
-  rol_propuesto: "admin_org" | "coordinador_logistico" | "customer_service";
-  organization_id?: string;
-  organizacion?: string | null;
-}
+const item = z.object({
+  id: z.string(),
+  user_id: z.string(),
+  rol_actual: z.enum(["admin", "operador", "viewer"]),
+  rol_propuesto: z.enum(["admin_org", "coordinador_logistico", "customer_service"]),
+  organization_id: z.string().optional(),
+  organizacion: z.string().nullish(),
+});
+const conteo = z.number().int().nonnegative();
+const vistaPrevia = z.object({
+  total_afectados: conteo,
+  organization_members: z.array(item),
+  user_roles: z.array(item),
+  mapa: z.record(z.string(), z.string()),
+});
+const cambios = z.object({
+  admin_a_admin_org: conteo,
+  operador_a_coordinador_logistico: conteo,
+  viewer_a_customer_service: conteo,
+});
+const resultado = z.object({
+  ejecutado_at: z.string(),
+  total_migrados: conteo,
+  organization_members: cambios,
+  user_roles: cambios,
+});
 
-export interface MigrarRolesLegacyDryRun {
-  total_afectados: number;
-  organization_members: MigrarRolesLegacyItem[];
-  user_roles: MigrarRolesLegacyItem[];
-  mapa: Record<string, string>;
-}
-
-export interface MigrarRolesLegacyResult {
-  ejecutado_at: string;
-  total_migrados: number;
-  organization_members: {
-    admin_a_admin_org: number;
-    operador_a_coordinador_logistico: number;
-    viewer_a_customer_service: number;
-  };
-  user_roles: {
-    admin_a_admin_org: number;
-    operador_a_coordinador_logistico: number;
-    viewer_a_customer_service: number;
-  };
-}
+export type MigrarRolesLegacyItem = z.infer<typeof item>;
+export type MigrarRolesLegacyDryRun = z.infer<typeof vistaPrevia>;
+export type MigrarRolesLegacyResult = z.infer<typeof resultado>;
 
 export async function migrarRolesLegacyDryRun(): Promise<MigrarRolesLegacyDryRun> {
   const { data, error } = await supabase.rpc("migrar_roles_legacy_dry_run");
   if (error) throw error;
-  // SAFE-CAST: el contrato del RPC lo fija la migración `migrar_roles_legacy_rpcs`.
-  return data as unknown as MigrarRolesLegacyDryRun;
+  return vistaPrevia.parse(data);
 }
 
 export async function migrarRolesLegacyEjecutar(): Promise<MigrarRolesLegacyResult> {
   const { data, error } = await supabase.rpc("migrar_roles_legacy_ejecutar");
   if (error) throw error;
-  // SAFE-CAST: contrato fijado por la RPC — ver migración.
-  return data as unknown as MigrarRolesLegacyResult;
+  return resultado.parse(data);
 }
