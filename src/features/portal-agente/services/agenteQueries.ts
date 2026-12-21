@@ -106,7 +106,7 @@ export async function fetchAgenteRutas(): Promise<AgenteRutaRow[]> {
 
 export interface AgenteEmbarqueRow {
   id: string;
-  expediente: string;
+  expediente: string | null;
   modo: string;
   tipo: string;
   estado: string;
@@ -156,8 +156,7 @@ export async function fetchAgenteEmbarques(pagina?: number, filtro = ""): Promis
       inicio + offset, pagina == null ? offset + AGENTE_BATCH_SIZE - 1 : inicio + 50,
     );
     if (error) throw error;
-    // SAFE-CAST: select explícito coincide 1:1 con AgenteEmbarqueRow.
-    const lote = (data as unknown as AgenteEmbarqueRow[] | null) ?? [];
+    const lote = data ?? [];
     acumulado.push(...lote);
     if (pagina != null || lote.length < AGENTE_BATCH_SIZE) return acumulado;
   }

@@ -32,6 +32,20 @@ beforeEach(() => {
   oportunidadLineage.mockReset();
 });
 
+it.each([["Borrador", "Borrador 12345678"], ["Confirmado", "Sin folio (12345678)"]])(
+  "identifica el embarque %s sin folio en el enlace y su etiqueta",
+  (estado, etiqueta) => {
+    oportunidadLineage.mockReturnValue({
+      cots: [], embs: [{ id: "12345678-resto", expediente: null, estado, modo: "Marítimo" }],
+      lead: null, isLoadingCots: false,
+    });
+    render(<OportunidadLineageCard oportunidadId="op-1" leadId={null} />);
+    const link = screen.getByRole("link", { name: `Ver embarque ${etiqueta}` });
+    expect(link).toHaveTextContent(etiqueta);
+    expect(link).toHaveAttribute("href", "/embarques/12345678-resto");
+  },
+);
+
 it("el vínculo de la cotización abre el detalle de lectura", () => {
   oportunidadLineage.mockReturnValue({
     cots: [{ id: "cot-1", folio: "COT-1", estado: "Aceptada", modo: "Marítimo" }],

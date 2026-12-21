@@ -12,6 +12,7 @@ import { useLeadLineage, useOportunidadLineage } from "@/features/crm/hooks";
 import { DrilldownRow } from "@/components/shared/dataTable/DrilldownRow";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { getErrorMessage } from "@/lib/errors";
 
 function Empty({ text }: { text: string }) {
@@ -143,10 +144,10 @@ export function OportunidadLineageCard({ oportunidadId, leadId }: OpLineageProps
               <DrilldownRow
                 key={e.id}
                 href={`/embarques/${e.id}`}
-                ariaLabel={`Ver embarque ${e.expediente}`}
+                ariaLabel={`Ver embarque ${labelExpediente(e.expediente, e.id, e.estado)}`}
                 className="flex items-center justify-between gap-2 p-2 rounded border hover:bg-muted/50"
               >
-                <div className="text-body font-medium truncate">{e.expediente}</div>
+                <div className="text-body font-medium truncate">{labelExpediente(e.expediente, e.id, e.estado)}</div>
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-body-sm">{e.modo}</Badge>
                   <Badge variant="secondary" className="text-body-sm">{e.estado}</Badge>

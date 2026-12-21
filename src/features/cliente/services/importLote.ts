@@ -11,7 +11,7 @@
  * parcial no duplica altas y el conteo final refleja lo realmente creado.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { Json, Tables, TablesInsert } from "@/integrations/supabase/types";
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { esRfcGenerico } from "@/lib/validation/rfcMx";
 import { normalizarRazonSocial } from "@/lib/text/razonSocial";
 import { IMPORT_LOTE_TAMANO } from "@/lib/csv/importLimits";
@@ -103,8 +103,7 @@ export async function createClientesLote(
   for (let i = 0; i < unicos.length; i += IMPORT_LOTE_TAMANO) {
     const lote = unicos.slice(i, i + IMPORT_LOTE_TAMANO);
     const { data, error } = await supabase.rpc("crear_clientes", {
-      // SAFE-CAST: filas ya validadas por el importador; la RPC recibe jsonb.
-      p_clientes: lote as unknown as Json,
+      p_clientes: lote,
     });
     if (error) {
       throw new Error(
