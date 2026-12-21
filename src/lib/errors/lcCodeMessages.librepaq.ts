@@ -13,7 +13,7 @@ export const LC_CODE_MESSAGES_LIBREPAQ: Record<string, string> = {
   LC_EXCEPTION_STALE:
     "El caso cambió. Consulta el estado actual antes de continuar.",
   LC_INVALID_SOURCE:
-    "Selecciona una factura o un expediente válido para consultar su estado en LibrePaq."
+    "Selecciona una factura o un expediente válido para consultar su estado en LibrePaq.",
   LC_RFC_CHANGED:
     "El RFC ya no coincide con el del vínculo. Verifica los datos fiscales en ambos sistemas.",
   LC_SOURCE_OR_NETWORK:

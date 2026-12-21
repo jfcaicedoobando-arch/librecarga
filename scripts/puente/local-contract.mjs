@@ -6,12 +6,30 @@ import { join } from "node:path";
 import { call, fixture, login } from "./local-fixtures.mjs";
 import { cronSecret } from "./local-services.mjs";
 import { docker, net, paq, root, sql } from "./local-docker.mjs";
+import { accrualChecks, accrualSource } from "./local-capabilities.mjs";
 
 const { org, company } = fixture;
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
 const contract = (dir, fn) =>
   readFileSync(join(dir, "supabase/functions", fn, "contract.ts"), "utf8").replaceAll("\r\n", "\n");
-assert.equal(contract(root, "librepaq-sync"), contract(paq, "librecarga"));
+const source = contract(root, "librepaq-sync");
+const receiver = contract(paq, "librecarga");
+if (accrualSource === accrualChecks) {
+  assert.equal(source, receiver);
+} else {
+  // Solo se admite esta extensión aditiva entre las dos versiones consecutivas.
+  const extension = `  // Provisiones expresadas en la moneda del concepto y ligadas a su soporte.
+  originalAmount?: number;
+  coveredAmount?: number;
+  coveredOn?: string;
+  // La comisión nace del cobro. La liquidación identifica los devengos íntegros.
+  paymentId?: string;
+  commissions?: Array<{ source: string; amount: number }>;
+`;
+  const [current, previous] = accrualSource ? [source, receiver] : [receiver, source];
+  assert.ok(current.includes(extension));
+  assert.equal(current.replace(extension, ""), previous);
+}
 const pdfReader = (dir, fn) => readFileSync(join(dir, "supabase/functions", fn, "pdf.ts"), "utf8").replaceAll("\r\n", "\n");
 assert.equal(pdfReader(root, "librepaq-sync"), pdfReader(paq, "librecarga"));
 assert.equal(sql("lc", "SELECT schedule FROM cron.job WHERE jobname='librepaq-sync'"), "*/5 * * * *");
