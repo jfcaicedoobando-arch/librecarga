@@ -122,7 +122,7 @@ export default defineConfig(({ mode }) => {
     // dentro del `dist` que el hosting sirve públicamente (no referenciado,
     // pero descargable adivinando el nombre). El guard de CI es
     // `scripts/check-sourcemaps.sh`.
-    sourcemap: mode === "production" ? (uploadSourceMaps ? "hidden" : false) : true,
+    sourcemap: mode === "production" ? (uploadSourceMaps ? "hidden" : false) : mode !== "puente",
     minify: "terser",
     terserOptions: {
       compress: {
