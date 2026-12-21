@@ -1,5 +1,13 @@
 # Integración contable en aislamiento
 
+## Versiones mixtas
+
+El laboratorio identifica el productor con soporte de devengos por la migración 0210 y el receptor por la 20261229000013. Con las dos ramas alineadas exige igualdad de contrato y lector de PDF. Durante la transición solo admite los cinco campos opcionales conocidos y las dos revisiones exactas del lector. Los recorridos de archivo siguen verificando los bytes entregados.
+
+Con LibreCarga anterior y LibrePaq nuevo se comprueba primero que el evento real sin desglose sea rechazado al aprobar, permanezca pendiente y deje intacto el diario. Para probar además la recuperación, el laboratorio prepara una segunda versión sintética del concepto de prueba, comprueba su importe en origen y la ausencia de facturas y la entrega por la misma cola. Las dos ramas nuevas deben completar el recorrido con su propio desglose. El caso sintético no acredita que un productor antiguo pueda aprobar devengos sin actualizarse.
+
+Para liberar, actualizar primero el origen y validar las entregas con soporte antes de habilitar la aprobación de provisiones en el receptor.
+
 Para las pruebas de las aplicaciones en Chromium, ver [escenarios de navegador](../../docs/librepaq/localhost.md). Ejecutarlas después del recorrido completo, ya que agregan dos facturas de prueba y sus pólizas al catálogo local.
 
 El laboratorio conecta LibreCarga y LibrePaq mediante dos gateways, dos bases PostgreSQL 17, dos GoTrue, dos PostgREST, dos Storage y dos Edge Runtime. Las imágenes se usan con `--pull=never`. Cada contenedor pertenece exclusivamente a la red interna Docker `pc-puente-interno`. Las tareas de pg_cron están suspendidas desde el arranque de los servidores. Las claves y las identidades del laboratorio son sintéticas y conocidas.

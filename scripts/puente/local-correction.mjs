@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { call } from "./local-fixtures.mjs";
 import { sql } from "./local-docker.mjs";
 import { accrualLines } from "./local-review.mjs";
+import { legacyProducer, prepareSnapshot } from "./local-legacy-accrual.mjs";
 
 export async function verifyCorrection(ctx) {
   const {org,company,concept,shipment,period,admin,contador,edge,rpc,ok,initial}=ctx;
@@ -17,6 +18,7 @@ export async function verifyCorrection(ctx) {
     }),"Guardar corrección en el embarque de origen");
     const origin=sql("lc","SELECT json_build_array(total, deleted_at IS NOT NULL) FROM public.conceptos_venta WHERE id='"+concept+"'");
     assert.deepEqual(JSON.parse(origin),[150,!amount]);
+    if (amount && legacyProducer) prepareSnapshot(amount);
     ok(await edge("sync"),"Entregar la corrección de origen");
     const [item,...previous]=await list();
     assert.equal(item.previous_poliza_id,prior);
