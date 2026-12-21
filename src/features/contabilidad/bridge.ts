@@ -1,7 +1,7 @@
 import { formatCurrency } from "@/lib/formatters";
 export { bridge, type BridgeAction } from "./services/bridge";
 
-export const requiresConnection = (name: string) => ["Equivalencias", "Conciliación"].includes(name);
+export const requiresConnection = (name: string) => ["Equivalencias", "Excepciones", "Conciliación"].includes(name);
 
 export interface Operation {
   id: string;
@@ -125,6 +125,12 @@ const labels: Record<string, string> = {
   superseded: "Sustituido",
   history_month: "Lote mensual preparado",
   history_all: "Históricos completos preparados",
+  exception_assign: "Caso asignado",
+  exception_take: "Caso tomado",
+  exception_unassign: "Responsable retirado",
+  exception_work: "Corrección iniciada",
+  exception_verify: "Comprobación solicitada",
+  exception_reopen: "Caso reabierto",
   sale: "Venta",
   purchase: "Compra",
   sale_credit: "NC cliente",

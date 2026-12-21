@@ -17,6 +17,7 @@ import { ConnectionSummary, Feedback } from "./BridgeStatus";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
 import { Equivalences, EventDetail, Movements } from "./BridgePanels";
+import { Exceptions } from "./Exceptions";
 
 export default function LibrePaq() {
   useDocumentTitle("Contabilidad · LibrePaq");
@@ -150,6 +151,9 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
             busy={busy || !connected}
             retry={(id) => run.mutate({ action: "retry", options: { id } })}
           />
+        </TabsContent>
+        <TabsContent value="Excepciones">
+          <Exceptions org={org} />
         </TabsContent>
         <TabsContent value="Historial">
           {result.history.length === 0 && <p>Aún no hay eventos.</p>}

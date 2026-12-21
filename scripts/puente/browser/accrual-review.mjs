@@ -168,6 +168,10 @@ await runLocal(async (open) => {
     const journal = region(page, "Desglose de póliza");
     await journal.waitFor();
     assert.equal(await journal.getByRole("listitem").count(), 2);
+    if (process.argv.includes("--exceptions")) {
+      const { verifyApprovedHistory } = await import("./exceptions-review.mjs");
+      await verifyApprovedHistory(page);
+    }
     assert.equal(ledger(), "1|2|0");
     assert.deepEqual(errors, []);
     console.log(

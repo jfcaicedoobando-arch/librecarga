@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requiresConnection, type Overview } from "./bridge";
 
-const sections = ["Configuración", "Equivalencias", "Movimientos", "Historial", "Conciliación"];
+const sections = ["Configuración", "Equivalencias", "Movimientos", "Excepciones", "Historial", "Conciliación"];
 export function Navigation({ connected }: { connected: boolean }) {
   return (
     <div className="overflow-auto">

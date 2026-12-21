@@ -86,6 +86,41 @@ BEGIN
        AND f.kind=q.kind AND q.source=CASE WHEN f.variant='' THEN f.id::text ELSE f.variant||':'||f.id END WHERE q.id IS NULL)
   THEN RAISE EXCEPTION 'Annual seed differs from the union of monthly batches'; END IF;
 END $test$;
-SELECT json_build_object('months',count(*),'sources',sum(n),'ready',sum(ready),'review',sum(review),
-  'cancelled',sum(cancelled),'stable',sum(unchanged),'byMonth',json_agg(n ORDER BY m)) FROM totals;
+-- Only the claims deliberately interrupted above are marked for retry.
+-- They exercise paging and ownership; they are not incidents observed in a customer's queue.
+DO $cases$
+DECLARE
+  t uuid:=(SELECT tenant FROM snapshot);
+  actor uuid:=gen_random_uuid();
+  pending int;
+  payload jsonb;
+  picked jsonb;
+  before_queue text;
+BEGIN
+  IF current_setting('puente_test.exceptions',true) IS DISTINCT FROM 'on' THEN RETURN; END IF;
+  INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(actor,actor||'@example.test','{"skip_auto_org":true}');
+  INSERT INTO public.organization_members(organization_id,user_id,role) VALUES(t,actor,'contador');
+  INSERT INTO public.user_roles(user_id,role) VALUES(actor,'contador') ON CONFLICT(user_id) DO UPDATE SET role=EXCLUDED.role;
+  INSERT INTO public.configuracion(organization_id,categoria,clave,valor) VALUES(t,'empresa','rfc','"AAA010101AAA"')
+    ON CONFLICT(organization_id,categoria,clave) DO UPDATE SET valor=EXCLUDED.valor;
+  SELECT count(*) FILTER(WHERE status='retry'),md5(string_agg(q::text,'' ORDER BY id))
+    INTO pending,before_queue FROM public.lp_outbox q WHERE org=t;
+  CREATE TEMP TABLE seen(event_id uuid PRIMARY KEY);
+  FOR i IN 0..(pending-1)/25 LOOP
+    payload:=public.lp_exceptions(t,actor,jsonb_build_object('status','retry','page',i));
+    IF (payload->>'total')::int<>pending THEN RAISE EXCEPTION 'Incorrect retry count'; END IF;
+    INSERT INTO seen SELECT (r->>'id')::uuid FROM jsonb_array_elements(payload->'rows') r;
+    picked:=coalesce(picked,payload->'rows'->0);
+  END LOOP;
+  IF pending=0 OR (SELECT count(*) FROM seen)<>pending THEN RAISE EXCEPTION 'Lost retry page'; END IF;
+  PERFORM public.lp_exception_action(t,actor,(picked->>'id')::uuid,(picked->>'revision')::int,'take');
+  IF (public.lp_exceptions(t,actor,'{"owner":"mine"}')->>'total')::int<>1
+    OR (public.lp_exceptions(t,actor,'{"owner":"none","status":"retry"}')->>'total')::int<>pending-1
+    OR before_queue IS DISTINCT FROM (SELECT md5(string_agg(q::text,'' ORDER BY id)) FROM public.lp_outbox q WHERE org=t)
+    THEN RAISE EXCEPTION 'Assignment changed delivery or leaked cases'; END IF;
+  PERFORM set_config('puente_test.cases',pending::text,true);
+END $cases$;
+SELECT jsonb_build_object('months',count(*),'sources',sum(n),'ready',sum(ready),'review',sum(review),
+  'cancelled',sum(cancelled),'stable',sum(unchanged),'byMonth',json_agg(n ORDER BY m)) ||
+  jsonb_strip_nulls(jsonb_build_object('testedCases',current_setting('puente_test.cases',true)::int)) FROM totals;
 ROLLBACK;

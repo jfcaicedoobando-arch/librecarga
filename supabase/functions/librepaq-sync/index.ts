@@ -3,6 +3,7 @@ import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
 import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";
+import { exceptionRequest, type ExceptionInput } from "./exceptions.ts";
 import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
 import { buildCors } from "../_shared/cors.ts";
@@ -11,7 +12,7 @@ import { connect, fiscalRfc, type Link, request, requireResult, SyncError } from
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
 
-type Input = {
+type Input = ExceptionInput & {
   action: string;
   org: string;
   code?: string;
@@ -70,10 +71,20 @@ async function userRequest(req: Request, input: Input) {
   const link: Link | null = requireResult(
     await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
   );
+  if (["exceptions", "exception-action", "exception-history"].includes(action)) return exceptions(db, userId, input, link);
   if (["shipment", "sale", "purchase"].includes(action)) return inspectOrigin(db, input, link);
   if (!link || !link.company || link.state === "revoked") throw new SyncError("Vincula la empresa.", 409);
   if (link.state === "connecting") throw new SyncError("Completa primero la vinculación.", 409);
   return linkedRequest(db, input, link, userId);
+}
+
+async function exceptions(db: SupabaseClient, userId: string, input: Input, link: Link | null) {
+  if (!link?.company || !["active", "paused"].includes(link.state)) {
+    if (input.action === "exceptions") return { linked: false, rows: [], total: 0, owners: [] };
+    throw new SyncError("La vinculación dejó de estar activa.", 409);
+  }
+  if (link.rfc !== await fiscalRfc(db, input.org)) throw new SyncError("Cambió el RFC de la empresa.", 409);
+  return exceptionRequest(db, userId, input);
 }
 
 async function inspectOrigin(db: SupabaseClient, input: Input, link: Link | null) {

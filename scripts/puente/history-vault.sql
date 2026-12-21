@@ -8,6 +8,7 @@ DECLARE
   h text:=md5(co)||md5(co); company_rfc text:='XAXX010101001';
   base text; after_run text; n integer; p integer;
   report jsonb; monthly int;
+  item record; reviewed int:=0; before_proposals text;
 BEGIN
   INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
   INSERT INTO organizations(id,name,owner_user_id) VALUES(co,'Replay',actor);
@@ -97,6 +98,20 @@ BEGIN
   ) ids) THEN RAISE EXCEPTION 'Duplicate UUID count'; END IF;
   IF EXISTS(SELECT FROM first_pass WHERE candidate IS NOT NULL AND ack->>'poliza_id' IS NOT NULL)
     THEN RAISE EXCEPTION 'Candidate altered the ledger link'; END IF;
+  IF current_setting('puente_test.exceptions',true)='on' THEN
+    SELECT md5(string_agg(q::text,'' ORDER BY id)) INTO before_proposals FROM lc_proposals q WHERE company_id=co;
+    -- One blocked movement per available month. No inferred link and no accounting action.
+    FOR item IN SELECT DISTINCT ON (left(data->>'date',7)) * FROM lc_proposals
+      WHERE company_id=co AND status='blocked' ORDER BY left(data->>'date',7),id LOOP
+      PERFORM public.lc_exception_update(co,item.id,0,'take',NULL,NULL,item.version,item.updated_at,'origin');
+      PERFORM public.lc_exception_update(co,item.id,1,'ready',NULL,NULL,item.version,item.updated_at,'origin');
+      IF jsonb_array_length(public.lc_exception_history(co,item.id))<>2 THEN RAISE EXCEPTION 'Incomplete history'; END IF;
+      reviewed:=reviewed+1;
+    END LOOP;
+    IF reviewed=0 OR jsonb_array_length(public.lc_exception_list(co)->'rows')<>reviewed
+      OR before_proposals IS DISTINCT FROM (SELECT md5(string_agg(q::text,'' ORDER BY id)) FROM lc_proposals q WHERE company_id=co)
+      THEN RAISE EXCEPTION 'Incorrect exception list or changed proposals'; END IF;
+  END IF;
   SELECT fingerprint INTO after_run FROM ledger;
   IF base IS DISTINCT FROM after_run THEN RAISE EXCEPTION 'Ledger drift'; END IF;
   CREATE TEMP TABLE result AS SELECT jsonb_build_object('events',n,'annual',monthly,'uniqueUuids',report->'uniqueUuids',
@@ -118,7 +133,8 @@ BEGIN
     'sharedWithActive',(SELECT count(*) FROM requests c WHERE c.trash AND EXISTS(
       SELECT FROM requests a WHERE a.event->'data'->>'state'='active'
         AND a.event->'data'->>'uuid'=c.event->'data'->>'uuid')) ,
-    'replays',10,'ledgerUnchanged',true,'counts',report->'counts') AS summary;
+    'replays',10,'ledgerUnchanged',true,'counts',report->'counts') ||
+    jsonb_strip_nulls(jsonb_build_object('testedCases',nullif(reviewed,0))) AS summary;
 END $test$;
 SELECT summary FROM result;
 ROLLBACK;

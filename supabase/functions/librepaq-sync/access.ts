@@ -27,6 +27,9 @@ export async function customerAccess(
       .maybeSingle(),
   );
   const canManage = member?.role === "admin" || member?.role === "admin_org";
+  // La RPC vuelve a validar el rol y limita la consulta a embarques asignados.
+  if (["exceptions", "exception-action"].includes(action) &&
+    ["operador", "coordinador_logistico", "gerente_operaciones"].includes(member?.role)) return false;
   if (!canManage && (management.has(action) || member?.role !== "contador")) {
     throw new SyncError("Requiere permisos de contabilidad.", 403);
   }

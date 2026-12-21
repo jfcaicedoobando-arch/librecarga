@@ -18,6 +18,9 @@ export type BridgeAction =
   | "sale"
   | "purchase"
   | "shipment"
+  | "exceptions"
+  | "exception-action"
+  | "exception-history"
   | "detail";
 
 const failures: Record<string, string> = {
