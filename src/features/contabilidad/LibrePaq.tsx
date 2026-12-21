@@ -1,4 +1,5 @@
 import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -65,7 +66,7 @@ function MovementSource({ org, id, connected }: { org: string; id: string | null
   if (!id || !connected) return null;
   return (
     <section aria-label="Movimiento de origen" className="mb-4 space-y-2">
-      <h2 className="font-semibold">Movimiento de origen</h2>
+      <SectionHeading>Movimiento de origen</SectionHeading>
       <EventDetail org={org} id={id} />
     </section>
   );
