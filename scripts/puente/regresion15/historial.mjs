@@ -4,7 +4,7 @@ await runLocal(async (open) => {
   for (const width of [1440, 390]) {
     const app = await open("lc", "lc-admin", "/contabilidad/librepaq", width);
     const p = app.page;
-    const tab = (n) => p.getByRole("tab", { name: n });
+    const tab = (n) => p.getByRole("tab", { name: n, exact: true });
     const next = p.getByRole("button", { name: "Siguiente", exact: true });
     await tab("Historial").click();
     const [r] = await Promise.all([
@@ -28,7 +28,13 @@ await runLocal(async (open) => {
     await next.click();
     await p.getByRole("button", { name: "Primera página" }).click();
     await p.getByText(/Página 1 de/).waitFor();
-    assert.equal(await p.getByRole("tab").count(), 5);
+    // Tras el error se conservan todas las secciones y la pestaña activa.
+    const sections = ["Configuración", "Equivalencias", "Movimientos", "Excepciones", "Historial", "Conciliación"];
+    assert.equal(await p.getByRole("tab").count(), sections.length);
+    for (const name of sections) {
+      assert.equal(await tab(name).count(), 1, name);
+      assert.equal(await tab(name).getAttribute("aria-selected"), String(name === "Historial"), name);
+    }
     await p.unroute("**/functions/v1/librepaq-sync");
     // Mismo contrato, cuatro páginas en un lado y exactamente una en el otro.
     for (const history of [false, true]) {
