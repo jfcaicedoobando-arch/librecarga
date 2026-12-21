@@ -2,6 +2,18 @@ import { describe, it, expect } from "vitest";
 import { getErrorMessage, translateLcCode, stripLcCode } from "@/lib/errors";
 
 describe("lcCodes", () => {
+  it.each([
+    ["LC_PAGO_FACTURA_EN_SUSTITUCION", "factura vigente"],
+    ["LC_FAC_SUSTITUCION_CON_PAGOS", "refacturación"],
+    ["LC_SUSTITUCION_PROFORMA_NO_VIGENTE", "proforma"],
+    ["LC_SUSTITUCION_CIERRE_INCOMPATIBLE", "otra referencia"],
+    ["LC_SUSTITUCION_CFDI_NO_VIGENTE", "timbrada"],
+  ])("explica %s sin exponer detalles técnicos", (code, texto) => {
+    const mensaje = getErrorMessage({ code: "23514", message: code + ": public.facturas" });
+    expect(mensaje).toContain(texto);
+    expect(mensaje).not.toContain("public.facturas");
+  });
+
   it("traduce códigos LC_ conocidos", () => {
     expect(translateLcCode("LC_TRANSICION_INVALIDA: estado x")).toMatch(/otra sesión/);
     expect(translateLcCode("PGRST: LC_CXP_DESCUADRE detalle")).toMatch(/no suman el subtotal/);

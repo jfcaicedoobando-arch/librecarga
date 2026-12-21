@@ -27,3 +27,26 @@ describe("barra de acciones de factura dada de baja", () => {
     for (const name of ["cobrar", "rep", "sustituir", "refacturar", "cancelar"]) expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 });
+
+describe("reanudar sustitución desde el detalle original", () => {
+  it.each([
+    ["Borrador", true, "none", true],
+    ["Emitida", true, "none", true],
+    ["Vencida", true, "none", true],
+    ["Parcialmente pagada", true, "none", true],
+    ["Pagada", true, "none", true],
+    ["Emitida", false, "none", false],
+    ["Emitida", true, "pending", false],
+    [null, true, "none", false],
+  ] as const)("estado %s, edición %s y trámite %s", (estado, editar, tramite, visible) => {
+    const p = props(null);
+    const factura = {
+      ...p.factura, cancellation_status: tramite,
+      sustituida_por_ref: { id: "sustituta-historica", numero: "F-R", estado },
+    };
+    const flags = deriveFacturaFlags(factura, editar);
+    expect(flags.puedeSustituirCfdi).toBe(false);
+    render(<FacturaDetalleActionsBar {...p} factura={factura} canEdit={editar} flags={flags} />);
+    expect(Boolean(screen.queryByRole("button", { name: "sustituir" }))).toBe(visible);
+  });
+});

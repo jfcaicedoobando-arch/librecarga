@@ -64,6 +64,15 @@ interface FacturaDetalleViewProps {
   onRetrySaldo?: () => void;
 }
 
+function dialogosHabilitados(dialogs: DialogsBundle, flags: FacturaFlags) {
+  return {
+    ...dialogs,
+    pagoOpen: dialogs.pagoOpen && flags.puedeRegistrarPago,
+    cancelarOpen: dialogs.cancelarOpen && flags.puedeCancelarCfdi,
+    sustituirOpen: dialogs.sustituirOpen && flags.puedeCancelarCfdi,
+  };
+}
+
 export function FacturaDetalleView(props: FacturaDetalleViewProps) {
   const {
     factura, canEdit, puedeEmitir, flags, acuse, eliminando, conceptosVivos,
@@ -78,7 +87,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
     cancelarOpen, setCancelarOpen, eliminarOpen, setEliminarOpen,
     consultarOpen, setConsultarOpen,
     recordatorioOpen, setRecordatorioOpen,
-  } = dialogs;
+  } = dialogosHabilitados(dialogs, flags);
   const saldoFactura = Number(props.saldo ?? 0);
   const vigente = esFacturaVigenteParaOperar(factura);
 

@@ -32,6 +32,8 @@ export interface FacturaFlagsContext {
   saldo?: number;
   /** Pagos vigentes documentados; excluye REP cancelados y soft-delete. */
   pagosActivos?: number;
+  /** Incluye cobros con REP cancelado que requieren reasignación explícita. */
+  pagosRegistrados?: number;
   /** Cuántos pagos aún tienen REP pendiente o con error. */
   pagosRepPendientes?: number;
   /**
@@ -102,6 +104,10 @@ function enTramiteCancelacion(f: FacturaFlagsInput): boolean {
   return f.cancellation_status === "pending" || f.cancellation_status === "verifying";
 }
 
+function sinCobrosRegistrados(ctx: FacturaFlagsContext): boolean {
+  return !ctx.saldoError && (ctx.pagosRegistrados ?? ctx.pagosActivos ?? 0) === 0;
+}
+
 type FiscalFlags = Pick<
   FacturaFlags,
   "puedeCancelarCfdi" | "puedeSustituirCfdi" | "puedeRefacturarReceptor"
@@ -117,9 +123,10 @@ function deriveFiscalFlags(
   canEdit: boolean,
   sinTimbrar: boolean,
   estaCancelada: boolean,
+  ctx: FacturaFlagsContext,
 ): FiscalFlags {
   // "Vencida" sólo indica plazo de cobro vencido; el CFDI sigue vigente ante el SAT.
-  const timbradaVigente = !sinTimbrar && ESTADOS_CFDI_VIGENTE.has(f.estado ?? "");
+  const timbradaVigente = sinCobrosRegistrados(ctx) && !sinTimbrar && ESTADOS_CFDI_VIGENTE.has(f.estado ?? "");
   const sinSustitutaViva = !isSustitutaViva(f);
   // v13.589.5: refacturar sólo exige CFDI timbrado y vivo (espejo de
   // `abrir_caso_refacturacion`), por eso no reusa `puedeSustituirCfdi`.
@@ -150,7 +157,7 @@ function puedeCobrarse(
   // v13.592.0: una factura con cancelación en trámite ante el SAT (pending/
   // verifying) NO admite cobros — espejo del candado LC_FACTURA_EN_CANCELACION.
   // P1: si la lectura de pagos/NC falló, el saldo no es confiable — fail-closed.
-  if (ctx.saldoError) return false;
+  if (ctx.saldoError || isSustitutaViva(f)) return false;
   // Un PUE previo se revisa, nunca se completa con una segunda exhibición.
   if (f.metodo_pago === "PUE" && (ctx.pagosActivos ?? 0) > 0) return false;
   // No reabrir Pagada histórica sin pagos documentados.
@@ -180,7 +187,7 @@ function deriveActionFlags(
     puedeEliminarBorrador: esBorrador && canEdit,
     puedeTimbrarDesdeSistema: (!fiscalConfirmada || esBorrador) && esFacturaVigenteParaOperar(f)
       && !f.facturapi_id?.startsWith("PENDING:") && sinTimbrar && esCreadaConCapacidadTimbrado(f.fecha_emision),
-    ...deriveFiscalFlags(f, canEdit, sinTimbrar, estaCancelada),
+    ...deriveFiscalFlags(f, canEdit, sinTimbrar, estaCancelada, ctx),
     puedeRegistrarPago: puedeCobrarse(f, ctx, canRegistrarCobro, estaCancelada),
     repPendiente: (ctx.pagosRepPendientes ?? 0) > 0,
     estaCancelada,

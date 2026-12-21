@@ -207,6 +207,8 @@ export const HISTORY = [
   { file: '0211_librepaq_diagnostico_origen.sql', sha256: '90e42b0f18bd6d0c432b20264fcbbf54bfdf0c0e8619a633ded439634207b242', eligibleName: '20261221014500_replay_librepaq_diagnostico_origen.sql' },
   { file: '0212_librepaq_excepciones.sql', sha256: 'a17a88ffa95dcacbccdbc3af3e5dbe92a0bbacce5f08fde1215a5e26fcadaa38', eligibleName: '20261221040000_replay_librepaq_excepciones.sql' },
   { file: '0213_librepaq_cierre_mensual.sql', sha256: '60672090028c12cba37ffc712e3d1ccd9ae75503ea97fb3c4a8b6af725229945', eligibleName: '20261221044500_replay_librepaq_cierre_mensual.sql' },
+  { file: '0214_sustitucion_cfdi_proforma.sql', sha256: '0c6ae808484767cf300015e8c9103619c1896318472ac1f71917ba3914ee907d', eligibleName: '20261221174500_replay_sustitucion_cfdi_proforma.sql' },
+  { file: '0215_sustitucion_cobros_proforma.sql', sha256: '1f7deaabc443d8c0c2a086dda1fc1d17a3359b080bf036a51acea7edb01ac4cf', eligibleName: '20261221180000_replay_sustitucion_cobros_proforma.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

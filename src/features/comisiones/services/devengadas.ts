@@ -7,7 +7,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { ymMx } from "@/lib/date/mx";
 import { leerTodasLasPaginas } from "@/lib/supabase/paginado";
 import { buildNombreVendedoraMap, aplicarFiltros } from "./devengadas.helpers";
-import { cobroSinEmbarqueMxn, comisionSinEmbarque, type PagoCobrado } from "../domain/cobroSinEmbarque";
+import { cobroSinEmbarqueMxn, comisionSinEmbarque } from "../domain/cobroSinEmbarque";
 
 export type ComisionDevengadaRow = Tables<"comisiones_devengadas">;
 export type EstadoComision = ComisionDevengadaRow["estado"];
@@ -38,11 +38,6 @@ export interface FetchComisionesFiltros {
   periodo?: string;
   estado?: EstadoComision | "todos";
 }
-
-type Joined = ComisionDevengadaRow & {
-  facturas: { numero: string; cliente_nombre: string; expediente: string | null; moneda: string } | null;
-  pago: PagoCobrado | null;
-};
 
 /** Fila mínima para KPIs: sólo lo que `calcularKPIsComisiones` necesita. */
 export type ComisionKpiRow = Pick<ComisionDevengada, "created_at" | "estado" | "comision_mxn">;
@@ -81,7 +76,7 @@ export async function fetchComisionesKpiRows(
 export async function fetchComisionesDevengadas(
   filtros: FetchComisionesFiltros = {},
 ): Promise<ComisionDevengada[]> {
-  const crudasRaw = await leerTodasLasPaginas("comisiones.devengadas", (desde, hasta) =>
+  const crudas = await leerTodasLasPaginas("comisiones.devengadas", (desde, hasta) =>
     aplicarFiltros(supabase
       .from("comisiones_devengadas")
       .select(`
@@ -96,8 +91,6 @@ export async function fetchComisionesDevengadas(
       .order("id", { ascending: true })
       .range(desde, hasta),
   );
-  // SAFE-CAST: el embed de facturas de PostgREST se normaliza en Joined.
-  const crudas = crudasRaw as unknown as Joined[];
   const nombres = await buildNombreVendedoraMap(
     crudas.map((r) => r.vendedora_id).filter((id): id is string => !!id),
   );

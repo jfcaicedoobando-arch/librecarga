@@ -8,10 +8,11 @@ import { DialogEnviarFacturaBranded } from "@/features/facturacion/components/Di
 import { DialogSustituirFactura } from "@/features/facturacion/components/DialogSustituirFactura";
 import { DialogCancelarFactura } from "@/features/facturacion/components/DialogCancelarFactura";
 import { DialogRefacturarReceptor } from "@/features/facturacion/components/refacturacion/DialogRefacturarReceptor";
-import type { Factura } from "@/features/facturacion/types";
+import type { FacturaDetalle } from "../../types/detalle";
+import { sustitutaReanudable } from "../../domain/sustitucionCfdi";
 
 interface Props {
-  factura: Pick<Factura, "id" | "numero" | "total" | "moneda" | "tipo_cambio" | "cliente_nombre" | "metodo_pago" | "uuid_fiscal" | "cliente_id" | "fecha_emision" | "rfc_cliente" | "estado">;
+  factura: FacturaDetalle;
   pagoOpen: boolean;
   setPagoOpen: (v: boolean) => void;
   timbrarOpen: boolean;
@@ -74,6 +75,7 @@ export function FacturaDetalleModales(props: Props) {
       />
       <DialogSustituirFactura
         facturaId={idSi(sustituirOpen)}
+        vinculadaId={sustitutaReanudable(factura)}
         numero={factura.numero}
         uuidOriginal={factura.uuid_fiscal ?? null}
         open={sustituirOpen}

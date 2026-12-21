@@ -3,6 +3,7 @@ import { authorizeOrgRole, ROLES_EMISOR_FISCAL } from "../_shared/auth.ts";
 import { getFacturapiClient, withFacturapiTimeout, FacturapiTimeoutError, FACTURAPI_CANCEL_TIMEOUT_MS, type FacturapiClient } from "../_shared/facturapiClient.ts";
 import { validateCancelacionInput, type CancelacionInput } from "./helpers.ts";
 import { marcarTimeoutCancelacion } from "./timeoutCancelacion.ts";
+import { comprobarSustitucion } from "./comprobarSustitucion.ts";
 import {
   handleCancelFailure,
   resolveSustitutaSnapshot,
@@ -26,36 +27,19 @@ export async function ejecutarCancelacionFactura(
   json: (body: unknown, status?: number) => Response,
   adminClient: SupabaseClient = supabase,
 ): Promise<Response> {
-  // Si viene `sustituida_por_factura_id`, resolver su UUID SAT y su facturapi_id.
-  // FacturApi v2 acepta en `substitution` el `facturapi_id` (ObjectId) o el UUID
-  // SAT para motivos 01 y 04; preferimos `facturapi_id` cuando existe.
-  let sustituyeUuidResuelto: string | undefined = rawBody.sustituye_uuid;
-  let sustituyeFacturapiId: string | undefined;
-  let sustitutaOrgId: string | undefined;
-  let sustitutaAmbiente: string | null | undefined;
-  const sustituidaPorFacturaId: string | null = rawBody.sustituida_por_factura_id ?? null;
-  if (sustituidaPorFacturaId) {
-    const snap = await resolveSustitutaSnapshot(supabase, sustituidaPorFacturaId);
-    if (!snap.ok) {
-      return json({ error: "sustituta_sin_uuid", message: "La factura sustituta aún no está timbrada." }, 422);
-    }
-    sustituyeUuidResuelto = snap.uuid;
-    sustituyeFacturapiId = snap.facturapiId;
-    sustitutaOrgId = snap.organizationId;
-    sustitutaAmbiente = snap.ambiente;
-  }
-
-  const validated = validateCancelacionInput({ ...rawBody, sustituye_uuid: sustituyeUuidResuelto });
-  if (!validated.ok) {
-    return json({ error: validated.error, ...(validated.message ? { message: validated.message } : {}) }, 400);
-  }
+  const entrada = await resolverEntrada(supabase, rawBody, json);
+  if (entrada instanceof Response) return entrada;
+  const { candidata, sustituidaPorFacturaId, validated } = entrada;
   const { factura_id, motivo, sustituye_uuid } = validated.data;
 
   const comprobante = await cargarFactura(supabase, adminClient, usuario.id, {
-    factura_id, sustitutaOrgId, sustituyeFacturapiId, sustitutaAmbiente,
+    factura_id, candidata,
   }, json);
   if (comprobante.error) return comprobante.error;
   const { factura } = comprobante;
+  const vinculada = await validarVinculo(adminClient, supabase, factura, candidata, rawBody);
+  if ("error" in vinculada) return json(vinculada, 422);
+  const { sustituyeFacturapiId } = vinculada;
 
   const ambiente = factura.ambiente === "sandbox" || factura.ambiente === "live" ? factura.ambiente : undefined;
   const resolved = await getFacturapiClient(adminClient, factura.organization_id, ambiente);
@@ -86,17 +70,54 @@ export async function ejecutarCancelacionFactura(
 }
 
 type Json = (body: unknown, status?: number) => Response;
+async function resolverEntrada(
+  supabase: SupabaseClient,
+  rawBody: CancelacionInput & { sustituida_por_factura_id?: string },
+  json: Json,
+) {
+  // Si viene `sustituida_por_factura_id`, resolver su UUID SAT y su facturapi_id.
+  // FacturApi v2 acepta en `substitution` el `facturapi_id` (ObjectId) o el UUID
+  // SAT para motivos 01 y 04; preferimos `facturapi_id` cuando existe.
+  const sustituidaPorFacturaId = rawBody.sustituida_por_factura_id ?? null;
+  const candidata = sustituidaPorFacturaId ? await resolveSustitutaSnapshot(supabase, sustituidaPorFacturaId) : null;
+  if (candidata && !candidata.ok) {
+    return json({ error: "sustituta_sin_uuid", message: "La factura sustituta aún no está timbrada." }, 422);
+  }
+  const sustituyeUuidResuelto = candidata?.uuid ?? rawBody.sustituye_uuid;
+  const validated = validateCancelacionInput({ ...rawBody, sustituye_uuid: sustituyeUuidResuelto });
+  if (!validated.ok) {
+    return json({ error: validated.error, ...(validated.message ? { message: validated.message } : {}) }, 400);
+  }
+  return { candidata, sustituidaPorFacturaId, validated };
+}
+
+type Candidata = Extract<Awaited<ReturnType<typeof resolveSustitutaSnapshot>>, { ok: true }> | null;
+
+async function validarVinculo(
+  admin: SupabaseClient,
+  supabase: SupabaseClient,
+  factura: Parameters<typeof comprobarSustitucion>[1],
+  candidata: Candidata,
+  solicitud: Parameters<typeof comprobarSustitucion>[3],
+) {
+  const nueva = candidata ?? (factura.sustituida_por ? await resolveSustitutaSnapshot(supabase, factura.sustituida_por) : null);
+  if (!nueva) return { sustituyeFacturapiId: undefined };
+  if (!nueva.ok) return { error: "sustituta_sin_uuid", message: "Verifica el timbrado de la sustituta." };
+  const bloqueo = await comprobarSustitucion(admin, factura, nueva, solicitud);
+  return bloqueo ?? { sustituyeFacturapiId: nueva.facturapiId };
+}
+
 async function cargarFactura(
   supabase: SupabaseClient,
   adminClient: SupabaseClient,
   userId: string,
-  datos: { factura_id: string; sustitutaOrgId?: string; sustituyeFacturapiId?: string; sustitutaAmbiente?: string | null },
+  datos: { factura_id: string; candidata: Candidata },
   json: Json,
 ) {
-  const { factura_id, sustitutaOrgId, sustituyeFacturapiId, sustitutaAmbiente } = datos;
+  const { factura_id, candidata } = datos;
   const { data: factura, error: fErr } = await supabase
     .from("facturas")
-    .select("id, facturapi_id, organization_id, estado, deleted_at, ambiente")
+    .select("id, facturapi_id, organization_id, estado, deleted_at, ambiente, sustituida_por, uuid_fiscal, cliente_id, moneda")
     .eq("id", factura_id)
     .maybeSingle();
   if (fErr || !factura) return { error: json({ error: "factura_not_found" }, 404) };
@@ -108,10 +129,10 @@ async function cargarFactura(
   // Ola 4 · N38: la sustituta debe pertenecer a la MISMA organización que la
   // factura a cancelar — sin este guard se grababa `sustituida_por`
   // cross-tenant y el pre-flight consultaba un ObjectId ajeno.
-  if (sustitutaOrgId && sustitutaOrgId !== factura.organization_id) {
+  if (candidata && candidata.organizationId !== factura.organization_id) {
     return { error: json({ error: "sustituta_otra_org", message: "La factura sustituta pertenece a otra organización." }, 422) };
   }
-  if (sustituyeFacturapiId && factura.ambiente && sustitutaAmbiente !== factura.ambiente) {
+  if (candidata && factura.ambiente && candidata.ambiente !== factura.ambiente) {
     return { error: json({ error: "sustituta_otro_ambiente", message: "La factura sustituta debe estar timbrada en el ambiente de la original." }, 422) };
   }
 

@@ -20,6 +20,7 @@ DECLARE
   v_cancel text;
   v_total numeric;
   v_fecha_emision date;
+  v_sustituida_por uuid;
   v_pagos_otros numeric;
   v_ncs numeric;
   v_saldo_disponible_previo numeric;
@@ -65,8 +66,8 @@ BEGIN
   PERFORM 1 FROM public.facturas WHERE id = NEW.factura_id FOR UPDATE;
 
   SELECT estado::text, COALESCE(total, 0), COALESCE(cancellation_status, 'none'),
-         fecha_emision
-    INTO v_estado, v_total, v_cancel, v_fecha_emision
+         fecha_emision, sustituida_por
+    INTO v_estado, v_total, v_cancel, v_fecha_emision, v_sustituida_por
   FROM public.facturas
   WHERE id = NEW.factura_id;
 
@@ -80,6 +81,16 @@ BEGIN
     RAISE EXCEPTION 'LC_FACTURA_EN_CANCELACION: la factura tiene una cancelación en trámite ante el SAT y no admite cobros'
       USING ERRCODE = 'check_violation',
             HINT    = json_build_object('cancellation_status', v_cancel)::text;
+  END IF;
+
+  -- La original deja de ser cobrable desde que se crea el reemplazo vivo.
+  IF v_sustituida_por IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.facturas s WHERE s.id = v_sustituida_por
+      AND s.sustituye_a = NEW.factura_id AND s.deleted_at IS NULL
+      AND s.estado NOT IN ('Cancelada','Sustituida')
+  ) THEN
+    RAISE EXCEPTION 'LC_PAGO_FACTURA_EN_SUSTITUCION: la factura tiene una sustituta activa y no admite cobros'
+      USING ERRCODE = '23514';
   END IF;
 
   -- FIX3 (M-4): paridad con el lote CxC — el cobro no puede ser anterior a la

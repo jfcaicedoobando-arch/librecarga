@@ -89,6 +89,23 @@ describe("vendedoras service", () => {
     expect((await fetchUsuariosVendedores()).every((v) => !v.identidadResuelta)).toBe(true);
   });
 
+  it("conserva el primer registro de cada ID y desambigua solo entre las vendedoras solicitadas", async () => {
+    mock.setTableResult("vendedora_config", { data: [
+      { user_id: "u1" }, { user_id: "u2" }, { user_id: "u3" }, { user_id: "u3" },
+    ], error: null });
+    mockNombresUsuarios.mockResolvedValue([
+      { id: "u1", full_name: " ANA " }, { id: "u1", full_name: "Otro" },
+      { id: "u2", full_name: "Ana" }, { id: "u3", full_name: "Vera" },
+      { id: "u4", full_name: "VERA" },
+    ]);
+    const rows = await fetchVendedorasConfig(false, "org-prueba");
+    expect(rows.map(r => [r.nombre, r.identidadResuelta])).toEqual([
+      ["ANA", false], ["Ana", false], ["Vera", true], ["Vera", true],
+    ]);
+    expect(mockNombresUsuarios).toHaveBeenCalledOnce();
+    expect(mockAvailableUsers).not.toHaveBeenCalled();
+  });
+
   it("crearVendedoraConfig: inserta sin modificar una configuración previa", async () => {
     mock.setTableResult("vendedora_config", { data: [], error: null });
     await crearVendedoraConfig({ organization_id: "o1", user_id: "u1", porcentaje_default: 5 });
