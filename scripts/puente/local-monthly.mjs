@@ -32,6 +32,7 @@ const rows = () => Number(sql("lp",`SELECT count(*) FROM lc_monthly_snapshots WH
 const fingerprint = () => [
   sql("lc",`SELECT md5(string_agg(q::text,'' ORDER BY id)) FROM lp_outbox q WHERE org='${org}'`),
   sql("lp",`SELECT md5(string_agg(q::text,'' ORDER BY id)) FROM lc_proposals q WHERE company_id='${company}'`),
+  sql("lp",`SELECT md5(string_agg(c::text,'' ORDER BY seq)) FROM lc_changes c WHERE company_id='${company}'`),
   sql("lp",`SELECT md5(string_agg(p::text||m::text,'' ORDER BY p.id,m.id)) FROM polizas p
     JOIN poliza_movements m ON m.poliza_id=p.id WHERE p.company_id='${company}'`),
 ];
@@ -88,3 +89,54 @@ try {
 } finally {
   await ok(request("pause"));
 }
+
+// Repeat the accountant's workflow in reverse order after every receipt has arrived.
+// A previously shared monthly close must not change when there is no source correction.
+const snapshots = () => sql("lp",`SELECT md5(string_agg(s::text,'' ORDER BY period))
+  FROM lc_monthly_snapshots s WHERE company_id='${company}'`);
+const before = snapshots();
+const delivery = () => sql("lc",`SELECT md5(string_agg((to_jsonb(q)-'seq')::text,'' ORDER BY id))
+  FROM lp_outbox q WHERE org='${org}'`);
+const receiptSeq = () => sql("lc",`SELECT id,seq FROM lp_outbox WHERE org='${org}' ORDER BY id`);
+const sent = delivery();
+const receipts = sql("lp",`SELECT event_id,max(seq) FROM lc_changes WHERE company_id='${company}'
+  AND event_id IS NOT NULL GROUP BY event_id ORDER BY event_id`);
+assert.equal(receipts.split(/\r?\n/).length,12);
+const waiting = receiptSeq().split(/\r?\n/).filter((r,i) => receipts.split(/\r?\n/)[i] !== r).length;
+const cutoff = "2026-01-01";
+let historyMonth = null;
+for (let m=12; m>=1; m--) {
+  const month = "2026-" + String(m).padStart(2,"0") + "-01";
+  const preview = await ok(request("history-preview",{month}));
+  assert.equal(preview.total,1,month);
+  assert.equal(preview.unchanged,1,month);
+  assert.equal(preview.newEvents,0,month);
+  assert.equal(preview.queued,0,month);
+  const repeat = await ok(request("seed-month",{month,historyMonth,cutoff}));
+  assert.deepEqual(repeat,preview);
+  historyMonth = month;
+}
+await ok(request("seed",{historyMonth,cutoff}));
+assert.deepEqual(fingerprint(),initial,"Preparar históricos cambió la cola o el destino");
+await ok(request("resume",{historyMonth:null,cutoff}));
+try {
+  let settled;
+  for (let i=0; i<2; i++) {
+    const sync = await ok(request("sync"));
+    assert.equal(sync.failed,0);
+    assert.equal(sync.delivered,0);
+    // exchange polls before delivering. The first empty poll must pick up the last
+    // receipt's sequence, without modifying any other field or resending the sale.
+    assert.equal(receiptSeq(),receipts);
+    assert.equal(delivery(),sent);
+    const current = fingerprint();
+    assert.deepEqual(current.slice(1),initial.slice(1));
+    if (settled) assert.deepEqual(current,settled);
+    settled = current;
+    assert.equal(snapshots(),before);
+  }
+  console.log("Secuencias pendientes recuperadas:",waiting,"· sin reenvíos.");
+} finally {
+  await ok(request("pause"));
+}
+console.log("12 meses reprocesados en orden inverso y dos sincronizaciones sin duplicados ni cambios de corte.");

@@ -5,9 +5,10 @@ import { assertLocalDocker, containerName, docker, net, sql } from "./local-dock
 
 assertLocalDocker();
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
-const exceptions = process.argv.includes("--exceptions");
-const closing = process.argv.includes("--closing");
-const targets = process.argv.slice(2).filter(arg => !["--exceptions", "--closing"].includes(arg));
+const annual = process.argv.includes("--annual");
+const exceptions = annual || process.argv.includes("--exceptions");
+const closing = annual || process.argv.includes("--closing");
+const targets = process.argv.slice(2).filter(arg => !["--exceptions", "--closing", "--annual"].includes(arg));
 if (!targets.length) targets.push("lc", "lp");
 const input = JSON.parse(readFileSync(0, "utf8"));
 for (const group of ["items", "journals", "docs", "lines", "extra"])
@@ -42,6 +43,38 @@ const items = input.items.map((row) => {
   return { ...row, rate: compatible ? doc.rate : null };
 });
 const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+// Count the original input independently of the staging views and their filters.
+// Missing sources cannot be made to disappear by excluding them on both sides.
+function verifyAnnual(key, report) {
+  assert.equal(report.annualMonths.length, 12);
+  for (const [i, row] of report.annualMonths.entries()) {
+    const prefix = "2026-" + String(i + 1).padStart(2, "0") + "-";
+    const inMonth = (x) => x.d.startsWith(prefix);
+    const month = items.filter(inMonth);
+    assert.equal(row.month, i + 1);
+    assert.ok(month.length > 0, "Missing sources in " + prefix);
+    if (key === "lc") {
+      assert.equal(row.sources, month.length);
+      assert.equal(row.stable, month.length);
+      assert.equal(row.unchanged + row.retry, month.length);
+      assert.equal(row.ready + row.review + row.cancelled, month.length);
+      assert.equal(row.newEvents, 0);
+    } else {
+      assert.ok(row.asOf.startsWith(prefix));
+      assert.equal(row.journals, input.journals.filter(inMonth).length);
+      assert.equal(row.accrualsSeparate, month.filter(x => ["accrual_income", "accrual_cost"].includes(x.kind)).length);
+      assert.equal(row.statementsSeparate, month.filter(x => x.kind === "statement").length);
+      assert.equal(row.events + row.accrualsSeparate + row.statementsSeparate, month.length);
+      assert.equal(row.events, row.proposals);
+      assert.equal(row.events, row.acknowledgments);
+      assert.equal(row.replays, row.events * report.replays);
+      assert.equal(row.unchanged, true);
+    }
+  }
+  if (key === "lp") {
+    assert.equal(report.annualMonths.reduce((sum, m) => sum + m.movements, 0), input.lines.length);
+  }
+}
 for (const key of targets) {
   assert.ok(key === "lc" || key === "lp");
   const network = JSON.parse(
@@ -71,11 +104,13 @@ for (const key of targets) {
       : "select (select count(*) from polizas),(select count(*) from poliza_movements),count(*) from lc_proposals";
   const before = sql(key, check);
   const test = statement.replace("BEGIN;", "BEGIN;" +
+    (annual ? " SET LOCAL puente_test.annual='on';" : "") +
     (exceptions ? " SET LOCAL puente_test.exceptions='on';" : "") +
     (closing ? " SET LOCAL puente_test.closing='on';" : ""));
   const report = JSON.parse(sql(key, test));
   if (exceptions) assert.ok(report.testedCases > 0, "Missing exception controls");
   if (closing) assert.equal(report.testedCutoffs, 12, "Missing accounting cutoffs");
+  if (annual) verifyAnnual(key, report);
   assert.equal(sql(key, check), before, "The test must restore the initial state");
   console.log(JSON.stringify({ key, ...report, rollback: true }));
 }
