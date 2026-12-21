@@ -64,7 +64,8 @@ while IFS= read -r -d '' path; do
     database=true
   fi
   [[ "$path" == scripts/ci/edge.sh || "$path" == scripts/qa/*.ts || "$path" == scripts/sandbox/*.ts ]] && edge=true
-  if [[ "$path" == scripts/ci/setup-pg.sh || "$path" == scripts/ci/database-full.sh ]]; then
+  # El catálogo generado es la referencia de audit:schema, incluso sin cambios SQL.
+  if [[ "$path" == src/integrations/supabase/types.ts || "$path" == scripts/ci/setup-pg.sh || "$path" == scripts/ci/database-full.sh ]]; then
     database=true
   fi
 done < "$diff_file"
