@@ -107,6 +107,11 @@ jobs:
       - name: TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run typecheck
+      - name: Remotion TypeScript
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/ci/typecheck-remotion.sh
       - name: Dependency contracts
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run test:dependencies
