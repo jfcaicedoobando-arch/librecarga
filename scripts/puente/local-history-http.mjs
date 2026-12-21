@@ -87,6 +87,7 @@ const sample = Array.from({ length: 12 }, (_, i) => {
 });
 await check("connect", { code: await rpc("lc_issue_code"), cutoff: "2026-12-01" });
 await check("revoke");
+assert.deepEqual(await check("sale",{id:sample[0].id}),{linked:false,events:[]});
 assert.equal((await check("status")).link.state, "revoked");
 assert.equal(sql("lc", "SELECT count(*) FROM lp_financial_sources WHERE organization_id='" + org + "'"), "0");
 for (const row of sample.filter((x) => x.known)) {
@@ -179,6 +180,18 @@ for (const row of sample) {
   await check("sync");
   await check("pause");
   assert.equal(count(), ++received, "Month escaped or skipped: " + month);
+  const detail = await check("sale", {id:row.id});
+  assert.equal(detail.linked,true);
+  assert.equal(detail.events.length,1);
+  const invoice = detail.events[0];
+  assert.equal(invoice.source,row.id);
+  assert.equal(invoice.kind,"sale");
+  assert.equal(invoice.currency,row.cur);
+  assert.equal(Number(invoice.amount),row.amount);
+  assert.ok(invoice.id && invoice.version && invoice.status);
+  assert.ok(!Object.keys(invoice).some(k=>k.startsWith("_") || k==="xml" || k==="pdf"));
+  assert.equal(await check("detail",{id:invoice.id}).then(d=>d.status), invoice.status);
+  assert.equal(count(),received,"Reading an invoice must not enqueue or approve proposals");
   const report = await rpc("lc_history_report", { p_year: 2026, p_month: received });
   assert.equal(report.total, row.known ? 1 : 2);
   assert.equal(

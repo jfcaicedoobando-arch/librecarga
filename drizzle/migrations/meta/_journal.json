@@ -1478,6 +1478,13 @@
       "when": 1797809160000,
       "tag": "0210_librepaq_soporte_devengos",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1797817500000,
+      "tag": "0211_librepaq_diagnostico_origen",
+      "breakpoints": true
     }
   ]
 }

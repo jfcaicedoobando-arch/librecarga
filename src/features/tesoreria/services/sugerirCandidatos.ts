@@ -10,6 +10,7 @@
 import { roundMoney } from "@/lib/financial/financialUtils";
 import { supabase } from "@/integrations/supabase/client";
 import type { MovimientoBBVA } from "./conciliacion";
+import { ordenarPorEvidencia } from "../domain/evidenciaConciliacion";
 import { TOLERANCIA_DIAS, rangoFechasIso, toleranciaMonto } from "../domain/tolerancia";
 import {
   candidatosCxc, candidatosCxp, LIMITE_SUGERENCIAS, type Ventana,
@@ -61,7 +62,9 @@ export async function sugerirCandidatosDetalle(
 ): Promise<SugerenciasResultado> {
   const cargo = Number(mov.cargo);
   const monto = cargo > 0 ? cargo : Number(mov.abono);
-  if (monto <= 0) return { candidatos: [], truncado: false };
+  if (!Number.isFinite(monto) || monto <= 0 || cargo < 0 || (cargo > 0 && Number(mov.abono))) {
+    return { candidatos: [], truncado: false };
+  }
   // FIN-NEW-03: sin moneda confirmada no hay sugerencias (fail-closed).
   const moneda: MonedaSoportada | null = monedaCuenta
     ? monedaConocida(monedaCuenta)
@@ -84,7 +87,7 @@ export async function sugerirCandidatosDetalle(
 
   const { candidatos, truncado } =
     cargo > 0 ? await candidatosCxp(ventana) : await candidatosCxc(ventana);
-  candidatos.sort((a, b) => (a.delta_monto - b.delta_monto) || (a.delta_dias - b.delta_dias));
+  ordenarPorEvidencia(mov, candidatos);
   return { candidatos: candidatos.slice(0, LIMITE_SUGERENCIAS), truncado };
 }
 

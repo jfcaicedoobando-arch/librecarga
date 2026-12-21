@@ -69,6 +69,11 @@ const fee = JSON.parse(
   ),
 );
 assert.equal(fee.payment, pay);
+const inspection = await check("shipment", {id:ship});
+assert.equal(inspection.linked,true);
+assert.equal(inspection.events.filter(e=>e.kind==="accrual_income" && e.issue).length,sample.length);
+assert.ok(inspection.events.some(e=>e.kind==="commission" && e.source===fee.source));
+assert.equal((await check("shipment",{id:randomUUID()})).events.length,0);
 const button = (p, name) => p.getByRole("button", { name, exact: true });
 await runLocal(async (open) => {
   const { page, errors } = await open(
@@ -106,6 +111,16 @@ await runLocal(async (open) => {
       "/embarques/" + ship + "?tab=facturacion",
     );
     if (cause !== "invoice") {
+      const shipment = await open("lc","lc-"+company,"/embarques/"+ship+"?tab=conciliacion");
+      const panel = shipment.page.getByRole("region",{name:"Expediente contable"});
+      await panel.getByRole("button",{name:"Actualizar expediente"}).waitFor();
+      await panel.getByRole("link",{name:"Ver envío y soporte"}).first().waitFor();
+      assert.deepEqual(shipment.errors,[]);
+      await shipment.close();
+      const invoice = await open("lc","lc-"+company,"/facturacion/"+sale);
+      await invoice.page.getByRole("region",{name:"Estado contable en LibrePaq"}).waitFor();
+      assert.deepEqual(invoice.errors,[]);
+      await invoice.close();
       assert.equal(
         await link("Abrir factura del cobro"),
         "/facturacion/" + sale,

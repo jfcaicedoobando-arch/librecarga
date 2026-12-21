@@ -10,6 +10,7 @@ DECLARE
   org uuid:=gen_random_uuid(); client uuid:=gen_random_uuid(); actor uuid:=gen_random_uuid();
   vendor uuid:=gen_random_uuid(); ship uuid:=gen_random_uuid(); bank uuid:=gen_random_uuid();
   sale uuid:=gen_random_uuid(); cutoff date:='2026-01-01';
+  inspection jsonb; draft uuid:=gen_random_uuid(); other_org uuid:=gen_random_uuid(); queued int;
 BEGIN
   INSERT INTO organizations(id,nombre) VALUES(org,'Revisión local');
   INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(actor,actor||'@example.test','{"skip_auto_org":true}');
@@ -63,6 +64,38 @@ BEGIN
       OR r.data->>'support' IS DISTINCT FROM s.id::text OR (r.data->>'date')::date IS DISTINCT FROM s.d
       OR (r.state='active' AND (r.data#>>'{allocations,0,amount}')::numeric IS DISTINCT FROM round(s.a,2))) THEN
     RAISE EXCEPTION 'Amount, allocation, support or date changed';
+  END IF;
+  IF has_function_privilege('authenticated','public.lp_origin_inspection(uuid,text,uuid)','EXECUTE')
+    OR has_function_privilege('anon','public.lp_origin_inspection(uuid,text,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Client can call private inspection directly';
+  END IF;
+  INSERT INTO lp_connections(org,company,rfc,cutoff,state) VALUES(org,'local-test','AAA010101AA1',cutoff,'paused');
+  inspection:=public.lp_origin_inspection(org,'shipment',ship);
+  IF EXISTS (
+    SELECT FROM (SELECT kind,id::text AS ref,data FROM result WHERE state<>'excluded') expected
+    FULL JOIN (SELECT e->>'kind' AS kind,e->>'source' AS ref,e FROM jsonb_array_elements(inspection->'events') e
+      WHERE e->>'kind' IN ('accrual_cost','accrual_income','commission')) actual USING(kind,ref)
+    WHERE expected.data IS NULL OR actual.e IS NULL OR actual.e->'amount' IS DISTINCT FROM expected.data->'amount'
+       OR actual.e->>'state' IS DISTINCT FROM expected.data->>'state'
+       OR actual.e ?| ARRAY['_xml','_pdf','pdf','xml','credential']
+  ) OR public.lp_origin_inspection(org,'shipment',gen_random_uuid())->'events'<>'[]'::jsonb THEN
+    RAISE EXCEPTION 'Shipment does not match the supported active sources';
+  END IF;
+  INSERT INTO organizations(id,nombre) VALUES(other_org,'Otra empresa local');
+  INSERT INTO lp_connections(org,company,rfc,cutoff,state) VALUES(other_org,'local-other','BBB010101BB2',cutoff,'paused');
+  INSERT INTO facturas(id,organization_id,cliente_id,cliente_nombre,numero,fecha_emision,fecha_vencimiento,
+    moneda,subtotal,iva,total,estado,metodo_pago)
+    VALUES(draft,org,client,'Cliente local','TEST-DRAFT',cutoff-1,cutoff+30,'MXN',100,0,100,'Borrador','PPD');
+  SELECT count(*) INTO queued FROM lp_outbox;
+  inspection:=public.lp_origin_inspection(org,'sale',draft);
+  IF coalesce(inspection->>'draftIssue','') NOT LIKE '%anterior al corte%'
+    OR inspection->'events' IS DISTINCT FROM '[]'::jsonb
+    OR public.lp_origin_inspection(other_org,'sale',draft) IS DISTINCT FROM '{"linked":true,"events":[]}'::jsonb
+    OR public.lp_origin_inspection(other_org,'sale',sale) IS DISTINCT FROM '{"linked":true,"events":[]}'::jsonb
+    OR public.lp_origin_inspection(other_org,'shipment',ship) IS DISTINCT FROM '{"linked":true,"events":[]}'::jsonb
+    OR public.lp_origin_inspection(gen_random_uuid(),'sale',draft) IS DISTINCT FROM '{"linked":false,"events":[]}'::jsonb
+    OR (SELECT count(*) FROM lp_outbox)<>queued THEN
+    RAISE EXCEPTION 'Draft inspection did not respect cutoff, isolation or read-only access';
   END IF;
 END $test$;
 SELECT jsonb_build_object('excluded',count(*) FILTER(WHERE state='excluded'),

@@ -15,6 +15,9 @@ export type BridgeAction =
   | "catalogs"
   | "reconciliation"
   | "retry"
+  | "sale"
+  | "purchase"
+  | "shipment"
   | "detail";
 
 const failures: Record<string, string> = {

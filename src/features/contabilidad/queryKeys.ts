@@ -1,5 +1,7 @@
 export const bridgeKeys = {
   all: (org: string) => ["librepaq", org] as const,
+  shipment: (org: string, id: string) => [...bridgeKeys.all(org), "shipment", id] as const,
+  invoice: (org: string, kind: "sale" | "purchase", id: string) => [...bridgeKeys.all(org), kind, id] as const,
   status: (org: string, page: number, historyPage = 0, batchOnly = false) =>
     [...bridgeKeys.all(org), "status", page, historyPage, batchOnly] as const,
   comparison: (org: string, period: string) => [...bridgeKeys.all(org), "reconciliation", period] as const,

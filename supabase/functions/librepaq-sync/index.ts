@@ -70,9 +70,21 @@ async function userRequest(req: Request, input: Input) {
   const link: Link | null = requireResult(
     await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
   );
+  if (["shipment", "sale", "purchase"].includes(action)) return inspectOrigin(db, input, link);
   if (!link || !link.company || link.state === "revoked") throw new SyncError("Vincula la empresa.", 409);
   if (link.state === "connecting") throw new SyncError("Completa primero la vinculación.", 409);
   return linkedRequest(db, input, link, userId);
+}
+
+async function inspectOrigin(db: SupabaseClient, input: Input, link: Link | null) {
+  if (!link?.company || !["active", "paused"].includes(link.state)) return { linked: false, events: [] };
+  if (typeof input.id !== "string" || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(input.id)) {
+    throw new SyncError("Identificador inválido.", 422);
+  }
+  if (link.rfc !== await fiscalRfc(db, input.org)) throw new SyncError("Cambió el RFC de la empresa.", 409);
+  return requireResult(await db.rpc("lp_origin_inspection", {
+    p_org: input.org, p_scope: input.action, p_id: input.id,
+  }));
 }
 
 async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userId: string) {

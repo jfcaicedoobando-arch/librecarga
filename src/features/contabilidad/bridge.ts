@@ -60,6 +60,8 @@ export interface Catalog {
   mappings: Array<{ key: string; account_id?: string; segment_id?: string }>;
 }
 export interface Detail {
+  shipmentAmount?: number;
+  foreign?: boolean;
   kind?: string;
   source?: string;
   support?: string;

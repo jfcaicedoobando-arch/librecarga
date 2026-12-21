@@ -1672,5 +1672,13 @@
       "0210_librepaq_soporte_devengos.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0211_librepaq_diagnostico_origen.sql",
+    "sha256": "90e42b0f18bd6d0c432b20264fcbbf54bfdf0c0e8619a633ded439634207b242",
+    "replays": [
+      "0211_librepaq_diagnostico_origen.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

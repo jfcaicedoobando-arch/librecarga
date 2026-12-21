@@ -162,7 +162,8 @@ export async function callGeminiExtract(p: GeminiCallParams): Promise<GeminiExtr
  * hook `useNuevaFacturaProveedorForm` en el frontend.
  */
 export function mapGeminiToCfdiShape(d: GeminiExtracted, categorias: Categoria[]) {
-  const monedaValida = ["MXN", "USD", "EUR"].includes(d.currency) ? d.currency : "USD";
+  const monedaLeida = ["MXN", "USD", "EUR"].includes(d.currency);
+  const monedaValida = monedaLeida ? d.currency : "USD";
   // Sólo dejamos categoria_id si la IA devolvió un id que existe en el catálogo.
   const catValida = d.categoria_id && categorias.some((c) => c.id === d.categoria_id)
     ? d.categoria_id
@@ -171,6 +172,8 @@ export function mapGeminiToCfdiShape(d: GeminiExtracted, categorias: Categoria[]
   const folioConfiable = d.invoice_number_confidence === "alta" && d.invoice_number.length > 0;
 
   return {
+    // Conservamos el valor por defecto de clientes anteriores, sin atribuírselo al PDF.
+    moneda_confianza: monedaLeida ? "alta" : "baja",
     // El frontend no precarga el folio si la IA no lo copió literal (v13.414.0):
     // un folio inventado provoca falsos "Factura duplicada".
     folio_confianza: folioConfiable ? "alta" : "baja",

@@ -1,6 +1,7 @@
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
 import { Link } from "react-router";
+import { diagnosis } from "./diagnosis";
 import { esUuid } from "@/lib/esUuid";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ function SourceLinks({ data }: { data: Detail }) {
   const linkStyle = "text-primary underline";
   return (
     <>
+      {kind === "sale" && esUuid(source) && <Link className={linkStyle} to={`/facturacion/${source}`}>Abrir factura de venta</Link>}
+      {kind === "purchase" && esUuid(source) && <Link className={linkStyle} to={`/compras/facturas/${source}`}>Abrir factura de proveedor</Link>}
       {data.originalAmount != null && data.coveredAmount != null && (
         <p>
           Original {money(data.originalAmount, data.currency)} · Facturado {money(data.coveredAmount, data.currency)}
@@ -102,7 +105,7 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
       {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
       {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
       {data.openAmount != null && <p>Saldo abierto al corte {money(data.openAmount, data.currency)}</p>}
-      {data.issue && <p>{data.issue}</p>}
+      {diagnosis(data) && <p>{diagnosis(data)}</p>}
       {data.uuid && <p>UUID {data.uuid}</p>}
       {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}
       {data.bankId && <p>Cuenta {data.bankId}</p>}

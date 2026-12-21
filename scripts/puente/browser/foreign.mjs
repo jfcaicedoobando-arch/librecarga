@@ -58,6 +58,12 @@ await runLocal(async (open) => {
     assert.equal(sha(fs.readFileSync(await download.path())), hash);
     console.log("PDF idéntico al original");
     await page.getByLabel("Proveedor extranjero del catálogo").selectOption("pc_proveedor_ext827");
+    const checked = page.getByLabel("Cotejé el proveedor, folio, fecha, moneda e importe con el PDF original");
+    assert.equal(await button(page, "Previsualizar contabilización").isDisabled(), true);
+    await checked.check();
+    await checked.uncheck();
+    assert.equal(await button(page, "Previsualizar contabilización").isDisabled(), true);
+    await checked.check();
     await button(page, "Previsualizar contabilización").click();
     await button(page, "Aprobar propuesta").waitFor();
     assert.equal(Number(count()), before);
