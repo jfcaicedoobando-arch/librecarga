@@ -15,18 +15,25 @@ export function assertHistoryMonth(link: Link, expected?: string | null, cutoff?
   }
 }
 
-export async function historyRequest(db: SupabaseClient, link: Link, input: HistoryInput, userId: string) {
-  const preview = input.action === "history-preview";
-  if (!preview && link.state !== "paused") throw new SyncError("Pausa antes de preparar históricos.", 409);
-  const month = input.action === "seed" ? null : input.month;
+function historyPeriod(input: HistoryInput, cutoff: string) {
   if (input.action === "seed") {
     if (input.month !== undefined) throw new SyncError("Usa la preparación mensual para limitar los envíos.", 422);
-  } else if (
+    return null;
+  }
+  const { month } = input;
+  if (
     typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(month) ||
-    month.slice(0, 7) < link.cutoff.slice(0, 7)
+    month.slice(0, 7) < cutoff.slice(0, 7)
   ) {
     throw new SyncError("Selecciona un mes a partir de la fecha de corte.", 422);
   }
+  return month;
+}
+
+export async function historyRequest(db: SupabaseClient, link: Link, input: HistoryInput, userId: string) {
+  const preview = input.action === "history-preview";
+  if (!preview && link.state !== "paused") throw new SyncError("Pausa antes de preparar históricos.", 409);
+  const month = historyPeriod(input, link.cutoff);
   const args = { p_org: link.org, p_cutoff: link.cutoff, p_month: month };
   const previous = link.history_month ?? null;
   if (!preview) {

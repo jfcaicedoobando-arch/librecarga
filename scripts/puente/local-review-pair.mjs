@@ -7,7 +7,7 @@ import { address, call, fixture, login, user } from "./local-fixtures.mjs";
 import { sql } from "./local-docker.mjs";
 
 export async function reviewPair(prefix) {
-  assert.ok(["hist_", "review_", "support_"].includes(prefix));
+  assert.ok(["hist_", "review_", "support_", "year_", "batch_"].includes(prefix));
   checkNetwork();
   const { rfc } = fixture;
   const org = randomUUID(),
