@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import type { ComisionDevengada } from "@/features/comisiones/services";
@@ -16,10 +16,12 @@ vi.mock("@/features/comisiones/hooks", () => ({
 vi.mock("@/features/comisiones/hooks/useVendedorasEmailWarning", () => ({ useVendedorasEmailWarning: vi.fn() }));
 vi.mock("@/features/comisiones/components/AlertaComisionesPendientes", () => ({ AlertaComisionesPendientes: () => null }));
 vi.mock("@/features/comisiones/components/ComisionesKpis", () => ({ ComisionesKpis: () => null }));
-vi.mock("@/features/comisiones/components/TabLiquidaciones", () => ({ TabLiquidaciones: () => null }));
+vi.mock("@/features/comisiones/components/TabLiquidaciones", () => ({
+  TabLiquidaciones: ({ origen }: { origen: string }) => <p>{origen || "Todas las liquidaciones"}</p>,
+}));
 vi.mock("@/features/comisiones/components/TabVendedorasConfig", () => ({ TabVendedorasConfig: () => null }));
 
-function mostrar() {
+function mostrar(params = "?q=A2") {
   const base: ComisionDevengada = {
     id: "c1", organization_id: "org", pago_factura_id: "p1", embarque_id: null, factura_id: "f2",
     vendedora_id: null, vendedora_nombre: null, factura_numero: "A2", cliente_nombre: "Aceros", expediente: null,
@@ -30,8 +32,8 @@ function mostrar() {
     ...base, id: "c3", factura_id: "f3", factura_numero: "A3",
   });
   return render(
-    <NuqsTestingAdapter searchParams="?q=A2" hasMemory>
-      <MemoryRouter initialEntries={["/comisiones?q=A2"]}>
+    <NuqsTestingAdapter searchParams={params} hasMemory>
+      <MemoryRouter initialEntries={["/comisiones" + params]}>
         <Routes>
           <Route path="/comisiones" element={<Comisiones />} />
           <Route path="/facturacion/f2" element={<p>Detalle factura A2</p>} />
@@ -42,6 +44,27 @@ function mostrar() {
 }
 
 describe("82: factura identificable y navegable en Comisiones", () => {
+  it.each(["Quitar Comisión de origen", "Limpiar todo"])("regresa al resto de cobros con %s", async (name) => {
+    mostrar(name === "Limpiar todo" ? "?origen=c2&q=A2" : "?origen=c2");
+    expect(screen.queryByText("A3")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Abrir factura A2" })).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "Quitar Comisión de origen" })).not.toBeInTheDocument();
+  });
+
+  it("abre una liquidación de origen y permite regresar al listado completo", async () => {
+    mostrar("?tab=liquidaciones&liquidacion=liquidacion-27");
+    expect(screen.getByText("liquidacion-27")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas las liquidaciones" }));
+    await waitFor(() => expect(screen.getByText("Todas las liquidaciones")).toBeVisible());
+    expect(screen.queryByText("liquidacion-27")).not.toBeInTheDocument();
+  });
+
+  it("abre la comisión referenciada sin mezclar otros cobros de la misma factura", () => {
+    mostrar("?origen=c2");
+    expect(screen.getAllByRole("link", { name: "Abrir factura A2" })).toHaveLength(1);
+    expect(screen.queryByText("A3")).not.toBeInTheDocument();
+  });
   it("muestra los dos cobros de A2 con encabezado y folio sin clases que los oculten", () => {
     mostrar();
     const header = screen.getByRole("columnheader", { name: "Factura" });

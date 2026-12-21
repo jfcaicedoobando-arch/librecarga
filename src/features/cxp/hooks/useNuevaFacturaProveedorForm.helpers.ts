@@ -22,6 +22,14 @@ export interface PendingCfdi {
   origen: Exclude<OrigenCarga, "manual">;
   /** Nombre del emisor tal como lo leyó la IA en el PDF (para aprender alias). */
   nombreEmisorDetectado?: string;
+  /** Sólo en memoria para cotejar la propuesta con las correcciones del usuario. */
+  lecturaPdf?: {
+    proveedorId: string;
+    folio: string;
+    fecha: string;
+    moneda: string;
+    total: number | null;
+  };
 }
 
 import type { VinculoLinea } from "../types/vinculoLinea";

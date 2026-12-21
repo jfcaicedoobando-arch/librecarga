@@ -3,6 +3,9 @@ import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
 import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";
+import { closingRequest } from "./closing.ts";
+import { exceptionRequest, type ExceptionInput } from "./exceptions.ts";
+import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
 import { buildCors } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
@@ -10,33 +13,44 @@ import { connect, fiscalRfc, type Link, request, requireResult, SyncError } from
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
 
-type Input = {
+type Input = ExceptionInput & {
   action: string;
   org: string;
   code?: string;
   cutoff?: string;
+  month?: string;
+  historyMonth?: string | null;
   period?: string;
   page?: number;
   historyPage?: number;
+  batchOnly?: boolean;
   id?: string;
   metric?: string;
+  monthly?: boolean;
 };
 async function status(db: SupabaseClient, org: string, input: Input, canManage: boolean) {
   const start = (value?: number) => Number.isSafeInteger(value) && value! > 0 ? value! * 50 : 0;
   const offset = start(input.page);
   const historyOffset = start(input.historyPage);
+  const connection = db.from("lp_connections")
+    .select("company,rfc,cutoff,requested_cutoff,state,suspended,remote_suspended,history_month")
+    .eq("org", org).maybeSingle().then(requireResult);
+  const rows = db.from("lp_outbox").select(
+    "id,kind,source,status,version,attempts,reason,poliza_id,created_at,reference:payload->>reference,amount:payload->>amount,currency:payload->>currency,origin_state:payload->>state,origin_day:payload->>date,cancelled_on:payload->>cancelledOn,allocations:payload->allocations",
+    { count: "exact" },
+  ).eq("org", org);
+  // Limitar antes de paginar para no perder los eventos del lote entre meses diferidos.
+  const batch = input.batchOnly === true ? (await connection)?.history_month : null;
+  if (batch) rows.eq("history_month", batch);
   const [link, queue, history] = await Promise.all([
-    db.from("lp_connections").select("company,rfc,cutoff,requested_cutoff,state,suspended,remote_suspended").eq("org", org).maybeSingle(),
-    db.from("lp_outbox").select(
-      "id,kind,source,status,version,attempts,reason,poliza_id,created_at,reference:payload->>reference,amount:payload->>amount,currency:payload->>currency,origin_state:payload->>state,origin_day:payload->>date,cancelled_on:payload->>cancelledOn,allocations:payload->allocations",
-      { count: "exact" },
-    )
-      .eq("org", org).order("version", { ascending: false }).range(offset, offset + 49),
+    connection,
+    rows.order("version", { ascending: false }).range(offset, offset + 49),
     db.from("lp_history").select("event_id,action,reason,actor,created_at", { count: "exact" }).eq("org", org)
       .order("id", { ascending: false }).range(historyOffset, historyOffset + 49),
   ]);
   return {
-    link: requireResult(link),
+    link,
+    batchOnly: !!batch,
     events: requireResult(queue),
     history: requireResult(history),
     total: queue.count,
@@ -59,9 +73,31 @@ async function userRequest(req: Request, input: Input) {
   const link: Link | null = requireResult(
     await db.from("lp_connections").select("*").eq("org", org).maybeSingle(),
   );
+  if (["exceptions", "exception-action", "exception-history"].includes(action)) return exceptions(db, userId, input, link);
+  if (["shipment", "sale", "purchase"].includes(action)) return inspectOrigin(db, input, link);
   if (!link || !link.company || link.state === "revoked") throw new SyncError("Vincula la empresa.", 409);
   if (link.state === "connecting") throw new SyncError("Completa primero la vinculación.", 409);
   return linkedRequest(db, input, link, userId);
+}
+
+async function exceptions(db: SupabaseClient, userId: string, input: Input, link: Link | null) {
+  if (!link?.company || !["active", "paused"].includes(link.state)) {
+    if (input.action === "exceptions") return { linked: false, rows: [], total: 0, owners: [] };
+    throw new SyncError("La vinculación dejó de estar activa.", 409);
+  }
+  if (link.rfc !== await fiscalRfc(db, input.org)) throw new SyncError("Cambió el RFC de la empresa.", 409);
+  return exceptionRequest(db, userId, input);
+}
+
+async function inspectOrigin(db: SupabaseClient, input: Input, link: Link | null) {
+  if (!link?.company || !["active", "paused"].includes(link.state)) return { linked: false, events: [] };
+  if (typeof input.id !== "string" || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(input.id)) {
+    throw new SyncError("Identificador inválido.", 422);
+  }
+  if (link.rfc !== await fiscalRfc(db, input.org)) throw new SyncError("Cambió el RFC de la empresa.", 409);
+  return requireResult(await db.rpc("lp_origin_inspection", {
+    p_org: input.org, p_scope: input.action, p_id: input.id,
+  }));
 }
 
 async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userId: string) {
@@ -76,6 +112,7 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
     throw new SyncError("Cambió el RFC de la empresa.", 409);
   }
   if (["revoke", "pause", "resume"].includes(action)) {
+    if (action === "resume") assertHistoryMonth(link, input.historyMonth, input.cutoff);
     const state = action === "revoke" ? "revoked" : action === "resume" ? "active" : "paused";
     const updated = requireResult(
       await db.from("lp_connections").update({
@@ -88,15 +125,18 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
     if (state !== "revoked") await publishStatus(db, updated);
     return { state };
   }
+  if (["history-preview", "seed-month", "seed"].includes(action)) return historyRequest(db, link, input, userId);
   return movementRequest(db, input, link);
 }
 
 async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
   const { org, action } = input;
   if (action === "catalogs") return request(link, "catalogs");
+  if (action === "closing-detail" || action === "share-close") return closingRequest(db, link, input);
   if (action === "detail" && input.id) {
     const row = requireResult(
-      await db.from("lp_outbox").select("kind,source,payload").eq("org", org).eq("id", input.id).single(),
+      await db.from("lp_outbox").select("kind,source,payload,poliza_id,status").eq("org", org).eq("id", input.id)
+        .maybeSingle(),
     );
     if (!row) throw new SyncError("Movimiento inexistente.", 404);
     const item = row.payload ?? requireResult(
@@ -107,11 +147,13 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
         p_cutoff: link.cutoff,
       }),
     );
-    return Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_") && key !== "xml"));
-  }
-  if (action === "seed") {
-    if (link.state !== "paused") throw new SyncError("Pausa antes de preparar históricos.", 409);
-    return { count: requireResult(await db.rpc("lp_seed", { p_org: org, p_cutoff: link.cutoff })) };
+    return {
+      ...Object.fromEntries(Object.entries(item).filter(([key]) => !key.startsWith("_") && key !== "xml")),
+      kind: row.kind,
+      source: row.source,
+      status: row.status,
+      polizaId: row.poliza_id,
+    };
   }
   if (action === "sync") return synchronize(db, link);
   if (action === "retry" && input.id) return retry(db, org, input.id);
@@ -121,6 +163,7 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
 
 async function reconcile(db: SupabaseClient, link: Link, input: Input) {
   const { org, period, metric } = input;
+  if (!metric && input.monthly === true) return closingRequest(db, link, input);
   if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
   if (metric === "origin") {
     const page = input.page ?? 0;
@@ -136,10 +179,13 @@ async function reconcile(db: SupabaseClient, link: Link, input: Input) {
 
 async function retry(db: SupabaseClient, org: string, id: string) {
   const row = requireResult(
-    await db.from("lp_outbox").select("id,kind,source,status").eq("org", org)
+    await db.from("lp_outbox").select("id,kind,source,status,reason").eq("org", org)
       .eq("id", id).in("status", ["failed", "blocked", "rejected", "retry"]).single(),
   );
   if (!row) throw new SyncError("Movimiento no disponible para reprocesar.", 409);
+  if (row.reason === "LC_CFDI_REQUIRES_NEW_VERSION") {
+    throw new SyncError("La compra tiene UUID. Prepara de nuevo el mes para cotejar el XML.", 409);
+  }
   if (row.status === "failed" || row.status === "retry") {
     requireResult(
       await db.from("lp_outbox").update({ attempts: 0, status: "retry", next_attempt: new Date().toISOString() })

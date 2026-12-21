@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { parseInvoiceArguments } from "./invoice-data.ts";
-import { parseCategoriasJson } from "./extract.ts";
+import { mapGeminiToCfdiShape, parseCategoriasJson } from "./extract.ts";
 
 Deno.test("la extracción sólo acepta importes finitos y conceptos completos", () => {
   const invoice = {
@@ -9,6 +9,12 @@ Deno.test("la extracción sólo acepta importes finitos y conceptos completos", 
     line_items: [{ description: "Transporte", amount: 100 }],
   };
   assertEquals(parseInvoiceArguments(JSON.stringify(invoice)).currency, "USD");
+  for (const currency of ["", "usd", "EUR", "MXN"]) {
+    const parsed = parseInvoiceArguments(JSON.stringify({ ...invoice, currency }));
+    const output = mapGeminiToCfdiShape(parsed, []);
+    assertEquals(output.cfdi.moneda, currency.toUpperCase() || "USD");
+    assertEquals(output.moneda_confianza, currency ? "alta" : "baja");
+  }
   for (const invalid of [null, [], {}, { ...invoice, subtotal: "100" }, { ...invoice, currency: "CNY" },
       { ...invoice, line_items: [null] }, { ...invoice, line_items: [{ description: "", amount: "NaN" }] }]) {
     assertThrows(() => parseInvoiceArguments(JSON.stringify(invalid)));

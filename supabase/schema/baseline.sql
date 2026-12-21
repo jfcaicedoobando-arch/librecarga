@@ -32420,6 +32420,68 @@ BEGIN
   RETURN v_id;
 END;
 $$;
+CREATE FUNCTION public.lp_accrual(p_org uuid, p_kind text, p_id uuid, p_cutoff date, p_data jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+  original numeric; covered numeric; remaining numeric; billed_on date;
+  issue text; invalid boolean; inactive boolean; ship public.embarques;
+  c public.conceptos_costo;
+BEGIN
+  IF p_data->>'support' IS DISTINCT FROM p_id::text THEN RETURN p_data; END IF;
+  SELECT * INTO STRICT ship FROM public.embarques
+    WHERE organization_id=p_org AND id=(p_data#>>'{allocations,0,shipmentId}')::uuid;
+  IF p_kind='accrual_income' THEN
+    SELECT round(v.total,2),v.deleted_at IS NOT NULL OR v.autorizacion_estado NOT IN ('no_aplica','autorizada')
+      INTO original,inactive FROM public.conceptos_venta v WHERE v.organization_id=p_org AND v.id=p_id;
+    SELECT s.covered,s.billed_on,s.issue INTO covered,billed_on,issue FROM public.lp_sale_coverage(p_org,p_id) s;
+  ELSE
+    SELECT * INTO STRICT c FROM public.conceptos_costo WHERE organization_id=p_org AND id=p_id;
+    original:=round(c.monto,2);
+    inactive:=c.deleted_at IS NOT NULL OR c.autorizacion_estado NOT IN ('no_aplica','autorizada')
+      OR c.origen='ajuste_factura_proveedor';
+    SELECT coalesce(round(sum(x.applied),2),0),max(x.fecha_emision),bool_or(x.invalid OR x.applied IS NULL)
+      INTO covered,billed_on,invalid FROM (
+        SELECT pf.fecha_emision,pc.monto*pc.cantidad*CASE WHEN pf.moneda=c.moneda THEN 1
+          ELSE public.lp_rate(pf.moneda::text,pf.tipo_cambio_usd,pf.fecha_emision) /
+            nullif(public.lp_rate(c.moneda::text,CASE WHEN c.moneda='USD' THEN ship.tipo_cambio_usd
+              WHEN c.moneda='EUR' THEN ship.tipo_cambio_eur END,pf.fecha_emision),0) END AS applied,
+          pc.monto<=0 OR pc.cantidad<=0 OR (c.proveedor_id IS NOT NULL AND pf.proveedor_id<>c.proveedor_id)
+            OR pf.uuid_estatus_sat='Cancelado' AS invalid
+        FROM public.proveedor_facturas_conceptos pc JOIN public.proveedor_facturas pf
+          ON pf.id=pc.proveedor_factura_id AND pf.organization_id=pc.organization_id
+        WHERE pc.organization_id=p_org AND pc.concepto_costo_id=p_id AND pf.deleted_at IS NULL
+          AND pf.estado NOT IN ('Cancelada','Borrador') AND pf.estado_aprobacion='aprobada'
+      ) x;
+    IF invalid THEN issue:='Verifica el proveedor, el desglose y la paridad de la factura del costo'; END IF;
+  END IF;
+  remaining:=greatest(0,original-covered);
+  p_data:=jsonb_set(p_data,'{allocations,0,amount}',to_jsonb(remaining)) ||
+    jsonb_build_object('originalAmount',original,'coveredAmount',covered,'amount',remaining);
+  IF original<=0 AND p_data->>'state'='active' THEN
+    RETURN (p_data-'issue')||jsonb_build_object('state',CASE WHEN EXISTS (
+      SELECT FROM public.lp_outbox q WHERE q.org=p_org AND q.kind=p_kind AND q.source=p_id::text
+        AND q.payload->>'state' IN ('active','pending') AND (q.payload->>'amount')::numeric>0
+    ) THEN 'cancelled' ELSE 'excluded' END);
+  END IF;
+  IF inactive OR ship.deleted_at IS NOT NULL OR ship.estado='Cancelado' OR ship.estado IN ('Borrador','Cotización')
+      OR original<=0 THEN
+    RETURN p_data;
+  END IF;
+  IF covered>original THEN issue:='La facturación supera la base del concepto. Revisa el desglose'; END IF;
+  IF issue IS NOT NULL THEN RETURN p_data||jsonb_build_object('state','pending','issue',issue); END IF;
+  IF covered>0 THEN
+    p_data:=p_data||jsonb_build_object('coveredOn',billed_on);
+    IF remaining=0 THEN
+      IF (p_data->>'date')::date<p_cutoff AND billed_on<p_cutoff THEN RETURN p_data; END IF;
+      RETURN (p_data-'issue')||jsonb_build_object('state','cancelled','cancelledOn',billed_on);
+    END IF;
+    -- La vista anterior clasificaba como cubierta toda proforma con factura.
+    p_data:=p_data||jsonb_build_object('state','active','date',greatest((p_data->>'date')::date,p_cutoff));
+  END IF;
+  RETURN p_data;
+END $$;
 CREATE FUNCTION public.lp_ack(p_org uuid, p_changes jsonb) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
@@ -32615,7 +32677,7 @@ BEGIN
       INSERT INTO public.lp_history(org,action,actor,reason) VALUES (NEW.org,NEW.state,NEW.modified_by,
         CASE WHEN NEW.state='revoked' AND NEW.modified_by IS NULL THEN 'Revocación remota desde LibrePaq' END);
     END IF;
-  ELSIF TG_OP='INSERT' OR NEW.status IS DISTINCT FROM OLD.status THEN
+  ELSIF TG_OP='INSERT' OR NEW.status IS DISTINCT FROM OLD.status OR NEW.seq>OLD.seq THEN
     INSERT INTO public.lp_history(org,event_id,action,reason) VALUES(NEW.org,NEW.id,NEW.status,NEW.reason);
   END IF;
   RETURN NEW;
@@ -32778,6 +32840,42 @@ BEGIN
 END;
 $$;
 CREATE FUNCTION public.lp_capture_row(p_table text, r jsonb) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+DECLARE p_org uuid:=(r->>'organization_id')::uuid; origin uuid:=(r->>'id')::uuid; item record;
+BEGIN
+  PERFORM public.lp_capture_row_before_accruals(p_table,r);
+  IF p_table NOT IN ('comisiones_devengadas','comisiones_broker','facturas','pagos_factura',
+      'factura_embarques','conceptos_factura','conceptos_venta','proformas')
+    OR NOT EXISTS (SELECT FROM public.lp_connections l WHERE l.org=p_org AND l.state IN ('active','paused')) THEN RETURN; END IF;
+  IF p_table IN ('comisiones_devengadas','comisiones_broker') THEN
+    IF r->>'liquidacion_id' IS NOT NULL THEN
+      PERFORM public.lp_enqueue(p_org,'commission_payment',
+        CASE WHEN p_table='comisiones_broker' THEN 'broker:' ELSE '' END||(r->>'liquidacion_id'));
+    END IF;
+  ELSIF p_table IN ('facturas','pagos_factura','factura_embarques','conceptos_factura') THEN
+    FOR item IN SELECT o.source FROM public.lp_commission_origins o WHERE o.org=p_org AND
+      (CASE p_table WHEN 'pagos_factura' THEN o.payment=origin WHEN 'facturas' THEN o.invoice=origin
+       ELSE o.invoice=(r->>'factura_id')::uuid END) ORDER BY o.source
+    LOOP
+      PERFORM public.lp_enqueue(p_org,'commission',item.source);
+    END LOOP;
+  ELSIF p_table='conceptos_venta' AND r->>'proforma_id' IS NOT NULL THEN
+    FOR item IN SELECT v.id FROM public.conceptos_venta v WHERE v.organization_id=p_org AND v.id<>origin
+        AND v.proforma_id=(r->>'proforma_id')::uuid AND v.moneda::text=r->>'moneda' ORDER BY v.id
+    LOOP PERFORM public.lp_enqueue(p_org,'accrual_income',item.id::text); END LOOP;
+  END IF;
+  IF p_table IN ('facturas','proformas','conceptos_factura') THEN
+    FOR item IN SELECT v.id FROM public.proformas pr JOIN public.conceptos_venta v
+        ON v.organization_id=pr.organization_id AND v.proforma_id=pr.id
+      WHERE pr.organization_id=p_org AND pr.consolidada_en=CASE p_table
+        WHEN 'proformas' THEN origin WHEN 'facturas' THEN (r->>'proforma_id')::uuid
+        ELSE (r->>'proforma_id_origen')::uuid END ORDER BY v.id
+    LOOP PERFORM public.lp_enqueue(p_org,'accrual_income',item.id::text); END LOOP;
+  END IF;
+END $$;
+CREATE FUNCTION public.lp_capture_row_before_accruals(p_table text, r jsonb) RETURNS void
     LANGUAGE plpgsql
     SET search_path TO ''
     AS $$
@@ -32944,7 +33042,8 @@ CREATE TABLE public.lp_outbox (
     attempts integer DEFAULT 0 NOT NULL,
     next_attempt timestamp with time zone DEFAULT now() NOT NULL,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
-    source_digest bytea
+    source_digest bytea,
+    history_month date
 );
 CREATE FUNCTION public.lp_claim(p_org uuid) RETURNS SETOF public.lp_outbox
     LANGUAGE sql SECURITY DEFINER
@@ -32954,11 +33053,214 @@ CREATE FUNCTION public.lp_claim(p_org uuid) RETURNS SETOF public.lp_outbox
     SELECT q.id FROM public.lp_outbox q
     JOIN public.lp_connections c ON c.org=q.org AND c.state='active' AND NOT c.suspended AND NOT c.remote_suspended
     WHERE q.org=p_org AND q.status IN ('queued','retry','sending') AND q.next_attempt<=clock_timestamp()
+      AND CASE WHEN c.history_month IS NULL THEN true WHEN q.history_month=c.history_month
+        THEN public.lp_history_month(c.cutoff,coalesce(q.payload,public.lp_source(q.org,q.kind,q.source,c.cutoff)))=c.history_month
+        ELSE false END
     ORDER BY q.version LIMIT 20 FOR UPDATE OF q SKIP LOCKED
   )
   UPDATE public.lp_outbox q SET status='sending',attempts=attempts+1,next_attempt=now()+interval '3 minutes'
     FROM candidates WHERE candidates.id=q.id RETURNING q.*
 $$;
+CREATE FUNCTION public.lp_closing_components(p_org uuid, p_period date, p_metric text) RETURNS TABLE(kind text, source text, day text, reference text, currency text, nominal numeric, rate numeric, parts jsonb, value numeric)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+ WITH docs AS MATERIALIZED (
+   SELECT s.kind,s.id,s.day,s.reference,s.currency,public.lp_rate(s.currency,s.doc_rate,s.day) AS rate,
+     (s.details->>'_end')::date AS ended,(s.details->>'_base')::numeric AS base,s.state,
+     date_trunc('month',p_period::timestamp)::date AS first_day
+   FROM public.lp_financial_sources s WHERE s.organization_id=p_org
+     AND ((p_metric='cxc' AND s.kind='sale') OR (p_metric='cxp' AND s.kind='purchase')
+       OR (p_metric='revenue' AND s.kind IN ('sale','sale_credit'))
+       OR (p_metric='costs' AND s.kind IN ('purchase','purchase_credit')))
+     AND s.day<=p_period AND s.state<>'excluded' AND NOT coalesce((s.details->>'_sandbox')::boolean,false)
+     AND (p_metric IN ('cxc','cxp') OR s.day>=date_trunc('month',p_period::timestamp)::date
+       OR (s.details->>'_end')::date BETWEEN date_trunc('month',p_period::timestamp)::date AND p_period)
+ ), debt AS MATERIALIZED (
+   SELECT d.*,public.lp_open_at(p_org,d.kind,d.id,p_period) AS bal
+   FROM docs d WHERE p_metric IN ('cxc','cxp')
+ ), activity AS (
+   SELECT d.*, (CASE WHEN d.day>=d.first_day THEN 1 ELSE 0 END
+     - CASE WHEN d.ended BETWEEN d.first_day AND p_period THEN 1 ELSE 0 END)
+     * CASE WHEN d.kind IN ('sale_credit','purchase_credit') THEN -1 ELSE 1 END AS sign
+   FROM docs d WHERE p_metric IN ('revenue','costs') AND (d.state<>'cancelled' OR d.ended IS NOT NULL)
+ ), allocation AS MATERIALIZED (
+   SELECT a.*,round(a.base*a.rate,2) AS mxn,public.lp_document_split(p_org,a.kind,a.id,a.base) AS parts
+   FROM activity a WHERE a.sign<>0
+ ), banks AS MATERIALIZED (
+   SELECT b.id,b.alias,b.moneda::text AS currency,b.saldo_inicial,
+     public.lp_bank_at(p_org,b.id,p_period) AS bal,public.lp_rate(b.moneda::text,NULL,p_period) AS rate
+   FROM public.cuentas_bancarias b WHERE p_metric='banks' AND b.organization_id=p_org AND b.fecha_saldo_inicial<=p_period
+     AND (b.deleted_at IS NULL OR public.lp_day(b.deleted_at)>p_period)
+ ), actual AS (
+   SELECT b.*,CASE WHEN b.bal=0 THEN 0 ELSE b.bal*b.rate END AS pesos FROM banks b
+ )
+ SELECT d.kind,d.id::text,d.day::text,d.reference,d.currency,d.bal,d.rate,
+   public.lp_document_split(p_org,d.kind,d.id,d.base),round(d.bal*d.rate,2)
+ FROM debt d WHERE d.bal IS DISTINCT FROM 0
+ UNION ALL
+ SELECT a.kind,a.id::text,(CASE WHEN a.day<a.first_day THEN a.ended ELSE a.day END)::text,
+   a.reference,a.currency,a.sign*a.base,a.rate,a.parts,
+   a.sign * CASE WHEN NOT (a.parts @> '[{"thirdParty":true}]'::jsonb) THEN a.mxn ELSE (
+     -- Distribuir el residuo en centavos antes de restar la parte de terceros.
+     WITH weights AS (
+       SELECT i,part->>'thirdParty' IS DISTINCT FROM 'true' AS own,round((part->>'amount')::numeric*100) AS w
+       FROM jsonb_array_elements(a.parts) WITH ORDINALITY AS item(part,i)
+     ), portions AS (
+       SELECT own,div(a.mxn*100*w,tot) AS cents,
+         row_number() OVER (ORDER BY mod(a.mxn*100*w,tot) DESC,i) AS priority
+       FROM (SELECT *,nullif(sum(w) OVER (),0) AS tot FROM weights) weighted
+     ), distributed AS (
+       SELECT own,cents + CASE WHEN priority<=a.mxn*100-sum(cents) OVER () THEN 1 ELSE 0 END AS final
+       FROM portions
+     )
+     SELECT CASE WHEN (SELECT sum(w)=round(a.base*100) AND min(w)>0 FROM weights)
+                       AND a.mxn IS NOT NULL
+                 THEN round(coalesce(sum(final) FILTER (WHERE own),0)/100,2) END
+     FROM distributed
+   ) END
+ FROM allocation a
+ UNION ALL
+ -- El banco se redondea sobre el total. Asignar el residuo por diferencia de
+ -- acumulados en orden estable equivale al redondeo único del auxiliar.
+ SELECT CASE WHEN a.saldo_inicial<0 THEN 'payment' ELSE 'receipt' END,'opening:'||a.id,
+   p_period::text,a.alias,a.currency,a.bal,a.rate,NULL::jsonb,
+   CASE WHEN a.pesos IS NOT NULL THEN round(sum(a.pesos) OVER (ORDER BY a.id),2)
+     -round(coalesce(sum(a.pesos) OVER (ORDER BY a.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),0),2) END
+ FROM actual a
+$$;
+CREATE FUNCTION public.lp_closing_coverage(p_org uuid, p_period date, p_cutoff date) RETURNS TABLE(kind text, source text, day text, reference text, currency text, nominal numeric, rate numeric, parts jsonb, issue text, awaiting_delivery boolean)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    SET plan_cache_mode TO 'force_generic_plan'
+    AS $$
+ WITH latest AS MATERIALIZED (
+   SELECT DISTINCT ON (q.kind,q.source) q.kind,q.source,q.status,q.seq,q.source_digest,q.payload
+   FROM public.lp_outbox q WHERE q.org=p_org
+   ORDER BY q.kind,q.source,q.version DESC
+ ), raw AS (
+   SELECT s.kind,CASE WHEN s.variant='' THEN '' ELSE s.variant||':' END||s.id::text AS source,
+     s.day,s.state,s.variant FROM public.lp_financial_sources s WHERE s.organization_id=p_org
+ ), docs AS MATERIALIZED (
+   SELECT kind,source,q.status,q.seq,q.source_digest,q.payload,s.source IS NULL AS orphan,
+     CASE WHEN s.source IS NULL THEN q.payload
+          WHEN s.variant='opening' THEN public.lp_bank_opening(p_org,kind,source,p_cutoff,'{}')
+          ELSE public.lp_source(p_org,kind,source,p_cutoff) END AS doc
+   FROM raw s FULL JOIN latest q USING(kind,source)
+   WHERE (s.day IS NULL OR s.day<=p_period OR s.kind='rep')
+     AND (q.status IS NOT NULL OR (s.state<>'excluded' AND
+       (s.day IS NULL OR s.day>=p_cutoff OR s.kind IN ('sale','purchase','advance','accrual_cost','accrual_income')
+        OR s.variant='opening')))
+ ), dated AS (
+   SELECT d.*,CASE WHEN d.doc->>'reclassifiedOn' IS NOT NULL THEN greatest(d.doc->>'date',d.doc->>'reclassifiedOn')
+       WHEN d.doc->>'state'='active' THEN coalesce(d.doc->>'paymentOn',d.doc->>'date')
+       WHEN d.doc->>'state'='cancelled' AND d.doc->>'cancelledOn'<=p_period::text THEN d.doc->>'cancelledOn'
+       ELSE d.doc->>'date' END AS origin_day,
+     CASE WHEN d.kind IN ('sale','sale_credit','purchase','purchase_credit')
+       THEN nullif(upper(btrim(d.doc->>'uuid')),'') END AS fiscal_id
+   FROM docs d
+   WHERE d.doc->>'state' IS DISTINCT FROM 'excluded'
+     AND NOT (d.orphan AND d.status='superseded')
+ ), due AS (
+   SELECT d.*,count(*) OVER (PARTITION BY fiscal_id) AS copies,
+     count(*) OVER (PARTITION BY d.kind,d.source) AS origins
+   FROM dated d WHERE d.origin_day IS NULL OR d.origin_day<=p_period::text
+ )
+ SELECT d.kind,d.source,d.origin_day,coalesce(nullif(d.doc->>'reference',''),d.source),
+   d.doc->>'currency',
+   CASE WHEN jsonb_typeof(d.doc->'amount')='number' THEN (d.doc->>'amount')::numeric END,
+   CASE WHEN jsonb_typeof(d.doc->'rate')='number' THEN (d.doc->>'rate')::numeric END,
+   d.doc->'allocations',
+   CASE
+     WHEN d.origins>1 OR (d.fiscal_id IS NOT NULL AND d.copies>1) THEN 'duplicate'
+     WHEN d.orphan THEN 'missing_source'
+     WHEN d.doc->>'state'='cancelled' AND (d.doc->>'cancelledOn' IS NULL OR
+        (d.kind IN ('sale','purchase','sale_credit','purchase_credit','rep')
+          AND d.doc->>'foreign' IS DISTINCT FROM 'true'
+          AND d.doc->>'fiscalCancellationConfirmed' IS DISTINCT FROM 'true')) THEN 'cancelled'
+     WHEN d.doc->>'state'<>'cancelled' AND d.doc->>'currency' IN ('USD','EUR')
+       AND coalesce((d.doc->>'rate')::numeric,0)<=1 THEN 'missing_rate'
+     -- El REP de proveedor se completa en la Bóveda. La cartola se verifica
+     -- al enviar. En ambos casos sólo vale un acuse final de la misma huella.
+     WHEN d.doc->>'state'='pending' AND d.status IN ('approved','linked') AND d.payload IS NOT NULL
+       AND ((d.kind='rep' AND d.source LIKE 'supplier:%' AND d.payload->>'state'='pending'
+             AND d.doc->>'_invoice_xml' IS NOT NULL AND d.doc->>'relatedUuid' IS NOT NULL)
+          OR (d.source LIKE 'bank:%' AND d.doc->>'category'='banco_sin_aplicacion'
+             AND d.doc->>'issue' IS NULL AND d.payload->>'state'='active'))
+       AND public.lp_history_action(d.status,d.source_digest,d.payload,d.doc)='unchanged' THEN NULL
+     WHEN d.origin_day IS NULL OR d.doc->>'state' IS NULL OR d.doc->>'state' NOT IN ('active','cancelled')
+       OR nullif(d.doc->>'issue','') IS NOT NULL
+       OR (d.doc->>'state'='active' AND d.kind IN ('sale','purchase','sale_credit','purchase_credit','rep')
+         AND CASE WHEN d.doc->>'foreign'='true' THEN nullif(d.doc->>'_pdf','') IS NULL
+         ELSE nullif(d.doc->>'_xml','') IS NULL AND nullif(d.doc->>'_invoice_xml','') IS NULL
+            AND nullif(d.payload->>'xml','') IS NULL END)
+       THEN 'incomplete'
+     WHEN d.status IS NULL OR d.status='superseded' THEN 'not_seeded'
+     WHEN d.status IN ('failed','blocked','rejected','pending') THEN d.status
+     WHEN d.status IN ('queued','sending','retry') THEN 'in_transit'
+     WHEN d.status NOT IN ('approved','linked') THEN 'incomplete'
+     WHEN public.lp_history_action(d.status,d.source_digest,d.payload,d.doc)<>'unchanged'
+       OR d.payload IS NULL THEN 'source_changed'
+   END,d.status IN ('queued','sending','retry','failed') AND d.seq=0
+ FROM due d
+$$;
+CREATE FUNCTION public.lp_closing_cutoff(p_org uuid, p_period date) RETURNS date
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE cutoff_day date;
+BEGIN
+  SELECT c.cutoff INTO cutoff_day FROM public.lp_connections c
+    WHERE c.org=p_org AND c.state IN ('paused','active');
+  IF cutoff_day IS NULL OR p_period IS NULL OR NOT isfinite(p_period)
+    OR p_period<cutoff_day OR p_period>public.fecha_negocio_mx() THEN
+    RAISE EXCEPTION 'Verifica la vinculación, el corte y la fecha de conciliación' USING ERRCODE='22023';
+  END IF;
+  RETURN cutoff_day;
+END $$;
+CREATE FUNCTION public.lp_closing_detail(p_org uuid, p_period date, p_page integer DEFAULT 0, p_metric text DEFAULT 'missing'::text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  cutoff_day date:=public.lp_closing_cutoff(p_org,p_period);
+  result jsonb;
+BEGIN
+  IF p_page IS NULL OR p_page<0 OR p_metric IS NULL
+      OR p_metric NOT IN ('cxc','cxp','banks','revenue','costs','missing') THEN
+    RAISE EXCEPTION 'Verifica el indicador y la página' USING ERRCODE='22023';
+  END IF;
+  WITH entries AS MATERIALIZED (
+    SELECT c.kind,c.source,c.day,c.reference,c.currency,c.nominal,c.rate,c.parts,c.issue,NULL::numeric AS value
+    FROM public.lp_closing_coverage(p_org,p_period,cutoff_day) c
+      WHERE p_metric='missing' AND c.issue IS NOT NULL
+    UNION ALL
+    SELECT c.kind,c.source,c.day,c.reference,c.currency,c.nominal,c.rate,c.parts,
+      CASE WHEN c.value IS NULL THEN CASE WHEN c.rate IS NULL THEN 'missing_rate' ELSE 'incomplete' END END,c.value
+    FROM public.lp_closing_components(p_org,p_period,p_metric) c WHERE p_metric<>'missing'
+  ), page AS (
+    SELECT * FROM entries ORDER BY day DESC NULLS FIRST,kind,source LIMIT 50 OFFSET p_page::bigint*50
+  ), context AS (
+    SELECT p.*,q.id,q.version,q.status,
+      ARRAY(SELECT DISTINCT e.id FROM jsonb_array_elements(
+        CASE WHEN jsonb_typeof(p.parts)='array' THEN p.parts ELSE '[]'::jsonb END) a
+        JOIN public.embarques e ON e.organization_id=p_org AND e.id::text=a->>'shipmentId'
+        ORDER BY e.id) AS ships
+    FROM page p LEFT JOIN LATERAL (
+      SELECT o.id,o.version,o.status FROM public.lp_outbox o
+      WHERE o.org=p_org AND o.kind=p.kind AND o.source=p.source ORDER BY o.version DESC LIMIT 1
+    ) q ON true
+  )
+  SELECT jsonb_build_object('count',(SELECT count(*) FROM entries),'page',p_page,'pageSize',50,
+    'rows',coalesce(jsonb_agg(jsonb_build_object(
+      'metric',p_metric,'kind',c.kind,'source',c.source,'event_id',c.id,'version',c.version,
+      'status',c.status,'reference',c.reference,'date',c.day,
+      'shipmentId',CASE WHEN cardinality(c.ships)=1 THEN c.ships[1] END,'shipmentIds',c.ships,
+      'value',c.value,'currency',c.currency,'nominal',c.nominal,'rate',c.rate,'issue',c.issue)
+      ORDER BY c.day DESC NULLS FIRST,c.kind,c.source),'[]'::jsonb))
+    INTO result FROM context c;
+  RETURN result;
+END $$;
 CREATE FUNCTION public.lp_closing_origin(p_org uuid, p_period date, p_page integer DEFAULT 0) RETURNS jsonb
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
@@ -32986,6 +33288,75 @@ CREATE FUNCTION public.lp_closing_origin(p_org uuid, p_period date, p_page integ
   SELECT jsonb_build_object('count',(SELECT count(*) FROM due),
     'rows',coalesce((SELECT jsonb_agg(to_jsonb(page) ORDER BY version DESC) FROM page),'[]'::jsonb))
 $$;
+CREATE FUNCTION public.lp_closing_summary(p_org uuid, p_period date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  cutoff_day date:=public.lp_closing_cutoff(p_org,p_period);
+  expected jsonb:=public.lp_balances(p_org,p_period);
+  result jsonb;
+BEGIN
+  -- Los grupos son disjuntos. Un auxiliar sin datos verificables conserva NULL.
+  SELECT jsonb_build_object('expected',jsonb_build_object(
+      'cxc',expected->'cxc','cxp',expected->'cxp','banks',expected->'banks',
+      'revenue',expected->'revenue','costs',expected->'costs'),
+    'cutoff',cutoff_day,'asOf',to_char(statement_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'sources',count(*),'covered',count(*)-count(issue),
+    'incomplete',count(issue)-count(*) FILTER (WHERE awaiting_delivery),
+    'unacknowledged',count(*) FILTER (WHERE awaiting_delivery))
+  INTO result FROM public.lp_closing_coverage(p_org,p_period,cutoff_day);
+  RETURN result;
+END $$;
+CREATE FUNCTION public.lp_commission_support(p_org uuid, p_kind text, p_source text, p_data jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+  lines jsonb; total numeric; invalid boolean; c public.lp_commission_origins;
+  amount numeric:=round((p_data->>'amount')::numeric,2);
+BEGIN
+  IF amount=0 AND p_data->>'state' IN ('active','cancelled') THEN
+    -- El cero de KAM que conserva el espejo del broker no es una póliza.
+    -- Si el origen se corrigió a cero, sí debe retirar la versión anterior.
+    RETURN (p_data-'issue')||jsonb_build_object('state',CASE WHEN EXISTS (
+      SELECT FROM public.lp_outbox q WHERE q.org=p_org AND q.kind=p_kind AND q.source=p_source
+        AND q.payload->>'state' IN ('active','pending') AND (q.payload->>'amount')::numeric>0
+    ) THEN 'cancelled' ELSE 'excluded' END);
+  END IF;
+  IF p_data->>'state' IS DISTINCT FROM 'active' THEN RETURN p_data; END IF;
+  IF p_kind='commission' THEN
+    SELECT * INTO STRICT c FROM public.lp_commission_origins o WHERE o.org=p_org AND o.source=p_source;
+    p_data:=p_data||jsonb_build_object('paymentId',c.payment);
+    IF NOT EXISTS (
+      SELECT FROM public.pagos_factura p JOIN public.facturas f ON f.id=p.factura_id AND f.organization_id=p.organization_id
+      JOIN public.embarques e ON e.id=c.shipment AND e.organization_id=p.organization_id
+      WHERE p.organization_id=p_org AND p.id=c.payment AND p.factura_id=c.invoice AND p.deleted_at IS NULL
+        AND NOT public.pago_rep_anulado(p.estado_rep) AND p.ambiente IS DISTINCT FROM 'sandbox'
+        AND f.deleted_at IS NULL AND f.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada')
+        AND f.ambiente IS DISTINCT FROM 'sandbox' AND f.uuid_estatus_sat IS DISTINCT FROM 'Cancelado'
+        AND e.deleted_at IS NULL AND e.estado NOT IN ('Cancelado','Borrador','Cotización')
+        AND (e.id=f.embarque_id OR EXISTS(SELECT FROM public.factura_embarques fe
+          WHERE fe.organization_id=p_org AND fe.factura_id=f.id AND fe.embarque_id=e.id)
+          OR EXISTS(SELECT FROM public.conceptos_factura cf WHERE cf.organization_id=p_org
+            AND cf.factura_id=f.id AND cf.embarque_id=e.id AND cf.deleted_at IS NULL))
+    ) OR c.beneficiary IS NULL THEN
+      RETURN p_data||jsonb_build_object('state','pending','issue','Verifica el cobro, la factura y el expediente de la comisión');
+    END IF;
+  ELSE
+    SELECT jsonb_agg(jsonb_build_object('source',o.source,'amount',o.amount) ORDER BY o.source),
+      sum(o.amount),bool_or(o.state<>'Liquidada' OR o.beneficiary::text IS DISTINCT FROM p_data->>'thirdParty')
+      INTO lines,total,invalid FROM public.lp_commission_origins o
+      WHERE o.org=p_org AND o.settlement=replace(p_source,'broker:','')::uuid
+        AND o.broker=(p_source LIKE 'broker:%') AND o.live AND o.amount>0;
+    IF invalid OR total IS DISTINCT FROM amount THEN
+      RETURN p_data||jsonb_build_object('state','pending','issue',coalesce(p_data->>'issue',
+        'Verifica los devengos, el beneficiario y el importe de la liquidación'));
+    END IF;
+    p_data:=p_data||jsonb_build_object('commissions',lines);
+  END IF;
+  RETURN p_data;
+END $$;
 CREATE FUNCTION public.lp_control_revision() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -33274,13 +33645,271 @@ BEGIN
   RETURN base||jsonb_build_object('bankCurrency',bank_cur,'bankAmount',bank_value,
     'bankRate',CASE WHEN bank_cur='MXN' THEN 1 ELSE conversion END);
 END $$;
+CREATE FUNCTION public.lp_exception_action(p_org uuid, p_actor uuid, p_event uuid, p_revision integer, p_action text, p_owner uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  manages boolean:=public.lp_exception_manager(p_org,p_actor);
+  item record;
+  next_stage text;
+  assignee uuid;
+  history_key bigint;
+BEGIN
+  IF p_revision IS NULL OR p_revision<0 OR p_event IS NULL OR p_action IS NULL
+    OR p_action NOT IN ('assign','take','unassign','work','verify','reopen')
+    OR (p_action='assign') IS DISTINCT FROM (p_owner IS NOT NULL)
+    THEN RAISE EXCEPTION 'LC_EXCEPTION_INVALID'; END IF;
+  IF NOT manages AND p_action IN ('assign','take','unassign') THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+  -- La creación de nuevas versiones usa el mismo candado. Sólo leemos la fila
+  -- de la cola, evitando que un acuse cambie su estado a mitad de la decisión.
+  SELECT kind,source INTO item FROM public.lp_outbox WHERE org=p_org AND id=p_event;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_org::text||':'||item.kind||':'||item.source,0));
+  PERFORM 1 FROM public.lp_outbox WHERE org=p_org AND id=p_event FOR SHARE;
+  manages:=public.lp_exception_manager(p_org,p_actor);
+  SELECT * INTO item FROM public.lp_exception_rows(p_org,p_actor,manages,p_event,false);
+  IF NOT FOUND THEN
+    IF NOT manages THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+    RAISE EXCEPTION 'LC_EXCEPTION_CLOSED';
+  END IF;
+  IF p_revision<>item.revision THEN RAISE EXCEPTION 'LC_EXCEPTION_STALE'; END IF;
+  assignee:=item.owner_id;
+  IF p_action IN ('assign','take','unassign') THEN
+    IF NOT manages THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+    assignee:=CASE p_action WHEN 'take' THEN p_actor WHEN 'assign' THEN p_owner END;
+    IF assignee IS NOT DISTINCT FROM item.owner_id THEN RAISE EXCEPTION 'LC_EXCEPTION_INVALID'; END IF;
+    IF assignee IS NOT NULL AND NOT EXISTS (SELECT FROM public.lp_exception_roster(p_org) m
+      WHERE m.id=assignee AND (m.manager OR item.area='operaciones' AND item.shipment_id IS NOT NULL))
+      THEN RAISE EXCEPTION 'LC_EXCEPTION_OWNER'; END IF;
+    next_stage:='open';
+  ELSE
+    IF assignee IS NULL THEN RAISE EXCEPTION 'LC_EXCEPTION_OWNER'; END IF;
+    next_stage:=CASE WHEN p_action='work' AND item.stage='open' THEN 'working'
+      WHEN p_action='verify' AND item.stage='working' THEN 'verify'
+      WHEN p_action='reopen' AND item.stage='verify' THEN 'working' END;
+    IF next_stage IS NULL THEN RAISE EXCEPTION 'LC_EXCEPTION_INVALID'; END IF;
+  END IF;
+  INSERT INTO public.lp_history(org,event_id,action,actor) VALUES(p_org,p_event,'exception_'||p_action,p_actor)
+    RETURNING id INTO history_key;
+  INSERT INTO public.lp_exception_steps(history_id,org,event_id,owner_id,stage,observed_status)
+    VALUES(history_key,p_org,p_event,assignee,next_stage,item.status);
+  PERFORM public.registrar_bitacora('librepaq','exception_'||p_action,p_event,'Seguimiento de excepción',
+    jsonb_build_object('stage',next_stage,'ownerId',assignee,'revision',item.revision+1),p_org,p_actor);
+  RETURN jsonb_build_object('id',p_event,'revision',item.revision+1,'stage',next_stage,'ownerId',assignee);
+END $$;
+CREATE FUNCTION public.lp_exception_area(p_kind text, p_cause text, p_ship uuid) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+  SELECT CASE
+    WHEN p_cause ~* '(equivalencias?([ :.,]|$)|LC_(MAPPING|ACCOUNT|ACCRUAL_ACCOUNT|BANK_ACCOUNT))' THEN 'contabilidad'
+    WHEN p_kind IN ('purchase','purchase_credit') AND p_ship IS NOT NULL AND p_cause ~* 'pdf' THEN 'operaciones'
+    WHEN p_kind IN ('sale','sale_credit','rep') THEN 'ventas'
+    WHEN p_kind IN ('purchase','purchase_credit') THEN 'compras'
+    WHEN p_kind IN ('receipt','payment','advance','advance_refund','advance_apply','adjustment','transfer') THEN 'tesoreria'
+    WHEN p_kind IN ('accrual_income','accrual_cost','insurance') THEN 'operaciones'
+    WHEN p_kind IN ('commission','commission_payment') THEN 'comisiones'
+    ELSE 'contabilidad' END
+$_$;
+CREATE FUNCTION public.lp_exception_hint(p_kind text, p_status text, p_reason text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+  SELECT CASE
+    WHEN p_status IN ('queued','retry','sending') OR p_reason IN ('LC_SOURCE_OR_NETWORK','LC_ACK_INVALID','LC_UNAVAILABLE')
+      THEN 'Comprueba la conexión y el último acuse antes de reintentar la entrega.'
+    WHEN p_reason ~* '(equivalencias?([ :.,]|$)|LC_(MAPPING|ACCOUNT|ACCRUAL_ACCOUNT|BANK_ACCOUNT))'
+      THEN 'Configura la equivalencia contable en LibrePaq y vuelve a revisar la propuesta.'
+    WHEN p_reason ~* 'pdf' THEN 'Verifica que el PDF original siga disponible en la factura del proveedor.'
+    WHEN p_kind='rep' THEN 'Coteja el pago y la parcialidad con los CFDI vigentes y el complemento en la Bóveda.'
+    WHEN p_kind IN ('purchase','purchase_credit') THEN 'Verifica el proveedor, la factura, su soporte y la equivalencia del gasto.'
+    WHEN p_kind IN ('sale','sale_credit') THEN 'Coteja el CFDI emitido y la distribución del ingreso por embarque.'
+    WHEN p_kind IN ('commission','commission_payment') THEN 'Revisa beneficiario, devengo, liquidación y pago de la comisión.'
+    WHEN p_kind IN ('accrual_income','accrual_cost') THEN 'Revisa el concepto del expediente, su soporte y las facturas asociadas.'
+    WHEN p_kind='insurance' THEN 'Revisa la póliza de seguro del expediente y el respaldo de la prima.'
+    WHEN p_kind='transfer' THEN 'Comprueba ambas cuentas bancarias, el tipo de cambio y la comisión.'
+    ELSE 'Coteja la transferencia, la moneda y su aplicación en la cartera correspondiente.' END
+$_$;
+CREATE FUNCTION public.lp_exception_history(p_org uuid, p_actor uuid, p_event uuid, p_page integer DEFAULT 0) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  answer jsonb;
+  item record;
+BEGIN
+  IF NOT public.lp_exception_manager(p_org,p_actor) THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+  IF p_page IS NULL OR p_page NOT BETWEEN 0 AND 999999 THEN RAISE EXCEPTION 'LC_EXCEPTION_INVALID'; END IF;
+  SELECT kind,source INTO item FROM public.lp_outbox WHERE org=p_org AND id=p_event;
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+  WITH people AS MATERIALIZED (SELECT * FROM public.lp_exception_roster(p_org)),
+  history AS MATERIALIZED (
+    SELECT h.id,h.event_id,h.action,h.created_at,h.actor,q.version,s.owner_id,s.stage,s.observed_status,
+      row_number() OVER(PARTITION BY h.event_id ORDER BY h.id) AS revision
+    FROM public.lp_outbox q JOIN public.lp_history h ON h.org=q.org AND h.event_id=q.id
+    LEFT JOIN public.lp_exception_steps s ON s.org=h.org AND s.event_id=h.event_id AND s.history_id=h.id
+    WHERE q.org=p_org AND q.kind=item.kind AND q.source=item.source
+  ), selected AS (SELECT * FROM history ORDER BY id DESC LIMIT 25 OFFSET p_page*25)
+  SELECT jsonb_build_object('total',(SELECT count(*) FROM history),'page',p_page,'pageSize',25,
+    'rows',coalesce((SELECT jsonb_agg(jsonb_build_object('eventId',h.event_id,'version',h.version,
+      'action',CASE WHEN h.stage IS NULL THEN h.action ELSE substr(h.action,11) END,
+      'status',coalesce(h.observed_status,h.action),'stage',coalesce(h.stage,
+        CASE WHEN h.action IN ('approved','linked','superseded') THEN 'closed' ELSE 'open' END),
+      'ownerId',h.owner_id,'ownerName',o.name,'actorId',h.actor,'actorName',a.name,
+      'createdAt',h.created_at,'revision',h.revision) ORDER BY h.id DESC)
+      FROM selected h LEFT JOIN people o ON o.id=h.owner_id LEFT JOIN people a ON a.id=h.actor),'[]'::jsonb))
+    INTO answer;
+  RETURN answer;
+END $$;
+CREATE FUNCTION public.lp_exception_manager(p_org uuid, p_actor uuid) RETURNS boolean
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $_$
+DECLARE manages boolean;
+BEGIN
+  SELECT r.manager INTO manages FROM public.lp_exception_roster(p_org) r
+    JOIN public.lp_connections l ON l.org=p_org AND l.state IN ('paused','active') AND l.company IS NOT NULL
+    JOIN public.organizations o ON o.id=l.org AND o.activo
+    JOIN public.configuracion c ON c.organization_id=l.org AND c.categoria='empresa' AND c.clave='rfc'
+    WHERE r.id=p_actor AND l.rfc=upper(trim(c.valor#>>'{}')) AND l.rfc ~ '^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$';
+  IF NOT FOUND THEN RAISE EXCEPTION 'LC_FORBIDDEN'; END IF;
+  RETURN manages;
+END $_$;
+CREATE FUNCTION public.lp_exception_roster(p_org uuid) RETURNS TABLE(id uuid, name text, role text, manager boolean)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT m.user_id,left(coalesce(nullif(trim(u.raw_user_meta_data->>'nombre'),''),
+    nullif(trim(u.raw_user_meta_data->>'full_name'),''),nullif(trim(u.raw_user_meta_data->>'name'),''),
+    'Usuario · '||left(m.user_id::text,8)),90),m.role::text,m.role IN ('admin','admin_org','contador')
+  FROM public.organization_members m JOIN auth.users u ON u.id=m.user_id
+  WHERE m.organization_id=p_org AND u.deleted_at IS NULL AND coalesce(u.banned_until<=now(),true)
+    AND NOT EXISTS (SELECT FROM public.user_roles b WHERE b.user_id=m.user_id AND b.role='super_admin')
+    AND (m.role IN ('admin','admin_org','contador') OR
+      m.role IN ('operador','gerente_operaciones','coordinador_logistico')
+        AND public.has_any_role(m.user_id,ARRAY['viewer']::public.app_role[]))
+    AND p_org=(SELECT z.organization_id FROM public.organization_members z
+      JOIN public.organizations o ON o.id=z.organization_id WHERE z.user_id=m.user_id
+      ORDER BY (EXISTS (SELECT FROM public.embarques e WHERE e.organization_id=z.organization_id)
+          OR EXISTS (SELECT FROM public.cotizaciones c WHERE c.organization_id=z.organization_id)) DESC,
+        coalesce(o.nombre,'') ILIKE '%demo%',z.created_at,z.organization_id LIMIT 1)
+$$;
+CREATE FUNCTION public.lp_exception_rows(p_org uuid, p_actor uuid, p_manage boolean, p_event uuid, p_closed boolean) RETURNS TABLE(id uuid, kind text, source text, version bigint, status text, reason text, reference text, day text, area text, suggestion text, stage text, owner_id uuid, owner_name text, revision integer, created_at timestamp with time zone, updated_at timestamp with time zone, shipment_id uuid)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $_$
+  WITH members AS MATERIALIZED (SELECT * FROM public.lp_exception_roster(p_org)),
+  considered AS (
+    SELECT q.id,q.kind,q.source,q.version,q.status,q.created_at,q.payload,
+      nullif(concat_ws(' · ',nullif(trim(q.reason),''),nullif(trim(q.payload->>'issue'),'')),'') AS cause,
+      public.lp_exception_area(q.kind,concat_ws(' ',q.reason,q.payload->>'issue'),e.id) AS area,
+      e.id AS shipment_id,e.expediente,
+      (q.status IN ('blocked','failed','rejected','retry')
+       OR q.status='pending' AND (q.payload->>'state'='pending' OR nullif(trim(q.payload->>'issue'),'') IS NOT NULL
+         OR nullif(trim(q.reason),'') IS NOT NULL)
+       OR q.status IN ('sending','queued') AND l.state='active' AND NOT l.suspended AND NOT l.remote_suspended
+         AND q.next_attempt<now()-interval '15 minutes' AND (l.history_month IS NULL OR q.history_month=l.history_month))
+      AND NOT EXISTS (SELECT FROM public.lp_outbox next WHERE next.org=q.org AND next.kind=q.kind
+         AND next.source=q.source AND next.version>q.version) AS actionable
+    FROM public.lp_outbox q JOIN public.lp_connections l ON l.org=q.org
+    LEFT JOIN LATERAL (
+      SELECT min(a->>'shipmentId') AS shipment FROM jsonb_array_elements(
+        CASE WHEN jsonb_typeof(q.payload->'allocations')='array' THEN q.payload->'allocations' ELSE '[]'::jsonb END) a
+      HAVING count(DISTINCT a->>'shipmentId')=1 AND count(*)=count(a->>'shipmentId')
+    ) s ON true
+    LEFT JOIN public.embarques e ON e.id=CASE WHEN s.shipment ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+      THEN s.shipment::uuid END AND e.organization_id=p_org AND e.deleted_at IS NULL
+    WHERE q.org=p_org AND (p_event IS NULL OR q.id=p_event)
+  ), selected AS (
+    SELECT c.*,h.last_id,h.changes,h.last_time,w.history_id,w.stage,w.owner_id
+    FROM considered c
+    LEFT JOIN LATERAL (SELECT s.* FROM public.lp_exception_steps s WHERE s.org=p_org AND s.event_id=c.id
+      ORDER BY s.history_id DESC LIMIT 1) w ON true
+    JOIN LATERAL (SELECT max(x.id) last_id,count(*)::int changes,max(x.created_at) last_time,
+      bool_or(x.action IN ('blocked','failed','rejected','retry') OR x.action='pending'
+        AND (nullif(x.reason,'') IS NOT NULL OR c.payload->>'state'='pending' OR c.payload->>'issue' IS NOT NULL)) previous
+      FROM public.lp_history x WHERE x.org=p_org AND x.event_id=c.id) h ON true
+    WHERE CASE WHEN p_closed THEN p_manage AND c.actionable IS NOT TRUE AND (w.history_id IS NOT NULL OR h.previous)
+      ELSE c.actionable AND (p_manage OR c.area='operaciones' AND w.owner_id=p_actor) END
+  )
+  SELECT c.id,c.kind,CASE WHEN p_manage THEN c.source END,c.version,c.status,
+    CASE WHEN p_manage THEN left(c.cause,350) END,
+    CASE WHEN p_manage THEN left(coalesce(nullif(c.payload->>'reference',''),c.source),150) ELSE c.expediente::text END,
+    CASE WHEN p_manage THEN c.payload->>'date' END,c.area,
+    CASE WHEN p_manage THEN public.lp_exception_hint(c.kind,c.status,c.cause)
+      WHEN c.kind IN ('purchase','purchase_credit') THEN 'Verifica el PDF de la compra en el expediente y avisa a contabilidad.'
+      ELSE 'Verifica el expediente y sus soportes. Avisa a contabilidad cuando estén listos.' END,
+    CASE WHEN p_closed THEN 'closed' WHEN m.id IS NULL OR c.history_id IS DISTINCT FROM c.last_id THEN 'open' ELSE c.stage END,
+    m.id,m.name,c.changes,c.created_at,coalesce(c.last_time,c.created_at),c.shipment_id
+  FROM selected c
+  LEFT JOIN members m ON m.id=c.owner_id AND (m.manager OR c.area='operaciones' AND c.shipment_id IS NOT NULL)
+  WHERE p_manage OR m.id=p_actor AND c.shipment_id IS NOT NULL
+$_$;
+CREATE FUNCTION public.lp_exceptions(p_org uuid, p_actor uuid, p_query jsonb DEFAULT '{}'::jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+DECLARE
+  manages boolean:=public.lp_exception_manager(p_org,p_actor);
+  pg integer;
+  area_filter text:=coalesce(nullif(p_query->>'area',''),'all');
+  status_filter text:=coalesce(nullif(p_query->>'status',''),'all');
+  stage_filter text:=coalesce(nullif(p_query->>'stage',''),'all');
+  owner_filter text:=coalesce(nullif(p_query->>'owner',''),'all');
+  search_term text:=lower(trim(coalesce(p_query->>'search','')));
+  event_filter uuid;
+  answer jsonb;
+BEGIN
+  IF jsonb_typeof(p_query) IS DISTINCT FROM 'object' OR coalesce(p_query->>'page','0') !~ '^[0-9]{1,6}$'
+    OR area_filter NOT IN ('all','ventas','compras','operaciones','comisiones','tesoreria','contabilidad')
+    OR status_filter NOT IN ('all','failed','blocked','rejected','retry','pending','queued','sending','approved','linked','superseded')
+    OR stage_filter NOT IN ('all','open','working','verify','closed')
+    OR (owner_filter NOT IN ('all','none','mine') AND owner_filter !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+    OR length(search_term)>150 THEN RAISE EXCEPTION 'LC_EXCEPTION_INVALID'; END IF;
+  pg:=coalesce((p_query->>'page')::integer,0);
+  event_filter:=nullif(p_query->>'eventId','')::uuid;
+  WITH filtered AS MATERIALIZED (
+    SELECT r.* FROM public.lp_exception_rows(p_org,p_actor,manages,event_filter,stage_filter='closed') r
+    WHERE (area_filter='all' OR r.area=area_filter) AND (status_filter='all' OR r.status=status_filter)
+      AND (stage_filter='all' OR r.stage=stage_filter)
+      AND (owner_filter='all' OR owner_filter='mine' AND r.owner_id=p_actor OR owner_filter='none' AND r.owner_id IS NULL
+        OR r.owner_id::text=lower(owner_filter))
+      AND (search_term='' OR position(search_term IN lower(concat_ws(' ',r.reference,r.id,r.kind,r.source,r.reason,r.owner_name)))>0)
+  ), page_rows AS (
+    SELECT * FROM filtered ORDER BY version DESC LIMIT 25 OFFSET pg*25
+  )
+  SELECT jsonb_build_object('total',(SELECT count(*) FROM filtered),'page',pg,'pageSize',25,'userId',p_actor,
+    'canManage',manages,'owners',CASE WHEN manages THEN coalesce((SELECT jsonb_agg(jsonb_build_object(
+      'id',m.id,'name',m.name,'role',m.role) ORDER BY m.name,m.id) FROM public.lp_exception_roster(p_org) m),'[]'::jsonb)
+      ELSE '[]'::jsonb END,
+    'rows',coalesce((SELECT jsonb_agg(jsonb_build_object(
+      'id',r.id,'kind',r.kind,'source',r.source,'version',r.version,'status',r.status,'reason',r.reason,
+      'reference',r.reference,'date',r.day,'area',r.area,'suggestion',r.suggestion,'stage',r.stage,
+      'ownerId',r.owner_id,'ownerName',r.owner_name,'revision',r.revision,'createdAt',r.created_at,
+      'updatedAt',r.updated_at,'shipmentId',r.shipment_id) ORDER BY r.version DESC) FROM page_rows r),'[]'::jsonb))
+    INTO answer;
+  RETURN answer;
+EXCEPTION WHEN invalid_text_representation THEN RAISE EXCEPTION 'LC_EXCEPTION_INVALID';
+END $_$;
 CREATE FUNCTION public.lp_freeze_digest() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
+DECLARE c public.lp_connections; original jsonb;
 BEGIN
-  SELECT public.lp_source_digest(public.lp_source(NEW.org,NEW.kind,NEW.source,c.cutoff))
-    INTO NEW.source_digest FROM public.lp_connections c WHERE c.org=NEW.org;
+  SELECT * INTO STRICT c FROM public.lp_connections WHERE org=NEW.org;
+  IF c.history_month IS NOT NULL AND (NEW.history_month IS DISTINCT FROM c.history_month OR
+      public.lp_history_month(c.cutoff,NEW.payload) IS DISTINCT FROM c.history_month) THEN
+    RAISE EXCEPTION 'El movimiento cambió de mes. Revisa el lote' USING ERRCODE='22023';
+  END IF;
+  original:=public.lp_source(NEW.org,NEW.kind,NEW.source,c.cutoff);
+  IF NEW.kind IN ('purchase','purchase_credit') AND
+     (NEW.payload->>'uuid' IS DISTINCT FROM original->>'uuid'
+      OR (NEW.payload->>'foreign'='true') IS DISTINCT FROM (original->>'foreign'='true')) THEN
+    RAISE EXCEPTION 'Cambió el soporte fiscal. Vuelve a leer la compra' USING ERRCODE='22023';
+  END IF;
+  NEW.source_digest:=public.lp_source_digest(original);
   RETURN NEW;
 END $$;
 CREATE FUNCTION public.lp_guard_cutoff() RETURNS trigger
@@ -33307,6 +33936,118 @@ BEGIN
     RAISE EXCEPTION 'LC_CUTOFF_MISMATCH';
   END IF;
   RETURN NEW;
+END $$;
+CREATE FUNCTION public.lp_history_action(p_status text, p_digest bytea, p_payload jsonb, p_doc jsonb) RETURNS text
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT CASE
+    WHEN p_status IS NULL OR p_status='superseded' THEN 'new'
+    WHEN (p_status IN ('queued','sending','retry','failed') AND p_payload IS NULL)
+        OR (p_digest IS NOT NULL AND p_digest=public.lp_source_digest(p_doc))
+        OR (p_digest IS NULL AND p_payload=p_doc)
+      THEN CASE WHEN p_status IN ('queued','sending','retry','failed') THEN 'queued' ELSE 'unchanged' END
+    ELSE 'new' END
+$$;
+CREATE FUNCTION public.lp_history_month(p_cutoff date, p_doc jsonb) RETURNS date
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT CASE WHEN p_doc->>'date' IS NOT NULL AND p_doc->>'state'<>'excluded'
+    THEN date_trunc('month',greatest(p_cutoff,
+      coalesce(CASE WHEN p_doc->>'state'='active' THEN (p_doc->>'paymentOn')::date END,(p_doc->>'date')::date),
+      (p_doc->>'cancelledOn')::date,(p_doc->>'reclassifiedOn')::date)::timestamp)::date END
+$$;
+CREATE FUNCTION public.lp_history_plan(p_org uuid, p_cutoff date, p_month date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE result jsonb;
+BEGIN
+  IF p_month IS NULL OR NOT isfinite(p_month) OR extract(day FROM p_month)<>1
+     OR p_month+interval '1 month'<=p_cutoff OR NOT EXISTS(
+       SELECT FROM public.lp_connections c WHERE c.org=p_org AND c.cutoff=p_cutoff AND c.state IN ('active','paused')
+     ) THEN RAISE EXCEPTION 'Revisa la vinculación, el mes y el corte' USING ERRCODE='22023'; END IF;
+  WITH plan AS MATERIALIZED (
+    SELECT s.kind,s.source,q.id,s.doc->>'state' AS state,s.doc ? 'openAmount' AS opening,
+      coalesce(nullif(s.doc->>'issue',''),CASE
+        WHEN s.doc->>'state'='pending' THEN 'Movimiento pendiente de completar'
+        WHEN q.status='failed' THEN 'Revisar el envío fallido'
+        WHEN s.doc->>'state'='cancelled' AND s.kind IN ('sale','purchase','sale_credit','purchase_credit','rep')
+          AND s.doc->>'foreign' IS DISTINCT FROM 'true'
+          AND s.doc->>'fiscalCancellationConfirmed' IS DISTINCT FROM 'true'
+          THEN 'Baja sin confirmación de cancelación fiscal'
+        WHEN s.doc->>'state'='active' AND s.kind IN ('purchase','purchase_credit')
+          AND s.doc->>'foreign'='true' AND nullif(s.doc->>'_pdf','') IS NULL
+          THEN 'Falta el PDF del proveedor extranjero'
+        WHEN s.doc->>'state'='active' AND s.kind IN ('sale','purchase','sale_credit','purchase_credit','rep')
+          AND s.doc->>'foreign' IS DISTINCT FROM 'true'
+          AND nullif(s.doc->>'_xml','') IS NULL AND nullif(s.doc->>'_invoice_xml','') IS NULL
+          THEN 'Falta la referencia del XML para cotejo' END) AS issue,
+      public.lp_history_action(q.status,q.source_digest,q.payload,s.doc) AS action
+    FROM public.lp_history_sources(p_org,p_cutoff,p_month) s
+    LEFT JOIN LATERAL (
+      SELECT id,status,payload,source_digest FROM public.lp_outbox o
+      WHERE o.org=p_org AND o.kind=s.kind AND o.source=s.source ORDER BY o.version DESC LIMIT 1
+    ) q ON true
+  ), kinds AS (SELECT kind,count(*) AS total FROM plan GROUP BY kind),
+    issues AS (SELECT issue,count(*) AS total FROM plan WHERE issue IS NOT NULL GROUP BY issue)
+  SELECT jsonb_build_object(
+    'month',p_month,'cutoff',p_cutoff,'total',count(*),
+    'ready',count(*) FILTER (WHERE state='active' AND issue IS NULL),
+    'review',count(*) FILTER (WHERE state<>'cancelled' AND (state<>'active' OR issue IS NOT NULL)),
+    'cancelled',count(*) FILTER (WHERE state='cancelled'),
+    'openings',count(*) FILTER (WHERE opening),
+    'queued',count(*) FILTER (WHERE action='queued'),
+    'unchanged',count(*) FILTER (WHERE action='unchanged'),
+    'newEvents',count(*) FILTER (WHERE action='new'),
+    'deferred',(SELECT count(*) FROM public.lp_outbox WHERE org=p_org AND status IN ('queued','sending','retry','failed'))
+      -count(*) FILTER (WHERE action='queued'),
+    'kinds',coalesce((SELECT jsonb_agg(kinds ORDER BY kind) FROM kinds),'[]'),
+    'issues',coalesce((SELECT jsonb_agg(issues ORDER BY total DESC,issue) FROM issues),'[]'),
+    '_selected',coalesce(jsonb_agg(jsonb_build_object('kind',kind,'source',source,'id',id,'action',action)
+      ORDER BY kind,source) FILTER (WHERE action<>'unchanged'),'[]')
+  ) INTO result FROM plan;
+  RETURN result;
+END $$;
+CREATE FUNCTION public.lp_history_preview(p_org uuid, p_cutoff date, p_month date) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  SELECT public.lp_history_plan(p_org,p_cutoff,p_month)-'_selected'
+$$;
+CREATE FUNCTION public.lp_history_sources(p_org uuid, p_cutoff date, p_month date) RETURNS TABLE(kind text, source text, doc jsonb)
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE item record;
+BEGIN
+  FOR item IN SELECT s.kind,s.id,s.variant,s.day,s.state FROM public.lp_financial_sources s
+      WHERE s.organization_id=p_org AND s.state<>'excluded'
+        AND (s.day>=p_cutoff OR s.kind IN ('sale','purchase','advance','accrual_cost','accrual_income') OR s.variant='opening')
+        AND (p_month IS NULL OR s.day IS NULL OR s.day<p_month+interval '1 month'
+             OR (s.kind='rep' AND s.variant='' AND s.state='active'))
+        AND (p_month IS NULL OR s.day IS NULL OR s.day>=p_month OR p_month<=p_cutoff
+             OR s.state='cancelled' OR s.kind IN ('accrual_cost','accrual_income')
+             OR s.variant='bank' OR s.kind='rep')
+      ORDER BY s.kind,s.id,s.variant
+  LOOP
+    kind:=item.kind;
+    source:=CASE WHEN item.variant='' THEN '' ELSE item.variant||':' END||item.id::text;
+    IF item.variant='opening' THEN
+      CONTINUE WHEN public.lp_bank_opening(p_org,kind,source,p_cutoff,'{}')->>'state'='excluded';
+    ELSIF item.day<p_cutoff AND kind IN ('sale','purchase') THEN
+      CONTINUE WHEN public.lp_open_at(p_org,kind,item.id,p_cutoff-1)=0;
+    ELSIF item.day<p_cutoff AND item.state<>'active' AND kind NOT IN ('accrual_cost','accrual_income') THEN CONTINUE;
+    END IF;
+    doc:=NULL;
+    IF p_month IS NOT NULL OR kind IN ('commission','commission_payment','accrual_cost','accrual_income') OR (kind='advance' AND item.day<p_cutoff) THEN
+      doc:=public.lp_source(p_org,kind,source,p_cutoff);
+      CONTINUE WHEN doc->>'state'='excluded';
+      CONTINUE WHEN p_month IS NOT NULL AND public.lp_history_month(p_cutoff,doc) IS DISTINCT FROM p_month;
+    END IF;
+    RETURN NEXT;
+  END LOOP;
 END $$;
 CREATE FUNCTION public.lp_identify_commission(p_org uuid, p_source text, base jsonb) RETURNS jsonb
     LANGUAGE plpgsql STABLE
@@ -33403,6 +34144,154 @@ BEGIN
   RETURN CASE WHEN NOT incomplete THEN greatest(0,t-payments-credits) END;
 END;
 $$;
+CREATE FUNCTION public.lp_origin_inspection(p_org uuid, p_scope text, p_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE cutoff_day date; result jsonb; draft_issue text;
+BEGIN
+  IF p_scope IS NULL OR p_scope NOT IN ('shipment','sale','purchase') OR p_id IS NULL THEN
+    RAISE EXCEPTION 'LC_INVALID_SOURCE';
+  END IF;
+  SELECT cutoff INTO cutoff_day FROM public.lp_connections
+    WHERE org=p_org AND company IS NOT NULL AND state IN ('active','paused');
+  IF NOT FOUND THEN RETURN jsonb_build_object('linked',false,'events','[]'::jsonb); END IF;
+  IF p_scope='sale' THEN
+    SELECT CASE
+      WHEN f.fecha_emision IS NULL THEN 'Confirma la fecha fiscal de la venta.'
+      WHEN f.fecha_emision<cutoff_day THEN 'La fecha es anterior al corte. Revisa si corresponde a un saldo inicial.'
+      WHEN f.moneda::text<>'MXN' AND coalesce(public.lp_rate(f.moneda::text,f.tipo_cambio,f.fecha_emision),0)<=0
+        THEN 'Falta la paridad documental o histórica de la fecha de emisión.'
+      WHEN f.embarque_id IS NULL AND EXISTS (
+        SELECT FROM public.conceptos_factura cf WHERE cf.organization_id=p_org AND cf.factura_id=f.id
+          AND cf.deleted_at IS NULL AND cf.total>0 AND cf.embarque_id IS NULL
+      ) THEN 'Hay conceptos sin embarque. Confirma su distribución antes de timbrar.'
+    END INTO draft_issue FROM public.facturas f WHERE f.organization_id=p_org AND f.id=p_id
+      AND f.deleted_at IS NULL AND f.estado='Borrador' AND f.ambiente IS DISTINCT FROM 'sandbox';
+    IF draft_issue IS NOT NULL THEN
+      RETURN jsonb_build_object('linked',true,'events','[]'::jsonb,'draftIssue',draft_issue);
+    END IF;
+  END IF;
+  IF p_scope='shipment' AND NOT EXISTS (
+    SELECT FROM public.embarques WHERE organization_id=p_org AND id=p_id AND deleted_at IS NULL
+  ) THEN RETURN jsonb_build_object('linked',true,'events','[]'::jsonb); END IF;
+  WITH invoices AS MATERIALIZED (
+    SELECT f.id,'sale'::text AS kind FROM public.facturas f
+    WHERE f.organization_id=p_org AND (
+      (p_scope='sale' AND f.id=p_id) OR (p_scope='shipment' AND (f.embarque_id=p_id OR EXISTS (
+        SELECT FROM public.conceptos_factura c WHERE c.organization_id=p_org AND c.factura_id=f.id
+        AND c.embarque_id=p_id AND c.deleted_at IS NULL))))
+    UNION ALL
+    SELECT f.id,'purchase' FROM public.proveedor_facturas f
+    WHERE f.organization_id=p_org AND (
+      (p_scope='purchase' AND f.id=p_id) OR (p_scope='shipment' AND (f.embarque_id=p_id OR EXISTS (
+        SELECT FROM public.proveedor_facturas_conceptos a JOIN public.conceptos_costo c
+          ON c.organization_id=p_org AND c.id=a.concepto_costo_id AND c.deleted_at IS NULL
+        WHERE a.organization_id=p_org AND a.proveedor_factura_id=f.id AND c.embarque_id=p_id))))
+  ), commissions AS MATERIALIZED (
+    SELECT * FROM public.lp_commission_origins c WHERE p_scope='shipment' AND c.org=p_org AND c.shipment=p_id
+  ), candidates(kind,source) AS (
+    SELECT i.kind,i.id::text FROM invoices i
+    UNION
+    SELECT 'accrual_income',v.id::text FROM public.conceptos_venta v
+      WHERE p_scope='shipment' AND v.organization_id=p_org AND v.embarque_id=p_id
+    UNION
+    SELECT 'accrual_cost',c.id::text FROM public.conceptos_costo c
+      WHERE p_scope='shipment' AND c.organization_id=p_org AND c.embarque_id=p_id
+    UNION
+    SELECT 'commission',source FROM commissions
+    UNION
+    SELECT 'commission_payment',CASE WHEN broker THEN 'broker:' ELSE '' END||settlement FROM commissions WHERE settlement IS NOT NULL
+    UNION
+    SELECT t.kind,CASE WHEN p.lote_id IS NULL THEN p.id::text ELSE 'lot:'||p.lote_id END
+      FROM public.pagos_factura p JOIN invoices i ON i.kind='sale' AND i.id=p.factura_id
+      CROSS JOIN (VALUES ('receipt'),('rep')) t(kind) WHERE p.organization_id=p_org
+    UNION
+    SELECT CASE WHEN p.es_ajuste THEN 'adjustment' ELSE 'payment' END,
+      CASE WHEN p.lote_id IS NULL THEN p.id::text ELSE 'lot:'||p.lote_id END FROM public.pagos_proveedor p
+      JOIN invoices i ON i.kind='purchase' AND i.id=p.proveedor_factura_id WHERE p.organization_id=p_org
+    UNION
+    SELECT 'rep','supplier:'||p.id FROM public.pagos_proveedor p
+      JOIN invoices i ON i.kind='purchase' AND i.id=p.proveedor_factura_id WHERE p.organization_id=p_org
+  ), current_rows AS MATERIALIZED (
+    SELECT s.kind,s.source,q.id,q.version,q.status,q.poliza_id,q.reason,
+      coalesce(q.payload,public.lp_source(p_org,s.kind,s.source,cutoff_day)) AS doc
+    FROM candidates s
+    LEFT JOIN LATERAL (
+      SELECT * FROM public.lp_outbox b WHERE b.org=p_org AND b.kind=s.kind AND b.source=s.source
+      ORDER BY b.version DESC LIMIT 1
+    ) q ON true
+    WHERE q.payload IS NOT NULL OR EXISTS (
+      SELECT FROM public.lp_financial_sources f WHERE f.organization_id=p_org AND f.kind=s.kind
+        AND f.id=split_part(s.source,':',-1)::uuid
+        AND f.variant=CASE WHEN position(':' IN s.source)>0 THEN split_part(s.source,':',1) ELSE '' END
+        AND (f.state<>'excluded' OR q.id IS NOT NULL)
+    )
+  ), projected AS (
+    SELECT r.*,CASE
+      WHEN p_scope<>'shipment' THEN NULL
+      WHEN r.kind='commission_payment' THEN (SELECT sum((a->>'amount')::numeric)
+        FROM jsonb_array_elements(r.doc->'commissions') a JOIN commissions c ON c.source=a->>'source')
+      WHEN r.kind='commission' THEN (r.doc->>'amount')::numeric
+      ELSE (SELECT sum((a->>'amount')::numeric) FROM jsonb_array_elements(r.doc->'allocations') a
+        WHERE a->>'shipmentId'=p_id::text) END AS share
+    FROM current_rows r WHERE r.doc IS NOT NULL AND (r.doc->>'state'<>'excluded' OR r.id IS NOT NULL)
+  )
+  SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+    'kind',r.kind,'source',r.source,'id',r.id,'version',r.version,'status',r.status,
+    'polizaId',r.poliza_id,'issue',coalesce(nullif(r.doc->>'issue',''),r.reason),
+    'state',r.doc->'state','reference',r.doc->'reference','date',r.doc->'date',
+    'amount',r.doc->'amount','currency',r.doc->'currency','rate',r.doc->'rate','uuid',r.doc->'uuid',
+    'foreign',r.doc->'foreign','support',r.doc->'support','bankId',r.doc->'bankId',
+    'originalAmount',r.doc->'originalAmount','coveredAmount',r.doc->'coveredAmount','coveredOn',r.doc->'coveredOn',
+    'cancelledOn',r.doc->'cancelledOn','allocations',r.doc->'allocations','shipmentAmount',r.share,
+    'commissions',r.doc->'commissions','method',r.doc->'method'
+  )) ORDER BY r.doc->>'date',r.kind,r.source) INTO result
+  FROM projected r WHERE p_scope<>'shipment' OR r.kind NOT IN ('sale','purchase')
+    OR r.share IS NOT NULL OR jsonb_array_length(coalesce(r.doc->'allocations','[]'))=0;
+  RETURN jsonb_build_object('linked',true,'events',coalesce(result,'[]'::jsonb));
+END $$;
+CREATE FUNCTION public.lp_prepare_history(p_org uuid, p_cutoff date, p_month date, p_expected_month date, p_actor uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  plan jsonb; item record; last_id uuid; selected uuid[]:='{}';
+BEGIN
+  PERFORM 1 FROM public.lp_connections c
+    WHERE c.org=p_org AND c.cutoff=p_cutoff AND c.state='paused'
+      AND c.history_month IS NOT DISTINCT FROM p_expected_month FOR NO KEY UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Revisa la pausa, el mes y el corte' USING ERRCODE='22023'; END IF;
+  UPDATE public.lp_connections SET history_month=p_month,modified_at=clock_timestamp(),revision=revision+1
+    WHERE org=p_org AND history_month IS DISTINCT FROM p_month;
+  INSERT INTO public.lp_history(org,action,reason,actor)
+    VALUES(p_org,CASE WHEN p_month IS NULL THEN 'history_all' ELSE 'history_month' END,
+      to_char(p_month,'YYYY-MM-DD'),p_actor);
+  IF p_month IS NULL THEN
+    RETURN jsonb_build_object('count',public.lp_seed(p_org,p_cutoff));
+  END IF;
+  plan:=public.lp_history_plan(p_org,p_cutoff,p_month);
+  FOR item IN SELECT * FROM jsonb_to_recordset(plan->'_selected') AS t(kind text,source text,id uuid,action text) LOOP
+    PERFORM pg_advisory_xact_lock(hashtextextended(p_org::text||':'||item.kind||':'||item.source,0));
+    SELECT q.id INTO last_id FROM public.lp_outbox q WHERE q.org=p_org AND q.kind=item.kind AND q.source=item.source
+      ORDER BY q.version DESC LIMIT 1 FOR UPDATE;
+    IF last_id IS DISTINCT FROM item.id THEN
+      RAISE EXCEPTION 'Cambió la cola al preparar el mes. Vuelve a intentarlo' USING ERRCODE='40001';
+    END IF;
+    IF item.action='new' THEN
+      PERFORM public.lp_enqueue(p_org,item.kind,item.source);
+      SELECT q.id INTO STRICT last_id FROM public.lp_outbox q WHERE q.org=p_org AND q.kind=item.kind
+        AND q.source=item.source AND q.status='queued' AND q.payload IS NULL ORDER BY q.version DESC LIMIT 1;
+    END IF;
+    selected:=array_append(selected,last_id);
+  END LOOP;
+  -- Sólo la última versión pendiente de cada origen del lote puede salir. Esto incluye
+  -- la cola reconstruida al revincular y no descarta las filas de otros meses.
+  UPDATE public.lp_outbox SET history_month=CASE WHEN id=ANY(selected) THEN p_month END
+    WHERE org=p_org AND status IN ('queued','retry','sending','failed')
+      AND history_month IS DISTINCT FROM CASE WHEN id=ANY(selected) THEN p_month END;
+  RETURN plan-'_selected';
+END $$;
 CREATE FUNCTION public.lp_rate(currency text, documented numeric, fiscal_day date) RETURNS numeric
     LANGUAGE sql STABLE
     SET search_path TO ''
@@ -33614,45 +34503,100 @@ BEGIN
   END LOOP;
   RETURN NULL;
 END $$;
+CREATE FUNCTION public.lp_sale_coverage(p_org uuid, p_id uuid) RETURNS TABLE(covered numeric, billed_on date, issue text)
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+DECLARE
+  c public.conceptos_venta;
+  pr public.proformas;
+  group_total numeric;
+  group_size integer;
+  direct_total numeric;
+  linked_total numeric;
+  has_ambiguous boolean;
+  invalid_link boolean;
+  has_lineage boolean;
+BEGIN
+  SELECT * INTO STRICT c FROM public.conceptos_venta WHERE organization_id=p_org AND id=p_id;
+  covered:=0;
+  IF c.proforma_id IS NOT NULL THEN
+    SELECT * INTO pr FROM public.proformas
+      WHERE organization_id=p_org AND id=c.proforma_id AND deleted_at IS NULL
+        AND estado_proforma<>'cancelada';
+    IF NOT FOUND THEN
+      issue:='Verifica la proforma del ingreso y su estado';
+      RETURN NEXT; RETURN;
+    END IF;
+    SELECT count(*),round(sum(v.total),2) INTO group_size,group_total
+      FROM public.conceptos_venta v WHERE v.organization_id=p_org AND v.proforma_id=c.proforma_id
+        AND v.moneda=c.moneda AND v.deleted_at IS NULL AND v.total>0;
+    WITH lines AS (
+      SELECT f.fecha_emision,cf.total,cf.embarque_id,cf.moneda,f.uuid_estatus_sat,
+        CASE WHEN jsonb_typeof(cf.origen_fiscal->'lineas')='array' THEN cf.origen_fiscal->'lineas' END AS lineage,
+        (cf.proforma_id_origen=c.proforma_id OR (cf.proforma_id_origen IS NULL AND
+          (f.proforma_id=c.proforma_id OR f.id IN (pr.factura_id,pr.factura_secundaria_id)))) AS related,
+        cf.origen_fiscal->'lineas' @> jsonb_build_array(jsonb_build_object(
+          'concepto_venta_id',p_id,'proforma_id',c.proforma_id)) AS specific
+      FROM public.facturas f LEFT JOIN public.conceptos_factura cf
+        ON cf.organization_id=p_org AND cf.factura_id=f.id AND cf.deleted_at IS NULL
+      WHERE f.organization_id=p_org AND f.moneda=c.moneda AND f.deleted_at IS NULL
+        AND f.estado IN ('Emitida','Pagada','Vencida','Parcialmente pagada')
+        AND f.ambiente IS DISTINCT FROM 'sandbox'
+        AND (f.proforma_id=c.proforma_id OR f.id IN (pr.factura_id,pr.factura_secundaria_id)
+          OR cf.proforma_id_origen=c.proforma_id OR f.proforma_id=pr.consolidada_en)
+    )
+    SELECT round(sum(total) FILTER (WHERE specific AND jsonb_array_length(lineage)=1),2),
+      round(sum(total) FILTER (WHERE related),2),max(fecha_emision),
+      bool_or(lineage IS NULL OR (specific AND jsonb_array_length(lineage)<>1)),
+      bool_or(total IS NULL OR total<=0 OR moneda<>c.moneda OR uuid_estatus_sat='Cancelado'
+        OR (embarque_id IS NOT NULL AND embarque_id<>c.embarque_id
+        AND (specific OR group_size=1))),bool_or(lineage IS NOT NULL)
+      INTO direct_total,linked_total,billed_on,has_ambiguous,invalid_link,has_lineage
+      FROM lines WHERE related OR specific;
+    IF invalid_link THEN
+      issue:='Verifica el desglose de la factura de venta';
+    ELSIF NOT has_ambiguous AND direct_total IS NOT NULL THEN
+      covered:=direct_total;
+    ELSIF linked_total IS NOT NULL AND group_size=1 AND NOT has_lineage THEN
+      covered:=linked_total;
+    ELSIF linked_total=group_total AND NOT has_lineage THEN
+      covered:=round(c.total,2);
+    ELSIF has_ambiguous OR linked_total>group_total OR (group_size=1 AND has_lineage) THEN
+      issue:='Desglosa la facturación parcial de la proforma por concepto';
+    END IF;
+  END IF;
+  IF issue IS NULL AND covered=0 AND (c.estado_facturacion='facturado'
+      OR (c.estado_facturacion='en_proforma' AND c.proforma_id IS NULL)
+      OR pr.estado_proforma='facturada' OR pr.folio_factura_externa IS NOT NULL
+      OR EXISTS (SELECT FROM public.embarques e WHERE e.id=c.embarque_id AND e.organization_id=p_org AND e.facturado_historico)) THEN
+    issue:='Falta el vínculo entre la partida histórica y su factura definitiva';
+  END IF;
+  RETURN NEXT;
+END $$;
 CREATE FUNCTION public.lp_seed(p_org uuid, p_cutoff date) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-DECLARE item record; n integer:=0; key text; last_row public.lp_outbox; snapshot jsonb;
+DECLARE item record; n integer:=0; last_row public.lp_outbox;
 BEGIN
-  IF NOT EXISTS(SELECT FROM public.lp_connections c WHERE c.org=p_org AND c.cutoff=p_cutoff AND c.state IN ('paused','active')) THEN
-    RAISE EXCEPTION 'Vinculación o corte no disponible' USING ERRCODE='22023';
-  END IF;
-  FOR item IN SELECT s.kind,s.id,s.variant,s.day,s.state FROM public.lp_financial_sources s
-      WHERE s.organization_id=p_org AND s.state NOT IN ('excluded')
-        AND (s.day>=p_cutoff OR s.kind IN ('sale','purchase','advance','accrual_cost','accrual_income') OR s.variant='opening')
-      ORDER BY s.kind,s.id,s.variant
-  LOOP
-    IF item.variant='opening' THEN
-      CONTINUE WHEN public.lp_bank_opening(p_org,item.kind,'opening:'||item.id,p_cutoff,'{}')->>'state'='excluded';
-    ELSIF item.day<p_cutoff AND item.kind IN ('sale','purchase') THEN
-      CONTINUE WHEN public.lp_open_at(p_org,item.kind,item.id,p_cutoff-1)=0;
-    ELSIF item.day<p_cutoff AND item.state<>'active' THEN CONTINUE;
-    END IF;
-    key:=CASE WHEN item.variant='' THEN '' ELSE item.variant||':' END||item.id::text;
-    IF item.kind='advance' AND item.day<p_cutoff AND public.lp_source(p_org,item.kind,key,p_cutoff)->>'state'='excluded' THEN CONTINUE; END IF;
+  PERFORM 1 FROM public.lp_connections c WHERE c.org=p_org AND c.cutoff=p_cutoff
+      AND c.state IN ('paused','active') AND c.history_month IS NULL FOR NO KEY UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Vinculación o corte no disponible' USING ERRCODE='22023'; END IF;
+  FOR item IN SELECT * FROM public.lp_history_sources(p_org,p_cutoff,NULL) LOOP
     n:=n+1;
-    PERFORM pg_advisory_xact_lock(hashtextextended(p_org::text||':'||item.kind||':'||key,0));
+    PERFORM pg_advisory_xact_lock(hashtextextended(p_org::text||':'||item.kind||':'||item.source,0));
     SELECT * INTO last_row FROM public.lp_outbox q
-      WHERE q.org=p_org AND q.kind=item.kind AND q.source=key ORDER BY q.version DESC LIMIT 1;
+      WHERE q.org=p_org AND q.kind=item.kind AND q.source=item.source ORDER BY q.version DESC LIMIT 1;
     IF FOUND THEN
-      IF last_row.status IN ('queued','sending','retry','failed') AND last_row.payload IS NULL THEN CONTINUE; END IF;
-      snapshot:=public.lp_source(p_org,item.kind,key,p_cutoff);
-      IF last_row.status<>'superseded' AND (
-        last_row.source_digest=public.lp_source_digest(snapshot)
-        OR (last_row.source_digest IS NULL AND last_row.payload=snapshot)
-      ) THEN CONTINUE; END IF;
+      IF last_row.payload IS NULL AND last_row.status IN ('queued','sending','retry','failed') THEN CONTINUE; END IF;
+      IF public.lp_history_action(last_row.status,last_row.source_digest,last_row.payload,
+          public.lp_source(p_org,item.kind,item.source,p_cutoff))<>'new' THEN CONTINUE; END IF;
     END IF;
-    PERFORM public.lp_enqueue(p_org,item.kind,key);
+    PERFORM public.lp_enqueue(p_org,item.kind,item.source);
   END LOOP;
   RETURN n;
-END;
-$$;
+END $$;
 CREATE FUNCTION public.lp_shipment_dependencies() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
@@ -33708,17 +34652,14 @@ CREATE FUNCTION public.lp_source(p_org uuid, p_kind text, p_source text, p_cutof
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-DECLARE
-  result jsonb:=public.lp_source_before_recovery(p_org,p_kind,p_source,p_cutoff);
-  original jsonb;
+DECLARE data jsonb:=public.lp_source_before_accruals(p_org,p_kind,p_source,p_cutoff);
 BEGIN
-  IF p_kind IN ('advance','transfer') AND result->>'state'='cancelled'
-     AND left(result->>'date',7)<left(result->>'cancelledOn',7) THEN
-    SELECT s.original INTO original FROM public.lp_before_cancellation s
-      WHERE s.org=p_org AND s.kind=p_kind AND s.source=p_source;
-    IF FOUND THEN RETURN result||jsonb_build_object('priorMovement',original); END IF;
+  IF p_kind IN ('accrual_income','accrual_cost') THEN
+    RETURN public.lp_accrual(p_org,p_kind,p_source::uuid,p_cutoff,data);
+  ELSIF p_kind IN ('commission','commission_payment') THEN
+    RETURN public.lp_commission_support(p_org,p_kind,p_source,data);
   END IF;
-  RETURN result;
+  RETURN data;
 END $$;
 CREATE FUNCTION public.lp_source_base(p_org uuid, p_kind text, p_source text, p_cutoff date) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -33809,6 +34750,43 @@ BEGIN
   RETURN data || (ext - ARRAY['_base','_end','_parent','_shipment','_sandbox']) || jsonb_build_object('rate',fx);
 END;
 $$;
+CREATE FUNCTION public.lp_source_before_accruals(p_org uuid, p_kind text, p_source text, p_cutoff date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+DECLARE
+  result jsonb:=public.lp_source_before_recovery(p_org,p_kind,p_source,p_cutoff);
+  original jsonb;
+  variant_key text:=CASE WHEN p_source LIKE 'lot:%' THEN 'lot' ELSE '' END;
+BEGIN
+  IF p_kind IN ('advance','transfer') AND result->>'state'='cancelled'
+     AND left(result->>'date',7)<left(result->>'cancelledOn',7) THEN
+    SELECT s.original INTO original FROM public.lp_before_cancellation s
+      WHERE s.org=p_org AND s.kind=p_kind AND s.source=p_source;
+    IF FOUND THEN RETURN result||jsonb_build_object('priorMovement',original); END IF;
+  END IF;
+  IF p_kind NOT IN ('receipt','payment','transfer') OR result->>'state' IS DISTINCT FROM 'active'
+    OR result ? 'openAmount' OR p_source LIKE 'opening:%' OR p_source LIKE 'bank:%' THEN RETURN result; END IF;
+  IF p_kind IN ('receipt','payment') AND result->>'currency' IN ('USD','EUR')
+     AND NOT EXISTS (
+       SELECT FROM public.lp_financial_sources s WHERE s.organization_id=p_org AND s.kind=p_kind
+         AND s.id=(CASE WHEN variant_key='lot' THEN substr(p_source,5) ELSE p_source END)::uuid
+         AND s.variant=variant_key AND s.doc_rate>1 AND s.doc_rate<'Infinity'::numeric
+     ) THEN
+    result:=result||jsonb_build_object('rate',NULL,'issue',coalesce(result->>'issue',
+      'Falta acreditar el tipo de cambio del cobro o pago en divisas'));
+  END IF;
+  -- Si el movimiento precede al saldo de la cuenta puede estar ya incluido.
+  -- Contrastar ambos lados del traspaso, también al rehacer un histórico.
+  IF result->>'issue' IS NULL AND EXISTS (
+    SELECT FROM (VALUES(result->>'bankId'),(result->>'targetBankId')) AS leg(id)
+    WHERE leg.id IS NOT NULL AND NOT EXISTS (
+      SELECT FROM public.cuentas_bancarias b WHERE b.organization_id=p_org AND b.id=leg.id::uuid
+        AND b.deleted_at IS NULL AND b.fecha_saldo_inicial<=(result->>'date')::date
+    )
+  ) THEN RETURN result||jsonb_build_object('issue','Verifica el banco y su saldo inicial a la fecha del movimiento'); END IF;
+  RETURN result;
+END $$;
 CREATE FUNCTION public.lp_source_before_fin19(p_org uuid, p_kind text, p_source text, p_cutoff date) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
@@ -33906,19 +34884,23 @@ CREATE FUNCTION public.lp_source_with_pdf(p_org uuid, p_kind text, p_source text
     SET search_path TO ''
     AS $$
 DECLARE
-  result jsonb := public.lp_source_base(p_org,p_kind,p_source,p_cutoff);
+  result jsonb:=public.lp_source_base(p_org,p_kind,p_source,p_cutoff);
   attachment text;
 BEGIN
-  IF result->>'state'='active' AND result->>'foreign'='true' THEN
-    IF p_kind='purchase' THEN
-      SELECT archivo_pdf_url INTO attachment FROM public.proveedor_facturas
-        WHERE organization_id=p_org AND id=p_source::uuid AND deleted_at IS NULL;
-    ELSIF p_kind='purchase_credit' THEN
-      SELECT archivo_pdf_url INTO attachment FROM public.proveedor_notas_credito
-        WHERE organization_id=p_org AND id=p_source::uuid AND deleted_at IS NULL;
+  IF p_kind IN ('purchase','purchase_credit') AND result->>'foreign'='true' THEN
+    IF nullif(btrim(result->>'uuid'),'') IS NOT NULL THEN
+      RETURN result||jsonb_build_object('foreign',false,'uuid',btrim(result->>'uuid'));
     END IF;
-    IF attachment IS NOT NULL THEN
-      result := result || jsonb_build_object('_pdf',attachment);
+    result:=result-'uuid';
+    IF result->>'state'='active' THEN
+      IF p_kind='purchase' THEN
+        SELECT archivo_pdf_url INTO attachment FROM public.proveedor_facturas
+          WHERE organization_id=p_org AND id=p_source::uuid AND deleted_at IS NULL;
+      ELSE
+        SELECT archivo_pdf_url INTO attachment FROM public.proveedor_notas_credito
+          WHERE organization_id=p_org AND id=p_source::uuid AND deleted_at IS NULL;
+      END IF;
+      IF attachment IS NOT NULL THEN result:=result||jsonb_build_object('_pdf',attachment); END IF;
     END IF;
   END IF;
   RETURN result;
@@ -49342,6 +50324,32 @@ CREATE TABLE public.lp_before_cancellation (
     original jsonb NOT NULL,
     CONSTRAINT lp_before_cancellation_kind_check CHECK ((kind = ANY (ARRAY['advance'::text, 'transfer'::text])))
 );
+CREATE VIEW public.lp_commission_origins WITH (security_invoker='true') AS
+ SELECT c.organization_id AS org,
+    (c.id)::text AS source,
+    c.liquidacion_id AS settlement,
+    c.vendedora_id AS beneficiary,
+    c.pago_factura_id AS payment,
+    c.factura_id AS invoice,
+    c.embarque_id AS shipment,
+    round(c.comision_mxn, 2) AS amount,
+    (c.estado)::text AS state,
+    (c.deleted_at IS NULL) AS live,
+    false AS broker
+   FROM public.comisiones_devengadas c
+UNION ALL
+ SELECT c.organization_id AS org,
+    ('broker:'::text || c.id) AS source,
+    c.liquidacion_id AS settlement,
+    c.broker_id AS beneficiary,
+    c.pago_factura_id AS payment,
+    c.factura_id AS invoice,
+    c.embarque_id AS shipment,
+    round(c.comision_mxn, 2) AS amount,
+    (c.estado)::text AS state,
+    true AS live,
+    true AS broker
+   FROM public.comisiones_broker c;
 CREATE TABLE public.lp_connections (
     org uuid NOT NULL,
     company text,
@@ -49365,11 +50373,22 @@ CREATE TABLE public.lp_connections (
     remote_blocked integer,
     remote_rejected integer,
     requested_cutoff date,
+    history_month date,
     CONSTRAINT lp_connections_error_code_check CHECK ((error_code = ANY (ARRAY['LC_UNAVAILABLE'::text, 'LC_RFC_CHANGED'::text, 'LC_STATUS_INVALID'::text, 'LC_DELIVERY_FAILED'::text]))),
     CONSTRAINT lp_connections_remote_blocked_check CHECK ((remote_blocked >= 0)),
     CONSTRAINT lp_connections_remote_pending_check CHECK ((remote_pending >= 0)),
     CONSTRAINT lp_connections_remote_rejected_check CHECK ((remote_rejected >= 0)),
     CONSTRAINT lp_connections_state_check CHECK ((state = ANY (ARRAY['connecting'::text, 'paused'::text, 'active'::text, 'revoked'::text])))
+);
+CREATE TABLE public.lp_exception_steps (
+    history_id bigint NOT NULL,
+    org uuid NOT NULL,
+    event_id uuid NOT NULL,
+    owner_id uuid,
+    stage text NOT NULL,
+    observed_status text NOT NULL,
+    CONSTRAINT lp_exception_steps_check CHECK (((owner_id IS NOT NULL) OR (stage = 'open'::text))),
+    CONSTRAINT lp_exception_steps_stage_check CHECK ((stage = ANY (ARRAY['open'::text, 'working'::text, 'verify'::text])))
 );
 CREATE TABLE public.pagos_factura_lote (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -50833,6 +51852,8 @@ ALTER TABLE ONLY public.lp_before_cancellation
     ADD CONSTRAINT lp_before_cancellation_pkey PRIMARY KEY (org, kind, source);
 ALTER TABLE ONLY public.lp_connections
     ADD CONSTRAINT lp_connections_pkey PRIMARY KEY (org);
+ALTER TABLE ONLY public.lp_exception_steps
+    ADD CONSTRAINT lp_exception_steps_pkey PRIMARY KEY (history_id);
 ALTER TABLE ONLY public.lp_history
     ADD CONSTRAINT lp_history_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.lp_outbox
@@ -51375,6 +52396,8 @@ CREATE UNIQUE INDEX intentos_timbrado_isr_remoto_uniq ON public.intentos_timbrad
 CREATE UNIQUE INDEX lp_admin_alerts_open ON public.lp_admin_alerts USING btree (org, code) WHERE (resolved_at IS NULL);
 CREATE INDEX lp_admin_log_org ON public.lp_admin_log USING btree (org, created_at DESC);
 CREATE INDEX lp_available ON public.lp_outbox USING btree (org, next_attempt, version) WHERE (status = ANY (ARRAY['queued'::text, 'retry'::text, 'sending'::text]));
+CREATE INDEX lp_exception_event_history ON public.lp_history USING btree (org, event_id, id DESC) WHERE (event_id IS NOT NULL);
+CREATE INDEX lp_exception_event_steps ON public.lp_exception_steps USING btree (org, event_id, history_id DESC);
 CREATE INDEX lp_history_org ON public.lp_history USING btree (org, id DESC);
 CREATE INDEX lp_outbox_latest ON public.lp_outbox USING btree (org, kind, source, version DESC);
 CREATE UNIQUE INDEX pagos_factura_client_request_id_key ON public.pagos_factura USING btree (client_request_id) WHERE (client_request_id IS NOT NULL);
@@ -52380,6 +53403,8 @@ ALTER TABLE ONLY public.lp_before_cancellation
     ADD CONSTRAINT lp_before_cancellation_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lp_connections
     ADD CONSTRAINT lp_connections_org_fkey FOREIGN KEY (org) REFERENCES public.organizations(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.lp_exception_steps
+    ADD CONSTRAINT lp_exception_steps_history_id_fkey FOREIGN KEY (history_id) REFERENCES public.lp_history(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lp_history
     ADD CONSTRAINT lp_history_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lp_outbox
@@ -53295,6 +54320,7 @@ ALTER TABLE public.lp_admin_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_admin_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_before_cancellation ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lp_exception_steps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_supplier_credit_ends ENABLE ROW LEVEL SECURITY;
@@ -54991,6 +56017,7 @@ REVOKE ALL ON FUNCTION public.log_client_error_v1(p_message text, p_stack text, 
 GRANT ALL ON FUNCTION public.log_client_error_v1(p_message text, p_stack text, p_component_stack text, p_route text, p_user_agent text, p_app_version text, p_request_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.log_client_error_v1(p_message text, p_stack text, p_component_stack text, p_route text, p_user_agent text, p_app_version text, p_request_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.log_client_error_v1(p_message text, p_stack text, p_component_stack text, p_route text, p_user_agent text, p_app_version text, p_request_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_accrual(p_org uuid, p_kind text, p_id uuid, p_cutoff date, p_data jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_ack(p_org uuid, p_changes jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_ack(p_org uuid, p_changes jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_adjustment(p_org uuid, p_source text, result jsonb) FROM PUBLIC;
@@ -55007,13 +56034,22 @@ REVOKE ALL ON FUNCTION public.lp_bank_opening(p_org uuid, p_kind text, p_source 
 REVOKE ALL ON FUNCTION public.lp_cancellation(p_org uuid, p_kind text, p_source text, result jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_capture() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_capture_row(p_table text, r jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_capture_row_before_accruals(p_table text, r jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_capture_supplier_credit_end() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_check_advance_balance() FROM PUBLIC;
 GRANT ALL ON TABLE public.lp_outbox TO service_role;
 REVOKE ALL ON FUNCTION public.lp_claim(p_org uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_claim(p_org uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_closing_components(p_org uuid, p_period date, p_metric text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_closing_coverage(p_org uuid, p_period date, p_cutoff date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_closing_cutoff(p_org uuid, p_period date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_closing_detail(p_org uuid, p_period date, p_page integer, p_metric text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_closing_detail(p_org uuid, p_period date, p_page integer, p_metric text) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_closing_origin(p_org uuid, p_period date, p_page integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_closing_origin(p_org uuid, p_period date, p_page integer) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_closing_summary(p_org uuid, p_period date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_closing_summary(p_org uuid, p_period date) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_commission_support(p_org uuid, p_kind text, p_source text, p_data jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_control_revision() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_customs_category(label text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_day(t timestamp with time zone) FROM PUBLIC;
@@ -55024,10 +56060,31 @@ GRANT ALL ON FUNCTION public.lp_enqueue(p_org uuid, p_kind text, p_source text) 
 REVOKE ALL ON FUNCTION public.lp_enrich_dates(p_org uuid, p_kind text, p_source text, p_cutoff date, base jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_enrich_fx(p_org uuid, p_kind text, p_source text, p_cutoff date, base jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_enrich_fx_before_0170(p_org uuid, p_kind text, p_source text, p_cutoff date, base jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_exception_action(p_org uuid, p_actor uuid, p_event uuid, p_revision integer, p_action text, p_owner uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_exception_action(p_org uuid, p_actor uuid, p_event uuid, p_revision integer, p_action text, p_owner uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_exception_area(p_kind text, p_cause text, p_ship uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_exception_hint(p_kind text, p_status text, p_reason text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_exception_history(p_org uuid, p_actor uuid, p_event uuid, p_page integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_exception_history(p_org uuid, p_actor uuid, p_event uuid, p_page integer) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_exception_manager(p_org uuid, p_actor uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_exception_roster(p_org uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_exception_rows(p_org uuid, p_actor uuid, p_manage boolean, p_event uuid, p_closed boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_exceptions(p_org uuid, p_actor uuid, p_query jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_exceptions(p_org uuid, p_actor uuid, p_query jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_freeze_digest() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_guard_cutoff() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_history_action(p_status text, p_digest bytea, p_payload jsonb, p_doc jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_history_month(p_cutoff date, p_doc jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_history_plan(p_org uuid, p_cutoff date, p_month date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_history_preview(p_org uuid, p_cutoff date, p_month date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_history_preview(p_org uuid, p_cutoff date, p_month date) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_history_sources(p_org uuid, p_cutoff date, p_month date) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_identify_commission(p_org uuid, p_source text, base jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_open_at(p_org uuid, k text, doc uuid, as_of date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_origin_inspection(p_org uuid, p_scope text, p_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_origin_inspection(p_org uuid, p_scope text, p_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.lp_prepare_history(p_org uuid, p_cutoff date, p_month date, p_expected_month date, p_actor uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_prepare_history(p_org uuid, p_cutoff date, p_month date, p_expected_month date, p_actor uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_rate(currency text, documented numeric, fiscal_day date) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_recover_link() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_refresh_advance_rounding() FROM PUBLIC;
@@ -55036,6 +56093,7 @@ GRANT ALL ON FUNCTION public.lp_refresh_alerts(p_org uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_refresh_applications() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_rep_lote(p_org uuid, p_source text, p_cutoff date, result jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_rep_lote_cambio() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_sale_coverage(p_org uuid, p_id uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_seed(p_org uuid, p_cutoff date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_seed(p_org uuid, p_cutoff date) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_shipment_dependencies() FROM PUBLIC;
@@ -55043,6 +56101,7 @@ REVOKE ALL ON FUNCTION public.lp_snapshot_before_cancel() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_source(p_org uuid, p_kind text, p_source text, p_cutoff date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_source(p_org uuid, p_kind text, p_source text, p_cutoff date) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_source_base(p_org uuid, p_kind text, p_source text, p_cutoff date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_source_before_accruals(p_org uuid, p_kind text, p_source text, p_cutoff date) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_source_before_fin19(p_org uuid, p_kind text, p_source text, p_cutoff date) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_source_before_integrity(p_org uuid, p_kind text, p_source text, p_cutoff date) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_source_before_recovery(p_org uuid, p_kind text, p_source text, p_cutoff date) FROM PUBLIC;
@@ -56083,6 +57142,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.liquidaciones_broker TO authen
 GRANT ALL ON TABLE public.liquidaciones_broker TO service_role;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_admin_alerts_id_seq TO authenticated;
 GRANT SELECT,USAGE ON SEQUENCE public.lp_admin_alerts_id_seq TO service_role;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.lp_commission_origins TO authenticated;
+GRANT ALL ON TABLE public.lp_commission_origins TO service_role;
 GRANT ALL ON TABLE public.lp_connections TO service_role;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.pagos_factura_lote TO authenticated;
 GRANT ALL ON TABLE public.pagos_factura_lote TO service_role;

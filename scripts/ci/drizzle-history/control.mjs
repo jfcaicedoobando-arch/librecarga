@@ -201,6 +201,12 @@ export const HISTORY = [
   { file: '0205_comprobacion_aplicacion_0204.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261219193752_replay_comprobacion_aplicacion_0204.sql' },
   { file: '0206_auditoria_r3_seguridad_rls_y_operacion.sql', sha256: '63820e95c2d16c36a3c841adb9ded0a2e6b19a1925d48f6c4391645662ebf466', eligibleName: '20261220005500_replay_auditoria_r3_seguridad_rls_y_operacion.sql' },
   { file: '0207_comprobacion_aplicacion_0206.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261220022219_replay_comprobacion_aplicacion_0206.sql' },
+  { file: '0208_librepaq_historicos_por_mes.sql', sha256: '4b24aeeaaacb8a80ca513bb2a1d8585ee9c59e58c946549562c5fe348789d045', eligibleName: '20261220210357_replay_librepaq_historicos_por_mes.sql' },
+  { file: '0209_librepaq_paridad_de_tesoreria.sql', sha256: '78d501c9f9faf398e5a9f717af0b20d8364965fa0de5505d6f3cd6ddc4ddf4cf', eligibleName: '20261220220817_replay_librepaq_paridad_de_tesoreria.sql' },
+  { file: '0210_librepaq_soporte_devengos.sql', sha256: '753e776ac5115c04ce89500dbc9068fe743ea8360ff3105130265dc2a22b3ae4', eligibleName: '20261220232600_replay_librepaq_soporte_devengos.sql' },
+  { file: '0211_librepaq_diagnostico_origen.sql', sha256: '90e42b0f18bd6d0c432b20264fcbbf54bfdf0c0e8619a633ded439634207b242', eligibleName: '20261221014500_replay_librepaq_diagnostico_origen.sql' },
+  { file: '0212_librepaq_excepciones.sql', sha256: 'a17a88ffa95dcacbccdbc3af3e5dbe92a0bbacce5f08fde1215a5e26fcadaa38', eligibleName: '20261221040000_replay_librepaq_excepciones.sql' },
+  { file: '0213_librepaq_cierre_mensual.sql', sha256: '60672090028c12cba37ffc712e3d1ccd9ae75503ea97fb3c4a8b6af725229945', eligibleName: '20261221044500_replay_librepaq_cierre_mensual.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

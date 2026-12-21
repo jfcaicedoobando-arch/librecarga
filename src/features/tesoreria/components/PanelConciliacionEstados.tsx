@@ -15,6 +15,16 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import type { RefPago, TipoPagoDetalle } from "@/features/tesoreria/domain/pagoDetalle";
 import type { MovimientoBBVA } from "@/features/tesoreria/services/conciliacion";
 import { EstadoConsultaCandidatos, type EstadoConsultaCandidatosProps } from "./EstadoConsultaCandidatos";
+import { PagosMultiples } from "./PagosMultiples";
+import { evidenciaConciliacion } from "../domain/evidenciaConciliacion";
+
+function Comparacion({ mov, pago }: { mov: MovimientoBBVA; pago: Candidato }) {
+  const { referencia, nombre } = evidenciaConciliacion(mov, pago);
+  return <p className="text-body-sm">
+    {referencia} · {nombre ? "Tercero en concepto" : "Tercero sin confirmar"} · {pago.moneda}
+    {pago.factura && " · " + pago.factura}
+  </p>;
+}
 
 export function EstadoConciliado({
   tienePago,
@@ -76,6 +86,7 @@ export function EstadoIgnorado({
 }
 
 interface ListaCandidatosProps extends EstadoConsultaCandidatosProps {
+  movimiento?: MovimientoBBVA;
   candidatos: readonly Candidato[];
   /** MNY-P2.6: `true` = la búsqueda quedó recortada, puede haber más pagos. */
   truncado?: boolean;
@@ -85,6 +96,7 @@ interface ListaCandidatosProps extends EstadoConsultaCandidatosProps {
 }
 
 export function ListaCandidatos({
+  movimiento,
   candidatos,
   truncado = false,
   hasData, isLoading, isFetching, isError, onRetry,
@@ -97,14 +109,14 @@ export function ListaCandidatos({
     <>
       <div className="space-y-2">
         <SectionHeading as="h3" variant="overline" className="mb-2">
-          Candidatos (±$1, ±5 días)
+          Candidatos (±5 días)
         </SectionHeading>
         <EstadoConsultaCandidatos {...{ hasData, isLoading, isFetching, isError, onRetry }} />
         {mostrarDatos && !isError && candidatos.length === 0 ? (
           <p className="text-body-sm text-muted-foreground">
             {truncado
               ? "La búsqueda se detuvo antes de revisar todos los pagos: puede haber coincidencias que no se alcanzaron a leer. Acota la fecha o busca el pago desde CxC/CxP."
-              : "No encontramos pagos compatibles con este movimiento. Revisa en Cobranza o Compras si el pago ya está registrado y comprueba su moneda, fecha e importe. Si aún no existe, regístralo con los datos reales."}
+              : "No encontramos pagos compatibles de forma individual. Si la transferencia cubre varias facturas, busca pagos múltiples. Revisa en Cobranza o Compras si el pago ya está registrado y comprueba su moneda, fecha e importe."}
           </p>
         ) : null}
         {mostrarDatos && truncado && candidatos.length > 0 ? (
@@ -123,6 +135,7 @@ export function ListaCandidatos({
                 <div className="text-muted-foreground">
                   {formatDate(c.fecha)} · Ref {c.referencia || "—"}
                 </div>
+                {movimiento && <Comparacion mov={movimiento} pago={c} />}
                 <div className="flex justify-between items-center">
                   <span className="tabular-nums font-medium">
                     {formatCurrency(c.monto, c.moneda)}
@@ -140,6 +153,13 @@ export function ListaCandidatos({
         ) : null}
       </div>
 
+      {movimiento && mostrarDatos && !isError && !isFetching && (
+        <PagosMultiples
+          key={JSON.stringify([movimiento.organization_id, movimiento.id, movimiento.cuenta_bancaria_id,
+            movimiento.estado_conciliacion, movimiento.fecha, movimiento.referencia, movimiento.cargo, movimiento.abono])}
+          movimiento={movimiento}
+        />
+      )}
       <Button variant="outline" size="sm" onClick={onIgnorar} className="w-full">
         Ignorar (comisión, traspaso, etc.)
       </Button>
@@ -158,5 +178,5 @@ export function EstadoPanelConciliacion({ movimiento, refPago, onVerPago, onDesc
   if (movimiento.estado_conciliacion === "Conciliado") return <EstadoConciliado
     motivo={movimiento.motivo_ignorar} tienePago={!!refPago} tipo={refPago?.tipo} onVerPago={onVerPago} onDesconciliar={onDesconciliar} />;
   if (movimiento.estado_conciliacion === "Ignorado") return <EstadoIgnorado motivo={movimiento.motivo_ignorar} onReactivar={onDesconciliar} />;
-  return <ListaCandidatos {...candidatos} />;
+  return <ListaCandidatos movimiento={movimiento} {...candidatos} />;
 }

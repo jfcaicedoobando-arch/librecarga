@@ -146,3 +146,23 @@ it("sin Tax ID sí usa el nombre y pide confirmar la selección", async () => {
   expect(result.matchOrigen).toBe("nombre");
   expect(result.askCrearProv).toBeNull();
 });
+
+it("conserva la lectura original en memoria sin inventar folio, fecha ni moneda por defecto", async () => {
+  const { procesarPdfIaParsed } = await import("../useNuevaFacturaProveedorForm.pdfIa");
+  const data = documento();
+  buscarProveedor.mockResolvedValue({ id: "p1", nombre: "Proveedor" });
+  Object.assign(data.cfdi, { moneda: "USD", fecha: "2026-02-30", total: 0 });
+  data.folio_confianza = "baja";
+  const files = { pdf: new File(["pdf"], "factura.pdf") };
+  const incompleta = await procesarPdfIaParsed(data, files, "org");
+  expect(incompleta.values).toMatchObject({ emision: "", vencimiento: "", folio: "" });
+  expect(incompleta.pendingCfdi.lecturaPdf).toEqual({ proveedorId: "p1", folio: "", fecha: "", moneda: "", total: null });
+  data.moneda_confianza = "alta";
+  data.folio_confianza = "alta";
+  Object.assign(data.cfdi, { fecha: "2026-02-28", total: 115.33, folio: "A-00023" });
+  const validada = await procesarPdfIaParsed(data, files, "org");
+  validada.values.folio = "A-00024";
+  expect(validada.pendingCfdi.lecturaPdf).toEqual({
+    proveedorId: "p1", folio: "A-00023", fecha: "2026-02-28", moneda: "USD", total: 115.33,
+  });
+});

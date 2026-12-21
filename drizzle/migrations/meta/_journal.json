@@ -1457,6 +1457,48 @@
       "when": 1797733339672,
       "tag": "0207_comprobacion_aplicacion_0206",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1797800637117,
+      "tag": "0208_librepaq_historicos_por_mes",
+      "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1797804551542,
+      "tag": "0209_librepaq_paridad_de_tesoreria",
+      "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1797809160000,
+      "tag": "0210_librepaq_soporte_devengos",
+      "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1797817500000,
+      "tag": "0211_librepaq_diagnostico_origen",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1797825600000,
+      "tag": "0212_librepaq_excepciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1797828300000,
+      "tag": "0213_librepaq_cierre_mensual",
+      "breakpoints": true
     }
   ]
 }

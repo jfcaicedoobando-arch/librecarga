@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AdminIntegraciones from "../AdminIntegraciones";
 
 const invoke = vi.hoisted(() => vi.fn());
+const context = vi.hoisted(() => ({ loading: false, organizationId: null as string | null }));
+vi.mock("@/lib/contexts/OrganizationContext", () => ({ useOrganization: () => context }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke } } }));
 vi.mock("@/lib/auth/authOperationScope", () => ({
   captureAuthOperationScope: () => ({ organizationId: "otra", assertCurrent: vi.fn() }),
@@ -14,9 +16,11 @@ vi.mock("@/hooks/shared", () => ({ useDocumentTitle: vi.fn(), useDebounce: (valu
 afterEach(() => {
   cleanup();
   invoke.mockReset();
+  context.loading = false;
+  context.organizationId = null;
 });
 
-function directory(state = "active", suspended = false, remoteSuspended = false) {
+function directory(state = "active", suspended = false, remoteSuspended = false, url = "/admin/integraciones") {
   let current = {
     org: "empresa", name: "Transportes Sierra", rfc: "BNO020202BB2", revision: 2,
     state, suspended, remoteSuspended, queued: 8, failed: 3, retryable: 2, alerts: ["delivery_failed"],
@@ -33,11 +37,13 @@ function directory(state = "active", suspended = false, remoteSuspended = false)
     return { data: { ok: true, diagnosis: "OK" } };
   });
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  render(
-    <MemoryRouter initialEntries={["/admin/integraciones"]}>
+  const panel = () => (
+    <MemoryRouter initialEntries={[url]}>
       <QueryClientProvider client={cache}><AdminIntegraciones /></QueryClientProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const view = render(panel());
+  return () => view.rerender(panel());
 }
 
 async function open() {
@@ -48,6 +54,18 @@ async function open() {
 }
 
 describe("Integraciones del superadmin", () => {
+  it("espera la organización activa antes de leer el directorio y un detalle enlazado", async () => {
+    context.loading = true;
+    const refresh = directory("active", false, false, "/admin/integraciones?org=empresa");
+    expect(screen.getByRole("status")).toHaveTextContent("Consultando integraciones");
+    expect(invoke).not.toHaveBeenCalled();
+    context.organizationId = "otra";
+    context.loading = false;
+    refresh();
+    expect(await screen.findByText("Bitácora administrativa")).toBeInTheDocument();
+    expect(invoke.mock.calls.map(([, args]) => args.body.action).sort()).toEqual(["adminDetail", "adminList"]);
+  });
+
   it("consulta indicadores por organización y exige confirmación y motivo sin cambiar el contexto activo", async () => {
     directory();
     const detail = await open();

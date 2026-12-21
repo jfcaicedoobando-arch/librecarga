@@ -1,5 +1,13 @@
 # Integración contable en aislamiento
 
+## Versiones mixtas
+
+El laboratorio identifica el productor con soporte de devengos por la migración 0210 y el receptor por la 20261229000013. Con las dos ramas alineadas exige igualdad de contrato y lector de PDF. Durante la transición solo admite los cinco campos opcionales conocidos y las dos revisiones exactas del lector. Los recorridos de archivo siguen verificando los bytes entregados.
+
+Con LibreCarga anterior y LibrePaq nuevo se comprueba primero que el evento real sin desglose sea rechazado al aprobar, permanezca pendiente y deje intacto el diario. Para probar además la recuperación, el laboratorio prepara una segunda versión sintética del concepto de prueba, comprueba su importe en origen y la ausencia de facturas y la entrega por la misma cola. Las dos ramas nuevas deben completar el recorrido con su propio desglose. El caso sintético no acredita que un productor antiguo pueda aprobar devengos sin actualizarse.
+
+Para liberar, actualizar primero el origen y validar las entregas con soporte antes de habilitar la aprobación de provisiones en el receptor.
+
 Para las pruebas de las aplicaciones en Chromium, ver [escenarios de navegador](../../docs/librepaq/localhost.md). Ejecutarlas después del recorrido completo, ya que agregan dos facturas de prueba y sus pólizas al catálogo local.
 
 El laboratorio conecta LibreCarga y LibrePaq mediante dos gateways, dos bases PostgreSQL 17, dos GoTrue, dos PostgREST, dos Storage y dos Edge Runtime. Las imágenes se usan con `--pull=never`. Cada contenedor pertenece exclusivamente a la red interna Docker `pc-puente-interno`. Las tareas de pg_cron están suspendidas desde el arranque de los servidores. Las claves y las identidades del laboratorio son sintéticas y conocidas.
@@ -136,3 +144,40 @@ El laboratorio crea servicios temporales con datos de prueba. Ejecuta en orden l
 El laboratorio verifica el cargo y el abono de la venta, el cobro parcial, el REP y la factura extranjera. Antes de la aprobación busca cualquier póliza con la clave del evento. Tras aprobar exige una sola póliza de la empresa y el mismo identificador en el acuse de LibreCarga. Al recoger el REP se repite la sincronización y se comprueba que los ocho pesos de IVA se reclasifiquen sin otra partida de banco.
 
 Si falla, conserva la evidencia de ambos commits y revisa primero el evento y su desglose en el entorno aislado. En LibrePaq, ejecuta las pruebas de lectura de CFDI con `LIBREPAQ_DB_PATH=:memory: bun test tests/cfdi-lecturas.test.ts`. Un JSON ilegible debe detener el cálculo antes de usar el total del encabezado. Repite la ejecución completa en ambos repositorios después de corregir el origen.
+
+## Revisión de honorarios con datos anonimizados
+
+Ejecuta el ensayo en el laboratorio aislado, con el puente instalado en ambos ERP y la migración de reclasificación de LibrePaq. Requiere Docker local, red interna y cron inactivo. Mantén los datos fuera del repositorio. No uses una exportación SQL, XML originales, RFC, folios o nombres reales.
+
+```powershell
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/local-history-audit.mjs
+Get-Content -Raw -LiteralPath $revisionAnonima | node scripts/puente/local-reclassification.mjs
+```
+
+La primera entrada usa la proyección histórica de ambos ERP. La segunda conserva sus `docs`, `journals` e `items` y sustituye las cuentas agregadas por el detalle de las partidas.
+
+| Campo | Contenido |
+|---|---|
+| `lines` | Partidas del diario. `p` es la póliza, `u` el UUID sustituido, `c` el código completo de la cuenta y `dr` y `cr` los cargos y abonos en pesos. |
+| `accounts` | Cuentas afectables con `code`, `type`, `nature`, `currency` y `satGroupCode`. |
+| `review` | Una fila por UUID con una sola partida en 601-01-003. Incluye `u`, proveedor ficticio `supplier` con formato ZZZ010101NNN, saldo firmado `mxn` en centavos, subtotal `sub` y `discount` en moneda de origen, indicador booleano `pilot` y `lines`. |
+| `review[].lines` | Por concepto usa etiqueta sintética `label`, clave de ocho dígitos `code`, importe `a` y descuento `discount`. Mantén las diferencias entre conceptos sin copiar textos privados. |
+
+Usa identificadores sustituidos consistentes y referencias en hexadecimal de 18 caracteres. Marca de uno a 25 casos de prueba de flete terrestre, clave 78101802, con compra activa y coincidencia única en fecha, total, moneda y UUID. El simulador crea una regla temporal hacia 501-01-001, reenvía eventos, recorre todas las páginas, prueba aprobación y reversión repetidas y compara el diario original y los comprobantes. El ensayo termina con `ROLLBACK`. El resultado `open` permite revisión individual y nunca equivale a aprobación contable.
+
+## Provisiones, comisiones y revisión por causa
+
+Usa las dos bases desechables y las aplicaciones compiladas del puente. Termina las otras pruebas de navegador y de escritura antes de ejecutar esta secuencia. La primera prueba compara conteos antes y después de cada transacción. Las demás dejan dos empresas de prueba y una aprobación de laboratorio, que se descartan al retirarlo.
+
+```powershell
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/local-accrual-replay.mjs
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/local-review-sample.mjs
+node scripts/puente/browser/accrual-review.mjs --built
+Get-Content -Raw -LiteralPath $historiaAnonima | node scripts/puente/browser/accrual-origins.mjs --built
+```
+
+La proyección usa sólo `items` con `kind` igual a `accrual_income` o `accrual_cost`, UUID sustituidos en `id`, fecha de 2026 en `d`, importe positivo en `a`, moneda en `cur` y estado `active` o `pending`. La relación pendiente se reproduce en ingresos sin proforma. El expediente, la paridad de prueba en USD, los terceros y las 97 comisiones son sintéticos. El ensayo contrasta la semilla anual con la lectura individual, verifica las asignaciones, descarta los 95 ceros iniciales y comprueba dos entregas a LibrePaq sin cambiar el diario. Las regresiones COM-01 y A07 cubren los cobros de vendedor y broker y las liquidaciones por transferencia y efectivo.
+
+El último recorrido requiere ingresos pendientes. Crea una empresa adicional para comprobar el bloqueo de la previsualización, el enlace al expediente y la navegación a la comisión de un cobro de control. Su diario permanece vacío.
+
+Para el recorrido HTTP se necesitan al menos 21 costos activos en MXN y nueve en USD. El operador de prueba vincula otra empresa de laboratorio. Chromium compara el diagnóstico de los mismos 30 eventos por separado y por causa, con un ejemplo y dos páginas de afectados. La duración mide interacción automatizada local. La exclusión aparta una versión durante la revisión. La equivalencia se configura para la empresa y el contador sigue aprobando cada propuesta individualmente. El ensayo exige una sola póliza balanceada después de la acción de aprobar.

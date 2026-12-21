@@ -15,7 +15,7 @@ import {
 } from "@/features/proveedor/services/matchProveedorPorNombre";
 import type { FacturaFormValues } from "@/features/cxp/types";
 import type { TcOrigen } from "@/features/cxp/types";
-import { mapCfdiToValues, type PendingCfdi } from "./useNuevaFacturaProveedorForm.helpers";
+import { addDays, mapCfdiToValues, type PendingCfdi } from "./useNuevaFacturaProveedorForm.helpers";
 
 export interface ProcesarPdfIaResult {
   values: FacturaFormValues;
@@ -50,6 +50,14 @@ async function resolverProveedor(
   return { provId: "", provNombre: nombre, origen: "ninguno" };
 }
 
+function monedaExtraida(data: CfdiParsedResponse): string {
+  const moneda = data.cfdi.moneda;
+  if (data.moneda_confianza === "baja") return "";
+  // El extractor anterior también devolvía USD cuando faltaba la moneda.
+  if (moneda === "USD" && data.moneda_confianza !== "alta") return "";
+  return ["MXN", "USD", "EUR"].includes(moneda) ? moneda : "";
+}
+
 export async function procesarPdfIaParsed(
   data: CfdiParsedResponse,
   files: { pdf: File },
@@ -65,6 +73,10 @@ export async function procesarPdfIaParsed(
   const askCrearProv = provId ? null : { rfc: c.emisor.rfc ?? "", nombre: c.emisor.nombre ?? "" };
 
   const values = mapCfdiToValues(data, provId, provNombre);
+  // No sustituir el folio por un UUID ni la fecha del documento por el día de carga.
+  values.folio = data.folio_confianza === "baja" ? "" : c.folio?.trim() || "";
+  values.emision = addDays(c.fecha, 0);
+  values.vencimiento = addDays(values.emision, values.diasCredito);
   const pendingCfdi: PendingCfdi = {
     uuid: "",                          // PDF-IA no tiene UUID fiscal SAT
     rfcEmisor: c.emisor.rfc || "",
@@ -72,6 +84,11 @@ export async function procesarPdfIaParsed(
     pdfFile: files.pdf,
     origen: "pdf_ia",
     nombreEmisorDetectado: c.emisor.nombre || "",
+    lecturaPdf: {
+      proveedorId: provId, folio: values.folio, fecha: values.emision,
+      moneda: monedaExtraida(data),
+      total: Number.isFinite(c.total) && c.total > 0 ? c.total : null,
+    },
   };
 
   const usaTcIa = c.moneda !== "MXN" && Number(c.tipo_cambio) > 0;

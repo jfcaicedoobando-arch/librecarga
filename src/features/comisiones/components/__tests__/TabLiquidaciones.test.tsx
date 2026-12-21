@@ -39,6 +39,17 @@ function renderTab(effectiveRole: string | null) {
 }
 
 describe("TabLiquidaciones — gating por rol (Ola 4 · N28)", () => {
+  it("abre sólo la liquidación seleccionada sin ampliar los permisos del usuario", () => {
+    mockUseAuth.mockReturnValue({ effectiveRole: "gerente_visor" });
+    mockUseLiquidaciones.mockReturnValue({
+      data: [LIQ_ROW, { ...LIQ_ROW, id: "l2", periodo: "2024-02" }],
+      isLoading: false,
+    });
+    render(<MemoryRouter><TabLiquidaciones vendedoras={[]} origen="l2" /></MemoryRouter>, { wrapper: createWrapper() });
+    expect(screen.getByText("2024-02")).toBeVisible();
+    expect(screen.queryByText("2024-01")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Registrar pago/i)).not.toBeInTheDocument();
+  });
   it("identifica a la vendedora de la liquidación antes de registrar el pago", () => {
     mockUseAuth.mockReturnValue({ effectiveRole: "contador" });
     mockUseLiquidaciones.mockReturnValue({

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { FileX } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { InvoiceStatus } from "@/features/contabilidad";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { DetailNotFound } from "@/components/shared/DetailNotFound";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -104,6 +105,7 @@ export default function FacturaProveedorDetalle() {
   return (
     <TooltipProvider delayDuration={150}>
       <PageContainer>
+        <InvoiceStatus id={f.id} kind="purchase" />
         <DocumentoDetalleShell
           kpis={buildKpisFacturaProveedor(f)}
           header={

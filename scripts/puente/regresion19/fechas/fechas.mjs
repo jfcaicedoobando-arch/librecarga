@@ -15,8 +15,13 @@ const review = db("lp", `SELECT CASE
   WHEN strpos(prosrc,'LC_REVERSAL_DATE_MISSING')>0 THEN 'current'
   ELSE 'legacy' END FROM pg_proc WHERE oid='public.lc_review(text,uuid,text,text,jsonb,jsonb,jsonb)'::regprocedure`);
 if (review === "delegated") {
-  assert.equal(db("lp", `SELECT strpos(prosrc,'LC_REVERSAL_DATE_MISSING')>0 FROM pg_proc
-    WHERE oid='public.lc_customer_review(text,uuid,text,text,jsonb,jsonb,jsonb)'::regprocedure`), "t");
+  // El control de tesorería delega al mismo revisor de fechas de 20261227000017.
+  assert.equal(db("lp", `SELECT strpos(r.prosrc,'LC_REVERSAL_DATE_MISSING')>0 OR (
+    strpos(r.prosrc,'lc_review_before_treasury(')>0 AND EXISTS (
+      SELECT FROM pg_proc b WHERE b.oid=to_regprocedure('public.lc_review_before_treasury(text,uuid,text,text,jsonb,jsonb,jsonb)')
+        AND strpos(b.prosrc,'LC_REVERSAL_DATE_MISSING')>0
+        AND NOT has_function_privilege('authenticated',b.oid,'EXECUTE')))
+    FROM pg_proc r WHERE r.oid='public.lc_customer_review(text,uuid,text,text,jsonb,jsonb,jsonb)'::regprocedure`), "t");
 }
 const lp = review === "legacy"
   ? read("../../../../../LibrePaq/supabase/migrations/20261227000017_librecarga_fechas_efectivas.sql") : "";

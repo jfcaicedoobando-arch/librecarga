@@ -9,6 +9,7 @@ import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebounce, useDocumentTitle } from "@/hooks/shared";
+import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { formatFechaHoraTexto } from "@/lib/formatters";
 import { useAdminIntegrations } from "../hooks/useAdminIntegrations";
 import { IntegrationDetail } from "../components/IntegrationDetail";
@@ -26,6 +27,14 @@ const filters = {
 
 export default function AdminIntegraciones() {
   useDocumentTitle("Integraciones · LibrePaq");
+  const { loading } = useOrganization();
+  // Al restaurar la sesión, org_scope puede cambiar el contexto y descartar
+  // una respuesta válida. Esperar también antes de abrir un detalle por URL.
+  if (loading) return <PageContainer><p role="status">Consultando integraciones…</p></PageContainer>;
+  return <IntegrationsPanel />;
+}
+
+function IntegrationsPanel() {
   const [params, setParams] = useSearchParams();
   const org = params.get("org");
   const [term, setTerm] = useState("");

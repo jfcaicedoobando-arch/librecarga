@@ -1,19 +1,48 @@
 // Sólo después de local-integration.mjs. La salida nunca contiene las claves del laboratorio.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { call, fixture, login } from "./local-fixtures.mjs";
 import { cronSecret } from "./local-services.mjs";
 import { docker, net, paq, root, sql } from "./local-docker.mjs";
+import { accrualChecks, accrualSource } from "./local-capabilities.mjs";
 
 const { org, company } = fixture;
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
 const contract = (dir, fn) =>
   readFileSync(join(dir, "supabase/functions", fn, "contract.ts"), "utf8").replaceAll("\r\n", "\n");
-assert.equal(contract(root, "librepaq-sync"), contract(paq, "librecarga"));
+const source = contract(root, "librepaq-sync");
+const receiver = contract(paq, "librecarga");
+if (accrualSource === accrualChecks) {
+  assert.equal(source, receiver);
+} else {
+  // Solo se admite esta extensión aditiva entre las dos versiones consecutivas.
+  const extension = `  // Provisiones expresadas en la moneda del concepto y ligadas a su soporte.
+  originalAmount?: number;
+  coveredAmount?: number;
+  coveredOn?: string;
+  // La comisión nace del cobro. La liquidación identifica los devengos íntegros.
+  paymentId?: string;
+  commissions?: Array<{ source: string; amount: number }>;
+`;
+  const [current, previous] = accrualSource ? [source, receiver] : [receiver, source];
+  assert.ok(current.includes(extension));
+  assert.equal(current.replace(extension, ""), previous);
+}
 const pdfReader = (dir, fn) => readFileSync(join(dir, "supabase/functions", fn, "pdf.ts"), "utf8").replaceAll("\r\n", "\n");
-assert.equal(pdfReader(root, "librepaq-sync"), pdfReader(paq, "librecarga"));
+const sendingPdf = pdfReader(root, "librepaq-sync");
+const receivingPdf = pdfReader(paq, "librecarga");
+if (accrualSource === accrualChecks) {
+  assert.equal(sendingPdf, receivingPdf);
+} else {
+  // Para el despliegue escalonado se fijan ambos lectores completos. Las pruebas
+  // HTTP verifican además el hash del archivo original después de su entrega.
+  const digest = text => createHash("sha256").update(text).digest("hex");
+  const [current, previous] = accrualSource ? [sendingPdf, receivingPdf] : [receivingPdf, sendingPdf];
+  assert.equal(digest(previous), "bde88b86bb6e53692830201f71eec3a4bbbf2684aa576c3005635794166d003a");
+  assert.equal(digest(current), "fbc88d28fae1074e4961147464d2c248d845a9261cdca05e76b768e62285e4bc");
+}
 assert.equal(sql("lc", "SELECT schedule FROM cron.job WHERE jobname='librepaq-sync'"), "*/5 * * * *");
 assert.equal(sql("lc", "SHOW cron.launch_active_jobs"), "off");
 const trigger = (secret) =>

@@ -19,6 +19,8 @@ const PERMITIDOS = new Set(["src/lib/ui/margen.ts", "src/components/shared/Marge
 
 /** Inspecciona expresiones, no texto JSX como «Guardar margen</Button>». */
 function coloresMargenInline(source: string): string[] {
+  // Ambos literales son necesarios en el texto que inspecciona el AST.
+  if (!/margen/i.test(source) || !source.includes("text-")) return [];
   const file = ts.createSourceFile("component.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const matches: string[] = [];
   const visit = (node: ts.Node) => {
@@ -54,6 +56,7 @@ describe("architecture — MargenBadge canónico (5.6)", () => {
   });
 
   it("detecta ternarios en varias líneas sin confundir texto JSX con comparaciones", () => {
+    expect(coloresMargenInline('const c = MARGEN > 0 ? "text-success" : "";')).toHaveLength(1);
     expect(coloresMargenInline('const c = margenPct < 0 ? "text-destructive" : "text-success";')).toHaveLength(1);
     expect(coloresMargenInline('const c = margenPct\n >= minimo\n ? "text-success" : "text-warning";')).toHaveLength(1);
     expect(coloresMargenInline('<><Button>Guardar margen</Button>{!valido && <p className="text-destructive">Inválido</p>}</>')).toEqual([]);

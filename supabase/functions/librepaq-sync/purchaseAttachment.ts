@@ -40,7 +40,7 @@ export async function purchaseAttachment(
     throw new Error("No se pudo consultar el respaldo de la compra extranjera");
   }
   if (meta.data?.size !== undefined && (meta.data.size === 0 || meta.data.size > MAX_PDF)) return null;
-  const { data: pdf, error } = await bucket.download(path);
+  const { data: pdf, error } = await bucket.download(path, {}, { cache: "no-store" });
   if (error) {
     if (missing(error)) return null;
     throw new Error("No se pudo leer el respaldo de la compra extranjera");

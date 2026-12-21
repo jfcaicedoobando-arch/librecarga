@@ -8,6 +8,7 @@ import type { HerenciaSugerencias } from "@/features/cxp/hooks/usePrefillVinculo
 import { SugerenciasOperacionesBanda } from "../SugerenciasOperacionesBanda";
 import { VincularEmbarqueSection } from "../VincularEmbarqueSection";
 import { ResumenCapturaFactura } from "../ResumenCapturaFactura";
+import { CotejoFacturaPdf } from "../CotejoFacturaPdf";
 import { embarqueIdUnico } from "@/features/cxp/hooks/useNuevaFacturaProveedorForm.helpers";
 import { AvisoAnticipoEmbarque } from "@/features/anticipos-proveedor";
 
@@ -89,6 +90,10 @@ export function PasoVinculacion({
         expedientePrioritario={entrante?.expediente ?? null}
         fechaEmision={ctl.values.emision}
       />
+
+      {ctl.pendingCfdi?.origen === "pdf_ia" && (
+        <CotejoFacturaPdf pending={ctl.pendingCfdi} values={ctl.values} total={ctl.total} />
+      )}
 
       <ResumenCapturaFactura
         values={ctl.values}

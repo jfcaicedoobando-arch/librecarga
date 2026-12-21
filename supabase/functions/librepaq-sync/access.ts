@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { requireResult, SyncError } from "./client.ts";
 
-const management = new Set(["connect", "pause", "resume", "revoke", "seed"]);
+const management = new Set(["connect", "pause", "resume", "revoke", "seed", "seed-month"]);
 
 export async function isPlatformAdmin(db: SupabaseClient, userId: string) {
   return !!requireResult(
@@ -27,6 +27,9 @@ export async function customerAccess(
       .maybeSingle(),
   );
   const canManage = member?.role === "admin" || member?.role === "admin_org";
+  // La RPC vuelve a validar el rol y limita la consulta a embarques asignados.
+  if (["exceptions", "exception-action"].includes(action) &&
+    ["operador", "coordinador_logistico", "gerente_operaciones"].includes(member?.role)) return false;
   if (!canManage && (management.has(action) || member?.role !== "contador")) {
     throw new SyncError("Requiere permisos de contabilidad.", 403);
   }

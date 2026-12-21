@@ -35,9 +35,13 @@ async function lookup(link: Link, id: string) {
 }
 
 async function send(db: SupabaseClient, link: Link, row: Row, data: SourceData, pdf?: Blob) {
-  if (row.payload && isPurchase(row.kind) && data.state === "active" && data.foreign && data.support) {
+  if (row.payload && isPurchase(row.kind) && data.state === "active" && data.foreign && (data.support || data.uuid)) {
     const ack = await lookup(link, row.id);
     if (ack) return ack;
+    // La identidad de un reintento está congelada. Si contiene un UUID no
+    // se puede reenviar como PDF ni cambiar el payload a XML en esa versión.
+    if (data.uuid) throw new SyncError("LC_CFDI_REQUIRES_NEW_VERSION", 409);
+    if (!data.support) throw new SyncError("LC_PDF_ORIGINAL_CHANGED", 409);
     const original = await snapshotPdf(db, link.org, row, link.cutoff, data.support);
     if (!original) throw new SyncError("LC_PDF_ORIGINAL_CHANGED", 409);
     pdf = original;

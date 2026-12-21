@@ -1,6 +1,7 @@
 /** FacturaDetalleView — vista pura de la factura ya resuelta. */
 import { esFacturaVigenteParaOperar } from "../../domain/facturaVigencia";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { InvoiceStatus } from "@/features/contabilidad";
 import { FacturaRepConfirmModal } from "./FacturaRepConfirmModal";
 import { useTimbrarRepConfirm } from "@/features/facturacion/hooks/useTimbrarRepConfirm";
 import { FacturaDetalleFooterDialogs } from "@/features/facturacion/components/detalle/FacturaDetalleFooterDialogs";
@@ -88,6 +89,7 @@ export function FacturaDetalleView(props: FacturaDetalleViewProps) {
 
   return (
     <PageContainer>
+      <InvoiceStatus id={factura.id} kind="sale" />
       <DocumentoDetalleShell
         kpis={buildKpisFactura(factura, props.saldo, props.totalPagado)}
         header={

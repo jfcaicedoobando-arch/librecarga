@@ -1,10 +1,12 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+export type { SupabaseClient };
 
 export interface Link {
   org: string;
   company: string | null;
   rfc: string;
   cutoff: string;
+  history_month?: string | null;
   requested_cutoff?: string | null;
   credential: string;
   modified_at: string;

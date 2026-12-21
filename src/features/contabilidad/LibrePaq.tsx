@@ -1,6 +1,9 @@
-import { formatFechaHoraTexto } from "@/lib/formatters";
+import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { esUuid } from "@/lib/esUuid";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
@@ -9,15 +12,19 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { BridgeError, Navigation } from "./BridgeNavigation";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { bridge, type BridgeAction, label, type Overview, requiresConnection } from "./bridge";
+import { bridge, type BridgeAction, type HistoryPreview, label, type Overview, requiresConnection } from "./bridge";
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
-import { Equivalences, Movements } from "./BridgePanels";
+import { Equivalences, EventDetail, Movements } from "./BridgePanels";
+import { Exceptions } from "./Exceptions";
 
 export default function LibrePaq() {
   useDocumentTitle("Contabilidad · LibrePaq");
   const { organizationId } = useOrgActiva();
+  const [params] = useSearchParams();
+  const id = params.get("evento");
+  const eventId = id && esUuid(id) ? id : null;
   return (
     <PageContainer>
       <PageHeader
@@ -25,36 +32,57 @@ export default function LibrePaq() {
         description="Sincronización de documentos, pagos y saldos para revisión contable."
       />
       {organizationId
-        ? <CompanyBridge key={organizationId} org={organizationId} />
+        ? <CompanyBridge key={organizationId + eventId} org={organizationId} eventId={eventId} />
         : <p>Selecciona una organización.</p>}
     </PageContainer>
   );
 }
 
-function useBridgePages() {
+function useBridgePages(eventId: string | null) {
   const [movementPage, setMovementPage] = useState(0);
   const [historyPage, setHistoryPage] = useState(0);
-  const [tab, setTab] = useState("Configuración");
+  const [batchOnly, setBatchOnly] = useState(false);
+  const [tab, setTab] = useState(eventId ? "Movimientos" : "Configuración");
   const history = tab === "Historial";
   const page = history ? historyPage : movementPage;
   const setPage = history ? setHistoryPage : setMovementPage;
-  const pages = { page: tab === "Movimientos" ? movementPage : 0, historyPage: history ? historyPage : 0 };
+  const pages = {
+    page: tab === "Movimientos" ? movementPage : 0,
+    historyPage: history ? historyPage : 0,
+    batchOnly: tab === "Movimientos" && batchOnly,
+  };
   const reset = () => {
     setMovementPage(0);
     setHistoryPage(0);
   };
-  return { tab, setTab, page, setPage, pages, reset };
+  return { tab, setTab, page, setPage, pages, reset, setBatchOnly };
 }
 
 type BridgeRequest = { action: BridgeAction; options?: Record<string, unknown> };
-type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number };
+type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number }
+  & Partial<Pick<HistoryPreview, "month" | "newEvents" | "deferred">>;
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
-function CompanyBridge({ org }: { org: string }) {
-  const { tab, setTab, page, setPage, pages, reset } = useBridgePages();
+function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
+  if (!id || !connected) return null;
+  return (
+    <section aria-label="Movimiento de origen" className="mb-4 space-y-2">
+      <SectionHeading>Movimiento de origen</SectionHeading>
+      <EventDetail org={org} id={id} />
+    </section>
+  );
+}
+
+function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]> {
+  return !!link && ["paused", "active"].includes(link.state);
+}
+
+function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
+  const { tab, setTab, page, setPage, pages, reset, setBatchOnly } = useBridgePages(eventId);
   const queries = useQueryClient();
+  const statusKey = bridgeKeys.status(org, pages.page, pages.historyPage, pages.batchOnly);
   const overview = useQuery({
-    queryKey: bridgeKeys.status(org, pages.page, pages.historyPage),
+    queryKey: statusKey,
     queryFn: () => bridge<Overview>(org, "status", pages),
     refetchInterval: 60_000,
     retry: false,
@@ -63,12 +91,15 @@ function CompanyBridge({ org }: { org: string }) {
     mutationFn: ({ action, options }: BridgeRequest) => bridge<BridgeResponse>(org, action, options),
     onSuccess: async (_, variables) => {
       reset();
-      if (variables.action === "seed") setTab("Movimientos");
+      if (variables.action === "seed" || variables.action === "seed-month") {
+        setBatchOnly(variables.action === "seed-month");
+        setTab("Movimientos");
+      }
       await queries.invalidateQueries({ queryKey: bridgeKeys.all(org) });
     },
     // La sincronización puede guardar una revocación antes de devolver un 409.
     // Releer el estado sin asumir que una falla transitoria rompió el vínculo.
-    onError: () => queries.invalidateQueries({ queryKey: bridgeKeys.status(org, pages.page, pages.historyPage) }),
+    onError: () => queries.invalidateQueries({ queryKey: statusKey }),
   });
   const result = overview.data;
   if (overview.error) {
@@ -86,25 +117,38 @@ function CompanyBridge({ org }: { org: string }) {
   }
   if (!result) return <p role="status">Consultando vinculación…</p>;
   const link = result.link;
-  const connected = link && ["paused", "active"].includes(link.state);
+  const connected = isLinked(link);
   const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
   const busy = run.isPending;
   const total = tab === "Historial" ? result.historyTotal : result.total;
   return (
     <div className="space-y-4">
       {connected && (
-        <ConnectionSummary link={link} total={result.total} canManage={result.canManage} run={run} />
+        <ConnectionSummary link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
       )}
       <Feedback run={run} />
       <Tabs value={visibleTab} onValueChange={setTab}>
         <Navigation connected={!!connected} />
         <TabsContent value="Configuración" className="max-w-xl space-y-4 pt-4">
-          <Settings key={link?.state} result={result} busy={busy} run={run} />
+          <Settings key={link?.state} org={org} result={result} busy={busy} run={run} />
         </TabsContent>
         <TabsContent value="Equivalencias">
           <Equivalences org={org} />
         </TabsContent>
         <TabsContent value="Movimientos">
+          <MovementSource org={org} id={eventId} connected={!!connected} />
+          {connected && link.history_month && (
+            <Button
+              variant="outline"
+              className="mb-3"
+              onClick={() => {
+                setPage(0);
+                setBatchOnly(!result.batchOnly);
+              }}
+            >
+              {result.batchOnly ? "Ver todos los movimientos" : "Ver solo el lote mensual"}
+            </Button>
+          )}
           <Movements
             org={org}
             events={result.events}
@@ -112,17 +156,20 @@ function CompanyBridge({ org }: { org: string }) {
             retry={(id) => run.mutate({ action: "retry", options: { id } })}
           />
         </TabsContent>
+        <TabsContent value="Excepciones">
+          <Exceptions org={org} />
+        </TabsContent>
         <TabsContent value="Historial">
           {result.history.length === 0 && <p>Aún no hay eventos.</p>}
           {result.history.map((row, i) => (
             <p key={i} className="break-words border-b py-3">
               {formatFechaHoraTexto(row.created_at)} · {label(row.action)} · {row.event_id ?? row.actor}{" "}
-              {row.reason}
+              {row.action === "history_month" && row.reason ? formatDate(row.reason, "MMMM yyyy") : row.reason}
             </p>
           ))}
         </TabsContent>
         <TabsContent value="Conciliación">
-          <Reconciliation org={org} />
+          <Reconciliation org={org} cutoff={link?.cutoff} />
         </TabsContent>
       </Tabs>
       {["Movimientos", "Historial"].includes(tab) && total > 50 && (
