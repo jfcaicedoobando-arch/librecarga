@@ -1492,6 +1492,13 @@
       "when": 1797825600000,
       "tag": "0212_librepaq_excepciones",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1797828300000,
+      "tag": "0213_librepaq_cierre_mensual",
+      "breakpoints": true
     }
   ]
 }

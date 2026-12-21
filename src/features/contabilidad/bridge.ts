@@ -99,7 +99,12 @@ export const metrics: Record<(typeof metricKeys)[number], string> = {
   costs: "Costos facturados del mes",
 };
 type Balances = Record<keyof typeof metrics, number | null>;
-export type Comparison = { actual: Balances; expected: Balances; originPending?: number };
+export type Closing = {
+  sources: number; covered: number; incomplete: number; asOf: string; cutoff: string;
+  closed: boolean; yearClosed: boolean; sharedAt: string | null; stale: boolean; canShare: boolean;
+  coverage: { pending: number; blocked: number; rejected: number; approved: number; linked: number; unmapped: string[] };
+};
+export type Comparison = { actual: Balances; expected: Balances; originPending?: number; closing?: Closing };
 export function difference(left: number | null, right: number | null) {
   if (left == null || right == null) return null;
   return (Math.round(left * 100) - Math.round(right * 100)) / 100;

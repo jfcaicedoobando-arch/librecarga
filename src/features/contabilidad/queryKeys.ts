@@ -8,6 +8,8 @@ export const bridgeKeys = {
   status: (org: string, page: number, historyPage = 0, batchOnly = false) =>
     [...bridgeKeys.all(org), "status", page, historyPage, batchOnly] as const,
   comparison: (org: string, period: string) => [...bridgeKeys.all(org), "reconciliation", period] as const,
+  closingSource: (org: string, period: string, metric: string, page: number) =>
+    [...bridgeKeys.comparison(org, period), "source", metric, page] as const,
   journal: (org: string, period: string, metric: string, page: number) =>
     [...bridgeKeys.comparison(org, period), metric, page] as const,
   catalogs: (org: string) => [...bridgeKeys.all(org), "catalogs"] as const,

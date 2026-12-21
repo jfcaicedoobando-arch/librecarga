@@ -1688,5 +1688,13 @@
       "0212_librepaq_excepciones.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0213_librepaq_cierre_mensual.sql",
+    "sha256": "60672090028c12cba37ffc712e3d1ccd9ae75503ea97fb3c4a8b6af725229945",
+    "replays": [
+      "0213_librepaq_cierre_mensual.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

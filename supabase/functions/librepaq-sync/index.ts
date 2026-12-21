@@ -3,6 +3,7 @@ import { captureEdgeException, wrapEdgeHandler } from "../_shared/sentry.ts";
 import { tomarCronLock, soltarCronLock } from "../_shared/cronLock.ts";
 import { authenticate } from "../_shared/auth.ts";
 import { customerAccess } from "./access.ts";
+import { closingRequest } from "./closing.ts";
 import { exceptionRequest, type ExceptionInput } from "./exceptions.ts";
 import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
@@ -25,6 +26,7 @@ type Input = ExceptionInput & {
   batchOnly?: boolean;
   id?: string;
   metric?: string;
+  monthly?: boolean;
 };
 async function status(db: SupabaseClient, org: string, input: Input, canManage: boolean) {
   const start = (value?: number) => Number.isSafeInteger(value) && value! > 0 ? value! * 50 : 0;
@@ -130,6 +132,7 @@ async function linkedRequest(db: SupabaseClient, input: Input, link: Link, userI
 async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
   const { org, action } = input;
   if (action === "catalogs") return request(link, "catalogs");
+  if (action === "closing-detail" || action === "share-close") return closingRequest(db, link, input);
   if (action === "detail" && input.id) {
     const row = requireResult(
       await db.from("lp_outbox").select("kind,source,payload,poliza_id,status").eq("org", org).eq("id", input.id)
@@ -160,6 +163,7 @@ async function movementRequest(db: SupabaseClient, input: Input, link: Link) {
 
 async function reconcile(db: SupabaseClient, link: Link, input: Input) {
   const { org, period, metric } = input;
+  if (!metric && input.monthly === true) return closingRequest(db, link, input);
   if (!period || !/^\d{4}-\d\d-\d\d$/.test(period)) throw new SyncError("Acción inválida.", 400);
   if (metric === "origin") {
     const page = input.page ?? 0;

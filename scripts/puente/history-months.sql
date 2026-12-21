@@ -120,7 +120,32 @@ BEGIN
     THEN RAISE EXCEPTION 'Assignment changed delivery or leaked cases'; END IF;
   PERFORM set_config('puente_test.cases',pending::text,true);
 END $cases$;
+-- The masked view has no underlying ERP documents or XML. A monthly balance alone
+-- cannot attest coverage. Read each date on the same snapshot, without claiming it.
+DO $closing$
+DECLARE
+  t uuid:=(SELECT tenant FROM snapshot);
+  as_of date;
+  report jsonb;
+  prior text;
+BEGIN
+  IF current_setting('puente_test.closing',true) IS DISTINCT FROM 'on' THEN RETURN; END IF;
+  SELECT md5(string_agg(q::text,'' ORDER BY id)) INTO prior FROM public.lp_outbox q WHERE org=t;
+  FOR i IN 1..12 LOOP
+    as_of:=least((make_date(2026,i,1)+interval '1 month - 1 day')::date,public.fecha_negocio_mx());
+    IF extract(month FROM as_of)<>i THEN RAISE EXCEPTION 'Test month is not available'; END IF;
+    report:=public.lp_closing_summary(t,as_of);
+    IF report->'expected' IS DISTINCT FROM public.lp_balances(t,as_of) OR
+       (report->>'sources')::int<=0 OR (report->>'covered')::int<>0 OR
+       (report->>'sources')::int<>(report->>'unacknowledged')::int+(report->>'incomplete')::int
+      THEN RAISE EXCEPTION 'False reconciliation for the masked month %',i; END IF;
+  END LOOP;
+  IF prior IS DISTINCT FROM (SELECT md5(string_agg(q::text,'' ORDER BY id)) FROM public.lp_outbox q WHERE org=t)
+    THEN RAISE EXCEPTION 'The monthly dashboard altered delivery'; END IF;
+  PERFORM set_config('puente_test.cutoffs','12',true);
+END $closing$;
 SELECT jsonb_build_object('months',count(*),'sources',sum(n),'ready',sum(ready),'review',sum(review),
   'cancelled',sum(cancelled),'stable',sum(unchanged),'byMonth',json_agg(n ORDER BY m)) ||
-  jsonb_strip_nulls(jsonb_build_object('testedCases',current_setting('puente_test.cases',true)::int)) FROM totals;
+  jsonb_strip_nulls(jsonb_build_object('testedCases',current_setting('puente_test.cases',true)::int,
+    'testedCutoffs',current_setting('puente_test.cutoffs',true)::int)) FROM totals;
 ROLLBACK;

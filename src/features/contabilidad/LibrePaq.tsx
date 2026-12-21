@@ -73,6 +73,10 @@ function MovementSource({ org, id, connected }: { org: string; id: string | null
   );
 }
 
+function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]> {
+  return !!link && ["paused", "active"].includes(link.state);
+}
+
 function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
   const { tab, setTab, page, setPage, pages, reset, setBatchOnly } = useBridgePages(eventId);
   const queries = useQueryClient();
@@ -113,7 +117,7 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
   }
   if (!result) return <p role="status">Consultando vinculación…</p>;
   const link = result.link;
-  const connected = link && ["paused", "active"].includes(link.state);
+  const connected = isLinked(link);
   const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
   const busy = run.isPending;
   const total = tab === "Historial" ? result.historyTotal : result.total;
@@ -165,7 +169,7 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           ))}
         </TabsContent>
         <TabsContent value="Conciliación">
-          <Reconciliation org={org} />
+          <Reconciliation org={org} cutoff={link?.cutoff} />
         </TabsContent>
       </Tabs>
       {["Movimientos", "Historial"].includes(tab) && total > 50 && (

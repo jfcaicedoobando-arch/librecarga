@@ -14,6 +14,8 @@ export type BridgeAction =
   | "revoke"
   | "catalogs"
   | "reconciliation"
+  | "closing-detail"
+  | "share-close"
   | "retry"
   | "sale"
   | "purchase"
@@ -24,6 +26,11 @@ export type BridgeAction =
   | "detail";
 
 const failures: Record<string, string> = {
+  LC_MONTHLY_PERIOD: "Selecciona una fecha de corte dentro del periodo de conexión.",
+  LC_MONTHLY_INVALID: "El resumen no coincide con la vinculación. Actualiza los saldos.",
+  LC_MONTHLY_STALE: "Ya hay un corte más reciente. Actualiza los saldos.",
+  LC_MONTHLY_CONFLICT: "El corte cambió. Actualiza los saldos antes de volver a compartir.",
+  LC_SUSPENDED: "La conexión está suspendida. Consulta el estado de la integración.",
   LC_INVALID_CODE_OR_RFC: "Verifica el RFC y genera un código nuevo en LibrePaq.",
   LC_NOT_CONNECTED: "La vinculación dejó de estar activa. Desvincula para volver a conectar.",
   LC_CUTOFF_MISMATCH: LC_CODE_MESSAGES_FINANCIERO.LC_CUTOFF_MISMATCH,

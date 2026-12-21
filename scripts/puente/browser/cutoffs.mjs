@@ -2,8 +2,29 @@ import { verified } from "../evidence-case.mjs";
 // En el laboratorio ya poblado por run.mjs. Sólo consulta saldos y el auxiliar.
 import assert from "node:assert/strict";
 import { sql } from "../local-docker.mjs";
-import { fixture } from "../local-fixtures.mjs";
+import { call, fixture, login } from "../local-fixtures.mjs";
 import { runLocal } from "./driver.mjs";
+
+async function verifyDetails(period, expected) {
+  const session = await login("lc", "lc-admin");
+  for (const [metric, value] of Object.entries(expected)) {
+    const result = await call("lc", "/functions/v1/librepaq-sync", {
+      token: session.access_token, method: "POST",
+      body: { action: "closing-detail", org: fixture.org, period, metric, page: 0 },
+    });
+    assert.equal(result.status, 200, result.data?.error);
+    const { rows, count } = result.data;
+    assert.equal(rows.length, count);
+    assert.ok(rows.length && rows.every(r => Number.isFinite(r.value)));
+    assert.equal(rows.reduce((n, r) => n + Math.round(100 * r.value), 0), Math.round(100 * value), metric);
+    if (["costs", "revenue"].includes(metric)) {
+      assert.ok(rows.every(r => r.ledger?.amount === r.value && r.ledger.polizas.length > 0), metric);
+    } else {
+      assert.ok(rows.every(r => r.ledger === undefined), metric);
+    }
+  }
+  console.log("Auxiliares de los cinco rubros y cruces por documento verificados.");
+}
 
 await runLocal(async (open) => {
   const { page, errors, issues } = await open("lc", "lc-admin", "/contabilidad/librepaq");
@@ -25,7 +46,7 @@ await runLocal(async (open) => {
       page.getByLabel("Saldo al cierre del día").fill(period),
     ]);
     assert.equal(response.status(), 200);
-    const { actual, expected } = await response.json();
+    const { actual, expected, closing } = await response.json();
     assert.deepEqual(Object.keys(actual).sort(), metrics);
     for (const metric of metrics) assert.ok(Number.isFinite(actual[metric]));
     assert.deepEqual(actual, expected, "Saldos distintos al " + period);
@@ -38,6 +59,8 @@ await runLocal(async (open) => {
       costs,
       revenue: 100,
     }, "Importes inesperados para las operaciones de prueba del " + period);
+    // Un receptor anterior al cierre mensual únicamente ofrece saldos.
+    if (day === 30 && closing) await verifyDetails(period, expected);
     await page.getByRole("table", { name: "Conciliación de saldos en pesos al " + period }).waitFor();
     verified("cut-" + day);
   }

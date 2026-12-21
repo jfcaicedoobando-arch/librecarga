@@ -9,6 +9,7 @@ DECLARE
   base text; after_run text; n integer; p integer;
   report jsonb; monthly int;
   item record; reviewed int:=0; before_proposals text;
+  as_of date; closing jsonb; cutoffs int:=0;
 BEGIN
   INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
   INSERT INTO organizations(id,name,owner_user_id) VALUES(co,'Replay',actor);
@@ -112,6 +113,26 @@ BEGIN
       OR before_proposals IS DISTINCT FROM (SELECT md5(string_agg(q::text,'' ORDER BY id)) FROM lc_proposals q WHERE company_id=co)
       THEN RAISE EXCEPTION 'Incorrect exception list or changed proposals'; END IF;
   END IF;
+  IF current_setting('puente_test.closing',true)='on' THEN
+    IF EXISTS (SELECT FROM public.polizas j WHERE j.company_id=co
+        AND public.lc_posting_day(j.fecha,j.ejercicio,j.periodo) IS DISTINCT FROM (j.fecha AT TIME ZONE 'UTC')::date)
+      THEN RAISE EXCEPTION 'Civil date of imported journal shifted'; END IF;
+    FOR m IN 1..12 LOOP
+      as_of:=least((make_date(2026,m,1)+interval '1 month - 1 day')::date,
+        (statement_timestamp() AT TIME ZONE 'America/Mexico_City')::date);
+      IF extract(month FROM as_of)<>m THEN RAISE EXCEPTION 'Test month is not available'; END IF;
+      closing:=public.lc_monthly_close(co,as_of);
+      IF closing->'origin' IS DISTINCT FROM 'null'::jsonb OR closing->'difference' IS DISTINCT FROM 'null'::jsonb
+        OR closing->'actual' IS DISTINCT FROM (public.lc_balances(co,as_of)-'accounts')
+        OR (closing->'coverage'->>'pending')::int+(closing->'coverage'->>'blocked')::int+
+           (closing->'coverage'->>'rejected')::int<>(SELECT count(*) FROM public.lc_closing_exceptions
+              WHERE company_id=co AND day<=as_of::text)
+        THEN RAISE EXCEPTION 'Unverified monthly balances in month %',m; END IF;
+      cutoffs:=cutoffs+1;
+    END LOOP;
+    IF EXISTS (SELECT FROM public.lc_monthly_snapshots WHERE company_id=co)
+      THEN RAISE EXCEPTION 'Reading created a snapshot'; END IF;
+  END IF;
   SELECT fingerprint INTO after_run FROM ledger;
   IF base IS DISTINCT FROM after_run THEN RAISE EXCEPTION 'Ledger drift'; END IF;
   CREATE TEMP TABLE result AS SELECT jsonb_build_object('events',n,'annual',monthly,'uniqueUuids',report->'uniqueUuids',
@@ -134,7 +155,7 @@ BEGIN
       SELECT FROM requests a WHERE a.event->'data'->>'state'='active'
         AND a.event->'data'->>'uuid'=c.event->'data'->>'uuid')) ,
     'replays',10,'ledgerUnchanged',true,'counts',report->'counts') ||
-    jsonb_strip_nulls(jsonb_build_object('testedCases',nullif(reviewed,0))) AS summary;
+    jsonb_strip_nulls(jsonb_build_object('testedCases',nullif(reviewed,0),'testedCutoffs',nullif(cutoffs,0))) AS summary;
 END $test$;
 SELECT summary FROM result;
 ROLLBACK;

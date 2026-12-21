@@ -6,7 +6,8 @@ import { assertLocalDocker, containerName, docker, net, sql } from "./local-dock
 assertLocalDocker();
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
 const exceptions = process.argv.includes("--exceptions");
-const targets = process.argv.slice(2).filter(arg => arg !== "--exceptions");
+const closing = process.argv.includes("--closing");
+const targets = process.argv.slice(2).filter(arg => !["--exceptions", "--closing"].includes(arg));
 if (!targets.length) targets.push("lc", "lp");
 const input = JSON.parse(readFileSync(0, "utf8"));
 for (const group of ["items", "journals", "docs", "lines", "extra"])
@@ -69,9 +70,12 @@ for (const key of targets) {
       ? "select md5(pg_get_viewdef('public.lp_financial_sources'::regclass)),count(*) from lp_outbox"
       : "select (select count(*) from polizas),(select count(*) from poliza_movements),count(*) from lc_proposals";
   const before = sql(key, check);
-  const test = exceptions ? statement.replace("BEGIN;", "BEGIN; SET LOCAL puente_test.exceptions='on';") : statement;
+  const test = statement.replace("BEGIN;", "BEGIN;" +
+    (exceptions ? " SET LOCAL puente_test.exceptions='on';" : "") +
+    (closing ? " SET LOCAL puente_test.closing='on';" : ""));
   const report = JSON.parse(sql(key, test));
   if (exceptions) assert.ok(report.testedCases > 0, "Missing exception controls");
+  if (closing) assert.equal(report.testedCutoffs, 12, "Missing accounting cutoffs");
   assert.equal(sql(key, check), before, "The test must restore the initial state");
   console.log(JSON.stringify({ key, ...report, rollback: true }));
 }
