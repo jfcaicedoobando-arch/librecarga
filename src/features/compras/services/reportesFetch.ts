@@ -43,14 +43,7 @@ export async function fetchFacturasReporte(
       return q;
     },
   );
-  // SAFE-CAST: PostgREST devuelve `proveedores` como relación anidada.
-  const raw = data as unknown as Array<{
-    id: string; fecha_emision: string | null; subtotal: string | number | null; total: string | number;
-    moneda: Moneda; proveedor_id: string | null;
-    tipo_cambio_usd: number | null;
-    proveedores: { nombre: string | null } | null;
-  }>;
-  return raw.map((r) => ({
+  return data.map((r) => ({
     id: r.id,
     fecha_emision: r.fecha_emision,
     total: Number(r.subtotal ?? r.total ?? 0),

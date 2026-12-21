@@ -7,6 +7,7 @@ import {
 } from "../services/anticiposProveedorService";
 import { supabase } from "@/integrations/supabase/client";
 
+const rpc = vi.hoisted(() => vi.fn());
 const fromMock = vi.hoisted(() => {
   const is = vi.fn();
   const chain: Record<string, unknown> = {};
@@ -23,7 +24,7 @@ const fromMock = vi.hoisted(() => {
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    rpc: vi.fn(),
+    rpc,
     from: fromMock.from,
   },
 }));
@@ -37,7 +38,7 @@ describe("AnticiposProveedor Service", () => {
 
   it("registrarAnticipo llama a la RPC correcta", async () => {
     const mockData = { id: VALID_UUID, monto: 100 };
-    (supabase.rpc as any).mockResolvedValueOnce({ data: mockData, error: null });
+    rpc.mockResolvedValueOnce({ data: mockData, error: null });
 
     const result = await registrarAnticipo({
       proveedorId: VALID_UUID,
@@ -51,6 +52,24 @@ describe("AnticiposProveedor Service", () => {
 
   it("aplicarAnticipo valida monto positivo", async () => {
     await expect(aplicarAnticipo(VALID_UUID, VALID_UUID, -10)).rejects.toThrow(/monto/i);
+  });
+
+  it("reenvía la misma clave, importe y fecha al reintentar una aplicación en USD", async () => {
+    const factura = "00000000-0000-0000-0000-000000000002";
+    const request = "00000000-0000-0000-0000-000000000003";
+    const data = {
+      id: "aplicacion-1", anticipo_id: VALID_UUID, proveedor_factura_id: factura,
+      monto_aplicado: 37.51, moneda_aplicada: "USD", fecha_aplicacion: "2026-06-12",
+    };
+    rpc.mockRejectedValueOnce(new Error("Respuesta perdida"));
+    rpc.mockResolvedValueOnce({ data, error: null, status: 200, statusText: "OK", count: null });
+    const aplicar = () => aplicarAnticipo(VALID_UUID, factura, data.monto_aplicado, data.fecha_aplicacion, request);
+    await expect(aplicar()).rejects.toThrow("Respuesta perdida");
+    await expect(aplicar()).resolves.toEqual(data);
+    const llamada = ["aplicar_anticipo_a_factura", {
+      p_anticipo_id: VALID_UUID, p_factura_id: factura, p_monto: 37.51, p_fecha_aplicacion: "2026-06-12", p_request_id: request,
+    }];
+    expect(rpc.mock.calls).toEqual([llamada, llamada]);
   });
 
   it("cancelarAnticipo requiere motivo mínimo", async () => {

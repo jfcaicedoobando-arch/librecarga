@@ -56,4 +56,5 @@ export interface CarteraPendienteRow {
   uuid_fiscal?: string | null;
   /** v13.592.0: trámite de cancelación ante el SAT (none|pending|verifying|…). */
   cancellation_status?: string | null;
+  en_sustitucion?: boolean;
 }

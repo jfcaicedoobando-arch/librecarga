@@ -101,16 +101,17 @@ export const ORDENES_BUZON: readonly { id: OrdenBuzon; label: string }[] = [
 ];
 
 export function ordenarEntrantes<T extends FilaBuzon>(filas: readonly T[], orden: OrdenBuzon): T[] {
-  const copia = [...filas];
   if (orden === "proveedor") {
-    return copia.sort((a, b) =>
+    return [...filas].sort((a, b) =>
       (a.proveedores?.nombre ?? "zzz").localeCompare(b.proveedores?.nombre ?? "zzz", "es-MX"),
     );
   }
   const factor = orden === "antiguos" ? 1 : -1;
-  return copia.sort(
-    (a, b) => factor * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
-  );
+  // Parsear cada fecha una sola vez mantiene la zona de la captura y el orden estable.
+  return filas
+    .map((fila) => ({ fila, instante: Date.parse(fila.created_at) }))
+    .sort((a, b) => factor * (a.instante - b.instante))
+    .map(({ fila }) => fila);
 }
 
 export interface CriteriosBuzon {
