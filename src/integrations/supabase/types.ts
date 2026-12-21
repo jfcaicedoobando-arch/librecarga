@@ -8679,7 +8679,6 @@ export type Database = {
           cursor_seq: number
           cutoff: string
           error_code: string | null
-          history_month: string | null
           last_attempt_at: string | null
           last_contact_at: string | null
           last_success_at: string | null
@@ -8705,7 +8704,6 @@ export type Database = {
           cursor_seq?: number
           cutoff: string
           error_code?: string | null
-          history_month?: string | null
           last_attempt_at?: string | null
           last_contact_at?: string | null
           last_success_at?: string | null
@@ -8730,7 +8728,6 @@ export type Database = {
           cursor_seq?: number
           cutoff?: string
           error_code?: string | null
-          history_month?: string | null
           last_attempt_at?: string | null
           last_contact_at?: string | null
           last_success_at?: string | null
@@ -8802,7 +8799,6 @@ export type Database = {
         Row: {
           attempts: number
           created_at: string
-          history_month: string | null
           id: string
           kind: string
           next_attempt: string
@@ -8820,7 +8816,6 @@ export type Database = {
         Insert: {
           attempts?: number
           created_at?: string
-          history_month?: string | null
           id?: string
           kind: string
           next_attempt?: string
@@ -8837,7 +8832,6 @@ export type Database = {
         Update: {
           attempts?: number
           created_at?: string
-          history_month?: string | null
           id?: string
           kind?: string
           next_attempt?: string
@@ -15718,7 +15712,6 @@ export type Database = {
         Returns: {
           attempts: number
           created_at: string
-          history_month: string | null
           id: string
           kind: string
           next_attempt: string
@@ -15787,35 +15780,6 @@ export type Database = {
         }
         Returns: Json
       }
-      lp_history_action: {
-        Args: {
-          p_digest: string
-          p_doc: Json
-          p_payload: Json
-          p_status: string
-        }
-        Returns: string
-      }
-      lp_history_month: {
-        Args: { p_cutoff: string; p_doc: Json }
-        Returns: string
-      }
-      lp_history_plan: {
-        Args: { p_cutoff: string; p_month: string; p_org: string }
-        Returns: Json
-      }
-      lp_history_preview: {
-        Args: { p_cutoff: string; p_month: string; p_org: string }
-        Returns: Json
-      }
-      lp_history_sources: {
-        Args: { p_cutoff: string; p_month: string; p_org: string }
-        Returns: {
-          doc: Json
-          kind: string
-          source: string
-        }[]
-      }
       lp_identify_commission: {
         Args: { base: Json; p_org: string; p_source: string }
         Returns: Json
@@ -15823,16 +15787,6 @@ export type Database = {
       lp_open_at: {
         Args: { as_of: string; doc: string; k: string; p_org: string }
         Returns: number
-      }
-      lp_prepare_history: {
-        Args: {
-          p_actor?: string
-          p_cutoff: string
-          p_expected_month: string
-          p_month: string
-          p_org: string
-        }
-        Returns: Json
       }
       lp_rate: {
         Args: { currency: string; documented: number; fiscal_day: string }
