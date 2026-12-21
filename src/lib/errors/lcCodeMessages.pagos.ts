@@ -1,24 +1,9 @@
-/** Guardas de sustitución que también pueden llegar como SQLSTATE 23514. */
-export const LC_CODE_MESSAGES_SUSTITUCION: Record<string, string> = {
-  LC_PAGO_FACTURA_EN_SUSTITUCION:
-    "Hay una sustitución en curso. Revisa cuál es la factura vigente antes de registrar el cobro.",
-  LC_FAC_SUSTITUCION_CON_PAGOS:
-    "Esta factura ya tiene cobros. Usa la refacturación para revisar y reasignar los pagos.",
-  LC_SUSTITUCION_PROFORMA_NO_VIGENTE:
-    "La proforma ya no está vinculada a esta factura. Actualiza el detalle y revisa sus facturas.",
-  LC_SUSTITUCION_CIERRE_INCOMPATIBLE:
-    "La cancelación ya se cerró con otra referencia. Actualiza el detalle para ver el resultado.",
-  LC_SUSTITUCION_CFDI_NO_VIGENTE:
-    "Revisa que la factura sustituta esté timbrada, vigente y vinculada a la original antes de continuar.",
-};
-
 /** Mensajes de pagos, REP, conciliación y anticipos; reexportados por lcCodeMessages.ts. */
 export const LC_CODE_MESSAGES_PAGOS: Record<string, string> = {
   // ── Pagos (cliente y proveedor) ────────────────────────────────────────
   LC_PAGO_NO_ENCONTRADO: "El pago no existe o fue eliminado.",
   LC_PAGO_FACTURA_INEXISTENTE: "La factura del pago no existe.",
   LC_PAGO_FACTURA_NO_VIVA: "La factura no está en un estado que admita pagos.",
-  ...LC_CODE_MESSAGES_SUSTITUCION,
   LC_FACTURA_EN_CANCELACION:
     "La factura tiene una cancelación en trámite ante el SAT: no se pueden registrar cobros hasta que el SAT resuelva la solicitud.",
   LC_PAGO_CXP_NO_VIVA: "La factura de proveedor no admite pagos en su estado actual.",

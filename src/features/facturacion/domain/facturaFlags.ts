@@ -17,11 +17,7 @@ export interface FacturaFlagsInput {
   uuid_fiscal?: string | null;
   fecha_emision?: string | null;
   sustituida_por?: string | null;
-  /**
-   * Estado de la factura sustituta apuntada por `sustituida_por`. Si está
-   * `Cancelada` o `Sustituida` significa que la sustitución ya no es vigente
-   * y la factura original vuelve a estar disponible para cancelar/sustituir.
-   */
+  /** Una sustituta Cancelada o Sustituida permite iniciar otro reemplazo. */
   sustituida_por_ref?: { estado?: string | null } | null;
   /** Estado del trámite de cancelación (none | pending | verifying | verified). */
   cancellation_status?: string | null;
@@ -36,11 +32,7 @@ export interface FacturaFlagsContext {
   pagosRegistrados?: number;
   /** Cuántos pagos aún tienen REP pendiente o con error. */
   pagosRepPendientes?: number;
-  /**
-   * P1: la lectura de pagos y/o notas de crédito aplicadas falló. El saldo
-   * mostrado NO es confiable, así que las acciones que dependen de él
-   * (registrar pago) deben deshabilitarse en vez de asumir saldo cero.
-   */
+  /** Si fallan pagos o notas de crédito, bloquear las acciones que requieren un saldo confiable. */
   saldoError?: boolean;
 }
 
@@ -91,10 +83,7 @@ function isSustitutaViva(f: FacturaFlagsInput): boolean {
   if (!f.sustituida_por) return false;
   return !isEstadoCanceladoOSustituido(f.sustituida_por_ref?.estado);
 }
-/**
- * Estados de factura que admiten registrar un cobro. Espeja la guardia de BD
- * `assert_factura_viva_para_pago`, que sólo rechaza Cancelada/Sustituida/Borrador.
- */
+/** La factura original queda bloqueada durante una sustitución activa. */
 const ESTADOS_COBRABLES = new Set(["Emitida", "Vencida", "Parcialmente pagada"]);
 
 /** Estados sin pagos aplicados cuyo CFDI puede cancelarse/sustituirse ante el SAT. */
@@ -131,18 +120,13 @@ function deriveFiscalFlags(
   // v13.589.5: refacturar sólo exige CFDI timbrado y vivo (espejo de
   // `abrir_caso_refacturacion`), por eso no reusa `puedeSustituirCfdi`.
   const timbradaViva = !sinTimbrar && !estaCancelada && f.estado !== "Borrador";
-  const sinTramiteCancelacion = !enTramiteCancelacion(f);
+  const puedeOperar = canEdit && !enTramiteCancelacion(f);
+  const puedeCancelarCfdi = timbradaVigente && puedeOperar;
   return {
-    puedeCancelarCfdi: timbradaVigente && canEdit && sinTramiteCancelacion,
-    // Alineado con cancelar/refacturar: no se ofrece "Sustituir CFDI" mientras
-    // haya una solicitud de cancelación viva (pending/verifying) ante FacturApi.
-    puedeSustituirCfdi:
-      timbradaVigente && canEdit && sinSustitutaViva && sinTramiteCancelacion,
-    // Ola 14 · R5FE-01: refacturar tampoco se ofrece con cancelación en
-    // trámite (pending/verifying), alineado con cancelar y registrar pago.
-    // La RPC `abrir_caso_refacturacion` sigue siendo la autoridad final.
-    puedeRefacturarReceptor:
-      timbradaViva && canEdit && sinSustitutaViva && sinTramiteCancelacion,
+    puedeCancelarCfdi,
+    // Una sustitución activa permite concluir el trámite 01 y bloquea otra duplicación.
+    puedeSustituirCfdi: puedeCancelarCfdi && sinSustitutaViva,
+    puedeRefacturarReceptor: timbradaViva && puedeOperar && sinSustitutaViva,
   };
 }
 

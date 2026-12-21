@@ -13,7 +13,7 @@ import { LC_CODE_MESSAGES_PAGOS } from "./lcCodeMessages.pagos";
 import { LC_CODE_MESSAGES_TESORERIA } from "./lcCodeMessages.tesoreria";
 import { LC_CODE_MESSAGES_COBRANZA } from "./lcCodeMessages.cobranza";
 import { LC_CODE_MESSAGES_TRASPASOS } from "./lcCodeMessages.traspasos";
-import { LC_CODE_MESSAGES_REFACTURACION } from "./lcCodeMessages.refacturacion";
+import { LC_CODE_MESSAGES_REFACTURACION, LC_CODE_MESSAGES_SUSTITUCION } from "./lcCodeMessages.refacturacion";
 import { LC_CODE_MESSAGES_CRM } from "./lcCodeMessages.crm";
 import { LC_CODE_MESSAGES_CRM_EMPRESAS } from "./lcCodeMessages.crmEmpresas";
 import { LC_CODE_MESSAGES_PORTAL } from "./lcCodeMessages.portal";
@@ -29,6 +29,7 @@ export const LC_CODE_MESSAGES: Record<string, string> = {
   ...LC_CODE_MESSAGES_COBRANZA,
   ...LC_CODE_MESSAGES_TRASPASOS,
   ...LC_CODE_MESSAGES_REFACTURACION,
+  ...LC_CODE_MESSAGES_SUSTITUCION,
   ...LC_CODE_MESSAGES_CRM,
   ...LC_CODE_MESSAGES_CRM_EMPRESAS,
   ...LC_CODE_MESSAGES_CLIENTES,

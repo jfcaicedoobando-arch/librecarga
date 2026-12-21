@@ -23,6 +23,7 @@ import {
   fetchEmbarquesSinVendedora,
   asignarVendedoraEmbarque
 } from "../vendedoras";
+import { buildNombreVendedoraMap } from "../devengadas.helpers";
 import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario";
 
 describe("vendedoras service", () => {
@@ -31,6 +32,25 @@ describe("vendedoras service", () => {
     mock.resetResults();
     mockNombresUsuarios.mockReset();
     mockAvailableUsers.mockReset();
+  });
+
+  it("devengadas conserva los nombres solicitados sin repetir ni incluir otros usuarios", async () => {
+    mockNombresUsuarios.mockResolvedValueOnce([
+      { id: "u1", full_name: "Ana" }, { id: "u2", full_name: null },
+      { id: "u3", full_name: "Eva" }, { id: "u4", full_name: "Bea" },
+    ]);
+    expect(await buildNombreVendedoraMap(["u4", "u1", "u2", "u1", "ausente"])).toEqual({
+      u1: "Ana", u4: "Bea",
+    });
+    expect(mockNombresUsuarios).toHaveBeenCalledTimes(1);
+  });
+
+  it("devengadas evita consultas vacías y tolera un directorio indisponible", async () => {
+    expect(await buildNombreVendedoraMap([])).toEqual({});
+    expect(mockNombresUsuarios).not.toHaveBeenCalled();
+    mockNombresUsuarios.mockRejectedValueOnce(new Error("sin directorio"));
+    expect(await buildNombreVendedoraMap(["u1"])).toEqual({});
+    expect(mockNombresUsuarios).toHaveBeenCalledTimes(1);
   });
 
   it("fetchVendedorasConfig: mezcla con nombres y maneja errores de usuarios", async () => {

@@ -111,6 +111,41 @@ try {
     console.log(area, Math.round(performance.now() - start), "ms");
   }
 
+  await go("/profit/presupuesto");
+  const month = page.locator('input[aria-label^="Monto de "]').first();
+  await month.fill("123.45");
+  await month.blur();
+  await expect.poll(() => sql("lc", `SELECT monto_mxn::text FROM presupuesto_mensual
+    WHERE organization_id='${org}'`)).toBe("123.45");
+  await page.reload();
+  await expect(month).toHaveValue("123.45");
+  // La organización nueva empieza sin movimientos. Verificar el segundo estado
+  // con 1,001 CFDI sintéticos para cruzar la primera página de PostgREST.
+  const customer = randomUUID();
+  const shipment = randomUUID();
+  const seed = performance.now();
+  sql("lc", `BEGIN; SET LOCAL ROLE postgres;
+    INSERT INTO clientes(id, organization_id, nombre, email)
+      VALUES ('${customer}','${org}','Cliente laboratorio','cartera-${tag}@example.test');
+    INSERT INTO embarques(id, organization_id, cliente_id, expediente, modo, tipo, estado)
+      VALUES ('${shipment}','${org}','${customer}','ELIMP00724','Marítimo','Importación','Confirmado');
+    INSERT INTO facturas(id,organization_id,cliente_id,cliente_nombre,rfc_cliente,numero,embarque_id,
+      fecha_emision,fecha_vencimiento,moneda,subtotal,iva,total,estado,metodo_pago)
+    SELECT gen_random_uuid(),'${org}','${customer}','Cliente laboratorio','BBB010101BBB','TS9-'||n,'${shipment}',
+      (now() AT TIME ZONE 'America/Mexico_City')::date,current_date+30,'MXN',100,16,116,'Borrador','PPD'
+      FROM generate_series(1,1001) AS n;
+    INSERT INTO conceptos_factura(factura_id,organization_id,embarque_id,descripcion,cantidad,precio_unitario,total,moneda)
+      SELECT id,organization_id,embarque_id,'Flete',1,100,100,'MXN' FROM facturas WHERE organization_id='${org}';
+    UPDATE facturas SET estado='Emitida',uuid_fiscal=gen_random_uuid()::text,ambiente='sandbox'
+      WHERE organization_id='${org}';
+    COMMIT;`);
+  console.log("Datos de volumen", Math.round(performance.now() - seed), "ms");
+  await go("/profit/estado-resultados");
+  await page.getByLabel(/Fuente devengada/).click();
+  await expect(page.getByText(/100,100\.00/).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await go("/reportes/cartera");
+  await expect(page.getByText(/116,116\.00/).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  console.log("1,001 facturas · EERR sin IVA y cartera con IVA");
   const platform = await session();
   await platform.signIn(supervisor);
   await platform.page.waitForURL(origin + "/admin");

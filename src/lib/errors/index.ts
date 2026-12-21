@@ -4,7 +4,7 @@
  * mensajes amigables para el usuario final. Ver `lcCodes.ts` para el
  * catálogo central de códigos LC (Arquitectura Bloque 2 · Item 2.1).
  */
-import { LC_CODE_MESSAGES_SUSTITUCION } from "./lcCodeMessages.pagos";
+import { LC_CODE_MESSAGES_SUSTITUCION } from "./lcCodeMessages.refacturacion";
 import { translateLcCode, stripLcCode } from "./lcCodes";
 import { translatePostgresError } from "./pgErrorCodes";
 import { traducirMensajeSat } from "./facturapiError";

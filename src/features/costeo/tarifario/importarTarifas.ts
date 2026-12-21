@@ -1,8 +1,6 @@
 /**
- * Importación masiva de tarifas (CSV/Excel) para el tarifario.
- * Usa las mismas columnas que «Descargar Excel», así el archivo descargado
- * sirve de plantilla. Cada renglón puede generar una tarifa de 20" y otra de 40".
- * Lógica pura: no toca la base; la pantalla decide qué guardar.
+ * Prepara tarifas de 20" y 40" por renglón del CSV o Excel exportado.
+ * La pantalla decide qué guardar.
  */
 import { indiceRutas } from "./indiceRutas.ts";
 import { fechaIso, numero } from "./valoresImportacion.ts";
