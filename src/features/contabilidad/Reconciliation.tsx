@@ -10,7 +10,6 @@ import { bridge, type Comparison, label, metricKeys, metrics, money } from "./br
 import { compareMetric } from "./closing";
 import { ClosingSummary } from "./ClosingSummary";
 import { ClosingSource } from "./ClosingSource";
-
 import { EventDetail } from "./BridgePanels";
 export function Reconciliation({ org, cutoff }: { org: string; cutoff?: string }) {
   const cache = useQueryClient();
@@ -53,6 +52,7 @@ export function Reconciliation({ org, cutoff }: { org: string; cutoff?: string }
 function ComparisonPanel({ org, period, data, metric, setMetric }: {
   org: string; period: string; data: Comparison; metric: Metric | "missing"; setMetric: (next: Metric | "missing") => void;
 }) {
+  const showSource = !!data.closing && metric !== "exceptions" && metric !== "origin";
   return (
     <>
       <ClosingSummary org={org} period={period} data={data}
@@ -113,11 +113,8 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
         N/D indica que falta información. Selecciona un concepto para investigar sus movimientos.
       </p>
       <Button variant="outline" onClick={() => setMetric("exceptions")}>Revisar pendientes de cierre</Button>
-      <div className={data.closing && metric !== "exceptions" && metric !== "origin" && metric !== "missing"
-        ? "grid items-start gap-3 xl:grid-cols-2"
-        : "grid gap-3"}>
-        {data.closing && metric !== "exceptions" && metric !== "origin" &&
-          <ClosingSource key={metric} org={org} metric={metric} period={period} />}
+      <div className={showSource && metric !== "missing" ? "grid items-start gap-3 xl:grid-cols-2" : "grid gap-3"}>
+        {showSource && <ClosingSource key={metric} org={org} metric={metric} period={period} />}
         {metric !== "missing" && <Journal key={period + metric} org={org} metric={metric} period={period} />}
       </div>
     </>
