@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.121] - 2026-12-21
+
+- **Complementos de pago.** La conciliación de nuevos cobros de facturas históricas reconoce la numeración de REP cancelados, incluso si el pago está en la papelera. Verifica identidad, cancelación y parcialidad con el proveedor y sólo ajusta el número cuando saldos, importes, moneda e impuestos coinciden; no restaura cobros ni cambia documentos fiscales. RESICO y el retimbrado del mismo pago conservan sus candados independientes.
+
 ## [13.824.120] - 2026-12-18
 
 - **Almacenaje.** Se pueden confirmar ingresos y gestionar salidas aunque la fecha estimada haya quedado atrás. El recálculo separa importes base, IVA y ajustes al mínimo.

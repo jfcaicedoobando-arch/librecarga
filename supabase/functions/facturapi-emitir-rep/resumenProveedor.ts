@@ -37,6 +37,7 @@ import {
 import type { PagoContext } from "./helpers.ts";
 import { esResumenPago } from "./validarResumen.ts";
 import { exigirInvoices } from "../_shared/facturapiSdk.ts";
+import { acreditarParcialidadCancelada } from "./parcialidadCancelada.ts";
 
 
 /** Código estable para Contabilidad y para el frontend. */
@@ -139,6 +140,43 @@ interface ArgsVerificacion {
   json: (body: unknown, status?: number) => Response;
 }
 
+function resumenConciliable(ctx: PagoContext, local: CalculoRep, resumen: ResumenRemoto): boolean {
+  const candidata = Number(resumen.installment);
+  const total = ctx.documento_relacionado.total_factura;
+  // Conciliar sólo la numeración: todos los saldos, importes e impuestos deben coincidir.
+  return candidata > local.installment && Array.isArray(resumen.taxes)
+    && resumen.uuid?.toUpperCase() === ctx.documento_relacionado.uuid.toUpperCase()
+    && resumen.currency === ctx.documento_relacionado.moneda_dr
+    && typeof total === "number" && Number.isFinite(total) && resumen.total === total
+    && divergenciasResumenPago({ ...local, installment: candidata }, resumen, TOLERANCIA_RESUMEN).length === 0
+    && divergenciasExtra(ctx, resumen, TOLERANCIA_RESUMEN).length === 0;
+}
+
+async function conciliarParcialidad(args: ArgsVerificacion, local: CalculoRep, resumen: ResumenRemoto,
+  bitacora: (accion: string, detalles: Record<string, unknown>) => Promise<unknown>): Promise<Response | null | undefined> {
+  const { ctx, supabase, pagoId, organizationId } = args;
+  if (!resumenConciliable(ctx, local, resumen)) return undefined;
+  const candidata = Number(resumen.installment);
+  try {
+    const invoices = exigirInvoices(args.facturapi, "retrieve");
+    const cancelados = await acreditarParcialidadCancelada({
+      supabase, pagoId, organizationId, facturaRemota: args.facturaFacturapiId ?? "",
+      uuidFactura: ctx.documento_relacionado.uuid, moneda: ctx.documento_relacionado.moneda_dr,
+      totalFactura: Number(ctx.documento_relacionado.total_factura), local: local.installment, remota: candidata,
+      consultarRep: (id) => conTimeout(invoices.retrieve(id)),
+    });
+    if (!cancelados) return undefined;
+    await bitacora("facturapi_rep_parcialidad_conciliada", {
+      parcialidad_local: local.installment, parcialidad_proveedor: candidata, rep_cancelados: cancelados,
+    });
+    ctx.documento_relacionado.num_parcialidad = candidata;
+    return null;
+  } catch {
+    return args.json({ error: COD_REP_RESUMEN_NO_DISPONIBLE, retryable: true,
+      message: MSG_REP_RESUMEN_NO_DISPONIBLE, moneda: ctx.documento_relacionado.moneda_dr }, 503);
+  }
+}
+
 /**
  * `null` ⇒ paridad (o resumen no verificable): se puede reclamar y timbrar.
  * `Response` ⇒ 422 (conciliar) o 503 (recuperable): NO se timbra.
@@ -188,6 +226,9 @@ export async function verificarResumenProveedor(args: ArgsVerificacion): Promise
     ...divergenciasExtra(ctx, resumen, TOLERANCIA_RESUMEN),
   ];
   if (divergencias.length === 0) return null;
+
+  const conciliada = await conciliarParcialidad(args, local, resumen, bitacora);
+  if (conciliada !== undefined) return conciliada;
 
   await bitacora("facturapi_rep_resumen_divergente", {
     moneda: monedaFactura, divergencias, local, proveedor: resumen,
