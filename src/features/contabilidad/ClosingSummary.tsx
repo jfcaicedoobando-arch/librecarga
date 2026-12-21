@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { formatFechaHoraTexto } from "@/lib/formatters";
@@ -45,7 +46,7 @@ export function ClosingSummary({ org, period, data, onMissing, onPending }: Prop
   return (
     <section aria-label="Cobertura del corte" className="space-y-3 rounded-lg border p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-semibold" role="status">{status.title}</h3>
+        <div role="status"><SectionHeading as="h3">{status.title}</SectionHeading></div>
         <span className="rounded-md bg-muted px-2 py-1">
           {c.yearClosed ? "Ejercicio cerrado" : c.closed ? "Periodo cerrado" : "Periodo abierto"} en LibrePaq
         </span>

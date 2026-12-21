@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export function Exceptions({ org, assignedOnly = false }: { org: string; assigne
   return (
     <section aria-label="Centro de excepciones" className="space-y-4 rounded-lg border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{assignedOnly ? "Mis expedientes por corregir" : "Centro de excepciones"}</h2>
+        <SectionHeading>{assignedOnly ? "Mis expedientes por corregir" : "Centro de excepciones"}</SectionHeading>
         <Button variant="outline" size="sm" disabled={query.isFetching} onClick={() => query.refetch()}>Actualizar casos</Button>
       </div>
       {query.error ? <p role="alert">{query.error.message}</p> : !data ? <p role="status">Consultando casos…</p> : <>

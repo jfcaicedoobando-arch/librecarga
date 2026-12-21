@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -62,7 +63,7 @@ export function ClosingSource({ org, period, metric }: { org: string; period: st
   const heading = metric === "missing" ? "Fuentes por verificar" : "Auxiliar de LibreCarga · " + metrics[metric];
   return (
     <section aria-label={heading} className="min-w-0 space-y-2 rounded-md border p-3 text-sm [overflow-wrap:anywhere]">
-      <h3 className="font-semibold">{heading} ({data.count})</h3>
+      <SectionHeading as="h3">{heading} ({data.count})</SectionHeading>
       {cross && <p>El cruce usa el documento de origen. Consulta el otro auxiliar para identificar pólizas sin origen vinculado.</p>}
       {!data.rows.length && <p>Sin fuentes en esta página.</p>}
       {data.rows.map((line, i) => (

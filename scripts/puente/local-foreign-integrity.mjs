@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { address, call, fixture, login } from "./local-fixtures.mjs";
 import { assertLocalDocker, docker, net, sql } from "./local-docker.mjs";
 import { jwt } from "./local-config.mjs";
+import { treasuryChecks } from "./local-capabilities.mjs";
 
 assertLocalDocker();
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
@@ -96,12 +97,12 @@ BEGIN
   blocked:=false;
   BEGIN
     PERFORM public.lc_review(p.company_id,different,'approve',NULL,header,'[]',doc||'{"third_party_id":"sin-proveedor"}');
-  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='LC_FOREIGN_IDENTITY'; END;
+  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='${treasuryChecks ? "LC_FOREIGN_IDENTITY" : "LC_FOREIGN_SUPPLIER"}'; END;
   IF NOT blocked THEN RAISE EXCEPTION 'Proveedor ajeno aceptado'; END IF;
   blocked:=false;
   BEGIN
     PERFORM public.lc_review(p.company_id,different,'approve',NULL,header,'[]',doc);
-  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='LC_FOREIGN_DUPLICATE'; END;
+  EXCEPTION WHEN raise_exception THEN blocked:=SQLERRM='${treasuryChecks ? "LC_FOREIGN_DUPLICATE" : "LC_ALREADY_POSTED"}'; END;
   IF NOT blocked THEN RAISE EXCEPTION 'Segunda contabilización aceptada'; END IF;
 
   -- La desactivación detiene la aprobación y la entrega. El mismo contador

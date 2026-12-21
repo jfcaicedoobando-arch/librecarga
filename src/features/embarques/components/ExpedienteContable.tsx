@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useExpedienteContable } from "../hooks/useExpedienteContable";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { bridge, bridgeKeys, label, money } from "@/features/contabilidad";
+import { label, money } from "@/features/contabilidad";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 import { esUuid } from "@/lib/esUuid";
 import {
-  esProvision, expedienteContable, type ExpedienteRespuesta, type MovimientoExpediente,
+  esProvision, expedienteContable, type MovimientoExpediente,
 } from "../domain/expedienteContable";
 
 const linkStyle = "text-primary underline underline-offset-2";
@@ -98,11 +98,7 @@ function Contenido({ events, shipment }: { events: MovimientoExpediente[]; shipm
 }
 
 function Consulta({ org, shipment }: { org: string; shipment: string }) {
-  const q = useQuery({
-    queryKey: bridgeKeys.shipment(org, shipment),
-    queryFn: () => bridge<ExpedienteRespuesta>(org, "shipment", { id: shipment }),
-    retry: false,
-  });
+  const q = useExpedienteContable(org, shipment);
   if (q.isError) return (
     <div role="alert" className="space-y-2">
       <p>No se pudo consultar el expediente contable.</p>
@@ -120,7 +116,7 @@ function Consulta({ org, shipment }: { org: string; shipment: string }) {
             Actualizar expediente
           </Button>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
+        <CardContent className="space-y-3 text-body">
           <Contenido events={q.data.events} shipment={shipment} />
         </CardContent>
       </Card>

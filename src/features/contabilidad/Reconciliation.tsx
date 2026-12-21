@@ -113,7 +113,9 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
         N/D indica que falta información. Selecciona un concepto para investigar sus movimientos.
       </p>
       <Button variant="outline" onClick={() => setMetric("exceptions")}>Revisar pendientes de cierre</Button>
-      <div className="grid items-start gap-3 xl:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+      <div className={data.closing && metric !== "exceptions" && metric !== "origin" && metric !== "missing"
+        ? "grid items-start gap-3 xl:grid-cols-2"
+        : "grid gap-3"}>
         {data.closing && metric !== "exceptions" && metric !== "origin" &&
           <ClosingSource key={metric} org={org} metric={metric} period={period} />}
         {metric !== "missing" && <Journal key={period + metric} org={org} metric={metric} period={period} />}

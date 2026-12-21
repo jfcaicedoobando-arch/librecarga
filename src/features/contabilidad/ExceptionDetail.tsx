@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ function History({ org, id }: { org: string; id: string }) {
   if (error) return <p role="alert">{error.message}</p>;
   if (!data) return <p role="status">Cargando bitácora…</p>;
   return <section aria-label="Bitácora de seguimiento">
-    <h3 className="font-semibold">Actividad de todas las versiones</h3>
+    <SectionHeading as="h3">Actividad de todas las versiones</SectionHeading>
     <ol className="divide-y">
       {data.rows.map(entry => <li className="py-2" key={entry.eventId + ":" + entry.revision}>
         {formatFechaHoraTexto(entry.createdAt)} · v{entry.version} · {entry.actorName || "Sistema"}

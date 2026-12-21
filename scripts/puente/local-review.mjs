@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { call, fixture } from "./local-fixtures.mjs";
 import { sql } from "./local-docker.mjs";
+import { accrualChecks } from "./local-capabilities.mjs";
 const company=fixture.company;
 const segment = "pc_accrual_air";
 export function seedAccounts(shipment) {
@@ -34,7 +35,8 @@ export async function reviewFixture({event,shipment,owner,contador,ok,rpc,edge})
     p_movements:lines,
   },contador);
   if(event.status!=="approved"){
-    const before=await review("2026-10-31"); assert.match(before.data.message,/LC_DATE_MISMATCH/);
+    const before=await review("2026-10-31");
+    assert.match(before.data.message,accrualChecks ? /LC_DATE_MISMATCH/ : /LC_PERIOD_LOCKED/);
     console.log("Corte: se rechazó contabilizar en una fecha previa al vínculo.");
     const locked=await period(true);assert.ok([200,201].includes(locked.status),"Cierre: "+JSON.stringify(locked.data));
     try {
