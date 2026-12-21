@@ -93,8 +93,8 @@ jobs:
           node scripts/puente/local-loopback.mjs &
           proxy=$!
           trap 'kill "$proxy" 2>/dev/null || true' EXIT
-          node scripts/puente/local-evidence.mjs --run --direct --out evidencia-puente
-          node scripts/puente/browser/run.mjs --run
+          node scripts/ci/puente-lab.mjs --direct
+          node scripts/puente/browser/run.mjs --built
           node scripts/puente/browser/cutoffs.mjs
           node scripts/puente/regresion19/run.mjs
           node scripts/puente/regresion17/run.mjs
