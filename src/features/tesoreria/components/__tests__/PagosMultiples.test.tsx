@@ -6,6 +6,7 @@ import { sugerirCandidatosDetalle } from "../../services/sugerirCandidatos";
 import { evidenciaConciliacion } from "../../domain/evidenciaConciliacion";
 import { useAutoConciliarExactos } from "../../hooks/useAutoConciliarExactos";
 import { PagosMultiples } from "../PagosMultiples";
+import { ListaCandidatos } from "../PanelConciliacionEstados";
 
 const mock = await vi.hoisted(async () => {
   const { createSupabaseMock } = await import("@/services/__tests__/_supabaseChainMock");
@@ -26,6 +27,25 @@ beforeEach(() => {
   mock.resetResults();
   mock.setTableResult("cuentas_bancarias", { data: { moneda: "MXN" }, error: null });
   cobros(uno, dos);
+});
+
+it("distingue la evidencia de cada candidato y ofrece la búsqueda múltiple sin conciliar", () => {
+  const candidato = { tipo: "cxc" as const, pago_id: "p1", fecha: mov.fecha, monto: 100, moneda: "MXN",
+    referencia: "REF-1234", contraparte: "Cliente Águila", factura: "FAC-20", delta_dias: 0, delta_monto: 0 };
+  const conciliar = vi.fn();
+  render(<ListaCandidatos movimiento={mov} candidatos={[candidato, { ...candidato, pago_id: "p2",
+    referencia: "REF-9999", contraparte: "Otro cliente", factura: undefined }]} hasData isLoading={false}
+    isFetching={false} isError={false} isPending={false} onRetry={vi.fn()} onIgnorar={vi.fn()} onConciliar={conciliar} />);
+  expect(screen.getByText(/Referencia coincidente · Tercero en concepto · MXN · FAC-20/)).toBeVisible();
+  expect(screen.getByText(/Referencia distinta · Tercero sin confirmar · MXN/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Buscar pagos múltiples" })).toBeEnabled();
+  expect(conciliar).not.toHaveBeenCalled();
+  expect(mock.tableCalls).toHaveLength(0);
+});
+
+it("descarta un movimiento con cargo y abono simultáneos antes de consultar pagos", async () => {
+  expect(await sugerirCandidatosDetalle({ ...mov, cargo: 15 })).toEqual({ candidatos: [], truncado: false });
+  expect(mock.tableCalls).toHaveLength(0);
 });
 
 it("muestra dos facturas como solo lectura al solicitarlo y acota la consulta a organización, cuenta y referencia", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import type { ComisionDevengada } from "@/features/comisiones/services";
@@ -16,7 +16,9 @@ vi.mock("@/features/comisiones/hooks", () => ({
 vi.mock("@/features/comisiones/hooks/useVendedorasEmailWarning", () => ({ useVendedorasEmailWarning: vi.fn() }));
 vi.mock("@/features/comisiones/components/AlertaComisionesPendientes", () => ({ AlertaComisionesPendientes: () => null }));
 vi.mock("@/features/comisiones/components/ComisionesKpis", () => ({ ComisionesKpis: () => null }));
-vi.mock("@/features/comisiones/components/TabLiquidaciones", () => ({ TabLiquidaciones: () => null }));
+vi.mock("@/features/comisiones/components/TabLiquidaciones", () => ({
+  TabLiquidaciones: ({ origen }: { origen: string }) => <p>{origen || "Todas las liquidaciones"}</p>,
+}));
 vi.mock("@/features/comisiones/components/TabVendedorasConfig", () => ({ TabVendedorasConfig: () => null }));
 
 function mostrar(params = "?q=A2") {
@@ -42,6 +44,22 @@ function mostrar(params = "?q=A2") {
 }
 
 describe("82: factura identificable y navegable en Comisiones", () => {
+  it.each(["Quitar Comisión de origen", "Limpiar todo"])("regresa al resto de cobros con %s", async (name) => {
+    mostrar(name === "Limpiar todo" ? "?origen=c2&q=A2" : "?origen=c2");
+    expect(screen.queryByText("A3")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Abrir factura A2" })).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "Quitar Comisión de origen" })).not.toBeInTheDocument();
+  });
+
+  it("abre una liquidación de origen y permite regresar al listado completo", async () => {
+    mostrar("?tab=liquidaciones&liquidacion=liquidacion-27");
+    expect(screen.getByText("liquidacion-27")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas las liquidaciones" }));
+    await waitFor(() => expect(screen.getByText("Todas las liquidaciones")).toBeVisible());
+    expect(screen.queryByText("liquidacion-27")).not.toBeInTheDocument();
+  });
+
   it("abre la comisión referenciada sin mezclar otros cobros de la misma factura", () => {
     mostrar("?origen=c2");
     expect(screen.getAllByRole("link", { name: "Abrir factura A2" })).toHaveLength(1);
