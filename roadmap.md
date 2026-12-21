@@ -3,7 +3,8 @@
 ## REP F1015 — conciliación sin timbrar
 - [x] Conciliación preparada para nuevos cobros de facturas históricas: evidencia confirmada con el proveedor, sin restaurar ni duplicar cobros ni alterar saldos/impuestos. RESICO y retimbrado del mismo pago conservan sus candados.
 - [x] 77 pruebas Deno y 27 pruebas de pantalla/servicio focalizadas; Deno check y lint aprobados. Caso F1015 con importes/bases capturados e identidades de prueba; ninguna emisión real ni cambios a los pagos existentes. CI/RLS completos quedan para GitHub Actions.
-- [ ] Activar la función corregida y verificar con el proveedor real sin emitir un documento: espera autorización de despliegue; no timbrar todavía.
+- [x] Activar únicamente facturapi-emitir-rep: despliegue oficial exitoso desde f794f1a88d215f745435080002f10beadb638863, autorizado por Saretshaar; sin timbrar ni modificar cobros.
+- [ ] Verificar la conciliación con Facturapi real: no se invocó la emisión; espera una vía de comprobación que no timbre ni altere documentos.
 
 ## Oportunidad perdida cierra cotizaciones y Pricing
 - [ ] Regla en base (trigger AFTER UPDATE OF etapa_id en crm_oportunidades, al entrar a etapa tipo perdida): cotizaciones vivas Borrador/Solicitada/Enviada -> Rechazada con fecha_rechazo; solicitudes borrador/enviada/asignada/en_proceso/info_requerida -> cancelada bajo lc.pricing_rpc; respondidas/cotizada/sin_opcion no se tocan (decisión de Saretshaar). Sin tocar guard_estado_cotizacion ni LC_COT_EMBARQUE_VIVO. Espera a hlopezb: producción va en 0207 y aplicar arrastra 0208-0213 (LibrePaq); activar sólo cuando él las aplique.
