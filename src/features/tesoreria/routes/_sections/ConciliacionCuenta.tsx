@@ -5,6 +5,7 @@ import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { revisaBanco } from "@/lib/conciliacion2027";
 import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
 import { PageHeader } from "@/components/shared/PageHeader";
 import type { MovimientoManualInput } from "@/features/tesoreria/domain/movimientoManual";
@@ -38,7 +39,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const { cuenta, movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago } =
     useCuentaConciliacion(consultaCuentas, cuentaSolicitada);
   const { cuentas, cuentaId, moneda, alias, mensajeSinCuenta, cuentasOcupadas } = cuenta;
-  const { canCapturarMovimientoBancario } = usePermissions();
+  const { canCapturarMovimientoBancario, role } = usePermissions();
   // M8 (Ola 8): el estado del movimiento también viaja en la URL.
   const [estado, setEstado] = useFiltroUrl<"Pendiente" | "Conciliado" | "Ignorado" | "todos">(
     "estado",
@@ -121,7 +122,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
-        puedeCapturar={canCapturarMovimientoBancario}
+        puedeCapturar={canCapturarMovimientoBancario} puedeRevisar={revisaBanco(role)}
       />
 
       {cuentasOcupadas ? null : !cuentaId ? (
@@ -132,7 +133,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         </Card>
       ) : (
         <>
-        <EvidenciaCuenta cuenta={cuentaId} permiso={canCapturarMovimientoBancario} recibido={importacion.recibido} />
+        <EvidenciaCuenta cuenta={cuentaId} permiso={revisaBanco(role)} recibido={importacion.recibido} />
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}

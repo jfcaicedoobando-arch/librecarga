@@ -243,25 +243,24 @@ function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: Jo
 
 export function aplicarDrizzle0035(index: Index, sources: ReadonlyMap<string, string>, journal: JournalEntry[]): Index {
   const sql = sources.get(PATCH_0035);
-  if (!sql || createHash("sha256").update(sql).digest("hex") !== SOURCE_HASH) {
+  if (!sql || createHash("sha256").update(sql).digest("hex") !== SOURCE_HASH)
     throw new Error("Drizzle0035: unsupported or missing patch source");
-  }
   verificarOrdenJournal(sources, journal);
   verificarFuentePosterior(sources);
   const result = new Map(index);
   for (const patch of patches) {
     const previous = index.get(patch.signature);
-    if (!previous || previous.migracion !== patch.migration
-      || huellaDefinicion(previous.definicion) !== patch.preimage) {
+    const sameSource = previous && previous.migracion === patch.migration;
+    if (!sameSource || huellaDefinicion(previous.definicion) !== patch.preimage) {
       throw new Error(`Drizzle0035: preimage changed for ${patch.signature}`);
     }
     const parts: string[] = JSON.parse(previous.definicion.cuerpo);
-    const before = normalizeSql(patch.old);
-    if (parts.length !== 3 || parts[1].split(before).length - 1 !== patch.occurrences) {
+    const segments = parts[1]?.split(normalizeSql(patch.old));
+    if (parts.length !== 3 || segments.length - 1 !== patch.occurrences) {
       throw new Error(`Drizzle0035: unexpected replacement count for ${patch.signature}`);
     }
     // SQL replace changes every occurrence. All declaration attributes remain.
-    parts[1] = parts[1].split(before).join(normalizeSql(patch.next));
+    parts[1] = segments.join(normalizeSql(patch.next));
     result.set(patch.signature, { migracion: `drizzle/migrations/${PATCH_0035}`,
       definicion: { ...previous.definicion, cuerpo: JSON.stringify(parts) } });
   }

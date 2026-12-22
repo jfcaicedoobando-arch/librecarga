@@ -46,13 +46,14 @@ interface Props {
   importando: boolean;
   /** Espejo UI de la política RLS de `bbva_movimientos` (tesorero + admins). */
   puedeCapturar: boolean;
+  puedeRevisar?: boolean;
 }
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
   onCuentaChange, estado, onEstadoChange,
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
-  fileRef, onFile, importando, puedeCapturar,
+  fileRef, onFile, importando, puedeCapturar, puedeRevisar,
 }: Props) {
   return (
     <Card>
@@ -97,6 +98,7 @@ export function ConciliacionToolbar({
               <Plus className="h-4 w-4 mr-2" /> Movimiento manual
             </Button>
 
+            {(!conciliacion2027 || puedeRevisar) && <>
             <input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />
             {/* VIZ-04: deshabilitado conservaba el azul primario y parecía
                 habilitado junto a los demás botones atenuados. Sin cuenta
@@ -113,6 +115,7 @@ export function ConciliacionToolbar({
                 {importando ? "Importando…" : "Importar XLSX/CSV"}
               </Button>
             </Hint>
+            </>}
           </>
         ) : (
           <span className="text-body-sm text-muted-foreground">
