@@ -1569,6 +1569,13 @@
       "when": 1797977040000,
       "tag": "0223_terminacion_servicio",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1797977100000,
+      "tag": "0224_alerta_pausa_bancaria",
+      "breakpoints": true
     }
   ]
 }

@@ -12,7 +12,7 @@ import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { connect, recoverConnection, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
-import { processStatements, statementRequest } from "./statements.ts";
+import { statementRequest } from "./statements.ts";
 
 type Input = ExceptionInput & {
   action: string;
@@ -222,7 +222,7 @@ async function runCronSync(req: Request, json: (body: unknown, status?: number) 
   const lock = await tomarCronLock(db, "librepaq-sync", 3600);
   if (lock === "ocupado") return json({ ok: true, skipped: "locked" }, 200);
   try {
-    const [summary] = await Promise.all([synchronizeAll(db), processStatements(db)]);
+    const summary = await synchronizeAll(db);
     return json(summary, summary.failed > 0 ? 502 : 200);
   } finally {
     if (lock === "tomado") await soltarCronLock(db, "librepaq-sync");

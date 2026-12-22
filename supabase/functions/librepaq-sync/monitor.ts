@@ -3,6 +3,8 @@ import { fiscalRfc, type Link, request, requireResult, SyncError } from "./clien
 
 import { publishAccounts } from "./statements.ts";
 
+export type CatalogCounts = { accepted: number; failed: number };
+
 interface RemoteStatus {
   bankCatalog?: boolean;
   suspended: boolean;
@@ -51,7 +53,7 @@ export async function recordFailure(db: SupabaseClient, link: Link, error: unkno
 }
 
 // El latido funciona aun con la sincronización pausada. No consume cambios, ni toma eventos de la cola.
-export async function probe(db: SupabaseClient, link: Link): Promise<Link> {
+export async function probe(db: SupabaseClient, link: Link, bankCatalog?: CatalogCounts): Promise<Link> {
   if (!await record(db, link, { last_attempt_at: new Date().toISOString() })) {
     throw new SyncError("El estado cambió. Actualiza la vinculación.", 409);
   }
@@ -82,7 +84,12 @@ export async function probe(db: SupabaseClient, link: Link): Promise<Link> {
     if (!result) throw new SyncError("La vinculación cambió durante la consulta.", 409);
     if (status.bankCatalog === true) {
       // La entrega de sugerencias es independiente del intercambio de asientos.
-      await publishAccounts(db, result).catch(() => undefined);
+      try {
+        const accepted = await publishAccounts(db, result);
+        if (accepted && bankCatalog) bankCatalog.accepted++;
+      } catch {
+        if (bankCatalog) bankCatalog.failed++;
+      }
     }
     return result;
   } catch (error) {
@@ -95,9 +102,9 @@ export async function refreshAlerts(db: SupabaseClient, org: string | null) {
 }
 
 /** La operación ya quedó confirmada. Un fallo del aviso no debe repetirla. */
-export async function publishStatus(db: SupabaseClient, link: Link) {
+export async function publishStatus(db: SupabaseClient, link: Link, bankCatalog?: CatalogCounts) {
   try {
-    await probe(db, link);
+    await probe(db, link, bankCatalog);
   } catch {
     // probe registra el fallo técnico. El siguiente ciclo volverá a consultar al receptor.
   }

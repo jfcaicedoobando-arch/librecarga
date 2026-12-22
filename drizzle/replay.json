@@ -1776,5 +1776,13 @@
       "0223_terminacion_servicio.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0224_alerta_pausa_bancaria.sql",
+    "sha256": "3748d2825a77aeaa891366f4eef615cc5a7c69b9abce05e7af58b6ce022d5ba2",
+    "replays": [
+      "0224_alerta_pausa_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

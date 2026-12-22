@@ -81,10 +81,17 @@ async function deliver(db: SupabaseClient, job: Package) {
 
 // La cola contable mantiene sus propios límites, estados y reintentos.
 export async function processStatements(db: SupabaseClient, id: string | null = null) {
+  const totals = { accepted: 0, failed: 0 };
   for (let i = 0; i < 4; i++) {
     const job: Package | null = requireResult(await db.rpc("lp_bank_next", { p_id: id }));
-    if (!job || (!await deliver(db, job) && id)) return;
+    if (!job) break;
+    if (await deliver(db, job)) totals.accepted++;
+    else {
+      totals.failed++;
+      if (id) break;
+    }
   }
+  return totals;
 }
 
 export async function statementRequest(
@@ -129,4 +136,5 @@ export async function publishAccounts(db: SupabaseClient, link: Link) {
   if (!rows || rows.length > 100) throw new SyncError("LC_BANK_ACCOUNT", 422);
   const receipt = await request(link, "bank-accounts", { org: link.org, accounts: maskedAccounts(rows) });
   if (receipt?.accepted !== true) throw new SyncError("LC_BANK_RECEIPT", 409);
+  return true;
 }

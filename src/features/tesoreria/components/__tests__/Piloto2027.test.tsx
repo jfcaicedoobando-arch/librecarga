@@ -106,9 +106,10 @@ it("avisa si se pierde autorización al descargar o confirmar", async () => {
 });
 it("prepara, filtra y confirma un lote sin escritura durante la selección", async () => {
   mostrar();
-  const inclusion = await screen.findByLabelText("Incluir REF-27");
-  fireEvent.click(inclusion);
-  fireEvent.click(inclusion);
+  fireEvent.click(await screen.findByLabelText("Incluir REF-27"));
+  expect(screen.getByLabelText("Incluir REF-27")).toBeChecked();
+  fireEvent.click(screen.getByLabelText("Incluir REF-27"));
+  expect(screen.getByLabelText("Incluir REF-27")).not.toBeChecked();
   fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Propuesta" } });
   click(/Seleccionar exactas/);
   expect(rpc).toHaveBeenCalledTimes(1);

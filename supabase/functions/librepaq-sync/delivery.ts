@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { probe, publishStatus, record, recordFailure, refreshAlerts } from "./monitor.ts";
+import { type CatalogCounts, probe, publishStatus, record, recordFailure, refreshAlerts } from "./monitor.ts";
+import { processStatements } from "./statements.ts";
 import { type Link, request, requireResult, SyncError } from "./client.ts";
 import type { BridgeEvent, SourceData, SourceKind } from "./contract.ts";
 import { snapshotPdf, sourceForDelivery } from "./sources.ts";
@@ -144,6 +145,7 @@ async function recordDelivery(
   db: SupabaseClient,
   link: Link,
   result: { delivered: number; failed: number },
+  bankCatalog?: CatalogCounts,
 ) {
   const counts = requireResult(await db.rpc("lp_technical_counts", { p_org: link.org }));
   const updated = await record(db, link, {
@@ -154,7 +156,7 @@ async function recordDelivery(
   });
   // El primer contacto autoriza el envío. Publicar los conteos del lote ya confirmado.
   if (updated && (result.delivered || result.failed)) {
-    await publishStatus(db, updated);
+    await publishStatus(db, updated, bankCatalog);
   }
   return {
     delivered: result.delivered,
@@ -163,9 +165,9 @@ async function recordDelivery(
   };
 }
 
-export async function synchronize(db: SupabaseClient, initial: Link, scheduled = false) {
+export async function synchronize(db: SupabaseClient, initial: Link, scheduled = false, bankCatalog?: CatalogCounts) {
   try {
-    const link = await probe(db, initial);
+    const link = await probe(db, initial, bankCatalog);
     if (link.state !== "active" || link.suspended || link.remote_suspended) {
       if (scheduled) return { delivered: 0, failed: 0 };
       throw new SyncError("La sincronización está pausada o suspendida.", 409);
@@ -175,27 +177,34 @@ export async function synchronize(db: SupabaseClient, initial: Link, scheduled =
       if (scheduled) return result;
       throw new SyncError("La integración cambió durante el envío. La cola se conserva.", 409);
     }
-    return await recordDelivery(db, link, result);
+    return await recordDelivery(db, link, result, bankCatalog);
   } finally {
     if (!scheduled) await refreshAlerts(db, initial.org);
   }
 }
 
-export async function synchronizeAll(db: SupabaseClient) {
+async function synchronizeConnections(db: SupabaseClient) {
+  const bankCatalog = { accepted: 0, failed: 0 };
   const rows: Link[] =
     requireResult(await db.from("lp_connections").select("*").in("state", ["active", "paused"]).order("org")) ?? [];
   const CONCURRENCY = 5;
   let failed = 0;
   for (let i = 0; i < rows.length; i += CONCURRENCY) {
     const batch = rows.slice(i, i + CONCURRENCY);
-    const results = await Promise.allSettled(batch.map((link) => synchronize(db, link, true)));
+    const results = await Promise.allSettled(batch.map((link) => synchronize(db, link, true, bankCatalog)));
     failed += results.filter((r) =>
       r.status === "rejected" || r.value.failed || ("outstanding" in r.value && r.value.outstanding)
     ).length;
   }
   await refreshAlerts(db, null);
-  return {
-    companies: rows.length,
-    failed,
-  };
+  return { companies: rows.length, failed, bankCatalog };
+}
+
+// Sólo el cron autenticado recibe conteos por intento. El estado HTTP conserva el criterio contable.
+export async function synchronizeAll(db: SupabaseClient) {
+  // El candado cubre ambas tareas incluso si una falla antes de terminar la otra.
+  const [summary, statements] = await Promise.allSettled([synchronizeConnections(db), processStatements(db)]);
+  if (summary.status === "rejected") throw summary.reason;
+  if (statements.status === "rejected") throw statements.reason;
+  return { ...summary.value, bankStatements: statements.value };
 }
