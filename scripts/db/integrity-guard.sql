@@ -204,6 +204,9 @@ join pg_attribute a on a.attrelid = c.oid
                    and not a.attisdropped
 where n.nspname = 'public'
   and c.relkind = 'r'
+  -- Sólo el propietario puede leer las evidencias vía RPC. La regla 3 exige
+  -- RLS sin políticas y sin privilegios de API, incluso para service_role.
+  and c.relname <> 'banco_evidencias'
   -- Plano PLATAFORMA: telemetría y administración cross-tenant del dueño.
   and c.relname not in (
     'app_logs', 'nav_events', 'provisioning_log', 'role_change_log',
