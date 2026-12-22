@@ -62,9 +62,14 @@ BEGIN
   OR (SELECT sum(cargo) FROM public.bbva_movimientos WHERE cuenta_bancaria_id=account)<>96093 THEN RAISE EXCEPTION 'Reverso incorrecto'; END IF;
  INSERT INTO public.proveedores(id,organization_id,nombre,categoria,tipo,origen_proveedor) VALUES(vendor,org,'Prueba Asia','Logistico','Naviera','Extranjero');
  INSERT INTO public.presupuesto_categorias(id,organization_id,nombre) VALUES(cat,org,'Transporte');
- INSERT INTO public.proveedor_facturas(id,organization_id,proveedor_id,proveedor_nombre,categoria_presupuesto_id,folio_interno,folio_proveedor,fecha_emision,fecha_vencimiento,moneda,subtotal,iva,total,justificacion_sin_vinculo)
- VALUES(bill,org,vendor,'Prueba Asia',cat,'TEST-101','EX-123','2026-10-03','2026-11-30','USD',100,0,100,'Operación histórica antes del arranque de embarques');
+ INSERT INTO public.proveedor_facturas(id,organization_id,proveedor_id,proveedor_nombre,categoria_presupuesto_id,folio_interno,folio_proveedor,fecha_emision,fecha_vencimiento,moneda,subtotal,iva,total,estado,estado_aprobacion,tipo_cambio_usd,justificacion_sin_vinculo)
+ VALUES(bill,org,vendor,'Prueba Asia',cat,'TEST-101','EX-123','2026-10-03','2026-11-30','USD',100,0,100,'Vigente','aprobada',20,'Operación histórica antes del arranque de embarques');
  PERFORM public.invoice_documentar(bill,'{"pais":"CHN","identificacion":"TEST","beneficiario":"Empresa","transporte":"BL-900","fin_servicio":"2026-10-11","comprobante":"POD-1","remesa":"Swift de noviembre"}');
+ result:=public.lp_source(org,'purchase',bill::text,'2026-10-01');
+ IF result#>>'{invoiceReview,serviceEnd}' IS DISTINCT FROM '2026-10-11'
+    OR result#>>'{invoiceReview,documentState}' IS DISTINCT FROM 'pending'
+    OR result::text LIKE '%BL-900%' OR result::text LIKE '%Swift de noviembre%'
+ THEN RAISE EXCEPTION 'El evento de compra no conserva el corte o expone referencias privadas'; END IF;
  IF public.invoice_documentar(bill)->>'fin_servicio' IS DISTINCT FROM '2026-10-11' THEN RAISE EXCEPTION 'Fecha de servicio incorrecta'; END IF;
  PERFORM set_config('request.jwt.claims','{}',true);
  BEGIN
