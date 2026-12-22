@@ -39,8 +39,9 @@ function informarErrorImportacion(error: unknown) {
   reportCaughtError(error, { feature: "tesoreria", op: "importar_movimientos_bbva" });
 }
 
-const coincideModalidad = (original: File | undefined, piloto: boolean | null) =>
-  piloto !== null && Boolean(original) === piloto;
+function revisionVigente(revision: ImportacionPendiente | null, cuentaId: string, piloto: boolean | null): revision is ImportacionPendiente {
+  return !!revision && revision.cuenta.id === cuentaId && piloto !== null && Boolean(revision.original) === piloto;
+}
 
 export function useImportarEstadoCuenta(cuentaId: string, piloto: boolean | null = conciliacion2027) {
   const importar = useImportarMovimientos();
@@ -102,7 +103,7 @@ export function useImportarEstadoCuenta(cuentaId: string, piloto: boolean | null
         }
   }
   const confirmarRevision = async () => {
-    if (!revision || !coincideModalidad(revision.original, piloto) || revision.cuenta.id !== cuentaId || confirmandoRef.current || importar.isPending) return;
+    if (!revisionVigente(revision, cuentaId, piloto) || confirmandoRef.current || importar.isPending) return;
     const solicitud = solicitudRef.current;
     const scope = captureAuthOperationScope();
     confirmandoRef.current = true;
