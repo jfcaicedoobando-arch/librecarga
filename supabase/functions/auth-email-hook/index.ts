@@ -1,7 +1,7 @@
 import * as React from 'npm:react@19.3.1'
 import 'npm:react-dom@19.3.1'
 import { render } from 'npm:@react-email/render@2.3.2'
-import { createAuthEmailHandler } from 'npm:@lovable.dev/email-js@0.20.0'
+import { createAuthEmailHandler } from 'npm:@lovable.dev/email-js@0.20.1'
 import { SignupEmail } from '../_shared/email-templates/signup.tsx'
 import { InviteEmail } from '../_shared/email-templates/invite.tsx'
 import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'

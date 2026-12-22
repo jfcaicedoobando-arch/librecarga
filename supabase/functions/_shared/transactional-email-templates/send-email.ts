@@ -2,7 +2,7 @@ import * as React from 'npm:react@19.3.1'
 // Fijar el mismo React DOM que React al resolver los peers en Deno.
 import 'npm:react-dom@19.3.1'
 import { render } from 'npm:@react-email/render@2.3.2'
-import { EmailAPIError, sendLovableEmail } from 'npm:@lovable.dev/email-js@0.20.0'
+import { EmailAPIError, sendLovableEmail } from 'npm:@lovable.dev/email-js@0.20.1'
 import { TEMPLATES } from './registry.ts'
 
 // Server-only: reads LOVABLE_API_KEY. Import from edge functions only — never
