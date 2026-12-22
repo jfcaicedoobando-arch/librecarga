@@ -59,12 +59,10 @@ export function PanelEstadoPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string
 
 function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
   const control = useEstadoPdf(cuenta, mes);
-  const { consulta, accion, revision, editar, leyendo, aviso } = control;
+  const { consulta, accion, revision, leyendo, aviso } = control;
   // Un refresco denegado nunca deja visibles las filas o el editor de una consulta anterior.
   const lista = consulta.isSuccess ? consulta.data : [];
-  const retirada = !!revision && lista.some((e) => e.id === revision.id && e.status === "withdrawn");
   const ocupado = accion.isPending;
-  const obsoleto = !!revision && lista.find((e) => e.id === revision.id)?.version !== revision.version;
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
@@ -86,15 +84,26 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
       {lista.map((estado) => (
         <DocumentoPdf key={estado.id} cuenta={cuenta} estado={estado} control={control} />
       ))}
-      {consulta.isSuccess && retirada && (
-        <Button type="button" variant="outline" onClick={() => editar(null)}>Cerrar revisión del PDF retirado</Button>
-      )}
-      {consulta.isSuccess && revision && !retirada && (
-        <EditorEstadoPdf key={revision.id + ":" + revision.version} estado={revision} cuenta={cuenta}
-          ocupado={ocupado} obsoleto={obsoleto} cerrar={() => editar(null)}
-          guardar={(lectura) => accion.mutate({ tipo: "guardar", estado: revision, lectura })} />
-      )}
+      {consulta.isSuccess && <RevisionPdf cuenta={cuenta} control={control} lista={lista} />}
     </section>
+  );
+}
+
+function RevisionPdf({ cuenta, control, lista }: {
+  cuenta: CuentaPdf;
+  control: ReturnType<typeof useEstadoPdf>;
+  lista: EstadoPdf[];
+}) {
+  const { revision, editar, accion } = control;
+  if (!revision) return null;
+  const actual = lista.find((e) => e.id === revision.id);
+  if (actual?.status === "withdrawn") return (
+    <Button type="button" variant="outline" onClick={() => editar(null)}>Cerrar revisión del PDF retirado</Button>
+  );
+  return (
+    <EditorEstadoPdf key={revision.id + ":" + revision.version} estado={revision} cuenta={cuenta}
+      ocupado={accion.isPending} obsoleto={actual?.version !== revision.version} cerrar={() => editar(null)}
+      guardar={(lectura) => accion.mutate({ tipo: "guardar", estado: revision, lectura })} />
   );
 }
 

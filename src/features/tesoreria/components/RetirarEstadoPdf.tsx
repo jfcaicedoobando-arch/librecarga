@@ -53,7 +53,8 @@ function ConfirmarRetiro({ cuenta, estado, disabled, onRetirado }: Props) {
         del {estado.from} al {estado.to}. El historial y el original se conservarán.
         Espera el acuse del despacho antes de subir el archivo correcto.</p>
       <label>Motivo del retiro (8 a 300 caracteres)
-        <Input disabled={bloqueado} maxLength={300} value={motivo} onChange={(e) => escribir(e.currentTarget.value)} />
+        <Input aria-label="Motivo del retiro (8 a 300 caracteres)" disabled={bloqueado} maxLength={300}
+          value={motivo} onChange={(e) => escribir(e.currentTarget.value)} />
       </label>
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2">
