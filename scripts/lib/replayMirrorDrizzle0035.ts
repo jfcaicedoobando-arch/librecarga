@@ -4,6 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import { huellaDefinicion, type indexarMigraciones } from "./replayMirror";
+import { REVIEWED_FROM_0200 } from "./replayMirrorDrizzle0200";
 import { normalizeSql } from "./replayMirrorSql";
 
 export const PATCH_0035 = "0035_cotizacion_aceptada_hasta_confirmar_embarque.sql";
@@ -204,24 +205,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0197_almacenaje_confirmacion_conceptos_iva.sql", "b88b7803191a2e19a783976e53cd54a68e5ea484cc5bca0af147ff88974b3670"],
   ["0198_almacenaje_conversion_embarque_ubicacion.sql", "34481ed89d85095be47fd564adfc93a29b5e19bca340845496f499316b65216b"],
   ["0199_almacenaje_tenant_scope.sql", "43bd796bc199e15f57b55ff1a31ba80bf611ad16661cd3a357be501f8f8b7693"],
-  ["0200_almacenaje_cargos_y_conciliacion.sql", "23819d955dbd70e5636c94d260faefd7499a99044f47a472bade87a9e05046aa"],
-  ["0201_comprobacion_aplicacion_0200.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0202_auditoria_almacenaje_y_demoras.sql", "417aa33f71aa37ed791f4e8ad978be62066fe9359ccb4c223437bcc0d9ff25fc"],
-  ["0203_comprobacion_aplicacion_0202.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0204_auditoria_r2_seguridad_y_operacion.sql", "9d0538ab5570920095933b2fd5c62f3bb602d251a1e32cfef32a65200fdfd622"],
-  ["0205_comprobacion_aplicacion_0204.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0206_auditoria_r3_seguridad_rls_y_operacion.sql", "63820e95c2d16c36a3c841adb9ded0a2e6b19a1925d48f6c4391645662ebf466"],
-  ["0207_comprobacion_aplicacion_0206.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0208_librepaq_historicos_por_mes.sql", "4b24aeeaaacb8a80ca513bb2a1d8585ee9c59e58c946549562c5fe348789d045"],
-  ["0209_librepaq_paridad_de_tesoreria.sql", "78d501c9f9faf398e5a9f717af0b20d8364965fa0de5505d6f3cd6ddc4ddf4cf"],
-  ["0210_librepaq_soporte_devengos.sql", "753e776ac5115c04ce89500dbc9068fe743ea8360ff3105130265dc2a22b3ae4"],
-  ["0211_librepaq_diagnostico_origen.sql", "90e42b0f18bd6d0c432b20264fcbbf54bfdf0c0e8619a633ded439634207b242"],
-  ["0212_librepaq_excepciones.sql", "a17a88ffa95dcacbccdbc3af3e5dbe92a0bbacce5f08fde1215a5e26fcadaa38"],
-  ["0213_librepaq_cierre_mensual.sql", "60672090028c12cba37ffc712e3d1ccd9ae75503ea97fb3c4a8b6af725229945"],
-  ["0214_sustitucion_cfdi_proforma.sql", "0c6ae808484767cf300015e8c9103619c1896318472ac1f71917ba3914ee907d"],
-  ["0215_sustitucion_cobros_proforma.sql", "1f7deaabc443d8c0c2a086dda1fc1d17a3359b080bf036a51acea7edb01ac4cf"],
-  ["0216_comprobacion_aplicacion_0208_0215.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0217_evidencia_bancaria.sql", "83a4e7f3637a6fb4ff7949e1efd20372d936eebaa3ab5aca7c01a37230bcb6a0"],
+  ...REVIEWED_FROM_0200,
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {
