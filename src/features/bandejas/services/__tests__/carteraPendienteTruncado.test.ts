@@ -10,7 +10,7 @@ const mock = await vi.hoisted(async () => {
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: mock.supabase }));
 
-import { derivarLoteCobro } from "../../routes/_sections/carteraLote";
+import { derivarLoteCobro, puedeSeleccionarCobro } from "../../routes/_sections/carteraLote";
 import { fetchCarteraPendiente, CARTERA_PENDIENTE_LIMITE } from "../bandejas";
 
 const fila = (i: number) => ({ factura_id: `f-${i}`, moneda: "MXN", total: 100, saldo: 100, pagado: 0 });
@@ -67,6 +67,23 @@ describe("fetchCarteraPendiente — señal de truncamiento", () => {
     mock.setRpcResult("cartera_pendiente_total", { data: 1, error: null });
     mock.setTableResult("facturas", { data: null, error: { message: "fiscal offline" } });
     await expect(fetchCarteraPendiente()).rejects.toMatchObject({ message: "fiscal offline" });
+  });
+
+  it("bloquea el cobro de originales en sustitución y revisa todos los enlaces por lote", async () => {
+    mock.setRpcResult("cartera_pendiente", { data: [1, 2, 3, 4].map(fila), error: null });
+    mock.setRpcResult("cartera_pendiente_total", { data: 4, error: null });
+    mock.setTableResultOnce("facturas", {
+      data: [1, 2, 3, 4].map(i => ({ id: "f-" + i, metodo_pago: "PPD", sustituida_por: "s-" + i })),
+      error: null,
+    });
+    mock.setTableResultOnce("facturas", {
+      data: [{ id: "s-1", estado: "Borrador" }, { id: "s-2", estado: "Emitida" }, { id: "s-3", estado: "Cancelada" }],
+      error: null,
+    });
+    const { rows } = await fetchCarteraPendiente();
+    expect(rows.map(puedeSeleccionarCobro)).toEqual([false, false, true, false]);
+    expect(mock.tableCalls).toHaveLength(2);
+    expect(mock.tableCalls[1].opArgs).toContainEqual(["id", ["s-1", "s-2", "s-3", "s-4"]]);
   });
 
   it("excluye facturas PUE que ya tienen un pago activo registrado y conserva PUE sin pago y PPD parcial", async () => {

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/test/utils/queryWrapper";
+import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
 import { syncActiveOrganizationScope } from "@/lib/auth/authOperationScope";
 import { setAuthSnapshot } from "@/lib/auth/authSnapshot";
 import { resetSessionCaches } from "@/lib/auth/sessionCacheRegistry";
@@ -25,6 +26,13 @@ beforeEach(() => {
 });
 
 describe("Cartera: caché aislada y cambio de organización", () => {
+  it("avisa del tope de lectura sin publicar el otro saldo", async () => {
+    mocks.cxc.mockRejectedValueOnce(new ResultadoTruncadoError("facturacion.fetchCobranza", 5000));
+    const { result } = renderHook(() => useCarteraSnapshot("2026-09-30"), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.truncada).toBe(true));
+    expect(result.current.data).toBeUndefined();
+  });
+
   it("oculta A durante la transición y habilita B sólo tras recuperar ambas fuentes en B", async () => {
     const { result, rerender } = renderHook(() => useCarteraSnapshot("2026-09-30"), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.data?.scope.organizationId).toBe("org-a"));

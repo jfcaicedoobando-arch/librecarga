@@ -2,10 +2,11 @@
  * Servicio: versionado de cotizaciones (Fase 2).
  *
  * Encapsula las RPCs `recotizar_cotizacion`, `aceptar_cotizacion_version` y
- * `obtener_costos_cotizacion_version`. La capa Supabase no expone aún estos
- * RPCs en sus tipos generados; usamos un cast `SAFE-CAST` mínimo y validamos
- * el shape en el parseo.
+ * `obtener_costos_cotizacion_version`. Los costos se validan antes de conciliarlos.
  */
+import { CAP_LOTES_DURO, CAP_POSTGREST } from "@/constants/queryCaps";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
+import { esRegistro } from "@/lib/domain/registros";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CotizacionConEmbarqueError,
@@ -88,8 +89,7 @@ export async function aceptarCotizacionVersion(
   return { version_aceptada: Number(d.version_aceptada ?? 0) };
 }
 
-function parseCosto(raw: unknown): CostoVersionado {
-  const r = (raw ?? {}) as Record<string, unknown>;
+function parseCosto(r: Record<string, unknown>): CostoVersionado {
   return {
     id: String(r.id ?? ""),
     cotizacion_id: String(r.cotizacion_id ?? ""),
@@ -105,15 +105,44 @@ function parseCosto(raw: unknown): CostoVersionado {
   };
 }
 
+const LECTURA_INCOMPLETA = "No se pudieron verificar todos los costos de la cotización. Vuelve a intentarlo.";
+
+function validarPaginaCostos(filas: unknown[], count: number | null, total: number | undefined, desde: number) {
+  if (count == null || !Number.isSafeInteger(count) || count < 0 || count >= CAP_LOTES_DURO ||
+      (total !== undefined && count !== total) || !Array.isArray(filas) || filas.length > CAP_POSTGREST ||
+      desde + filas.length > count || (filas.length === 0 && desde < count)) {
+    throw new Error(LECTURA_INCOMPLETA);
+  }
+  return count;
+}
+
 export async function obtenerCostosCotizacionVersion(
   cotizacionId: string,
   version?: number | null,
 ): Promise<CostoVersionado[]> {
-  const { data, error } = await rpc()("obtener_costos_cotizacion_version", {
-    p_cotizacion_id: cotizacionId,
-    p_version: version ?? null,
-  });
-  if (error) throw new Error(error.message);
-  if (!Array.isArray(data)) return [];
-  return data.map(parseCosto);
+  const scope = captureAuthOperationScope();
+  const costos: CostoVersionado[] = [];
+  const ids = new Set<string>();
+  let total: number | undefined;
+  do {
+    const { data, count, error } = await supabase.rpc("obtener_costos_cotizacion_version", {
+      p_cotizacion_id: cotizacionId,
+      ...(version == null ? {} : { p_version: version }),
+    }, { count: "exact" }).range(costos.length, costos.length + CAP_POSTGREST - 1);
+    scope.assertCurrent();
+    if (error) throw new Error(error.message);
+    const filas = data ?? [];
+    total = validarPaginaCostos(filas, count, total, costos.length);
+    // SETOF jsonb no expone una columna id ordenable. Exigir el recuento
+    // exacto de identificadores distintos detecta solapamientos entre páginas.
+    for (const fila of filas) {
+      if (!esRegistro(fila) || typeof fila.id !== "string" || !fila.id || ids.has(fila.id) ||
+          fila.cotizacion_id !== cotizacionId || (fila.version != null && version != null && fila.version !== version)) {
+        throw new Error(LECTURA_INCOMPLETA);
+      }
+      ids.add(fila.id);
+      costos.push(parseCosto(fila));
+    }
+  } while (costos.length < total);
+  return costos;
 }

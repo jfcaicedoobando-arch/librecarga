@@ -1,0 +1,14 @@
+# Gitleaks 8.24.3. Sólo huellas del historial original, con commit, ruta, regla y línea.
+# El nombre de almacenamiento de atribución se retiró de estas dos líneas.
+3e2356949ea9db6e965e5ca7adf30a889e6e1479:src/features/marketing/lib/attribution.ts:generic-api-key:7
+077f3f9d05547f2dff94f49d085ef32fe303f394:src/features/marketing/hooks/useUtmParams.ts:generic-api-key:8
+# Identificador de idempotencia en un plan que ya se retiró.
+a0884d26df85fb75c698bbc7744dc2b4d60d1012:.lovable/plan.md:generic-api-key:38
+# Copias históricas de la misma clave pública anon de Supabase.
+# La revisión del contenido final comprueba por separado las dos asignaciones de .env.
+96d74da46398d153431f65193c5565d23b10745f:scripts/_render_pdf_tmp.tsx:jwt:8
+33a936bf1fedb2a1e7869a2d554ddfb1ba888c0d:.github/workflows/post-deploy-smoke.yml:jwt:19
+f855f268a84bb6373ecf307340aef8e9a853998c:supabase/functions/user-management/smoke_test.ts:jwt:21
+f855f268a84bb6373ecf307340aef8e9a853998c:.github/workflows/post-deploy-smoke.yml:jwt:30
+43d4f4caeedede3c117da920e07e40986a5055e7:.env:jwt:1
+199c8a8a95b38efcc0a17a59a5b25e91c614ddd8:.env:jwt:2

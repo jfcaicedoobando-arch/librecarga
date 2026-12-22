@@ -13,7 +13,7 @@ async function run(script, ...args) {
 
 // El laboratorio publica cada etapa mediante un reemplazo atómico del informe.
 // apps.mjs vuelve a verificar la red privada antes de compilar ambos sitios.
-export async function prepareLab(out, execute = run) {
+export async function prepareLab(out, execute = run, { direct = false } = {}) {
   if (existsSync(out)) throw Error('El directorio de evidencia debe ser nuevo');
   const report = join(out, 'resultado.json');
   let finished = false;
@@ -26,11 +26,14 @@ export async function prepareLab(out, execute = run) {
       await sleep(250);
     }
   }
-  const api = execute('local-evidence.mjs', '--run', '--out', out).finally(() => { finished = true; });
+  const api = execute('local-evidence.mjs', '--run', ...(direct ? ['--direct'] : []), '--out', out)
+    .finally(() => { finished = true; });
   const results = await Promise.allSettled([api, build()]);
   for (const result of results) if (result.status === 'rejected') throw result.reason;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  await prepareLab('evidencia-puente');
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 1 || args[0] !== '--direct')) throw Error('Uso: puente-lab.mjs [--direct]');
+  await prepareLab('evidencia-puente', run, { direct: args.length === 1 });
 }

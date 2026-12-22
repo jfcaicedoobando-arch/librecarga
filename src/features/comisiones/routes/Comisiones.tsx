@@ -25,7 +25,7 @@ import { TabLiquidaciones } from "@/features/comisiones/components/TabLiquidacio
 import { AlertaComisionesPendientes } from "@/features/comisiones/components/AlertaComisionesPendientes";
 import { TabVendedorasConfig } from "@/features/comisiones/components/TabVendedorasConfig";
 import { ComisionesKpis } from "@/features/comisiones/components/ComisionesKpis";
-import type { EstadoComision, ComisionDevengada } from "@/features/comisiones/services";
+import type { ComisionDevengada } from "@/features/comisiones/services";
 import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar";
 import { useClientPagedList } from "@/hooks/shared/useClientPagedList";
 import { useTabsParam } from "@/hooks/shared/useTabsParam";
@@ -61,8 +61,8 @@ export default function Comisiones() {
   const usuariosVendedores = useUsuariosVendedores();
   const vendedoras = usuariosVendedores.data ?? [];
   const { data: comisiones = [], isLoading, isError, refetch, kpis, kpisLoading, kpisError, refetchKpis } = useComisionesDevengadas({
-    vendedora_id: server.v as string | "todas",
-    estado: server.estado as EstadoComision | "todos",
+    vendedora_id: server.v,
+    estado: server.estado,
     periodo: server.m || undefined,
   });
 

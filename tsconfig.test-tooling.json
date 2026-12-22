@@ -1,9 +1,13 @@
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
-    "incremental": false,
+    "tsBuildInfoFile": ".cache/tsc/tsconfig.test-tooling.tsbuildinfo",
     "types": ["node", "vitest/globals"]
   },
-  "include": ["e2e", "tests/pdf", "scripts/e2e/requiredFlows.ts", "scripts/e2e/assert-required-flows.ts", "playwright.config.ts", "playwright.visual.config.ts", "vite.visual.config.ts", "vitest.pdf.config.ts", "src/vite-env.d.ts"],
-  "exclude": ["e2e/.auth", "e2e/.tmp"]
+  "include": ["e2e", "tests/pdf", "scripts/**/*.ts", "*.ts", "src/vite-env.d.ts"],
+  "exclude": [
+    "e2e/.auth", "e2e/.tmp", "vite.config.ts",
+    "scripts/qa", "scripts/sandbox/facturapi-e2e-ppd-noobjeto.ts",
+    "scripts/puente", "scripts/codemod-sonner-to-appfeedback.ts"
+  ]
 }

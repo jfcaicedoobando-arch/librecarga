@@ -16,7 +16,7 @@
  */
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { jsonResponse } from "../_shared/response.ts";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
+import { registrarBitacoraAutenticada } from "../_shared/bitacora.ts";
 import { FACTURA_COLUMNS, type FacturaRow, type UserIdentity } from "./types.ts";
 
 /** `YYYY-MM-DD` de hoy en hora de México (zona fiscal del CFDI). */
@@ -94,7 +94,7 @@ export async function realinearFechaEmision(
     }, 409);
   }
 
-  await registrarBitacoraEdge(supabase, {
+  await registrarBitacoraAutenticada(supabase, {
     organizationId: factura.organization_id,
     usuarioId: user.id,
     usuarioEmail: user.email,

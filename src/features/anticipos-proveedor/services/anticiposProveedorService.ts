@@ -76,11 +76,7 @@ export async function fetchAnticiposProveedor(
     if (filtros.sinEmbarque) query = query.is("embarque_id", null);
     return query.range(desde, hasta);
   });
-  return rows.map((r) => ({
-    ...r,
-    proveedor_nombre: r.proveedores?.nombre ?? null,
-    embarque_expediente: r.embarques?.expediente ?? null,
-  }));
+  return rows.map(mapRow);
 }
 
 /** Anticipos aplicados a una factura de proveedor (sección "Anticipos aplicados" en el detalle). */
@@ -113,8 +109,7 @@ export async function fetchAnticiposDisponibles(
     .is("deleted_at", null)
     .order("fecha_anticipo", { ascending: true });
 
-  // SAFE-CAST: mismas joins embebidas que `fetchAnticiposProveedor`.
-  const rows = (await unwrapOr(query, [])) as unknown as AnticipoRow[];
+  const rows = await unwrapOr(query, []);
   return rows.map(mapRow);
 }
 
@@ -130,8 +125,7 @@ export async function fetchAnticiposPorEmbarque(
     .is("deleted_at", null)
     .order("fecha_anticipo", { ascending: false });
 
-  // SAFE-CAST: mismas joins embebidas que `fetchAnticiposProveedor`.
-  const rows = (await unwrapOr(query, [])) as unknown as AnticipoRow[];
+  const rows = await unwrapOr(query, []);
   return rows.map(mapRow);
 }
 

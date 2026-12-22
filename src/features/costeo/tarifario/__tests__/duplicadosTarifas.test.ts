@@ -12,6 +12,14 @@ const ex = { id: "x", agente_id: "a", naviera_id: "n", ruta_id: "r1", tipo_conte
   vigente_desde: "2026-10-01", vigente_hasta: "2026-10-20", estado: "vigente", estado_aprobacion: "vigente" };
 
 describe("detectarConflictos", () => {
+  it("conserva la primera ruta por sentido y la primera tarifa de referencia", () => {
+    const rutas = [["inversa", "d", "o"], ["r1", "o", "d"], ["otra", "o", "d"]]
+      .map(([id, puerto_origen_id, puerto_destino_id]) => ({ id, puerto_origen_id, puerto_destino_id }));
+    const lote = [imp(2, 1000, ""), imp(3, 1200), imp(4, 1300, "")];
+    const conflictos = detectarConflictos(lote, [ex, { ...ex, flete_base: 850 }], rutas, "2026-10-14");
+    expect(conflictos.map(c => c.fleteOtro)).toEqual([900, 900, 900]);
+    expect(detectarConflictos(lote, [], rutas, "2026-10-14").map(c => c.fleteOtro)).toEqual([1000, 1000]);
+  });
   it("marca tarifa vigente existente con vigencia cruzada", () => {
     expect(detectarConflictos([imp(2, 1000)], [ex], [], "2026-10-14")[0].tipo).toBe("existente");
   });

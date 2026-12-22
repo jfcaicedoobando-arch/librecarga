@@ -16,5 +16,5 @@ export const images = {
   rest: "public.ecr.aws/supabase/postgrest:v16.6",
   storage: "public.ecr.aws/supabase/storage-api:v1.98.8",
   edge: "public.ecr.aws/supabase/edge-runtime:v1.81.0",
-  gateway: "node:26.13.0-bookworm",
+  gateway: "node:26.13.0-bookworm-slim",
 };

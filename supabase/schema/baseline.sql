@@ -14052,6 +14052,7 @@ DECLARE
   v_cancel text;
   v_total numeric;
   v_fecha_emision date;
+  v_sustituida_por uuid;
   v_pagos_otros numeric;
   v_ncs numeric;
   v_saldo_disponible_previo numeric;
@@ -14093,8 +14094,8 @@ BEGIN
   -- FIX-23: bloquear la factura padre para serializar pagos concurrentes.
   PERFORM 1 FROM public.facturas WHERE id = NEW.factura_id FOR UPDATE;
   SELECT estado::text, COALESCE(total, 0), COALESCE(cancellation_status, 'none'),
-         fecha_emision
-    INTO v_estado, v_total, v_cancel, v_fecha_emision
+         fecha_emision, sustituida_por
+    INTO v_estado, v_total, v_cancel, v_fecha_emision, v_sustituida_por
   FROM public.facturas
   WHERE id = NEW.factura_id;
   IF v_estado IN ('Cancelada','Sustituida','Borrador') THEN
@@ -14106,6 +14107,15 @@ BEGIN
     RAISE EXCEPTION 'LC_FACTURA_EN_CANCELACION: la factura tiene una cancelación en trámite ante el SAT y no admite cobros'
       USING ERRCODE = 'check_violation',
             HINT    = json_build_object('cancellation_status', v_cancel)::text;
+  END IF;
+  -- La original deja de ser cobrable desde que se crea el reemplazo vivo.
+  IF v_sustituida_por IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.facturas s WHERE s.id = v_sustituida_por
+      AND s.sustituye_a = NEW.factura_id AND s.deleted_at IS NULL
+      AND s.estado NOT IN ('Cancelada','Sustituida')
+  ) THEN
+    RAISE EXCEPTION 'LC_PAGO_FACTURA_EN_SUSTITUCION: la factura tiene una sustituta activa y no admite cobros'
+      USING ERRCODE = '23514';
   END IF;
   -- FIX3 (M-4): paridad con el lote CxC — el cobro no puede ser anterior a la
   -- emisión de la factura. Facturas sin fecha_emision quedan fuera de la regla.
@@ -17933,6 +17943,7 @@ DECLARE
   v_estado_actual public.estado_factura;
   v_cancellation_status_actual text;
   v_sustituida_por uuid;
+  v_refacturacion boolean := false;
   v_estado_final public.estado_factura;
   v_now timestamptz := now();
   v_ya_cerrada boolean;
@@ -17962,6 +17973,54 @@ BEGIN
   END IF;
   v_ya_cerrada := v_estado_actual IN ('Cancelada'::public.estado_factura, 'Sustituida'::public.estado_factura)
     AND v_cancellation_status_actual = 'accepted';
+  IF v_ya_cerrada AND p_sustituida_por_factura_id IS NOT NULL
+     AND p_sustituida_por_factura_id IS DISTINCT FROM v_sustituida_por THEN
+    RAISE EXCEPTION 'LC_SUSTITUCION_CIERRE_INCOMPATIBLE' USING ERRCODE = '23514';
+  END IF;
+  IF NOT v_ya_cerrada AND COALESCE(p_sustituida_por_factura_id, v_sustituida_por) IS NOT NULL THEN
+    -- En la ruta 01 del asistente la reasignación explícita sigue al cierre.
+    -- Sólo ese caso abierto y sus dos receptores permiten cambiar de cliente.
+    PERFORM 1 FROM public.refacturaciones r
+      JOIN public.facturas f ON f.id = r.factura_original_id AND f.organization_id = r.organization_id
+      JOIN public.facturas s ON s.id = r.factura_nueva_id AND s.organization_id = r.organization_id
+     WHERE r.organization_id = v_org AND r.ruta_fiscal = '01' AND r.estado = 'abierto'
+       AND f.id = p_factura_id AND f.cliente_id = r.cliente_origen_id
+       AND s.id = COALESCE(p_sustituida_por_factura_id, v_sustituida_por)
+       AND s.cliente_id = r.cliente_destino_id AND s.sustituye_a = f.id AND f.sustituida_por = s.id
+       AND s.deleted_at IS NULL AND s.estado IN ('Emitida','Pagada','Parcialmente pagada','Vencida')
+       AND NULLIF(btrim(s.uuid_fiscal), '') IS NOT NULL
+     FOR UPDATE OF r;
+    v_refacturacion := FOUND;
+    IF NOT v_refacturacion AND EXISTS (
+      SELECT 1 FROM public.pagos_factura p WHERE p.factura_id = p_factura_id AND p.deleted_at IS NULL
+    ) THEN
+      RAISE EXCEPTION 'LC_FAC_SUSTITUCION_CON_PAGOS: revisa los cobros antes de cerrar la sustitución'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  IF NOT v_ya_cerrada AND COALESCE(p_sustituida_por_factura_id, v_sustituida_por) IS NOT NULL
+     AND EXISTS (SELECT 1 FROM public.proformas p WHERE p.organization_id = v_org
+       AND p_factura_id IN (p.factura_id, p.factura_secundaria_id) AND p.deleted_at IS NULL) THEN
+    -- El borrador no sustituye el vínculo. Sólo lo hereda el CFDI relacionado y timbrado.
+    PERFORM 1 FROM public.facturas original JOIN public.facturas nueva ON nueva.id = original.sustituida_por
+     WHERE original.id = p_factura_id AND original.deleted_at IS NULL
+       AND nueva.id = COALESCE(p_sustituida_por_factura_id, v_sustituida_por)
+       AND nueva.sustituye_a = original.id AND nueva.organization_id = v_org
+       AND (nueva.cliente_id = original.cliente_id OR v_refacturacion)
+       AND nueva.moneda = original.moneda
+       AND nueva.deleted_at IS NULL AND nueva.estado IN ('Emitida','Pagada','Parcialmente pagada','Vencida')
+       AND NULLIF(btrim(nueva.uuid_fiscal), '') IS NOT NULL
+       AND upper(nueva.uuid_fiscal) <> upper(original.uuid_fiscal)
+     FOR UPDATE OF nueva;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_SUSTITUCION_CFDI_NO_VIGENTE' USING ERRCODE = '23514';
+    END IF;
+    UPDATE public.proformas
+       SET factura_id = CASE WHEN factura_id = p_factura_id THEN v_sustituida_por ELSE factura_id END,
+           factura_secundaria_id = CASE WHEN factura_secundaria_id = p_factura_id THEN v_sustituida_por ELSE factura_secundaria_id END
+     WHERE organization_id = v_org AND deleted_at IS NULL AND estado_proforma = 'facturada'
+       AND p_factura_id IN (factura_id, factura_secundaria_id);
+  END IF;
   v_sustituida_por := COALESCE(p_sustituida_por_factura_id, v_sustituida_por);
   v_estado_final := CASE WHEN v_sustituida_por IS NOT NULL
     THEN 'Sustituida'::public.estado_factura
@@ -26506,7 +26565,7 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'forbidden: requiere rol admin, contador o tesorero' USING ERRCODE = '42501';
   END IF;
-  IF v_old.uuid_fiscal IS NULL THEN
+  IF NULLIF(btrim(v_old.uuid_fiscal), '') IS NULL THEN
     RAISE EXCEPTION 'factura_sin_uuid: sólo se puede sustituir un CFDI timbrado' USING ERRCODE = 'P0001';
   END IF;
   IF v_old.sustituida_por IS NOT NULL THEN
@@ -26520,6 +26579,31 @@ BEGIN
   END IF;
   IF v_old.estado = 'Cancelada' THEN
     RAISE EXCEPTION 'factura_ya_cancelada' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_old.estado IN ('Sustituida','Borrador','Por timbrar')
+     OR v_old.cancellation_status IN ('pending','verifying','accepted') THEN
+    RAISE EXCEPTION 'factura_no_sustituible' USING ERRCODE = 'P0001';
+  END IF;
+  -- El bloqueo de la factura serializa este guard con el alta de cobros.
+  -- Aun con el REP cancelado, reasignar el cobro es una operación explícita.
+  IF v_old.estado IN ('Pagada','Parcialmente pagada') OR EXISTS (
+    SELECT 1 FROM public.pagos_factura p WHERE p.factura_id = v_old.id AND p.deleted_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'LC_FAC_SUSTITUCION_CON_PAGOS: revisa los cobros antes de sustituir o usa la refacturación para reasignarlos'
+      USING ERRCODE = '23514';
+  END IF;
+  IF v_old.proforma_id IS NOT NULL THEN
+    -- La factura original conserva la conversión única por proforma y moneda.
+    PERFORM 1 FROM public.proformas p
+     WHERE p.id = v_old.proforma_id AND p.organization_id = v_old.organization_id
+       AND p.cliente_id = v_old.cliente_id AND p.deleted_at IS NULL
+       AND p.estado_proforma = 'facturada' AND p.estado_cliente = 'aceptada'
+       AND v_old.id IN (p.factura_id, p.factura_secundaria_id)
+       AND p.evaluacion_fiscal IS NULL
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_SUSTITUCION_PROFORMA_NO_VIGENTE' USING ERRCODE = '23514';
+    END IF;
   END IF;
   v_new_numero := v_old.numero || '-R';
   WHILE EXISTS (SELECT 1 FROM public.facturas WHERE organization_id = v_old.organization_id AND numero = v_new_numero) LOOP
@@ -26538,7 +26622,7 @@ BEGIN
     sustituye_a
   ) VALUES (
     v_new_id, v_old.organization_id, v_old.cliente_id, v_old.cliente_nombre, v_old.expediente,
-    v_old.cotizacion_id, v_old.embarque_id, v_old.proforma_id,
+    v_old.cotizacion_id, v_old.embarque_id, NULL,
     v_new_numero, v_old.serie, v_old.serie_id,
     CURRENT_DATE, CURRENT_DATE + COALESCE(v_old.dias_credito, 0), v_old.dias_credito,
     v_old.moneda, v_old.tipo_cambio, v_old.subtotal, v_old.iva, v_old.ret_isr, v_old.ret_iva, v_old.total,
@@ -26551,10 +26635,16 @@ BEGIN
   );
   UPDATE public.facturas SET sustituida_por = v_new_id WHERE id = v_old.id;
   PERFORM public._copiar_conceptos_factura_reemplazo(v_new_id,v_old.id,NULL);
+  IF v_old.proforma_id IS NOT NULL THEN
+    -- Las conversiones antiguas podían tener sólo el vínculo de cabecera.
+    UPDATE public.conceptos_factura SET proforma_id_origen = v_old.proforma_id
+     WHERE factura_id = v_new_id AND organization_id = v_old.organization_id
+       AND proforma_id_origen IS NULL AND deleted_at IS NULL;
+  END IF;
   INSERT INTO public.factura_embarques (factura_id, embarque_id, organization_id, activa)
   SELECT v_new_id, embarque_id, organization_id, true
   FROM public.factura_embarques
-  WHERE factura_id = v_old.id
+  WHERE factura_id = v_old.id AND organization_id = v_old.organization_id AND activa
   ON CONFLICT DO NOTHING;
   INSERT INTO public.bitacora_actividad (
     organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles
@@ -27299,6 +27389,8 @@ BEGIN
      SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
    WHERE id = p_factura_id;
   IF v_factura.sustituye_a IS NOT NULL THEN
+    UPDATE public.factura_embarques SET activa = false
+     WHERE factura_id = p_factura_id AND organization_id = v_factura.organization_id AND activa;
     UPDATE public.facturas
        SET sustituida_por = NULL
      WHERE id = v_factura.sustituye_a
@@ -47193,6 +47285,8 @@ BEGIN
        SET factura_id = NEW.id
      WHERE id = NEW.proforma_id
        AND (factura_id IS NULL OR factura_id <> NEW.id)
+       -- Cobrar la secundaria cambia su estado, no la moneda de la primaria.
+       AND factura_secundaria_id IS DISTINCT FROM NEW.id
        AND deleted_at IS NULL;
   END IF;
   RETURN NEW;

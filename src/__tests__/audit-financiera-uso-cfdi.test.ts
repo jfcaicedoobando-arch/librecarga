@@ -29,7 +29,8 @@ function fakeDb(claim = "PENDING:1") {
     async maybeSingle() { if (!matched) return { data: null, error: null }; Object.assign(state, patch); return { data: { id: "f1" }, error: null }; },
     async insert(value: Record<string, unknown>) { events.push(value); return { error: null }; },
   };
-  return { client: { from: () => chain }, state, events };
+  const rpc = vi.fn(async (_name: string, _params: Record<string, unknown>) => ({ error: null }));
+  return { client: { from: () => chain, rpc }, state, events };
 }
 const factura = { id: "f1", cliente_id: "c1", organization_id: "org1", uso_cfdi: "G03", serie: "A", numero: "BORRADOR-1", facturapi_id: "PENDING:1", facturapi_claim_at: null };
 const invoice = { id: "remote1", uuid, use: "G03", series: "A", folio_number: 1 };
@@ -55,7 +56,11 @@ describe("uso CFDI efectivo de la misma identidad fiscal", () => {
       resultado, { path: "org1/emitidas/test.xml", status: "ok", usoCfdi: usoCfdiDesdeXml(xml(), uuid) });
     expect(error).toBeNull();
     expect(db.state.uso_cfdi).toBe("S01");
-    expect(db.events[0]?.detalles).toMatchObject({ uso_cfdi_solicitado: "G03", uso_cfdi_efectivo: "S01", fuente_uso_cfdi: "xml" });
+    expect(db.events).toHaveLength(0);
+    expect(db.client.rpc).toHaveBeenCalledExactlyOnceWith("registrar_bitacora", expect.objectContaining({
+      p_organization_id: "org1", p_entidad_id: "f1", p_accion: "facturapi_emitida",
+      p_detalles: expect.objectContaining({ uso_cfdi_solicitado: "G03", uso_cfdi_efectivo: "S01", fuente_uso_cfdi: "xml" }),
+    }));
   });
   it("sin XML, persiste el uso válido de respuesta; sin ambos conserva el solicitado", async () => {
     for (const use of ["S01", undefined]) {

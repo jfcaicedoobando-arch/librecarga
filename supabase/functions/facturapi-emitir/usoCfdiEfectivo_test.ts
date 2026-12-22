@@ -36,7 +36,11 @@ function fakeDb() {
     return query;
   }
   const storage = { from: () => ({ upload: () => Promise.resolve({ data: null, error: null }) }) };
-  return { client: { from: (table: string) => table in tables ? selectRows(tables[table]) : chain, storage }, state, events, tables };
+  const rpc = (name: string, row: Record<string, unknown>) => {
+    events.push({ name, ...row });
+    return Promise.resolve({ error: null });
+  };
+  return { client: { from: (table: string) => table in tables ? selectRows(tables[table]) : chain, storage, rpc }, state, events, tables };
 }
 const factura = { id: "f1", cliente_id: "c1", organization_id: "org1", uso_cfdi: "G03", serie: "A", numero: "BORRADOR-1", facturapi_id: "PENDING:1", facturapi_claim_at: null };
 const invoice = { id: "remote1", uuid, use: "G03", series: "A", folio_number: 1 };
@@ -55,7 +59,11 @@ Deno.test("emisión: respuesta G03 y XML S01 del mismo UUID persisten S01 y deja
     parseInvoiceResult(invoice, { serie: "A" } as never), { status: "ok", path: "org1/emitidas/test.xml", usoCfdi: usoCfdiDesdeXml(xml(), uuid) });
   assertEquals(error, null);
   assertEquals(db.state.uso_cfdi, "S01");
-  const detalles = db.events[0].detalles as Record<string, unknown>;
+  assertEquals(db.events.length, 1);
+  assertEquals(db.events[0].name, "registrar_bitacora");
+  assertEquals(db.events[0].p_accion, "facturapi_emitida");
+  assertEquals(db.events[0].p_entidad_id, "f1");
+  const detalles = db.events[0].p_detalles as Record<string, unknown>;
   assertEquals(detalles.uso_cfdi_solicitado, "G03");
   assertEquals(detalles.uso_cfdi_efectivo, "S01");
 });

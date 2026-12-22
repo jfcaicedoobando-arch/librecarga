@@ -26,8 +26,14 @@ export function hayEnTramiteCancelacion(seleccionadas: CarteraRow[]): boolean {
   return seleccionadas.some((r) => enTramiteCancelacion(r));
 }
 
+export function motivoBloqueoCobro(row: CarteraRow) {
+  if (row.en_sustitucion) return "La factura tiene una sustituta. Completa la sustitución antes de cobrar.";
+  if (enTramiteCancelacion(row)) return "La factura tiene una cancelación en trámite.";
+  return errorCobroPuePrevio(row);
+}
+
 export function puedeSeleccionarCobro(row: CarteraRow): boolean {
-  return !enTramiteCancelacion(row) && !errorCobroPuePrevio(row);
+  return !motivoBloqueoCobro(row);
 }
 
 export function derivarLoteCobro(seleccionadas: CarteraRow[]): LoteCobroSeleccion | null {

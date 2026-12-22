@@ -7,14 +7,14 @@
  *   saldo = total − Σ(pagos_factura.monto_aplicado_factura)
  *                 − Σ(notas_credito.monto WHERE estado='Aplicada')
  *
- * Se hace en una sola consulta usando relaciones embebidas; suficiente para
- * la cartera típica del Contador (decenas a cientos de facturas). Si el
- * volumen crece, migrar a vista `v_facturas_saldo` o RPC dedicado.
+ * La RPC calcula la cartera. Si llena una página, verificar el total y
+ * recuperar todas las filas antes de publicar un importe.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
-import { CAP_POSTGREST } from "@/constants/queryCaps";
-import { assertNotTruncated } from "@/lib/supabase/assertNotTruncated";
+import type { Database, Tables } from "@/integrations/supabase/types";
+import { CAP_POSTGREST, CAP_REPORTE_AMPLIO } from "@/constants/queryCaps";
+import { ResultadoTruncadoError } from "@/lib/supabase/assertNotTruncated";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { kpisCobranzaSchema, type KpisCobranzaRemotos } from "./cobranzaWire";
 export type { KpisCobranzaRemotos } from "./cobranzaWire";
 import { escapeIlike } from "@/lib/search/ilike";
@@ -60,8 +60,7 @@ export interface FetchCobranzaFilters {
 
 /**
  * FIX C3c (S6-02): KPIs de cartera agregados en SQL sobre el UNIVERSO completo
- * de facturas activas — no sobre la página visible (que sigue limitada y
- * protegida por `assertNotTruncated`). Usar en las tarjetas de totales;
+ * de facturas activas. Usar en las tarjetas de totales;
  * `calcularKPIs(rows)` queda solo para agregados de la página cargada.
  */
 export async function fetchCobranzaKpis(
@@ -79,9 +78,41 @@ export async function fetchCobranzaKpis(
 }
 
 
-// FIX C3 (S6-02): cap explícito <= CAP_POSTGREST para que assertNotTruncated
-// detecte el tope real de 1000 filas de PostgREST en vez de quedar desarmado.
-const LIMITE_COBRANZA = CAP_POSTGREST;
+type Listado = Database["public"]["Functions"]["cobranza_listado"];
+
+function consultaCartera(params: Listado["Args"]) {
+  return supabase.rpc("cobranza_listado", { ...params, p_limit: CAP_REPORTE_AMPLIO }, { count: "exact" })
+    .order("fecha_vencimiento", { nullsFirst: false }).order("id");
+}
+
+// La RPC limita a 5,000 antes de que PostgREST aplique el rango. En ese
+// límite ni el conteo exacto puede demostrar que se leyó toda la cartera.
+async function carteraAmplia(params: Listado["Args"], signal?: AbortSignal) {
+  const scope = captureAuthOperationScope();
+  const ids = new Set<string>();
+  const rows: Listado["Returns"] = [];
+  let total: number | undefined;
+  do {
+    const page = consultaCartera(params).range(rows.length, rows.length + CAP_POSTGREST - 1);
+    const { data, error, count } = await conAbortSignal(page, signal);
+    signal?.throwIfAborted();
+    scope.assertCurrent();
+    if (error) throw error;
+    if (count == null || count >= CAP_REPORTE_AMPLIO) {
+      throw new ResultadoTruncadoError("facturacion.fetchCobranza", count ?? CAP_POSTGREST);
+    }
+    total ??= count;
+    if (count < CAP_POSTGREST || count !== total || data?.length !== Math.min(CAP_POSTGREST, total - rows.length)) {
+      throw new Error("La cartera cambió durante la consulta. Vuelve a cargarla.");
+    }
+    for (const row of data) {
+      if (ids.has(row.id)) throw new Error("La cartera cambió durante la consulta. Vuelve a cargarla.");
+      ids.add(row.id);
+      rows.push(row);
+    }
+  } while (rows.length < total);
+  return rows;
+}
 
 /**
  * B.5 — El filtrado por estatus vive en la BD (`cobranza_listado`), no en el
@@ -91,7 +122,8 @@ const LIMITE_COBRANZA = CAP_POSTGREST;
  */
 export async function fetchCobranza(filtros: FetchCobranzaFilters = {}, signal?: AbortSignal): Promise<FacturaCobranza[]> {
   signal?.throwIfAborted();
-  const { data, error } = await conAbortSignal(supabase.rpc("cobranza_listado", {
+  const scope = captureAuthOperationScope();
+  const params = {
     p_cliente_id: filtros.cliente_id ?? undefined,
     p_moneda: filtros.moneda && filtros.moneda !== "todas" ? filtros.moneda : undefined,
     p_estatus: filtros.estatus && filtros.estatus !== "todos" ? filtros.estatus : undefined,
@@ -99,15 +131,17 @@ export async function fetchCobranza(filtros: FetchCobranzaFilters = {}, signal?:
     // un `%` o `_` tecleado por el usuario actuaba como comodín y traía
     // facturas que no coinciden. Se envía el término como literal.
     p_search: filtros.search ? escapeIlike(filtros.search) : undefined,
-    p_limit: LIMITE_COBRANZA,
-  }), signal);
+    p_limit: CAP_POSTGREST,
+  };
+  const { data, error } = await conAbortSignal(supabase.rpc("cobranza_listado", params), signal);
   signal?.throwIfAborted();
+  scope.assertCurrent();
   if (error) throw error;
-  assertNotTruncated(data, LIMITE_COBRANZA, "facturacion.fetchCobranza");
+  const completas = data && data.length >= CAP_POSTGREST ? await carteraAmplia(params, signal) : data;
 
   // SAFE-CAST: la RPC devuelve `moneda`/`estado` como text; el dominio los tipa
   // con los enums de la tabla `facturas`, que son exactamente esos valores.
-  return (data ?? []).map((f): FacturaCobranza => ({
+  return (completas ?? []).map((f): FacturaCobranza => ({
     id: f.id,
     numero: f.numero,
     cliente_id: f.cliente_id,

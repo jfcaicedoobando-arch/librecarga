@@ -165,6 +165,7 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
     ["drizzle/schema.ts", "true", "true"],
     ["drizzle/migrations/0001_init.sql", "true", "true"],
     ["supabase/schema/function.sql", "false", "true"],
+    ["src/integrations/supabase/types.ts", "false", "true"],
     ["supabase/tests/check.sql", "false", "true"],
     ["supabase/functions/new/index.ts", "true", "false"],
     ["scripts/audit-multirol/runner.mjs", "false", "false"],
@@ -176,6 +177,8 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
     [".nvmrc", "true", "true"],
     ["scripts/ci/install.sh", "true", "true"],
     ["scripts/ci/edge.sh", "true", "false"],
+    ["scripts/qa/resico-preview-pdf.ts", "true", "false"],
+    ["scripts/sandbox/facturapi-e2e-ppd-noobjeto.ts", "true", "false"],
     ["scripts/ci/setup-pg.sh", "false", "true"],
     ["unknown/new.config", "false", "false"],
     [".github/workflows/e2e.yml", "false", "false"],
@@ -196,6 +199,12 @@ describe.skipIf(!BASH_DISPONIBLE)("scripts/ci/detect-areas.sh", () => {
     const head = commit(["supabase/migrations/new.sql", "src/App.tsx"], base);
     expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head }))
       .toMatchObject({ database: "true" });
+  });
+
+  it("en main valida el esquema si solo se regeneran los tipos de Supabase", () => {
+    const head = commit(["src/integrations/supabase/types.ts"], base);
+    expect(detectar({ EVENT_NAME: "push", BEFORE_SHA: base, HEAD_SHA: head }))
+      .toEqual({ edge: "false", database: "true" });
   });
 
   it.each(["", "0".repeat(40), "f".repeat(40), "referencia-inexistente"])(

@@ -36,7 +36,7 @@ const BASELINE: Record<string, string[]> = {};
 
 /** Only actual declarations count; comments and virtual lint fixtures are data. */
 function featureSpecifiers(text: string, file = "fixture.ts"): string[] {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
   const specifiers: string[] = [];
   function visit(node: ts.Node): void {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
@@ -56,7 +56,22 @@ function featureSpecifiers(text: string, file = "fixture.ts"): string[] {
   return specifiers;
 }
 
+// Una referencia externa debe nombrar la carpeta destino. Si hay escapes,
+// TypeScript resuelve la cadena completa antes de decidir si aplica la regla.
+function importsToCheck(text: string, file: string) {
+  if (!text.includes("\\") && !BARRELED_FEATURES.some(name => text.includes(name))) return [];
+  return featureSpecifiers(text, file);
+}
+
 describe("O4 — deep imports en features con barrel", () => {
+  it("también examina nombres escapados, relativos y reexportaciones", () => {
+    const file = join(ROOT, "src/features/embarques/example.ts");
+    const source = String.raw`export * from "../c\x78p/services/privado";`;
+    expect(importsToCheck(source, file)).toEqual(["@/features/cxp/services/privado"]);
+    for (const name of BARRELED_FEATURES) {
+      expect(importsToCheck(`import "../${name}/services/privado"`, file)).toEqual([`@/features/${name}/services/privado`]);
+    }
+  });
   it("counts real type imports and reexports, not virtual source strings", () => {
     expect(featureSpecifiers(`
       import type { Real } from "@/features/cxp/services/real";
@@ -78,7 +93,7 @@ describe("O4 — deep imports en features con barrel", () => {
       const rel = relPath(ROOT, file);
       if (rel.endsWith("feature-barrel-surface.test.ts")) continue;
       const text = readFileSync(file, "utf8");
-      for (const spec of featureSpecifiers(text, file)) {
+      for (const spec of importsToCheck(text, file)) {
         const parts = spec.split("/"); // ["@", "features", "<f>", ...rest]
         const feature = parts[2] as (typeof BARRELED_FEATURES)[number];
         if (!BARRELED_FEATURES.includes(feature)) continue;

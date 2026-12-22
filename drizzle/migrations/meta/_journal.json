@@ -1499,6 +1499,27 @@
       "when": 1797828300000,
       "tag": "0213_librepaq_cierre_mensual",
       "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1797875100000,
+      "tag": "0214_sustitucion_cfdi_proforma",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1797876000000,
+      "tag": "0215_sustitucion_cobros_proforma",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1797891390750,
+      "tag": "0216_comprobacion_aplicacion_0208_0215",
+      "breakpoints": true
     }
   ]
 }

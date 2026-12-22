@@ -46,7 +46,7 @@ export function useFacturaDetalleController(id: string | undefined) {
     (p) => p.estado_rep === "Pendiente" || p.estado_rep === "Error",
   ).length;
   const flags = deriveFacturaFlags(factura, canEdit, {
-    saldo, pagosActivos: pagos.filter((p) => !esPagoAnulado(p)).length, pagosRepPendientes, saldoError: saldoError || saldoCargando,
+    saldo, pagosRegistrados: pagos.length, pagosActivos: pagos.filter((p) => !esPagoAnulado(p)).length, pagosRepPendientes, saldoError: saldoError || saldoCargando,
   }, canRegistrarCobro);
   const handleDownload = useDescargarCfdi(factura?.id);
   const { eliminar, isPending: eliminando } = useEliminarBorradorFactura();

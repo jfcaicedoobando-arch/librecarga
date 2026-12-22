@@ -1,3 +1,4 @@
+import { catalogSummary } from "./catalogSummary";
 import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -11,6 +12,7 @@ export function Equivalences({ org }: { org: string }) {
   const catalog = useQuery({
     queryKey: bridgeKeys.catalogs(org),
     queryFn: () => bridge<Catalog>(org, "catalogs"),
+    select: catalogSummary,
     retry: false,
   });
   if (catalog.error) return <p role="alert">{catalog.error.message}</p>;
@@ -18,22 +20,17 @@ export function Equivalences({ org }: { org: string }) {
   const { accounts, segments, parties, mappings } = catalog.data;
   return (
     <section className="space-y-3">
-      <p>{accounts.length} cuentas afectables · {parties.length} terceros · {segments.length} segmentos</p>
+      <p>{accounts} cuentas afectables · {parties} terceros · {segments} segmentos</p>
       <p className="text-muted-foreground text-sm">
         El contador configura las equivalencias en LibrePaq, dentro de Integraciones → LibreCarga.
       </p>
       <dl>
-        {mappings.map((row) => {
-          const target = row.account_id
-            ? accounts.find((a) => a.id === row.account_id)
-            : segments.find((s) => s.id === row.segment_id);
-          return (
-            <div key={row.key} className="flex flex-wrap justify-between gap-3 border-b py-3">
-              <dt className="break-all">{row.key}</dt>
-              <dd>{target ? target.code + " · " + target.name : "Revisar destino"}</dd>
-            </div>
-          );
-        })}
+        {mappings.map(({ key, target }) => (
+          <div key={key} className="flex flex-wrap justify-between gap-3 border-b py-3">
+            <dt className="break-all">{key}</dt>
+            <dd>{target ? target.code + " · " + target.name : "Revisar destino"}</dd>
+          </div>
+        ))}
       </dl>
       {!mappings.length && <p>Falta configurar equivalencias.</p>}
     </section>

@@ -27,7 +27,7 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'forbidden: requiere rol admin, contador o tesorero' USING ERRCODE = '42501';
   END IF;
-  IF v_old.uuid_fiscal IS NULL THEN
+  IF NULLIF(btrim(v_old.uuid_fiscal), '') IS NULL THEN
     RAISE EXCEPTION 'factura_sin_uuid: sólo se puede sustituir un CFDI timbrado' USING ERRCODE = 'P0001';
   END IF;
   IF v_old.sustituida_por IS NOT NULL THEN
@@ -41,6 +41,31 @@ BEGIN
   END IF;
   IF v_old.estado = 'Cancelada' THEN
     RAISE EXCEPTION 'factura_ya_cancelada' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_old.estado IN ('Sustituida','Borrador','Por timbrar')
+     OR v_old.cancellation_status IN ('pending','verifying','accepted') THEN
+    RAISE EXCEPTION 'factura_no_sustituible' USING ERRCODE = 'P0001';
+  END IF;
+  -- El bloqueo de la factura serializa este guard con el alta de cobros.
+  -- Aun con el REP cancelado, reasignar el cobro es una operación explícita.
+  IF v_old.estado IN ('Pagada','Parcialmente pagada') OR EXISTS (
+    SELECT 1 FROM public.pagos_factura p WHERE p.factura_id = v_old.id AND p.deleted_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'LC_FAC_SUSTITUCION_CON_PAGOS: revisa los cobros antes de sustituir o usa la refacturación para reasignarlos'
+      USING ERRCODE = '23514';
+  END IF;
+  IF v_old.proforma_id IS NOT NULL THEN
+    -- La factura original conserva la conversión única por proforma y moneda.
+    PERFORM 1 FROM public.proformas p
+     WHERE p.id = v_old.proforma_id AND p.organization_id = v_old.organization_id
+       AND p.cliente_id = v_old.cliente_id AND p.deleted_at IS NULL
+       AND p.estado_proforma = 'facturada' AND p.estado_cliente = 'aceptada'
+       AND v_old.id IN (p.factura_id, p.factura_secundaria_id)
+       AND p.evaluacion_fiscal IS NULL
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'LC_SUSTITUCION_PROFORMA_NO_VIGENTE' USING ERRCODE = '23514';
+    END IF;
   END IF;
   v_new_numero := v_old.numero || '-R';
   WHILE EXISTS (SELECT 1 FROM public.facturas WHERE organization_id = v_old.organization_id AND numero = v_new_numero) LOOP
@@ -59,7 +84,7 @@ BEGIN
     sustituye_a
   ) VALUES (
     v_new_id, v_old.organization_id, v_old.cliente_id, v_old.cliente_nombre, v_old.expediente,
-    v_old.cotizacion_id, v_old.embarque_id, v_old.proforma_id,
+    v_old.cotizacion_id, v_old.embarque_id, NULL,
     v_new_numero, v_old.serie, v_old.serie_id,
     CURRENT_DATE, CURRENT_DATE + COALESCE(v_old.dias_credito, 0), v_old.dias_credito,
     v_old.moneda, v_old.tipo_cambio, v_old.subtotal, v_old.iva, v_old.ret_isr, v_old.ret_iva, v_old.total,
@@ -72,10 +97,16 @@ BEGIN
   );
   UPDATE public.facturas SET sustituida_por = v_new_id WHERE id = v_old.id;
   PERFORM public._copiar_conceptos_factura_reemplazo(v_new_id,v_old.id,NULL);
+  IF v_old.proforma_id IS NOT NULL THEN
+    -- Las conversiones antiguas podían tener sólo el vínculo de cabecera.
+    UPDATE public.conceptos_factura SET proforma_id_origen = v_old.proforma_id
+     WHERE factura_id = v_new_id AND organization_id = v_old.organization_id
+       AND proforma_id_origen IS NULL AND deleted_at IS NULL;
+  END IF;
   INSERT INTO public.factura_embarques (factura_id, embarque_id, organization_id, activa)
   SELECT v_new_id, embarque_id, organization_id, true
   FROM public.factura_embarques
-  WHERE factura_id = v_old.id
+  WHERE factura_id = v_old.id AND organization_id = v_old.organization_id AND activa
   ON CONFLICT DO NOTHING;
   INSERT INTO public.bitacora_actividad (
     organization_id, usuario_id, usuario_email, accion, modulo, entidad_id, entidad_nombre, detalles

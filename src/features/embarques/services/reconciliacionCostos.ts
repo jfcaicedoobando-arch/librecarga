@@ -89,8 +89,7 @@ export async function fetchReconciliacionEmbarque(
       .order("id").range(ini, fin)),
     fetchFacturasCabeceraEmbarque(embarqueId),
   ]);
-  // SAFE-CAST: shape modelado por CCRow a partir del select explícito de columnas arriba.
-  const conceptos = (cc ?? []) as unknown as CCRow[];
+  const conceptos: CCRow[] = cc;
   const ids = conceptos.map((c) => c.id);
   const [pfc, idsAsignadas] = await Promise.all([
     ids.length > 0 ? fetchVinculosReconciliacion(ids) : Promise.resolve([]),
@@ -136,8 +135,7 @@ export async function fetchPartidasHuerfanasCount(embarqueId: string): Promise<n
       .select("proveedor_factura_id, concepto_costo_id, conceptos_costo!proveedor_facturas_conceptos_concepto_costo_id_fkey(embarque_id, deleted_at, origen)")
       .in("proveedor_factura_id", lote)
       .order("id").range(ini, fin));
-    // SAFE-CAST: columnas y embed corresponden a PartidaParaHuerfanas.
-    rows.push(...data as unknown as PartidaParaHuerfanas[]);
+    rows.push(...data);
     if (rows.length >= CAP_LOTES_DURO) throw new ResultadoTruncadoError("embarques.partidasParaHuerfanas", CAP_LOTES_DURO);
   }
   return contarPartidasHuerfanas(rows, embarqueId);

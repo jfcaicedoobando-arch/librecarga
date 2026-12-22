@@ -353,3 +353,35 @@ describe("fail-closed del saldo (hallazgo P1)", () => {
   });
 });
 
+
+describe("sustitución y cobro conservan un único saldo", () => {
+  const factura = { deleted_at: null, estado: "Emitida", uuid_fiscal: "UUID" };
+
+  it.each(["Borrador", "Emitida", "Vencida", "Pagada", "Parcialmente pagada", null])(
+    "impide cobrar la original con sustituta %s", estado => {
+      const flags = deriveFacturaFlags({
+        ...factura, sustituida_por: "sustituta", sustituida_por_ref: { estado },
+      }, true, { saldo: 1160 });
+      expect(flags.puedeRegistrarPago).toBe(false);
+    },
+  );
+
+  it("permite cobrar tras la cancelación de la sustituta", () => {
+    const flags = deriveFacturaFlags({
+      ...factura, sustituida_por: "sustituta", sustituida_por_ref: { estado: "Cancelada" },
+    }, true, { saldo: 1160 });
+    expect(flags.puedeRegistrarPago).toBe(true);
+  });
+
+  it("un REP cancelado conserva el cobro para su reasignación explícita", () => {
+    const flags = deriveFacturaFlags(factura, true, { saldo: 1160, pagosActivos: 0, pagosRegistrados: 1 });
+    expect(flags.puedeSustituirCfdi).toBe(false);
+    expect(flags.puedeRefacturarReceptor).toBe(true);
+  });
+
+  it("ante un cobro previo remite a refacturación aunque aún aparezca Emitida", () => {
+    const flags = deriveFacturaFlags(factura, true, { saldo: 580, pagosActivos: 1 });
+    expect(flags.puedeSustituirCfdi).toBe(false);
+    expect(flags.puedeRefacturarReceptor).toBe(true);
+  });
+});
