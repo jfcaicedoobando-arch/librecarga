@@ -76,16 +76,23 @@ describe("forward demo cleanup fail-closed tenant graph contract", () => {
     }
     // 0052 introduces a child scoped through proformas. 0100 introduces a shared
     // endpoint with text keys. The historical cleanup must reject both shapes.
-    // 0217 adds private children scoped by account, evidence or invoice.
+    // 0217/0219 add private children scoped by account, evidence, statement or invoice.
+    // 0220 scopes MCP records through org instead of organization_id.
     // Reject them in historical cleanup and assert their actual ownership edges.
     expect(unsupported.sort()).toEqual([
-      "aeropuertos", "banco_aplicaciones", "banco_originales", "banco_revision", "invoice_expediente", "proforma_email_intentos",
+      "aeropuertos", "banco_aplicaciones", "banco_originales", "banco_revision", "banco_versiones",
+      "invoice_expediente", "mcp_accesos", "mcp_solicitudes", "proforma_email_intentos",
     ]);
     for (const [child, parent, key] of [
       ["banco_aplicaciones", "banco_evidencias", "evidencia_id"],
       ["banco_originales", "cuentas_bancarias", "cuenta_id"],
       ["banco_revision", "banco_evidencias", "evidencia_id"],
+      ["banco_versiones", "banco_estados", "estado_id"],
       ["invoice_expediente", "proveedor_facturas", "factura_id"],
+      ["mcp_accesos", "organizations", "org"],
+      ["mcp_solicitudes", "organizations", "org"],
+      ["mcp_solicitudes", "mcp_accesos", "acceso"],
+      ["mcp_solicitudes", "cuentas_bancarias", "cuenta"],
     ]) {
       expect(edges).toContainEqual(expect.objectContaining({ child, parent, childKeys: [key], parentKeys: ["id"] }));
     }
@@ -112,7 +119,8 @@ describe("forward demo cleanup fail-closed tenant graph contract", () => {
       expect(globals.has(edge.child), `global child: ${edge.name}`).toBe(false);
       for (const [table, keys] of [[edge.child, edge.childKeys], [edge.parent, edge.parentKeys]] as const) {
         for (const key of keys) {
-          const hash = (table === "banco_evidencias" && key === "origen") || (table === "banco_originales" && key === "digest");
+          const hash = (table === "banco_evidencias" && key === "origen")
+            || (["banco_originales", "banco_estados"].includes(table) && key === "digest");
           const type = edge.parent === "aeropuertos" || hash ? "text" : "uuid";
           expect(tables.get(table), `${edge.name}: ${key}`).toMatch(new RegExp(`\\b${key} ${type}\\b`));
         }
