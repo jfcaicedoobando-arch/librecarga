@@ -7,6 +7,8 @@ import { recibir } from "../../services/evidencia";
 import { EvidenciaCuenta } from "../BandejaEvidencia";
 import { ConciliacionToolbar } from "../../routes/_sections/ConciliacionToolbar";
 
+vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
+import { notifyError } from "@/lib/ui/appFeedback";
 const { rpc } = vi.hoisted(() => {
   vi.stubEnv("VITE_CONCILIACION_2027", "true");
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:58431");
@@ -85,6 +87,22 @@ it("conserva captura manual y separa la importación del piloto", () => {
   vista.rerender(toolbar(true));
   expect(screen.getByText(/Importar XLSX/)).toBeVisible();
   expect(screen.queryByText(/Conciliar coincidencias únicas/)).toBeNull();
+});
+it("avisa si se pierde autorización al descargar o confirmar", async () => {
+  mostrar();
+  await detalle();
+  rpc.mockRejectedValueOnce(new Error("LC_BANCO_PERMISO"));
+  click(/Descargar original/);
+  await waitFor(() => expect(notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({
+    title: "No se pudo descargar el original bancario",
+  })));
+  click(/Seleccionar exactas/);
+  rpc.mockRejectedValueOnce(new Error("LC_BANCO_PERMISO"));
+  click(/Confirmar selección/);
+  await waitFor(() => expect(notifyError).toHaveBeenCalledWith(undefined, expect.objectContaining({
+    title: "No se pudo guardar la revisión bancaria",
+  })));
+  expect(screen.queryByText("Revisión guardada.")).toBeNull();
 });
 it("prepara, filtra y confirma un lote sin escritura durante la selección", async () => {
   mostrar();
