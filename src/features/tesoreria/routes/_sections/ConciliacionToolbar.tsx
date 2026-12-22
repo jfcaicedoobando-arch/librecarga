@@ -5,6 +5,7 @@
  * Extraída de `TesoreriaConciliacion.tsx` para respetar el límite de 200
  * líneas por archivo (baseline de arquitectura). Sólo presentación.
  */
+import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useState, type ChangeEvent, type RefObject } from "react";
 import { Upload, Sparkles, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -83,12 +84,12 @@ export function ConciliacionToolbar({
 
         <div className="flex-1" />
 
-        <ConciliarCoincidencias
+        {!conciliacion2027 && <ConciliarCoincidencias
           moneda={cuentas.find((c) => c.id === cuentaId)?.moneda}
           cuentaId={cuentaId} estado={estado} pendientesCount={pendientesCount}
           pendientesCuenta={pendientesCuenta} isAutoConciliando={isAutoConciliando}
           onConciliarExactos={onConciliarExactos}
-        />
+        />}
 
         {puedeCapturar ? (
           <>

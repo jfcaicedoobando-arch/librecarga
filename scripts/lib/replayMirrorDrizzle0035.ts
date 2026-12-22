@@ -221,6 +221,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0214_sustitucion_cfdi_proforma.sql", "0c6ae808484767cf300015e8c9103619c1896318472ac1f71917ba3914ee907d"],
   ["0215_sustitucion_cobros_proforma.sql", "1f7deaabc443d8c0c2a086dda1fc1d17a3359b080bf036a51acea7edb01ac4cf"],
   ["0216_comprobacion_aplicacion_0208_0215.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0217_evidencia_bancaria.sql", "aeb99445aba5d9df7cb0541477c0b62c624f4199800d5d2e4d1887f1016a219c"],
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {

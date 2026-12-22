@@ -11,6 +11,7 @@ import type { PagoEditable } from "@/features/cxp/hooks/usePagoProveedorForm";
 import { InfoFacturaSection } from "@/features/cxp/components/InfoFacturaSection";
 import { ConceptosFacturaSection } from "@/features/cxp/components/ConceptosFacturaSection";
 import { NotasCreditoSection } from "@/features/cxp/components/NotasCreditoSection";
+import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { DocumentosProveedorSection } from "@/features/cxp/components/detalle/DocumentosProveedorSection";
 import { BitacoraTesoreriaSection } from "@/features/cxp/components/BitacoraTesoreriaSection";
 import { ConciliacionTesoreriaSection } from "@/features/cxp/components/ConciliacionTesoreriaSection";
@@ -138,7 +139,7 @@ export function FacturaProveedorTabs({
         />
       ),
     },
-    ...(f.proveedor_origen === "Extranjero" && !f.uuid_fiscal
+    ...(!conciliacion2027 && f.proveedor_origen === "Extranjero" && !f.uuid_fiscal
       ? []
       : [{
           id: "documentos",

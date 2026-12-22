@@ -263,8 +263,9 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0214_sustitucion_cfdi_proforma.sql",
       "0215_sustitucion_cobros_proforma.sql",
       "0216_comprobacion_aplicacion_0208_0215.sql",
+      "0217_evidencia_bancaria.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(194);
+    expect(readIsolatedDrizzleReplay().size).toBe(195);
     expect(read("drizzle/migrations/0201_comprobacion_aplicacion_0200.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0203_comprobacion_aplicacion_0202.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0205_comprobacion_aplicacion_0204.sql").trim()).toBe("SELECT 1;");

@@ -1,4 +1,6 @@
 /** La selección prepara una revisión. Sólo la confirmación persiste el archivo. */
+import { conciliacion2027 } from "@/lib/conciliacion2027";
+import { recibir } from "../services/evidencia";
 import { useCallback, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { notifyError, notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { reportCaughtError } from "@/lib/observability/reportCaughtError";
@@ -11,6 +13,7 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 
 export interface ImportacionPendiente extends RevisionImportacion {
   archivo: string;
+  original?: File;
   movimientos: MovimientoParseado[];
   sinImporte: number;
 }
@@ -38,6 +41,7 @@ function informarErrorImportacion(error: unknown) {
 
 export function useImportarEstadoCuenta(cuentaId: string) {
   const importar = useImportarMovimientos();
+  const [recibido,setRecibido]=useState<{mes:string;cuenta:string;revision:number}>();
   const fileRef = useRef<HTMLInputElement>(null);
   const solicitudRef = useRef(0);
   const confirmandoRef = useRef(false);
@@ -78,7 +82,7 @@ export function useImportarEstadoCuenta(cuentaId: string) {
       if (solicitud !== solicitudRef.current) return;
       const lectura = await revisarImportacion(cuentaId, resultado.movimientos);
       if (solicitud !== solicitudRef.current) return;
-      setRevision({ ...lectura, archivo: file.name, movimientos: resultado.movimientos, sinImporte: resultado.sinImporte });
+      setRevision({ ...lectura, archivo: file.name, original: conciliacion2027 ? file : undefined, movimientos: resultado.movimientos, sinImporte: resultado.sinImporte });
     } catch (error) {
       if (solicitud === solicitudRef.current) informarErrorImportacion(error);
     } finally {
@@ -86,6 +90,14 @@ export function useImportarEstadoCuenta(cuentaId: string) {
     }
   };
 
+  async function recibirEvidencia(revision:ImportacionPendiente,solicitud:number,scope:ReturnType<typeof captureAuthOperationScope>){
+        const r=await recibir(cuentaId,revision.cuenta.moneda,revision.original,revision.movimientos);
+        if (solicitud===solicitudRef.current && scope.isCurrent()){
+          setRecibido({mes:revision.resumen.desde.slice(0,7),cuenta:cuentaId,revision:solicitud});
+          notifySuccess(undefined,{ title: `Evidencia recibida · ${r.nuevas} nuevas · ${r.repetidas} repetidas. Saldos intactos.` });
+          setRevision(null);
+        }
+  }
   const confirmarRevision = async () => {
     if (!revision || revision.cuenta.id !== cuentaId || confirmandoRef.current || importar.isPending) return;
     const solicitud = solicitudRef.current;
@@ -93,6 +105,10 @@ export function useImportarEstadoCuenta(cuentaId: string) {
     confirmandoRef.current = true;
     setConfirmando(true);
     try {
+      if (conciliacion2027) {
+        await recibirEvidencia(revision,solicitud,scope);
+        return;
+      }
       const actual = await revisarImportacion(cuentaId, revision.movimientos);
       if (solicitud !== solicitudRef.current || !scope.isCurrent()) return;
       if (actual.cuenta.moneda !== revision.cuenta.moneda
@@ -114,6 +130,6 @@ export function useImportarEstadoCuenta(cuentaId: string) {
     }
   };
 
-  return { fileRef, handleFile, revision, cancelarRevision, confirmarRevision,
+  return { recibido, fileRef, handleFile, revision, cancelarRevision, confirmarRevision,
     importando: procesando || confirmando || importar.isPending, confirmando };
 }

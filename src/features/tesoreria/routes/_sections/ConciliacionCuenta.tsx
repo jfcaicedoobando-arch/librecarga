@@ -5,7 +5,7 @@ import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
-
+import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
 import { PageHeader } from "@/components/shared/PageHeader";
 import type { MovimientoManualInput } from "@/features/tesoreria/domain/movimientoManual";
 import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useRegistrarMovimientoManual, useSaldosCuentas } from "@/features/tesoreria/hooks";
@@ -132,6 +132,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         </Card>
       ) : (
         <>
+        <EvidenciaCuenta cuenta={cuentaId} permiso={canCapturarMovimientoBancario} recibido={importacion.recibido} />
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}

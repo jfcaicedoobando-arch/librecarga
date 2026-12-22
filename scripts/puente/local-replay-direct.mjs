@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-async function runDirect(keys) {
+async function runDirect(keys, review = false) {
   const namespace = "replay-" + randomUUID().replaceAll("-", "");
   process.env.PUENTE_DIRECT_REPLAY_ID = namespace;
   const { assertLocalDocker, containerName, dir, docker, net, sql, waitUntil } = await import("./local-docker.mjs");
@@ -36,6 +36,7 @@ async function runDirect(keys) {
       console.log(key, "migraciones en PG nuevo:", sql(key, "SELECT count(*) FROM puente_test.migrations"));
     }
     execFileSync(process.execPath, [path.join(dir, "local-sql.mjs"), ...keys], { stdio: "inherit" });
+    if (review) await import("./browser/conciliacion-2027.mjs");
   } finally {
     // Las etiquetas y la lista exacta delimitan el retiro aun cuando sólo alcanzó a arrancar un servicio.
     const owned = docker(["ps", "-a", "--filter", "label=" + label, "--format", "{{.Names}}"])
@@ -55,8 +56,10 @@ if (!args.length || (args.length === 1 && ["--plan", "--help"].includes(args[0])
   console.log("La red y los contenedores temporales se retiran al terminar. El plan no accede a Docker.");
 } else if (args.length === 1 && args[0] === "--run") {
   await runDirect(["lc", "lp"]);
+} else if (args.length === 2 && args[0] === "--run" && args[1] === "--conciliacion-2027") {
+  await runDirect(["lc", "lp"], true);
 } else if (args.length === 2 && args[0] === "--run" && args[1] === "--lc") {
   await runDirect(["lc"]);
 } else {
-  throw new Error("Uso: node scripts/puente/local-replay-direct.mjs [--plan | --run [--lc]]");
+  throw new Error("Uso: node scripts/puente/local-replay-direct.mjs [--plan | --run [--lc | --conciliacion-2027]]");
 }

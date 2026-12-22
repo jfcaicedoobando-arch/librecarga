@@ -1,4 +1,5 @@
 export const tesoreria = {
+  evidencias:(id:string,mes:string)=>["tesoreria","evidencias",id,mes] as const,
   all: ["tesoreria"] as const,
   cuentas: (activas?: boolean, org?: string | null) => ["tesoreria", "cuentas", activas, org ?? null] as const,
   cuentasAll: ["tesoreria", "cuentas"] as const,
