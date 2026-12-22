@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
+import { revokeAuthOperations } from "@/lib/auth/authOperationScope";
 import { lecturaVacia } from "../../domain/estadoPdf";
 import {
   descargarOriginalPdf, guardarLecturaPdf, guardarOriginalPdf, listarEstadosPdf, reenviarEstadoPdf,
@@ -65,4 +66,17 @@ it("rechaza otros formatos y oculta mensajes internos de guardado y reenvío", a
   await expect(descargarOriginalPdf("cuenta", id)).rejects.toThrow(/No se pudo recuperar/);
   invoke.mockResolvedValue({ error: {} });
   await expect(reenviarEstadoPdf("cuenta", id)).rejects.toThrow(/Entrega pendiente/);
+});
+
+it("no envía con otra sesión un archivo local pendiente o una lectura recién guardada", async () => {
+  const original = guardarOriginalPdf("cuenta", file, estado.from, estado.to);
+  revokeAuthOperations();
+  await expect(original).rejects.toThrow(/cambió el usuario/);
+  expect(rpc).not.toHaveBeenCalled();
+  rpc.mockResolvedValueOnce({ data: estado });
+  const lectura = guardarLecturaPdf("cuenta", id, 1, lecturaVacia(), "manual");
+  revokeAuthOperations();
+  await expect(lectura).rejects.toThrow(/cambió el usuario/);
+  expect(rpc).toHaveBeenCalledTimes(1);
+  expect(invoke).not.toHaveBeenCalled();
 });

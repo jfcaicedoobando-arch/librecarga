@@ -11,7 +11,7 @@ Guía de Tesorería, Operaciones y Cuentas por pagar para el piloto. Las funcion
 ## Un PDF para ambos equipos
 
 1. En **Tesorería → Conciliación** selecciona cuenta y mes. Compara banco, terminación, divisa y fechas contra el PDF. Se admiten BBVA y Banco BASE en MXN y USD, con un máximo de 10 MB. Si el archivo está protegido, consigue una versión legible del banco.
-2. Elige **Guardar y compartir PDF**. Se conserva el original y empieza la lectura automática. El despacho recibe el documento y después las versiones de su lectura, incluso en pausa contable. La entrega no aprueba operaciones. Evita importar también un CSV o Excel del mismo periodo.
+2. Espera la comprobación local del archivo. Abre el original, comprueba empresa, banco, terminación, moneda y fechas y marca la confirmación. Elige **Guardar y compartir PDF**. Se conserva el original y empieza la lectura automática. El despacho recibe el documento y después las versiones de su lectura, incluso en pausa contable. La entrega no aprueba operaciones. Evita importar también un CSV o Excel del mismo periodo.
 3. En **Descargar PDF original** abre el archivo y compara contra **Revisar lectura**. Coteja todas las páginas, cuenta, fechas, saldos, totales y cantidades de cargos y abonos. Verifica que saldo inicial más abonos menos cargos sea igual al final. Dos errores opuestos pueden compensarse, por eso también se contrastan conteos y sumas por separado.
 4. En BBVA revisa la segunda página si la portada carece de texto. El resumen puede compartir página con los primeros movimientos. En Banco BASE suma retiros, comisiones efectivamente cobradas e IVA. La comisión efectiva se calcula restando el descuento a la cobrada. Si ambas son iguales y el detalle no muestra movimientos, evita agregarlos. Los abonos incluyen depósitos e intereses pagados. Si falta el conteo impreso, cuenta por sentido directamente en el detalle del PDF.
 5. Corrige la fecha, importe, sentido, concepto, referencia y página contra el original. Conserva dos renglones idénticos si ambos existen en el banco. Si faltan datos elige **Guardar borrador**. En un mes realmente vacío registra ceros, comprueba saldos y revisa todas las páginas. **Sin PDF** indica que falta el archivo.
@@ -23,6 +23,8 @@ Guía de Tesorería, Operaciones y Cuentas por pagar para el piloto. Las funcion
 | Entrega pendiente | Verifica versión y acuse. Si el despacho ya recibió una versión anterior, revisa la última por separado. Puedes usar **Reintentar entrega** una vez recuperada la conexión. |
 | Suspensión técnica o revocación | El administrador debe comprobar empresa y destinatario antes de restablecer el vínculo. Conserva la pausa contable. |
 | Archivo repetido o extracto solapado | Abre el original y compara la secuencia. Aclara el traslape antes de confirmar, incluso si el segundo archivo tiene otro nombre. |
+| Selección equivocada antes de comprobar cifras | Usa **Retirar PDF**, explica el error y confirma. Comprueba el acuse de retiro antes de cargar el documento correcto. El motivo permanece en LibreCarga. La retirada conserva el historial y cualquier original que ya se hubiera entregado. |
+| PDF comprobado o movimientos previos por CSV | Pide al despacho revisar las aplicaciones y el soporte previo. El retiro de un borrador nunca sustituye movimientos contabilizados. |
 | Otra persona guardó primero | Actualiza, abre la versión vigente y vuelve a cotejar tus cambios. Si ya hay aplicaciones o el periodo está cerrado, detente y pide revisión al despacho. |
 
 ## Decidir cada cruce

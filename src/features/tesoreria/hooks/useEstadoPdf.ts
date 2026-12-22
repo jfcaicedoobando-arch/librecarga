@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { periodoPdf, type LecturaPdf, type CuentaPdf } from "../domain/estadoPdf";
-import { tesoreria } from "../queryKeys";
+import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { leerEstadoPdf, ErrorLecturaPdf } from "../services/lecturaPdf";
 import {
   guardarOriginalPdf, listarEstadosPdf, guardarLecturaPdf, descargarOriginalPdf, reenviarEstadoPdf,
@@ -22,20 +23,29 @@ function mensajeSeguro(error: unknown) {
 
 export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
   const cliente = useQueryClient();
-  const key = tesoreria.estadosPdf(cuenta.organization_id, cuenta.id, mes);
+  const scope = captureAuthDataScope();
+  const key = consultaTesoreria(tesoreria.estadosPdf(cuenta.organization_id, cuenta.id, mes), scope);
   const periodo = periodoPdf(mes);
   const [revision, editar] = useState<EstadoPdf | null>(null);
   const [leyendo, leer] = useState("");
   const [aviso, avisar] = useState("");
   const consulta = useQuery({
     queryKey: key,
-    queryFn: () => listarEstadosPdf(cuenta.id, periodo.from, periodo.to),
+    gcTime: 0,
+    queryFn: async () => {
+      scope.assertCurrent();
+      const rows = await listarEstadosPdf(cuenta.id, periodo.from, periodo.to);
+      scope.assertCurrent();
+      return rows;
+    },
     refetchInterval: (q) => q.state.data?.some((e) => e.deliveredVersion < e.version) ? 30000 : false,
     retry: false,
   });
 
   async function mostrar(estado: EstadoPdf) {
+    scope.assertCurrent();
     await cliente.cancelQueries({ queryKey: key });
+    scope.assertCurrent();
     cliente.setQueryData<EstadoPdf[]>(key, (lista = []) => {
       const anterior = lista.find((e) => e.id === estado.id);
       if (anterior && anterior.version > estado.version) return lista;
@@ -44,6 +54,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
   }
 
   async function analizar(original: EstadoPdf) {
+    scope.assertCurrent();
     if (original.lectura || original.status !== "received") {
       avisar("El original ya tiene una lectura guardada. Se conservó sin cambios.");
       return;
@@ -51,22 +62,26 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
     leer(original.id);
     try {
       const lectura = await leerEstadoPdf(cuenta, original.id);
+      scope.assertCurrent();
       // La versión inicial impide reemplazar cambios hechos en otra pestaña durante la llamada.
       const actual = await guardarLecturaPdf(cuenta.id, original.id, original.version, lectura, "ia");
       await mostrar(actual);
+      scope.assertCurrent();
       editar(actual);
       avisar("Lectura lista para revisar. Compara el detalle con el PDF antes de comprobar las cifras.");
     } catch (error) {
+      if (!scope.isCurrent()) return;
       const mensaje = error instanceof ErrorLecturaPdf ? error.message : mensajeSeguro(error);
       avisar("PDF guardado. " + mensaje + " Puedes revisar manualmente o reintentar la lectura.");
     } finally {
-      leer("");
+      if (scope.isCurrent()) leer("");
     }
   }
 
   const accion = useMutation({
     retry: false,
     mutationFn: async (a: Accion) => {
+      scope.assertCurrent();
       avisar("");
       if (a.tipo === "cargar") {
         const original = await guardarOriginalPdf(cuenta.id, a.archivo, a.desde, a.hasta);
@@ -77,6 +92,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       if (a.tipo === "leer") return analizar(estado);
       if (a.tipo === "descargar") {
         const original = await descargarOriginalPdf(cuenta.id, estado.id);
+        scope.assertCurrent();
         return descargarBlob(original, "Estado-" + mes + "-" + estado.currency + ".pdf");
       }
       if (a.tipo === "reenviar") {
@@ -86,6 +102,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       if (a.tipo === "guardar") {
         const guardado = await guardarLecturaPdf(cuenta.id, estado.id, estado.version, a.lectura, "manual");
         await mostrar(guardado);
+        scope.assertCurrent();
         editar(null);
         avisar(guardado.status === "verified"
           ? "Cifras comprobadas. Revisa las propuestas para confirmar los cruces."
@@ -94,11 +111,12 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       }
     },
     onError: (error) => {
+      if (!scope.isCurrent()) return;
       const texto = mensajeSeguro(error);
       avisar(texto);
       notifyError(undefined, { title: texto, error: error instanceof ErrorEstadoPdf ? error : new Error(texto) });
     },
-    onSettled: () => { void cliente.invalidateQueries({ queryKey: key }); },
+    onSettled: () => { if (scope.isCurrent()) void cliente.invalidateQueries({ queryKey: key }); },
   });
   return { accion, consulta, revision, editar, leyendo, aviso };
 }

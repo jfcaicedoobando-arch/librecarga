@@ -133,7 +133,11 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
       });
       await page.goto(origin);
       await page.getByLabel(/Seleccionar PDF/).setInputFiles({ name: "estado.pdf", mimeType: "application/pdf", buffer });
-      await page.getByText("Guardar y compartir PDF").click();
+      const upload = page.getByText("Guardar y compartir PDF");
+      assert.equal(await upload.isDisabled(), true);
+      const confirmation = page.getByLabel(/Verifiqué en el PDF/);
+      await confirmation.check();
+      await upload.click();
       await page.getByText(/Lectura lista para revisar/).waitFor();
       assert.equal(sql("lp", "SELECT count(*) FROM bank_statement_lines WHERE account_id='" + scope.account + "'"), "0");
       const verify = page.getByText("Comprobar cifras", { exact: true });

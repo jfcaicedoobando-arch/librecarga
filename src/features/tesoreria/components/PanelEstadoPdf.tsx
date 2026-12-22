@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
+import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { bancoPdf, periodoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
+import { SubirEstadoPdf } from "./SubirEstadoPdf";
+import { RetirarEstadoPdf } from "./RetirarEstadoPdf";
+import { bancoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
 import { useEstadoPdf } from "../hooks/useEstadoPdf";
 import type { EstadoPdf } from "../services/estadoPdf";
 import { EditorEstadoPdf } from "./EditorEstadoPdf";
@@ -19,6 +21,12 @@ const causas: Record<string, string> = {
 function Entrega({ estado }: { estado: EstadoPdf }) {
   const { version, deliveredVersion, reason } = estado;
   const pendiente = deliveredVersion < version;
+  if (estado.status === "withdrawn") return (
+    <div className="space-y-1">
+      <p>{pendiente ? "Retiro pendiente de acuse del despacho" : "Retiro confirmado por el despacho · versión " + version}</p>
+      {pendiente && reason && <p role="alert">{causas[reason] ?? "Verifica el enlace y reintenta el retiro."}</p>}
+    </div>
+  );
   return (
     <div className="space-y-1">
       <p>{deliveredVersion > 0
@@ -31,44 +39,10 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
 }
 
 function estatus(estado: EstadoPdf) {
+  if (estado.status === "withdrawn") return "Retirado";
   if (estado.status === "verified") return estado.lectura?.lines.length === 0
     ? "Cifras comprobadas · sin movimientos" : "Cifras comprobadas";
   return estado.status === "review" ? "Lectura por revisar" : "Lectura pendiente";
-}
-
-function SubirPdf({ mes, bloqueado, cargar }: {
-  mes: string;
-  bloqueado: boolean;
-  cargar: (archivo: File, desde: string, hasta: string) => void;
-}) {
-  const periodo = periodoPdf(mes);
-  const [desde, iniciar] = useState(periodo.from);
-  const [hasta, terminar] = useState(periodo.to);
-  const valido = desde >= periodo.from && hasta <= periodo.to && desde <= hasta;
-  const [pdf, elegir] = useState<File>();
-  return (
-    <div className="flex flex-wrap items-end gap-2">
-      <label className="max-w-full">
-        Inicio del periodo
-        <Input aria-label="Inicio del periodo" type="date" value={desde} min={periodo.from} max={periodo.to}
-          disabled={bloqueado} onChange={(e) => iniciar(e.currentTarget.value)} />
-      </label>
-      <label>
-        Fin del periodo
-        <Input aria-label="Fin del periodo" type="date" value={hasta} min={desde} max={periodo.to}
-          disabled={bloqueado} onChange={(e) => terminar(e.currentTarget.value)} />
-      </label>
-      <label className="max-w-full">
-        Seleccionar PDF del banco (máximo 10 MB)
-        <Input aria-label="Seleccionar PDF del banco (máximo 10 MB)" type="file" accept="application/pdf,.pdf" disabled={bloqueado}
-          onChange={(e) => elegir(e.currentTarget.files?.[0])} />
-      </label>
-      {!valido && <p role="alert">Elige fechas del mes seleccionado en orden cronológico.</p>}
-      <Button type="button" disabled={bloqueado || !pdf || !valido} onClick={() => pdf && cargar(pdf, desde, hasta)}>
-        Guardar y compartir PDF
-      </Button>
-    </div>
-  );
 }
 
 function admitePdf(cuenta: CuentaPdf) {
@@ -76,14 +50,19 @@ function admitePdf(cuenta: CuentaPdf) {
 }
 
 export function PanelEstadoPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
+  const generacion = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
   if (!admitePdf(cuenta))
     return <p>Para leer PDF revisa el banco, la moneda y el número de cuenta. Admite BBVA y Banco BASE en MXN y USD.</p>;
-  return <ListaPdf cuenta={cuenta} mes={mes} />;
+  const key = JSON.stringify([generacion, cuenta.organization_id, cuenta.id, cuenta.banco, terminacionPdf(cuenta), cuenta.moneda, mes]);
+  return <ListaPdf key={key} cuenta={cuenta} mes={mes} />;
 }
 
 function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
-  const { consulta, accion, revision, editar, leyendo, aviso } = useEstadoPdf(cuenta, mes);
-  const lista = consulta.data ?? [];
+  const control = useEstadoPdf(cuenta, mes);
+  const { consulta, accion, revision, editar, leyendo, aviso } = control;
+  // Un refresco denegado nunca deja visibles las filas o el editor de una consulta anterior.
+  const lista = consulta.isSuccess ? consulta.data : [];
+  const retirada = !!revision && lista.some((e) => e.id === revision.id && e.status === "withdrawn");
   const ocupado = accion.isPending;
   const obsoleto = !!revision && lista.find((e) => e.id === revision.id)?.version !== revision.version;
 
@@ -98,39 +77,61 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
       {consulta.isLoading && <p role="status">Buscando PDF del periodo…</p>}
       {consulta.isError && <p role="alert">No se pudo consultar la lista. Revisa tu conexión y actualiza.</p>}
       {consulta.isSuccess && lista.length === 0 && <p>Sin PDF para esta cuenta y periodo.</p>}
-      <SubirPdf key={lista.length} mes={mes} bloqueado={ocupado || !!revision || !consulta.isSuccess}
+      <SubirEstadoPdf key={lista.length} cuenta={cuenta} mes={mes} bloqueado={ocupado || !!revision || !consulta.isSuccess}
         cargar={(archivo, desde, hasta) => accion.mutate({ tipo: "cargar", archivo, desde, hasta })} />
       <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
         onClick={() => void consulta.refetch()}>Actualizar lista</Button>
       {ocupado && <p role="status">{leyendo ? "Lectura con IA en curso…" : "Procesando solicitud…"}</p>}
-      {aviso && <p role={accion.isError ? "alert" : "status"}>{aviso}</p>}
+      {consulta.isSuccess && aviso && <p role={accion.isError ? "alert" : "status"}>{aviso}</p>}
       {lista.map((estado) => (
-        <article key={estado.id} className="space-y-2 border-t pt-3">
-          <p className="font-medium">PDF del {estado.from} al {estado.to} · versión {estado.version} · {estatus(estado)}</p>
-          <Entrega estado={estado} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={ocupado}
-              onClick={() => accion.mutate({ tipo: "descargar", estado })}>Descargar PDF original</Button>
-            {estado.deliveredVersion < estado.version && (
-              <Button type="button" size="sm" variant="outline" disabled={ocupado}
-                onClick={() => accion.mutate({ tipo: "reenviar", estado })}>Reintentar entrega</Button>
-            )}
-            {estado.status === "received" && (
-              <Button type="button" size="sm" variant="outline" disabled={ocupado || !!revision}
-                onClick={() => accion.mutate({ tipo: "leer", estado })}>Reintentar lectura</Button>
-            )}
-            {revision?.id !== estado.id && (
-              <Button type="button" size="sm" disabled={ocupado || !!revision}
-                onClick={() => editar(estado)}>{estado.lectura ? "Revisar lectura" : "Capturar manualmente"}</Button>
-            )}
-          </div>
-        </article>
+        <DocumentoPdf key={estado.id} cuenta={cuenta} estado={estado} control={control} />
       ))}
-      {revision && (
+      {consulta.isSuccess && retirada && (
+        <Button type="button" variant="outline" onClick={() => editar(null)}>Cerrar revisión del PDF retirado</Button>
+      )}
+      {consulta.isSuccess && revision && !retirada && (
         <EditorEstadoPdf key={revision.id + ":" + revision.version} estado={revision} cuenta={cuenta}
           ocupado={ocupado} obsoleto={obsoleto} cerrar={() => editar(null)}
           guardar={(lectura) => accion.mutate({ tipo: "guardar", estado: revision, lectura })} />
       )}
     </section>
+  );
+}
+
+function DocumentoPdf({ cuenta, estado, control }: {
+  cuenta: CuentaPdf;
+  estado: EstadoPdf;
+  control: ReturnType<typeof useEstadoPdf>;
+}) {
+  const { consulta, accion, revision, editar } = control;
+  const ocupado = accion.isPending;
+  return (
+    <article className="space-y-2 border-t pt-3">
+      <p className="font-medium">PDF del {estado.from} al {estado.to} · versión {estado.version} · {estatus(estado)}</p>
+      {estado.status === "withdrawn" && (
+        <p className="break-words">Motivo del retiro · {estado.withdrawalReason || "Consulta el historial del estado."}</p>
+      )}
+      <Entrega estado={estado} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" disabled={ocupado}
+          onClick={() => accion.mutate({ tipo: "descargar", estado })}>Descargar PDF original</Button>
+        {estado.deliveredVersion < estado.version && (
+          <Button type="button" size="sm" variant="outline" disabled={ocupado}
+            onClick={() => accion.mutate({ tipo: "reenviar", estado })}>Reintentar entrega</Button>
+        )}
+        {estado.status === "received" && (
+          <Button type="button" size="sm" variant="outline" disabled={ocupado || !!revision}
+            onClick={() => accion.mutate({ tipo: "leer", estado })}>Reintentar lectura</Button>
+        )}
+        {estado.status !== "verified" && estado.status !== "withdrawn" && (
+          <RetirarEstadoPdf cuenta={cuenta} estado={estado} disabled={ocupado || !!revision}
+            onRetirado={() => { void consulta.refetch(); }} />
+        )}
+        {estado.status !== "withdrawn" && revision?.id !== estado.id && (
+          <Button type="button" size="sm" disabled={ocupado || !!revision}
+            onClick={() => editar(estado)}>{estado.lectura ? "Revisar lectura" : "Capturar manualmente"}</Button>
+        )}
+      </div>
+    </article>
   );
 }

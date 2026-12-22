@@ -212,9 +212,9 @@ export const HISTORY = [
   { file: '0216_comprobacion_aplicacion_0208_0215.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261221221630_replay_comprobacion_aplicacion_0208_0215.sql' },
   { file: '0217_evidencia_bancaria.sql', sha256: '83a4e7f3637a6fb4ff7949e1efd20372d936eebaa3ab5aca7c01a37230bcb6a0', eligibleName: '20261222153000_replay_evidencia_bancaria.sql' },
   { file: '0218_comprobacion_aplicacion_0217.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261222190206_replay_comprobacion_aplicacion_0217.sql' },
-  { file: '0219_estados_pdf.sql', sha256: 'a0478ca2036d7b86a2331d8e122a4fc11d26893b05bc3fe9429831ec2b76b6d1', eligibleName: '20261222220000_replay_estados_pdf.sql' },
+  { file: '0219_estados_pdf.sql', sha256: 'cf103d83b75763f309b9d160e53a5aaf062ca6f56fe01b954a83ef14fb600b42', eligibleName: '20261222220000_replay_estados_pdf.sql' },
   { file: '0220_mcp_solicitudes.sql', sha256: 'd2e26f0261980c9ba1cf143b1f2d12fb9adfd8deb549d0bb943721e1e32852f2', eligibleName: '20261222220100_replay_mcp_solicitudes.sql' },
-  { file: '0221_conciliacion_operativa.sql', sha256: 'ba0ccb505433f3de052c22dff4f790a328632bb39670bbc6007ba7d1b6bec524', eligibleName: '20261222220200_replay_conciliacion_operativa.sql' },
+  { file: '0221_conciliacion_operativa.sql', sha256: '56d1166d25e5831d4526e72da4f5b4f9c8d7e2489746ae872cbf2e1c8112a027', eligibleName: '20261222220200_replay_conciliacion_operativa.sql' },
   { file: '0222_invoice_cobertura.sql', sha256: '58f330c1de22a278cfa87ce51d966447e23ee2ba90b78a8ed30cea3b57bd6d8c', eligibleName: '20261222220300_replay_invoice_cobertura.sql' },
   { file: '0223_terminacion_servicio.sql', sha256: '1c8c5d8a19a67d26e1ff0ac1c361bde6534d58de924836ae9fb9473e2e8300bd', eligibleName: '20261222220400_replay_terminacion_servicio.sql' },
 ];

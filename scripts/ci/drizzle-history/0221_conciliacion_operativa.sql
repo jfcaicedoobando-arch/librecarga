@@ -122,7 +122,7 @@ BEGIN
    RETURN to_jsonb(ref);
  ELSIF p_accion='recibir' THEN
    IF EXISTS(SELECT FROM public.banco_estados d WHERE d.organization_id=org AND d.cuenta_id=p_cuenta
-       AND d.desde<=fin AND d.hasta>=inicio) THEN RAISE EXCEPTION 'LC_PDF_DUPLICADO'; END IF;
+       AND d.motivo_retiro IS NULL AND d.desde<=fin AND d.hasta>=inicio) THEN RAISE EXCEPTION 'LC_PDF_DUPLICADO'; END IF;
    archivo:=nullif(btrim(p_datos->>'archivo'),'');
    IF archivo IS NULL OR length(archivo)>255 OR coalesce(jsonb_array_length(p_datos->'filas'),0) NOT BETWEEN 1 AND 5000
    THEN RAISE EXCEPTION 'LC_BANCO_ARCHIVO'; END IF;

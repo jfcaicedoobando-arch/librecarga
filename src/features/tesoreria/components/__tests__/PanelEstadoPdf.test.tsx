@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
+import { PDFDocument } from "pdf-lib";
+import { revokeAuthOperations } from "@/lib/auth/authOperationScope";
 import type { EstadoPdf } from "../../services/estadoPdf";
 import { periodoPdf, type LecturaPdf } from "../../domain/estadoPdf";
 import { PanelEstadoPdf } from "../PanelEstadoPdf";
@@ -48,11 +50,34 @@ function mostrar(banco = cuenta.banco) {
 
 const boton = (name: string) => screen.getByRole("button", { name });
 const click = (name: string) => fireEvent.click(boton(name));
+it("distingue acuse de retiro y recepción de original, sin reabrir lecturas retiradas", async () => {
+  estado = { ...original, status: "withdrawn", version: 2, withdrawalReason: "Periodo equivocado", reason: "LC_SUSPENDED" };
+  mostrar();
+  expect(await screen.findByText("Retiro pendiente de acuse del despacho")).toBeVisible();
+  expect(screen.getByText(/Periodo equivocado/)).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent(/autorizado/);
+  expect(screen.queryByRole("button", { name: "Capturar manualmente" })).toBeNull();
+  estado = { ...estado, deliveredVersion: 2, reason: null };
+  click("Actualizar lista");
+  expect(await screen.findByText(/Retiro confirmado por el despacho/)).toBeVisible();
+  expect(screen.queryByText(/PDF recibido por el despacho/)).toBeNull();
+  expect(boton("Descargar PDF original")).toBeEnabled();
+});
+
+async function archivoValido() {
+  const doc = await PDFDocument.create();
+  doc.addPage().drawRectangle({ width: 30, height: 20 });
+  doc.addPage().drawText("BBVA 6543 MXN marzo 2026.");
+  return new File([Uint8Array.from(await doc.save())], "prueba.pdf", { type: "application/pdf" });
+}
+
 const cargar = async () => {
   await waitFor(() => expect(screen.getByLabelText(/Seleccionar PDF/)).toBeEnabled());
   const input = screen.getByLabelText(/Seleccionar PDF/);
-  const archivo = new File(["%PDF-ficticio"], "prueba.pdf", { type: "application/pdf" });
+  const archivo = await archivoValido();
   fireEvent.change(input, { target: { files: [archivo] } });
+  expect(boton("Guardar y compartir PDF")).toBeDisabled();
+  fireEvent.click(await screen.findByRole("checkbox", { name: /Verifiqué en el PDF/ }));
   click("Guardar y compartir PDF");
   return archivo;
 };
@@ -269,4 +294,68 @@ it("al quitar la fila 21 vuelve a las primeras 20 y conserva su orden", async ()
   click("Guardar borrador");
   await screen.findByText(/Correcciones guardadas/);
   expect(api.guardarLecturaPdf.mock.calls[0][3].lines).toEqual(lines.slice(0, 20));
+});
+
+it("revalida la selección al cambiar de fechas o reemplazar el archivo y frena archivos ilegibles", async () => {
+  mostrar();
+  const elegir = screen.getByLabelText(/Seleccionar PDF/);
+  await waitFor(() => expect(elegir).toBeEnabled());
+  const archivo = await archivoValido();
+  fireEvent.change(elegir, { target: { files: [archivo] } });
+  const cotejo = await screen.findByRole("checkbox", { name: /Verifiqué en el PDF/ });
+  expect(cotejo).toHaveAccessibleName(/BBVA.*6543.*MXN.*2026-03-01.*2026-03-31.*2 páginas/);
+  fireEvent.click(cotejo);
+  expect(boton("Guardar y compartir PDF")).toBeEnabled();
+  cambiar("Fin del periodo", "2026-03-20");
+  expect(cotejo).not.toBeChecked();
+  expect(boton("Guardar y compartir PDF")).toBeDisabled();
+  fireEvent.change(elegir, { target: { files: [new File(["%PDF-sin fin"], "mal.pdf")] } });
+  await screen.findByText(/incompleto o dañado/);
+  expect(boton("Guardar y compartir PDF")).toBeDisabled();
+  expect(api.guardarOriginalPdf).not.toHaveBeenCalled();
+});
+
+it("oculta una lectura y su editor al perder acceso en la actualización", async () => {
+  estado = { ...original, status: "review", lectura };
+  mostrar();
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar lectura" }));
+  expect(screen.getByDisplayValue("Salida")).toBeInTheDocument();
+  api.listarEstadosPdf.mockRejectedValueOnce(new Error("Permiso retirado"));
+  click("Actualizar lista");
+  await screen.findByText(/No se pudo consultar la lista/);
+  expect(screen.queryByDisplayValue("Salida")).toBeNull();
+  expect(screen.queryByText("Descargar PDF original")).toBeNull();
+  expect(screen.getByLabelText(/Seleccionar PDF/)).toBeDisabled();
+});
+
+it("descarta una lectura y una descarga tardías después de cambiar la sesión", async () => {
+  estado = original;
+  let resolver!: (valor: LecturaPdf) => void;
+  api.leerEstadoPdf.mockReturnValueOnce(new Promise<LecturaPdf>((resolve) => { resolver = resolve; }));
+  const vista = mostrar();
+  fireEvent.click(await screen.findByRole("button", { name: "Reintentar lectura" }));
+  await waitFor(() => expect(api.leerEstadoPdf).toHaveBeenCalledOnce());
+  revokeAuthOperations();
+  await act(async () => resolver(lectura));
+  expect(api.guardarLecturaPdf).not.toHaveBeenCalled();
+  vista.unmount();
+  let descargar!: (file: Blob) => void;
+  api.descargarOriginalPdf.mockReturnValueOnce(new Promise<Blob>((resolve) => { descargar = resolve; }));
+  mostrar();
+  fireEvent.click(await screen.findByRole("button", { name: "Descargar PDF original" }));
+  await waitFor(() => expect(api.descargarOriginalPdf).toHaveBeenCalledOnce());
+  revokeAuthOperations();
+  await act(async () => descargar(new Blob(["anterior"])));
+  expect(descargarBlob).not.toHaveBeenCalled();
+});
+
+it("permite sustituir un retirado conservando la descarga y el estado de entrega sin releerlo", async () => {
+  estado = { ...original, status: "withdrawn", withdrawalReason: "Mes incorrecto", version: 3, lectura };
+  mostrar();
+  await screen.findByText(/Motivo del retiro · Mes incorrecto/);
+  expect(boton("Descargar PDF original")).toBeEnabled();
+  expect(boton("Reintentar entrega")).toBeEnabled();
+  expect(screen.getByLabelText(/Seleccionar PDF/)).toBeEnabled();
+  expect(screen.queryByRole("button", { name: /Revisar lectura|Capturar manualmente|Reintentar lectura|Retirar PDF/ })).toBeNull();
+  expect(api.leerEstadoPdf).not.toHaveBeenCalled();
 });

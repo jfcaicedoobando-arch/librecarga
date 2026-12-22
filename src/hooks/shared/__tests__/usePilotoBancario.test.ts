@@ -33,3 +33,15 @@ it("aísla la activación, desconoce errores y descarta una respuesta de la empr
   await act(async () => h.rerender());
   expect(h.result.current).toBeNull();
 });
+
+it("reintenta la verificación en la misma empresa sin activar la modalidad histórica durante un fallo", async () => {
+  org.organizationId = "reintento";
+  org.orgListo = true;
+  rpc.mockReset().mockResolvedValueOnce({ error: new Error("Interrupción") }).mockResolvedValueOnce({ data: true });
+  const h = renderHook((turno: number) => usePilotoBancario(turno), { initialProps: 0 });
+  await waitFor(() => expect(rpc).toHaveBeenCalledOnce());
+  expect(h.result.current).toBeNull();
+  h.rerender(1);
+  await waitFor(() => expect(h.result.current).toBe(true));
+  expect(rpc).toHaveBeenCalledTimes(2);
+});

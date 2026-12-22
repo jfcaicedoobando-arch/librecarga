@@ -67,6 +67,19 @@ const system = [
   "Si detectas información ilegible omite esa página de readPages y conserva lo que sí leíste.",
 ].join(" ");
 
+// El Gateway acepta el subconjunto OpenAPI simple. El contrato completo de
+// fechas, tamaños e importes sigue siendo obligatorio al interpretar la respuesta.
+const parameters = z.toJSONSchema(schema, {
+  target: "openapi-3.0",
+  override({ jsonSchema }) {
+    for (const key of Object.keys(jsonSchema)) {
+      if (!["type", "properties", "items", "enum", "required", "nullable", "additionalProperties"].includes(key)) {
+        delete jsonSchema[key];
+      }
+    }
+  },
+});
+
 export function solicitudIa(base64: string) {
   return {
     messages: [
@@ -80,7 +93,7 @@ export function solicitudIa(base64: string) {
     ],
     tools: [{
       type: "function",
-      function: { name: tool, parameters: z.toJSONSchema(schema, { target: "openapi-3.0" }) },
+      function: { name: tool, parameters },
     }],
     tool_choice: { type: "function", function: { name: tool } },
   };

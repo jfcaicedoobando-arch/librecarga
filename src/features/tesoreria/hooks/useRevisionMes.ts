@@ -1,36 +1,58 @@
 import { notifyError } from "@/lib/ui/appFeedback";
 import { useState } from "react";
+import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tesoreria } from "../queryKeys";
+import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { consultarContrapartes, descargarOriginal, ErrorBanco, guardar, revisar } from "../services/evidencia";
 import type { AccionBanco } from "../domain/evidencia";
 
 export function useContrapartes(cuenta: string, linea: string) {
+  const sesion = captureAuthDataScope();
   return useQuery({
-    queryKey: tesoreria.contrapartes(cuenta, linea),
-    queryFn: () => consultarContrapartes(cuenta, linea),
+    queryKey: consultaTesoreria(tesoreria.contrapartes(cuenta, linea), sesion),
+    gcTime: 0,
+    queryFn: async () => {
+      sesion.assertCurrent();
+      const datos = await consultarContrapartes(cuenta, linea);
+      sesion.assertCurrent();
+      return datos;
+    },
     retry: false,
   });
 }
 
 export function useRevisionMes(cuenta: string, mes: string) {
   const cliente = useQueryClient();
+  const sesion = captureAuthDataScope();
   const q = useQuery({
-    queryKey: tesoreria.evidencias(cuenta, mes),
-    queryFn: () => revisar(cuenta, mes),
+    queryKey: consultaTesoreria(tesoreria.evidencias(cuenta, mes), sesion),
+    gcTime: 0,
+    queryFn: async () => {
+      sesion.assertCurrent();
+      const datos = await revisar(cuenta, mes);
+      sesion.assertCurrent();
+      return datos;
+    },
     retry: false,
   });
   const [seleccion, setSeleccion] = useState("");
   const [filtro, setFiltro] = useState("");
   const [marcados, marcar] = useState<string[]>([]);
   const descargar = useMutation({
-    onError: (error) => notifyError(undefined, { title: "No se pudo descargar el original bancario", error }),
-    mutationFn: ({ id, archivo }: { id: string; archivo: string }) => descargarOriginal(cuenta, id, archivo),
+    onError: (error) => sesion.isCurrent() && notifyError(undefined, { title: "No se pudo descargar el original bancario", error }),
+    mutationFn: ({ id, archivo }: { id: string; archivo: string }) => {
+      sesion.assertCurrent();
+      return descargarOriginal(cuenta, id, archivo);
+    },
   });
   const accion = useMutation({
-    onError: (error) => notifyError(undefined, { title: "No se pudo guardar la revisión bancaria", error }),
-    mutationFn: ({ tipo, datos }: { tipo: AccionBanco; datos: object }) => guardar(cuenta, tipo, datos),
+    onError: (error) => sesion.isCurrent() && notifyError(undefined, { title: "No se pudo guardar la revisión bancaria", error }),
+    mutationFn: ({ tipo, datos }: { tipo: AccionBanco; datos: object }) => {
+      sesion.assertCurrent();
+      return guardar(cuenta, tipo, datos);
+    },
     onSettled: async (_, fallo, { tipo }) => {
+      if (!sesion.isCurrent()) return;
       marcar([]);
       if (!fallo) setSeleccion("");
       if (tipo === "traspasar" || tipo === "separar") {

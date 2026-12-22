@@ -11,7 +11,6 @@ const { rpc, anterior, lectura } = vi.hoisted(() => {
   return { rpc: vi.fn(), anterior: vi.fn(), lectura: vi.fn() };
 });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
-vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthOperationScope: () => ({ isCurrent: () => true }) }));
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyInfo: vi.fn(),
   notifyWarning: vi.fn(),

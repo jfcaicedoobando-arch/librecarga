@@ -9,15 +9,16 @@ CREATE TABLE public.banco_estados (
  destino text NOT NULL, rfc text NOT NULL, enlace bytea NOT NULL,
  version int NOT NULL DEFAULT 1, entregada int NOT NULL DEFAULT 0 CHECK (entregada BETWEEN 0 AND version),
  reserva uuid, disponible timestamptz NOT NULL DEFAULT now(), motivo text,
- UNIQUE(organization_id,digest),
+ motivo_retiro text CHECK (length(btrim(motivo_retiro)) BETWEEN 8 AND 300),
  FOREIGN KEY (cuenta_id,digest) REFERENCES public.banco_originales(cuenta_id,digest)
 );
 CREATE INDEX banco_estados_cuenta ON public.banco_estados(cuenta_id,desde,hasta);
+CREATE UNIQUE INDEX banco_estados_original_vigente ON public.banco_estados(organization_id,digest) WHERE motivo_retiro IS NULL;
 CREATE INDEX banco_estados_cola ON public.banco_estados(disponible) WHERE entregada<version;
 CREATE TABLE public.banco_versiones (
  estado_id uuid NOT NULL REFERENCES public.banco_estados(id), version int NOT NULL,
  origen text NOT NULL CHECK (origen IN ('original','ia','manual')),
- estado text NOT NULL CHECK (estado IN ('received','review','verified')), lectura jsonb,
+ estado text NOT NULL CHECK (estado IN ('received','review','verified','withdrawn')), lectura jsonb,
  autor uuid NOT NULL, creado timestamptz NOT NULL DEFAULT now(), acuse timestamptz,
  PRIMARY KEY(estado_id,version)
 );
@@ -118,37 +119,59 @@ BEGIN
     THEN RAISE EXCEPTION 'LC_PDF_ARCHIVO'; END IF;
    firma:=encode(sha256(doc),'hex');
    PERFORM pg_advisory_xact_lock(hashtextextended(empresa::text||firma,0));
-   SELECT * INTO e FROM public.banco_estados b WHERE b.organization_id=empresa AND b.digest=firma FOR UPDATE;
+   SELECT * INTO e FROM public.banco_estados b WHERE b.organization_id=empresa AND b.digest=firma
+    AND b.motivo_retiro IS NULL FOR UPDATE;
    IF FOUND THEN
      IF e.cuenta_id<>p_cuenta OR e.desde<>inicio OR e.hasta<>fin THEN RAISE EXCEPTION 'LC_PDF_CUENTA'; END IF;
    ELSE
      IF inicio<=public.cierre_periodo_fecha(empresa) THEN RAISE EXCEPTION 'LC_PDF_CERRADO'; END IF;
-     IF EXISTS(SELECT FROM public.banco_estados b WHERE b.cuenta_id=p_cuenta AND b.desde<=fin AND b.hasta>=inicio)
+     IF EXISTS(SELECT FROM public.banco_estados b WHERE b.cuenta_id=p_cuenta AND b.motivo_retiro IS NULL AND b.desde<=fin AND b.hasta>=inicio)
      OR EXISTS(SELECT FROM public.banco_evidencias b WHERE b.cuenta_id=p_cuenta AND b.fecha BETWEEN inicio AND fin)
       THEN RAISE EXCEPTION 'LC_PDF_DUPLICADO'; END IF;
      INSERT INTO public.banco_originales(cuenta_id,digest,contenido,archivo,autor)
-      VALUES(p_cuenta,firma,doc,'estado-'||inicio||'.pdf',actor);
+      VALUES(p_cuenta,firma,doc,'estado-'||inicio||'.pdf',actor) ON CONFLICT(cuenta_id,digest) DO NOTHING;
      INSERT INTO public.banco_estados(organization_id,cuenta_id,digest,moneda,desde,hasta,destino,rfc,enlace)
       VALUES(empresa,p_cuenta,firma,c.moneda,inicio,fin,vinculo.company,vinculo.rfc,sha256(convert_to(vinculo.credential,'UTF8')))
       RETURNING * INTO e;
      INSERT INTO public.banco_versiones(estado_id,version,origen,estado,autor) VALUES(e.id,1,'original','received',actor);
    END IF;
- ELSIF p_accion IN ('descargar','detalle','lectura') THEN
+ ELSIF p_accion IN ('descargar','detalle','lectura','retirar') THEN
    SELECT * INTO e FROM public.banco_estados b WHERE b.id=(p_datos->>'id')::uuid
      AND b.cuenta_id=p_cuenta AND b.organization_id=empresa FOR UPDATE;
    IF NOT FOUND THEN RAISE EXCEPTION 'LC_BANCO_PERMISO'; END IF;
    IF p_accion='descargar' THEN
      RETURN (SELECT jsonb_build_object('base64',replace(encode(o.contenido,'base64'),chr(10),''),
          'support','sha256:'||e.digest) FROM public.banco_originales o WHERE o.cuenta_id=p_cuenta AND o.digest=e.digest);
-   ELSIF p_accion='lectura' THEN
+   ELSIF p_accion IN ('lectura','retirar') THEN
      IF e.desde<=public.cierre_periodo_fecha(empresa) THEN RAISE EXCEPTION 'LC_PDF_CERRADO'; END IF;
      IF e.moneda<>c.moneda::text OR vinculo.company IS DISTINCT FROM e.destino
        OR vinculo.rfc IS DISTINCT FROM e.rfc OR vinculo.state NOT IN ('active','paused')
        OR sha256(convert_to(vinculo.credential,'UTF8')) IS DISTINCT FROM e.enlace THEN RAISE EXCEPTION 'LC_PDF_VINCULO'; END IF;
      SELECT v.estado,v.origen INTO STRICT estado_previo,origen_previo FROM public.banco_versiones v
        WHERE v.estado_id=e.id AND v.version=e.version;
+     IF p_accion='retirar' THEN
+       IF jsonb_typeof(p_datos->'motivo') IS DISTINCT FROM 'string'
+         OR length(btrim(p_datos->>'motivo')) NOT BETWEEN 8 AND 300
+         OR p_datos->>'motivo' ~ '[[:cntrl:]]' THEN RAISE EXCEPTION 'LC_PDF_MOTIVO'; END IF;
+       IF estado_previo='withdrawn' AND e.motivo_retiro=btrim(p_datos->>'motivo')
+         AND e.version=(p_datos->>'version')::int+1 THEN
+         -- Un reintento tras perder la respuesta recupera la misma decisión.
+         NULL;
+       ELSIF estado_previo NOT IN ('received','review') OR (p_datos->>'version')::int IS DISTINCT FROM e.version
+         OR EXISTS(SELECT FROM public.banco_versiones x WHERE x.estado_id=e.id AND x.estado='verified')
+         THEN RAISE EXCEPTION 'LC_PDF_VERSION';
+       ELSE
+         -- La retirada sustituye sólo el envío pendiente. No borra originales ni acuses.
+         UPDATE public.banco_estados b SET version=b.version+1,motivo_retiro=btrim(p_datos->>'motivo'),
+           reserva=NULL,disponible=clock_timestamp(),motivo=NULL WHERE b.id=e.id RETURNING * INTO e;
+         INSERT INTO public.banco_versiones(estado_id,version,origen,estado,autor)
+           VALUES(e.id,e.version,'manual','withdrawn',actor);
+       END IF;
+     END IF;
+   END IF;
+   IF p_accion='lectura' THEN
      l:=p_datos->'lectura';
-     IF (p_datos->>'version')::int IS DISTINCT FROM e.version OR
+     IF estado_previo='withdrawn' OR (p_datos->>'version')::int IS DISTINCT FROM e.version OR
        (p_datos->>'origen'='ia' AND (origen_previo='manual' OR l->>'status'<>'review'))
        OR (estado_previo='verified' AND l->>'status'<>'verified')
        THEN RAISE EXCEPTION 'LC_PDF_VERSION'; END IF;
@@ -198,6 +221,7 @@ BEGIN
    ELSE jsonb_agg(y.item)->0 END FROM (
    SELECT b.desde,jsonb_build_object('id',b.id,'version',b.version,'status',v.estado,'from',b.desde,'to',b.hasta,
     'currency',b.moneda,'support','sha256:'||b.digest,'lectura',v.lectura,'deliveredVersion',b.entregada,
+    'withdrawalReason',b.motivo_retiro,
     'pagesDetected',(SELECT (ai.lectura->>'pages')::int FROM public.banco_versiones ai
       WHERE ai.estado_id=b.id AND ai.origen='ia' AND ai.lectura->>'pages' IS NOT NULL
       ORDER BY ai.version DESC LIMIT 1),
@@ -227,7 +251,9 @@ BEGIN
  IF NOT FOUND THEN RETURN NULL; END IF;
  UPDATE public.banco_estados b SET reserva=gen_random_uuid(),disponible=clock_timestamp()+interval '90 seconds'
  WHERE b.id=e.id RETURNING * INTO e;
- SELECT * INTO STRICT v FROM public.banco_versiones x WHERE x.estado_id=e.id AND x.version=e.entregada+1;
+ -- Nunca volver a transmitir un original retirado que carecía de acuse.
+ SELECT * INTO STRICT v FROM public.banco_versiones x WHERE x.estado_id=e.id AND
+   x.version=CASE WHEN e.motivo_retiro IS NULL THEN e.entregada+1 ELSE e.version END;
  paquete:=jsonb_build_object('id',e.id,'org',e.organization_id,'bankId',e.cuenta_id,'currency',e.moneda,
    'from',e.desde,'to',e.hasta,'support','sha256:'||e.digest,'status',v.estado,'version',v.version);
  IF v.version=1 THEN
@@ -250,7 +276,8 @@ BEGIN
  UPDATE public.banco_estados b SET reserva=NULL,motivo=p_error,entregada=CASE WHEN p_received IS NULL
    THEN b.entregada ELSE p_version END,disponible=clock_timestamp()+CASE WHEN p_received IS NULL
    THEN interval '5 minutes' ELSE interval '0 seconds' END
- WHERE b.id=p_id AND b.reserva=p_lease AND b.entregada+1=p_version AND b.version>=p_version;
+ WHERE b.id=p_id AND b.reserva=p_lease AND b.version>=p_version AND
+  CASE WHEN b.motivo_retiro IS NULL THEN b.entregada+1 ELSE b.version END=p_version;
  IF NOT FOUND THEN RETURN false; END IF;
  IF p_received IS NOT NULL THEN
    UPDATE public.banco_versiones v SET acuse=p_received WHERE v.estado_id=p_id AND v.version=p_version;
@@ -265,7 +292,7 @@ GRANT EXECUTE ON FUNCTION public.lp_bank_next(uuid),public.lp_bank_ack(uuid,uuid
 CREATE FUNCTION public.banco_pdf_solape()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF EXISTS(SELECT FROM public.banco_estados b WHERE b.cuenta_id=NEW.cuenta_id AND b.digest<>NEW.origen
+ IF EXISTS(SELECT FROM public.banco_estados b WHERE b.cuenta_id=NEW.cuenta_id AND b.motivo_retiro IS NULL AND b.digest<>NEW.origen
    AND NEW.fecha BETWEEN b.desde AND b.hasta) THEN RAISE EXCEPTION 'LC_PDF_DUPLICADO'; END IF;
  RETURN NEW;
 END $$;

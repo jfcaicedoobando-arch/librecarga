@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { toDbJson } from "@/lib/supabase/cast";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import { lecturaPdf, type LecturaPdf } from "../domain/estadoPdf";
@@ -6,7 +7,8 @@ import { lecturaPdf, type LecturaPdf } from "../domain/estadoPdf";
 const estado = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
-  status: z.enum(["received", "review", "verified"]),
+  status: z.enum(["received", "review", "verified", "withdrawn"]),
+  withdrawalReason: z.string().nullish(),
   deliveredVersion: z.number().int().nonnegative(),
   from: z.iso.date(),
   to: z.iso.date(),
@@ -23,6 +25,7 @@ const errores: Record<string, string> = {
   LC_PDF_ARCHIVO: "Revisa que sea un PDF bancario completo y de hasta 10 MB.",
   LC_BANCO_PERMISO: "Revisa tu empresa activa y tus permisos de tesorería.",
   LC_PDF_CUENTA: "El archivo ya se guardó en otra cuenta o periodo. Revisa la selección.",
+  LC_PDF_MOTIVO: "Explica el motivo del retiro en una sola línea de 8 a 300 caracteres.",
   LC_PDF_PERIODO: "Revisa el periodo y la fecha de inicio del enlace con LibrePaq.",
   LC_PDF_CERRADO: "El periodo está cerrado. Consulta con el despacho antes de corregirlo.",
   LC_PDF_VERSION: "Hay una versión más reciente. Actualiza la lista antes de continuar.",
@@ -41,6 +44,9 @@ async function operar(cuenta: string, accion: string, datos: object) {
 
 export async function listarEstadosPdf(cuenta: string, desde: string, hasta: string) {
   return z.array(estado).parse(await operar(cuenta, "listar", { desde, hasta }));
+}
+export async function retirarEstadoPdf(cuenta: string, id: string, version: number, motivo: string) {
+  return estado.parse(await operar(cuenta, "retirar", { id, version, motivo }));
 }
 export async function descargarOriginalPdf(cuenta: string, id: string) {
   const { base64 } = z.object({ base64: z.string() }).parse(await operar(cuenta, "descargar", { id }));
@@ -72,19 +78,26 @@ export async function guardarOriginalPdf(cuenta: string, archivo: File, desde: s
   if (!archivo.size || archivo.size > 10 * 1024 * 1024 || !/\.pdf$/i.test(archivo.name)) {
     throw new ErrorEstadoPdf("Selecciona un PDF de hasta 10 MB.");
   }
+  const sesion = captureAuthOperationScope();
   const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1]);
     reader.onerror = () => reject(new ErrorEstadoPdf("No se pudo leer el PDF."));
     reader.readAsDataURL(archivo);
   });
-  return entregar(cuenta, estado.parse(await operar(cuenta, "recibir", { desde, hasta, base64 })));
+  sesion.assertCurrent();
+  const original = estado.parse(await operar(cuenta, "recibir", { desde, hasta, base64 }));
+  sesion.assertCurrent();
+  return entregar(cuenta, original);
 }
 
 export async function guardarLecturaPdf(
   cuenta: string, id: string, version: number, lectura: LecturaPdf, origen: "ia" | "manual",
 ) {
-  return entregar(cuenta, estado.parse(await operar(cuenta, "lectura", {
+  const sesion = captureAuthOperationScope();
+  const guardado = estado.parse(await operar(cuenta, "lectura", {
     id, version, lectura: lecturaPdf.parse(lectura), origen,
-  })));
+  }));
+  sesion.assertCurrent();
+  return entregar(cuenta, guardado);
 }

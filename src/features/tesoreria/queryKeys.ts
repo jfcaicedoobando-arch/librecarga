@@ -49,3 +49,9 @@ export const tesoreria = {
     ["tesoreria", "flujo-proyectado", dias, organizationId ?? "none", claveTc ?? "tc-pendiente"] as const,
   pagosProgramables: ["tesoreria", "pagos-programables"] as const,
 } as const;
+
+export function consultaTesoreria(base: readonly unknown[], sesion: {
+  userId: string | null; organizationId: string | null; generation: number;
+}) {
+  return [...base, sesion.organizationId, sesion.userId, sesion.generation] as const;
+}

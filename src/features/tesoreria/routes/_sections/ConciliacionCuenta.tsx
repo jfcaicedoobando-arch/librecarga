@@ -54,7 +54,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const { data: saldos = [] } = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
   const registrarManual = useRegistrarMovimientoManual();
-  const piloto = usePilotoBancario();
+  const [intentoPiloto, verificarPiloto] = useState(0);
+  const piloto = usePilotoBancario(intentoPiloto);
   const importacion = useImportarEstadoCuenta(cuentaId, piloto);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda), [setRefPago, moneda]);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
@@ -98,6 +99,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         cuentasError={consultaCuentas.isError}
         reintentandoCuentas={consultaCuentas.isFetching}
         onRetryCuentas={() => void consultaCuentas.refetch()}
+        onRetryPiloto={() => verificarPiloto((n) => n + 1)}
         onCuentaChange={cambiarCuenta}
         estado={estado}
         onEstadoChange={setEstado}

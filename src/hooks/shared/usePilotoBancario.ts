@@ -4,11 +4,11 @@ import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { consultarPiloto } from "@/services/conciliacion2027";
 
 // No ejecutar el importador monetario al desconocer el estado del piloto.
-export function usePilotoBancario(): boolean | null {
+export function usePilotoBancario(intento = 0): boolean | null {
   const { organizationId, orgListo } = useOrgFilter();
   const [result, setResult] = useState<{ scope: object; active: boolean }>();
   const id = orgListo && organizationId && !conciliacion2027 ? organizationId : null;
-  const scope = useMemo(() => ({ id }), [id]);
+  const scope = useMemo(() => ({ id, intento }), [id, intento]);
   useEffect(() => {
     let current = true;
     if (id) {

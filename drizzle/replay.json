@@ -1739,7 +1739,7 @@
   },
   {
     "file": "0219_estados_pdf.sql",
-    "sha256": "a0478ca2036d7b86a2331d8e122a4fc11d26893b05bc3fe9429831ec2b76b6d1",
+    "sha256": "cf103d83b75763f309b9d160e53a5aaf062ca6f56fe01b954a83ef14fb600b42",
     "replays": [
       "0219_estados_pdf.sql"
     ],
@@ -1755,7 +1755,7 @@
   },
   {
     "file": "0221_conciliacion_operativa.sql",
-    "sha256": "ba0ccb505433f3de052c22dff4f790a328632bb39670bbc6007ba7d1b6bec524",
+    "sha256": "56d1166d25e5831d4526e72da4f5b4f9c8d7e2489746ae872cbf2e1c8112a027",
     "replays": [
       "0221_conciliacion_operativa.sql"
     ],

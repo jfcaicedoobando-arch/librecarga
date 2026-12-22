@@ -2,11 +2,19 @@ import { strict as assert } from "node:assert";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import type { AuthContext } from "../_shared/auth.ts";
 import type { Logger } from "../_shared/logger.ts";
-import { interpretarRespuesta, contarPaginas } from "./extraccion.ts";
+import { interpretarRespuesta, contarPaginas, solicitudIa } from "./extraccion.ts";
 import { muestra } from "./multipagina.fixture.ts";
 import { procesarEstado } from "./procesar.ts";
 
 const org = crypto.randomUUID();
+Deno.test("el contrato del Gateway conserva campos y tipos sin palabras clave incompatibles", () => {
+  const { parameters } = solicitudIa("sintetico").tools[0].function;
+  const wire = JSON.stringify(parameters);
+  assert.doesNotMatch(wire, /"(exclusiveMinimum|exclusiveMaximum|anyOf|pattern|\$schema|format)":/);
+  assert.match(wire, /"amount":\{[^}]*"type":"number"/);
+  assert.match(wire, /"effectiveFees":\{[^}]*"type":"number"/);
+  assert.match(wire, /"nullable":true/);
+});
 const body = { cuenta: crypto.randomUUID(), id: crypto.randomUUID() };
 const linea = { page: 2, date: "2026-02-12", amount: -10.15, description: "Cargo", reference: "A1" };
 const lectura = {

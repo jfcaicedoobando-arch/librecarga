@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import { terminacionServicio } from "../../services/terminacionServicio";
-import { MargenServicio } from "./MargenServicio";
+import { MargenServicio } from "../../index";
 import { TerminacionServicio } from "./TerminacionServicio";
 
 const mock = vi.hoisted(() => ({

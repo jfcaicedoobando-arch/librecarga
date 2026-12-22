@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import { toDbJson } from "@/lib/supabase/cast";
 import { bandeja, contrapartes, type AccionBanco } from "../domain/evidencia";
@@ -45,7 +46,9 @@ async function leerOriginal(file: File) {
 }
 
 export async function descargarOriginal(cuenta: string, linea: string, archivo: string) {
+  const sesion = captureAuthOperationScope();
   const base64 = z.string().parse(await operar(cuenta, "original", { linea }));
+  sesion.assertCurrent();
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const link = document.createElement("a");
   link.download = archivo;
@@ -62,7 +65,9 @@ export async function recibir(
 ) {
   if (!file) throw new Error("Selecciona otra vez el estado bancario.");
   const archivo = file.name;
+  const sesion = captureAuthOperationScope();
   const original = await leerOriginal(file);
+  sesion.assertCurrent();
   const fechas = filas.map((f) => f.fecha).sort();
   return z
     .object({ nuevas: z.number(), repetidas: z.number() })
