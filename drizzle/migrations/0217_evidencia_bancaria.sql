@@ -1,3 +1,13 @@
+-- Sólo el operador del despliegue habilita la empresa. Una vinculación nueva nace deshabilitada.
+ALTER TABLE public.lp_connections ADD COLUMN conciliacion_2027 boolean NOT NULL DEFAULT false;
+CREATE FUNCTION public.conciliacion_habilitada(p_org uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT EXISTS (SELECT FROM public.lp_connections c WHERE c.org=p_org AND c.org=public.org_scope()
+   AND c.conciliacion_2027 AND auth.uid() IS NOT NULL)
+$$;
+REVOKE ALL ON FUNCTION public.conciliacion_habilitada(uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.conciliacion_habilitada(uuid) TO authenticated;
+--> statement-breakpoint
 -- Recepción independiente. Ningún trigger bancario ni movimiento nuevo en el auxiliar.
 -- Para este piloto acotado, los originales privados y las líneas se reciben en una transacción.
 CREATE TABLE public.banco_originales (
@@ -65,7 +75,7 @@ DECLARE
  ev public.banco_evidencias; mov public.bbva_movimientos; original public.banco_aplicaciones;
  binario bytea; fuente text; req uuid; ref text; n int; aplicado numeric; disponible numeric; archivo text;
 BEGIN
- IF actor IS NULL OR org IS NULL OR NOT EXISTS (
+ IF actor IS NULL OR org IS NULL OR NOT public.conciliacion_habilitada(org) OR NOT EXISTS (
    SELECT FROM public.organization_members om WHERE om.organization_id=org AND om.user_id=actor
    AND om.role::text IN ('admin','admin_org','contador','tesorero','super_admin')
  ) THEN RAISE EXCEPTION 'LC_BANCO_PERMISO'; END IF;
@@ -193,7 +203,7 @@ CREATE FUNCTION public.invoice_documentar(p_factura uuid,p_datos jsonb DEFAULT N
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE org uuid:=public.org_scope(); f public.proveedor_facturas; actor uuid:=auth.uid();
 BEGIN
- IF actor IS NULL OR NOT EXISTS(SELECT FROM public.organization_members m WHERE m.organization_id=org AND m.user_id=actor
+ IF actor IS NULL OR NOT public.conciliacion_habilitada(org) OR NOT EXISTS(SELECT FROM public.organization_members m WHERE m.organization_id=org AND m.user_id=actor
    AND m.role::text IN ('admin','admin_org','contador','super_admin')) THEN RAISE EXCEPTION 'LC_CXP_PERMISO'; END IF;
  SELECT x.* INTO STRICT f FROM public.proveedor_facturas x JOIN public.proveedores t
  ON t.id=x.proveedor_id AND t.organization_id=org AND t.origen_proveedor='Extranjero'
@@ -220,6 +230,7 @@ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $fn
 DECLARE data jsonb:=public.lp_source_before_evidence(p_org,p_kind,p_source,p_cutoff);
   info jsonb; origin_id uuid;
 BEGIN
+ IF NOT EXISTS(SELECT FROM public.lp_connections WHERE org=p_org AND conciliacion_2027) THEN RETURN data; END IF;
  IF data->>'state' IS DISTINCT FROM 'active' OR p_source !~* '^(lot:)?[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$' THEN RETURN data; END IF;
  origin_id:=replace(p_source,'lot:','')::uuid;
  IF p_kind='purchase' AND data->>'foreign'='true' THEN

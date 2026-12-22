@@ -5,6 +5,7 @@ DECLARE
  bill uuid:='11110000-1000-4000-8000-000000000003'; vendor uuid:=gen_random_uuid(); cat uuid:=gen_random_uuid();
 BEGIN
  INSERT INTO public.organizations(id,nombre) VALUES(org,'Empresa de prueba');
+ INSERT INTO public.lp_connections(org,rfc,cutoff,state,conciliacion_2027) VALUES(org,'AAA010101AAA','2026-01-01','revoked',true);
  INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(actor,actor||'@example.test','{"skip_auto_org":true}');
  INSERT INTO public.organization_members(organization_id,user_id,role) VALUES(org,actor,'contador');
  INSERT INTO public.user_roles(user_id,role) VALUES(actor,'contador') ON CONFLICT DO NOTHING;

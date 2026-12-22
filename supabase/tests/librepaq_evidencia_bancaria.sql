@@ -15,6 +15,14 @@ BEGIN
  INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,moneda,saldo_inicial,fecha_saldo_inicial)
  VALUES(account,org,'Prueba','BBVA','USD',150000,'2026-10-01');
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ IF public.conciliacion_habilitada(org) THEN RAISE EXCEPTION 'Activación sin autorización'; END IF;
+ BEGIN
+   PERFORM public.banco_operar(account,'revisar',dates);
+   RAISE EXCEPTION 'Entró sin piloto';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANCO_PERMISO' THEN RAISE; END IF; END;
+ INSERT INTO public.lp_connections(org,rfc,cutoff,state,conciliacion_2027) VALUES(org,'AAA010101AAA','2026-01-01','revoked',true);
+ IF NOT public.conciliacion_habilitada(org) OR public.conciliacion_habilitada(gen_random_uuid())
+   THEN RAISE EXCEPTION 'Piloto fuera de empresa'; END IF;
  data0:=dates||jsonb_build_object('moneda','USD','archivo','ejemplo.csv','original','QUJD','filas',
   (SELECT jsonb_agg(CASE WHEN i=1 THEN f ELSE f||jsonb_build_object('referencia','r'||greatest(i,3),'cargo',25) END)
     FROM generate_series(1,289) i));
