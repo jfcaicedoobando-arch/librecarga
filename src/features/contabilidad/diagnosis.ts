@@ -36,6 +36,6 @@ function originAdvice(item: Detail, area: string) {
   if (item.currency !== "MXN" && !(Number(item.rate)>0)) return area+" · Revisa el tipo de cambio de la fecha de la operación.";
   if (item.kind === "rep" && !item.uuid) return area+" · Vincula el complemento de pago sin repetir el movimiento bancario.";
   if (item.state === "pending") return area+" · Comprueba el soporte y las relaciones del movimiento.";
-  if (!item.status) return "Sin envío registrado. Verifica la fecha de corte y la vista previa del mes.";
+  if (!item.status) return "Sin envío registrado. Verifica la fecha de inicio de la integración y la vista previa del mes.";
   return null;
 }

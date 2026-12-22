@@ -158,7 +158,8 @@ describe("Contabilidad · LibrePaq", () => {
   });
   it("A17 conserva el corte de la vinculación anterior al reconectar", async () => {
     renderModule(true, "revoked");
-    const cutoff = await screen.findByLabelText("Fecha de corte");
+    const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
+    expect(cutoff).toHaveAccessibleDescription(/Incluye los movimientos de ese día en adelante.*no activa los envíos ni cambia el expediente fiscal/);
     expect(cutoff).toHaveValue("2026-01-01");
     expect(cutoff).toHaveAttribute("max", "2026-01-01");
     const code = "f".repeat(32);
@@ -170,7 +171,7 @@ describe("Contabilidad · LibrePaq", () => {
   });
   it("amplía el período sin adelantar el corte original", async () => {
     renderModule(true, "revoked");
-    const cutoff = await screen.findByLabelText("Fecha de corte");
+    const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
     fireEvent.change(cutoff, { target: { value: "2026-02-01" } });
     expect(cutoff).toBeInvalid();
     fireEvent.change(cutoff, { target: { value: "2025-01-01" } });
@@ -183,7 +184,7 @@ describe("Contabilidad · LibrePaq", () => {
   });
   it("mantiene la fecha del intento pendiente aunque se pierda el acuse", async () => {
     renderModule(true, "connecting");
-    const cutoff = await screen.findByLabelText("Fecha de corte");
+    const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
     expect(cutoff).toHaveAttribute("readonly");
     expect(cutoff).toHaveValue("2025-01-01");
     const code = "a".repeat(32);

@@ -26,7 +26,7 @@ export type BridgeAction =
   | "detail";
 
 const failures: Record<string, string> = {
-  LC_MONTHLY_PERIOD: "Selecciona una fecha de corte dentro del periodo de conexión.",
+  LC_MONTHLY_PERIOD: "Elige el día para comparar saldos, desde el inicio de la integración hasta hoy.",
   LC_MONTHLY_INVALID: "El resumen no coincide con la vinculación. Actualiza los saldos.",
   LC_MONTHLY_STALE: "Ya hay un corte más reciente. Actualiza los saldos.",
   LC_MONTHLY_CONFLICT: "El corte cambió. Actualiza los saldos antes de volver a compartir.",
@@ -34,8 +34,8 @@ const failures: Record<string, string> = {
   LC_INVALID_CODE_OR_RFC: "Verifica el RFC y genera un código nuevo en LibrePaq.",
   LC_NOT_CONNECTED: "La vinculación dejó de estar activa. Desvincula para volver a conectar.",
   LC_CUTOFF_MISMATCH: LC_CODE_MESSAGES_FINANCIERO.LC_CUTOFF_MISMATCH,
-  LC_OPENING_LOCKED: "Ya hay aperturas aprobadas o vinculadas. Conserva la fecha de corte original.",
-  LC_ALREADY_CONNECTED: "Esta empresa ya tiene una vinculación o un corte registrado.",
+  LC_OPENING_LOCKED: "Ya hay aperturas aprobadas o vinculadas. Conserva la fecha de inicio original.",
+  LC_ALREADY_CONNECTED: "Esta empresa ya tiene una vinculación o una fecha de inicio registrada.",
   LC_RFC_CHANGED: "El RFC registrado cambió. Revisa la vinculación.",
 };
 export async function bridge<T>(

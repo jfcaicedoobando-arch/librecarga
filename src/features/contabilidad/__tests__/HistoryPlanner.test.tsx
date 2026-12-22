@@ -36,8 +36,13 @@ function mount({ canManage = true, state = "paused", historyMonth = null }: {
           ? [{ action: "history_month", actor: "admin", reason: historyMonth, created_at: "2026-01-22T12:00:00Z" }]
           : [{ action: "history_all", actor: "admin", created_at: "2026-01-22T12:00:00Z" }],
         historyTotal: 1,
-        link: { company: "LP-A", cutoff, state, history_month: historyMonth },
+        link: { company: "LP-A", cutoff, state, history_month: historyMonth,
+          conciliacion_2027: true, requested_cutoff: state === "connecting" ? january : null },
       };
+    }
+    if (action === "connect") {
+      state = "paused";
+      return { company: "LP-A" };
     }
     if (action === "resume") state = "active";
     if (action === "catalogs") return {
@@ -55,6 +60,14 @@ function mount({ canManage = true, state = "paused", historyMonth = null }: {
   const view = render(tree());
   return () => view.rerender(tree());
 }
+
+it("recupera el acuse del piloto sin solicitar otro código, preparar históricos ni reanudar", async () => {
+  mount({ state: "connecting" });
+  fireEvent.click(await screen.findByRole("button", { name: "Recuperar acuse de LibrePaq" }));
+  await screen.findByRole("button", { name: "Activar sincronización" });
+  expect(mock.bridge).toHaveBeenCalledWith(mock.org, "connect", { recoverReceipt: true, cutoff: january });
+  expect(mock.bridge.mock.calls.some(([, action]) => ["seed", "seed-month", "resume", "sync"].includes(action))).toBe(false);
+});
 
 const button = (name: string) => screen.getByRole("button", { name });
 const click = (name: string) => fireEvent.click(button(name));

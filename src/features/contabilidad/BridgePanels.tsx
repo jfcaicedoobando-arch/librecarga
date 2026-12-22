@@ -101,7 +101,7 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
       {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
       {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
       {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
-      {data.openAmount != null && <p>Saldo abierto al corte {money(data.openAmount, data.currency)}</p>}
+      {data.openAmount != null && <p>Saldo pendiente al inicio de la integración {money(data.openAmount, data.currency)}</p>}
       {diagnosis(data) && <p>{diagnosis(data)}</p>}
       {data.uuid && <p>UUID {data.uuid}</p>}
       {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}

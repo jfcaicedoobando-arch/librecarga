@@ -9,7 +9,7 @@ import { assertHistoryMonth, historyRequest } from "./history.ts";
 import { platformRequest } from "./platform.ts";
 import { buildCors } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/timingSafe.ts";
-import { connect, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
+import { connect, recoverConnection, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
 
@@ -17,6 +17,7 @@ type Input = ExceptionInput & {
   action: string;
   org: string;
   code?: string;
+  recoverReceipt?: boolean;
   cutoff?: string;
   month?: string;
   historyMonth?: string | null;
@@ -33,7 +34,7 @@ async function status(db: SupabaseClient, org: string, input: Input, canManage: 
   const offset = start(input.page);
   const historyOffset = start(input.historyPage);
   const connection = db.from("lp_connections")
-    .select("company,rfc,cutoff,requested_cutoff,state,suspended,remote_suspended,history_month")
+    .select("company,rfc,cutoff,requested_cutoff,conciliacion_2027,state,suspended,remote_suspended,history_month")
     .eq("org", org).maybeSingle().then(requireResult);
   const rows = db.from("lp_outbox").select(
     "id,kind,source,status,version,attempts,reason,poliza_id,created_at,reference:payload->>reference,amount:payload->>amount,currency:payload->>currency,origin_state:payload->>state,origin_day:payload->>date,cancelled_on:payload->>cancelledOn,allocations:payload->allocations",
@@ -65,7 +66,9 @@ async function userRequest(req: Request, input: Input) {
   const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
   if (action === "connect") {
-    const result = await connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
+    const result = input.recoverReceipt === true
+      ? await recoverConnection(db, org, input.cutoff ?? "")
+      : await connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
     const current = await db.from("lp_connections").select("*").eq("org", org).maybeSingle();
     if (current.data?.state === "paused") await publishStatus(db, current.data);
     return result;

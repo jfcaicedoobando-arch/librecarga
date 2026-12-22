@@ -9,7 +9,8 @@ import { HistoryPlanner } from "./HistoryPlanner";
 function cutoffRules(link: Overview["link"]) {
   const originalCutoff = link?.company && link.state === "revoked" && link.cutoff;
   const pending = link?.state === "connecting" ? link.requested_cutoff ?? link.cutoff : null;
-  return { originalCutoff, pending };
+  const canRecover = !!(pending && link?.conciliacion_2027 && link.company && link.requested_cutoff);
+  return { originalCutoff, pending, canRecover };
 }
 
 export function Settings({ org, result, busy, run }: { org: string; result: Overview; busy: boolean; run: BridgeRun }) {
@@ -17,7 +18,7 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
   const link = result.link;
-  const { originalCutoff, pending } = cutoffRules(link);
+  const { originalCutoff, pending, canRecover } = cutoffRules(link);
   const connected = link && ["paused", "active"].includes(link.state);
   return (
     <>
@@ -38,7 +39,7 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
                   run={run}
                 />
               )
-              : <p>Falta la fecha de corte para revisar los históricos.</p>}
+              : <p>Falta la fecha de inicio para revisar los históricos.</p>}
             {result.canManage && (
               <div className="space-y-2">
                 {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}
@@ -78,9 +79,10 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
               />
             </label>
             <label className="block">
-              Fecha de corte
+              Fecha de inicio de la integración
               <Input
-                aria-label="Fecha de corte"
+                aria-label="Fecha de inicio de la integración"
+                aria-describedby="inicio-integracion-ayuda"
                 type="date"
                 required
                 max={originalCutoff || todayLocalISO()}
@@ -89,9 +91,26 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
                 onChange={(e) => setCutoff(e.target.value)}
               />
             </label>
-            {pending && <p>Reintenta la vinculación con la fecha del intento pendiente.</p>}
+            <p id="inicio-integracion-ayuda" className="text-sm text-muted-foreground">
+              Incluye los movimientos de ese día en adelante. Los saldos pendientes de días anteriores se revisan
+              como saldos iniciales. Esta fecha no activa los envíos ni cambia el expediente fiscal.
+            </p>
+            {pending && <p>Al reintentar se conserva la fecha de inicio que ya elegiste.</p>}
+            {canRecover && pending && (
+              <div className="space-y-2">
+                <p>Si LibrePaq ya confirmó la conexión, puedes recuperar el acuse sin otro código. Los envíos seguirán en pausa.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run.mutate({ action: "connect", options: { recoverReceipt: true, cutoff: pending } })}
+                >
+                  Recuperar acuse de LibrePaq
+                </Button>
+              </div>
+            )}
             {originalCutoff && (
-              <p className="text-sm">Conserva el corte del {originalCutoff} o elige una fecha anterior para incluir más meses. Si ya hay aperturas aprobadas o vinculadas, conserva el corte original.</p>
+              <p className="text-sm">La integración anterior comenzaba el {originalCutoff}. Puedes elegir una fecha anterior si aún no hay saldos iniciales aprobados o vinculados.</p>
             )}
             <p className="text-sm text-muted-foreground">
               Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para
