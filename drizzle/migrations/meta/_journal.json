@@ -1527,6 +1527,13 @@
       "when": 1797904800000,
       "tag": "0217_evidencia_bancaria",
       "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1797966126308,
+      "tag": "0218_comprobacion_aplicacion_0217",
+      "breakpoints": true
     }
   ]
 }
