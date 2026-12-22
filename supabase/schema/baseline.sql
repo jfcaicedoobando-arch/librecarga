@@ -35524,8 +35524,11 @@ CREATE FUNCTION public.lp_refresh_alerts(p_org uuid) RETURNS void
   WITH current_alerts AS MATERIALIZED (
     SELECT c.org,a.code FROM public.lp_connections c
     CROSS JOIN LATERAL (VALUES
-      ('no_contact', c.state='active' AND NOT c.suspended AND NOT c.remote_suspended AND
-        coalesce(c.last_contact_at,c.observed_since)<now()-interval '15 minutes'),
+      ('no_contact', NOT c.suspended AND NOT c.remote_suspended AND (
+        (c.state='active' AND coalesce(c.last_contact_at,c.observed_since)<now()-interval '15 minutes')
+        OR (c.state='paused' AND c.conciliacion_2027 AND nullif(c.company,'') IS NOT NULL
+          AND nullif(c.credential,'') IS NOT NULL
+          AND greatest(c.last_contact_at,c.observed_since)<now()-interval '15 minutes'))),
       ('delivery_failed', EXISTS (SELECT FROM public.lp_technical_failures(c.org))),
       ('rfc_changed', c.error_code='LC_RFC_CHANGED')
     ) a(code,needed)
