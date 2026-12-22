@@ -19,6 +19,7 @@
 BEGIN;
 
 \ir _ci_exempt_tables.sql
+\ir _ci_check_librepaq_acl.sql
 
 DO $$
 DECLARE
@@ -28,6 +29,8 @@ DECLARE
   -- Exenciones centralizadas en _ci_exempt_tables.sql
   -- (categoría 'sin-filtro-tenant'): catálogos globales, acceso por token/key
   -- e internas de edge functions.
+  -- Se verifica la denegación total antes de omitir las tablas sin acceso directo.
+  private_tables text[] := pg_temp.librepaq_private_tables();
   exempt text[] := pg_temp.tablas_exentas('sin-filtro-tenant');
 BEGIN
   FOR r IN
@@ -44,6 +47,7 @@ BEGIN
        AND t.table_type   = 'BASE TABLE'
        AND c.table_name NOT LIKE 'pg_%'
        AND c.table_name <> ALL(exempt)
+       AND c.table_name <> ALL(private_tables)
      GROUP BY c.table_name
   LOOP
     -- Debe existir al menos una policy que referencie tenant/rol.

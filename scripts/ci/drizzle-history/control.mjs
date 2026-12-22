@@ -210,6 +210,7 @@ export const HISTORY = [
   { file: '0214_sustitucion_cfdi_proforma.sql', sha256: '0c6ae808484767cf300015e8c9103619c1896318472ac1f71917ba3914ee907d', eligibleName: '20261221174500_replay_sustitucion_cfdi_proforma.sql' },
   { file: '0215_sustitucion_cobros_proforma.sql', sha256: '1f7deaabc443d8c0c2a086dda1fc1d17a3359b080bf036a51acea7edb01ac4cf', eligibleName: '20261221180000_replay_sustitucion_cobros_proforma.sql' },
   { file: '0216_comprobacion_aplicacion_0208_0215.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261221221630_replay_comprobacion_aplicacion_0208_0215.sql' },
+  { file: '0217_evidencia_bancaria.sql', sha256: '83a4e7f3637a6fb4ff7949e1efd20372d936eebaa3ab5aca7c01a37230bcb6a0', eligibleName: '20261222153000_replay_evidencia_bancaria.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

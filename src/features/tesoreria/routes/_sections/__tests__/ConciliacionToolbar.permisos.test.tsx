@@ -23,7 +23,7 @@ function renderToolbar(puedeCapturar: boolean, opciones?: Partial<ComponentProps
       fileRef={createRef<HTMLInputElement>()}
       onFile={vi.fn()}
       importando={false}
-      puedeCapturar={puedeCapturar}
+      permisos={{ capturar: puedeCapturar, revisar: false }}
       {...opciones}
     />,
   );

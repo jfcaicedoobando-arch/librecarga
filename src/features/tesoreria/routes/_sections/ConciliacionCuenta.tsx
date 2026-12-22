@@ -5,7 +5,9 @@ import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
-
+import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
+import { revisaBanco } from "@/lib/conciliacion2027";
+import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
 import { PageHeader } from "@/components/shared/PageHeader";
 import type { MovimientoManualInput } from "@/features/tesoreria/domain/movimientoManual";
 import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useRegistrarMovimientoManual, useSaldosCuentas } from "@/features/tesoreria/hooks";
@@ -28,7 +30,6 @@ import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { ConciliacionMovimientosMobile } from "./ConciliacionMovimientosMobile";
 
 const ESTADOS_MOVIMIENTO = ["Pendiente", "Conciliado", "Ignorado", "todos"] as const;
-
 export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }: {
   cuentaId: string;
   cambiarCuenta: (id: string) => void;
@@ -38,8 +39,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const { cuenta, movimientoSeleccionado, panelKey, seleccionarMovimiento, cerrarMovimiento, refPago, setRefPago } =
     useCuentaConciliacion(consultaCuentas, cuentaSolicitada);
   const { cuentas, cuentaId, moneda, alias, mensajeSinCuenta, cuentasOcupadas } = cuenta;
-  const { canCapturarMovimientoBancario } = usePermissions();
-  // M8 (Ola 8): el estado del movimiento también viaja en la URL.
+  const { canCapturarMovimientoBancario, role } = usePermissions();
   const [estado, setEstado] = useFiltroUrl<"Pendiente" | "Conciliado" | "Ignorado" | "todos">(
     "estado",
     ESTADOS_MOVIMIENTO,
@@ -49,7 +49,6 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const [manualForm, setManualForm] = useState<Partial<MovimientoManualInput>>({
     tipo: "cargo",
   });
-  // Editar la referencia durante un reintento conserva la llave del movimiento.
   const claveManual = usePayloadRequestId();
 
   const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = useMovimientos(cuentaId ? { cuenta_bancaria_id: cuentaId, estado } : null);
@@ -57,7 +56,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const { data: saldos = [] } = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
   const registrarManual = useRegistrarMovimientoManual();
-  const importacion = useImportarEstadoCuenta(cuentaId);
+  const piloto = usePilotoBancario();
+  const importacion = useImportarEstadoCuenta(cuentaId, piloto);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda), [setRefPago, moneda]);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
 
@@ -121,7 +121,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
-        puedeCapturar={canCapturarMovimientoBancario}
+        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role), piloto }}
       />
 
       {cuentasOcupadas ? null : !cuentaId ? (
@@ -132,6 +132,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         </Card>
       ) : (
         <>
+        <EvidenciaCuenta cuenta={cuentaId} permiso={piloto === true && revisaBanco(role)} recibido={importacion.recibido} />
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}

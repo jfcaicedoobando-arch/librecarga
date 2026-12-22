@@ -1720,5 +1720,13 @@
       "0216_comprobacion_aplicacion_0208_0215.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0217_evidencia_bancaria.sql",
+    "sha256": "83a4e7f3637a6fb4ff7949e1efd20372d936eebaa3ab5aca7c01a37230bcb6a0",
+    "replays": [
+      "0217_evidencia_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

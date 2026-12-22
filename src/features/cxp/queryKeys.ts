@@ -1,4 +1,5 @@
 export const cxp = {
+  invoice:(id:string)=>["cxp","invoice",id] as const,
   all: ["cxp"] as const,
   facturas: (filtros?: unknown) => ["cxp", "facturas", filtros ?? null] as const,
   facturasAbiertasProveedor: (proveedorId?: string | null) =>
