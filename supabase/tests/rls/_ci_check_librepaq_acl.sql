@@ -3,7 +3,8 @@
 CREATE OR REPLACE FUNCTION pg_temp.librepaq_private_tables() RETURNS text[]
 LANGUAGE plpgsql AS $$
 DECLARE
-  tables text[] := ARRAY['lp_connections','lp_outbox','lp_history','lp_supplier_credit_ends','lp_before_cancellation','lp_admin_log','lp_admin_alerts','lp_exception_steps'];
+  tables text[] := ARRAY['lp_connections','lp_outbox','lp_history','lp_supplier_credit_ends','lp_before_cancellation','lp_admin_log','lp_admin_alerts','lp_exception_steps',
+    'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente'];
   item text;
   target regclass;
   principal text;
@@ -20,7 +21,8 @@ BEGIN
       RAISE EXCEPTION 'LibrePaq requiere RLS sin políticas de cliente en %',target;
     END IF;
     FOREACH principal IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
-      IF principal='service_role' AND item NOT IN ('lp_supplier_credit_ends','lp_before_cancellation','lp_admin_log','lp_admin_alerts','lp_exception_steps') THEN
+      IF principal='service_role' AND item NOT IN ('lp_supplier_credit_ends','lp_before_cancellation','lp_admin_log','lp_admin_alerts','lp_exception_steps',
+        'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente') THEN
         FOREACH permission IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE'] LOOP
           IF NOT has_table_privilege(principal,target,permission) THEN
             RAISE EXCEPTION 'Falta % de service_role en %',permission,target;
