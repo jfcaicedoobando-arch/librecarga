@@ -5,7 +5,6 @@
  * v13.427.0 — Respaldo: si faltan los adjuntos propios se ofrecen los del
  * documento del buzón que originó la factura.
  */
-import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { ExpedienteInvoice } from "./ExpedienteInvoice";
 import { FileCode2, FileText, Paperclip } from "lucide-react";
 import { DocumentoSectionTitle } from "@/components/shared/documento/DocumentoSectionTitle";
@@ -26,7 +25,7 @@ interface Props {
   piloto?: boolean;
 }
 
-export function DocumentosProveedorSection({ factura: f, canEdit = false, piloto = conciliacion2027 }: Props) {
+export function DocumentosProveedorSection({ factura: f, canEdit = false, piloto }: Props) {
   const { organizationId } = useOrgActiva();
   const adjuntar = useAdjuntarArchivoCfdiFactura();
   const quitar = useQuitarArchivoCfdiFactura();

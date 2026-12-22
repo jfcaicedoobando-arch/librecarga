@@ -30,7 +30,6 @@ import { useIsMobile } from "@/hooks/shared/useIsMobile";
 import { ConciliacionMovimientosMobile } from "./ConciliacionMovimientosMobile";
 
 const ESTADOS_MOVIMIENTO = ["Pendiente", "Conciliado", "Ignorado", "todos"] as const;
-
 export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }: {
   cuentaId: string;
   cambiarCuenta: (id: string) => void;
@@ -41,7 +40,6 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
     useCuentaConciliacion(consultaCuentas, cuentaSolicitada);
   const { cuentas, cuentaId, moneda, alias, mensajeSinCuenta, cuentasOcupadas } = cuenta;
   const { canCapturarMovimientoBancario, role } = usePermissions();
-  // M8 (Ola 8): el estado del movimiento también viaja en la URL.
   const [estado, setEstado] = useFiltroUrl<"Pendiente" | "Conciliado" | "Ignorado" | "todos">(
     "estado",
     ESTADOS_MOVIMIENTO,
@@ -51,7 +49,6 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const [manualForm, setManualForm] = useState<Partial<MovimientoManualInput>>({
     tipo: "cargo",
   });
-  // Editar la referencia durante un reintento conserva la llave del movimiento.
   const claveManual = usePayloadRequestId();
 
   const { data: movs = [], isLoading, isError: movsError, refetch: refetchMovs } = useMovimientos(cuentaId ? { cuenta_bancaria_id: cuentaId, estado } : null);

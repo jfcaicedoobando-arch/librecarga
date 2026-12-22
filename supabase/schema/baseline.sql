@@ -15982,7 +15982,7 @@ DECLARE
  ev public.banco_evidencias; mov public.bbva_movimientos; original public.banco_aplicaciones;
  binario bytea; fuente text; req uuid; ref text; n int; aplicado numeric; disponible numeric; archivo text;
 BEGIN
- IF actor IS NULL OR org IS NULL OR NOT EXISTS (
+ IF actor IS NULL OR org IS NULL OR NOT public.conciliacion_habilitada(org) OR NOT EXISTS (
    SELECT FROM public.organization_members om WHERE om.organization_id=org AND om.user_id=actor
    AND om.role::text IN ('admin','admin_org','contador','tesorero','super_admin')
  ) THEN RAISE EXCEPTION 'LC_BANCO_PERMISO'; END IF;
@@ -18975,6 +18975,13 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END
+$$;
+CREATE FUNCTION public.conciliacion_habilitada(p_org uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+ SELECT EXISTS (SELECT FROM public.lp_connections c WHERE c.org=p_org AND c.org=public.org_scope()
+   AND c.conciliacion_2027 AND auth.uid() IS NOT NULL)
 $$;
 CREATE FUNCTION public.conciliacion_resumen(p_cuenta_bancaria_id uuid) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -31916,7 +31923,7 @@ CREATE FUNCTION public.invoice_documentar(p_factura uuid, p_datos jsonb DEFAULT 
     AS $$
 DECLARE org uuid:=public.org_scope(); f public.proveedor_facturas; actor uuid:=auth.uid();
 BEGIN
- IF actor IS NULL OR NOT EXISTS(SELECT FROM public.organization_members m WHERE m.organization_id=org AND m.user_id=actor
+ IF actor IS NULL OR NOT public.conciliacion_habilitada(org) OR NOT EXISTS(SELECT FROM public.organization_members m WHERE m.organization_id=org AND m.user_id=actor
    AND m.role::text IN ('admin','admin_org','contador','super_admin')) THEN RAISE EXCEPTION 'LC_CXP_PERMISO'; END IF;
  SELECT x.* INTO STRICT f FROM public.proveedor_facturas x JOIN public.proveedores t
  ON t.id=x.proveedor_id AND t.organization_id=org AND t.origen_proveedor='Extranjero'
@@ -34900,6 +34907,7 @@ CREATE FUNCTION public.lp_source(p_org uuid, p_kind text, p_source text, p_cutof
 DECLARE data jsonb:=public.lp_source_before_evidence(p_org,p_kind,p_source,p_cutoff);
   info jsonb; origin_id uuid;
 BEGIN
+ IF NOT EXISTS(SELECT FROM public.lp_connections WHERE org=p_org AND conciliacion_2027) THEN RETURN data; END IF;
  IF data->>'state' IS DISTINCT FROM 'active' OR p_source !~* '^(lot:)?[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$' THEN RETURN data; END IF;
  origin_id:=replace(p_source,'lot:','')::uuid;
  IF p_kind='purchase' AND data->>'foreign'='true' THEN
@@ -50732,6 +50740,7 @@ CREATE TABLE public.lp_connections (
     remote_rejected integer,
     requested_cutoff date,
     history_month date,
+    conciliacion_2027 boolean DEFAULT false NOT NULL,
     CONSTRAINT lp_connections_error_code_check CHECK ((error_code = ANY (ARRAY['LC_UNAVAILABLE'::text, 'LC_RFC_CHANGED'::text, 'LC_STATUS_INVALID'::text, 'LC_DELIVERY_FAILED'::text]))),
     CONSTRAINT lp_connections_remote_blocked_check CHECK ((remote_blocked >= 0)),
     CONSTRAINT lp_connections_remote_pending_check CHECK ((remote_pending >= 0)),
@@ -55707,6 +55716,9 @@ GRANT ALL ON FUNCTION public.complete_onboarding(_organization_id uuid, _rfc tex
 GRANT ALL ON FUNCTION public.complete_onboarding(_organization_id uuid, _rfc text, _direccion text, _moneda text) TO service_role;
 GRANT ALL ON FUNCTION public.conceptos_factura_assert_borrador() TO authenticated;
 GRANT ALL ON FUNCTION public.conceptos_factura_assert_borrador() TO service_role;
+REVOKE ALL ON FUNCTION public.conciliacion_habilitada(p_org uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.conciliacion_habilitada(p_org uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.conciliacion_habilitada(p_org uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.conciliacion_resumen(p_cuenta_bancaria_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.conciliacion_resumen(p_cuenta_bancaria_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.conciliacion_resumen(p_cuenta_bancaria_id uuid) TO service_role;

@@ -48,6 +48,9 @@ interface Props {
   permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null };
 }
 
+const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
+  piloto === false || (piloto === true && revisar);
+
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
   onCuentaChange, estado, onEstadoChange,
@@ -98,7 +101,7 @@ export function ConciliacionToolbar({
               <Plus className="h-4 w-4 mr-2" /> Movimiento manual
             </Button>
 
-            {(piloto === false || (piloto && puedeRevisar)) && <>
+            {permiteImportar(piloto, puedeRevisar) && <>
             <input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />
             {/* VIZ-04: deshabilitado conservaba el azul primario y parecía
                 habilitado junto a los demás botones atenuados. Sin cuenta

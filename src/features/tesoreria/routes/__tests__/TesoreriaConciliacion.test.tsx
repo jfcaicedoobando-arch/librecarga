@@ -30,6 +30,7 @@ vi.mock("@tanstack/react-virtual", async (importOriginal) => {
 });
 
 const { useMobile } = vi.hoisted(() => ({ useMobile: vi.fn(() => false) }));
+vi.mock("@/hooks/shared/usePilotoBancario", () => ({ usePilotoBancario: () => false }));
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: useMobile }));
 
 const mockUseCuentasBancarias = vi.fn();
