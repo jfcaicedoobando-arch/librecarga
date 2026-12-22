@@ -28,7 +28,6 @@ interface CuentaOpcion {
 
 interface Props {
   cuentas: CuentaOpcion[];
-  onRetryPiloto?: () => void;
   cuentaId: string;
   cuentasLoading?: boolean;
   cuentasError?: boolean;
@@ -46,17 +45,17 @@ interface Props {
   onFile: (e: ChangeEvent<HTMLInputElement>) => void;
   importando: boolean;
   /** Espejo UI de la política RLS de `bbva_movimientos` (tesorero + admins). */
-  permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null };
+  permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null; onRetryPiloto?: () => void };
 }
 
 const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
   piloto === false || (piloto === true && revisar);
 
 export function ConciliacionToolbar({
-  cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas, onRetryPiloto,
+  cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
   onCuentaChange, estado, onEstadoChange,
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
-  fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027 },
+  fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
   return (
     <Card>

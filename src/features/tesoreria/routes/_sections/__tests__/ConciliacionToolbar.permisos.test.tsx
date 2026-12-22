@@ -64,7 +64,7 @@ describe("<ConciliacionToolbar /> permisos de captura", () => {
 
 it("deja al operador reintentar la modalidad bancaria sin ofrecer importación durante la espera", () => {
   const onRetryPiloto = vi.fn();
-  renderToolbar(true, { onRetryPiloto, permisos: { capturar: true, revisar: true, piloto: null } });
+  renderToolbar(true, { permisos: { capturar: true, revisar: true, piloto: null, onRetryPiloto } });
   expect(screen.queryByRole("button", { name: /Importar XLSX/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Volver a verificar empresa" }));
   expect(onRetryPiloto).toHaveBeenCalledOnce();

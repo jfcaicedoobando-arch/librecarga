@@ -99,7 +99,6 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         cuentasError={consultaCuentas.isError}
         reintentandoCuentas={consultaCuentas.isFetching}
         onRetryCuentas={() => void consultaCuentas.refetch()}
-        onRetryPiloto={() => verificarPiloto((n) => n + 1)}
         onCuentaChange={cambiarCuenta}
         estado={estado}
         onEstadoChange={setEstado}
@@ -111,7 +110,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
-        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role), piloto }}
+        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role), piloto,
+          onRetryPiloto: () => verificarPiloto((n) => n + 1) }}
       />
 
       {cuentasOcupadas ? null : !cuentaId ? (

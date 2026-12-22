@@ -48,7 +48,7 @@ function ConfirmarRetiro({ cuenta, estado, disabled, onRetirado }: Props) {
     <Button type="button" variant="outline" disabled={disabled} onClick={() => escribir("")}>Retirar PDF</Button>
   );
   return (
-    <div role="group" aria-label="Retirar PDF sin comprobar" className="space-y-2 text-sm">
+    <div role="group" aria-label="Retirar PDF sin comprobar" className="space-y-2 text-body-sm">
       <p>Se retirará la versión {estado.version} de la cuenta •{terminacionPdf(cuenta)} {estado.currency},
         del {estado.from} al {estado.to}. El historial y el original se conservarán.
         Espera el acuse del despacho antes de subir el archivo correcto.</p>
