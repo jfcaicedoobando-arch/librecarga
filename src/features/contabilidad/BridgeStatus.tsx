@@ -17,7 +17,7 @@ export function Feedback({ run }: { run: BridgeRun }) {
       )}
       {run.data?.count != null && (
         <p role="status">
-          Se revisaron {run.data.count} movimientos de todos los meses desde el corte.
+          Se revisaron {run.data.count} movimientos de todos los meses desde la fecha de inicio.
           {" "}Abre cada fila para consultar los importes antes de activar.
         </p>
       )}
@@ -51,7 +51,7 @@ export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
       <div>
         <strong>{link.rfc} · {label(link.state)}</strong>
-        <p className="text-sm">Desde {link.cutoff} · {total} eventos{batchOnly ? " del lote" : ""}</p>
+        <p className="text-sm">Movimientos desde el {link.cutoff} (inclusive) · {total} eventos{batchOnly ? " del lote" : ""}</p>
         {link.history_month && (
           <p className="mt-2 text-sm font-medium">
             Envíos limitados a {formatDate(link.history_month, "MMMM yyyy")}.

@@ -28,6 +28,7 @@ export interface Overview {
     rfc: string;
     cutoff: string;
     requested_cutoff?: string | null;
+    conciliacion_2027?: boolean;
     history_month?: string | null;
     state: string;
     suspended?: boolean;
