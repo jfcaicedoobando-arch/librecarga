@@ -1,3 +1,4 @@
+import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +43,7 @@ export function RevisarEvidencia({ datos, linea: l, ocupado, enviar }: Props) {
   return (
     <fieldset disabled={ocupado || cerrado} className="space-y-3 rounded-md border p-3 text-body-sm">
       <legend>
-        {l.fecha} · {l.referencia} · {l.importe.toFixed(2)} {datos.moneda} · {l.archivo} · ocurrencia{" "}
+        {l.fecha} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)} · {l.archivo} · ocurrencia{" "}
         {l.ocurrencia}
       </legend>
       {l.revision?.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
@@ -86,7 +87,7 @@ export function RevisarEvidencia({ datos, linea: l, ocupado, enviar }: Props) {
       </Button>
       {l.vinculos.map((v) => (
         <p key={v.id}>
-          {v.importe.toFixed(2)} · {v.motivo} · {v.movimiento}
+          {formatoImporteRevision(v.importe, datos.moneda)} · {v.motivo} · {v.movimiento}
           <Button
             size="sm"
             variant="outline"
@@ -106,7 +107,7 @@ export function RevisarEvidencia({ datos, linea: l, ocupado, enviar }: Props) {
           <div className="max-h-52 overflow-auto">
             {opciones.map((m) => (
               <label key={m.id} className="flex items-center justify-between gap-2 border-b py-1">
-                {m.fecha} · {m.referencia} {m.concepto} · disponible {(libre(m) / 100).toFixed(2)}
+                {m.fecha} · {m.referencia} {m.concepto} · disponible {formatoImporteRevision(libre(m) / 100, datos.moneda)}
                 <input
                   className="w-32 rounded border p-1"
                   type="number"
@@ -120,13 +121,13 @@ export function RevisarEvidencia({ datos, linea: l, ocupado, enviar }: Props) {
             ))}
           </div>
           <p>
-            Por aplicar {(saldo / 100).toFixed(2)} {datos.moneda}
+            Por aplicar {formatoImporteRevision(saldo / 100, datos.moneda)}
           </p>
           <Button
             disabled={invalida || !detalle.trim() || !total || saldo < 0 || !!l.revision?.aclaracion}
             onClick={() => enviar("confirmar", { modo: "remesa", partidas })}
           >
-            Confirmar distribución de {(total / 100).toFixed(2)}
+            Confirmar distribución de {formatoImporteRevision(total / 100, datos.moneda)}
           </Button>
         </>
       )}

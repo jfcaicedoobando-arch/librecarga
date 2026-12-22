@@ -317,7 +317,9 @@ supabase/tests/audit38_comercial_tarifa_portal.sql
 supabase/tests/librepaq_apertura.sql
 supabase/tests/librepaq_cierre_mensual.sql
 supabase/tests/librepaq_cierre_origen.sql
+supabase/tests/librepaq_evidencia_bancaria.sql
 supabase/tests/librepaq_excepciones.sql
+supabase/tests/librepaq_perfiles_2027.sql
 supabase/tests/librepaq_fuentes.sql
 supabase/tests/librepaq_historicos.sql
 supabase/tests/librepaq_rep_lote.sql

@@ -1,18 +1,14 @@
 import { conciliacion2027 } from "@/lib/conciliacion2027";
-import { tesoreria } from "../queryKeys";
+import { useRevisionMes } from "../hooks/useRevisionMes";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { todayLocalISO } from "@/lib/date/today";
 import { propuestas, partida } from "../domain/evidencia";
-import { descargarOriginal, guardar, revisar } from "../services/evidencia";
+import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { RevisarEvidencia } from "./RevisarEvidencia";
 
-export function EvidenciaCuenta({
-  cuenta,
-  permiso,
-  recibido,
-}: {
+export function EvidenciaCuenta({ cuenta, permiso, recibido }: {
   cuenta: string;
   permiso: boolean;
   recibido?: { cuenta: string; mes: string; revision: number };
@@ -31,7 +27,7 @@ export function BandejaEvidencia({ cuenta, periodo }: { cuenta: string; periodo?
   const [mes, setMes] = useState(periodo ?? todayLocalISO().slice(0, 7));
   return (
     <section className="my-4 space-y-3 rounded-lg border p-4">
-      <h2 className="font-semibold">Estado bancario original</h2>
+      <h2 className="text-base font-medium">Estado bancario original</h2>
       <p className="text-body-sm">
         Recibir un archivo conserva la evidencia sin modificar saldos. Cada vínculo requiere revisión.
       </p>
@@ -44,28 +40,13 @@ export function BandejaEvidencia({ cuenta, periodo }: { cuenta: string; periodo?
 }
 
 function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
-  const q = useQuery({
-    queryKey: tesoreria.evidencias(cuenta, mes),
-    queryFn: () => revisar(cuenta, mes),
-    retry: false,
-  });
-  const [seleccion, setSeleccion] = useState("");
-  const [filtro, setFiltro] = useState("");
-  const [marcados, marcar] = useState<string[]>([]);
-  const descargar = useMutation({
-    mutationFn: ({ id, archivo }: { id: string; archivo: string }) => descargarOriginal(cuenta, id, archivo),
-  });
-  const accion = useMutation({
-    mutationFn: ({ tipo, datos }: { tipo: "confirmar" | "clasificar" | "revertir"; datos: object }) =>
-      guardar(cuenta, tipo, datos),
-    onSettled: async () => {
-      marcar([]);
-      setSeleccion("");
-      await q.refetch();
-    },
-  });
+  const { q, seleccion, setSeleccion, filtro, setFiltro, marcados, marcar, descargar, accion } = useRevisionMes(
+    cuenta,
+    mes,
+  );
   if (q.isError) return <p role="alert">No se pudo leer la cuenta. Comprueba los permisos y el periodo.</p>;
   if (!q.data) return <p role="status">Consultando evidencia…</p>;
+  const { moneda } = q.data;
   const clave = (linea: string, apunte: { id: string; version: string }) =>
     JSON.stringify([linea, apunte.id, apunte.version]);
   const filas = propuestas(q.data),
@@ -127,18 +108,20 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
       )}
       {accion.isSuccess && <p role="status">Revisión guardada.</p>}
       <div className="max-h-72 overflow-auto">
-        <table className="w-full text-left text-body-sm">
-          <thead>
-            <tr>
-              {["Lote", "Fecha", "Referencia y concepto", "Importe", "Pendiente", "Estado", "Revisar"].map((h) => (
-                <th key={h}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map(({ linea: l, exacto, pendiente, estado }) => (
-              <tr key={l.id} className="border-b">
-                <td>
+        <DataTable
+          data={visible}
+          rowKey={(x) => x.linea.id}
+          emptyMessage="Sin líneas en este periodo."
+          columns={defineColumns<(typeof filas)[number]>([
+            {
+              id: "lote",
+              header: "Lote",
+              cell: ({
+                row: {
+                  original: { linea: l, exacto },
+                },
+              }) => (
+                <>
                   {exacto && (
                     <input
                       type="checkbox"
@@ -153,24 +136,42 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
                       }
                     />
                   )}
-                </td>
-                <td>{l.fecha}</td>
-                <td>
+                </>
+              ),
+            },
+            { id: "fecha", header: "Fecha", accessorFn: (x) => x.linea.fecha },
+            {
+              id: "concepto",
+              header: "Referencia y concepto",
+              cell: ({
+                row: {
+                  original: { linea: l, exacto },
+                },
+              }) => (
+                <>
                   {l.referencia} {l.concepto}
                   {exacto && <p>Coincide con {exacto.concepto}</p>}
-                </td>
-                <td>{l.importe.toFixed(2)}</td>
-                <td>{(pendiente / 100).toFixed(2)}</td>
-                <td>{estado}</td>
-                <td>
-                  <Button size="sm" variant="outline" onClick={() => setSeleccion(l.id)}>
-                    Detalle
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+            { id: "importe", header: "Importe", accessorFn: (x) => formatoImporteRevision(x.linea.importe, moneda) },
+            {
+              id: "pendiente",
+              header: "Pendiente",
+              accessorFn: (x) => formatoImporteRevision(x.pendiente / 100, moneda),
+            },
+            { id: "estado", header: "Estado", accessorFn: (x) => x.estado },
+            {
+              id: "revisar",
+              header: "Revisar",
+              cell: ({ row }) => (
+                <Button size="sm" variant="outline" onClick={() => setSeleccion(row.original.linea.id)}>
+                  Detalle
+                </Button>
+              ),
+            },
+          ])}
+        />
       </div>
       {activa && (
         <Button

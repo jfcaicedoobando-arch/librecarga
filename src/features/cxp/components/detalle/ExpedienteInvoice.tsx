@@ -1,6 +1,4 @@
-import { cxp } from "../../queryKeys";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { expediente } from "../../services/expedienteInvoice";
+import { useExpedienteInvoice } from "../../hooks/useExpedienteInvoice";
 import { Button } from "@/components/ui/button";
 
 const campos = [
@@ -14,13 +12,7 @@ const campos = [
   ["notas", "Notas de débito o crédito y reparto por embarque"],
 ] as const;
 export function ExpedienteInvoice({ id, editar }: { id: string; editar: boolean }) {
-  const consulta = useQuery({ queryKey: cxp.invoice(id), queryFn: () => expediente(id), retry: false });
-  const guardar = useMutation({
-    mutationFn: (values: Record<string, string>) => expediente(id, values),
-    onSuccess: async () => {
-      await consulta.refetch();
-    },
-  });
+  const { consulta, guardar } = useExpedienteInvoice(id);
   if (consulta.isError) return <p role="alert">No se pudo consultar el expediente. Comprueba tus permisos.</p>;
   if (consulta.isPending) return <p role="status">Consultando expediente…</p>;
   return (
