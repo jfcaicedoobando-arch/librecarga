@@ -38,6 +38,14 @@ export async function runLocal(test) {
       const page = await ctx.newPage();
       const errors = [], api = [], issues = [];
       page.setDefaultTimeout(18000);
+      if (key === "lp") {
+        // El aviso optativo puede aparecer tras vincular. Omitirlo como usuario
+        // sin consentir comunicaciones ni cerrar otros diálogos de autorización.
+        const notice = page.locator('dialog[open][aria-labelledby^="wa-onboarding-title-"]');
+        await page.addLocatorHandler(notice, async () => {
+          await notice.getByRole("button", { name: "Omitir por ahora", exact: true }).click();
+        });
+      }
       page.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
       page.on("response", (r) => {
         const path = new URL(r.url()).pathname;
