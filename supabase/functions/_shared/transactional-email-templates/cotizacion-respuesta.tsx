@@ -28,7 +28,7 @@
 import * as React from 'npm:react@19.3.1';
 import {
   Body, Container, Head, Heading, Html, Preview, Section, Text, Button,
-} from 'npm:react-email@6.11.20';
+} from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
 
 const SITE_NAME = 'Libre Carga';

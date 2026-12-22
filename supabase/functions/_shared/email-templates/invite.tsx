@@ -12,7 +12,7 @@ import {
   Link,
   Preview,
   Text,
-} from 'npm:react-email@6.11.20'
+} from 'npm:react-email@6.11.21'
 
 import { brand, button, container, footer, h1, link, main, text } from './styles.ts'
 

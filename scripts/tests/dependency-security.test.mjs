@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { readInventory } from "../ci/dependency-inventory.mjs";
 
 const require = createRequire(new URL("../../package.json", import.meta.url));
 
@@ -384,6 +385,22 @@ test("Knip scopes Node test entrypoints while retaining reachable import errors"
   } finally {
     // This is the fresh directory created above, verified to stay inside Temp.
     rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test("Edge email imports match the exact versions installed for local checks", () => {
+  const root = path.resolve(import.meta.dirname, "../..");
+  const { devDependencies } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+  const inventory = readInventory(root);
+  for (const name of ["@lovable.dev/email-js", "react-email"]) {
+    const expected = devDependencies[name];
+    assert.match(expected, /^\d+\.\d+\.\d+$/);
+    assert.equal(dependency(require, name).manifest.version, expected, name);
+    const imports = inventory.filter(entry => entry.scope === "Edge" && entry.name === name);
+    assert.ok(imports.length, `Missing Edge imports for ${name}`);
+    for (const { current, locations } of imports) {
+      assert.equal(current, expected, `${name} in ${locations.join(", ")}`);
+    }
   }
 });
 

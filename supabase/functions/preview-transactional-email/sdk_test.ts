@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as React from 'npm:react@19.3.1';
 import * as ReactDOM from 'npm:react-dom@19.3.1';
-import { EmailAPIError } from 'npm:@lovable.dev/email-js@0.20.0';
+import { EmailAPIError } from 'npm:@lovable.dev/email-js@0.20.1';
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts';
 import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts';
 import snapshots from './sdk_snapshots.json' with { type: 'json' };
