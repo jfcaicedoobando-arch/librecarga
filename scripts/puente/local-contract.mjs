@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { call, fixture, login } from "./local-fixtures.mjs";
 import { cronSecret } from "./local-services.mjs";
 import { docker, net, paq, root, sql } from "./local-docker.mjs";
-import { accrualChecks, accrualSource } from "./local-capabilities.mjs";
+import { accrualChecks, accrualSource, evidenceChecks, evidenceSource } from "./local-capabilities.mjs";
 
 const { org, company } = fixture;
 assert.equal(docker(["network", "inspect", "--format", "{{.Internal}}", net]).stdout.trim(), "true");
@@ -14,7 +14,13 @@ const contract = (dir, fn) =>
   readFileSync(join(dir, "supabase/functions", fn, "contract.ts"), "utf8").replaceAll("\r\n", "\n");
 const source = contract(root, "librepaq-sync");
 const receiver = contract(paq, "librecarga");
-if (accrualSource === accrualChecks) {
+if (evidenceSource !== evidenceChecks) {
+  // Sólo se admite este par de contratos para el despliegue escalonado.
+  const digest = text => createHash("sha256").update(text).digest("hex");
+  const [current, previous] = evidenceSource ? [source, receiver] : [receiver, source];
+  assert.equal(digest(previous), "21f972434e76005e3a003670a483d1710271e83e729568e7c804a9b021c33d06");
+  assert.equal(digest(current), "5305d191d8f0ee68383da5f3217de2c14dcb62befeca03772a56ecf8d997ad9b");
+} else if (accrualSource === accrualChecks) {
   assert.equal(source, receiver);
 } else {
   // Solo se admite esta extensión aditiva entre las dos versiones consecutivas.
@@ -75,6 +81,11 @@ assert.equal((await api("events", { ...sample, data: { ...sample.data, date: "20
 for (const field of ["paymentOn", "reclassifiedOn", "cancelledOn"]) {
   assert.equal((await api("events", { ...sample, data: { ...sample.data, [field]: "2027-02-29" } })).status, 422);
 }
+if (evidenceChecks) {
+  for (const field of ["invoiceReview", "bankEvidence"]) {
+    assert.equal((await api("events", make("advance", { [field]: {} }))).status, 422);
+  }
+}
 const concurrent = await Promise.all([api("events", sample), api("events", sample)]);
 for (const result of concurrent) {
   assert.equal(result.status, 200);
@@ -130,6 +141,16 @@ const kinds = [
   "accrual_income",
 ];
 const rows = kinds.map((kind) => make(kind, { issue: "Diagnóstico de laboratorio", state: "pending" }));
+// La evidencia acompaña al evento incluso con el receptor anterior. No autoriza el asiento.
+if (evidenceSource) {
+  Object.assign(rows.find(r => r.kind === "purchase").data, {
+    foreign: true,
+    invoiceReview: { serviceEnd: "2027-01-21", capturedOn: "2027-01-23", documentState: "supported", version: "1" },
+  });
+  rows.find(r => r.kind === "payment").data.bankEvidence = [
+    { line: randomUUID(), allocation: randomUUID(), date: "2027-01-25", currency: "USD", amount: 80 },
+  ];
+}
 // Simula la reanudación de instantáneas ya materializadas, con los identificadores del outbox.
 const payload = JSON.stringify(rows).replaceAll("'", "''");
 sql(
