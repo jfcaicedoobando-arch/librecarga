@@ -39,7 +39,7 @@ function informarErrorImportacion(error: unknown) {
   reportCaughtError(error, { feature: "tesoreria", op: "importar_movimientos_bbva" });
 }
 
-export function useImportarEstadoCuenta(cuentaId: string) {
+export function useImportarEstadoCuenta(cuentaId: string, piloto: boolean | null = conciliacion2027) {
   const importar = useImportarMovimientos();
   const [recibido,setRecibido]=useState<{mes:string;cuenta:string;revision:number}>();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -57,7 +57,7 @@ export function useImportarEstadoCuenta(cuentaId: string) {
     setProcesando(false);
     setConfirmando(false);
     return invalidarSolicitud;
-  }, [cuentaId, invalidarSolicitud]);
+  }, [cuentaId, invalidarSolicitud, piloto]);
 
   const cancelarRevision = () => {
     if (confirmandoRef.current) return;
@@ -68,7 +68,7 @@ export function useImportarEstadoCuenta(cuentaId: string) {
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !cuentaId || confirmandoRef.current) {
+    if (piloto === null || !file || !cuentaId || confirmandoRef.current) {
       if (!cuentaId) notifyError(undefined, { title: "Selecciona una cuenta primero", method: "PAGES_TESORERIA_TESORERIACONCILIACION_1" });
       return;
     }
@@ -82,7 +82,7 @@ export function useImportarEstadoCuenta(cuentaId: string) {
       if (solicitud !== solicitudRef.current) return;
       const lectura = await revisarImportacion(cuentaId, resultado.movimientos);
       if (solicitud !== solicitudRef.current) return;
-      setRevision({ ...lectura, archivo: file.name, original: conciliacion2027 ? file : undefined, movimientos: resultado.movimientos, sinImporte: resultado.sinImporte });
+      setRevision({ ...lectura, archivo: file.name, original: piloto ? file : undefined, movimientos: resultado.movimientos, sinImporte: resultado.sinImporte });
     } catch (error) {
       if (solicitud === solicitudRef.current) informarErrorImportacion(error);
     } finally {
@@ -99,13 +99,13 @@ export function useImportarEstadoCuenta(cuentaId: string) {
         }
   }
   const confirmarRevision = async () => {
-    if (!revision || revision.cuenta.id !== cuentaId || confirmandoRef.current || importar.isPending) return;
+    if (piloto === null || !revision || Boolean(revision.original) !== piloto || revision.cuenta.id !== cuentaId || confirmandoRef.current || importar.isPending) return;
     const solicitud = solicitudRef.current;
     const scope = captureAuthOperationScope();
     confirmandoRef.current = true;
     setConfirmando(true);
     try {
-      if (conciliacion2027) {
+      if (piloto) {
         await recibirEvidencia(revision,solicitud,scope);
         return;
       }

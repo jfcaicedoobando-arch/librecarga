@@ -1,4 +1,3 @@
-import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useRevisionMes } from "../hooks/useRevisionMes";
 import { useState } from "react";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
@@ -13,7 +12,7 @@ export function EvidenciaCuenta({ cuenta, permiso, recibido }: {
   permiso: boolean;
   recibido?: { cuenta: string; mes: string; revision: number };
 }) {
-  if (!conciliacion2027 || !permiso) return null;
+  if (!permiso) return null;
   return (
     <BandejaEvidencia
       key={cuenta + String(recibido?.revision)}

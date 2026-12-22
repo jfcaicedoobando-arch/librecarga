@@ -12,7 +12,8 @@ import { InfoFacturaSection } from "@/features/cxp/components/InfoFacturaSection
 import { ConceptosFacturaSection } from "@/features/cxp/components/ConceptosFacturaSection";
 import { NotasCreditoSection } from "@/features/cxp/components/NotasCreditoSection";
 import { usePermissions } from "@/hooks/shared/usePermissions";
-import { conciliacion2027, documentaInvoice } from "@/lib/conciliacion2027";
+import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
+import { documentaInvoice } from "@/lib/conciliacion2027";
 import { DocumentosProveedorSection } from "@/features/cxp/components/detalle/DocumentosProveedorSection";
 import { BitacoraTesoreriaSection } from "@/features/cxp/components/BitacoraTesoreriaSection";
 import { ConciliacionTesoreriaSection } from "@/features/cxp/components/ConciliacionTesoreriaSection";
@@ -52,6 +53,7 @@ export function FacturaProveedorTabs({
   factura: f, consultaPagos, canEdit, onEliminarPago,
 }: Props) {
   const { role } = usePermissions();
+  const piloto = usePilotoBancario();
   const [pagoEditar, setPagoEditar] = useState<PagoEditable | null>(null);
   const { data: conceptos = [], isLoading: cargandoConceptos, isError: errorConceptos } = useConceptosCfdiFactura(f.id);
   const consultaNotas = useNotasCreditoFactura(f.id);
@@ -141,12 +143,12 @@ export function FacturaProveedorTabs({
         />
       ),
     },
-    ...(!(conciliacion2027 && documentaInvoice(role)) && f.proveedor_origen === "Extranjero" && !f.uuid_fiscal
+    ...(!(piloto && documentaInvoice(role)) && f.proveedor_origen === "Extranjero" && !f.uuid_fiscal
       ? []
       : [{
           id: "documentos",
           label: "Documentos",
-          content: <DocumentosProveedorSection factura={f} canEdit={canEdit} />,
+          content: <DocumentosProveedorSection factura={f} canEdit={canEdit} piloto={piloto === true} />,
         }]),
   ];
 

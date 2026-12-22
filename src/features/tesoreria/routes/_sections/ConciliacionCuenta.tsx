@@ -5,6 +5,7 @@ import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
 import { revisaBanco } from "@/lib/conciliacion2027";
 import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -58,7 +59,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const { data: saldos = [] } = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
   const registrarManual = useRegistrarMovimientoManual();
-  const importacion = useImportarEstadoCuenta(cuentaId);
+  const piloto = usePilotoBancario();
+  const importacion = useImportarEstadoCuenta(cuentaId, piloto);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda), [setRefPago, moneda]);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
 
@@ -122,7 +124,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
-        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role) }}
+        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role), piloto }}
       />
 
       {cuentasOcupadas ? null : !cuentaId ? (
@@ -133,7 +135,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         </Card>
       ) : (
         <>
-        <EvidenciaCuenta cuenta={cuentaId} permiso={revisaBanco(role)} recibido={importacion.recibido} />
+        <EvidenciaCuenta cuenta={cuentaId} permiso={piloto === true && revisaBanco(role)} recibido={importacion.recibido} />
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}

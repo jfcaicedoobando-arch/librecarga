@@ -23,9 +23,10 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 interface Props {
   factura: FacturaCxP;
   canEdit?: boolean;
+  piloto?: boolean;
 }
 
-export function DocumentosProveedorSection({ factura: f, canEdit = false }: Props) {
+export function DocumentosProveedorSection({ factura: f, canEdit = false, piloto = conciliacion2027 }: Props) {
   const { organizationId } = useOrgActiva();
   const adjuntar = useAdjuntarArchivoCfdiFactura();
   const quitar = useQuitarArchivoCfdiFactura();
@@ -36,7 +37,7 @@ export function DocumentosProveedorSection({ factura: f, canEdit = false }: Prop
   const buscarRespaldo = !ocultarCfdi && (faltaPdf || faltaXml);
   const { data: entrante, isLoading, isError, isFetching, refetch } = useEntranteDeFactura(f.id, buscarRespaldo);
 
-  if (ocultarCfdi && !conciliacion2027) return null;
+  if (ocultarCfdi && !piloto) return null;
 
   const handleUpload = (file: File, tipo: TipoAdjuntoCfdi) =>
     adjuntar.mutate({ facturaId: f.id, organizationId, tipo, file });

@@ -1,4 +1,3 @@
-import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useEffect, useMemo, useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -45,7 +44,7 @@ export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, on
   const columns = useMemo(() => columnasRevisionImportacion(revision?.cuenta.moneda ?? "MXN"), [revision?.cuenta.moneda]);
   if (!revision) return null;
   const { cuenta, resumen: r } = revision;
-  if(conciliacion2027)return <Recibir revision={revision} confirmando={confirmando} onCancel={onCancel} onConfirm={onConfirm}/>;
+  if(revision.original)return <Recibir revision={revision} confirmando={confirmando} onCancel={onCancel} onConfirm={onConfirm}/>;
   const requiereRevision = r.vinculables > 0 || r.ambiguas > 0;
   const hayImporteDistinto = r.filas.some((fila) => fila.estado === "Importe distinto");
   const bloqueado = confirmando || hayImporteDistinto || (requiereRevision && !coincidenciasRevisadas)
