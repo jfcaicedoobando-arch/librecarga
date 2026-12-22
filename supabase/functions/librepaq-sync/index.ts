@@ -66,9 +66,10 @@ async function userRequest(req: Request, input: Input) {
   const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
   if (action === "connect") {
+    const cutoff = input.cutoff ?? "";
     const result = input.recoverReceipt === true
-      ? await recoverConnection(db, org, input.cutoff ?? "")
-      : await connect(db, org, input.code ?? "", input.cutoff ?? "", userId);
+      ? await recoverConnection(db, org, cutoff)
+      : await connect(db, org, input.code ?? "", cutoff, userId);
     const current = await db.from("lp_connections").select("*").eq("org", org).maybeSingle();
     if (current.data?.state === "paused") await publishStatus(db, current.data);
     return result;
