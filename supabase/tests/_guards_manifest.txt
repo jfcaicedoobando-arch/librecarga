@@ -314,6 +314,7 @@ supabase/tests/auditoria38_reporte.sql
 supabase/tests/audit38_comercial_tarifa_portal.sql
 
 # Cotejo de LibrePaq en PostgreSQL aislado
+supabase/tests/librepaq_alerta_pausa_bancaria.sql
 supabase/tests/librepaq_apertura.sql
 supabase/tests/librepaq_cierre_mensual.sql
 supabase/tests/librepaq_cierre_origen.sql
