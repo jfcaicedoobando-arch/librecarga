@@ -325,3 +325,8 @@ supabase/tests/librepaq_historicos.sql
 supabase/tests/librepaq_rep_lote.sql
 supabase/tests/librepaq_soporte_devengos.sql
 supabase/tests/librepaq_tesoreria.sql
+supabase/tests/librepaq_estados_pdf.sql
+supabase/tests/librepaq_mcp_solicitudes.sql
+supabase/tests/librepaq_conciliacion_operativa.sql
+supabase/tests/librepaq_invoice_cobertura.sql
+supabase/tests/librepaq_terminacion_servicio.sql

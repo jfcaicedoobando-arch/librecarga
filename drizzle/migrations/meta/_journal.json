@@ -1534,6 +1534,41 @@
       "when": 1797966126308,
       "tag": "0218_comprobacion_aplicacion_0217",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1797976800000,
+      "tag": "0219_estados_pdf",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1797976860000,
+      "tag": "0220_mcp_solicitudes",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1797976920000,
+      "tag": "0221_conciliacion_operativa",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1797976980000,
+      "tag": "0222_invoice_cobertura",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1797977040000,
+      "tag": "0223_terminacion_servicio",
+      "breakpoints": true
     }
   ]
 }

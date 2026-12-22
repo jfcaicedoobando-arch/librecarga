@@ -29,12 +29,14 @@ function buildCsfPatch(data: CsfParsedData): CsfPatch {
   };
 }
 
-export async function procesarCsfUpload(file: File): Promise<CsfPatch | null> {
+export async function procesarCsfUpload(file: File, organizationId: string | null, vigente: () => boolean): Promise<CsfPatch | null> {
   try {
-    const data = await parseCsf(file);
+    const data = await parseCsf(file, organizationId);
+    if (!vigente()) return null;
     notifySuccess(undefined, { title: "CSF procesada. Verifica los datos extraídos." });
     return buildCsfPatch(data);
   } catch (err) {
+    if (!vigente()) return null;
     notifyError(undefined, { title: "No se pudo procesar la CSF", description: getErrorMessage(err), error: err, method: "FEATURES_PROVEEDOR_HOOKS_USENUEVOPROVEEDORCONTROLLER.CSF_1" });
     return null;
   }

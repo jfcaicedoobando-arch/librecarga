@@ -114,7 +114,7 @@ async function handle(
 
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) {
-    return errorResponse("Falta LOVABLE_API_KEY en el servidor", 500, cors);
+    return errorResponse("Configuración de IA no disponible", 500, cors);
   }
 
   const { file, base64, categoriasJson } = leido;
@@ -127,12 +127,12 @@ async function handle(
     extracted = await callGeminiExtract({
       apiKey: LOVABLE_API_KEY,
       pdfBase64: base64,
-      fileName: file.name,
+      log,
       categorias,
     });
   } catch (e) {
     const err = e as { message?: string; status?: number; retryAfter?: number };
-    const status = err.status ?? 502;
+    const status = e instanceof DOMException && e.name === "AbortError" ? 504 : err.status ?? 502;
     if (status === 429) {
       log.finish(429, "ai_rate_limited");
       return errorResponse("Límite de solicitudes de IA alcanzado; intenta más tarde.", 429, {
@@ -143,11 +143,10 @@ async function handle(
       status_code: status,
       payload: {
         event: "gemini_extract_failed",
-        error: err.message ?? "unknown",
       },
     });
     return errorResponse(
-      "La IA no pudo procesar el PDF.",
+      status === 504 ? "El servicio de IA tardó demasiado en responder." : "La IA no pudo procesar el PDF.",
       status,
       cors,
     );

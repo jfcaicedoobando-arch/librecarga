@@ -1,7 +1,7 @@
 // Sólo después de local-integration.mjs. La salida nunca contiene las claves del laboratorio.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { call, fixture, login } from "./local-fixtures.mjs";
 import { cronSecret } from "./local-services.mjs";
@@ -14,6 +14,12 @@ const contract = (dir, fn) =>
   readFileSync(join(dir, "supabase/functions", fn, "contract.ts"), "utf8").replaceAll("\r\n", "\n");
 const source = contract(root, "librepaq-sync");
 const receiver = contract(paq, "librecarga");
+const documents = (dir, fn) => join(dir, "supabase/functions", fn, "documentContract.ts");
+const optional = documents(paq, "librecarga");
+if (existsSync(join(paq, "supabase/migrations/20261230000006_lp_invoice_cobertura.sql"))) {
+  const fields = path => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+  assert.equal(fields(documents(root, "librepaq-sync")), fields(optional));
+} else assert.equal(existsSync(optional), false);
 if (evidenceSource !== evidenceChecks) {
   // Sólo se admite este par de contratos para el despliegue escalonado.
   const digest = text => createHash("sha256").update(text).digest("hex");
@@ -62,6 +68,17 @@ const token = sql("lc", "SELECT credential FROM public.lp_connections WHERE stat
 if (!token) throw Error("Falta la vinculación de la empresa sintética A.");
 const api = (path, body) =>
   call("lp", "/functions/v1/librecarga/v1/" + path, { method: body ? "POST" : "GET", body, token });
+const capabilities = await api("document-capabilities");
+if (existsSync(optional)) {
+  const pilot = sql("lp", "SELECT EXISTS(SELECT FROM erp27_pilot WHERE company_id='" + company + "')");
+  assert.equal(capabilities.status, pilot === "t" ? 200 : 403);
+  if (pilot === "t") {
+    assert.equal(capabilities.data.company, company);
+    assert.equal(capabilities.data.org, org);
+    assert.equal(capabilities.data.bankStatements, 1);
+    assert.equal(capabilities.data.costCoverage, 1);
+  }
+} else assert.equal(capabilities.status, 404);
 const accountant = await login("lp", "lp-contador");
 const other = await login("lp", "lp-owner-b");
 const count = () => Number(sql("lp", "SELECT count(*) FROM public.polizas WHERE company_id='" + company + "'"));

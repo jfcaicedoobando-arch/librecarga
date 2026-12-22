@@ -5,6 +5,8 @@ export const naturalezas = [
   "Cobro",
   "Costo",
   "Gasto",
+  "Comisión bancaria",
+  "IVA bancario",
   "Anticipo",
   "Activo",
   "Préstamo",
@@ -33,17 +35,68 @@ const base = z.object({
   referencia: z.string(),
   importe: z.number(),
 });
+export const contrapartes = z.array(
+  base.extend({
+    cuenta: z.string(),
+    moneda: z.string(),
+    versionLinea: z.string(),
+  }),
+);
+export type AccionBanco = "confirmar" | "clasificar" | "revertir" | "traspasar" | "separar";
+const registro = z.object({
+  id: z.string(),
+  movimiento: z.string(),
+  importe: z.number(),
+  motivo: z.string(),
+  fecha: z.string().nullable(),
+  referencia: z.string().nullable(),
+  autor: z.string(),
+  creado: z.string(),
+  reverso: z.string().nullable(),
+  cobros: z.array(
+    z.object({
+      fechaPago: z.string(),
+      estadoRep: z.string(),
+      timbrado: z.string().nullable(),
+    }),
+  ),
+});
 export const bandeja = z.object({
   moneda: z.string(),
   cierre: z.string().nullable(),
-  movimientos: z.array(base.extend({ aplicado: z.number(), version: z.string() })),
+  corte: z.string().nullish(),
+  aperturas: z
+    .array(z.object({ desde: z.string(), banco: z.number(), auxiliar: z.number().nullable() }))
+    .optional(),
+  movimientos: z.array(
+    base.extend({
+      aplicado: z.number(),
+      version: z.string(),
+      versionSaldo: z.string().optional(),
+      repeticiones: z.number().optional(),
+    }),
+  ),
   filas: z.array(
     base.extend({
       archivo: z.string(),
       ocurrencia: z.number(),
       saldo: z.number().nullable(),
+      versionLinea: z.string().optional(),
+      historial: z.array(registro).optional(),
       revision: z
-        .object({ naturaleza: z.string(), soporte: z.string(), aclaracion: z.boolean(), detalle: z.string() })
+        .object({
+          naturaleza: z.string(),
+          soporte: z.string(),
+          aclaracion: z.boolean(),
+          detalle: z.string(),
+          historica: z.boolean().optional(),
+          contraparte: z.string().nullish(),
+          tipo_cambio: z.number().nullish(),
+          otraCuenta: z.string().nullish(),
+          otraFecha: z.string().nullish(),
+          otraMoneda: z.string().nullish(),
+          otroImporte: z.number().nullish(),
+        })
         .nullable(),
       vinculos: z.array(
         z.object({ id: z.string(), movimiento: z.string(), importe: z.number(), motivo: z.string() }),
@@ -58,6 +111,19 @@ export const centavos = (n: number) => Math.round(Math.abs(n) * 100);
 export const resto = (l: Linea) => centavos(l.importe) - l.vinculos.reduce((a, v) => a + centavos(v.importe), 0);
 export const libre = (m: Apunte) => centavos(m.importe) - centavos(m.aplicado);
 const exacta = (x: Linea | Apunte) => JSON.stringify([x.fecha, x.importe, x.referencia.trim().toLowerCase()]);
+function permiteExacta(linea: Linea, op: Apunte[], frecuencia: number | undefined, cierre: string | null) {
+  return (
+    op.length === 1 &&
+    frecuencia === 1 &&
+    !!linea.referencia.trim() &&
+    op[0].aplicado === 0 &&
+    (op[0].repeticiones ?? 1) === 1 &&
+    !linea.revision?.historica &&
+    !linea.vinculos.length &&
+    !linea.revision?.aclaracion &&
+    (!cierre || linea.fecha > cierre)
+  );
+}
 export function propuestas(d: Bandeja) {
   const grupos = new Map<string, Apunte[]>(),
     frecuencia = new Map<string, number>();
@@ -70,26 +136,32 @@ export function propuestas(d: Bandeja) {
     const k = exacta(linea),
       op = grupos.get(k) ?? [],
       pendiente = resto(linea);
-    const unica =
-      op.length === 1 &&
-      frecuencia.get(k) === 1 &&
-      !!linea.referencia.trim() &&
-      op[0].aplicado === 0 &&
-      !linea.vinculos.length &&
-      !linea.revision?.aclaracion &&
-      (!d.cierre || linea.fecha > d.cierre);
-    const estado = !pendiente
-      ? "Vinculada"
-      : linea.revision?.aclaracion
-        ? "Aclaración"
-        : linea.vinculos.length
-          ? "Parcial"
-          : unica
-            ? "Propuesta"
-            : "Pendiente";
+    const unica = permiteExacta(linea, op, frecuencia.get(k), d.cierre);
+    const estado = linea.revision?.historica
+      ? "Histórica"
+      : !pendiente
+        ? "Vinculada"
+        : linea.revision?.aclaracion
+          ? "Aclaración"
+          : linea.vinculos.length
+            ? "Parcial"
+            : unica
+              ? "Propuesta"
+              : "Pendiente";
     return { linea, estado, pendiente, exacto: unica ? op[0] : null };
   });
 }
 export function partida(l: Linea, m: Apunte, importe: number, motivo: string) {
-  return { linea: l.id, movimiento: m.id, version: m.version, importe, motivo };
+  return {
+    linea: l.id,
+    movimiento: m.id,
+    version: m.version,
+    importe,
+    motivo,
+    ...(l.versionLinea && { versionLinea: l.versionLinea }),
+    ...(m.versionSaldo && { versionSaldo: m.versionSaldo }),
+  };
 }
+
+export const clavePropuesta = (linea: Linea, apunte: Apunte) =>
+  JSON.stringify([linea.id, linea.versionLinea, apunte.id, apunte.version, apunte.versionSaldo]);

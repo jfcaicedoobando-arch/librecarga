@@ -7,6 +7,8 @@ import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import DialogEditarCliente from "../DialogEditarCliente";
 
+const empresa = vi.hoisted(() => ({ actual: "A" }));
+vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: empresa.actual }) }));
 vi.mock("@/hooks/shared", () => ({
   usePermissions: () => ({ canConfigurarAutorizacionCliente: true }),
 }));
@@ -98,6 +100,22 @@ describe("DialogEditarCliente | datos fiscales", () => {
     await act(async () => resolverCsf({ nombre: "Respuesta atrasada" }));
     expect(screen.getByRole("textbox", { name: /Nombre \/ Razón Social/ })).toHaveValue("Otro cliente");
     expect(props.onSave).not.toHaveBeenCalled();
+  });
+
+  it("cambiar de empresa invalida la lectura anterior aunque el modal siga abierto", async () => {
+    let terminar!: (valor: { nombre: string }) => void;
+    parseCsf.mockImplementationOnce(() => new Promise(resolve => { terminar = resolve; }));
+    const props = { cliente: base, onOpenChange: vi.fn(), isSaving: false, onSave: vi.fn() };
+    const { rerender } = render(<DialogEditarCliente {...props} open />);
+    const pdf = new File(["%PDF-"], "demo.pdf", { type: "application/pdf" });
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [pdf] } });
+    expect(parseCsf).toHaveBeenLastCalledWith(pdf, "A");
+    empresa.actual = "B";
+    rerender(<DialogEditarCliente {...props} open />);
+    await act(() => terminar({ nombre: "Empresa anterior" }));
+    expect(screen.getByRole("textbox", { name: /Nombre \/ Razón Social/ })).toHaveValue("ACME");
+    expect(screen.queryByText("Leyendo constancia…")).toBeNull();
+    empresa.actual = "A";
   });
 
   it("anuncia Régimen Fiscal SAT y Uso CFDI por nombre y conserva la etiqueta al elegir un valor", async () => {

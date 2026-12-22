@@ -4,6 +4,8 @@ import { type Link, request, requireResult, SyncError } from "./client.ts";
 import type { BridgeEvent, SourceData, SourceKind } from "./contract.ts";
 import { snapshotPdf, sourceForDelivery } from "./sources.ts";
 import { isPurchase } from "./purchaseAttachment.ts";
+import type { DocumentFields } from "./documentContract.ts";
+import { checkDocumentReceiver } from "./documentCapabilities.ts";
 
 interface Row {
   id: string;
@@ -34,7 +36,7 @@ async function lookup(link: Link, id: string) {
   }
 }
 
-async function send(db: SupabaseClient, link: Link, row: Row, data: SourceData, pdf?: Blob) {
+async function send(db: SupabaseClient, link: Link, row: Row, data: SourceData & DocumentFields, pdf?: Blob) {
   if (row.payload && isPurchase(row.kind) && data.state === "active" && data.foreign && (data.support || data.uuid)) {
     const ack = await lookup(link, row.id);
     if (ack) return ack;
@@ -47,6 +49,7 @@ async function send(db: SupabaseClient, link: Link, row: Row, data: SourceData, 
     pdf = original;
   }
   // Una suspensión puede llegar mientras se prepara el documento o se recupera su PDF.
+  if (data.costCoverage != null) await checkDocumentReceiver(link, "costCoverage");
   const live = requireResult(
     await db.from("lp_connections").select("org").eq("org", link.org).eq("state", "active")
       .eq("revision", link.revision).eq("suspended", false).eq("remote_suspended", false).maybeSingle(),

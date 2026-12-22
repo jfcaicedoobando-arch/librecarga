@@ -1,7 +1,10 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 
+import { publishAccounts } from "./statements.ts";
+
 interface RemoteStatus {
+  bankCatalog?: boolean;
   suspended: boolean;
   pending: number;
   blocked: number;
@@ -77,6 +80,10 @@ export async function probe(db: SupabaseClient, link: Link): Promise<Link> {
       error_code: counts.failed > 0 ? "LC_DELIVERY_FAILED" : null,
     });
     if (!result) throw new SyncError("La vinculación cambió durante la consulta.", 409);
+    if (status.bankCatalog === true) {
+      // La entrega de sugerencias es independiente del intercambio de asientos.
+      await publishAccounts(db, result).catch(() => undefined);
+    }
     return result;
   } catch (error) {
     return recordFailure(db, link, error);

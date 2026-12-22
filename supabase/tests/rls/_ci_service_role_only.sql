@@ -287,5 +287,9 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.resolver_porcentaje_comision(uuid, uuid, uuid, uuid)'),
   ('public.resolver_clave_sat(uuid, text)'),
   ('public.cxp_umbral_sin_vinculo(uuid)'),
-  ('public._cerrar_embarque_confirmado(uuid, boolean)');
+  ('public._cerrar_embarque_confirmado(uuid, boolean)'),
+  -- 0219 y 0220. Sólo las funciones de servidor entregan evidencia y atienden MCP.
+  ('public.lp_bank_next(uuid)'),
+  ('public.lp_bank_ack(uuid, uuid, integer, timestamp with time zone, text)'),
+  ('public.mcp_servicio(text, text, jsonb)');
 

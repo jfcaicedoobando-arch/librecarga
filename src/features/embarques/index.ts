@@ -3,3 +3,4 @@ export { ConceptosSugeridosEntrante } from "./components/entrantes/ConceptosSuge
 export { NotaContabilidadCampo } from "./components/entrantes/NotaContabilidadCampo";
 export { SeccionProveedorEntrante } from "./components/entrantes/SeccionProveedorEntrante";
 export { VerificacionMontoEntrante } from "./components/entrantes/VerificacionMontoEntrante";
+export { MargenServicio } from "./components/servicio/MargenServicio";

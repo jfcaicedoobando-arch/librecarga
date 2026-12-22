@@ -77,7 +77,8 @@ join pg_namespace n on n.oid = c.relnamespace
 cross join lateral (select
   c.relname in ('lp_connections','lp_outbox','lp_history') as service_bridge,
   c.relname in ('lp_supplier_credit_ends','lp_before_cancellation','lp_admin_alerts','lp_admin_log','lp_exception_steps',
-    'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente') as internal_bridge
+    'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente',
+    'banco_estados','banco_versiones','mcp_accesos','mcp_solicitudes','embarque_terminaciones') as internal_bridge
 ) flags
 where n.nspname = 'public'
   and c.relkind = 'r'
@@ -206,7 +207,7 @@ where n.nspname = 'public'
   and c.relkind = 'r'
   -- Sólo el propietario puede leer las evidencias vía RPC. La regla 3 exige
   -- RLS sin políticas y sin privilegios de API, incluso para service_role.
-  and c.relname <> 'banco_evidencias'
+  and c.relname not in ('banco_evidencias','banco_estados','embarque_terminaciones')
   -- Plano PLATAFORMA: telemetría y administración cross-tenant del dueño.
   and c.relname not in (
     'app_logs', 'nav_events', 'provisioning_log', 'role_change_log',

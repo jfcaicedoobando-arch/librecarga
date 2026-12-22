@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { Button } from "@/components/ui/button";
@@ -8,14 +9,16 @@ import type { Tables } from "@/types/db";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { getErrorMessage } from "@/lib/errors";
 import { Hint } from "@/components/shared/Hint";
+type IdentidadProveedor = Pick<Tables<"proveedores">, "id" | "organization_id" | "rfc">;
+
 interface Props {
-  proveedor: Tables<"proveedores">;
+  proveedor: IdentidadProveedor;
   onUpdate: (id: string, patch: Record<string, string>) => Promise<unknown>;
 }
 
 function validarCsf(
   data: CsfParsedData,
-  proveedor: Tables<"proveedores">,
+  proveedor: IdentidadProveedor,
 ): { ok: true } | { ok: false; msg: string; description?: string } {
   const rfcCsf = (data.rfc ?? "").trim().toUpperCase();
   const rfcProv = (proveedor.rfc ?? "").trim().toUpperCase();
@@ -49,19 +52,33 @@ function construirPatchCsf(data: CsfParsedData): Record<string, string> {
  * Extraído de `ProveedorDetalle` para mantener ese archivo ≤200 líneas.
  */
 export function ProveedorCsfUpdateButton({ proveedor, onUpdate }: Props) {
+  const { organizationId } = useOrgActiva();
+  const lectura = useRef(0);
   const csfInputRef = useRef<HTMLInputElement>(null);
   const [csfLoading, setCsfLoading] = useState(false);
 
+  const scope = `${organizationId}/${proveedor.id}`;
+  const prevScope = useRef(scope);
+  useLayoutEffect(() => {
+    if (prevScope.current !== scope) {
+      prevScope.current = scope;
+      setCsfLoading(false);
+    }
+    return () => { lectura.current += 1; };
+  }, [scope]);
   const handleCsfFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !organizationId || proveedor.organization_id !== organizationId) return;
+    const request = ++lectura.current;
 
     setCsfLoading(true);
     let data: CsfParsedData;
     try {
-      data = await parseCsf(file);
+      data = await parseCsf(file, organizationId);
+      if (request !== lectura.current) return;
     } catch (err) {
+      if (request !== lectura.current) return;
       notifyError(undefined, { title: "No se pudo procesar la CSF", description: getErrorMessage(err), error: err, method: "PAGES_PROVEEDORES_PROVEEDORCSFUPDATEBUTTON_1" });
       setCsfLoading(false);
       return;
@@ -83,9 +100,10 @@ export function ProveedorCsfUpdateButton({ proveedor, onUpdate }: Props) {
 
     try {
       await onUpdate(proveedor.id, patch);
+      if (request !== lectura.current) return;
       notifySuccess(undefined, { title: "Datos fiscales actualizados desde la CSF" });
     } finally {
-      setCsfLoading(false);
+      if (request === lectura.current) setCsfLoading(false);
     }
   };
 
@@ -102,7 +120,7 @@ export function ProveedorCsfUpdateButton({ proveedor, onUpdate }: Props) {
         <Button
           size="sm"
           variant="outline"
-          disabled={csfLoading}
+          disabled={csfLoading || !organizationId || proveedor.organization_id !== organizationId}
           loading={csfLoading}
           onClick={() => csfInputRef.current?.click()}
         >

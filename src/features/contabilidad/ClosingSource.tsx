@@ -1,5 +1,5 @@
 import { SectionHeading } from "@/components/shared/SectionHeading";
-import { useState } from "react";
+import { useBridgeField } from "./useBridgeView";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ function Amounts({ line, cross }: { line: Line; cross: boolean }) {
 }
 
 export function ClosingSource({ org, period, metric }: { org: string; period: string; metric: MetricKey | "missing" }) {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useBridgeField("origin-" + metric + period, 0);
   const { data, error, refetch } = useQuery({
     queryKey: bridgeKeys.closingSource(org, period, metric, page),
     queryFn: () => bridge<Sources>(org, "closing-detail", { period, metric, page }),

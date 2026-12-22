@@ -74,6 +74,7 @@ const CRITICAL = [
   // Extracción de tarifas del correo: usa el wrapper compartido.
   "supabase/functions/extraer-tarifas-correo/index.ts",
   "supabase/functions/parse-invoice-pdf/index.ts",
+  "supabase/functions/parse-bank-statement/index.ts",
   // Migradas desde cobertura manual al wrapper compartido.
   "supabase/functions/user-management/index.ts",
   "supabase/functions/parse-csf/index.ts",
@@ -83,6 +84,7 @@ const CRITICAL = [
   "supabase/functions/tracking-public/index.ts",
   "supabase/functions/client-error-log/index.ts",
   "supabase/functions/librepaq-sync/index.ts",
+  "supabase/functions/mcp-librecarga/index.ts",
 ];
 
 describe("Edge functions críticas envueltas con wrapEdgeHandler", () => {

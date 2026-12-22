@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import type { DocumentoChecklist } from "@/components/shared/DocumentChecklist";
 import { ProveedorDuplicadoError } from "@/features/proveedor/services";
@@ -41,6 +41,15 @@ export function useNuevoProveedorController(
   const [csfLoading, setCsfLoading] = useState(false);
   const [csfNombre, setCsfNombre] = useState<string | null>(null);
   const lecturaCsf = useRef(0);
+  const prevScope = useRef(organizationId);
+  useLayoutEffect(() => {
+    if (prevScope.current !== organizationId) {
+      prevScope.current = organizationId;
+      setCsfLoading(false);
+      setCsfNombre(null);
+    }
+    return () => { lecturaCsf.current += 1; };
+  }, [organizationId]);
 
   const duplicado = useDuplicadoProveedor(form.rfc, organizationId);
   const isLogistico = form.categoria === "Logistico";
@@ -150,7 +159,7 @@ export function useNuevoProveedorController(
   const handleCsfUpload = async (file: File) => {
     const solicitud = ++lecturaCsf.current;
     setCsfLoading(true);
-    const patch = await procesarCsfUpload(file);
+    const patch = await procesarCsfUpload(file, organizationId, () => solicitud === lecturaCsf.current);
     if (solicitud !== lecturaCsf.current) return;
     if (patch) {
       setForm((prev) => mergeCsfPatch(prev, patch));

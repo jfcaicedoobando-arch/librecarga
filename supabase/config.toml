@@ -84,6 +84,8 @@ project_id = "eorqadkulqtneqjbsblk"
     verify_jwt = true
   [functions.parse-csf]
     verify_jwt = true
+  [functions.parse-bank-statement]
+    verify_jwt = true
   [functions.parse-invoice-pdf]
     verify_jwt = true
   [functions.preview-transactional-email]
@@ -106,4 +108,8 @@ project_id = "eorqadkulqtneqjbsblk"
     verify_jwt = true
 
   [functions.librepaq-sync]
+    verify_jwt = false
+
+  # Token opaco por persona y empresa verificado en mcp_servicio. No acepta JWT de sesión.
+  [functions.mcp-librecarga]
     verify_jwt = false

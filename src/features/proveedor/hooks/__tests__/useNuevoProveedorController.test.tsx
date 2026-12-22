@@ -49,8 +49,9 @@ vi.mock("@/features/proveedor/services", () => ({
   ProveedorDuplicadoError,
 }));
 
+const empresa = vi.hoisted(() => ({ actual: "org-1" }));
 vi.mock("@/hooks/shared", () => ({
-  useOrgFilter: () => ({ organizationId: "org-1" }),
+  useOrgFilter: () => ({ organizationId: empresa.actual }),
 }));
 
 vi.mock("../useNuevoProveedorController.csf", () => ({
@@ -238,6 +239,24 @@ describe("useNuevoProveedorController — CSF upload y reset", () => {
     expect(result.current.form.rfc).toBe("CSF010101AAA");
     expect(result.current.form.nombre).toBe("Razón Social SA");
     expect(result.current.csfLoading).toBe(false);
+  });
+
+  it("descarta una lectura de CSF cuando se elige otra empresa", async () => {
+    let terminar!: (datos: { nombre: string }) => void;
+    procesarCsfUpload.mockImplementationOnce(() => new Promise(resolve => { terminar = resolve; }));
+    const { result, rerender } = renderHook(() => useNuevoProveedorController(vi.fn(), vi.fn()));
+    const file = new File(["%PDF-"], "demo.pdf");
+    act(() => { void result.current.handleCsfUpload(file); });
+    expect(procesarCsfUpload).toHaveBeenCalledWith(file, "org-1", expect.any(Function));
+    const vigente = procesarCsfUpload.mock.lastCall?.[2];
+    expect(vigente()).toBe(true);
+    empresa.actual = "org-2";
+    rerender();
+    expect(vigente()).toBe(false);
+    await act(() => terminar({ nombre: "Otra empresa" }));
+    expect(result.current.form.nombre).toBe("");
+    expect(result.current.csfLoading).toBe(false);
+    empresa.actual = "org-1";
   });
 
   it("no aplica patch si procesarCsfUpload devuelve null", async () => {

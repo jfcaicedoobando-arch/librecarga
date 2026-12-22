@@ -1,4 +1,5 @@
 // @ts-nocheck — Deno runtime.
+import { AI_GATEWAY_MODEL } from "../_shared/aiGateway.ts";
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const ENV = {
@@ -6,6 +7,8 @@ const ENV = {
   SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
   SENTRY_DSN: undefined,
+  SENTRY_DSN_EDGE: undefined,
+  LOVABLE_API_KEY: "test-key",
 };
 
 async function withMockedRuntime(
@@ -166,5 +169,42 @@ Deno.test("auditoria-explicar-hallazgo: TimeoutError de IA se mapea a 504", asyn
       if (prevKey === undefined) Deno.env.delete("LOVABLE_API_KEY");
       else Deno.env.set("LOVABLE_API_KEY", prevKey);
     }
+  });
+});
+
+Deno.test("explicación de auditoría indica el modelo servido y descarta texto vacío, truncado o inválido", async () => {
+  let content: unknown = "  Hallazgo de prueba  ";
+  let finish = "stop";
+  let status = 200;
+  let organization = "";
+  let model = "";
+  await withMockedRuntime((url, init) => {
+    if (url.pathname === "/auth/v1/user") return jsonRes({ id: "u-1" });
+    if (url.pathname === "/rest/v1/embarques") {
+      if (url.searchParams.has("organization_id")) organization = url.searchParams.get("organization_id");
+      return jsonRes({ organization_id: "org-1", expediente: "E-1" });
+    }
+    if (url.pathname === "/rest/v1/user_roles") return jsonRes(null);
+    if (url.pathname === "/rest/v1/organization_members") return jsonRes({ role: "operador" });
+    if (url.pathname === "/rest/v1/rpc/check_ratelimit") return jsonRes({ ok: true });
+    if (url.pathname.startsWith("/rest/v1/")) return jsonRes([]);
+    if (url.hostname === "ai.gateway.lovable.dev") {
+      model = JSON.parse(String(init?.body)).model;
+      return jsonRes({ model: "gemini-4-hydrogen", choices: [{ message: { content }, finish_reason: finish }] }, status);
+    }
+    throw new Error("Petición no simulada");
+  }, async (handler) => {
+    const ok = await handler(makeRequest());
+    assertEquals(ok.status, 200);
+    assertEquals(await ok.json(), { explicacion: "Hallazgo de prueba", modelo: "gemini-4-hydrogen" });
+    assertEquals(organization, "eq.org-1");
+    assertEquals(model, AI_GATEWAY_MODEL);
+    finish = "length";
+    assertEquals((await handler(makeRequest())).status, 500);
+    finish = "stop";
+    for (content of [" ", {}, "x".repeat(12_001)]) {
+      assertEquals((await handler(makeRequest())).status, 422);
+    }
+    for (status of [402, 429]) assertEquals((await handler(makeRequest())).status, status);
   });
 });

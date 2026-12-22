@@ -21,7 +21,7 @@ Deno.test("N-01: la guarda usa rol de alta fiscal y check_ratelimit fail-closed"
 });
 
 Deno.test("N-01: callAiGateway aborta el fetch con timeout", async () => {
-  const src = await Deno.readTextFile(new URL("./handler.ts", import.meta.url));
+  const src = await Deno.readTextFile(new URL("../_shared/aiGateway.ts", import.meta.url));
   assert(src.includes("AbortController"), "debe usar AbortController");
   assert(src.includes("signal: controller.signal"), "el fetch debe recibir el signal");
   assert(src.includes("clearTimeout(timeoutId)"), "debe limpiar el timer");
@@ -38,6 +38,6 @@ Deno.test("N-02: el catch global no devuelve error.message al cliente", async ()
   assert(src.includes('multipart/form-data'), "debe validar content-type multipart/form-data");
   assert(src.includes("req.formData()"), "debe parsear multipart dentro de try/catch");
   const guardas = await Deno.readTextFile(new URL("./guardas.ts", import.meta.url));
-  assert(guardas.includes('"super_admin"'), "debe soportar super_admin");
+  assert(guardas.includes("authorizeOrgRole(auth.adminClient, auth.userId, orgId, ROLES_ALTA_FISCAL)"), "debe soportar super_admin");
   assert(guardas.includes("503"), "debe devolver 503 ante error de BD");
 });

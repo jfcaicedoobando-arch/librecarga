@@ -33,7 +33,7 @@ describe("csfService.parseCsf", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const file = new File(["%PDF-1.4"], "csf.pdf", { type: "application/pdf" });
-    const result = await parseCsf(file);
+    const result = await parseCsf(file, "org-activa");
 
     expect(result).toEqual(parsed);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -42,9 +42,20 @@ describe("csfService.parseCsf", () => {
         method: "POST",
         headers: expect.objectContaining({
           Authorization: "Bearer test-token",
+          "x-organization-id": "org-activa",
         }),
       }),
     );
+  });
+
+  it("no envía el archivo sin empresa ni reintenta consumos de IA automáticamente", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 429 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["%PDF"], "csf.pdf", { type: "application/pdf" });
+    await expect(parseCsf(file, null)).rejects.toThrow("Selecciona una empresa");
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(parseCsf(file, "org-activa")).rejects.toThrow("Error al procesar");
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("lanza el error reportado por la función", async () => {
@@ -57,7 +68,7 @@ describe("csfService.parseCsf", () => {
     );
 
     const file = new File(["x"], "csf.pdf", { type: "application/pdf" });
-    await expect(parseCsf(file)).rejects.toThrow("PDF inválido");
+    await expect(parseCsf(file, "org-activa")).rejects.toThrow("PDF inválido");
   });
 
   it("lanza error genérico cuando el body no se puede parsear", async () => {
@@ -70,6 +81,6 @@ describe("csfService.parseCsf", () => {
     );
 
     const file = new File(["x"], "csf.pdf", { type: "application/pdf" });
-    await expect(parseCsf(file)).rejects.toThrow("Error al procesar el documento");
+    await expect(parseCsf(file, "org-activa")).rejects.toThrow("Error al procesar el documento");
   });
 });

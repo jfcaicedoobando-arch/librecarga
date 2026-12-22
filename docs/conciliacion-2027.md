@@ -1,33 +1,52 @@
 # Conciliación bancaria e invoices extranjeras
 
-## Alcance del laboratorio
+Guía de Tesorería, Operaciones y Cuentas por pagar para el piloto. Las funciones de contabilidad y dictamen corresponden al despacho en LibrePaq. El cierre del servicio es independiente de la cobranza.
 
-La versión de 2027 agrega una bandeja separada del auxiliar de LibreCarga. LibrePaq revisa la conciliación contable y el dictamen fiscal en su propia empresa. La carga histórica de 2026 puede estar incompleta. Conserva como diferencia por investigar los saldos de apertura sin soporte. No crees embarques ni ajustes para cuadrarlos por la fuerza.
+## Antes de empezar
 
-## Guía de Tesorería
+1. Confirma la empresa en ambos sistemas. En la integración con LibrePaq comprueba el despacho y el inicio inclusivo de los datos. Por ejemplo, el 1 de enero permite revisar desde ese día. El filtro de mes sólo cambia lo que ves.
+2. Comprueba con el despacho la correspondencia de cada cuenta bancaria con su auxiliar y divisa en LibrePaq. Si falta un auxiliar, el contador debe revisar el catálogo. No uses una cuenta en pesos para representar el saldo nominal en dólares.
+3. Identifica el último saldo conciliado y el inicio real del uso de LibreCarga. Conserva por separado cada diferencia de apertura con su soporte y responsable. Para las operaciones anteriores registra la evidencia bancaria en LibreCarga y pide al despacho el cotejo histórico en LibrePaq. Evita crear embarques, pagos o ajustes para completar un histórico incompleto.
 
-1. En Tesorería, abre Conciliación y selecciona la cuenta real del estado. Compara la terminación de la cuenta, moneda, primer día, último día, saldo inicial y final con el PDF bancario. El archivo estructurado no siempre incluye esa identificación. Verifica que saldo inicial más abonos menos cargos dé el saldo final.
-2. Selecciona el CSV o XLSX de BBVA de hasta 8 MiB y 5,000 movimientos. Revisa el periodo, número de filas, cargos, abonos y las filas sin importe. **Guardar evidencia** conserva el original y las líneas, sin crear movimientos de saldo, pagos ni pólizas. El detalle permite descargar el original. Conserva el PDF bancario y cualquier versión corregida en el expediente de origen.
-3. Revisa **Estado bancario original** por cuenta y mes. La repetición del mismo archivo conserva las ocurrencias de filas idénticas. Si el banco cambió una leyenda, referencia o importe, revisa la posible duplicidad antes de aplicar. No mezcles fragmentos solapados con filas idénticas sin revisar la secuencia y los saldos.
-4. En **Detalle** registra naturaleza, soporte y explicación. Marca aclaración si falta evidencia. Para resolverla documenta el motivo, desmarca la casilla y guarda antes de vincular.
-5. Compara las propuestas con la contraparte y el comprobante. **Seleccionar exactas** prepara una selección. **Confirmar selección** vincula solo coincidencias únicas por cuenta, moneda, sentido, importe, fecha y referencia no vacía. Revisa individualmente cualquier duda. Un vínculo en esta bandeja no cambia el estado de cobro, el REP ni el saldo del auxiliar.
-6. Si una orden cubre varias facturas, identifica primero los pagos ya capturados. En el detalle distribuye el importe, comprueba lo que queda por aplicar y confirma la distribución de esa sola línea. Trata las comisiones separadamente. Si te equivocas, abre la línea, escribe una justificación nueva y revierte sólo el vínculo incorrecto. El registro inverso conserva el anterior.
-7. Para una entrada comprueba cliente, factura, parcialidad y REP cuando corresponda. Si es un préstamo, traspaso, reintegro o aportación, conserva su propio soporte. Para una salida identifica primero la operación. Revisa anticipos, activos, impuestos, préstamos y pagos a terceros. La ausencia de XML por sí sola no resuelve el tratamiento fiscal.
-8. Si falta un movimiento en libros, solicita su registro por el proceso autorizado de pago, cobro o movimiento manual. Verifica antes que no exista en otra fecha. La captura manual tradicional sí puede cambiar saldos.
+## Un PDF para ambos equipos
 
-## Cuentas por pagar y despacho
+1. En **Tesorería → Conciliación** selecciona cuenta y mes. Compara banco, terminación, divisa y fechas contra el PDF. Se admiten BBVA y Banco BASE en MXN y USD, con un máximo de 10 MB. Si el archivo está protegido, consigue una versión legible del banco.
+2. Elige **Guardar y compartir PDF**. Se conserva el original y empieza la lectura automática. El despacho recibe el documento y después las versiones de su lectura, incluso en pausa contable. La entrega no aprueba operaciones. Evita importar también un CSV o Excel del mismo periodo.
+3. En **Descargar PDF original** abre el archivo y compara contra **Revisar lectura**. Coteja todas las páginas, cuenta, fechas, saldos, totales y cantidades de cargos y abonos. Verifica que saldo inicial más abonos menos cargos sea igual al final. Dos errores opuestos pueden compensarse, por eso también se contrastan conteos y sumas por separado.
+4. En BBVA revisa la segunda página si la portada carece de texto. El resumen puede compartir página con los primeros movimientos. En Banco BASE suma retiros, comisiones efectivamente cobradas e IVA. La comisión efectiva se calcula restando el descuento a la cobrada. Si ambas son iguales y el detalle no muestra movimientos, evita agregarlos. Los abonos incluyen depósitos e intereses pagados. Si falta el conteo impreso, cuenta por sentido directamente en el detalle del PDF.
+5. Corrige la fecha, importe, sentido, concepto, referencia y página contra el original. Conserva dos renglones idénticos si ambos existen en el banco. Si faltan datos elige **Guardar borrador**. En un mes realmente vacío registra ceros, comprueba saldos y revisa todas las páginas. **Sin PDF** indica que falta el archivo.
+6. Selecciona **Comprobar cifras** tras el cotejo. Verifica que la versión recibida por el despacho sea la última. La comprobación permite revisar las partidas y deja pendiente la decisión sobre cada vínculo.
 
-- En la factura del proveedor extranjero sin UUID abre **Documentos**. Adjunta el PDF mediante el control existente. Captura el país, identificación fiscal, beneficiario, referencia de transporte, terminación efectiva del servicio y evidencia de entrega. Registra la orden, las comisiones y el reparto por embarque. Cada guardado crea una versión.
-- Usa la fecha de terminación del servicio para revisar el margen operativo. Distingue la emisión de la invoice, la fecha contable, el pago bancario y la captura en el sistema. El piloto conserva esta fecha para revisión. La actualización integral de los reportes de utilidad queda pendiente.
-- El siguiente evento ordinario compatible del puente puede incluir la fecha de servicio, versión y estado documental de la compra o los identificadores e importes de aplicaciones del pago o cobro. No reenvía eventos ya procesados ni transmite el archivo bancario. El PDF de proveedor sigue su canal privado existente.
-- En LibrePaq el despacho revisa la propuesta, la póliza y el dictamen. Sigue la guía del mismo nombre en el repositorio de LibrePaq. La bandeja contable requiere las líneas bancarias en LibrePaq. La conciliación entre auxiliares no reemplaza la comparación de los saldos de cada ERP con el estado bancario.
+| Situación | Acción y responsable |
+|---|---|
+| Lectura incompleta o demorada | Tesorería usa **Actualizar lista**, **Reintentar lectura** o **Capturar manualmente** sobre el mismo original. Si se agotaron créditos, avisa al administrador. |
+| Entrega pendiente | Verifica versión y acuse. Si el despacho ya recibió una versión anterior, revisa la última por separado. Puedes usar **Reintentar entrega** una vez recuperada la conexión. |
+| Suspensión técnica o revocación | El administrador debe comprobar empresa y destinatario antes de restablecer el vínculo. Conserva la pausa contable. |
+| Archivo repetido o extracto solapado | Abre el original y compara la secuencia. Aclara el traslape antes de confirmar, incluso si el segundo archivo tiene otro nombre. |
+| Otra persona guardó primero | Actualiza, abre la versión vigente y vuelve a cotejar tus cambios. Si ya hay aplicaciones o el periodo está cerrado, detente y pide revisión al despacho. |
 
-## Reproducción y reversibilidad
+## Decidir cada cruce
 
-Usa worktrees hermanos llamados LibreCarga y LibrePaq, dependencias de cada lockfile, Docker local, imágenes de prueba del puente y Chromium de Playwright. Desde LibreCarga ejecuta `node scripts/puente/local-replay-direct.mjs --run --conciliacion-2027`. Este ensayo crea dos proyectos PostgreSQL 17 desechables con Auth, REST y Storage en una red interna, aplica los dos historiales, ejecuta pruebas SQL con reversión y prueba los paneles en Chromium con identidades sintéticas. Comprueba los registros en las bases y retira los contenedores de la ejecución. No necesita sesiones reales, archivos de clientes ni credenciales de producción.
+- En **Detalle** documenta la naturaleza, el soporte y la explicación. Marca aclaración si falta evidencia y asigna el seguimiento al responsable. **Seleccionar exactas** prepara la selección. **Confirmar selección** exige coincidencia única en ambos sentidos por cuenta, moneda, sentido, importe, fecha y referencia no vacía. Revisa individualmente diferencias, parciales y fechas cercanas.
+- Busca primero el cobro o pago existente. Vincularlo conserva saldos y cartera. Para una remesa distribuye el importe entre las aplicaciones correctas y explica cualquier residual. Si te equivocas, justifica la reversión del vínculo. El asiento y el pago requieren su propia corrección autorizada.
+- En cobros, contrasta cliente, facturas, parcialidades, fecha de abono y REP si corresponde. El vínculo no emite un complemento. Si la entrada es préstamo, aportación o reintegro, documenta su soporte específico. En un traspaso identifica ambos extremos y la paridad aplicable.
+- En salidas distingue factura, invoice extranjera, comisión, IVA, anticipo, activo, impuesto, préstamo, traspaso u otra operación. La falta de XML deja abierta la revisión fiscal. Registra por el circuito autorizado solamente los movimientos que realmente falten. Un movimiento nuevo sí puede cambiar saldos.
 
-Para una sesión interactiva se requiere `VITE_CONCILIACION_2027=true` y una URL Supabase local. La migración Drizzle 0217 sólo está admitida en la reconstrucción aislada. No usar este ensayo para desplegar. Para descartar el piloto termina el laboratorio o restaura una copia local previa. Si se conserva la base, detén importaciones antes de retirar la bandera porque el flujo anterior puede crear movimientos. Conserva todo vínculo y reversión.
+## Servicio, costo y dictamen
 
-## Antes de publicar
+- **Embarque → Documentos**. Guarda la fecha efectiva del último compromiso del servicio contratado con su soporte. En **Reportes → Cierre mensual → Margen operativo por término del servicio** revisa el mes, los faltantes de fecha y los importes pendientes. Separa factura, cobro, banco y REP. Compara el periodo de la póliza en LibrePaq. No cambies las fechas para forzar coincidencia.
+- **Cuentas por pagar → Factura del proveedor → Documentos**. Adjunta la invoice extranjera aun sin UUID. Captura el país, identificación fiscal disponible, referencia, beneficiario, servicio y soporte. Comprueba moneda, tipo de cambio, comisiones y distribución entre embarques. Compara estimado, cubierto y pendiente por concepto. Si existía una provisión, el contador debe revisar su reducción o reversión antes de aprobar otra compra.
+- El despacho compara el PDF y las referencias en LibrePaq, revisa vigencia, UUID y póliza previa, y decide el registro contable. Una invoice con soporte y aprobación contable puede quedar con dictamen fiscal pendiente. Ese pendiente bloquea el cierre fiscal. Una coincidencia de folio por sí sola no justifica cancelar o revertir.
+- Antes de terminar el mes revisa, por cuenta y moneda, movimientos pendientes, diferencias de apertura y cierre, documentos sin acuse y dictámenes sin resolver. Registra la causa, el responsable y el siguiente paso de cada diferencia.
 
-Validar permisos por perfil con ambas aplicaciones completas, recepción de archivos reales aprobados, solapamientos de extractos, topes de tamaño HTTP y retención del original. Probar también pólizas y comprobantes de distintos meses, conciliaciones agrupadas, reenvío y reversión en el puente completo y aprobación del despacho. Reconciliar los saldos iniciales y todos los movimientos pendientes. La captura de órdenes, notas y soportes adicionales es por referencia. No hay OCR de estados PDF, generación automática de REP ni transferencia masiva de históricos.
+## Consultar y preparar con MCP
+
+En **Mis accesos MCP en esta empresa** crea un acceso de consulta o de consulta y preparación. Usa la clave sólo en la configuración privada del cliente MCP. Revoca el acceso al dejar de necesitarlo. Cada ERP administra sus propios permisos y claves.
+
+Abre la propuesta en el ERP correspondiente. Confirma empresa, cuenta, beneficiario, soporte, moneda, tipo de cambio, importe y efecto. Abrir el enlace o responder al asistente deja la propuesta pendiente. La confirmación válida se realiza en la pantalla del ERP. Tras una interrupción consulta **Mis propuestas recientes de esta cuenta** y revisa el acuse antes de volver a intentar. Si cambió la versión, el saldo o el permiso, solicita una nueva revisión. Un acuse de LibreCarga acredita su propia operación. Comprueba por separado lo que recibió LibrePaq.
+
+## Ensayo y recuperación técnica
+
+Usa bases y documentos ficticios. Desde LibreCarga con LibrePaq en la carpeta hermana ejecuta `node scripts/puente/local-replay-direct.mjs --plan` y luego `node scripts/puente/local-replay-direct.mjs --run --conciliacion-2027`. El indicador local `VITE_CONCILIACION_2027=true` se reserva para el laboratorio. El acceso del piloto en producción se verifica por empresa y permisos de servidor.
+
+Ante una incidencia detén la función afectada, protege los acuses y documentos y verifica ambos extremos antes de reintentar. Antes de volver a una pantalla de importación anterior impide la creación de movimientos duplicados. Conserva las revisiones, vínculos y reversos. El modo de pausa contable permite seguir compartiendo estados. Para interrumpir también la entrega documental se requiere suspensión técnica o revocación.

@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/formatters";
 import { bridge, type HistoryPreview, label, type Overview } from "./bridge";
 import type { BridgeRun } from "./LibrePaq";
 import { bridgeKeys } from "./queryKeys";
+import { useBridgeField } from "./useBridgeView";
 
 interface Props {
   org: string;
@@ -19,11 +20,13 @@ interface Props {
 export function HistoryPlanner(props: Props) {
   const { link, canManage, run } = props;
   const min = link.cutoff.slice(0, 7);
-  const [month, setMonth] = useState(() => link.history_month?.slice(0, 7) ?? min);
+  const [month, setMonth] = useBridgeField(
+    ["previewMonth", link.company, link.cutoff, link.history_month].join("/"), link.history_month?.slice(0, 7) ?? min,
+  );
   const start = calendarMonthBoundsIso(month)?.start;
   return (
     <section className="space-y-4 rounded-lg border p-4">
-      <SectionHeading description="Consulta los movimientos de LibreCarga sin cambiar la cola ni enviar datos a LibrePaq.">
+      <SectionHeading description="Consultar un mes conserva la fecha de inicio, el alcance de los envíos y el estado de la conexión.">
         Históricos y saldos abiertos
       </SectionHeading>
       <label className="block max-w-xs space-y-1 text-sm">
@@ -38,6 +41,9 @@ export function HistoryPlanner(props: Props) {
           onChange={(event) => setMonth(event.target.value)}
         />
       </label>
+      {!canManage && <p className="text-sm text-muted-foreground">
+        Puedes consultar el mes. Solicita a un administrador que prepare el lote o cambie la pausa.
+      </p>}
       {start && month >= min
         ? <MonthlyPreview key={start} {...props} month={start} />
         : <p role="alert">Selecciona un mes a partir de {formatDate(link.cutoff, "MMMM yyyy")}.</p>}
@@ -74,7 +80,7 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
         {data ? "Actualizar vista previa" : "Consultar mes"}
       </Button>
       {preview.isFetching && <p role="status">Consultando movimientos…</p>}
-      {preview.error && <p role="alert" className="text-destructive">{preview.error.message}</p>}
+      {preview.error && <p role="alert" className="text-destructive">{preview.error.message} Conservamos el mes elegido. Vuelve a pulsar «Consultar mes».</p>}
       {data && (
         <>
           <PreviewResult data={data} />

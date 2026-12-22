@@ -12,6 +12,7 @@ import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { connect, recoverConnection, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
+import { processStatements, statementRequest } from "./statements.ts";
 
 type Input = ExceptionInput & {
   action: string;
@@ -27,6 +28,7 @@ type Input = ExceptionInput & {
   batchOnly?: boolean;
   id?: string;
   metric?: string;
+  cuenta?: string;
   monthly?: boolean;
 };
 async function status(db: SupabaseClient, org: string, input: Input, canManage: boolean) {
@@ -62,9 +64,14 @@ async function status(db: SupabaseClient, org: string, input: Input, canManage: 
 async function userRequest(req: Request, input: Input) {
   const { org, action } = input;
   const { userId, adminClient: db, anonClient } = await authenticate(req);
+  if (action === "statement") return statementRequest(db, anonClient, input);
   if (typeof action === "string" && action.startsWith("admin")) return platformRequest(db, userId, input);
   const canManage = await customerAccess(db, anonClient, userId, org, action);
   if (action === "status") return status(db, org, input, canManage);
+  return customerRequest(db, org, action, input, userId);
+}
+
+async function customerRequest(db: SupabaseClient, org: string, action: string, input: Input, userId: string) {
   if (action === "connect") {
     const cutoff = input.cutoff ?? "";
     const result = input.recoverReceipt === true
@@ -215,7 +222,7 @@ async function runCronSync(req: Request, json: (body: unknown, status?: number) 
   const lock = await tomarCronLock(db, "librepaq-sync", 3600);
   if (lock === "ocupado") return json({ ok: true, skipped: "locked" }, 200);
   try {
-    const summary = await synchronizeAll(db);
+    const [summary] = await Promise.all([synchronizeAll(db), processStatements(db)]);
     return json(summary, summary.failed > 0 ? 502 : 200);
   } finally {
     if (lock === "tomado") await soltarCronLock(db, "librepaq-sync");

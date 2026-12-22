@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from "vitest";
+import { lecturaVacia } from "../../domain/estadoPdf";
+import {
+  descargarOriginalPdf, guardarLecturaPdf, guardarOriginalPdf, listarEstadosPdf, reenviarEstadoPdf,
+} from "../estadoPdf";
+
+const { invoke, rpc } = vi.hoisted(() => ({ invoke: vi.fn(), rpc: vi.fn() }));
+vi.mock("@/services/conciliacion2027", () => ({ clienteConciliacion: () => ({ rpc, functions: { invoke } }) }));
+const id = "aaaafaaa-0000-4000-8000-000000000001";
+const estado = {
+  id, from: "2026-10-01", to: "2026-10-31", currency: "USD", status: "received",
+  support: "sha256:" + "1".repeat(64), version: 1, deliveredVersion: 0, lectura: null,
+};
+const file = new File(["%PDF-1.7\ncontenido\n%%EOF"], "prueba.pdf", { type: "application/pdf" });
+afterEach(() => { vi.resetAllMocks(); vi.useRealTimers(); });
+
+it("conserva el archivo y permite reintentar la entrega sin volver a transmitir el PDF desde el navegador", async () => {
+  rpc.mockResolvedValue({ data: estado });
+  invoke.mockResolvedValueOnce({ error: { message: "contenido privado" } });
+  const send = () => guardarOriginalPdf("cuenta", file, estado.from, estado.to);
+  expect(await send()).toEqual(estado);
+  expect(rpc).toHaveBeenCalledWith("banco_estado_pdf", {
+    p_cuenta: "cuenta", p_accion: "recibir", p_datos: {
+      desde: estado.from, hasta: estado.to, base64: btoa("%PDF-1.7\ncontenido\n%%EOF"),
+    },
+  });
+  expect(invoke).toHaveBeenCalledWith("librepaq-sync", { body: { action: "statement", cuenta: "cuenta", id } });
+  invoke.mockResolvedValueOnce({ data: { ...estado, deliveredVersion: 1 } });
+  expect((await reenviarEstadoPdf("cuenta", id)).deliveredVersion).toBe(1);
+  expect(rpc).toHaveBeenCalledTimes(1);
+  rpc.mockResolvedValueOnce({ data: { ...estado, deliveredVersion: 1 } });
+  expect((await send()).deliveredVersion).toBe(1);
+  expect(invoke).toHaveBeenCalledTimes(2);
+});
+
+it("deja que avance la lectura si el envío tarda y mantiene la versión esperada", async () => {
+  vi.useFakeTimers();
+  const lectura = lecturaVacia();
+  rpc.mockResolvedValue({ data: { ...estado, version: 2, status: "review", lectura } });
+  invoke.mockReturnValue(new Promise(() => {}));
+  const result = guardarLecturaPdf("cuenta", id, 1, lectura, "ia");
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await result).toMatchObject({ version: 2, deliveredVersion: 0 });
+  expect(rpc).toHaveBeenCalledWith("banco_estado_pdf", {
+    p_cuenta: "cuenta", p_accion: "lectura", p_datos: { id, version: 1, lectura, origen: "ia" },
+  });
+});
+
+it("consulta por periodo y recupera el PDF privado", async () => {
+  rpc.mockResolvedValueOnce({ data: [estado] }).mockResolvedValueOnce({ data: { base64: btoa("%PDF-") } });
+  expect(await listarEstadosPdf("cuenta", estado.from, estado.to)).toEqual([estado]);
+  const doc = await descargarOriginalPdf("cuenta", id);
+  expect([doc.type, doc.size]).toEqual(["application/pdf", 5]);
+  expect(rpc).toHaveBeenLastCalledWith("banco_estado_pdf", {
+    p_cuenta: "cuenta", p_accion: "descargar", p_datos: { id },
+  });
+});
+
+it("rechaza otros formatos y oculta mensajes internos de guardado y reenvío", async () => {
+  await expect(guardarOriginalPdf("cuenta", new File(["pdf"], "archivo.doc"), estado.from, estado.to))
+    .rejects.toThrow(/PDF/);
+  rpc.mockResolvedValueOnce({ error: { message: "LC_PDF_VERSION" } }).mockResolvedValueOnce({ error: { message: "secreto" } });
+  await expect(guardarLecturaPdf("cuenta", id, 1, lecturaVacia(), "manual")).rejects.toThrow(/versión más reciente/);
+  await expect(descargarOriginalPdf("cuenta", id)).rejects.toThrow(/No se pudo recuperar/);
+  invoke.mockResolvedValue({ error: {} });
+  await expect(reenviarEstadoPdf("cuenta", id)).rejects.toThrow(/Entrega pendiente/);
+});

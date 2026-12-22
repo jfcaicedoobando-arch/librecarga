@@ -6,6 +6,7 @@
  * documento del buzón que originó la factura.
  */
 import { ExpedienteInvoice } from "./ExpedienteInvoice";
+import { CoberturaInvoice } from "./CoberturaInvoice";
 import { FileCode2, FileText, Paperclip } from "lucide-react";
 import { DocumentoSectionTitle } from "@/components/shared/documento/DocumentoSectionTitle";
 import {
@@ -81,12 +82,23 @@ export function DocumentosProveedorSection({ factura: f, canEdit = false, piloto
       {entrante && (
         <AdjuntosDelBuzon entrante={entrante} faltaPdf={faltaPdf} faltaXml={faltaXml} />
       )}
-      {ocultarCfdi ? <ExpedienteInvoice key={f.id} id={f.id} editar={puedeEditarAdjuntos}/> : <p className="text-body-sm text-muted-foreground">
-        El XML es la fuente fiscal del documento; el PDF es la representación
-        impresa que envía el proveedor.
-      </p>}
+      <DetalleFiscal extranjero={ocultarCfdi} org={organizationId} factura={f} editar={puedeEditarAdjuntos} />
     </section>
   );
+}
+
+function DetalleFiscal({ extranjero, org, factura, editar }: {
+  extranjero: boolean; org?: string | null; factura: FacturaCxP; editar: boolean;
+}) {
+  if (!extranjero) return <p className="text-body-sm text-muted-foreground">
+        El XML es la fuente fiscal del documento; el PDF es la representación
+        impresa que envía el proveedor.
+      </p>;
+  if (!org) return <p role="status">Comprobando la empresa activa…</p>;
+  return <>
+    <CoberturaInvoice factura={factura} org={org} />
+    <ExpedienteInvoice key={org + factura.id} id={factura.id} org={org} editar={editar} />
+  </>;
 }
 
 function tipoOcupado(adjuntar: ReturnType<typeof useAdjuntarArchivoCfdiFactura>, quitar: ReturnType<typeof useQuitarArchivoCfdiFactura>) {

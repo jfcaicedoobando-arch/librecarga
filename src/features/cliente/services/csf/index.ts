@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { AUTH_ERROR_MESSAGES } from "@/constants/authMessages";
 import { fetchWithRetry } from "@/lib/net/fetchWithRetry";
-import { logger } from "@/lib/observability/logger";
 
 export interface CsfParsedData {
   nombre?: string;
@@ -15,10 +14,11 @@ export interface CsfParsedData {
 
 /**
  * Sube un PDF de Constancia de Situación Fiscal y extrae los datos fiscales.
- * Resiliente a fallos de red transitorios: reintenta hasta 2 veces con backoff
- * (1s, 3s) y aplica timeout de 60s por intento.
+ * La lectura de un PDF puede consumir créditos aunque se pierda la respuesta.
+ * Ante un error el operador decide si vuelve a enviarlo.
  */
-export async function parseCsf(file: File): Promise<CsfParsedData> {
+export async function parseCsf(file: File, organizationId: string | null): Promise<CsfParsedData> {
+  if (!organizationId) throw new Error("Selecciona una empresa para leer la constancia.");
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) {
     throw new Error(AUTH_ERROR_MESSAGES.csfSessionRequired);
@@ -27,20 +27,15 @@ export async function parseCsf(file: File): Promise<CsfParsedData> {
   const res = await fetchWithRetry(
     `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-csf`,
     () => {
-      // Construido por intento para evitar reusar un FormData ya consumido.
       const formData = new FormData();
       formData.append("file", file);
       return {
         method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        headers: { Authorization: `Bearer ${session.access_token}`, "x-organization-id": organizationId },
         body: formData,
       };
     },
-    {
-      onRetry: ({ attempt, reason }) => {
-        logger.warn("parseCsf", `reintento ${attempt} (${reason})`);
-      },
-    },
+    { maxAttempts: 1 },
   );
 
   if (!res.ok) {

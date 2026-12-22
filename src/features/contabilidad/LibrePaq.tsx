@@ -1,7 +1,8 @@
 import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
-import { SectionHeading } from "@/components/shared/SectionHeading";
+import { Equivalences } from "./Equivalences";
 import { bridgeKeys } from "./queryKeys";
-import { useState } from "react";
+import { BridgeView, useBridgeField, useBridgeScope } from "./useBridgeView";
+import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
 import { useSearchParams } from "react-router";
 import { esUuid } from "@/lib/esUuid";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
@@ -16,13 +17,14 @@ import { bridge, type BridgeAction, type HistoryPreview, label, type Overview, r
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
-import { Equivalences, EventDetail, Movements } from "./BridgePanels";
+import { MovementSource, Movements } from "./BridgePanels";
 import { Exceptions } from "./Exceptions";
 
 export default function LibrePaq() {
   useDocumentTitle("Contabilidad · LibrePaq");
   const { organizationId } = useOrgActiva();
   const [params] = useSearchParams();
+  const view = useBridgeScope(organizationId ?? "");
   const id = params.get("evento");
   const eventId = id && esUuid(id) ? id : null;
   return (
@@ -32,17 +34,19 @@ export default function LibrePaq() {
         description="Sincronización de documentos, pagos y saldos para revisión contable."
       />
       {organizationId
-        ? <CompanyBridge key={organizationId + eventId} org={organizationId} eventId={eventId} />
+        ? <BridgeView.Provider value={view}>
+            <CompanyBridge key={organizationId + eventId} org={organizationId} eventId={eventId} />
+          </BridgeView.Provider>
         : <p>Selecciona una organización.</p>}
     </PageContainer>
   );
 }
 
 function useBridgePages(eventId: string | null) {
-  const [movementPage, setMovementPage] = useState(0);
-  const [historyPage, setHistoryPage] = useState(0);
-  const [batchOnly, setBatchOnly] = useState(false);
-  const [tab, setTab] = useState(eventId ? "Movimientos" : "Configuración");
+  const [movementPage, setMovementPage] = useBridgeField("movementPage", 0);
+  const [historyPage, setHistoryPage] = useBridgeField("historyPage", 0);
+  const [batchOnly, setBatchOnly] = useBridgeField("batchOnly", false);
+  const [tab, setTab] = useBridgeField<string>("tab", eventId ? "Movimientos" : "Configuración");
   const history = tab === "Historial";
   const page = history ? historyPage : movementPage;
   const setPage = history ? setHistoryPage : setMovementPage;
@@ -59,22 +63,16 @@ function useBridgePages(eventId: string | null) {
 }
 
 type BridgeRequest = { action: BridgeAction; options?: Record<string, unknown> };
-type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number }
+type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number; queued?: boolean }
   & Partial<Pick<HistoryPreview, "month" | "newEvents" | "deferred">>;
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
-function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
-  if (!id || !connected) return null;
-  return (
-    <section aria-label="Movimiento de origen" className="mb-4 space-y-2">
-      <SectionHeading>Movimiento de origen</SectionHeading>
-      <EventDetail org={org} id={id} />
-    </section>
-  );
-}
-
 function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]> {
   return !!link && ["paused", "active"].includes(link.state);
+}
+
+function movementState(link: Overview["link"], fetching: boolean, pending: boolean) {
+  return { paused: link?.state === "paused", checking: fetching || pending };
 }
 
 function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
@@ -120,12 +118,18 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
   const connected = isLinked(link);
   const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
   const busy = run.isPending;
+  const { paused, checking } = movementState(link, overview.isFetching, busy);
   const total = tab === "Historial" ? result.historyTotal : result.total;
   return (
     <div className="space-y-4">
       {connected && (
-        <ConnectionSummary link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
+        <ConnectionSummary key={[link.state, link.cutoff, link.history_month, link.suspended, link.remote_suspended].join("-")} link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
       )}
+      <div className="flex flex-wrap items-center gap-x-2 text-body-sm text-muted-foreground">
+        <span>Estado de la integración</span>
+        <FreshnessBadge updatedAt={overview.dataUpdatedAt} isFetching={checking}
+          onRefresh={() => void overview.refetch()} />
+      </div>
       <Feedback run={run} />
       <Tabs value={visibleTab} onValueChange={setTab}>
         <Navigation connected={!!connected} />
@@ -152,6 +156,9 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           <Movements
             org={org}
             events={result.events}
+            batchOnly={result.batchOnly}
+            paused={paused}
+            connected={connected}
             busy={busy || !connected}
             retry={(id) => run.mutate({ action: "retry", options: { id } })}
           />
@@ -173,7 +180,7 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
         </TabsContent>
       </Tabs>
       {["Movimientos", "Historial"].includes(tab) && total > 50 && (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anterior</Button>
           Página {page + 1} de {Math.ceil(total / 50)}
           <Button variant="outline" disabled={(page + 1) * 50 >= total} onClick={() => setPage(page + 1)}>

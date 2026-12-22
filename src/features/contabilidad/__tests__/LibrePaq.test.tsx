@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import LibrePaq from "../LibrePaq";
-import { Equivalences, EventDetail } from "../BridgePanels";
+import { Equivalences } from "../Equivalences";
+import { EventDetail } from "../BridgePanels";
 import { difference } from "../bridge";
 import { getRouteExcludedRoles, hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 

@@ -8,7 +8,9 @@ type Contract = Database & {
     Functions: {
       conciliacion_habilitada: { Args: { p_org: string }; Returns: boolean };
       banco_operar: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };
+      banco_estado_pdf: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };
       invoice_documentar: { Args: { p_factura: string; p_datos: Json }; Returns: Json };
+      invoice_control: { Args: { p_factura: string }; Returns: Json };
     };
   };
 };
