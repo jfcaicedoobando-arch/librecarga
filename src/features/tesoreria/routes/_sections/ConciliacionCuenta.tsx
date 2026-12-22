@@ -122,7 +122,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
-        puedeCapturar={canCapturarMovimientoBancario} puedeRevisar={revisaBanco(role)}
+        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role) }}
       />
 
       {cuentasOcupadas ? null : !cuentaId ? (

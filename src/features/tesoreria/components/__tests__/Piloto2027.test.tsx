@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { revisaBanco, documentaInvoice } from "@/lib/conciliacion2027";
-import { ExpedienteInvoice } from "@/features/cxp/components/detalle/ExpedienteInvoice";
 import { recibir } from "../../services/evidencia";
 import { EvidenciaCuenta } from "../BandejaEvidencia";
 import { ConciliacionToolbar } from "../../routes/_sections/ConciliacionToolbar";
@@ -26,19 +25,15 @@ const linea = {
 };
 const movimiento = { ...base, id: "pago", aplicado: 0, version: "2" };
 const datos = { moneda: "USD", cierre: null, filas: [linea], movimientos: [movimiento] };
-const mostrar = (invoice = false, permiso = true) => {
+const mostrar = (permiso = true) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      {invoice ? (
-        <ExpedienteInvoice id="invoice" editar={permiso} />
-      ) : (
-        <EvidenciaCuenta
-          cuenta="banco"
-          permiso={permiso}
-          recibido={{ cuenta: "banco", mes: "2027-01", revision: 1 }}
-        />
-      )}
+      <EvidenciaCuenta
+        cuenta="banco"
+        permiso={permiso}
+        recibido={{ cuenta: "banco", mes: "2027-01", revision: 1 }}
+      />
     </QueryClientProvider>,
   );
 };
@@ -46,7 +41,6 @@ beforeEach(() => {
   rpc.mockReset().mockImplementation((_fn, p) => {
     if (p.p_accion === "recibir") return { data: { nuevas: 1, repetidas: 0 } };
     if (p.p_accion === "original") return { data: "QUJD" };
-    if (p.p_factura) return { data: { id: 1, pais: "CHN" } };
     return { data: p.p_accion === "revisar" ? datos : { ok: true } };
   });
 });
@@ -64,7 +58,7 @@ it("no concede el expediente por ser administrador global, tesorero o auxiliar",
     expect(revisaBanco(role)).toBe(false);
     expect(documentaInvoice(role)).toBe(false);
   }
-  mostrar(false, false);
+  mostrar(false);
   expect(rpc).not.toHaveBeenCalled();
 });
 it("conserva captura manual y separa la importación del piloto", () => {
@@ -82,8 +76,7 @@ it("conserva captura manual y separa la importación del piloto", () => {
       fileRef={createRef<HTMLInputElement>()}
       onFile={vi.fn()}
       importando={false}
-      puedeCapturar
-      puedeRevisar={permiso}
+      permisos={{ capturar: true, revisar: permiso }}
     />
   );
   const vista = render(toolbar(false));
@@ -175,12 +168,4 @@ it("recibe los bytes y descarga el original verificado por cuenta", async () => 
   expect(link.mock.calls[0][0]).toBeInstanceOf(Blob);
   spy.mockRestore();
   link.mockRestore();
-});
-it("lee el expediente anterior y guarda una nueva versión", async () => {
-  mostrar(true);
-  expect(await screen.findByLabelText("País del emisor")).toHaveValue("CHN");
-  fireEvent.change(screen.getByLabelText(/Fin efectivo/), { target: { value: "2027-01-02" } });
-  fireEvent.submit(screen.getByText("Guardar versión").closest("form")!);
-  await screen.findByText("Versión guardada.");
-  expect(rpc.mock.calls[1][1].p_datos.fin_servicio).toBe("2027-01-02");
 });

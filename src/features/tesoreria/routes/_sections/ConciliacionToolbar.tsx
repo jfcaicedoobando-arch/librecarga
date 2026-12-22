@@ -45,15 +45,14 @@ interface Props {
   onFile: (e: ChangeEvent<HTMLInputElement>) => void;
   importando: boolean;
   /** Espejo UI de la política RLS de `bbva_movimientos` (tesorero + admins). */
-  puedeCapturar: boolean;
-  puedeRevisar?: boolean;
+  permisos: { capturar: boolean; revisar: boolean };
 }
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
   onCuentaChange, estado, onEstadoChange,
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
-  fileRef, onFile, importando, puedeCapturar, puedeRevisar,
+  fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar },
 }: Props) {
   return (
     <Card>
