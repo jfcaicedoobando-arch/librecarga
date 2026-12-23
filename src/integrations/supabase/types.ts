@@ -14096,6 +14096,25 @@ export type Database = {
           tabla: string
         }[]
       }
+      banco_corregir_cobro: {
+        Args: {
+          p_cuenta: string
+          p_motivo: string
+          p_pago: string
+          p_version: string
+        }
+        Returns: Json
+      }
+      banco_corregir_pago_proveedor: {
+        Args: {
+          p_cuenta: string
+          p_fecha: string
+          p_motivo: string
+          p_pago: string
+          p_version: string
+        }
+        Returns: Json
+      }
       banco_estado_pdf: {
         Args: { p_accion: string; p_cuenta: string; p_datos: Json }
         Returns: Json
