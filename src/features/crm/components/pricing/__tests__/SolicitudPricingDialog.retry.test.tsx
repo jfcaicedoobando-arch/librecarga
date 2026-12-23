@@ -94,6 +94,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); client.clear(); });
 
 describe("Revisar tarifario antes de enviar a Pricing", () => {
+  it("editar conserva la oportunidad vinculada sin escribir la relación de lectura", async () => {
+    render(<SesionHarness solicitud={{ ...borrador, oportunidad: { id: "o1", organization_id: "org1", deleted_at: null, etapa: null } }} />);
+    enviar();
+    await waitFor(() => expect(services.actualizarSolicitud).toHaveBeenCalledTimes(1));
+    expect(services.actualizarSolicitud.mock.calls[0][1]).toMatchObject({ oportunidad_id: "o1" });
+    expect(services.actualizarSolicitud.mock.calls[0][1]).not.toHaveProperty("oportunidad");
+  });
   it("guarda y abre el tarifario del borrador sin enviarlo a Pricing", async () => {
     render(<Harness />); completar(); enviar();
     await waitFor(() => expect(mocks.cambio).toHaveBeenCalledWith(false));

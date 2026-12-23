@@ -5,6 +5,7 @@
  */
 import { AYUDA_PESO, errorPesoSolicitud } from "@/lib/medidas/pesoSolicitud";
 import type { Database } from "@/integrations/supabase/types";
+import type { OportunidadPricing } from "./oportunidadCotizable";
 
 export type SolicitudPricingRow = Omit<
   Database["public"]["Tables"]["crm_solicitudes_pricing"]["Row"],
@@ -19,6 +20,7 @@ export type SolicitudPricingRow = Omit<
   almacenaje_notas?: string | null;
   almacenaje_cantidad?: number | null;
   cotizacion_finalizada?: { id: string; folio: string };
+  oportunidad?: OportunidadPricing | null;
 };
 export type SolicitudPricingInsert = Database["public"]["Tables"]["crm_solicitudes_pricing"]["Insert"];
 export type OpcionPricingRow = Database["public"]["Tables"]["crm_pricing_opciones"]["Row"];

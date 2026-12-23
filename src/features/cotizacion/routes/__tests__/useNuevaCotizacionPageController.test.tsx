@@ -71,7 +71,7 @@ vi.mock("@/features/cotizacion/hooks/wizard/useCotizacionDraftAutosave", () => (
 
 const prefillArgs: Record<string, unknown>[] = [];
 const pricingPrefillArgs: Record<string, unknown>[] = [];
-const pricingPrefillState: ReturnType<typeof import("@/features/cotizacion/hooks/wizard/usePrefillContextoPricing").usePrefillContextoPricing> = { estado: "inactivo", isLoading: false, bloqueoCliente: null };
+const pricingPrefillState: ReturnType<typeof import("@/features/cotizacion/hooks/wizard/usePrefillContextoPricing").usePrefillContextoPricing> = { estado: "inactivo", isLoading: false, bloqueoCliente: null, validacion: null };
 vi.mock("@/features/cotizacion/hooks/wizard/usePrefillContextoPricing", () => ({ usePrefillContextoPricing: (args: Record<string, unknown>) => { pricingPrefillArgs.push(args); return pricingPrefillState; } }));
 const prefillAlmacenajeMock = vi.fn();
 vi.mock("@/features/cotizacion/hooks/wizard/usePrefillTarifaAerea", () => ({ usePrefillTarifaAerea: () => undefined }));
@@ -123,6 +123,7 @@ beforeEach(() => {
   prefillArgs.length = 0;
   pricingPrefillArgs.length = 0;
   pricingPrefillState.estado = "inactivo";
+  pricingPrefillState.validacion = null;
   wizardState.cotizacionId = null;
   wizardState.currentStep = 1;
   draftRestore.restaurando = false;
@@ -279,6 +280,13 @@ describe("barrera de captura durante recuperación", () => {
 });
 
 describe("useNuevaCotizacionPageController — guard Pricing", () => {
+  it("muestra la validación del enlace sin aplicar una tarifa combinada", () => {
+    pricingPrefillState.estado = "error";
+    pricingPrefillState.validacion = { estado: "validacion", mensaje: "Revisa la oportunidad en CRM." };
+    const { result } = render("?tarifa=t1&oportunidad=opp-1&solicitud=sol-1&tarifaAlmacenaje=alm-1");
+    expect(result.current.prefillTarifa).toEqual(pricingPrefillState.validacion);
+    expect(prefillAlmacenajeMock.mock.calls.at(-1)?.[0]).toMatchObject({ enabled: false });
+  });
   it("envía solicitud y deshabilita prefill prospecto paralelo", () => {
     render("?tarifa=t1&oportunidad=opp-1&solicitud=sol-1");
     expect(pricingPrefillArgs.at(-1)).toMatchObject({ solicitudId: "sol-1", oportunidadId: "opp-1", tarifaId: "t1", enabled: true });

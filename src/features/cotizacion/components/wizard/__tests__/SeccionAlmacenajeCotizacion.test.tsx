@@ -58,6 +58,17 @@ it("la precarga desde Pricing conserva el rechazo de tarifas no vigentes", async
   await expect(fetchPrefillAlmacenaje("org-a", "t1", "s1")).rejects.toThrow(/ya no está vigente/);
 });
 
+it("un enlace de almacenaje con oportunidad inaccesible no precarga costos", async () => {
+  mock.setTableResult("crm_solicitudes_pricing", {
+    data: { id: "s1", organization_id: "org-a", oportunidad_id: "op", oportunidad: null, servicio: "Almacenaje" },
+    error: null,
+  });
+  await expect(fetchPrefillAlmacenaje("org-a", "t1", "s1")).rejects.toMatchObject({
+    expected: true, message: expect.stringContaining("etapa abierta"),
+  });
+  expect(mock.tableCalls.some(c => c.table === "costeo_tarifa_recargos")).toBe(false);
+});
+
 it("la precarga desde Pricing conserva cantidades decimales y rechaza más de 3 decimales", async () => {
   mock.setTableResult("costeo_tarifas", {
     data: {

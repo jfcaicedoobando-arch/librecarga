@@ -3,7 +3,7 @@ import { handlePreflight } from "../_shared/cors.ts";
 import { jsonResponse, errorResponse } from "../_shared/response.ts";
 import { createLogger } from "../_shared/logger.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
-import { limitarPeticionesPublicas } from "../_shared/ratelimit.ts";
+import { crearClienteCuotas, limitarPeticionesPublicas } from "../_shared/ratelimit.ts";
 
 type TrackingRpcResult = {
   error?: string;
@@ -58,12 +58,12 @@ Deno.serve(wrapEdgeHandler("tracking-public", async (req) => {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
-      { auth: { persistSession: false } },
+      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
     );
 
     // EC-3: el endpoint es público y sin auth; sin tope se puede enumerar tokens
     // por fuerza bruta. 30/min por IP cubre recargas legítimas del cliente.
-    const cortado = await limitarPeticionesPublicas(supabase, req, {
+    const cortado = await limitarPeticionesPublicas(crearClienteCuotas(), req, {
       fn: "tracking-public",
       porIp: { windowSeconds: 60, max: 30 },
       global: { windowSeconds: 60, max: 600 },

@@ -103,15 +103,16 @@ export function useNuevaCotizacionPageController() {
 
   // CRM-COT-01: sólo se precarga si no hay borrador vivo ni cotización creada,
   // para no reemplazar en silencio lo que el usuario ya tenía capturado.
-  usePrefillProspectoOportunidad({
+  const precargaOportunidad = {
     form: w.form,
     oportunidadId: oportunidadPrefill,
     enabled: !tarifaPrefill && permitePrefill(oportunidadPrefill, permitePrefillProspecto, w.cotizacionId),
-  });
+  };
+  usePrefillProspectoOportunidad(precargaOportunidad);
   usePrefillOportunidadCliente({
-    form: w.form,
-    oportunidadId: oportunidadPrefill,
-    enabled: !tarifaPrefill && permitePrefill(oportunidadPrefill, permitePrefillProspecto, w.cotizacionId),
+    ...precargaOportunidad,
+    desdePricing: searchParams.has("solicitud"),
+    organizationId,
   });
   const prefillPricing = usePrefillContextoPricing({
     form: w.form,
@@ -166,7 +167,7 @@ export function useNuevaCotizacionPageController() {
 
   return {
     w: { ...w, isPending: w.isPending || borradorBloqueaEdicion },
-    prefillTarifa,
+    prefillTarifa: prefillPricing.validacion ?? prefillTarifa,
     bloqueoClientePricing: prefillPricing.bloqueoCliente,
     plantillaId: searchParams.get("plantilla"),
     clientes,
