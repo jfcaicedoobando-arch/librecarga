@@ -2,6 +2,7 @@
  * Barra de controles del estado de cuenta bancario (v13.450.0):
  * cuenta, periodo con atajos, búsqueda y tipo de movimiento.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,7 +48,7 @@ export function EstadoCuentaToolbar({
             <SelectContent>
               {cuentas.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
-                  {c.alias} · {c.moneda}
+                  {etiquetaCuenta(c)}
                 </SelectItem>
               ))}
             </SelectContent>

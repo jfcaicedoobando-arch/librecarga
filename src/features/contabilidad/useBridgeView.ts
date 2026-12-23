@@ -7,6 +7,10 @@ type Fields = Record<string, unknown>;
 type Scope = { fields: Fields; update: (field: string, value: unknown) => void };
 export const BridgeView = createContext<Scope | null>(null);
 
+// Alcance de la empresa visible. No guardar el piloto en los filtros recuperables.
+export const PilotBankStart = createContext<string | undefined>(undefined);
+export const usePilotBankStart = () => useContext(PilotBankStart);
+
 // Los filtros viven sólo en la memoria de esta navegación. Nunca conservamos el código de enlace,
 // datos devueltos por el servidor, confirmaciones o credenciales. Al volver se consulta la empresa activa.
 export function useBridgeScope(org: string) {

@@ -1,6 +1,7 @@
 /**
  * Sección "Datos del depósito" del cobro en lote de cliente.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
@@ -46,12 +47,6 @@ interface Props {
   onReferencia: (v: string) => void;
 }
 
-function etiqueta(c: CuentaLote) {
-  const alias = (c.alias ?? "").trim();
-  if (!alias) return `${c.banco} (${c.moneda})`;
-  if (alias.toLowerCase().includes(c.banco.toLowerCase())) return `${alias} (${c.moneda})`;
-  return `${alias} — ${c.banco} (${c.moneda})`;
-}
 
 function AvisoTipoCambio({ moneda, fecha, consulta }: { moneda: string; fecha: string; consulta?: EstadoConsulta }) {
   const dia = fecha ? formatDate(fecha) : "";
@@ -124,7 +119,7 @@ export function DialogCobroLoteDatos(p: Props) {
             <SelectContent>
               <SelectItem value="sin-cuenta">Registrar sin cuenta bancaria</SelectItem>
               {p.cuentasMoneda.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{etiqueta(c)}</SelectItem>
+                <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>
               ))}
             </SelectContent>
           </Select>

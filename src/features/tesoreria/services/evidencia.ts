@@ -14,7 +14,7 @@ const erroresBanco: Record<string, string> = {
   LC_BANCO_ACLARACION: "Resuelve primero la aclaración y guarda su justificación.",
   LC_BANCO_TRASPASO: "Comprueba las dos cuentas, el sentido y las relaciones anteriores del traspaso.",
   LC_BANCO_TC: "El tipo de cambio debe convertir los USD al importe exacto en MXN. Comprueba la orden bancaria.",
-  LC_BANCO_HISTORICA: "Separa la conciliación histórica en LibrePaq de los vínculos vigentes en LibreCarga.",
+  LC_BANCO_HISTORICA: "Revisa las fechas de la línea y el apunte. La operación histórica se coteja en LibrePaq.",
   LC_BANCO_PERMISO: "Revisa tu empresa activa y los permisos de Tesorería.",
   LC_PERIODO_CERRADO: "El periodo está cerrado. Consulta al despacho antes de corregirlo.",
   LC_PDF_DUPLICADO: "Ya hay un PDF para este periodo. Revisa el original antes de cargar otro archivo.",

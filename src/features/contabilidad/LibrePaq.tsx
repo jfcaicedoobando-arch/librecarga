@@ -2,6 +2,7 @@ import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
 import { Equivalences } from "./Equivalences";
 import { bridgeKeys } from "./queryKeys";
 import { BridgeView, useBridgeField, useBridgeScope } from "./useBridgeView";
+import { BridgeReviewScope } from "./BridgeReview";
 import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
 import { useSearchParams } from "react-router";
 import { esUuid } from "@/lib/esUuid";
@@ -72,7 +73,8 @@ function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]>
 }
 
 function movementState(link: Overview["link"], fetching: boolean, pending: boolean) {
-  return { paused: link?.state === "paused", checking: fetching || pending };
+  const pilotStart = isLinked(link) && link.conciliacion_2027 ? link.cutoff : undefined;
+  return { paused: link?.state === "paused", checking: fetching || pending, pilotStart };
 }
 
 function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
@@ -118,10 +120,10 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
   const connected = isLinked(link);
   const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
   const busy = run.isPending;
-  const { paused, checking } = movementState(link, overview.isFetching, busy);
+  const { paused, checking, pilotStart } = movementState(link, overview.isFetching, busy);
   const total = tab === "Historial" ? result.historyTotal : result.total;
   return (
-    <div className="space-y-4">
+    <BridgeReviewScope pilotStart={pilotStart}>
       {connected && (
         <ConnectionSummary key={[link.state, link.cutoff, link.history_month, link.suspended, link.remote_suspended].join("-")} link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
       )}
@@ -188,6 +190,6 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           </Button>
         </div>
       )}
-    </div>
+    </BridgeReviewScope>
   );
 }

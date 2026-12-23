@@ -4,7 +4,7 @@
  * equivalente en pesos, más el estado de conciliación y del complemento.
  */
 import { etiquetaMetodoPago } from "@/features/tesoreria/domain/metodoPago";
-import { estadoConciliacionPago } from "@/features/tesoreria/domain/conciliacionPago";
+import { estadoPagoVisible } from "@/features/tesoreria/domain/conciliacionPago";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Hint } from "@/components/shared/Hint";
@@ -144,13 +144,13 @@ export function libroPagosColumns(): ColumnDef<PagoLibro, unknown>[] {
     {
       id: "conciliado",
       header: "Conciliación",
-      accessorFn: (p) => estadoConciliacionPago(p),
+      accessorFn: (p) => estadoPagoVisible(p),
       meta: { width: "w-32" },
       cell: ({ row }) =>
         (
           <StatusBadge
             domain="conciliacion"
-            status={estadoConciliacionPago(row.original)}
+            status={estadoPagoVisible(row.original)}
           />
         ),
     },

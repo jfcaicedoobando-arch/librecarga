@@ -2,6 +2,7 @@
  * Columnas del estado de cuenta bancario (v13.450.0).
  * Formato tipo extracto bancario: salida, entrada y saldo corrido.
  */
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
 import type { RefPago } from "@/features/tesoreria/domain/pagoDetalle";
@@ -79,12 +80,12 @@ export function estadoCuentaColumns(
     {
       id: "estado",
       header: "Estado",
-      accessorFn: (m) => m.estado_conciliacion,
+      accessorFn: (m) => estadoAuxiliar(m),
       meta: { width: "w-24" },
       cell: ({ row }) => (
         <StatusBadge
           domain="conciliacion"
-          status={row.original.estado_conciliacion}
+          status={estadoAuxiliar(row.original)}
           className="text-2xs"
         />
       ),
@@ -96,5 +97,5 @@ export function estadoCuentaColumns(
       meta: { width: "w-[104px]", align: "right" },
       cell: ({ row }) => <BotonVerPago movimiento={row.original} onVerPago={onVerPago} />,
     },
-  ]) as ColumnDef<MovimientoEstadoCuenta, unknown>[];
+  ]);
 }

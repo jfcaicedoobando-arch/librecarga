@@ -36,11 +36,13 @@ async function run(db: SupabaseClient, grant: Grant) {
     // El latido comprueba al receptor sin permiso para desvincular ni reanudar la empresa.
     const checked = await probe(db, link, undefined, "report");
     if (!samePause(checked, link)) return 409;
+    let failed = false;
     for (const id of grant.ids) {
       if (!samePause(await pausedLink(db, grant.org), link)) return 409;
-      if ((await processStatements(db, id, link)).failed) return 502;
+      // El error ya se registró en el acuse de este PDF. El siguiente vuelve a validar el vínculo.
+      if ((await processStatements(db, id, link)).failed) failed = true;
     }
-    return 200;
+    return failed ? 502 : 200;
   } finally {
     await refreshAlerts(db, grant.org);
   }

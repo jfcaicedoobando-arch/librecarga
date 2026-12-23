@@ -3,6 +3,7 @@
  * Extraído de PagoProveedorFormBody (v13.452.1) para bajar la complejidad
  * ciclomática del cuerpo del formulario por debajo del límite de arquitectura.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -82,7 +83,7 @@ export function PagoProveedorCuentaField(p: Props) {
         <SelectContent>
           {p.cuentas.map((c) => (
             <SelectItem key={c.id} value={c.id}>
-              {c.banco} · {c.alias ?? "Cuenta"} ({c.moneda})
+              {etiquetaCuenta(c)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -95,7 +96,7 @@ export function PagoProveedorCuentaField(p: Props) {
       )}
       {p.cuentaId && (
         <p className="text-label text-muted-foreground">
-          Se registrará el movimiento bancario conciliado en esta cuenta.
+          Se registrará en el auxiliar de esta cuenta. Quedará pendiente el cotejo con el estado bancario.
         </p>
       )}
       <AvisoFechaPreviaCorte

@@ -1,7 +1,7 @@
 /**
  * Exportación (lógica pura) del libro maestro de pagos a CSV y PDF.
  */
-import { estadoConciliacionPago } from "@/features/tesoreria/domain/conciliacionPago";
+import { estadoPagoVisible, filtroRegistro } from "@/features/tesoreria/domain/conciliacionPago";
 import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
 import { toCsv } from "@/lib/csv/serializeCsv";
 import {
@@ -80,7 +80,7 @@ export function filasLibroPagosExport(
     fuenteTc: p.tipo === "devolucion_anticipo" && !esMxn(p.moneda) && p.tipo_cambio
       ? "TC registrado del anticipo original" : fuenteTcPago(p),
     montoMxn: p.monto_mxn == null ? "Sin T/C" : formatCurrency(p.monto_mxn, "MXN"),
-    estado: estadoConciliacionPago(p),
+    estado: estadoPagoVisible(p),
   }));
 }
 
@@ -104,7 +104,7 @@ export function describirFiltrosLibroPagos(filtros: FiltrosLibroPagos, cuenta?: 
     filtros.cuentaId !== porDefecto.cuentaId && `Cuenta bancaria: ${cuenta ?? "seleccionada"}`,
     filtros.moneda !== porDefecto.moneda && `Moneda: ${filtros.moneda}`,
     filtros.metodo !== porDefecto.metodo && `Medio de pago: ${etiquetaMetodoPago(filtros.metodo)}`,
-    filtros.conciliacion !== porDefecto.conciliacion && `Conciliación: ${toTitleCase(filtros.conciliacion)}`,
+    filtros.conciliacion !== porDefecto.conciliacion && `Conciliación: ${toTitleCase(filtroRegistro(filtros.conciliacion))}`,
     filtros.rep !== porDefecto.rep && `Complemento: ${toTitleCase(filtros.rep)}`,
     texto && `Búsqueda: ${texto.length > 120 ? `${texto.slice(0, 120)}…` : texto}`,
   ].filter((valor): valor is string => Boolean(valor));

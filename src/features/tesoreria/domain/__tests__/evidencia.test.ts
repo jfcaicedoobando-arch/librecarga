@@ -31,4 +31,16 @@ describe("Revisión bancaria sin efecto monetario", () => {
       expect(review([line], [{ ...move, ...v }])[0].exacto).toBeNull();
     }
   });
+  it("la baja de un vínculo ya revertido no invalida el cruce vigente de la misma línea", () => {
+    const vigente = { id: "aplicacion", movimiento: "actual", importe: 82360, motivo: "Orden" };
+    const anterior = { ...vigente, id: "anterior", movimiento: "previo", fecha: base.fecha, referencia: "T-01",
+      autor: "operador", creado: base.fecha, reverso: null, baja: "2026-11-01", cobros: [] };
+    const historial = [
+      anterior,
+      { ...anterior, id: "revertido", reverso: anterior.id },
+      { ...anterior, ...vigente, baja: null },
+    ];
+    const r = review([{ ...line, vinculos: [vigente], historial }], [move])[0];
+    expect(r).toMatchObject({ estado: "Vinculada", pendiente: 0, exacto: null });
+  });
 });

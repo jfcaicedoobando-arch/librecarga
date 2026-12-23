@@ -28,7 +28,12 @@ function Resumen({ datos, cambiar, paginasFijas }: { datos: LecturaPdf; cambiar:
   return (
     <>
       <p>Compara el resumen con el detalle de todas las páginas. Si el banco omite los conteos, cuenta los movimientos del PDF por separado. Si no hay movimientos, registra ceros en los totales y conteos.</p>
-      {datos.bank === "BBVA" && <p>La portada puede venir sin texto. Revisa también los movimientos en la página del resumen.</p>}
+      {datos.bank === "BBVA" && (
+        <p>
+          La portada puede venir sin texto. Revisa también los movimientos en la página del resumen y sus
+          referencias en la siguiente. Usa la columna de cargos o abonos para el signo, incluso si el texto dice «Pago».
+        </p>
+      )}
       {datos.bank === "BASE" && (
         <p>En Banco BASE suma depósitos e intereses pagados como abonos. Verifica que la comisión cobrada menos el descuento sea igual a la comisión efectiva. Suma retiros, comisión efectiva e IVA como cargos. Omite el desglose repetido y registra solo los movimientos impresos.</p>
       )}
@@ -122,6 +127,13 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
   return (
     <fieldset disabled={ocupado} className="min-w-0 space-y-3 rounded-lg border p-3">
       <legend className="font-medium">Revisión del PDF · versión {estado.version}</legend>
+      {estado.status === "verified" && (
+        <p>
+          Corrige cada fila en su lugar. Si ya la vinculaste, justifica primero la reversión. Las demás filas
+          conservan sus vínculos. Los renglones con historial se conservan y las versiones anteriores quedan registradas.
+        </p>
+      )}
+      <p>Compara la apertura con el cierre anterior, también en meses sin movimientos.</p>
       <Resumen datos={datos} cambiar={cambiar} paginasFijas={!!paginasDetectadas} />
       <MovimientosEstadoPdf lineas={datos.lines} cambiar={(lines) => cambiar({ lines })} />
       <div className="space-y-2 rounded-md bg-muted p-3">

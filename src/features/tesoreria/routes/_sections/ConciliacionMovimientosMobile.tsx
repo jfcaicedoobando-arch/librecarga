@@ -1,3 +1,4 @@
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { useRef } from "react";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -42,7 +43,7 @@ export function ConciliacionMovimientosMobile({ columns, movimientos, isLoading,
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-body-sm text-muted-foreground">{formatDate(m.fecha)}</span>
-              <StatusBadge domain="conciliacion" status={m.estado_conciliacion} />
+              <StatusBadge domain="conciliacion" status={estadoAuxiliar(m)} />
             </div>
             <p className="break-words font-medium">{limpiarConceptoBancario(m.concepto)}</p>
             {m.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. {m.referencia}</p>}

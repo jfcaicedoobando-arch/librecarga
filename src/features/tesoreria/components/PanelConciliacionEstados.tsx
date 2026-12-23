@@ -5,6 +5,7 @@
  * archivo corto: movimiento ya conciliado, movimiento ignorado y la lista de
  * candidatos a conciliar.
  */
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -27,12 +28,15 @@ function Comparacion({ mov, pago }: { mov: MovimientoBBVA; pago: Candidato }) {
 }
 
 export function EstadoConciliado({
+  origen, hash,
   tienePago,
   tipo,
   motivo,
   onVerPago,
   onDesconciliar,
 }: {
+  origen?: string | null;
+  hash?: string | null;
   tienePago: boolean;
   tipo?: TipoPagoDetalle;
   motivo?: string | null;
@@ -41,7 +45,7 @@ export function EstadoConciliado({
 }) {
   return (
     <>
-      <StatusBadge domain="conciliacion" status="Conciliado" />
+      <StatusBadge domain="conciliacion" status={estadoAuxiliar({ estado_conciliacion: "Conciliado", origen, hash_dedupe: hash })} />
       {tipo === "lote_cobro" && motivo?.includes("revisar lote:") && (
         <p role="alert" className="text-body-sm font-medium">
           Revisa este lote. Se anuló una aplicación y el depósito conserva su importe completo.
@@ -54,7 +58,7 @@ export function EstadoConciliado({
         </Button>
       ) : (
         <p className="text-body-sm text-muted-foreground">
-          Este movimiento está conciliado, pero no conserva un vínculo con el pago.
+          Este registro no conserva un vínculo con el pago.
         </p>
       )}
       {tipo === "traspaso" ? <p className="text-body-sm text-muted-foreground">
@@ -176,7 +180,7 @@ interface EstadoPanelProps extends ListaCandidatosProps {
 
 export function EstadoPanelConciliacion({ movimiento, refPago, onVerPago, onDesconciliar, ...candidatos }: EstadoPanelProps) {
   if (movimiento.estado_conciliacion === "Conciliado") return <EstadoConciliado
-    motivo={movimiento.motivo_ignorar} tienePago={!!refPago} tipo={refPago?.tipo} onVerPago={onVerPago} onDesconciliar={onDesconciliar} />;
+    origen={movimiento.origen} hash={movimiento.hash_dedupe} motivo={movimiento.motivo_ignorar} tienePago={!!refPago} tipo={refPago?.tipo} onVerPago={onVerPago} onDesconciliar={onDesconciliar} />;
   if (movimiento.estado_conciliacion === "Ignorado") return <EstadoIgnorado motivo={movimiento.motivo_ignorar} onReactivar={onDesconciliar} />;
   return <ListaCandidatos movimiento={movimiento} {...candidatos} />;
 }

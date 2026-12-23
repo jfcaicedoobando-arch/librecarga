@@ -49,6 +49,7 @@ const registro = z.object({
   importe: z.number(),
   motivo: z.string(),
   fecha: z.string().nullable(),
+  baja: z.string().nullish(),
   referencia: z.string().nullable(),
   autor: z.string(),
   creado: z.string(),
@@ -65,8 +66,18 @@ export const bandeja = z.object({
   moneda: z.string(),
   cierre: z.string().nullable(),
   corte: z.string().nullish(),
+  inicioIntercambio: z.string().nullish(),
   aperturas: z
-    .array(z.object({ desde: z.string(), banco: z.number(), auxiliar: z.number().nullable() }))
+    .array(
+      z.object({
+        desde: z.string(),
+        banco: z.number(),
+        auxiliar: z.number().nullable(),
+        compararDesde: z.string().optional(),
+        aperturaPdf: z.number().optional(),
+        alCorte: z.number().optional(),
+      }),
+    )
     .optional(),
   movimientos: z.array(
     base.extend({
@@ -110,6 +121,19 @@ export type Apunte = Bandeja["movimientos"][number];
 export const centavos = (n: number) => Math.round(Math.abs(n) * 100);
 export const resto = (l: Linea) => centavos(l.importe) - l.vinculos.reduce((a, v) => a + centavos(v.importe), 0);
 export const libre = (m: Apunte) => centavos(m.importe) - centavos(m.aplicado);
+export const fechaHistorica = (d: Pick<Bandeja, "corte">, fecha: string) => !!d.corte && fecha < d.corte;
+// La baja del apunte no revierte la aplicación. Conservar el importe reservado hasta
+// la reversión humana. Un vínculo ya revertido sólo forma parte del historial.
+export function bajaVinculada(linea: Linea) {
+  if (!linea.historial?.length || !linea.vinculos.length) return null;
+  const activos = new Set(linea.vinculos.map(v => v.id));
+  return linea.historial.find(r => r.baja && activos.has(r.id))?.baja ?? null;
+}
+export const etiquetaEstado = (estado: string) => {
+  if (estado === "Vinculada") return "Vinculado al banco";
+  if (estado === "Propuesta") return "Con propuesta";
+  return estado;
+};
 const exacta = (x: Linea | Apunte) => JSON.stringify([x.fecha, x.importe, x.referencia.trim().toLowerCase()]);
 function permiteExacta(linea: Linea, op: Apunte[], frecuencia: number | undefined, cierre: string | null) {
   return (
@@ -128,6 +152,7 @@ export function propuestas(d: Bandeja) {
   const grupos = new Map<string, Apunte[]>(),
     frecuencia = new Map<string, number>();
   for (const m of d.movimientos) {
+    if (fechaHistorica(d, m.fecha)) continue;
     const k = exacta(m);
     grupos.set(k, [...(grupos.get(k) ?? []), m]);
   }
@@ -136,8 +161,10 @@ export function propuestas(d: Bandeja) {
     const k = exacta(linea),
       op = grupos.get(k) ?? [],
       pendiente = resto(linea);
-    const unica = permiteExacta(linea, op, frecuencia.get(k), d.cierre);
-    const estado = linea.revision?.historica
+    if (bajaVinculada(linea)) return { linea, estado: "Revisar baja", pendiente, exacto: null };
+    const historica = fechaHistorica(d, linea.fecha) || linea.revision?.historica;
+    const unica = !historica && permiteExacta(linea, op, frecuencia.get(k), d.cierre);
+    const estado = historica
       ? "Histórica"
       : !pendiente
         ? "Vinculada"

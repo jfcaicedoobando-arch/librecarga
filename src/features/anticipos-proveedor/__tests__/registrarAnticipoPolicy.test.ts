@@ -53,8 +53,9 @@ describe("cuentasDeMoneda / resolverCuentaBancaria", () => {
     expect(cuentasDeMoneda(cuentas, "EUR")).toEqual([]);
   });
 
-  it("preselecciona la primera compatible", () => {
-    expect(resolverCuentaBancaria(undefined, cuentasDeMoneda(cuentas, "USD"))).toBe("b");
+  it("sólo preselecciona una cuenta compatible inequívoca", () => {
+    expect(resolverCuentaBancaria(undefined, cuentasDeMoneda(cuentas, "USD"))).toBeNull();
+    expect(resolverCuentaBancaria(undefined, cuentasDeMoneda(cuentas, "MXN"))).toBe("a");
   });
 
   it("limpia la cuenta cuando deja de coincidir", () => {

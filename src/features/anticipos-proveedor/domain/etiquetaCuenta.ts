@@ -1,7 +1,8 @@
 /** Etiqueta de cuenta bancaria sin repetir el banco (extraído para react-refresh). */
 export interface CuentaOption {
   id: string;
-  alias: string;
+  alias: string | null;
+  numero_cuenta?: string | null;
   banco: string;
   moneda: string;
 }
@@ -22,9 +23,9 @@ function normalizar(texto: string) {
 export function etiquetaCuenta(c: CuentaOption) {
   const alias = (c.alias ?? "").trim();
   const banco = (c.banco ?? "").trim();
-  if (!alias) return `${banco} (${c.moneda})`;
-  if (!banco || normalizar(alias).includes(normalizar(banco))) {
-    return `${alias} (${c.moneda})`;
-  }
-  return `${alias} — ${banco} (${c.moneda})`;
+  const numero = (c.numero_cuenta ?? "").replace(/[^0-9]/g, "");
+  const terminacion = numero.length >= 4 ? " · •" + numero.slice(-4) : "";
+  const nombre = !alias ? banco : !banco || normalizar(alias).includes(normalizar(banco))
+    ? alias : alias + " — " + banco;
+  return nombre + terminacion + " (" + c.moneda + ")";
 }

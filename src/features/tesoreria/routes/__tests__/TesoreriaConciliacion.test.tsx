@@ -158,6 +158,22 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     await waitFor(() => expect(boton).toHaveFocus());
   });
 
+  it.each([false, true])("distingue el registro del sistema del vínculo bancario en móvil=%s", mobile => {
+    useMobile.mockReturnValue(mobile);
+    mockUseCuentasBancarias.mockReturnValue({ data: [{ ...cuenta, numero_cuenta: "1234567012" }] });
+    mockUseMovimientos.mockReturnValue({ isLoading: false, data: [
+      { ...movimientos[0], origen: "sistema", estado_conciliacion: "Conciliado" },
+      { ...movimientos[1], origen: "estado_cuenta", hash_dedupe: "b".repeat(40) },
+    ] });
+    renderPage();
+    seleccionarCuenta();
+    expect(screen.getByRole("option", { name: "Principal — BBVA · •7012 (MXN)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Registrados o vinculados" })).toHaveValue("Conciliado");
+    expect(document.body).not.toHaveTextContent("1234567012");
+    expect(screen.getByText("Registrado").closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
+    expect(screen.getByText("Vinculado al banco").closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
+  });
+
   it("sin cuenta seleccionada no monta la tabla virtualizada", () => {
     renderPage();
     expect(screen.getByText(/Selecciona una cuenta para empezar a conciliar/)).toBeInTheDocument();

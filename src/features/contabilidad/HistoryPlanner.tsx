@@ -84,6 +84,12 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
       {data && (
         <>
           <PreviewResult data={data} />
+          {link.conciliacion_2027 && data.openings > 0 && (
+            <p className="rounded-md border border-warning/60 p-3">
+              Si hay aperturas bancarias, coteja cada cuenta y moneda con el mayor de LibrePaq al cierre del día anterior al arranque.
+              Si el histórico ya cubre el saldo, conserva solo la evidencia. Aclara cualquier diferencia antes de activar.
+            </p>
+          )}
           {canManage && link.state === "active" && <p>Pausa la sincronización para cambiar los meses de envío.</p>}
           {canManage && link.state === "paused" && data.total > 0 && (
             <>

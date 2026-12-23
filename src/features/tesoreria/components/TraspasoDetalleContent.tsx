@@ -1,3 +1,4 @@
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { Link } from "react-router";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ToneBadge } from "@/components/shared/ToneBadge";
@@ -32,7 +33,7 @@ export function TraspasoDetalleContent({ detalle, movimientoId }: { detalle: Tra
             <strong>{papelMovimientoTraspaso(t.id, m)}</strong>
             <div className="flex flex-wrap items-center gap-2">
               {consultado && <ToneBadge tone="info" size="sm">Movimiento consultado</ToneBadge>}
-              <StatusBadge domain="conciliacion" status={m.estado_conciliacion} />
+              <StatusBadge domain="conciliacion" status={estadoAuxiliar(m)} />
             </div>
           </div>
           <p className="tabular-nums">{formatDate(m.fecha)} · {formatCurrency(m.cargo > 0 ? -m.cargo : m.abono, moneda)}</p>

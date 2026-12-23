@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
-import { centavos, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
+import { centavos, fechaHistorica, libre, partida, resto, type AccionBanco, type Bandeja, type Linea } from "../domain/evidencia";
 
 export function DistribuirEvidencia({
   linea: l,
@@ -17,7 +17,9 @@ export function DistribuirEvidencia({
   aclaracion: boolean;
 }) {
   const [montos, aplicar] = useState<Record<string, string>>({});
-  const opciones = datos.movimientos.filter((m) => Math.sign(m.importe) === Math.sign(l.importe));
+  const opciones = datos.movimientos.filter(
+    (m) => !fechaHistorica(datos, m.fecha) && Math.sign(m.importe) === Math.sign(l.importe),
+  );
   const partidas = opciones
     .filter((m) => Number(montos[m.id]) > 0)
     .map((m) => partida(l, m, Number(montos[m.id]), detalle));
@@ -29,7 +31,7 @@ export function DistribuirEvidencia({
     opciones.some(
       (m) => montos[m.id] && (!/^\d+(?:\.\d{1,2})?$/.test(montos[m.id]) || centavos(+montos[m.id]) > libre(m)),
     );
-  if (!resto(l) || l.revision?.historica) return null;
+  if (!resto(l) || l.revision?.historica || fechaHistorica(datos, l.fecha)) return null;
   return (
     <>
       <p>

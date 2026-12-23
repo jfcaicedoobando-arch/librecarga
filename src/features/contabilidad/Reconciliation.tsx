@@ -1,5 +1,5 @@
 import { bridgeKeys } from "./queryKeys";
-import { useBridgeField } from "./useBridgeView";
+import { useBridgeField, usePilotBankStart } from "./useBridgeView";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { DetailTable, DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
@@ -55,6 +55,7 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
   org: string; period: string; data: Comparison; metric: Metric | "missing"; setMetric: (next: Metric | "missing") => void;
 }) {
   const showSource = !!data.closing && metric !== "exceptions" && metric !== "origin";
+  const pilotStart = usePilotBankStart();
   return (
     <>
       <ClosingSummary org={org} period={period} data={data}
@@ -114,6 +115,10 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
         Diferencia en pesos de LibreCarga menos LibrePaq. La cartera y los bancos son acumulados.
         N/D indica que falta información. Selecciona un concepto para investigar sus movimientos.
       </p>
+      {pilotStart && <p className="text-sm">
+        Bancos muestra el saldo al cierre del día elegido. Las bajas posteriores pueden explicar
+        diferencias con el auxiliar vigente de Tesorería. Revisa cada cuenta en «Bancos».
+      </p>}
       <Button variant="outline" onClick={() => setMetric("exceptions")}>Revisar pendientes de cierre</Button>
       <div className={showSource && metric !== "missing" ? "grid items-start gap-3 xl:grid-cols-2" : "grid gap-3"}>
         {showSource && <ClosingSource key={metric} org={org} metric={metric} period={period} />}

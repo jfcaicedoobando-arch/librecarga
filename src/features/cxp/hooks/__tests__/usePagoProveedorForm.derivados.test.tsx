@@ -60,7 +60,7 @@ function makeArgs(overrides: Partial<DerivadosArgs> = {}): DerivadosArgs {
     tcNum: null,
     bloqueadoPorTc: false,
     requiereCuenta: true,
-    cuenta: { id: "cta-1", banco: "BBVA", alias: "Operativa", moneda: "MXN" } as CuentaBancaria,
+    cuenta: { id: "cta-1", banco: "BBVA", alias: "Operativa", numero_cuenta: "010203048765", moneda: "MXN" } as CuentaBancaria,
     diffMxn: "",
     esUsdPagadoEnMxn: false,
     modo: "crear",
@@ -93,7 +93,7 @@ describe("usePagoProveedorDerivados", () => {
     expect(calcularImpactoMock).toHaveBeenCalledWith(
       expect.objectContaining({
         factura: { moneda: "MXN", saldo: 1000, pagado: 200, total: 1200 },
-        cuentaEtiqueta: "BBVA · Operativa (MXN)",
+        cuentaEtiqueta: "Operativa — BBVA · •8765 (MXN)",
         proveedor: expect.objectContaining({ saldoTotal: 5000 }),
       }),
     );
@@ -115,7 +115,7 @@ describe("usePagoProveedorDerivados", () => {
     expect(calcularImpactoMock).toHaveBeenCalledWith(
       expect.objectContaining({
         factura: { moneda: "MXN", saldo: 1200, pagado: 0, total: 1200 },
-        cuentaEtiqueta: "Santander · Cuenta (MXN)",
+        cuentaEtiqueta: "Santander (MXN)",
         proveedor: expect.objectContaining({ saldoTotal: 5200 }),
       }),
     );

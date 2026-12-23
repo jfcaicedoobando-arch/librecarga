@@ -97,7 +97,7 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
       onOpenChange={onOpenChange}
       icon={ArrowRightLeft}
       title="Traspaso entre cuentas propias"
-      description="Registra en el ERP un traspaso ya realizado entre cuentas de tu empresa. No envía dinero al banco. Los movimientos registrados quedarán conciliados automáticamente."
+      description="Registra en el ERP un traspaso ya realizado entre cuentas de tu empresa. No envía dinero al banco. El cargo y el abono quedarán registrados. Coteja ambos con los estados de cuenta."
       size="lg"
       formId={FORM_ID}
       onSubmit={handleSubmit}

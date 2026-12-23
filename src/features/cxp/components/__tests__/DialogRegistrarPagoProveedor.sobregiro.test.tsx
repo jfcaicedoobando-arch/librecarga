@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import type { FacturaCxP } from "@/features/cxp/services";
@@ -7,7 +7,7 @@ import type { FacturaCxP } from "@/features/cxp/services";
 const mocks = vi.hoisted(() => ({
   cuentas: [
     { id: "cta-mxn", banco: "BBVA", alias: "Cuenta MXN", moneda: "MXN", activa: true, fecha_saldo_inicial: null },
-    { id: "cta-usd", banco: "Banorte", alias: "Cuenta USD", moneda: "USD", activa: true, fecha_saldo_inicial: null },
+    { id: "cta-usd", banco: "Banorte", alias: "Cuenta USD", numero_cuenta: "1190902020", moneda: "USD", activa: true, fecha_saldo_inicial: null },
   ],
   saldos: [
     { id: "cta-mxn", alias: "Cuenta MXN", banco: "BBVA", moneda: "MXN", saldo: 50000 },
@@ -105,7 +105,7 @@ describe("DialogRegistrarPagoProveedor — moneda, sobregiro y foco", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("combobox", { name: /Cuenta bancaria/i })).toHaveTextContent(
-        /Banorte · Cuenta USD \(USD\)/,
+        /Cuenta USD — Banorte · •2020 \(USD\)/,
       );
     });
 
@@ -118,6 +118,26 @@ describe("DialogRegistrarPagoProveedor — moneda, sobregiro y foco", () => {
 
     // El campo monto recibe autofocus para no abrir el tooltip de Fecha de pago sobre los KPIs
     expect(document.activeElement?.id).toBe("pago-prov-monto");
+  });
+
+  it("con dos cuentas exige elegir y después conserva habilitada la confirmación del pago", async () => {
+    mocks.saldos[1].saldo = 500;
+    mocks.cuentas.push({ ...mocks.cuentas[1], id: "otra", numero_cuenta: "777772121" });
+    try {
+      renderDialog(facturaUsd);
+      const selector = screen.getByRole("combobox", { name: /Cuenta bancaria/i });
+      const boton = screen.getByRole("button", { name: "Registrar pago" });
+      expect(boton).toBeDisabled();
+      expect(selector).toHaveTextContent(/Selecciona la cuenta/);
+      fireEvent.keyDown(selector, { key: "Enter" });
+      fireEvent.keyDown(await screen.findByRole("option", { name: /•2020/ }), { key: "Enter" });
+      await waitFor(() => expect(screen.getByRole("button", { name: "Registrar pago" })).toBeEnabled());
+      expect(selector).toHaveTextContent(/•2020/);
+      expect(screen.getByText("Revisa el pago antes de guardar")).toBeVisible();
+      expect(screen.queryByText(/1190902020/)).toBeNull();
+    } finally {
+      mocks.cuentas.pop();
+    }
   });
 
   it("habilita Registrar pago cuando el saldo disponible cubre el monto", async () => {

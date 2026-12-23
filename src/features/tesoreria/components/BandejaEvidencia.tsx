@@ -3,7 +3,7 @@ import { useState } from "react";
 import { TablaEvidencia } from "./TablaEvidencia";
 import { Button } from "@/components/ui/button";
 import { todayLocalISO } from "@/lib/date/today";
-import { propuestas, partida, clavePropuesta } from "../domain/evidencia";
+import { propuestas, partida, clavePropuesta, etiquetaEstado } from "../domain/evidencia";
 import { RevisarEvidencia } from "./RevisarEvidencia";
 import type { CuentaPdf } from "../domain/estadoPdf";
 import { PanelEstadoPdf } from "./PanelEstadoPdf";
@@ -50,7 +50,8 @@ export function BandejaEvidencia({
     <section className="my-4 space-y-3 rounded-lg border p-4">
       <h2 className="text-base font-medium">Estado bancario original</h2>
       <p className="text-body-sm">
-        Recibir un archivo conserva la evidencia sin modificar saldos. Cada vínculo requiere revisión.
+        Registrado indica que el movimiento existe en el auxiliar. Vinculado al banco requiere un cruce
+        confirmado. Consulta en LibrePaq si el despacho lo verificó en contabilidad.
       </p>
       <label>
         Periodo <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
@@ -91,6 +92,12 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
   return (
     <>
       <AperturaBancaria datos={q.data} />
+      {filas.some(x => x.estado === "Revisar baja") && (
+        <p role="alert" className="rounded-md border border-warning/60 p-3 text-body-sm">
+          Hay vínculos con apuntes dados de baja. Filtra por «Revisar baja» y abre el detalle antes de dar
+          por conciliado el periodo. El importe continúa reservado hasta que se revierta el vínculo.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <label>
           Estado{" "}
@@ -102,13 +109,13 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
             }}
           >
             <option value="">Todos</option>
-            {["Pendiente", "Propuesta", "Aclaración", "Parcial", "Vinculada", "Histórica"].map((x) => (
-              <option key={x}>{x}</option>
+            {["Pendiente", "Propuesta", "Aclaración", "Parcial", "Vinculada", "Histórica", "Revisar baja"].map((x) => (
+              <option key={x} value={x}>{etiquetaEstado(x)}</option>
             ))}
           </select>
         </label>
         <span>
-          {visible.length} líneas · {q.data.moneda}
+          {visible.length} {visible.length === 1 ? "línea" : "líneas"} · {q.data.moneda}
         </span>
         <Button
           variant="outline"

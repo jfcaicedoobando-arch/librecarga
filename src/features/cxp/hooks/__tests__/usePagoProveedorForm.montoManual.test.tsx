@@ -49,6 +49,10 @@ describe("usePagoProveedorForm — monto capturado", () => {
     expect(result.current.saldoRestante).toBeCloseTo(95 - 100 / 21, 6);
     expect(result.current.impacto?.salida.monto).toBe(100);
     expect(result.current.impacto?.factura.saldoDespues).toBe(90.24);
+    expect(result.current.cuentaBancariaIdEnvio).toBeNull();
+    expect(result.current.validacion.error).toMatch(/cuenta/i);
+    act(() => result.current.setCuentaId("banco-2"));
+    expect(result.current.cuentaBancariaIdEnvio).toBe("banco-2");
     expect(result.current.validacion.error).toBeNull();
   });
 

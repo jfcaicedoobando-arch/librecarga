@@ -1,3 +1,4 @@
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 /**
  * Tesorería › Estado de cuenta bancario (v13.450.0).
@@ -167,7 +168,7 @@ function EstadoCuentaExtracto({ consulta, visibles, onAbrirPago, onLimpiarFiltro
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-label text-muted-foreground">{formatDate(movimiento.fecha)}</span>
-                    <StatusBadge domain="conciliacion" status={movimiento.estado_conciliacion} />
+                    <StatusBadge domain="conciliacion" status={estadoAuxiliar(movimiento)} />
                   </div>
                   <p className="break-words font-medium">{movimiento.concepto ?? "—"}</p>
                   {movimiento.referencia && <p className="break-words text-body-sm text-muted-foreground">Ref. {movimiento.referencia}</p>}

@@ -108,6 +108,12 @@ export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
             {" "}{canManage ? "Activa la sincronización solo después del cotejo." : "Un administrador puede reanudar los envíos."}
           </p>
         )}
+        {link.conciliacion_2027 && link.state === "paused" && (
+          <p className="mt-2 max-w-prose text-sm">
+            Antes de activar, revisa cada apertura bancaria con el despacho. Si la cuenta arrancó después del
+            inicio de la integración, el saldo inicial ya incluye los movimientos anteriores al arranque.
+          </p>
+        )}
         {suspension && (
           <p role="status" className="mt-2 text-sm font-medium">
             Envíos suspendidos por {suspension}. Los movimientos en cola se conservan.

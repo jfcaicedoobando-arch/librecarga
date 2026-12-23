@@ -37,9 +37,24 @@ describe("AUD42: moneda bancaria en la fila de un pago conciliado", () => {
   ])("pago $monedaPago y cuenta $monedaBanco conservan sus unidades", ({ monedaPago, monedaBanco, cargo, monto }) => {
     const columnas = celdas(pago(monedaPago, monedaBanco));
     expect(columnas[2]).toHaveTextContent(monto);
-    expect(columnas[5]).toHaveTextContent("Conciliado");
+    expect(columnas[5]).toHaveTextContent("Registrado");
     expect(columnas[5]).toHaveTextContent(`03/10/2026 · ${cargo}`);
     expect(columnas[5]).not.toHaveTextContent(monedaBanco === "USD" ? "MXN" : "USD");
+  });
+
+  it("distingue el movimiento que procede del estado bancario", () => {
+    const row = pago("MXN", "MXN");
+    const mov = row.bbva_movimientos?.[0];
+    if (!mov) throw new Error("Falta el movimiento de prueba");
+    mov.origen = "estado_cuenta";
+    mov.hash_dedupe = "bbva-v2-" + "a".repeat(40);
+    expect(celdas(row)[5]).toHaveTextContent("Vinculado al banco");
+  });
+
+  it("no confunde un registro manual con evidencia bancaria", () => {
+    const row = pago("MXN", "MXN");
+    Object.assign(row.bbva_movimientos?.[0] ?? {}, { origen: "estado_cuenta", hash_dedupe: "manual-prueba" });
+    expect(celdas(row)[5]).toHaveTextContent("Registrado");
   });
 
   it.each([null, undefined])("cuenta no disponible (%s) no inventa la moneda del pago", (monedaBanco) => {

@@ -96,7 +96,7 @@ export function RegistrarAnticipoPagoFields({
         )}
         {mostrarAviso && (
           <p className="text-xs text-muted-foreground">
-            Se registrará el cargo bancario conciliado en esta cuenta.
+            Se registrará el cargo en el auxiliar. Falta cotejarlo con el banco.
           </p>
         )}
       </div>

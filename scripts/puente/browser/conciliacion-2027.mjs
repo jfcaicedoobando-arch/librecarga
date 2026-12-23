@@ -238,6 +238,10 @@ const browser = await chromium.launch({ headless: true });
 try {
   for (const repo of [root, paq]) await check(browser, repo);
   await checkStatements(browser, bundle, rpc, root, paq);
+  if (process.env.PUENTE_VOLUMEN_BANCARIO === "1") {
+    const { checkVolume } = await import("./volumen-bancario.mjs");
+    await checkVolume();
+  }
 } finally {
   await browser.close();
 }

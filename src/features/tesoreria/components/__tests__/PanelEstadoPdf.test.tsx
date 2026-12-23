@@ -328,6 +328,18 @@ it("oculta una lectura y su editor al perder acceso en la actualización", async
   expect(screen.getByLabelText(/Seleccionar PDF/)).toBeDisabled();
 });
 
+it("al regresar retoma una lectura interrumpida una vez sin subir el original", async () => {
+  estado = original;
+  const key = "lc:pdf:lectura:" + original.id;
+  localStorage.setItem(key, String(Date.now()));
+  mostrar();
+  await screen.findByText(/Lectura lista para revisar/);
+  expect(api.leerEstadoPdf).toHaveBeenCalledOnce();
+  expect(api.guardarOriginalPdf).not.toHaveBeenCalled();
+  expect(api.guardarLecturaPdf).toHaveBeenCalledOnce();
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
 it("descarta una lectura y una descarga tardías después de cambiar la sesión", async () => {
   estado = original;
   let resolver!: (valor: LecturaPdf) => void;

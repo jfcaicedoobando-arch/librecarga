@@ -2,6 +2,7 @@
  * Diálogo de captura de movimiento manual (conciliación bancaria).
  * Extraído de `TesoreriaConciliacion` para bajar su complejidad y tamaño.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Landmark } from "lucide-react";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogFooter } from "@/components/shared/FormDialogFooter";
@@ -98,7 +99,7 @@ export function MovimientoManualDialog({
           </SelectTrigger>
           <SelectContent>
             {cuentas.map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.banco} · {c.alias} ({c.moneda})</SelectItem>
+              <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>
             ))}
           </SelectContent>
         </Select>

@@ -7,6 +7,11 @@ type Contract = Database & {
   public: {
     Functions: {
       conciliacion_habilitada: { Args: { p_org: string }; Returns: boolean };
+      banco_corregir_pago_proveedor: {
+        Args: { p_pago: string; p_cuenta: string; p_fecha: string; p_version: string | null; p_motivo: string | null };
+        Returns: Json;
+      };
+      banco_corregir_cobro: { Args: { p_pago: string; p_cuenta: string; p_version: string | null; p_motivo: string | null }; Returns: Json };
       banco_operar: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };
       banco_estado_pdf: { Args: { p_cuenta: string; p_accion: string; p_datos: Json }; Returns: Json };
       invoice_documentar: { Args: { p_factura: string; p_datos: Json }; Returns: Json };

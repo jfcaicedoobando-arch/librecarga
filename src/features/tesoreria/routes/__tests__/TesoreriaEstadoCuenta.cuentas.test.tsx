@@ -41,6 +41,8 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     expect(fila).not.toBeNull();
     const tarjeta = within(fila!);
     expect(tarjeta.getByText("Saldo")).toBeVisible();
+    expect(tarjeta.getByText("Registrado").closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
+    expect(tarjeta.queryByText("Conciliado")).toBeNull();
     expect(tarjeta.getByText(/MXN.*140\.00/)).toBeVisible();
     fireEvent.click(tarjeta.getByRole("button", { name: "Ver pago" }));
     expect(mock.pago.mock.lastCall?.[0]).toMatchObject({ ref_pago: { tipo: "cobro", id: "p1" } });

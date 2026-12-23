@@ -8,10 +8,10 @@ import { MoneyCell } from "@/components/shared/MoneyCell";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { etiquetaTipoPagoLibro, esEntrada, estadoRepCanonico, type PagoLibro } from "@/features/tesoreria/domain/libroPagos";
-import { estadoConciliacionPago } from "@/features/tesoreria/domain/conciliacionPago";
+import { estadoPagoVisible } from "@/features/tesoreria/domain/conciliacionPago";
 
 export function LibroPagosMobileCard({ row }: { row: PagoLibro }) {
-  const conciliacion = estadoConciliacionPago(row);
+  const conciliacion = estadoPagoVisible(row);
   const rep = row.tipo === "cobro" ? estadoRepCanonico(row.estado_rep) : null;
   return (
     <div className="flex items-start justify-between gap-2">

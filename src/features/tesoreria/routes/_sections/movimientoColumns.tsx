@@ -2,6 +2,7 @@
  * Columnas de la tabla de movimientos bancarios en /tesoreria/conciliacion.
  * Extraído de `TesoreriaConciliacion.tsx` (v13.317.9).
  */
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Hint } from "@/components/shared/Hint";
 import { BotonVerPago } from "@/features/tesoreria/components/BotonVerPago";
@@ -68,12 +69,12 @@ export function crearMovimientoColumns(
   {
     id: "estado",
     header: "Estado",
-    accessorFn: (m) => m.estado_conciliacion,
+    accessorFn: (m) => estadoAuxiliar(m),
     meta: { width: "w-24" },
     cell: ({ row }) => (
       <StatusBadge
         domain="conciliacion"
-        status={row.original.estado_conciliacion}
+        status={estadoAuxiliar(row.original)}
         className="text-2xs"
       />
     ),
@@ -85,5 +86,5 @@ export function crearMovimientoColumns(
       meta: { width: "w-[104px]", align: "right" },
       cell: ({ row }) => <BotonVerPago movimiento={row.original} onVerPago={onVerPago} />,
     },
-  ]) as ColumnDef<MovimientoBBVA, unknown>[];
+  ]);
 }

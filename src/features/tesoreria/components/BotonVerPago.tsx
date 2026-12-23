@@ -31,10 +31,10 @@ export function BotonVerPago({ movimiento, onVerPago }: Props) {
         <TooltipTrigger asChild>
           <span className="inline-flex items-center text-muted-foreground">
             <Link2Off className="h-3.5 w-3.5" aria-hidden />
-            <span className="sr-only">Conciliado sin pago vinculado</span>
+            <span className="sr-only">Registro sin pago vinculado</span>
           </span>
         </TooltipTrigger>
-        <TooltipContent>Conciliado sin pago vinculado</TooltipContent>
+        <TooltipContent>Registro sin pago vinculado</TooltipContent>
       </Tooltip>
     );
   }
