@@ -196,4 +196,100 @@ BEGIN
    RAISE EXCEPTION 'Aceptó un cambio en periodo cerrado';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PERIODO_CERRADO' THEN RAISE; END IF; END;
 END $test$;
+
+-- Corte intermedio, meses vacíos, rectificaciones selectivas y baja posterior a la fecha del auxiliar.
+DO $cortes$
+<<cortes>>
+DECLARE
+ empresa uuid:=gen_random_uuid(); persona uuid:=gen_random_uuid(); cuenta uuid:=gen_random_uuid();
+ previa uuid:=gen_random_uuid(); actual uuid:=gen_random_uuid(); movimiento uuid:=gen_random_uuid(); antes uuid:=gen_random_uuid();
+ periodo jsonb:='{"inicio":"2026-08-01","fin":"2026-08-31"}';
+ agosto jsonb; lectura jsonb; septiembre jsonb; vacio jsonb; datos jsonb; intento jsonb; enlace uuid; modificada jsonb;
+BEGIN
+ PERFORM set_config('request.jwt.claims','{}',true);
+ INSERT INTO public.organizations(id,nombre) VALUES(empresa,'Prueba de continuidad');
+ INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(persona,persona||'@example.test','{"skip_auto_org":true}');
+ INSERT INTO public.organization_members(organization_id,user_id,role) VALUES(empresa,persona,'contador');
+ INSERT INTO public.user_roles(user_id,role) VALUES(persona,'contador') ON CONFLICT DO NOTHING;
+ INSERT INTO public.cuentas_bancarias(id,organization_id,alias,banco,numero_cuenta,moneda,saldo_inicial,fecha_saldo_inicial)
+ VALUES(cuenta,empresa,'Cuenta de prueba','BBVA','11229999','MXN',100,'2026-08-06');
+ INSERT INTO public.lp_connections(org,rfc,cutoff,state,conciliacion_2027,company,credential)
+ VALUES(empresa,'AAA010101AAA','2026-01-01','paused',true,'cortes','prueba');
+ INSERT INTO public.bbva_movimientos(id,organization_id,cuenta_bancaria_id,fecha,hash_dedupe,referencia,abono,deleted_at)
+ VALUES(antes,empresa,cuenta,'2026-08-05',antes::text,'PRE',10,null),
+       (movimiento,empresa,cuenta,'2026-08-06',movimiento::text,'DIA',5,null),
+       (gen_random_uuid(),empresa,cuenta,'2026-08-25',gen_random_uuid()::text,'BAJA',20,'2026-09-04 14:00:00+00');
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',persona,'role','authenticated')::text,true);
+
+ agosto:=public.banco_estado_pdf(cuenta,'recibir',jsonb_build_object('desde','2026-08-01','hasta','2026-08-31',
+   'base64',encode(convert_to('%PDF-1.7 agosto prueba %%EOF','UTF8'),'base64')));
+ lectura:='{"status":"verified","bank":"BBVA","currency":"MXN","accountLast4":"9999","from":"2026-08-01",
+   "to":"2026-08-31","opening":90,"closing":105,"credits":15,"debits":0,"creditCount":2,"debitCount":0,
+   "pages":1,"readPages":[1]}'::jsonb||jsonb_build_object('lines',jsonb_build_array(
+   jsonb_build_object('id',previa,'date','2026-08-05','amount',10,'description','Anterior','reference','PRE','page',1),
+   jsonb_build_object('id',actual,'date','2026-08-06','amount',5,'description','Vigente','reference','DIA','page',1)));
+ agosto:=jsonb_build_object('id',agosto->>'id','version',1,'origen','manual');
+ PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('lectura',lectura));
+ datos:=public.banco_operar(cuenta,'revisar',periodo);
+ IF datos#>'{aperturas,0}' IS DISTINCT FROM
+     '{"desde":"2026-08-01","compararDesde":"2026-08-06","banco":100,"aperturaPdf":90,"auxiliar":100}'::jsonb
+    OR datos->>'inicioIntercambio' IS DISTINCT FROM '2026-01-01'
+    OR jsonb_array_length(datos->'filas')<>2 OR jsonb_array_length(datos->'movimientos')<>1
+    OR datos#>>'{movimientos,0,id}' IS DISTINCT FROM movimiento::text THEN RAISE EXCEPTION 'Corte parcial incorrecto'; END IF;
+
+ -- Rechazar el enlace de evidencia anterior y el de un apunte previo aunque se fuerce una remesa.
+ intento:=jsonb_build_object('solicitud',gen_random_uuid(),'modo','remesa','partidas',jsonb_build_array(
+    jsonb_build_object('linea',previa,'movimiento',movimiento,'version',datos#>>'{movimientos,0,version}',
+      'importe',5,'motivo','Cotejar comprobante')));
+ BEGIN
+   PERFORM public.banco_operar(cuenta,'confirmar',intento);
+   RAISE EXCEPTION 'Aplicó evidencia anterior';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANCO_HISTORICA' THEN RAISE; END IF; END;
+ intento:=jsonb_set(intento,'{partidas,0,linea}',to_jsonb(actual));
+ BEGIN
+   PERFORM public.banco_operar(cuenta,'confirmar',jsonb_set(intento,'{partidas,0,movimiento}',to_jsonb(antes)));
+   RAISE EXCEPTION 'Aplicó apunte anterior';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANCO_HISTORICA' THEN RAISE; END IF; END;
+ PERFORM public.banco_operar(cuenta,'confirmar',intento-'modo');
+ SELECT id INTO STRICT enlace FROM public.banco_aplicaciones WHERE evidencia_id=actual;
+
+ -- La fila del día inicial conserva su vínculo y su identificador al corregir otra.
+ modificada:=jsonb_set(lectura,'{lines,0,description}','"Anterior corregida"');
+ PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('version',2,'lectura',modificada));
+ IF NOT EXISTS (SELECT FROM public.banco_aplicaciones WHERE id=enlace AND evidencia_id=actual)
+    OR NOT EXISTS (SELECT FROM public.banco_evidencias WHERE id=previa AND concepto='Anterior corregida')
+    OR NOT EXISTS (SELECT FROM public.banco_versiones v WHERE v.estado_id=(agosto->>'id')::uuid AND v.version=2 AND v.lectura=cortes.lectura)
+ THEN RAISE EXCEPTION 'La rectificación alteró otra línea o su historial'; END IF;
+ modificada:=jsonb_set(modificada,'{lines,1,reference}','"DIA2"');
+ BEGIN
+   PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('version',3,'lectura',modificada));
+   RAISE EXCEPTION 'Modificó una fila vinculada';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PDF_APLICADO' THEN RAISE; END IF; END;
+ PERFORM public.banco_operar(cuenta,'revertir',jsonb_build_object('solicitud',gen_random_uuid(),
+   'partidas',jsonb_build_array(jsonb_build_object('vinculo',enlace,'motivo','Error en el original'))));
+ PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('version',3,'lectura',modificada));
+ IF (SELECT count(*) FROM public.banco_aplicaciones WHERE evidencia_id=actual)<>2
+    OR NOT EXISTS(SELECT FROM public.banco_revision WHERE evidencia_id=actual AND aclaracion)
+ THEN RAISE EXCEPTION 'Falta historial o revisión tras la reversión'; END IF;
+
+ septiembre:=public.banco_estado_pdf(cuenta,'recibir',jsonb_build_object('desde','2026-09-01','hasta','2026-09-30',
+    'base64',encode(convert_to('%PDF-1.7 septiembre prueba %%EOF','UTF8'),'base64')));
+ septiembre:=jsonb_build_object('id',septiembre->>'id','version',1,'origen','manual');
+ vacio:=lectura||'{"from":"2026-09-01","to":"2026-09-30","opening":111,"closing":111,"credits":0,"creditCount":0,"lines":[]}';
+ BEGIN
+   PERFORM public.banco_estado_pdf(cuenta,'lectura',septiembre||jsonb_build_object('lectura',vacio));
+   RAISE EXCEPTION 'Aceptó salto al mes vacío';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PDF_CONTINUIDAD' THEN RAISE; END IF; END;
+ vacio:=vacio||'{"opening":105,"closing":105}';
+ PERFORM public.banco_estado_pdf(cuenta,'lectura',septiembre||jsonb_build_object('lectura',vacio));
+ datos:=public.banco_operar(cuenta,'revisar','{"inicio":"2026-09-01","fin":"2026-09-30"}');
+ IF datos#>'{aperturas,0}' IS DISTINCT FROM
+    '{"desde":"2026-09-01","banco":105,"auxiliar":105,"alCorte":125}'::jsonb OR datos->'filas'<>'[]'::jsonb
+ THEN RAISE EXCEPTION 'Baja posterior al cierre no explicada'; END IF;
+ BEGIN
+   PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('version',4,
+     'lectura',modificada||'{"opening":91,"closing":106}'::jsonb));
+   RAISE EXCEPTION 'Alteró el cierre anterior al mes vacío';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PDF_CONTINUIDAD' THEN RAISE; END IF; END;
+END $cortes$;
 ROLLBACK;

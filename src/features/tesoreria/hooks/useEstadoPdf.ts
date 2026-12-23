@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { comenzarLectura, reanudarLectura } from "./lecturasInterrumpidas";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -59,12 +60,15 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       avisar("El original ya tiene una lectura guardada. Se conservó sin cambios.");
       return;
     }
+    const finalizar = comenzarLectura(original.id);
+    let guardada = false;
     leer(original.id);
     try {
       const lectura = await leerEstadoPdf(cuenta, original.id);
       scope.assertCurrent();
       // La versión inicial impide reemplazar cambios hechos en otra pestaña durante la llamada.
       const actual = await guardarLecturaPdf(cuenta.id, original.id, original.version, lectura, "ia");
+      guardada = true;
       await mostrar(actual);
       scope.assertCurrent();
       editar(actual);
@@ -74,6 +78,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       const mensaje = error instanceof ErrorLecturaPdf ? error.message : mensajeSeguro(error);
       avisar("PDF guardado. " + mensaje + " Puedes revisar manualmente o reintentar la lectura.");
     } finally {
+      finalizar(guardada);
       if (scope.isCurrent()) leer("");
     }
   }
@@ -118,5 +123,11 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
     },
     onSettled: () => { if (scope.isCurrent()) void cliente.invalidateQueries({ queryKey: key }); },
   });
+  const { mutate, isPending } = accion;
+  useEffect(() => {
+    if (!consulta.isSuccess || consulta.isFetching || isPending || revision || !scope.isCurrent()) return;
+    const estado = consulta.data.find(reanudarLectura);
+    if (estado) mutate({ tipo: "leer", estado });
+  }, [consulta.data, consulta.isFetching, consulta.isSuccess, isPending, mutate, revision, scope]);
   return { accion, consulta, revision, editar, leyendo, aviso };
 }

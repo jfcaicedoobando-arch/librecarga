@@ -2,6 +2,7 @@
  * Sección "Datos de la transferencia" del pago en lote a proveedor.
  * Extraída v13.450.2; rediseñada v13.498.0 con el layout del cobro en lote (CxC).
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Label } from "@/components/ui/label";
@@ -43,12 +44,6 @@ interface Props {
   onReferencia: (v: string) => void;
 }
 
-function etiqueta(c: CuentaLote) {
-  const alias = (c.alias ?? "").trim();
-  if (!alias) return `${c.banco} (${c.moneda})`;
-  if (alias.toLowerCase().includes(c.banco.toLowerCase())) return `${alias} (${c.moneda})`;
-  return `${alias} — ${c.banco} (${c.moneda})`;
-}
 
 export function DialogPagoLoteDatos(p: Props) {
   const tcValor = p.tcAplicable ?? null;
@@ -95,7 +90,7 @@ export function DialogPagoLoteDatos(p: Props) {
               </SelectTrigger>
               <SelectContent>
                 {p.cuentasMoneda.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>{etiqueta(c)}</SelectItem>
+                  <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

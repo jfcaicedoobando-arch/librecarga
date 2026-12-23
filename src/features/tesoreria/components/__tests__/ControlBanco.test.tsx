@@ -78,6 +78,95 @@ it("una coincidencia ya aplicada en otro renglón invalida el lote", async () =>
   expect(rpc).toHaveBeenCalledTimes(1);
 });
 
+it("distingue el inicio del intercambio, el corte a mitad de mes y la baja posterior", async () => {
+  rpc.mockResolvedValueOnce({
+    data: {
+      ...bandeja,
+      inicioIntercambio: "2026-01-01",
+      corte: "2026-10-05",
+      aperturas: [
+        { desde: "2026-10-01", compararDesde: fecha, aperturaPdf: 30, banco: 100, auxiliar: 100 },
+        { desde: "2026-10-16", banco: 125, auxiliar: 125, alCorte: 145 },
+      ],
+    },
+  });
+  mostrar();
+  expect(await screen.findByText(/Inicio del intercambio con LibrePaq/)).toHaveTextContent("2026-01-01");
+  expect(screen.getByText(/Inicio operativo de esta cuenta/)).toHaveTextContent(fecha);
+  expect(screen.getByText(/El PDF comienza/)).toHaveTextContent("USD 30.00");
+  expect(screen.getByText(/Apertura al 2026-10-05/)).toHaveTextContent("USD 100.00");
+  expect(screen.getByRole("alert")).toHaveTextContent("USD 145.00");
+  expect(screen.getByLabelText("Incluir A-100")).toBeEnabled();
+});
+
+it("protege la evidencia previa en lote y detalle y permite documentar traspasos", async () => {
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, corte: "2026-10-06" } });
+  mostrar();
+  await detalle();
+  expect(screen.queryByLabelText("Incluir A-100")).toBeNull();
+  expect(boton(/Confirmar selección/)).toBeDisabled();
+  expect(screen.getByLabelText(/Operación histórica/)).toBeChecked();
+  expect(screen.getByLabelText(/Operación histórica/)).toBeDisabled();
+  expect(screen.getByText(/Si el cobro está sin cuenta/)).toHaveTextContent("Evita registrar otro abono");
+  expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
+  fireEvent.change(screen.getByLabelText("Naturaleza"), { target: { value: "Traspaso" } });
+  expect(await screen.findByLabelText(/Contraparte del traspaso/)).toBeInTheDocument();
+});
+
+it.each([40, 100])("advierte la baja de un vínculo por %s y reserva el importe hasta la reversión", async importe => {
+  const vinculo = { id: "aplicacion", movimiento: "baja", importe, motivo: "Cruce previo" };
+  const registro = {
+    ...vinculo, fecha, referencia: "A-100", baja: "2026-11-06", autor: "persona",
+    creado: "2026-10-06T10:30:00Z", reverso: null, cobros: [],
+  };
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, filas: [
+    { ...linea, vinculos: [vinculo], historial: [registro] },
+    { ...linea, id: "otra", referencia: "A-200" },
+  ] } });
+  mostrar();
+  expect(await screen.findByRole("alert")).toHaveTextContent("El importe continúa reservado");
+  fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Revisar baja" } });
+  expect(screen.getByText("1 línea · USD")).toBeVisible();
+  expect(screen.queryByLabelText("Incluir A-100")).toBeNull();
+  await detalle();
+  expect(screen.getByText(/Un apunte vinculado se dio de baja el 2026-11-06/)).toBeVisible();
+  expect(screen.queryByText(/Confirmar distribución/)).toBeNull();
+  expect(boton(/Revertir con justificación/)).toBeDisabled();
+  motivo();
+  expect(boton(/Revertir con justificación/)).toBeEnabled();
+  expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+it("al marcar una línea como histórica oculta el reparto y guarda solo la clasificación justificada", async () => {
+  mostrar();
+  await detalle();
+  const marcar = screen.getByLabelText(/Operación histórica/);
+  expect(marcar).toBeEnabled();
+  expect(boton(/Confirmar distribución/)).toBeInTheDocument();
+  fireEvent.click(marcar);
+  expect(marcar).toBeChecked();
+  expect(screen.queryByRole("button", { name: /Confirmar distribución/ })).toBeNull();
+  expect(boton(/Guardar clasificación/)).toBeDisabled();
+  expect(rpc).toHaveBeenCalledTimes(1);
+  motivo();
+  fireEvent.click(boton(/Guardar clasificación/));
+  await screen.findByText("Revisión guardada.");
+  expect(rpc.mock.calls[1][1]).toMatchObject({
+    p_accion: "clasificar",
+    p_datos: { linea: "l", historica: true, detalle: "Orden revisada" },
+  });
+});
+
+it("omite apuntes anteriores del reparto aunque el movimiento bancario sea posterior", async () => {
+  rpc.mockResolvedValueOnce({
+    data: { ...bandeja, movimientos: [{ ...apunte, fecha: "2026-09-30" }] },
+  });
+  mostrar();
+  await detalle();
+  expect(screen.getByText(/Sin apuntes disponibles/)).toBeInTheDocument();
+  expect(screen.queryByRole("spinbutton")).toBeNull();
+});
+
 it("la confirmación incluye versiones de ambos saldos y explica un cambio tardío", async () => {
   mostrar();
   fireEvent.click(await screen.findByRole("button", { name: "Seleccionar exactas" }));
@@ -196,4 +285,35 @@ it("permite consultar de nuevo las contrapartes sin escribir cuando no hay candi
   await screen.findByText(/Sin contraparte disponible/);
   expect(screen.queryByText("Relacionar ambos movimientos")).toBeNull();
   expect(rpc.mock.calls.map(([, p]) => p.p_accion)).toEqual(["revisar", "contrapartes", "contrapartes"]);
+});
+
+it("reintenta únicamente los movimientos del periodo y la cuenta que fallaron", async () => {
+  rpc.mockRejectedValueOnce(new Error("503"));
+  mostrar();
+  expect(await screen.findByRole("alert")).toHaveTextContent("consultar los movimientos");
+  fireEvent.click(boton(/Reintentar consulta de movimientos/));
+  expect(await screen.findByLabelText("Incluir A-100")).toBeEnabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(rpc).toHaveBeenCalledTimes(2);
+  expect(rpc.mock.calls[1]).toEqual(rpc.mock.calls[0]);
+  expect(rpc).toHaveBeenLastCalledWith("banco_operar", {
+    p_accion: "revisar", p_cuenta: "c", p_datos: { inicio: "2026-10-01", fin: "2026-10-31" },
+  });
+});
+
+it("cambiar de filtro cierra el editor, la descarga y el lote aunque se regrese al filtro anterior", async () => {
+  mostrar();
+  await detalle();
+  motivo();
+  fireEvent.click(boton(/Seleccionar exactas/));
+  expect(boton(/Guardar clasificación/)).toBeEnabled();
+  expect(boton(/Confirmar selección/)).toBeEnabled();
+  for (const filtro of ["Histórica", ""]) {
+    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: filtro } });
+    expect(screen.queryByText(/Guardar clasificación/)).toBeNull();
+    expect(screen.queryByText(/Descargar original/)).toBeNull();
+    expect(boton(/Confirmar selección/)).toBeDisabled();
+  }
+  expect(screen.getByLabelText("Incluir A-100")).not.toBeChecked();
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

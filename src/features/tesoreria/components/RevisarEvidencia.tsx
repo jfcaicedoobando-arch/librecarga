@@ -2,6 +2,8 @@ import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  bajaVinculada,
+  fechaHistorica,
   naturalezas,
   soportes,
   type AccionBanco,
@@ -29,6 +31,39 @@ function opcionales(linea: Linea) {
     aclaracion: !!linea.revision?.aclaracion,
   };
 }
+function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
+  previa: boolean;
+  manual: boolean;
+  asignar: (valor: boolean) => void;
+  bloqueada: boolean;
+}) {
+  return (
+    <>
+      <label className="block">
+        <input
+          type="checkbox"
+          checked={previa || manual}
+          disabled={previa || bloqueada}
+          onChange={(e) => asignar(e.target.checked)}
+        />{" "}
+        Operación histórica para cotejar en LibrePaq
+      </label>
+      {previa && (
+        <p>
+          El saldo de apertura ya incluye la actividad previa al inicio operativo. Si el cobro está sin cuenta o
+          aparece en otra, pide al despacho cotejar el depósito, la factura, el REP y la póliza antes de corregir.
+          Evita registrar otro abono. Puedes documentar un traspaso entre estados sin aplicar dinero al auxiliar.
+        </p>
+      )}
+      {(previa || manual) && (
+        <p>
+          Conserva la evidencia aquí y coteja el registro previo con el despacho en LibrePaq sin duplicarlo en
+          LibreCarga.
+        </p>
+      )}
+    </>
+  );
+}
 export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: Props) {
   const anterior = l.revision ?? {
     naturaleza: naturalezas[0],
@@ -40,12 +75,14 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   const [soporte, setSoporte] = useState(anterior.soporte);
   const [aclaracion, aclarar] = useState(anterior.aclaracion);
   const previas = opcionales(l);
+  const previaAlInicio = fechaHistorica(datos, l.fecha);
   const [historica, asignarHistorica] = useState(previas.historica);
   const [detalle, anotar] = useState(anterior.detalle);
   const relacionada = previas.relacionada;
   const traspaso = naturaleza === "Traspaso";
   const cerrado = periodoCerrado(datos, l);
   const mostrarPar = traspaso && !historica && !cerrado;
+  const baja = bajaVinculada(l);
   return (
     <fieldset disabled={ocupado || cerrado} className="space-y-3 rounded-md border p-3 text-body-sm">
       <legend>
@@ -54,6 +91,10 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
       </legend>
       {previas.aclaracion && <p>Para aplicar, resuelve la aclaración y guarda la clasificación.</p>}
       {cerrado && <p>Periodo cerrado</p>}
+      {baja && <p role="alert">
+        Un apunte vinculado se dio de baja el {baja}. Revisa el historial y el comprobante con el despacho.
+        Si procede, revierte el vínculo con justificación antes de volver a distribuir el importe.
+      </p>}
       <HistorialBancario linea={l} moneda={datos.moneda} />
       <p>Identifica primero la operación y su soporte. El despacho evalúa el tratamiento fiscal en LibrePaq.</p>
       <div className="flex flex-wrap gap-3">
@@ -83,21 +124,12 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           En aclaración
         </label>
       </div>
-      <label className="block">
-        <input
-          type="checkbox"
-          checked={historica}
-          disabled={relacionada || !!l.vinculos.length}
-          onChange={(e) => asignarHistorica(e.target.checked)}
-        />{" "}
-        Operación histórica para cotejar en LibrePaq
-      </label>
-      {historica && (
-        <p>
-          Conserva la evidencia aquí y coteja el registro previo con el despacho en LibrePaq sin duplicarlo en
-          LibreCarga.
-        </p>
-      )}
+      <MarcaHistorica
+        previa={previaAlInicio}
+        manual={historica}
+        asignar={asignarHistorica}
+        bloqueada={relacionada || !!l.vinculos.length}
+      />
       <label className="block">
         Justificación, orden o referencia del soporte
         <input
@@ -142,7 +174,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
           </Button>
         </p>
       ))}
-      {!historica && (
+      {!baja && !previaAlInicio && !historica && (
         <DistribuirEvidencia linea={l} datos={datos} enviar={enviar} detalle={detalle} aclaracion={aclaracion} />
       )}
     </fieldset>

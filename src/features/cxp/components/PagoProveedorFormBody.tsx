@@ -2,6 +2,7 @@
  * Cuerpo del formulario para DialogRegistrarPagoProveedor.
  * Extraído para mantener el dialog <= 200 líneas.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +14,7 @@ import {
 import { FormSection } from "./facturaFormPrimitives";
 import { CampoMontoPago, PagoSaldoRestante } from "./PagoProveedorBits";
 import { referenciaHint } from "./pagoProveedorHelpers";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatCurrency, formatNumber, formatDate } from "@/lib/formatters";
 import { PagoImpactoPreview } from "./PagoImpactoPreview";
 import { TcPagoField } from "./TcPagoField";
 import { PagoProveedorCuentaField } from "./PagoProveedorCuentaField";
@@ -41,8 +42,19 @@ function AlertaSobregiro({ p }: { p: Props }) {
   if (!p.sobregiro || !p.cuentaSeleccionada || p.saldoCuentaSeleccionada == null) return null;
   return (
     <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-body-sm text-destructive">
-      Saldo insuficiente en la cuenta bancaria ({p.cuentaSeleccionada.banco} · {p.cuentaSeleccionada.alias ?? "Cuenta"}). Saldo disponible:{" "}
+      Saldo insuficiente en la cuenta bancaria ({etiquetaCuenta(p.cuentaSeleccionada)}). Saldo disponible:{" "}
       <strong className="tabular-nums">{formatCurrency(p.saldoCuentaSeleccionada, p.cuentaSeleccionada.moneda)}</strong>.
+    </div>
+  );
+}
+
+function ResumenPago({ p }: { p: Props }) {
+  if (!p.requiereCuenta || !p.cuentaSeleccionada || !p.factura || !p.fecha) return null;
+  return (
+    <div role="status" className="rounded-md border bg-muted/40 p-3 text-body-sm">
+      <p className="font-semibold">Revisa el pago antes de guardar</p>
+      <p>{p.factura.proveedor_nombre} · {formatDate(p.fecha)}</p>
+      <p>{etiquetaCuenta(p.cuentaSeleccionada)}</p>
     </div>
   );
 }
@@ -153,6 +165,8 @@ export function PagoProveedorFormBody(p: Props) {
         setDiffMxn={p.setDiffMxn}
         factura={p.factura}
       />
+
+      <ResumenPago p={p} />
 
       <FormSection title="Referencia y notas">
         <div className="space-y-1">

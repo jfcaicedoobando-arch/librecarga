@@ -12,8 +12,9 @@ const cuentas = [
 ];
 
 describe("resolverCuentaBancaria · requiereCuenta", () => {
-  it("Transferencia preselecciona la primera cuenta compatible", () => {
-    expect(resolverCuentaBancaria(undefined, cuentas, true)).toBe("cta-mxn-1");
+  it("Transferencia requiere elegir cuando hay más de una compatible", () => {
+    expect(resolverCuentaBancaria(undefined, cuentas, true)).toBeNull();
+    expect(resolverCuentaBancaria(undefined, cuentas.slice(0, 1), true)).toBe("cta-mxn-1");
   });
 
   it("Transferencia → Efectivo limpia la cuenta ya seleccionada", () => {

@@ -14,7 +14,7 @@ import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { traducirErrorPagoProveedor } from "@/features/cxp/services/pagosProveedorErrors";
 import { invalidateProfitDependencies } from "@/features/profit/hooks/invalidateProfitDependencies";
 
-function invalidatePagoProveedorQueries(
+export function invalidatePagoProveedorQueries(
   qc: QueryClient,
   facturaId: string,
   includeBitacora = false,

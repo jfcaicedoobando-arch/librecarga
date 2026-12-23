@@ -332,3 +332,5 @@ supabase/tests/librepaq_mcp_solicitudes.sql
 supabase/tests/librepaq_conciliacion_operativa.sql
 supabase/tests/librepaq_invoice_cobertura.sql
 supabase/tests/librepaq_terminacion_servicio.sql
+supabase/tests/librepaq_banco_cuenta_cobro.sql
+supabase/tests/librepaq_banco_correccion_pago_proveedor.sql

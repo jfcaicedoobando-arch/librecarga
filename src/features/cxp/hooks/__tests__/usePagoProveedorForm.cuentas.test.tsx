@@ -31,7 +31,7 @@ describe("usePagoProveedorForm.cuentas", () => {
     ];
   });
 
-  it("useCuentaPagoSeleccionada preselecciona la primera cuenta de la moneda del pago al abrir", () => {
+  it("useCuentaPagoSeleccionada preselecciona la única cuenta de la moneda del pago al abrir", () => {
     const setCuentaId = vi.fn();
     const { result } = renderHook(() =>
       useCuentaPagoSeleccionada({
@@ -47,6 +47,21 @@ describe("usePagoProveedorForm.cuentas", () => {
 
     expect(result.current.cuentasDeMoneda).toEqual([{ id: "cta-usd", moneda: "USD" }]);
     expect(setCuentaId).toHaveBeenCalledWith("cta-usd");
+  });
+
+  it("exige elegir si hay dos de la misma divisa o ninguna y conserva la elección al editar", () => {
+    const setCuentaId = vi.fn();
+    const cuentas = [...CUENTAS, { id: "mxn-otra", moneda: "MXN" }];
+    const defaults = { cuentas, moneda: "MXN", open: true, cuentaId: "", setCuentaId, requiereCuenta: true };
+    const { rerender } = renderHook(({ cuentaId, moneda, pagoEditarId, cuentaTocada }) =>
+      useCuentaPagoSeleccionada({ ...defaults, cuentaId, moneda, cuentaTocada, pagoEditarId: pagoEditarId || null }),
+    { initialProps: { cuentaId: "", moneda: "MXN", pagoEditarId: "", cuentaTocada: false } });
+    rerender({ cuentaId: "", moneda: "EUR", pagoEditarId: "", cuentaTocada: false });
+    rerender({ cuentaId: "mxn-otra", moneda: "MXN", pagoEditarId: "", cuentaTocada: true });
+    rerender({ cuentaId: "mxn-otra", moneda: "MXN", pagoEditarId: "pago", cuentaTocada: false });
+    expect(setCuentaId).not.toHaveBeenCalled();
+    rerender({ cuentaId: "cta-usd", moneda: "MXN", pagoEditarId: "", cuentaTocada: false });
+    expect(setCuentaId).toHaveBeenCalledWith("");
   });
 
   it("useCuentaPagoSeleccionada realinea cuenta al cambiar moneda si no fue tocada manualmente y la respeta si fue tocada", () => {

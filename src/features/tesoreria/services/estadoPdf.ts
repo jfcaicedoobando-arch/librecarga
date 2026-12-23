@@ -32,7 +32,8 @@ const errores: Record<string, string> = {
   LC_PDF_VINCULO: "Revisa el enlace con LibrePaq y la empresa de destino.",
   LC_PDF_LECTURA: "Verifica la cuenta, moneda, páginas, líneas y totales contra el PDF.",
   LC_PDF_DUPLICADO: "Ya hay evidencia para este periodo. Revisa los originales antes de confirmar.",
-  LC_PDF_APLICADO: "Hay líneas conciliadas o clasificadas. Revisa los vínculos antes de corregir.",
+  LC_PDF_CONTINUIDAD: "El cierre de un estado y la apertura del siguiente no coinciden. Revisa ambos antes de comprobar.",
+  LC_PDF_APLICADO: "La fila modificada tiene un vínculo o traspaso activo. Revisa el soporte antes de revertirlo.",
 };
 async function operar(cuenta: string, accion: string, datos: object) {
   const { data, error } = await clienteConciliacion().rpc("banco_estado_pdf", {
@@ -74,6 +75,20 @@ async function entregar(cuenta: string, actual: EstadoPdf) {
     clearTimeout(timer);
   }
 }
+async function comprobarDestino(cuenta: string, desde: string, hasta: string) {
+  const { data, error } = await clienteConciliacion().functions.invoke("librepaq-sync", {
+    body: { action: "statement-check", cuenta, desde, hasta },
+  });
+  if (!error && data?.ready === true && data.cuenta === cuenta && data.desde === desde && data.hasta === hasta) return;
+  const motivos = new Map([
+    ["account", "El despacho debe verificar el auxiliar y la moneda de esta cuenta en LibrePaq."],
+    ["locked", "El periodo está cerrado en LibrePaq. Consulta al responsable del cierre."],
+    ["overlap", "Ya hay un estado o movimientos para ese periodo. Revisa la evidencia en ambos sistemas."],
+  ]);
+  throw new ErrorEstadoPdf("PDF sin guardar. " + (motivos.get(data?.code) ??
+    "No se pudo confirmar el destino en LibrePaq. Revisa el enlace con el despacho y vuelve a intentar."));
+}
+
 export async function guardarOriginalPdf(cuenta: string, archivo: File, desde: string, hasta: string) {
   if (!archivo.size || archivo.size > 10 * 1024 * 1024 || !/\.pdf$/i.test(archivo.name)) {
     throw new ErrorEstadoPdf("Selecciona un PDF de hasta 10 MB.");
@@ -85,6 +100,8 @@ export async function guardarOriginalPdf(cuenta: string, archivo: File, desde: s
     reader.onerror = () => reject(new ErrorEstadoPdf("No se pudo leer el PDF."));
     reader.readAsDataURL(archivo);
   });
+  sesion.assertCurrent();
+  await comprobarDestino(cuenta, desde, hasta);
   sesion.assertCurrent();
   const original = estado.parse(await operar(cuenta, "recibir", { desde, hasta, base64 }));
   sesion.assertCurrent();

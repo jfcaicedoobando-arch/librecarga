@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.123] - 2026-12-23
+
+- **Conciliación bancaria.** El piloto comprueba el destino en LibrePaq antes de compartir un estado. Tesorería puede revisar el inicio operativo de cada cuenta y corregir cobros y pagos individuales con motivo y vista previa.
+- **Lectura de PDF.** Se recupera la lectura inicial interrumpida en el mismo navegador. Al filtrar movimientos se descartan las selecciones ocultas y, si falla la consulta, se puede reintentar sin volver a cargar el archivo.
+
 ## [13.824.122] - 2026-12-22
 
 - **Tesorería y LibrePaq.** El piloto conserva estados de cuenta en PDF, muestra las lecturas por revisar y comparte el original y las correcciones con el despacho aun en pausa contable. La confirmación de cada cruce sigue a cargo del operador.

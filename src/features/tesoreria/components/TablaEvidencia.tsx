@@ -1,6 +1,6 @@
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
-import { clavePropuesta, type propuestas } from "../domain/evidencia";
+import { clavePropuesta, etiquetaEstado, type propuestas } from "../domain/evidencia";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 
 export function TablaEvidencia({ filas, moneda, marcados, marcar, setSeleccion }: {
@@ -68,7 +68,7 @@ export function TablaEvidencia({ filas, moneda, marcados, marcar, setSeleccion }
             header: "Pendiente",
             accessorFn: (x) => formatoImporteRevision(x.pendiente / 100, moneda),
           },
-          { id: "estado", header: "Estado", accessorFn: (x) => x.estado },
+          { id: "estado", header: "Estado", accessorFn: (x) => etiquetaEstado(x.estado) },
           {
             id: "revisar",
             header: "Revisar",

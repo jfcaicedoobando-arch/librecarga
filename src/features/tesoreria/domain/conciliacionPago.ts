@@ -16,3 +16,16 @@ export function estadoConciliacionPago(pago: {
   if (!pago.cuenta_bancaria_id && !pago.movimiento_id && esPagoEfectivo(pago.metodo_pago)) return "No aplica";
   return "Pendiente";
 }
+
+export { estadoAuxiliar } from "@/lib/domain/estadoAuxiliar";
+
+export function estadoPagoVisible(pago: Parameters<typeof estadoConciliacionPago>[0] & { tipo: string }) {
+  const estado = estadoConciliacionPago(pago);
+  if (estado === "Conciliado") return "Registrado";
+  if (estado === "Pendiente" && pago.tipo === "cobro" && !pago.cuenta_bancaria_id) return "Banco por identificar";
+  return estado;
+}
+
+export function filtroRegistro(opcion: string) {
+  return opcion === "conciliados" ? "Registrados" : opcion;
+}

@@ -220,6 +220,9 @@ export const HISTORY = [
   { file: '0224_alerta_pausa_bancaria.sql', sha256: '3748d2825a77aeaa891366f4eef615cc5a7c69b9abce05e7af58b6ce022d5ba2', eligibleName: '20261222220500_replay_alerta_pausa_bancaria.sql' },
   { file: '0225_librepaq_pulso.sql', sha256: 'f1c4de389e8bf02416bd36a2441d9ecb50fbc93cf009c44c7f4aba459d18b58a', eligibleName: '20261222220600_replay_librepaq_pulso.sql' },
   { file: '0226_comprobacion_aplicacion_0219_0225.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261223013340_replay_comprobacion_aplicacion_0219_0225.sql' },
+  { file: '0227_cortes_bancarios.sql', sha256: '35aa658fc0b87b9b0a01494bbcf115693fe21d8de389363128846e57e3f0d338', eligibleName: '20261223040000_replay_cortes_bancarios.sql' },
+  { file: '0228_cuenta_de_cobro.sql', sha256: '1011bea9b5310414bdc3ee59b4559177db5e64abc72d26b09420241c03e63644', eligibleName: '20261223040100_replay_cuenta_de_cobro.sql' },
+  { file: '0229_correccion_pago_proveedor.sql', sha256: 'c4a780a872b9694d516825800960b0b2820eeec119c959b8dd67da3574b6a6d3', eligibleName: '20261223040200_replay_correccion_pago_proveedor.sql' },
 ];
 const NONDEPLOYABLE_SQL = [
   ['archive/2026-11-23/0104_tarifa_aerea_escalas.sql', 'b4cc96958bfc3c374247d46a15bb0df8bb8fc97e08cae1dbd9ab47e30854589f'],

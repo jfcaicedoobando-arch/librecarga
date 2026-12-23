@@ -1,13 +1,13 @@
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { bridgeKeys } from "./queryKeys";
-import { useBridgeField } from "./useBridgeView";
+import { useBridgeField, usePilotBankStart } from "./useBridgeView";
 import { ROUTES } from "@/constants/routes";
 import { Link } from "react-router";
-import { diagnosis } from "./diagnosis";
+import { OpeningReview, ReviewAdvice } from "./BridgeReview";
 import { esUuid } from "@/lib/esUuid";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { bridge, type Detail, label, money, type Operation } from "./bridge";
+import { bridge, type Detail, label, money, movementLabel, type Operation } from "./bridge";
 
 export function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
   if (!id || !connected) return null;
@@ -60,9 +60,10 @@ function SourceLinks({ data }: { data: Detail }) {
 }
 
 function SourceHeading({ data }: { data: Detail }) {
+  const pilotStart = usePilotBankStart();
   return (
     <>
-      {data.kind && <strong>{label(data.kind)}{data.status && " · " + label(data.status)}</strong>}
+      {data.kind && <strong>{movementLabel(data.kind, data.source, pilotStart)}{data.status && " · " + label(data.status)}</strong>}
       {data.polizaId && <p>Póliza {data.polizaId}</p>}
     </>
   );
@@ -89,8 +90,8 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
       {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
       {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
       {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
-      {data.openAmount != null && <p>Saldo pendiente al inicio de la integración {money(data.openAmount, data.currency)}</p>}
-      {diagnosis(data) && <p>{diagnosis(data)}</p>}
+      <OpeningReview data={data} />
+      <ReviewAdvice data={data} />
       {data.uuid && <p>UUID {data.uuid}</p>}
       {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}
       {data.bankId && <p>Cuenta {data.bankId}</p>}
@@ -130,6 +131,7 @@ export function Movements(
   },
 ) {
   const [selected, setSelected] = useBridgeField("selectedMovement", "");
+  const pilotStart = usePilotBankStart();
   if (!events.length) return (
     <p role="status">{batchOnly
       ? "Sin eventos en el lote mensual. Selecciona «Ver todos los movimientos» para ampliar la consulta."
@@ -147,7 +149,7 @@ export function Movements(
               aria-expanded={connected && selected === event.id}
               onClick={() => setSelected(selected === event.id ? "" : event.id)}
             >
-              {label(event.kind)} · {event.reference || event.source}
+              {movementLabel(event.kind, event.source, pilotStart)} · {event.reference || event.source}
               {event.kind === "rep" && event.origin_state === "active" && <> · Alta · {event.origin_day}</>}
               {event.origin_state === "cancelled" && <> · Baja {event.cancelled_on || "sin fecha confirmada"}</>}
               {event.version != null && <span className="sr-only"> · versión {event.version}</span>}

@@ -12,6 +12,7 @@ import { timingSafeEqual } from "../_shared/timingSafe.ts";
 import { connect, recoverConnection, fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
+import { checkStatementDestination } from "./preflight.ts";
 import { statementRequest } from "./statements.ts";
 import { bankPulse } from "./pulse.ts";
 
@@ -30,6 +31,8 @@ type Input = ExceptionInput & {
   id?: string;
   metric?: string;
   cuenta?: string;
+  desde?: string;
+  hasta?: string;
   monthly?: boolean;
 };
 async function status(db: SupabaseClient, org: string, input: Input, canManage: boolean) {
@@ -65,6 +68,7 @@ async function status(db: SupabaseClient, org: string, input: Input, canManage: 
 async function userRequest(req: Request, input: Input) {
   const { org, action } = input;
   const { userId, adminClient: db, anonClient } = await authenticate(req);
+  if (action === "statement-check") return checkStatementDestination(db, anonClient, input);
   if (action === "statement") return statementRequest(db, anonClient, input);
   if (typeof action === "string" && action.startsWith("admin")) return platformRequest(db, userId, input);
   const canManage = await customerAccess(db, anonClient, userId, org, action);

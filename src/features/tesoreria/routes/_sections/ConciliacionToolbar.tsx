@@ -5,6 +5,7 @@
  * Extraída de `TesoreriaConciliacion.tsx` para respetar el límite de 200
  * líneas por archivo (baseline de arquitectura). Sólo presentación.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useState, type ChangeEvent, type RefObject } from "react";
 import { Upload, Sparkles, Plus } from "lucide-react";
@@ -65,7 +66,7 @@ export function ConciliacionToolbar({
             <SelectValue placeholder={textoSelectorCuenta(cuentasLoading, cuentasError, cuentas.length)} />
           </SelectTrigger>
           <SelectContent>
-            {cuentas.map((c) => <SelectItem key={c.id} value={c.id}>{c.banco} · {c.alias} ({c.moneda})</SelectItem>)}
+            {cuentas.map((c) => <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>)}
           </SelectContent>
         </Select>
         {cuentasError && (
@@ -79,7 +80,7 @@ export function ConciliacionToolbar({
           <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="Pendiente">Pendientes</SelectItem>
-            <SelectItem value="Conciliado">Conciliados</SelectItem>
+            <SelectItem value="Conciliado">Registrados o vinculados</SelectItem>
             <SelectItem value="Ignorado">Ignorados</SelectItem>
             <SelectItem value="todos">Todos</SelectItem>
           </SelectContent>

@@ -2,6 +2,7 @@
  * Barra de filtros del libro maestro de pagos: periodo con atajos, cuenta,
  * moneda, método de pago, conciliación, complemento y búsqueda.
  */
+import { filtroRegistro } from "@/features/tesoreria/domain/conciliacionPago";
 import { useId } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import SearchInput from "@/components/shared/SearchInput";
@@ -128,7 +129,7 @@ function FiltroSelect({ label, value, options, onChange }: { label: string; valu
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
         <SelectContent>
-          {options.map((o) => <SelectItem key={o} value={o}>{o === "todos" || o === "todas" ? "Todos" : o}</SelectItem>)}
+          {options.map((o) => <SelectItem key={o} value={o}>{o === "todos" || o === "todas" ? "Todos" : filtroRegistro(o)}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>
@@ -145,7 +146,7 @@ function FiltroCuenta({ cuentas, consulta, value, onChange }: {
         <SelectTrigger aria-label="Cuenta bancaria"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="todas">Todas las cuentas</SelectItem>
-          {cuentas.map((c) => <SelectItem key={c.id} value={c.id}>{c.alias} · {c.moneda}</SelectItem>)}
+          {cuentas.map((c) => <SelectItem key={c.id} value={c.id}>{c.alias}</SelectItem>)}
         </SelectContent>
       </Select>
       {consulta?.isLoading && <p role="status" className="mt-1 text-body-sm text-muted-foreground">Consultando cuentas…</p>}

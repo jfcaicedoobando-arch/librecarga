@@ -158,3 +158,8 @@ const labels: Record<string, string> = {
 export function label(key: string) {
   return labels[key] ?? key;
 }
+
+export function movementLabel(kind: string, source?: string, pilotStart?: string) {
+  if (!pilotStart || !source?.startsWith("opening:")) return label(kind);
+  return kind === "payment" ? "Apertura bancaria con saldo negativo" : "Apertura bancaria";
+}

@@ -2,6 +2,7 @@
  * Selector de cuenta bancaria usado por el modal de traspasos.
  * Extraído de `DialogTraspasoCuentas.tsx` (límite Power-of-10 de 200 líneas).
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -29,7 +30,7 @@ export function TraspasoCuentaSelect({ id, label, cuentas, value, onChange }: Tr
         <SelectContent>
           {cuentas.map((c) => (
             <SelectItem key={c.id} value={c.id}>
-              {c.banco} {c.alias} ({c.moneda})
+              {etiquetaCuenta(c)}
             </SelectItem>
           ))}
         </SelectContent>

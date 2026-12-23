@@ -1,3 +1,4 @@
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import type { FormPago } from "@/features/tesoreria/domain/intentoPagoProgramado";
 /**
  * Diálogo "Ejecutar pago" de la bandeja de pagos programados.
@@ -62,7 +63,7 @@ function CampoCuenta({ cuentas, consulta, moneda, value, onChange }: {
         </SelectTrigger>
         <SelectContent>
           {cuentas.map((c) => (
-            <SelectItem key={c.id} value={c.id}>{c.banco} · {c.alias} ({c.moneda})</SelectItem>
+            <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>
           ))}
         </SelectContent>
       </Select>

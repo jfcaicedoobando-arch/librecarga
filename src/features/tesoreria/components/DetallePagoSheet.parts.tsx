@@ -4,6 +4,7 @@
  * Se separan del Sheet para mantener cada archivo corto y enfocado:
  * datos del pago, movimiento bancario conciliado y facturas aplicadas.
  */
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { Link } from "react-router";
 import { Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -148,7 +149,7 @@ export function BloqueMovimiento({
         as="h3"
         variant="subsection"
         actions={
-          <StatusBadge domain="conciliacion" status={movimiento.estado_conciliacion ?? "Pendiente"} />
+          <StatusBadge domain="conciliacion" status={estadoAuxiliar(movimiento)} />
         }
       >
         Movimiento bancario
@@ -171,7 +172,7 @@ export function BloqueMovimiento({
         </div>
         {movimiento.conciliado_at ? (
           <p className="text-2xs text-muted-foreground">
-            Conciliado el {formatDate(movimiento.conciliado_at)}
+            Registro en el auxiliar el {formatDate(movimiento.conciliado_at)}
           </p>
         ) : null}
         {cuentaId ? (

@@ -18,7 +18,8 @@ afterEach(() => { vi.resetAllMocks(); vi.useRealTimers(); });
 
 it("conserva el archivo y permite reintentar la entrega sin volver a transmitir el PDF desde el navegador", async () => {
   rpc.mockResolvedValue({ data: estado });
-  invoke.mockResolvedValueOnce({ error: { message: "contenido privado" } });
+  const checked = { data: { ready: true, cuenta: "cuenta", desde: estado.from, hasta: estado.to } };
+  invoke.mockResolvedValueOnce(checked).mockResolvedValueOnce({ error: { message: "contenido privado" } });
   const send = () => guardarOriginalPdf("cuenta", file, estado.from, estado.to);
   expect(await send()).toEqual(estado);
   expect(rpc).toHaveBeenCalledWith("banco_estado_pdf", {
@@ -31,8 +32,22 @@ it("conserva el archivo y permite reintentar la entrega sin volver a transmitir 
   expect((await reenviarEstadoPdf("cuenta", id)).deliveredVersion).toBe(1);
   expect(rpc).toHaveBeenCalledTimes(1);
   rpc.mockResolvedValueOnce({ data: { ...estado, deliveredVersion: 1 } });
+  invoke.mockResolvedValueOnce(checked);
   expect((await send()).deliveredVersion).toBe(1);
-  expect(invoke).toHaveBeenCalledTimes(2);
+  expect(invoke).toHaveBeenCalledTimes(4);
+});
+
+it.each([
+  { data: { ready: false, code: "account" } }, { data: { code: "overlap" } }, { error: {} },
+  { data: { ready: false, code: "locked" } },
+  { data: { ready: true, cuenta: "otra", desde: estado.from, hasta: estado.to } },
+])("antes de guardar exige un destino verificado sin enviar el PDF al comprobar", async (answer) => {
+  invoke.mockResolvedValueOnce(answer);
+  await expect(guardarOriginalPdf("cuenta", file, estado.from, estado.to)).rejects.toThrow("PDF sin guardar");
+  expect(invoke).toHaveBeenCalledWith("librepaq-sync", {
+    body: { action: "statement-check", cuenta: "cuenta", desde: estado.from, hasta: estado.to },
+  });
+  expect(rpc).not.toHaveBeenCalled();
 });
 
 it("deja que avance la lectura si el envío tarda y mantiene la versión esperada", async () => {

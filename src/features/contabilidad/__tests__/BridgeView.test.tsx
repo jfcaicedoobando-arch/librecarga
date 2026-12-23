@@ -133,6 +133,84 @@ it("al reprocesar en pausa conserva el estado y distingue la solicitud del acuse
   expect(acciones()).not.toContain("sync");
 });
 
+it("distingue la apertura de agosto del inicio en enero y exige revisar el histórico sin enviar", async () => {
+  const source = "opening:" + bankId;
+  fake.bridge.mockResolvedValueOnce({ ...datos, events: [{ ...evento, source, status: "queued" }] })
+    .mockResolvedValueOnce({ ...vista, month: cutoff, openings: 1 })
+    .mockResolvedValueOnce({ source, date: "2026-08-06", reference: "Cuenta USD", bankId, kind: "receipt",
+      amount: 2000, openAmount: 2000, currency: "USD", status: "queued", state: "active", rate: 20 });
+  mostrar();
+  expect(await screen.findByText(/Antes de activar, revisa cada apertura bancaria/)).toBeVisible();
+  fireEvent.click(boton("Consultar mes"));
+  expect(await screen.findByText(/Si hay aperturas bancarias/)).toBeVisible();
+  tab("Movimientos");
+  fireEvent.click(boton(/Apertura bancaria · QA-27/));
+  expect(await screen.findByText("Apertura de la cuenta al 2026-08-06")).toBeVisible();
+  expect(screen.getByText(/La integración empieza el 2026-01-01/)).toHaveTextContent("anterior al 2026-08-06");
+  expect(screen.getByText(/conserva solo la evidencia/)).toBeVisible();
+  expect(screen.queryByText(/Saldo pendiente al inicio/)).toBeNull();
+  expect(screen.getByRole("link", { name: /Revisar cuenta y periodo/ })).toHaveAttribute(
+    "href", "/tesoreria/conciliacion?cuenta=" + bankId + "&mes=2026-08",
+  );
+  expect(acciones()).toEqual(["status", "history-preview", "detail"]);
+});
+
+it("una apertura negativa cotejada solo con evidencia no solicita una póliza adicional", async () => {
+  const source = "opening:" + bankId;
+  fake.bridge.mockResolvedValueOnce({ ...datos, events: [{ ...evento, kind: "payment", source, status: "linked" }] })
+    .mockResolvedValueOnce({ source, date: cutoff, reference: "Cuenta USD", bankId, kind: "payment",
+      amount: 2000, openAmount: 2000, currency: "USD", status: "linked", state: "active", rate: 20 });
+  mostrar();
+  await screen.findByLabelText("Mes para revisar");
+  tab("Movimientos");
+  fireEvent.click(boton(/Apertura bancaria con saldo negativo · QA-27/));
+  expect(await screen.findByText(/LibrePaq cotejó el saldo sin generar otra póliza/)).toBeVisible();
+  expect(screen.queryByText(/Confirma la póliza asociada/)).toBeNull();
+  expect(screen.queryByText(/La integración empieza el/)).toBeNull();
+  expect(acciones()).toEqual(["status", "detail"]);
+});
+
+it("muestra en Bancos el saldo nominal, el equivalente y la vigencia de las bajas sin crear otro cobro", async () => {
+  const totals = { banks: 40000, revenue: 0, costs: 0, cxp: 0, cxc: 0 };
+  fake.bridge.mockImplementation((_org, action, options) => {
+    if (action === "status") return datos;
+    if (action === "closing-detail") return { pageSize: 50, count: 1, rows: [{
+      source: "opening:" + bankId, date: options.period, reference: "Cuenta USD", kind: "receipt",
+      value: 40000, nominal: 2000, currency: "USD", rate: 20, event_id: evento.id,
+    }] };
+    if (options.metric) return [];
+    return { expected: totals, actual: totals, closing: { cutoff, sources: 1, covered: 1, incomplete: 0,
+      asOf: "2026-04-01T10:00:00Z", coverage: { pending: 0, blocked: 0, rejected: 0, unmapped: [] } } };
+  });
+  mostrar();
+  await screen.findByLabelText("Mes para revisar");
+  tab("Conciliación");
+  fireEvent.change(screen.getByLabelText("Saldo al cierre del día"), { target: { value: "2026-08-31" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Bancos" }));
+  expect(await screen.findByText(/baja posterior al 2026-08-31/)).toBeVisible();
+  expect(screen.getByText(/Saldo al cierre · Cuenta USD/)).toBeVisible();
+  expect(screen.getByText(/USD 2,000.00 · TC 20/)).toBeVisible();
+  expect(screen.getByText(/LibreCarga MXN 40,000.00/)).toBeVisible();
+  expect(screen.getByRole("link", { name: "Revisar Cuenta USD en Tesorería" })).toHaveAttribute(
+    "href", "/tesoreria/conciliacion?cuenta=" + bankId + "&mes=2026-08",
+  );
+  expect(acciones().every(a => ["status", "closing-detail", "reconciliation"].includes(a))).toBe(true);
+});
+
+it("conserva el recorrido de las empresas fuera del piloto", async () => {
+  fake.bridge.mockResolvedValueOnce({ ...datos, link: { ...link, conciliacion_2027: false },
+    events: [{ ...evento, source: "opening:" + bankId }] })
+    .mockResolvedValueOnce({ ...vista, month: cutoff, openings: 1 });
+  mostrar();
+  fireEvent.click(await screen.findByRole("button", { name: "Consultar mes" }));
+  await screen.findByText(/Aperturas incluidas/);
+  expect(screen.queryByText(/Antes de activar, revisa cada apertura bancaria/)).toBeNull();
+  expect(screen.queryByText(/Si hay aperturas bancarias/)).toBeNull();
+  tab("Movimientos");
+  expect(boton(/Cobro · QA-27/)).toBeVisible();
+  expect(acciones()).toEqual(["status", "history-preview"]);
+});
+
 it("un cambio de empresa no arrastra la pestaña, el mes ni la respuesta tardía de otra", async () => {
   const actualizar = mostrar();
   fireEvent.change(await screen.findByLabelText("Mes para revisar"), { target: { value: "2026-10" } });

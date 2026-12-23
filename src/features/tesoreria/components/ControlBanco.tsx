@@ -9,14 +9,21 @@ import { useContrapartes } from "../hooks/useRevisionMes";
 export function AperturaBancaria({ datos }: { datos: Bandeja }) {
   return (
     <div className="space-y-1 text-body-sm">
-      {datos.corte && <p>El auxiliar de LibreCarga tiene saldo de apertura desde el {datos.corte}.</p>}
+      {datos.inicioIntercambio && <p>Inicio del intercambio con LibrePaq · {datos.inicioIntercambio}</p>}
+      {datos.corte && <p>Inicio operativo de esta cuenta · {datos.corte} (incluido)</p>}
       {datos.aperturas?.map((item) => {
         const diferencia =
           item.auxiliar == null ? null : (Math.round(item.banco * 100) - Math.round(item.auxiliar * 100)) / 100;
         return (
           <div key={item.desde} className="space-y-1 rounded-md border p-3">
+            {item.compararDesde && item.aperturaPdf != null && (
+              <p>
+                El PDF comienza el {item.desde} con {monto(item.aperturaPdf, datos.moneda)}. Para comparar
+                al inicio operativo se incluyen sólo los movimientos del banco anteriores a {item.compararDesde}.
+              </p>
+            )}
             <p className="font-medium">
-              Apertura al {item.desde} · banco {monto(item.banco, datos.moneda)}
+              Apertura al {item.compararDesde ?? item.desde} · banco {monto(item.banco, datos.moneda)}
             </p>
             {diferencia === null ? (
               <p>Sin saldo comparable en el auxiliar. Revisa la apertura histórica con el despacho en LibrePaq.</p>
@@ -26,6 +33,12 @@ export function AperturaBancaria({ datos }: { datos: Bandeja }) {
                   Auxiliar {monto(item.auxiliar, datos.moneda)} · diferencia banco menos auxiliar{" "}
                   {monto(diferencia, datos.moneda)}
                 </p>
+                {item.alCorte != null && (
+                  <p role="alert">
+                    Al cierre anterior el auxiliar incluía movimientos con baja posterior. Su saldo al corte era{" "}
+                    {monto(item.alCorte, datos.moneda)}. Revisa sus fechas de baja antes de explicar la diferencia.
+                  </p>
+                )}
                 {diferencia !== 0 && (
                   <p>
                     Compara el cierre anterior y los movimientos pendientes de esta cuenta. La diferencia se
@@ -59,6 +72,7 @@ export function HistorialBancario({ linea, moneda }: { linea: Linea; moneda: str
           <p>
             Apunte {registro.fecha} · {registro.referencia} · {monto(registro.importe, moneda)} · {registro.motivo}
           </p>
+          {registro.baja && <p>Apunte dado de baja el {registro.baja}.</p>}
           {registro.cobros.map((p, i) => (
             <p key={i}>
               Pago {p.fechaPago} · REP {p.estadoRep} ·{" "}

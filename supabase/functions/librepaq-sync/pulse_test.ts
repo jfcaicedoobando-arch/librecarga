@@ -17,7 +17,7 @@ function simulation() {
   };
   const cfg = {
     grant: { org, ids: [id] } as unknown, lock: true, lockError: false, rpcError: false, revoked: false,
-    suspended: false, change: {} as Partial<Link>, after: {} as Partial<Link>, fail: false, deliver: false,
+    suspended: false, change: {} as Partial<Link>, after: {} as Partial<Link>, fail: false, failId: "", deliver: false,
     duringCheck: {} as Partial<Link>, jobOrg: org, jobId: "",
   };
   const log = {
@@ -115,7 +115,7 @@ function simulation() {
         if (path === "/v1/bank-statements") {
           const statement = JSON.parse(String(init?.body));
           log.messages.push(statement.org);
-          if (cfg.fail) return Promise.resolve(Response.json({ error: "LC_DENIED" }, { status: 403 }));
+          if (cfg.fail || cfg.failId === statement.id) return Promise.resolve(Response.json({ error: "LC_DENIED" }, { status: 403 }));
           return Promise.resolve(Response.json({ ...statement, receivedAt: "2026-12-10T12:00:00Z" }));
         }
         throw new Error("Destino no autorizado");
@@ -216,14 +216,27 @@ Deno.test("Rechazo o suspensión de LibrePaq detiene el pulso sin desvincular ni
   }
 });
 
-Deno.test("Fallos y cambios de revisión interrumpen el lote antes de pasar al siguiente PDF", async () => {
+Deno.test("Un fallo de documento conserva su error y permite entregar los otros tres", async () => {
+  const { cfg, log, run } = simulation();
+  const ids = [id, other, id.slice(0, -1) + "4", id.slice(0, -1) + "5"];
+  cfg.grant = { org, ids };
+  cfg.deliver = true;
+  cfg.failId = other;
+  assert.equal(await run(), 502);
+  assert.deepEqual(log.ids, [id, id, other, ids[2], ids[2], ids[3], ids[3]]);
+  assert.equal(log.messages.length, 4);
+  assert.equal(log.calls.filter((n) => n === "lp_bank_ack").length, 4);
+  assert.deepEqual(log.alerts, [org]);
+});
+
+Deno.test("Cambiar la revisión interrumpe el lote incluso tras el fallo de un PDF", async () => {
   for (const fail of [false, true]) {
     const { cfg, log, run } = simulation();
     cfg.grant = { org, ids: [id, other] };
     cfg.deliver = true;
     cfg.fail = fail;
     cfg.after = { revision: 2 };
-    assert.equal(await run(), fail ? 502 : 409);
+    assert.equal(await run(), 409);
     assert.equal(log.ids.includes(other), false);
     assert.deepEqual(log.alerts, [org]);
     assert.equal(log.calls.at(-1), "cron_unlock");

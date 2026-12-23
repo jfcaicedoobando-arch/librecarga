@@ -27,4 +27,7 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0224_alerta_pausa_bancaria.sql", "3748d2825a77aeaa891366f4eef615cc5a7c69b9abce05e7af58b6ce022d5ba2"],
   ["0225_librepaq_pulso.sql", "f1c4de389e8bf02416bd36a2441d9ecb50fbc93cf009c44c7f4aba459d18b58a"],
   ["0226_comprobacion_aplicacion_0219_0225.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ["0227_cortes_bancarios.sql", "35aa658fc0b87b9b0a01494bbcf115693fe21d8de389363128846e57e3f0d338"],
+  ["0228_cuenta_de_cobro.sql", "1011bea9b5310414bdc3ee59b4559177db5e64abc72d26b09420241c03e63644"],
+  ["0229_correccion_pago_proveedor.sql", "c4a780a872b9694d516825800960b0b2820eeec119c959b8dd67da3574b6a6d3"],
 ];

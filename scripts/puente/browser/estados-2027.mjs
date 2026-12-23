@@ -121,7 +121,16 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
             return await route.fulfill({ json: { lectura: result } });
           }
           if (url.pathname === "/functions/v1/librepaq-sync") {
-            assert.equal(req.postDataJSON().action, "statement");
+            const { action, ...selection } = req.postDataJSON();
+            if (action === "statement-check") {
+              assert.deepEqual(selection, { cuenta: c.id, desde: periodo.from, hasta: periodo.to });
+              const result = JSON.parse(sql("lp", "SELECT erp27_bank_preflight('" + token + "','" +
+                c.organization_id + "','" + c.id + "','" + c.banco + "','" + c.numero_cuenta.slice(-4) +
+                "','" + c.moneda + "','2026-10-01','2026-10-31')"));
+              assert.equal(result.ready, true);
+              return route.fulfill({ json: { ready: true, ...selection } });
+            }
+            assert.equal(action, "statement");
             return await route.fulfill(relay(req.postDataJSON(), buffer, rpc));
           }
           assert.ok(url.pathname.startsWith("/rest/v1/rpc/"));
