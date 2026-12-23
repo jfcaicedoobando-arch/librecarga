@@ -6,7 +6,7 @@ import { InvoiceStatus } from "../InvoiceStatus";
 import { diagnosis } from "../diagnosis";
 
 const mock=vi.hoisted(()=>({invoke:vi.fn(),role:"contador",loading:false,org:"org-A"}));
-vi.mock("@/lib/contexts/AuthContext",()=>({useAuth:()=>({role:mock.role,effectiveRole:"contador"})}));
+vi.mock("@/lib/contexts/AuthContext",()=>({useAuth:()=>({role:mock.role,effectiveRole:"contador",orgRole:"contador",user:{id:"u1"}})}));
 vi.mock("@/lib/contexts/OrganizationContext",()=>({useOrganization:()=>({organizationId:mock.org,loading:mock.loading})}));
 vi.mock("@/lib/auth/authOperationScope",()=>({captureAuthOperationScope:()=>({organizationId:mock.org,assertCurrent:vi.fn()})}));
 vi.mock("@/integrations/supabase/client",()=>({supabase:{functions:{invoke:mock.invoke}}}));
@@ -32,7 +32,7 @@ it("enseña el acuse por documento y separa el pago del REP",async()=>{
  ]}});
  setup();
  expect(await screen.findByText("Póliza AS-1")).toBeVisible();
- expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync",{body:{id,org:"org-A",action:"sale"}});
+ expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync",{body:{id,org:"org-A",action:"sale"},signal:expect.any(AbortSignal)});
  expect(screen.getAllByText("Ver movimiento")[0]).toHaveAttribute("href","/contabilidad/librepaq?evento="+id);
  fireEvent.click(screen.getByText("Pagos y complementos (1)"));
  expect(screen.getByText(/sin repetir el movimiento bancario/)).toBeVisible();

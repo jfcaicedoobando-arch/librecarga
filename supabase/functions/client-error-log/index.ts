@@ -2,17 +2,12 @@
  * client-error-log — recibe errores del frontend (ErrorBoundary) y los persiste
  * en `app_logs` con fn='client' mediante la RPC `log_client_error_v1`.
  *
- * Seguridad (12.32.0):
- *  - Usa ANON_KEY + RPC SECURITY DEFINER (no service role en el endpoint).
- *  - La RPC atribuye `auth.uid()` automáticamente cuando el caller envía JWT.
- *  - Rate limit persistente vía RPC `check_ratelimit` (tabla `ratelimit_buckets`).
- *
- * N51 (Ola 4): rate-limit fail-CLOSED (un error de la RPC ya no deja pasar la
- * petición), límite de tamaño de body ANTES de parsear (413) y llave de
- * rate-limit compuesta IP + x-client-info (evita mezclar clientes tras NAT).
+ * El registro conserva ANON_KEY y el JWT opcional para que la RPC atribuya
+ * `auth.uid()`. Sólo el control de cuotas por IP y global usa el rol de servicio.
  */
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { corsHeaders, handlePreflight } from "../_shared/cors.ts";
+import { type ClienteCuotas, consultarCuota, crearClienteCuotas } from "../_shared/ratelimit.ts";
 import { wrapEdgeHandler, captureEdgeException } from "../_shared/sentry.ts";
 import { esClientErrorPayload, type ClientErrorPayload } from "./payload.ts";
 
@@ -25,7 +20,7 @@ export const MAX_BODY_BYTES = 64 * 1024;
 
 type RpcClient = {
   rpc: (
-    fn: string,
+    fn: "log_client_error_v1",
     args: Record<string, unknown>,
   ) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 };
@@ -99,6 +94,7 @@ export async function handleClientErrorLog(
   req: Request,
   client: RpcClient,
   requestId: string,
+  cuotas: ClienteCuotas | null,
 ): Promise<Response> {
   // N51 (Ola 4): rechazar bodies enormes ANTES de leer el stream.
   const contentLength = Number(req.headers.get("content-length") ?? "0");
@@ -107,23 +103,17 @@ export async function handleClientErrorLog(
   }
 
   for (const [key, max] of [[buildRateLimitKey(req), 20], ["client-error-log:global", 200]] as const) {
-    const { data: rl, error: rlError } = await client.rpc("check_ratelimit", {
-      p_key: key,
-      p_window_seconds: 60,
-      p_max: max,
-    });
+    const { ok, retryAfter, error: rlError } = await consultarCuota(cuotas, { key, windowSeconds: 60, max });
     // N51 (Ola 4): fail-CLOSED — antes un error de la RPC dejaba pasar la
     // petición (rate limit decorativo justo cuando la BD está en problemas).
     if (rlError) {
-      const detalle = (rlError.message ?? "").slice(0, 200);
-      console.error("client-error-log ratelimit rpc failed:", detalle);
+      console.error("client-error-log ratelimit rpc failed:", rlError);
       // JAVASCRIPT-REACT-54: cuando la BD/gateway responde 5xx con una página
       // HTML (Cloudflare 502/522/523), es indisponibilidad transitoria de
       // infraestructura, no un bug: se registra en consola pero no se envía a
       // Sentry para no ahogar el proyecto con HTML sin valor de diagnóstico.
-      const esInfraTransitoria = /^\s*<(!doctype|html)/i.test(rlError.message ?? "");
-      if (!esInfraTransitoria) {
-        await captureEdgeException(new Error(`check_ratelimit failed: ${detalle}`), {
+      if (rlError !== "gateway_html") {
+        await captureEdgeException(new Error(`check_ratelimit failed: ${rlError}`), {
           fn: "client-error-log",
           status_code: 503,
           request_id: requestId,
@@ -132,12 +122,11 @@ export async function handleClientErrorLog(
       return jsonResponse({ error: "rate_limit_unavailable" }, 503, { "Retry-After": "30" });
     }
 
-    const rlResult = rl as { ok?: boolean; retry_after?: number } | null;
-    if (rlResult && rlResult.ok === false) {
+    if (!ok) {
       return jsonResponse(
         { error: "rate_limited" },
         429,
-        { "Retry-After": String(rlResult.retry_after ?? 60) },
+        { "Retry-After": String(retryAfter ?? 60) },
       );
     }
   }
@@ -209,11 +198,11 @@ Deno.serve(wrapEdgeHandler("client-error-log", async (req: Request) => {
 
     const authHeader = req.headers.get("Authorization");
     const client = createClient(url, anonKey, {
-      auth: { persistSession: false },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       global: authHeader ? { headers: { Authorization: authHeader } } : {},
     });
 
-    return await handleClientErrorLog(req, client, requestId);
+    return await handleClientErrorLog(req, client, requestId, crearClienteCuotas());
   } catch (err) {
     console.error("client-error-log unhandled:", err);
     await captureEdgeException(err, {

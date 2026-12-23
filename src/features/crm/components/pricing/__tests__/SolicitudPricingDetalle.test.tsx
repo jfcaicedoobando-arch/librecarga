@@ -36,7 +36,10 @@ vi.mock("../fase6/PerdidaPricing", () => ({ PerdidaPricing: () => null }));
 vi.mock("../AccionesFlujoPricing", () => ({ AccionesFlujoPricing: () => null }));
 vi.mock("../AjustePlazoPricing", () => ({ AjustePlazoPricing: () => null }));
 
+const etapa = { organization_id: "org", tipo: "abierta", activa: true, deleted_at: null } as const;
+const oportunidad = { id: "op", organization_id: "org", deleted_at: null, etapa };
 const solicitud: SolicitudPricingRow = {
+  oportunidad,
   id: "sol", organization_id: "org", oportunidad_id: "op", solicitante_id: "solicitante", created_by: "creador",
   version: 1, recotizada_at: null, motivo_perdida_id: null, perdida_at: null, perdida_nota: null, perdida_por: null, estado: "respondida", folio: "SOL-1", fecha: "2026-10-10", complejidad: "baja", created_at: "", updated_at: "",
   cantidad: 1, cliente: null, commodity: null, container_size: null, deleted_at: null, delivery: null,
@@ -55,6 +58,25 @@ beforeEach(() => { vi.clearAllMocks(); m.role = "admin"; m.userId = "usuario"; m
 afterEach(cleanup);
 
 describe("cotizar la respuesta desde el detalle compartido de CRM y bandeja", () => {
+  it.each([
+    { servicio: "Marítimo", tipo: "ganada" }, { servicio: "Aéreo", tipo: "perdida" },
+    { servicio: "Terrestre", tipo: "ganada" }, { servicio: "Almacenaje", tipo: "perdida" },
+  ] as const)("conserva la respuesta de $servicio pero no permite cotizar una oportunidad $tipo", ({ servicio, tipo }) => {
+    const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+    render(<QueryClientProvider client={client}><SolicitudPricingDetalle solicitud={{
+      ...solicitud, servicio, oportunidad: { ...oportunidad, etapa: { ...etapa, tipo } },
+    }} /></QueryClientProvider>);
+    expect(screen.getByText("Opción 1")).toBeInTheDocument();
+    expect(screen.getByText(/etapa abierta y activa/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Cotizar con esta/ })).not.toBeInTheDocument();
+    expect(m.navigate).not.toHaveBeenCalled();
+    client.clear();
+  });
+  it("si deja de verse la oportunidad, tampoco ofrece cotizar transporte con almacenaje", () => {
+    render(<SolicitudPricingDetalle solicitud={{ ...solicitud, incluye_almacenaje: true, oportunidad: null }} />);
+    expect(screen.queryByRole("button", { name: /Cotizar transporte|Elegir transporte/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/etapa abierta y activa/)).toBeVisible();
+  });
   it.each(["Marítimo", "Aéreo", "Terrestre"])("no permite volver a cotizar una solicitud Cotizada de %s", (servicio) => {
     const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
     render(<QueryClientProvider client={client}><SolicitudPricingDetalle solicitud={{ ...solicitud, servicio, estado: "cotizada" }} /></QueryClientProvider>);

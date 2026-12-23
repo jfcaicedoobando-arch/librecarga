@@ -1,4 +1,5 @@
 import { VinculoClientePricingNoDisponible } from "@/features/cotizacion/services/wizard/disponibilidadVinculoPricing";
+import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { UseFormReturn } from "react-hook-form";
@@ -54,6 +55,7 @@ export function usePrefillContextoPricing({ form, tarifaId, oportunidadId, solic
     terminado.current = clave;
     if (query.isError || !query.data) {
       setEstado("error");
+      if (query.error instanceof ValidacionPricing) return;
       notifyError(undefined, { title: "No se pudo aplicar la respuesta de Pricing", error: query.error, method: "COTIZACION_CONTEXTO_PRICING" });
       return;
     }
@@ -74,5 +76,8 @@ export function usePrefillContextoPricing({ form, tarifaId, oportunidadId, solic
   const bloqueoCliente = activo && estado === "error" && query.error instanceof VinculoClientePricingNoDisponible
     ? { mensaje: query.error.message, comprobar: () => { terminado.current = null; void query.refetch(); } }
     : null;
-  return { bloqueoCliente, estado: activo ? estado : "inactivo", isLoading: activo && (query.isPending || query.isFetching) && terminado.current !== clave };
+  const validacion = activo && estado === "error" && query.error instanceof ValidacionPricing
+    ? { estado: "validacion", mensaje: query.error.message } as const
+    : null;
+  return { bloqueoCliente, validacion, estado: activo ? estado : "inactivo", isLoading: activo && (query.isPending || query.isFetching) && terminado.current !== clave };
 }

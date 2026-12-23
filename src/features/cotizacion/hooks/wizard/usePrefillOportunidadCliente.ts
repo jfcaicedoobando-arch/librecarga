@@ -13,14 +13,17 @@ import { notifyInfo } from "@/lib/ui/appFeedback";
 interface Deps {
   form: UseFormReturn<CotizacionFormValues>;
   oportunidadId: string | null;
+  desdePricing: boolean;
+  organizationId: string | null;
   enabled: boolean;
 }
 
-export function usePrefillOportunidadCliente({ form, oportunidadId, enabled }: Deps) {
+export function usePrefillOportunidadCliente({ form, oportunidadId, enabled, desdePricing, organizationId }: Deps) {
   const aplicado = useRef(false);
+  const orgPricing = desdePricing ? organizationId : undefined;
 
   useEffect(() => {
-    if (!enabled || !oportunidadId || aplicado.current) return;
+    if (!enabled || !oportunidadId || aplicado.current || orgPricing === null) return;
     const v = form.getValues();
     if (v.clienteId || v.oportunidadId || v.esProspecto) {
       aplicado.current = true;
@@ -28,7 +31,7 @@ export function usePrefillOportunidadCliente({ form, oportunidadId, enabled }: D
     }
     let cancelado = false;
     void (async () => {
-      const data = await fetchOportunidadParaCotizacion(oportunidadId);
+      const data = await fetchOportunidadParaCotizacion(oportunidadId, orgPricing);
       if (cancelado || !data?.cliente_id) return;
       const cur = form.getValues();
       if (cur.clienteId || cur.oportunidadId || cur.esProspecto) {
@@ -59,5 +62,5 @@ export function usePrefillOportunidadCliente({ form, oportunidadId, enabled }: D
       }
     })();
     return () => { cancelado = true; };
-  }, [enabled, oportunidadId, form]);
+  }, [enabled, oportunidadId, orgPricing, form]);
 }

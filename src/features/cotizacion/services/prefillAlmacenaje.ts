@@ -10,6 +10,7 @@ import {
   type TarifaAlmacenajeCosteo,
 } from "../domain/buildCostosAlmacenaje";
 import { ValidacionPricing } from "../domain/ValidacionPricing";
+import { AVISO_OPORTUNIDAD_PRICING, OPORTUNIDAD_PRICING, oportunidadCotizable } from "@/features/crm/services/pricing/oportunidadCotizable";
 
 type TarifaRow = Pick<Tables<"costeo_tarifas">, "id" | "modo" | "moneda" | "flete_base" | "minimo" |
   "almacenaje_unidad_cobro" | "almacenaje_periodicidad" | "vigente_desde" | "vigente_hasta" | "estado" | "estado_aprobacion"> & {
@@ -28,9 +29,10 @@ export async function leerTarifaAlmacenaje(organizationId: string, tarifaId: str
 
 async function leerSolicitud(organizationId: string, solicitudId: string): Promise<SolicitudRow | null> {
   const { data, error } = await supabase.from("crm_solicitudes_pricing")
-    .select("id, servicio, incluye_almacenaje, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_cantidad, almacenaje_notas, commodity, fecha_tentativa_carga")
+    .select(`id, servicio, incluye_almacenaje, almacenaje_fecha_ingreso, almacenaje_fecha_salida, almacenaje_cantidad, almacenaje_notas, commodity, fecha_tentativa_carga, organization_id, oportunidad_id, ${OPORTUNIDAD_PRICING}`)
     .eq("organization_id", organizationId).eq("id", solicitudId).is("deleted_at", null).maybeSingle();
   if (error) throw error;
+  if (data && !oportunidadCotizable(data)) throw new ValidacionPricing(AVISO_OPORTUNIDAD_PRICING);
   return data;
 }
 

@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EntrantesCardHeader } from "@/features/embarques/components/entrantes/EntrantesCardHeader";
 import { EntrantesEstadoConsulta } from "@/features/embarques/components/entrantes/EntrantesEstadoConsulta";
 import { EntrantesConfirmDialogs } from "@/features/embarques/components/entrantes/EntrantesConfirmDialogs";
-import { useAuth } from "@/lib/contexts/AuthContext";
+import { useAccionesEntrantes } from "@/features/embarques/hooks/useAccionesEntrantes";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { notifyError } from "@/lib/ui/appFeedback";
@@ -19,8 +19,6 @@ import { extraerCfdiXmlMetaDeArchivo } from "@/lib/domain/cfdiXmlMeta";
 import {
   chipsArchivosEntrante,
   faltaXmlFiscal,
-  puedeEliminarEntrante,
-  puedeReactivarEntrante,
   resumirEntrantes,
 } from "@/lib/domain/facturasEntrantes";
 import {
@@ -47,9 +45,8 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
   // Espejo UI de tg_bloquear_financiero_embarque_cerrado: no ofrecer acciones
   // que la base rechaza mientras el embarque siga cerrado.
   const canEdit = canEditRol && !cerrado;
-  const { organizationId } = useOrgFilter();
-  const { user } = useAuth();
-  const { isAdmin, canSubirFacturaEntranteEmbarque, canAdjuntarXmlFacturaEntrante } = usePermissions();
+  const { organizationId, orgListo } = useOrgFilter();
+  const { canSubirFacturaEntranteEmbarque, canAdjuntarXmlFacturaEntrante } = usePermissions();
   const consulta = useFacturasEntrantes(embarqueId);
   const { data, isError } = consulta;
   // v13.347.0 — deep-link desde el checklist de cierre (?tab=costos&focus=facturas-entrantes).
@@ -58,9 +55,6 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
   const reactivar = useReactivarFacturaEntrante();
   const adjuntarXml = useAdjuntarXmlFacturaEntrante();
   const [subirOpen, setSubirOpen] = useState(false);
-  const [aEliminar, setAEliminar] = useState<FacturaEntranteRow | null>(null);
-  const [aReactivar, setAReactivar] = useState<FacturaEntranteRow | null>(null);
-  const [aCorregir, setACorregir] = useState<FacturaEntranteRow | null>(null);
   const [adjuntandoId, setAdjuntandoId] = useState<string | null>(null);
 
   const filas = isError ? [] : data ?? [];
@@ -71,6 +65,8 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
   })).length;
   const puedeSubir = canEdit && canSubirFacturaEntranteEmbarque && Boolean(organizationId);
   const puedeAdjuntar = !cerrado && canAdjuntarXmlFacturaEntrante && Boolean(organizationId);
+  const { permisos, aEliminar, aReactivar, aCorregir, onEliminar, onReactivar, onCorregir, cerrarAccion } =
+    useAccionesEntrantes(filas, { editable: canEdit && orgListo, organizationId, embarqueId });
 
   const abrirArchivo = async (path: string, nombre: string) => {
     try {
@@ -118,24 +114,14 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
             <FacturaEntranteItem
               key={row.id}
               row={row}
-              puedeEliminar={canEdit && puedeEliminarEntrante({
-                estado: row.estado,
-                subidoPor: row.subido_por,
-                userId: user?.id ?? null,
-                isAdmin,
-              })}
+              {...permisos(row)}
               puedeAdjuntarXml={Boolean(puedeAdjuntar && row.estado === "por_capturar")}
               adjuntandoId={adjuntandoId}
-              puedeReactivar={canEdit && puedeReactivarEntrante({
-                estado: row.estado,
-                proveedorFacturaId: row.proveedor_factura_id,
-              })}
               onVer={(path, nombre) => void abrirArchivo(path, nombre)}
               onAdjuntarXml={(fila, xml) => void onAdjuntarXml(fila, xml)}
-              puedeCorregir={puedeSubir && row.estado !== "capturada"}
-              onEliminar={setAEliminar}
-              onReactivar={setAReactivar}
-              onCorregir={setACorregir}
+              onEliminar={onEliminar}
+              onReactivar={onReactivar}
+              onCorregir={onCorregir}
             />
           ))}
         </CardContent>
@@ -152,7 +138,7 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
 
       <CorregirDatosEntranteDialog
         row={aCorregir}
-        onOpenChange={(v) => { if (!v) setACorregir(null); }}
+        onOpenChange={(v) => { if (!v) cerrarAccion(); }}
       />
 
       <EntrantesConfirmDialogs
@@ -160,8 +146,8 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
         aReactivar={aReactivar}
         eliminando={eliminar.isPending}
         reactivando={reactivar.isPending}
-        onCerrarEliminar={() => setAEliminar(null)}
-        onCerrarReactivar={() => setAReactivar(null)}
+        onCerrarEliminar={cerrarAccion}
+        onCerrarReactivar={cerrarAccion}
         onConfirmarEliminar={async () => {
           if (!aEliminar) return;
           try {
@@ -172,7 +158,7 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
               // RFE-10: requerido para la limpieza segura de storage.
               organization_id: aEliminar.organization_id,
             });
-            setAEliminar(null);
+            cerrarAccion();
           } catch {
             // El hook notifica el error; mantenemos el diálogo abierto para reintentar o cancelar.
           }
@@ -181,7 +167,7 @@ export function TabFacturasEntrantes({ embarqueId, canEdit: canEditRol, cerrado 
           if (!aReactivar) return;
           try {
             await reactivar.mutateAsync({ id: aReactivar.id, nombre: aReactivar.nombre_archivo });
-            setAReactivar(null);
+            cerrarAccion();
           } catch {
             // El hook notifica el error; mantenemos el diálogo abierto para reintentar o cancelar.
           }

@@ -41,7 +41,8 @@ describe("cierre de Pricing por cotización vinculada", () => {
     expect((await conectarCotizadas([{ ...solicitud, estado: "cancelada" }]))[0].estado).toBe("cancelada");
   });
   it("no copia el cierre de la solicitud anterior", () => {
-    const datos = datosCopiaSolicitud({ ...solicitud, estado: "cotizada", cotizacion_finalizada: { id: "cot-1", folio: "COT-1" } });
+    const datos = datosCopiaSolicitud({ ...solicitud, estado: "cotizada", cotizacion_finalizada: { id: "cot-1", folio: "COT-1" }, oportunidad: null });
+    expect(datos).not.toHaveProperty("oportunidad");
     expect(datos).not.toHaveProperty("cotizacion_finalizada");
     expect(datos).not.toHaveProperty("estado");
   });

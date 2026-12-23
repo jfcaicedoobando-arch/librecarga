@@ -4,17 +4,16 @@
  */
 import { ArrowDown } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
-import { resumenTraspaso } from "@/features/tesoreria/domain/traspasoResumen";
+import type { ResumenTraspaso } from "@/features/tesoreria/domain/traspasoResumen";
+import type { SaldoTraspaso } from "@/features/tesoreria/hooks/useSaldoTraspaso";
 import type { MonedaTc } from "@/features/tesoreria/domain/tcPar";
 import { TraspasoSaldoOrigen } from "./TraspasoSaldoOrigen";
 
 interface Props {
-  cuentaOrigenId: string;
+  saldo: SaldoTraspaso;
+  importes: ResumenTraspaso;
   monedaOrigen: string;
   monedaDestino: string;
-  montoOrigen: number;
-  comision: number;
-  montoDestino: number;
   /** Par del tipo de cambio; null cuando ambas cuentas son de la misma moneda. */
   par: { base: MonedaTc; quote: MonedaTc } | null;
   tcQuote: number;
@@ -32,9 +31,8 @@ function Renglon({ label, value, muted }: { label: string; value: string; muted?
 }
 
 export function TraspasoResumen({
-  cuentaOrigenId, monedaOrigen, monedaDestino, montoOrigen, comision, montoDestino, par, tcQuote,
+  saldo, monedaOrigen, monedaDestino, importes: r, par, tcQuote,
 }: Props) {
-  const r = resumenTraspaso({ montoOrigen, comision, montoDestino });
   const conversion = !!par && tcQuote > 0;
 
   return (
@@ -50,7 +48,7 @@ export function TraspasoResumen({
           />
         </>
       )}
-      <TraspasoSaldoOrigen cuentaId={cuentaOrigenId} moneda={monedaOrigen} cargo={r.totalCargoOrigen} />
+      <TraspasoSaldoOrigen saldo={saldo} moneda={monedaOrigen} />
 
       {conversion && (
         <Renglon

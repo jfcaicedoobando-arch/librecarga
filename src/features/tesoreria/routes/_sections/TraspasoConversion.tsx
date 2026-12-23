@@ -9,44 +9,42 @@ import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/shared/NumericInput";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { TraspasoResumen } from "./TraspasoResumen";
+import type { ResumenTraspaso } from "@/features/tesoreria/domain/traspasoResumen";
+import type { SaldoTraspaso } from "@/features/tesoreria/hooks/useSaldoTraspaso";
 import { etiquetaTc, type MonedaTc } from "@/features/tesoreria/domain/tcPar";
 
 interface Props {
-  cuentaOrigenId: string;
+  saldo: SaldoTraspaso;
+  importes: ResumenTraspaso;
   monedaOrigen: string;
   monedaDestino: string;
   mismoMoneda: boolean;
   par: { base: MonedaTc; quote: MonedaTc } | null;
   tcQuote: number;
   onTcQuoteChange: (v: number) => void;
-  montoOrigen: number;
-  comision: number;
-  montoDestino: number;
   fechaTcDof: string | null;
   /** MNY: el T/C se capturó a mano (no se re-sugiere al cambiar la fecha). */
   tcEsManual?: boolean;
 }
 
 export function TraspasoConversion({
-  cuentaOrigenId, monedaOrigen, monedaDestino, mismoMoneda, par, tcQuote, onTcQuoteChange,
-  montoOrigen, comision, montoDestino, fechaTcDof, tcEsManual = false,
+  saldo, importes, monedaOrigen, monedaDestino, mismoMoneda, par, tcQuote, onTcQuoteChange,
+  fechaTcDof, tcEsManual = false,
 }: Props) {
 
   const resumen = (
     <TraspasoResumen
-      cuentaOrigenId={cuentaOrigenId}
+      saldo={saldo}
+      importes={importes}
       monedaOrigen={monedaOrigen}
       monedaDestino={monedaDestino}
-      montoOrigen={montoOrigen}
-      comision={comision}
-      montoDestino={montoDestino}
       par={mismoMoneda ? null : par}
       tcQuote={tcQuote}
     />
   );
 
   if (mismoMoneda || !par) {
-    if (montoOrigen <= 0) return null;
+    if (importes.montoOrigen <= 0) return null;
     return (
       <FormDialogSection title="Resumen" cols={1}>
         {resumen}

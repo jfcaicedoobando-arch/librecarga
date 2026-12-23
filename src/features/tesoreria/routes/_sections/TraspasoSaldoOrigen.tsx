@@ -1,25 +1,23 @@
 import { Button } from "@/components/ui/button";
-import { useSaldosCuentas } from "@/features/tesoreria/hooks/useTesoreriaCuentas";
-import { roundMoney } from "@/lib/financial/financialUtils";
+import type { SaldoTraspaso } from "@/features/tesoreria/hooks/useSaldoTraspaso";
 import { formatCurrency } from "@/lib/formatters";
 
-/** Proyección informativa: no impone una política nueva de sobregiros. */
-export function TraspasoSaldoOrigen({ cuentaId, moneda, cargo }: { cuentaId: string; moneda: string; cargo: number }) {
-  const { data, isLoading, isError, refetch } = useSaldosCuentas();
-  const cuenta = data?.find((c) => c.id === cuentaId);
-  if (isLoading) return <p className="text-body-sm text-muted-foreground">Consultando el saldo actual de la cuenta origen…</p>;
-  if (isError) return <div role="alert" className="text-body-sm text-warning">
-    No se pudo consultar el saldo; la proyección no está disponible.
-    <Button type="button" variant="ghost" size="sm" onClick={() => void refetch()}>Reintentar</Button>
-  </div>;
-  if (!cuenta || !Number.isFinite(cuenta.saldo) || cuenta.moneda !== moneda) {
-    return <p className="text-body-sm text-warning">Saldo actual no disponible para esta cuenta.</p>;
-  }
-  const proyectado = roundMoney(cuenta.saldo - cargo);
+export function TraspasoSaldoOrigen({ saldo, moneda }: { saldo: SaldoTraspaso; moneda: string }) {
+  const { saldo: actual, proyectado, cargando, isError, insuficiente, actualizar } = saldo;
+  if (cargando) return <p role="status" className="text-body-sm text-muted-foreground">Consultando el saldo actual de la cuenta origen…</p>;
   return <div className="border-t border-border pt-2 space-y-1 text-body-sm">
-    <p>Saldo actual de la cuenta origen: <strong className="tabular-nums">{formatCurrency(cuenta.saldo, moneda)}</strong></p>
-    <p>Saldo proyectado después del cargo y la comisión: <strong className="tabular-nums">{formatCurrency(proyectado, moneda)}</strong></p>
-    <p className="text-muted-foreground">Proyección sobre el saldo actual; otros movimientos pueden cambiarlo antes de registrar.</p>
-    {proyectado < 0 && <p role="status" className="text-warning">El saldo proyectado es negativo. Revisa el importe y la comisión antes de continuar.</p>}
+    {actual !== null && proyectado !== null ? <>
+      {isError && <p role="alert" className="text-warning">No se pudo actualizar el saldo. Se muestra el último disponible.</p>}
+      <p>{isError ? "Último saldo conocido" : "Saldo actual de la cuenta origen"}: <strong className="tabular-nums">{formatCurrency(actual, moneda)}</strong></p>
+      <p>Saldo proyectado después del cargo y la comisión: <strong className="tabular-nums">{formatCurrency(proyectado, moneda)}</strong></p>
+      {insuficiente
+        ? <p role="alert" className="text-destructive">Saldo insuficiente. Revisa el monto y la comisión o actualiza el saldo.</p>
+        : <p className="text-muted-foreground">Se verificará el saldo de nuevo al registrar el traspaso.</p>}
+    </> : <p role="alert" className="text-warning">
+      {isError && !saldo.bloqueado
+        ? "No se pudo consultar el saldo. Se verificará al registrar el traspaso."
+        : "Saldo no disponible para esta cuenta y moneda. Actualiza el saldo antes de registrar."}
+    </p>}
+    <Button type="button" variant="outline" size="sm" onClick={actualizar}>Actualizar saldo</Button>
   </div>;
 }

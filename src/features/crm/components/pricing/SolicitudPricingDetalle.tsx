@@ -15,6 +15,7 @@ import { useOpcionesPricing } from "@/features/crm/hooks/usePricingCrm";
 import { useTarifasRespuestaPricing } from "@/features/crm/hooks/useTarifasRespuestaPricing";
 import { esRolPricing, esAutorSolicitud, puedeAgregarTarifaRespuesta, puedeEditarSolicitud, solicitudAbierta } from "@/features/crm/services/pricing/permisosPricing";
 import type { SolicitudPricingRow } from "@/features/crm/services/pricing/tiposPricing";
+import { AVISO_OPORTUNIDAD_PRICING, oportunidadCotizable } from "@/features/crm/services/pricing/oportunidadCotizable";
 import { enTrabajo } from "@/features/crm/services/pricing/estadosPricing";
 import { AccionesSolicitudPricing } from "./AccionesSolicitudPricing";
 import { AdjuntosSolicitudPricing } from "./AdjuntosSolicitudPricing";
@@ -80,7 +81,8 @@ export function SolicitudPricingDetalle({ solicitud: s }: Props) {
   const puedeCancelar = solicitudAbierta(s) && (esPricing || s.created_by === userId);
   const puedeEditar = puedeEditarSolicitud(s, userId, esPricing);
   const puedeElegir = puedeUsarRespuesta(s, userId, esPricing);
-  const puedeCotizar = puedeCotizarSolicitud(s.estado, puedeElegir, canWriteCotizaciones);
+  const permiteCotizar = puedeCotizarSolicitud(s.estado, puedeElegir, canWriteCotizaciones);
+  const puedeCotizar = permiteCotizar && oportunidadCotizable(s);
   const tarifas = tarifasRespuesta.data ?? [];
   const tarifasRespondidas = s.estado === "respondida"
     ? new Set(tarifas.map((tarifa) => tarifa.id))
@@ -102,6 +104,9 @@ export function SolicitudPricingDetalle({ solicitud: s }: Props) {
       <AdjuntosSolicitudPricing organizationId={s.organization_id} solicitudId={s.id}
         puedeAdjuntar={s.estado !== "cancelada"} peligrosa={s.imo === true} />
       <EnviarSolicitudFinal solicitud={s} puede={puedeElegir} />
+      {permiteCotizar && !puedeCotizar && (
+        <p role="status" className="text-body-sm text-muted-foreground">{AVISO_OPORTUNIDAD_PRICING}</p>
+      )}
       {opciones.map((o) => (
         <OpcionPricingEditor key={o.id} solicitudId={s.id} organizationId={s.organization_id}
           orden={o.orden} opcion={o} editable={false} />

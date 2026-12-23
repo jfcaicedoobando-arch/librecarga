@@ -5,9 +5,10 @@
  * para que cualquier función pública lo consuma sin duplicar la lógica.
  * Si la RPC falla, se corta con 503 (nunca se "abre" el endpoint).
  */
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { corsHeaders } from "./cors.ts";
 import { jsonResponse } from "./response.ts";
+import { postgresTelemetryCode } from "./scrubTelemetryData.ts";
 import { captureEdgeException } from "./sentry.ts";
 
 /** IP del solicitante (best-effort: XFF es falsificable, de ahí el tope global). */
@@ -24,18 +25,51 @@ interface ReglaRateLimit {
   retryAfterFallback?: number;
 }
 
+export interface ClienteCuotas {
+  rpc(
+    fn: "check_ratelimit",
+    args: { p_key: string; p_window_seconds: number; p_max: number },
+  ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+}
+
+// 0204 reserva check_ratelimit al servidor. Nunca heredar Authorization del solicitante.
+export function crearClienteCuotas(): ClienteCuotas | null {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+export async function consultarCuota(client: ClienteCuotas | null, regla: ReglaRateLimit) {
+  if (!client) return { error: "not_configured" } as const;
+  try {
+    const { data, error } = await client.rpc("check_ratelimit", {
+      p_key: regla.key, p_window_seconds: regla.windowSeconds, p_max: regla.max,
+    });
+    if (error) {
+      const html = /^\s*<(!doctype|html)/i.test(error.message);
+      return { error: html ? "gateway_html" : postgresTelemetryCode(error) ?? "rpc_error" } as const;
+    }
+    if (!data || typeof data !== "object" || !("ok" in data) || typeof data.ok !== "boolean") {
+      return { error: "invalid_response" } as const;
+    }
+    const retry = "retry_after" in data ? data.retry_after : undefined;
+    return { ok: data.ok, retryAfter: typeof retry === "number" ? retry : undefined } as const;
+  } catch {
+    return { error: "rpc_unavailable" } as const;
+  }
+}
+
 async function aplicarRegla(
-  client: SupabaseClient,
+  client: ClienteCuotas | null,
   fn: string,
   regla: ReglaRateLimit,
 ): Promise<Response | null> {
-  const { data, error } = await client.rpc("check_ratelimit", {
-    p_key: regla.key,
-    p_window_seconds: regla.windowSeconds,
-    p_max: regla.max,
-  });
+  const { error, ok, retryAfter } = await consultarCuota(client, regla);
   if (error) {
-    await captureEdgeException(new Error(`check_ratelimit failed: ${error.message}`), {
+    await captureEdgeException(new Error(`check_ratelimit failed: ${error}`), {
       fn,
       status_code: 503,
     });
@@ -44,11 +78,10 @@ async function aplicarRegla(
       "Retry-After": "30",
     });
   }
-  const res = data as { ok?: boolean; retry_after?: number } | null;
-  if (res?.ok === false) {
+  if (!ok) {
     return jsonResponse({ error: "rate_limited", code: "rate_limited" }, 429, {
       ...corsHeaders,
-      "Retry-After": String(res.retry_after ?? regla.retryAfterFallback ?? 60),
+      "Retry-After": String(retryAfter ?? regla.retryAfterFallback ?? 60),
     });
   }
   return null;
@@ -59,7 +92,7 @@ async function aplicarRegla(
  * cortar, o `null` si se puede continuar.
  */
 export async function limitarPeticionesPublicas(
-  client: SupabaseClient,
+  client: ClienteCuotas | null,
   req: Request,
   opts: {
     fn: string;
