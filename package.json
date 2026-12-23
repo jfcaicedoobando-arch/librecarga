@@ -124,6 +124,7 @@
     "lucide-react": "1.94.0",
     "nuqs": "2.10.3",
     "papaparse": "5.7.2",
+    "pdf-lib": "1.17.1",
     "react": "^19.3.1",
     "react-day-picker": "^10",
     "react-dom": "^19.3.1",
@@ -188,5 +189,8 @@
     "typescript7": "npm:typescript@7.1.2",
     "vite": "^8.4.4",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "domutils": "4.1.2"
   }
 }

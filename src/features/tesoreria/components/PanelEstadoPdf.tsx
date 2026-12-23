@@ -1,0 +1,146 @@
+import { useSyncExternalStore } from "react";
+import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
+import { Button } from "@/components/ui/button";
+import { SubirEstadoPdf } from "./SubirEstadoPdf";
+import { RetirarEstadoPdf } from "./RetirarEstadoPdf";
+import { bancoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
+import { useEstadoPdf } from "../hooks/useEstadoPdf";
+import type { EstadoPdf } from "../services/estadoPdf";
+import { EditorEstadoPdf } from "./EditorEstadoPdf";
+
+const causas: Record<string, string> = {
+  LC_BANK_ACCOUNT: "Pide al despacho revisar la cuenta y la moneda en LibrePaq.",
+  LC_BANK_OVERLAP: "Pide al despacho revisar si ya existe evidencia para este periodo.",
+  LC_BANK_MATCHED: "Hay movimientos conciliados. Coordina la corrección con el despacho.",
+  LC_BANK_UPGRADE: "El despacho necesita actualizar LibrePaq. El original sigue guardado. Reintenta la entrega después de la actualización.",
+  LC_BANK_LOCKED: "El periodo está cerrado. Solicita revisión al despacho.",
+  LC_SUSPENDED: "Comprueba que el enlace con LibrePaq siga autorizado.",
+  LC_UNAVAILABLE: "LibrePaq no está disponible. Puedes reintentar más tarde.",
+};
+
+function Entrega({ estado }: { estado: EstadoPdf }) {
+  const { version, deliveredVersion, reason } = estado;
+  const pendiente = deliveredVersion < version;
+  if (estado.status === "withdrawn") return (
+    <div className="space-y-1">
+      <p>{pendiente ? "Retiro pendiente de acuse del despacho" : "Retiro confirmado por el despacho · versión " + version}</p>
+      {pendiente && reason && <p role="alert">{causas[reason] ?? "Verifica el enlace y reintenta el retiro."}</p>}
+    </div>
+  );
+  return (
+    <div className="space-y-1">
+      <p>{deliveredVersion > 0
+        ? "PDF recibido por el despacho · versión " + deliveredVersion
+        : "PDF guardado en LibreCarga · entrega al despacho pendiente"}</p>
+      {pendiente && deliveredVersion > 0 && <p>Entrega de la versión {version} pendiente.</p>}
+      {pendiente && reason && <p role="alert">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
+    </div>
+  );
+}
+
+function estatus(estado: EstadoPdf) {
+  if (estado.status === "withdrawn") return "Retirado";
+  if (estado.status === "verified") return estado.lectura?.lines.length === 0
+    ? "Cifras comprobadas · sin movimientos" : "Cifras comprobadas";
+  return estado.status === "review" ? "Lectura por revisar" : "Lectura pendiente";
+}
+
+function admitePdf(cuenta: CuentaPdf) {
+  return bancoPdf(cuenta.banco) && ["MXN", "USD"].includes(cuenta.moneda) && terminacionPdf(cuenta).length === 4;
+}
+
+export function PanelEstadoPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
+  const generacion = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
+  if (!admitePdf(cuenta))
+    return <p>Para leer PDF revisa el banco, la moneda y el número de cuenta. Admite BBVA y Banco BASE en MXN y USD.</p>;
+  const key = JSON.stringify([generacion, cuenta.organization_id, cuenta.id, cuenta.banco, terminacionPdf(cuenta), cuenta.moneda, mes]);
+  return <ListaPdf key={key} cuenta={cuenta} mes={mes} />;
+}
+
+function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
+  const control = useEstadoPdf(cuenta, mes);
+  const { consulta, accion, revision, leyendo, aviso } = control;
+  // Un refresco denegado nunca deja visibles las filas o el editor de una consulta anterior.
+  const lista = consulta.isSuccess ? consulta.data : [];
+  const ocupado = accion.isPending;
+
+  return (
+    <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
+      <div className="space-y-1">
+        <h3 className="font-medium">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</h3>
+        <p>El PDF se comparte automáticamente con el despacho en LibrePaq, incluso con los envíos contables en pausa.
+          La IA leerá los movimientos para que puedas revisarlos. El proveedor de IA puede conservar el documento.</p>
+        <p>Antes de cargar, verifica la cuenta y las fechas impresas en el PDF.</p>
+      </div>
+      {consulta.isLoading && <p role="status">Buscando PDF del periodo…</p>}
+      {consulta.isError && <p role="alert">No se pudo consultar la lista. Revisa tu conexión y actualiza.</p>}
+      {consulta.isSuccess && lista.length === 0 && <p>Sin PDF para esta cuenta y periodo.</p>}
+      <SubirEstadoPdf key={lista.length} cuenta={cuenta} mes={mes} bloqueado={ocupado || !!revision || !consulta.isSuccess}
+        cargar={(archivo, desde, hasta) => accion.mutate({ tipo: "cargar", archivo, desde, hasta })} />
+      <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
+        onClick={() => void consulta.refetch()}>Actualizar lista</Button>
+      {ocupado && <p role="status">{leyendo ? "Lectura con IA en curso…" : "Procesando solicitud…"}</p>}
+      {consulta.isSuccess && aviso && <p role={accion.isError ? "alert" : "status"}>{aviso}</p>}
+      {lista.map((estado) => (
+        <DocumentoPdf key={estado.id} cuenta={cuenta} estado={estado} control={control} />
+      ))}
+      {consulta.isSuccess && <RevisionPdf cuenta={cuenta} control={control} lista={lista} />}
+    </section>
+  );
+}
+
+function RevisionPdf({ cuenta, control, lista }: {
+  cuenta: CuentaPdf;
+  control: ReturnType<typeof useEstadoPdf>;
+  lista: EstadoPdf[];
+}) {
+  const { revision, editar, accion } = control;
+  if (!revision) return null;
+  const actual = lista.find((e) => e.id === revision.id);
+  if (actual?.status === "withdrawn") return (
+    <Button type="button" variant="outline" onClick={() => editar(null)}>Cerrar revisión del PDF retirado</Button>
+  );
+  return (
+    <EditorEstadoPdf key={revision.id + ":" + revision.version} estado={revision} cuenta={cuenta}
+      ocupado={accion.isPending} obsoleto={actual?.version !== revision.version} cerrar={() => editar(null)}
+      guardar={(lectura) => accion.mutate({ tipo: "guardar", estado: revision, lectura })} />
+  );
+}
+
+function DocumentoPdf({ cuenta, estado, control }: {
+  cuenta: CuentaPdf;
+  estado: EstadoPdf;
+  control: ReturnType<typeof useEstadoPdf>;
+}) {
+  const { consulta, accion, revision, editar } = control;
+  const ocupado = accion.isPending;
+  return (
+    <article className="space-y-2 border-t pt-3">
+      <p className="font-medium">PDF del {estado.from} al {estado.to} · versión {estado.version} · {estatus(estado)}</p>
+      {estado.status === "withdrawn" && (
+        <p className="break-words">Motivo del retiro · {estado.withdrawalReason || "Consulta el historial del estado."}</p>
+      )}
+      <Entrega estado={estado} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" disabled={ocupado}
+          onClick={() => accion.mutate({ tipo: "descargar", estado })}>Descargar PDF original</Button>
+        {estado.deliveredVersion < estado.version && (
+          <Button type="button" size="sm" variant="outline" disabled={ocupado}
+            onClick={() => accion.mutate({ tipo: "reenviar", estado })}>Reintentar entrega</Button>
+        )}
+        {estado.status === "received" && (
+          <Button type="button" size="sm" variant="outline" disabled={ocupado || !!revision}
+            onClick={() => accion.mutate({ tipo: "leer", estado })}>Reintentar lectura</Button>
+        )}
+        {estado.status !== "verified" && estado.status !== "withdrawn" && (
+          <RetirarEstadoPdf cuenta={cuenta} estado={estado} disabled={ocupado || !!revision}
+            onRetirado={() => { void consulta.refetch(); }} />
+        )}
+        {estado.status !== "withdrawn" && revision?.id !== estado.id && (
+          <Button type="button" size="sm" disabled={ocupado || !!revision}
+            onClick={() => editar(estado)}>{estado.lectura ? "Revisar lectura" : "Capturar manualmente"}</Button>
+        )}
+      </div>
+    </article>
+  );
+}

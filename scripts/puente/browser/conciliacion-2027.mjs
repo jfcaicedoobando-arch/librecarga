@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { root, paq, sql, docker, containerName, net, assertLocalDocker } from "../local-docker.mjs";
 import { jwt } from "../local-config.mjs";
+import { checkStatements } from "./estados-2027.mjs";
 
 const namespace = process.env.PUENTE_DIRECT_REPLAY_ID;
 assertLocalDocker();
@@ -46,7 +47,7 @@ for (const key of ["lc", "lp"]) {
   );
 }
 function rpc(key, fn, input) {
-  assert.ok(["banco_operar", "invoice_documentar", "erp27_bank", "erp27_fiscal"].includes(fn));
+  assert.ok(["banco_operar", "invoice_documentar", "erp27_bank", "erp27_fiscal", "banco_estado_pdf", "erp27_statements"].includes(fn));
   const result = docker(
     [
       "exec",
@@ -90,7 +91,7 @@ function app(lc) {
     "</QueryClientProvider>);"
   );
 }
-async function bundle(repo) {
+async function bundle(repo, makeApp = app) {
   const { build } = await import(pathToFileURL(path.join(repo, "node_modules/vite/dist/node/index.js")));
   const fake = "http://127.0.0.1:55329";
   const define = Object.fromEntries(
@@ -118,7 +119,7 @@ async function bundle(repo) {
           if (id.endsWith("demo-2027.tsx")) return entry;
         },
         load(id) {
-          if (id.endsWith("demo-2027.tsx")) return app(repo === root);
+          if (id.endsWith("demo-2027.tsx")) return makeApp(repo === root);
         },
       },
     ],
@@ -236,6 +237,7 @@ async function check(browser, repo) {
 const browser = await chromium.launch({ headless: true });
 try {
   for (const repo of [root, paq]) await check(browser, repo);
+  await checkStatements(browser, bundle, rpc, root, paq);
 } finally {
   await browser.close();
 }

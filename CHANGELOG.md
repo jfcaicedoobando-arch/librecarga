@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+## [13.824.122] - 2026-12-22
+
+- **Tesorería y LibrePaq.** El piloto conserva estados de cuenta en PDF, muestra las lecturas por revisar y comparte el original y las correcciones con el despacho aun en pausa contable. La confirmación de cada cruce sigue a cargo del operador.
+- **Embarques e invoices.** La terminación efectiva del servicio determina el mes del nuevo informe operativo. El desglose de costos permite al despacho revisar las provisiones antes de aprobar la compra.
+- **Accesos MCP.** Cada usuario del piloto puede consultar y preparar las acciones permitidas. La confirmación se realiza dentro del ERP con la versión y los permisos vigentes.
+- **Lectura automática.** La configuración de IA se comparte entre el análisis de hallazgos, las categorías de CFDI y la lectura de constancias, invoices y estados de cuenta.
+
 ## [13.824.121] - 2026-12-21
 
 - **Complementos de pago.** La conciliación de nuevos cobros de facturas históricas reconoce la numeración de REP cancelados, incluso si el pago está en la papelera. Verifica identidad, cancelación y parcialidad con el proveedor y sólo ajusta el número cuando saldos, importes, moneda e impuestos coinciden; no restaura cobros ni cambia documentos fiscales. RESICO y el retimbrado del mismo pago conservan sus candados independientes.

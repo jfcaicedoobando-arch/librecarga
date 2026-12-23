@@ -25,10 +25,16 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
       {connected
         ? (
           <>
-            <p>Empresa en LibrePaq · {link.company}</p>
+            <p className="break-all">Empresa en LibrePaq · {link.company}</p>
             <p className="text-sm text-muted-foreground">
               Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
             </p>
+            {link.conciliacion_2027 && (
+              <p className="text-sm">
+                Los PDF bancarios se comparten con el despacho desde Tesorería incluso con los envíos contables en pausa.
+                La suspensión técnica o la revocación del vínculo detienen también la entrega de los PDF.
+              </p>
+            )}
             {link.cutoff
               ? (
                 <HistoryPlanner

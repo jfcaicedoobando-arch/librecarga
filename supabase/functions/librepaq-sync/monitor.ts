@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { fiscalRfc, type Link, request, requireResult, SyncError } from "./client.ts";
 
+import { publishAccounts } from "./statements.ts";
+
+export type CatalogCounts = { accepted: number; failed: number };
+
 interface RemoteStatus {
+  bankCatalog?: boolean;
   suspended: boolean;
   pending: number;
   blocked: number;
@@ -33,8 +38,11 @@ export async function record(
   );
 }
 
-export async function recordFailure(db: SupabaseClient, link: Link, error: unknown): Promise<never> {
-  if (error instanceof SyncError && error.status === 403 && error.message === "LC_NOT_CONNECTED") {
+type DisconnectPolicy = "revoke" | "report";
+export async function recordFailure(
+  db: SupabaseClient, link: Link, error: unknown, disconnect: DisconnectPolicy = "revoke",
+): Promise<never> {
+  if (disconnect === "revoke" && error instanceof SyncError && error.status === 403 && error.message === "LC_NOT_CONNECTED") {
     await record(db, link, {
       state: "revoked",
       credential: null,
@@ -48,7 +56,9 @@ export async function recordFailure(db: SupabaseClient, link: Link, error: unkno
 }
 
 // El latido funciona aun con la sincronización pausada. No consume cambios, ni toma eventos de la cola.
-export async function probe(db: SupabaseClient, link: Link): Promise<Link> {
+export async function probe(
+  db: SupabaseClient, link: Link, bankCatalog?: CatalogCounts, disconnect: DisconnectPolicy = "revoke",
+): Promise<Link> {
   if (!await record(db, link, { last_attempt_at: new Date().toISOString() })) {
     throw new SyncError("El estado cambió. Actualiza la vinculación.", 409);
   }
@@ -77,9 +87,18 @@ export async function probe(db: SupabaseClient, link: Link): Promise<Link> {
       error_code: counts.failed > 0 ? "LC_DELIVERY_FAILED" : null,
     });
     if (!result) throw new SyncError("La vinculación cambió durante la consulta.", 409);
+    if (status.bankCatalog === true) {
+      // La entrega de sugerencias es independiente del intercambio de asientos.
+      try {
+        const accepted = await publishAccounts(db, result);
+        if (accepted && bankCatalog) bankCatalog.accepted++;
+      } catch {
+        if (bankCatalog) bankCatalog.failed++;
+      }
+    }
     return result;
   } catch (error) {
-    return recordFailure(db, link, error);
+    return recordFailure(db, link, error, disconnect);
   }
 }
 
@@ -88,9 +107,9 @@ export async function refreshAlerts(db: SupabaseClient, org: string | null) {
 }
 
 /** La operación ya quedó confirmada. Un fallo del aviso no debe repetirla. */
-export async function publishStatus(db: SupabaseClient, link: Link) {
+export async function publishStatus(db: SupabaseClient, link: Link, bankCatalog?: CatalogCounts) {
   try {
-    await probe(db, link);
+    await probe(db, link, bankCatalog);
   } catch {
     // probe registra el fallo técnico. El siguiente ciclo volverá a consultar al receptor.
   }

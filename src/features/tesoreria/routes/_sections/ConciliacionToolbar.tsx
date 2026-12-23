@@ -45,7 +45,7 @@ interface Props {
   onFile: (e: ChangeEvent<HTMLInputElement>) => void;
   importando: boolean;
   /** Espejo UI de la política RLS de `bbva_movimientos` (tesorero + admins). */
-  permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null };
+  permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null; onRetryPiloto?: () => void };
 }
 
 const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
@@ -55,7 +55,7 @@ export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
   onCuentaChange, estado, onEstadoChange,
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
-  fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027 },
+  fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
   return (
     <Card>
@@ -87,7 +87,10 @@ export function ConciliacionToolbar({
 
         <div className="flex-1" />
 
-        {piloto === null && <p role="status">Importación y conciliación en espera de verificar la empresa.</p>}
+        {piloto === null && <div className="flex flex-wrap items-center gap-2">
+          <p role="status">Importación y conciliación en espera de verificar la empresa.</p>
+          {onRetryPiloto && <Button size="sm" variant="outline" onClick={onRetryPiloto}>Volver a verificar empresa</Button>}
+        </div>}
         {piloto === false && <ConciliarCoincidencias
           moneda={cuentas.find((c) => c.id === cuentaId)?.moneda}
           cuentaId={cuentaId} estado={estado} pendientesCount={pendientesCount}

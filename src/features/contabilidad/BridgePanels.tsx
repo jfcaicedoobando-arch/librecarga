@@ -1,41 +1,24 @@
-import { catalogSummary } from "./catalogSummary";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { bridgeKeys } from "./queryKeys";
-import { useState } from "react";
+import { useBridgeField } from "./useBridgeView";
+import { ROUTES } from "@/constants/routes";
 import { Link } from "react-router";
 import { diagnosis } from "./diagnosis";
 import { esUuid } from "@/lib/esUuid";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { bridge, type Catalog, type Detail, label, money, type Operation } from "./bridge";
+import { bridge, type Detail, label, money, type Operation } from "./bridge";
 
-export function Equivalences({ org }: { org: string }) {
-  const catalog = useQuery({
-    queryKey: bridgeKeys.catalogs(org),
-    queryFn: () => bridge<Catalog>(org, "catalogs"),
-    select: catalogSummary,
-    retry: false,
-  });
-  if (catalog.error) return <p role="alert">{catalog.error.message}</p>;
-  if (!catalog.data) return <p role="status">Consultando cuentas…</p>;
-  const { accounts, segments, parties, mappings } = catalog.data;
+export function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
+  if (!id || !connected) return null;
   return (
-    <section className="space-y-3">
-      <p>{accounts} cuentas afectables · {parties} terceros · {segments} segmentos</p>
-      <p className="text-muted-foreground text-sm">
-        El contador configura las equivalencias en LibrePaq, dentro de Integraciones → LibreCarga.
-      </p>
-      <dl>
-        {mappings.map(({ key, target }) => (
-          <div key={key} className="flex flex-wrap justify-between gap-3 border-b py-3">
-            <dt className="break-all">{key}</dt>
-            <dd>{target ? target.code + " · " + target.name : "Revisar destino"}</dd>
-          </div>
-        ))}
-      </dl>
-      {!mappings.length && <p>Falta configurar equivalencias.</p>}
+    <section aria-label="Movimiento de origen" className="mb-4 space-y-2">
+      <SectionHeading>Movimiento de origen</SectionHeading>
+      <EventDetail org={org} id={id} />
     </section>
   );
 }
+
 function SourceLinks({ data }: { data: Detail }) {
   const { source, support, kind } = data;
   const linkStyle = "text-primary underline";
@@ -91,11 +74,16 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
     queryFn: () => bridge<Detail>(org, "detail", { id }),
     retry: false,
   });
-  if (query.error) return <p role="alert">{query.error.message}</p>;
+  if (query.error) return (
+    <div className="space-y-2">
+      <p role="alert">{query.error.message}</p>
+      <Button variant="outline" onClick={() => void query.refetch()}>Reintentar consulta del documento</Button>
+    </div>
+  );
   const data = query.data;
   if (!data) return <p role="status">Consultando documento…</p>;
   return (
-    <div className="grid gap-1 break-words rounded-md bg-muted p-3 text-sm">
+    <div className="grid min-w-0 gap-1 rounded-md bg-muted p-3 text-sm [overflow-wrap:anywhere]">
       <SourceHeading data={data} />
       <p>{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
       {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
@@ -106,6 +94,12 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
       {data.uuid && <p>UUID {data.uuid}</p>}
       {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}
       {data.bankId && <p>Cuenta {data.bankId}</p>}
+      {esUuid(data.bankId) && /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(data.date) && (
+        <Link className="text-primary underline"
+          to={ROUTES.TESORERIA_CONCILIACION + "?cuenta=" + data.bankId + "&mes=" + data.date.slice(0, 7)}>
+          Revisar cuenta y periodo en Tesorería
+        </Link>
+      )}
       <SourceLinks data={data} />
       {data.applications?.map((part) => (
         <p key={part.id}>Aplicación {part.uuid || part.id} · {money(part.applied, part.currency)}</p>
@@ -113,11 +107,34 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
     </div>
   );
 }
+function RetryNotice({ event, paused }: { event: Operation; paused?: boolean }) {
+  if (!["retry", "failed"].includes(event.status)) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Intentos registrados · {event.attempts ?? 0}.
+      {" "}{paused
+        ? "Reprocesar conserva la pausa. Un administrador debe reanudar los envíos para entregar el movimiento."
+        : "Revisa la causa en Excepciones antes de solicitar otro intento."}
+    </p>
+  );
+}
+
+function canRetry(event: Operation) {
+  return event.reason !== "LC_CFDI_REQUIRES_NEW_VERSION" && ["rejected", "blocked", "retry", "failed"].includes(event.status);
+}
+
 export function Movements(
-  { org, events, busy, retry }: { org: string; events: Operation[]; busy: boolean; retry: (id: string) => void },
+  { org, events, busy, retry, batchOnly, paused, connected = true }: {
+    org: string; events: Operation[]; busy: boolean; retry: (id: string) => void;
+    batchOnly?: boolean; paused?: boolean; connected?: boolean;
+  },
 ) {
-  const [selected, setSelected] = useState("");
-  if (!events.length) return <p>No hay movimientos en esta página.</p>;
+  const [selected, setSelected] = useBridgeField("selectedMovement", "");
+  if (!events.length) return (
+    <p role="status">{batchOnly
+      ? "Sin eventos en el lote mensual. Selecciona «Ver todos los movimientos» para ampliar la consulta."
+      : "Sin movimientos en esta página. Revisa el mes en Configuración para consultar los documentos de origen."}</p>
+  );
   return (
     <ul className="divide-y">
       {events.map((event) => (
@@ -125,8 +142,9 @@ export function Movements(
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="min-w-0 flex-1 break-all text-left text-primary underline"
-              aria-expanded={selected === event.id}
+              disabled={!connected}
+              className="min-h-10 min-w-0 basis-full text-left text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 sm:flex-1"
+              aria-expanded={connected && selected === event.id}
               onClick={() => setSelected(selected === event.id ? "" : event.id)}
             >
               {label(event.kind)} · {event.reference || event.source}
@@ -134,9 +152,9 @@ export function Movements(
               {event.origin_state === "cancelled" && <> · Baja {event.cancelled_on || "sin fecha confirmada"}</>}
               {event.version != null && <span className="sr-only"> · versión {event.version}</span>}
             </button>
-            {event.amount && <span className="tabular-nums">{money(Number(event.amount), event.currency)}</span>}
+            {event.amount != null && <span className="tabular-nums">{money(Number(event.amount), event.currency)}</span>}
             <strong>{label(event.status)}</strong>
-            {event.reason !== "LC_CFDI_REQUIRES_NEW_VERSION" && ["rejected", "blocked", "retry", "failed"].includes(event.status) &&
+            {canRetry(event) &&
               (
                 <Button
                   variant="outline"
@@ -147,6 +165,7 @@ export function Movements(
                 </Button>
               )}
           </div>
+          <RetryNotice event={event} paused={paused} />
           {event.reason && (
             <p className="text-sm">
               {event.reason === "LC_CFDI_REQUIRES_NEW_VERSION"
@@ -159,7 +178,7 @@ export function Movements(
               {event.origin_state === "cancelled" ? "Póliza de reversión" : "Póliza"} {event.poliza_id}
             </p>
           )}
-          {selected === event.id && <EventDetail org={org} id={event.id} />}
+          {connected && selected === event.id && <EventDetail org={org} id={event.id} />}
         </li>
       ))}
     </ul>

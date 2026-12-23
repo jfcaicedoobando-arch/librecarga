@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { bridge, label } from "./bridge";
 import { bridgeKeys } from "./queryKeys";
+import { useBridgeField } from "./useBridgeView";
 import { ExceptionDetail } from "./ExceptionDetail";
 import { areas, type CaseOwner, type CasePage, selectStyle, stages } from "./exceptionTypes";
 
@@ -63,8 +64,8 @@ function CaseCount({ total }: { total: number }) {
 }
 
 export function Exceptions({ org, assignedOnly = false }: { org: string; assignedOnly?: boolean }) {
-  const [filters, set] = useState({ ...initial, owner: assignedOnly ? "mine" : "all" });
-  const [active, expand] = useState("");
+  const [filters, set] = useBridgeField("caseFilter", { ...initial, owner: assignedOnly ? "mine" : "all" });
+  const [active, expand] = useBridgeField("openCase", "");
   const { page } = filters;
   const query = useQuery({
     queryKey: bridgeKeys.cases(org, assignedOnly, filters),

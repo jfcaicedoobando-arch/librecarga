@@ -28,7 +28,7 @@ Deno.test("parseCsfArguments normaliza campos válidos y elimina llaves extra", 
 Deno.test("parseCsfArguments acepta campos nulos individuales y recorta longitudes", () => {
   const raw = JSON.stringify({
     nombre: "A".repeat(400),
-    rfc: "X".repeat(20),
+    rfc: "XAXX010101000",
     cp: "",
     direccion: "D".repeat(600),
     ciudad: "C".repeat(200),
@@ -44,6 +44,12 @@ Deno.test("parseCsfArguments acepta campos nulos individuales y recorta longitud
   assertEquals(parsed?.ciudad.length, 150);
   assertEquals(parsed?.estado, "");
   assertEquals(parsed?.regimen_fiscal, "");
+});
+
+Deno.test("parseCsfArguments rechaza RFC y CP truncados o mal formados", () => {
+  for (const datos of [{ rfc: "XAXX010101000X" }, { rfc: "123456789012" }, { cp: "066001" }, { cp: "6600" }, { cp: "abc06600" }]) {
+    assertEquals(parseCsfArguments(JSON.stringify(datos)), null);
+  }
 });
 
 Deno.test("parseCsfArguments rechaza entradas vacías, sobredimensionadas o JSON inválido", () => {

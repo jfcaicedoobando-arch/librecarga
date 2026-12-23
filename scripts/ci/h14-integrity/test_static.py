@@ -179,6 +179,29 @@ class CiBoundaryTests(unittest.TestCase):
 class PostMigrateCompanionTests(unittest.TestCase):
     def test_only_reviewed_acl_restorations_changed(self):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
+        tables_27 = (
+            "REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,\n"
+            "  public.mcp_solicitudes,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;\n"
+        ).encode()
+        functions_27 = (
+            "-- 0219 a 0223. El arnés conserva el acceso por las mismas RPC y roles que las migraciones.\n"
+            "REVOKE EXECUTE ON FUNCTION public.banco_pdf_validar(public.banco_estados,public.cuentas_bancarias,jsonb),\n"
+            "  public.banco_pdf_proyectar(public.banco_estados,jsonb), public.banco_pdf_solape(),\n"
+            "  public._mcp_perfil(uuid,uuid), public._mcp_consulta(uuid,jsonb), public._mcp_resumen(uuid,jsonb),\n"
+            "  public._mcp_aplicar(public.mcp_solicitudes), public.banco_version_saldo(public.bbva_movimientos,numeric),\n"
+            "  public.banco_version_linea(public.banco_evidencias,uuid),\n"
+            "  public.banco_traspaso(public.banco_evidencias,text,jsonb,date), public.invoice_cobertura(uuid,uuid,date),\n"
+            "  public.invoice_documentar_previo(uuid,jsonb), public._embarque_soporte(uuid,uuid,uuid)\n"
+            "  FROM authenticated,service_role;\n"
+            "REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf(uuid,text,jsonb), public.mcp_erp(uuid,text,jsonb),\n"
+            "  public.banco_operar(uuid,text,jsonb), public.invoice_documentar(uuid,jsonb), public.invoice_control(uuid),\n"
+            "  public.embarque_terminacion(uuid,uuid,jsonb), public.embarque_margen_servicio(uuid,date,int)\n"
+            "  FROM service_role;\n"
+        ).encode()
+        for acl, grant in ((tables_27, b'GRANT ALL ON ALL TABLES'), (functions_27, b'GRANT EXECUTE ON ALL FUNCTIONS')):
+            self.assertEqual(source.count(acl), 1)
+            self.assertLess(source.index(grant), source.index(acl))
+            source = source.replace(acl, b'', 1)
         margin_delta = (
             b"-- 0031 keeps this data-by-ID helper owner-only; undo only the two grants\n"
             b"-- introduced above, then reassert the same ACL checked before the harness.\n"

@@ -1,5 +1,6 @@
 import { clavesPropias } from "@/lib/domain/clavesPropias";
-import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
 import { parseCsf } from "@/features/cliente/services/csf";
 import { getErrorMessage } from "@/lib/errors";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
@@ -8,11 +9,21 @@ import { camposExtraidosClienteCsf } from "./nuevoClienteFormState";
 import type { ClienteForm } from "./useNuevoClienteController.constants";
 
 export function useLecturaCsfCliente(setForm: Dispatch<SetStateAction<ClienteForm>>) {
+  const { organizationId } = useOrgActiva();
   const [csfFile, setCsfFile] = useState<File | null>(null);
   const [lecturaCsf, setLecturaCsf] = useState<"pendiente" | "leyendo" | "leida" | "manual">("pendiente");
   const [camposCsf, setCamposCsf] = useState<ReadonlySet<keyof ClienteForm>>(new Set());
   const parseRequest = useRef(0);
-  useEffect(() => () => { parseRequest.current += 1; }, []);
+  const prevScope = useRef(organizationId);
+  useLayoutEffect(() => {
+    if (prevScope.current !== organizationId) {
+      prevScope.current = organizationId;
+      setCsfFile(null);
+      setCamposCsf(new Set());
+      setLecturaCsf("pendiente");
+    }
+    return () => { parseRequest.current += 1; };
+  }, [organizationId]);
 
   const adjuntar = (file: File | null) => {
     parseRequest.current += 1;
@@ -43,7 +54,7 @@ export function useLecturaCsfCliente(setForm: Dispatch<SetStateAction<ClienteFor
     const request = parseRequest.current;
     setLecturaCsf("leyendo");
     try {
-      const datos = await parseCsf(file);
+      const datos = await parseCsf(file, organizationId);
       if (request !== parseRequest.current) return;
       const extraidos = camposExtraidosClienteCsf(datos);
       setForm((prev) => ({ ...prev, ...extraidos }));

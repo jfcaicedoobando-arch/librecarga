@@ -30,7 +30,8 @@ vi.mock("@tanstack/react-virtual", async (importOriginal) => {
 });
 
 const { useMobile } = vi.hoisted(() => ({ useMobile: vi.fn(() => false) }));
-vi.mock("@/hooks/shared/usePilotoBancario", () => ({ usePilotoBancario: () => false }));
+const { verificarEmpresa } = vi.hoisted(() => ({ verificarEmpresa: vi.fn<(intento: number) => boolean | null>() }));
+vi.mock("@/hooks/shared/usePilotoBancario", () => ({ usePilotoBancario: verificarEmpresa }));
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: useMobile }));
 
 const mockUseCuentasBancarias = vi.fn();
@@ -113,6 +114,7 @@ function seleccionarCuenta() {
 describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
   beforeEach(() => {
     useMobile.mockReturnValue(false);
+    verificarEmpresa.mockReturnValue(false);
     mockUseCuentasBancarias.mockReturnValue({ data: [cuenta] });
     mockUseMovimientos.mockReturnValue({ data: movimientos, isLoading: false });
     mockUseImportarMovimientos.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
@@ -125,6 +127,22 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
       },
       isLoading: false,
     });
+  });
+
+  it("espera la verificación de la empresa y reintenta sin importar ni cambiar la cuenta", () => {
+    const mutateAsync = vi.fn();
+    mockUseImportarMovimientos.mockReturnValue({ mutateAsync, isPending: false });
+    verificarEmpresa.mockImplementation((intento) => intento === 0 ? null : false);
+    renderPage();
+    seleccionarCuenta();
+    const importar = () => screen.queryByRole("button", { name: "Importar XLSX/CSV" });
+    expect(importar()).toBeNull();
+    expect(screen.queryByRole("button", { name: /Conciliar coincidencias únicas/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a verificar empresa" }));
+    expect(verificarEmpresa).toHaveBeenLastCalledWith(1);
+    expect(importar()).toBeEnabled();
+    expect(screen.getAllByTestId("mock-select")[0]).toHaveValue(cuenta.id);
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   it("abre y cierra el detalle móvil y devuelve el foco al movimiento", async () => {

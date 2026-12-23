@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useId } from "react";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useState, useEffect, useLayoutEffect, useRef, useId } from "react";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { AlertCircle, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ interface Props {
 }
 
 export default function DialogEditarCliente({ open, onOpenChange, cliente, onSave, isSaving }: Props) {
+  const { organizationId } = useOrgActiva();
   const { canConfigurarAutorizacionCliente } = usePermissions();
   const fiscalId = useId();
   const [form, setForm] = useState<ClienteData>(cliente);
@@ -56,7 +58,15 @@ export default function DialogEditarCliente({ open, onOpenChange, cliente, onSav
     abiertoPrev.current = open;
   }, [open, cliente]);
 
-  useEffect(() => () => { lecturaActual.current += 1; }, []);
+  const prevScope = useRef(organizationId);
+  useLayoutEffect(() => {
+    if (prevScope.current !== organizationId) {
+      prevScope.current = organizationId;
+      setCsfFileName(null);
+      setParsingCsf(false);
+    }
+    return () => { lecturaActual.current += 1; };
+  }, [organizationId]);
 
   const handleCsfFile = async (file: File | null) => {
     if (!file || isSaving) return;
@@ -64,7 +74,7 @@ export default function DialogEditarCliente({ open, onOpenChange, cliente, onSav
     setParsingCsf(true);
     setCsfFileName(file.name);
     try {
-      const data = await parseCsf(file);
+      const data = await parseCsf(file, organizationId);
       if (id !== lecturaActual.current) return;
       setForm((prev) => ({
         ...prev,

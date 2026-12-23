@@ -1,4 +1,5 @@
 export const bridgeKeys = {
+  view: (org: string, entry: string) => ["librepaq-view", org, entry] as const,
   all: (org: string) => ["librepaq", org] as const,
   exceptions: (org: string) => [...bridgeKeys.all(org), "exceptions"] as const,
   cases: (org: string, mine: boolean, filters: object) => [...bridgeKeys.exceptions(org), mine, filters] as const,

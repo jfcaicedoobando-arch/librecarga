@@ -1,14 +1,12 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
-import { FileSpreadsheet, Landmark } from "lucide-react";
-import { ROUTES } from "@/constants/routes";
-import { Button } from "@/components/ui/button";
+import { FileSpreadsheet } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
 import { revisaBanco } from "@/lib/conciliacion2027";
 import { EvidenciaCuenta } from "../../components/BandejaEvidencia";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { SolicitudesMcp } from "../../components/mcp/SolicitudesMcp";
+import { EncabezadoConciliacion } from "./EncabezadoConciliacion";
 import type { MovimientoManualInput } from "@/features/tesoreria/domain/movimientoManual";
 import { useCuentasBancarias, useMovimientos, useConciliarPago, useConciliacionResumen, useRegistrarMovimientoManual, useSaldosCuentas } from "@/features/tesoreria/hooks";
 import { useAutoConciliarExactos } from "@/features/tesoreria/hooks/useAutoConciliarExactos";
@@ -56,7 +54,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
   const { data: saldos = [] } = useSaldosCuentas();
   const conciliarPago = useConciliarPago();
   const registrarManual = useRegistrarMovimientoManual();
-  const piloto = usePilotoBancario();
+  const [intentoPiloto, verificarPiloto] = useState(0);
+  const piloto = usePilotoBancario(intentoPiloto);
   const importacion = useImportarEstadoCuenta(cuentaId, piloto);
   const columns = useMemo(() => crearMovimientoColumns(setRefPago, moneda), [setRefPago, moneda]);
   const { isAutoConciliando, handleConciliarExactos } = useAutoConciliarExactos(movs, conciliarPago.mutateAsync);
@@ -92,17 +91,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
 
   return (
     <PageContainer width="wide">
-      <PageHeader
-        title="Conciliación bancaria"
-        description="Importa el estado de cuenta y empareja con CxC/CxP"
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link to={`${ROUTES.TESORERIA_ESTADO_CUENTA}${cuentaId ? `?cuenta=${cuentaId}` : ""}`}>
-              <Landmark className="h-4 w-4" aria-hidden /> Ver estado de cuenta
-            </Link>
-          </Button>
-        }
-      />
+      <EncabezadoConciliacion cuentaId={cuentaId} />
       <ConciliacionToolbar
         cuentas={cuentas}
         cuentaId={cuentaId}
@@ -121,7 +110,8 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         fileRef={importacion.fileRef}
         onFile={importacion.handleFile}
         importando={importacion.importando}
-        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role), piloto }}
+        permisos={{ capturar: canCapturarMovimientoBancario, revisar: revisaBanco(role), piloto,
+          onRetryPiloto: () => verificarPiloto((n) => n + 1) }}
       />
 
       {cuentasOcupadas ? null : !cuentaId ? (
@@ -132,7 +122,13 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         </Card>
       ) : (
         <>
-        <EvidenciaCuenta cuenta={cuentaId} permiso={piloto === true && revisaBanco(role)} recibido={importacion.recibido} />
+        {piloto === true && revisaBanco(role) && <SolicitudesMcp cuenta={cuentaId} />}
+        <EvidenciaCuenta
+          cuenta={cuentaId}
+          datosCuenta={cuentas.find((c) => c.id === cuentaId)}
+          permiso={piloto === true && revisaBanco(role)}
+          recibido={importacion.recibido}
+        />
         <ResumenConciliacionCards
           resumen={resumen.data}
           moneda={moneda}
