@@ -286,3 +286,34 @@ it("permite consultar de nuevo las contrapartes sin escribir cuando no hay candi
   expect(screen.queryByText("Relacionar ambos movimientos")).toBeNull();
   expect(rpc.mock.calls.map(([, p]) => p.p_accion)).toEqual(["revisar", "contrapartes", "contrapartes"]);
 });
+
+it("reintenta únicamente los movimientos del periodo y la cuenta que fallaron", async () => {
+  rpc.mockRejectedValueOnce(new Error("503"));
+  mostrar();
+  expect(await screen.findByRole("alert")).toHaveTextContent("consultar los movimientos");
+  fireEvent.click(boton(/Reintentar consulta de movimientos/));
+  expect(await screen.findByLabelText("Incluir A-100")).toBeEnabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(rpc).toHaveBeenCalledTimes(2);
+  expect(rpc.mock.calls[1]).toEqual(rpc.mock.calls[0]);
+  expect(rpc).toHaveBeenLastCalledWith("banco_operar", {
+    p_accion: "revisar", p_cuenta: "c", p_datos: { inicio: "2026-10-01", fin: "2026-10-31" },
+  });
+});
+
+it("cambiar de filtro cierra el editor, la descarga y el lote aunque se regrese al filtro anterior", async () => {
+  mostrar();
+  await detalle();
+  motivo();
+  fireEvent.click(boton(/Seleccionar exactas/));
+  expect(boton(/Guardar clasificación/)).toBeEnabled();
+  expect(boton(/Confirmar selección/)).toBeEnabled();
+  for (const filtro of ["Histórica", ""]) {
+    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: filtro } });
+    expect(screen.queryByText(/Guardar clasificación/)).toBeNull();
+    expect(screen.queryByText(/Descargar original/)).toBeNull();
+    expect(boton(/Confirmar selección/)).toBeDisabled();
+  }
+  expect(screen.getByLabelText("Incluir A-100")).not.toBeChecked();
+  expect(rpc).toHaveBeenCalledTimes(1);
+});

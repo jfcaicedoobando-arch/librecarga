@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { comenzarLectura, finalizarLectura, reanudarLectura } from "./lecturasInterrumpidas";
+import { comenzarLectura, reanudarLectura } from "./lecturasInterrumpidas";
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { descargarBlob } from "@/lib/downloadBlob";
@@ -60,13 +60,15 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       avisar("El original ya tiene una lectura guardada. Se conservó sin cambios.");
       return;
     }
-    comenzarLectura(original.id);
+    const finalizar = comenzarLectura(original.id);
+    let guardada = false;
     leer(original.id);
     try {
       const lectura = await leerEstadoPdf(cuenta, original.id);
       scope.assertCurrent();
       // La versión inicial impide reemplazar cambios hechos en otra pestaña durante la llamada.
       const actual = await guardarLecturaPdf(cuenta.id, original.id, original.version, lectura, "ia");
+      guardada = true;
       await mostrar(actual);
       scope.assertCurrent();
       editar(actual);
@@ -76,7 +78,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       const mensaje = error instanceof ErrorLecturaPdf ? error.message : mensajeSeguro(error);
       avisar("PDF guardado. " + mensaje + " Puedes revisar manualmente o reintentar la lectura.");
     } finally {
-      finalizarLectura(original.id);
+      finalizar(guardada);
       if (scope.isCurrent()) leer("");
     }
   }

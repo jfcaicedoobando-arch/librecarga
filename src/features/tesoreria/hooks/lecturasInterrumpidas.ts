@@ -2,15 +2,25 @@ import type { EstadoPdf } from "../services/estadoPdf";
 
 // Una marca efímera por original. Nunca se persisten importes, nombres, lecturas ni bytes del PDF.
 const key = (id: string) => "lc:pdf:lectura:" + id;
-const activas = new Set<string>();
+const activas = new Map<string, string>();
 
 export function comenzarLectura(id: string) {
-  activas.add(id);
-  try { localStorage.setItem(key(id), String(Date.now())); } catch { /* Sigue disponible el reintento manual. */ }
-}
-export function finalizarLectura(id: string) {
-  activas.delete(id);
-  try { localStorage.removeItem(key(id)); } catch { /* Navegador sin almacenamiento persistente. */ }
+  const marca = String(Date.now());
+  activas.set(id, marca);
+  try { localStorage.setItem(key(id), marca); } catch { /* Sigue disponible el reintento manual. */ }
+  return (guardada: boolean) => {
+    function limpiar() {
+      if (activas.get(id) !== marca) return;
+      activas.delete(id);
+      try {
+        if (localStorage.getItem(key(id)) === marca) localStorage.removeItem(key(id));
+      } catch { /* Navegador sin almacenamiento persistente. */ }
+    }
+    // Al recargar, Chrome puede rechazar fetch durante la descarga del documento.
+    // La tarea sólo corre si la página sobrevive. Mientras tanto, evita duplicar el intento.
+    if (guardada) limpiar();
+    else window.setTimeout(limpiar, 0);
+  };
 }
 export function reanudarLectura(doc: EstadoPdf) {
   if (activas.has(doc.id)) return false;

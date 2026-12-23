@@ -78,17 +78,24 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
     descargar,
     accion,
   } = useRevisionMes(cuenta, mes);
-  if (q.isError) return <p role="alert">No se pudo leer la cuenta. {errorConsulta}</p>;
+  if (q.isError) return (
+    <div className="space-y-2">
+      <p role="alert">No se pudieron consultar los movimientos de esta cuenta. {errorConsulta}</p>
+      <Button type="button" variant="outline" size="sm" disabled={q.isFetching} onClick={() => void q.refetch()}>
+        Reintentar consulta de movimientos
+      </Button>
+    </div>
+  );
   if (!q.data) return <p role="status">Consultando evidencia…</p>;
   const { moneda } = q.data;
-  const filas = propuestas(q.data),
-    activa = filas.find((x) => x.linea.id === seleccion);
-  const elegidas = filas.flatMap((x) =>
+  const filas = propuestas(q.data);
+  const visible = filas.filter((r) => !filtro || r.estado === filtro);
+  const activa = visible.find((x) => x.linea.id === seleccion);
+  const elegidas = visible.flatMap((x) =>
     x.exacto && marcados.includes(clavePropuesta(x.linea, x.exacto))
       ? [partida(x.linea, x.exacto, x.pendiente / 100, "Referencia, fecha, cuenta e importe verificados")]
       : [],
   );
-  const visible = filas.filter((r) => !filtro || r.estado === filtro);
   return (
     <>
       <AperturaBancaria datos={q.data} />
@@ -105,6 +112,7 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
             value={filtro}
             onChange={(e) => {
               setFiltro(e.target.value);
+              setSeleccion("");
               marcar([]);
             }}
           >
