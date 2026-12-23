@@ -1583,6 +1583,13 @@
       "when": 1797977160000,
       "tag": "0225_librepaq_pulso",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1797989620438,
+      "tag": "0226_comprobacion_aplicacion_0219_0225",
+      "breakpoints": true
     }
   ]
 }
