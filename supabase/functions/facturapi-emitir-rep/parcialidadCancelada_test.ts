@@ -136,6 +136,26 @@ Deno.test("F1015: sólo cambia la parcialidad 1→2; conserva cobros y saldos si
   assertEquals(db.bitacora[0].detalles, { parcialidad_local: 1, parcialidad_proveedor: 2, rep_cancelados: [repUuid] });
 });
 
+Deno.test("el SDK puede entregar la fecha del REP cancelado como Date", async () => {
+  const db = fixture([cancelado], undefined, { date: new Date("2026-09-08T16:28:01Z") });
+  const ctx = contexto();
+  assertEquals(await verificar(db, ctx), null);
+  assertEquals(ctx.documento_relacionado.num_parcialidad, 2);
+  assertEquals(db.bitacora[0].accion, "facturapi_rep_parcialidad_conciliada");
+});
+
+Deno.test("una fecha remota inválida conserva el bloqueo y registra el motivo", async () => {
+  const db = fixture([cancelado], undefined, { date: new Date(NaN) });
+  const ctx = contexto();
+  const before = structuredClone(ctx);
+  assertEquals((await verificar(db, ctx))?.status, 422);
+  assertEquals(ctx, before);
+  assertEquals(db.bitacora.length, 1);
+  assertEquals(db.bitacora[0].accion, "facturapi_rep_resumen_divergente");
+  const detalles = db.bitacora[0].detalles as Record<string, unknown>;
+  assertEquals(detalles.motivo_conciliacion, "fecha_remota_invalida");
+});
+
 for (const deleted_at of [null, "2026-12-21T20:33:40Z"]) {
   Deno.test(`el histórico cancelado acredita el folio sin restaurar: deleted_at=${deleted_at}`, async () => {
     const db = fixture([{ ...cancelado, deleted_at }]);

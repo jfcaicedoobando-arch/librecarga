@@ -15,17 +15,21 @@ interface Args {
   local: number;
   remota: number;
   consultarRep: (id: string) => Promise<FacturapiInvoiceLike>;
+  onRechazo?: (motivo: string) => void | Promise<void>;
 }
 
 function registro(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function repRemotoValido(rep: FacturapiInvoiceLike, ambiente: string, creadoAt: string): boolean {
+function motivoRepRemotoInvalido(rep: FacturapiInvoiceLike, ambiente: string, creadoAt: string): string | null {
   if (rep.type !== "P" || rep.status !== "canceled" || rep.cancellation_status !== "accepted"
-    || rep.livemode !== (ambiente === "live") || typeof rep.date !== "string"
-    || !Number.isFinite(Date.parse(rep.date)) || Date.parse(rep.date) > Date.parse(creadoAt)) return false;
-  return Array.isArray(rep.complements);
+    || rep.livemode !== (ambiente === "live")) return "cancelacion_remota_no_confirmada";
+  // El SDK entrega `date` como Date; una respuesta JSON equivalente lo entrega como texto.
+  const fecha = rep.date instanceof Date ? rep.date.getTime()
+    : typeof rep.date === "string" ? Date.parse(rep.date) : NaN;
+  if (!Number.isFinite(fecha) || fecha > Date.parse(creadoAt)) return "fecha_remota_invalida";
+  return Array.isArray(rep.complements) ? null : "complementos_remotos_invalidos";
 }
 
 function documentosDeFactura(complements: unknown, uuid: string): Record<string, unknown>[] {
@@ -44,14 +48,18 @@ function documentosDeFactura(complements: unknown, uuid: string): Record<string,
 }
 
 /** La evidencia viene del proveedor, no de campos editables del pago local. */
-function parcialidadDelRep(rep: FacturapiInvoiceLike, args: Args, ambiente: string, creadoAt: string): number | null {
-  if (!repRemotoValido(rep, ambiente, creadoAt)) return null;
+function parcialidadDelRep(rep: FacturapiInvoiceLike, args: Args, ambiente: string, creadoAt: string):
+  { numero: number } | { motivo: string } {
+  const motivoRemoto = motivoRepRemotoInvalido(rep, ambiente, creadoAt);
+  if (motivoRemoto) return { motivo: motivoRemoto };
   const documentos = documentosDeFactura(rep.complements, args.uuidFactura);
   const [documento] = documentos;
   if (documentos.length !== 1 || documento.currency !== args.moneda
     || typeof documento.installment !== "number" || !Number.isSafeInteger(documento.installment)
-    || documento.installment < 1 || documento.installment >= args.remota) return null;
-  return documento.installment;
+    || documento.installment < 1 || documento.installment >= args.remota) {
+    return { motivo: "documento_relacionado_invalido" };
+  }
+  return { numero: documento.installment };
 }
 
 async function cargarContexto(args: Args) {
@@ -116,12 +124,17 @@ function diferenciaValida(args: Args): boolean {
     && remota > local && UUID.test(args.uuidFactura);
 }
 
+async function rechazar(args: Args, motivo: string): Promise<null> {
+  await args.onRechazo?.(motivo);
+  return null;
+}
+
 /** Sólo acredita números consumidos por REP históricos cancelados; nunca suma sus cobros. */
 export async function acreditarParcialidadCancelada(args: Args): Promise<string[] | null> {
   const { local, remota } = args;
-  if (!diferenciaValida(args)) return null;
+  if (!diferenciaValida(args)) return rechazar(args, "diferencia_parcialidad_invalida");
   const contexto = await cargarContexto(args);
-  if (!contexto) return null;
+  if (!contexto) return rechazar(args, "contexto_local_no_elegible");
 
   const uuids = new Set<string>();
   const numeros = new Set<number>();
@@ -131,17 +144,21 @@ export async function acreditarParcialidadCancelada(args: Args): Promise<string[
     const data = await leerPagina(args, contexto, offset);
     if (data.length === 0) break;
     for (const rep of data) {
-      if (!repLocalValido(rep)) return null;
+      if (!repLocalValido(rep)) return rechazar(args, "rep_local_invalido");
       const remoto = await args.consultarRep(rep.facturapi_rep_id);
-      if (remoto.id !== rep.facturapi_rep_id || remoto.uuid?.toUpperCase() !== rep.uuid_rep.toUpperCase()) return null;
-      const numero = parcialidadDelRep(remoto, args, contexto.factura.ambiente, contexto.pago.created_at);
-      if (numero === null) return null;
+      if (remoto.id !== rep.facturapi_rep_id || remoto.uuid?.toUpperCase() !== rep.uuid_rep.toUpperCase()) {
+        return rechazar(args, "identidad_remota_no_coincide");
+      }
+      const parcialidad = parcialidadDelRep(remoto, args, contexto.factura.ambiente, contexto.pago.created_at);
+      if ("motivo" in parcialidad) return rechazar(args, parcialidad.motivo);
       uuids.add(rep.uuid_rep.toUpperCase());
       idsRemotos.add(rep.facturapi_rep_id);
-      numeros.add(numero);
+      numeros.add(parcialidad.numero);
     }
-    if (uuids.size > remota - local) return null;
+    if (uuids.size > remota - local) return rechazar(args, "exceso_rep_cancelados");
     offset += data.length;
   }
-  return uuids.size === remota - local && idsRemotos.size === uuids.size && numeros.size === uuids.size ? [...uuids] : null;
+  return uuids.size === remota - local && idsRemotos.size === uuids.size && numeros.size === uuids.size
+    ? [...uuids]
+    : rechazar(args, "rep_cancelados_no_explican_diferencia");
 }

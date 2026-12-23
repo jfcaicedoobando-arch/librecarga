@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.125] - 2026-12-23
+
+- **Complementos de pago.** La conciliación de REP cancelados acepta la fecha del proveedor como texto u objeto de fecha, conserva los controles de cancelación y registra el motivo cuando no puede acreditar la parcialidad.
+
 ## [13.824.124] - 2026-12-23
 
 - **PDF de cotizaciones.** Permite elegir español o inglés al exportar cotizaciones y tarifarios. Traduce etiquetas y condiciones del documento sin alterar importes, notas ni descripciones capturadas.

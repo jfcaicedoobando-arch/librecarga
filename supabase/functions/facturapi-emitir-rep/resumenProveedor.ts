@@ -153,7 +153,8 @@ function resumenConciliable(ctx: PagoContext, local: CalculoRep, resumen: Resume
 }
 
 async function conciliarParcialidad(args: ArgsVerificacion, local: CalculoRep, resumen: ResumenRemoto,
-  bitacora: (accion: string, detalles: Record<string, unknown>) => Promise<unknown>): Promise<Response | null | undefined> {
+  bitacora: (accion: string, detalles: Record<string, unknown>) => Promise<unknown>,
+  onRechazo: (motivo: string) => void): Promise<Response | null | undefined> {
   const { ctx, supabase, pagoId, organizationId } = args;
   if (!resumenConciliable(ctx, local, resumen)) return undefined;
   const candidata = Number(resumen.installment);
@@ -163,7 +164,7 @@ async function conciliarParcialidad(args: ArgsVerificacion, local: CalculoRep, r
       supabase, pagoId, organizationId, facturaRemota: args.facturaFacturapiId ?? "",
       uuidFactura: ctx.documento_relacionado.uuid, moneda: ctx.documento_relacionado.moneda_dr,
       totalFactura: Number(ctx.documento_relacionado.total_factura), local: local.installment, remota: candidata,
-      consultarRep: (id) => conTimeout(invoices.retrieve(id)),
+      consultarRep: (id) => conTimeout(invoices.retrieve(id)), onRechazo,
     });
     if (!cancelados) return undefined;
     await bitacora("facturapi_rep_parcialidad_conciliada", {
@@ -227,11 +228,15 @@ export async function verificarResumenProveedor(args: ArgsVerificacion): Promise
   ];
   if (divergencias.length === 0) return null;
 
-  const conciliada = await conciliarParcialidad(args, local, resumen, bitacora);
+  let motivoConciliacion: string | null = null;
+  const conciliada = await conciliarParcialidad(args, local, resumen, bitacora, (motivo) => {
+    motivoConciliacion = motivo;
+  });
   if (conciliada !== undefined) return conciliada;
 
   await bitacora("facturapi_rep_resumen_divergente", {
     moneda: monedaFactura, divergencias, local, proveedor: resumen,
+    ...(motivoConciliacion ? { motivo_conciliacion: motivoConciliacion } : {}),
   });
   return args.json(
     {
