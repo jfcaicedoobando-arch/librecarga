@@ -8,7 +8,7 @@
   },
   "candidate_post_migrate": {
     "path": "supabase/tests/rls/_ci_post_migrate.sql",
-    "sha256": "ce54879e7ce0eb1f56411d8cc3598479150f7cdc2ada405037367503658eeb12"
+    "sha256": "aa4997ae97b4def39d7ef884c7c9f35d41fd3525ff08c5d9e403e12f468af367"
   },
   "candidate_rpc_md5": "f603355293c0d33598d12fdc44cb9b26",
   "files": {
@@ -22,13 +22,13 @@
     "scripts/ci/h14-integrity/scale-equivalence.sql": "a0d26352b08a1ff2923486223caa6e69e9e4e522e63f00a4b8fcddaf2c4cb3a4",
     "scripts/ci/h14-integrity/pre_migration_history.sql": "261e49ad1043c574c9dc30c84ac4e57ec7509927f434b6193fb35367bf9796d7",
     "scripts/ci/h14-integrity/ci_run.py": "386e0d1c2624908fb40b8e3dfa880c713eb25b5d86119c5ffa4e280e7a26a8bc",
-    "scripts/ci/h14-integrity/test_static.py": "8a6292e1bf1c15285bd93225b0bcfdafcc650b6a5b3189293131e7a7e6747bd8",
+    "scripts/ci/h14-integrity/test_static.py": "8735c890d1322fd4f026d4d2f7db05c9d22e787729572b73c8709c3c282d7d7b",
     "supabase/migrations/20261103100000_h14_baja_embarque_integridad_financiera.sql": "e926236c6a54d353c905477677ae31f5ff1800caed1734c9cf2a65ee457c087e",
-    "supabase/tests/rls/_ci_post_migrate.sql": "ce54879e7ce0eb1f56411d8cc3598479150f7cdc2ada405037367503658eeb12",
+    "supabase/tests/rls/_ci_post_migrate.sql": "aa4997ae97b4def39d7ef884c7c9f35d41fd3525ff08c5d9e403e12f468af367",
     "scripts/ci/h14-integrity/reader-budget.sql": "f744ee012858e5875d06cbed9a82e2560d37293e3cf3fcd11e89c278aa66d0a4",
     "supabase/migrations/20261104020000_h14_diagnostico_baja_lectura_acotada.sql": "9a7c54759c63186421fa860d6ed2722f9cfd88c729edf6bd8a5f47f1f2a68ef7",
     "supabase/tests/rls/_ci_check_cotizacion_margen_acl.sql": "95fd982a53f76804dd0b4fe3ddeecac51b5d33f4654e833121b077ba0ba1daa5",
-    "supabase/tests/rls/_ci_check_librepaq_acl.sql": "e76e2501b60712ef1a646346a6655c98c345ec351d7b7d0ac18d0c4ba04c457e"
+    "supabase/tests/rls/_ci_check_librepaq_acl.sql": "b4fa8f7b9749cd180debeeac2e848826aac57b2aaa79f0f46a6211bb8f528f39"
   },
   "bundle_paths": {
     "scripts/ci/h14-integrity/fixture_helpers.sql": "finance/fixture_helpers.sql",

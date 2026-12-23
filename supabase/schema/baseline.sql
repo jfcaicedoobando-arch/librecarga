@@ -34498,6 +34498,30 @@ BEGIN
   END IF;
   RETURN p_data;
 END $$;
+CREATE FUNCTION public.lp_consume_bank_pulse(p_digest text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+DECLARE p public.lp_bank_pulse; ids jsonb;
+BEGIN
+ IF p_digest IS NULL OR p_digest !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+ UPDATE public.lp_bank_pulse SET challenge=NULL,expires_at=NULL
+   WHERE challenge=decode(p_digest,'hex') AND expires_at>clock_timestamp() RETURNING * INTO p;
+ IF NOT FOUND OR NOT EXISTS(SELECT FROM public.lp_connections c WHERE c.org=p.org
+   AND c.state='paused' AND c.conciliacion_2027 AND NOT c.suspended
+   AND nullif(c.company,'') IS NOT NULL AND nullif(c.credential,'') IS NOT NULL
+   AND p.binding=sha256(convert_to(c.credential,'UTF8'))) THEN RETURN NULL; END IF;
+ SELECT coalesce(jsonb_agg(x.id ORDER BY x.disponible,x.id),'[]'::jsonb) INTO ids FROM (
+   SELECT b.id,b.disponible FROM public.banco_estados b
+   JOIN public.lp_connections c ON c.org=b.organization_id
+   JOIN public.cuentas_bancarias a ON a.id=b.cuenta_id AND a.organization_id=c.org
+   WHERE c.org=p.org AND b.enlace=p.binding AND b.entregada<b.version AND b.disponible<=clock_timestamp()
+     AND a.deleted_at IS NULL AND a.activa AND a.moneda::text=b.moneda
+     AND c.company=b.destino AND c.rfc=b.rfc AND c.cutoff<=b.desde
+   ORDER BY b.disponible,b.id LIMIT 4
+ ) x;
+ RETURN jsonb_build_object('org',p.org,'ids',ids);
+END $_$;
 CREATE FUNCTION public.lp_control_revision() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO ''
@@ -35718,6 +35742,32 @@ BEGIN
   END IF;
   RETURN NEXT;
 END $$;
+CREATE FUNCTION public.lp_schedule_bank_pulse() RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $_$
+DECLARE p public.lp_bank_pulse; endpoint text; nonce text; request bigint;
+BEGIN
+ SELECT t.* INTO p FROM public.lp_bank_pulse t JOIN public.lp_connections c ON c.org=t.org
+ WHERE c.state='paused' AND c.conciliacion_2027 AND NOT c.suspended
+   AND nullif(c.company,'') IS NOT NULL AND nullif(c.credential,'') IS NOT NULL
+   AND t.binding=sha256(convert_to(c.credential,'UTF8'))
+   AND (t.expires_at IS NULL OR t.expires_at<=clock_timestamp())
+ FOR UPDATE OF t SKIP LOCKED;
+ IF NOT FOUND THEN RETURN; END IF;
+ IF EXISTS(SELECT FROM vault.secrets WHERE name='librepaq_cron_secret') THEN RETURN; END IF;
+ SELECT decrypted_secret INTO STRICT endpoint FROM vault.decrypted_secrets WHERE name='librepaq_sync_url';
+ IF endpoint !~ '^https://[a-z0-9]{20}[.]supabase[.]co/functions/v1/librepaq-sync$'
+   OR sha256(convert_to(endpoint,'UTF8')) IS DISTINCT FROM p.endpoint_hash
+ THEN RAISE EXCEPTION 'Destino de comunicación no autorizado'; END IF;
+ nonce:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
+ request:=net.http_post(url:=endpoint,
+    headers:=jsonb_build_object('Content-Type','application/json','X-Cron-Secret',nonce),
+    body:='{"action":"bank-pulse"}'::jsonb, timeout_milliseconds:=55000);
+ IF request IS NULL THEN RAISE EXCEPTION 'No se programó el aviso'; END IF;
+ UPDATE public.lp_bank_pulse SET challenge=sha256(convert_to(nonce,'UTF8')),
+   expires_at=clock_timestamp()+interval '60 seconds',request_id=request WHERE org=p.org;
+END $_$;
 CREATE FUNCTION public.lp_seed(p_org uuid, p_cutoff date) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
@@ -51660,6 +51710,20 @@ CREATE TABLE public.lp_admin_log (
     CONSTRAINT lp_admin_log_action_check CHECK ((action = ANY (ARRAY['adminSuspend'::text, 'adminResume'::text, 'adminRetry'::text, 'adminDiagnose'::text]))),
     CONSTRAINT lp_admin_log_reason_check CHECK (((length(btrim(reason)) >= 5) AND (length(btrim(reason)) <= 240)))
 );
+CREATE TABLE public.lp_bank_pulse (
+    singleton boolean DEFAULT true NOT NULL,
+    org uuid NOT NULL,
+    binding bytea NOT NULL,
+    endpoint_hash bytea NOT NULL,
+    challenge bytea,
+    expires_at timestamp with time zone,
+    request_id bigint,
+    CONSTRAINT lp_bank_pulse_binding_check CHECK ((octet_length(binding) = 32)),
+    CONSTRAINT lp_bank_pulse_challenge_check CHECK ((octet_length(challenge) = 32)),
+    CONSTRAINT lp_bank_pulse_check CHECK (((challenge IS NULL) = (expires_at IS NULL))),
+    CONSTRAINT lp_bank_pulse_endpoint_hash_check CHECK ((octet_length(endpoint_hash) = 32)),
+    CONSTRAINT lp_bank_pulse_singleton_check CHECK (singleton)
+);
 CREATE TABLE public.lp_before_cancellation (
     org uuid NOT NULL,
     kind text NOT NULL,
@@ -53229,6 +53293,8 @@ ALTER TABLE ONLY public.lp_admin_alerts
     ADD CONSTRAINT lp_admin_alerts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.lp_admin_log
     ADD CONSTRAINT lp_admin_log_pkey PRIMARY KEY (request_id);
+ALTER TABLE ONLY public.lp_bank_pulse
+    ADD CONSTRAINT lp_bank_pulse_pkey PRIMARY KEY (singleton);
 ALTER TABLE ONLY public.lp_before_cancellation
     ADD CONSTRAINT lp_before_cancellation_pkey PRIMARY KEY (org, kind, source);
 ALTER TABLE ONLY public.lp_connections
@@ -54832,6 +54898,8 @@ ALTER TABLE ONLY public.lp_admin_alerts
     ADD CONSTRAINT lp_admin_alerts_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lp_admin_log
     ADD CONSTRAINT lp_admin_log_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
+ALTER TABLE ONLY public.lp_bank_pulse
+    ADD CONSTRAINT lp_bank_pulse_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lp_before_cancellation
     ADD CONSTRAINT lp_before_cancellation_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
 ALTER TABLE ONLY public.lp_connections
@@ -55767,6 +55835,7 @@ CREATE POLICY liquidaciones_broker_tenant_restrictive ON public.liquidaciones_br
 ALTER TABLE public.liquidaciones_comision ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_admin_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_admin_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lp_bank_pulse ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_before_cancellation ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lp_exception_steps ENABLE ROW LEVEL SECURITY;
@@ -57537,6 +57606,8 @@ GRANT ALL ON FUNCTION public.lp_closing_origin(p_org uuid, p_period date, p_page
 REVOKE ALL ON FUNCTION public.lp_closing_summary(p_org uuid, p_period date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_closing_summary(p_org uuid, p_period date) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_commission_support(p_org uuid, p_kind text, p_source text, p_data jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_consume_bank_pulse(p_digest text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lp_consume_bank_pulse(p_digest text) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_control_revision() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_customs_category(label text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_day(t timestamp with time zone) FROM PUBLIC;
@@ -57581,6 +57652,7 @@ REVOKE ALL ON FUNCTION public.lp_refresh_applications() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_rep_lote(p_org uuid, p_source text, p_cutoff date, result jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_rep_lote_cambio() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_sale_coverage(p_org uuid, p_id uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.lp_schedule_bank_pulse() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.lp_seed(p_org uuid, p_cutoff date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.lp_seed(p_org uuid, p_cutoff date) TO service_role;
 REVOKE ALL ON FUNCTION public.lp_shipment_dependencies() FROM PUBLIC;

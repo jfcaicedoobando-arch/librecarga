@@ -181,7 +181,7 @@ class PostMigrateCompanionTests(unittest.TestCase):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
         tables_27 = (
             "REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,\n"
-            "  public.mcp_solicitudes,public.embarque_terminaciones FROM authenticated,service_role;\n"
+            "  public.mcp_solicitudes,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;\n"
         ).encode()
         functions_27 = (
             "-- 0219 a 0223. El arnés conserva el acceso por las mismas RPC y roles que las migraciones.\n"
