@@ -291,5 +291,7 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   -- 0219 y 0220. Sólo las funciones de servidor entregan evidencia y atienden MCP.
   ('public.lp_bank_next(uuid)'),
   ('public.lp_bank_ack(uuid, uuid, integer, timestamp with time zone, text)'),
-  ('public.mcp_servicio(text, text, jsonb)');
+  ('public.mcp_servicio(text, text, jsonb)'),
+  -- 0225. El servicio consume la autorización. La programación es privada.
+  ('public.lp_consume_bank_pulse(text)');
 
