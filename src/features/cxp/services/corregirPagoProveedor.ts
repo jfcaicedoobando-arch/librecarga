@@ -29,7 +29,10 @@ export async function corregirPagoProveedor(
 ) {
   const { data, error } = await clienteConciliacion().rpc("banco_corregir_pago_proveedor", {
     p_pago: pago.id, p_cuenta: cuenta, p_fecha: fecha,
-    p_version: confirmacion?.version ?? null, p_motivo: confirmacion?.motivo.trim() ?? null,
+    // SAFE-CAST: el generador omite NULL; sin confirmación la RPC recibe NULL y devuelve la vista previa.
+    p_version: (confirmacion?.version ?? null) as string,
+    // SAFE-CAST: mismo caso que p_version.
+    p_motivo: (confirmacion?.motivo.trim() ?? null) as string,
   });
   if (error) throw new Error(mensajes[error.message] ?? "Revisa ambas cuentas y actualiza el pago antes de reintentar.");
   const r = respuesta.safeParse(data);

@@ -24,8 +24,10 @@ export async function corregirCuentaCobro(
   const { data, error } = await clienteConciliacion().rpc("banco_corregir_cobro", {
     p_pago: pago,
     p_cuenta: cuenta,
-    p_version: confirmacion?.version ?? null,
-    p_motivo: confirmacion?.motivo.trim() ?? null,
+    // SAFE-CAST: el generador omite NULL; sin confirmación la RPC recibe NULL y devuelve la vista previa.
+    p_version: (confirmacion?.version ?? null) as string,
+    // SAFE-CAST: mismo caso que p_version.
+    p_motivo: (confirmacion?.motivo.trim() ?? null) as string,
   });
   if (error) throw new Error(mensajes[error.message] ?? "Revisa la cuenta y la moneda. Vuelve a abrir el detalle antes de reintentar.");
   const resultado = respuesta.safeParse(data);
