@@ -13,6 +13,7 @@ import { connect, recoverConnection, fiscalRfc, type Link, request, requireResul
 import { publishStatus } from "./monitor.ts";
 import { synchronize, synchronizeAll } from "./delivery.ts";
 import { statementRequest } from "./statements.ts";
+import { bankPulse } from "./pulse.ts";
 
 type Input = ExceptionInput & {
   action: string;
@@ -208,17 +209,16 @@ async function retry(db: SupabaseClient, org: string, id: string) {
   return { queued: true };
 }
 const NO_SESSION_AUTH = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+function cronDb() {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, NO_SESSION_AUTH);
+}
 
 async function runCronSync(req: Request, json: (body: unknown, status?: number) => Response) {
   const secret = Deno.env.get("CRON_SECRET");
   if (!secret || !timingSafeEqual(secret, req.headers.get("X-Cron-Secret") ?? "")) {
     return json({ error: "Acceso denegado." }, 401);
   }
-  const db = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    NO_SESSION_AUTH,
-  );
+  const db = cronDb();
   const lock = await tomarCronLock(db, "librepaq-sync", 3600);
   if (lock === "ocupado") return json({ ok: true, skipped: "locked" }, 200);
   try {
@@ -238,6 +238,7 @@ Deno.serve(wrapEdgeHandler("librepaq-sync", async (req: Request) => {
   try {
     const input = await req.json().catch(() => null);
     if (!input?.action) return json({ error: "Solicitud inválida." }, 400);
+    if (input.action === "bank-pulse") return await bankPulse(req.headers, cronDb, json);
     if (input.action !== "cron") return json(await userRequest(req, input));
     return await runCronSync(req, json);
   } catch (error) {

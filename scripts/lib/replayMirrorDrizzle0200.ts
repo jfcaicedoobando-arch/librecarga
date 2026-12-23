@@ -25,4 +25,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0222_invoice_cobertura.sql", "58f330c1de22a278cfa87ce51d966447e23ee2ba90b78a8ed30cea3b57bd6d8c"],
   ["0223_terminacion_servicio.sql", "1c8c5d8a19a67d26e1ff0ac1c361bde6534d58de924836ae9fb9473e2e8300bd"],
   ["0224_alerta_pausa_bancaria.sql", "3748d2825a77aeaa891366f4eef615cc5a7c69b9abce05e7af58b6ce022d5ba2"],
+  ["0225_librepaq_pulso.sql", "f1c4de389e8bf02416bd36a2441d9ecb50fbc93cf009c44c7f4aba459d18b58a"],
 ];

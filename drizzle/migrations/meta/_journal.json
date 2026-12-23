@@ -1576,6 +1576,13 @@
       "when": 1797977100000,
       "tag": "0224_alerta_pausa_bancaria",
       "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1797977160000,
+      "tag": "0225_librepaq_pulso",
+      "breakpoints": true
     }
   ]
 }

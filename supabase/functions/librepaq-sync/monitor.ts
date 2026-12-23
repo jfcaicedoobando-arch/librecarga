@@ -38,8 +38,11 @@ export async function record(
   );
 }
 
-export async function recordFailure(db: SupabaseClient, link: Link, error: unknown): Promise<never> {
-  if (error instanceof SyncError && error.status === 403 && error.message === "LC_NOT_CONNECTED") {
+type DisconnectPolicy = "revoke" | "report";
+export async function recordFailure(
+  db: SupabaseClient, link: Link, error: unknown, disconnect: DisconnectPolicy = "revoke",
+): Promise<never> {
+  if (disconnect === "revoke" && error instanceof SyncError && error.status === 403 && error.message === "LC_NOT_CONNECTED") {
     await record(db, link, {
       state: "revoked",
       credential: null,
@@ -53,7 +56,9 @@ export async function recordFailure(db: SupabaseClient, link: Link, error: unkno
 }
 
 // El latido funciona aun con la sincronización pausada. No consume cambios, ni toma eventos de la cola.
-export async function probe(db: SupabaseClient, link: Link, bankCatalog?: CatalogCounts): Promise<Link> {
+export async function probe(
+  db: SupabaseClient, link: Link, bankCatalog?: CatalogCounts, disconnect: DisconnectPolicy = "revoke",
+): Promise<Link> {
   if (!await record(db, link, { last_attempt_at: new Date().toISOString() })) {
     throw new SyncError("El estado cambió. Actualiza la vinculación.", 409);
   }
@@ -93,7 +98,7 @@ export async function probe(db: SupabaseClient, link: Link, bankCatalog?: Catalo
     }
     return result;
   } catch (error) {
-    return recordFailure(db, link, error);
+    return recordFailure(db, link, error, disconnect);
   }
 }
 

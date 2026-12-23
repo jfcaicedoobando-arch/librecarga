@@ -1784,5 +1784,13 @@
       "0224_alerta_pausa_bancaria.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0225_librepaq_pulso.sql",
+    "sha256": "f1c4de389e8bf02416bd36a2441d9ecb50fbc93cf009c44c7f4aba459d18b58a",
+    "replays": [
+      "0225_librepaq_pulso.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

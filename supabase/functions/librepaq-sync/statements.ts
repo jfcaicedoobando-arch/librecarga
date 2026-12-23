@@ -62,14 +62,28 @@ function verifyReceipt(s: Package["statement"], receipt: unknown) {
   return receipt.receivedAt;
 }
 
-async function deliver(db: SupabaseClient, job: Package) {
+export function samePause(current: Link | null, initial: Link) {
+  return current?.org === initial.org && current.revision === initial.revision &&
+    current.state === "paused" && current.conciliacion_2027 === true && current.suspended === false &&
+    current.remote_suspended === false && current.company === initial.company && current.rfc === initial.rfc &&
+    current.credential === initial.credential && current.cutoff === initial.cutoff;
+}
+
+async function deliveryLink(db: SupabaseClient, org: string, pulse?: Link): Promise<Link> {
+  const link: Link | null = requireResult(await db.from("lp_connections").select("*").eq("org", org).single());
+  if (!link || (pulse && !samePause(link, pulse))) throw new SyncError("LC_SUSPENDED", 409);
+  return link;
+}
+
+async function deliver(db: SupabaseClient, job: Package, pulse?: Link) {
   const s = job.statement;
   let received: string | null = null, reason: string | null = null;
   try {
-    const link: Link | null = requireResult(await db.from("lp_connections").select("*").eq("org", s.org).single());
-    if (!link || await fiscalRfc(db, s.org) !== job.rfc) throw new SyncError("LC_SUSPENDED", 409);
+    const link = await deliveryLink(db, s.org, pulse);
+    if (await fiscalRfc(db, s.org) !== job.rfc) throw new SyncError("LC_SUSPENDED", 409);
     await verifyDestination(job, link);
     await checkDocumentReceiver(link, "bankStatements");
+    if (pulse) await deliveryLink(db, s.org, pulse);
     received = await sendVersion(job, link);
   } catch (error) {
     reason = error instanceof SyncError && /^LC_[A-Z_]{1,48}$/.test(error.message) ? error.message : "LC_UNAVAILABLE";
@@ -80,12 +94,14 @@ async function deliver(db: SupabaseClient, job: Package) {
 }
 
 // La cola contable mantiene sus propios límites, estados y reintentos.
-export async function processStatements(db: SupabaseClient, id: string | null = null) {
+export async function processStatements(db: SupabaseClient, id: string | null = null, pulse?: Link) {
+  if (pulse && !id) throw new SyncError("LC_SUSPENDED", 409);
   const totals = { accepted: 0, failed: 0 };
   for (let i = 0; i < 4; i++) {
     const job: Package | null = requireResult(await db.rpc("lp_bank_next", { p_id: id }));
     if (!job) break;
-    if (await deliver(db, job)) totals.accepted++;
+    if (pulse && (job.statement.org !== pulse.org || job.statement.id !== id)) throw new SyncError("LC_SUSPENDED", 409);
+    if (await deliver(db, job, pulse)) totals.accepted++;
     else {
       totals.failed++;
       if (id) break;
