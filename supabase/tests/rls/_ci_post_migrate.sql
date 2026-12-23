@@ -124,7 +124,7 @@ REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM auth
 REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log,public.lp_exception_steps FROM authenticated,service_role;
 REVOKE ALL ON public.banco_originales,public.banco_evidencias,public.banco_aplicaciones,public.banco_revision,public.invoice_expediente FROM authenticated,service_role;
 REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,
-  public.mcp_solicitudes,public.embarque_terminaciones FROM authenticated,service_role;
+  public.mcp_solicitudes,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
 -- 0219 a 0223. El arnés conserva el acceso por las mismas RPC y roles que las migraciones.
