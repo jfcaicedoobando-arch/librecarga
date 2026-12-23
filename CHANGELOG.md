@@ -7,6 +7,9 @@
 - **Embarques.** Las acciones de corregir, retirar y reactivar facturas de proveedor respetan el rol en la organización y el estado del documento. Operaciones conserva la carga de archivos.
 - **Pricing.** Si la oportunidad ya está cerrada o dejó de estar disponible, se puede consultar la respuesta y se explica por qué no se puede cotizar desde ella.
 - **Rastreo público y registro de errores.** El servidor comprueba los límites de solicitudes por separado y conserva la identidad original al consultar un embarque o registrar un error.
+- **LibrePaq.** Al salir de la factura se cancela la consulta pendiente. Si se corta la conexión durante una actualización, se identifica el último estado disponible y se puede volver a consultar.
+- **Tesorería.** El formulario de traspasos permite actualizar el saldo y evita registrar un cargo que, con la comisión, supere el saldo conocido de la cuenta de origen.
+- **Cotizaciones.** Si la base cancela la lectura del listado, se puede reintentar con los mismos filtros sin esperar dos intentos automáticos adicionales.
 
 ## [13.824.125] - 2026-12-23
 

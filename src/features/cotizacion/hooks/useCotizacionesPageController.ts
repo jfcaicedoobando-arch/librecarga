@@ -1,6 +1,6 @@
 /** Cotizaciones: filtros, paginación y exportación con lecturas de servidor. */
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerPagedList } from "@/hooks/shared/useServerPagedList";
 import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { useClientesForSelect } from "@/features/cliente/hooks/useClientes";
@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { staleTimes } from "@/lib/query/staleTimes";
 import { cotizaciones } from "@/features/cotizacion/queryKeys";
 import { useCotizacionActions } from "./useCotizacionActions";
+import { mensajeErrorListado, opcionesListadoCotizaciones } from "./consultaListadoCotizaciones";
 import {
   fetchCotizacionesPaginadas,
   fetchTodasCotizacionesParaExportar,
@@ -20,17 +21,10 @@ import { estadoCompatibleConAceptadasSinEmbarque } from "@/features/cotizacion/d
 import type { CotizacionListItem, SegmentoCotizacion } from "@/features/cotizacion/services/cotizacionListTypes";
 
 export const ESTADOS_COTIZACION = [
-  "Borrador",
-  "Solicitada",
-  "Enviada",
-  "Aceptada",
-  "Rechazada",
-  "Vencida",
-  "Archivada",
-  "En operación",
+  "Borrador", "Solicitada", "Enviada", "Aceptada",
+  "Rechazada", "Vencida", "Archivada", "En operación",
 ];
 
-// re-export for backward-compat with prior single-file controller.
 export { useCotizacionActions };
 export type { CotizacionListItem, SegmentoCotizacion };
 
@@ -81,8 +75,12 @@ export function useCotizacionesPageController() {
   const { data: clientes = [] } = useClientesForSelect();
   const actions = useCotizacionActions();
 
+  const client = useQueryClient();
+  const queryKey = cotizaciones.paginadasList(organizationId, operadorEmail);
   const lista = useServerPagedList<CotizacionListItem, CotizacionFilters>({
-    queryKey: cotizaciones.paginadasList(organizationId, operadorEmail),
+    queryKey,
+    enabled: orgListo,
+    queryOptions: opcionesListadoCotizaciones(client, queryKey),
     defaultFilters: { ...DEFAULT_FILTERS },
     defaultPageSize: 50,
     defaultSort: { key: "fecha", dir: "desc" },
@@ -123,6 +121,7 @@ export function useCotizacionesPageController() {
   const consultaAgregados = useQuery({
     queryKey: cotizaciones.agregadosList(organizationId, segmento, incluirInactivas),
     queryFn: () => fetchCotizacionAgregados(organizationId, segmento, incluirInactivas),
+    enabled: orgListo,
     staleTime: staleTimes.MEDIUM,
   });
   const agregados = consultaAgregados.isError ? undefined : consultaAgregados.data;
@@ -138,11 +137,12 @@ export function useCotizacionesPageController() {
 
   return {
     // datos
-    isLoading: lista.isLoading,
+    isLoading: !orgListo || lista.isLoading,
     isPlaceholderData: lista.isPlaceholderData,
     actualizandoResultados: lista.isStaleView,
     isError: !!lista.error,
-    refetch: lista.refetch,
+    errorDescription: mensajeErrorListado(lista.error),
+    refetch: () => orgListo && lista.refetch({ cancelRefetch: false }),
     clientes,
     paginated: lista.rows,
     /** Total del servidor (ya no es el largo del array en memoria). */

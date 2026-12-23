@@ -9,6 +9,8 @@ import { DialogTraspasoCuentas } from "../DialogTraspasoCuentas";
 import { EjecutarPagoDialog } from "../EjecutarPagoDialog";
 
 const registrar = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/shared/useOrgFilter", () => ({ useOrgFilter: () => ({ organizationId: "org-demo", orgListo: true }) }));
+vi.mock("@/features/tesoreria/hooks/useTesoreriaCuentas", () => ({ useSaldosCuentas: () => ({ data: [], isLoading: false }) }));
 vi.mock("@/features/tesoreria/hooks/useTraspasos", () => ({
   useRegistrarTraspaso: () => ({ mutate: registrar, isPending: false }),
 }));

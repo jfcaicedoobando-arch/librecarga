@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 const registro = vi.hoisted(() => ({ registrar: vi.fn(), pendiente: false }));
+vi.mock("@/hooks/shared/useOrgFilter", () => ({ useOrgFilter: () => ({ organizationId: "org", orgListo: true }) }));
+vi.mock("@/features/tesoreria/hooks/useTesoreriaCuentas", () => ({ useSaldosCuentas: () => ({ data: [], isLoading: false }) }));
 vi.mock("@/features/tesoreria/hooks/useTraspasos", () => ({ useRegistrarTraspaso: () => ({ mutate: registro.registrar, isPending: registro.pendiente }) }));
 vi.mock("@/features/tesoreria/hooks/useTraspasoForm", () => ({
   useTraspasoForm: () => ({

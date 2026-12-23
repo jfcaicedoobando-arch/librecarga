@@ -27,6 +27,19 @@ interface Filters extends Record<string, string> { estado: string }
 const DEFAULTS: Filters = { estado: "todos" };
 
 describe("useServerPagedList", () => {
+  it("sin opciones propias conserva los reintentos configurados por el cliente", async () => {
+    const fetcher = vi.fn().mockRejectedValueOnce({ code: "57014" }).mockResolvedValue({ rows: [], count: 4 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 0 } } });
+    const Adapter = withNuqsTestingAdapter({ hasMemory: true });
+    const { result } = renderHook(() => useServerPagedList({
+      queryKey: ["otro-listado"], fetcher, defaultFilters: DEFAULTS, defaultPageSize: 20,
+    }), { wrapper: ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}><Adapter>{children}</Adapter></QueryClientProvider>
+    ) });
+    await waitFor(() => expect(result.current.count).toBe(4));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(client.getQueryCache().getAll()[0].meta).toBeUndefined();
+  });
   it.each([
     { page: "2", ps: "0", expectedPage: 2 },
     { page: "2", ps: "-20", expectedPage: 2 },

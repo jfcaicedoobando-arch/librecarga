@@ -1,37 +1,82 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
+import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { esUuid } from "@/lib/esUuid";
-import { bridge, label } from "./bridge";
+import { label } from "./bridge";
+import { inspectInvoice, InvoiceReadError } from "./services/bridge";
 import { bridgeKeys } from "./queryKeys";
-import { diagnosis, type Inspection } from "./diagnosis";
+import { diagnosis } from "./diagnosis";
 
 type Props = { id: string; kind: "sale" | "purchase" };
+type PanelProps = Props & { org: string; userId: string; role: string };
 
 export function InvoiceStatus(props: Props) {
-  const { role, effectiveRole } = useAuth();
+  const { role, effectiveRole, orgRole, user, loading: authLoading, profileError } = useAuth();
   const { organizationId, loading } = useOrganization();
-  if (loading || !organizationId || role === "super_admin" || !esUuid(props.id) ||
-      !["admin","admin_org","contador"].includes(effectiveRole ?? "")) return null;
-  return <InspectionPanel {...props} org={organizationId} />;
+  if (authLoading || profileError || loading || !organizationId || !user || !esUuid(props.id)) return null;
+  if (role === "super_admin" || !effectiveRole || effectiveRole !== orgRole ||
+      !["admin", "admin_org", "contador"].includes(effectiveRole)) return null;
+  return <InspectionPanel {...props} org={organizationId} userId={user.id} role={effectiveRole} />;
 }
 
-function InspectionPanel({ id, kind, org }: Props & { org: string }) {
-  const query = useQuery({
-    queryKey: bridgeKeys.invoice(org,kind,id),
-    queryFn: () => bridge<Inspection>(org,kind,{id}),
+function useInvoiceStatus({ id, kind, org, userId, role }: PanelProps) {
+  const client = useQueryClient();
+  const generation = useSyncExternalStore(subscribeSessionCacheGeneration, getSessionCacheGeneration, getSessionCacheGeneration);
+  const queryKey = useMemo(() => [...bridgeKeys.invoice(org, kind, id), userId, role, generation] as const,
+    [org, kind, id, userId, role, generation]);
+
+  // TanStack cancela al quitar el último observador. Al salir de la página puede no haber desmontaje.
+  useEffect(() => {
+    const filter = { queryKey, exact: true };
+    const cancel = () => { void client.cancelQueries(filter); };
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) void client.refetchQueries(filter, { cancelRefetch: false });
+    };
+    window.addEventListener("pagehide", cancel);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      window.removeEventListener("pagehide", cancel);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, [client, queryKey]);
+
+  return useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      try {
+        return await inspectInvoice(org, kind, id, signal);
+      } catch (error) {
+        // Un 403 seguido de un fallo de red tampoco debe recuperar el último acuse.
+        if (!signal.aborted && !(error instanceof InvoiceReadError && error.transient)) {
+          client.setQueryData(queryKey, null);
+        }
+        throw error;
+      }
+    },
+    gcTime: 0, meta: { silentError: true },
     retry: false, staleTime: 0, refetchOnWindowFocus: true,
   });
-  if (query.isError) return <p role="status" className="text-sm text-muted-foreground">
-    No pudimos consultar el estado contable. <button type="button" className="underline" onClick={() => void query.refetch()}>Volver a consultar</button>
+}
+
+function InspectionPanel(props: PanelProps) {
+  const query = useInvoiceStatus(props);
+  const data = query.data;
+  const visible = data?.linked && (data.draftIssue || data.events.length > 0);
+  const aviso = query.isError && <p role="status" className="text-sm text-muted-foreground">
+    {visible ? "No pudimos actualizar el estado contable. Se muestra la última consulta." : "No pudimos consultar el estado contable."}{" "}
+    <button type="button" className="underline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+      Volver a consultar
+    </button>
   </p>;
-  if (!query.data?.linked) return null;
-  if (query.data.draftIssue) return <p role="status" className="mb-3 rounded-md border border-warning/60 p-3 text-sm">
-    <strong>Revisión previa de LibrePaq</strong> · {query.data.draftIssue}
-  </p>;
-  if (!query.data.events.length) return null;
-  const events = query.data.events;
+  if (!visible) return aviso;
+  if (data.draftIssue) return <>{aviso}<p role="status" className="mb-3 rounded-md border border-warning/60 p-3 text-sm">
+    <strong>Revisión previa de LibrePaq</strong> · {data.draftIssue}
+  </p></>;
+  const { events } = data;
+  const { kind } = props;
   const invoices = events.filter(row=>row.kind===kind);
   const related = events.filter(row=>row.kind!==kind);
   const rows = (list: typeof events) => list.map(item => {
@@ -48,9 +93,10 @@ function InspectionPanel({ id, kind, org }: Props & { org: string }) {
   });
   return <section aria-label="Estado contable en LibrePaq" className="mb-3 rounded-md border bg-muted/30 px-4 py-2 text-sm">
     <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">LibrePaq</span>
-      <button type="button" className="text-primary underline" disabled={query.isFetching} onClick={()=>void query.refetch()}>
-        {query.isFetching ? "Consultando…" : "Actualizar estado"}</button>
+      {!aviso && <button type="button" className="text-primary underline" disabled={query.isFetching} onClick={()=>void query.refetch()}>
+        {query.isFetching ? "Consultando…" : "Actualizar estado"}</button>}
     </div>
+    {aviso}
     {rows(invoices)}
     {!!related.length && <details><summary className="cursor-pointer">Pagos y complementos ({related.length})</summary>{rows(related)}</details>}
   </section>;
