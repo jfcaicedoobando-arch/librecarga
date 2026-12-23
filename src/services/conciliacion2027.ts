@@ -3,9 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 
-type Contract = Database & {
-  public: {
-    Functions: {
+// La vista previa envía dos nulos explícitos. La intersección con las firmas
+// generadas volvería a exigir cadenas antes de tener una propuesta.
+type CorreccionBancaria = "banco_corregir_cobro" | "banco_corregir_pago_proveedor";
+type Contract = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Omit<Database["public"]["Functions"], CorreccionBancaria> & {
       conciliacion_habilitada: { Args: { p_org: string }; Returns: boolean };
       banco_corregir_pago_proveedor: {
         Args: { p_pago: string; p_cuenta: string; p_fecha: string; p_version: string | null; p_motivo: string | null };
