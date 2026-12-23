@@ -1,5 +1,9 @@
 # Roadmap — Pricing por modo
 
+## Idioma de PDF de cotizaciones
+- [x] Selección de español/inglés para cotizaciones y tarifarios, sin cambiar datos ni importes.
+- [x] 44 pruebas focalizadas aprobadas, lint focalizado y build OK; descarga en navegador y revisión visual de PDFs sintéticos en ambos idiomas. Se acortaron dos etiquetas inglesas para evitar palabras partidas. CI/RLS completos quedan en GitHub Actions.
+
 ## REP F1015 — conciliación sin timbrar
 - [x] Conciliación preparada para nuevos cobros de facturas históricas: evidencia confirmada con el proveedor, sin restaurar ni duplicar cobros ni alterar saldos/impuestos. RESICO y retimbrado del mismo pago conservan sus candados.
 - [x] 77 pruebas Deno y 27 pruebas de pantalla/servicio focalizadas; Deno check y lint aprobados. Caso F1015 con importes/bases capturados e identidades de prueba; ninguna emisión real ni cambios a los pagos existentes. CI/RLS completos quedan para GitHub Actions.

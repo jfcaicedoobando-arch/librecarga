@@ -20,6 +20,8 @@ import { etiquetaTratamientoFila } from "@/lib/financial/etiquetaTratamientoFila
  * del bloque ("Conceptos en USD"). Repetirlo en cada celda partía el importe
  * en dos renglones ("USD" / "1,200.00"). Aquí se imprime sólo el número.
  */
+import { traductorCotizacion, type IdiomaCotizacionPdf } from "./cotizacionIdioma";
+
 function montoTabla(valor: number, moneda: string): string {
   return formatCurrency(valor, moneda).replace(/^([A-Z]{3})\s/, "");
 }
@@ -30,31 +32,33 @@ function totalFila(r: ConceptoVentaCotizacion, tasaIva: number) {
 }
 
 /** Columnas de IVA + total cuando el bloque tiene IVA efectivo. */
-function columnasIva(moneda: string, tasaIva: number, fiscal = false): PdfColumn<ConceptoVentaCotizacion>[] {
+function columnasIva(moneda: string, tasaIva: number, fiscal = false, idioma: IdiomaCotizacionPdf = "es"): PdfColumn<ConceptoVentaCotizacion>[] {
+  const t = traductorCotizacion(idioma);
   return [
-    { key: "iva", title: "IVA", cellStyle: styles.cellNum,
+    { key: "iva", title: t("IVA"), cellStyle: styles.cellNum,
       render: (r) => {
         const tasa = resolverTasaConcepto(r, tasaIva);
         return tasa > 0 ? montoTabla(calcularIVA(subtotalLinea(r.cantidad, r.precio_unitario), tasa), moneda) : "—";
       } },
-    { key: "total", title: fiscal ? "Base + IVA" : "Total", cellStyle: styles.cellNum,
+    { key: "total", title: t(fiscal ? "Base + IVA" : "Total"), cellStyle: styles.cellNum,
       render: (r) => montoTabla(totalFila(r, tasaIva), moneda) },
   ];
 }
 
-export function columnasUSD(tasaIva: number, hayIva: boolean, fiscal = false): PdfColumn<ConceptoVentaCotizacion>[] {
+export function columnasUSD(tasaIva: number, hayIva: boolean, fiscal = false, idioma: IdiomaCotizacionPdf = "es"): PdfColumn<ConceptoVentaCotizacion>[] {
+  const t = traductorCotizacion(idioma);
   const base: PdfColumn<ConceptoVentaCotizacion>[] = [
-    { key: "descripcion", title: "Descripción", hyphenate: false, cellStyle: styles.cellDesc,
+    { key: "descripcion", title: t("Descripción"), hyphenate: false, cellStyle: styles.cellDesc,
       render: (r) => conceptoConCodigo(r.descripcion) },
-    { key: "tratamiento", title: "Trat. IVA", cellStyle: styles.cellTreatment,
-      render: (r) => etiquetaTratamientoFila(r) },
-    { key: "unidad", title: "Unidad", cellStyle: { width: 68, fontSize: 9 },
-      render: (r) => r.unidad_medida || "—" },
-    { key: "cantidad", title: "Cant.", cellStyle: styles.cellQty, render: (r) => String(r.cantidad) },
-    { key: "precio", title: "P. Unit.", cellStyle: styles.cellNum, render: (r) => formatoUnitario(r.precio_unitario) },
-    { key: "subtotal", title: "Subtotal", cellStyle: styles.cellNum, render: (r) => montoTabla(subtotalLinea(r.cantidad, r.precio_unitario), "USD") },
+    { key: "tratamiento", title: t("Trat. IVA"), cellStyle: styles.cellTreatment,
+      render: (r) => t(etiquetaTratamientoFila(r)) },
+    { key: "unidad", title: t("Unidad"), cellStyle: { width: 68, fontSize: 9 },
+      render: (r) => t(r.unidad_medida || "—") },
+    { key: "cantidad", title: t("Cant."), cellStyle: styles.cellQty, render: (r) => String(r.cantidad) },
+    { key: "precio", title: t("P. Unit."), cellStyle: styles.cellNum, render: (r) => formatoUnitario(r.precio_unitario) },
+    { key: "subtotal", title: t("Subtotal"), cellStyle: styles.cellNum, render: (r) => montoTabla(subtotalLinea(r.cantidad, r.precio_unitario), "USD") },
   ];
-  return hayIva ? [...base, ...columnasIva("USD", tasaIva, fiscal)] : base;
+  return hayIva ? [...base, ...columnasIva("USD", tasaIva, fiscal, idioma)] : base;
 }
 
 /**
@@ -62,18 +66,19 @@ export function columnasUSD(tasaIva: number, hayIva: boolean, fiscal = false): P
  * renglones (igual que `TablaConceptosGenerico`). Antes se imprimía siempre la
  * columna IVA y el título "MXN + IVA" aunque todo estuviera a tasa 0%/exento.
  */
-export function columnasMXN(tasaIva: number, hayIva: boolean, fiscal = false): PdfColumn<ConceptoVentaCotizacion>[] {
+export function columnasMXN(tasaIva: number, hayIva: boolean, fiscal = false, idioma: IdiomaCotizacionPdf = "es"): PdfColumn<ConceptoVentaCotizacion>[] {
+  const t = traductorCotizacion(idioma);
   const base: PdfColumn<ConceptoVentaCotizacion>[] = [
-    { key: "descripcion", title: "Descripción", hyphenate: false, cellStyle: styles.cellDesc, render: (r) => conceptoConCodigo(r.descripcion) },
-    { key: "tratamiento", title: "Trat. IVA", cellStyle: styles.cellTreatment,
-      render: (r) => etiquetaTratamientoFila(r) },
-    { key: "unidad", title: "Unidad", cellStyle: { width: 68, fontSize: 9 },
-      render: (r) => r.unidad_medida || "—" },
-    { key: "cantidad", title: "Cant.", cellStyle: styles.cellQty, render: (r) => String(r.cantidad) },
-    { key: "precio", title: "P. Unit.", cellStyle: styles.cellNum, render: (r) => formatoUnitario(r.precio_unitario) },
-    { key: "subtotal", title: "Subtotal", cellStyle: styles.cellNum, render: (r) => montoTabla(subtotalLinea(r.cantidad, r.precio_unitario), "MXN") },
+    { key: "descripcion", title: t("Descripción"), hyphenate: false, cellStyle: styles.cellDesc, render: (r) => conceptoConCodigo(r.descripcion) },
+    { key: "tratamiento", title: t("Trat. IVA"), cellStyle: styles.cellTreatment,
+      render: (r) => t(etiquetaTratamientoFila(r)) },
+    { key: "unidad", title: t("Unidad"), cellStyle: { width: 68, fontSize: 9 },
+      render: (r) => t(r.unidad_medida || "—") },
+    { key: "cantidad", title: t("Cant."), cellStyle: styles.cellQty, render: (r) => String(r.cantidad) },
+    { key: "precio", title: t("P. Unit."), cellStyle: styles.cellNum, render: (r) => formatoUnitario(r.precio_unitario) },
+    { key: "subtotal", title: t("Subtotal"), cellStyle: styles.cellNum, render: (r) => montoTabla(subtotalLinea(r.cantidad, r.precio_unitario), "MXN") },
   ];
-  return hayIva ? [...base, ...columnasIva("MXN", tasaIva, fiscal)] : base;
+  return hayIva ? [...base, ...columnasIva("MXN", tasaIva, fiscal, idioma)] : base;
 }
 
 /** Porcentaje único de IVA a mostrar en totales; `undefined` si hay tasas mixtas. */

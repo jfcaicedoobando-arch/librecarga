@@ -29,19 +29,22 @@ function Retencion({ label, amount, moneda }: { label: string; amount?: number; 
   );
 }
 
+const textoOriginal = (texto: string) => texto;
+
 interface Props {
+  traducir?: (texto: string) => string;
   bloques: TotalesMoneda[];
   nota?: string;
   /** Use the full column when the caller already reserves the card's width. */
   fullWidth?: boolean;
 }
 
-function Bloque({ b }: { b: TotalesMoneda }) {
+function Bloque({ b, t }: { b: TotalesMoneda; t: (texto: string) => string }) {
   const showIva = b.iva > 0 || b.retIsr != null || b.retIva != null;
   return (
     <View>
       <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 3, paddingHorizontal: 10 }}>
-        <Text style={styles.totalLabel}>Subtotal</Text>
+        <Text style={styles.totalLabel}>{t("Subtotal")}</Text>
         <Text style={styles.totalAmount}>
           {formatCurrency(b.subtotal, b.moneda)}
         </Text>
@@ -49,18 +52,18 @@ function Bloque({ b }: { b: TotalesMoneda }) {
       {showIva ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 3, paddingHorizontal: 10, borderTopWidth: 0.5, borderTopColor: COLORS.border }}>
           <Text style={styles.totalLabel}>
-            IVA{b.tasaIvaPct != null ? ` (${b.tasaIvaPct}%)` : ""}
+            {t("IVA")}{b.tasaIvaPct != null ? ` (${b.tasaIvaPct}%)` : ""}
           </Text>
           <Text style={styles.totalAmount}>
             {formatCurrency(b.iva, b.moneda)}
           </Text>
         </View>
       ) : null}
-      <Retencion label="ISR retenido" amount={b.retIsr} moneda={b.moneda} />
-      <Retencion label="IVA retenido" amount={b.retIva} moneda={b.moneda} />
+      <Retencion label={t("ISR retenido")} amount={b.retIsr} moneda={b.moneda} />
+      <Retencion label={t("IVA retenido")} amount={b.retIva} moneda={b.moneda} />
       <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 10, backgroundColor: COLORS.primary }}>
         <Text style={{ fontSize: 10, fontFamily: FONTS.bold, color: COLORS.primaryFg, letterSpacing: 0.5 }}>
-          {b.provisional ? "Total provisional" : b.retIsr != null || b.retIva != null ? "Total neto" : "Total"}
+          {t(b.provisional ? "Total provisional" : b.retIsr != null || b.retIva != null ? "Total neto" : "Total")}
         </Text>
         <Text style={{ fontSize: 12, fontFamily: FONTS.bold, color: COLORS.primaryFg }}>
           {formatCurrency(b.total, b.moneda)}
@@ -70,7 +73,7 @@ function Bloque({ b }: { b: TotalesMoneda }) {
   );
 }
 
-export function TotalesBox({ bloques, nota, fullWidth = false }: Props) {
+export function TotalesBox({ bloques, nota, fullWidth = false, traducir: t = textoOriginal }: Props) {
   const validos = bloques.filter((b) => b.provisional || b.subtotal !== 0 || b.iva !== 0 || b.total !== 0);
   if (validos.length === 0) return null;
   return (
@@ -78,7 +81,7 @@ export function TotalesBox({ bloques, nota, fullWidth = false }: Props) {
       <View style={{ width: fullWidth ? "100%" : "55%", borderWidth: 1, borderColor: COLORS.borderStrong, borderRadius: 6, overflow: "hidden" }}>
         {validos.map((b, i) => (
           <View key={b.moneda} style={i > 0 ? { borderTopWidth: 1, borderTopColor: COLORS.primary } : undefined}>
-            <Bloque b={b} />
+            <Bloque b={b} t={t} />
           </View>
         ))}
         {nota ? (

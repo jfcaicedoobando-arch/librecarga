@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.124] - 2026-12-23
+
+- **PDF de cotizaciones.** Permite elegir español o inglés al exportar cotizaciones y tarifarios. Traduce etiquetas y condiciones del documento sin alterar importes, notas ni descripciones capturadas.
+
 ## [13.824.123] - 2026-12-23
 
 - **Conciliación bancaria.** El piloto comprueba el destino en LibrePaq antes de compartir un estado. Tesorería puede revisar el inicio operativo de cada cuenta y corregir cobros y pagos individuales con motivo y vista previa.

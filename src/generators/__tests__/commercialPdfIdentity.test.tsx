@@ -29,6 +29,16 @@ beforeEach(() => {
 });
 
 describe("identidad de PDFs comerciales", () => {
+  it.each(["es", "en"] as const)("pasa el idioma %s a la descarga sin modificar la cotización", async (idioma) => {
+    const cotizacion = makeCotizacionRow({ organization_id: "org-a" });
+    await generarPdfCotizacion(cotizacion, 0.08, idioma);
+    const [document, filename] = mocks.download.mock.calls[0];
+    expect(document.props.idioma).toBe(idioma);
+    expect(document.props.cotizacion).toBe(cotizacion);
+    expect(document.props.tasaIva).toBe(0.08);
+    expect(filename).toMatch(new RegExp(`-${idioma}$`));
+  });
+
   it("solicita identidad por org de cotización y usa el nombre comercial en el archivo", async () => {
     await generarPdfCotizacion(makeCotizacionRow({ organization_id: "org-a" }));
     expect(mocks.emisor).toHaveBeenCalledWith("org-a");

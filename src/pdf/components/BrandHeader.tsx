@@ -17,6 +17,7 @@ export interface EmisorInfo {
 }
 interface Meta { label: string; value: string }
 interface Props {
+  traducir?: (texto: string) => string;
   tipoDocumento: string;
   folio?: string;
   meta?: Meta[];
@@ -28,7 +29,7 @@ interface Props {
 }
 
 /** Same visual hierarchy for commercial documents and financial reports. */
-export function BrandHeader({ tipoDocumento, folio, meta = [], emisor, organizacionNombre, variant = "commercial", compactIdentity = false }: Props) {
+export function BrandHeader({ tipoDocumento, folio, meta = [], emisor, organizacionNombre, variant = "commercial", compactIdentity = false, traducir }: Props) {
   return <>
     <View style={styles.topBand} fixed />
     {variant === "commercial" && folio ? (
@@ -36,7 +37,7 @@ export function BrandHeader({ tipoDocumento, folio, meta = [], emisor, organizac
         render={({ pageNumber }) => pageNumber > 1 ? `${tipoDocumento} - ${folio}` : ""} />
     ) : null}
     <View style={styles.header} wrap={false}>
-      <BrandIdentity emisor={emisor} organizacionNombre={organizacionNombre} variant={variant} compact={compactIdentity} />
+      <BrandIdentity emisor={emisor} organizacionNombre={organizacionNombre} variant={variant} compact={compactIdentity} traducir={traducir} />
       <View style={styles.documentHeading}>
         <View style={styles.documentTitle}><Text style={styles.docType}>{tipoDocumento}</Text></View>
         {folio ? <View style={styles.documentReference}><Text style={styles.docNumber}>{sanitizePdfText(folio)}</Text></View> : null}

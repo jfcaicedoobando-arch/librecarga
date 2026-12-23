@@ -20,17 +20,20 @@ function IssuerDetails({ emisor }: { emisor: EmisorInfo }) {
   ))}</>;
 }
 
+const textoOriginal = (texto: string) => texto;
+
 interface Props {
+  traducir?: (texto: string) => string;
   emisor?: EmisorInfo;
   organizacionNombre?: string;
   variant: "commercial" | "report";
   compact?: boolean;
 }
 
-export function BrandIdentity({ emisor = {}, organizacionNombre, variant, compact = false }: Props) {
+export function BrandIdentity({ emisor = {}, organizacionNombre, variant, compact = false, traducir: t = textoOriginal }: Props) {
   const nombre = issuerName(emisor.razonSocial);
   const comercial = organizacionNombre?.trim() || emisor.organizacionNombre?.trim();
-  const marca = comercial || nombre || "Documento interno";
+  const marca = comercial || nombre || t("Documento interno");
   return <View style={styles.headerIdentity}>
     {emisor.logoUrl ? <Image src={emisor.logoUrl} style={styles.issuerLogo} /> : null}
     <View style={styles.brandBlock}>
@@ -38,6 +41,6 @@ export function BrandIdentity({ emisor = {}, organizacionNombre, variant, compac
       {comercial && nombre && comercial !== nombre ? <Text style={styles.brandLine}>{sanitizePdfText(nombre)}</Text> : null}
       {compact ? null : <IssuerDetails emisor={emisor} />}
     </View>
-    <Text style={styles.headerCategory}>{variant === "report" ? "Información financiera" : "Gestión comercial"}</Text>
+    <Text style={styles.headerCategory}>{t(variant === "report" ? "Información financiera" : "Gestión comercial")}</Text>
   </View>;
 }
