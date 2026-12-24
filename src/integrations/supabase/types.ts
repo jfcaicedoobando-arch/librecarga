@@ -1000,6 +1000,87 @@ export type Database = {
           },
         ]
       }
+      banco_pdf_decisiones: {
+        Row: {
+          autor: string
+          confirmada: boolean
+          creado: string
+          estado_id: string
+          evaluacion: NonNullable<Json>
+          excepcion: boolean
+          motivo: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          confirmada: boolean
+          creado?: string
+          estado_id: string
+          evaluacion: NonNullable<Json>
+          excepcion: boolean
+          motivo?: string | null
+          version: number
+        }
+        Update: {
+          autor?: string
+          confirmada?: boolean
+          creado?: string
+          estado_id?: string
+          evaluacion?: NonNullable<Json>
+          excepcion?: boolean
+          motivo?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_pdf_decisiones_estado_id_version_fkey"
+            columns: ["estado_id", "version"]
+            isOneToOne: true
+            referencedRelation: "banco_versiones"
+            referencedColumns: ["estado_id", "version"]
+          },
+        ]
+      }
+      banco_pdf_fuentes: {
+        Row: {
+          autor: string
+          creado: string
+          digest: string
+          estado_id: string
+          informe: NonNullable<Json>
+          lectura: NonNullable<Json>
+          modelo_reportado: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          creado?: string
+          digest: string
+          estado_id: string
+          informe: NonNullable<Json>
+          lectura: NonNullable<Json>
+          modelo_reportado: boolean
+        }
+        Update: {
+          autor?: string
+          creado?: string
+          digest?: string
+          estado_id?: string
+          informe?: NonNullable<Json>
+          lectura?: NonNullable<Json>
+          modelo_reportado?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_pdf_fuentes_estado_id_fkey"
+            columns: ["estado_id"]
+            isOneToOne: true
+            referencedRelation: "banco_estados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       banco_revision: {
         Row: {
           aclaracion: boolean
@@ -14119,9 +14200,56 @@ export type Database = {
         Args: { p_accion: string; p_cuenta: string; p_datos: Json }
         Returns: Json
       }
+      banco_estado_pdf_0230: {
+        Args: { p_accion: string; p_cuenta: string; p_datos: Json }
+        Returns: Json
+      }
       banco_operar: {
         Args: { p_accion: string; p_cuenta: string; p_datos: Json }
         Returns: Json
+      }
+      banco_pdf_evaluar: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_estados"]["Row"],
+            Database["public"]["Tables"]["banco_estados"]["ComputedFields"]
+          >
+          l: Json
+          previa: number
+        }
+        Returns: Json
+      }
+      banco_pdf_para_ia: {
+        Args: {
+          p_actor: string
+          p_cuenta: string
+          p_empresa: string
+          p_id: string
+        }
+        Returns: {
+          cuenta_id: string
+          desde: string
+          destino: string
+          digest: string
+          disponible: string
+          enlace: string
+          entregada: number
+          hasta: string
+          id: string
+          moneda: string
+          motivo: string | null
+          motivo_retiro: string | null
+          organization_id: string
+          reserva: string | null
+          rfc: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "banco_estados"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       banco_pdf_proyectar: {
         Args: {
@@ -14132,6 +14260,19 @@ export type Database = {
           l: Json
         }
         Returns: undefined
+      }
+      banco_pdf_sellar: {
+        Args: {
+          p_actor: string
+          p_cuenta: string
+          p_empresa: string
+          p_id: string
+          p_informe: Json
+          p_lectura: Json
+          p_modelo: boolean
+          p_soporte: string
+        }
+        Returns: Json
       }
       banco_pdf_validar: {
         Args: {

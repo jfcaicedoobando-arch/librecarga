@@ -1625,6 +1625,13 @@
       "when": 1798052400000,
       "tag": "0231_cotejo_pdf_servidor",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798093820127,
+      "tag": "0232_comprobacion_aplicacion_0231",
+      "breakpoints": true
     }
   ]
 }
