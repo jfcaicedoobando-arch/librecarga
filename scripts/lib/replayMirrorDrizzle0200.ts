@@ -36,4 +36,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0233_mcp_consulta_bancaria.sql", "8506f458b8a6ae3a283f63a7b588291e1a8bcc23e071daa5b4a23eb0e7b55e35"],
   ["0234_mcp_oauth.sql", "f79d2cc8afdd12f5016ab39da3e729bfa6cccbbc66909e79f00de42885a885c2"],
   ["0235_fecha_liquidacion_bancaria.sql", "14d0739d416a2a979c9052a6ed7e482efe047737a89f33677d8654af0f068d3e"],
+  ["0236_mcp_vinculos_bancarios.sql", "a4490f9079bde49451cc894399e1e3d6be3f37ae94e523bda9a157e5f634307e"],
 ];

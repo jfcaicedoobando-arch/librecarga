@@ -11,16 +11,17 @@ type Contract = Database & {
 };
 const cliente = z.custom<SupabaseClient<Contract>>(valor => valor === supabase && typeof supabase.rpc === "function");
 const id = z.uuid();
-const accion = z.enum(["aclarar", "vincular", "cobro", "pago"]);
+const accion = z.enum(["aclarar", "vincular", "cobro", "pago", "vinculos"]);
 const acceso = z.object({ id, preparar: z.boolean(), vence: z.string() });
 const bandeja = z.object({
   accesos: z.array(acceso),
   solicitudes: z.array(z.object({ id, accion, fecha: z.string(), estado: z.string(), creada: z.string() })),
 });
 const acuse = z.object({
-  solicitud: id, fecha: z.string(), estado: z.enum(["registrada", "rechazada"]), motivo: z.string(),
+  solicitud: id, fecha: z.string(), estado: z.enum(["registrada", "rechazada", "devuelta"]), motivo: z.string(),
   autor: id, responsable: id, version: z.string(), pago: id.nullish(), movimiento: id.nullish(),
   revision: z.number().nullish(), vinculo: id.nullish(),
+  vinculos: z.array(z.object({ id, linea: id, movimiento: id, importe: z.number() })).optional(),
 });
 const detalle = z.object({
   id, version: z.string(), vence: z.string(), creada: z.string(), autor: id,
@@ -31,6 +32,12 @@ const detalle = z.object({
     forma: z.string().nullable(), metodo: z.string().nullable(), tipoCambio: z.number().nullable(),
     saldo: z.number(), saldoFinal: z.number(), cartera: z.number().nullable(), carteraFinal: z.number().nullable(),
     motivo: z.string(), naturaleza: z.string(), soporte: z.string(),
+    modo: z.enum(["exactos", "remesa"]).optional(), remanenteRemesa: z.number().nullish(),
+    statementId: id.optional(), versionDocumento: z.number().int().positive().optional(),
+    partidas: z.array(z.object({
+      linea: id, movimiento: id, fecha: z.string(), fechaMovimiento: z.string(), importe: z.number(),
+      importeBanco: z.number(), remanenteBanco: z.number(), remanenteAuxiliar: z.number(),
+    })).optional(),
   }),
   acuse: acuse.nullable(),
   puente: z.object({ estado: z.string(), pausa: z.boolean(), entrega: z.string().nullable(), poliza: z.string().nullable() }),
@@ -38,7 +45,7 @@ const detalle = z.object({
 export type DetalleMcp = z.infer<typeof detalle>;
 export type AccesoMcp = z.infer<typeof acceso>;
 export type SesionMcp = { org: string; persona: string; cuenta: string };
-export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" };
+export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" | "devolver" };
 
 function errorSeguro(codigo: string) {
   if (codigo === "MCP_VENCIDA") return "La propuesta venció. Prepara otra y vuelve a revisar los importes.";

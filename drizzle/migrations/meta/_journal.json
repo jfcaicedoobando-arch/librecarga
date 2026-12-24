@@ -1653,6 +1653,13 @@
       "when": 1798120800001,
       "tag": "0235_fecha_liquidacion_bancaria",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798120800002,
+      "tag": "0236_mcp_vinculos_bancarios",
+      "breakpoints": true
     }
   ]
 }

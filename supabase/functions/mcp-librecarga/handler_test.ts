@@ -113,3 +113,31 @@ Deno.test("MCP sólo puede preparar sin importar montos, permisos, datos extra o
   assert(!(await (await call({ id }, "lc_estado")).text()).includes("mensaje privado"));
   assertEquals(actions, ["preparar", "consultar", "estado"]);
 });
+
+Deno.test("Una remesa propone asignaciones con consentimiento y nunca aprueba desde MCP", async () => {
+  const args = {
+    clave: id, cuenta, statementId: id, version: 3, modo: "remesa", motivo: "Remesa con dos comprobantes",
+    partidas: [{ linea: id, movimiento: cuenta, importe: 25.41 }],
+  };
+  const invoke: Invoke = (_digest, action, data) => {
+    if (action === "contexto") return Promise.resolve({ data: { preparar: true } });
+    assertEquals(action, "preparar");
+    assertEquals(data, { ...args, accion: "vinculos" });
+    return Promise.resolve({ data: { id, cuenta, fecha: "2026-10-04", estado: "pendiente" } });
+  };
+  const list = (await (await mcp(request("tools/list"), invoke)).json()).result.tools;
+  const agrupada = list.find((t: { name: string }) => t.name === "lc_preparar_vinculos");
+  assertEquals(agrupada.inputSchema.type, "object");
+  assertEquals(agrupada.annotations.readOnlyHint, false);
+  const prepare = (arguments_: object, use = invoke) => mcp(request("tools/call", {
+    name: "lc_preparar_vinculos", arguments: arguments_,
+  }), use, base);
+  const prepared = (await (await prepare(args)).json()).result.structuredContent;
+  assertEquals(prepared.estado, "pendiente");
+  assert(prepared.revision.includes(`mcp=${id}`));
+  for (const incorrecta of [{ ...args, accion: "aprobar" }, { ...args, modo: "exactos" },
+    { ...args, partidas: [...args.partidas, { linea: id, movimiento: id, importe: 1.001 }] }]) {
+    assertEquals((await (await prepare(incorrecta)).json()).error.code, -32602);
+  }
+  assertEquals((await (await prepare(args, () => Promise.resolve({ data: { preparar: false } }))).json()).error.code, -32602);
+});

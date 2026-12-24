@@ -11,6 +11,8 @@ DECLARE
  linea uuid:=gen_random_uuid(); intento uuid:=gen_random_uuid(); hash text;
  contenido jsonb; periodo jsonb; detalle jsonb; argumentos jsonb; cursor_id text;
  aplicacion uuid:=gen_random_uuid(); saldo_previo numeric;
+ remesa jsonb; propuesta jsonb; lote jsonb; escritura text;
+ segundo_movimiento uuid:=gen_random_uuid(); partidas jsonb;
 BEGIN
  IF has_function_privilege('authenticated','public._mcp_cobertura_bancaria(uuid,jsonb)','EXECUTE')
    OR has_function_privilege('service_role','public._mcp_detalle_bancario(uuid,jsonb)','EXECUTE')
@@ -111,5 +113,70 @@ BEGIN
  IF public.saldo_cuenta_bancaria(cuenta) IS DISTINCT FROM saldo_previo
    OR EXISTS(SELECT FROM public.mcp_solicitudes s WHERE s.cuenta=cuenta)
  THEN RAISE EXCEPTION 'La consulta cambió el auxiliar o preparó una solicitud'; END IF;
+ -- Dos vínculos parciales sobre la misma línea consumen el importe una sola vez.
+ INSERT INTO public.bbva_movimientos(id,organization_id,cuenta_bancaria_id,fecha,referencia,concepto,abono,cargo,hash_dedupe,importado_por)
+ VALUES(segundo_movimiento,org,cuenta,'2026-01-06','Remesa-2','Auxiliar',2000,0,segundo_movimiento::text,actor);
+ saldo_previo:=public.saldo_cuenta_bancaria(cuenta);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ SET LOCAL ROLE authenticated;
+ SELECT encode(sha256(convert_to(public.mcp_erp(org,'crear','{"preparar":true}')->>'token','UTF8')),'hex') INTO escritura;
+ SET LOCAL ROLE service_role;
+ PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+ remesa:=argumentos||jsonb_build_object('accion','vinculos','clave',gen_random_uuid(),'modo','remesa','motivo','Revisar remesa',
+   'partidas',jsonb_build_array(jsonb_build_object('linea',linea,'movimiento',movimiento,'importe',7000),
+     jsonb_build_object('linea',linea,'movimiento',segundo_movimiento,'importe',2000)));
+ remesa:=remesa-'vista';
+ BEGIN
+   PERFORM public.mcp_servicio(hash,'preparar',remesa);
+   RAISE EXCEPTION 'Credencial de lectura preparó la remesa';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+   PERFORM public.mcp_servicio(escritura,'preparar',jsonb_set(remesa,'{partidas,0,importe}','7000.01'));
+   RAISE EXCEPTION 'Aceptó una asignación mayor al saldo';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_IMPORTE' THEN RAISE; END IF; END;
+ propuesta:=public.mcp_servicio(escritura,'preparar',remesa);
+ IF propuesta IS DISTINCT FROM public.mcp_servicio(escritura,'preparar',remesa)
+   OR (propuesta#>>'{resumen,remanenteRemesa}')::numeric IS DISTINCT FROM 1000
+ THEN RAISE EXCEPTION 'No recuperó la misma remesa %',propuesta; END IF;
+ BEGIN
+   PERFORM public.mcp_servicio(escritura,'preparar',remesa||jsonb_build_object('clave',gen_random_uuid()));
+   RAISE EXCEPTION 'Creó propuesta duplicada';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_EXISTENTE' THEN RAISE; END IF; END;
+ SET LOCAL ROLE postgres;
+ IF (SELECT count(*) FROM public.banco_aplicaciones a WHERE a.evidencia_id=linea)<>2
+   OR public.saldo_cuenta_bancaria(cuenta) IS DISTINCT FROM saldo_previo
+ THEN RAISE EXCEPTION 'Preparar cambió la conciliación'; END IF;
+ SET LOCAL ROLE authenticated;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ detalle:=public.mcp_erp(org,'aprobar',jsonb_build_object(
+   'cuenta',cuenta,'id',propuesta->>'id','version',propuesta->>'version','motivo','Soporte revisado'));
+ IF jsonb_array_length(detalle#>'{acuse,vinculos}') IS DISTINCT FROM 2
+   OR detalle#>>'{acuse,estado}' IS DISTINCT FROM 'registrada'
+ THEN RAISE EXCEPTION 'Falta acuse de la remesa %',detalle; END IF;
+ SET LOCAL ROLE postgres;
+ IF public.saldo_cuenta_bancaria(cuenta) IS DISTINCT FROM saldo_previo
+   OR (SELECT sum(a.importe) FROM public.banco_aplicaciones a WHERE a.solicitud=(propuesta->>'id')::uuid)<>9000
+ THEN RAISE EXCEPTION 'Confirmar remesa modificó el auxiliar'; END IF;
+ -- El lote de importes exactos deja ambas líneas disponibles si se devuelve.
+ WITH movimientos AS (
+   INSERT INTO public.bbva_movimientos(id,organization_id,cuenta_bancaria_id,fecha,referencia,concepto,
+     abono,cargo,hash_dedupe,importado_por)
+     SELECT b.id,org,cuenta,b.fecha,b.referencia,'Auxiliar',1,0,b.id::text,actor
+     FROM public.banco_evidencias b WHERE b.cuenta_id=cuenta AND b.fecha BETWEEN '2026-01-03' AND '2026-01-04'
+     RETURNING id
+ )
+ SELECT jsonb_agg(jsonb_build_object('linea',m.id,'movimiento',m.id)) INTO partidas FROM movimientos m;
+ lote:=remesa||jsonb_build_object('clave',gen_random_uuid(),'modo','exactos','motivo','Cruces exactos','partidas',partidas);
+ SET LOCAL ROLE service_role;
+ PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+ propuesta:=public.mcp_servicio(escritura,'preparar',lote);
+ SET LOCAL ROLE authenticated;
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
+ detalle:=public.mcp_erp(org,'devolver',jsonb_build_object(
+   'cuenta',cuenta,'id',propuesta->>'id','version',propuesta->>'version','motivo','Revisar de nuevo'));
+ IF detalle#>>'{acuse,estado}' IS DISTINCT FROM 'devuelta' THEN RAISE EXCEPTION 'No se devolvió el lote'; END IF;
+ SET LOCAL ROLE postgres;
+ IF EXISTS(SELECT FROM public.banco_aplicaciones a WHERE a.solicitud=(propuesta->>'id')::uuid)
+ THEN RAISE EXCEPTION 'Devolver ejecutó un cruce'; END IF;
 END $prueba$;
 ROLLBACK;

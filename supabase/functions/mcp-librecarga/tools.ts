@@ -1,4 +1,5 @@
 import { z } from "npm:zod@4.6.7";
+import { herramientaVinculos } from "./vinculos.ts";
 
 const cuenta = z.uuid();
 const uuid = z.uuid();
@@ -53,6 +54,7 @@ const tools = [
     description: "Prepara una aclaración, un vínculo exacto, un cobro por transferencia (03) o un pago por transferencia ya realizados. Un renglón por solicitud. Sólo misma moneda, MXN o USD. Nunca ejecutar transferencias, emitir REP o aprobar. Devuelve el enlace para que la persona revise y decida en LibreCarga.",
     schema: propuesta, action: "preparar",
   },
+  herramientaVinculos,
 ] as const;
 
 export function listTools(write: boolean) {
@@ -70,6 +72,7 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
   const parsed = tool.schema.safeParse(args ?? {});
   if (!parsed.success) return null;
   if ("view" in tool) return { action: tool.action, data: { ...parsed.data, vista: tool.view } };
+  if ("proposalAction" in tool) return { action: tool.action, data: { ...parsed.data, accion: tool.proposalAction } };
   return { action: tool.action, data: parsed.data };
 }
 
