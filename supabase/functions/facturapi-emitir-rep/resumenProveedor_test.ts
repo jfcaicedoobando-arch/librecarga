@@ -228,7 +228,8 @@ Deno.test("SF437186: captured provider balance1.95 preserves the guard, exact di
   const divergencias = ["Saldo anterior: local 1.00 vs proveedor 1.95", "Saldo insoluto: local 0.00 vs proveedor 0.95"];
   assertEquals(body.error, COD_REP_RESUMEN_DIVERGENTE);
   assertEquals(body.divergencias, divergencias);
-  assertEquals(body.local, { installment: 2, last_balance: 1, amount: 1, taxes: [{ type: "IVA", rate: 0, base: 1, withholding: false }] });
+  assertEquals(body.local, { installment: 2, last_balance: 1, amount: 1,
+    taxes: [{ type: "IVA", factor: "Tasa", rate: 0, base: 1, withholding: false }] });
   assertEquals(body.proveedor.last_balance, 1.95);
   assertEquals(tables, ["bitacora_actividad"]);
   assertEquals(rows.length, 1);

@@ -91,7 +91,8 @@ export function montoEnMonedaFactura(ctx: PagoContext): number {
 export function calculoLocalRep(ctx: PagoContext): CalculoRep {
   const dr = ctx.documento_relacionado;
   const taxes: ImpuestoRep[] = buildTaxesDr(dr).map((t) => ({
-    type: t.type as ImpuestoRep["type"],
+    type: t.type,
+    factor: t.factor,
     rate: Number(t.rate),
     base: round2(Number(t.base)),
     withholding: t.withholding === true,
