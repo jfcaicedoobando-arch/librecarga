@@ -11,6 +11,8 @@ import { HistorialCotejoPdf } from "./HistorialCotejoPdf";
 
 const causas: Record<string, string> = {
   LC_BANK_ACCOUNT: "Pide al despacho revisar la cuenta y la moneda en LibrePaq.",
+  LC_BANK_CATALOG: "Pide al despacho comprobar el banco, la terminación y la moneda en el catálogo de LibrePaq.",
+  LC_BANK_RECEIPT: "No se pudo validar el acuse. Reintenta la entrega del mismo PDF.",
   LC_BANK_OVERLAP: "Pide al despacho revisar si ya existe evidencia para este periodo.",
   LC_BANK_MATCHED: "Hay movimientos conciliados. Coordina la corrección con el despacho.",
   LC_BANK_UPGRADE: "El despacho necesita actualizar LibrePaq. El original sigue guardado. Reintenta la entrega después de la actualización.",
@@ -29,11 +31,15 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
     </div>
   );
   return (
-    <div className="space-y-1">
-      <p>{deliveredVersion > 0
-        ? (deliveredVersion === 1 ? "PDF original recibido" : "Lectura del PDF recibida") + " por LibrePaq · versión " + deliveredVersion
-        : "PDF guardado en LibreCarga · entrega a LibrePaq pendiente"}</p>
-      {pendiente && deliveredVersion > 0 && <p>Entrega de la versión {version} pendiente.</p>}
+    <div className="space-y-1" aria-live="polite">
+      <p>Original privado guardado en LibreCarga.</p>
+      {deliveredVersion > 0 && <>
+        <p>{(deliveredVersion === 1 ? "PDF original recibido" : "Lectura del PDF recibida") + " por LibrePaq · versión " + deliveredVersion}</p>
+        <p>Este acuse confirma la recepción. El despacho revisa la conciliación y las pólizas por separado.</p>
+      </>}
+      {pendiente && <p>{deliveredVersion > 0
+        ? "Entrega de la versión " + version + " pendiente."
+        : "Entrega a LibrePaq pendiente de acuse. Conserva esta carga y reintenta desde aquí."}</p>}
       {pendiente && reason && <p role="alert">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
     </div>
   );
@@ -69,9 +75,9 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
     <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
       <div className="space-y-1">
         <h3 className="font-medium">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</h3>
-        <p>Con el enlace habilitado, el PDF se comparte automáticamente con el despacho en LibrePaq,
-          incluso con los envíos contables en pausa. El acuse confirma solo la entrega de cada versión.
-          El despacho revisa por separado la conciliación y las pólizas.</p>
+        <p>LibreCarga comparte el PDF automáticamente con el despacho en LibrePaq, incluso con los envíos contables en pausa.
+          Con la cuenta identificada en ambos sistemas, puedes cargar el PDF aunque el despacho aún no haya asignado un auxiliar.</p>
+        <p>La entrega del documento no concilia movimientos ni genera pólizas.</p>
         <p>La IA leerá los movimientos para que puedas revisarlos. El proveedor de IA puede conservar el documento.</p>
         <p>Antes de cargar, verifica la cuenta y las fechas impresas en el PDF.</p>
       </div>

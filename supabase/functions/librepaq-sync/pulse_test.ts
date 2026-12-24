@@ -108,7 +108,7 @@ function simulation() {
           return Promise.resolve(Response.json({ suspended: cfg.suspended, pending: 0, blocked: 0, rejected: 0 }));
         }
         if (path === "/v1/document-capabilities") {
-          const reply = Response.json({ ...link, bankStatements: 1 });
+          const reply = Response.json({ ...link, bankStatements: 1, bankDocuments: 1 });
           Object.assign(link, cfg.duringCheck);
           return Promise.resolve(reply);
         }

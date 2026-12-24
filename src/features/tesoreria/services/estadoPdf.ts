@@ -19,7 +19,7 @@ const estado = z.object({
   lectura: lecturaPdf.nullable(),
   pagesDetected: z.number().int().positive().nullish(),
   reason: z.string().nullable().optional(),
-});
+}).refine((e) => e.deliveredVersion <= e.version);
 export type EstadoPdf = z.infer<typeof estado>;
 
 export class ErrorEstadoPdf extends Error {}
@@ -62,7 +62,9 @@ export async function reenviarEstadoPdf(cuenta: string, id: string) {
     body: { action: "statement", cuenta, id },
   });
   if (error) throw new ErrorEstadoPdf("Entrega pendiente. Revisa el enlace con el despacho e intenta de nuevo.");
-  return estado.parse(data);
+  const acuse = estado.parse(data);
+  if (acuse.id !== id) throw new ErrorEstadoPdf("El acuse corresponde a otro PDF. Actualiza la lista.");
+  return acuse;
 }
 
 // El original ya se guardó. Una interrupción en el puente deja el reintento al proceso programado.
@@ -71,7 +73,9 @@ async function entregar(cuenta: string, actual: EstadoPdf) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      reenviarEstadoPdf(cuenta, actual.id).catch(() => actual),
+      reenviarEstadoPdf(cuenta, actual.id).then((recibido) =>
+        recibido.support === actual.support && recibido.version >= actual.version ? recibido : actual
+      ).catch(() => actual),
       new Promise<EstadoPdf>((resolve) => { timer = setTimeout(() => resolve(actual), 2000); }),
     ]);
   } finally {
@@ -82,13 +86,16 @@ async function comprobarDestino(cuenta: string, desde: string, hasta: string) {
   const { data, error } = await clienteConciliacion().functions.invoke("librepaq-sync", {
     body: { action: "statement-check", cuenta, desde, hasta },
   });
-  if (!error && data?.ready === true && data.cuenta === cuenta && data.desde === desde && data.hasta === hasta) return;
+  if (!error && data?.ready === true && data.documentOnly === true &&
+    data.cuenta === cuenta && data.desde === desde && data.hasta === hasta) return;
   const motivos = new Map([
-    ["account", "El despacho debe verificar el auxiliar y la moneda de esta cuenta en LibrePaq."],
+    ["account", "Revisa con el despacho el banco, la terminación y la moneda en el catálogo de LibrePaq."],
+    ["upgrade", "Pide al despacho actualizar LibrePaq para recibir documentos sin generar movimientos."],
     ["locked", "El periodo está cerrado en LibrePaq. Consulta al responsable del cierre."],
     ["overlap", "Ya hay un estado o movimientos para ese periodo. Revisa la evidencia en ambos sistemas."],
   ]);
-  throw new ErrorEstadoPdf("PDF sin guardar. " + (motivos.get(data?.code) ??
+  const codigo = data?.ready === true && data.documentOnly !== true ? "upgrade" : data?.code;
+  throw new ErrorEstadoPdf("PDF sin guardar. " + (motivos.get(codigo) ??
     "No se pudo confirmar el destino en LibrePaq. Revisa el enlace con el despacho y vuelve a intentar."));
 }
 

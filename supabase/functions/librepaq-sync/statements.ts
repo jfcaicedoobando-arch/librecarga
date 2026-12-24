@@ -28,8 +28,8 @@ async function binding(key: string) {
 async function verifyDestination(job: Package, link: Link) {
   const s = job.statement;
   if (
-    !link.conciliacion_2027 || !["paused", "active"].includes(link.state) || link.suspended ||
-    link.remote_suspended || !link.credential || !link.company || link.company !== job.company ||
+    link.conciliacion_2027 !== true || !["paused", "active"].includes(link.state) || link.suspended !== false ||
+    link.remote_suspended !== false || !link.credential || !link.company || link.company !== job.company ||
     link.org !== s.org || link.rfc !== job.rfc || link.cutoff > s.from || await binding(link.credential) !== job.binding
   ) throw new SyncError("LC_SUSPENDED", 409);
 }
@@ -75,7 +75,8 @@ async function deliveryLink(db: SupabaseClient, org: string, pulse?: Link): Prom
   return link;
 }
 
-async function deliver(db: SupabaseClient, job: Package, pulse?: Link) {
+type CheckAccess = (s: Package["statement"]) => Promise<void>;
+async function deliver(db: SupabaseClient, job: Package, pulse?: Link, checkAccess?: CheckAccess) {
   const s = job.statement;
   let received: string | null = null, reason: string | null = null;
   try {
@@ -83,8 +84,16 @@ async function deliver(db: SupabaseClient, job: Package, pulse?: Link) {
     if (await fiscalRfc(db, s.org) !== job.rfc) throw new SyncError("LC_SUSPENDED", 409);
     await verifyDestination(job, link);
     await checkDocumentReceiver(link, "bankStatements");
-    if (pulse) await deliveryLink(db, s.org, pulse);
-    received = await sendVersion(job, link);
+    // La autorización puede cambiar durante la consulta de capacidades y el cálculo de la huella.
+    // Repetir el preflight de alta aquí confundiría un acuse perdido con un PDF solapado.
+    received = await sendVersion(job, link, async (_, path, body) => {
+      await checkAccess?.(s);
+      const current = await deliveryLink(db, s.org, pulse);
+      if (current.revision !== link.revision || current.cutoff !== link.cutoff ||
+        await fiscalRfc(db, s.org) !== job.rfc) throw new SyncError("LC_SUSPENDED", 409);
+      await verifyDestination(job, current);
+      return request(current, path, body);
+    });
   } catch (error) {
     reason = error instanceof SyncError && /^LC_[A-Z_]{1,48}$/.test(error.message) ? error.message : "LC_UNAVAILABLE";
   }
@@ -94,14 +103,14 @@ async function deliver(db: SupabaseClient, job: Package, pulse?: Link) {
 }
 
 // La cola contable mantiene sus propios límites, estados y reintentos.
-export async function processStatements(db: SupabaseClient, id: string | null = null, pulse?: Link) {
+export async function processStatements(db: SupabaseClient, id: string | null = null, pulse?: Link, checkAccess?: CheckAccess) {
   if (pulse && !id) throw new SyncError("LC_SUSPENDED", 409);
   const totals = { accepted: 0, failed: 0 };
   for (let i = 0; i < 4; i++) {
     const job: Package | null = requireResult(await db.rpc("lp_bank_next", { p_id: id }));
     if (!job) break;
-    if (pulse && (job.statement.org !== pulse.org || job.statement.id !== id)) throw new SyncError("LC_SUSPENDED", 409);
-    if (await deliver(db, job, pulse)) totals.accepted++;
+    if ((pulse && job.statement.org !== pulse.org) || (id && job.statement.id !== id)) throw new SyncError("LC_SUSPENDED", 409);
+    if (await deliver(db, job, pulse, checkAccess)) totals.accepted++;
     else {
       totals.failed++;
       if (id) break;
@@ -127,7 +136,11 @@ export async function statementRequest(
     return data;
   }
   await lookup();
-  await processStatements(db, id);
+  await processStatements(db, id, undefined, async (s) => {
+    const current = await lookup();
+    if (s.support !== current.support || s.version > current.version ||
+      (current.status === "withdrawn" && s.status !== "withdrawn")) throw new SyncError("LC_SUSPENDED", 409);
+  });
   return await lookup();
 }
 

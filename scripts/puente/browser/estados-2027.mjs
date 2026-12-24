@@ -2,6 +2,8 @@
 // el proveedor de IA, la transferencia HTTP y el depósito de bytes en Storage.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { informeOriginal } from "../../../supabase/functions/parse-bank-statement/sellarLectura.ts";
 import { sql } from "../local-docker.mjs";
@@ -62,7 +64,7 @@ async function originalFicticio(lectura) {
   return Buffer.from(await pdf.save());
 }
 
-function relay(input, original, rpc) {
+function relay(input, original, rpc, documentary) {
   const { id, cuenta } = input;
   assert.match(id, /^[0-9a-f-]{36}$/);
   const lookup = () => rpc("lc", "banco_estado_pdf", { p_accion: "detalle", p_cuenta: cuenta, p_datos: { id } });
@@ -72,7 +74,8 @@ function relay(input, original, rpc) {
   const { statement: s, lease } = task;
   assert.equal(s.support, "sha256:" + hash(original));
   assert.equal(s.bankId, cuenta);
-  const call = "SELECT erp27_receive_bank('" + token + "'," + json(s);
+  const receiver = documentary ? "erp27_receive_document" : "erp27_receive_bank";
+  const call = "SELECT " + receiver + "('" + token + "'," + json(s);
   if (s.version === 1) {
     assert.deepEqual(Buffer.from(task.file, "base64"), original);
     const path = JSON.parse(sql("lp", call + ",true)")).objectName;
@@ -104,6 +107,7 @@ export function statementApp(lc) {
 }
 
 export async function checkStatements(browser, bundle, rpc, root, paq) {
+  const documentary = existsSync(join(paq, "supabase/migrations/20261230000085_lp_recepcion_documental.sql"));
   const cases = prepare();
   // Cada alta de cuenta en LC prepara las dos variantes de apertura. Congelar la
   // cola completa al terminar las altas, antes de recibir el primer documento.
@@ -152,14 +156,15 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
             const { action, ...selection } = req.postDataJSON();
             if (action === "statement-check") {
               assert.deepEqual(selection, { cuenta: c.id, desde: periodo.from, hasta: periodo.to });
-              const result = JSON.parse(sql("lp", "SELECT erp27_bank_preflight('" + token + "','" +
+              const preflight = documentary ? "erp27_document_preflight" : "erp27_bank_preflight";
+              const result = JSON.parse(sql("lp", "SELECT " + preflight + "('" + token + "','" +
                 c.organization_id + "','" + c.id + "','" + c.banco + "','" + c.numero_cuenta.slice(-4) +
                 "','" + c.moneda + "','2026-10-01','2026-10-31')"));
               assert.equal(result.ready, true);
-              return route.fulfill({ json: { ready: true, ...selection } });
+              return route.fulfill({ json: { ready: true, documentOnly: result.documentOnly, ...selection } });
             }
             assert.equal(action, "statement");
-            return await route.fulfill(relay(req.postDataJSON(), buffer, rpc));
+            return await route.fulfill(relay(req.postDataJSON(), buffer, rpc, documentary));
           }
           assert.ok(url.pathname.startsWith("/rest/v1/rpc/"));
           const input = req.postDataJSON();
@@ -183,6 +188,11 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
       const confirmation = page.getByLabel(/Verifiqué en el PDF/);
       await confirmation.check();
       await upload.click();
+      if (!documentary) {
+        await page.getByText(/actualizar LibrePaq para recibir documentos/i).waitFor();
+        assert.equal(queue(), before);
+        continue;
+      }
       await page.getByText(/Lectura lista para revisar/).waitFor();
       await page.getByText(index === 1 ? /El proveedor informó el modelo usado/ : /No se recibió identificación del modelo usado/).waitFor();
       await page.getByText(/Movimientos que coinciden/).waitFor();
@@ -222,6 +232,12 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
       await page.getByText("Ver historial del cotejo", { exact: true }).click();
       await page.getByText(/Versión 3 · Confirmada/).waitFor();
       assert.equal(await page.getByText(/Motivo de la excepción/).count(), index !== 1 ? 1 : 0);
+      assert.equal(sql("lp", "SELECT count(*) FROM bank_statement_lines WHERE account_id='" + scope.account + "'"), "0");
+      const result = sql("lp", "BEGIN;" + claims +
+        "SELECT erp27_import_statement(company_id,statement_id,version,payload->>'support','" + scope.account +
+        "') FROM erp27_bank_evidence WHERE document_only AND payload->>'bankId'='" + c.id +
+        "' AND payload->>'status'='verified';COMMIT;");
+      assert.equal(JSON.parse(result).count, filas);
       side = 1;
       await page.goto(origin + "/?destino");
       await page.getByText(/Lectura verificada · Versión vigente 3/).waitFor();
@@ -238,8 +254,8 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
       await page.close();
     }
   }
-  assert.equal(sql("lp", "SELECT count(*) FROM erp27_bank_evidence WHERE company_id='demo'"), "12");
-  assert.equal(sql("lp", "SELECT count(*) FROM bank_statement_lines WHERE account_id like 'aux%'"), "6");
+  assert.equal(sql("lp", "SELECT count(*) FROM erp27_bank_evidence WHERE company_id='demo'"), documentary ? "12" : "0");
+  assert.equal(sql("lp", "SELECT count(*) FROM bank_statement_lines WHERE account_id like 'aux%'"), documentary ? "6" : "0");
   assert.equal(sql("lp", "SELECT count(*) FROM lc_proposals WHERE company_id='demo'"), "0");
   assert.equal(queue(), before);
   assert.equal(sql("lc", "SELECT state FROM lp_connections"), "paused");

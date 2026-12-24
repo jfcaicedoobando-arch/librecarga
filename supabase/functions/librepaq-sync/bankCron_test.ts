@@ -54,7 +54,7 @@ Deno.test("el cron en pausa separa los fallos bancarios y el catálogo de la col
         return Promise.resolve(Response.json({ suspended: false, pending: 0, blocked: 0, rejected: 0, bankCatalog: true }));
       }
       if (path === "/v1/document-capabilities") {
-        return Promise.resolve(Response.json({ ...link, bankStatements: 1 }));
+        return Promise.resolve(Response.json({ ...link, bankStatements: 1, bankDocuments: 1 }));
       }
       if (path === "/v1/bank-accounts") return Promise.resolve(Response.json({ accepted: recover }));
       if (path === "/v1/bank-statements") {

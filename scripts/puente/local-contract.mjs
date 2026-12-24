@@ -76,6 +76,9 @@ if (existsSync(optional)) {
     assert.equal(capabilities.data.company, company);
     assert.equal(capabilities.data.org, org);
     assert.equal(capabilities.data.bankStatements, 1);
+    if (existsSync(join(paq, "supabase/migrations/20261230000085_lp_recepcion_documental.sql"))) {
+      assert.equal(capabilities.data.bankDocuments, 1);
+    }
     assert.equal(capabilities.data.costCoverage, 1);
   }
 } else assert.equal(capabilities.status, 404);

@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## [13.824.128] - 2026-12-24
+
+- **Tesorería.** En el piloto, el despacho puede recibir el PDF de una cuenta identificada antes de asignarle un auxiliar contable. Verás por separado el original guardado en LibreCarga y el acuse de cada versión en LibrePaq. La recepción documental funciona durante la pausa contable y no crea pólizas.
+
 ## [13.824.127] - 2026-12-23
 
 - **Tesorería.** En el piloto, la lectura de un estado de cuenta se contrasta con el texto del PDF. Las diferencias requieren revisión y el servidor vuelve a comprobar el acceso antes de guardar la lectura.
