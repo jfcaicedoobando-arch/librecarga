@@ -1,9 +1,6 @@
-import { getDocument, type PDFDocumentProxy } from "unpdf/pdfjs";
+import type { Fila, Pagina, Texto } from "./textoPosicionadoPdf.ts";
 import { referenciaBbva, type EvidenciaTextoPdf } from "./cotejoTextoPdf.ts";
 
-type Texto = { x: number; fin: number; y: number; texto: string };
-type Fila = { y: number; textos: Texto[] };
-type Pagina = { numero: number; filas: Fila[] };
 type Posicion = { pagina: Pagina; indice: number };
 type Movimiento = EvidenciaTextoPdf["movimientos"][number] & { concepto: string };
 
@@ -14,8 +11,6 @@ const normalizar = (s: string) => s.replace(/\s+/g, " ").trim();
 const rotulo = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
 const juntar = (textos: Texto[]) => normalizar(textos.map(t => t.texto).join(" "));
 const cerca = (valor: number, esperado: number) => Math.abs(valor - esperado) <= 3;
-// Las posiciones se miden en puntos del formulario BBVA de tamaño carta.
-const carta = [0, 0, 612, 792];
 
 function monto(fila: Fila, fin: number) {
   const celdas = fila.textos.filter(t => cerca(t.fin, fin) && dinero.test(t.texto));
@@ -144,35 +139,6 @@ function movimientos(regiones: Posicion[], fin: Posicion, fechas: Map<string, st
   return lista.every(r => r.referencia) ? lista : null;
 }
 
-function agrupar(textos: Texto[]) {
-  const filas: Fila[] = [];
-  for (const celda of textos.sort((a, b) => b.y - a.y)) {
-    const ultima = filas.at(-1);
-    if (ultima && Math.abs(ultima.y - celda.y) <= 2.2) ultima.textos.push(celda);
-    else filas.push({ y: celda.y, textos: [celda] });
-  }
-  for (const fila of filas) fila.textos.sort((a, b) => a.x - b.x);
-  return filas;
-}
-
-async function leerPaginas(pdf: PDFDocumentProxy) {
-  if (!pdf.numPages || pdf.numPages > 500) return null;
-  const paginas: Pagina[] = [];
-  let elementos = 0;
-  for (let numero = 1; numero <= pdf.numPages; numero++) {
-    const pagina = await pdf.getPage(numero);
-    if (pagina.rotate !== 0 || pagina.view.some((v, i) => Math.abs(v - carta[i]) > 0.5)) return null;
-    const contenido = await pagina.getTextContent();
-    elementos += contenido.items.length;
-    if (elementos > 50000) return null;
-    const textos = contenido.items.flatMap(t => "str" in t && t.str.trim()
-      ? [{ x: t.transform[4], y: t.transform[5], fin: t.transform[4] + t.width, texto: t.str.trim() }] : []);
-    paginas.push({ numero, filas: agrupar(textos) });
-    pagina.cleanup();
-  }
-  return paginas;
-}
-
 function totalesDetalle(paginas: Pagina[], final: Posicion) {
   const actual = pie(final.pagina.filas, final.indice);
   const siguiente = paginas[final.pagina.numero];
@@ -211,7 +177,7 @@ function ordenDetalle(tablas: Posicion[], pies: Posicion[]) {
   return distancia === 1 || (distancia === 0 && final.indice > ultima.indice);
 }
 
-function evidenciaBbva(paginas: Pagina[], compararConcepto?: (texto: string, indice: number) => void): EvidenciaTextoPdf | null {
+export function evidenciaBbva(paginas: Pagina[], compararConcepto?: (texto: string, indice: number) => void): EvidenciaTextoPdf | null {
   const posiciones = (esFila: (fila: Fila) => boolean) =>
     paginas.flatMap(pagina => pagina.filas.flatMap((fila, indice) => esFila(fila) ? [{ pagina, indice }] : []));
   const tablas = posiciones(encabezado);
@@ -239,18 +205,4 @@ function evidenciaBbva(paginas: Pagina[], compararConcepto?: (texto: string, ind
   return { formato: "bbva", paginas: paginas.length, ambiguos: 0, sinTexto, sinMovimientos: lista.length ? [] : [final.pagina.numero],
     movimientos: lista.map(({ concepto: _concepto, ...r }) => r),
     campos: campos.map(x => ({ ...x, pagina: primera.pagina.numero })) };
-}
-
-export async function textoBbva(bytes: ArrayBuffer, compararConcepto?: (texto: string, indice: number) => void) {
-  // Sólo se obtiene texto posicionado. No se renderizan imágenes ni se ejecutan acciones del PDF.
-  const tarea = getDocument({ data: new Uint8Array(bytes.slice(0)), stopAtErrors: true,
-    useSystemFonts: false, disableFontFace: true, verbosity: 0 });
-  try {
-    const paginas = await leerPaginas(await tarea.promise);
-    return paginas ? evidenciaBbva(paginas, compararConcepto) : null;
-  } catch {
-    return null;
-  } finally {
-    await tarea.destroy().catch(() => undefined);
-  }
 }

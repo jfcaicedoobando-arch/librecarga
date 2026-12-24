@@ -69,6 +69,9 @@ const system = [
   "En BBVA copia la columna LIQ en settlementDate cuando esté impresa. Conserva por separado la fecha de OPER. En otros formatos o cuando no se vea LIQ, devuelve null.",
   "Lee la referencia después de Ref., aunque continúe en la página siguiente. Omite la clave SPEI de tres dígitos",
   "cuando esté separada después de una referencia bancaria de 10 dígitos.",
+  "En BASE usa la única fecha impresa y copia literalmente el primer renglón de la celda Concepto/Referencia.",
+  "Busca la clave después de Clave Rastreo en toda la celda del movimiento. Si falta, copia la referencia después",
+  "de Ref. o Referencia cuando lleven dos puntos. Si tampoco aparece, devuelve null en reference.",
   "Si detectas información ilegible omite esa página de readPages y conserva lo que sí leíste.",
 ].join(" ");
 

@@ -135,9 +135,16 @@ export async function obtenerTextoEstadoPdf(bytes: ArrayBuffer, compararConcepto
   const textos = await textoSimple(bytes);
   const evidencia = evidenciaTextoPdf(textos);
   if (!evidencia.movimientos.length && evidencia.campos.length < 9) {
-    const { textoBbva } = await import("./bbvaEstadoPdf.ts");
-    const bbva = await textoBbva(bytes, compararConcepto);
-    if (bbva) return bbva;
+    const { leerTextoPosicionado } = await import("./textoPosicionadoPdf.ts");
+    const paginas = await leerTextoPosicionado(bytes);
+    if (paginas) {
+      const { evidenciaBbva } = await import("./bbvaEstadoPdf.ts");
+      const bbva = evidenciaBbva(paginas, compararConcepto);
+      if (bbva) return bbva;
+      const { evidenciaBase } = await import("./baseEstadoPdf.ts");
+      const base = evidenciaBase(paginas, compararConcepto);
+      if (base) return base;
+    }
   }
   return compararConcepto ? evidenciaTextoPdf(textos, compararConcepto) : evidencia;
 }

@@ -15,7 +15,7 @@ type Movimiento = { pagina: number; fecha: string; fechaLiquidacion?: string; re
 // La clave del banco receptor se imprime después de algunas referencias SPEI de BBVA.
 export const referenciaBbva = (s: string) => s.trim().replace(/^(\d{10})\s+\d{3}$/, "$1");
 export type EvidenciaTextoPdf = {
-  formato?: "bbva";
+  formato?: "bbva" | "base";
   campos: Dato[];
   movimientos: Movimiento[];
   paginas: number;
@@ -111,7 +111,7 @@ function compararCabecera(pdf: EvidenciaTextoPdf, lectura: LecturaPdf, diferenci
     const capturado = lectura[campo];
     if (capturado === null) continue;
     // En BASE los totales se reconstruyen desde el desglose. Un rótulo aislado no lo representa.
-    if ((campo === "credits" || campo === "debits") && lectura.bank !== "BBVA") continue;
+    if ((campo === "credits" || campo === "debits") && lectura.bank !== "BBVA" && pdf.formato !== "base") continue;
     comparados++;
     const dato = typeof capturado === "number" ? Math.round(capturado * 100) : capturado;
     if (dato !== valor) {
