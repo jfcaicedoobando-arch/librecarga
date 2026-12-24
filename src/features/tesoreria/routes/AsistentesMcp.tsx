@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { tesoreria } from "../queryKeys";
 import { formatFechaHora } from "@/lib/formatters";
 import {
   completarRenovacion, crearAcceso, leerConexiones, renovarAcceso, revocarAcceso,
@@ -45,7 +46,7 @@ function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
 
 function Conexiones({ sesion }: { sesion: SesionAccesoMcp }) {
   const q = useQuery({
-    queryKey: ["mcp-conexiones", sesion.org, sesion.persona],
+    queryKey: tesoreria.conexionesMcp(sesion.org, sesion.persona),
     queryFn: () => leerConexiones(sesion), retry: false, gcTime: 0, refetchInterval: 30_000,
   });
   const [nombre, setNombre] = useState("");
@@ -142,7 +143,7 @@ function Conexiones({ sesion }: { sesion: SesionAccesoMcp }) {
           <form className="space-y-3" onSubmit={emitir}>
             <label className="block max-w-md space-y-1">
               <span>Nombre del asistente</span>
-              <Input value={nombre} placeholder="Codex" maxLength={60} onChange={event => setNombre(event.target.value)} required />
+              <Input id="nombre-asistente-mcp" value={nombre} placeholder="Codex" maxLength={60} onChange={event => setNombre(event.target.value)} required />
             </label>
             <label className="flex min-h-10 items-center gap-2">
               <input type="checkbox" checked={preparar} onChange={event => habilitar(event.target.checked)} />
