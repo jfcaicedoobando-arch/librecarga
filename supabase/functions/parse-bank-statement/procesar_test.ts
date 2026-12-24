@@ -241,6 +241,11 @@ Deno.test("BASE descuenta la bonificación, no crea movimientos ni adopta conteo
   }
   assert.equal(leer({ ...base, interest: null })?.credits, null);
   assert.equal(leer(null)?.debits, null);
+  const fechaNoImpresa = interpretarRespuesta(respuesta({ ...data, baseBreakdown: base, lines: [
+    { ...linea, settlementDate: linea.date },
+  ] }), 2);
+  assert.equal(fechaNoImpresa?.lines[0]?.date, linea.date);
+  assert.equal(fechaNoImpresa?.lines[0]?.settlementDate, undefined);
 });
 
 Deno.test("una cancelación por demora deja el documento para reintento sin guardar una lectura", async () => {

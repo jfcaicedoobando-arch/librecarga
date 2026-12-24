@@ -1632,6 +1632,34 @@
       "when": 1798093820127,
       "tag": "0232_comprobacion_aplicacion_0231",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798105067000,
+      "tag": "0233_mcp_consulta_bancaria",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798120800000,
+      "tag": "0234_mcp_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798120800001,
+      "tag": "0235_fecha_liquidacion_bancaria",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798120800002,
+      "tag": "0236_mcp_vinculos_bancarios",
+      "breakpoints": true
     }
   ]
 }

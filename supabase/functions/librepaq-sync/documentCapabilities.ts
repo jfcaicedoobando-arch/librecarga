@@ -1,15 +1,18 @@
 import { type Link, request, SyncError } from "./client.ts";
 
-type Capability = "bankStatements" | "costCoverage";
+type Capability = "bankStatements" | "bankSettlementDate" | "costCoverage";
 
 function accepts(reply: Record<string, unknown> | null, feature: Capability) {
   // Un receptor anterior podría convertir la lectura en movimientos al recibir la versión comprobada.
-  return reply?.[feature] === 1 && (feature !== "bankStatements" || reply.bankDocuments === 1);
+  return feature === "costCoverage"
+    ? reply?.costCoverage === 1
+    : reply?.bankStatements === 1 && reply.bankDocuments === 1 &&
+      (feature !== "bankSettlementDate" || reply.bankSettlementDate === 1);
 }
 
 // El GET autenticado comprueba sólo el vínculo. No incluye datos del documento.
 export async function checkDocumentReceiver(link: Link, feature: Capability, get: typeof request = request) {
-  const upgrade = feature === "bankStatements" ? "LC_BANK_UPGRADE" : "LC_COST_UPGRADE";
+  const upgrade = feature === "costCoverage" ? "LC_COST_UPGRADE" : "LC_BANK_UPGRADE";
   if (!link.conciliacion_2027 || !link.company || !link.credential || link.suspended || link.remote_suspended ||
     !["active", "paused"].includes(link.state)) throw new SyncError("LC_SUSPENDED", 409);
   const reply = await get(link, "document-capabilities").catch((error) => {

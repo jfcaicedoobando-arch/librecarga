@@ -330,6 +330,7 @@ supabase/tests/librepaq_tesoreria.sql
 supabase/tests/librepaq_estados_pdf.sql
 supabase/tests/librepaq_cotejo_pdf.sql
 supabase/tests/librepaq_mcp_solicitudes.sql
+supabase/tests/librepaq_mcp_consulta_bancaria.sql
 supabase/tests/librepaq_conciliacion_operativa.sql
 supabase/tests/librepaq_invoice_cobertura.sql
 supabase/tests/librepaq_terminacion_servicio.sql

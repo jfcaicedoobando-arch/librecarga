@@ -12,6 +12,7 @@ const acciones = {
   cobro: "Registrar cobro y vincular",
   pago: "Registrar pago y vincular",
   vincular: "Vincular movimiento existente",
+  vinculos: "Confirmar vínculos",
   aclarar: "Guardar aclaración",
 };
 
@@ -22,7 +23,21 @@ function Resumen({ propuesta }: { propuesta: DetalleMcp }) {
     <div className="space-y-2 break-words">
       <SectionHeading as="h3" variant="subsection">{acciones[r.accion]} · {r.empresa}</SectionHeading>
       <p>{r.banco} · {r.ultimos ? "•••• " + r.ultimos : "Terminación pendiente"} · {r.fecha} · <strong>{importe(r.importe)}</strong></p>
-      <p>Referencia bancaria · {r.referencia || "Sin referencia"} · Evidencia {r.linea}</p>
+      {r.accion !== "vinculos" && <p>Referencia bancaria · {r.referencia || "Sin referencia"} · Evidencia {r.linea}</p>}
+      {r.partidas && (
+        <>
+          <p>Estado bancario {r.statementId} · versión {r.versionDocumento}</p>
+          {r.modo === "remesa" && r.remanenteRemesa != null && <p>Importe pendiente de la remesa · {importe(r.remanenteRemesa)}</p>}
+          <ul className="list-disc space-y-1 pl-5">
+            {r.partidas.map(p => (
+              <li key={p.movimiento}>
+                {p.fecha} · Aplicar <strong>{importe(p.importe)}</strong> del renglón {p.linea} al movimiento {p.movimiento} del {p.fechaMovimiento}.
+                {" "}Pendiente del movimiento · {importe(p.remanenteAuxiliar)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <p>Clasificación actual · {r.naturaleza} · {r.soporte}</p>
       {r.destino && <p>{r.accion === "vincular" ? "Movimiento" : "Factura"} · {r.documento} {r.tercero} · {r.destino}</p>}
       {r.forma && <p>Forma de pago · {r.forma} {r.forma === "03" && "Transferencia"} · Tipo de cambio {r.tipoCambio}</p>}
@@ -46,6 +61,13 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
       {a.pago && <p>Registro {a.pago}</p>}
       {a.movimiento && <p>Movimiento {a.movimiento} · Vínculo {a.vinculo}</p>}
       {a.revision && <p>Revisión {a.revision}</p>}
+      {a.vinculos && (
+        <ul className="list-disc space-y-1 pl-5">
+          {a.vinculos.map(v => (
+            <li key={v.id}>Vínculo {v.id} · {formatoImporteRevision(v.importe, propuesta.resumen.moneda)}</li>
+          ))}
+        </ul>
+      )}
       {a.pago && (
         <p>LibrePaq · {puente.pausa ? "Envíos en pausa" : "Vinculación " + label(puente.estado)} ·
           {" "}{puente.entrega ? label(puente.entrega) : "Sin acuse de entrega"} · {puente.poliza ? polizaDelAcuse(puente.poliza) : "Contabilización sin confirmar"}</p>
@@ -83,6 +105,8 @@ export function RevisarMcp({ sesion, id }: { sesion: SesionMcp; id: string }) {
             </Button>
             <Button type="button" variant="outline" disabled={bloqueada} onClick={() =>
               decidir.mutate({ accion: "rechazar", id, version: propuesta.version, motivo })}>Rechazar</Button>
+            <Button type="button" variant="outline" disabled={bloqueada} onClick={() =>
+              decidir.mutate({ accion: "devolver", id, version: propuesta.version, motivo })}>Devolver</Button>
           </div>
           {decidir.error && <p role="alert">{decidir.error.message}</p>}
         </div>

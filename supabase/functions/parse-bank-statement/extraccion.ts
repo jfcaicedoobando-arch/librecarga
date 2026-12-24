@@ -33,6 +33,7 @@ const schema = z.strictObject({
   lines: z.array(z.strictObject({
     page,
     date: z.iso.date().nullable(),
+    settlementDate: z.iso.date().nullable().optional(),
     reference: z.string().max(250).nullable(),
     description: z.string().max(1000).nullable(),
     amount: money,
@@ -64,6 +65,13 @@ const system = [
   "Incluye cada movimiento una sola vez con página física, referencia, concepto e importe en",
   "unidades de la moneda original con máximo dos decimales: positivo abono y negativo cargo.",
   "Conserva movimientos repetidos del banco. No incluyas subtotales, saldos ni publicidad.",
+  "En BBVA usa la fecha de operación y el primer renglón impreso del concepto, incluido su código.",
+  "En BBVA copia la columna LIQ en settlementDate cuando esté impresa. Conserva por separado la fecha de OPER. En otros formatos o cuando no se vea LIQ, devuelve null.",
+  "Lee la referencia después de Ref., aunque continúe en la página siguiente. Omite la clave SPEI de tres dígitos",
+  "cuando esté separada después de una referencia bancaria de 10 dígitos.",
+  "En BASE usa la única fecha impresa y copia literalmente el primer renglón de la celda Concepto/Referencia.",
+  "Busca la clave después de Clave Rastreo en toda la celda del movimiento. Si falta, copia la referencia después",
+  "de Ref. o Referencia cuando lleven dos puntos. Si tampoco aparece, devuelve null en reference.",
   "Si detectas información ilegible omite esa página de readPages y conserva lo que sí leíste.",
 ].join(" ");
 
@@ -162,6 +170,7 @@ export function interpretarRespuesta(data: unknown, pages: number) {
         id: crypto.randomUUID(),
         page: l.page,
         date: l.date ?? "",
+        ...(r.bank === "BBVA" && l.settlementDate ? { settlementDate: l.settlementDate } : {}),
         description: l.description ?? "",
         reference: l.reference ?? "",
         // Un importe ilegible exige corrección. Los movimientos de cero no se pueden comprobar.

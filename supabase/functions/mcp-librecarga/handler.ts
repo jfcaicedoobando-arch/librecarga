@@ -1,4 +1,6 @@
 import { listTools, toolCall, withLinks } from "./tools.ts";
+import { oauthToolOutput } from "./privacy.ts";
+import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
 type Result = { data: Data | null; error?: string };
@@ -46,11 +48,16 @@ function safeError(code?: string) {
     case "MCP_IMPORTE": return "Verifica la cuenta, saldo, signo, moneda y tipo de cambio.";
     case "MCP_CLAVE": return "La clave corresponde a otro intento. Recupera la propuesta original.";
     case "MCP_LIMITE": return "Se alcanzó el límite. Espera un minuto.";
+    case "MCP_VERSION": return "El estado cambió de versión. Consulta la cobertura y reinicia la revisión.";
+    case "MCP_PROYECCION": return "Las filas del auxiliar difieren de la lectura verificada. Revisa el estado en LibreCarga.";
+    case "MCP_RANGO": return "Revisa la cuenta y limita el rango al periodo solicitado.";
     default: return "No se completó la solicitud. Verifica el acceso y los datos en LibreCarga.";
   }
 }
 
-async function authenticate(req: Request, invoke: Invoke, base: string) {
+type OAuthSession = OAuthAccess & { tools: (tools: ReturnType<typeof listTools>) => unknown[] };
+
+function transport(req: Request, base: string) {
   const origin = req.headers.get("Origin");
   if (origin !== null && origin !== base) return new Response(null, { status: 403 });
   const headers = {
@@ -62,15 +69,23 @@ async function authenticate(req: Request, invoke: Invoke, base: string) {
   };
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...headers, Allow: "POST, OPTIONS" } });
+  return headers;
+}
+
+async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: OAuthSession) {
+  const headers = transport(req, base);
+  if (headers instanceof Response) return headers;
   const unauthorized = () => new Response(null, { status: 401, headers: { ...headers, "WWW-Authenticate": 'Bearer realm="LibreCarga"' } });
   const token = /^Bearer (lc_mcp_[a-f0-9]{64})$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
-  if (!token) return unauthorized();
+  if (!token && !oauth) return unauthorized();
   if (!/^application\/json(?:;|$)/i.test(req.headers.get("Content-Type") ?? "")) return new Response(null, { status: 415, headers });
   if (Number(req.headers.get("Content-Length")) > MAX_BYTES) return new Response(null, { status: 413, headers });
+  if (oauth) return { write: oauth.write, headers, digest: "", base, invoke, oauth };
+  if (!token) return unauthorized();
   const digest = await hash(token);
   const ctx = await invoke(digest, "contexto", {});
   if (ctx.error || typeof ctx.data?.preparar !== "boolean") return unauthorized();
-  return { write: ctx.data.preparar, headers, digest, base, invoke };
+  return { write: ctx.data.preparar, headers, digest, base, invoke, oauth };
 }
 
 type Access = Exclude<Awaited<ReturnType<typeof authenticate>>, Response>;
@@ -95,8 +110,8 @@ function parseMessage(q: unknown, headers: HeadersInit) {
 }
 
 /** HTTP sin sesiones ni SSE. El Bearer sólo sirve para este recurso. */
-export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com") {
-  const access = await authenticate(req, invoke, base);
+export async function mcp(req: Request, invoke: Invoke, base = "https://librecarga.com", oauth?: OAuthSession) {
+  const access = await authenticate(req, invoke, base, oauth);
   if (access instanceof Response) return access;
   const { headers } = access;
   const q: unknown = await body(req).catch(() => null);
@@ -108,7 +123,10 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
   if (protocol && !versions.includes(protocol)) return fail(-32022, "Versión no admitida", 400, { supported: versions });
   if (!validProtocol(req, params, method, current)) return fail(-32020, "Cabeceras y solicitud incompatibles");
   const result = (payload: Data) => Response.json({ jsonrpc: "2.0", id, result: current
-    ? { ...payload, resultType: "complete", _meta: { "io.modelcontextprotocol/serverInfo": serverInfo } }
+    ? { ...payload, resultType: "complete", _meta: {
+      ...(object(payload._meta) ? payload._meta : {}),
+      "io.modelcontextprotocol/serverInfo": serverInfo,
+    } }
     : payload }, { headers });
   if (notify) return new Response(null, { status: 202, headers });
   if (id === null) return fail(-32600, "Se requiere id de solicitud");
@@ -116,7 +134,6 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
 }
 
 async function dispatch(method: string, params: Data, access: Access, result: Reply, fail: Fail) {
-  const { write, digest, invoke, base } = access;
   switch (method) {
     case "initialize": {
       const version = typeof params.protocolVersion === "string" && versions.slice(1).includes(params.protocolVersion)
@@ -125,18 +142,32 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
     }
     case "server/discover": return result({ supportedVersions: versions, capabilities });
     case "ping": return result({});
-    case "tools/list": return result({ tools: listTools(write) });
-    case "tools/call": {
-      const call = toolCall(params.name, params.arguments, write);
-      if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
-      const response = await invoke(digest, call.action, call.data);
-      const code = response.error ?? response.data?.error;
-      if (code || !response.data) return result({
-        isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
-      });
-      const output = withLinks(response.data, base);
-      return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
+    case "tools/list": {
+      const tools = listTools(access.write);
+      return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
+    case "tools/call": return dispatchTool(params, access, result, fail);
     default: return fail(-32601, "Método no admitido", 200);
   }
+}
+
+async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }: Access, result: Reply, fail: Fail) {
+  if (params.name === "lc_perfil" && oauth) {
+    const args = params.arguments;
+    if (args !== undefined && (!object(args) || Object.keys(args).length > 0)) {
+      return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+    }
+    const profile = { id: oauth.profileId };
+    return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
+  }
+  const call = toolCall(params.name, params.arguments, write);
+  if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+  const response = await invoke(digest, call.action, call.data);
+  const code = response.error ?? response.data?.error;
+  if (code || !response.data) return result({
+    isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
+    ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
+  });
+  const output = withLinks(oauth ? oauthToolOutput(params.name, response.data) : response.data, base);
+  return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
 }
