@@ -125,7 +125,7 @@ REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,publi
 REVOKE ALL ON public.banco_originales,public.banco_evidencias,public.banco_aplicaciones,public.banco_revision,public.invoice_expediente FROM authenticated,service_role;
 REVOKE ALL ON public.banco_pdf_fuentes,public.banco_pdf_decisiones FROM authenticated,service_role;
 REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,
-  public.mcp_solicitudes,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;
+  public.mcp_solicitudes,public.mcp_oauth_accesos,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
 -- 0231. Mantener privados la versión anterior, la prevalidación y el comparador.
