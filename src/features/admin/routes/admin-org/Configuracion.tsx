@@ -19,7 +19,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 function AccesoIntegraciones({ role }: { role: Parameters<typeof revisaBanco>[0] }) {
   if (!revisaBanco(role)) return null;
-  return <Button asChild variant="outline"><Link to="/configuracion/integraciones/mcp">Asistentes de IA y MCP</Link></Button>;
+  return <Button asChild variant="outline"><Link to="/configuracion/integraciones">Integraciones</Link></Button>;
 }
 
 const TABS_CONFIGURACION = ["empresa", "facturacion", "catalogos", "operaciones", "compras", "comercial", "herramientas"] as const;

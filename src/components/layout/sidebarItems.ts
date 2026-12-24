@@ -95,7 +95,7 @@ export const SIDEBAR_CRM_ITEMS: SidebarItem[] = [
 ];
 
 export const SIDEBAR_SISTEMA_ITEMS: SidebarItem[] = [
-  { title: "Asistentes de IA y MCP", url: "/configuracion/integraciones/mcp", icon: Settings },
+  { title: "Integraciones", url: "/configuracion/integraciones", icon: Settings },
   { title: "Auditoría operativa", url: "/auditoria", icon: ShieldAlert },
   { title: "Bitácora", url: "/bitacora", icon: ScrollText },
   { title: "Monitoreo", url: "/sentry", icon: Bug },

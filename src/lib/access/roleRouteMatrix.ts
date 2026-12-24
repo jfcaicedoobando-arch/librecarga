@@ -29,6 +29,8 @@ export * from "./roleRouteSets";
  * `guarded(...)`, que resuelve la política con `getRouteRoles`. Por eso también
  * se listan las rutas dinámicas (`/embarques/:id`, etc.) con su política exacta.
  */
+const INTEGRACIONES_EMPRESA_ROLES = ["admin", "admin_org", "contador", "tesorero"] satisfies AppRole[];
+
 const MATRIX = {
   "/inicio": INICIO_ROLES,
   "/operaciones": OPERACIONES_ROLES,
@@ -95,7 +97,8 @@ const MATRIX = {
   "/auditoria": AUDITORIA_ROLES,
   "/usuarios": USUARIOS_ROLES,
   "/configuracion": CONFIGURACION_ROLES,
-  "/configuracion/integraciones/mcp": ["admin", "admin_org", "contador", "tesorero"],
+  "/configuracion/integraciones": INTEGRACIONES_EMPRESA_ROLES,
+  "/configuracion/integraciones/mcp": INTEGRACIONES_EMPRESA_ROLES,
   // Alias legacy que sólo redirigen a su ruta nueva; heredan los mismos roles.
   "/cxp": COMPRAS_HUB_ROLES,
   "/cxp/por-capturar": COMPRAS_POR_CAPTURAR_ROLES,

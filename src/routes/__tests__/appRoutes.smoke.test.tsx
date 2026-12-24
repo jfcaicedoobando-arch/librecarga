@@ -100,6 +100,7 @@ describe("routes/appRoutes — paths críticos presentes", () => {
     "/cxp", "/cxp/por-capturar", "/cxp/por-pagar", "/proveedores", "/proveedores/:id",
     "/cobranza",
     "/tesoreria", "/tesoreria/cuentas", "/tesoreria/conciliacion", "/tesoreria/flujo",
+    "/configuracion/integraciones", "/configuracion/integraciones/mcp",
     "/comisiones",
     "/costeo", "/costeo/tarifas", "/costeo/buscar", "/costeo/rutas",
     "/costeo/agentes", "/costeo/navieras", "/costeo/demoras-venta", "/costeo/solicitudes",
