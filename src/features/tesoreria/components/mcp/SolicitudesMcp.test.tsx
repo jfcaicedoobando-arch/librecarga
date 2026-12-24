@@ -1,18 +1,20 @@
 import { MemoryRouter } from "react-router";
+import IntegracionesEmpresa from "@/features/admin/routes/admin-org/IntegracionesEmpresa";
 import AsistentesMcp from "../../routes/AsistentesMcp";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { decidirPropuesta, leerBandeja, leerPropuesta } from "../../services/mcp";
 import { SolicitudesMcp } from "./SolicitudesMcp";
 
 const mock = vi.hoisted(() => ({
   rpc: vi.fn(), abrir: vi.fn(), id: "", persona: "11111111-1111-4111-8111-111111111111",
-  org: "22222222-2222-4222-8222-222222222222",
+  org: "22222222-2222-4222-8222-222222222222", role: "contador",
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc } }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: mock.persona } }) }));
+vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ role: mock.role }) }));
 vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: mock.org }) }));
 vi.mock("@/hooks/shared/useFiltroUrl", () => ({ useTextoUrl: () => [mock.id, mock.abrir] }));
 
@@ -45,6 +47,7 @@ beforeEach(() => {
   mock.rpc.mockReset();
   mock.org = "22222222-2222-4222-8222-222222222222";
   mock.id = id;
+  mock.role = "contador";
 });
 
 it("abrir el enlace permite revisar sin ejecutar y confirmar sólo la versión leída", async () => {
@@ -238,4 +241,94 @@ it("comprueba el autor, la cuenta y la versión del acuse y traduce los rechazos
     mock.rpc.mockResolvedValueOnce({ error: { message } });
     await expect(leerBandeja(sesion)).rejects.toThrow(texto);
   }
+});
+
+const nueva = "55555555-5555-4555-8555-555555555555";
+
+it("mantiene la clave anterior activa hasta conectar el reemplazo y confirmar", async () => {
+  const original = {
+    id, nombre: "Codex", preparar: false, creado: fecha, vence: fecha, ultimo_uso: fecha,
+    revocado: null, renovacion_de: null, estado: "por_vencer", pendientes: 1,
+  };
+  const token = "lc_mcp_" + "c".repeat(64);
+  let emitida = false;
+  let conectada = false;
+  let completada = false;
+  mock.rpc.mockImplementation(async (_rpc, args) => {
+    if (args.p_accion === "renovar") {
+      emitida = true;
+      return { data: { id: nueva, token, vence: fecha } };
+    }
+    if (args.p_accion === "completar_renovacion") {
+      completada = true;
+      return { data: { ok: true } };
+    }
+    return {
+      data: {
+        ...panel, accesos: [
+          { ...original, estado: completada ? "revocada" : original.estado, revocado: completada ? fecha : null },
+          ...(emitida ? [{ ...original, id: nueva, renovacion_de: id, ultimo_uso: conectada ? fecha : null,
+            estado: conectada ? "conectada" : "pendiente" }] : []),
+        ],
+      },
+    };
+  });
+  setup({ accesos: true });
+  expect(await screen.findByText("Vence en menos de 24 horas")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Renovar acceso" }));
+  await screen.findByText("Renovación en curso. La clave anterior sigue activa.");
+  expect(screen.getByRole("button", { name: "Completar renovación" })).toBeDisabled();
+  fireEvent.click(await screen.findByRole("button", { name: "Ya la guardé" }));
+  conectada = true;
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar conexiones" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Completar renovación" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Completar renovación" }));
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("1 propuestas pendientes");
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(mock.rpc.mock.calls.some(([, args]) => args.p_accion === "completar_renovacion")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Completar renovación" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Completar renovación" }));
+  expect(await screen.findByText(/Renovación completada/)).toBeVisible();
+  expect(await screen.findByText("Revocado o sin permiso")).toBeVisible();
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "completar_renovacion", p_datos: { id: nueva } });
+});
+
+it("muestra OAuth como una autorización diferente y recupera errores de carga", async () => {
+  mock.rpc.mockResolvedValueOnce({ error: { message: "MCP_ACCESO" } })
+    .mockResolvedValue({ data: { ...panel, accesos: [{
+      id, nombre: "Asistente OAuth", preparar: false, creado: fecha, vence: fecha, modo: "oauth",
+      ultimo_uso: fecha, revocado: null, renovacion_de: null, estado: "conectada", pendientes: 0,
+    }] } });
+  setup({ accesos: true });
+  expect(await screen.findByRole("alert")).toHaveTextContent("permisos financieros");
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(await screen.findByText(/solicita una nueva autorización OAuth/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Renovar acceso" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Revocar clave" })).toBeEnabled();
+});
+
+it("Integraciones enlaza a ambos productos para Contabilidad y conserva MCP para Tesorería", () => {
+  const app = () => <MemoryRouter><IntegracionesEmpresa /></MemoryRouter>;
+  const view = render(app());
+  expect(screen.getByRole("link", { name: "Administrar asistentes" })).toHaveAttribute("href", "/configuracion/integraciones/mcp");
+  expect(screen.getByRole("link", { name: "Abrir integración con LibrePaq" })).toHaveAttribute("href", "/contabilidad/librepaq");
+  mock.role = "tesorero";
+  view.rerender(app());
+  expect(screen.getByRole("link", { name: "Administrar asistentes" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Abrir integración con LibrePaq" })).toBeNull();
+});
+
+it("muestra pendientes y abre una propuesta desde la bandeja filtrada", async () => {
+  mock.id = "";
+  mock.rpc.mockResolvedValue({ data: {
+    solicitudes: [{ id, cuenta, alias: "Prueba MXN", accion: "pago", estado: "pendiente", creada: fecha, fecha }],
+  } });
+  const rerender = setup();
+  fireEvent.click(await screen.findByRole("button", { name: /Propuestas de IA.*1 pendientes/ }));
+  expect(mock.abrir).toHaveBeenLastCalledWith("bandeja");
+  mock.id = "bandeja";
+  rerender();
+  fireEvent.click(await screen.findByRole("button", { name: "Actualizar lista" }));
+  fireEvent.click(await screen.findByRole("button", { name: /pago · pendiente/ }));
+  expect(mock.abrir).toHaveBeenLastCalledWith(id);
 });

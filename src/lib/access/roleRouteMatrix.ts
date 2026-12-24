@@ -15,7 +15,7 @@ import {
   PROVEEDORES_ROLES, COMPRAS_AGING_ROLES, CARTERA_ROLES, TESORERIA_READ_ROLES, COMISIONES_ROLES, COSTEO_ROLES,
   PROFIT_READ_ROLES, CLIENTES_ROLES, COTIZACIONES_ROLES, REPORTES_ROLES, CRM_ROLES, BITACORA_ROLES, SENTRY_ROLES,
   PAPELERA_ROLES, IDEMPOTENCIA_ROLES, AUDITORIA_ROLES, AUDITORIA_EXCLUDED_ROLES, USUARIOS_ROLES, CONFIGURACION_ROLES,
-  RUTAS_LIBRES, PREFIJOS_PLATAFORMA,
+  RUTAS_LIBRES, PREFIJOS_PLATAFORMA, INTEGRACIONES_EMPRESA_ROLES, INTEGRACIONES_EMPRESA_EXCLUIDOS,
 } from "./roleRouteSets";
 
 export * from "./roleRouteSets";
@@ -29,8 +29,6 @@ export * from "./roleRouteSets";
  * `guarded(...)`, que resuelve la política con `getRouteRoles`. Por eso también
  * se listan las rutas dinámicas (`/embarques/:id`, etc.) con su política exacta.
  */
-const INTEGRACIONES_EMPRESA_ROLES = ["admin", "admin_org", "contador", "tesorero"] satisfies AppRole[];
-
 const MATRIX = {
   "/inicio": INICIO_ROLES,
   "/operaciones": OPERACIONES_ROLES,
@@ -130,13 +128,11 @@ export type RouteAccessKey = keyof typeof MATRIX;
 export const ROLE_ROUTE_MATRIX: Readonly<Record<RouteAccessKey, readonly AppRole[]>> =
   Object.freeze(MATRIX);
 
-/**
- * Roles bloqueados explícitamente por ruta en `ProtectedRoute` aunque
- * satisfagan un rol lógico (ej. `viewer`) vía `anyRoleSatisfies`.
- */
+// Roles bloqueados aun si satisfacen la jerarquía de ProtectedRoute.
 const SIN_AUX: readonly AppRole[] = ["auxiliar_contable"];
 const EXCLUDED_BY_ROUTE: Partial<Record<RouteAccessKey, readonly AppRole[]>> = Object.freeze({
-  "/contabilidad/librepaq": ["auxiliar_contable", "super_admin"], "/auditoria": AUDITORIA_EXCLUDED_ROLES,
+  "/contabilidad/librepaq": INTEGRACIONES_EMPRESA_EXCLUIDOS, "/auditoria": AUDITORIA_EXCLUDED_ROLES,
+  "/configuracion/integraciones": INTEGRACIONES_EMPRESA_EXCLUIDOS, "/configuracion/integraciones/mcp": INTEGRACIONES_EMPRESA_EXCLUIDOS,
   "/embarques": ["vendedor"], "/embarques/nuevo": ["vendedor"], "/embarques/:id": ["vendedor"], "/embarques/:id/editar": ["vendedor"],
   "/compras/por-aprobar": SIN_AUX, "/compras/por-pagar": SIN_AUX, "/cxp/por-pagar": SIN_AUX, "/facturacion": SIN_AUX,
   "/facturacion/por-emitir": SIN_AUX, "/facturacion/:id": SIN_AUX, "/tesoreria": SIN_AUX, "/tesoreria/cuentas": SIN_AUX,

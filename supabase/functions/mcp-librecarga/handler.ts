@@ -122,8 +122,11 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
   const current = protocol === modern;
   if (protocol && !versions.includes(protocol)) return fail(-32022, "Versión no admitida", 400, { supported: versions });
   if (!validProtocol(req, params, method, current)) return fail(-32020, "Cabeceras y solicitud incompatibles");
+  const cache = method === "server/discover" || method === "tools/list"
+    ? { ttlMs: 0, cacheScope: "private" }
+    : {};
   const result = (payload: Data) => Response.json({ jsonrpc: "2.0", id, result: current
-    ? { ...payload, resultType: "complete", _meta: {
+    ? { ...payload, ...cache, resultType: "complete", _meta: {
       ...(object(payload._meta) ? payload._meta : {}),
       "io.modelcontextprotocol/serverInfo": serverInfo,
     } }

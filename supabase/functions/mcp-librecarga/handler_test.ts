@@ -48,7 +48,10 @@ Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas"
     "io.modelcontextprotocol/clientCapabilities": {},
   } };
   const discovery = await mcp(request("server/discover", meta, headers), invoke);
-  assertEquals((await discovery.json()).result.supportedVersions[0], modern);
+  const found = (await discovery.json()).result;
+  assertEquals(found.supportedVersions[0], modern);
+  assertEquals(found.ttlMs, 0);
+  assertEquals(found.cacheScope, "private");
   assertEquals((await mcp(request("tools/list", meta, headers), invoke)).status, 400);
   assertEquals((await mcp(request("tools/call", { ...meta, name: "lc_preparar" },
     { ...headers, "Mcp-Method": "tools/call", "Mcp-Name": "lc_cuentas" }), invoke)).status, 400);
@@ -56,8 +59,15 @@ Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas"
   assertEquals((await init.json()).result.protocolVersion, "2025-11-25");
   assertEquals((await mcp(request("notifications/initialized", {}, {}, true), invoke)).status, 202);
   const list = await mcp(request("tools/list"), invoke);
-  assertEquals(calls.filter(action => action === "conectado").length, 1);
-  const listed = (await list.json()).result.tools;
+  const legacyTools = (await list.json()).result;
+  assertEquals(legacyTools.ttlMs, undefined);
+  assertEquals(legacyTools.cacheScope, undefined);
+  const listed = legacyTools.tools;
+  const currentList = await mcp(request("tools/list", meta, { ...headers, "Mcp-Method": "tools/list" }), invoke);
+  const currentTools = (await currentList.json()).result;
+  assertEquals(currentTools.ttlMs, 0);
+  assertEquals(currentTools.cacheScope, "private");
+  assertEquals(calls.filter(action => action === "conectado").length, 2);
   assertEquals(listed.length, 6);
   assert(listed.find((t: { name: string; annotations: { readOnlyHint: boolean } }) =>
     t.name === "lc_cobertura_bancaria" && t.annotations.readOnlyHint));
