@@ -1660,6 +1660,13 @@
       "when": 1798120800002,
       "tag": "0236_mcp_vinculos_bancarios",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798142964422,
+      "tag": "0237_comprobacion_aplicacion_0233_0236",
+      "breakpoints": true
     }
   ]
 }
