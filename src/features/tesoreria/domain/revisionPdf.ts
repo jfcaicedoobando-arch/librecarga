@@ -1,3 +1,4 @@
+import type { LecturaPdf } from "./estadoPdf";
 import { z } from "zod";
 
 export const evaluacionPdf = z.object({
@@ -40,4 +41,14 @@ export function motivoValido(s: string) {
   const texto = s.trim();
   return texto.length >= 8 && texto.length <= 300 && texto.replace(/[^\p{L}\p{N}]/gu, "").length >= 5 &&
     !/[\r\n\t]/.test(texto);
+}
+
+export function filasIguales(datos: LecturaPdf) {
+  const previas = new Set<string>();
+  return datos.lines.some((linea) => {
+    const clave = JSON.stringify([linea.date, linea.amount, linea.reference.trim(), linea.description.trim()]);
+    if (previas.has(clave)) return true;
+    previas.add(clave);
+    return false;
+  });
 }

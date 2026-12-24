@@ -10,7 +10,7 @@ import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { MovimientosEstadoPdf } from "./MovimientosEstadoPdf";
 import { CotejoTextoPdf } from "./CotejoTextoPdf";
 import { useCotejoTextoPdf } from "../hooks/useCotejoTextoPdf";
-import { describirCotejo, motivoValido, type DecisionPdf, type EvaluacionPdf } from "../domain/revisionPdf";
+import { describirCotejo, filasIguales, motivoValido, type DecisionPdf, type EvaluacionPdf } from "../domain/revisionPdf";
 
 const campos = [
   ["opening", "Saldo inicial"], ["closing", "Saldo final"],
@@ -89,16 +89,6 @@ function Resumen({ datos, cambiar, paginasFijas }: { datos: LecturaPdf; cambiar:
       )}
     </>
   );
-}
-
-function filasIguales(datos: LecturaPdf) {
-  const previas = new Set<string>();
-  return datos.lines.some((linea) => {
-    const clave = JSON.stringify([linea.date, linea.amount, linea.reference.trim(), linea.description.trim()]);
-    if (previas.has(clave)) return true;
-    previas.add(clave);
-    return false;
-  });
 }
 
 function requiereAutorizacion(pendiente: EvaluacionPdf | undefined, acepto: boolean, motivo: string) {
