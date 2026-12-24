@@ -177,8 +177,34 @@ class CiBoundaryTests(unittest.TestCase):
 
 
 class PostMigrateCompanionTests(unittest.TestCase):
+    def test_pdf_review_keeps_both_tables_private_even_for_service_role(self):
+        source = (ci.ROOT / 'supabase/tests/rls/_ci_check_librepaq_acl.sql').read_bytes()
+        tables = b"'banco_pdf_fuentes','banco_pdf_decisiones',"
+        # El inventario y el grupo sin acceso directo para service_role deben coincidir.
+        self.assertEqual(source.count(b"'banco_versiones'," + tables + b"'mcp_accesos'"), 2)
+        self.assertEqual(hashlib.sha256(source.replace(tables, b'', 2)).hexdigest(),
+                         'b4fa8f7b9749cd180debeeac2e848826aac57b2aaa79f0f46a6211bb8f528f39')
+
     def test_only_reviewed_acl_restorations_changed(self):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
+        pdf_tables = (
+            b"REVOKE ALL ON public.banco_pdf_fuentes,public.banco_pdf_decisiones FROM authenticated,service_role;\n"
+        )
+        pdf_functions = (
+            "-- 0231. Mantener privados la versión anterior, la prevalidación y el comparador.\n"
+            "REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf_0230(uuid,text,jsonb),\n"
+            "  public.banco_pdf_para_ia(uuid,uuid,uuid,uuid), public.banco_pdf_evaluar(public.banco_estados,int,jsonb)\n"
+            "  FROM authenticated,service_role;\n"
+        ).encode()
+        for acl, grant in (
+            (pdf_tables, b'GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;'),
+            (pdf_functions, b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;'),
+        ):
+            self.assertEqual(source.count(acl), 1)
+            self.assertLess(source.index(grant), source.index(acl))
+            source = source.replace(acl, b'', 1)
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+                         'aa4997ae97b4def39d7ef884c7c9f35d41fd3525ff08c5d9e403e12f468af367')
         tables_27 = (
             "REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,\n"
             "  public.mcp_solicitudes,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;\n"
