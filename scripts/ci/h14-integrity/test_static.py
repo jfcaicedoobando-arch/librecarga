@@ -179,6 +179,19 @@ class CiBoundaryTests(unittest.TestCase):
 class PostMigrateCompanionTests(unittest.TestCase):
     def test_pdf_review_keeps_both_tables_private_even_for_service_role(self):
         source = (ci.ROOT / 'supabase/tests/rls/_ci_check_librepaq_acl.sql').read_bytes()
+        oauth_table = b"'mcp_oauth_accesos',"
+        mcp_helpers = (
+            "  IF EXISTS (SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ '^_mcp_'\n"
+            "    AND (has_function_privilege('anon',oid,'EXECUTE') OR has_function_privilege('authenticated',oid,'EXECUTE')\n"
+            "      OR has_function_privilege('service_role',oid,'EXECUTE'))) THEN\n"
+            "    RAISE EXCEPTION 'Acceso directo inesperado a una función interna de MCP';\n"
+            "  END IF;\n"
+        ).encode()
+        # El inventario sujeto a RLS y la lista privada para service_role incluyen la tabla OAuth.
+        self.assertEqual(source.count(b"'mcp_solicitudes'," + oauth_table + b"'embarque_terminaciones'"), 2)
+        self.assertEqual(source.count(oauth_table), 2)
+        self.assertEqual(source.count(mcp_helpers), 1)
+        source = source.replace(oauth_table, b'', 2).replace(mcp_helpers, b'', 1)
         tables = b"'banco_pdf_fuentes','banco_pdf_decisiones',"
         # El inventario y el grupo sin acceso directo para service_role deben coincidir.
         self.assertEqual(source.count(b"'banco_versiones'," + tables + b"'mcp_accesos'"), 2)
@@ -187,6 +200,29 @@ class PostMigrateCompanionTests(unittest.TestCase):
 
     def test_only_reviewed_acl_restorations_changed(self):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
+        oauth_table = b'public.mcp_oauth_accesos,'
+        oauth_table_acl = (
+            b"REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,\n"
+            b"  public.mcp_solicitudes," + oauth_table +
+            b"public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;\n"
+        )
+        mcp_helpers_acl = (
+            "-- Los auxiliares MCP se invocan exclusivamente dentro de la RPC autorizada.\n"
+            "REVOKE EXECUTE ON FUNCTION public._mcp_estado_bancario(public.banco_estados,public.banco_versiones,public.lp_connections),\n"
+            "  public._mcp_cobertura_bancaria(uuid,jsonb), public._mcp_detalle_linea_bancaria(public.banco_evidencias),\n"
+            "  public._mcp_detalle_bancario(uuid,jsonb), public._mcp_consulta_0220(uuid,jsonb),\n"
+            "  public._mcp_resumen_0220(uuid,jsonb), public._mcp_resumen_vinculos(uuid,jsonb),\n"
+            "  public._mcp_aplicar_0220(public.mcp_solicitudes)\n"
+            "  FROM authenticated,service_role;\n"
+        ).encode()
+        for acl, grant in (
+            (oauth_table_acl, b'GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;'),
+            (mcp_helpers_acl, b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;'),
+        ):
+            self.assertEqual(source.count(acl), 1)
+            self.assertLess(source.index(grant), source.index(acl))
+        self.assertEqual(source.count(oauth_table), 1)
+        source = source.replace(oauth_table, b'', 1).replace(mcp_helpers_acl, b'', 1)
         pdf_tables = (
             b"REVOKE ALL ON public.banco_pdf_fuentes,public.banco_pdf_decisiones FROM authenticated,service_role;\n"
         )
