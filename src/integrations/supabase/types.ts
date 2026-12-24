@@ -904,8 +904,9 @@ export type Database = {
           origen: string
           referencia: string
           saldo: number | null
+          _mcp_detalle_linea_bancaria: Json | null
         }
-        ComputedFields: never
+        ComputedFields: "_mcp_detalle_linea_bancaria"
         Insert: {
           archivo: string
           autor: string
@@ -9571,6 +9572,36 @@ export type Database = {
           },
         ]
       }
+      mcp_oauth_accesos: {
+        Row: {
+          acceso: string
+          client_id: string
+          issuer: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceso: string
+          client_id: string
+          issuer: string
+          subject: string
+        }
+        Update: {
+          acceso?: string
+          client_id?: string
+          issuer?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_oauth_accesos_acceso_fkey"
+            columns: ["acceso"]
+            isOneToOne: true
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mcp_solicitudes: {
         Row: {
           acceso: string
@@ -9586,8 +9617,9 @@ export type Database = {
           vence: string
           version: string
           _mcp_aplicar: Json | null
+          _mcp_aplicar_0220: Json | null
         }
-        ComputedFields: "_mcp_aplicar"
+        ComputedFields: "_mcp_aplicar" | "_mcp_aplicar_0220"
         Insert: {
           acceso: string
           acuse?: Json | null
@@ -13538,9 +13570,64 @@ export type Database = {
         }
         Returns: Json
       }
+      _mcp_aplicar_0220: {
+        Args: {
+          p_s: Omit<
+            Database["public"]["Tables"]["mcp_solicitudes"]["Row"],
+            Database["public"]["Tables"]["mcp_solicitudes"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_cobertura_bancaria: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
       _mcp_consulta: { Args: { p_datos: Json; p_org: string }; Returns: Json }
+      _mcp_consulta_0220: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_detalle_bancario: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_detalle_linea_bancaria: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_estado_bancario: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_estados"]["Row"],
+            Database["public"]["Tables"]["banco_estados"]["ComputedFields"]
+          >
+          v: Omit<
+            Database["public"]["Tables"]["banco_versiones"]["Row"],
+            Database["public"]["Tables"]["banco_versiones"]["ComputedFields"]
+          >
+          vinculo: Omit<
+            Database["public"]["Tables"]["lp_connections"]["Row"],
+            Database["public"]["Tables"]["lp_connections"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       _mcp_perfil: { Args: { p_actor: string; p_org: string }; Returns: Json }
       _mcp_resumen: { Args: { p_datos: Json; p_org: string }; Returns: Json }
+      _mcp_resumen_0220: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_resumen_vinculos: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
       _movimiento_original_anticipo_aplicado: {
         Args: { p_pago_id: string }
         Returns: string
@@ -17078,6 +17165,29 @@ export type Database = {
       }
       mcp_erp: {
         Args: { p_accion: string; p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      mcp_oauth_alta: {
+        Args: {
+          p_actor: string
+          p_client: string
+          p_issuer: string
+          p_org: string
+          p_prepare: boolean
+          p_subject: string
+          p_vence: string
+        }
+        Returns: string
+      }
+      mcp_oauth_servicio: {
+        Args: {
+          p_action: string
+          p_args: Json
+          p_client: string
+          p_issuer: string
+          p_prepare: boolean
+          p_subject: string
+        }
         Returns: Json
       }
       mcp_servicio: {

@@ -283,7 +283,8 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0234_mcp_oauth.sql",
       "0235_fecha_liquidacion_bancaria.sql",
       "0236_mcp_vinculos_bancarios.sql",
-      "0237_mcp_accesos_semanales.sql",
+      "0237_comprobacion_aplicacion_0233_0236.sql",
+      "0238_mcp_accesos_semanales.sql",
     ]);
     expect(readIsolatedDrizzleReplay().size).toBe(214);
     expect(read("drizzle/migrations/0201_comprobacion_aplicacion_0200.sql").trim()).toBe("SELECT 1;");

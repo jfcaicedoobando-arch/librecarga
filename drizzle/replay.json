@@ -1882,10 +1882,18 @@
     "scope": "isolated-ci"
   },
   {
-    "file": "0237_mcp_accesos_semanales.sql",
+    "file": "0237_comprobacion_aplicacion_0233_0236.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0237_comprobacion_aplicacion_0233_0236.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0238_mcp_accesos_semanales.sql",
     "sha256": "d96a690b413bb972472bcda093879b81e4a7bb56c7d0be69256e42f16392af0e",
     "replays": [
-      "0237_mcp_accesos_semanales.sql"
+      "0238_mcp_accesos_semanales.sql"
     ],
     "scope": "isolated-ci"
   }
