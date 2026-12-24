@@ -14,7 +14,7 @@ export default function IntegracionesEmpresa() {
     <PageContainer>
       <PageHeader title="Integraciones" description="Conexiones disponibles para la empresa activa." />
       <div className="grid gap-4 md:grid-cols-2">
-        {role && hasRouteAccess("/contabilidad/librepaq", role) && (
+        {hasRouteAccess(role, "/contabilidad/librepaq") && (
           <section className="space-y-2 rounded-md border p-4">
             <SectionHeading>LibrePaq</SectionHeading>
             <p>Consulta el vínculo contable de la empresa.</p>
@@ -30,3 +30,4 @@ export default function IntegracionesEmpresa() {
     </PageContainer>
   );
 }
+
