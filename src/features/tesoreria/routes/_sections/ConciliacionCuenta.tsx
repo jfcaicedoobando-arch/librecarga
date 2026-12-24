@@ -114,6 +114,7 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
           onRetryPiloto: () => verificarPiloto((n) => n + 1) }}
       />
 
+      {piloto === true && revisaBanco(role) && <SolicitudesMcp cuenta={cuentaId} />}
       {cuentasOcupadas ? null : !cuentaId ? (
         <Card>
           <CardContent density="compact">
@@ -122,7 +123,6 @@ export function ConciliacionCuenta({ cuentaId: cuentaSolicitada, cambiarCuenta }
         </Card>
       ) : (
         <>
-        {piloto === true && revisaBanco(role) && <SolicitudesMcp cuenta={cuentaId} />}
         <EvidenciaCuenta
           cuenta={cuentaId}
           datosCuenta={cuentas.find((c) => c.id === cuentaId)}

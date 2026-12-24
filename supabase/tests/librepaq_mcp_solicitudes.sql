@@ -9,6 +9,7 @@ DECLARE
  cta uuid:=gen_random_uuid(); cliente uuid:=gen_random_uuid(); proveedor uuid:=gen_random_uuid(); categoria uuid:=gen_random_uuid();
  venta uuid:=gen_random_uuid(); compra uuid:=gen_random_uuid(); hoy date:=public.fecha_negocio_mx();
  fecha date:=(date_trunc('month',public.fecha_negocio_mx())-interval '2 months')::date;
+ renovada jsonb; h_renovada text; listado jsonb; reloj timestamptz; vigente uuid;
  token jsonb; huella text; lectura text; propuesta jsonb; detalle jsonb; acuse jsonb; entrada jsonb;
  caso text; linea uuid; invitado uuid; mov uuid:=gen_random_uuid(); saldo numeric; n int; auth_jwt text;
  oauth_id uuid;
@@ -71,6 +72,74 @@ BEGIN
  lectura:=encode(sha256(convert_to(public.mcp_erp(org,'crear','{"preparar":false}')->>'token','UTF8')),'hex');
  IF public.mcp_erp(org,'bandeja',jsonb_build_object('cuenta',cta))::text LIKE '%lc_mcp_%'
  THEN RAISE EXCEPTION 'Se volvió a mostrar el secreto'; END IF;
+ -- La renovación valida ambas claves y deja intactos los datos de la prueba financiera.
+ BEGIN
+   SET LOCAL ROLE postgres;
+   vigente:=(token->>'id')::uuid;
+   IF (SELECT extract(epoch FROM k.vence-k.creado) FROM public.mcp_accesos k WHERE k.id=vigente)<>604800
+   THEN RAISE EXCEPTION 'La vigencia no equivale a 168 horas'; END IF;
+   reloj:=clock_timestamp()+interval '12 hours';
+   UPDATE public.mcp_accesos SET vence=reloj WHERE id=vigente;
+   SET LOCAL ROLE authenticated;
+   listado:=public.mcp_erp(org,'conexiones','{}');
+   IF listado->>'rfc' IS DISTINCT FROM 'AAA010101AAA' OR listado::text LIKE '%lc_mcp_%'
+     OR listado::text LIKE '%huella%' OR NOT EXISTS(SELECT FROM jsonb_array_elements(listado->'accesos') e
+       WHERE (e->>'id')::uuid=vigente AND e->>'estado'='por_vencer' AND (e->>'vence')::timestamptz=reloj)
+   THEN RAISE EXCEPTION 'Listado sensible o vencimiento previo alterado'; END IF;
+   renovada:=public.mcp_erp(org,'renovar',jsonb_build_object('id',vigente,'preparar',false,'nombre','otro'));
+   h_renovada:=encode(sha256(convert_to(renovada->>'token','UTF8')),'hex');
+   BEGIN
+     PERFORM public.mcp_erp(org,'renovar',jsonb_build_object('id',vigente));
+     RAISE EXCEPTION 'Reemplazo duplicado';
+   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_RENOVACION' THEN RAISE; END IF; END;
+   BEGIN
+     PERFORM public.mcp_erp(org,'completar_renovacion',jsonb_build_object('id',renovada->>'id'));
+     RAISE EXCEPTION 'Rotación sin conexión';
+   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_RENOVACION' THEN RAISE; END IF; END;
+   PERFORM public.mcp_erp(org,'crear','{"nombre":"Prueba 4","preparar":false}');
+   PERFORM public.mcp_erp(org,'crear','{"nombre":"Prueba 5","preparar":false}');
+   BEGIN
+     PERFORM public.mcp_erp(org,'crear','{"nombre":"Prueba 6","preparar":false}');
+     RAISE EXCEPTION 'Se excedió el cupo';
+   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_MAXIMO' THEN RAISE; END IF; END;
+   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',otro,'role','authenticated')::text,true);
+   BEGIN
+     PERFORM public.mcp_erp(org,'revocar',jsonb_build_object('id',renovada->>'id'));
+     RAISE EXCEPTION 'Otro usuario revocó';
+   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+   SET LOCAL ROLE service_role;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   IF public.mcp_servicio(huella,'contexto','{}')->>'preparar' IS DISTINCT FROM 'true'
+      OR public.mcp_servicio(h_renovada,'contexto','{}')->>'preparar' IS DISTINCT FROM 'true'
+      OR public.mcp_servicio(h_renovada,'conectado','{}')->>'ok' IS DISTINCT FROM 'true'
+   THEN RAISE EXCEPTION 'Rotación alteró los permisos o no validó ambas claves'; END IF;
+   SET LOCAL ROLE authenticated;
+   PERFORM set_config('request.jwt.claims',auth_jwt,true);
+   PERFORM public.mcp_erp(org,'completar_renovacion',jsonb_build_object('id',renovada->>'id'));
+   PERFORM public.mcp_erp(org,'completar_renovacion',jsonb_build_object('id',renovada->>'id'));
+   listado:=public.mcp_erp(org,'conexiones','{}');
+   IF NOT EXISTS(SELECT FROM jsonb_array_elements(listado->'accesos') e
+       WHERE e->>'id'=renovada->>'id' AND e->>'renovacion_de'=vigente::text
+         AND e->>'estado'='conectada' AND e->>'ultimo_uso' IS NOT NULL)
+     OR NOT EXISTS(SELECT FROM jsonb_array_elements(listado->'accesos') e
+       WHERE e->>'id'=vigente::text AND e->>'estado'='revocada')
+   THEN RAISE EXCEPTION 'Historial de renovación o actividad incorrecto'; END IF;
+   SET LOCAL ROLE service_role;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   BEGIN
+     PERFORM public.mcp_servicio(huella,'contexto','{}');
+     RAISE EXCEPTION 'Clave anterior aceptada';
+   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+   SET LOCAL ROLE postgres;
+   UPDATE public.mcp_accesos SET vence=clock_timestamp() WHERE id=(renovada->>'id')::uuid;
+   SET LOCAL ROLE service_role;
+   BEGIN
+     PERFORM public.mcp_servicio(h_renovada,'contexto','{}');
+     RAISE EXCEPTION 'Clave aceptada en el límite de vencimiento';
+   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+   RAISE EXCEPTION USING ERRCODE='P0010', MESSAGE='Revertir casos de renovación';
+ EXCEPTION WHEN SQLSTATE 'P0010' THEN NULL;
+ END;
  SET LOCAL ROLE service_role;
  PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
  oauth_id:=public.mcp_oauth_alta(org,actor,issuer,'operador','cliente-lc',true,clock_timestamp()+interval '7 days');
@@ -195,6 +264,36 @@ BEGIN
  BEGIN
    PERFORM public.mcp_erp(org,'aprobar',entrada); RAISE EXCEPTION 'Solicitud revocada';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+   SET LOCAL ROLE service_role;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   vigente:=public.mcp_oauth_alta(org,actor,'https://oauth.example.test','sujeto-semanal','cliente-semanal',
+     true,clock_timestamp()+interval '30 days');
+   IF public.mcp_oauth_servicio('https://oauth.example.test','sujeto-semanal','cliente-semanal',true,'conectado','{}')->>'ok'
+      IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'No se guardó la actividad OAuth'; END IF;
+   SET LOCAL ROLE postgres;
+   IF (SELECT extract(epoch FROM k.vence-k.creado) FROM public.mcp_accesos k WHERE k.id=vigente)<>604800
+   THEN RAISE EXCEPTION 'OAuth superó siete días'; END IF;
+   SET LOCAL ROLE authenticated;
+   PERFORM set_config('request.jwt.claims',auth_jwt,true);
+   listado:=public.mcp_erp(org,'conexiones','{}');
+   IF NOT EXISTS(SELECT FROM jsonb_array_elements(listado->'accesos') e WHERE e->>'id'=vigente::text
+     AND e->>'modo'='oauth' AND e->>'ultimo_uso' IS NOT NULL)
+   THEN RAISE EXCEPTION 'No identifica la sesión OAuth'; END IF;
+   BEGIN
+     PERFORM public.mcp_erp(org,'renovar',jsonb_build_object('id',vigente));
+     RAISE EXCEPTION 'OAuth se convirtió a clave manual';
+   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_RENOVACION' THEN RAISE; END IF; END;
+   PERFORM public.mcp_erp(org,'revocar',jsonb_build_object('id',vigente));
+   SET LOCAL ROLE service_role;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   BEGIN
+     PERFORM public.mcp_oauth_servicio('https://oauth.example.test','sujeto-semanal','cliente-semanal',true,'contexto','{}');
+     RAISE EXCEPTION 'OAuth revocado funcionó';
+   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+   RAISE EXCEPTION USING ERRCODE='P0010', MESSAGE='Revertir casos de OAuth';
+ EXCEPTION WHEN SQLSTATE 'P0010' THEN NULL;
+ END;
  SELECT count(*) INTO n FROM public.banco_aplicaciones WHERE autor=actor;
  IF n<>3 OR (SELECT count(*) FROM public.pagos_factura WHERE factura_id=venta)<>1
  OR (SELECT count(*) FROM public.pagos_proveedor WHERE proveedor_factura_id=compra)<>1

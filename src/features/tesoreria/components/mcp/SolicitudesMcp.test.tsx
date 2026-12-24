@@ -1,16 +1,20 @@
+import { MemoryRouter } from "react-router";
+import IntegracionesEmpresa from "@/features/admin/routes/admin-org/IntegracionesEmpresa";
+import AsistentesMcp from "../../routes/AsistentesMcp";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { decidirPropuesta, leerBandeja, leerPropuesta } from "../../services/mcp";
 import { SolicitudesMcp } from "./SolicitudesMcp";
 
 const mock = vi.hoisted(() => ({
   rpc: vi.fn(), abrir: vi.fn(), id: "", persona: "11111111-1111-4111-8111-111111111111",
-  org: "22222222-2222-4222-8222-222222222222",
+  org: "22222222-2222-4222-8222-222222222222", role: "contador",
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc } }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: mock.persona } }) }));
+vi.mock("@/hooks/shared/usePermissions", () => ({ usePermissions: () => ({ role: mock.role }) }));
 vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: mock.org }) }));
 vi.mock("@/hooks/shared/useFiltroUrl", () => ({ useTextoUrl: () => [mock.id, mock.abrir] }));
 
@@ -32,9 +36,10 @@ const acuse = {
   responsable: mock.persona, version: "version-ok", pago: id, movimiento: id, vinculo: id,
 };
 
-function setup() {
+function setup(opciones: { accesos?: boolean; cuenta?: string } = {}) {
   const client = new QueryClient();
-  const app = () => <QueryClientProvider client={client}><SolicitudesMcp cuenta={cuenta} /></QueryClientProvider>;
+  const app = () => <MemoryRouter><QueryClientProvider client={client}>{opciones.accesos ? <AsistentesMcp /> :
+    <SolicitudesMcp cuenta={opciones.cuenta ?? cuenta} />}</QueryClientProvider></MemoryRouter>;
   const view = render(app());
   return () => view.rerender(app());
 }
@@ -42,6 +47,7 @@ beforeEach(() => {
   mock.rpc.mockReset();
   mock.org = "22222222-2222-4222-8222-222222222222";
   mock.id = id;
+  mock.role = "contador";
 });
 
 it("abrir el enlace permite revisar sin ejecutar y confirmar sólo la versión leída", async () => {
@@ -140,16 +146,18 @@ it("cambiar de empresa elimina la propuesta de pantalla y comprueba el acceso ot
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
-it("la bandeja crea acceso de lectura por defecto y nunca coloca el secreto en el DOM", async () => {
-  mock.id = "bandeja";
+const panel = { empresa: "Empresa simulada", rfc: "AAA010101AAA", accesos: [] };
+
+it("emite un acceso de consulta por defecto para la empresa, sin exponer la clave en el DOM", async () => {
   const token = "lc_mcp_" + "a".repeat(64);
-  const data = { solicitudes: [], accesos: [] };
-  mock.rpc.mockResolvedValueOnce({ data }).mockResolvedValueOnce({ data: { id, token } }).mockResolvedValue({ data });
-  setup();
-  fireEvent.click(await screen.findByRole("button", { name: "Crear acceso de consulta" }));
+  mock.rpc.mockResolvedValueOnce({ data: panel })
+    .mockResolvedValueOnce({ data: { id, token, vence: fecha } }).mockResolvedValue({ data: panel });
+  setup({ accesos: true });
+  fireEvent.change(await screen.findByLabelText("Nombre del asistente"), { target: { value: "Codex" } });
+  fireEvent.click(screen.getByRole("button", { name: "Generar clave por 7 días" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Copiar clave" })).toBeVisible());
   expect(document.body.innerHTML).not.toContain(token);
-  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "crear", p_datos: { cuenta, preparar: false } });
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "crear", p_datos: { nombre: "Codex", preparar: false } });
 });
 
 it("permite rechazar con motivo sin acreditar un pago ni autorizar el cobro", async () => {
@@ -166,61 +174,60 @@ it("permite rechazar con motivo sin acreditar un pago ni autorizar el cobro", as
   expect(mock.abrir).toHaveBeenLastCalledWith("bandeja");
 });
 
-it("crea una clave de preparación, comprueba su copia segura y permite revocarla", async () => {
-  mock.id = "bandeja";
+it("copia una clave enmascarada y sólo revoca tras confirmar empresa e impacto", async () => {
   const token = "lc_mcp_" + "b".repeat(64);
-  const data = { solicitudes: [{ id, accion: "pago", estado: "pendiente", creada: fecha, fecha }], accesos: [] };
-  let activo = false;
+  const acceso = {
+    id, preparar: true, vence: fecha, creado: fecha, nombre: "Codex", estado: "conectada",
+    pendientes: 2, ultimo_uso: fecha, renovacion_de: null, revocado: null,
+  };
+  let vigente = false;
   mock.rpc.mockImplementation(async (_rpc, args) => {
     if (args.p_accion === "crear") {
-      activo = true;
-      return { data: { id, token } };
+      vigente = true;
+      return { data: { id, token, vence: fecha } };
     }
     if (args.p_accion === "revocar") {
-      activo = false;
+      vigente = false;
       return { data: { ok: true } };
     }
-    return { data: activo ? { ...data, accesos: [{ id, preparar: true, vence: fecha }] } : data };
+    return { data: { ...panel, accesos: vigente ? [acceso] : [] } };
   });
   const writeText = vi.fn().mockRejectedValueOnce(new Error("sin permiso")).mockResolvedValue(undefined);
   const previo = Object.getOwnPropertyDescriptor(navigator, "clipboard");
   try {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-    setup();
-    fireEvent.click(await screen.findByRole("button", { name: /pago · pendiente/ }));
-    expect(mock.abrir).toHaveBeenLastCalledWith(id);
+    setup({ accesos: true });
+    fireEvent.change(await screen.findByLabelText("Nombre del asistente"), { target: { value: "Codex" } });
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByText("Crear acceso de consulta y preparación"));
+    fireEvent.click(screen.getByText("Generar clave por 7 días"));
     fireEvent.click(await screen.findByText("Copiar clave"));
     await screen.findByText(/No se pudo copiar/);
     fireEvent.click(screen.getByText("Copiar clave"));
     await screen.findByText(/Clave copiada/);
     expect(writeText).toHaveBeenCalledWith(token);
     expect(document.body.innerHTML).not.toContain(token);
-    fireEvent.click(screen.getByText("Revocar"));
-    await screen.findByText(/Acceso revocado/);
+    fireEvent.click(await screen.findByRole("button", { name: "Revocar clave" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("2 propuestas pendientes");
+    expect(mock.rpc.mock.calls.some(([, args]) => args.p_accion === "revocar")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar revocación" }));
+    await screen.findByText("Clave revocada.");
     expect(screen.queryByText("Copiar clave")).toBeNull();
-    fireEvent.click(screen.getByText("Actualizar lista"));
-    fireEvent.click(screen.getByText("Cerrar"));
-    expect(mock.abrir).toHaveBeenLastCalledWith("");
   } finally {
     if (previo) Object.defineProperty(navigator, "clipboard", previo);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
 });
 
-it("el enlace sólo abre la bandeja y un fallo al crear acceso no revela la respuesta", async () => {
-  mock.id = "";
-  const rerender = setup();
-  fireEvent.click(screen.getByText("Propuestas y accesos MCP"));
-  expect(mock.abrir).toHaveBeenLastCalledWith("bandeja");
-  expect(mock.rpc).not.toHaveBeenCalled();
+it("la bandeja de empresa enlaza a la cuenta y conserva el enlace de administración", async () => {
   mock.id = "bandeja";
-  mock.rpc.mockResolvedValueOnce({ data: { solicitudes: [], accesos: [] } }).mockResolvedValue({ error: { message: "MCP_MAXIMO" } });
-  rerender();
-  fireEvent.click(await screen.findByText("Crear acceso de consulta"));
-  await screen.findByText(/No se pudo confirmar el cambio/);
-  expect(document.body.innerHTML).not.toContain("MCP_MAXIMO");
+  mock.rpc.mockResolvedValue({ data: {
+    solicitudes: [{ id, cuenta, alias: "Prueba MXN", accion: "pago", estado: "pendiente", creada: fecha, fecha }],
+  } });
+  setup({ cuenta: "" });
+  const enlace = await screen.findByRole("link", { name: /Prueba MXN/ });
+  expect(enlace).toHaveAttribute("href", "/?cuenta=" + cuenta + "&mcp=" + id);
+  expect(screen.getByRole("link", { name: "Administrar accesos MCP" })).toHaveAttribute("href", "/configuracion/integraciones/mcp");
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "bandeja", p_datos: {} });
 });
 
 it("comprueba el autor, la cuenta y la versión del acuse y traduce los rechazos", async () => {
@@ -234,4 +241,94 @@ it("comprueba el autor, la cuenta y la versión del acuse y traduce los rechazos
     mock.rpc.mockResolvedValueOnce({ error: { message } });
     await expect(leerBandeja(sesion)).rejects.toThrow(texto);
   }
+});
+
+const nueva = "55555555-5555-4555-8555-555555555555";
+
+it("mantiene la clave anterior activa hasta conectar el reemplazo y confirmar", async () => {
+  const original = {
+    id, nombre: "Codex", preparar: false, creado: fecha, vence: fecha, ultimo_uso: fecha,
+    revocado: null, renovacion_de: null, estado: "por_vencer", pendientes: 1,
+  };
+  const token = "lc_mcp_" + "c".repeat(64);
+  let emitida = false;
+  let conectada = false;
+  let completada = false;
+  mock.rpc.mockImplementation(async (_rpc, args) => {
+    if (args.p_accion === "renovar") {
+      emitida = true;
+      return { data: { id: nueva, token, vence: fecha } };
+    }
+    if (args.p_accion === "completar_renovacion") {
+      completada = true;
+      return { data: { ok: true } };
+    }
+    return {
+      data: {
+        ...panel, accesos: [
+          { ...original, estado: completada ? "revocada" : original.estado, revocado: completada ? fecha : null },
+          ...(emitida ? [{ ...original, id: nueva, renovacion_de: id, ultimo_uso: conectada ? fecha : null,
+            estado: conectada ? "conectada" : "pendiente" }] : []),
+        ],
+      },
+    };
+  });
+  setup({ accesos: true });
+  expect(await screen.findByText("Vence en menos de 24 horas")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Renovar acceso" }));
+  await screen.findByText("Renovación en curso. La clave anterior sigue activa.");
+  expect(screen.getByRole("button", { name: "Completar renovación" })).toBeDisabled();
+  fireEvent.click(await screen.findByRole("button", { name: "Ya la guardé" }));
+  conectada = true;
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar conexiones" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Completar renovación" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Completar renovación" }));
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("1 propuestas pendientes");
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(mock.rpc.mock.calls.some(([, args]) => args.p_accion === "completar_renovacion")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Completar renovación" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Completar renovación" }));
+  expect(await screen.findByText(/Renovación completada/)).toBeVisible();
+  expect(await screen.findByText("Revocado o sin permiso")).toBeVisible();
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "completar_renovacion", p_datos: { id: nueva } });
+});
+
+it("muestra OAuth como una autorización diferente y recupera errores de carga", async () => {
+  mock.rpc.mockResolvedValueOnce({ error: { message: "MCP_ACCESO" } })
+    .mockResolvedValue({ data: { ...panel, accesos: [{
+      id, nombre: "Asistente OAuth", preparar: false, creado: fecha, vence: fecha, modo: "oauth",
+      ultimo_uso: fecha, revocado: null, renovacion_de: null, estado: "conectada", pendientes: 0,
+    }] } });
+  setup({ accesos: true });
+  expect(await screen.findByRole("alert")).toHaveTextContent("permisos financieros");
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(await screen.findByText(/solicita una nueva autorización OAuth/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Renovar acceso" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Revocar clave" })).toBeEnabled();
+});
+
+it("Integraciones enlaza a ambos productos para Contabilidad y conserva MCP para Tesorería", () => {
+  const app = () => <MemoryRouter><IntegracionesEmpresa /></MemoryRouter>;
+  const view = render(app());
+  expect(screen.getByRole("link", { name: "Administrar asistentes" })).toHaveAttribute("href", "/configuracion/integraciones/mcp");
+  expect(screen.getByRole("link", { name: "Abrir integración con LibrePaq" })).toHaveAttribute("href", "/contabilidad/librepaq");
+  mock.role = "tesorero";
+  view.rerender(app());
+  expect(screen.getByRole("link", { name: "Administrar asistentes" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Abrir integración con LibrePaq" })).toBeNull();
+});
+
+it("muestra pendientes y abre una propuesta desde la bandeja filtrada", async () => {
+  mock.id = "";
+  mock.rpc.mockResolvedValue({ data: {
+    solicitudes: [{ id, cuenta, alias: "Prueba MXN", accion: "pago", estado: "pendiente", creada: fecha, fecha }],
+  } });
+  const rerender = setup();
+  fireEvent.click(await screen.findByRole("button", { name: /Propuestas de IA.*1 pendientes/ }));
+  expect(mock.abrir).toHaveBeenLastCalledWith("bandeja");
+  mock.id = "bandeja";
+  rerender();
+  fireEvent.click(await screen.findByRole("button", { name: "Actualizar lista" }));
+  fireEvent.click(await screen.findByRole("button", { name: /pago · pendiente/ }));
+  expect(mock.abrir).toHaveBeenLastCalledWith(id);
 });

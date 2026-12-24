@@ -30,6 +30,7 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
       calls++;
       if (revoked || user.subject !== "operator") return { data: null, error: "MCP_OAUTH_ACCESS" };
       equal(user.prepare, false);
+      if (action === "conectado") return { data: { ok: true } };
       equal(action, context);
       return { data: { profileId: user.client === client ? profileId : secondProfile, scope: "prepare" } };
     }, context, (grant, invoke) => mcp(req, (_digest, action, args) => invoke(action,args), "https://erp.example.test", {

@@ -122,8 +122,11 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
   const current = protocol === modern;
   if (protocol && !versions.includes(protocol)) return fail(-32022, "Versión no admitida", 400, { supported: versions });
   if (!validProtocol(req, params, method, current)) return fail(-32020, "Cabeceras y solicitud incompatibles");
+  const cache = method === "server/discover" || method === "tools/list"
+    ? { ttlMs: 0, cacheScope: "private" }
+    : {};
   const result = (payload: Data) => Response.json({ jsonrpc: "2.0", id, result: current
-    ? { ...payload, resultType: "complete", _meta: {
+    ? { ...payload, ...cache, resultType: "complete", _meta: {
       ...(object(payload._meta) ? payload._meta : {}),
       "io.modelcontextprotocol/serverInfo": serverInfo,
     } }
@@ -143,6 +146,11 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
     case "server/discover": return result({ supportedVersions: versions, capabilities });
     case "ping": return result({});
     case "tools/list": {
+      const actividad = await access.invoke(access.digest, "conectado", {});
+      if (actividad.error === "MCP_ACCESO" || actividad.error === "MCP_OAUTH_ACCESS") {
+        return new Response(null, { status: 401, headers: { ...access.headers,
+          "WWW-Authenticate": access.oauth?.challenge ?? 'Bearer realm="LibreCarga"' } });
+      }
       const tools = listTools(access.write);
       return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
@@ -168,6 +176,7 @@ async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }
     isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
     ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
   });
+  await invoke(digest, "conectado", {}).catch(() => undefined);
   const output = withLinks(oauth ? oauthToolOutput(params.name, response.data) : response.data, base);
   return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
 }

@@ -86,6 +86,18 @@ describe("routes/appRoutes — envoltura raíz", () => {
   });
 });
 
+describe("Integraciones de la empresa", () => {
+  it.each(["/configuracion/integraciones", "/configuracion/integraciones/mcp"])(
+    "%s admite los roles financieros sin herencia de plataforma ni auxiliar",
+    (path) => {
+      expect(getRolesFor(records, path)).toEqual(["admin", "admin_org", "contador", "tesorero"]);
+      const route = records.find((record) => record.path === path);
+      const props = route?.element?.props as { excludedRoles?: readonly AppRole[] } | undefined;
+      expect(props?.excludedRoles).toEqual(["auxiliar_contable", "super_admin"]);
+    },
+  );
+});
+
 describe("routes/appRoutes — paths críticos presentes", () => {
   const CRITICAL_PATHS = [
     "/inicio", "/operaciones", "/embarques", "/embarques/nuevo",
@@ -100,6 +112,7 @@ describe("routes/appRoutes — paths críticos presentes", () => {
     "/cxp", "/cxp/por-capturar", "/cxp/por-pagar", "/proveedores", "/proveedores/:id",
     "/cobranza",
     "/tesoreria", "/tesoreria/cuentas", "/tesoreria/conciliacion", "/tesoreria/flujo",
+    "/configuracion/integraciones", "/configuracion/integraciones/mcp",
     "/comisiones",
     "/costeo", "/costeo/tarifas", "/costeo/buscar", "/costeo/rutas",
     "/costeo/agentes", "/costeo/navieras", "/costeo/demoras-venta", "/costeo/solicitudes",

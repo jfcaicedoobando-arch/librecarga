@@ -26,7 +26,7 @@ import {
   ComprasPagos, ComprasNotasCredito, ComprasReportes, ComprasPorAprobar, ComprasConciliacion, AnticiposProveedor,
   Tesoreria, TesoreriaCuentas, TesoreriaConciliacion, TesoreriaEstadoCuenta, TesoreriaPagos, TesoreriaFlujo, TesoreriaPagosProgramados, Comisiones,
   CosteoTarifas, CosteoBuscar, CosteoRutas, CosteoAgentes, CosteoNavieras, CosteoDemorasVenta, CosteoSolicitudesPricing, CosteoTarifario,
-  Usuarios, Configuracion,
+  Usuarios, Configuracion, IntegracionesEmpresa, AsistentesMcp,
   CrmLayout,
   DireccionDashboard,
 } from "./appRoutes.lazy";
@@ -161,5 +161,7 @@ export const appRoutes = (
     <Route path="/auditoria" element={guarded("/auditoria", <Auditoria />)} />
     <Route path="/usuarios" element={guarded("/usuarios", <Usuarios />)} />
     <Route path="/configuracion" element={guarded("/configuracion", <Configuracion />)} />
+    <Route path="/configuracion/integraciones" element={guarded("/configuracion/integraciones", <IntegracionesEmpresa />)} />
+    <Route path="/configuracion/integraciones/mcp" element={guarded("/configuracion/integraciones/mcp", <AsistentesMcp />)} />
   </Route>
 );

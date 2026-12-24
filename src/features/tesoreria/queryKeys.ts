@@ -1,4 +1,5 @@
 export const tesoreria = {
+  conexionesMcp: (org: string, persona: string) => ["tesoreria", "conexiones-mcp", org, persona] as const,
   mcp: (org: string, persona: string, cuenta: string, id: string) => ["tesoreria", "mcp", org, persona, cuenta, id] as const,
   contrapartes: (cuenta: string, linea: string) => ["tesoreria", "contrapartes", cuenta, linea] as const,
   estadosPdf: (org: string, cuenta: string, mes: string) => ["tesoreria", "estados-pdf", org, cuenta, mes] as const,
