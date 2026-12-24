@@ -52,19 +52,35 @@ BEGIN
  THEN RAISE EXCEPTION 'Se alteró el original'; END IF;
  FOREACH prueba IN ARRAY ARRAY['{"conciliacion":false}'::jsonb,'{"suspension":true}','{"remota":true}',
    '{"estado":"revoked"}','{"empresa":"otra"}','{"clave":"rotada"}','{"inicio":"2027-01-01"}'] LOOP
+   IF prueba ?| ARRAY['empresa','inicio'] THEN
+     -- Una vinculación existente impide cambiar el destino o recortar el periodo.
+     BEGIN
+       UPDATE public.lp_connections SET company=coalesce(prueba->>'empresa',company),
+          cutoff=coalesce((prueba->>'inicio')::date,cutoff) WHERE org=empresa;
+       RAISE EXCEPTION 'Permitió alterar la empresa o el periodo';
+     EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_CUTOFF_MISMATCH' THEN RAISE; END IF; END;
+     CONTINUE;
+   END IF;
    UPDATE public.lp_connections SET conciliacion_2027=coalesce((prueba->>'conciliacion')::boolean,true),
       suspended=coalesce((prueba->>'suspension')::boolean,false),remote_suspended=coalesce((prueba->>'remota')::boolean,false),
-      state=coalesce(prueba->>'estado','paused'),company=coalesce(prueba->>'empresa','prueba'),
-      credential=coalesce(prueba->>'clave','temporal'),cutoff=coalesce((prueba->>'inicio')::date,'2026-01-01'::date)
+      state=coalesce(prueba->>'estado','paused'),
+      credential=coalesce(prueba->>'clave','temporal')
      WHERE org=empresa;
-   marca:=CASE WHEN prueba ?| ARRAY['empresa','clave','inicio'] THEN 'LC_PDF_ORIGINAL' ELSE 'LC_BANCO_PERMISO' END;
+   marca:=CASE WHEN prueba ? 'clave' THEN 'LC_PDF_ORIGINAL' ELSE 'LC_BANCO_PERMISO' END;
    PERFORM pg_temp.debe_rechazar(cuenta,'extraer',datos,marca);
    BEGIN
     PERFORM public.banco_pdf_sellar(cuenta,id,actor,empresa,carga->>'support',leer,informe,true);
     RAISE EXCEPTION 'Se admitió una lectura fuera del piloto o con enlace distinto';
    EXCEPTION WHEN OTHERS THEN IF SQLERRM<>marca THEN RAISE; END IF; END;
  END LOOP;
- UPDATE public.lp_connections SET cutoff='2026-01-01' WHERE org=empresa;
+ UPDATE public.lp_connections SET credential='temporal' WHERE org=empresa;
+ UPDATE public.organization_members SET role='vendedor' WHERE organization_id=empresa AND user_id=actor;
+ PERFORM pg_temp.debe_rechazar(cuenta,'extraer',datos,'LC_BANCO_PERMISO');
+ BEGIN
+  PERFORM public.banco_pdf_sellar(cuenta,id,actor,empresa,carga->>'support',leer,informe,true);
+  RAISE EXCEPTION 'Se aceptó a un usuario sin permisos financieros';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_BANCO_PERMISO' THEN RAISE; END IF; END;
+ UPDATE public.organization_members SET role='tesorero' WHERE organization_id=empresa AND user_id=actor;
  IF EXISTS(SELECT FROM public.banco_pdf_fuentes WHERE estado_id=id)
  OR EXISTS(SELECT FROM public.lp_outbox WHERE org=empresa)
  OR (SELECT state FROM public.lp_connections WHERE org=empresa) IS DISTINCT FROM 'paused'

@@ -90,7 +90,7 @@ export function evidenciaTextoPdf(paginas: string[][], compararConcepto?: (texto
     }
   });
   const unicos: Dato[] = [];
-  for (const campo of Object.keys(nombres) as Campo[]) {
+  for (const campo of Object.keys(nombres)) {
     const candidatos = campos.filter((a) => a.campo === campo);
     if (!candidatos.length) continue;
     if (candidatos.some((a) => a.valor !== candidatos[0].valor)) ambiguos++;
