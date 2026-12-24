@@ -12,12 +12,11 @@
  * incorrectos.
  */
 
-export interface ImpuestoRep {
+export type ImpuestoRep = {
   type: "IVA" | "ISR";
-  rate: number;
   base: number;
   withholding?: boolean;
-}
+} & ({ factor?: "Tasa"; rate: number } | { factor: "Exento"; rate?: number | null });
 
 export interface CalculoRep {
   installment: number;
@@ -46,12 +45,17 @@ function difiere(a: number, b: number, tolerancia: number): boolean {
   return Math.abs(a - b) > tolerancia;
 }
 
-function claveImpuesto(t: ImpuestoRep): string {
-  return `${t.type}|${t.rate}|${t.withholding === true ? "ret" : "tras"}`;
+function claveSinFactor(t: ImpuestoRep): string {
+  return `${t.type}|${t.rate ?? 0}|${t.withholding === true ? "ret" : "tras"}`;
+}
+
+export function claveImpuesto(t: ImpuestoRep): string {
+  return `${claveSinFactor(t)}|${t.factor ?? "Tasa"}`;
 }
 
 function etiquetaImpuesto(t: ImpuestoRep): string {
   const tipo = t.withholding === true ? "retenido" : "trasladado";
+  if (t.factor === "Exento") return `${t.type} ${tipo} exento`;
   return `${t.type} ${tipo} ${(t.rate * 100).toFixed(2)}%`;
 }
 
@@ -61,7 +65,16 @@ function divergenciasImpuestos(
   tolerancia: number,
 ): string[] {
   const detalles: string[] = [];
-  const porClaveRemoto = new Map(remoto.map((t) => [claveImpuesto(t), t]));
+  const porClaveRemoto = new Map<string, ImpuestoRep>();
+  for (const t of remoto) {
+    // Resúmenes históricos sin factor sólo identifican un grupo si no hay ambigüedad.
+    const candidatos = t.factor === undefined
+      ? local.filter((l) => claveSinFactor(l) === claveSinFactor(t)) : [];
+    if (candidatos.length > 1) return ["Falta el factor para distinguir IVA exento de tasa 0%"];
+    const clave = claveImpuesto(candidatos[0] ?? t);
+    if (porClaveRemoto.has(clave)) return ["Grupo de impuestos duplicado en el resumen del proveedor"];
+    porClaveRemoto.set(clave, t);
+  }
   for (const t of local) {
     const par = porClaveRemoto.get(claveImpuesto(t));
     if (!par) {
@@ -105,6 +118,8 @@ export function divergenciasResumenPago(
   }
   if (resumen.taxes != null) {
     detalles.push(...divergenciasImpuestos(local.taxes, resumen.taxes, tolerancia));
+  } else if (new Set(local.taxes.map(claveSinFactor)).size !== local.taxes.length) {
+    detalles.push("Falta el desglose de IVA exento y tasa 0% en el resumen del proveedor");
   }
   return detalles;
 }

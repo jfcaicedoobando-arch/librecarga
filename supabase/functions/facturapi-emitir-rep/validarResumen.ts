@@ -1,4 +1,5 @@
 import type { ResumenRemoto } from "./resumenProveedor.ts";
+import { claveImpuesto, type ImpuestoRep } from "./paridadResumen.ts";
 
 function registro(valor: unknown): valor is Record<string, unknown> {
   return valor !== null && typeof valor === "object" && !Array.isArray(valor);
@@ -14,15 +15,22 @@ export function esResumenPago(r: unknown): r is ResumenRemoto {
   return impuestosValidos(r.taxes);
 }
 
+function impuestoValido(t: unknown): t is ImpuestoRep {
+  if (!registro(t) || (t.type !== "IVA" && t.type !== "ISR") || !Number.isFinite(t.base)
+    || (t.withholding !== undefined && typeof t.withholding !== "boolean")) return false;
+  if (t.factor === "Exento") {
+    return t.type === "IVA" && !t.withholding && (t.rate == null || t.rate === 0);
+  }
+  return (t.factor === undefined || t.factor === "Tasa") && Number.isFinite(t.rate);
+}
+
 function impuestosValidos(taxes: unknown): boolean {
   if (taxes == null) return true;
   if (!Array.isArray(taxes)) return false;
   const grupos = new Set<string>();
   for (const t of taxes) {
-    if (!registro(t) || (t.type !== "IVA" && t.type !== "ISR")
-      || !Number.isFinite(t.base) || !Number.isFinite(t.rate)
-      || (t.withholding !== undefined && typeof t.withholding !== "boolean")) return false;
-    const clave = [t.type, t.rate, t.withholding === true].join("|");
+    if (!impuestoValido(t)) return false;
+    const clave = claveImpuesto(t);
     if (grupos.has(clave)) return false;
     grupos.add(clave);
   }

@@ -97,7 +97,9 @@ function resumen(ctx: PagoContext): ResumenRemoto {
   // Saldos y bases capturados en la bitácora de F1015; receptor/IDs remotos son ficticios.
   const taxes = [{ type: "IVA" as const, rate: 0, base: 16950.75, withholding: false },
     { type: "IVA" as const, rate: 0.16, base: 363.75, withholding: false }];
-  assertEquals(calculoLocalRep(ctx).taxes, taxes);
+  assertEquals(calculoLocalRep(ctx).taxes, [
+    { ...taxes[0], factor: "Exento" }, { ...taxes[1], factor: "Tasa" },
+  ]);
   return { installment: 2, uuid: facturaUuid, currency: "USD", total: 17910,
     last_balance: 17372.70, amount: 17372.70, taxes };
 }
