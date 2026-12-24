@@ -51,7 +51,7 @@ function ConfirmarRetiro({ cuenta, estado, disabled, onRetirado }: Props) {
     <div role="group" aria-label="Retirar PDF sin comprobar" className="space-y-2 text-body-sm">
       <p>Se retirará la versión {estado.version} de la cuenta •{terminacionPdf(cuenta)} {estado.currency},
         del {estado.from} al {estado.to}. El historial y el original se conservarán.
-        Espera el acuse del despacho antes de subir el archivo correcto.</p>
+        Espera el acuse de retiro de LibrePaq antes de subir el archivo correcto.</p>
       <label>Motivo del retiro (8 a 300 caracteres)
         <Input aria-label="Motivo del retiro (8 a 300 caracteres)" disabled={bloqueado} maxLength={300}
           value={motivo} onChange={(e) => escribir(e.currentTarget.value)} />

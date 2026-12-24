@@ -130,15 +130,21 @@ async function bundle(repo, makeApp = app) {
       rollupOptions: { output: { codeSplitting: false } },
     },
   });
-  const js = [res]
-    .flat()
-    .flatMap((r) => r.output)
-    .find((x) => x.isEntry);
+  const files = [res].flat().flatMap((r) => r.output);
+  const js = files.find((x) => x.isEntry);
   assert.ok(js);
-  return js.code;
+  // Vite genera el worker de cotejo como recurso independiente. Servir únicamente
+  // los scripts de este build en memoria, nunca buscar archivos por URL en disco.
+  const scripts = new Map([["/test.js", js.code]]);
+  for (const file of files) {
+    if (file === js || !file.fileName.endsWith(".js")) continue;
+    const content = file.code ?? file.source;
+    scripts.set("/" + file.fileName, typeof content === "string" ? content : Buffer.from(content));
+  }
+  return scripts;
 }
 async function check(browser, repo) {
-  const code = await bundle(repo);
+  const scripts = await bundle(repo);
   if (repo === root) {
     const original = Buffer.from("Fecha,Referencia,Cargo\n2026-11-27,T-10,20").toString("base64");
     const result = rpc("lc", "banco_operar", {
@@ -155,12 +161,12 @@ async function check(browser, repo) {
     });
     assert.equal(JSON.parse(result.body).nuevas, 1);
   }
-  const page = await browser.newPage({ viewport: { width: 390, height: 820 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 820 }, serviceWorkers: "block" });
   const errors = [],
     writes = [];
   page.on("pageerror", (e) => errors.push(e.stack?.slice(0, 230)));
   page.setDefaultTimeout(6500);
-  await page.route("**/*", async (route) => {
+  await page.context().route("**/*", async (route) => {
     const req = route.request(),
       url = new URL(req.url());
     if (url.origin !== "http://127.0.0.1:55329") {
@@ -170,9 +176,10 @@ async function check(browser, repo) {
     if (url.pathname === "/")
       return route.fulfill({
         contentType: "text/html",
-        body: '<div id="root"></div><script type="module" src="/demo.js"></script>',
+        body: '<div id="root"></div><script type="module" src="/test.js"></script>',
       });
-    if (url.pathname === "/demo.js") return route.fulfill({ contentType: "text/javascript", body: code });
+    if (req.method() === "GET" && scripts.has(url.pathname))
+      return route.fulfill({ contentType: "text/javascript", body: scripts.get(url.pathname) });
     if (!url.pathname.startsWith("/rest/v1/rpc/")) return route.abort();
     const input = req.postDataJSON();
     if (

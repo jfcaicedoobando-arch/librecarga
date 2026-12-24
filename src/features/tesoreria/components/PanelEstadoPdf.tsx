@@ -7,6 +7,7 @@ import { bancoPdf, terminacionPdf, type CuentaPdf } from "../domain/estadoPdf";
 import { useEstadoPdf } from "../hooks/useEstadoPdf";
 import type { EstadoPdf } from "../services/estadoPdf";
 import { EditorEstadoPdf } from "./EditorEstadoPdf";
+import { HistorialCotejoPdf } from "./HistorialCotejoPdf";
 
 const causas: Record<string, string> = {
   LC_BANK_ACCOUNT: "Pide al despacho revisar la cuenta y la moneda en LibrePaq.",
@@ -23,15 +24,15 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
   const pendiente = deliveredVersion < version;
   if (estado.status === "withdrawn") return (
     <div className="space-y-1">
-      <p>{pendiente ? "Retiro pendiente de acuse del despacho" : "Retiro confirmado por el despacho · versión " + version}</p>
+      <p>{pendiente ? "Retiro pendiente de acuse de LibrePaq" : "Retiro confirmado por LibrePaq · versión " + version}</p>
       {pendiente && reason && <p role="alert">{causas[reason] ?? "Verifica el enlace y reintenta el retiro."}</p>}
     </div>
   );
   return (
     <div className="space-y-1">
       <p>{deliveredVersion > 0
-        ? "PDF recibido por el despacho · versión " + deliveredVersion
-        : "PDF guardado en LibreCarga · entrega al despacho pendiente"}</p>
+        ? (deliveredVersion === 1 ? "PDF original recibido" : "Lectura del PDF recibida") + " por LibrePaq · versión " + deliveredVersion
+        : "PDF guardado en LibreCarga · entrega a LibrePaq pendiente"}</p>
       {pendiente && deliveredVersion > 0 && <p>Entrega de la versión {version} pendiente.</p>}
       {pendiente && reason && <p role="alert">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
     </div>
@@ -68,8 +69,10 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
     <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
       <div className="space-y-1">
         <h3 className="font-medium">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</h3>
-        <p>El PDF se comparte automáticamente con el despacho en LibrePaq, incluso con los envíos contables en pausa.
-          La IA leerá los movimientos para que puedas revisarlos. El proveedor de IA puede conservar el documento.</p>
+        <p>Con el enlace habilitado, el PDF se comparte automáticamente con el despacho en LibrePaq,
+          incluso con los envíos contables en pausa. El acuse confirma solo la entrega de cada versión.
+          El despacho revisa por separado la conciliación y las pólizas.</p>
+        <p>La IA leerá los movimientos para que puedas revisarlos. El proveedor de IA puede conservar el documento.</p>
         <p>Antes de cargar, verifica la cuenta y las fechas impresas en el PDF.</p>
       </div>
       {consulta.isLoading && <p role="status">Buscando PDF del periodo…</p>}
@@ -101,9 +104,10 @@ function RevisionPdf({ cuenta, control, lista }: {
     <Button type="button" variant="outline" onClick={() => editar(null)}>Cerrar revisión del PDF retirado</Button>
   );
   return (
-    <EditorEstadoPdf key={revision.id + ":" + revision.version} estado={revision} cuenta={cuenta}
-      ocupado={accion.isPending} obsoleto={actual?.version !== revision.version} cerrar={() => editar(null)}
-      guardar={(lectura) => accion.mutate({ tipo: "guardar", estado: revision, lectura })} />
+    <EditorEstadoPdf key={revision.id + ":" + revision.version + ":" + revision.support} estado={revision} cuenta={cuenta}
+      ocupado={accion.isPending} obsoleto={actual?.version !== revision.version || actual.support !== revision.support} cerrar={() => editar(null)}
+      guardar={(lectura, decision, diferenciaLocal) =>
+        accion.mutateAsync({ tipo: "guardar", estado: revision, lectura, decision, diferenciaLocal }).catch(() => undefined)} />
   );
 }
 
@@ -121,6 +125,7 @@ function DocumentoPdf({ cuenta, estado, control }: {
         <p className="break-words">Motivo del retiro · {estado.withdrawalReason || "Consulta el historial del estado."}</p>
       )}
       <Entrega estado={estado} />
+      {estado.version > 1 && <HistorialCotejoPdf key={estado.version} cuenta={cuenta.id} id={estado.id} />}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={ocupado}
           onClick={() => accion.mutate({ tipo: "descargar", estado })}>Descargar PDF original</Button>

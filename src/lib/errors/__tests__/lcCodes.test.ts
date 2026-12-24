@@ -3,6 +3,20 @@ import { getErrorMessage, translateLcCode, stripLcCode } from "@/lib/errors";
 
 describe("lcCodes", () => {
   it.each([
+    ["LC_PDF_COTEJO", "confirma la versión actual"],
+    ["LC_PDF_FUENTE", "reintenta la lectura"],
+    ["LC_PDF_ORIGINAL", "verificar el PDF original"],
+    ["LC_PDF_EXCEPCION", "8 a 300 caracteres"],
+    ["LC_PDF_ORIGINAL_CHANGED", "soporte de la factura"],
+  ])("orienta al operador sobre %s sin revelar la referencia del PDF", (code, texto) => {
+    const raw = "PGRST: " + code + ": soporte-interno";
+    const mensaje = getErrorMessage({ code: "P0001", message: raw });
+    expect(mensaje).toContain(texto);
+    expect(mensaje).not.toContain("soporte-interno");
+    expect(mensaje).not.toContain("LC_PDF_");
+  });
+
+  it.each([
     ["LC_PAGO_FACTURA_EN_SUSTITUCION", "factura vigente"],
     ["LC_FAC_SUSTITUCION_CON_PAGOS", "refacturación"],
     ["LC_SUSTITUCION_PROFORMA_NO_VIGENTE", "proforma"],

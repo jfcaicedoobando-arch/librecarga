@@ -1,4 +1,12 @@
 BEGIN;
+CREATE FUNCTION pg_temp.comprobar_pdf(cuenta uuid,datos jsonb)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE cotejo jsonb:=public.banco_estado_pdf(cuenta,'cotejar',datos);
+BEGIN
+ IF cotejo->>'resultado' IS DISTINCT FROM 'sin_fuente' THEN RAISE EXCEPTION 'Sin dictamen de lectura'; END IF;
+ RETURN public.banco_estado_pdf(cuenta,'lectura',datos||jsonb_build_object('decision',jsonb_build_object(
+  'firma',cotejo->>'firma','confirmo',true,'acepto',true,'motivo','Prueba de captura manual revisada en el original')));
+END $$;
 DO $test$
 DECLARE
  org uuid:=gen_random_uuid(); actor uuid:=gen_random_uuid(); mx uuid:=gen_random_uuid(); usd uuid:=gen_random_uuid();
@@ -28,7 +36,7 @@ BEGIN
  datos:=datos||jsonb_build_object('lines',jsonb_build_array(
    jsonb_build_object('id',gen_random_uuid(),'amount',-2000,'reference','T-1','description','Salida','page',1,'date','2026-10-05'),
    jsonb_build_object('id',gen_random_uuid(),'amount',40,'reference','QA-COBRO','description','Entrada','page',1,'date','2026-10-29')));
- PERFORM public.banco_estado_pdf(mx,'lectura',jsonb_build_object('id',original->>'id','version',1,'origen','manual','lectura',datos));
+ PERFORM pg_temp.comprobar_pdf(mx,jsonb_build_object('id',original->>'id','version',1,'origen','manual','lectura',datos));
  -- Si una pestaña corrige el documento durante la lectura, ni la versión vieja ni una nueva
  -- petición automática con la versión actual pueden reemplazar el cotejo manual.
  FOR turno IN 1..2 LOOP
@@ -229,7 +237,7 @@ BEGIN
    jsonb_build_object('id',previa,'date','2026-08-05','amount',10,'description','Anterior','reference','PRE','page',1),
    jsonb_build_object('id',actual,'date','2026-08-06','amount',5,'description','Vigente','reference','DIA','page',1)));
  agosto:=jsonb_build_object('id',agosto->>'id','version',1,'origen','manual');
- PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('lectura',lectura));
+ PERFORM pg_temp.comprobar_pdf(cuenta,agosto||jsonb_build_object('lectura',lectura));
  datos:=public.banco_operar(cuenta,'revisar',periodo);
  IF datos#>'{aperturas,0}' IS DISTINCT FROM
      '{"desde":"2026-08-01","compararDesde":"2026-08-06","banco":100,"aperturaPdf":90,"auxiliar":100}'::jsonb
@@ -255,7 +263,7 @@ BEGIN
 
  -- La fila del día inicial conserva su vínculo y su identificador al corregir otra.
  modificada:=jsonb_set(lectura,'{lines,0,description}','"Anterior corregida"');
- PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('version',2,'lectura',modificada));
+ PERFORM pg_temp.comprobar_pdf(cuenta,agosto||jsonb_build_object('version',2,'lectura',modificada));
  IF NOT EXISTS (SELECT FROM public.banco_aplicaciones WHERE id=enlace AND evidencia_id=actual)
     OR NOT EXISTS (SELECT FROM public.banco_evidencias WHERE id=previa AND concepto='Anterior corregida')
     OR NOT EXISTS (SELECT FROM public.banco_versiones v WHERE v.estado_id=(agosto->>'id')::uuid AND v.version=2 AND v.lectura=cortes.lectura)
@@ -267,7 +275,7 @@ BEGIN
  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PDF_APLICADO' THEN RAISE; END IF; END;
  PERFORM public.banco_operar(cuenta,'revertir',jsonb_build_object('solicitud',gen_random_uuid(),
    'partidas',jsonb_build_array(jsonb_build_object('vinculo',enlace,'motivo','Error en el original'))));
- PERFORM public.banco_estado_pdf(cuenta,'lectura',agosto||jsonb_build_object('version',3,'lectura',modificada));
+ PERFORM pg_temp.comprobar_pdf(cuenta,agosto||jsonb_build_object('version',3,'lectura',modificada));
  IF (SELECT count(*) FROM public.banco_aplicaciones WHERE evidencia_id=actual)<>2
     OR NOT EXISTS(SELECT FROM public.banco_revision WHERE evidencia_id=actual AND aclaracion)
  THEN RAISE EXCEPTION 'Falta historial o revisión tras la reversión'; END IF;
@@ -281,7 +289,7 @@ BEGIN
    RAISE EXCEPTION 'Aceptó salto al mes vacío';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PDF_CONTINUIDAD' THEN RAISE; END IF; END;
  vacio:=vacio||'{"opening":105,"closing":105}';
- PERFORM public.banco_estado_pdf(cuenta,'lectura',septiembre||jsonb_build_object('lectura',vacio));
+ PERFORM pg_temp.comprobar_pdf(cuenta,septiembre||jsonb_build_object('lectura',vacio));
  datos:=public.banco_operar(cuenta,'revisar','{"inicio":"2026-09-01","fin":"2026-09-30"}');
  IF datos#>'{aperturas,0}' IS DISTINCT FROM
     '{"desde":"2026-09-01","banco":105,"auxiliar":105,"alCorte":125}'::jsonb OR datos->'filas'<>'[]'::jsonb

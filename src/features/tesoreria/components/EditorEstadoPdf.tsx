@@ -8,6 +8,9 @@ import {
 import type { EstadoPdf } from "../services/estadoPdf";
 import { formatoImporteRevision } from "../domain/import/importesRevision";
 import { MovimientosEstadoPdf } from "./MovimientosEstadoPdf";
+import { CotejoTextoPdf } from "./CotejoTextoPdf";
+import { useCotejoTextoPdf } from "../hooks/useCotejoTextoPdf";
+import { describirCotejo, filasIguales, motivoValido, type DecisionPdf, type EvaluacionPdf } from "../domain/revisionPdf";
 
 const campos = [
   ["opening", "Saldo inicial"], ["closing", "Saldo final"],
@@ -88,14 +91,13 @@ function Resumen({ datos, cambiar, paginasFijas }: { datos: LecturaPdf; cambiar:
   );
 }
 
-function filasIguales(datos: LecturaPdf) {
-  const previas = new Set<string>();
-  return datos.lines.some((linea) => {
-    const clave = JSON.stringify([linea.date, linea.amount, linea.reference.trim(), linea.description.trim()]);
-    if (previas.has(clave)) return true;
-    previas.add(clave);
-    return false;
-  });
+function requiereAutorizacion(pendiente: EvaluacionPdf | undefined, acepto: boolean, motivo: string) {
+  return !!pendiente && (!acepto || !motivoValido(motivo));
+}
+
+function paginasOriginal(estado: EstadoPdf) {
+  // Un borrador manual puede contener un error de captura. La detección física del PDF sí es fija.
+  return estado.pagesDetected === undefined ? estado.lectura?.pages : estado.pagesDetected;
 }
 
 export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, cerrar }: {
@@ -103,26 +105,40 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
   estado: EstadoPdf;
   ocupado: boolean;
   obsoleto: boolean;
-  guardar: (lectura: LecturaPdf) => void;
+  guardar: (lectura: LecturaPdf, decision?: DecisionPdf, diferenciaLocal?: boolean) => void | Promise<EvaluacionPdf | void>;
   cerrar: () => void;
 }) {
-  // Un borrador manual puede contener un error de captura. La detección física del PDF sí es fija.
-  const paginasDetectadas = estado.pagesDetected === undefined ? estado.lectura?.pages : estado.pagesDetected;
+  const paginasDetectadas = paginasOriginal(estado);
   const [datos, actualizar] = useState(() => {
     const inicial = estado.lectura ?? lecturaVacia();
     return paginasDetectadas && inicial.pages !== paginasDetectadas
       ? { ...inicial, pages: paginasDetectadas, readPages: [] } : inicial;
   });
   const [confirmado, confirmar] = useState(false);
+  const [pendiente, solicitar] = useState<EvaluacionPdf>();
+  const [motivo, justificar] = useState("");
+  const [acepto, aceptar] = useState(false);
+  const reiniciar = () => { confirmar(false); solicitar(undefined); justificar(""); aceptar(false); };
   const cambiar: Cambiar = (campos) => {
     actualizar((anterior) => ({ ...anterior, ...campos, status: "review" }));
-    confirmar(false);
+    reiniciar();
   };
   const errores = revisarLecturaPdf(datos, cuenta, estado);
+  const cotejo = useCotejoTextoPdf(cuenta.id, estado, datos);
+  const bloqueado = !!errores.length || obsoleto || cotejo.bloqueado;
   const totales = totalesPdf(datos);
   const mostrar = (n: number) => formatoImporteRevision(n / 100, cuenta.moneda);
   const repetidas = filasIguales(datos);
   const permiteBorrador = estado.status !== "verified" && lecturaPdf.safeParse(datos).success;
+  async function comprobar() {
+    const lectura = { ...datos, status: "verified" as const };
+    if (pendiente) {
+      await guardar(lectura, { firma: pendiente.firma, confirmo: true, acepto: true, motivo: motivo.trim() });
+      return;
+    }
+    const resultado = await (cotejo.revisado ? guardar(lectura, undefined, true) : guardar(lectura));
+    if (resultado) solicitar(resultado);
+  }
 
   return (
     <fieldset disabled={ocupado} className="min-w-0 space-y-3 rounded-lg border p-3">
@@ -144,16 +160,30 @@ export function EditorEstadoPdf({ cuenta, estado, ocupado, obsoleto, guardar, ce
           </ul>
         )}
         {repetidas && <p role="alert">Hay movimientos idénticos. Comprueba cada repetición en el original.</p>}
+        <CotejoTextoPdf resultado={cotejo} alCambiar={reiniciar} />
         {obsoleto && <p role="alert">La versión cambió. Conserva tus correcciones y vuelve a abrir la lectura actual.</p>}
         <label className="flex items-start gap-2">
-          <input type="checkbox" checked={confirmado} disabled={!!errores.length || obsoleto}
-            onChange={(e) => confirmar(e.target.checked)} />
+          <input type="checkbox" checked={confirmado} disabled={bloqueado}
+            onChange={(e) => e.target.checked ? confirmar(true) : reiniciar()} />
           Cotejé los saldos y todos los movimientos con el PDF, incluidas las posibles repeticiones.
         </label>
+        {pendiente && <div className="space-y-2 rounded-md border p-3">
+          <p role="alert">El servidor requiere una revisión adicional. {describirCotejo(pendiente)}</p>
+          <label>Motivo de la revisión
+            <Input aria-label="Motivo de la revisión" value={motivo} maxLength={300}
+              onChange={(e) => { justificar(e.target.value); aceptar(false); }} />
+          </label>
+          <p>Describe qué verificaste y en qué página, de 8 a 300 caracteres. Evita datos personales o números de cuenta.</p>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" disabled={!motivoValido(motivo) || bloqueado} checked={acepto}
+              onChange={(e) => aceptar(e.target.checked)} />
+            Autorizo esta excepción con el motivo indicado. La decisión quedará registrada con mi usuario.
+          </label>
+        </div>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={!confirmado || !!errores.length || obsoleto}
-          onClick={() => guardar({ ...datos, status: "verified" })}>Comprobar cifras</Button>
+        <Button type="button" disabled={!confirmado || bloqueado || requiereAutorizacion(pendiente, acepto, motivo)}
+          onClick={() => void comprobar()}>{pendiente ? "Confirmar con excepción" : "Comprobar cifras"}</Button>
         {estado.status !== "verified" && (
           <Button type="button" variant="outline" disabled={!permiteBorrador || obsoleto}
             onClick={() => guardar({ ...datos, status: "review" })}>Guardar borrador</Button>

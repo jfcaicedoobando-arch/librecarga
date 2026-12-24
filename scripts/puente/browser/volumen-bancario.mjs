@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import { informeOriginal } from "../../../supabase/functions/parse-bank-statement/sellarLectura.ts";
 import { assertLocalDocker, containerName, docker, net, sql } from "../local-docker.mjs";
 import { propuestas } from "../../../src/features/tesoreria/domain/evidencia.ts";
 
@@ -188,9 +189,23 @@ export async function checkVolume() {
     a.bankId+"','"+a.bank+"','"+a.last4+"','"+a.currency+"','"+item.from+"','"+item.to+"')->>'ready'"));
   assert.deepEqual(checks,docs.map(()=>"true"));
   for(let v=1;v<=3;v++) {
+    if(v===2) {
+      const sellos=[];
+      for(const {a,item,id,bytes} of docs) {
+        const informe=await informeOriginal(Uint8Array.from(bytes).buffer,item);
+        sellos.push("SELECT public.banco_pdf_sellar('"+a.bankId+"','"+id+"','"+user+"','"+org+
+          "','sha256:"+hash(bytes)+"',"+json(item)+","+json(informe)+",false)->>'modelReport'");
+      }
+      assert.deepEqual(batch("lc",sellos),docs.map(()=>"model_unreported"));
+    }
     const result=batch("lc",[claims,"SET LOCAL ROLE authenticated",...docs.map(({a,item,id,bytes})=>{
       const data=v===1?{desde:item.from,hasta:item.to,base64:bytes.toString("base64")}:
         {id,version:v-1,lectura:{...item,status:v===2?"review":"verified"},origen:v===2?"ia":"manual"};
+      if(v===3) return "WITH propuesta AS (SELECT "+json(data)+" datos), consulta AS MATERIALIZED ("+
+        "SELECT datos,banco_estado_pdf('"+a.bankId+"','cotejar',datos) resumen FROM propuesta) "+
+        "SELECT banco_estado_pdf('"+a.bankId+"','lectura',datos||jsonb_build_object('decision',"+
+        "jsonb_build_object('confirmo',true,'firma',resumen->>'firma')||CASE WHEN resumen->>'resultado'='coincidencia' "+
+        "THEN '{}'::jsonb ELSE '{\"acepto\":true,\"motivo\":\"Simulación de revisión del original de laboratorio\"}'::jsonb END))->>'id' FROM consulta";
       return "SELECT banco_estado_pdf('"+a.bankId+"','"+(v===1?"recibir":"lectura")+"',"+json(data)+")->>'id'";
     })]);
     assert.equal(result.length,docs.length);

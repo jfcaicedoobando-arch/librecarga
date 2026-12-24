@@ -88,7 +88,7 @@ it.each([
   expect(screen.queryByText(/consultar el estado/)).toBeNull();
   fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
   await act(() => vi.advanceTimersByTimeAsync(10));
-  expect(screen.getByText("Póliza nueva")).toBeVisible();
+  expect(screen.getByText("Póliza del acuse · nueva")).toBeVisible();
 });
 
 it.each([
@@ -96,10 +96,10 @@ it.each([
 ] as const)("sin salida reporta el rechazo real y permite actualizar la lectura previa (%s)", async (error, reason) => {
   fixture.fetch.mockResolvedValueOnce(ok("anterior")).mockRejectedValueOnce(error).mockResolvedValueOnce(ok("nueva"));
   mount();
-  expect(await screen.findByText("Póliza anterior")).toBeVisible();
+  expect(await screen.findByText("Póliza del acuse · anterior")).toBeVisible();
   refresh();
   expect(await screen.findByText(/Se muestra la última consulta/)).toBeVisible();
-  expect(screen.getByText("Póliza anterior")).toBeVisible();
+  expect(screen.getByText("Póliza del acuse · anterior")).toBeVisible();
   expect(fixture.fetch).toHaveBeenCalledTimes(2);
   expect(fixture.onError).toHaveBeenCalledTimes(1);
   const [diagnostic] = fixture.onError.mock.calls[0];
@@ -107,7 +107,7 @@ it.each([
   expect(diagnostic.message).not.toContain("private");
   expect(diagnostic.cause).toBeUndefined();
   retry();
-  expect(await screen.findByText("Póliza nueva")).toBeVisible();
+  expect(await screen.findByText("Póliza del acuse · nueva")).toBeVisible();
   expect(screen.queryByText(/Se muestra la última consulta/)).toBeNull();
 });
 
@@ -115,24 +115,24 @@ it.each([401, 403, 409])("un HTTP %i borra la lectura incluso si falla el siguie
   fixture.fetch.mockResolvedValueOnce(ok("privada")).mockResolvedValueOnce(Response.json({ error: "private" }, { status }))
     .mockRejectedValueOnce(network());
   mount();
-  await screen.findByText("Póliza privada");
+  await screen.findByText("Póliza del acuse · privada");
   refresh();
   await screen.findByText(/No pudimos consultar el estado/);
-  expect(screen.queryByText("Póliza privada")).toBeNull();
+  expect(screen.queryByText("Póliza del acuse · privada")).toBeNull();
   expect(fixture.onError.mock.calls[0][0].message).toContain("HTTP " + status);
   retry();
   await waitFor(() => expect(fixture.onError).toHaveBeenCalledTimes(2));
-  expect(screen.queryByText("Póliza privada")).toBeNull();
+  expect(screen.queryByText("Póliza del acuse · privada")).toBeNull();
 });
 
 it.each([null, { linked: true }, { linked: true, events: [null] }, { linked: true, events: [], draftIssue: {} }])(
   "una respuesta HTTP 200 malformada (%o) no reutiliza la lectura ni rompe la vista", async (invalid) => {
     fixture.fetch.mockResolvedValueOnce(ok("anterior")).mockResolvedValueOnce(Response.json(invalid));
     mount();
-    await screen.findByText("Póliza anterior");
+    await screen.findByText("Póliza del acuse · anterior");
     refresh();
     await screen.findByText(/No pudimos consultar el estado/);
-    expect(screen.queryByText("Póliza anterior")).toBeNull();
+    expect(screen.queryByText("Póliza del acuse · anterior")).toBeNull();
     expect(fixture.onError.mock.calls[0][0].message).toContain("respuesta inválida");
   },
 );
@@ -156,14 +156,14 @@ it("un 503 conserva el borrador sólo en la sesión y la membresía originales",
   expect(screen.getByText(/Revisar fecha/)).toBeVisible();
   await act(async () => { resetSessionCaches(); });
   expect(screen.queryByText(/Revisar fecha/)).toBeNull();
-  await screen.findByText("Póliza nueva");
+  await screen.findByText("Póliza del acuse · nueva");
   fixture.userId = "u2";
   update();
-  expect(screen.queryByText("Póliza nueva")).toBeNull();
-  await screen.findByText("Póliza otra");
+  expect(screen.queryByText("Póliza del acuse · nueva")).toBeNull();
+  await screen.findByText("Póliza del acuse · otra");
   fixture.orgRole = "viewer";
   update();
-  expect(screen.queryByText("Póliza otra")).toBeNull();
+  expect(screen.queryByText("Póliza del acuse · otra")).toBeNull();
 });
 
 it("una escritura conserva el mensaje y jamás se reintenta al regresar", async () => {

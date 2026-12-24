@@ -31,7 +31,7 @@ it("enseña el acuse por documento y separa el pago del REP",async()=>{
   {...item,kind:"rep",state:"pending",currency:"MXN"},
  ]}});
  setup();
- expect(await screen.findByText("Póliza AS-1")).toBeVisible();
+ expect(await screen.findByText("Póliza del acuse · AS-1")).toBeVisible();
  expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync",{body:{id,org:"org-A",action:"sale"},signal:expect.any(AbortSignal)});
  expect(screen.getAllByText("Ver movimiento")[0]).toHaveAttribute("href","/contabilidad/librepaq?evento="+id);
  fireEvent.click(screen.getByText("Pagos y complementos (1)"));

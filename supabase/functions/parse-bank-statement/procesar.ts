@@ -4,6 +4,7 @@ import type { Logger } from "../_shared/logger.ts";
 import { errorResponse, jsonResponse } from "../_shared/response.ts";
 import { esUuid } from "../_shared/uuid.ts";
 import { contarPaginas, interpretarRespuesta, solicitudIa } from "./extraccion.ts";
+import { sellarLectura } from "./sellarLectura.ts";
 
 type Params = {
   org: string;
@@ -42,7 +43,7 @@ async function leerOriginal(auth: AuthContext, org: string, cuenta: string, id: 
   if (cuota !== 200) return { status: cuota } as const;
   // El RPC vuelve a exigir piloto, membresía financiera y propiedad del documento bajo el JWT.
   const { data, error } = await auth.anonClient.rpc("banco_estado_pdf", {
-    p_cuenta: cuenta, p_accion: "descargar", p_datos: { id },
+    p_cuenta: cuenta, p_accion: "extraer", p_datos: { id },
   });
   if (error || typeof data?.base64 !== "string") return { status: 403 } as const;
   return { status: 200, base64: data.base64 as string } as const;
@@ -64,7 +65,12 @@ export async function procesarEstado({ org, body, auth, log, apiKey, cors, gatew
     return errorResponse("Lectura temporalmente no disponible", status, cors);
   }
   if (!res.ok) return errorResponse("Falló la lectura", [402, 429, 504].includes(res.status) ? res.status : 502, cors);
-  const lectura = interpretarRespuesta(await res.json().catch(() => null), pages);
+  const respuesta = await res.json().catch(() => null);
+  const lectura = interpretarRespuesta(respuesta, pages);
   if (!lectura) return errorResponse("Lectura incompleta", 502, cors);
-  return jsonResponse({ lectura }, 200, cors);
+  // El gateway rechaza modelos inesperados. Una respuesta válida puede no identificar el modelo.
+  // Solo comunicar si existe ese dato en el sobre, nunca un valor inferido de la solicitud.
+  const reportado = typeof respuesta?.model === "string" && respuesta.model.length > 0;
+  const fuente = await sellarLectura(auth, { org, ...ids }, original.base64, lectura, reportado);
+  return fuente ? jsonResponse(fuente, 200, cors) : errorResponse("Lectura sin comprobar", 503, cors);
 }

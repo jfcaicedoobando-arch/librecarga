@@ -72,6 +72,8 @@ it("consulta octubre en pausa, abre la cuenta y recupera periodo, pestaña y mov
   fireEvent.click(boton("Consultar mes"));
   await screen.findByText(/Vista previa de octubre/);
   expect(acciones()).toEqual(["status", "history-preview"]);
+  expect(screen.getByText(/Los estados bancarios se comparten durante la pausa/)).toHaveTextContent(/acuse de cada versión/);
+  expect(boton("Sincronizar ahora")).toBeDisabled();
   expect(screen.queryByRole("button", { name: /Activar sincronización/ })).toBeNull();
   expect(screen.getByText(/Solicita a un administrador que prepare/)).toBeVisible();
   tab("Movimientos");
@@ -91,6 +93,9 @@ it("una suspensión técnica no se confunde con la pausa y requiere confirmar un
   fake.bridge.mockResolvedValueOnce({ ...datos, canManage: true, link: { ...link, remote_suspended: true } });
   mostrar();
   const abrir = await screen.findByRole("button", { name: "Revisar activación diferida" });
+  expect(screen.queryByText(/se comparten durante la pausa/)).toBeNull();
+  expect(screen.getByText(/Envíos suspendidos por LibrePaq/)).toBeVisible();
+  expect(screen.getByText(/entrega de estados bancarios también está suspendida/)).toBeVisible();
   expect(boton("Sincronizar ahora")).toBeDisabled();
   fireEvent.click(abrir);
   expect(boton("Confirmar activación diferida")).toBeVisible();
@@ -104,6 +109,9 @@ it("solo una segunda acción explícita solicita levantar la pausa con el alcanc
   fake.bridge.mockResolvedValueOnce({ ...datos, canManage: true, link: { ...link, history_month, suspended: true } });
   mostrar();
   fireEvent.click(await screen.findByRole("button", { name: "Revisar activación diferida" }));
+  expect(screen.queryByText(/se comparten durante la pausa/)).toBeNull();
+  expect(screen.getByText(/Envíos suspendidos por LibreCarga/)).toBeVisible();
+  expect(screen.getByText(/entrega de estados bancarios también está suspendida/)).toBeVisible();
   expect(acciones()).toEqual(["status"]);
   fireEvent.click(boton("Confirmar activación diferida"));
   await waitFor(() => expect(fake.bridge).toHaveBeenCalledWith("a", "resume", { historyMonth: history_month, cutoff }));
@@ -197,6 +205,24 @@ it("muestra en Bancos el saldo nominal, el equivalente y la vigencia de las baja
   expect(acciones().every(a => ["status", "closing-detail", "reconciliation"].includes(a))).toBe(true);
 });
 
+it("al revisar una reversión muestra solo la referencia del acuse y conserva la pausa", async () => {
+  const movement = { ...evento, status: "approved", origin_state: "cancelled", poliza_id: "REV-009", reason: null };
+  fake.bridge.mockResolvedValueOnce({ ...datos, events: [movement] })
+    .mockResolvedValueOnce({
+      date: cutoff, reference: "Pago anulado", currency: "USD", amount: 2000, status: "approved",
+      state: "cancelled", kind: "receipt", polizaId: "REV-009", draft: { polizaId: "BORRADOR-PRIVADO" },
+    });
+  mostrar();
+  await screen.findByLabelText("Mes para revisar");
+  tab("Movimientos");
+  expect(screen.getByText("Póliza de reversión del acuse · REV-009")).toBeVisible();
+  fireEvent.click(boton(/QA-27/));
+  expect(await screen.findByText(/Confirma en LibrePaq qué pólizas están vigentes/)).toBeVisible();
+  expect(screen.queryByText(/BORRADOR-PRIVADO/)).toBeNull();
+  expect(boton("Sincronizar ahora")).toBeDisabled();
+  expect(acciones()).toEqual(["status", "detail"]);
+});
+
 it("conserva el recorrido de las empresas fuera del piloto", async () => {
   fake.bridge.mockResolvedValueOnce({ ...datos, link: { ...link, conciliacion_2027: false },
     events: [{ ...evento, source: "opening:" + bankId }] })
@@ -205,6 +231,7 @@ it("conserva el recorrido de las empresas fuera del piloto", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Consultar mes" }));
   await screen.findByText(/Aperturas incluidas/);
   expect(screen.queryByText(/Antes de activar, revisa cada apertura bancaria/)).toBeNull();
+  expect(screen.queryByText(/se comparten durante la pausa/)).toBeNull();
   expect(screen.queryByText(/Si hay aperturas bancarias/)).toBeNull();
   tab("Movimientos");
   expect(boton(/Cobro · QA-27/)).toBeVisible();

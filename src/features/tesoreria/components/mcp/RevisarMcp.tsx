@@ -1,4 +1,4 @@
-import { label } from "@/features/contabilidad";
+import { label, polizaDelAcuse } from "@/features/contabilidad";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatFechaHora } from "@/lib/formatters";
 import { formatoImporteRevision } from "../../domain/import/importesRevision";
@@ -48,7 +48,7 @@ function Acuse({ propuesta }: { propuesta: DetalleMcp }) {
       {a.revision && <p>Revisión {a.revision}</p>}
       {a.pago && (
         <p>LibrePaq · {puente.pausa ? "Envíos en pausa" : "Vinculación " + label(puente.estado)} ·
-          {" "}{puente.entrega ? label(puente.entrega) : "Sin acuse de entrega"} · {puente.poliza ? "Referencia de póliza " + puente.poliza : "Contabilización sin confirmar"}</p>
+          {" "}{puente.entrega ? label(puente.entrega) : "Sin acuse de entrega"} · {puente.poliza ? polizaDelAcuse(puente.poliza) : "Contabilización sin confirmar"}</p>
       )}
     </div>
   );

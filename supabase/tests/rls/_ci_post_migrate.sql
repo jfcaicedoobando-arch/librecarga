@@ -123,10 +123,15 @@ GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;
 REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log,public.lp_exception_steps FROM authenticated,service_role;
 REVOKE ALL ON public.banco_originales,public.banco_evidencias,public.banco_aplicaciones,public.banco_revision,public.invoice_expediente FROM authenticated,service_role;
+REVOKE ALL ON public.banco_pdf_fuentes,public.banco_pdf_decisiones FROM authenticated,service_role;
 REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,
   public.mcp_solicitudes,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
+-- 0231. Mantener privados la versión anterior, la prevalidación y el comparador.
+REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf_0230(uuid,text,jsonb),
+  public.banco_pdf_para_ia(uuid,uuid,uuid,uuid), public.banco_pdf_evaluar(public.banco_estados,int,jsonb)
+  FROM authenticated,service_role;
 -- 0219 a 0223. El arnés conserva el acceso por las mismas RPC y roles que las migraciones.
 REVOKE EXECUTE ON FUNCTION public.banco_pdf_validar(public.banco_estados,public.cuentas_bancarias,jsonb),
   public.banco_pdf_proyectar(public.banco_estados,jsonb), public.banco_pdf_solape(),
