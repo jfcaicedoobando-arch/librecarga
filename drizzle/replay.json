@@ -1848,5 +1848,13 @@
       "0232_comprobacion_aplicacion_0231.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0233_mcp_consulta_bancaria.sql",
+    "sha256": "8506f458b8a6ae3a283f63a7b588291e1a8bcc23e071daa5b4a23eb0e7b55e35",
+    "replays": [
+      "0233_mcp_consulta_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

@@ -30,6 +30,20 @@ const tools = [
     schema: z.strictObject({ cuenta, folio: z.string().trim().min(1).max(80) }), action: "consultar",
   },
   {
+    name: "lc_cobertura_bancaria",
+    description: "Distingue estados bancarios faltantes, recibidos, en revisión, verificados y retirados por cuenta y mes. Incluye versión, totales y acuse documental. Fechas inclusivas; acota la cuenta o el periodo si se excede el límite.",
+    schema: z.strictObject({ cuenta: cuenta.optional(), inicio: z.iso.date(), fin: z.iso.date() }),
+    action: "consultar", view: "cobertura",
+  },
+  {
+    name: "lc_detalle_operativo",
+    description: "Lee movimientos y cruces de un documento verificado por versión. Un candidato no es un cruce. Para continuar usa siguienteCursor manteniendo cuenta, documento y versión. Para un renglón usa linea en vez de cursor.",
+    schema: z.strictObject({
+      cuenta, statementId: uuid, version: z.number().int().min(1).max(2147483647),
+      cursor: uuid.optional(), linea: uuid.optional(),
+    }).refine(args => !args.cursor || !args.linea), action: "consultar", view: "detalle_bancario",
+  },
+  {
     name: "lc_estado",
     description: "Consulta la propuesta propia y el acuse si se decidió en LibreCarga.",
     schema: z.strictObject({ id: uuid }), action: "estado",
@@ -55,18 +69,27 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
   if (!tool) return null;
   const parsed = tool.schema.safeParse(args ?? {});
   if (!parsed.success) return null;
+  if ("view" in tool) return { action: tool.action, data: { ...parsed.data, vista: tool.view } };
   return { action: tool.action, data: parsed.data };
 }
 
 export function withLinks(data: Record<string, unknown>, base: string) {
-  if (!cuenta.safeParse(data.cuenta).success) return data;
-  const link = new URL("/tesoreria/conciliacion", base);
-  link.searchParams.set("cuenta", String(data.cuenta));
   if (Array.isArray(data.meses)) {
     return { ...data, meses: data.meses.map(m => {
+      const key = m.cuenta ?? data.cuenta;
+      if (!cuenta.safeParse(key).success) return m;
+      const link = new URL("/tesoreria/conciliacion", base);
+      link.searchParams.set("cuenta", String(key));
       link.searchParams.set("mes", m.mes);
       return { ...m, origen: link.href };
     }) };
+  }
+  if (!cuenta.safeParse(data.cuenta).success) return data;
+  const link = new URL("/tesoreria/conciliacion", base);
+  link.searchParams.set("cuenta", String(data.cuenta));
+  if (uuid.safeParse(data.statementId).success) {
+    link.searchParams.set("mes", String(data.desde).slice(0, 7));
+    return { ...data, origen: link.href };
   }
   if (!uuid.safeParse(data.id).success) return data;
   link.searchParams.set("mes", String(data.fecha).slice(0, 7));
