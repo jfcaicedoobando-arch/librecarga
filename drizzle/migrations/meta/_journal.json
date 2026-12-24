@@ -1674,6 +1674,13 @@
       "when": 1798142965422,
       "tag": "0238_mcp_accesos_semanales",
       "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798145195154,
+      "tag": "0239_comprobacion_aplicacion_0238",
+      "breakpoints": true
     }
   ]
 }

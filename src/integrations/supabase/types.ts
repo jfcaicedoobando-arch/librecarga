@@ -9532,11 +9532,15 @@ export type Database = {
           creado: string
           huella: string
           id: string
+          modo: string
+          nombre: string
           org: string
           perfil: NonNullable<Json>
           persona: string
           preparar: boolean
+          renovacion_de: string | null
           revocado: string | null
+          ultimo_uso: string | null
           vence: string
         }
         ComputedFields: never
@@ -9544,22 +9548,30 @@ export type Database = {
           creado?: string
           huella: string
           id?: string
+          modo?: string
+          nombre?: string
           org: string
           perfil: NonNullable<Json>
           persona: string
           preparar: boolean
+          renovacion_de?: string | null
           revocado?: string | null
+          ultimo_uso?: string | null
           vence: string
         }
         Update: {
           creado?: string
           huella?: string
           id?: string
+          modo?: string
+          nombre?: string
           org?: string
           perfil?: NonNullable<Json>
           persona?: string
           preparar?: boolean
+          renovacion_de?: string | null
           revocado?: string | null
+          ultimo_uso?: string | null
           vence?: string
         }
         Relationships: [
@@ -9568,6 +9580,13 @@ export type Database = {
             columns: ["org"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_accesos_renovacion_de_fkey"
+            columns: ["renovacion_de"]
+            isOneToOne: false
+            referencedRelation: "mcp_accesos"
             referencedColumns: ["id"]
           },
         ]
