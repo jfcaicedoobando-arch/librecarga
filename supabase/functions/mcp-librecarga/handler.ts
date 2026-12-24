@@ -1,4 +1,5 @@
 import { listTools, toolCall, withLinks } from "./tools.ts";
+import { oauthToolOutput } from "./privacy.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
@@ -167,6 +168,6 @@ async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }
     isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
     ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
   });
-  const output = withLinks(response.data, base);
+  const output = withLinks(oauth ? oauthToolOutput(params.name, response.data) : response.data, base);
   return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
 }
