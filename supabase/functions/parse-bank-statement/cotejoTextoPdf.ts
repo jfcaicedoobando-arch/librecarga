@@ -2,7 +2,7 @@ type LecturaPdf = {
   opening: number | null; closing: number | null; credits: number | null; debits: number | null;
   bank: string | null; currency: string | null; accountLast4: string | null;
   from: string | null; to: string | null; pages: number | null;
-  lines: { page: number; date: string; reference: string; amount: number }[];
+  lines: { page: number; date: string; settlementDate?: string; reference: string; amount: number }[];
 };
 
 const nombres = {
@@ -11,7 +11,7 @@ const nombres = {
 } as const;
 type Campo = keyof typeof nombres;
 type Dato = { campo: Campo; valor: string | number; pagina: number };
-type Movimiento = { pagina: number; fecha: string; referencia: string; centavos: number };
+type Movimiento = { pagina: number; fecha: string; fechaLiquidacion?: string; referencia: string; centavos: number };
 // La clave del banco receptor se imprime después de algunas referencias SPEI de BBVA.
 export const referenciaBbva = (s: string) => s.trim().replace(/^(\d{10})\s+\d{3}$/, "$1");
 export type EvidenciaTextoPdf = {
@@ -157,6 +157,12 @@ export function compararTextoPdf(pdf: EvidenciaTextoPdf, lectura: LecturaPdf) {
         clave(fila.pagina, fila.fecha, fila.referencia, fila.centavos);
     });
     if (desorden >= 0) diferencias.push("El orden de los movimientos difiere a partir de la fila " + (desorden + 1) + ".");
+    else if (pdf.formato === "bbva") {
+      pdf.movimientos.forEach((fila, i) => {
+        if (fila.fechaLiquidacion !== lectura.lines[i].settlementDate)
+          diferencias.push("Pág. " + fila.pagina + " · Fecha de liquidación distinta en la fila " + (i + 1) + ".");
+      });
+    }
   }
   return { diferencias, comparados, coincidencias, pendientes: lectura.lines.length - coincidencias };
 }

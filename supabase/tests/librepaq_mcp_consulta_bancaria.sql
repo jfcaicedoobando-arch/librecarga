@@ -43,7 +43,8 @@ BEGIN
    'INSTRUCCION PRIVADA','TEXTO PRIVADO',CASE WHEN i=1 THEN 10000 ELSE 1 END,'ruta-privada.pdf',
    'fixture-'||i,1,actor,'ene' FROM generate_series(1,11) i;
  SELECT jsonb_build_object('opening',5000,'closing',15010,'credits',10010,'debits',0,'creditCount',11,'debitCount',0,
-   'lines',jsonb_agg(jsonb_build_object('id',b.id,'date',b.fecha,'amount',b.importe) ORDER BY b.fecha))
+   'lines',jsonb_agg(jsonb_build_object('id',b.id,'date',b.fecha,'amount',b.importe) ||
+     CASE WHEN b.id=linea THEN '{"settlementDate":"2026-01-03"}'::jsonb ELSE '{}'::jsonb END ORDER BY b.fecha))
    INTO contenido FROM public.banco_evidencias b WHERE b.cuenta_id=cuenta;
  INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor,acuse)
  VALUES(ene,3,'manual','verified',contenido,actor,now()),
@@ -80,6 +81,9 @@ BEGIN
  detalle:=public.mcp_servicio(hash,'consultar',argumentos);
  cursor_id:=detalle->>'siguienteCursor';
  IF detalle#>>'{renglones,0,source_id}' IS DISTINCT FROM linea::text
+   OR detalle#>>'{renglones,0,fecha}' IS DISTINCT FROM '2026-01-02'
+   OR detalle#>>'{renglones,0,fechaLiquidacion}' IS DISTINCT FROM '2026-01-03'
+   OR detalle#>>'{renglones,1,fechaLiquidacion}' IS NOT NULL
    OR detalle#>>'{renglones,0,aplicado}' IS DISTINCT FROM '7000.00'
    OR detalle#>>'{renglones,0,pendiente}' IS DISTINCT FROM '3000.00'
    OR detalle#>>'{renglones,0,estado}' IS DISTINCT FROM 'parcial'

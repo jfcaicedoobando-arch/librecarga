@@ -119,10 +119,10 @@ const lectura: Lectura = {
   opening: 1000, closing: 1051.01, credits: 101.01, debits: 50, creditCount: 2, debitCount: 2,
   pages: 4, readPages: [1, 2, 3, 4], status: "review",
   lines: [
-    { id: crypto.randomUUID(), page: 2, date: "2026-02-04", reference: "0000000042", description: "T20 SPEI RECIBIDO", amount: 101 },
-    { id: crypto.randomUUID(), page: 3, date: "2026-02-05", reference: "0000901", description: "X01 CARGO FICTICIO", amount: -25 },
-    { id: crypto.randomUUID(), page: 3, date: "2026-02-05", reference: "0000901", description: "X01 CARGO FICTICIO", amount: -25 },
-    { id: crypto.randomUUID(), page: 3, date: "2026-02-08", reference: "COMP SPEI", description: "Y45 COMPENSACION POR RETRASO", amount: 0.01 },
+    { id: crypto.randomUUID(), page: 2, date: "2026-02-04", settlementDate: "2026-02-05", reference: "0000000042", description: "T20 SPEI RECIBIDO", amount: 101 },
+    { id: crypto.randomUUID(), page: 3, date: "2026-02-05", settlementDate: "2026-02-05", reference: "0000901", description: "X01 CARGO FICTICIO", amount: -25 },
+    { id: crypto.randomUUID(), page: 3, date: "2026-02-05", settlementDate: "2026-02-05", reference: "0000901", description: "X01 CARGO FICTICIO", amount: -25 },
+    { id: crypto.randomUUID(), page: 3, date: "2026-02-08", settlementDate: "2026-02-08", reference: "COMP SPEI", description: "Y45 COMPENSACION POR RETRASO", amount: 0.01 },
   ],
 };
 
@@ -131,7 +131,8 @@ Deno.test("BBVA coteja el PDF en columnas, la fecha de operación y la referenci
   const evidencia = await obtenerTextoEstadoPdf(bytes);
   assert.equal(evidencia.paginas, 4);
   assert.deepEqual(evidencia.movimientos, lectura.lines.map((linea) => ({
-    pagina: linea.page, fecha: linea.date, referencia: linea.reference, centavos: Math.round(linea.amount * 100),
+    pagina: linea.page, fecha: linea.date, fechaLiquidacion: linea.settlementDate,
+    referencia: linea.reference, centavos: Math.round(linea.amount * 100),
   })));
   const informe = await informeOriginal(bytes, lectura);
   assert.ok(informe.campos >= 9);
@@ -229,6 +230,8 @@ Deno.test("BBVA detecta el signo cambiado, fecha de liquidación, concepto disti
   const variantes = [
     [{ ...abono, amount: -101 }, cargo, repetido, ajuste],
     [{ ...abono, date: "2026-02-05" }, cargo, repetido, ajuste],
+    [{ ...abono, settlementDate: "2026-02-04" }, cargo, repetido, ajuste],
+    [{ ...abono, settlementDate: undefined }, cargo, repetido, ajuste],
     [{ ...abono, description: "SPEI DISTINTO" }, cargo, repetido, ajuste],
     [abono, cargo, ajuste],
   ];

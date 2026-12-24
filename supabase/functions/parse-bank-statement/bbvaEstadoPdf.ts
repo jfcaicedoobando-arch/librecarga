@@ -93,13 +93,15 @@ function fechaOperacion(fila: Fila) {
   return fila.textos.find(t => cerca(t.x, 10))?.texto.match(fechaCorta)?.[1]?.toUpperCase().replace(/SET$/, "SEP");
 }
 
-function movimiento(fila: Fila, pagina: number, fecha: string | undefined): Movimiento | null {
+function movimiento(fila: Fila, pagina: number, fecha: string | undefined, fechas: Map<string, string>): Movimiento | null {
   const cargo = monto(fila, 408), abono = monto(fila, 469);
   const detalle = juntar(fila.textos.filter(t => t.x >= 49 && t.fin < 367));
   const liquidacion = detalle.match(fechaCorta)?.[1];
   const concepto = liquidacion ? detalle.slice(liquidacion.length).replace(/\bref\.(?:\s+.+)?$/i, "").trim() : "";
-  if (!fecha || !concepto || concepto.length > 1000 || !(cargo || abono) || (cargo !== null && abono !== null)) return null;
-  return { pagina, fecha, centavos: (abono ?? 0) - (cargo ?? 0), referencia: "", concepto };
+  if (!fecha || !liquidacion || !concepto || concepto.length > 1000 || !(cargo || abono) ||
+      (cargo !== null && abono !== null)) return null;
+  const fechaLiquidacion = fechas.get(liquidacion.toUpperCase().replace(/SET$/, "SEP"));
+  return { pagina, fecha, fechaLiquidacion, centavos: (abono ?? 0) - (cargo ?? 0), referencia: "", concepto };
 }
 
 function fragmentoReferencia(fila: Fila, pendiente: boolean) {
@@ -119,7 +121,7 @@ function guardarReferencia(anterior: Movimiento | undefined, pagina: number, fra
   return true;
 }
 
-function movimientos(regiones: Posicion[], fin: Posicion, fechas: Map<string, string>) {
+function movimientos(regiones: Posicion[], fin: Posicion, fechas: Map<string, string>, liquidaciones: Map<string, string>) {
   const lista: Movimiento[] = [];
   let referenciaPendiente = false;
   for (const { pagina, indice } of regiones) {
@@ -129,7 +131,7 @@ function movimientos(regiones: Posicion[], fin: Posicion, fechas: Map<string, st
       const fragmento = fragmentoReferencia(fila, referenciaPendiente);
       if (fragmento === null) return null;
       if (fecha) {
-        const nueva = movimiento(fila, pagina.numero, fechas.get(fecha));
+        const nueva = movimiento(fila, pagina.numero, fechas.get(fecha), liquidaciones);
         if (!nueva || (lista.length && !lista.at(-1)?.referencia) || lista.length >= 5000) return null;
         lista.push(nueva);
       }
@@ -189,7 +191,10 @@ function leerActividad(paginas: Pagina[], tablas: Posicion[], final: Posicion, r
       cierre.cargos?.valor !== resumen.cargos || cierre.cargos.conteo !== resumen.cantidadCargos) return null;
   const regiones = ultima && final.pagina.numero > ultima.pagina.numero
     ? [...tablas, { pagina: final.pagina, indice: -1 }] : tablas;
-  const lista = movimientos(regiones, final, fechasPeriodo(resumen.desde, resumen.hasta));
+  // LIQ puede cruzar el cambio de mes o año. Resolver únicamente el día y mes impresos.
+  const margen = 31 * 86_400_000;
+  const lista = movimientos(regiones, final, fechasPeriodo(resumen.desde, resumen.hasta),
+    fechasPeriodo(resumen.desde - margen, resumen.hasta + margen));
   if (!lista) return null;
   const abonos = lista.filter(r => r.centavos > 0), cargos = lista.filter(r => r.centavos < 0);
   return abonos.length === resumen.cantidadAbonos && cargos.length === resumen.cantidadCargos &&

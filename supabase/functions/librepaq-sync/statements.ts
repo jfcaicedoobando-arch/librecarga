@@ -10,6 +10,7 @@ type Package = {
     support: string;
     status: string;
     from: string;
+    lines?: Array<{ settlementDate?: string }>;
   };
   lease: string;
   company: string;
@@ -83,7 +84,7 @@ async function deliver(db: SupabaseClient, job: Package, pulse?: Link, checkAcce
     const link = await deliveryLink(db, s.org, pulse);
     if (await fiscalRfc(db, s.org) !== job.rfc) throw new SyncError("LC_SUSPENDED", 409);
     await verifyDestination(job, link);
-    await checkDocumentReceiver(link, "bankStatements");
+    await checkDocumentReceiver(link, s.lines?.some(line => line.settlementDate) ? "bankSettlementDate" : "bankStatements");
     // La autorización puede cambiar durante la consulta de capacidades y el cálculo de la huella.
     // Repetir el preflight de alta aquí confundiría un acuse perdido con un PDF solapado.
     received = await sendVersion(job, link, async (_, path, body) => {

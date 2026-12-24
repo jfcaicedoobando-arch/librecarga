@@ -1864,5 +1864,13 @@
       "0234_mcp_oauth.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0235_fecha_liquidacion_bancaria.sql",
+    "sha256": "14d0739d416a2a979c9052a6ed7e482efe047737a89f33677d8654af0f068d3e",
+    "replays": [
+      "0235_fecha_liquidacion_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

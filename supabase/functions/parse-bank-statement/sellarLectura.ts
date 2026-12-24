@@ -11,6 +11,7 @@ function conceptosBbva(pdf: EvidenciaTextoPdf, lectura: Lectura, conceptos: stri
   // Completar el borrador con texto literal sólo cuando todos los datos financieros, referencias y posiciones ya coinciden.
   const lineas = lectura.lines.map((linea, i) => ({
     ...linea, reference: referenciaBbva(linea.reference), description: conceptos[i],
+    settlementDate: pdf.movimientos[i].fechaLiquidacion,
   }));
   const propuesta = { ...lectura, lines: lineas };
   const cotejo = compararTextoPdf(pdf, propuesta);
