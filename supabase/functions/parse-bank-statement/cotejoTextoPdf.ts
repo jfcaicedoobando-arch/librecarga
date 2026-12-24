@@ -12,7 +12,10 @@ const nombres = {
 type Campo = keyof typeof nombres;
 type Dato = { campo: Campo; valor: string | number; pagina: number };
 type Movimiento = { pagina: number; fecha: string; referencia: string; centavos: number };
+// La clave del banco receptor se imprime después de algunas referencias SPEI de BBVA.
+export const referenciaBbva = (s: string) => s.trim().replace(/^(\d{10})\s+\d{3}$/, "$1");
 export type EvidenciaTextoPdf = {
+  formato?: "bbva";
   campos: Dato[];
   movimientos: Movimiento[];
   paginas: number;

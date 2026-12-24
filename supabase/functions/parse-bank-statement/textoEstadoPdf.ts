@@ -93,7 +93,7 @@ function extraer(texto: string, fuentes: Set<string>) {
   return filas;
 }
 
-export async function obtenerTextoEstadoPdf(bytes: ArrayBuffer, compararConcepto?: (texto: string, indice: number) => void) {
+async function textoSimple(bytes: ArrayBuffer) {
   if (!bytes.byteLength || bytes.byteLength > 10 * 1024 * 1024) throw noDisponible();
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
   const paginas = pdf.getPages();
@@ -128,5 +128,16 @@ export async function obtenerTextoEstadoPdf(bytes: ArrayBuffer, compararConcepto
     }
     textos.push(lineas);
   }
-  return evidenciaTextoPdf(textos, compararConcepto);
+  return textos;
+}
+
+export async function obtenerTextoEstadoPdf(bytes: ArrayBuffer, compararConcepto?: (texto: string, indice: number) => void) {
+  const textos = await textoSimple(bytes);
+  const evidencia = evidenciaTextoPdf(textos);
+  if (!evidencia.movimientos.length && evidencia.campos.length < 9) {
+    const { textoBbva } = await import("./bbvaEstadoPdf.ts");
+    const bbva = await textoBbva(bytes, compararConcepto);
+    if (bbva) return bbva;
+  }
+  return compararConcepto ? evidenciaTextoPdf(textos, compararConcepto) : evidencia;
 }

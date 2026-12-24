@@ -64,6 +64,9 @@ const system = [
   "Incluye cada movimiento una sola vez con página física, referencia, concepto e importe en",
   "unidades de la moneda original con máximo dos decimales: positivo abono y negativo cargo.",
   "Conserva movimientos repetidos del banco. No incluyas subtotales, saldos ni publicidad.",
+  "En BBVA usa la fecha de operación y el primer renglón impreso del concepto, incluido su código.",
+  "Lee la referencia después de Ref., aunque continúe en la página siguiente. Omite la clave SPEI de tres dígitos",
+  "cuando esté separada después de una referencia bancaria de 10 dígitos.",
   "Si detectas información ilegible omite esa página de readPages y conserva lo que sí leíste.",
 ].join(" ");
 

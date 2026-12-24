@@ -41,9 +41,20 @@ it("solo transfiere el PDF verificado y descarta el análisis si la sesión camb
   inicio.mockImplementation(function(this: Analizador, transferencia, lista) {
     expect(lista).toEqual([transferencia]);
     permisos.isCurrent.mockReturnValue(false);
-    this.onmessage?.({ data: evidenciaTextoPdf([["BBVA"]]) });
+    this.onmessage?.({ data: { tipo: "cotejo-pdf", evidencia: evidenciaTextoPdf([["BBVA"]]) } });
   });
   await expect(cotejarOriginal("cuenta", "id", huella, new AbortController().signal)).resolves.toBe("no-verificado");
+  expect(detener).toHaveBeenCalledOnce();
+});
+
+it("ignora el aviso de PDF.js y espera el resultado del cotejo", async () => {
+  const evidencia = evidenciaTextoPdf([["BBVA"]]);
+  inicio.mockImplementation(function(this: Analizador) {
+    this.onmessage?.({ data: { sourceName: "worker", targetName: "main", action: "ready" } });
+    expect(detener).not.toHaveBeenCalled();
+    this.onmessage?.({ data: { tipo: "cotejo-pdf", evidencia } });
+  });
+  await expect(cotejarOriginal("cuenta", "id", huella, new AbortController().signal)).resolves.toEqual(evidencia);
   expect(detener).toHaveBeenCalledOnce();
 });
 
