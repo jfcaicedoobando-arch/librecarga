@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
@@ -26,6 +27,14 @@ const etiquetas: Record<AccesoMcp["estado"], string> = {
   revocada: "Revocado o sin permiso",
 };
 
+const variantes: Record<AccesoMcp["estado"], BadgeProps["variant"]> = {
+  pendiente: "neutral",
+  conectada: "success",
+  por_vencer: "warning",
+  expirada: "destructive",
+  revocada: "neutral",
+};
+
 type Confirmacion = { anterior: AccesoMcp; reemplazo?: AccesoMcp };
 type Credencial = Awaited<ReturnType<typeof crearAcceso>>;
 const esActivo = (a: AccesoMcp) => a.estado !== "expirada" && a.estado !== "revocada";
@@ -34,7 +43,8 @@ function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
   return (
     <div className="min-w-0 space-y-1 break-words">
       <p className="font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</p>
-      <p>{etiquetas[acceso.estado]} · {acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
+      <Badge variant={variantes[acceso.estado]}>{etiquetas[acceso.estado]}</Badge>
+      <p>{acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
       <p className="text-muted-foreground">
         Emitido {formatFechaHora(acceso.creado)} · Vence {formatFechaHora(acceso.vence)}
       </p>

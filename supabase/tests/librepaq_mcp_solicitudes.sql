@@ -264,6 +264,36 @@ BEGIN
  BEGIN
    PERFORM public.mcp_erp(org,'aprobar',entrada); RAISE EXCEPTION 'Solicitud revocada';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+   SET LOCAL ROLE service_role;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   vigente:=public.mcp_oauth_alta(org,actor,'https://oauth.example.test','sujeto-semanal','cliente-semanal',
+     true,clock_timestamp()+interval '30 days');
+   IF public.mcp_oauth_servicio('https://oauth.example.test','sujeto-semanal','cliente-semanal',true,'conectado','{}')->>'ok'
+      IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'No se guardó la actividad OAuth'; END IF;
+   SET LOCAL ROLE postgres;
+   IF (SELECT extract(epoch FROM k.vence-k.creado) FROM public.mcp_accesos k WHERE k.id=vigente)<>604800
+   THEN RAISE EXCEPTION 'OAuth superó siete días'; END IF;
+   SET LOCAL ROLE authenticated;
+   PERFORM set_config('request.jwt.claims',auth_jwt,true);
+   listado:=public.mcp_erp(org,'conexiones','{}');
+   IF NOT EXISTS(SELECT FROM jsonb_array_elements(listado->'accesos') e WHERE e->>'id'=vigente::text
+     AND e->>'modo'='oauth' AND e->>'ultimo_uso' IS NOT NULL)
+   THEN RAISE EXCEPTION 'No identifica la sesión OAuth'; END IF;
+   BEGIN
+     PERFORM public.mcp_erp(org,'renovar',jsonb_build_object('id',vigente));
+     RAISE EXCEPTION 'OAuth se convirtió a clave manual';
+   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'MCP_RENOVACION' THEN RAISE; END IF; END;
+   PERFORM public.mcp_erp(org,'revocar',jsonb_build_object('id',vigente));
+   SET LOCAL ROLE service_role;
+   PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+   BEGIN
+     PERFORM public.mcp_oauth_servicio('https://oauth.example.test','sujeto-semanal','cliente-semanal',true,'contexto','{}');
+     RAISE EXCEPTION 'OAuth revocado funcionó';
+   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+   RAISE EXCEPTION USING ERRCODE='P0010', MESSAGE='Revertir casos de OAuth';
+ EXCEPTION WHEN SQLSTATE 'P0010' THEN NULL;
+ END;
  SELECT count(*) INTO n FROM public.banco_aplicaciones WHERE autor=actor;
  IF n<>3 OR (SELECT count(*) FROM public.pagos_factura WHERE factura_id=venta)<>1
  OR (SELECT count(*) FROM public.pagos_proveedor WHERE proveedor_factura_id=compra)<>1

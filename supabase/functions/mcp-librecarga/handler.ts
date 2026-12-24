@@ -145,7 +145,8 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
     case "tools/list": {
       const actividad = await access.invoke(access.digest, "conectado", {});
       if (actividad.error === "MCP_ACCESO" || actividad.error === "MCP_OAUTH_ACCESS") {
-        return fail(-32001, "Acceso MCP vencido o revocado", 401);
+        return new Response(null, { status: 401, headers: { ...access.headers,
+          "WWW-Authenticate": access.oauth?.challenge ?? 'Bearer realm="LibreCarga"' } });
       }
       const tools = listTools(access.write);
       return result({ tools: access.oauth?.tools(tools) ?? tools });
@@ -172,7 +173,7 @@ async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }
     isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
     ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
   });
-  await invoke(digest, "conectado", {});
+  await invoke(digest, "conectado", {}).catch(() => undefined);
   const output = withLinks(oauth ? oauthToolOutput(params.name, response.data) : response.data, base);
   return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
 }

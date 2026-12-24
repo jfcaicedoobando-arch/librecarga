@@ -71,6 +71,7 @@ Deno.test("MCP presenta cobertura y cruces por versión sin aceptar ámbito sumi
   const cursor = "a".repeat(64) + ":" + id;
   const invoke: Invoke = (_digest, action, args) => {
     if (action === "contexto") return Promise.resolve({ data: { preparar: false } });
+    if (action === "conectado") return Promise.resolve({ data: { ok: true } });
     assertEquals(action, "consultar");
     if (args.vista === "cobertura") {
       assertEquals(args, { inicio: "2026-01-01", fin: "2026-01-31", vista: "cobertura" });
@@ -129,6 +130,7 @@ Deno.test("Una remesa propone asignaciones con consentimiento y nunca aprueba de
   };
   const invoke: Invoke = (_digest, action, data) => {
     if (action === "contexto") return Promise.resolve({ data: { preparar: true } });
+    if (action === "conectado") return Promise.resolve({ data: { ok: true } });
     assertEquals(action, "preparar");
     assertEquals(data, { ...args, accion: "vinculos" });
     return Promise.resolve({ data: { id, cuenta, fecha: "2026-10-04", estado: "pendiente" } });
@@ -205,6 +207,7 @@ Deno.test("OAuth omite texto bancario libre y conserva datos para conciliar; la 
     const call = { name, arguments: args };
     const invoke: Invoke = (_digest, operation) => {
       if (operation === "contexto") return Promise.resolve({ data: { preparar: true } });
+      if (operation === "conectado") return Promise.resolve({ data: { ok: true } });
       assertEquals(operation, action);
       return Promise.resolve({ data });
     };
