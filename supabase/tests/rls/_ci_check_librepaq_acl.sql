@@ -5,7 +5,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
   tables text[] := ARRAY['lp_connections','lp_outbox','lp_history','lp_supplier_credit_ends','lp_before_cancellation','lp_admin_log','lp_admin_alerts','lp_exception_steps',
     'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente',
-    'banco_estados','banco_versiones','mcp_accesos','mcp_solicitudes','embarque_terminaciones','lp_bank_pulse'];
+    'banco_estados','banco_versiones','banco_pdf_fuentes','banco_pdf_decisiones','mcp_accesos','mcp_solicitudes','embarque_terminaciones','lp_bank_pulse'];
   item text;
   target regclass;
   principal text;
@@ -24,7 +24,7 @@ BEGIN
     FOREACH principal IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
       IF principal='service_role' AND item NOT IN ('lp_supplier_credit_ends','lp_before_cancellation','lp_admin_log','lp_admin_alerts','lp_exception_steps',
         'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente',
-        'banco_estados','banco_versiones','mcp_accesos','mcp_solicitudes','embarque_terminaciones','lp_bank_pulse') THEN
+        'banco_estados','banco_versiones','banco_pdf_fuentes','banco_pdf_decisiones','mcp_accesos','mcp_solicitudes','embarque_terminaciones','lp_bank_pulse') THEN
         FOREACH permission IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE'] LOOP
           IF NOT has_table_privilege(principal,target,permission) THEN
             RAISE EXCEPTION 'Falta % de service_role en %',permission,target;

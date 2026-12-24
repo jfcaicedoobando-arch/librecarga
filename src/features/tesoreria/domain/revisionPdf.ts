@@ -23,7 +23,7 @@ export const historialPdf = z.array(z.object({
 const mensajes = {
   sin_fuente: "No hay una lectura automática verificada del original. Revisa todas las páginas.",
   diferencias: "La lectura automática inicial tenía diferencias con el texto del original.",
-  sin_texto: "El servidor no encontró texto comparable en el original.",
+  sin_texto: "No se pudo comparar el texto del PDF. Verifica los saldos y cada movimiento en el original antes de confirmar.",
   parcial: "La comprobación automática del original fue parcial.",
   correccion: "La captura difiere de la primera lectura automática.",
   coincidencia: "La captura coincide con la lectura inicial en los campos comprobados.",
