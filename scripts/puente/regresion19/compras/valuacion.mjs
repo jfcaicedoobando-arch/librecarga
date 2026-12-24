@@ -43,11 +43,12 @@ SELECT jsonb_object_agg(key,value) FROM samples;`;
 const company="pc_empresa_a";
 const catalog = () => db("lp", `SELECT jsonb_build_object(
   'accounts',(SELECT jsonb_agg(jsonb_build_object('companyId',company_id,'id',id,'code',code,'name',name,
-    'currency',currency,'isAffectable',is_affectable,'nature',nature,'type',type))
+    'currency',currency,'isAffectable',is_affectable,'nature',nature,'type',type,'satGroupCode',sat_group_code))
     FROM accounts WHERE company_id='${company}'),
   'mappings',(SELECT jsonb_agg(to_jsonb(m)) FROM lc_mappings m WHERE company_id='${company}'))`);
-const accounts=(c,k,id,code,currency,type='ACTIVO',nature='DEUDORA')=>{
- c.accounts.push({id,code,currency,type,nature,companyId:company,name:id,isAffectable:true});
+const accounts=(c,k,id,code,currency,type='ACTIVO',nature='DEUDORA',name=id)=>{
+ // La vista previa del REP y su aprobación SQL usan la misma cuenta fiscal.
+ c.accounts.push({id,code,currency,type,nature,companyId:company,name,satGroupCode:code.slice(0,3)+'.01',isAffectable:true});
  if (!k) return;
  c.mappings=c.mappings.filter(m=>m.key!==k);
  c.mappings.push({company_id:company,key:k,account_id:id});
@@ -60,7 +61,7 @@ let q=`CREATE TEMP TABLE qa_posted (id text PRIMARY KEY);`;
 for(const t of c.accounts.filter(a=>a.id.startsWith('qa_'))){
  const k=c.mappings.find(m=>m.account_id===t.id)?.key;
  q+=`INSERT INTO accounts(id,company_id,code,name,type,nature,level,sat_group_code,currency,is_affectable) VALUES
- ('${t.id}','${company}','${t.code}','${t.id}','${t.type}','${t.nature}',3,'${t.code.slice(0,3)}.01','${t.currency}',true);`;
+ ('${t.id}','${company}','${t.code}','${t.name}','${t.type}','${t.nature}',3,'${t.satGroupCode}','${t.currency}',true);`;
  if(k) q+=`INSERT INTO lc_mappings(company_id,key,account_id) VALUES ('${company}','${k}','${t.id}') ON CONFLICT(company_id,key) DO UPDATE SET account_id=excluded.account_id;\n`;
 }
 q+=`DO $$ DECLARE l lc_links; e uuid; ack jsonb;
@@ -98,8 +99,8 @@ function fiscalApproval(c,p,rep,documents,events) {
  const details={companyId:company,direction:'RECIBIDO',statusSat:'VIGENTE',
    emisorRfc:'AAA010101AAA',receptorRfc:'PCO010101AA1',fecha:p.data.date};
  accounts(c,'clearing:payment','qa_clear','106-55-555','MXN');
- accounts(c,null,'qa_tax','118-01-001','MXN');
- accounts(c,null,'qa_pending','119-01-001','MXN');
+ accounts(c,null,'qa_tax','118-01-001','MXN','ACTIVO','DEUDORA','IVA acreditable pagado');
+ accounts(c,null,'qa_pending','119-01-001','MXN','ACTIVO','DEUDORA','IVA pendiente de acreditar');
  const cfdi={...rep,...details,uuid:fiscal,tipoComprobante:'P',subtotal:31896.55,ivaTrasladado:5103.45,
    descuento:0,isrRetenido:0,ivaRetenido:0};
  const plan=build(p,{...c,companyId:company,companyRfc:details.receptorRfc,cfdi,locked:false,parties:[],
