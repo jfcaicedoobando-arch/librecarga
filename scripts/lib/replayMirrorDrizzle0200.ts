@@ -32,4 +32,5 @@ export const REVIEWED_FROM_0200: ReadonlyArray<readonly [string, string]> = [
   ["0229_correccion_pago_proveedor.sql", "c4a780a872b9694d516825800960b0b2820eeec119c959b8dd67da3574b6a6d3"],
   ["0230_comprobacion_aplicacion_0227_0229.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
   ["0231_cotejo_pdf_servidor.sql", "7bbb43a4d430f17a20bdb09f7e403beee0e441b7ce72b5d2dbe73031f693f932"],
+  ["0232_comprobacion_aplicacion_0231.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
 ];

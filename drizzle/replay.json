@@ -1840,5 +1840,13 @@
       "0231_cotejo_pdf_servidor.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0232_comprobacion_aplicacion_0231.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0232_comprobacion_aplicacion_0231.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]
