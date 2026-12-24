@@ -40,32 +40,38 @@ function monto(fila: Fila | undefined, fin: number) {
   return matches.length === 1 ? Number(matches[0].texto.replace(/[,.]/g, "")) : null;
 }
 
-function resumenBase({ filas }: Pagina) {
+function identidadBase(filas: Fila[]) {
   const identidad = (etiqueta: string, x: number, fin: number) =>
     exacta(filas, etiqueta, x)?.textos.find(t => cerca(t.fin, fin) && t.x > 415)?.texto;
   const cuenta = identidad("NUMERO DE CUENTA", 318, 546);
   const divisa = rotulo(identidad("DIVISA", 318, 546) ?? "");
   const moneda = divisa === "MONEDA NACIONAL" ? "MXN" : divisa === "DOLAR AMERICANO" ? "USD" : null;
   const limites = periodo(identidad("PERIODO", 321, 542.3) ?? "");
-  if (!cuenta || !/^\d{10,18}$/.test(cuenta) || !moneda || !limites) return null;
+  return cuenta && /^\d{10,18}$/.test(cuenta) && moneda && limites ? { ...limites, cuenta, moneda } : null;
+}
 
-  const resumen = (etiqueta: string) => monto(exacta(filas, etiqueta, 41.4), 288.2);
-  const apertura = resumen("SALDO INICIAL"), cierre = resumen("SALDO AL CORTE");
-  const depositos = resumen("DEPOSITOS/ABONOS ( + )"), retiros = resumen("RETIROS/CARGOS ( - )");
-  const intereses = resumen("INTERESES PAGADOS ( + )"), comisiones = resumen("COMISIONES COBRADAS ( - )");
-  const descuentos = resumen("DESCUENTOS (+)"), iva = resumen("IVA SOBRE COMISIONES ( - )");
+function comisionesEfectivas(filas: Fila[]) {
   const titulo = exacta(filas, "COMISIONES EFECTIVAMENTE", 318.8);
-  const fila = titulo && filas[filas.indexOf(titulo) + 1];
-  const efectivas = fila && cerca(titulo.y - fila.y, 10.3) &&
-      fila.textos.some(t => cerca(t.x, 318.8) && rotulo(t.texto) === "COBRADAS (-)")
-    ? monto(fila, 546) : null;
-  if (apertura === null || cierre === null || depositos === null || retiros === null || intereses === null ||
-      comisiones === null || descuentos === null || iva === null || efectivas === null ||
-      [depositos, retiros, intereses, comisiones, descuentos, iva, efectivas].some(n => n < 0) ||
+  if (!titulo) return null;
+  const fila = filas[filas.indexOf(titulo) + 1];
+  if (!fila || !cerca(titulo.y - fila.y, 10.3) ||
+      !fila.textos.some(t => cerca(t.x, 318.8) && rotulo(t.texto) === "COBRADAS (-)")) return null;
+  return monto(fila, 546);
+}
+
+function resumenBase({ filas }: Pagina) {
+  const identidad = identidadBase(filas);
+  const etiquetas = ["SALDO INICIAL", "SALDO AL CORTE", "DEPOSITOS/ABONOS ( + )", "RETIROS/CARGOS ( - )",
+    "INTERESES PAGADOS ( + )", "COMISIONES COBRADAS ( - )", "DESCUENTOS (+)", "IVA SOBRE COMISIONES ( - )"];
+  const cifras = etiquetas.map(etiqueta => monto(exacta(filas, etiqueta, 41.4), 288.2));
+  const efectivas = comisionesEfectivas(filas);
+  if (!identidad || efectivas === null || !cifras.every((n): n is number => n !== null)) return null;
+  const [apertura, cierre, depositos, retiros, intereses, comisiones, descuentos, iva] = cifras;
+  if ([depositos, retiros, intereses, comisiones, descuentos, iva, efectivas].some(n => n < 0) ||
       comisiones - descuentos !== efectivas) return null;
   const abonos = depositos + intereses, cargos = retiros + efectivas + iva;
   if (apertura + abonos - cargos !== cierre) return null;
-  return { ...limites, cuenta, moneda, apertura, cierre, abonos, cargos };
+  return { ...identidad, apertura, cierre, abonos, cargos };
 }
 
 function encabezado(fila: Fila) {
@@ -106,7 +112,7 @@ function lectorConceptos(filas: Fila[]) {
   };
 }
 
-function actividad(paginas: Pagina[], resumen: NonNullable<ReturnType<typeof resumenBase>>) {
+function localizarDetalle(paginas: Pagina[]) {
   // El primer folio de detalle tiene el encabezado completo. Una página final
   // adicional puede contener sólo el pie. No buscar líneas en anexos fiscales.
   const tablas = paginas.flatMap(p => p.filas.some(encabezado) ? [p] : []);
@@ -116,40 +122,69 @@ function actividad(paginas: Pagina[], resumen: NonNullable<ReturnType<typeof res
   const ultimaTabla = tablas[tablas.length - 1];
   if (ultimo.numero !== ultimaTabla.numero && ultimo.numero !== ultimaTabla.numero + 1) return null;
   if (paginas.some(p => p.numero > ultimaTabla.numero && p.filas.some(f => fechaDia.test(fechaOperacion(f) ?? "")))) return null;
+  return { tablas, paginaFinal: ultimo.numero };
+}
 
-  let saldo = resumen.apertura;
-  let apertura = false, abonos = 0, cargos = 0;
-  const movimientos: Movimiento[] = [];
-  for (const pagina of tablas) {
-    const inicio = pagina.filas.findIndex(encabezado);
-    const fin = cierreDetalle(pagina);
-    const filas = pagina.filas.slice(inicio + 1, fin ? pagina.filas.indexOf(fin) : undefined);
-    const concepto = lectorConceptos(filas);
-    for (const fila of filas) {
-      const valor = fechaOperacion(fila);
-      const saldoImpreso = monto(fila, 559.5);
-      const cargo = monto(fila, 414), abono = monto(fila, 482.3);
-      if (!valor && saldoImpreso === null && cargo === null && abono === null) continue;
-      const f = fechaDia.exec(valor ?? "");
-      const dia = f ? fecha(f[1], f[2], f[3]) : null;
-      if (!dia || saldoImpreso === null || dia < resumen.desde || dia > resumen.hasta) return null;
-      const texto = concepto(fila.y);
-      if (fila.textos.some(t => cerca(t.x, 108.4) && rotulo(t.texto) === "SALDO INICIAL")) {
-        if (apertura || cargo !== null || abono !== null || saldoImpreso !== saldo || pagina.numero !== 2) return null;
-        apertura = true;
-        continue;
-      }
-      if (!apertura || (cargo === null) === (abono === null) || (cargo ?? abono ?? 0) <= 0) return null;
-      const centavos = (abono ?? 0) - (cargo ?? 0);
-      saldo += centavos;
-      if (saldo !== saldoImpreso) return null;
-      abonos += abono ?? 0;
-      cargos += cargo ?? 0;
-      movimientos.push({ pagina: pagina.numero, fecha: dia, centavos, ...texto });
-    }
+type Resumen = NonNullable<ReturnType<typeof resumenBase>>;
+type Controles = { apertura: boolean; saldo: number; cargos: number; abonos: number; movimientos: Movimiento[] };
+
+function leerFila(fila: Fila, resumen: Resumen) {
+  const valor = fechaOperacion(fila);
+  const saldoImpreso = monto(fila, 559.5);
+  const cargo = monto(fila, 414), abono = monto(fila, 482.3);
+  if (!valor && saldoImpreso === null && cargo === null && abono === null) return null;
+  const f = fechaDia.exec(valor ?? "");
+  const dia = f ? fecha(f[1], f[2], f[3]) : null;
+  if (!dia || saldoImpreso === null || dia < resumen.desde || dia > resumen.hasta) return "ilegible" as const;
+  const apertura = fila.textos.some(t => cerca(t.x, 108.4) && rotulo(t.texto) === "SALDO INICIAL");
+  return { dia, saldoImpreso, apertura, cargo, abono };
+}
+
+function aceptarApertura(control: Controles, fila: Exclude<ReturnType<typeof leerFila>, null | "ilegible">, pagina: number) {
+  if (control.apertura || fila.cargo !== null || fila.abono !== null || fila.saldoImpreso !== control.saldo || pagina !== 2) {
+    return false;
   }
-  return apertura && saldo === resumen.cierre && abonos === resumen.abonos && cargos === resumen.cargos
-    ? { movimientos, paginaFinal: ultimo.numero } : null;
+  control.apertura = true;
+  return true;
+}
+
+function aceptarMovimiento(control: Controles, fila: Exclude<ReturnType<typeof leerFila>, null | "ilegible">, pagina: number,
+  texto: ReturnType<ReturnType<typeof lectorConceptos>>) {
+  const { cargo, abono } = fila;
+  if (!control.apertura || (cargo === null) === (abono === null) || (cargo ?? abono ?? 0) <= 0) return false;
+  const centavos = (abono ?? 0) - (cargo ?? 0);
+  if (control.saldo + centavos !== fila.saldoImpreso) return false;
+  control.saldo = fila.saldoImpreso;
+  control.abonos += abono ?? 0;
+  control.cargos += cargo ?? 0;
+  control.movimientos.push({ pagina, fecha: fila.dia, centavos, ...texto });
+  return true;
+}
+
+function leerTabla(pagina: Pagina, resumen: Resumen, control: Controles) {
+  const inicio = pagina.filas.findIndex(encabezado);
+  const fin = cierreDetalle(pagina);
+  const filas = pagina.filas.slice(inicio + 1, fin ? pagina.filas.indexOf(fin) : undefined);
+  const concepto = lectorConceptos(filas);
+  for (const celda of filas) {
+    const fila = leerFila(celda, resumen);
+    if (fila === "ilegible") return false;
+    if (!fila) continue;
+    const texto = concepto(celda.y);
+    const aceptada = fila.apertura ? aceptarApertura(control, fila, pagina.numero)
+      : aceptarMovimiento(control, fila, pagina.numero, texto);
+    if (!aceptada) return false;
+  }
+  return true;
+}
+
+function actividad(paginas: Pagina[], resumen: Resumen) {
+  const region = localizarDetalle(paginas);
+  const control: Controles = { apertura: false, saldo: resumen.apertura, cargos: 0, abonos: 0, movimientos: [] };
+  if (!region || !region.tablas.every(pagina => leerTabla(pagina, resumen, control))) return null;
+  return control.apertura && control.saldo === resumen.cierre &&
+    control.abonos === resumen.abonos && control.cargos === resumen.cargos
+    ? { movimientos: control.movimientos, paginaFinal: region.paginaFinal } : null;
 }
 
 export function evidenciaBase(paginas: Pagina[], compararConcepto?: (texto: string, indice: number) => void): EvidenciaTextoPdf | null {

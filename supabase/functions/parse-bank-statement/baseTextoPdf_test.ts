@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, StandardFonts, type PDFPage } from "pdf-lib";
 import { compararTextoPdf } from "./cotejoTextoPdf.ts";
 import { obtenerTextoEstadoPdf } from "./textoEstadoPdf.ts";
 
@@ -16,70 +16,92 @@ const renglones = [
   { date: "2026-01-14", reference: "", amount: -1.92, description: "IVA de prueba" },
 ];
 
-async function original({ vacio = false, saldoInvalido = false, fechaInvalida = false, resumenInvalido = false,
-  faltaDetalle = false, continua = false } = {}) {
-  const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const portada = pdf.addPage([612, 792]);
-  const encabezado = pdf.addPage([612, 792]);
-  let page = encabezado;
-  const size = 8;
-  function imprimir(p: typeof page, text: string, x: number, y: number, derecha = false) {
-    p.drawText(text, { x: derecha ? x - font.widthOfTextAtSize(text, size) : x, y, size, font });
-  }
+type Impresor = (p: PDFPage, text: string, x: number, y: number, formato?: { derecha?: boolean; size?: number }) => void;
+type Opciones = { vacio?: boolean; saldoInvalido?: boolean; fechaInvalida?: boolean; resumenInvalido?: boolean;
+  faltaDetalle?: boolean; continua?: boolean };
+
+function dibujarPortada(portada: PDFPage, imprimir: Impresor, { vacio, resumenInvalido }: Opciones) {
   imprimir(portada, "Banco Base, S.A. Muestra", 41, 200);
+  const activo = {
+    comisionesEfectivas: "12.00", depositos: "12.00", retiros: "12.00", intereses: "2.00",
+    comisiones: resumenInvalido ? "14.00" : "13.00", descuentos: "1.00", iva: "1.92",
+  };
+  const valor = (campo: keyof typeof activo) => vacio ? "0.00" : activo[campo];
   const info = [
     ["NUMERO DE CUENTA", 318, 734.1, "700000000000007006", 546],
     ["DIVISA", 318, 723.7, "Dolar Americano", 546],
     ["PERIODO", 321, 620.4, "DEL 1/ENE/2026 AL 31/ENE/2026", 542.3],
     ["COMISIONES EFECTIVAMENTE", 318.8, 667.7, "", 546],
-    ["COBRADAS (-)", 318.8, 657.4, vacio ? "0.00" : "12.00", 546],
+    ["COBRADAS (-)", 318.8, 657.4, valor("comisionesEfectivas"), 546],
   ] as const;
   for (const [label, x, y, valor, fin] of info) {
     imprimir(portada, label, x, y);
-    if (valor) imprimir(portada, valor, fin, y, true);
+    if (valor) imprimir(portada, valor, fin, y, { derecha: true });
   }
   const cifras = [
     ["Saldo Inicial", "100.00", 483.7],
-    ["Depósitos/Abonos ( + )", vacio ? "0.00" : "12.00", 467.7],
-    ["Retiros/Cargos ( - )", vacio ? "0.00" : "12.00", 451.2],
-    ["Intereses Pagados ( + )", vacio ? "0.00" : "2.00", 435.5],
-    ["Comisiones Cobradas ( - )", vacio ? "0.00" : resumenInvalido ? "14.00" : "13.00", 418.9],
-    ["Descuentos (+)", vacio ? "0.00" : "1.00", 402.8],
-    ["IVA sobre Comisiones ( - )", vacio ? "0.00" : "1.92", 386.3],
+    ["Depósitos/Abonos ( + )", valor("depositos"), 467.7],
+    ["Retiros/Cargos ( - )", valor("retiros"), 451.2],
+    ["Intereses Pagados ( + )", valor("intereses"), 435.5],
+    ["Comisiones Cobradas ( - )", valor("comisiones"), 418.9],
+    ["Descuentos (+)", valor("descuentos"), 402.8],
+    ["IVA sobre Comisiones ( - )", valor("iva"), 386.3],
     ["Saldo al Corte", vacio ? "100.00" : "88.08", 371.2],
   ] as const;
   for (const [label, valor, y] of cifras) {
     imprimir(portada, label, 41.4, y);
-    imprimir(portada, valor, 288.2, y, true);
+    imprimir(portada, valor, 288.2, y, { derecha: true });
   }
-  if (faltaDetalle) return (await pdf.save()).buffer as ArrayBuffer;
-  function titulos() {
-    for (const [titulo, x] of [["FECHA", 39], ["CONCEPTO/REFERENCIA", 108.4], ["CARGOS", 378.5],
-      ["ABONOS", 447.2], ["SALDO", 531.7]] as const) imprimir(page, titulo, x, 747);
-  }
-  titulos();
-  const fecha = (texto: string, y: number) => page.drawText(texto, { x: 41.1, y, size: 7.37, font });
-  fecha("01/01/2026", 733);
+}
+
+function titulos(page: PDFPage, imprimir: Impresor) {
+  for (const [titulo, x] of [["FECHA", 39], ["CONCEPTO/REFERENCIA", 108.4], ["CARGOS", 378.5],
+    ["ABONOS", 447.2], ["SALDO", 531.7]] as const) imprimir(page, titulo, x, 747);
+}
+
+type Renglon = { y: number; saldo: number; fechaInvalida: boolean; saldoInvalido: boolean };
+
+function dibujarRenglon(page: PDFPage, imprimir: Impresor, row: typeof renglones[number],
+  { y, saldo, fechaInvalida, saldoInvalido }: Renglon) {
+  const dia = fechaInvalida ? "32" : row.date.slice(-2);
+  imprimir(page, dia + "/01/2026", 41.1, y, { size: 7.37 });
+  imprimir(page, row.description, 108.4, y + (row.reference ? 5 : 0));
+  if (row.reference) imprimir(page, "Clave Rastreo: " + row.reference, 108.4, y - 5);
+  imprimir(page, Math.abs(row.amount).toFixed(2), row.amount < 0 ? 414 : 482.3, y, { derecha: true });
+  imprimir(page, ((saldo + (saldoInvalido ? 1 : 0)) / 100).toFixed(2), 559.5, y, { derecha: true });
+}
+
+function dibujarDetalle(pdf: PDFDocument, imprimir: Impresor, { vacio, continua, fechaInvalida, saldoInvalido }: Opciones) {
+  let page = pdf.addPage([612, 792]);
+  titulos(page, imprimir);
+  imprimir(page, "01/01/2026", 41.1, 733, { size: 7.37 });
   imprimir(page, "SALDO INICIAL", 108.4, 733);
-  imprimir(page, "100.00", 559.5, 733, true);
+  imprimir(page, "100.00", 559.5, 733, { derecha: true });
   let saldo = 10_000;
+  let y = 700;
   for (const [i, row] of (vacio ? [] : renglones).entries()) {
     if (i === 2 && continua) {
       imprimir(page, "CONTINUA EN LA SIGUIENTE PAGINA", 424, 66);
       page = pdf.addPage([612, 792]);
-      titulos();
+      titulos(page, imprimir);
+      y = 700;
     }
-    const y = 700 - 26 * (continua && i >= 2 ? i - 2 : i);
-    const dia = fechaInvalida && i === 0 ? "32" : row.date.slice(-2);
-    fecha(dia + "/01/2026", y);
-    imprimir(page, row.description, 108.4, y + (row.reference ? 5 : 0));
-    if (row.reference) imprimir(page, "Clave Rastreo: " + row.reference, 108.4, y - 5);
-    imprimir(page, Math.abs(row.amount).toFixed(2), row.amount < 0 ? 414 : 482.3, y, true);
     saldo += Math.round(row.amount * 100);
-    imprimir(page, ((saldo + (saldoInvalido && i === 1 ? 1 : 0)) / 100).toFixed(2), 559.5, y, true);
+    dibujarRenglon(page, imprimir, row, {
+      y, saldo, fechaInvalida: fechaInvalida === true && i === 0, saldoInvalido: saldoInvalido === true && i === 1,
+    });
+    y -= 26;
   }
   imprimir(page, "SALDO FINAL", 350.9, 550);
+}
+
+async function original(opciones: Opciones = {}) {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const imprimir: Impresor = (page, text, x, y, { derecha = false, size = 8 } = {}) =>
+    page.drawText(text, { x: derecha ? x - font.widthOfTextAtSize(text, size) : x, y, size, font });
+  dibujarPortada(pdf.addPage([612, 792]), imprimir, opciones);
+  if (!opciones.faltaDetalle) dibujarDetalle(pdf, imprimir, opciones);
   return (await pdf.save()).buffer as ArrayBuffer;
 }
 
