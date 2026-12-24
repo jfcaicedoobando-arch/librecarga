@@ -88,7 +88,8 @@ describe("Contabilidad · LibrePaq", () => {
     render(<QueryClientProvider client={cache}><MemoryRouter>
       <EventDetail org={mock.org} id={eventId} />
     </MemoryRouter></QueryClientProvider>);
-    expect(await screen.findByText("Póliza AS-101")).toBeVisible();
+    expect(await screen.findByText("Póliza del acuse · AS-101")).toBeVisible();
+    expect(screen.getByText(/El acuse conserva la referencia/)).toHaveTextContent(/Confirma en LibrePaq qué pólizas están vigentes/);
     expect(screen.getByRole("link", { name: "Revisar comisión" })).toHaveAttribute(
       "href", "/comisiones?origen=" + (kind === "commission" ? eventId : shipmentId),
     );

@@ -2,6 +2,8 @@
 // el proveedor de IA, la transferencia HTTP y el depósito de bytes en Storage.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { PDFDocument } from "pdf-lib";
+import { informeOriginal } from "../../../supabase/functions/parse-bank-statement/sellarLectura.ts";
 import { sql } from "../local-docker.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -43,6 +45,21 @@ function prepare() {
     };
     return { c, lectura, scope: { company: comp, account: target, year: 2026, month: 10 } };
   });
+}
+
+async function originalFicticio(lectura) {
+  const pdf = await PDFDocument.create();
+  const detalle = lectura.lines.map(({ date, reference, amount, description }) =>
+    [date, reference, amount < 0 ? "Cargo" : "Abono", Math.abs(amount).toFixed(2), description].join(" "));
+  pdf.addPage().drawText([
+    "Laboratorio de Tesorería", lectura.bank === "BASE" ? "Banco BASE" : "BBVA",
+    "Cuenta " + lectura.accountLast4, "Moneda " + lectura.currency,
+    "Desde " + lectura.from, "Hasta " + lectura.to,
+    "Saldo inicial " + lectura.opening.toFixed(2), "Saldo final " + lectura.closing.toFixed(2),
+    "Abonos " + lectura.credits.toFixed(2), "Cargos " + lectura.debits.toFixed(2),
+    ...(detalle.length ? detalle : ["Sin movimientos"]),
+  ].join("\n"), { x: 30, y: 770, size: 12 });
+  return Buffer.from(await pdf.save());
 }
 
 function relay(input, original, rpc) {
@@ -96,17 +113,17 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
   const codes = [await bundle(root, statementApp), await bundle(paq, statementApp)];
   for (const [index, { c, lectura, scope }] of cases.entries()) {
     const bank = c.banco + " " + c.moneda;
-    const page = await browser.newPage({ viewport: { width: index % 2 ? 390 : 1366, height: 850 } });
+    const page = await browser.newPage({ viewport: { width: index % 2 ? 390 : 1366, height: 850 }, serviceWorkers: "block" });
     page.setDefaultTimeout(12000);
     const errors = [];
     const origin = "http://127.0.0.1:55329";
-    let side = 0;
+    let side = 0, descargas = 0, workers = 0;
     try {
-      await page.setContent("<pre>" + JSON.stringify(lectura, null, 2) + "</pre>");
-      const buffer = await page.pdf();
+      const buffer = await originalFicticio(lectura);
+      page.on("worker", () => workers++);
       page.on("pageerror", (e) => errors.push(e.message));
       await page.addInitScript((data) => { window.fixture = data; }, { c, scope });
-      await page.route("**/*", async (route) => {
+      await page.context().route("**/*", async (route) => {
         const req = route.request();
         const url = new URL(req.url());
         try {
@@ -114,11 +131,22 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
           if (url.pathname === "/") return await route.fulfill({
             contentType: "text/html", body: '<div id="root"></div><script type="module" src="/test.js"></script>',
           });
-          if (url.pathname === "/test.js") return await route.fulfill({ contentType: "text/javascript", body: codes[side] });
+          if (req.method() === "GET" && codes[side].has(url.pathname))
+            return await route.fulfill({ contentType: "text/javascript", body: codes[side].get(url.pathname) });
           if (url.pathname === "/functions/v1/parse-bank-statement") {
             assert.equal(req.headers()["x-organization-id"], c.organization_id);
-            const result = c.banco === "BASE" ? { ...lectura, debitCount: null, creditCount: null } : lectura;
-            return await route.fulfill({ json: { lectura: result } });
+            const result = structuredClone(lectura);
+            if (c.banco === "BASE") result.debitCount = result.creditCount = null;
+            // La fecha errónea conserva el mes y todos los importes. Solo el original la desmiente.
+            if (index === 0) result.lines[0].date = "2026-10-07";
+            const { id, cuenta } = req.postDataJSON();
+            assert.equal(cuenta, c.id);
+            assert.match(id, /^[a-f0-9-]{36}$/);
+            const info = await informeOriginal(Uint8Array.from(buffer).buffer, result);
+            assert.equal(info.diferencias, index === 0 ? 1 : 0);
+            const sealed = sql("lc", "SELECT public.banco_pdf_sellar('" + c.id + "','" + id + "','" + actor +
+              "','" + c.organization_id + "','sha256:" + hash(buffer) + "'," + json(result) + "," + json(info) + "," + (index === 1) + ")");
+            return await route.fulfill({ json: JSON.parse(sealed) });
           }
           if (url.pathname === "/functions/v1/librepaq-sync") {
             const { action, ...selection } = req.postDataJSON();
@@ -134,7 +162,15 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
             return await route.fulfill(relay(req.postDataJSON(), buffer, rpc));
           }
           assert.ok(url.pathname.startsWith("/rest/v1/rpc/"));
-          return await route.fulfill(rpc(side ? "lp" : "lc", url.pathname.split("/").at(-1), req.postDataJSON()));
+          const input = req.postDataJSON();
+          const fn = url.pathname.split("/").at(-1);
+          const response = rpc(side ? "lp" : "lc", fn, input);
+          if (!side && fn === "banco_estado_pdf" && input.p_accion === "descargar") {
+            assert.equal(input.p_cuenta, c.id);
+            assert.deepEqual(Buffer.from(JSON.parse(response.body).base64, "base64"), buffer);
+            descargas++;
+          }
+          return await route.fulfill(response);
         } catch (e) {
           errors.push(e.message);
           return route.abort();
@@ -148,17 +184,44 @@ export async function checkStatements(browser, bundle, rpc, root, paq) {
       await confirmation.check();
       await upload.click();
       await page.getByText(/Lectura lista para revisar/).waitFor();
+      await page.getByText(index === 1 ? /El proveedor informó el modelo usado/ : /No se recibió identificación del modelo usado/).waitFor();
+      await page.getByText(/Movimientos que coinciden/).waitFor();
+      assert.equal(workers, 1);
+      assert.equal(descargas, 1);
       assert.equal(sql("lp", "SELECT count(*) FROM bank_statement_lines WHERE account_id='" + scope.account + "'"), "0");
       const verify = page.getByText("Comprobar cifras", { exact: true });
       assert.equal(await verify.isDisabled(), true);
+      if (index === 0) {
+        await page.getByText(/Diferencias por revisar/).waitFor();
+        assert.ok(await page.getByLabel(/Cotejé los saldos/).isDisabled());
+        await page.getByLabel("Fecha", { exact: true }).first().fill(lectura.lines[0].date);
+        await page.getByText(/Diferencias por revisar/).waitFor({ state: "detached" });
+      }
+      const filas = lectura.lines.length;
+      await page.getByText(new RegExp("coinciden · " + filas + " de " + filas)).waitFor();
       if (c.banco === "BASE") {
         assert.ok(await page.getByLabel(/Cotejé los saldos/).isDisabled());
         await page.getByLabel("Número de cargos").fill(String(lectura.debitCount));
         await page.getByLabel("Número de abonos").fill(String(lectura.creditCount));
       }
       await page.getByLabel(/Cotejé los saldos/).check();
+      assert.equal(descargas, 1);
+      assert.equal(workers, 1);
       await verify.press("Enter");
-      await page.getByText(/PDF recibido por el despacho · versión 3/).waitFor();
+      if (index !== 1) {
+        const motivo = page.getByLabel("Motivo de la revisión", { exact: true });
+        await motivo.waitFor();
+        const confirmar = page.getByText("Confirmar con excepción", { exact: true });
+        assert.ok(await confirmar.isDisabled());
+        await motivo.fill("Corregí fecha o conteos según la página 1 del original");
+        assert.ok(await confirmar.isDisabled());
+        await page.getByLabel(/Autorizo esta excepción/).check();
+        await confirmar.click();
+      }
+      await page.getByText(/Lectura del PDF recibida por LibrePaq · versión 3/).waitFor();
+      await page.getByText("Ver historial del cotejo", { exact: true }).click();
+      await page.getByText(/Versión 3 · Confirmada/).waitFor();
+      assert.equal(await page.getByText(/Motivo de la excepción/).count(), index !== 1 ? 1 : 0);
       side = 1;
       await page.goto(origin + "/?destino");
       await page.getByText(/Lectura verificada · Versión vigente 3/).waitFor();

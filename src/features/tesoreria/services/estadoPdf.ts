@@ -3,6 +3,7 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { toDbJson } from "@/lib/supabase/cast";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import { lecturaPdf, type LecturaPdf } from "../domain/estadoPdf";
+import { evaluacionPdf, historialPdf, type DecisionPdf } from "../domain/revisionPdf";
 
 const estado = z.object({
   id: z.uuid(),
@@ -29,6 +30,10 @@ const errores: Record<string, string> = {
   LC_PDF_PERIODO: "Revisa el periodo y la fecha de inicio del enlace con LibrePaq.",
   LC_PDF_CERRADO: "El periodo está cerrado. Consulta con el despacho antes de corregirlo.",
   LC_PDF_VERSION: "Hay una versión más reciente. Actualiza la lista antes de continuar.",
+  LC_PDF_COTEJO: "El cotejo cambió. Vuelve a abrir el PDF y confirma la versión actual.",
+  LC_PDF_FUENTE: "No se pudo comprobar la lectura automática. Actualiza y reintenta la lectura.",
+  LC_PDF_ORIGINAL: "El original no coincide con la huella registrada. Solicita una revisión.",
+  LC_PDF_EXCEPCION: "Confirma la revisión y escribe un motivo de 8 a 300 caracteres.",
   LC_PDF_VINCULO: "Revisa el enlace con LibrePaq y la empresa de destino.",
   LC_PDF_LECTURA: "Verifica la cuenta, moneda, páginas, líneas y totales contra el PDF.",
   LC_PDF_DUPLICADO: "Ya hay evidencia para este periodo. Revisa los originales antes de confirmar.",
@@ -108,12 +113,25 @@ export async function guardarOriginalPdf(cuenta: string, archivo: File, desde: s
   return entregar(cuenta, original);
 }
 
+export async function revisarEnServidor(cuenta: string, actual: EstadoPdf, lectura: LecturaPdf) {
+  const { id, version, support } = actual;
+  const cotejo = evaluacionPdf.parse(await operar(cuenta, "cotejar", { id, version, lectura: lecturaPdf.parse(lectura) }));
+  if (cotejo.estado !== id || cotejo.anterior !== version || cotejo.soporte !== support)
+    throw new ErrorEstadoPdf(errores.LC_PDF_COTEJO);
+  return cotejo;
+}
+export async function consultarHistorialPdf(cuenta: string, id: string) {
+  return historialPdf.parse(await operar(cuenta, "historial", { id }));
+}
 export async function guardarLecturaPdf(
-  cuenta: string, id: string, version: number, lectura: LecturaPdf, origen: "ia" | "manual",
+  cuenta: string, id: string, version: number, lectura: LecturaPdf,
+  entrada: "ia" | "manual" | { origen: "manual"; decision: DecisionPdf },
 ) {
+  const { origen, decision } = typeof entrada === "string" ? { origen: entrada, decision: undefined } : entrada;
   const sesion = captureAuthOperationScope();
+  if (lectura.status === "verified" && !decision) throw new ErrorEstadoPdf(errores.LC_PDF_COTEJO);
   const guardado = estado.parse(await operar(cuenta, "lectura", {
-    id, version, lectura: lecturaPdf.parse(lectura), origen,
+    id, version, lectura: lecturaPdf.parse(lectura), origen, ...(decision && { decision }),
   }));
   sesion.assertCurrent();
   return entregar(cuenta, guardado);

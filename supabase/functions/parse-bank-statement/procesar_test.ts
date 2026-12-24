@@ -5,6 +5,7 @@ import type { Logger } from "../_shared/logger.ts";
 import { interpretarRespuesta, contarPaginas, solicitudIa } from "./extraccion.ts";
 import { muestra } from "./multipagina.fixture.ts";
 import { procesarEstado } from "./procesar.ts";
+import { informeOriginal } from "./sellarLectura.ts";
 
 const org = crypto.randomUUID();
 Deno.test("el contrato del Gateway conserva campos y tipos sin palabras clave incompatibles", () => {
@@ -36,7 +37,7 @@ async function sintetico() {
   return pdf.saveAsBase64();
 }
 
-function entorno(opts: { data?: unknown; original?: string; cuenta?: boolean; descarga?: boolean; cuota?: unknown } = {}) {
+function entorno(opts: { data?: unknown; original?: string; cuenta?: boolean; descarga?: boolean; sello?: boolean; cuota?: unknown } = {}) {
   const historial: string[] = [];
   const consulta = {
     eq() { return this; },
@@ -46,7 +47,13 @@ function entorno(opts: { data?: unknown; original?: string; cuenta?: boolean; de
   const auth = {
     userId: "usuario",
     adminClient: {
-      rpc: (fn: string, datos: { p_key: string }) => {
+      rpc: (fn: string, datos: { p_key: string; p_lectura: unknown; p_soporte: string; p_modelo: boolean }) => {
+        if (fn === "banco_pdf_sellar") {
+          historial.push(fn);
+          if (opts.sello === false) return { error: { message: "LC_BANCO_PERMISO" } };
+          assert.match(datos.p_soporte, /^sha256:[a-f0-9]{64}$/);
+          return { data: { lectura: datos.p_lectura, modelReport: datos.p_modelo ? "model_reported" : "model_unreported" } };
+        }
         historial.push(datos.p_key);
         assert.equal(fn, "check_ratelimit");
         return { data: opts.cuota ?? { ok: true } };
@@ -57,7 +64,7 @@ function entorno(opts: { data?: unknown; original?: string; cuenta?: boolean; de
       rpc: (fn: string, p: unknown) => {
         historial.push(fn);
         assert.equal(fn, "banco_estado_pdf");
-        assert.deepEqual(p, { p_cuenta: body.cuenta, p_accion: "descargar", p_datos: { id: body.id } });
+        assert.deepEqual(p, { p_cuenta: body.cuenta, p_accion: "extraer", p_datos: { id: body.id } });
         return { data: { base64: opts.original }, error: opts.descarga === false };
       },
     },
@@ -82,13 +89,54 @@ Deno.test("solo acepta el original almacenado para la cuenta y sesión autorizad
   assert.deepEqual(historial, []);
   const response = await procesarEstado(params);
   assert.equal(response.status, 200);
-  const result = (await response.json()).lectura;
+  const { lectura: result, modelReport } = await response.json();
+  assert.equal(modelReport, "model_unreported");
   assert.equal(result.pages, 2);
   assert.equal(result.status, "review");
   assert.equal(result.lines[0].amount, -10.15);
   assert.ok(result.lines[0].id);
   assert.deepEqual(historial, ["parse-bank-statement:user:usuario", "parse-bank-statement:org:" + org,
-    "banco_estado_pdf", "gateway"]);
+    "banco_estado_pdf", "gateway", "banco_pdf_sellar"]);
+});
+
+Deno.test("si se revoca el piloto durante la extracción no devuelve el contenido ni errores internos", async () => {
+  const { params, historial } = entorno({ original: await sintetico(), sello: false });
+  const res = await procesarEstado(params);
+  assert.equal(res.status, 503);
+  assert.doesNotMatch(await res.text(), /LC_BANCO_PERMISO|lectura"|0001|BBVA|A1/);
+  assert.deepEqual(historial.slice(-2), ["gateway", "banco_pdf_sellar"]);
+});
+
+Deno.test("identifica el reporte del modelo solo en el sobre del proveedor y fuera de la lectura", async () => {
+  const { params } = entorno({ original: await sintetico() });
+  const gateway = () => Promise.resolve(Response.json({ ...respuesta(lectura), model: "gemini-4-hydrogen" }));
+  const result = await (await procesarEstado({ ...params, gateway })).json();
+  assert.equal(result.modelReport, "model_reported");
+  assert.equal(result.lectura.modelReport, undefined);
+  assert.equal(result.model, undefined);
+});
+
+Deno.test("el cotejo conserva las repeticiones y distingue concepto y orden sin guardar texto libre", async () => {
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText("BBVA\nCuenta 0001\nMoneda MXN\nDesde 2026-02-01\nHasta 2026-02-28\n" +
+    "Saldo inicial 100.00\nSaldo final 89.85\nAbonos 10.15\nCargos 20.30\n" +
+    "2026-02-12 A1 Cargo 10.15 Cuota\n2026-02-12 A1 Cargo 10.15 Cuota\n2026-02-14 Z3 Abono 10.15 Venta");
+  const bytes = Uint8Array.from(await pdf.save()).buffer;
+  const cargo = { ...linea, page: 1, description: "Cuota" };
+  const abono = { ...cargo, date: "2026-02-14", amount: 10.15, description: "Venta", reference: "Z3" };
+  const r = interpretarRespuesta(respuesta({ ...lectura, readPages: [1], credits: 10.15, debits: 20.30,
+    creditCount: 1, debitCount: 2, lines: [cargo, cargo, abono] }), 1);
+  assert.ok(r);
+  const correcto = await informeOriginal(bytes, r);
+  assert.equal(correcto.diferencias, 0);
+  assert.equal(correcto.coinciden, 3);
+  assert.equal(correcto.campos, 9);
+  const orden = await informeOriginal(bytes, { ...r, lines: [...r.lines].reverse() });
+  assert.ok(orden.diferencias > 0);
+  r.lines[0].description = "Otro concepto privado";
+  const concepto = await informeOriginal(bytes, r);
+  assert.equal(concepto.diferencias, 1);
+  assert.doesNotMatch(JSON.stringify(concepto), /cuota|otro concepto|venta/i);
 });
 
 Deno.test("sin acceso, sin cuota o PDF inválido no consume IA", async () => {

@@ -9,6 +9,7 @@ import { PanelEstadoPdf } from "../PanelEstadoPdf";
 
 const api = vi.hoisted(() => ({
   guardarOriginalPdf: vi.fn(), listarEstadosPdf: vi.fn(), guardarLecturaPdf: vi.fn(),
+  revisarEnServidor: vi.fn(), consultarHistorialPdf: vi.fn(),
   reenviarEstadoPdf: vi.fn(), descargarOriginalPdf: vi.fn(), leerEstadoPdf: vi.fn(),
 }));
 vi.mock("../../services/estadoPdf", () => ({ ...api, ErrorEstadoPdf: class extends Error {} }));
@@ -36,6 +37,7 @@ beforeEach(() => {
   api.listarEstadosPdf.mockImplementation(async () => estado ? [estado] : []);
   api.guardarOriginalPdf.mockImplementation(async () => estado ??= original);
   api.leerEstadoPdf.mockResolvedValue(lectura);
+  api.revisarEnServidor.mockResolvedValue({ resultado: "coincidencia", firma: "f".repeat(64) });
   api.guardarLecturaPdf.mockImplementation(async (_cuenta, _id, version, datos) => {
     estado = { ...original, version: version + 1, status: datos.status, lectura: datos, deliveredVersion: 1 };
     return estado;
@@ -53,14 +55,14 @@ const click = (name: string) => fireEvent.click(boton(name));
 it("distingue acuse de retiro y recepción de original, sin reabrir lecturas retiradas", async () => {
   estado = { ...original, status: "withdrawn", version: 2, withdrawalReason: "Periodo equivocado", reason: "LC_SUSPENDED" };
   mostrar();
-  expect(await screen.findByText("Retiro pendiente de acuse del despacho")).toBeVisible();
+  expect(await screen.findByText("Retiro pendiente de acuse de LibrePaq")).toBeVisible();
   expect(screen.getByText(/Periodo equivocado/)).toBeVisible();
   expect(screen.getByRole("alert")).toHaveTextContent(/autorizado/);
   expect(screen.queryByRole("button", { name: "Capturar manualmente" })).toBeNull();
   estado = { ...estado, deliveredVersion: 2, reason: null };
   click("Actualizar lista");
-  expect(await screen.findByText(/Retiro confirmado por el despacho/)).toBeVisible();
-  expect(screen.queryByText(/PDF recibido por el despacho/)).toBeNull();
+  expect(await screen.findByText("Retiro confirmado por LibrePaq · versión 2")).toBeVisible();
+  expect(screen.queryByText(/recibid[oa] por LibrePaq/)).toBeNull();
   expect(boton("Descargar PDF original")).toBeEnabled();
 });
 
@@ -82,6 +84,33 @@ const cargar = async () => {
   return archivo;
 };
 
+it("detiene la confirmación si el servidor requiere una excepción y revalida el motivo editado", async () => {
+  estado = { ...original, version: 2, status: "review", lectura };
+  const firma = "a".repeat(64);
+  api.revisarEnServidor.mockResolvedValueOnce({ resultado: "parcial", firma, modeloReportado: false });
+  mostrar();
+  fireEvent.click(await screen.findByRole("button", { name: "Revisar lectura" }));
+  fireEvent.click(screen.getByLabelText(/Cotejé los saldos/));
+  click("Comprobar cifras");
+  const motivo = await screen.findByLabelText("Motivo de la revisión");
+  const autorizar = screen.getByLabelText(/Autorizo esta excepción/);
+  expect(autorizar).toBeDisabled();
+  expect(screen.getByText(/Falta la identificación del modelo/)).toBeVisible();
+  expect(api.guardarLecturaPdf).not.toHaveBeenCalled();
+  fireEvent.change(motivo, { target: { value: "Primera revisión visual" } });
+  fireEvent.click(autorizar);
+  expect(boton("Confirmar con excepción")).toBeEnabled();
+  fireEvent.change(motivo, { target: { value: "Cuota comprobada en la página 2" } });
+  expect(autorizar).not.toBeChecked();
+  expect(boton("Confirmar con excepción")).toBeDisabled();
+  fireEvent.click(autorizar);
+  click("Confirmar con excepción");
+  await waitFor(() => expect(api.guardarLecturaPdf).toHaveBeenCalledOnce());
+  expect(api.guardarLecturaPdf.mock.calls[0][4]).toEqual({
+    origen: "manual", decision: { firma, confirmo: true, acepto: true, motivo: "Cuota comprobada en la página 2" },
+  });
+});
+
 it("guarda y comparte una vez antes de leer, deja la comprobación al operador y separa el acuse", async () => {
   mostrar();
   expect(screen.getByText(/envíos contables en pausa/)).toBeInTheDocument();
@@ -92,7 +121,7 @@ it("guarda y comparte una vez antes de leer, deja la comprobación al operador y
   expect(api.guardarOriginalPdf.mock.invocationCallOrder[0]).toBeLessThan(api.leerEstadoPdf.mock.invocationCallOrder[0]);
   expect(api.leerEstadoPdf).toHaveBeenCalledWith(cuenta, original.id);
   expect(api.guardarLecturaPdf).toHaveBeenCalledWith("cuenta", original.id, 1, lectura, "ia");
-  expect(screen.getByText(/PDF recibido por el despacho/)).toBeInTheDocument();
+  expect(screen.getByText("PDF original recibido por LibrePaq · versión 1")).toBeInTheDocument();
   expect(screen.getByText("Entrega de la versión 2 pendiente.")).toBeInTheDocument();
   expect(boton("Comprobar cifras")).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox"));
@@ -104,7 +133,8 @@ it("guarda y comparte una vez antes de leer, deja la comprobación al operador y
   fireEvent.click(screen.getByRole("checkbox"));
   click("Comprobar cifras");
   await screen.findByText(/Cifras comprobadas. Revisa las propuestas/);
-  expect(api.guardarLecturaPdf).toHaveBeenLastCalledWith("cuenta", original.id, 2, { ...lectura, status: "verified" }, "manual");
+  expect(api.guardarLecturaPdf).toHaveBeenLastCalledWith("cuenta", original.id, 2, { ...lectura, status: "verified" },
+    { origen: "manual", decision: { firma: "f".repeat(64), confirmo: true } });
   expect(api.guardarOriginalPdf).toHaveBeenCalledTimes(1);
 });
 
@@ -121,11 +151,26 @@ it("permite descargar, reintentar entrega y lectura sin volver a subir si falla 
   await waitFor(() => expect(descargarBlob).toHaveBeenCalledWith(pdf, "Estado-2026-03-MXN.pdf"));
   await waitFor(() => expect(boton("Reintentar entrega")).toBeEnabled());
   click("Reintentar entrega");
-  await screen.findByText(/PDF recibido por el despacho/);
+  await screen.findByText("PDF original recibido por LibrePaq · versión 1");
   click("Reintentar lectura");
   await screen.findByText(/Revisión del PDF/);
   expect(api.guardarOriginalPdf).toHaveBeenCalledTimes(1);
   expect(api.leerEstadoPdf).toHaveBeenCalledTimes(2);
+});
+
+it("Tesorería distingue el acuse de la lectura verificada de la conciliación y la póliza", async () => {
+  estado = { ...original, status: "verified", version: 3, deliveredVersion: 2, lectura: { ...lectura, status: "verified" } };
+  mostrar();
+  expect(await screen.findByText("Lectura del PDF recibida por LibrePaq · versión 2")).toBeVisible();
+  expect(screen.getByText("Entrega de la versión 3 pendiente.")).toBeVisible();
+  expect(screen.getByText(/El acuse confirma solo la entrega/)).toHaveTextContent(/por separado la conciliación y las pólizas/);
+  estado = { ...estado, deliveredVersion: 3 };
+  click("Actualizar lista");
+  expect(await screen.findByText("Lectura del PDF recibida por LibrePaq · versión 3")).toBeVisible();
+  expect(screen.queryByText(/Entrega de la versión|movimientos conciliados|póliza registrada/i)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Reintentar entrega" })).toBeNull();
+  expect(api.reenviarEstadoPdf).not.toHaveBeenCalled();
+  expect(api.guardarOriginalPdf).not.toHaveBeenCalled();
 });
 
 it("permite corregir y guardar manualmente un borrador incompleto sin habilitar comprobación", async () => {
@@ -188,7 +233,8 @@ it("BASE sin movimientos exige cotejar los conteos ausentes y conserva un estado
   click("Comprobar cifras");
   await screen.findByText(/Cifras comprobadas · sin movimientos/);
   expect(api.guardarLecturaPdf).toHaveBeenCalledWith("cuenta", original.id, 2,
-    { ...vacia, creditCount: 0, debitCount: 0, status: "verified" }, "manual");
+    { ...vacia, creditCount: 0, debitCount: 0, status: "verified" },
+    { origen: "manual", decision: { firma: "f".repeat(64), confirmo: true } });
   expect(api.leerEstadoPdf).not.toHaveBeenCalled();
 });
 

@@ -31,6 +31,27 @@ Deno.test("fija Hydrogen en servidor, identifica modelo real y mide sin registra
   }
 });
 
+Deno.test("model_unreported conserva por separado el modelo solicitado y la falta de identificación", async () => {
+  const original = globalThis.fetch;
+  const avisos: unknown[] = [];
+  try {
+    globalThis.fetch = () => Promise.resolve(Response.json({ choices: [{ finish_reason: "stop", message }] }));
+    const res = await callAiGateway({ ...input, log: {
+      info: () => { throw new Error("No debe atribuir la respuesta al modelo solicitado"); },
+      warn: (_msg, datos) => { avisos.push(datos); },
+    } });
+    assertEquals(res.status, 200);
+    assertEquals((await res.json()).model, undefined);
+    const [ctx] = avisos as { payload: Record<string, unknown> }[];
+    assertEquals(ctx.payload.outcome, "model_unreported");
+    assertEquals(ctx.payload.requested_model, AI_GATEWAY_MODEL);
+    assertEquals(ctx.payload.model, null);
+    assert(!JSON.stringify(avisos).includes(message.content));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 Deno.test("la reversión se limita a una función y rechaza valores no autorizados sin enviar datos", async () => {
   const original = globalThis.fetch;
   const key = "LC_AI_PARSE_CSF_MODEL";

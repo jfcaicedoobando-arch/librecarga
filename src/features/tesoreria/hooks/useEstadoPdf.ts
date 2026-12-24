@@ -5,17 +5,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { descargarBlob } from "@/lib/downloadBlob";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { periodoPdf, type LecturaPdf, type CuentaPdf } from "../domain/estadoPdf";
+import type { DecisionPdf } from "../domain/revisionPdf";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { leerEstadoPdf, ErrorLecturaPdf } from "../services/lecturaPdf";
 import {
-  guardarOriginalPdf, listarEstadosPdf, guardarLecturaPdf, descargarOriginalPdf, reenviarEstadoPdf,
+  guardarOriginalPdf, listarEstadosPdf, guardarLecturaPdf, descargarOriginalPdf, reenviarEstadoPdf, revisarEnServidor,
   type EstadoPdf, ErrorEstadoPdf,
 } from "../services/estadoPdf";
 
 type Accion =
   | { tipo: "cargar"; archivo: File; desde: string; hasta: string }
   | { tipo: "leer" | "reenviar" | "descargar"; estado: EstadoPdf }
-  | { tipo: "guardar"; estado: EstadoPdf; lectura: LecturaPdf };
+  | { tipo: "guardar"; estado: EstadoPdf; lectura: LecturaPdf; decision?: DecisionPdf; diferenciaLocal?: boolean };
 
 function mensajeSeguro(error: unknown) {
   if (error instanceof ErrorEstadoPdf) return error.message;
@@ -64,7 +65,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
     let guardada = false;
     leer(original.id);
     try {
-      const lectura = await leerEstadoPdf(cuenta, original.id);
+      const { modelReport, ...lectura } = await leerEstadoPdf(cuenta, original.id);
       scope.assertCurrent();
       // La versión inicial impide reemplazar cambios hechos en otra pestaña durante la llamada.
       const actual = await guardarLecturaPdf(cuenta.id, original.id, original.version, lectura, "ia");
@@ -72,7 +73,9 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
       await mostrar(actual);
       scope.assertCurrent();
       editar(actual);
-      avisar("Lectura lista para revisar. Compara el detalle con el PDF antes de comprobar las cifras.");
+      const reporte = modelReport === "model_reported"
+        ? "El proveedor informó el modelo usado." : "No se recibió identificación del modelo usado.";
+      avisar("Lectura lista para revisar. " + reporte + " Compara el detalle con el PDF antes de comprobar las cifras.");
     } catch (error) {
       if (!scope.isCurrent()) return;
       const mensaje = error instanceof ErrorLecturaPdf ? error.message : mensajeSeguro(error);
@@ -105,7 +108,15 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
         return mostrar(resultado);
       }
       if (a.tipo === "guardar") {
-        const guardado = await guardarLecturaPdf(cuenta.id, estado.id, estado.version, a.lectura, "manual");
+        let decision = a.decision;
+        if (a.lectura.status === "verified" && !decision) {
+          const evaluacion = await revisarEnServidor(cuenta.id, estado, a.lectura);
+          scope.assertCurrent();
+          if (evaluacion.resultado !== "coincidencia" || a.diferenciaLocal) return evaluacion;
+          decision = { firma: evaluacion.firma, confirmo: true };
+        }
+        const guardado = await guardarLecturaPdf(cuenta.id, estado.id, estado.version, a.lectura,
+          decision ? { origen: "manual", decision } : "manual");
         await mostrar(guardado);
         scope.assertCurrent();
         editar(null);

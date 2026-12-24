@@ -85,6 +85,7 @@ describe("Expediente contable", () => {
     ] });
     mount();
     expect(await screen.findByText(/Reversión registrada/)).toBeVisible();
+    expect(screen.getByText("Póliza de reversión del acuse · REV1")).toBeVisible();
     expect(screen.getByText(/Baja en origen/)).toBeVisible();
     expect(screen.queryByText(/Residual/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revisar comisión" })).toHaveAttribute("href", "/comisiones?origen=" + source);

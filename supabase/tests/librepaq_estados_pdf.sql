@@ -6,6 +6,7 @@ DECLARE
   'base64',encode(convert_to('%PDF-1.7 test only %%EOF','UTF8'),'base64'));
  registro jsonb; tarea jsonb; original jsonb; info jsonb; cambio jsonb; r jsonb; v int; reserva uuid;
  retiro jsonb; retirado uuid; noviembre jsonb;
+ informe jsonb:='{"campos":0,"impresas":0,"coinciden":0,"diferencias":0,"pendientes":0,"ambiguos":0,"sinTexto":2,"sinMovimientos":false}';
 BEGIN
  IF has_function_privilege('anon','public.banco_estado_pdf(uuid,text,jsonb)','execute')
  OR has_function_privilege('authenticated','public.lp_bank_next(uuid)','execute')
@@ -56,6 +57,7 @@ BEGIN
  info:='{"status":"review","bank":"BBVA","accountLast4":"3456","currency":"USD","from":"2026-10-01","to":"2026-10-31",
  "opening":100,"closing":100,"credits":10,"debits":10,"creditCount":1,"debitCount":2,"pages":2,"readPages":[1,2],"lines":[]}';
  cambio:=original||jsonb_build_object('version',1,'lectura',info,'origen','ia');
+ PERFORM public.banco_pdf_sellar(cuenta,id_doc,actor,empresa,registro->>'support',info,informe,false);
  registro:=public.banco_estado_pdf(cuenta,'lectura',cambio);
  IF registro->>'version'<>'2' OR EXISTS(SELECT FROM public.banco_evidencias WHERE cuenta_id=cuenta) THEN RAISE EXCEPTION 'Lectura automática'; END IF;
  BEGIN
@@ -76,7 +78,10 @@ BEGIN
    RAISE EXCEPTION 'Faltó control %',r;
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'LC_PDF_LECTURA' THEN RAISE; END IF; END;
  END LOOP;
- registro:=public.banco_estado_pdf(cuenta,'lectura',cambio||jsonb_build_object('lectura',info));
+ cambio:=cambio||jsonb_build_object('lectura',info);
+ r:=public.banco_estado_pdf(cuenta,'cotejar',cambio);
+ registro:=public.banco_estado_pdf(cuenta,'lectura',cambio||jsonb_build_object('decision',jsonb_build_object(
+   'firma',r->>'firma','confirmo',true,'acepto',true,'motivo','Verifiqué las tres filas en ambas páginas')));
  IF registro->>'version' IS DISTINCT FROM '3' OR registro->>'pagesDetected' IS DISTINCT FROM '2'
  OR (SELECT count(*) FROM public.banco_evidencias WHERE cuenta_id=cuenta)<>3
  OR (SELECT max(ocurrencia) FROM public.banco_evidencias WHERE cuenta_id=cuenta)<>2
@@ -100,6 +105,8 @@ BEGIN
  retirado:=(public.banco_estado_pdf(cuenta,'recibir',noviembre)->>'id')::uuid;
  reserva:=(public.lp_bank_next(retirado)->>'lease')::uuid;
  retiro:=jsonb_build_object('id',retirado,'version',1,'motivo','Periodo equivocado');
+ PERFORM public.banco_pdf_sellar(cuenta,retirado,actor,empresa,public.banco_estado_pdf(cuenta,'detalle',retiro)->>'support',
+   info||'{"status":"review"}',informe||'{"pendientes":3}',false);
  PERFORM public.banco_estado_pdf(cuenta,'lectura',retiro||jsonb_build_object('lectura',info||'{"status":"review"}','origen','ia'));
  BEGIN
    PERFORM public.banco_estado_pdf(cuenta,'retirar',retiro);

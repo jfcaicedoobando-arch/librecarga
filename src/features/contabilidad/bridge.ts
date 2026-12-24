@@ -114,6 +114,10 @@ export function money(value: number | null, currency = "MXN") {
   if (value == null) return "N/D";
   return formatCurrency(value, currency);
 }
+// El puente conserva el acuse del evento incluso si cambia la contabilidad del ejercicio.
+export function polizaDelAcuse(id: string, reversal = false) {
+  return (reversal ? "Póliza de reversión del acuse" : "Póliza del acuse") + " · " + id;
+}
 const labels: Record<string, string> = {
   active: "Activa",
   paused: "Pausada",

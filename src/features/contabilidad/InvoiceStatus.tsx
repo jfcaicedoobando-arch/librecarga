@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { getSessionCacheGeneration, subscribeSessionCacheGeneration } from "@/lib/auth/sessionCacheRegistry";
 import { esUuid } from "@/lib/esUuid";
-import { label } from "./bridge";
+import { label, polizaDelAcuse } from "./bridge";
 import { inspectInvoice, InvoiceReadError } from "./services/bridge";
 import { bridgeKeys } from "./queryKeys";
 import { diagnosis } from "./diagnosis";
@@ -85,7 +85,7 @@ function InspectionPanel(props: PanelProps) {
       <div className="flex flex-wrap items-baseline gap-x-3">
         <strong>{label(item.kind)} · {item.status ? label(item.status) : "Sin envío"}</strong>
         {item.kind!==kind && <span>{item.reference}</span>}
-        {item.polizaId && <span>Póliza {item.polizaId}</span>}
+        {item.polizaId && <span>{polizaDelAcuse(item.polizaId, item.state === "cancelled")}</span>}
         {item.id && <Link className="text-primary underline" to={`/contabilidad/librepaq?evento=${item.id}`}>Ver movimiento</Link>}
       </div>
       {next && <p>{next}</p>}

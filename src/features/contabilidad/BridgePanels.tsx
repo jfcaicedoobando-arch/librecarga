@@ -7,7 +7,7 @@ import { OpeningReview, ReviewAdvice } from "./BridgeReview";
 import { esUuid } from "@/lib/esUuid";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { bridge, type Detail, label, money, movementLabel, type Operation } from "./bridge";
+import { bridge, type Detail, label, money, movementLabel, type Operation, polizaDelAcuse } from "./bridge";
 
 export function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
   if (!id || !connected) return null;
@@ -64,7 +64,12 @@ function SourceHeading({ data }: { data: Detail }) {
   return (
     <>
       {data.kind && <strong>{movementLabel(data.kind, data.source, pilotStart)}{data.status && " · " + label(data.status)}</strong>}
-      {data.polizaId && <p>Póliza {data.polizaId}</p>}
+      {data.polizaId && (
+        <div>
+          <p>{polizaDelAcuse(data.polizaId, data.state === "cancelled")}</p>
+          <p>El acuse conserva la referencia del envío. Confirma en LibrePaq qué pólizas están vigentes en el ejercicio.</p>
+        </div>
+      )}
     </>
   );
 }
@@ -177,7 +182,7 @@ export function Movements(
           )}
           {event.poliza_id && (
             <p className="break-all text-sm">
-              {event.origin_state === "cancelled" ? "Póliza de reversión" : "Póliza"} {event.poliza_id}
+              {polizaDelAcuse(event.poliza_id, event.origin_state === "cancelled")}
             </p>
           )}
           {connected && selected === event.id && <EventDetail org={org} id={event.id} />}

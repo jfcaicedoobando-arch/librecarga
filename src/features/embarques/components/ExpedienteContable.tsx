@@ -3,7 +3,7 @@ import { useExpedienteContable } from "../hooks/useExpedienteContable";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { label, money } from "@/features/contabilidad";
+import { label, money, polizaDelAcuse } from "@/features/contabilidad";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { usePermissions } from "@/hooks/shared/usePermissions";
 import { hasRouteAccess } from "@/lib/access/roleRouteMatrix";
@@ -88,7 +88,7 @@ function Contenido({ events, shipment }: { events: MovimientoExpediente[]; shipm
             <p>{state}{m.cancelledOn && " · " + m.cancelledOn} · {m.status ? label(m.status) : "Sin envío"}</p>
             <Importes m={m} issue={issue} />
             {issue && <p className="font-medium">{issue}</p>}
-            {m.polizaId && <p>Póliza {m.polizaId}</p>}
+            {m.polizaId && <p>{polizaDelAcuse(m.polizaId, m.state === "cancelled")}</p>}
             <Enlaces movement={m} shipment={shipment} />
           </li>
         ))}

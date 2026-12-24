@@ -83,6 +83,19 @@ function ManageSync({ link, suspended, run }: {
   );
 }
 
+function StatementNotice({ link }: { link: NonNullable<Overview["link"]> }) {
+  if (!link.conciliacion_2027 || !["active", "paused"].includes(link.state)) return null;
+  const suspended = link.suspended || link.remote_suspended;
+  if (!suspended && link.state !== "paused") return null;
+  return (
+    <p className="mt-2 max-w-prose text-sm">
+      {suspended
+        ? "La entrega de estados bancarios también está suspendida."
+        : "Los estados bancarios se comparten durante la pausa. Revisa en Tesorería el acuse de cada versión."}
+    </p>
+  );
+}
+
 export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
   link: NonNullable<Overview["link"]>;
   total: number;
@@ -120,6 +133,7 @@ export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
             {" "}Solicita al administrador de esa plataforma que revise la suspensión técnica.
           </p>
         )}
+        <StatementNotice link={link} />
       </div>
       <div className="flex flex-wrap gap-2">
         {canManage && <ManageSync link={link} suspended={!!suspension} run={run} />}

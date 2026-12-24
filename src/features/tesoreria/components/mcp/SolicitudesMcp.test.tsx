@@ -69,6 +69,16 @@ it("abrir el enlace permite revisar sin ejecutar y confirmar sólo la versión l
   expect(mock.rpc.mock.calls.filter(([, args]) => args.p_accion === "aprobar")).toHaveLength(1);
 });
 
+it("separa la propuesta registrada en Tesorería de la referencia contable durante la pausa", async () => {
+  mock.rpc.mockResolvedValue({ data: {
+    ...propuesta, acuse, puente: { estado: "paused", pausa: true, entrega: "approved", poliza: "ING-273" },
+  } });
+  setup();
+  expect(await screen.findByText("Propuesta registrada en LibreCarga")).toBeVisible();
+  expect(screen.getByText(/Envíos en pausa/)).toHaveTextContent("Póliza del acuse · ING-273");
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
+});
+
 it("una respuesta perdida se recupera consultando el acuse, sin repetir la escritura", async () => {
   mock.rpc.mockResolvedValueOnce({ data: propuesta }).mockResolvedValueOnce({ error: { message: "detalle interno" } })
     .mockResolvedValue({ data: { ...propuesta, acuse } });

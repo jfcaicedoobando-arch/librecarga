@@ -4,7 +4,7 @@ import { lecturaPdf, type CuentaPdf } from "../domain/estadoPdf";
 export class ErrorLecturaPdf extends Error {}
 
 export async function leerEstadoPdf(cuenta: CuentaPdf, id: string) {
-  const { data, error } = await clienteConciliacion().functions.invoke<{ lectura: unknown }>("parse-bank-statement", {
+  const { data, error } = await clienteConciliacion().functions.invoke<{ lectura: unknown; modelReport?: unknown }>("parse-bank-statement", {
     body: { cuenta: cuenta.id, id },
     headers: { "x-organization-id": cuenta.organization_id },
   });
@@ -21,5 +21,6 @@ export async function leerEstadoPdf(cuenta: CuentaPdf, id: string) {
   const resultado = lecturaPdf.safeParse(data?.lectura);
   if (!resultado.success || resultado.data.status !== "review")
     throw new ErrorLecturaPdf("La lectura automática está incompleta.");
-  return resultado.data;
+  const modelReport = data?.modelReport === "model_reported" ? "model_reported" : "model_unreported";
+  return { ...resultado.data, modelReport };
 }
