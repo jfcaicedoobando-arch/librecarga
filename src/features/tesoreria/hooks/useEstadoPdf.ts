@@ -50,7 +50,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
     scope.assertCurrent();
     cliente.setQueryData<EstadoPdf[]>(key, (lista = []) => {
       const anterior = lista.find((e) => e.id === estado.id);
-      if (anterior && anterior.version > estado.version) return lista;
+      if (anterior && (anterior.version > estado.version || anterior.deliveredVersion > estado.deliveredVersion)) return lista;
       return [estado, ...lista.filter((e) => e.id !== estado.id)];
     });
   }
@@ -121,7 +121,7 @@ export function useEstadoPdf(cuenta: CuentaPdf, mes: string) {
         scope.assertCurrent();
         editar(null);
         avisar(guardado.status === "verified"
-          ? "Cifras comprobadas. Revisa las propuestas para confirmar los cruces."
+          ? "Cifras comprobadas. Revisa las propuestas para confirmar los cruces. El despacho decide la aplicación contable."
           : "Correcciones guardadas. La revisión sigue pendiente.");
         await cliente.invalidateQueries({ queryKey: tesoreria.evidencias(cuenta.id, mes) });
       }

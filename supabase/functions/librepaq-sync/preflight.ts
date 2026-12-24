@@ -17,9 +17,9 @@ function validate(input: Selection) {
 
 async function connected(db: SupabaseClient, org: string, desde: string) {
   const link: Link | null = requireResult(await db.from("lp_connections").select("*").eq("org", org).maybeSingle());
-  if (!link || !link.conciliacion_2027 || link.org !== org || !link.company || !link.credential ||
-    !["paused", "active"].includes(link.state) || link.suspended || link.remote_suspended ||
-    link.cutoff > desde || await fiscalRfc(db, org) !== link.rfc) return null;
+  if (!link || link.conciliacion_2027 !== true || link.org !== org || !link.company || !link.credential ||
+    !["paused", "active"].includes(link.state) || link.suspended !== false || link.remote_suspended !== false ||
+    !day(link.cutoff) || link.cutoff > desde || await fiscalRfc(db, org) !== link.rfc) return null;
   return link;
 }
 
@@ -40,7 +40,14 @@ export async function checkStatementDestination(db: SupabaseClient, client: Supa
   const org = row.organization_id;
   const link = await connected(db, org, desde);
   if (!link) return { ready: false, code: "link" };
-  return checkRemote(link, account, desde, hasta);
+  const result = await checkRemote(link, account, desde, hasta);
+  if (!result.ready) return result;
+  const current = await connected(db, org, desde);
+  if (!current || current.company !== link.company || current.credential !== link.credential ||
+    current.revision !== link.revision || current.cutoff !== link.cutoff || current.rfc !== link.rfc) {
+    return { ready: false, code: "link" };
+  }
+  return result;
 }
 
 async function checkRemote(link: Link, account: ReturnType<typeof maskedAccounts>[number], desde: string, hasta: string) {
@@ -50,7 +57,8 @@ async function checkRemote(link: Link, account: ReturnType<typeof maskedAccounts
     const reply = await request(link, "bank-preflight", { org, ...account, from: desde, to: hasta });
     if (reply?.ready === true && reply.company === link.company && reply.org === org &&
       reply.bankId === cuenta && reply.currency === currency && reply.from === desde && reply.to === hasta) {
-      return { ready: true, cuenta, desde, hasta };
+      if (reply.documentOnly !== true) return { ready: false, code: "upgrade" };
+      return { ready: true, documentOnly: true, cuenta, desde, hasta };
     }
   } catch (e) {
     if (e instanceof SyncError) {

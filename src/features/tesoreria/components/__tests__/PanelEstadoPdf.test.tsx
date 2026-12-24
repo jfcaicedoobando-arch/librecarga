@@ -114,6 +114,8 @@ it("detiene la confirmación si el servidor requiere una excepción y revalida e
 it("guarda y comparte una vez antes de leer, deja la comprobación al operador y separa el acuse", async () => {
   mostrar();
   expect(screen.getByText(/envíos contables en pausa/)).toBeInTheDocument();
+  expect(screen.getByText(/aún no haya asignado un auxiliar/)).toBeVisible();
+  expect(screen.getByText(/no concilia movimientos ni genera pólizas/)).toBeVisible();
   expect(screen.queryByText(/77776543/)).not.toBeInTheDocument();
   const archivo = await cargar();
   await screen.findByText(/Revisión del PDF/);
@@ -163,7 +165,7 @@ it("Tesorería distingue el acuse de la lectura verificada de la conciliación y
   mostrar();
   expect(await screen.findByText("Lectura del PDF recibida por LibrePaq · versión 2")).toBeVisible();
   expect(screen.getByText("Entrega de la versión 3 pendiente.")).toBeVisible();
-  expect(screen.getByText(/El acuse confirma solo la entrega/)).toHaveTextContent(/por separado la conciliación y las pólizas/);
+  expect(screen.getByText(/Este acuse confirma la recepción/)).toHaveTextContent(/conciliación y las pólizas por separado/);
   estado = { ...estado, deliveredVersion: 3 };
   click("Actualizar lista");
   expect(await screen.findByText("Lectura del PDF recibida por LibrePaq · versión 3")).toBeVisible();
@@ -171,6 +173,28 @@ it("Tesorería distingue el acuse de la lectura verificada de la conciliación y
   expect(screen.queryByRole("button", { name: "Reintentar entrega" })).toBeNull();
   expect(api.reenviarEstadoPdf).not.toHaveBeenCalled();
   expect(api.guardarOriginalPdf).not.toHaveBeenCalled();
+});
+
+it("conserva la lectura sin acuse del despacho y permite reintentar sólo la entrega pendiente", async () => {
+  api.guardarLecturaPdf.mockImplementationOnce(async () => estado = {
+    ...original, version: 2, status: "review", lectura, reason: "LC_BANK_RECEIPT",
+  });
+  mostrar();
+  await cargar();
+  await screen.findByText(/Revisión del PDF/);
+  expect(screen.getByText("Original privado guardado en LibreCarga.")).toBeVisible();
+  expect(screen.getByText(/Entrega a LibrePaq pendiente de acuse/)).toBeVisible();
+  expect(screen.getByText(/No se pudo validar el acuse/)).toBeVisible();
+  expect(screen.queryByText(/Este acuse confirma la recepción/)).toBeNull();
+  api.reenviarEstadoPdf.mockImplementationOnce(async () => estado = {
+    ...original, version: 2, deliveredVersion: 2, status: "review", lectura,
+  });
+  click("Reintentar entrega");
+  expect(await screen.findByText(/Lectura del PDF recibida por LibrePaq · versión 2/)).toBeVisible();
+  expect(api.reenviarEstadoPdf).toHaveBeenCalledWith(cuenta.id, original.id);
+  expect(api.guardarOriginalPdf).toHaveBeenCalledTimes(1);
+  expect(api.leerEstadoPdf).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: "Reintentar entrega" })).toBeNull();
 });
 
 it("permite corregir y guardar manualmente un borrador incompleto sin habilitar comprobación", async () => {

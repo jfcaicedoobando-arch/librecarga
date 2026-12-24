@@ -43,13 +43,16 @@ function apiBase(link: Link): string {
   return base.replace(/\/$/, "") + "/v1/";
 }
 export async function request(link: Link, path: string, body?: unknown, method = body ? "POST" : "GET") {
+  const headers: Record<string, string> = { Authorization: "Bearer " + link.credential };
+  if (!(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if (method === "POST" && (path === "bank-preflight" || path === "bank-statements")) {
+    headers["x-lc-bank-mode"] = "document";
+  }
   const response = await fetch(apiBase(link) + path, {
     method,
     redirect: "error",
     signal: AbortSignal.timeout(12000),
-    headers: body instanceof FormData
-      ? { Authorization: "Bearer " + link.credential }
-      : { Authorization: "Bearer " + link.credential, "Content-Type": "application/json" },
+    headers,
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   });
   const result = await response.json().catch(() => null);

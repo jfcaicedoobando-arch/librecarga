@@ -18,7 +18,7 @@ afterEach(() => { vi.resetAllMocks(); vi.useRealTimers(); });
 
 it("conserva el archivo y permite reintentar la entrega sin volver a transmitir el PDF desde el navegador", async () => {
   rpc.mockResolvedValue({ data: estado });
-  const checked = { data: { ready: true, cuenta: "cuenta", desde: estado.from, hasta: estado.to } };
+  const checked = { data: { ready: true, documentOnly: true, cuenta: "cuenta", desde: estado.from, hasta: estado.to } };
   invoke.mockResolvedValueOnce(checked).mockResolvedValueOnce({ error: { message: "contenido privado" } });
   const send = () => guardarOriginalPdf("cuenta", file, estado.from, estado.to);
   expect(await send()).toEqual(estado);
@@ -40,7 +40,11 @@ it("conserva el archivo y permite reintentar la entrega sin volver a transmitir 
 it.each([
   { data: { ready: false, code: "account" } }, { data: { code: "overlap" } }, { error: {} },
   { data: { ready: false, code: "locked" } },
-  { data: { ready: true, cuenta: "otra", desde: estado.from, hasta: estado.to } },
+  { data: { ready: true, documentOnly: true, cuenta: "otra", desde: estado.from, hasta: estado.to } },
+  { data: { ready: true, documentOnly: true, cuenta: "cuenta", desde: estado.to, hasta: estado.to } },
+  { data: { ready: true, documentOnly: true, cuenta: "cuenta", desde: estado.from, hasta: estado.from } },
+  { data: { ready: true, documentOnly: false, cuenta: "cuenta", desde: estado.from, hasta: estado.to } },
+  { data: { ready: true, cuenta: "cuenta", desde: estado.from, hasta: estado.to } },
 ])("antes de guardar exige un destino verificado sin enviar el PDF al comprobar", async (answer) => {
   invoke.mockResolvedValueOnce(answer);
   await expect(guardarOriginalPdf("cuenta", file, estado.from, estado.to)).rejects.toThrow("PDF sin guardar");
@@ -48,6 +52,28 @@ it.each([
     body: { action: "statement-check", cuenta: "cuenta", desde: estado.from, hasta: estado.to },
   });
   expect(rpc).not.toHaveBeenCalled();
+});
+
+it("distingue catálogo y versión de LibrePaq sin pedir una equivalencia ni compartir bytes", async () => {
+  const guardar = () => guardarOriginalPdf("cuenta", file, estado.from, estado.to);
+  invoke.mockResolvedValueOnce({ data: { ready: false, code: "account" } })
+    .mockResolvedValueOnce({ data: { ready: false, code: "upgrade" } });
+  await expect(guardar()).rejects.toThrow(/banco, la terminación y la moneda en el catálogo/);
+  await expect(guardar()).rejects.toThrow(/actualizar LibrePaq/);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("no sustituye un original guardado por el acuse de otro documento ni acepta versiones imposibles", async () => {
+  const checked = { data: { ready: true, documentOnly: true, cuenta: "cuenta", desde: estado.from, hasta: estado.to } };
+  rpc.mockResolvedValue({ data: estado });
+  invoke.mockResolvedValueOnce(checked)
+    .mockResolvedValueOnce({ data: { ...estado, deliveredVersion: 1, support: "sha256:" + "2".repeat(64) } })
+    .mockResolvedValueOnce({ data: { ...estado, deliveredVersion: 1, id: crypto.randomUUID() } })
+    .mockResolvedValueOnce({ data: { ...estado, deliveredVersion: 2 } });
+  expect(await guardarOriginalPdf("cuenta", file, estado.from, estado.to)).toEqual(estado);
+  await expect(reenviarEstadoPdf("cuenta", id)).rejects.toThrow(/otro PDF/);
+  await expect(reenviarEstadoPdf("cuenta", id)).rejects.toThrow();
+  expect(rpc).toHaveBeenCalledTimes(1);
 });
 
 it("deja que avance la lectura si el envío tarda y mantiene la versión esperada", async () => {
