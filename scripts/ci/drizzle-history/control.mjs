@@ -226,7 +226,7 @@ export const HISTORY = [
   { file: '0230_comprobacion_aplicacion_0227_0229.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261223152533_replay_comprobacion_aplicacion_0227_0229.sql' },
   { file: '0231_cotejo_pdf_servidor.sql', sha256: '7bbb43a4d430f17a20bdb09f7e403beee0e441b7ce72b5d2dbe73031f693f932', eligibleName: '20261223190000_replay_cotejo_pdf_servidor.sql' },
   { file: '0232_comprobacion_aplicacion_0231.sql', sha256: '17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a', eligibleName: '20261224063020_replay_comprobacion_aplicacion_0231.sql' },
-  { file: '0233_mcp_consulta_bancaria.sql', sha256: '8506f458b8a6ae3a283f63a7b588291e1a8bcc23e071daa5b4a23eb0e7b55e35', eligibleName: '20261224095000_replay_mcp_consulta_bancaria.sql' },
+  { file: '0233_mcp_consulta_bancaria.sql', sha256: 'cee2b5777e970dc4d11023e8892d324385695f4889260caad8accd8331b6878a', eligibleName: '20261224095000_replay_mcp_consulta_bancaria.sql' },
   { file: '0234_mcp_oauth.sql', sha256: 'f79d2cc8afdd12f5016ab39da3e729bfa6cccbbc66909e79f00de42885a885c2', eligibleName: '20261224120000_replay_mcp_oauth.sql' },
   { file: '0235_fecha_liquidacion_bancaria.sql', sha256: '14d0739d416a2a979c9052a6ed7e482efe047737a89f33677d8654af0f068d3e', eligibleName: '20261224110000_replay_fecha_liquidacion_bancaria.sql' },
   { file: '0236_mcp_vinculos_bancarios.sql', sha256: 'a4490f9079bde49451cc894399e1e3d6be3f37ae94e523bda9a157e5f634307e', eligibleName: '20261224110100_replay_mcp_vinculos_bancarios.sql' },

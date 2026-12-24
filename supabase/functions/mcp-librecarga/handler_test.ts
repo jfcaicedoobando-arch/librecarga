@@ -64,6 +64,7 @@ Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas"
 });
 
 Deno.test("MCP presenta cobertura y cruces por versión sin aceptar ámbito suministrado", async () => {
+  const cursor = "a".repeat(64) + ":" + id;
   const invoke: Invoke = (_digest, action, args) => {
     if (action === "contexto") return Promise.resolve({ data: { preparar: false } });
     assertEquals(action, "consultar");
@@ -71,7 +72,8 @@ Deno.test("MCP presenta cobertura y cruces por versión sin aceptar ámbito sumi
       assertEquals(args, { inicio: "2026-01-01", fin: "2026-01-31", vista: "cobertura" });
       return Promise.resolve({ data: { meses: [{ cuenta, mes: "2026-01", estado: "sin_evidencia" }] } });
     }
-    assertEquals(args, { cuenta, statementId: id, version: 3, vista: "detalle_bancario" });
+    assertEquals(args, { cuenta, statementId: id, version: 3, vista: "detalle_bancario",
+      ...(args.cursor ? { cursor } : {}) });
     return Promise.resolve({ data: { cuenta, statementId: id, version: 3, desde: "2026-01-01" } });
   };
   const call = (name: string, args: object) => mcp(request("tools/call", { name, arguments: args }), invoke, base);
@@ -84,7 +86,9 @@ Deno.test("MCP presenta cobertura y cruces por versión sin aceptar ámbito sumi
   for (const invalid of [{ ...range, vista: "detalle_bancario" }, { ...range, empresa: id }]) {
     assertEquals((await (await call("lc_cobertura_bancaria", invalid)).json()).error.code, -32602);
   }
-  assertEquals((await (await call("lc_detalle_operativo", { ...detail, cursor: id, linea: id })).json()).error.code, -32602);
+  assertEquals((await (await call("lc_detalle_operativo", { ...detail, cursor })).json()).result.structuredContent.version, 3);
+  assertEquals((await (await call("lc_detalle_operativo", { ...detail, cursor: id })).json()).error.code, -32602);
+  assertEquals((await (await call("lc_detalle_operativo", { ...detail, cursor, linea: id })).json()).error.code, -32602);
 });
 
 Deno.test("MCP sólo puede preparar sin importar montos, permisos, datos extra o acciones incrustadas", async () => {

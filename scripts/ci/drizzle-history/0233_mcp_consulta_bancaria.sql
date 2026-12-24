@@ -174,12 +174,14 @@ CREATE FUNCTION public._mcp_detalle_bancario(p_org uuid,p_datos jsonb)
 RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path='' AS $$
 DECLARE
  cuenta uuid:=(p_datos->>'cuenta')::uuid; documento uuid:=(p_datos->>'statementId')::uuid;
- pedida int:=(p_datos->>'version')::int; cursor_id uuid:=(p_datos->>'cursor')::uuid;
+ pedida int:=(p_datos->>'version')::int; cursor_recibido text:=p_datos->>'cursor'; cursor_id uuid;
  linea uuid:=(p_datos->>'linea')::uuid; e public.banco_estados; v public.banco_versiones;
  vinculo public.lp_connections; fecha_cursor date; datos jsonb; siguiente uuid; total int; proyectadas int;
+ alcance_cursor text;
 BEGIN
  IF cuenta IS NULL OR documento IS NULL OR coalesce(pedida,0)<1
-   OR (cursor_id IS NOT NULL AND linea IS NOT NULL)
+   OR (cursor_recibido IS NOT NULL AND linea IS NOT NULL)
+   OR (p_datos ? 'cursor' AND jsonb_typeof(p_datos->'cursor') IS DISTINCT FROM 'string')
    OR p_datos-ARRAY['vista','cuenta','statementId','version','cursor','linea']<>'{}'
  THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
  SELECT d.* INTO e FROM public.banco_estados d JOIN public.cuentas_bancarias c ON c.id=d.cuenta_id
@@ -187,6 +189,15 @@ BEGIN
    AND c.activa AND c.deleted_at IS NULL AND c.moneda::text=d.moneda;
  IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
  IF pedida<>e.version THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+ -- Un UUID de renglón puede sobrevivir una rectificación. El cursor identifica el corte exacto.
+ alcance_cursor:=jsonb_build_array(p_org,cuenta,documento,e.version)::text||'/';
+ IF cursor_recibido IS NOT NULL THEN
+   IF cursor_recibido !~ '^[0-9a-f]{64}:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+   THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+   cursor_id:=split_part(cursor_recibido,':',2)::uuid;
+   IF split_part(cursor_recibido,':',1)<>encode(sha256(convert_to(alcance_cursor||cursor_id::text,'UTF8')),'hex')
+   THEN RAISE EXCEPTION 'MCP_VERSION'; END IF;
+ END IF;
  SELECT * INTO STRICT v FROM public.banco_versiones x WHERE x.estado_id=e.id AND x.version=e.version;
  SELECT * INTO STRICT vinculo FROM public.lp_connections p WHERE p.org=p_org;
  IF v.estado='verified' THEN
@@ -223,7 +234,8 @@ BEGIN
  END IF;
  RETURN public._mcp_estado_bancario(e,v,vinculo)||jsonb_build_object('cuenta',e.cuenta_id,
    'moneda',e.moneda,'corteDatos',statement_timestamp(),'renglones',coalesce(datos,'[]'),'truncado',siguiente IS NOT NULL,
-   'siguienteCursor',siguiente,'total',total);
+   'siguienteCursor',CASE WHEN siguiente IS NOT NULL THEN
+     encode(sha256(convert_to(alcance_cursor||siguiente::text,'UTF8')),'hex')||':'||siguiente::text END,'total',total);
 END $$;
 REVOKE ALL ON FUNCTION public._mcp_detalle_bancario(uuid,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 --> statement-breakpoint

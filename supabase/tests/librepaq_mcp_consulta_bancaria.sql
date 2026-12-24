@@ -97,9 +97,31 @@ BEGIN
  IF jsonb_array_length(detalle->'renglones')<>1 OR detalle#>>'{renglones,0,fecha}' IS DISTINCT FROM '2026-01-12'
    OR detalle->>'siguienteCursor' IS NOT NULL THEN RAISE EXCEPTION 'Cursor omitió o repitió líneas %',detalle; END IF;
  BEGIN
+   PERFORM public.mcp_servicio(hash,'consultar',argumentos||jsonb_build_object('statementId',feb,'cursor',cursor_id));
+   RAISE EXCEPTION 'Se aceptó cursor de otro documento';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+ BEGIN
+   PERFORM public.mcp_servicio(hash,'consultar',argumentos||jsonb_build_object('cursor',split_part(cursor_id,':',2)));
+   RAISE EXCEPTION 'Un identificador de renglón se aceptó como cursor';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+ BEGIN
    PERFORM public.mcp_servicio(hash,'consultar',argumentos||jsonb_build_object('version',2,'cursor',cursor_id));
    RAISE EXCEPTION 'Se aceptó cursor de otra versión';
  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+ SET LOCAL ROLE postgres;
+ INSERT INTO public.banco_versiones(estado_id,version,origen,estado,lectura,autor)
+   VALUES(ene,4,'manual','verified',contenido,actor);
+ UPDATE public.banco_estados SET version=4 WHERE id=ene;
+ SET LOCAL ROLE service_role;
+ argumentos:=argumentos||'{"version":4}'::jsonb;
+ BEGIN
+   PERFORM public.mcp_servicio(hash,'consultar',argumentos||jsonb_build_object('cursor',cursor_id));
+   RAISE EXCEPTION 'Se aceptó el cursor anterior con el nuevo número de versión';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_VERSION' THEN RAISE; END IF; END;
+ detalle:=public.mcp_servicio(hash,'consultar',argumentos);
+ IF detalle->>'version' IS DISTINCT FROM '4' OR detalle->>'siguienteCursor' IS NULL
+   OR detalle->>'siguienteCursor'=cursor_id OR detalle#>>'{renglones,0,source_id}' IS DISTINCT FROM linea::text
+ THEN RAISE EXCEPTION 'El cambio de versión no reinició la lectura'; END IF;
  SET LOCAL ROLE postgres;
  INSERT INTO public.banco_aplicaciones(evidencia_id,movimiento_id,importe,motivo,autor,solicitud,reverso)
    VALUES(linea,movimiento,7000,'Revisión',actor,gen_random_uuid(),aplicacion);

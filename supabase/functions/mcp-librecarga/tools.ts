@@ -38,10 +38,11 @@ const tools = [
   },
   {
     name: "lc_detalle_operativo",
-    description: "Lee movimientos y cruces de un documento verificado por versión. Un candidato no es un cruce. Para continuar usa siguienteCursor manteniendo cuenta, documento y versión. Para un renglón usa linea en vez de cursor.",
+    description: "Lee movimientos y cruces de un documento verificado. Copia siguienteCursor completo y conserva la cuenta, el documento y la versión. Si cambia la versión, vuelve a la primera página. Para un renglón usa linea.",
     schema: z.strictObject({
       cuenta, statementId: uuid, version: z.number().int().min(1).max(2147483647),
-      cursor: uuid.optional(), linea: uuid.optional(),
+      cursor: z.string().regex(/^[0-9a-f]{64}:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).optional(),
+      linea: uuid.optional(),
     }).refine(args => !args.cursor || !args.linea), action: "consultar", view: "detalle_bancario",
   },
   {

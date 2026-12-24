@@ -1851,7 +1851,7 @@
   },
   {
     "file": "0233_mcp_consulta_bancaria.sql",
-    "sha256": "8506f458b8a6ae3a283f63a7b588291e1a8bcc23e071daa5b4a23eb0e7b55e35",
+    "sha256": "cee2b5777e970dc4d11023e8892d324385695f4889260caad8accd8331b6878a",
     "replays": [
       "0233_mcp_consulta_bancaria.sql"
     ],
