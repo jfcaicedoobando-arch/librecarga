@@ -11,13 +11,19 @@ DECLARE
  fecha date:=(date_trunc('month',public.fecha_negocio_mx())-interval '2 months')::date;
  token jsonb; huella text; lectura text; propuesta jsonb; detalle jsonb; acuse jsonb; entrada jsonb;
  caso text; linea uuid; invitado uuid; mov uuid:=gen_random_uuid(); saldo numeric; n int; auth_jwt text;
+ oauth_id uuid;
+ issuer text:='https://id.example.test';
 BEGIN
  IF has_function_privilege('authenticated','public.mcp_servicio(text,text,jsonb)','EXECUTE')
    OR has_function_privilege('service_role','public.mcp_erp(uuid,text,jsonb)','EXECUTE')
    OR has_function_privilege('anon','public.mcp_erp(uuid,text,jsonb)','EXECUTE')
    OR has_function_privilege('authenticated','public._mcp_aplicar(public.mcp_solicitudes)','EXECUTE')
    OR has_table_privilege('authenticated','public.mcp_solicitudes','SELECT')
-   OR has_table_privilege('service_role','public.mcp_accesos','SELECT') THEN RAISE EXCEPTION 'ACL abierta'; END IF;
+   OR has_table_privilege('service_role','public.mcp_accesos','SELECT')
+   OR has_table_privilege('service_role','public.mcp_oauth_accesos','SELECT')
+   OR has_function_privilege('authenticated','public.mcp_oauth_servicio(text,text,text,boolean,text,jsonb)','EXECUTE')
+   OR has_function_privilege('anon','public.mcp_oauth_alta(uuid,uuid,text,text,text,boolean,timestamptz)','EXECUTE')
+   THEN RAISE EXCEPTION 'ACL abierta'; END IF;
  INSERT INTO public.organizations(id,nombre) VALUES(org,'Prueba de propuestas'),(otra,'Empresa ajena');
  INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
   (admin_plataforma,admin_plataforma||'@example.test','{"skip_auto_org":true}'),
@@ -67,6 +73,28 @@ BEGIN
  THEN RAISE EXCEPTION 'Se volvió a mostrar el secreto'; END IF;
  SET LOCAL ROLE service_role;
  PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+ oauth_id:=public.mcp_oauth_alta(org,actor,issuer,'operador','cliente-lc',true,clock_timestamp()+interval '7 days');
+ IF public.mcp_oauth_servicio(issuer,'operador','cliente-lc',false,'contexto','{}')<>
+   jsonb_build_object('profileId',oauth_id,'scope','read')
+   OR public.mcp_oauth_servicio(issuer,'operador','cliente-lc',true,'contexto','{}')->>'scope'<>'prepare'
+   THEN RAISE EXCEPTION 'Concesión OAuth distinta'; END IF;
+ BEGIN
+   PERFORM public.mcp_oauth_servicio(issuer,'operador','cliente-lc',false,'preparar','{}');
+   RAISE EXCEPTION 'OAuth elevó lectura';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+   PERFORM public.mcp_oauth_servicio(issuer,'operador','cliente-lp',true,'contexto','{}');
+   RAISE EXCEPTION 'OAuth intercambió clientes';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ SET LOCAL ROLE authenticated;
+ PERFORM set_config('request.jwt.claims',auth_jwt,true);
+ PERFORM public.mcp_erp(org,'revocar',jsonb_build_object('id',oauth_id));
+ SET LOCAL ROLE service_role;
+ PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+ BEGIN
+   PERFORM public.mcp_oauth_servicio(issuer,'operador','cliente-lc',true,'contexto','{}');
+   RAISE EXCEPTION 'OAuth ignoró revocación';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN
    PERFORM public.mcp_servicio(lectura,'preparar','{}'); RAISE EXCEPTION 'Lectura preparó';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
