@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.127] - 2026-12-23
+
+- **Tesorería.** En el piloto, la lectura de un estado de cuenta se contrasta con el texto del PDF. Las diferencias requieren revisión y el servidor vuelve a comprobar el acceso antes de guardar la lectura.
+- **LibrePaq.** Las facturas y los embarques identifican la póliza del acuse y muestran si se canceló el documento.
+
 ## [13.824.126] - 2026-12-23
 
 - **Embarques.** Las acciones de corregir, retirar y reactivar facturas de proveedor respetan el rol en la organización y el estado del documento. Operaciones conserva la carga de archivos.
