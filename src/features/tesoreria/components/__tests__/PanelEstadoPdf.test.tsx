@@ -331,6 +331,7 @@ it("coteja banco, cuenta, moneda, periodo y ubicación de una fila antes de acep
   click("Agregar movimiento");
   cambiar("Página", "2");
   cambiar("Fecha", "2026-03-08");
+  cambiar("Fecha de liquidación", "2026-03-09");
   cambiar("Referencia", "QA-03");
   cambiar("Descripción", "Orden bancaria");
   cambiar("Importe", "-80");
@@ -340,7 +341,7 @@ it("coteja banco, cuenta, moneda, periodo y ubicación de una fila antes de acep
   await screen.findByText(/Correcciones guardadas/);
   expect(api.guardarLecturaPdf.mock.calls[0][3]).toMatchObject({
     ...periodo, bank: "BBVA", currency: "MXN", accountLast4: "6543", status: "review",
-    lines: [{ page: 2, date: "2026-03-08", reference: "QA-03", amount: -80 }],
+    lines: [{ page: 2, date: "2026-03-08", settlementDate: "2026-03-09", reference: "QA-03", amount: -80 }],
   });
 });
 

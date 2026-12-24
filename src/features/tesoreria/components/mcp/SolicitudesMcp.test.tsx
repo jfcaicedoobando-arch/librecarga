@@ -103,6 +103,19 @@ it("muestra las asignaciones y el remanente de la remesa antes de devolverla", a
   expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion).filter(a => a !== "detalle")).toEqual(["devolver"]);
 });
 
+it("muestra el acuse individual del lote confirmado sin enviar otra confirmación", async () => {
+  mock.rpc.mockResolvedValue({ data: {
+    ...propuesta,
+    resumen: { ...propuesta.resumen, accion: "vinculos" },
+    acuse: { ...acuse, pago: null, movimiento: null, vinculo: null,
+      vinculos: [{ id, linea: id, movimiento: cuenta, importe: 410 }] },
+  } });
+  setup();
+  expect(await screen.findByText(/Vínculo .*MXN 410.00/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Confirmar vínculos" })).toBeNull();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
+});
+
 it("una respuesta perdida se recupera consultando el acuse, sin repetir la escritura", async () => {
   mock.rpc.mockResolvedValueOnce({ data: propuesta }).mockResolvedValueOnce({ error: { message: "detalle interno" } })
     .mockResolvedValue({ data: { ...propuesta, acuse } });
