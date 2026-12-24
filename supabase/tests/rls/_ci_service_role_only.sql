@@ -293,5 +293,7 @@ INSERT INTO _ci_service_role_only (fn) VALUES
   ('public.lp_bank_ack(uuid, uuid, integer, timestamp with time zone, text)'),
   ('public.mcp_servicio(text, text, jsonb)'),
   -- 0225. El servicio consume la autorización. La programación es privada.
-  ('public.lp_consume_bank_pulse(text)');
+  ('public.lp_consume_bank_pulse(text)'),
+  -- 0231. El sello sólo se genera a partir de la lectura del servidor.
+  ('public.banco_pdf_sellar(uuid, uuid, uuid, uuid, text, jsonb, jsonb, boolean)');
 

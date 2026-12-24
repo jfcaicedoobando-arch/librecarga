@@ -1,5 +1,5 @@
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
-import type { EvidenciaTextoPdf } from "../domain/cotejoTextoPdf";
+import type { EvidenciaTextoPdf } from "../../../../supabase/functions/parse-bank-statement/cotejoTextoPdf.ts";
 import { descargarOriginalPdf } from "./estadoPdf";
 
 export type TextoOriginal = EvidenciaTextoPdf | "no-comparable" | "no-verificado";

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
+import { MENSAJES_COTEJO_PDF } from "@/lib/errors/lcCodeMessages.librepaq";
 import { toDbJson } from "@/lib/supabase/cast";
 import { clienteConciliacion } from "@/services/conciliacion2027";
 import { lecturaPdf, type LecturaPdf } from "../domain/estadoPdf";
@@ -30,10 +31,7 @@ const errores: Record<string, string> = {
   LC_PDF_PERIODO: "Revisa el periodo y la fecha de inicio del enlace con LibrePaq.",
   LC_PDF_CERRADO: "El periodo está cerrado. Consulta con el despacho antes de corregirlo.",
   LC_PDF_VERSION: "Hay una versión más reciente. Actualiza la lista antes de continuar.",
-  LC_PDF_COTEJO: "El cotejo cambió. Vuelve a abrir el PDF y confirma la versión actual.",
-  LC_PDF_FUENTE: "No se pudo comprobar la lectura automática. Actualiza y reintenta la lectura.",
-  LC_PDF_ORIGINAL: "El original no coincide con la huella registrada. Solicita una revisión.",
-  LC_PDF_EXCEPCION: "Confirma la revisión y escribe un motivo de 8 a 300 caracteres.",
+  ...MENSAJES_COTEJO_PDF,
   LC_PDF_VINCULO: "Revisa el enlace con LibrePaq y la empresa de destino.",
   LC_PDF_LECTURA: "Verifica la cuenta, moneda, páginas, líneas y totales contra el PDF.",
   LC_PDF_DUPLICADO: "Ya hay evidencia para este periodo. Revisa los originales antes de confirmar.",

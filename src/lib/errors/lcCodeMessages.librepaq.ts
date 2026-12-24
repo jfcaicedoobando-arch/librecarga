@@ -1,5 +1,14 @@
+/** Mismas indicaciones en el editor de estados y en el traductor de errores de la aplicación. */
+export const MENSAJES_COTEJO_PDF = {
+  LC_PDF_COTEJO: "El cotejo cambió. Vuelve a abrir el PDF y confirma la versión actual.",
+  LC_PDF_FUENTE: "No se pudo comprobar la lectura automática. Actualiza y reintenta la lectura.",
+  LC_PDF_ORIGINAL: "No se pudo verificar el PDF original. Solicita una revisión antes de continuar.",
+  LC_PDF_EXCEPCION: "Para aceptar una excepción, confirma la revisión y explica el motivo en una línea de 8 a 300 caracteres.",
+};
+
 /** Mensajes de la sincronización contable con LibrePaq. */
 export const LC_CODE_MESSAGES_LIBREPAQ: Record<string, string> = {
+  ...MENSAJES_COTEJO_PDF,
   LC_ACK_INVALID:
     "No se pudo validar el acuse de LibrePaq. Consulta el historial antes de reintentar el envío.",
   LC_DELIVERY_FAILED:
@@ -35,6 +44,7 @@ export const LC_CODE_MESSAGES_LIBREPAQ: Record<string, string> = {
   LC_PDF_DUPLICADO: "Este documento ya existe. Abre el original y consulta su estado.",
   LC_PDF_LECTURA: "Revisa la lectura, los movimientos, los totales y las páginas contra el PDF original.",
   LC_PDF_MOTIVO: "Explica el motivo del retiro en una sola línea de 8 a 300 caracteres.",
+  LC_PDF_ORIGINAL_CHANGED: "El soporte de la factura cambió. Revisa el documento original antes de reintentar el envío.",
   LC_PDF_PERIODO: "Confirma las fechas del estado y el mes que vas a revisar.",
   LC_PDF_VERSION: "Hay una versión más reciente. Actualiza y compara antes de continuar.",
   LC_PDF_VINCULO: "Comprueba el vínculo con el despacho y la empresa seleccionada.",

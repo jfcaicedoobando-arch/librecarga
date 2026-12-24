@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
-import { obtenerTextoEstadoPdf } from "../textoEstadoPdf";
+import { obtenerTextoEstadoPdf } from "../../../../../supabase/functions/parse-bank-statement/textoEstadoPdf.ts";
 
 it("abre el PDF real en memoria, conserva la portada vacía y las dos cuotas impresas", async () => {
   const pdf = await PDFDocument.create();

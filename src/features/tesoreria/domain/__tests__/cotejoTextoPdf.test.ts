@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { compararTextoPdf, evidenciaTextoPdf } from "../cotejoTextoPdf";
+import { compararTextoPdf, evidenciaTextoPdf } from "../../../../../supabase/functions/parse-bank-statement/cotejoTextoPdf.ts";
 import { lecturaVacia, type LecturaPdf } from "../estadoPdf";
 
 const impresa = "2026-10-01 A-45678 Cargo 12.40 Cuota";

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cotejarOriginal } from "../cotejoOriginal";
 import { descargarOriginalPdf } from "../estadoPdf";
-import { evidenciaTextoPdf } from "../../domain/cotejoTextoPdf";
+import { evidenciaTextoPdf } from "../../../../../supabase/functions/parse-bank-statement/cotejoTextoPdf.ts";
 
 const permisos = vi.hoisted(() => ({ isCurrent: vi.fn() }));
 vi.mock("@/lib/auth/authOperationScope", () => ({ captureAuthDataScope: () => permisos }));

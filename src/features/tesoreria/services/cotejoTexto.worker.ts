@@ -1,4 +1,4 @@
-import { obtenerTextoEstadoPdf } from "./textoEstadoPdf";
+import { obtenerTextoEstadoPdf } from "../../../../supabase/functions/parse-bank-statement/textoEstadoPdf.ts";
 
 self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
   try {

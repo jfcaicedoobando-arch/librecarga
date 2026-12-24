@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { compararTextoPdf } from "../domain/cotejoTextoPdf";
+import { compararTextoPdf } from "../../../../supabase/functions/parse-bank-statement/cotejoTextoPdf.ts";
 import type { LecturaPdf } from "../domain/estadoPdf";
 import { cotejarOriginal, type TextoOriginal } from "../services/cotejoOriginal";
 import type { EstadoPdf } from "../services/estadoPdf";

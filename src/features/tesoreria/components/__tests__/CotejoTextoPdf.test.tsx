@@ -1,7 +1,7 @@
 import { webcrypto } from "node:crypto";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { evidenciaTextoPdf } from "../../domain/cotejoTextoPdf";
+import { evidenciaTextoPdf } from "../../../../../supabase/functions/parse-bank-statement/cotejoTextoPdf.ts";
 import { cotejarOriginal } from "../../services/cotejoOriginal";
 import type { EstadoPdf } from "../../services/estadoPdf";
 import { EditorEstadoPdf } from "../EditorEstadoPdf";
