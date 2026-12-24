@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { out } from "../browser/apps.mjs";
 import { runLocal } from "../browser/driver.mjs";
+import { withExerciseReader } from "./lector-ejercicio.mjs";
 
 const slug = process.argv[2];
 assert.match(slug, /^[a-f0-9]{8}$/);
-await runLocal(async open => {
-  const {page,errors,issues} = await open("lp","wf-ct-"+slug,"/integraciones/librecarga");
+const role = "wf-ct-" + slug;
+await runLocal(open => withExerciseReader(role, async () => {
+  const {page,errors,issues} = await open("lp",role,"/integraciones/librecarga");
+  await page.getByRole("region", { name: "Reconstrucción contable" }).waitFor();
   await page.getByRole("row").filter({hasText:"Fecha de devengo"}).getByRole("button").click();
   const date = page.getByLabel("Fecha de contabilización");
   const preview = page.getByRole("button",{name:"Previsualizar contabilización"});
@@ -22,4 +25,4 @@ await runLocal(async open => {
   await page.getByRole("button",{name:"Aprobar propuesta"}).waitFor();
   assert.deepEqual(errors,[]);
   assert.deepEqual(issues,[]);
-});
+}));

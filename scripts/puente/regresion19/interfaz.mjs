@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { out } from "../browser/apps.mjs";
 import { runLocal } from "../browser/driver.mjs";
+import { withExerciseReader } from "./lector-ejercicio.mjs";
 
 const button = (target, name) => target.getByRole("button", { name, exact: typeof name === "string" });
 const filter = page => page.locator("select:has(option[value=approved])");
@@ -234,10 +235,11 @@ async function pagination(page) {
   console.log("UI-02 · Al desaparecer la propuesta 26 se cierra el detalle y se vuelven a consultar las 25 pendientes.");
 }
 
-await runLocal(async open => {
+await runLocal(open => withExerciseReader("lp-contador", async () => {
   const lp = await open("lp", "lp-contador", "/integraciones/librecarga");
   const lc = await open("lc", "lc-admin", "/contabilidad/librepaq");
   try {
+    await lp.page.getByRole("region", { name: "Reconstrucción contable" }).waitFor();
     await button(lc.page, "Sincronizar ahora").waitFor();
     await focus(lp);
   verified("H12");
@@ -252,4 +254,4 @@ await runLocal(async open => {
   } finally {
     await Promise.all([lp.close(), lc.close()]);
   }
-});
+}));
