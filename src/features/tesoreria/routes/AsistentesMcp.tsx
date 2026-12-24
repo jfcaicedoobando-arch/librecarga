@@ -178,7 +178,7 @@ function Conexiones({ sesion }: { sesion: SesionAccesoMcp }) {
             return (
               <li key={a.id} className="space-y-2 py-3">
                 <ConexionDatos acceso={a} />
-                {a.modo === "oauth" && <p>Para renovar este acceso, inicia sesión de nuevo en tu cliente OAuth después del vencimiento o la revocación.</p>}
+                {a.modo === "oauth" && <p>Cuando este acceso venza o se revoque, solicita una nueva autorización OAuth para la empresa e inicia sesión en tu cliente.</p>}
                 {reemplazo && <p>Renovación en curso. La clave anterior sigue activa.</p>}
                 {anterior && !a.ultimo_uso && <p>Conecta el asistente con la nueva clave para completar la renovación.</p>}
                 <div className="flex flex-wrap gap-2">
