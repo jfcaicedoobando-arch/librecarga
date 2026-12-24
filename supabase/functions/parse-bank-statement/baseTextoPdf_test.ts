@@ -101,6 +101,8 @@ Deno.test("BASE coteja cabecera, comisiones netas, IVA y renglones repetidos", a
   const netoIgual = compararTextoPdf(pdf, { ...lectura, lines: lectura.lines.filter((_, i) => i !== 1 && i !== 2) });
   igual([netoIgual.coincidencias, netoIgual.diferencias.length], [3, 2]);
   igual(compararTextoPdf(pdf, { ...lectura, credits: 13 }).diferencias.length, 1);
+  const fechaNoImpresa = lectura.lines.map(row => ({ ...row, settlementDate: row.date }));
+  igual(compararTextoPdf(pdf, { ...lectura, lines: fechaNoImpresa }).diferencias.length, 5);
 });
 
 Deno.test("BASE acredita cero sólo con el detalle y los importes completos", async () => {

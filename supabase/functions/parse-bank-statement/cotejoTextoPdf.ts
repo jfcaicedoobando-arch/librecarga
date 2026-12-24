@@ -157,7 +157,7 @@ export function compararTextoPdf(pdf: EvidenciaTextoPdf, lectura: LecturaPdf) {
         clave(fila.pagina, fila.fecha, fila.referencia, fila.centavos);
     });
     if (desorden >= 0) diferencias.push("El orden de los movimientos difiere a partir de la fila " + (desorden + 1) + ".");
-    else if (pdf.formato === "bbva") {
+    else if (pdf.formato === "bbva" || pdf.formato === "base") {
       pdf.movimientos.forEach((fila, i) => {
         if (fila.fechaLiquidacion !== lectura.lines[i].settlementDate)
           diferencias.push("Pág. " + fila.pagina + " · Fecha de liquidación distinta en la fila " + (i + 1) + ".");

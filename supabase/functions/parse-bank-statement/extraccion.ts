@@ -170,7 +170,7 @@ export function interpretarRespuesta(data: unknown, pages: number) {
         id: crypto.randomUUID(),
         page: l.page,
         date: l.date ?? "",
-        ...(l.settlementDate ? { settlementDate: l.settlementDate } : {}),
+        ...(r.bank === "BBVA" && l.settlementDate ? { settlementDate: l.settlementDate } : {}),
         description: l.description ?? "",
         reference: l.reference ?? "",
         // Un importe ilegible exige corrección. Los movimientos de cero no se pueden comprobar.
