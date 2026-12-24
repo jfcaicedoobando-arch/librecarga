@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.129] - 2026-12-24
+
+- **Tesorería.** El cotejo de BBVA y Banco BASE comprueba los importes y las fechas contra el PDF original. Cuando BBVA imprime la fecha de liquidación, el puente la conserva si la versión de LibrePaq admite ese dato.
+- **Conexión MCP.** Las consultas del piloto muestran los estados bancarios por cuenta, periodo y versión. El acceso OAuth usa permisos individuales. Tesorería puede revisar y confirmar lotes de coincidencias exactas y remesas parciales dentro de LibreCarga.
+
 ## [13.824.128] - 2026-12-24
 
 - **Tesorería.** En el piloto, el despacho puede recibir el PDF de una cuenta identificada antes de asignarle un auxiliar contable. Verás por separado el original guardado en LibreCarga y el acuse de cada versión en LibrePaq. La recepción documental funciona durante la pausa contable y no crea pólizas.

@@ -56,7 +56,7 @@ function safeError(code?: string) {
 
 type OAuthSession = OAuthAccess & { tools: (tools: ReturnType<typeof listTools>) => unknown[] };
 
-async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: OAuthSession) {
+function transport(req: Request, base: string) {
   const origin = req.headers.get("Origin");
   if (origin !== null && origin !== base) return new Response(null, { status: 403 });
   const headers = {
@@ -68,6 +68,12 @@ async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: 
   };
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...headers, Allow: "POST, OPTIONS" } });
+  return headers;
+}
+
+async function authenticate(req: Request, invoke: Invoke, base: string, oauth?: OAuthSession) {
+  const headers = transport(req, base);
+  if (headers instanceof Response) return headers;
   const unauthorized = () => new Response(null, { status: 401, headers: { ...headers, "WWW-Authenticate": 'Bearer realm="LibreCarga"' } });
   const token = /^Bearer (lc_mcp_[a-f0-9]{64})$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
   if (!token && !oauth) return unauthorized();
@@ -127,7 +133,6 @@ export async function mcp(req: Request, invoke: Invoke, base = "https://librecar
 }
 
 async function dispatch(method: string, params: Data, access: Access, result: Reply, fail: Fail) {
-  const { write, digest, invoke, base, oauth } = access;
   switch (method) {
     case "initialize": {
       const version = typeof params.protocolVersion === "string" && versions.slice(1).includes(params.protocolVersion)
@@ -137,26 +142,31 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
     case "server/discover": return result({ supportedVersions: versions, capabilities });
     case "ping": return result({});
     case "tools/list": {
-      const tools = listTools(write);
-      return result({ tools: oauth?.tools(tools) ?? tools });
+      const tools = listTools(access.write);
+      return result({ tools: access.oauth?.tools(tools) ?? tools });
     }
-    case "tools/call": {
-      if (params.name === "lc_perfil" && oauth &&
-        (params.arguments === undefined || object(params.arguments) && Object.keys(params.arguments).length === 0)) {
-        const profile = { id: oauth.profileId };
-        return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
-      }
-      const call = toolCall(params.name, params.arguments, write);
-      if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
-      const response = await invoke(digest, call.action, call.data);
-      const code = response.error ?? response.data?.error;
-      if (code || !response.data) return result({
-        isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
-        ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
-      });
-      const output = withLinks(response.data, base);
-      return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
-    }
+    case "tools/call": return dispatchTool(params, access, result, fail);
     default: return fail(-32601, "Método no admitido", 200);
   }
+}
+
+async function dispatchTool(params: Data, { write, digest, invoke, base, oauth }: Access, result: Reply, fail: Fail) {
+  if (params.name === "lc_perfil" && oauth) {
+    const args = params.arguments;
+    if (args !== undefined && (!object(args) || Object.keys(args).length > 0)) {
+      return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+    }
+    const profile = { id: oauth.profileId };
+    return result({ structuredContent: profile, content: [{ type: "text", text: JSON.stringify(profile) }] });
+  }
+  const call = toolCall(params.name, params.arguments, write);
+  if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
+  const response = await invoke(digest, call.action, call.data);
+  const code = response.error ?? response.data?.error;
+  if (code || !response.data) return result({
+    isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
+    ...(oauth && code === "MCP_OAUTH_ACCESS" ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } } : {}),
+  });
+  const output = withLinks(response.data, base);
+  return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
 }
