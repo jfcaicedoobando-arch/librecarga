@@ -78,7 +78,7 @@ cross join lateral (select
   c.relname in ('lp_connections','lp_outbox','lp_history') as service_bridge,
   c.relname in ('lp_supplier_credit_ends','lp_before_cancellation','lp_admin_alerts','lp_admin_log','lp_exception_steps',
     'banco_originales','banco_evidencias','banco_aplicaciones','banco_revision','invoice_expediente',
-    'banco_estados','banco_versiones','banco_pdf_fuentes','banco_pdf_decisiones','mcp_accesos','mcp_solicitudes','embarque_terminaciones','lp_bank_pulse') as internal_bridge
+    'banco_estados','banco_versiones','banco_pdf_fuentes','banco_pdf_decisiones','mcp_accesos','mcp_solicitudes','mcp_oauth_accesos','embarque_terminaciones','lp_bank_pulse') as internal_bridge
 ) flags
 where n.nspname = 'public'
   and c.relkind = 'r'
