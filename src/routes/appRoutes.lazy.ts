@@ -103,6 +103,7 @@ export const CosteoTarifario = lazy(() => import("@/features/costeo/routes/Coste
 export const CosteoSolicitudesPricing = lazy(() => import("@/features/crm/routes/SolicitudesPricing"));
 
 export const Usuarios = lazy(() => import("@/features/admin/routes/admin-org/Usuarios"));
+export const AsistentesMcp = lazy(() => import("@/features/tesoreria/routes/AsistentesMcp"));
 export const Configuracion = lazy(() => import("@/features/admin/routes/admin-org/Configuracion"));
 
 // CRM — anidado bajo /crm con CrmLayout

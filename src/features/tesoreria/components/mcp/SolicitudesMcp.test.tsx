@@ -1,3 +1,5 @@
+import { MemoryRouter } from "react-router";
+import AsistentesMcp from "../../routes/AsistentesMcp";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -32,9 +34,10 @@ const acuse = {
   responsable: mock.persona, version: "version-ok", pago: id, movimiento: id, vinculo: id,
 };
 
-function setup() {
+function setup(opciones: { accesos?: boolean; cuenta?: string } = {}) {
   const client = new QueryClient();
-  const app = () => <QueryClientProvider client={client}><SolicitudesMcp cuenta={cuenta} /></QueryClientProvider>;
+  const app = () => <MemoryRouter><QueryClientProvider client={client}>{opciones.accesos ? <AsistentesMcp /> :
+    <SolicitudesMcp cuenta={opciones.cuenta ?? cuenta} />}</QueryClientProvider></MemoryRouter>;
   const view = render(app());
   return () => view.rerender(app());
 }
@@ -103,16 +106,18 @@ it("cambiar de empresa elimina la propuesta de pantalla y comprueba el acceso ot
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
-it("la bandeja crea acceso de lectura por defecto y nunca coloca el secreto en el DOM", async () => {
-  mock.id = "bandeja";
+const panel = { empresa: "Empresa simulada", rfc: "AAA010101AAA", accesos: [] };
+
+it("emite un acceso de consulta por defecto para la empresa, sin exponer la clave en el DOM", async () => {
   const token = "lc_mcp_" + "a".repeat(64);
-  const data = { solicitudes: [], accesos: [] };
-  mock.rpc.mockResolvedValueOnce({ data }).mockResolvedValueOnce({ data: { id, token } }).mockResolvedValue({ data });
-  setup();
-  fireEvent.click(await screen.findByRole("button", { name: "Crear acceso de consulta" }));
+  mock.rpc.mockResolvedValueOnce({ data: panel })
+    .mockResolvedValueOnce({ data: { id, token, vence: fecha } }).mockResolvedValue({ data: panel });
+  setup({ accesos: true });
+  fireEvent.change(await screen.findByLabelText("Nombre del asistente"), { target: { value: "Codex" } });
+  fireEvent.click(screen.getByRole("button", { name: "Generar clave por 7 días" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Copiar clave" })).toBeVisible());
   expect(document.body.innerHTML).not.toContain(token);
-  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "crear", p_datos: { cuenta, preparar: false } });
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "crear", p_datos: { nombre: "Codex", preparar: false } });
 });
 
 it("permite rechazar con motivo sin acreditar un pago ni autorizar el cobro", async () => {
@@ -129,61 +134,60 @@ it("permite rechazar con motivo sin acreditar un pago ni autorizar el cobro", as
   expect(mock.abrir).toHaveBeenLastCalledWith("bandeja");
 });
 
-it("crea una clave de preparación, comprueba su copia segura y permite revocarla", async () => {
-  mock.id = "bandeja";
+it("copia una clave enmascarada y sólo revoca tras confirmar empresa e impacto", async () => {
   const token = "lc_mcp_" + "b".repeat(64);
-  const data = { solicitudes: [{ id, accion: "pago", estado: "pendiente", creada: fecha, fecha }], accesos: [] };
-  let activo = false;
+  const acceso = {
+    id, preparar: true, vence: fecha, creado: fecha, nombre: "Codex", estado: "conectada",
+    pendientes: 2, ultimo_uso: fecha, renovacion_de: null, revocado: null,
+  };
+  let vigente = false;
   mock.rpc.mockImplementation(async (_rpc, args) => {
     if (args.p_accion === "crear") {
-      activo = true;
-      return { data: { id, token } };
+      vigente = true;
+      return { data: { id, token, vence: fecha } };
     }
     if (args.p_accion === "revocar") {
-      activo = false;
+      vigente = false;
       return { data: { ok: true } };
     }
-    return { data: activo ? { ...data, accesos: [{ id, preparar: true, vence: fecha }] } : data };
+    return { data: { ...panel, accesos: vigente ? [acceso] : [] } };
   });
   const writeText = vi.fn().mockRejectedValueOnce(new Error("sin permiso")).mockResolvedValue(undefined);
   const previo = Object.getOwnPropertyDescriptor(navigator, "clipboard");
   try {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-    setup();
-    fireEvent.click(await screen.findByRole("button", { name: /pago · pendiente/ }));
-    expect(mock.abrir).toHaveBeenLastCalledWith(id);
+    setup({ accesos: true });
+    fireEvent.change(await screen.findByLabelText("Nombre del asistente"), { target: { value: "Codex" } });
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByText("Crear acceso de consulta y preparación"));
+    fireEvent.click(screen.getByText("Generar clave por 7 días"));
     fireEvent.click(await screen.findByText("Copiar clave"));
     await screen.findByText(/No se pudo copiar/);
     fireEvent.click(screen.getByText("Copiar clave"));
     await screen.findByText(/Clave copiada/);
     expect(writeText).toHaveBeenCalledWith(token);
     expect(document.body.innerHTML).not.toContain(token);
-    fireEvent.click(screen.getByText("Revocar"));
-    await screen.findByText(/Acceso revocado/);
+    fireEvent.click(await screen.findByRole("button", { name: "Revocar clave" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("2 propuestas pendientes");
+    expect(mock.rpc.mock.calls.some(([, args]) => args.p_accion === "revocar")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar revocación" }));
+    await screen.findByText("Clave revocada.");
     expect(screen.queryByText("Copiar clave")).toBeNull();
-    fireEvent.click(screen.getByText("Actualizar lista"));
-    fireEvent.click(screen.getByText("Cerrar"));
-    expect(mock.abrir).toHaveBeenLastCalledWith("");
   } finally {
     if (previo) Object.defineProperty(navigator, "clipboard", previo);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
 });
 
-it("el enlace sólo abre la bandeja y un fallo al crear acceso no revela la respuesta", async () => {
-  mock.id = "";
-  const rerender = setup();
-  fireEvent.click(screen.getByText("Propuestas y accesos MCP"));
-  expect(mock.abrir).toHaveBeenLastCalledWith("bandeja");
-  expect(mock.rpc).not.toHaveBeenCalled();
+it("la bandeja de empresa enlaza a la cuenta y conserva el enlace de administración", async () => {
   mock.id = "bandeja";
-  mock.rpc.mockResolvedValueOnce({ data: { solicitudes: [], accesos: [] } }).mockResolvedValue({ error: { message: "MCP_MAXIMO" } });
-  rerender();
-  fireEvent.click(await screen.findByText("Crear acceso de consulta"));
-  await screen.findByText(/No se pudo confirmar el cambio/);
-  expect(document.body.innerHTML).not.toContain("MCP_MAXIMO");
+  mock.rpc.mockResolvedValue({ data: {
+    solicitudes: [{ id, cuenta, alias: "Prueba MXN", accion: "pago", estado: "pendiente", creada: fecha, fecha }],
+  } });
+  setup({ cuenta: "" });
+  const enlace = await screen.findByRole("link", { name: /Prueba MXN/ });
+  expect(enlace).toHaveAttribute("href", "/?cuenta=" + cuenta + "&mcp=" + id);
+  expect(screen.getByRole("link", { name: "Administrar accesos MCP" })).toHaveAttribute("href", "/configuracion/integraciones/mcp");
+  expect(mock.rpc).toHaveBeenCalledWith("mcp_erp", { p_org: mock.org, p_accion: "bandeja", p_datos: {} });
 });
 
 it("comprueba el autor, la cuenta y la versión del acuse y traduce los rechazos", async () => {

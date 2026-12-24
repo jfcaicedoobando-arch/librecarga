@@ -279,6 +279,7 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0230_comprobacion_aplicacion_0227_0229.sql",
       "0231_cotejo_pdf_servidor.sql",
       "0232_comprobacion_aplicacion_0231.sql",
+      "0233_mcp_accesos_semanales.sql",
     ]);
     expect(readIsolatedDrizzleReplay().size).toBe(210);
     expect(read("drizzle/migrations/0201_comprobacion_aplicacion_0200.sql").trim()).toBe("SELECT 1;");

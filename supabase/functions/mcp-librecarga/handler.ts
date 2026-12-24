@@ -125,7 +125,11 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
     }
     case "server/discover": return result({ supportedVersions: versions, capabilities });
     case "ping": return result({});
-    case "tools/list": return result({ tools: listTools(write) });
+    case "tools/list": {
+      const actividad = await invoke(digest, "conectado", {});
+      if (actividad.error === "MCP_ACCESO") return fail(-32001, "Acceso MCP vencido o revocado", 401);
+      return result({ tools: listTools(write) });
+    }
     case "tools/call": {
       const call = toolCall(params.name, params.arguments, write);
       if (!call) return fail(-32602, "Herramienta o argumentos no permitidos", 200);
@@ -134,6 +138,7 @@ async function dispatch(method: string, params: Data, access: Access, result: Re
       if (code || !response.data) return result({
         isError: true, content: [{ type: "text", text: safeError(typeof code === "string" ? code : undefined) }],
       });
+      await invoke(digest, "conectado", {});
       const output = withLinks(response.data, base);
       return result({ structuredContent: output, content: [{ type: "text", text: JSON.stringify(output) }] });
     }

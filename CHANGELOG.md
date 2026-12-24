@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.129] - 2026-12-24
+
+- **Asistentes de IA y MCP.** Administra las conexiones por empresa desde Configuración. Los accesos nuevos duran 7 días y muestran última actividad y vencimiento. Puedes renovar una clave antes de revocar la anterior.
+- **Tesorería.** Consulta propuestas de IA de todas tus cuentas o de una sola desde Conciliación bancaria. Los enlaces anteriores siguen abiertos bajo los permisos y plazos vigentes.
+
 ## [13.824.128] - 2026-12-24
 
 - **Tesorería.** En el piloto, el despacho puede recibir el PDF de una cuenta identificada antes de asignarle un auxiliar contable. Verás por separado el original guardado en LibreCarga y el acuse de cada versión en LibrePaq. La recepción documental funciona durante la pausa contable y no crea pólizas.

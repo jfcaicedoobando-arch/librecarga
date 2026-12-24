@@ -32,8 +32,11 @@ Deno.test("MCP no utiliza sesiones ERP, rechaza origen ajeno, revocación y mens
 });
 
 Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas", async () => {
+  const calls: string[] = [];
   const invoke: Invoke = (digest, action) => {
     assert(/^[a-f0-9]{64}$/.test(digest));
+    calls.push(action);
+    if (action === "conectado") return Promise.resolve({ data: { ok: true } });
     assertEquals(action, "contexto");
     return Promise.resolve({ data: { preparar: false } });
   };
@@ -54,6 +57,7 @@ Deno.test("MCP descubre herramientas según alcance y valida cabeceras modernas"
   assertEquals((await mcp(request("notifications/initialized", {}, {}, true), invoke)).status, 202);
   const list = await mcp(request("tools/list"), invoke);
   assertEquals((await list.json()).result.tools.length, 4);
+  assertEquals(calls.filter(action => action === "conectado").length, 1);
   for (const name of ["lc_aprobar", "cerrar", "lc_preparar", "transferir", "dictamen", "sql", "mcp_erp"]) {
     const res = await mcp(request("tools/call", { name, arguments: {} }), invoke);
     assertEquals((await res.json()).error.code, -32602);
@@ -84,5 +88,5 @@ Deno.test("MCP sólo puede preparar sin importar montos, permisos, datos extra o
   assert(summary.result.structuredContent.meses[0].origen.includes("mes=2026-09"));
   assert(summary.result.structuredContent.meses[1].origen.includes("mes=2026-10"));
   assert(!(await (await call({ id }, "lc_estado")).text()).includes("mensaje privado"));
-  assertEquals(actions, ["preparar", "consultar", "estado"]);
+  assertEquals(actions, ["preparar", "conectado", "consultar", "conectado", "estado"]);
 });

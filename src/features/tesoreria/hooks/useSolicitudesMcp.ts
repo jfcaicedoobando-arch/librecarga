@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tesoreria } from "../queryKeys";
 import { decidirPropuesta, leerBandeja, leerPropuesta, type DecisionMcp, type SesionMcp } from "../services/mcp";
 
-export function useBandejaMcp(s: SesionMcp) {
+export function useBandejaMcp(s: SesionMcp, enabled = true) {
   return useQuery({
     queryKey: tesoreria.mcp(s.org, s.persona, s.cuenta, "bandeja"),
-    queryFn: () => leerBandeja(s), retry: false, gcTime: 0,
+    queryFn: () => leerBandeja(s), enabled, retry: false, gcTime: 0,
   });
 }
 

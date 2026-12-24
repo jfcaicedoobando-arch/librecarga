@@ -36862,6 +36862,7 @@ CREATE FUNCTION public.mcp_erp(p_org uuid, p_accion text, p_datos jsonb) RETURNS
 #variable_conflict use_variable
 DECLARE actor uuid:=auth.uid(); perfil jsonb; a public.mcp_accesos; s public.mcp_solicitudes;
  secreto text; actual jsonb; id_req uuid:=(p_datos->>'id')::uuid; resultado jsonb; nota text;
+ nombre_asistente text; permite_preparar boolean; emitido timestamptz;
  cuenta uuid:=(p_datos->>'cuenta')::uuid; estado text; puente jsonb;
 BEGIN
  IF auth.role() IS DISTINCT FROM 'authenticated' OR actor IS NULL OR p_org IS DISTINCT FROM public.org_scope()
@@ -36870,29 +36871,77 @@ BEGIN
  IF p_accion='revocar' THEN
    UPDATE public.mcp_accesos SET revocado=coalesce(revocado,clock_timestamp())
     WHERE org=p_org AND persona=actor AND id=id_req;
+   IF NOT FOUND THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
    RETURN '{"ok":true}';
  END IF;
  perfil:=public._mcp_perfil(p_org,actor);
- IF p_accion='crear' THEN
-   IF jsonb_typeof(p_datos->'preparar') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+ IF p_accion='conexiones' THEN
+   RETURN jsonb_build_object(
+     'empresa',(SELECT nombre FROM public.organizations WHERE id=p_org),
+     'rfc',perfil->>'rfc',
+     'accesos',coalesce((SELECT jsonb_agg(to_jsonb(q)) FROM (
+       SELECT k.id,k.nombre,k.preparar,k.creado,k.vence,k.revocado,k.ultimo_uso,k.renovacion_de,
+         CASE WHEN k.revocado IS NOT NULL OR k.perfil<>perfil THEN 'revocada'
+              WHEN k.vence<=clock_timestamp() THEN 'expirada'
+              WHEN k.vence<=clock_timestamp()+interval '24 hours' THEN 'por_vencer'
+              WHEN k.ultimo_uso IS NULL THEN 'pendiente'
+              ELSE 'conectada' END AS estado,
+         (SELECT count(*) FROM public.mcp_solicitudes t WHERE t.acceso=k.id AND t.acuse IS NULL
+           AND t.vence>clock_timestamp() AND k.revocado IS NULL AND k.perfil=perfil) AS pendientes
+       FROM public.mcp_accesos k WHERE k.org=p_org AND k.persona=actor
+       ORDER BY (k.vence>clock_timestamp() AND k.revocado IS NULL AND k.perfil=perfil) DESC,k.creado DESC,k.id
+       LIMIT 55
+     ) q),'[]'));
+ END IF;
+ IF p_accion IN ('crear','renovar','completar_renovacion') THEN
    PERFORM pg_advisory_xact_lock(hashtextextended('mcp-acceso:'||actor,0));
+   IF p_accion='completar_renovacion' THEN
+     SELECT * INTO a FROM public.mcp_accesos k WHERE k.id=id_req AND k.org=p_org AND k.persona=actor
+       AND k.renovacion_de IS NOT NULL AND k.revocado IS NULL AND k.vence>clock_timestamp() AND k.perfil=perfil
+       FOR NO KEY UPDATE;
+     IF NOT FOUND OR a.ultimo_uso IS NULL THEN RAISE EXCEPTION 'MCP_RENOVACION'; END IF;
+     UPDATE public.mcp_accesos SET revocado=coalesce(revocado,clock_timestamp())
+       WHERE org=p_org AND persona=actor AND id=a.renovacion_de;
+     RETURN '{"ok":true}';
+   END IF;
    IF (SELECT count(*) FROM public.mcp_accesos WHERE org=p_org AND persona=actor
      AND revocado IS NULL AND vence>clock_timestamp())>=5 THEN RAISE EXCEPTION 'MCP_MAXIMO'; END IF;
+   IF p_accion='renovar' THEN
+     SELECT * INTO a FROM public.mcp_accesos k WHERE k.id=id_req AND k.org=p_org AND k.persona=actor
+       AND k.revocado IS NULL AND k.vence>clock_timestamp() AND k.perfil=perfil
+       FOR NO KEY UPDATE;
+     IF NOT FOUND OR EXISTS(SELECT FROM public.mcp_accesos v WHERE v.renovacion_de=a.id
+       AND v.revocado IS NULL AND v.vence>clock_timestamp())
+       OR EXISTS(SELECT FROM public.mcp_accesos v WHERE v.id=a.renovacion_de
+       AND v.revocado IS NULL AND v.vence>clock_timestamp())
+     THEN RAISE EXCEPTION 'MCP_RENOVACION'; END IF;
+     nombre_asistente:=a.nombre;
+     permite_preparar:=a.preparar;
+   ELSE
+     IF jsonb_typeof(p_datos->'preparar') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+     nombre_asistente:=trim(coalesce(p_datos->>'nombre','Asistente MCP'));
+     IF length(nombre_asistente) NOT BETWEEN 1 AND 60 OR nombre_asistente ~ '[[:cntrl:]]'
+     THEN RAISE EXCEPTION 'MCP_DATOS'; END IF;
+     permite_preparar:=(p_datos->>'preparar')::boolean;
+   END IF;
    secreto:='lc_mcp_'||encode(extensions.gen_random_bytes(32),'hex');
-   INSERT INTO public.mcp_accesos(org,persona,perfil,huella,preparar,vence)
-    VALUES(p_org,actor,perfil,encode(sha256(convert_to(secreto,'UTF8')),'hex'),
-      (p_datos->>'preparar')::boolean,clock_timestamp()+interval '24 hours') RETURNING * INTO a;
+   emitido:=clock_timestamp();
+   INSERT INTO public.mcp_accesos(org,persona,perfil,huella,preparar,creado,vence,nombre,renovacion_de)
+    VALUES(p_org,actor,perfil,encode(sha256(convert_to(secreto,'UTF8')),'hex'),permite_preparar,
+      emitido,emitido+interval '168 hours',nombre_asistente,a.id) RETURNING * INTO a;
    RETURN jsonb_build_object('token',secreto,'id',a.id,'vence',a.vence);
  ELSIF p_accion='bandeja' THEN
    RETURN jsonb_build_object(
     'accesos',coalesce((SELECT jsonb_agg(jsonb_build_object('id',k.id,'preparar',k.preparar,'vence',k.vence) ORDER BY k.vence)
       FROM public.mcp_accesos k WHERE k.org=p_org AND k.persona=actor AND k.revocado IS NULL AND k.vence>clock_timestamp()),'[]'),
     'solicitudes',coalesce((SELECT jsonb_agg(to_jsonb(q)) FROM (
-      SELECT x.id,x.creada,x.resumen->>'accion' AS accion,x.resumen->>'fecha' AS fecha,
+      SELECT x.id,x.creada,x.cuenta,c.alias,x.resumen->>'accion' AS accion,x.resumen->>'fecha' AS fecha,
         coalesce(x.acuse->>'estado',CASE WHEN x.vence<=clock_timestamp() THEN 'vencida'
         WHEN k.revocado IS NOT NULL OR k.perfil<>perfil THEN 'revocada' ELSE 'pendiente' END) AS estado
       FROM public.mcp_solicitudes x JOIN public.mcp_accesos k ON k.id=x.acceso
-      WHERE x.org=p_org AND x.persona=actor AND x.cuenta=cuenta ORDER BY x.creada DESC LIMIT 50
+      JOIN public.cuentas_bancarias c ON c.id=x.cuenta AND c.organization_id=x.org
+      WHERE x.org=p_org AND x.persona=actor AND (cuenta IS NULL OR x.cuenta=cuenta)
+      ORDER BY (x.acuse IS NULL AND x.vence>clock_timestamp() AND k.revocado IS NULL AND k.perfil=perfil) DESC,x.creada DESC LIMIT 50
     ) q),'[]'));
  END IF;
  SELECT * INTO s FROM public.mcp_solicitudes x WHERE x.id=id_req AND x.org=p_org AND x.persona=actor AND x.cuenta=cuenta FOR UPDATE;
@@ -36931,6 +36980,15 @@ CREATE FUNCTION public.mcp_servicio(p_huella text, p_accion text, p_datos jsonb)
     AS $$
 DECLARE a public.mcp_accesos; s public.mcp_solicitudes; res jsonb; clave_req uuid; cuota jsonb;
 BEGIN
+ IF p_accion='conectado' THEN
+   SELECT * INTO a FROM public.mcp_accesos k
+   WHERE k.huella=p_huella AND k.revocado IS NULL AND k.vence>clock_timestamp() FOR NO KEY UPDATE;
+   IF NOT FOUND OR a.perfil IS DISTINCT FROM public._mcp_perfil(a.org,a.persona)
+   THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
+   UPDATE public.mcp_accesos SET ultimo_uso=clock_timestamp()
+    WHERE id=a.id AND (ultimo_uso IS NULL OR ultimo_uso<=clock_timestamp()-interval '1 minute');
+   RETURN '{"ok":true}';
+ END IF;
  SELECT * INTO a FROM public.mcp_accesos k WHERE k.huella=p_huella AND k.revocado IS NULL AND k.vence>clock_timestamp() FOR SHARE;
  IF NOT FOUND OR a.perfil IS DISTINCT FROM public._mcp_perfil(a.org,a.persona)
  THEN RAISE EXCEPTION 'MCP_ACCESO' USING ERRCODE='42501'; END IF;
@@ -52977,7 +53035,10 @@ CREATE TABLE public.mcp_accesos (
     preparar boolean NOT NULL,
     creado timestamp with time zone DEFAULT now() NOT NULL,
     vence timestamp with time zone NOT NULL,
-    revocado timestamp with time zone
+    revocado timestamp with time zone,
+    nombre text DEFAULT 'Asistente MCP'::text NOT NULL,
+    ultimo_uso timestamp with time zone,
+    renovacion_de uuid
 );
 CREATE TABLE public.nav_events (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -55426,6 +55487,8 @@ ALTER TABLE ONLY public.lp_outbox
     ADD CONSTRAINT lp_outbox_org_fkey FOREIGN KEY (org) REFERENCES public.lp_connections(org) ON DELETE CASCADE;
 ALTER TABLE ONLY public.mcp_accesos
     ADD CONSTRAINT mcp_accesos_org_fkey FOREIGN KEY (org) REFERENCES public.organizations(id);
+ALTER TABLE ONLY public.mcp_accesos
+    ADD CONSTRAINT mcp_accesos_renovacion_de_fkey FOREIGN KEY (renovacion_de) REFERENCES public.mcp_accesos(id);
 ALTER TABLE ONLY public.mcp_solicitudes
     ADD CONSTRAINT mcp_solicitudes_acceso_fkey FOREIGN KEY (acceso) REFERENCES public.mcp_accesos(id);
 ALTER TABLE ONLY public.mcp_solicitudes

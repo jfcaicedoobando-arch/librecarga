@@ -12,10 +12,16 @@ type Contract = Database & {
 const cliente = z.custom<SupabaseClient<Contract>>(valor => valor === supabase && typeof supabase.rpc === "function");
 const id = z.uuid();
 const accion = z.enum(["aclarar", "vincular", "cobro", "pago"]);
-const acceso = z.object({ id, preparar: z.boolean(), vence: z.string() });
+const acceso = z.object({
+  id, preparar: z.boolean(), vence: z.string(), nombre: z.string(), creado: z.string(),
+  ultimo_uso: z.string().nullable(), renovacion_de: id.nullable(), revocado: z.string().nullable(),
+  estado: z.enum(["pendiente", "conectada", "por_vencer", "expirada", "revocada"]),
+  pendientes: z.number().int().nonnegative(),
+});
+const conexiones = z.object({ empresa: z.string(), rfc: z.string(), accesos: z.array(acceso) });
+const credencial = z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$/), vence: z.string() });
 const bandeja = z.object({
-  accesos: z.array(acceso),
-  solicitudes: z.array(z.object({ id, accion, fecha: z.string(), estado: z.string(), creada: z.string() })),
+  solicitudes: z.array(z.object({ id, accion, fecha: z.string(), estado: z.string(), creada: z.string(), cuenta: id, alias: z.string() })),
 });
 const acuse = z.object({
   solicitud: id, fecha: z.string(), estado: z.enum(["registrada", "rechazada"]), motivo: z.string(),
@@ -37,13 +43,15 @@ const detalle = z.object({
 });
 export type DetalleMcp = z.infer<typeof detalle>;
 export type AccesoMcp = z.infer<typeof acceso>;
-export type SesionMcp = { org: string; persona: string; cuenta: string };
+export type SesionAccesoMcp = { org: string; persona: string };
+export type SesionMcp = SesionAccesoMcp & { cuenta: string };
 export type DecisionMcp = { id: string; version: string; motivo: string; accion: "aprobar" | "rechazar" };
 
 function errorSeguro(codigo: string) {
   if (codigo === "MCP_VENCIDA") return "La propuesta venció. Prepara otra y vuelve a revisar los importes.";
   if (codigo === "MCP_ACCESO") return "Verifica la empresa activa, tus permisos y la vigencia del acceso.";
   if (codigo === "MCP_MAXIMO") return "Ya tienes cinco accesos activos. Revoca uno antes de crear otro.";
+  if (codigo === "MCP_RENOVACION") return "Actualiza los accesos y comprueba que la clave nueva se haya conectado antes de completar la renovación.";
   if (codigo === "MCP_PERIODO") return "El periodo está cerrado o la fecha es futura.";
   if (codigo === "MCP_EXISTENTE") return "Hay otro registro posible. Revisa si basta con vincularlo.";
   if (codigo.startsWith("MCP_") || codigo.startsWith("LC_")) {
@@ -52,9 +60,9 @@ function errorSeguro(codigo: string) {
   return "No se pudo confirmar el resultado. Actualiza para recuperar el acuse antes de volver a intentarlo.";
 }
 
-async function rpc({ org, cuenta }: SesionMcp, accion: string, args: object = {}) {
+async function rpc({ org, cuenta }: SesionAccesoMcp & { cuenta?: string }, accion: string, args: object = {}) {
   const { data, error } = await cliente.parse(supabase).rpc("mcp_erp", {
-    p_org: org, p_accion: accion, p_datos: toDbJson({ cuenta, ...args }),
+    p_org: org, p_accion: accion, p_datos: toDbJson(cuenta ? { cuenta, ...args } : args),
   });
   if (error) throw new Error(errorSeguro(error.message));
   return data;
@@ -79,10 +87,22 @@ export async function decidirPropuesta(s: SesionMcp, decision: DecisionMcp) {
   }
   return confirmada;
 }
-export async function crearAcceso(s: SesionMcp, preparar: boolean) {
-  const data = await rpc(s, "crear", { preparar });
-  return z.object({ id, token: z.string().regex(/^lc_mcp_[a-f0-9]{64}$/) }).parse(data);
+export async function leerConexiones(s: SesionAccesoMcp) {
+  return conexiones.parse(await rpc(s, "conexiones"));
 }
-export async function revocarAcceso(s: SesionMcp, acceso: string) {
+
+export async function crearAcceso(s: SesionAccesoMcp, nombre: string, preparar: boolean) {
+  return credencial.parse(await rpc(s, "crear", { nombre, preparar }));
+}
+
+export async function renovarAcceso(s: SesionAccesoMcp, acceso: string) {
+  return credencial.parse(await rpc(s, "renovar", { id: acceso }));
+}
+
+export async function completarRenovacion(s: SesionAccesoMcp, acceso: string) {
+  z.object({ ok: z.literal(true) }).parse(await rpc(s, "completar_renovacion", { id: acceso }));
+}
+
+export async function revocarAcceso(s: SesionAccesoMcp, acceso: string) {
   z.object({ ok: z.literal(true) }).parse(await rpc(s, "revocar", { id: acceso }));
 }

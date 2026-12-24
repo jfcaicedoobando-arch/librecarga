@@ -95,6 +95,7 @@ const MATRIX = {
   "/auditoria": AUDITORIA_ROLES,
   "/usuarios": USUARIOS_ROLES,
   "/configuracion": CONFIGURACION_ROLES,
+  "/configuracion/integraciones/mcp": ["admin", "admin_org", "contador", "tesorero"],
   // Alias legacy que sólo redirigen a su ruta nueva; heredan los mismos roles.
   "/cxp": COMPRAS_HUB_ROLES,
   "/cxp/por-capturar": COMPRAS_POR_CAPTURAR_ROLES,

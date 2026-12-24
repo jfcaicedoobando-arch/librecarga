@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { revisaBanco } from "@/lib/conciliacion2027";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Save, Building2, Receipt, Anchor, Wrench, Scale, ShoppingCart, TrendingUp } from "lucide-react";
@@ -41,7 +43,7 @@ export default function Configuracion() {
   const {
     s, set, isLoading, isError, refetch, isSaving, isDirty, handleSave, cambioRemoto, recargarGuardada,
   } = useConfiguracionState();
-  const { isAdmin, canEmitirFactura } = usePermissions();
+  const { isAdmin, canEmitirFactura, role } = usePermissions();
   const { guardDialog } = useDirtyGuard(isAdmin && isDirty && !isSaving, true);
   const { activeTab: tab, setActiveTab: setTab } = useTabsParam(
     isAdmin ? TABS_CONFIGURACION : ["facturacion"],
@@ -87,6 +89,9 @@ export default function Configuracion() {
         ) : null}
       />
 
+      {revisaBanco(role) && (
+        <Button asChild variant="outline"><Link to="/configuracion/integraciones/mcp">Asistentes de IA y MCP</Link></Button>
+      )}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList variant="seccion" className="flex-wrap h-auto gap-1">
           {isAdmin && (
