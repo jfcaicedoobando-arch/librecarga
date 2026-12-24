@@ -12,6 +12,7 @@ const nombres = {
 type Campo = keyof typeof nombres;
 type Dato = { campo: Campo; valor: string | number; pagina: number };
 type Movimiento = { pagina: number; fecha: string; fechaLiquidacion?: string; referencia: string; centavos: number };
+type GrupoMovimiento = { fila: Movimiento; impresas: number; capturadas: number };
 // La clave del banco receptor se imprime después de algunas referencias SPEI de BBVA.
 export const referenciaBbva = (s: string) => s.trim().replace(/^(\d{10})\s+\d{3}$/, "$1");
 export type EvidenciaTextoPdf = {
@@ -126,21 +127,36 @@ function compararCabecera(pdf: EvidenciaTextoPdf, lectura: LecturaPdf, diferenci
   return comparados;
 }
 
+const claveMovimiento = (pagina: number, fecha: string, referencia: string, centavos: number) =>
+  JSON.stringify([pagina, fecha, referencia, centavos]);
+const claveCapturada = (linea: LecturaPdf["lines"][number]) =>
+  claveMovimiento(linea.page, linea.date, linea.reference.trim().toUpperCase(), Math.round(linea.amount * 100));
+
+function compararLiquidacionesUnicas(lectura: LecturaPdf, grupos: Map<string, GrupoMovimiento>, diferencias: string[]) {
+  // Con filas faltantes, comparar LIQ sólo cuando la identidad restante determina una pareja.
+  for (const [indice, linea] of lectura.lines.entries()) {
+    const grupo = grupos.get(claveCapturada(linea));
+    if (grupo?.impresas === 1 && grupo.capturadas === 1 && grupo.fila.fechaLiquidacion !== linea.settlementDate) {
+      diferencias.push("Pág. " + grupo.fila.pagina + " · Fecha de liquidación distinta en el renglón capturado " + (indice + 1) + ".");
+    }
+  }
+}
+
 export function compararTextoPdf(pdf: EvidenciaTextoPdf, lectura: LecturaPdf) {
   const diferencias: string[] = [];
   const comparados = compararCabecera(pdf, lectura, diferencias);
+  const cotejaLiquidacion = pdf.formato === "bbva" || pdf.formato === "base";
   let coincidencias = 0;
   // Una ocurrencia en el PDF respalda como máximo una fila. El orden se comprueba por separado.
-  const clave = (p: number, d: string, r: string, c: number) => JSON.stringify([p, d, r, c]);
-  const grupos = new Map<string, { fila: Movimiento; impresas: number; capturadas: number }>();
+  const grupos = new Map<string, GrupoMovimiento>();
   for (const fila of pdf.movimientos) {
-    const k = clave(fila.pagina, fila.fecha, fila.referencia, fila.centavos);
+    const k = claveMovimiento(fila.pagina, fila.fecha, fila.referencia, fila.centavos);
     const g = grupos.get(k);
     if (g) g.impresas++;
     else grupos.set(k, { fila, impresas: 1, capturadas: 0 });
   }
   for (const l of lectura.lines) {
-    const g = grupos.get(clave(l.page, l.date, l.reference.trim().toUpperCase(), Math.round(l.amount * 100)));
+    const g = grupos.get(claveCapturada(l));
     if (g) g.capturadas++;
   }
   for (const { fila, impresas, capturadas } of grupos.values()) {
@@ -151,18 +167,17 @@ export function compararTextoPdf(pdf: EvidenciaTextoPdf, lectura: LecturaPdf) {
     }
   }
   if (coincidencias === pdf.movimientos.length && coincidencias === lectura.lines.length) {
-    const desorden = pdf.movimientos.findIndex((fila, indice) => {
-      const l = lectura.lines[indice];
-      return clave(l.page, l.date, l.reference.trim().toUpperCase(), Math.round(l.amount * 100)) !==
-        clave(fila.pagina, fila.fecha, fila.referencia, fila.centavos);
-    });
+    const desorden = pdf.movimientos.findIndex((fila, indice) =>
+      claveCapturada(lectura.lines[indice]) !== claveMovimiento(fila.pagina, fila.fecha, fila.referencia, fila.centavos));
     if (desorden >= 0) diferencias.push("El orden de los movimientos difiere a partir de la fila " + (desorden + 1) + ".");
-    else if (pdf.formato === "bbva" || pdf.formato === "base") {
+    else if (cotejaLiquidacion) {
       pdf.movimientos.forEach((fila, i) => {
         if (fila.fechaLiquidacion !== lectura.lines[i].settlementDate)
           diferencias.push("Pág. " + fila.pagina + " · Fecha de liquidación distinta en la fila " + (i + 1) + ".");
       });
     }
+  } else if (cotejaLiquidacion) {
+    compararLiquidacionesUnicas(lectura, grupos, diferencias);
   }
   return { diferencias, comparados, coincidencias, pendientes: lectura.lines.length - coincidencias };
 }
