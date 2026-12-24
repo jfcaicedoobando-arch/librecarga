@@ -26,6 +26,7 @@ export const lecturaPdf = z.object({
   lines: z.array(z.object({
     id: z.uuid(),
     date: z.union([z.iso.date(), z.literal("")]),
+    settlementDate: z.iso.date().optional(),
     reference: z.string().max(250),
     description: z.string().max(1000),
     amount: importe,

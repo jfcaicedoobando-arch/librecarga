@@ -23,6 +23,8 @@
       "ignoreDependencies": [
         "@sentry/deno",
         "facturapi",
+        "jose",
+        "unpdf",
         "@lovable.dev/email-js",
         "@react-email/render",
         "react-email",

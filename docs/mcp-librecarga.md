@@ -20,3 +20,5 @@ La lista de conexiones muestra un aviso cuando falta menos de un día. El histor
 ## Revisar propuestas
 
 En **Tesorería → Conciliación bancaria → Propuestas de IA**, consulta tus propuestas recientes de la empresa o selecciona una cuenta para filtrar. Los enlaces directos abren la solicitud con la cuenta correspondiente. Revisa importes, referencias, archivos y saldos antes de decidir desde LibreCarga. Las propuestas vencen a los treinta minutos o al vencer la clave correspondiente, lo que ocurra primero.
+
+En una conexión OAuth, la autorización nueva admite hasta siete días. Para renovarla, vuelve a iniciar sesión en tu cliente OAuth después del vencimiento o de la revocación. Puedes consultar la actividad y revocar el acceso desde la misma pantalla.

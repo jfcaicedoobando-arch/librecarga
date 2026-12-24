@@ -34,7 +34,7 @@ function ConexionDatos({ acceso }: { acceso: AccesoMcp }) {
   return (
     <div className="min-w-0 space-y-1 break-words">
       <p className="font-medium">{acceso.nombre} · {acceso.id.slice(0, 8)}</p>
-      <p>{etiquetas[acceso.estado]} · {acceso.preparar ? "Consulta y preparación" : "Solo consulta"}</p>
+      <p>{etiquetas[acceso.estado]} · {acceso.preparar ? "Consulta y preparación" : "Solo consulta"} · {acceso.modo === "oauth" ? "OAuth" : "Clave manual"}</p>
       <p className="text-muted-foreground">
         Emitido {formatFechaHora(acceso.creado)} · Vence {formatFechaHora(acceso.vence)}
       </p>
@@ -168,6 +168,7 @@ function Conexiones({ sesion }: { sesion: SesionAccesoMcp }) {
             return (
               <li key={a.id} className="space-y-2 py-3">
                 <ConexionDatos acceso={a} />
+                {a.modo === "oauth" && <p>Para renovar este acceso, inicia sesión de nuevo en tu cliente OAuth después del vencimiento o la revocación.</p>}
                 {reemplazo && <p>Renovación en curso. La clave anterior sigue activa.</p>}
                 {anterior && !a.ultimo_uso && <p>Conecta el asistente con la nueva clave para completar la renovación.</p>}
                 <div className="flex flex-wrap gap-2">
@@ -175,7 +176,7 @@ function Conexiones({ sesion }: { sesion: SesionAccesoMcp }) {
                     <Button variant="outline" onClick={() => confirmar({ anterior, reemplazo: a })} disabled={ocupado || !a.ultimo_uso}>
                       Completar renovación
                     </Button>
-                  ) : !reemplazo && (
+                  ) : a.modo === "clave" && !reemplazo && (
                     <Button variant="outline" disabled={ocupado || lleno || !!credencial}
                       onClick={() => void ejecutar(async () => { mostrar(await renovarAcceso(sesion, a.id)); })}>Renovar acceso</Button>
                   )}

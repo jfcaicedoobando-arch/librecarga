@@ -1,5 +1,6 @@
 import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import type { EvidenciaTextoPdf } from "../../../../supabase/functions/parse-bank-statement/cotejoTextoPdf.ts";
+import type { RespuestaCotejoPdf } from "./cotejoTexto.worker";
 import { descargarOriginalPdf } from "./estadoPdf";
 
 export type TextoOriginal = EvidenciaTextoPdf | "no-comparable" | "no-verificado";
@@ -16,7 +17,10 @@ function leer(bytes: ArrayBuffer, signal: AbortSignal) {
     const detener = () => terminar("no-comparable");
     const timer = setTimeout(detener, 12000);
     signal.addEventListener("abort", detener, { once: true });
-    worker.onmessage = (evt: MessageEvent<EvidenciaTextoPdf | null>) => terminar(evt.data ?? "no-comparable");
+    // PDF.js también publica mensajes internos desde el worker, como «ready».
+    worker.onmessage = ({ data }: MessageEvent<RespuestaCotejoPdf | null>) => {
+      if (data?.tipo === "cotejo-pdf") terminar(data.evidencia ?? "no-comparable");
+    };
     worker.onmessageerror = detener;
     worker.onerror = (e) => { e.preventDefault(); detener(); };
     try { worker.postMessage(bytes, [bytes]); } catch { detener(); }

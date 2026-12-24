@@ -109,10 +109,13 @@ Deno.test("La capacidad, permisos e identidad se vuelven a comprobar en cada rei
   const fetch = globalThis.fetch, get = Deno.env.get;
   try {
     Deno.env.get = () => "https://bridge.example.test";
-    for (const motivo of ["anterior", "lectura anterior", "rol", "revocado", "rotada", "retiro", "otro", "acuse perdido"]) {
+    for (const motivo of ["anterior", "lectura anterior", "rol", "revocado", "rotada", "retiro", "otro",
+      "acuse perdido", "receptor sin fecha", "receptor con fecha"]) {
       const paths: string[] = [];
       const local = { ...link };
-      const statement = motivo === "lectura anterior" ? { ...job.statement, status: "verified", version: 3 } : job.statement;
+      const fecha = motivo.startsWith("receptor ");
+      const statement = fecha ? { ...job.statement, status: "verified", version: 3, lines: [{ settlementDate: "2026-10-02" }] }
+        : motivo === "lectura anterior" ? { ...job.statement, status: "verified", version: 3 } : job.statement;
       let reserva = true, permitido = true, retirado = false;
       const resultados: unknown[] = [];
       const db = {
@@ -135,7 +138,7 @@ Deno.test("La capacidad, permisos e identidad se vuelven a comprobar en cada rei
           return { data: true };
         },
       } as unknown as SupabaseClient;
-      globalThis.fetch = (url) => {
+      globalThis.fetch = (url, options) => {
         const path = new URL(String(url)).pathname;
         paths.push(path);
         if (path === "/v1/document-capabilities") {
@@ -146,14 +149,16 @@ Deno.test("La capacidad, permisos e identidad se vuelven a comprobar en cada rei
           return Promise.resolve(Response.json({
             ...link, company: motivo === "otro" ? "ajena" : link.company, bankStatements: 1,
             bankDocuments: motivo.endsWith("anterior") ? undefined : 1,
+            bankSettlementDate: motivo === "receptor con fecha" ? 1 : undefined,
           }));
         }
-        return Promise.resolve(Response.json(receipt));
+        if (fecha) assert.deepEqual(JSON.parse(String(options?.body)), statement);
+        return Promise.resolve(Response.json({ ...statement, receivedAt }));
       };
       const enviar = () => statementRequest(db, db, { id, cuenta: org });
       if (motivo === "rol") await assert.rejects(enviar(), /tesorería/);
       else await enviar();
-      const aceptado = motivo === "acuse perdido";
+      const aceptado = motivo === "acuse perdido" || motivo === "receptor con fecha";
       assert.deepEqual(paths, aceptado ? ["/v1/document-capabilities", "/v1/bank-statements"] : ["/v1/document-capabilities"]);
       assert.deepEqual(resultados, [aceptado ? receivedAt : null]);
     }

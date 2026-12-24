@@ -79,11 +79,12 @@ describe("forward demo cleanup fail-closed tenant graph contract", () => {
     // 0217/0219 add private children scoped by account, evidence, statement or invoice.
     // 0220 scopes MCP records through org instead of organization_id.
     // 0231 links each private PDF review to a statement or one exact statement version.
+    // 0234 scopes the OAuth record through its private MCP access.
     // Reject them in historical cleanup and assert their actual ownership edges.
     expect(unsupported.sort()).toEqual([
       "aeropuertos", "banco_aplicaciones", "banco_originales", "banco_pdf_decisiones",
       "banco_pdf_fuentes", "banco_revision", "banco_versiones",
-      "invoice_expediente", "mcp_accesos", "mcp_solicitudes", "proforma_email_intentos",
+      "invoice_expediente", "mcp_accesos", "mcp_oauth_accesos", "mcp_solicitudes", "proforma_email_intentos",
     ]);
     for (const [child, parent, key] of [
       ["banco_aplicaciones", "banco_evidencias", "evidencia_id"],
@@ -93,6 +94,7 @@ describe("forward demo cleanup fail-closed tenant graph contract", () => {
       ["banco_versiones", "banco_estados", "estado_id"],
       ["invoice_expediente", "proveedor_facturas", "factura_id"],
       ["mcp_accesos", "organizations", "org"],
+      ["mcp_oauth_accesos", "mcp_accesos", "acceso"],
       ["mcp_solicitudes", "organizations", "org"],
       ["mcp_solicitudes", "mcp_accesos", "acceso"],
       ["mcp_solicitudes", "cuentas_bancarias", "cuenta"],

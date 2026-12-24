@@ -104,6 +104,15 @@ export default defineConfig(({ mode }) => {
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  // Ambos workers se cargan como módulos. Aplicar el presupuesto de vendor solo a PDF.js.
+  worker: {
+    format: "es",
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: "vendor-pdfjs", test: /[\\/]node_modules[\\/]unpdf[\\/]/ }] },
+      },
+    },
+  },
   build: {
     // CI usa su gate gzip; omitir sólo el reporte informativo de Vite.
     reportCompressedSize: process.env.CI_REPORT_COMPRESSED_SIZE !== "false",

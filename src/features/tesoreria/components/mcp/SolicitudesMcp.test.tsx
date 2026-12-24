@@ -82,6 +82,43 @@ it("separa la propuesta registrada en Tesorería de la referencia contable duran
   expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
 });
 
+it("muestra las asignaciones y el remanente de la remesa antes de devolverla", async () => {
+  const remesa = {
+    ...propuesta,
+    resumen: {
+      ...propuesta.resumen, accion: "vinculos", modo: "remesa", saldoFinal: propuesta.resumen.saldo,
+      statementId: id, versionDocumento: 3, remanenteRemesa: 3000,
+      partidas: [{ linea: id, movimiento: cuenta, fecha: "2026-10-12", fechaMovimiento: "2026-10-13",
+        importe: 7000, importeBanco: 10000, remanenteBanco: 3000, remanenteAuxiliar: 0 }],
+    },
+  };
+  mock.rpc.mockResolvedValueOnce({ data: remesa }).mockResolvedValue({
+    data: { ...remesa, acuse: { ...acuse, estado: "devuelta", pago: null, movimiento: null, vinculo: null } },
+  });
+  setup();
+  expect(await screen.findByText(/Importe pendiente de la remesa/)).toHaveTextContent("MXN 3,000.00");
+  expect(screen.getByText(/del renglón/)).toHaveTextContent("MXN 7,000.00");
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Falta revisar el saldo restante" } });
+  expect(screen.getByRole("button", { name: "Confirmar vínculos" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Devolver" }));
+  expect(await screen.findByText("Propuesta devuelta en LibreCarga")).toBeVisible();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion).filter(a => a !== "detalle")).toEqual(["devolver"]);
+});
+
+it("muestra el acuse individual del lote confirmado sin enviar otra confirmación", async () => {
+  mock.rpc.mockResolvedValue({ data: {
+    ...propuesta,
+    resumen: { ...propuesta.resumen, accion: "vinculos" },
+    acuse: { ...acuse, pago: null, movimiento: null, vinculo: null,
+      vinculos: [{ id, linea: id, movimiento: cuenta, importe: 410 }] },
+  } });
+  setup();
+  expect(await screen.findByText(/Vínculo .*MXN 410.00/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Confirmar vínculos" })).toBeNull();
+  expect(mock.rpc.mock.calls.map(([, args]) => args.p_accion)).toEqual(["detalle"]);
+});
+
 it("una respuesta perdida se recupera consultando el acuse, sin repetir la escritura", async () => {
   mock.rpc.mockResolvedValueOnce({ data: propuesta }).mockResolvedValueOnce({ error: { message: "detalle interno" } })
     .mockResolvedValue({ data: { ...propuesta, acuse } });

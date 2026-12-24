@@ -57,10 +57,15 @@ export function MovimientosEstadoPdf({ lineas, cambiar }: {
                 onChange={(e) => modificar(index, { page: Number(e.target.value) })} />
             </label>
             <label className="lg:col-span-2">
-              Fecha
+              Operación
               <Input aria-label="Fecha" type="date" value={linea.date} onChange={(e) => modificar(index, { date: e.target.value })} />
             </label>
-            <label className="col-span-2 lg:col-span-4">
+            <label className="lg:col-span-2">
+              Liquidación
+              <Input aria-label="Fecha de liquidación" type="date" value={linea.settlementDate ?? ""}
+                onChange={(e) => modificar(index, { settlementDate: e.target.value || undefined })} />
+            </label>
+            <label className="col-span-2 lg:col-span-2">
               Descripción
               <Input aria-label="Descripción" type="text" value={linea.description} maxLength={1000}
                 onChange={(e) => modificar(index, { description: e.target.value })} />

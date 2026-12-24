@@ -2,10 +2,15 @@
 
 ## Sin publicar
 
-## [13.824.129] - 2026-12-24
+## [13.824.130] - 2026-12-24
 
 - **Asistentes de IA y MCP.** Administra las conexiones por empresa desde Configuración. Los accesos nuevos duran 7 días y muestran última actividad y vencimiento. Puedes renovar una clave antes de revocar la anterior.
 - **Tesorería.** Consulta propuestas de IA de todas tus cuentas o de una sola desde Conciliación bancaria. Los enlaces anteriores siguen abiertos bajo los permisos y plazos vigentes.
+
+## [13.824.129] - 2026-12-24
+
+- **Tesorería.** El cotejo de BBVA y Banco BASE comprueba los importes y las fechas contra el PDF original. Cuando BBVA imprime la fecha de liquidación, el puente la conserva si la versión de LibrePaq admite ese dato.
+- **Conexión MCP.** Las consultas del piloto muestran los estados bancarios por cuenta, periodo y versión. Una rectificación requiere volver a la primera página para incluir los renglones corregidos. El acceso OAuth usa permisos individuales. Tesorería puede revisar y confirmar lotes de coincidencias exactas y remesas parciales dentro de LibreCarga.
 
 ## [13.824.128] - 2026-12-24
 

@@ -40,7 +40,7 @@ BEGIN
  leer:='{"status":"review","bank":"BBVA","accountLast4":"3210","currency":"USD","from":"2026-10-01","to":"2026-10-31",
  "opening":100,"closing":90,"credits":0,"debits":10,"creditCount":0,"debitCount":2,"pages":1,"readPages":[1]}'::jsonb
  ||jsonb_build_object('lines',(SELECT jsonb_agg(jsonb_build_object('id',gen_random_uuid(),'date','2026-10-05',
-  'reference','A123','description','Comisión','page',1,'amount',-5)) FROM generate_series(1,2)));
+  'reference','A123','description','Comisión','page',1,'amount',-5,'settlementDate','2026-10-06')) FROM generate_series(1,2)));
  datos:=jsonb_build_object('id',id,'version',1,'origen','ia','lectura',leer);
  PERFORM pg_temp.debe_rechazar(cuenta,'lectura',datos,'LC_PDF_FUENTE');
  BEGIN

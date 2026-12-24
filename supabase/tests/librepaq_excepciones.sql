@@ -3,16 +3,25 @@ BEGIN;
 CREATE FUNCTION pg_temp.lp_assert(ok boolean,msg text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'Excepciones LibrePaq: %',msg; END IF; END $$;
 
+CREATE FUNCTION pg_temp.lp_exception_money_hidden(response jsonb) RETURNS boolean LANGUAGE sql AS $$
+  -- Los identificadores y las fechas de auditoría pueden contener los mismos dígitos que un importe.
+  SELECT (response #- '{userId}' #- '{rows,0,id}' #- '{rows,0,ownerId}' #- '{rows,0,shipmentId}'
+    #- '{rows,0,createdAt}' #- '{rows,0,updatedAt}')::text NOT LIKE '%7982%'
+$$;
+
 DO $checks$
 DECLARE
   tenant uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); admin_id uuid:=gen_random_uuid();
   reviewer uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); platform uuid:=gen_random_uuid();
   operator_id uuid:=gen_random_uuid(); colleague uuid:=gen_random_uuid(); denied uuid:=gen_random_uuid();
   client_id uuid:=gen_random_uuid(); ship uuid:=gen_random_uuid(); source_id text:=gen_random_uuid()::text;
-  ticket uuid:=gen_random_uuid(); next_ticket uuid:=gen_random_uuid(); purchase uuid:=gen_random_uuid();
+  -- Ejercer la coincidencia de dígitos en los dos eventos sin cambiar sus datos privados.
+  ticket uuid:=overlay(gen_random_uuid()::text placing '7982' from 1 for 4)::uuid;
+  next_ticket uuid:=gen_random_uuid(); purchase uuid:=gen_random_uuid();
   ambiguous uuid:=gen_random_uuid(); remote uuid:=gen_random_uuid(); r record;
   result jsonb; before_row jsonb; field text; data jsonb; target uuid;
-  pdf uuid:=gen_random_uuid(); mapping uuid:=gen_random_uuid(); change jsonb;
+  pdf uuid:=overlay(gen_random_uuid()::text placing '7982' from 1 for 4)::uuid;
+  mapping uuid:=gen_random_uuid(); change jsonb;
 BEGIN
   FOREACH field IN ARRAY ARRAY['lp_exceptions(uuid,uuid,jsonb)',
     'lp_exception_action(uuid,uuid,uuid,integer,text,uuid)','lp_exception_history(uuid,uuid,uuid,integer)'] LOOP
@@ -91,7 +100,8 @@ BEGIN
   result:=public.lp_exceptions(tenant,operator_id,'{"owner":"mine"}');
   PERFORM pg_temp.lp_assert(result @> '{"total":1,"owners":[],"rows":[{"source":null,"reason":null,"date":null}]}'
     AND result#>>'{rows,0,shipmentId}'=ship::text AND result#>>'{rows,0,reference}'='DEMO-2026-741892'
-    AND result::text NOT LIKE '%privad%' AND result::text NOT LIKE '%7982%' AND result::text NOT LIKE '%'||source_id||'%',
+    AND result::text NOT LIKE '%privad%' AND pg_temp.lp_exception_money_hidden(result)
+    AND result::text NOT LIKE '%'||source_id||'%',
     'operativo solo ve el expediente');
   PERFORM pg_temp.lp_assert(public.lp_exceptions(tenant,colleague,'{}') @> '{"total":0}','no muestra asignación ajena');
   BEGIN
@@ -148,7 +158,7 @@ BEGIN
   PERFORM public.lp_exception_action(tenant,operator_id,pdf,3,'verify');
   result:=public.lp_exceptions(tenant,operator_id,'{}');
   PERFORM pg_temp.lp_assert(result @> '{"total":1,"rows":[{"kind":"purchase","area":"operaciones","stage":"verify"}]}'
-    AND result::text NOT LIKE '%privad%' AND result::text NOT LIKE '%7982%','PDF sin datos financieros');
+    AND result::text NOT LIKE '%privad%' AND pg_temp.lp_exception_money_hidden(result),'PDF sin datos financieros');
   change:=jsonb_build_array(jsonb_build_object('event_id',pdf,'seq',1,'status','blocked','reason','Falta equivalencia'));
   PERFORM public.lp_ack(tenant,change);
   PERFORM public.lp_ack(tenant,change);
