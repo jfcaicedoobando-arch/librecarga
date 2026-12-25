@@ -37,11 +37,11 @@ function Calendar({
 
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground hover:border-input",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
         ),
         button_next: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground hover:border-input",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
         ),
         month_grid: "w-full border-collapse space-y-1",
         weekdays: "flex",

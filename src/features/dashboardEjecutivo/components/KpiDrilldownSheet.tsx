@@ -58,7 +58,7 @@ export function KpiDrilldownSheet({
   const visibles = [...items, ...sinValuar];
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-md overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),1.5rem)]" data-testid="kpi-drilldown-sheet">
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),1rem)]" data-testid="kpi-drilldown-sheet">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>

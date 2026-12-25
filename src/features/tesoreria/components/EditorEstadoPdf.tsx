@@ -64,24 +64,10 @@ function Resumen({ datos, cambiar, paginasFijas }: { datos: LecturaPdf; cambiar:
             <option>USD</option>
           </select>
         </label>
-        <div className="space-y-1">
-          <label htmlFor={fromId} className="block">Inicio del estado</label>
-          <DatePickerMx
-            id={fromId}
-            aria-label="Inicio del estado"
-            value={datos.from ?? ""}
-            onChange={(v) => cambiar({ from: v || null })}
-          />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor={toId} className="block">Fin del estado</label>
-          <DatePickerMx
-            id={toId}
-            aria-label="Fin del estado"
-            value={datos.to ?? ""}
-            onChange={(v) => cambiar({ to: v || null })}
-          />
-        </div>
+        <div className="space-y-1"><label htmlFor={fromId} className="block">Inicio del estado</label>
+          <DatePickerMx id={fromId} aria-label="Inicio del estado" value={datos.from ?? ""} onChange={(v) => cambiar({ from: v || null })} /></div>
+        <div className="space-y-1"><label htmlFor={toId} className="block">Fin del estado</label>
+          <DatePickerMx id={toId} aria-label="Fin del estado" value={datos.to ?? ""} onChange={(v) => cambiar({ to: v || null })} /></div>
         <label>Páginas del PDF
           <Input aria-label="Páginas del PDF" type="number" min={1} max={MAX_PAGINAS_PDF} value={datos.pages ?? ""} readOnly={paginasFijas}
             onChange={(e) => cambiar({ pages: e.target.valueAsNumber || null, readPages: [] })} />
