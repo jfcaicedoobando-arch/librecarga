@@ -30,7 +30,7 @@ describe('csf/index', () => {
   it('parseCsf lanza error si no hay sesion', async () => {
     mockSupabase.auth.getSession.mockResolvedValueOnce({ data: { session: null } });
     const file = new File([''], 'csf.pdf');
-    await expect(parseCsf(file)).rejects.toThrow(AUTH_ERROR_MESSAGES.csfSessionRequired);
+    await expect(parseCsf(file, "org-activa")).rejects.toThrow(AUTH_ERROR_MESSAGES.csfSessionRequired);
   });
 
   it('parseCsf llama a fetch con FormData', async () => {
@@ -40,7 +40,7 @@ describe('csf/index', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     const file = new File([''], 'csf.pdf');
-    const result = await parseCsf(file);
+    const result = await parseCsf(file, "org-activa");
     expect(fetchMock).toHaveBeenCalled();
     expect(result.rfc).toBe('RFC123');
   });

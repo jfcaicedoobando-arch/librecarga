@@ -7,23 +7,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { ESTADOS_INACTIVOS } from "@/features/cotizacion/domain/lifecycle";
 import type { SegmentoCotizacion } from "./cotizacionListTypes";
 
-interface CountableQuery {
-  is(col: string, val: null): CountableQuery;
-  eq(col: string, val: unknown): CountableQuery;
-  gte(col: string, val: unknown): CountableQuery;
-  in(col: string, vals: readonly string[]): CountableQuery;
-  not(col: string, op: string, val: string): CountableQuery;
-  or(expr: string): CountableQuery;
-}
+type CountableQuery = ReturnType<typeof baseCountQuery>;
 
-type CountResponse = { count: number | null; error: unknown };
-
-function baseCountQuery(organizationId: string | null): CountableQuery {
+function baseCountQuery(organizationId: string | null) {
   let q = supabase
     .from("cotizaciones")
-    // SAFE-CAST: el builder de supabase-js no expone un tipo estructural
-    // reutilizable; se estrecha a la interfaz mínima `CountableQuery`.
-    .select("id", { count: "exact", head: true }) as unknown as CountableQuery;
+    .select("id", { count: "exact", head: true });
   q = q.is("deleted_at", null);
   if (organizationId) q = q.eq("organization_id", organizationId);
   return q;
@@ -35,9 +24,7 @@ async function count(
 ): Promise<number> {
   let q = baseCountQuery(organizationId);
   if (apply) q = apply(q);
-  // SAFE-CAST: `head: true` devuelve sólo count/error; el tipo genérico del
-  // builder no lo refleja.
-  const { count: n, error } = (await q) as unknown as CountResponse;
+  const { count: n, error } = await q;
   if (error) throw error;
   return n ?? 0;
 }

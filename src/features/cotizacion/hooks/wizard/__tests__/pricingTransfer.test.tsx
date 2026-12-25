@@ -1,4 +1,5 @@
 import { VinculoClientePricingNoDisponible } from "@/features/cotizacion/services/wizard/disponibilidadVinculoPricing";
+import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
 import { setAuthSnapshot, syncAuthSessionUser } from "@/lib/auth/authSnapshot";
 import { syncActiveOrganizationScope, captureAuthDataScope } from "@/lib/auth/authOperationScope";
 function sesion(organizationId = "org", userId = "usuario") {
@@ -40,6 +41,15 @@ function montar(enabled = true, initial: Partial<CotizacionFormValues> = {}, cli
 }
 beforeEach(() => { sesion(); m.resolver.mockReset().mockResolvedValue(contexto); m.notify.mockReset(); m.recargos.mockReset(); });
 describe("transferencia de respuesta Pricing", () => {
+  it("un enlace caducado conserva la captura y explica el bloqueo sin un aviso de error técnico", async () => {
+    m.resolver.mockRejectedValue(new ValidacionPricing("Revisa la oportunidad en CRM."));
+    const { result } = montar();
+    await waitFor(() => expect(result.current.prefill.validacion).toEqual({
+      estado: "validacion", mensaje: "Revisa la oportunidad en CRM.",
+    }));
+    expect(result.current.form.getValues()).toMatchObject({ clienteId: "", oportunidadId: "", tarifaId: null });
+    expect(m.notify).not.toHaveBeenCalled();
+  });
   it.each(["FAS", "DPU"])("transfiere el literal %s admitido por el catálogo sin sustituirlo", async (incoterm) => {
     m.resolver.mockResolvedValue({ ...contexto, solicitud: { ...solicitud, incoterm } });
     const { result } = montar();

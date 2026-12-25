@@ -7,7 +7,7 @@
  * recuperación puedan promoverlo cuando el SAT responda.
  */
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { registrarBitacoraEdge } from "../_shared/bitacora.ts";
+import { registrarBitacoraAutenticada } from "../_shared/bitacora.ts";
 import { jsonResponse } from "../_shared/response.ts";
 import {
   cuerpoPendienteNoPersistido,
@@ -40,7 +40,7 @@ export async function registrarFacturaPendiente(args: Args): Promise<Response> {
     pendienteId: args.pendienteId,
   });
 
-  await registrarBitacoraEdge(args.supabase, {
+  await registrarBitacoraAutenticada(args.supabase, {
     organizationId: args.organizationId,
     usuarioId: args.usuarioId,
     usuarioEmail: args.usuarioEmail ?? undefined,
@@ -73,7 +73,7 @@ export async function registrarFacturaPendiente(args: Args): Promise<Response> {
  * otro CFDI; el usuario reconcilia con 'Recuperar timbrado'.
  */
 export async function respuestaIdempotencyEnUso(args: Omit<Args, "pendienteId">): Promise<Response> {
-  await registrarBitacoraEdge(args.supabase, {
+  await registrarBitacoraAutenticada(args.supabase, {
     organizationId: args.organizationId,
     usuarioId: args.usuarioId,
     usuarioEmail: args.usuarioEmail ?? undefined,

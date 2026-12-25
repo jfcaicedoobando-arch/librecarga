@@ -21,6 +21,8 @@ import { usePermissions } from "@/hooks/shared";
 import { PROFIT_READ_ROLES } from "@/lib/access/roleRouteSets";
 import { hasRole } from "@/lib/access/permissionMatrix";
 
+import { AssignedExceptions } from "@/features/contabilidad";
+
 // Lazy: difiere recharts (~95 KB gzip) fuera del TTI.
 const OperacionesTendenciaChart = lazy(
   () => import("@/features/operaciones/components/OperacionesTendenciaChart"),
@@ -70,6 +72,8 @@ export default function Operaciones() {
         title="Dashboard de Operaciones"
         description={hoyStr}
       />
+      {role && ["gerente_operaciones", "coordinador_logistico", "operador"].includes(role) &&
+        <Suspense fallback={null}><AssignedExceptions /></Suspense>}
 
       {/* v13.823.26 (auditoría 1280x720): grid con ancho mínimo por tarjeta
           para que el label envuelva antes de truncar ("Contenedore…",

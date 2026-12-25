@@ -9,9 +9,10 @@ import type {
 } from "./tiposPricing";
 
 import { ESTADOS_EN_TRABAJO } from "./estadosPricing";
+import { OPORTUNIDAD_PRICING } from "./oportunidadCotizable";
 
 export const PAGINA_PRICING = 25;
-const COLS_SOL = "*";
+const COLS_SOL = `*, ${OPORTUNIDAD_PRICING}` as const;
 
 export async function listarSolicitudesOportunidad(oportunidadId: string): Promise<SolicitudPricingRow[]> {
   const { data, error } = await supabase

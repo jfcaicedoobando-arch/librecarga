@@ -30,9 +30,12 @@ function fakeSupabase(resultado: { data?: unknown; error?: { message: string; co
     in() { return builder; },
     select() { return builder; },
     maybeSingle() { return Promise.resolve({ data: resultado.data ?? null, error: resultado.error ?? null }); },
-    insert(row: Record<string, unknown>) { inserts.push(row); return Promise.resolve({ error: null }); },
   };
-  return { supabase: { from: () => builder } as unknown as SupabaseClient, calls, inserts };
+  const rpc = (name: string, row: Record<string, unknown>) => {
+    inserts.push({ name, ...row });
+    return Promise.resolve({ error: null });
+  };
+  return { supabase: { from: () => builder, rpc } as unknown as SupabaseClient, calls, inserts };
 }
 
 Deno.test("fecha de hoy: no escribe nada y devuelve la misma fila", async () => {
@@ -52,8 +55,11 @@ Deno.test("fecha de ayer: actualiza a hoy, deja bitácora y continúa", async ()
   assert(!(res instanceof Response), "debe devolver la fila releída");
   assertEquals((res as FacturaRow).fecha_emision, HOY);
   assertEquals(calls, [{ fecha_emision: HOY }]);
-  assertEquals(inserts[0].accion, "realinear_fecha_emision_timbrado");
-  assertEquals((inserts[0].detalles as Record<string, unknown>).fecha_anterior, "2026-09-17");
+  assertEquals(inserts[0].name, "registrar_bitacora");
+  assertEquals(inserts[0].p_organization_id, "org-1");
+  assert(!("p_usuario_id" in inserts[0]));
+  assertEquals(inserts[0].p_accion, "realinear_fecha_emision_timbrado");
+  assertEquals((inserts[0].p_detalles as Record<string, unknown>).fecha_anterior, "2026-09-17");
 });
 
 Deno.test("sin fecha capturada: no se toca la fila (otros guards deciden)", async () => {

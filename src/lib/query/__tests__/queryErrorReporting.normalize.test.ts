@@ -104,6 +104,39 @@ describe("reportQueryError — validaciones de vinculación de Compras", () => {
   });
 });
 
+describe("AE · diagnósticos de traspasos sin datos bancarios", () => {
+  it.each([
+    "LC_TRASPASO_FECHA_REQUERIDA", "LC_TRASPASO_FECHA_FUTURA",
+    "LC_TRASPASO_FECHA_ANTERIOR_CORTE", "LC_TRASPASO_SALDO_INSUFICIENTE",
+  ])("identifica %s sin copiar el detalle SQL", async (rule) => {
+    const privado = "cuenta PRUEBA-99 saldo 4488.55";
+    const raw = { code: "22023", message: rule + ": " + privado, details: privado, hint: privado };
+    reportQueryError(raw, "mutation", "tesoreria", { payload: raw }, "traspaso");
+    await flush();
+    expect(sentryMock.captureException).toHaveBeenCalledOnce();
+    const [error, context] = sentryMock.captureException.mock.calls[0];
+    expect(context.tags).toMatchObject({ pg_code: "22023", pg_rule: rule });
+    expect(context.extra).toEqual({});
+    expect(error.message).toBe("Error de base de datos (22023)");
+    expect(error.cause).toBeUndefined();
+    expect(JSON.stringify([error, context])).not.toContain(privado);
+    expect(error.stack).not.toContain("4488.55");
+  });
+
+  it.each([
+    ["22023", "LC_TRASPASO_SALDO_INSUFICIENTE_OTRO: dato"],
+    ["22023", "rechazo LC_TRASPASO_FECHA_FUTURA: dato"],
+    ["22023", "LC_CXP_VINCULO_MONEDA: dato"],
+    ["P0001", "LC_TRASPASO_FECHA_FUTURA: dato"],
+  ])("conserva el error %s sin inventar una regla", async (code, message) => {
+    reportQueryError({ code, message }, "mutation", "tesoreria");
+    await flush();
+    const [error, context] = sentryMock.captureException.mock.calls[0];
+    expect(context.tags.pg_rule).toBeUndefined();
+    expect(error.message).toBe("Error de base de datos (" + code + ")");
+  });
+});
+
 describe("proforma: conserva el candado pero no datos privados", () => {
   it.each([
     "LC_PROFORMA_EMBARQUE_INVALIDO", "LC_CONCEPTOS_AJENOS", "LC_CONCEPTOS_YA_ASIGNADOS",

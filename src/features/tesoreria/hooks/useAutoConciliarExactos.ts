@@ -9,6 +9,8 @@ import { monedaDeCuenta, sugerirCandidatosDetalle } from "@/features/tesoreria/s
 import { encontrarCandidatosExactos, seleccionarMatchUnico } from "@/features/tesoreria/domain/conciliacionMatcher";
 
 import type { MovimientoBBVA } from "@/features/tesoreria/services";
+import type { Candidato } from "../domain/conciliacionTypes";
+import { referenciaUtil } from "../domain/evidenciaConciliacion";
 
 interface ConciliarPagoInput {
   movId: string;
@@ -18,6 +20,13 @@ interface ConciliarPagoInput {
 
 function claveMovimiento(m: MovimientoBBVA) {
   return JSON.stringify([m.cuenta_bancaria_id, m.fecha, Number(m.cargo), Number(m.abono)]);
+}
+
+// La evidencia descriptiva ordena la revisión manual, nunca autoriza una asignación.
+function coincideExacto(mov: MovimientoBBVA, pago: Candidato, moneda: string) {
+  if (pago.moneda !== moneda || pago.delta_monto !== 0) return false;
+  if (!referenciaUtil(mov.referencia) && !referenciaUtil(pago.referencia)) return true;
+  return mov.referencia?.trim().toUpperCase() === pago.referencia.trim().toUpperCase();
 }
 
 function contarMovimientos(pendientes: MovimientoBBVA[]) {
@@ -67,7 +76,7 @@ export function useAutoConciliarExactos(
           // así que se manda a revisión manual en vez de conciliar a ciegas.
           const unico = truncado ? null : seleccionarMatchUnico(exactos);
 
-          if (unico && !utilizados.has(unico.pago_id)) {
+          if (unico && coincideExacto(m, unico, moneda) && !utilizados.has(unico.pago_id)) {
             utilizados.add(unico.pago_id);
             // Usamos mutateAsync para esperar el resultado antes de contar éxito
             await conciliarPagoAsync({

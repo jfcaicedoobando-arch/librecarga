@@ -21,7 +21,7 @@ export interface LineageCotRow {
 
 export interface LineageEmbRow {
   id: string;
-  expediente: string;
+  expediente: string | null;
   estado: string;
   modo: string;
 }
@@ -42,8 +42,7 @@ export async function fetchLeadLineage(leadId: string): Promise<LeadOportunidadR
       .order("created_at", { ascending: false }),
     [],
   );
-  // SAFE-CAST: el select explícito coincide 1:1 con LeadOportunidadRow.
-  return data as unknown as LeadOportunidadRow[];
+  return data;
 }
 
 export async function fetchOportunidadCotsLineage(
@@ -58,8 +57,7 @@ export async function fetchOportunidadCotsLineage(
       .order("created_at", { ascending: false }),
     [],
   );
-  // SAFE-CAST: el select explícito coincide 1:1 con LineageCotRow.
-  return data as unknown as LineageCotRow[];
+  return data;
 }
 
 export async function fetchEmbarquesByIds(ids: string[]): Promise<LineageEmbRow[]> {
@@ -72,8 +70,7 @@ export async function fetchEmbarquesByIds(ids: string[]): Promise<LineageEmbRow[
       .is("deleted_at", null),
     [],
   );
-  // SAFE-CAST: el select explícito coincide 1:1 con LineageEmbRow.
-  return data as unknown as LineageEmbRow[];
+  return data;
 }
 
 export async function fetchLeadResumen(leadId: string): Promise<LineageLead | null> {
@@ -88,5 +85,5 @@ export async function fetchLeadResumen(leadId: string): Promise<LineageLead | nu
       .is("deleted_at", null)
       .maybeSingle(),
   );
-  return (data ?? null) as LineageLead | null;
+  return data ?? null;
 }

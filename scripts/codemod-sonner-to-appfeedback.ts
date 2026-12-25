@@ -21,13 +21,6 @@ import { relative, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
 
-type CallKind = "success" | "warning" | "info";
-const FN_MAP: Record<CallKind, string> = {
-  success: "notifySuccess",
-  warning: "notifyWarning",
-  info: "notifyInfo",
-};
-
 /** Regex para `toast.X("...", { ...single-line-opts... })` o `toast.X("...")`. */
 // El primer argumento puede ser template `...`, string "..." o expresión balanceada;
 // dado que 99% son literales/templates simples, matcheamos hasta la coma o el `)`.

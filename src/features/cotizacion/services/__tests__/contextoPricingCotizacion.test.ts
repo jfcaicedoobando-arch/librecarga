@@ -30,6 +30,7 @@ vi.mock("@/features/crm/services/prospectoSearch", () => ({ buscarProspectoOport
 vi.mock("@/features/costeo/services/topTarifas", () => ({ fetchTarifaVigentePorId: m.tarifa, fetchTarifasVigentesPorIds: m.tarifas }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyWarning: vi.fn() }));
 import { fetchContextoPricingCotizacion } from "../contextoPricingCotizacion";
+import { fetchOportunidadParaCotizacion } from "../oportunidadPrefill";
 import { fetchOpcionesPricingCotizacion } from "../opcionesPricingCotizacion";
 const params = { organizationId: "org", oportunidadId: "op", solicitudId: "sol", tarifaId: "tarifa" };
 const solicitud = { organization_id: "org", deleted_at: null, id: "sol", folio: "SOL-1", oportunidad_id: "op", tarifa_tarifario_id: "tarifa", estado: "respondida", incoterm: "FOB", cantidad: 3, servicio: "Marítimo", tipo_carga: "40 HC", oportunidad: { id: "op", organization_id: "org", deleted_at: null, cliente_id: "cliente", etapa: { nombre: "En negociación", organization_id: "org", activa: true, tipo: "abierta", deleted_at: null } } };
@@ -40,6 +41,26 @@ beforeEach(() => {
   m.tarifa.mockReset().mockResolvedValue({ id: "tarifa" }); m.tarifas.mockReset().mockResolvedValue([{ id: "tarifa" }]); m.prospecto.mockReset().mockResolvedValue({ id: "op", leadId: "lead" });
 });
 describe("resolver Pricing real con I/O sustituido", () => {
+  it.each([{ tipo: "ganada" }, { tipo: "perdida" }, { activa: false }, { deleted_at: "2026-12-21" }])(
+    "un enlace con etapa no disponible (%o) es una validación de negocio", async (cambio) => {
+      m.rows.crm_oportunidades = [{ ...solicitud.oportunidad, etapa: { ...solicitud.oportunidad.etapa, ...cambio } }];
+      await expect(fetchContextoPricingCotizacion(params)).rejects.toMatchObject({
+        expected: true, message: expect.stringContaining("etapa abierta"),
+      });
+      expect(await fetchOportunidadParaCotizacion("op", "org")).toBeNull();
+    },
+  );
+  it("la precarga de cliente desde Pricing valida organización y etapa sin cambiar el enlace directo de CRM", async () => {
+    expect(await fetchOportunidadParaCotizacion("op", "org")).toMatchObject({ cliente_id: "cliente" });
+    expect(await fetchOportunidadParaCotizacion("op", "otra-org")).toBeNull();
+    m.rows.crm_oportunidades = [{ ...solicitud.oportunidad, etapa: null }];
+    expect(await fetchOportunidadParaCotizacion("op", "org")).toBeNull();
+    expect(await fetchOportunidadParaCotizacion("op")).toMatchObject({ cliente_id: "cliente" });
+  });
+  it("conserva el error técnico al fallar la consulta de oportunidad", async () => {
+    m.errorTable = "crm_oportunidades";
+    await expect(fetchContextoPricingCotizacion(params)).rejects.toThrow("Falló consulta");
+  });
   it("rechaza al seleccionar una respuesta que vence antes del día futuro de carga", async () => {
     m.rows.crm_solicitudes_pricing = [{ ...solicitud, fecha_tentativa_carga: "2099-12-10" }];
     m.rows.costeo_tarifas_vigentes_v = [{ id: "tarifa", organization_id: "org", vigente_desde: "2026-01-01", vigente_hasta: "2099-12-09" }];
@@ -134,6 +155,19 @@ describe("resolver Pricing real con I/O sustituido", () => {
     m.rows.crm_solicitudes_pricing = [solicitud, { ...solicitud, id: "sol2", incoterm: "CIF", cantidad: 5 }];
     const opciones = await fetchOpcionesPricingCotizacion({ organizationId: "org", clienteId: "cliente" });
     expect(opciones).toHaveLength(2); expect(opciones.map((o) => [o.solicitudId, o.incoterm, o.cantidad])).toEqual([["sol", "FOB", 3], ["sol2", "CIF", 5]]);
+  });
+  it("indexa tarifas por solicitud, conserva el orden y evita duplicar la elegida", async () => {
+    m.rows.crm_solicitudes_pricing = [solicitud, { ...solicitud, id: "sol2" }];
+    m.rows.costeo_tarifas = [
+      { id: "otra", organization_id: "org", solicitud_pricing_id: "sol" },
+      { id: "tarifa", organization_id: "org", solicitud_pricing_id: "sol" },
+      { id: "final", organization_id: "org", solicitud_pricing_id: "sol2" },
+    ];
+    m.rows.costeo_tarifas_vigentes_v = ["tarifa", "final", "otra"].map(id => ({ id, organization_id: "org" }));
+    const opciones = await fetchOpcionesPricingCotizacion({ organizationId: "org", clienteId: "cliente" });
+    expect(opciones.map(o => [o.solicitudId, o.tarifa.id])).toEqual([
+      ["sol", "otra"], ["sol", "tarifa"], ["sol2", "final"], ["sol2", "tarifa"],
+    ]);
   });
   it("lee solicitudes de la segunda página y mantiene ambos filtros", async () => {
     m.rows.crm_solicitudes_pricing = Array.from({ length: 1001 }, (_, i) => ({ ...solicitud, id: `sol${i}` }));

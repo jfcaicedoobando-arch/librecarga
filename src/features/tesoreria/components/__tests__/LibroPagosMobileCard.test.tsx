@@ -49,9 +49,9 @@ describe("LibroPagosMobileCard", () => {
   });
 
   it.each([
-    ["  Cancelado ", true, "REP · Cancelado", "Conciliación · Conciliado"],
-    [null, false, "REP · Pendiente", "Conciliación · Pendiente"],
-    ["NoAplica", false, "REP · No aplica", "Conciliación · Pendiente"],
+    ["  Cancelado ", true, "REP · Cancelado", "Conciliación · Registrado"],
+    [null, false, "REP · Pendiente", "Conciliación · Banco por identificar"],
+    ["NoAplica", false, "REP · No aplica", "Conciliación · Banco por identificar"],
   ] as const)("aplica los mismos estados REP y conciliación que la tabla", (estado_rep, conciliado, rep, banco) => {
     render(<LibroPagosMobileCard row={pago({ estado_rep, conciliado })} />);
     expect(screen.getByText(rep)).toBeVisible();

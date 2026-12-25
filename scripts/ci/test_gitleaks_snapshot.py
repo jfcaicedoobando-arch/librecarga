@@ -21,6 +21,12 @@ SPEC = importlib.util.spec_from_file_location("snapshot", HERE / "gitleaks_snaps
 snapshot = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(snapshot)
 CONFIG = (HERE.parent.parent / ".gitleaks.toml").read_bytes()
+ARCHIVED_SQL = (
+    "supabase/schema/squash/baseline_squash_v13_821_0.sql",
+    "supabase/migrations/20260730054337_d447e4f5-032a-4fbc-8e8a-bbb2e182fa03.sql",
+    "supabase/migrations/20260730054054_d7dea721-1c22-4dbb-a777-d81a37d2f760.sql",
+    "supabase/migrations/20260730054527_a8c89c1c-d66b-4ade-95f7-2cf11a542808.sql",
+)
 DUMMY = ("DUMMY_" + "Z" * 16).encode()
 REAL_BINARY = os.environ.get("GITLEAKS_TEST_BINARY")
 if os.environ.get("REQUIRE_GITLEAKS_BINARY") == "1" and not shutil.which(REAL_BINARY or ""):
@@ -464,27 +470,26 @@ class SQLAllowlistConfigTests(unittest.TestCase):
     def test_default_rules_and_detection_parameters_are_not_overridden(self):
         config = tomllib.loads(CONFIG.decode())
         self.assertEqual(config["extend"], {"useDefault": True})
-        self.assertEqual(set(config), {"extend", "allowlist", "allowlists", "rules"})
+        self.assertEqual(set(config), {"extend", "allowlist", "rules"})
         self.assertNotIn(r"^\.env$", config["allowlist"]["paths"])
-        self.assertEqual(len(config["allowlists"]), 1)
-        env_allowlist = config["allowlists"][0]
-        self.assertEqual(env_allowlist["condition"], "AND")
-        self.assertEqual(env_allowlist["paths"], [r"^\.env$"])
-        self.assertEqual(env_allowlist["regexTarget"], "line")
         self.assertEqual(len(config["rules"]), 1)
         rule = config["rules"][0]
         # Inherit the complete default rule, including regex, entropy and its
         # existing allowlists. Never disable rules or substitute weaker rules.
         self.assertEqual(set(rule), {"id", "allowlists"})
         self.assertEqual(rule["id"], "generic-api-key")
-        self.assertEqual(len(rule["allowlists"]), 4)
+        self.assertEqual(len(rule["allowlists"]), 8)
         allowlist = rule["allowlists"][0]
         self.assertEqual(set(allowlist), {
             "description", "condition", "paths", "regexTarget", "regexes",
         })
         self.assertEqual(allowlist["condition"], "AND")
         self.assertEqual(allowlist["regexTarget"], "match")
-        self.assertEqual(allowlist["paths"], [r"^supabase/schema/baseline\.sql$"])
+        self.assertEqual(allowlist["paths"], [
+            r"^supabase/schema/baseline\.sql$",
+            r"^scripts/ci/drizzle-history/preconditions/authority-0092-0094\.sql$",
+            *["^" + path.replace(".", r"\.") + "$" for path in ARCHIVED_SQL],
+        ])
         self.assertEqual(allowlist["regexes"], [
             r"^auth\.users u ON u\.id = (?:fe2\.enviado_por|fe3\.subido_por|fe4\.capturado_por)$",
         ])
@@ -578,6 +583,43 @@ class RealSQLAllowlistTests(Fixture):
         self.assertEqual(len(value), 39)
         self.scan_case(self.baseline_path, f"SELECT '{value}';\n",
                        expected_leak=True, expected_rule=None)
+
+
+@unittest.skipUnless(REAL_BINARY, "Requires Gitleaks 8.24.3")
+class ReviewedContentTests(Fixture):
+    scan_case = RealSQLAllowlistTests.scan_case
+
+    def test_only_reviewed_public_assignments_in_root_environment(self):
+        source = HERE.parent.parent
+        reviewed = snapshot.public_anon_fingerprints(source, "head")
+        self.assertEqual(len(reviewed), 2)
+        lines = (source / ".env").read_bytes().split(b"\n")
+        for entry in reviewed:
+            line = lines[int(entry.rsplit(":", 1)[1]) - 1].decode().rstrip("\r")
+            self.scan_case(".env", "\n" + line + "\r\n", False)
+            self.scan_case("other/.env", line + "\n", True, None)
+            self.scan_case(".env", line.replace("PUBLISHABLE", "OTHER") + "\n", True, None)
+            changed = line[:-2] + ("X" if line[-2] != "X" else "Y") + '"'
+            self.scan_case(".env", changed + "\n", True, None)
+            self.scan_case(".env", line + " # appended\n", True, None)
+
+    def test_historical_joins_are_path_and_match_scoped(self):
+        for path in ARCHIVED_SQL:
+            for column in RealSQLAllowlistTests.references:
+                text = f"LEFT JOIN auth.users u ON u.id = {column}"
+                self.scan_case(path, text + "\n", False)
+                self.scan_case(path, text + "_Q8z4V2n9\n", True)
+                self.scan_case("backup/" + path, text + "\n", True)
+
+    def test_exact_fixture_and_user_id_only(self):
+        for path, number in (
+            ("src/lib/observability/__tests__/piiScrub.test.ts", 49),
+            ("supabase/migrations/20260620043116_1acda856-e18e-42a9-bc1a-3cc280285726.sql", 25),
+        ):
+            line = (HERE.parent.parent / path).read_text().splitlines()[number - 1]
+            self.scan_case(path, line + "\n", False)
+            self.scan_case(path, "prefix " + line + "\n", True)
+            self.scan_case("other/" + path, line + "\n", True)
 
 
 class SQLFixtureConstructionTests(unittest.TestCase):
@@ -827,7 +869,8 @@ class H14FixtureDigestAllowlistConfigTests(unittest.TestCase):
         self.assertEqual(contract["files"][self.fixture_path], self.fixture_digest)
 
     def test_exact_path_and_complete_json_line_are_both_required(self):
-        allowlist = tomllib.loads(CONFIG.decode())["rules"][0]["allowlists"][3]
+        allowlist, = (entry for entry in tomllib.loads(CONFIG.decode())["rules"][0]["allowlists"]
+                      if entry["paths"] == [r"^scripts/ci/h14-integrity/runtime-contract\.json$"])
         self.assertEqual(set(allowlist), {"description", "condition", "paths", "regexTarget", "regexes"})
         self.assertEqual(allowlist["condition"], "AND")
         self.assertEqual(allowlist["regexTarget"], "line")

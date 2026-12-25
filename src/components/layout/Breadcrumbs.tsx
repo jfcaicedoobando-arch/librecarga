@@ -39,6 +39,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   bitacora: "Bitácora",
   usuarios: "Usuarios",
   configuracion: "Configuración",
+  integraciones: "Integraciones",
+  mcp: "Asistentes de IA y MCP",
   admin: "Admin",
   organizaciones: "Organizaciones",
   portal: "Portal",

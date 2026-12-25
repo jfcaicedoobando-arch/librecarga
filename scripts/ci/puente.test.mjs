@@ -79,6 +79,10 @@ test('Reintento limitado a descargas transitorias, jamás ante errores permanent
   await assert.rejects(pullImage(image,()=>({status:1,stderr:'manifest unknown'}),async ms=>sleeps.push(ms)));
   assert.equal(sleeps.length,1);
   await assert.rejects(pullImage('otro:latest',()=>({status:0})));
+  for (const tag of ['bookworm', 'bookworm-slim']) {
+    await pullImage('node:26.13.0-' + tag, () => ({status:0}));
+  }
+  await assert.rejects(pullImage('node:26.13.0-bookworm-slim-extra', () => ({status:0})));
 });
 
 test('La revisión estable exige SHA completo del main del otro ERP', async()=>{
@@ -182,6 +186,7 @@ test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', a
     active--;
   });
   assert.equal(peak, 2);
+  assert.deepEqual(seen.slice(0, 2), [images.db, images.storage]);
   assert.deepEqual(seen.sort(), [1,2,3,4,5,6]);
   let settled = false;
   await assert.rejects(pullImages(images, async image => {
@@ -199,13 +204,13 @@ test('El build espera la plataforma y el navegador exige éxito de ambos proceso
   const { tmpdir } = await import('node:os');
   const root = mkdtempSync(join(tmpdir(), 'ci-puente-'));
   t.after(() => rmSync(root, { recursive:true, force:true }));
-  for (const failure of ['ninguno','inicio','api','build']) {
-    const out = join(root, failure);
+  for (const direct of [false, true]) for (const failure of ['ninguno','inicio','api','build']) {
+    const out = join(root, (direct ? 'completo-' : 'stable-') + failure);
     const order = [];
     const started = Promise.withResolvers();
     const run = prepareLab(out, async (file, ...args) => {
       if (file === 'local-evidence.mjs') {
-        assert.deepEqual(args, ['--run','--out',out]);
+        assert.deepEqual(args, direct ? ['--run','--direct','--out',out] : ['--run','--out',out]);
         mkdirSync(out);
         if (failure === 'inicio') throw Error('inicio');
         await new Promise(resolve => setImmediate(resolve));
@@ -221,7 +226,7 @@ test('El build espera la plataforma y el navegador exige éxito de ambos proceso
         order.push('build');
         if (failure === 'build') throw Error('build');
       }
-    });
+    }, { direct });
     if (failure === 'ninguno') await run;
     else await assert.rejects(run, new RegExp(failure));
     assert.deepEqual(order, failure === 'inicio' ? [] : ['plataforma','build','api']);

@@ -32,6 +32,7 @@ export function build(key) {
   const env = {
     ...process.env,
     VITE_SUPABASE_URL: url(key),
+    VITE_LIBRECARGA_URL: url("lc"),
     VITE_SUPABASE_PROJECT_ID: key,
     VITE_SUPABASE_ANON_KEY: jwt("anon"),
     VITE_SUPABASE_PUBLISHABLE_KEY: jwt("anon"),

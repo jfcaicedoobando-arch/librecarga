@@ -60,6 +60,26 @@ describe("parsePdfInvoice", () => {
     expect(invokeMock).toHaveBeenCalledTimes(3);
   });
 
+  it.each([402, 502, 504])("no duplica envíos después de una respuesta %s de IA", async (status) => {
+    invokeMock.mockResolvedValue({ error: new FunctionsHttpError(new Response("{}", { status })) });
+    await expect(sinEsperas(parsePdfInvoice(pdf(), [], ORG_PRINCIPAL))).rejects.toMatchObject({
+      context: { attemptCount: 1, lastStatus: status },
+    });
+    expect(invokeMock).toHaveBeenCalledOnce();
+  });
+
+  it("evita reintentar tras cancelar la lectura aunque el transporte devuelva 503", async () => {
+    const controller = new AbortController();
+    invokeMock.mockImplementationOnce(async (_fn, opts) => {
+      expect(opts.signal).toBe(controller.signal);
+      controller.abort();
+      return { error: new FunctionsHttpError(new Response("{}", { status: 503 })) };
+    });
+    await expect(sinEsperas(parsePdfInvoice(pdf(), [], ORG_PRINCIPAL, controller.signal)))
+      .rejects.toMatchObject({ name: "AbortError" });
+    expect(invokeMock).toHaveBeenCalledOnce();
+  });
+
   it("envía la organización activa en el header y no en el FormData", async () => {
     const payload = { cfdi: { uuid: "" }, ai: { categoria_id: null, notas: "" } };
     invokeMock.mockResolvedValue({ data: payload, error: null });

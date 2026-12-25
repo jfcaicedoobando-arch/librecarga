@@ -70,28 +70,29 @@ function agruparCotizados(cotizados: CostoVersionado[]): Map<string, EjeCotizado
  * "Flete" en USD y MXN no hay forma de saber a cuál pertenece y se conserva el
  * cotizado en lugar de duplicar el ajuste en ambas monedas.
  */
-function resolverDelta(
-  eje: EjeCotizado,
-  delta: DeltaConcepto[],
-  monedasPorConcepto: Map<string, Set<string>>,
-): DeltaConcepto | undefined {
-  const conMoneda = delta.find(
-    (d) => norm(d.concepto) === norm(eje.concepto) && !!d.moneda && norm(d.moneda) === norm(eje.moneda),
-  );
-  if (conMoneda) return conMoneda;
-  const monedas = monedasPorConcepto.get(norm(eje.concepto));
-  if (!monedas || monedas.size !== 1) return undefined;
-  return delta.find((d) => norm(d.concepto) === norm(eje.concepto) && !d.moneda);
+function indexarDeltas(delta: DeltaConcepto[]) {
+  const exactos = new Map<string, DeltaConcepto>();
+  const sinMoneda = new Map<string, DeltaConcepto>();
+  for (const fila of delta) {
+    const concepto = norm(fila.concepto);
+    const indice = fila.moneda ? exactos : sinMoneda;
+    const clave = fila.moneda ? `${concepto}|${norm(fila.moneda)}` : concepto;
+    // El primer registro prevalece, incluso si se eliminó el monto.
+    if (!indice.has(clave)) indice.set(clave, fila);
+  }
+  return { exactos, sinMoneda };
 }
 
 function calcularRefrescado(
+  clave: string,
   eje: EjeCotizado,
-  delta: DeltaConcepto[],
+  deltas: ReturnType<typeof indexarDeltas>,
   monedasPorConcepto: Map<string, Set<string>>,
 ): number {
-  const d = resolverDelta(eje, delta, monedasPorConcepto);
-  if (!d || d.monto_actual == null) return eje.cotizado; // sin delta o eliminado en tarifa vigente
-  return Number(d.monto_actual);
+  const concepto = norm(eje.concepto);
+  const d = deltas.exactos.get(clave) ??
+    (monedasPorConcepto.get(concepto)?.size === 1 ? deltas.sinMoneda.get(concepto) : undefined);
+  return d?.monto_actual == null ? eje.cotizado : Number(d.monto_actual);
 }
 
 export function buildFilas3C(
@@ -106,6 +107,7 @@ export function buildFilas3C(
   }
 
   const ejes = agruparCotizados(cotizados);
+  const deltas = indexarDeltas(delta);
   const monedasPorConcepto = new Map<string, Set<string>>();
   for (const eje of ejes.values()) {
     const set = monedasPorConcepto.get(norm(eje.concepto)) ?? new Set<string>();
@@ -125,7 +127,7 @@ export function buildFilas3C(
           concepto: eje.concepto,
           moneda: eje.moneda,
           cotizado: eje.cotizado,
-          refrescado: calcularRefrescado(eje, delta, monedasPorConcepto),
+          refrescado: calcularRefrescado(key, eje, deltas, monedasPorConcepto),
           real: real ? Number(real.monto) || 0 : 0,
           sin_factura: real?.tiene_factura !== true,
           pendiente_tc: real?.pendiente_tc === true,

@@ -4,6 +4,8 @@ set -euo pipefail
 (
 set -euo pipefail
 bash scripts/check-edge-entrypoints.sh
+# Typecheck the fiscal tools without running them or granting sandbox access.
+DENO_NO_PACKAGE_JSON=1 deno check --node-modules-dir=none scripts/qa/*.ts scripts/sandbox/*.ts
 )
 
 # Deno tests (con typecheck, excluye smoke)

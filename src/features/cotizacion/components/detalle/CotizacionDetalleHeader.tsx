@@ -1,4 +1,6 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { IdiomaPdfSelect } from "./IdiomaPdfSelect";
+import type { IdiomaCotizacionPdf } from "@/pdf/documents/cotizacionIdioma";
 import { Button } from "@/components/ui/button";
 import { FileDown, Mail, FileSpreadsheet } from "lucide-react";
 import { DetailHeader } from "@/components/shared/DetailHeader";
@@ -12,7 +14,7 @@ interface Props {
   cotizacion: CotizacionRow;
   nombreDestinatario: string;
   onBack: () => void;
-  onExportarPdf: () => void;
+  onExportarPdf: (idioma: IdiomaCotizacionPdf) => void;
   /** M14 (Ola 7): true mientras el PDF se genera; evita el doble clic. */
   exportandoPdf?: boolean;
   onEnviarEmail?: () => void;
@@ -22,6 +24,7 @@ interface Props {
 export function CotizacionDetalleHeader({ cotizacion, nombreDestinatario, onExportarPdf, exportandoPdf = false, onEnviarEmail, yaEnviada }: Props) {
   const volver = useVolver("/cotizaciones");
   const motivoImporteId = useId();
+  const [idiomaPdf, setIdiomaPdf] = useState<IdiomaCotizacionPdf>("es");
   // R-08: una cotización sin importe no puede enviarse al cliente.
   // W-01 (QA r2): se evalúa contra los conceptos de venta (USD y MXN) — antes
   // sólo `subtotal`, que era 0 en cotizaciones MXN-only y bloqueaba el envío
@@ -47,7 +50,8 @@ export function CotizacionDetalleHeader({ cotizacion, nombreDestinatario, onExpo
       trailing={
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onExportarPdf} disabled={exportandoPdf || sinImporte}
+            <IdiomaPdfSelect value={idiomaPdf} onChange={setIdiomaPdf} disabled={exportandoPdf} />
+            <Button variant="outline" size="sm" onClick={() => onExportarPdf(idiomaPdf)} disabled={exportandoPdf || sinImporte}
               aria-describedby={sinImporte ? motivoImporteId : undefined}>
               <FileDown className="h-4 w-4 mr-1" /> {exportandoPdf ? "Generando…" : "Exportar PDF"}
             </Button>

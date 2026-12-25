@@ -1,6 +1,6 @@
 /** Emisión al proveedor y clasificación segura de sus respuestas. */
 import { describeFacturapiError, extractFacturapiMessage, withFacturapiTimeout, FacturapiTimeoutError } from '../_shared/facturapiClient.ts';
-import { registrarBitacoraEdge } from '../_shared/bitacora.ts';
+import { registrarBitacoraAutenticada } from '../_shared/bitacora.ts';
 import { jsonResponse } from '../_shared/response.ts';
 import { esIdempotencyKeyEnUso } from '../_shared/timbradoPendiente.ts';
 import { exigirInvoices, esContratoSdkError, cuerpoContratoSdk } from '../_shared/facturapiSdk.ts';
@@ -26,7 +26,7 @@ async function handleCreateInvoiceError(
   }
   if (esRateLimitFacturapi(status, detail)) {
     await claim.release();
-    await registrarBitacoraEdge(supabase, {
+    await registrarBitacoraAutenticada(supabase, {
       organizationId: factura.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
       accion: "facturapi_emitir_rate_limited", entidadId: facturaId, entidadNombre: factura.numero ?? "",
       detalles: {
@@ -38,7 +38,7 @@ async function handleCreateInvoiceError(
   }
   const definitivo = esRechazoDefinitivoPreTimbrado(status, detail);
   if (definitivo) await claim.release();
-  await registrarBitacoraEdge(supabase, {
+  await registrarBitacoraAutenticada(supabase, {
     organizationId: factura.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
     accion: definitivo ? "facturapi_emitir_failed" : "facturapi_emitir_uncertain",
     entidadId: facturaId, entidadNombre: factura.numero ?? "",
@@ -68,7 +68,7 @@ export async function createInvoiceInFacturapi(
     return await withFacturapiTimeout("invoices.create", facturapi.invoices.create(payload)) as FapiInvoice;
   } catch (err) {
     if (err instanceof FacturapiTimeoutError) {
-      await registrarBitacoraEdge(supabase, {
+      await registrarBitacoraAutenticada(supabase, {
         organizationId: factura.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
         accion: "facturapi_emitir_timeout", entidadId: facturaId, entidadNombre: factura.numero ?? "",
         detalles: { op: err.op, timeout_ms: err.timeoutMs },

@@ -30,6 +30,8 @@ vi.mock("@tanstack/react-virtual", async (importOriginal) => {
 });
 
 const { useMobile } = vi.hoisted(() => ({ useMobile: vi.fn(() => false) }));
+const { verificarEmpresa } = vi.hoisted(() => ({ verificarEmpresa: vi.fn<(intento: number) => boolean | null>() }));
+vi.mock("@/hooks/shared/usePilotoBancario", () => ({ usePilotoBancario: verificarEmpresa }));
 vi.mock("@/hooks/shared/useIsMobile", () => ({ useIsMobile: useMobile }));
 
 const mockUseCuentasBancarias = vi.fn();
@@ -112,6 +114,7 @@ function seleccionarCuenta() {
 describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
   beforeEach(() => {
     useMobile.mockReturnValue(false);
+    verificarEmpresa.mockReturnValue(false);
     mockUseCuentasBancarias.mockReturnValue({ data: [cuenta] });
     mockUseMovimientos.mockReturnValue({ data: movimientos, isLoading: false });
     mockUseImportarMovimientos.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
@@ -126,6 +129,22 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     });
   });
 
+  it("espera la verificación de la empresa y reintenta sin importar ni cambiar la cuenta", () => {
+    const mutateAsync = vi.fn();
+    mockUseImportarMovimientos.mockReturnValue({ mutateAsync, isPending: false });
+    verificarEmpresa.mockImplementation((intento) => intento === 0 ? null : false);
+    renderPage();
+    seleccionarCuenta();
+    const importar = () => screen.queryByRole("button", { name: "Importar XLSX/CSV" });
+    expect(importar()).toBeNull();
+    expect(screen.queryByRole("button", { name: /Conciliar coincidencias únicas/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a verificar empresa" }));
+    expect(verificarEmpresa).toHaveBeenLastCalledWith(1);
+    expect(importar()).toBeEnabled();
+    expect(screen.getAllByTestId("mock-select")[0]).toHaveValue(cuenta.id);
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("abre y cierra el detalle móvil y devuelve el foco al movimiento", async () => {
     useMobile.mockReturnValue(true);
     renderPage();
@@ -137,6 +156,22 @@ describe("TesoreriaConciliacion — VirtualDataTable (P3)", () => {
     fireEvent.keyDown(panel, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Detalle del movimiento" })).not.toBeInTheDocument();
     await waitFor(() => expect(boton).toHaveFocus());
+  });
+
+  it.each([false, true])("distingue el registro del sistema del vínculo bancario en móvil=%s", mobile => {
+    useMobile.mockReturnValue(mobile);
+    mockUseCuentasBancarias.mockReturnValue({ data: [{ ...cuenta, numero_cuenta: "1234567012" }] });
+    mockUseMovimientos.mockReturnValue({ isLoading: false, data: [
+      { ...movimientos[0], origen: "sistema", estado_conciliacion: "Conciliado" },
+      { ...movimientos[1], origen: "estado_cuenta", hash_dedupe: "b".repeat(40) },
+    ] });
+    renderPage();
+    seleccionarCuenta();
+    expect(screen.getByRole("option", { name: "Principal — BBVA · •7012 (MXN)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Registrados o vinculados" })).toHaveValue("Conciliado");
+    expect(document.body).not.toHaveTextContent("1234567012");
+    expect(screen.getByText("Registrado").closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
+    expect(screen.getByText("Vinculado al banco").closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
   });
 
   it("sin cuenta seleccionada no monta la tabla virtualizada", () => {

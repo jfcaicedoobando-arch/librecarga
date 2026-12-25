@@ -128,8 +128,7 @@ export async function fetchAgenteTarifas(): Promise<AgenteTarifaRow[]> {
       .order("vigente_desde", { ascending: false })
       .order("id").range(desde, hasta),
   );
-  // SAFE-CAST: alias de relaciones — el cliente generado infiere never en joins anidados.
-  return ((data ?? []) as unknown as RawTarifaAgente[]).map((r) => ({
+  return data.map((r) => ({
     id: r.id,
     ruta_id: r.ruta_id ?? "",
     naviera_id: r.naviera_id ?? "",

@@ -137,6 +137,6 @@ export type Joined = Pick<
   pagos_proveedor: Array<PagoCxpParcial> | null;
   proveedor_notas_credito: Array<NotaCreditoCxpParcial> | null;
   proveedores: { origen_proveedor: "Nacional" | "Extranjero" | null } | null;
-  embarques: { expediente: string } | null;
+  embarques: { expediente: string | null } | null;
   presupuesto_categorias: { nombre: string } | null;
 };

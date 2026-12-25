@@ -6,16 +6,17 @@
  */
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cuentasActivasParaTraspaso } from "@/features/tesoreria/domain/cuentasTraspaso";
+import { resumenTraspaso } from "@/features/tesoreria/domain/traspasoResumen";
+import { useSaldoTraspaso } from "@/features/tesoreria/hooks/useSaldoTraspaso";
+import { useOrgFilter } from "@/hooks/shared/useOrgFilter";
 import { useEffect } from "react";
 import { ArrowRightLeft } from "lucide-react";
-
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TraspasoCuentaSelect } from "./TraspasoCuentaSelect";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogFooter } from "@/components/shared/FormDialogFooter";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
-
 import { TraspasoImportes } from "./TraspasoImportes";
 import { TraspasoConversion } from "./TraspasoConversion";
 import { useRegistrarTraspaso } from "@/features/tesoreria/hooks/useTraspasos";
@@ -37,7 +38,8 @@ interface DialogTraspasoCuentasProps {
 const FORM_ID = "form-traspaso-cuentas";
 
 export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTraspasoCuentasProps) {
-  const cuentasActivas = cuentasActivasParaTraspaso(cuentas);
+  const { organizationId, orgListo } = useOrgFilter();
+  const cuentasActivas = cuentasActivasParaTraspaso(cuentas).filter((c) => orgListo && !!organizationId && c.organization_id === organizationId);
   const faltanCuentas = cuentasActivas.length < 2;
   const {
     state, setField, origen, destino, mismoMoneda, par, factorOrigenDestino, montoDestino, error,
@@ -45,11 +47,11 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
     corteOrigen, corteDestino,
   } = useTraspasoForm(open, cuentasActivas);
   const { mutate: registrar, isPending } = useRegistrarTraspaso();
+  const importes = resumenTraspaso({ montoOrigen: state.montoOrigen, comision: state.comision, montoDestino });
+  const saldo = useSaldoTraspaso(origen, importes.totalCargoOrigen);
 
-  // OLA A (A.1) + MNY: la clave se liga al CONTENIDO del traspaso. Reintentar
-  // el mismo traspaso comparte la clave y el UNIQUE parcial de BD absorbe el
-  // duplicado (doble clic / retry tras timeout); si el usuario cambia cuentas,
-  // fecha o importes, la clave cambia y no se confirma el traspaso anterior.
+  // La clave depende del contenido del traspaso. Actualizar el saldo conserva
+  // la misma clave para que la base pueda reconocer reintentos.
   const clientRequestId = usePayloadRequestId();
   useEffect(() => {
     if (!open) clientRequestId.reset();
@@ -58,7 +60,7 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
   // BL-04: la RPC recibe el multiplicador origen→destino. El usuario captura
   // la cotización a la mexicana (pesos por dólar) y aquí se deriva el factor.
   const tipoCambioFinal = mismoMoneda ? 1 : (factorOrigenDestino ?? 0);
-  const bloqueado = faltanCuentas || !!error || isPending || !(tipoCambioFinal > 0);
+  const bloqueado = faltanCuentas || !!error || isPending || saldo.bloqueado || !(tipoCambioFinal > 0);
 
   // YG-04: hay datos capturados que se perderían al cerrar el modal.
   // MNY P2.4: incluye la fecha si el usuario la movió respecto a la de apertura.
@@ -81,7 +83,6 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
           scopeDePayload(partesTraspaso(state, tipoCambioFinal)),
         ),
       },
-
       {
         onSuccess: () => {
           clientRequestId.reset();
@@ -97,7 +98,7 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
       onOpenChange={onOpenChange}
       icon={ArrowRightLeft}
       title="Traspaso entre cuentas propias"
-      description="Registra en el ERP un traspaso ya realizado entre cuentas de tu empresa. No envía dinero al banco. Los movimientos registrados quedarán conciliados automáticamente."
+      description="Registra en el ERP un traspaso ya realizado entre cuentas de tu empresa. No envía dinero al banco. El cargo y el abono quedarán registrados. Coteja ambos con los estados de cuenta."
       size="lg"
       formId={FORM_ID}
       onSubmit={handleSubmit}
@@ -118,7 +119,6 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
         Solicita su registro o activación a un administrador o a Tesorería.
       </AlertDescription></Alert>}
       <FormDialogSection title="Cuentas" description="Selecciona la cuenta de origen y destino.">
-
         <TraspasoCuentaSelect
           id="traspaso-origen"
           label="Cuenta origen"
@@ -153,19 +153,16 @@ export function DialogTraspasoCuentas({ open, onOpenChange, cuentas }: DialogTra
 
       {origen && destino && !errorFecha && (
         <TraspasoConversion
-          cuentaOrigenId={origen.id}
+          saldo={saldo}
+          importes={importes}
           monedaOrigen={origen.moneda}
           monedaDestino={destino.moneda}
           mismoMoneda={!!mismoMoneda}
           par={par}
           tcQuote={state.tcQuote}
           onTcQuoteChange={(v) => setField("tcQuote", v)}
-          montoOrigen={state.montoOrigen}
-          comision={state.comision}
-          montoDestino={montoDestino}
           fechaTcDof={fechaTcDof}
           tcEsManual={tcEsManual}
-
         />
       )}
 

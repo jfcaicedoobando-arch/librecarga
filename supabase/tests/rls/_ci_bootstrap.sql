@@ -11,12 +11,13 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE SCHEMA IF NOT EXISTS auth;
 
--- Tabla mínima auth.users — sólo las columnas a las que el código del proyecto
--- llega vía FK. GoTrue añade muchas más, no las necesitamos para RLS tests.
+-- Campos de GoTrue usados por las FK y por el filtro de responsables activos.
 CREATE TABLE IF NOT EXISTS auth.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text,
   raw_user_meta_data jsonb DEFAULT '{}'::jsonb,
+  deleted_at timestamptz,
+  banned_until timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 

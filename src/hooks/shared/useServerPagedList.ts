@@ -1,23 +1,11 @@
 /**
- * `useServerPagedList<TRow, TFilters>` — primitivo compartido para listados.
- *
- * Combina:
- *  - `useTableFilters` (URL sync vía nuqs: q, page, ps, filtros, from/to)
- *  - orden controlado (sort, dir sincronizados con la URL)
- *  - `useQuery` de TanStack con un fetcher que recibe TODO el estado y devuelve
- *    `{ rows, count }` de la página solicitada.
- *
- * Objetivo: que cualquier página de listado (Cartera, CxP, Comisiones, CRM,
- * Portal, Admin, Config, Costeo) use exactamente los mismos parámetros de URL
- * y la misma barra `<UnifiedFiltersBar />`, sin importar si su backend es un
- * RPC con paginación real o un RPC que devuelve todo el set y paginamos aquí.
- *
- * Cuando un RPC no acepta aún `p_from/p_to/p_sort_*`, el fetcher puede pedir
- * el set completo y cortar en memoria — la firma queda estable para migrar a
- * paginación real sin cambiar el call-site (ola siguiente del plan).
+ * Sincroniza filtros, fechas, orden y paginación con la URL mediante nuqs.
+ * El fetcher recibe ese estado y devuelve `{ rows, count }` para la página
+ * solicitada, incluso si debe paginar en memoria un RPC sin soporte de rangos.
+ * Cada listado puede ajustar los reintentos y metadatos de su consulta.
  */
 import { useCallback, useMemo } from "react";
-import { useQuery, type QueryKey } from "@tanstack/react-query";
+import { useQuery, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
 import { useQueryState, parseAsString, parseAsStringLiteral } from "nuqs";
 import { useTableFilters, type UseTableFiltersOpts } from "@/hooks/shared/useTableFilters";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
@@ -53,6 +41,8 @@ export interface UseServerPagedListOpts<TRow, TFilters extends Record<string, st
   sortableKeys?: readonly string[];
   staleTime?: number;
   enabled?: boolean;
+  /** Sólo para listados con manejo propio de fallos. Omitir conserva la política del cliente. */
+  queryOptions?: Pick<UseQueryOptions, "retry" | "meta">;
 }
 
 function useUrlSort(sortableKeys: readonly string[] | undefined, defaultSort?: { key: string; dir: SortDir }) {
@@ -92,6 +82,7 @@ export function useServerPagedList<
   sortableKeys,
   staleTime = 30_000,
   enabled = true,
+  queryOptions,
 }: UseServerPagedListOpts<TRow, TFilters>) {
   const filtersState = useTableFilters<TFilters>({
     defaultFilters,
@@ -139,6 +130,7 @@ export function useServerPagedList<
   ];
 
   const query = useQuery({
+    ...queryOptions,
     queryKey: fullQueryKey,
     queryFn: () => fetcher(fetchArgs),
     staleTime,

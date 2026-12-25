@@ -1,4 +1,5 @@
 import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
+import { AVISO_OPORTUNIDAD_PRICING, OPORTUNIDAD_PRICING, oportunidadCotizable } from "@/features/crm/services/pricing/oportunidadCotizable";
 /** Datos para abrir una cotización desde una tarifa aérea o terrestre sugerida en Pricing. */
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -58,7 +59,7 @@ export async function fetchPrefillTarifaAerea(organizationId: string, tarifaId: 
   const [t, s] = await Promise.all([
     supabase.from("costeo_tarifas").select("id, modo, moneda, aeropuerto_origen, aeropuerto_destino, origen_ciudad, origen_cp, destino_ciudad, destino_cp, tipo_unidad, notas, vigente_desde, vigente_hasta, estado, estado_aprobacion")
       .eq("organization_id", organizationId).eq("id", tarifaId).maybeSingle(),
-    supabase.from("crm_solicitudes_pricing").select("id, servicio, pol, pod, peso, unidad_medida, volumen_cbm, commodity, baterias_litio, known_shipper, tipo_aeronave, tipo_unidad, paradas, fecha_tentativa_carga")
+    supabase.from("crm_solicitudes_pricing").select(`id, servicio, pol, pod, peso, unidad_medida, volumen_cbm, commodity, baterias_litio, known_shipper, tipo_aeronave, tipo_unidad, paradas, fecha_tentativa_carga, organization_id, oportunidad_id, ${OPORTUNIDAD_PRICING}`)
       .eq("organization_id", organizationId).eq("id", solicitudId).is("deleted_at", null).maybeSingle(),
   ]);
   if (t.error) throw t.error;
@@ -69,6 +70,7 @@ export async function fetchPrefillTarifaAerea(organizationId: string, tarifaId: 
     throw new ValidacionPricing("La tarifa ya no está vigente; elige otra.");
   }
   if (!sol || sol.servicio !== modo) throw new ValidacionPricing("La solicitud ya no está disponible o es de otro modo.");
+  if (!oportunidadCotizable(sol)) throw new ValidacionPricing(AVISO_OPORTUNIDAD_PRICING);
   if (!tarifaCotizable(tar, fechaVigenciaCarga(sol.fecha_tentativa_carga))) {
     throw new ValidacionPricing("La tarifa no cubre la fecha tentativa de carga. Elige otra tarifa en Pricing.");
   }

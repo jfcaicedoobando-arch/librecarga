@@ -67,19 +67,18 @@ export async function listarNotasCreditoGlobalPagina(
   range: { from: number; to: number } = { from: 0, to: CHUNK - 1 },
 ): Promise<PaginaNotasCredito> {
   const busqueda = filtros.search?.trim();
-  let q = supabase
-    .from("proveedor_notas_credito")
-    .select(
-      `
+  const columnas = `
       id, folio_nc, fecha, monto, moneda, tipo_cambio, motivo, estado, descripcion,
       proveedor_factura_id,
       proveedor_facturas!inner(
         folio_interno, folio_proveedor, proveedor_id, moneda, tipo_cambio_usd,
         proveedores(nombre)
-      )${busqueda ? RELACIONES_BUSQUEDA_FACTURA : ""}
-      `,
-      { count: "exact" },
-    )
+      )`;
+  const notas = supabase.from("proveedor_notas_credito");
+  // Cada selección conserva su literal, incluido el caso con alias de búsqueda.
+  let q = (busqueda
+    ? notas.select(`${columnas}${RELACIONES_BUSQUEDA_FACTURA}`, { count: "exact" })
+    : notas.select(columnas, { count: "exact" }))
     .is("deleted_at", null)
     .order("fecha", { ascending: false })
     .order("id")
@@ -105,29 +104,7 @@ export async function listarNotasCreditoGlobalPagina(
   const { data, error, count } = await q;
   if (error) throw error;
 
-  // SAFE-CAST: relación anidada.
-  const raw = (data ?? []) as unknown as Array<{
-    id: string;
-    folio_nc: string | null;
-    fecha: string;
-    monto: string | number;
-    tipo_cambio: number | null;
-    moneda: NotaCreditoRow["moneda"];
-    motivo: NotaCreditoRow["motivo"];
-    estado: NotaCreditoRow["estado"];
-    descripcion: string | null;
-    proveedor_factura_id: string;
-    proveedor_facturas: {
-      folio_interno: string | null;
-      folio_proveedor: string | null;
-      proveedor_id: string | null;
-      moneda: string;
-      tipo_cambio_usd: number | null;
-      proveedores: { nombre: string | null } | null;
-    } | null;
-  }>;
-
-  const rows: NotaCreditoRow[] = raw.map((r) => ({
+  const rows: NotaCreditoRow[] = data.map((r) => ({
     id: r.id,
     folio_nc: r.folio_nc,
     fecha: r.fecha,

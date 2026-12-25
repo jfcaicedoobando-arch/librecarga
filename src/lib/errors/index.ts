@@ -4,6 +4,7 @@
  * mensajes amigables para el usuario final. Ver `lcCodes.ts` para el
  * catálogo central de códigos LC (Arquitectura Bloque 2 · Item 2.1).
  */
+import { LC_CODE_MESSAGES_SUSTITUCION } from "./lcCodeMessages.refacturacion";
 import { translateLcCode, stripLcCode } from "./lcCodes";
 import { translatePostgresError } from "./pgErrorCodes";
 import { traducirMensajeSat } from "./facturapiError";
@@ -66,6 +67,12 @@ export function getErrorMessage(err: unknown): string {
   // 2) Errores crudos de Postgres (RLS, FK, unicidad, check) — Q-15.3: el
   //    texto técnico (código/tabla/detalle) sólo debe quedar en consola o en
   //    "Ver detalles", nunca en el título del toast.
+  // Estos cierres usan 23514 también para rechazos de negocio. Distinguir
+  // sólo sus códigos explícitos, nunca el contenido de un CHECK genérico.
+  if (pgCode === "23514") {
+    const codigo = raw.match(/^LC_[A-Z0-9_]+/)?.[0];
+    if (codigo && LC_CODE_MESSAGES_SUSTITUCION[codigo]) return LC_CODE_MESSAGES_SUSTITUCION[codigo];
+  }
   const pg = translatePostgresError(raw, pgCode);
   if (pg) return pg;
   // 2.5) Rechazos del SAT / FacturApi (301, 402, CFDI40147, …). Va antes del

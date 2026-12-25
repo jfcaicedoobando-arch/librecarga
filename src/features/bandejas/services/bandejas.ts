@@ -70,17 +70,31 @@ export async function fetchCarteraPendiente(): Promise<CarteraPendienteResultado
   if (conteo.error) throw conteo.error;
   const rows = lista.data ?? [];
   const fiscales = await fetchInChunks(rows.map((r) => r.factura_id), async (ids) => {
-    const result = await supabase.from("facturas").select("id, metodo_pago, uuid_fiscal")
+    const result = await supabase.from("facturas").select("id, metodo_pago, uuid_fiscal, sustituida_por")
       .in("id", ids).is("deleted_at", null);
     if (result.error) throw result.error;
     return result.data ?? [];
   });
   const porId = new Map(fiscales.map((f) => [f.id, f]));
+  // Sólo las originales enlazadas necesitan consultar el estado de su sustituta.
+  const enlaces = fiscales.flatMap(f => f.sustituida_por ? [f.sustituida_por] : []);
+  const sustitutas = await fetchInChunks(enlaces, async ids => {
+    const { data, error } = await supabase.from("facturas").select("id, estado")
+      .in("id", ids).is("deleted_at", null);
+    if (error) throw error;
+    return data ?? [];
+  });
+  const inactivas = new Set(sustitutas.filter(f => f.estado === "Cancelada" || f.estado === "Sustituida").map(f => f.id));
   const completas = rows
-    .map((r) => ({ ...r,
-      metodo_pago: porId.get(r.factura_id)?.metodo_pago ?? null,
-      uuid_fiscal: porId.get(r.factura_id)?.uuid_fiscal ?? null,
-    }))
+    .map((r) => {
+      const fiscal = porId.get(r.factura_id);
+      return {
+        ...r,
+        metodo_pago: fiscal?.metodo_pago ?? null,
+        uuid_fiscal: fiscal?.uuid_fiscal ?? null,
+        en_sustitucion: !!fiscal?.sustituida_por && !inactivas.has(fiscal.sustituida_por),
+      };
+    })
     .filter((r) => !(r.metodo_pago === "PUE" && Number(r.pagado) > 0));
   const excluidasPue = rows.length - completas.length;
   const totalBruto = Number(conteo.data ?? rows.length);

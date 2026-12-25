@@ -14,15 +14,6 @@ paths = [
   '''package-lock\.json$''',
 ]
 
-[[allowlists]]
-description = "Public Lovable Cloud and Sentry variables in root .env only"
-condition = "AND"
-paths = ['''^\.env$''']
-regexTarget = "line"
-regexes = [
-  '''^(?:\r?\n)?(?:VITE_SUPABASE_URL|SUPABASE_URL|VITE_SUPABASE_PROJECT_ID|VITE_SUPABASE_PUBLISHABLE_KEY|SUPABASE_PUBLISHABLE_KEY|VITE_SENTRY_DSN)=(?:"[^\s"\r\n]+"|'[^\s'\r\n]+'|[^\s"'#\r\n]+)[ \t]*(?:\r?\n)?$''',
-]
-
 # Gitleaks 8.24.3: these three verified SQL column joins are not credentials.
 # Extend only this rule's allowlist; keep its default regex/entropy and all rules.
 # Both the exact path AND complete match are required. No value-only exclusions.
@@ -30,11 +21,15 @@ regexes = [
 id = "generic-api-key"
 
 [[rules.allowlists]]
-description = "Verified baseline and replay preimage SQL column joins; exact context only"
+description = "Verified baseline, replay preimage and historical SQL column joins; exact match only"
 condition = "AND"
 paths = [
   '''^supabase/schema/baseline\.sql$''',
   '''^scripts/ci/drizzle-history/preconditions/authority-0092-0094\.sql$''',
+  '''^supabase/schema/squash/baseline_squash_v13_821_0\.sql$''',
+  '''^supabase/migrations/20260730054337_d447e4f5-032a-4fbc-8e8a-bbb2e182fa03\.sql$''',
+  '''^supabase/migrations/20260730054054_d7dea721-1c22-4dbb-a777-d81a37d2f760\.sql$''',
+  '''^supabase/migrations/20260730054527_a8c89c1c-d66b-4ade-95f7-2cf11a542808\.sql$''',
 ]
 regexTarget = "match"
 regexes = ['''^auth\.users u ON u\.id = (?:fe2\.enviado_por|fe3\.subido_por|fe4\.capturado_por)$''']
@@ -81,3 +76,24 @@ regexTarget = "line"
 # Keep its exact field, digest, indentation and comma; other values still scan.
 # The character class avoids treating this configuration source as a finding.
 regexes = ['''^(?:\r?\n)?    "scripts/ci/h14-integrity/au[t]h\.sql": "a814d70a5439b80a5507cb9d153863ae92aa685c117249a20be0e26fcb1377e5",(?:\r?\n)?$''']
+
+[[rules.allowlists]]
+description = "Verified Drizzle 0234 OAuth migration SHA256; exact replay digest only"
+condition = "AND"
+paths = ['''^scripts/lib/replayMirrorDrizzle0200\.ts$''']
+regexTarget = "line"
+regexes = ['''^(?:\r?\n)?[ \t]*\["0234_mcp_oaut[h]\.sql", "f79d2cc8afdd12f5016ab39da3e729bfa6cccbbc66909e79f00de42885a885c2"\],[ \t]*(?:\r?\n)?$''']
+
+[[rules.allowlists]]
+description = "Fixed synthetic unsubscribe fixture for URL scrubbing"
+condition = "AND"
+paths = ['''^src/lib/observability/__tests__/piiScrub\.test\.ts$''']
+regexTarget = "line"
+regexes = ['''^(?:\r?\n)?    const out = scrubUrl\("/unsubscribe\?toke[n]=0123456789abcdef0123456789abcdef"\);(?:\r?\n)?$''']
+
+[[rules.allowlists]]
+description = "Exact SQL predicate on an auth user identifier in one immutable migration"
+condition = "AND"
+paths = ['''^supabase/migrations/20260620043116_1acda856-e18e-42a9-bc1a-3cc280285726\.sql$''']
+regexTarget = "line"
+regexes = ['''^(?:\r?\n)?DELETE FROM au[t]h\.users WHERE id = 'd664d815-f1af-4d1c-ab42-04de012b0ade';(?:\r?\n)?$''']

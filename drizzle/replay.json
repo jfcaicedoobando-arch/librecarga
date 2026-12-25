@@ -1648,5 +1648,261 @@
       "0207_comprobacion_aplicacion_0206.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0208_librepaq_historicos_por_mes.sql",
+    "sha256": "4b24aeeaaacb8a80ca513bb2a1d8585ee9c59e58c946549562c5fe348789d045",
+    "replays": [
+      "0208_librepaq_historicos_por_mes.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0209_librepaq_paridad_de_tesoreria.sql",
+    "sha256": "78d501c9f9faf398e5a9f717af0b20d8364965fa0de5505d6f3cd6ddc4ddf4cf",
+    "replays": [
+      "0209_librepaq_paridad_de_tesoreria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0210_librepaq_soporte_devengos.sql",
+    "sha256": "753e776ac5115c04ce89500dbc9068fe743ea8360ff3105130265dc2a22b3ae4",
+    "replays": [
+      "0210_librepaq_soporte_devengos.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0211_librepaq_diagnostico_origen.sql",
+    "sha256": "90e42b0f18bd6d0c432b20264fcbbf54bfdf0c0e8619a633ded439634207b242",
+    "replays": [
+      "0211_librepaq_diagnostico_origen.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0212_librepaq_excepciones.sql",
+    "sha256": "a17a88ffa95dcacbccdbc3af3e5dbe92a0bbacce5f08fde1215a5e26fcadaa38",
+    "replays": [
+      "0212_librepaq_excepciones.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0213_librepaq_cierre_mensual.sql",
+    "sha256": "60672090028c12cba37ffc712e3d1ccd9ae75503ea97fb3c4a8b6af725229945",
+    "replays": [
+      "0213_librepaq_cierre_mensual.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0214_sustitucion_cfdi_proforma.sql",
+    "sha256": "0c6ae808484767cf300015e8c9103619c1896318472ac1f71917ba3914ee907d",
+    "replays": [
+      "0214_sustitucion_cfdi_proforma.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0215_sustitucion_cobros_proforma.sql",
+    "sha256": "1f7deaabc443d8c0c2a086dda1fc1d17a3359b080bf036a51acea7edb01ac4cf",
+    "replays": [
+      "0215_sustitucion_cobros_proforma.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0216_comprobacion_aplicacion_0208_0215.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0216_comprobacion_aplicacion_0208_0215.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0217_evidencia_bancaria.sql",
+    "sha256": "83a4e7f3637a6fb4ff7949e1efd20372d936eebaa3ab5aca7c01a37230bcb6a0",
+    "replays": [
+      "0217_evidencia_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0218_comprobacion_aplicacion_0217.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0218_comprobacion_aplicacion_0217.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0219_estados_pdf.sql",
+    "sha256": "cf103d83b75763f309b9d160e53a5aaf062ca6f56fe01b954a83ef14fb600b42",
+    "replays": [
+      "0219_estados_pdf.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0220_mcp_solicitudes.sql",
+    "sha256": "d2e26f0261980c9ba1cf143b1f2d12fb9adfd8deb549d0bb943721e1e32852f2",
+    "replays": [
+      "0220_mcp_solicitudes.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0221_conciliacion_operativa.sql",
+    "sha256": "56d1166d25e5831d4526e72da4f5b4f9c8d7e2489746ae872cbf2e1c8112a027",
+    "replays": [
+      "0221_conciliacion_operativa.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0222_invoice_cobertura.sql",
+    "sha256": "58f330c1de22a278cfa87ce51d966447e23ee2ba90b78a8ed30cea3b57bd6d8c",
+    "replays": [
+      "0222_invoice_cobertura.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0223_terminacion_servicio.sql",
+    "sha256": "1c8c5d8a19a67d26e1ff0ac1c361bde6534d58de924836ae9fb9473e2e8300bd",
+    "replays": [
+      "0223_terminacion_servicio.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0224_alerta_pausa_bancaria.sql",
+    "sha256": "3748d2825a77aeaa891366f4eef615cc5a7c69b9abce05e7af58b6ce022d5ba2",
+    "replays": [
+      "0224_alerta_pausa_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0225_librepaq_pulso.sql",
+    "sha256": "f1c4de389e8bf02416bd36a2441d9ecb50fbc93cf009c44c7f4aba459d18b58a",
+    "replays": [
+      "0225_librepaq_pulso.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0226_comprobacion_aplicacion_0219_0225.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0226_comprobacion_aplicacion_0219_0225.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0227_cortes_bancarios.sql",
+    "sha256": "35aa658fc0b87b9b0a01494bbcf115693fe21d8de389363128846e57e3f0d338",
+    "replays": [
+      "0227_cortes_bancarios.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0228_cuenta_de_cobro.sql",
+    "sha256": "1011bea9b5310414bdc3ee59b4559177db5e64abc72d26b09420241c03e63644",
+    "replays": [
+      "0228_cuenta_de_cobro.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0229_correccion_pago_proveedor.sql",
+    "sha256": "c4a780a872b9694d516825800960b0b2820eeec119c959b8dd67da3574b6a6d3",
+    "replays": [
+      "0229_correccion_pago_proveedor.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0230_comprobacion_aplicacion_0227_0229.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0230_comprobacion_aplicacion_0227_0229.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0231_cotejo_pdf_servidor.sql",
+    "sha256": "7bbb43a4d430f17a20bdb09f7e403beee0e441b7ce72b5d2dbe73031f693f932",
+    "replays": [
+      "0231_cotejo_pdf_servidor.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0232_comprobacion_aplicacion_0231.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0232_comprobacion_aplicacion_0231.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0233_mcp_consulta_bancaria.sql",
+    "sha256": "cee2b5777e970dc4d11023e8892d324385695f4889260caad8accd8331b6878a",
+    "replays": [
+      "0233_mcp_consulta_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0234_mcp_oauth.sql",
+    "sha256": "f79d2cc8afdd12f5016ab39da3e729bfa6cccbbc66909e79f00de42885a885c2",
+    "replays": [
+      "0234_mcp_oauth.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0235_fecha_liquidacion_bancaria.sql",
+    "sha256": "14d0739d416a2a979c9052a6ed7e482efe047737a89f33677d8654af0f068d3e",
+    "replays": [
+      "0235_fecha_liquidacion_bancaria.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0236_mcp_vinculos_bancarios.sql",
+    "sha256": "a4490f9079bde49451cc894399e1e3d6be3f37ae94e523bda9a157e5f634307e",
+    "replays": [
+      "0236_mcp_vinculos_bancarios.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0237_comprobacion_aplicacion_0233_0236.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0237_comprobacion_aplicacion_0233_0236.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0238_mcp_accesos_semanales.sql",
+    "sha256": "d96a690b413bb972472bcda093879b81e4a7bb56c7d0be69256e42f16392af0e",
+    "replays": [
+      "0238_mcp_accesos_semanales.sql"
+    ],
+    "scope": "isolated-ci"
+  },
+  {
+    "file": "0239_comprobacion_aplicacion_0238.sql",
+    "sha256": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+    "replays": [
+      "0239_comprobacion_aplicacion_0238.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

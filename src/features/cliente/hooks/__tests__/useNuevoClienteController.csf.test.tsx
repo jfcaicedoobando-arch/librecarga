@@ -3,7 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DOC_CSF, useNuevoClienteController } from "../useNuevoClienteController";
 
-const mock = vi.hoisted(() => ({ parse: vi.fn(), create: vi.fn(), upload: vi.fn(), success: vi.fn(), error: vi.fn() }));
+const mock = vi.hoisted(() => ({ org: "A", parse: vi.fn(), create: vi.fn(), upload: vi.fn(), success: vi.fn(), error: vi.fn() }));
+vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: mock.org }) }));
 vi.mock("@/features/cliente/hooks/useClientes", () => ({ useCreateCliente: () => ({ mutateAsync: mock.create, isPending: false }) }));
 vi.mock("@/features/cliente/services/csf", () => ({ parseCsf: mock.parse }));
 vi.mock("@/features/cliente/services/clienteDocumentos", () => ({ subirDocumentoCliente: mock.upload }));
@@ -63,9 +64,27 @@ function setup() {
 describe("single CSF selection across client wizard", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mock.org = "A";
     mock.parse.mockResolvedValue({ nombre: "Extracted synthetic client" });
     mock.create.mockResolvedValue({ id: "synthetic-client", organization_id: "synthetic-org" });
     mock.upload.mockResolvedValue({ id: "synthetic-doc" });
+  });
+
+  it("descarta la respuesta y el adjunto de la empresa anterior", async () => {
+    const late = deferred<{ nombre: string }>();
+    mock.parse.mockReturnValueOnce(late.promise);
+    const { result, rerender } = setup();
+    const file = pdf();
+    let read!: Promise<void>;
+    act(() => { read = result.current.handleCsfUpload(event(file)); });
+    expect(mock.parse).toHaveBeenCalledWith(file, "A");
+    mock.org = "B";
+    rerender();
+    await act(async () => { late.resolve({ nombre: "Empresa anterior" }); await read; });
+    expect(result.current.csfFile).toBeNull();
+    expect(result.current.parsingCsf).toBe(false);
+    expect(result.current.form.nombre).toBe("SYNTHETIC CLIENT");
+    expect(mock.success).not.toHaveBeenCalled();
   });
 
   it("retains the exact PDF through extraction, back/next and final persistence", async () => {

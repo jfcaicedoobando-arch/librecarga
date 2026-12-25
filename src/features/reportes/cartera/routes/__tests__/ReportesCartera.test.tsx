@@ -34,6 +34,14 @@ beforeEach(() => {
 });
 
 describe("Cartera — exportaciones completas y estados", () => {
+  it("explica por qué una cartera truncada no se puede exportar", () => {
+    mocks.hook.mockReturnValue({ ...listo, isError: true, truncada: true });
+    montar();
+    expect(screen.getByText(/alcanzó el límite de registros/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeDisabled();
+  });
+
   it("muestra y exporta el mismo saldo y revisión del corte certificado", async () => {
     const fila = { id: "cxc-1", folio: "F-100", contraparte: "Corte cliente", expediente: "QA",
       moneda: "MXN", saldo: 1000, tipoCambio: 1, fechaEmision: "2026-08-20", fechaVencimiento: "2026-08-30" };

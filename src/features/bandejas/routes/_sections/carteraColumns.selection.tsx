@@ -4,7 +4,7 @@
  * v13.490.0 — el área completa de la celda selecciona; el folio es el único
  * drilldown explícito y abre en pestaña nueva mientras haya selección.
  */
-import { errorCobroPuePrevio } from "@/features/facturacion/domain/pueCobroPrevio";
+import { motivoBloqueoCobro } from "./carteraLote";
 import { Link } from "react-router";
 import { Hint } from "@/components/shared/Hint";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,10 +41,10 @@ export function buildCarteraSelectionColumns() {
           data-no-row-nav
           onClick={(e) => e.stopPropagation()}
         >
-          <Hint label={errorCobroPuePrevio(row.original)}>
+          <Hint label={motivoBloqueoCobro(row.original)}>
             <span
               tabIndex={row.getCanSelect() ? undefined : 0}
-              aria-label={errorCobroPuePrevio(row.original) ?? undefined}
+              aria-label={motivoBloqueoCobro(row.original) ?? undefined}
               data-pue-review={!row.getCanSelect() || undefined}
             >
               <Checkbox

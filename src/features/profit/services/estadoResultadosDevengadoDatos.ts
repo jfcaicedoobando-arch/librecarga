@@ -26,7 +26,7 @@ interface DatosDevengados {
   pncs: ProveedorNotaCreditoRow[];
   publicaciones: PublicacionDof[];
   embPorExp: Map<string, EmbarqueER>;
-  embPorId: EmbarqueER[];
+  embPorId: ReadonlyMap<string, EmbarqueER>;
   embPorFacturaProv: Map<string, string>;
   embarquesNc: Map<string, EmbarqueER>;
 }
@@ -80,10 +80,12 @@ export async function cargarDatosDevengados(
   ]));
   const requiereDof = [...facturas, ...ncs, ...pncs].some(f => f.moneda !== "MXN" && tcConfiable(f.tipo_cambio) === null)
     || pfacts.some(f => f.moneda !== "MXN" && tcConfiable(f.tipo_cambio_usd) === null);
-  const [embPorExp, embPorId, publicaciones] = await Promise.all([
+  const [embPorExp, embarques, publicaciones] = await Promise.all([
     loadEmbarquesPorExpedientes(exps, organizationId), loadEmbarquesPorIds(embIds),
     requiereDof ? cargarDofDelPeriodo(desde, hasta).catch(() => []) : [],
   ]);
+  // Facturas y notas de los doce meses comparten la misma lectura por ID.
+  const embPorId = new Map(embarques.map((embarque) => [embarque.id, embarque]));
   const embarquesNc = await embarquesDeNotas(ncs, facturas, embPorExp, organizationId);
   return { facturas, ncs, pfacts, pncs, publicaciones, embPorExp, embPorId, embPorFacturaProv, embarquesNc };
 }

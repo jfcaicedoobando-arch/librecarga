@@ -1,0 +1,69 @@
+import { SectionHeading } from "@/components/shared/SectionHeading";
+import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/contexts/AuthContext";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useTextoUrl } from "@/hooks/shared/useFiltroUrl";
+import { useBandejaMcp } from "../../hooks/useSolicitudesMcp";
+import type { SesionMcp } from "../../services/mcp";
+import { RevisarMcp } from "./RevisarMcp";
+
+function Bandeja({ sesion, abrir, consulta: q }: {
+  sesion: SesionMcp; abrir: (id: string) => void; consulta: ReturnType<typeof useBandejaMcp>;
+}) {
+  if (q.isError) return <p role="alert">Verifica tu empresa y permisos antes de consultar propuestas.</p>;
+  if (!q.data) return <p role="status">Consultando propuestas…</p>;
+  return (
+    <>
+      <SectionHeading as="h3" variant="subsection">{sesion.cuenta ? "Mis propuestas recientes de esta cuenta" : "Mis propuestas recientes de la empresa"}</SectionHeading>
+      <p>Revisa y decide en LibreCarga. Las propuestas vencen a los 30 minutos o cuando expire su acceso.</p>
+      {!q.data.solicitudes.length && <p>{sesion.cuenta ? "Sin propuestas para esta cuenta." : "Sin propuestas para esta empresa."}</p>}
+      <ul>{q.data.solicitudes.map(s => (
+        <li key={s.id}>
+          {sesion.cuenta ? (
+            <Button type="button" variant="link" className="h-auto whitespace-normal text-left" onClick={() => abrir(s.id)}>
+              {s.fecha} · {s.accion} · {s.estado} · {s.id.slice(0, 8)}
+            </Button>
+          ) : (
+            <Button asChild variant="link" className="h-auto whitespace-normal text-left">
+              <Link to={"?cuenta=" + s.cuenta + "&mcp=" + s.id}>
+                {s.alias} · {s.fecha} · {s.accion} · {s.estado}
+              </Link>
+            </Button>
+          )}
+        </li>
+      ))}</ul>
+      <Button type="button" size="sm" variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar lista</Button>
+      <Button asChild variant="link" size="sm"><Link to="/configuracion/integraciones/mcp">Administrar accesos MCP</Link></Button>
+    </>
+  );
+}
+
+export function SolicitudesMcp({ cuenta }: { cuenta: string }) {
+  const { organizationId: org } = useOrgActiva();
+  const { user } = useAuth();
+  const [id, abrir] = useTextoUrl("mcp");
+  if (!org || !user) return null;
+  return <PanelPropuestas sesion={{ org, cuenta, persona: user.id }} id={id} abrir={abrir} />;
+}
+
+function PanelPropuestas({ sesion, id, abrir }: { sesion: SesionMcp; id: string; abrir: (id: string) => void }) {
+  const consulta = useBandejaMcp(sesion, !id || id === "bandeja" || !sesion.cuenta);
+  const pendientes = consulta.data?.solicitudes.filter(s => s.estado === "pendiente").length;
+  if (!id) return (
+    <Button type="button" variant="outline" onClick={() => abrir("bandeja")}>
+      Propuestas de IA{pendientes ? " (" + pendientes + (pendientes >= 50 ? "+" : "") + " pendientes)" : ""}
+    </Button>
+  );
+  return (
+    <section key={[sesion.org, sesion.cuenta, sesion.persona, id].join("/")} className="my-3 space-y-3 rounded-lg border p-4 text-body-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeading as="h2" variant="section">Propuestas de IA</SectionHeading>
+        <Button type="button" size="sm" variant="outline" onClick={() => abrir(id === "bandeja" ? "" : "bandeja")}>
+          {id === "bandeja" ? "Cerrar" : "Volver a mis propuestas"}
+        </Button>
+      </div>
+      {id === "bandeja" || !sesion.cuenta ? <Bandeja sesion={sesion} abrir={abrir} consulta={consulta} /> : <RevisarMcp sesion={sesion} id={id} />}
+    </section>
+  );
+}

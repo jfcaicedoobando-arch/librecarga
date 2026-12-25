@@ -177,13 +177,18 @@ pg_docker_up() {
     -p "$PORT:5432" --shm-size=256m "$PG_IMAGE" >/dev/null || {
       fail "no se pudo iniciar el contenedor"; exit 1; }
 
+  # Durante initdb el servidor temporal ya responde por socket. Esperar el
+  # puerto TCP publicado que usará psql después del reinicio definitivo.
   for _ in $(seq 1 60); do
-    if docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+    if pg_local_ready; then
+      ok "Postgres listo (docker)"
+      return 0
+    fi
     sleep 1
   done
-  docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1 || {
-    fail "Postgres no respondió a tiempo"; docker logs --tail 40 "$CONTAINER"; exit 1; }
-  ok "Postgres listo (docker)"
+  fail "Postgres no respondió a tiempo en 127.0.0.1:$PORT"
+  docker logs --tail 40 "$CONTAINER"
+  exit 1
 }
 
 cleanup() {

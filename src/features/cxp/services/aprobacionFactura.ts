@@ -78,6 +78,5 @@ export async function aprobarFacturaProveedor(
   if (!data) {
     throw new AprobacionFacturaError("NOT_FOUND", "La factura ya no existe o fue eliminada.");
   }
-  // SAFE-CAST: la RPC retorna el row completo de proveedor_facturas; Supabase tipa el `data` como genérico.
-  return data as unknown as Tables<"proveedor_facturas">;
+  return data;
 }

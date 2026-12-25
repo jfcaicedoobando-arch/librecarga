@@ -105,6 +105,15 @@ describe("enviarRecordatorioCobranza", () => {
     ).rejects.toThrow("El correo no pertenece a los contactos del cliente.");
   });
 
+  it("no confirma envíos con un acuse de éxito de tipo incorrecto", async () => {
+    supabaseMock.functions.invoke.mockResolvedValue({
+      data: { ok: "false", enviado_a: confirmado().email }, error: null,
+    });
+    await expect(
+      enviarRecordatorioCobranza({ facturaId: "fact-8", destinatarioConfirmado: confirmado() }),
+    ).rejects.toThrow("No se pudo enviar el recordatorio.");
+  });
+
   it("lanza mensaje genérico cuando ok es falso", async () => {
     supabaseMock.functions.invoke.mockResolvedValue({
       data: { ok: false },

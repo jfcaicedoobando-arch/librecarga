@@ -21,6 +21,12 @@
     },
     {
       "path": "./tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.test-tooling.json"
+    },
+    {
+      "path": "./tsconfig.bun.json"
     }
   ]
 }

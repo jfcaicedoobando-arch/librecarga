@@ -9,6 +9,22 @@ const revision: ImportacionPendiente = { archivo: "movimientos.csv", cuenta: { i
     hash_dedupe: "cobro-p1", pago_factura_id: "p1", fecha: fila.fecha, cargo: 0, abono: 25,
     pago_proveedor_id: null, estado_conciliacion: "Conciliado", referencia: null }]) };
 describe("Revisión de archivo bancario", () => {
+  it.each([
+    { pago_proveedor_id: "p1", pago_proveedor_lote_id: null, texto: "Pago a proveedor ya registrado" },
+    { pago_proveedor_id: null, pago_proveedor_lote_id: "l1", texto: "Lote de pagos a proveedor registrado" },
+  ])("identifica un egreso existente como $texto sin importar otro cargo", ({ texto, ...origen }) => {
+    const cargo = { ...fila, cargo: 25, abono: 0, concepto: "Flete" };
+    const espejo = { ...revision.resumen.filas[0].espejo!, ...origen, pago_factura_id: null, cargo: 25,
+      abono: 0, referencia: cargo.referencia, hash_dedupe: "pago-e1" };
+    const resumen = clasificarRevisionImportacion([cargo], new Set(), [espejo]);
+    const confirmar = vi.fn();
+    render(<ImportacionRevisionDialog revision={{ ...revision, movimientos: [cargo], resumen }}
+      confirmando={false} onConfirm={confirmar} onCancel={vi.fn()} />);
+    expect(screen.getByText(texto)).toBeVisible();
+    expect(resumen.duplicadas).toBe(1);
+    expect(resumen.nuevas).toBe(0);
+    expect(confirmar).not.toHaveBeenCalled();
+  });
   it("FIN116-004 no confirma una diferencia contra un cobro existente", () => {
     const confirmar = vi.fn();
     const movimientos = [{ ...fila, abono: 25.004 }];

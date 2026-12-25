@@ -7,7 +7,7 @@
 import * as React from 'npm:react@19.3.1';
 import {
   Body, Container, Head, Heading, Hr, Html, Img, Preview, Section, Text,
-} from 'npm:react-email@6.11.20';
+} from 'npm:react-email@6.11.21';
 import * as S from './styles.ts';
 import { LOGO_URL, CHIP_TONES, CHIP_TONE_FALLBACK, type ChipTone } from './tokens.ts';
 

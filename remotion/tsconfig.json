@@ -4,10 +4,11 @@
     "module": "Preserve",
     "jsx": "react-jsx",
     "moduleResolution": "bundler",
+    "types": ["node", "react", "react-dom"],
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "strict": false
+    "strict": true
   },
-  "include": ["src"]
+  "include": ["src", "index.ts"]
 }

@@ -16,6 +16,8 @@ type MovimientoPagoProveedor = {
   cargo: number | string;
   cuentas_bancarias?: { moneda: string } | null;
   abono: number | string;
+  origen?: string | null;
+  hash_dedupe?: string | null;
   estado_conciliacion: "Pendiente" | "Conciliado" | "Ignorado";
   deleted_at?: string | null;
 };

@@ -44,6 +44,7 @@ export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, on
   const columns = useMemo(() => columnasRevisionImportacion(revision?.cuenta.moneda ?? "MXN"), [revision?.cuenta.moneda]);
   if (!revision) return null;
   const { cuenta, resumen: r } = revision;
+  if(revision.original)return <Recibir revision={revision} confirmando={confirmando} onCancel={onCancel} onConfirm={onConfirm}/>;
   const requiereRevision = r.vinculables > 0 || r.ambiguas > 0;
   const hayImporteDistinto = r.filas.some((fila) => fila.estado === "Importe distinto");
   const bloqueado = confirmando || hayImporteDistinto || (requiereRevision && !coincidenciasRevisadas)
@@ -90,5 +91,20 @@ export function ImportacionRevisionDialog({ revision, confirmando, onConfirm, on
         <Label htmlFor="importacion-coincidencias-revisadas">Revisé las coincidencias y confirmo el tratamiento descrito.</Label>
       </div>
     </FormDialogSection>}
+  </FormDialogShell>;
+}
+
+function Recibir({revision,confirmando,onConfirm,onCancel}:Props & {revision:ImportacionPendiente}){
+ const {cuenta,resumen:r}=revision;
+ const importes=importesRevision(r.filas);
+   return <FormDialogShell open onOpenChange={v=>{if(!v&&!confirmando)onCancel();}}
+    icon={FileSpreadsheet} title="Recibir estado bancario" size="lg" formId={FORM_ID}
+    description="Solo se conservará la evidencia. No se crean pagos, pólizas ni movimientos de saldo."
+    onSubmit={e=>{e.preventDefault();if(!confirmando&&!importes.precisionAdicional)onConfirm();}}
+    footer={<FormDialogFooter formId={FORM_ID} onCancel={onCancel} confirmLabel="Guardar evidencia" loading={confirmando} disabled={importes.precisionAdicional}/>}>
+    <p>{revision.archivo} · {cuenta.alias} · {cuenta.moneda} · {r.desde} a {r.hasta}</p>
+    <p>{r.filas.length} movimientos · Cargos {formatoImporteRevision(importes.cargos,cuenta.moneda)} · Abonos {formatoImporteRevision(importes.abonos,cuenta.moneda)} · {revision.sinImporte} sin importe omitidos</p>
+    {importes.precisionAdicional && <p role="alert">Verifica los importes con más de dos decimales.</p>}
+    <div className="max-h-72 overflow-auto">{r.filas.map(({movimiento:m})=><p key={m.hash_dedupe}>{m.fecha} · {m.referencia} {m.concepto} · {formatoImporteRevision(m.abono - m.cargo,cuenta.moneda)}</p>)}</div>
   </FormDialogShell>;
 }

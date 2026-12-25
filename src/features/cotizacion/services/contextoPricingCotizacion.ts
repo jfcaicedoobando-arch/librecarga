@@ -1,4 +1,5 @@
 import { ValidacionPricing } from "@/features/cotizacion/domain/ValidacionPricing";
+import { AVISO_OPORTUNIDAD_PRICING } from "@/features/crm/services/pricing/oportunidadCotizable";
 import { comprobarVinculoClientePricing } from "./wizard/disponibilidadVinculoPricing";
 import { supabase } from "@/integrations/supabase/client";
 import { buscarProspectoOportunidad } from "@/features/crm/services/prospectoSearch";
@@ -22,7 +23,7 @@ async function resolverDestinatario(oportunidadId: string, organizationId: strin
     .eq("organization_id", organizationId).eq("etapa.organization_id", organizationId).eq("id", oportunidadId).is("deleted_at", null).eq("etapa.tipo", "abierta")
     .eq("etapa.activa", true).is("etapa.deleted_at", null).maybeSingle();
   if (error) throw error;
-  if (!op) throw new Error("La oportunidad ya no es elegible para cotizar.");
+  if (!op) throw new ValidacionPricing(AVISO_OPORTUNIDAD_PRICING);
   if (!op.cliente_id) {
     // El buscador conserva sus restricciones; primero se valida su lead en el tenant.
     const { data: lead, error: errorLead } = await supabase.from("crm_leads").select("id")

@@ -121,9 +121,37 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 -- Reponer las ACL que se acaban de comprobar antes del GRANT general.
 REVOKE ALL ON public.lp_connections,public.lp_outbox,public.lp_history FROM authenticated;
-REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log FROM authenticated,service_role;
+REVOKE ALL ON public.lp_supplier_credit_ends,public.lp_before_cancellation,public.lp_admin_alerts,public.lp_admin_log,public.lp_exception_steps FROM authenticated,service_role;
+REVOKE ALL ON public.banco_originales,public.banco_evidencias,public.banco_aplicaciones,public.banco_revision,public.invoice_expediente FROM authenticated,service_role;
+REVOKE ALL ON public.banco_pdf_fuentes,public.banco_pdf_decisiones FROM authenticated,service_role;
+REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,
+  public.mcp_solicitudes,public.mcp_oauth_accesos,public.embarque_terminaciones,public.lp_bank_pulse FROM authenticated,service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
+-- 0231. Mantener privados la versión anterior, la prevalidación y el comparador.
+REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf_0230(uuid,text,jsonb),
+  public.banco_pdf_para_ia(uuid,uuid,uuid,uuid), public.banco_pdf_evaluar(public.banco_estados,int,jsonb)
+  FROM authenticated,service_role;
+-- 0219 a 0223. El arnés conserva el acceso por las mismas RPC y roles que las migraciones.
+REVOKE EXECUTE ON FUNCTION public.banco_pdf_validar(public.banco_estados,public.cuentas_bancarias,jsonb),
+  public.banco_pdf_proyectar(public.banco_estados,jsonb), public.banco_pdf_solape(),
+  public._mcp_perfil(uuid,uuid), public._mcp_consulta(uuid,jsonb), public._mcp_resumen(uuid,jsonb),
+  public._mcp_aplicar(public.mcp_solicitudes), public.banco_version_saldo(public.bbva_movimientos,numeric),
+  public.banco_version_linea(public.banco_evidencias,uuid),
+  public.banco_traspaso(public.banco_evidencias,text,jsonb,date), public.invoice_cobertura(uuid,uuid,date),
+  public.invoice_documentar_previo(uuid,jsonb), public._embarque_soporte(uuid,uuid,uuid)
+  FROM authenticated,service_role;
+-- Los auxiliares MCP se invocan exclusivamente dentro de la RPC autorizada.
+REVOKE EXECUTE ON FUNCTION public._mcp_estado_bancario(public.banco_estados,public.banco_versiones,public.lp_connections),
+  public._mcp_cobertura_bancaria(uuid,jsonb), public._mcp_detalle_linea_bancaria(public.banco_evidencias),
+  public._mcp_detalle_bancario(uuid,jsonb), public._mcp_consulta_0220(uuid,jsonb),
+  public._mcp_resumen_0220(uuid,jsonb), public._mcp_resumen_vinculos(uuid,jsonb),
+  public._mcp_aplicar_0220(public.mcp_solicitudes)
+  FROM authenticated,service_role;
+REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf(uuid,text,jsonb), public.mcp_erp(uuid,text,jsonb),
+  public.banco_operar(uuid,text,jsonb), public.invoice_documentar(uuid,jsonb), public.invoice_control(uuid),
+  public.embarque_terminacion(uuid,uuid,jsonb), public.embarque_margen_servicio(uuid,date,int)
+  FROM service_role;
 -- 0187, 0193 y 0194. Los cambios de estado pasan por RPC. Las consultas del
 -- portal y las solicitudes de salida usan exclusivamente la sesión del cliente.
 REVOKE INSERT, UPDATE, DELETE ON public.almacenaje_servicios, public.almacenaje_salidas FROM authenticated;

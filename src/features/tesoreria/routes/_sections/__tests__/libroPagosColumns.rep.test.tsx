@@ -51,6 +51,20 @@ function celdaRep(id: string): HTMLElement {
 }
 
 describe("libro de pagos: REP almacenado en tabla y filtro reales", () => {
+  it("muestra el banco pendiente y diferencia un registro automático del cotejo bancario", () => {
+    const data = [
+      cobro("sin-banco", "Timbrado"),
+      cobro("automatico", "Timbrado", { conciliado: true, movimiento_id: "m1", cuenta_bancaria_id: "b1" }),
+    ];
+    render(<Tabla data={data} />);
+    const columna = libroPagosColumns().find(c => c.id === "conciliado");
+    if (!columna || !("accessorFn" in columna)) throw new Error("Falta el criterio de orden del libro.");
+    for (const [index, etiqueta] of ["Banco por identificar", "Registrado"].entries()) {
+      expect(columna.accessorFn(data[index], index)).toBe(etiqueta);
+      expect(screen.getByText(etiqueta).closest("[data-domain]")).toHaveAttribute("data-domain", "conciliacion");
+    }
+    expect(screen.queryByText("Conciliado")).toBeNull();
+  });
   it("muestra No aplica sin inventar un pendiente y conserva el resto de estados", () => {
     render(<Tabla />);
 

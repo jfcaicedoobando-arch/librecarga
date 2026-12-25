@@ -1,6 +1,6 @@
 // @ts-nocheck — Runtime Deno (Edge Function).
 import * as React from 'npm:react@19.3.1';
-import { Button, Section, Text } from 'npm:react-email@6.11.20';
+import { Button, Section, Text } from 'npm:react-email@6.11.21';
 import type { TemplateEntry } from './registry.ts';
 import { EmailLayout, EmailRow, EmailMensaje } from './_layout/EmailLayout.tsx';
 import * as S from './_layout/styles.ts';

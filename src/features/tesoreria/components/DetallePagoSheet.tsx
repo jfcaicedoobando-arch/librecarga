@@ -15,6 +15,7 @@ import {
   BloqueMovimiento,
   BloquePago,
 } from "./DetallePagoSheet.parts";
+import { CorregirCuentaCobro } from "./CorregirCuentaCobro";
 import { BloqueAplicaciones } from "./DetallePagoAplicaciones";
 import { DetalleTraspasoSheet } from "./DetalleTraspasoSheet";
 
@@ -67,6 +68,10 @@ function DetallePagoConvencional({ ref_pago, onOpenChange }: Props) {
                 metodoPago={data.pago.metodo_pago}
                 esAjuste={data.pago.es_ajuste}
               />
+
+              {data.tipo === "cobro" && !data.pago.lote_id && !data.pago.es_ajuste && (
+                <CorregirCuentaCobro detalle={data} />
+              )}
 
               {data.tipo === "devolucion_anticipo" ? (
                 <p className="text-body-sm text-muted-foreground">Devolución recibida del proveedor. La salida original del anticipo se conserva en su fecha.</p>

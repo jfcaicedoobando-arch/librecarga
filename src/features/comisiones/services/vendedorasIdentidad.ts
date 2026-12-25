@@ -24,10 +24,16 @@ function identidadDesdeUsuario(user: { full_name?: string | null; email?: string
 }
 
 function marcarEtiquetasAmbiguas(map: Map<string, IdentidadVendedora>) {
-  const labels = [...map.values()].map((v) => v.nombre.toLocaleLowerCase());
+  const porNombre = new Map<string, IdentidadVendedora>();
   for (const value of map.values()) {
-    const repetido = labels.filter((label) => label === value.nombre.toLocaleLowerCase()).length > 1;
-    if (repetido && !value.email) value.identidadResuelta = false;
+    const nombre = value.nombre.toLocaleLowerCase();
+    const anterior = porNombre.get(nombre);
+    if (!anterior) {
+      porNombre.set(nombre, value);
+      continue;
+    }
+    if (!anterior.email) anterior.identidadResuelta = false;
+    if (!value.email) value.identidadResuelta = false;
   }
 }
 
@@ -37,9 +43,12 @@ export async function cargarIdentidadesVendedoras(ids: string[], conCorreos: boo
   if (!ids.length) return map;
   try {
     const users = conCorreos ? await fetchAvailableUsers() : await fetchNombresUsuarios();
+    const porId = new Map<string, (typeof users)[number]>();
+    for (const user of users) {
+      if (!porId.has(user.id)) porId.set(user.id, user);
+    }
     for (const id of ids) {
-      const user = users.find((u) => u.id === id);
-      map.set(id, identidadDesdeUsuario(user, conCorreos));
+      map.set(id, identidadDesdeUsuario(porId.get(id), conCorreos));
     }
   } catch {
     for (const id of ids) map.set(id, {

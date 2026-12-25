@@ -150,8 +150,8 @@ export function PagoFormFields({ values, onChange, consultaCuentas, tc }: Props)
         )}
         <p className="text-label text-muted-foreground">
           {cuentaSel
-            ? "Se registrará el depósito conciliado en esa cuenta y el saldo subirá."
-            : "El cobro entrará al banco cuando concilies el estado de cuenta."}
+            ? "El depósito se registrará en el auxiliar. Quedará pendiente el cotejo con el estado bancario."
+            : "Banco por identificar. El cobro se aplicará a la factura sin sumar al banco. Identifica la cuenta en Tesorería antes de conciliar."}
         </p>
         <AvisoFechaPreviaCorte
           fecha={values.fecha}

@@ -23,7 +23,7 @@ import type { UsuarioVendedor } from "../services/vendedoras";
 
 type VendedoraOpt = UsuarioVendedor;
 
-export function TabLiquidaciones({ vendedoras }: { vendedoras: VendedoraOpt[] }) {
+export function TabLiquidaciones({ vendedoras, origen }: { vendedoras: VendedoraOpt[]; origen?: string }) {
   const { data: liquidaciones = [], isLoading, isError, refetch, isFetching } = useLiquidaciones();
   const [genOpen, setGenOpen] = useState(false);
   const [pagoOpen, setPagoOpen] = useState<LiquidacionRow | null>(null);
@@ -106,7 +106,7 @@ export function TabLiquidaciones({ vendedoras }: { vendedoras: VendedoraOpt[] })
         <CardContent className="p-0">
           <ResponsiveDataTable
             columns={columns}
-            data={liquidaciones}
+            data={origen ? liquidaciones.filter((row) => row.id === origen) : liquidaciones}
             isLoading={isLoading}
             rowKey={(l) => l.id}
             density={TABLE_DENSITY.embebida}

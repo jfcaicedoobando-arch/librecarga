@@ -11,6 +11,8 @@ export interface Candidato {
   monto: number;
   moneda: string;
   contraparte: string; // cliente o proveedor
+  contraparteId?: string;
+  factura?: string;
   delta_dias: number;
   delta_monto: number;
 }

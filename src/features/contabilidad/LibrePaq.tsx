@@ -1,72 +1,88 @@
-import { useState } from "react";
+import { formatDate, formatFechaHoraTexto } from "@/lib/formatters";
+import { Equivalences } from "./Equivalences";
+import { bridgeKeys } from "./queryKeys";
+import { BridgeView, useBridgeField, useBridgeScope } from "./useBridgeView";
+import { BridgeReviewScope } from "./BridgeReview";
+import { FreshnessBadge } from "@/components/shared/FreshnessBadge";
+import { useSearchParams } from "react-router";
+import { esUuid } from "@/lib/esUuid";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
-import { Building2, History } from "lucide-react";
-import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
-import PaginationControls from "@/components/shared/PaginationControls";
-import { PageSkeleton } from "@/components/shared/skeletons";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
-import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
-import { formatFechaHoraTexto } from "@/lib/formatters";
-import { bridge, type BridgeAction, label, type Overview, requiresConnection } from "./bridge";
+import { Button } from "@/components/ui/button";
 import { BridgeError, Navigation } from "./BridgeNavigation";
-import { Equivalences, Movements } from "./BridgePanels";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { bridge, type BridgeAction, type HistoryPreview, label, type Overview, requiresConnection } from "./bridge";
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
-import { bridgeKeys } from "./queryKeys";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
-
-const PAGE_SIZE = 50;
+import { MovementSource, Movements } from "./BridgePanels";
+import { Exceptions } from "./Exceptions";
 
 export default function LibrePaq() {
   useDocumentTitle("Contabilidad · LibrePaq");
   const { organizationId } = useOrgActiva();
+  const [params] = useSearchParams();
+  const view = useBridgeScope(organizationId ?? "");
+  const id = params.get("evento");
+  const eventId = id && esUuid(id) ? id : null;
   return (
     <PageContainer>
       <PageHeader
         title="Contabilidad · LibrePaq"
         description="Sincronización de documentos, pagos y saldos para revisión contable."
       />
-      {organizationId ? (
-        <CompanyBridge key={organizationId} org={organizationId} />
-      ) : (
-        <EmptyStateInline
-          icon={Building2}
-          message="Selecciona una organización."
-          hint="Elige una empresa activa para revisar su vinculación contable."
-        />
-      )}
+      {organizationId
+        ? <BridgeView.Provider value={view}>
+            <CompanyBridge key={organizationId + eventId} org={organizationId} eventId={eventId} />
+          </BridgeView.Provider>
+        : <p>Selecciona una organización.</p>}
     </PageContainer>
   );
 }
 
-function useBridgePages() {
-  const [movementPage, setMovementPage] = useState(0);
-  const [historyPage, setHistoryPage] = useState(0);
-  const [tab, setTab] = useState("Configuración");
+function useBridgePages(eventId: string | null) {
+  const [movementPage, setMovementPage] = useBridgeField("movementPage", 0);
+  const [historyPage, setHistoryPage] = useBridgeField("historyPage", 0);
+  const [batchOnly, setBatchOnly] = useBridgeField("batchOnly", false);
+  const [tab, setTab] = useBridgeField<string>("tab", eventId ? "Movimientos" : "Configuración");
   const history = tab === "Historial";
   const page = history ? historyPage : movementPage;
   const setPage = history ? setHistoryPage : setMovementPage;
-  const pages = { page: tab === "Movimientos" ? movementPage : 0, historyPage: history ? historyPage : 0 };
+  const pages = {
+    page: tab === "Movimientos" ? movementPage : 0,
+    historyPage: history ? historyPage : 0,
+    batchOnly: tab === "Movimientos" && batchOnly,
+  };
   const reset = () => {
     setMovementPage(0);
     setHistoryPage(0);
   };
-  return { tab, setTab, page, setPage, pages, reset };
+  return { tab, setTab, page, setPage, pages, reset, setBatchOnly };
 }
 
 type BridgeRequest = { action: BridgeAction; options?: Record<string, unknown> };
-type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number };
+type BridgeResponse = { count?: number; delivered?: number; failed?: number; outstanding?: number; queued?: boolean }
+  & Partial<Pick<HistoryPreview, "month" | "newEvents" | "deferred">>;
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
-function CompanyBridge({ org }: { org: string }) {
-  const { tab, setTab, page, setPage, pages, reset } = useBridgePages();
+function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]> {
+  return !!link && ["paused", "active"].includes(link.state);
+}
+
+function movementState(link: Overview["link"], fetching: boolean, pending: boolean) {
+  const pilotStart = isLinked(link) && link.conciliacion_2027 ? link.cutoff : undefined;
+  return { paused: link?.state === "paused", checking: fetching || pending, pilotStart };
+}
+
+function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
+  const { tab, setTab, page, setPage, pages, reset, setBatchOnly } = useBridgePages(eventId);
   const queries = useQueryClient();
+  const statusKey = bridgeKeys.status(org, pages.page, pages.historyPage, pages.batchOnly);
   const overview = useQuery({
-    queryKey: bridgeKeys.status(org, pages.page, pages.historyPage),
+    queryKey: statusKey,
     queryFn: () => bridge<Overview>(org, "status", pages),
     refetchInterval: 60_000,
     retry: false,
@@ -75,12 +91,15 @@ function CompanyBridge({ org }: { org: string }) {
     mutationFn: ({ action, options }: BridgeRequest) => bridge<BridgeResponse>(org, action, options),
     onSuccess: async (_, variables) => {
       reset();
-      if (variables.action === "seed") setTab("Movimientos");
+      if (variables.action === "seed" || variables.action === "seed-month") {
+        setBatchOnly(variables.action === "seed-month");
+        setTab("Movimientos");
+      }
       await queries.invalidateQueries({ queryKey: bridgeKeys.all(org) });
     },
     // La sincronización puede guardar una revocación antes de devolver un 409.
     // Releer el estado sin asumir que una falla transitoria rompió el vínculo.
-    onError: () => queries.invalidateQueries({ queryKey: bridgeKeys.status(org, pages.page, pages.historyPage) }),
+    onError: () => queries.invalidateQueries({ queryKey: statusKey }),
   });
   const result = overview.data;
   if (overview.error) {
@@ -96,77 +115,81 @@ function CompanyBridge({ org }: { org: string }) {
       />
     );
   }
-  if (!result) return <PageSkeleton />;
+  if (!result) return <p role="status">Consultando vinculación…</p>;
   const link = result.link;
-  const connected = link && ["paused", "active"].includes(link.state);
+  const connected = isLinked(link);
   const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
   const busy = run.isPending;
+  const { paused, checking, pilotStart } = movementState(link, overview.isFetching, busy);
   const total = tab === "Historial" ? result.historyTotal : result.total;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
   return (
-    <div className="space-y-4">
+    <BridgeReviewScope pilotStart={pilotStart}>
       {connected && (
-        <ConnectionSummary link={link} total={result.total} canManage={result.canManage} run={run} />
+        <ConnectionSummary key={[link.state, link.cutoff, link.history_month, link.suspended, link.remote_suspended].join("-")} link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
       )}
+      <div className="flex flex-wrap items-center gap-x-2 text-body-sm text-muted-foreground">
+        <span>Estado de la integración</span>
+        <FreshnessBadge updatedAt={overview.dataUpdatedAt} isFetching={checking}
+          onRefresh={() => void overview.refetch()} />
+      </div>
       <Feedback run={run} />
-      <Tabs value={visibleTab} onValueChange={setTab} className="space-y-4">
-        <Navigation connected={!!connected} activeValue={visibleTab} />
-        <TabsContent value="Configuración" className="max-w-xl space-y-4">
-          <Settings key={link?.state} result={result} busy={busy} run={run} />
+      <Tabs value={visibleTab} onValueChange={setTab}>
+        <Navigation connected={!!connected} />
+        <TabsContent value="Configuración" className="max-w-xl space-y-4 pt-4">
+          <Settings key={link?.state} org={org} result={result} busy={busy} run={run} />
         </TabsContent>
         <TabsContent value="Equivalencias">
           <Equivalences org={org} />
         </TabsContent>
         <TabsContent value="Movimientos">
+          <MovementSource org={org} id={eventId} connected={!!connected} />
+          {connected && link.history_month && (
+            <Button
+              variant="outline"
+              className="mb-3"
+              onClick={() => {
+                setPage(0);
+                setBatchOnly(!result.batchOnly);
+              }}
+            >
+              {result.batchOnly ? "Ver todos los movimientos" : "Ver solo el lote mensual"}
+            </Button>
+          )}
           <Movements
             org={org}
             events={result.events}
+            batchOnly={result.batchOnly}
+            paused={paused}
+            connected={connected}
             busy={busy || !connected}
             retry={(id) => run.mutate({ action: "retry", options: { id } })}
           />
         </TabsContent>
+        <TabsContent value="Excepciones">
+          <Exceptions org={org} />
+        </TabsContent>
         <TabsContent value="Historial">
-          <Card>
-            <CardContent className="p-0">
-              {result.history.length === 0 ? (
-                <EmptyStateInline
-                  icon={History}
-                  message="Aún no hay eventos."
-                  hint="El historial de cambios y sincronizaciones se registrará aquí."
-                />
-              ) : (
-                <div className="divide-y">
-                  {result.history.map((row, i) => (
-                    <p key={i} className="break-words p-4 text-body-sm">
-                      <span className="tabular-nums text-muted-foreground">{formatFechaHoraTexto(row.created_at)}</span>
-                      {" · "}
-                      <span className="font-medium">{label(row.action)}</span>
-                      {" · "}
-                      {row.event_id ?? row.actor}
-                      {row.reason ? ` · ${row.reason}` : ""}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {result.history.length === 0 && <p>Aún no hay eventos.</p>}
+          {result.history.map((row, i) => (
+            <p key={i} className="break-words border-b py-3">
+              {formatFechaHoraTexto(row.created_at)} · {label(row.action)} · {row.event_id ?? row.actor}{" "}
+              {row.action === "history_month" && row.reason ? formatDate(row.reason, "MMMM yyyy") : row.reason}
+            </p>
+          ))}
         </TabsContent>
         <TabsContent value="Conciliación">
-          <Reconciliation org={org} />
+          <Reconciliation org={org} cutoff={link?.cutoff} />
         </TabsContent>
       </Tabs>
-      {["Movimientos", "Historial"].includes(tab) && total > PAGE_SIZE && (
-        <Card>
-          <PaginationControls
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            pageSize={PAGE_SIZE}
-            total={total}
-          />
-        </Card>
+      {["Movimientos", "Historial"].includes(tab) && total > 50 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anterior</Button>
+          Página {page + 1} de {Math.ceil(total / 50)}
+          <Button variant="outline" disabled={(page + 1) * 50 >= total} onClick={() => setPage(page + 1)}>
+            Siguiente
+          </Button>
+        </div>
       )}
-    </div>
+    </BridgeReviewScope>
   );
 }

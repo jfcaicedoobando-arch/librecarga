@@ -43,6 +43,7 @@ async function invokeOnce(
   categorias: { id: string; nombre: string }[],
   token: string,
   organizationId: string,
+  signal?: AbortSignal,
 ): Promise<Attempt> {
   const fd = new FormData();
   fd.append("file", file);
@@ -52,6 +53,7 @@ async function invokeOnce(
       "parse-invoice-pdf",
       {
         body: fd,
+        signal,
         headers: {
           Authorization: `Bearer ${token}`,
           "x-organization-id": organizationId,
@@ -70,7 +72,9 @@ async function invokeOnce(
         }
         // 401: el token pudo expirar mientras se subía el PDF; se reintenta con
         // sesión refrescada antes de rendirse.
-        const retryable = m.status !== null && [401, 408, 500, 502, 503, 504].includes(m.status);
+        // La IA pudo consumir créditos al devolver una respuesta inválida (502)
+        // o al vencer su plazo (504). Esas lecturas se reintentan sólo a petición.
+        const retryable = m.status !== null && [401, 408, 500, 503].includes(m.status);
         return { ok: false, phase: "response", status: m.status, message: m.message, cause: error, retryable };
       }
       if (error instanceof FunctionsRelayError) {
@@ -94,12 +98,14 @@ async function invokeWithRetry(
   file: File,
   categorias: { id: string; nombre: string }[],
   organizationId: string,
+  signal?: AbortSignal,
 ): Promise<{ data: CfdiParsedResponse; latencyMs: number; attempts: number }> {
   const t0 = performance.now();
   let last: Attempt | null = null;
   let attempts = 0;
   let tokenAnterior: string | undefined;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    signal?.throwIfAborted();
     // R192-01: el primer envío usa la credencial vigente que ya tiene la app.
     // Forzar una renovación aquí hacía fallar el envío de usuarios con sesión
     // válida (rotación concurrente, 429 o lentitud del servidor de sesiones).
@@ -114,12 +120,14 @@ async function invokeWithRetry(
           : AUTH_ERROR_MESSAGES.sessionRequired("procesar la factura PDF"),
       );
     }
+    signal?.throwIfAborted();
     tokenAnterior = token;
     const restante = (pausaPorOrganizacion.get(organizationId) ?? 0) - Date.now();
     if (restante > 0) throw Object.assign(new Error(mensajeLimite(Math.ceil(restante / 1000))), { expected: true });
     pausaPorOrganizacion.delete(organizationId);
     attempts = attempt;
-    const r = await invokeOnce(file, categorias, token, organizationId);
+    const r = await invokeOnce(file, categorias, token, organizationId, signal);
+    signal?.throwIfAborted();
     if (r.ok && r.data) {
       return { data: r.data, latencyMs: Math.round(performance.now() - t0), attempts: attempt };
     }
@@ -135,6 +143,7 @@ export async function parsePdfInvoice(
   file: File,
   categorias: { id: string; nombre: string }[],
   organizationId: string,
+  signal?: AbortSignal,
 ): Promise<CfdiParsedResponse> {
   Sentry.addBreadcrumb({
     category: "pdf_ia",
@@ -143,7 +152,7 @@ export async function parsePdfInvoice(
     data: { pdf_size: file.size, categorias_count: categorias.length },
   });
 
-  const { data, latencyMs, attempts } = await invokeWithRetry(file, categorias, organizationId);
+  const { data, latencyMs, attempts } = await invokeWithRetry(file, categorias, organizationId, signal);
   Sentry.addBreadcrumb({
     category: "pdf_ia",
     message: "parse_invoice_pdf.ok",

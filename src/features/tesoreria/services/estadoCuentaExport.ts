@@ -2,6 +2,7 @@
  * Exportación (lógica pura) del estado de cuenta bancario a CSV y PDF.
  * v13.450.0
  */
+import { estadoAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { toCsv } from "@/lib/csv/serializeCsv";
 import type { EstadoCuentaBancario, MovimientoEstadoCuenta } from "@/features/tesoreria/domain/estadoCuenta";
@@ -38,7 +39,7 @@ export function filasEstadoCuentaExport(
     salida: m.cargo > 0 ? formatCurrency(m.cargo, moneda) : "",
     entrada: m.abono > 0 ? formatCurrency(m.abono, moneda) : "",
     saldo: formatCurrency(m.saldo_corrido, moneda),
-    estado: m.estado_conciliacion,
+    estado: estadoAuxiliar(m),
   }));
 }
 

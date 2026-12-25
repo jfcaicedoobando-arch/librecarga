@@ -38,7 +38,7 @@ function inicial(
   rutaInicial: ReturnType<typeof prefillRutaDesdeOportunidad>,
 ): DatosSolicitud {
   if (s) {
-    const { folio: _f, organization_id: _o, oportunidad_id: _p, ...resto } = s;
+    const { folio: _f, organization_id: _o, oportunidad_id: _p, oportunidad: _op, ...resto } = s;
     return resto;
   }
   return {

@@ -97,7 +97,7 @@ const buildContador: Builder = ({ sistemaItems }) => [
   { label: "Dinero", items: filterDinero(DINERO_FULL) },
   { label: "Operación", items: filterOperacion(["/embarques"]) },
   { label: "Análisis", items: SIDEBAR_ANALISIS_ITEMS },
-  { label: "Sistema", items: [...filterSistema(sistemaItems, ["/ayuda", "/bitacora"]), ...SIDEBAR_ADMIN_ITEMS.filter((it) => it.url === "/configuracion")] },
+  { label: "Sistema", items: [...filterSistema(sistemaItems, ["/ayuda", "/bitacora", "/configuracion/integraciones"]), ...SIDEBAR_ADMIN_ITEMS.filter((it) => it.url === "/configuracion")] },
 ];
 
 const buildTesorero: Builder = ({ sistemaItems }) => [
@@ -106,7 +106,7 @@ const buildTesorero: Builder = ({ sistemaItems }) => [
   { label: "Dinero", items: filterDinero(DINERO_FULL.filter(url => url !== "/contabilidad/librepaq")) },
   { label: "Ventas (CxC)", items: filterVentas(["/cobranza", "/comisiones", "/cobranza/aging"]) },
   { label: "Análisis", items: SIDEBAR_ANALISIS_ITEMS },
-  { label: "Sistema", items: filterSistema(sistemaItems, ["/ayuda", "/bitacora"]) },
+  { label: "Sistema", items: filterSistema(sistemaItems, ["/ayuda", "/bitacora", "/configuracion/integraciones"]) },
 ];
 
 const buildAuxiliarContable: Builder = ({ sistemaItems }) => [

@@ -22,11 +22,12 @@ import { puedeEscribirCotizaciones } from "@/features/cotizacion/domain/cotizaci
 import { tieneImportesEfectivos } from "@/lib/domain/cotizacionDetalle";
 import { mensajeCotizacionSinImportes } from "@/features/cotizacion/domain/cotizacionSinImportes";
 import { cotizacionEnviablePorCorreo } from "@/features/cotizacion/domain/envioCotizacion";
+import type { IdiomaCotizacionPdf } from "@/pdf/documents/cotizacionIdioma";
 
 // Lazy-loaded PDF generator (jsPDF + autotable are heavy; only load on demand)
-const handleExportarPdf = async (cotizacion: Parameters<typeof import("@/generators/cotizacionPdf").generarPdfCotizacion>[0], tasaIva: number) => {
+const handleExportarPdf = async (cotizacion: Parameters<typeof import("@/generators/cotizacionPdf").generarPdfCotizacion>[0], tasaIva: number, idioma: IdiomaCotizacionPdf) => {
   const { generarPdfCotizacion } = await import("@/generators/cotizacionPdf");
-  await generarPdfCotizacion(cotizacion, tasaIva);
+  await generarPdfCotizacion(cotizacion, tasaIva, idioma);
 };
 
 function faltaTarifaParaEmail(cotizacion: NonNullable<ReturnType<typeof useCotizacionDetalleState>["cotizacion"]>) {
@@ -102,7 +103,7 @@ export default function CotizacionDetalle() {
               cotizacion={cotizacion}
               nombreDestinatario={nombreDestinatario}
               onBack={() => navigate("/cotizaciones")}
-              onExportarPdf={() => {
+              onExportarPdf={(idioma) => {
                 // B-081: no generamos PDF en $0.00 (se enviaban cotizaciones vacías).
                 if (!tieneImportesEfectivos(cotizacion.conceptos_venta)) {
                   notifyError(undefined, mensajeCotizacionSinImportes(
@@ -111,7 +112,7 @@ export default function CotizacionDetalle() {
                   ));
                   return;
                 }
-                void run(() => handleExportarPdf(cotizacion, tasaIva));
+                void run(() => handleExportarPdf(cotizacion, tasaIva, idioma));
               }}
               exportandoPdf={isExporting}
               // v13.823.355 (YAGNI r2 · P1): el botón se alinea con la función de

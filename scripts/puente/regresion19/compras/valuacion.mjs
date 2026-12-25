@@ -43,16 +43,17 @@ SELECT jsonb_object_agg(key,value) FROM samples;`;
 const company="pc_empresa_a";
 const catalog = () => db("lp", `SELECT jsonb_build_object(
   'accounts',(SELECT jsonb_agg(jsonb_build_object('companyId',company_id,'id',id,'code',code,'name',name,
-    'currency',currency,'isAffectable',is_affectable,'nature',nature,'type',type))
+    'currency',currency,'isAffectable',is_affectable,'nature',nature,'type',type,'satGroupCode',sat_group_code))
     FROM accounts WHERE company_id='${company}'),
   'mappings',(SELECT jsonb_agg(to_jsonb(m)) FROM lc_mappings m WHERE company_id='${company}'))`);
-const accounts=(c,k,id,code,currency,type='ACTIVO',nature='DEUDORA')=>{
- c.accounts.push({id,code,currency,type,nature,companyId:company,name:id,isAffectable:true});
+const accounts=(c,k,id,code,currency,type='ACTIVO',nature='DEUDORA',name=id)=>{
+ // La vista previa del REP y su aprobación SQL usan la misma cuenta fiscal.
+ c.accounts.push({id,code,currency,type,nature,companyId:company,name,satGroupCode:code.slice(0,3)+'.01',isAffectable:true});
  if (!k) return;
  c.mappings=c.mappings.filter(m=>m.key!==k);
  c.mappings.push({company_id:company,key:k,account_id:id});
 };
-const proposal=(kind,d,c,source,documents)=>build({kind,data:d,source,company_id:company,status:'pending'},{...c,companyId:company,locked:false,options:{date:d.date},parties:[],documents});
+const proposal=(kind,d,c,source,documents)=>build({kind,data:d,source,company_id:company,status:'pending'},{...c,companyId:company,companyRfc:'PCO010101AA1',locked:false,options:{date:d.date},parties:[],documents});
 const literal=value=>"'"+JSON.stringify(value).replaceAll("'","''")+"'::jsonb";
 const fx=(c)=>{ accounts(c,'role:fx_loss','qa_fx_loss','701-80-003','MXN','GASTOS'); accounts(c,'role:fx_gain','qa_fx_gain','702-80-003','MXN','INGRESOS','ACREEDORA'); };
 function approve(c,events,documents=[],after='') {
@@ -60,7 +61,7 @@ let q=`CREATE TEMP TABLE qa_posted (id text PRIMARY KEY);`;
 for(const t of c.accounts.filter(a=>a.id.startsWith('qa_'))){
  const k=c.mappings.find(m=>m.account_id===t.id)?.key;
  q+=`INSERT INTO accounts(id,company_id,code,name,type,nature,level,sat_group_code,currency,is_affectable) VALUES
- ('${t.id}','${company}','${t.code}','${t.id}','${t.type}','${t.nature}',3,'${t.code.slice(0,3)}.01','${t.currency}',true);`;
+ ('${t.id}','${company}','${t.code}','${t.name}','${t.type}','${t.nature}',3,'${t.satGroupCode}','${t.currency}',true);`;
  if(k) q+=`INSERT INTO lc_mappings(company_id,key,account_id) VALUES ('${company}','${k}','${t.id}') ON CONFLICT(company_id,key) DO UPDATE SET account_id=excluded.account_id;\n`;
 }
 q+=`DO $$ DECLARE l lc_links; e uuid; ack jsonb;
@@ -68,6 +69,13 @@ BEGIN
  SELECT * INTO STRICT l FROM lc_links WHERE company_id='${company}' AND active;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',user_id,'role','authenticated')::text,true) FROM companies WHERE id=l.company_id;
 `;
+// La revisión SQL contrasta las mismas facturas vigentes que la vista previa.
+for(const d of documents){
+ q+=`INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+     receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,metodo_pago,status_sat)
+   VALUES('${d.uuid}',l.company_id,'${d.uuid}','2026-11-15','I','RECIBIDO','${d.emisorRfc}','Proveedor',
+     l.rfc,'Empresa','Flete','${d.moneda}',${d.tipoCambio},${d.total},'<test-invoice/>','PPD','VIGENTE');`;
+}
 for(const [kind,source,d] of events){
  const plan=proposal(kind,d,c,source,documents);
  q+=`e:=gen_random_uuid();
@@ -91,8 +99,8 @@ function fiscalApproval(c,p,rep,documents,events) {
  const details={companyId:company,direction:'RECIBIDO',statusSat:'VIGENTE',
    emisorRfc:'AAA010101AAA',receptorRfc:'PCO010101AA1',fecha:p.data.date};
  accounts(c,'clearing:payment','qa_clear','106-55-555','MXN');
- accounts(c,null,'qa_tax','118-01-001','MXN');
- accounts(c,null,'qa_pending','119-01-001','MXN');
+ accounts(c,null,'qa_tax','118-01-001','MXN','ACTIVO','DEUDORA','IVA acreditable pagado');
+ accounts(c,null,'qa_pending','119-01-001','MXN','ACTIVO','DEUDORA','IVA pendiente de acreditar');
  const cfdi={...rep,...details,uuid:fiscal,tipoComprobante:'P',subtotal:31896.55,ivaTrasladado:5103.45,
    descuento:0,isrRetenido:0,ivaRetenido:0};
  const plan=build(p,{...c,companyId:company,companyRfc:details.receptorRfc,cfdi,locked:false,parties:[],
@@ -279,8 +287,9 @@ for (const [amounts,rounding,rate,mixed] of [[[50,1950],0,18.50],[[50.01,1949.99
  accounts(c,'bank:'+data.pay.bankId,'qa_bank','102-12-754','USD');
  accounts(c,'role:rounding','qa_round','601-12-754','MXN','GASTOS');
  accounts(c,'party:supplier:'+data.pay.thirdParty,'qa_payable','201-12-754','USD','PASIVO','ACREEDORA');
- const docs=data.pay.applications.map(a=>({companyId:company,uuid:a.uuid,direction:'RECIBIDO',statusSat:'VIGENTE',metodoPago:'PPD',moneda:a.currency,tipoCambio:a.rate}));
- const rep={moneda:'MXN',tipoCambio:1,total:37000,relatedDocs:data.pay.applications.map(a=>({idDocumento:a.uuid,monedaDr:a.currency,impPagado:a.applied,equivalenciaDr:a.currency==='USD'?1:18.5,pagoMoneda:'USD',pagoTipoCambio:18.5,fechaPago:data.pay.date}))};
+ const docs=data.pay.applications.map(a=>({companyId:company,uuid:a.uuid,direction:'RECIBIDO',statusSat:'VIGENTE',metodoPago:'PPD',moneda:a.currency,tipoCambio:a.rate,
+   tipoComprobante:'I',total:a.applied,emisorRfc:'AAA010101AAA',receptorRfc:'PCO010101AA1'}));
+ const rep={moneda:'MXN',tipoCambio:1,total:37000,relatedDocs:data.pay.applications.map(a=>({idDocumento:a.uuid,numParcialidad:1,monedaDr:a.currency,impPagado:a.applied,equivalenciaDr:a.currency==='USD'?1:18.5,pagoMoneda:'USD',pagoTipoCambio:18.5,fechaPago:data.pay.date}))};
  const p={kind:'rep',data:data.rep,source:data.source,company_id:company,status:'blocked'};
  const source='lot:'+data.rep.supplierBatch.id;
 

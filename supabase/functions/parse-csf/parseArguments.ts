@@ -34,15 +34,13 @@ function cleanText(value: unknown, max: number): string {
 function normalizeRfcField(value: unknown): string {
   return cleanText(value, 32)
     .replace(/[\s-]+/g, "")
-    .toUpperCase()
-    .slice(0, 13);
+    .toUpperCase();
 }
 
 function normalizeCpField(value: unknown): string {
   const raw = cleanText(value, 32);
   if (!raw) return "";
-  const digits = raw.replace(/\D/g, "");
-  return digits.length >= 5 ? digits.slice(0, 5) : digits;
+  return raw.replace(/^C\.?\s*P\.?\s*:?\s*/i, "");
 }
 
 function normalizeRegimenField(value: unknown): string {
@@ -84,10 +82,20 @@ export function parseCsfArguments(raw: unknown): CsfParsedData | null {
     return null;
   }
 
+  return normalizeRecord(record);
+}
+
+function normalizeRecord(record: Record<string, unknown>): CsfParsedData | null {
+  // Como en nuevoClienteValidators, no convertir un dato inválido en otro
+  // aparentemente válido truncando caracteres ni perdiendo ceros iniciales.
+  const rfc = normalizeRfcField(record.rfc);
+  const cp = normalizeCpField(record.cp);
+  if (rfc && !/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc)) return null;
+  if (cp && !/^\d{5}$/.test(cp)) return null;
   return {
     nombre: cleanText(record.nombre, 300),
-    rfc: normalizeRfcField(record.rfc),
-    cp: normalizeCpField(record.cp),
+    rfc,
+    cp,
     direccion: cleanText(record.direccion, 500),
     ciudad: cleanText(record.ciudad, 150),
     estado: cleanText(record.estado, 100),

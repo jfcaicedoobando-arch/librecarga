@@ -5,7 +5,7 @@ import type { FapiInvoice } from './crear.ts';
 import type { EmitirInput } from './types.ts';
 import type { respaldarXmlEmitido } from './respaldarXml.ts';
 import { normalizarUsoCfdi, resolverUsoCfdiEfectivo } from '../_shared/usoCfdiEfectivo.ts';
-import { registrarBitacoraEdge } from '../_shared/bitacora.ts';
+import { registrarBitacoraAutenticada } from '../_shared/bitacora.ts';
 import { guardarConClaim } from './guardarConClaim.ts';
 
 export interface TimbradoResultado {
@@ -65,7 +65,7 @@ export async function persistirFacturaTimbrada(
       .is("sustituida_por", null);
   }
 
-  await registrarBitacoraEdge(supabase, {
+  await registrarBitacoraAutenticada(supabase, {
     organizationId: factura.organization_id, usuarioId: user.id, usuarioEmail: user.email, modulo: "facturacion",
     accion: "facturapi_emitida", entidadId: facturaId, entidadNombre: numero,
     detalles: {

@@ -1,4 +1,9 @@
 export const tesoreria = {
+  conexionesMcp: (org: string, persona: string) => ["tesoreria", "conexiones-mcp", org, persona] as const,
+  mcp: (org: string, persona: string, cuenta: string, id: string) => ["tesoreria", "mcp", org, persona, cuenta, id] as const,
+  contrapartes: (cuenta: string, linea: string) => ["tesoreria", "contrapartes", cuenta, linea] as const,
+  estadosPdf: (org: string, cuenta: string, mes: string) => ["tesoreria", "estados-pdf", org, cuenta, mes] as const,
+  evidencias:(id:string,mes:string)=>["tesoreria","evidencias",id,mes] as const,
   all: ["tesoreria"] as const,
   cuentas: (activas?: boolean, org?: string | null) => ["tesoreria", "cuentas", activas, org ?? null] as const,
   cuentasAll: ["tesoreria", "cuentas"] as const,
@@ -45,3 +50,9 @@ export const tesoreria = {
     ["tesoreria", "flujo-proyectado", dias, organizationId ?? "none", claveTc ?? "tc-pendiente"] as const,
   pagosProgramables: ["tesoreria", "pagos-programables"] as const,
 } as const;
+
+export function consultaTesoreria(base: readonly unknown[], sesion: {
+  userId: string | null; organizationId: string | null; generation: number;
+}) {
+  return [...base, sesion.organizationId, sesion.userId, sesion.generation] as const;
+}

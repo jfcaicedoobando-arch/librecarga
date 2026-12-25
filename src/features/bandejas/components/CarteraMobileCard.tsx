@@ -4,7 +4,7 @@
  * `CarteraMobileList` propia a `ResponsiveDataTable` (patrón compartido con
  * CxP/CxC), evitando el desbordamiento horizontal en plegables (~692px).
  */
-import { errorCobroPuePrevio } from "@/features/facturacion/domain/pueCobroPrevio";
+import { motivoBloqueoCobro } from "../routes/_sections/carteraLote";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MoneyCell } from "@/components/shared/MoneyCell";
@@ -18,6 +18,7 @@ interface Props {
 }
 
 export function CarteraMobileCard({ row, selection }: Props) {
+  const bloqueo = motivoBloqueoCobro(row);
   const badge = badgeVencimientoCartera(row.fecha_vencimiento, row.dias_vencido);
   return (
     <div className="flex items-start justify-between gap-2">
@@ -44,7 +45,7 @@ export function CarteraMobileCard({ row, selection }: Props) {
             Exp: {row.expediente}
           </div>
         )}
-        {errorCobroPuePrevio(row) && <p className="text-label text-destructive">{errorCobroPuePrevio(row)}</p>}
+        {bloqueo && <p className="text-label text-destructive">{bloqueo}</p>}
         <div className="text-label text-muted-foreground">
           Vence: {row.fecha_vencimiento ? formatDate(row.fecha_vencimiento) : "—"}
         </div>

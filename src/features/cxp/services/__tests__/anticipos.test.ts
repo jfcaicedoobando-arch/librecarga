@@ -11,6 +11,7 @@ import {
   aplicarAnticipo,
   cancelarAnticipo,
   devolverAnticipo,
+  vincularAnticipoEmbarque,
   AnticipoError,
 } from "../anticipos";
 
@@ -66,6 +67,15 @@ describe("anticipos.ts - RPC + mapeo de errores", () => {
     const row = await registrarAnticipo({ proveedorId: PROV, monto: 500, moneda: "MXN" });
     expect(row).toMatchObject({ id: ANT, estado: "disponible" });
     expect(mock.rpcCalls[0].fn).toBe("registrar_anticipo_proveedor");
+  });
+
+  it.each(["44444444-4444-4444-4444-444444444444", null])("actualiza el vínculo %s y devuelve el saldo de la RPC", async embarqueId => {
+    const fila = { id: ANT, proveedor_id: PROV, embarque_id: embarqueId, saldo_disponible: 50.25, moneda: "USD" };
+    mock.setRpcResult("vincular_anticipo_embarque", { data: fila, error: null });
+    await expect(vincularAnticipoEmbarque(ANT, embarqueId)).resolves.toEqual(fila);
+    expect(mock.rpcCalls).toStrictEqual([{
+      fn: "vincular_anticipo_embarque", args: { p_id: ANT, p_embarque_id: embarqueId ?? undefined },
+    }]);
   });
 
   it("aplicarAnticipo llama RPC con los args correctos", async () => {
@@ -133,6 +143,17 @@ describe("audit131 · contrato de devolución efectivo/bancario", () => {
   it("requiere cuenta bancaria antes de llamar al servidor para Bancario", async () => {
     await expect(devolverAnticipo({ id: ANT, monto: 10, fecha: "2026-10-05", cuentaBancariaId: null,
       medio: "Bancario", motivo: "Reembolso" })).rejects.toMatchObject({ code: "INVALID_ID" });
+    expect(mock.rpcCalls).toHaveLength(0);
+  });
+  it.each([
+    [{ monto: 0 }, "LC_ANTICIPO_MONTO_INVALIDO"],
+    [{ fecha: "" }, "LC_ANTICIPO_FECHA_REQUERIDA"],
+    [{ motivo: "  " }, "LC_ANTICIPO_MOTIVO_REQUERIDO"],
+  ] as const)("rechaza la devolución en efectivo incompleta %j antes de enviarla", async (cambio, code) => {
+    await expect(devolverAnticipo({
+      id: ANT, monto: 10, fecha: "2026-10-05", cuentaBancariaId: null, medio: "Efectivo",
+      motivo: "Reembolso", ...cambio,
+    })).rejects.toMatchObject({ code });
     expect(mock.rpcCalls).toHaveLength(0);
   });
 });

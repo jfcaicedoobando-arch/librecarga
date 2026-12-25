@@ -12,7 +12,7 @@ import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { translateAuthError } from "@/lib/auth/translateAuthError";
 import { getFirstFieldError } from "./SignupForm.helpers";
 import { PASSWORD_MIN, PASSWORD_MAX } from "@/lib/passwords/policy";
-import { signupSchema, type SignupValues } from "./SignupForm.schema";
+import { signupSchema, type SignupFields, type SignupValues } from "./SignupForm.schema";
 import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 
 
@@ -21,7 +21,7 @@ export function SignupForm() {
   const [signupError, setSignupError] = useState<string | null>(null);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
-  const form = useForm<SignupValues>({
+  const form = useForm<SignupFields, unknown, SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
       name: "",
@@ -30,9 +30,7 @@ export function SignupForm() {
       email: "",
       password: "",
       password2: "",
-      // SAFE-CAST: `z.literal(true)` obliga a que el tipo del campo sea `true`,
-      // pero el defaultValue del checkbox arranca en `false` hasta que el usuario lo marca.
-      acceptTerms: false as unknown as true,
+      acceptTerms: false,
     },
   });
 

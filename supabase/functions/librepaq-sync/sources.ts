@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
 import { parseCfdi } from "../_shared/cfdiParser.ts";
 import type { BridgeEvent, SourceData } from "./contract.ts";
+import { SyncError } from "./client.ts";
 
 import { isPurchase, purchaseAttachment } from "./purchaseAttachment.ts";
 
@@ -87,6 +88,16 @@ export async function sourceForDelivery(
   cutoff: string,
 ): Promise<{ data: SourceData; pdf?: Blob }> {
   const { _pdf, ...row } = await sourceRow(admin, org, kind, source, cutoff);
+  // Un proveedor extranjero también puede presentar un CFDI. Su UUID exige
+  // el cotejo fiscal, incluso cuando el origen antiguo conserva ambos respaldos.
+  if (isPurchase(kind)) {
+    const uuid = row.uuid?.trim();
+    if (uuid) {
+      const { support: _support, ...fiscal } = row;
+      return { data: await financialData(admin, org, kind, source, { ...fiscal, foreign: false, uuid }) };
+    }
+    if (row.foreign) delete row.uuid;
+  }
   if (isPurchase(kind) && row.foreign && row.state === "active") {
     const { _xml: _x, _invoice_xml: _i, _invoice_id: _id, support: _previous, ...data } = row;
     const file = await purchaseAttachment(admin, org, kind, source, _pdf);
@@ -105,6 +116,7 @@ export async function snapshotPdf(
   support: string,
 ) {
   const row = await sourceRow(admin, org, kind, source, cutoff);
+  if (row.uuid?.trim()) throw new SyncError("LC_CFDI_REQUIRES_NEW_VERSION", 409);
   const file = await purchaseAttachment(admin, org, kind, source, row._pdf);
   return file?.support === support ? file.pdf : null;
 }

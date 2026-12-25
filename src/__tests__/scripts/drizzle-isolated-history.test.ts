@@ -40,7 +40,7 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
     const snapshot = (idx: number) => JSON.parse(read("drizzle/migrations/meta/" + String(idx).padStart(4, "0") + "_snapshot.json"));
     expect(snapshot(156).id).toBe("c79cc4f9-77d4-4067-9e74-4d479d331418");
     expect(entries[178].tag).toBe("0178_duplicar_cotizacion_folio_prospecto");
-    for (let idx = 156; idx <= 206; idx++) {
+    for (let idx = 156; idx < entries.length; idx++) {
       expect(entries[idx].idx).toBe(idx);
       expect(entries[idx].when).toBeGreaterThan(entries[idx - 1].when);
       expect(snapshot(idx).prevId).toBe(snapshot(idx - 1).id);
@@ -254,12 +254,50 @@ describe("isolated Drizzle history is not deployment-eligible", () => {
       "0205_comprobacion_aplicacion_0204.sql",
       "0206_auditoria_r3_seguridad_rls_y_operacion.sql",
       "0207_comprobacion_aplicacion_0206.sql",
+      "0208_librepaq_historicos_por_mes.sql",
+      "0209_librepaq_paridad_de_tesoreria.sql",
+      "0210_librepaq_soporte_devengos.sql",
+      "0211_librepaq_diagnostico_origen.sql",
+      "0212_librepaq_excepciones.sql",
+      "0213_librepaq_cierre_mensual.sql",
+      "0214_sustitucion_cfdi_proforma.sql",
+      "0215_sustitucion_cobros_proforma.sql",
+      "0216_comprobacion_aplicacion_0208_0215.sql",
+      "0217_evidencia_bancaria.sql",
+      "0218_comprobacion_aplicacion_0217.sql",
+      "0219_estados_pdf.sql",
+      "0220_mcp_solicitudes.sql",
+      "0221_conciliacion_operativa.sql",
+      "0222_invoice_cobertura.sql",
+      "0223_terminacion_servicio.sql",
+      "0224_alerta_pausa_bancaria.sql",
+      "0225_librepaq_pulso.sql",
+      "0226_comprobacion_aplicacion_0219_0225.sql",
+      "0227_cortes_bancarios.sql",
+      "0228_cuenta_de_cobro.sql",
+      "0229_correccion_pago_proveedor.sql",
+      "0230_comprobacion_aplicacion_0227_0229.sql",
+      "0231_cotejo_pdf_servidor.sql",
+      "0232_comprobacion_aplicacion_0231.sql",
+      "0233_mcp_consulta_bancaria.sql",
+      "0234_mcp_oauth.sql",
+      "0235_fecha_liquidacion_bancaria.sql",
+      "0236_mcp_vinculos_bancarios.sql",
+      "0237_comprobacion_aplicacion_0233_0236.sql",
+      "0238_mcp_accesos_semanales.sql",
+      "0239_comprobacion_aplicacion_0238.sql",
     ]);
-    expect(readIsolatedDrizzleReplay().size).toBe(185);
+    expect(readIsolatedDrizzleReplay().size).toBe(217);
     expect(read("drizzle/migrations/0201_comprobacion_aplicacion_0200.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0203_comprobacion_aplicacion_0202.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0205_comprobacion_aplicacion_0204.sql").trim()).toBe("SELECT 1;");
     expect(read("drizzle/migrations/0207_comprobacion_aplicacion_0206.sql").trim()).toBe("SELECT 1;");
+    expect(read("drizzle/migrations/0216_comprobacion_aplicacion_0208_0215.sql").trim()).toBe("SELECT 1;");
+    expect(read("drizzle/migrations/0218_comprobacion_aplicacion_0217.sql").trim()).toBe("SELECT 1;");
+    expect(read("drizzle/migrations/0226_comprobacion_aplicacion_0219_0225.sql")).toBe("SELECT 1;");
+    expect(read("drizzle/migrations/0230_comprobacion_aplicacion_0227_0229.sql")).toBe("SELECT 1;");
+    expect(read("drizzle/migrations/0232_comprobacion_aplicacion_0231.sql")).toBe("SELECT 1;");
+    expect(read("drizzle/migrations/0239_comprobacion_aplicacion_0238.sql")).toBe("SELECT 1;");
     const archive = paths[1].replace("0022_refacturar_proforma_abre_edicion.sql", "meta/_journal.json");
     expect(JSON.parse(read(archive)).entries[22]).toMatchObject({ idx: 22, when: 1792518064767, tag: "0022_refacturar_proforma_abre_edicion" });
     expect(JSON.parse(read("drizzle/migrations/meta/_journal.json")).entries[22].tag).toBe("0022_cotizacion_comercial");

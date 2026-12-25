@@ -58,6 +58,18 @@ Deno.test("AUD92: tasa igual a emisión, negativa/positiva y redondeo preservan 
   }
 });
 
+Deno.test("Cobro en MXN con aplicación USD redondeada conserva el centavo con distinta paridad de emisión", () => {
+  const ctx = contexto("MXN", 226.47, 18.35);
+  ctx.documento_relacionado.imp_pagado = 12.3417;
+  for (const paridad of [18.3567, 18.21]) {
+    ctx.documento_relacionado.tipo_cambio_dr = paridad;
+    const dr = buildRepPayload(ctx).complements[0].data[0].related_documents[0];
+    assertEquals(dr.amount, 12.34);
+    assertEquals(Math.round(dr.amount / dr.exchange! * 100), 22647);
+    assert(Math.round(dr.amount * paridad * 100) !== 22647);
+  }
+});
+
 Deno.test("AUD92: USD sobreMXN y EURsobreUSD usan equivalencia efectivamente aplicada", () => {
   for (const [mp, mf, monto, aplicado, tc] of [["USD","MXN",1,20,20],["EUR","USD",20,22,21]] as const) {
     const ctx = contexto(mp,monto,tc);

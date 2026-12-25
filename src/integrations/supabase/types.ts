@@ -755,6 +755,433 @@ export type Database = {
         }
         Relationships: []
       }
+      banco_aplicaciones: {
+        Row: {
+          autor: string
+          creado: string
+          evidencia_id: string
+          id: string
+          importe: number
+          motivo: string
+          movimiento_id: string
+          reverso: string | null
+          solicitud: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          creado?: string
+          evidencia_id: string
+          id?: string
+          importe: number
+          motivo: string
+          movimiento_id: string
+          reverso?: string | null
+          solicitud: string
+        }
+        Update: {
+          autor?: string
+          creado?: string
+          evidencia_id?: string
+          id?: string
+          importe?: number
+          motivo?: string
+          movimiento_id?: string
+          reverso?: string | null
+          solicitud?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_aplicaciones_evidencia_id_fkey"
+            columns: ["evidencia_id"]
+            isOneToOne: false
+            referencedRelation: "banco_evidencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "banco_aplicaciones_movimiento_id_fkey"
+            columns: ["movimiento_id"]
+            isOneToOne: false
+            referencedRelation: "bbva_movimientos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "banco_aplicaciones_reverso_fkey"
+            columns: ["reverso"]
+            isOneToOne: true
+            referencedRelation: "banco_aplicaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_estados: {
+        Row: {
+          cuenta_id: string
+          desde: string
+          destino: string
+          digest: string
+          disponible: string
+          enlace: string
+          entregada: number
+          hasta: string
+          id: string
+          moneda: string
+          motivo: string | null
+          motivo_retiro: string | null
+          organization_id: string
+          reserva: string | null
+          rfc: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          cuenta_id: string
+          desde: string
+          destino: string
+          digest: string
+          disponible?: string
+          enlace: string
+          entregada?: number
+          hasta: string
+          id?: string
+          moneda: string
+          motivo?: string | null
+          motivo_retiro?: string | null
+          organization_id: string
+          reserva?: string | null
+          rfc: string
+          version?: number
+        }
+        Update: {
+          cuenta_id?: string
+          desde?: string
+          destino?: string
+          digest?: string
+          disponible?: string
+          enlace?: string
+          entregada?: number
+          hasta?: string
+          id?: string
+          moneda?: string
+          motivo?: string | null
+          motivo_retiro?: string | null
+          organization_id?: string
+          reserva?: string | null
+          rfc?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_estados_cuenta_id_digest_fkey"
+            columns: ["cuenta_id", "digest"]
+            isOneToOne: false
+            referencedRelation: "banco_originales"
+            referencedColumns: ["cuenta_id", "digest"]
+          },
+          {
+            foreignKeyName: "banco_estados_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_evidencias: {
+        Row: {
+          archivo: string
+          autor: string
+          concepto: string
+          creado: string
+          cuenta_id: string
+          fecha: string
+          huella: string
+          id: string
+          importe: number
+          moneda: string
+          ocurrencia: number
+          organization_id: string
+          origen: string
+          referencia: string
+          saldo: number | null
+          _mcp_detalle_linea_bancaria: Json | null
+        }
+        ComputedFields: "_mcp_detalle_linea_bancaria"
+        Insert: {
+          archivo: string
+          autor: string
+          concepto: string
+          creado?: string
+          cuenta_id: string
+          fecha: string
+          huella: string
+          id?: string
+          importe: number
+          moneda: string
+          ocurrencia: number
+          organization_id: string
+          origen: string
+          referencia: string
+          saldo?: number | null
+        }
+        Update: {
+          archivo?: string
+          autor?: string
+          concepto?: string
+          creado?: string
+          cuenta_id?: string
+          fecha?: string
+          huella?: string
+          id?: string
+          importe?: number
+          moneda?: string
+          ocurrencia?: number
+          organization_id?: string
+          origen?: string
+          referencia?: string
+          saldo?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_evidencias_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "banco_evidencias_cuenta_id_origen_fkey"
+            columns: ["cuenta_id", "origen"]
+            isOneToOne: false
+            referencedRelation: "banco_originales"
+            referencedColumns: ["cuenta_id", "digest"]
+          },
+          {
+            foreignKeyName: "banco_evidencias_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_originales: {
+        Row: {
+          archivo: string
+          autor: string
+          contenido: string
+          creado: string
+          cuenta_id: string
+          digest: string
+        }
+        ComputedFields: never
+        Insert: {
+          archivo: string
+          autor: string
+          contenido: string
+          creado?: string
+          cuenta_id: string
+          digest: string
+        }
+        Update: {
+          archivo?: string
+          autor?: string
+          contenido?: string
+          creado?: string
+          cuenta_id?: string
+          digest?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_originales_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas_bancarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_pdf_decisiones: {
+        Row: {
+          autor: string
+          confirmada: boolean
+          creado: string
+          estado_id: string
+          evaluacion: NonNullable<Json>
+          excepcion: boolean
+          motivo: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          confirmada: boolean
+          creado?: string
+          estado_id: string
+          evaluacion: NonNullable<Json>
+          excepcion: boolean
+          motivo?: string | null
+          version: number
+        }
+        Update: {
+          autor?: string
+          confirmada?: boolean
+          creado?: string
+          estado_id?: string
+          evaluacion?: NonNullable<Json>
+          excepcion?: boolean
+          motivo?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_pdf_decisiones_estado_id_version_fkey"
+            columns: ["estado_id", "version"]
+            isOneToOne: true
+            referencedRelation: "banco_versiones"
+            referencedColumns: ["estado_id", "version"]
+          },
+        ]
+      }
+      banco_pdf_fuentes: {
+        Row: {
+          autor: string
+          creado: string
+          digest: string
+          estado_id: string
+          informe: NonNullable<Json>
+          lectura: NonNullable<Json>
+          modelo_reportado: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          creado?: string
+          digest: string
+          estado_id: string
+          informe: NonNullable<Json>
+          lectura: NonNullable<Json>
+          modelo_reportado: boolean
+        }
+        Update: {
+          autor?: string
+          creado?: string
+          digest?: string
+          estado_id?: string
+          informe?: NonNullable<Json>
+          lectura?: NonNullable<Json>
+          modelo_reportado?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_pdf_fuentes_estado_id_fkey"
+            columns: ["estado_id"]
+            isOneToOne: true
+            referencedRelation: "banco_estados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_revision: {
+        Row: {
+          aclaracion: boolean
+          autor: string
+          contraparte: string | null
+          creado: string
+          detalle: string
+          evidencia_id: string
+          historica: boolean
+          id: number
+          naturaleza: string
+          soporte: string
+          tipo_cambio: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          aclaracion: boolean
+          autor: string
+          contraparte?: string | null
+          creado?: string
+          detalle: string
+          evidencia_id: string
+          historica?: boolean
+          id?: never
+          naturaleza: string
+          soporte: string
+          tipo_cambio?: number | null
+        }
+        Update: {
+          aclaracion?: boolean
+          autor?: string
+          contraparte?: string | null
+          creado?: string
+          detalle?: string
+          evidencia_id?: string
+          historica?: boolean
+          id?: never
+          naturaleza?: string
+          soporte?: string
+          tipo_cambio?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_revision_contraparte_fkey"
+            columns: ["contraparte"]
+            isOneToOne: false
+            referencedRelation: "banco_evidencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "banco_revision_evidencia_id_fkey"
+            columns: ["evidencia_id"]
+            isOneToOne: false
+            referencedRelation: "banco_evidencias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      banco_versiones: {
+        Row: {
+          acuse: string | null
+          autor: string
+          creado: string
+          estado: string
+          estado_id: string
+          lectura: Json | null
+          origen: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          acuse?: string | null
+          autor: string
+          creado?: string
+          estado: string
+          estado_id: string
+          lectura?: Json | null
+          origen: string
+          version: number
+        }
+        Update: {
+          acuse?: string | null
+          autor?: string
+          creado?: string
+          estado?: string
+          estado_id?: string
+          lectura?: Json | null
+          origen?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banco_versiones_estado_id_fkey"
+            columns: ["estado_id"]
+            isOneToOne: false
+            referencedRelation: "banco_estados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bbva_movimientos: {
         Row: {
           abono: number
@@ -7005,6 +7432,77 @@ export type Database = {
           },
         ]
       }
+      embarque_terminaciones: {
+        Row: {
+          alcance: string
+          autor: string
+          documento: string
+          documento_id: string
+          embarque_id: string
+          fecha: string
+          huella: string
+          id: string
+          motivo: string
+          organization_id: string
+          registrado: string
+          revision: number
+          solicitud: string
+        }
+        ComputedFields: never
+        Insert: {
+          alcance: string
+          autor: string
+          documento: string
+          documento_id: string
+          embarque_id: string
+          fecha: string
+          huella: string
+          id?: string
+          motivo: string
+          organization_id: string
+          registrado?: string
+          revision: number
+          solicitud: string
+        }
+        Update: {
+          alcance?: string
+          autor?: string
+          documento?: string
+          documento_id?: string
+          embarque_id?: string
+          fecha?: string
+          huella?: string
+          id?: string
+          motivo?: string
+          organization_id?: string
+          registrado?: string
+          revision?: number
+          solicitud?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "embarque_terminaciones_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "documentos_embarque"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "embarque_terminaciones_embarque_id_fkey"
+            columns: ["embarque_id"]
+            isOneToOne: false
+            referencedRelation: "embarques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "embarque_terminaciones_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       embarques: {
         Row: {
           aerolinea: string | null
@@ -8445,6 +8943,74 @@ export type Database = {
           },
         ]
       }
+      invoice_expediente: {
+        Row: {
+          autor: string
+          beneficiario: string
+          comprobante: string
+          creado: string
+          factura_id: string
+          fin_servicio: string
+          id: number
+          identificacion: string
+          notas: string
+          pais: string
+          remesa: string
+          transporte: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          beneficiario: string
+          comprobante: string
+          creado?: string
+          factura_id: string
+          fin_servicio: string
+          id?: never
+          identificacion: string
+          notas: string
+          pais: string
+          remesa: string
+          transporte: string
+        }
+        Update: {
+          autor?: string
+          beneficiario?: string
+          comprobante?: string
+          creado?: string
+          factura_id?: string
+          fin_servicio?: string
+          id?: never
+          identificacion?: string
+          notas?: string
+          pais?: string
+          remesa?: string
+          transporte?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_expediente_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "cxp_alertas_vencimiento"
+            referencedColumns: ["proveedor_factura_id"]
+          },
+          {
+            foreignKeyName: "invoice_expediente_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "proveedor_facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_expediente_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "v_proveedor_facturas_saldo"
+            referencedColumns: ["proveedor_factura_id"]
+          },
+        ]
+      }
       liquidaciones_broker: {
         Row: {
           broker_id: string
@@ -8642,6 +9208,45 @@ export type Database = {
           },
         ]
       }
+      lp_bank_pulse: {
+        Row: {
+          binding: string
+          challenge: string | null
+          endpoint_hash: string
+          expires_at: string | null
+          org: string
+          request_id: number | null
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          binding: string
+          challenge?: string | null
+          endpoint_hash: string
+          expires_at?: string | null
+          org: string
+          request_id?: number | null
+          singleton?: boolean
+        }
+        Update: {
+          binding?: string
+          challenge?: string | null
+          endpoint_hash?: string
+          expires_at?: string | null
+          org?: string
+          request_id?: number | null
+          singleton?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_bank_pulse_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "lp_connections"
+            referencedColumns: ["org"]
+          },
+        ]
+      }
       lp_before_cancellation: {
         Row: {
           kind: string
@@ -8675,10 +9280,12 @@ export type Database = {
       lp_connections: {
         Row: {
           company: string | null
+          conciliacion_2027: boolean
           credential: string | null
           cursor_seq: number
           cutoff: string
           error_code: string | null
+          history_month: string | null
           last_attempt_at: string | null
           last_contact_at: string | null
           last_success_at: string | null
@@ -8700,10 +9307,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           company?: string | null
+          conciliacion_2027?: boolean
           credential?: string | null
           cursor_seq?: number
           cutoff: string
           error_code?: string | null
+          history_month?: string | null
           last_attempt_at?: string | null
           last_contact_at?: string | null
           last_success_at?: string | null
@@ -8724,10 +9333,12 @@ export type Database = {
         }
         Update: {
           company?: string | null
+          conciliacion_2027?: boolean
           credential?: string | null
           cursor_seq?: number
           cutoff?: string
           error_code?: string | null
+          history_month?: string | null
           last_attempt_at?: string | null
           last_contact_at?: string | null
           last_success_at?: string | null
@@ -8752,6 +9363,42 @@ export type Database = {
             columns: ["org"]
             isOneToOne: true
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lp_exception_steps: {
+        Row: {
+          event_id: string
+          history_id: number
+          observed_status: string
+          org: string
+          owner_id: string | null
+          stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          history_id: number
+          observed_status: string
+          org: string
+          owner_id?: string | null
+          stage: string
+        }
+        Update: {
+          event_id?: string
+          history_id?: number
+          observed_status?: string
+          org?: string
+          owner_id?: string | null
+          stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_exception_steps_history_id_fkey"
+            columns: ["history_id"]
+            isOneToOne: true
+            referencedRelation: "lp_history"
             referencedColumns: ["id"]
           },
         ]
@@ -8799,6 +9446,7 @@ export type Database = {
         Row: {
           attempts: number
           created_at: string
+          history_month: string | null
           id: string
           kind: string
           next_attempt: string
@@ -8816,6 +9464,7 @@ export type Database = {
         Insert: {
           attempts?: number
           created_at?: string
+          history_month?: string | null
           id?: string
           kind: string
           next_attempt?: string
@@ -8832,6 +9481,7 @@ export type Database = {
         Update: {
           attempts?: number
           created_at?: string
+          history_month?: string | null
           id?: string
           kind?: string
           next_attempt?: string
@@ -8876,6 +9526,170 @@ export type Database = {
           was_applied?: boolean
         }
         Relationships: []
+      }
+      mcp_accesos: {
+        Row: {
+          creado: string
+          huella: string
+          id: string
+          modo: string
+          nombre: string
+          org: string
+          perfil: NonNullable<Json>
+          persona: string
+          preparar: boolean
+          renovacion_de: string | null
+          revocado: string | null
+          ultimo_uso: string | null
+          vence: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado?: string
+          huella: string
+          id?: string
+          modo?: string
+          nombre?: string
+          org: string
+          perfil: NonNullable<Json>
+          persona: string
+          preparar: boolean
+          renovacion_de?: string | null
+          revocado?: string | null
+          ultimo_uso?: string | null
+          vence: string
+        }
+        Update: {
+          creado?: string
+          huella?: string
+          id?: string
+          modo?: string
+          nombre?: string
+          org?: string
+          perfil?: NonNullable<Json>
+          persona?: string
+          preparar?: boolean
+          renovacion_de?: string | null
+          revocado?: string | null
+          ultimo_uso?: string | null
+          vence?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_accesos_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_accesos_renovacion_de_fkey"
+            columns: ["renovacion_de"]
+            isOneToOne: false
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_oauth_accesos: {
+        Row: {
+          acceso: string
+          client_id: string
+          issuer: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceso: string
+          client_id: string
+          issuer: string
+          subject: string
+        }
+        Update: {
+          acceso?: string
+          client_id?: string
+          issuer?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_oauth_accesos_acceso_fkey"
+            columns: ["acceso"]
+            isOneToOne: true
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_solicitudes: {
+        Row: {
+          acceso: string
+          acuse: Json | null
+          clave: string
+          creada: string
+          cuenta: string
+          datos: NonNullable<Json>
+          id: string
+          org: string
+          persona: string
+          resumen: NonNullable<Json>
+          vence: string
+          version: string
+          _mcp_aplicar: Json | null
+          _mcp_aplicar_0220: Json | null
+        }
+        ComputedFields: "_mcp_aplicar" | "_mcp_aplicar_0220"
+        Insert: {
+          acceso: string
+          acuse?: Json | null
+          clave: string
+          creada?: string
+          cuenta: string
+          datos: NonNullable<Json>
+          id?: string
+          org: string
+          persona: string
+          resumen: NonNullable<Json>
+          vence: string
+          version: string
+        }
+        Update: {
+          acceso?: string
+          acuse?: Json | null
+          clave?: string
+          creada?: string
+          cuenta?: string
+          datos?: NonNullable<Json>
+          id?: string
+          org?: string
+          persona?: string
+          resumen?: NonNullable<Json>
+          vence?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_solicitudes_acceso_fkey"
+            columns: ["acceso"]
+            isOneToOne: false
+            referencedRelation: "mcp_accesos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_solicitudes_cuenta_fkey"
+            columns: ["cuenta"]
+            isOneToOne: false
+            referencedRelation: "cuentas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mcp_solicitudes_org_fkey"
+            columns: ["org"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       nav_events: {
         Row: {
@@ -11951,6 +12765,23 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      lp_commission_origins: {
+        Row: {
+          amount: number | null
+          beneficiary: string | null
+          broker: boolean | null
+          invoice: string | null
+          live: boolean | null
+          org: string | null
+          payment: string | null
+          settlement: string | null
+          shipment: string | null
+          source: string | null
+          state: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       lp_financial_sources: {
         Row: {
           amount: number | null
@@ -12479,6 +13310,10 @@ export type Database = {
         Args: { p_cotizacion_id: string; p_tarifa_id_aplicada: string }
         Returns: Json
       }
+      _embarque_soporte: {
+        Args: { p_documento: string; p_embarque: string; p_org: string }
+        Returns: string
+      }
       _es_concepto_demora: {
         Args: { p_origen: string; p_texto: string }
         Returns: boolean
@@ -12744,6 +13579,73 @@ export type Database = {
           p_source: string
         }
         Returns: undefined
+      }
+      _mcp_aplicar: {
+        Args: {
+          p_s: Omit<
+            Database["public"]["Tables"]["mcp_solicitudes"]["Row"],
+            Database["public"]["Tables"]["mcp_solicitudes"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_aplicar_0220: {
+        Args: {
+          p_s: Omit<
+            Database["public"]["Tables"]["mcp_solicitudes"]["Row"],
+            Database["public"]["Tables"]["mcp_solicitudes"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_cobertura_bancaria: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_consulta: { Args: { p_datos: Json; p_org: string }; Returns: Json }
+      _mcp_consulta_0220: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_detalle_bancario: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_detalle_linea_bancaria: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_estado_bancario: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_estados"]["Row"],
+            Database["public"]["Tables"]["banco_estados"]["ComputedFields"]
+          >
+          v: Omit<
+            Database["public"]["Tables"]["banco_versiones"]["Row"],
+            Database["public"]["Tables"]["banco_versiones"]["ComputedFields"]
+          >
+          vinculo: Omit<
+            Database["public"]["Tables"]["lp_connections"]["Row"],
+            Database["public"]["Tables"]["lp_connections"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _mcp_perfil: { Args: { p_actor: string; p_org: string }; Returns: Json }
+      _mcp_resumen: { Args: { p_datos: Json; p_org: string }; Returns: Json }
+      _mcp_resumen_0220: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      _mcp_resumen_vinculos: {
+        Args: { p_datos: Json; p_org: string }
+        Returns: Json
       }
       _movimiento_original_anticipo_aplicado: {
         Args: { p_pago_id: string }
@@ -13381,6 +14283,149 @@ export type Database = {
           tabla: string
         }[]
       }
+      banco_corregir_cobro: {
+        Args: {
+          p_cuenta: string
+          p_motivo: string
+          p_pago: string
+          p_version: string
+        }
+        Returns: Json
+      }
+      banco_corregir_pago_proveedor: {
+        Args: {
+          p_cuenta: string
+          p_fecha: string
+          p_motivo: string
+          p_pago: string
+          p_version: string
+        }
+        Returns: Json
+      }
+      banco_estado_pdf: {
+        Args: { p_accion: string; p_cuenta: string; p_datos: Json }
+        Returns: Json
+      }
+      banco_estado_pdf_0230: {
+        Args: { p_accion: string; p_cuenta: string; p_datos: Json }
+        Returns: Json
+      }
+      banco_operar: {
+        Args: { p_accion: string; p_cuenta: string; p_datos: Json }
+        Returns: Json
+      }
+      banco_pdf_evaluar: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_estados"]["Row"],
+            Database["public"]["Tables"]["banco_estados"]["ComputedFields"]
+          >
+          l: Json
+          previa: number
+        }
+        Returns: Json
+      }
+      banco_pdf_para_ia: {
+        Args: {
+          p_actor: string
+          p_cuenta: string
+          p_empresa: string
+          p_id: string
+        }
+        Returns: {
+          cuenta_id: string
+          desde: string
+          destino: string
+          digest: string
+          disponible: string
+          enlace: string
+          entregada: number
+          hasta: string
+          id: string
+          moneda: string
+          motivo: string | null
+          motivo_retiro: string | null
+          organization_id: string
+          reserva: string | null
+          rfc: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "banco_estados"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      banco_pdf_proyectar: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_estados"]["Row"],
+            Database["public"]["Tables"]["banco_estados"]["ComputedFields"]
+          >
+          l: Json
+        }
+        Returns: undefined
+      }
+      banco_pdf_sellar: {
+        Args: {
+          p_actor: string
+          p_cuenta: string
+          p_empresa: string
+          p_id: string
+          p_informe: Json
+          p_lectura: Json
+          p_modelo: boolean
+          p_soporte: string
+        }
+        Returns: Json
+      }
+      banco_pdf_validar: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["cuentas_bancarias"]["Row"],
+            Database["public"]["Tables"]["cuentas_bancarias"]["ComputedFields"]
+          >
+          e: Omit<
+            Database["public"]["Tables"]["banco_estados"]["Row"],
+            Database["public"]["Tables"]["banco_estados"]["ComputedFields"]
+          >
+          l: Json
+        }
+        Returns: undefined
+      }
+      banco_traspaso: {
+        Args: {
+          accion: string
+          cierre: string
+          datos: Json
+          ev: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      banco_version_linea: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["banco_evidencias"]["Row"],
+            Database["public"]["Tables"]["banco_evidencias"]["ComputedFields"]
+          >
+          omitir?: string
+        }
+        Returns: string
+      }
+      banco_version_saldo: {
+        Args: {
+          aplicado: number
+          m: Omit<
+            Database["public"]["Tables"]["bbva_movimientos"]["Row"],
+            Database["public"]["Tables"]["bbva_movimientos"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       broker_alta_prospecto: {
         Args: { p_broker_id: string; p_contactos: Json; p_empresa: Json }
         Returns: Json
@@ -13782,6 +14827,7 @@ export type Database = {
         }
         Returns: Json
       }
+      conciliacion_habilitada: { Args: { p_org: string }; Returns: boolean }
       conciliacion_resumen: {
         Args: { p_cuenta_bancaria_id: string }
         Returns: Json
@@ -14941,9 +15987,17 @@ export type Database = {
         Args: { _embarque_id: string }
         Returns: Json
       }
+      embarque_margen_servicio: {
+        Args: { p_mes: string; p_org: string; p_pagina?: number }
+        Returns: Json
+      }
       embarque_operativo_completo: {
         Args: { p_embarque_id: string }
         Returns: boolean
+      }
+      embarque_terminacion: {
+        Args: { p_datos?: Json; p_embarque: string; p_org: string }
+        Returns: Json
       }
       embarques_admin_pendientes_count: {
         Args: Record<PropertyKey, never>
@@ -15572,6 +16626,19 @@ export type Database = {
         Args: { _key: string; _response: Json }
         Returns: undefined
       }
+      invoice_cobertura: {
+        Args: { p_factura: string; p_inicio: string; p_org: string }
+        Returns: Json
+      }
+      invoice_control: { Args: { p_factura: string }; Returns: Json }
+      invoice_documentar: {
+        Args: { p_datos?: Json; p_factura: string }
+        Returns: Json
+      }
+      invoice_documentar_previo: {
+        Args: { p_datos?: Json; p_factura: string }
+        Returns: Json
+      }
       is_demo_user: { Args: { _user_id: string }; Returns: boolean }
       is_finance: { Args: { _user_id: string }; Returns: boolean }
       is_operations: { Args: { _user_id: string }; Returns: boolean }
@@ -15657,6 +16724,16 @@ export type Database = {
         }
         Returns: string
       }
+      lp_accrual: {
+        Args: {
+          p_cutoff: string
+          p_data: Json
+          p_id: string
+          p_kind: string
+          p_org: string
+        }
+        Returns: Json
+      }
       lp_ack: { Args: { p_changes: Json; p_org: string }; Returns: undefined }
       lp_adjustment: {
         Args: { p_org: string; p_source: string; result: Json }
@@ -15688,10 +16765,21 @@ export type Database = {
         Returns: Json
       }
       lp_balances: { Args: { p_org: string; p_period: string }; Returns: Json }
+      lp_bank_ack: {
+        Args: {
+          p_error: string
+          p_id: string
+          p_lease: string
+          p_received: string
+          p_version: number
+        }
+        Returns: boolean
+      }
       lp_bank_at: {
         Args: { as_of: string; bank: string; p_org: string }
         Returns: number
       }
+      lp_bank_next: { Args: { p_id?: string }; Returns: Json }
       lp_bank_opening: {
         Args: {
           p_cutoff: string
@@ -15707,11 +16795,16 @@ export type Database = {
         Returns: Json
       }
       lp_capture_row: { Args: { p_table: string; r: Json }; Returns: undefined }
+      lp_capture_row_before_accruals: {
+        Args: { p_table: string; r: Json }
+        Returns: undefined
+      }
       lp_claim: {
         Args: { p_org: string }
         Returns: {
           attempts: number
           created_at: string
+          history_month: string | null
           id: string
           kind: string
           next_attempt: string
@@ -15732,10 +16825,61 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      lp_closing_components: {
+        Args: { p_metric: string; p_org: string; p_period: string }
+        Returns: {
+          currency: string
+          day: string
+          kind: string
+          nominal: number
+          parts: Json
+          rate: number
+          reference: string
+          source: string
+          value: number
+        }[]
+      }
+      lp_closing_coverage: {
+        Args: { p_cutoff: string; p_org: string; p_period: string }
+        Returns: {
+          awaiting_delivery: boolean
+          currency: string
+          day: string
+          issue: string
+          kind: string
+          nominal: number
+          parts: Json
+          rate: number
+          reference: string
+          source: string
+        }[]
+      }
+      lp_closing_cutoff: {
+        Args: { p_org: string; p_period: string }
+        Returns: string
+      }
+      lp_closing_detail: {
+        Args: {
+          p_metric?: string
+          p_org: string
+          p_page?: number
+          p_period: string
+        }
+        Returns: Json
+      }
       lp_closing_origin: {
         Args: { p_org: string; p_page?: number; p_period: string }
         Returns: Json
       }
+      lp_closing_summary: {
+        Args: { p_org: string; p_period: string }
+        Returns: Json
+      }
+      lp_commission_support: {
+        Args: { p_data: Json; p_kind: string; p_org: string; p_source: string }
+        Returns: Json
+      }
+      lp_consume_bank_pulse: { Args: { p_digest: string }; Returns: Json }
       lp_customs_category: { Args: { label: string }; Returns: string }
       lp_day: { Args: { t: string }; Returns: string }
       lp_document_split: {
@@ -15780,6 +16924,108 @@ export type Database = {
         }
         Returns: Json
       }
+      lp_exception_action: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_event: string
+          p_org: string
+          p_owner?: string
+          p_revision: number
+        }
+        Returns: Json
+      }
+      lp_exception_area: {
+        Args: { p_cause: string; p_kind: string; p_ship: string }
+        Returns: string
+      }
+      lp_exception_hint: {
+        Args: { p_kind: string; p_reason: string; p_status: string }
+        Returns: string
+      }
+      lp_exception_history: {
+        Args: {
+          p_actor: string
+          p_event: string
+          p_org: string
+          p_page?: number
+        }
+        Returns: Json
+      }
+      lp_exception_manager: {
+        Args: { p_actor: string; p_org: string }
+        Returns: boolean
+      }
+      lp_exception_roster: {
+        Args: { p_org: string }
+        Returns: {
+          id: string
+          manager: boolean
+          name: string
+          role: string
+        }[]
+      }
+      lp_exception_rows: {
+        Args: {
+          p_actor: string
+          p_closed: boolean
+          p_event: string
+          p_manage: boolean
+          p_org: string
+        }
+        Returns: {
+          area: string
+          created_at: string
+          day: string
+          id: string
+          kind: string
+          owner_id: string
+          owner_name: string
+          reason: string
+          reference: string
+          revision: number
+          shipment_id: string
+          source: string
+          stage: string
+          status: string
+          suggestion: string
+          updated_at: string
+          version: number
+        }[]
+      }
+      lp_exceptions: {
+        Args: { p_actor: string; p_org: string; p_query?: Json }
+        Returns: Json
+      }
+      lp_history_action: {
+        Args: {
+          p_digest: string
+          p_doc: Json
+          p_payload: Json
+          p_status: string
+        }
+        Returns: string
+      }
+      lp_history_month: {
+        Args: { p_cutoff: string; p_doc: Json }
+        Returns: string
+      }
+      lp_history_plan: {
+        Args: { p_cutoff: string; p_month: string; p_org: string }
+        Returns: Json
+      }
+      lp_history_preview: {
+        Args: { p_cutoff: string; p_month: string; p_org: string }
+        Returns: Json
+      }
+      lp_history_sources: {
+        Args: { p_cutoff: string; p_month: string; p_org: string }
+        Returns: {
+          doc: Json
+          kind: string
+          source: string
+        }[]
+      }
       lp_identify_commission: {
         Args: { base: Json; p_org: string; p_source: string }
         Returns: Json
@@ -15787,6 +17033,20 @@ export type Database = {
       lp_open_at: {
         Args: { as_of: string; doc: string; k: string; p_org: string }
         Returns: number
+      }
+      lp_origin_inspection: {
+        Args: { p_id: string; p_org: string; p_scope: string }
+        Returns: Json
+      }
+      lp_prepare_history: {
+        Args: {
+          p_actor?: string
+          p_cutoff: string
+          p_expected_month: string
+          p_month: string
+          p_org: string
+        }
+        Returns: Json
       }
       lp_rate: {
         Args: { currency: string; documented: number; fiscal_day: string }
@@ -15802,6 +17062,18 @@ export type Database = {
         }
         Returns: Json
       }
+      lp_sale_coverage: {
+        Args: { p_id: string; p_org: string }
+        Returns: {
+          billed_on: string
+          covered: number
+          issue: string
+        }[]
+      }
+      lp_schedule_bank_pulse: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       lp_seed: { Args: { p_cutoff: string; p_org: string }; Returns: number }
       lp_source: {
         Args: {
@@ -15813,6 +17085,33 @@ export type Database = {
         Returns: Json
       }
       lp_source_base: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_accruals: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_cost_coverage: {
+        Args: {
+          p_cutoff: string
+          p_kind: string
+          p_org: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      lp_source_before_evidence: {
         Args: {
           p_cutoff: string
           p_kind: string
@@ -15882,6 +17181,37 @@ export type Database = {
       materializar_factura_retencion_garantia: {
         Args: { p_garantia_id: string }
         Returns: string
+      }
+      mcp_erp: {
+        Args: { p_accion: string; p_datos: Json; p_org: string }
+        Returns: Json
+      }
+      mcp_oauth_alta: {
+        Args: {
+          p_actor: string
+          p_client: string
+          p_issuer: string
+          p_org: string
+          p_prepare: boolean
+          p_subject: string
+          p_vence: string
+        }
+        Returns: string
+      }
+      mcp_oauth_servicio: {
+        Args: {
+          p_action: string
+          p_args: Json
+          p_client: string
+          p_issuer: string
+          p_prepare: boolean
+          p_subject: string
+        }
+        Returns: Json
+      }
+      mcp_servicio: {
+        Args: { p_accion: string; p_datos: Json; p_huella: string }
+        Returns: Json
       }
       migrar_roles_legacy_dry_run: {
         Args: Record<PropertyKey, never>

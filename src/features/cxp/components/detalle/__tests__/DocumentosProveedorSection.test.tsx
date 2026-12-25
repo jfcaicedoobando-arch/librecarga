@@ -2,7 +2,14 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { FacturaCxP } from "@/features/cxp/services";
 
-vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: "org-1" }) }));
+const sesion = vi.hoisted(() => ({ organizationId: "org-1" }));
+vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => sesion }));
+vi.mock("../CoberturaInvoice", () => ({
+  CoberturaInvoice: ({ org, factura }: { org: string; factura: FacturaCxP }) => <p>Costo {org} {factura.id}</p>,
+}));
+vi.mock("../ExpedienteInvoice", () => ({
+  ExpedienteInvoice: ({ editar }: { editar: boolean }) => <p>{editar ? "Capturar soporte" : "Consultar soporte"}</p>,
+}));
 vi.mock("@/features/cxp/hooks/useAdjuntoFacturaProveedor", () => ({
   useAdjuntarArchivoCfdiFactura: () => ({ mutate: vi.fn(), isPending: false }),
   useQuitarArchivoCfdiFactura: () => ({ mutate: vi.fn(), isPending: false }),
@@ -23,6 +30,22 @@ const baseFactura = {
 } as unknown as FacturaCxP;
 
 describe("DocumentosProveedorSection", () => {
+  it("no muestra el expediente hasta confirmar la empresa y conserva la consulta de una cancelada", () => {
+    const factura = { ...baseFactura, proveedor_origen: "Extranjero" as const };
+    sesion.organizationId = "";
+    try {
+      const { rerender } = render(<DocumentosProveedorSection factura={factura} piloto canEdit />);
+      expect(screen.getByText(/Comprobando la empresa activa/)).toBeTruthy();
+      expect(screen.queryByText(/Costo/)).toBeNull();
+      sesion.organizationId = "org-2";
+      rerender(<DocumentosProveedorSection factura={factura} piloto canEdit />);
+      expect(screen.getByText("Costo org-2 f1")).toBeTruthy();
+      expect(screen.getByText("Capturar soporte")).toBeTruthy();
+      rerender(<DocumentosProveedorSection factura={{ ...factura, estado: "Cancelada" }} piloto canEdit />);
+      expect(screen.getByText("Consultar soporte")).toBeTruthy();
+    } finally { sesion.organizationId = "org-1"; }
+  });
+
   it("oculta la tarjeta Documentos del CFDI para proveedores extranjeros sin UUID", () => {
     const { container } = render(
       <DocumentosProveedorSection factura={{ ...baseFactura, proveedor_origen: "Extranjero", uuid_fiscal: null }} />,

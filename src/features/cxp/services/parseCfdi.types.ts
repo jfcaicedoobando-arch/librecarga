@@ -51,6 +51,8 @@ export interface CfdiParsedResponse {
    * folio literal del documento, por lo que el formulario no lo precarga.
    */
   folio_confianza?: "alta" | "baja";
+  /** En PDF, baja distingue el USD por defecto de una moneda indicada en el documento. */
+  moneda_confianza?: "alta" | "baja";
 }
 
 

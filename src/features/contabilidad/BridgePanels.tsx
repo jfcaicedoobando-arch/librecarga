@@ -1,166 +1,193 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, ListChecks, RefreshCw } from "lucide-react";
-import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
-import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
-import { DetailTable, DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
-import { CardSkeleton } from "@/components/shared/skeletons";
-import { Badge, type BadgeProps } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate } from "@/lib/formatters";
-import { bridge, type Catalog, label, money, type Operation } from "./bridge";
-import { EventDetail } from "./EventDetail";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { bridgeKeys } from "./queryKeys";
+import { useBridgeField, usePilotBankStart } from "./useBridgeView";
+import { ROUTES } from "@/constants/routes";
+import { Link } from "react-router";
+import { OpeningReview, ReviewAdvice } from "./BridgeReview";
+import { esUuid } from "@/lib/esUuid";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { bridge, type Detail, label, money, movementLabel, type Operation, polizaDelAcuse } from "./bridge";
 
-export { EventDetail } from "./EventDetail";
-
-function operationBadgeVariant(status: string): BadgeProps["variant"] {
-  if (status === "approved" || status === "linked") return "success";
-  if (status === "rejected" || status === "failed") return "destructive";
-  if (status === "blocked" || status === "retry") return "warning";
-  if (status === "sending" || status === "pending") return "info";
-  return "neutral";
-}
-
-export function Equivalences({ org }: { org: string }) {
-  const catalog = useQuery({
-    queryKey: bridgeKeys.catalogs(org),
-    queryFn: () => bridge<Catalog>(org, "catalogs"),
-    retry: false,
-  });
-  if (catalog.error) {
-    return (
-      <ErrorStateInline
-        title="No se pudieron consultar las equivalencias"
-        message={catalog.error.message}
-        onRetry={() => void catalog.refetch()}
-        retrying={catalog.isFetching}
-      />
-    );
-  }
-  if (!catalog.data) return <CardSkeleton lines={5} />;
-  const { accounts, segments, parties, mappings } = catalog.data;
+export function MovementSource({ org, id, connected }: { org: string; id: string | null; connected: boolean }) {
+  if (!id || !connected) return null;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ArrowLeftRight className="size-4 text-accent" aria-hidden />
-          Equivalencias contables
-        </CardTitle>
-        <CardDescription>
-          <span className="tabular-nums">{accounts.length} cuentas afectables · {parties.length} terceros · {segments.length} segmentos.</span>{" "}
-          El contador configura las equivalencias en LibrePaq, dentro de Integraciones → LibreCarga.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        {!mappings.length ? (
-          <EmptyStateInline
-            icon={ArrowLeftRight}
-            message="Falta configurar equivalencias."
-            hint="El contador debe asignar los destinos contables desde LibrePaq."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <DetailTable
-              caption="Equivalencias entre conceptos de LibreCarga y cuentas de LibrePaq"
-              header={
-                <>
-                  <DetailTableHead scope="col">Concepto origen</DetailTableHead>
-                  <DetailTableHead scope="col">Destino en LibrePaq</DetailTableHead>
-                </>
-              }
-            >
-              {mappings.map((row) => {
-                const target = row.account_id
-                  ? accounts.find((a) => a.id === row.account_id)
-                  : segments.find((s) => s.id === row.segment_id);
-                return (
-                  <DetailTableRow key={row.key}>
-                    <td className="px-4 py-3 text-body-sm font-mono break-all">{row.key}</td>
-                    <td className="px-4 py-3 text-body-sm">
-                      {target ? `${target.code} · ${target.name}` : <Badge variant="warning">Revisar destino</Badge>}
-                    </td>
-                  </DetailTableRow>
-                );
-              })}
-            </DetailTable>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <section aria-label="Movimiento de origen" className="mb-4 space-y-2">
+      <SectionHeading>Movimiento de origen</SectionHeading>
+      <EventDetail org={org} id={id} />
+    </section>
   );
 }
 
-export function Movements(
-  { org, events, busy, retry }: { org: string; events: Operation[]; busy: boolean; retry: (id: string) => void },
-) {
-  const [selected, setSelected] = useState("");
-  if (!events.length) {
-    return (
-      <Card>
-        <CardContent className="p-0">
-          <EmptyStateInline
-            icon={ListChecks}
-            message="No hay movimientos en esta página."
-            hint="Los eventos sincronizados con LibrePaq aparecerán aquí."
-          />
-        </CardContent>
-      </Card>
-    );
-  }
+function SourceLinks({ data }: { data: Detail }) {
+  const { source, support, kind } = data;
+  const linkStyle = "text-primary underline";
   return (
-    <Card>
-      <CardContent className="p-0">
-        <ul className="divide-y">
-          {events.map((event) => (
-            <li key={event.id} className="space-y-2 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 break-all text-left text-body-sm font-medium text-primary hover:underline"
-                  aria-expanded={selected === event.id}
-                  onClick={() => setSelected(selected === event.id ? "" : event.id)}
+    <>
+      {kind === "sale" && esUuid(source) && <Link className={linkStyle} to={`/facturacion/${source}`}>Abrir factura de venta</Link>}
+      {kind === "purchase" && esUuid(source) && <Link className={linkStyle} to={`/compras/facturas/${source}`}>Abrir factura de proveedor</Link>}
+      {data.originalAmount != null && data.coveredAmount != null && (
+        <p>
+          Original {money(data.originalAmount, data.currency)} · Facturado {money(data.coveredAmount, data.currency)}
+          {data.coveredOn && <> al {data.coveredOn}</>}
+        </p>
+      )}
+      {data.allocations?.map((part, index) => (
+        <p key={part.shipmentId + index}>
+          {esUuid(part.shipmentId)
+            ? <Link className={linkStyle} to={`/embarques/${part.shipmentId}?tab=${kind === "accrual_cost" ? "costos" : "facturacion"}`}>
+              {part.reference}
+            </Link>
+            : part.reference}
+          {" · "}{part.mode} · {money(part.amount, data.currency)}
+        </p>
+      ))}
+      {kind === "commission" && esUuid(support) &&
+        <Link className={linkStyle} to={`/facturacion/${support}`}>Abrir factura del cobro</Link>}
+      {kind === "commission" && esUuid(source) &&
+        <Link className={linkStyle} to={`/comisiones?origen=${source}`}>Revisar comisión</Link>}
+      {kind === "commission_payment" && esUuid(source) &&
+        <Link className={linkStyle} to={`/comisiones?tab=liquidaciones&liquidacion=${source}`}>Revisar liquidación</Link>}
+      {data.commissions?.map((item) => (
+        <p key={item.source}>
+          {esUuid(item.source)
+            ? <Link className={linkStyle} to={`/comisiones?origen=${item.source}`}>Revisar comisión</Link>
+            : "Comisión de broker"} · {money(item.amount, "MXN")}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function SourceHeading({ data }: { data: Detail }) {
+  const pilotStart = usePilotBankStart();
+  return (
+    <>
+      {data.kind && <strong>{movementLabel(data.kind, data.source, pilotStart)}{data.status && " · " + label(data.status)}</strong>}
+      {data.polizaId && (
+        <div>
+          <p>{polizaDelAcuse(data.polizaId, data.state === "cancelled")}</p>
+          <p>El acuse conserva la referencia del envío. Confirma en LibrePaq qué pólizas están vigentes en el ejercicio.</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function EventDetail({ org, id }: { org: string; id: string }) {
+  const query = useQuery({
+    queryKey: bridgeKeys.detail(org, id),
+    queryFn: () => bridge<Detail>(org, "detail", { id }),
+    retry: false,
+  });
+  if (query.error) return (
+    <div className="space-y-2">
+      <p role="alert">{query.error.message}</p>
+      <Button variant="outline" onClick={() => void query.refetch()}>Reintentar consulta del documento</Button>
+    </div>
+  );
+  const data = query.data;
+  if (!data) return <p role="status">Consultando documento…</p>;
+  return (
+    <div className="grid min-w-0 gap-1 rounded-md bg-muted p-3 text-body-sm [overflow-wrap:anywhere]">
+      <SourceHeading data={data} />
+      <p>{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
+      {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
+      {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
+      {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
+      <OpeningReview data={data} />
+      <ReviewAdvice data={data} />
+      {data.uuid && <p>UUID {data.uuid}</p>}
+      {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}
+      {data.bankId && <p>Cuenta {data.bankId}</p>}
+      {esUuid(data.bankId) && /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(data.date) && (
+        <Link className="text-primary underline"
+          to={ROUTES.TESORERIA_CONCILIACION + "?cuenta=" + data.bankId + "&mes=" + data.date.slice(0, 7)}>
+          Revisar cuenta y periodo en Tesorería
+        </Link>
+      )}
+      <SourceLinks data={data} />
+      {data.applications?.map((part) => (
+        <p key={part.id}>Aplicación {part.uuid || part.id} · {money(part.applied, part.currency)}</p>
+      ))}
+    </div>
+  );
+}
+function RetryNotice({ event, paused }: { event: Operation; paused?: boolean }) {
+  if (!["retry", "failed"].includes(event.status)) return null;
+  return (
+    <p className="text-body-sm text-muted-foreground">
+      Intentos registrados · {event.attempts ?? 0}.
+      {" "}{paused
+        ? "Reprocesar conserva la pausa. Un administrador debe reanudar los envíos para entregar el movimiento."
+        : "Revisa la causa en Excepciones antes de solicitar otro intento."}
+    </p>
+  );
+}
+
+function canRetry(event: Operation) {
+  return event.reason !== "LC_CFDI_REQUIRES_NEW_VERSION" && ["rejected", "blocked", "retry", "failed"].includes(event.status);
+}
+
+export function Movements(
+  { org, events, busy, retry, batchOnly, paused, connected = true }: {
+    org: string; events: Operation[]; busy: boolean; retry: (id: string) => void;
+    batchOnly?: boolean; paused?: boolean; connected?: boolean;
+  },
+) {
+  const [selected, setSelected] = useBridgeField("selectedMovement", "");
+  const pilotStart = usePilotBankStart();
+  if (!events.length) return (
+    <p role="status">{batchOnly
+      ? "Sin eventos en el lote mensual. Selecciona «Ver todos los movimientos» para ampliar la consulta."
+      : "Sin movimientos en esta página. Revisa el mes en Configuración para consultar los documentos de origen."}</p>
+  );
+  return (
+    <ul className="divide-y">
+      {events.map((event) => (
+        <li key={event.id} className="space-y-2 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!connected}
+              className="min-h-10 min-w-0 basis-full text-left text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 sm:flex-1"
+              aria-expanded={connected && selected === event.id}
+              onClick={() => setSelected(selected === event.id ? "" : event.id)}
+            >
+              {movementLabel(event.kind, event.source, pilotStart)} · {event.reference || event.source}
+              {event.kind === "rep" && event.origin_state === "active" && <> · Alta · {event.origin_day}</>}
+              {event.origin_state === "cancelled" && <> · Baja {event.cancelled_on || "sin fecha confirmada"}</>}
+              {event.version != null && <span className="sr-only"> · versión {event.version}</span>}
+            </button>
+            {event.amount != null && <span className="tabular-nums">{money(Number(event.amount), event.currency)}</span>}
+            <strong>{label(event.status)}</strong>
+            {canRetry(event) &&
+              (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => retry(event.id)}
                 >
-                  {label(event.kind)} · {event.reference || event.source}
-                  {event.kind === "rep" && event.origin_state === "active" && event.origin_day && (
-                    <> · Alta · {formatDate(event.origin_day)}</>
-                  )}
-                  {event.origin_state === "cancelled" && (
-                    <> · Baja {event.cancelled_on ? formatDate(event.cancelled_on) : "sin fecha confirmada"}</>
-                  )}
-                  {event.version != null && <span className="sr-only"> · versión {event.version}</span>}
-                </button>
-                {event.amount && (
-                  <span className="text-body-sm font-medium tabular-nums">
-                    {money(Number(event.amount), event.currency)}
-                  </span>
-                )}
-                <Badge variant={operationBadgeVariant(event.status)}>{label(event.status)}</Badge>
-                {["rejected", "blocked", "retry", "failed"].includes(event.status) && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    loading={busy}
-                    onClick={() => retry(event.id)}
-                  >
-                    {!busy && <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />}
-                    Reprocesar
-                  </Button>
-                )}
-              </div>
-              {event.reason && <p className="text-body-sm text-muted-foreground">{event.reason}</p>}
-              {event.poliza_id && (
-                <p className="break-all text-label text-muted-foreground font-mono">
-                  {event.origin_state === "cancelled" ? "Póliza de reversión" : "Póliza"} {event.poliza_id}
-                </p>
+                  Reprocesar
+                </Button>
               )}
-              {selected === event.id && <EventDetail org={org} id={event.id} />}
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+          </div>
+          <RetryNotice event={event} paused={paused} />
+          {event.reason && (
+            <p className="text-body-sm">
+              {event.reason === "LC_CFDI_REQUIRES_NEW_VERSION"
+                ? "La compra tiene UUID. Un administrador debe preparar de nuevo el mes para cotejar el XML."
+                : event.reason}
+            </p>
+          )}
+          {event.poliza_id && (
+            <p className="break-all text-body-sm">
+              {polizaDelAcuse(event.poliza_id, event.origin_state === "cancelled")}
+            </p>
+          )}
+          {connected && selected === event.id && <EventDetail org={org} id={event.id} />}
+        </li>
+      ))}
+    </ul>
   );
 }

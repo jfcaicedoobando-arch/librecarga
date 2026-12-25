@@ -125,6 +125,8 @@ BEGIN
      SET deleted_at = now(), deleted_by = auth.uid(), updated_at = now()
    WHERE id = p_factura_id;
   IF v_factura.sustituye_a IS NOT NULL THEN
+    UPDATE public.factura_embarques SET activa = false
+     WHERE factura_id = p_factura_id AND organization_id = v_factura.organization_id AND activa;
     UPDATE public.facturas
        SET sustituida_por = NULL
      WHERE id = v_factura.sustituye_a

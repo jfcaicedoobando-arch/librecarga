@@ -34,20 +34,78 @@ async function fixture(t) {
     const body = publicFiles.get(url.pathname);
     return new Response(body, { status: body === undefined ? 404 : 200 });
   };
+  const addScript = async (name, source, mapFields = {}) => {
+    await writeFile(join(assets, name), source);
+    await writeFile(join(assets, name + ".map"), JSON.stringify({
+      ...map, file: name, debug_id: undefined, debugId: undefined, ...mapFields,
+    }));
+    publicFiles.set("/assets/" + name, source);
+  };
+  const extendEntry = async source => {
+    const executable = js + source;
+    await writeFile(join(assets, entry), executable + "\n//# debugId=" + id);
+    publicFiles.set("/assets/" + entry, executable);
+  };
   const check = (request = fetcher) => verifySentrySourceMaps(formatted, upload, request);
-  return { assets, check, fetcher, publicFiles, upload };
+  return { addScript, assets, check, extendEntry, fetcher, publicFiles, upload };
 }
 
 test("verifies exact deployed bytes before staging only usable pairs", async t => {
-  const { assets, check, publicFiles, upload } = await fixture(t);
+  const { addScript, check, extendEntry, upload } = await fixture(t);
   const worker = "parse.worker-test.js";
-  await writeFile(join(assets, worker), "worker()");
-  await writeFile(join(assets, worker + ".map"), JSON.stringify({
-    ...map, file: worker, debug_id: undefined, debugId: undefined,
-  }));
-  publicFiles.set("/assets/" + worker, "worker()");
-  assert.deepEqual(await check(), { verified: 2, pairs: 1 });
+  await extendEntry(`new Worker(new URL("/assets/${worker}",import.meta.url),{type:"module"});`);
+  await addScript(worker, 'import "./read-test.js"; import("./bbva-test.js");');
+  await addScript("bbva-test.js", `import "./${worker}";`);
+  await addScript("read-test.js", 'export * from "./pdf-test.js";');
+  await addScript("pdf-test.js", "export const pdf = 1;");
+  assert.deepEqual(await check(), { verified: 5, pairs: 1 });
   assert.deepEqual(await readdir(upload), [entry, entry + ".map"]);
+});
+
+test("rejects missing Debug IDs for worker chunks also imported by application code", async t => {
+  const { addScript, check, extendEntry, upload } = await fixture(t);
+  await extendEntry('import("./shared-test.js");');
+  await addScript("parse.worker-test.js", 'import "./shared-test.js";');
+  await addScript("shared-test.js", "export const shared = 1;");
+  await assert.rejects(check(), /inconsistent Debug ID for shared-test\.js/);
+  await assert.rejects(readdir(upload), { code: "ENOENT" });
+});
+
+test("treats Vite preload references from other application chunks as shared", async t => {
+  const { addScript, check, upload } = await fixture(t);
+  await addScript("parse.worker-test.js", 'import "./shared-test.js";');
+  await addScript("shared-test.js", "export const shared = 1;");
+  await addScript("route-test.js", js + '\nconst preloaded = ["assets/shared-test.js"];', { debug_id: id });
+  await assert.rejects(check(), /inconsistent Debug ID for shared-test\.js/);
+  await assert.rejects(readdir(upload), { code: "ENOENT" });
+});
+
+test("requires a real module reference to omit a worker dependency map", async t => {
+  const { addScript, check, upload } = await fixture(t);
+  await addScript("parse.worker-test.js", '// import "./orphan-test.js";\nworker();');
+  await addScript("orphan-test.js", "export const orphan = 1;");
+  await assert.rejects(check(), /inconsistent Debug ID for orphan-test\.js/);
+  await assert.rejects(readdir(upload), { code: "ENOENT" });
+});
+
+test("rejects unlinked map IDs or wrong bytes even for worker-only dependencies", async t => {
+  const { addScript, check, publicFiles, upload } = await fixture(t);
+  await addScript("parse.worker-test.js", 'import "./bbva-test.js";');
+  const chunk = "bbva-test.js";
+  await addScript(chunk, "export const pdf = 1;", { debugId: id });
+  await assert.rejects(check(), /inconsistent Debug ID for bbva-test\.js/);
+  await addScript(chunk, "export const pdf = 1;");
+  publicFiles.set("/assets/" + chunk, "export const pdf = 2;");
+  await assert.rejects(check(), /Published JavaScript differs from the build: bbva-test\.js/);
+  await assert.rejects(readdir(upload), { code: "ENOENT" });
+});
+
+test("rejects invalid worker-only maps", async t => {
+  const { addScript, check, upload } = await fixture(t);
+  await addScript("parse.worker-test.js", 'import "./bbva-test.js";');
+  await addScript("bbva-test.js", "export const pdf = 1;", { sources: null });
+  await assert.rejects(check(), /Invalid source map for bbva-test\.js/);
+  await assert.rejects(readdir(upload), { code: "ENOENT" });
 });
 
 test("rejects changed production bytes even when the filename and runtime Debug ID match", async t => {

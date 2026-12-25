@@ -61,7 +61,7 @@ export function cuentasDeMoneda<T extends CuentaMonedaInput>(
 /**
  * Cuenta bancaria que debe quedar seleccionada.
  * - `""` limpia la selección cuando la cuenta elegida ya no coincide con la moneda.
- * - id de la primera cuenta compatible cuando no hay nada seleccionado.
+ * - id de la única cuenta compatible cuando no hay nada seleccionado.
  * - `null` significa "no cambiar nada".
  * - con `requiereCuenta = false` (Efectivo) siempre queda vacía.
  */
@@ -77,7 +77,7 @@ export function resolverCuentaBancaria(
   if (cuentaActual) {
     return compatibles.some((c) => c.id === cuentaActual) ? null : "";
   }
-  return compatibles.length > 0 ? compatibles[0].id : null;
+  return compatibles.length === 1 ? compatibles[0].id : null;
 }
 
 /** Equivalente en pesos del monto capturado (null si aún no es calculable). */

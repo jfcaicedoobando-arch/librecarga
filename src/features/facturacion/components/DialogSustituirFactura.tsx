@@ -22,6 +22,7 @@ import { ConfirmarBody, IntroBody } from "./sustitucion/SustitucionBodies";
 interface Props {
   facturaId: string | null;
   numero?: string;
+  vinculadaId?: string | null;
   uuidOriginal?: string | null;
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -30,11 +31,11 @@ interface Props {
 
 
 
-export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, onOpenChange }: Props) {
+export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, vinculadaId, open, onOpenChange }: Props) {
   const { scope, capturar } = useFacturaAsyncScope(facturaId ?? undefined, open);
   const navigate = useNavigate();
   const cancelar = useCancelarFactura();
-  const s = useSustitucionState(facturaId, open);
+  const s = useSustitucionState(facturaId, open, vinculadaId);
   const { duplicar: handleDuplicar, duplicando } = useDuplicarParaSustitucion({
     facturaId,
     scope,
@@ -53,14 +54,14 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, 
   const handleIrABorrador = () => {
     if (!s.nuevaId) return;
     onOpenChange(false);
-    navigate(`/facturacion/${s.nuevaId}?accion=timbrar`);
+    navigate(`/facturacion/${s.nuevaId}${s.sustitutaTimbrada ? "" : "?accion=timbrar"}`);
   };
 
   const handleReiniciar = () => { clearPersisted(facturaId); reset(); };
 
   const handleCancelarOriginal = () => {
     const vigente = capturar();
-    if (!vigente() || !s.nuevaId) return;
+    if (!vigente() || !s.nuevaId || !s.sustitutaTimbrada) return;
     cancelar.mutate({ facturaId, motivo: "01", sustituidaPorFacturaId: s.nuevaId }, {
       onSuccess: () => { if (!vigente()) return; clearPersisted(facturaId); onOpenChange(false); reset(); },
     });
@@ -87,11 +88,11 @@ export function DialogSustituirFactura({ facturaId, numero, uuidOriginal, open, 
 
           {s.step === "confirmar" && (
             <>
-              <Button variant="outline" onClick={handleReiniciar} disabled={busy}>
+              {!vinculadaId && <Button variant="outline" onClick={handleReiniciar} disabled={busy}>
                 <RotateCw className="h-4 w-4 mr-1" /> Reiniciar
-              </Button>
+              </Button>}
               <Button variant="secondary" onClick={handleIrABorrador} disabled={busy}>
-                Volver al borrador
+                {s.sustitutaTimbrada ? "Ver sustituta" : "Volver al borrador"}
               </Button>
               <Hint label={!s.sustitutaTimbrada ? "La sustituta debe estar timbrada" : undefined}>
                 <Button

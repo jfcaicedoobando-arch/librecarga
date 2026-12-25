@@ -39,14 +39,12 @@ export interface RecordatorioCobranzaInput {
   destinatarioConfirmado: DestinatarioConfirmado;
 }
 
-export interface RecordatorioCobranzaResult {
-  ok: true;
-  enviado_a: string;
-}
+const AcuseSchema = z.object({ ok: z.literal(true), enviado_a: z.string().min(1) });
+export type RecordatorioCobranzaResult = z.infer<typeof AcuseSchema>;
 
 /** Endpoint separado: consultar nunca puede enviar en un backend antiguo. */
 export async function consultarDestinatarioRecordatorio(facturaId: string): Promise<DestinatarioRecordatorio> {
-  const { data, error } = await supabase.functions.invoke<DestinatarioRecordatorio>(
+  const { data, error } = await supabase.functions.invoke<unknown>(
     "cxc-recordatorio-destinatario", { body: { factura_id: facturaId } },
   );
   if (error) {
@@ -62,9 +60,7 @@ export async function consultarDestinatarioRecordatorio(facturaId: string): Prom
 export async function enviarRecordatorioCobranza(
   input: RecordatorioCobranzaInput,
 ): Promise<RecordatorioCobranzaResult> {
-  const { data, error } = await supabase.functions.invoke<
-    RecordatorioCobranzaResult & { error?: string }
-  >("cxc-recordatorio-confirmar", {
+  const { data, error } = await supabase.functions.invoke<unknown>("cxc-recordatorio-confirmar", {
     body: {
       factura_id: input.facturaId,
       nota: input.nota,
@@ -79,11 +75,12 @@ export async function enviarRecordatorioCobranza(
     // en el body. Reusamos `parseFunctionError` para mostrarlo tal cual.
     throw await errorRecordatorio(error, error.message ?? "No se pudo enviar el recordatorio.");
   }
-  if (!data?.ok || !data.enviado_a) {
+  const acuse = AcuseSchema.safeParse(data);
+  if (!acuse.success) {
     throw new Error("No se pudo enviar el recordatorio.");
   }
-  if (data.enviado_a !== input.destinatarioConfirmado.email) {
+  if (acuse.data.enviado_a !== input.destinatarioConfirmado.email) {
     throw new Error("No se pudo confirmar el destinatario del envío. Revisa el historial antes de reintentar.");
   }
-  return data;
+  return acuse.data;
 }

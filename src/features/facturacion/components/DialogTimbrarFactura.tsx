@@ -6,6 +6,7 @@
  * se elimina el `eslint-disable complexity`.
  */
 import { rfcReceptorFactura } from "@/lib/financial/usoCfdiFiscal";
+import { InvoiceStatus } from "@/features/contabilidad";
 import { AlertTriangle, Stamp } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
@@ -35,6 +36,10 @@ function AvisoAutosave({ pendiente, error }: { pendiente: boolean; error: boolea
   if (error) return <Alert variant="destructive"><AlertDescription>Hay datos fiscales sin guardar. Vuelve a Conceptos y reintenta el guardado antes de timbrar.</AlertDescription></Alert>;
   if (!pendiente) return null;
   return <Alert><AlertDescription>Guardando los datos fiscales elegidos. Espera a que termine antes de timbrar.</AlertDescription></Alert>;
+}
+
+function RevisionContable({ open, live, id }: { open: boolean; live: boolean; id: string }) {
+  return open && live ? <InvoiceStatus id={id} kind="sale" /> : null;
 }
 
 export function DialogTimbrarFactura({ facturaId, open, onOpenChange }: Props) {
@@ -82,6 +87,7 @@ export function DialogTimbrarFactura({ facturaId, open, onOpenChange }: Props) {
       }
     >
       <AvisoAutosave pendiente={dlg.datosFiscalesPending} error={dlg.datosFiscalesError} />
+      <RevisionContable open={open} live={ambiente === "live"} id={facturaId} />
       <TimbradoResumen ambiente={ambiente} cliente={factura.cliente_nombre ?? "Cliente no disponible"} rfc={rfcReceptorFactura(factura.rfc_cliente, cliente?.rfc)} total={Number(factura.total)} moneda={factura.moneda} />
       {mostrarCompacto ? (
         <TimbrarCompacto

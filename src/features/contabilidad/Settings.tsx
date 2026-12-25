@@ -1,146 +1,133 @@
 import { useState } from "react";
-import { Info, Link2, Unlink } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
-import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
-import { FormField } from "@/components/shared/FormField";
-import { hoyMx } from "@/lib/date/mx";
-import { formatDate } from "@/lib/formatters";
+import { todayLocalISO } from "@/lib/date/today";
 import type { Overview } from "./bridge";
 import type { BridgeRun } from "./LibrePaq";
+import { HistoryPlanner } from "./HistoryPlanner";
 
 function cutoffRules(link: Overview["link"]) {
   const originalCutoff = link?.company && link.state === "revoked" && link.cutoff;
   const pending = link?.state === "connecting" ? link.requested_cutoff ?? link.cutoff : null;
-  return { originalCutoff, pending };
+  const canRecover = !!(pending && link?.conciliacion_2027 && link.company && link.requested_cutoff);
+  return { originalCutoff, pending, canRecover };
 }
 
-export function Settings({ result, busy, run }: { result: Overview; busy: boolean; run: BridgeRun }) {
+export function Settings({ org, result, busy, run }: { org: string; result: Overview; busy: boolean; run: BridgeRun }) {
   const [code, setCode] = useState("");
   const [confirmRevoke, setConfirmRevoke] = useState(false);
-  const [cutoff, setCutoff] = useState(() => result.link?.cutoff || hoyMx().slice(0, 7) + "-01");
+  const [cutoff, setCutoff] = useState(() => result.link?.cutoff || todayLocalISO().slice(0, 7) + "-01");
   const link = result.link;
-  const { originalCutoff, pending } = cutoffRules(link);
+  const { originalCutoff, pending, canRecover } = cutoffRules(link);
   const connected = link && ["paused", "active"].includes(link.state);
-  const maxCutoff = originalCutoff || hoyMx();
-
-  if (connected) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Link2 className="size-4 text-accent" aria-hidden />
-            Empresa vinculada
-          </CardTitle>
-          <CardDescription>Empresa en LibrePaq · {link.company}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-body-sm text-muted-foreground">
-            Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {result.canManage && link.state === "paused" && (
-              <Button disabled={busy} loading={busy} onClick={() => run.mutate({ action: "seed" })}>
-                Preparar históricos y saldos abiertos
-              </Button>
-            )}
-            {result.canManage && (
-              <Button variant="outline" disabled={busy} onClick={() => setConfirmRevoke(true)}>
-                <Unlink className="mr-2 size-4" aria-hidden />
-                Desvincular empresa
-              </Button>
-            )}
-          </div>
-          <ConfirmActionDialog
-            open={confirmRevoke}
-            onOpenChange={(open) => { if (open || !busy) setConfirmRevoke(open); }}
-            title="Desvincular empresa de LibrePaq"
-            description="Se detendrán los envíos y se revocará la credencial de esta empresa."
-            confirmLabel="Confirmar desvinculación"
-            variant="destructive"
-            isPending={busy}
-            onConfirm={() => {
-              setConfirmRevoke(false);
-              run.mutate({ action: "revoke" });
-            }}
-          />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!result.canManage) {
-    return (
-      <Alert>
-        <Info className="size-4" aria-hidden />
-        <AlertDescription>Un administrador debe vincular la empresa.</AlertDescription>
-      </Alert>
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Link2 className="size-4 text-accent" aria-hidden />
-          Vincular empresa con LibrePaq
-        </CardTitle>
-        <CardDescription>
-          Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para revisar los históricos.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const fechaCorte = pending ?? cutoff;
-            if (busy || !fechaCorte) return;
-            run.mutate({ action: "connect", options: { code: code.trim(), cutoff: fechaCorte } });
-          }}
-        >
-          <FormField label="Código temporal de LibrePaq" htmlFor="librepaq-code" required>
-            <Input
-              id="librepaq-code"
-              aria-label="Código temporal de LibrePaq"
-              type="password"
-              required
-              autoComplete="off"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          </FormField>
-          <FormField label="Fecha de corte" htmlFor="librepaq-cutoff" required>
-            <DatePickerMx
-              id="librepaq-cutoff"
-              aria-label="Fecha de corte"
-              allowClear={false}
-              max={maxCutoff}
-              readOnly={!!pending}
-              value={pending ?? cutoff}
-              onChange={setCutoff}
-              className="w-full"
-            />
-          </FormField>
-          {pending && (
-            <Alert>
-              <Info className="size-4" aria-hidden />
-              <AlertDescription>Reintenta la vinculación con la fecha del intento pendiente.</AlertDescription>
-            </Alert>
-          )}
-          {originalCutoff && (
+    <>
+      {connected
+        ? (
+          <>
+            <p className="break-all">Empresa en LibrePaq · {link.company}</p>
             <p className="text-body-sm text-muted-foreground">
-              Conserva el corte del {formatDate(originalCutoff)} o elige una fecha anterior para incluir más meses. Si ya hay aperturas aprobadas o vinculadas, conserva el corte original.
+              Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
             </p>
-          )}
-          <Button disabled={busy || !(pending ?? cutoff)} loading={busy} type="submit">
-            Vincular empresa
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+            {link.conciliacion_2027 && (
+              <p className="text-body-sm">
+                Los PDF bancarios se comparten con el despacho desde Tesorería incluso con los envíos contables en pausa.
+                La suspensión técnica o la revocación del vínculo detienen también la entrega de los PDF.
+              </p>
+            )}
+            {link.cutoff
+              ? (
+                <HistoryPlanner
+                  key={[link.company, link.cutoff, link.history_month, result.canManage].join("-")}
+                  org={org}
+                  link={link}
+                  canManage={result.canManage}
+                  run={run}
+                />
+              )
+              : <p>Falta la fecha de inicio para revisar los históricos.</p>}
+            {result.canManage && (
+              <div className="space-y-2">
+                {confirmRevoke && <p>Se detendrán los envíos y se revocará la credencial de esta empresa.</p>}
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => confirmRevoke ? run.mutate({ action: "revoke" }) : setConfirmRevoke(true)}
+                >
+                  {confirmRevoke ? "Confirmar desvinculación" : "Desvincular empresa"}
+                </Button>
+                {confirmRevoke && (
+                  <Button variant="ghost" onClick={() => setConfirmRevoke(false)}>Cancelar</Button>
+                )}
+              </div>
+            )}
+          </>
+        )
+        : result.canManage
+        ? (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (busy) return;
+              run.mutate({ action: "connect", options: { code: code.trim(), cutoff: pending ?? cutoff } });
+            }}
+          >
+            <label className="block">
+              Código temporal de LibrePaq
+              <Input
+                aria-label="Código temporal de LibrePaq"
+                type="password"
+                required
+                autoComplete="off"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <div className="block space-y-1">
+              <label htmlFor="librepaq-inicio-integracion" className="block text-body-sm font-medium">Fecha de inicio de la integración</label>
+              <DatePickerMx
+                id="librepaq-inicio-integracion"
+                aria-label="Fecha de inicio de la integración"
+                aria-describedby="inicio-integracion-ayuda"
+                aria-required
+                max={originalCutoff || todayLocalISO()}
+                allowClear={false}
+                readOnly={!!pending}
+                value={pending ?? cutoff}
+                onChange={setCutoff}
+              />
+            </div>
+            <p id="inicio-integracion-ayuda" className="text-body-sm text-muted-foreground">
+              Incluye los movimientos de ese día en adelante. Los saldos pendientes de días anteriores se revisan
+              como saldos iniciales. Esta fecha no activa los envíos ni cambia el expediente fiscal.
+            </p>
+            {pending && <p>Al reintentar se conserva la fecha de inicio que ya elegiste.</p>}
+            {canRecover && pending && (
+              <div className="space-y-2">
+                <p>Si LibrePaq ya confirmó la conexión, puedes recuperar el acuse sin otro código. Los envíos seguirán en pausa.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run.mutate({ action: "connect", options: { recoverReceipt: true, cutoff: pending } })}
+                >
+                  Recuperar acuse de LibrePaq
+                </Button>
+              </div>
+            )}
+            {originalCutoff && (
+              <p className="text-body-sm">La integración anterior comenzaba el {originalCutoff}. Puedes elegir una fecha anterior si aún no hay saldos iniciales aprobados o vinculados.</p>
+            )}
+            <p className="text-body-sm text-muted-foreground">
+              Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para
+              revisar los históricos.
+            </p>
+            <Button disabled={busy} type="submit">Vincular empresa</Button>
+          </form>
+        )
+        : <p>Un administrador debe vincular la empresa.</p>}
+    </>
   );
 }

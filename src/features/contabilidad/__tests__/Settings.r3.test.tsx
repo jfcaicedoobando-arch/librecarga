@@ -10,6 +10,7 @@ describe("contabilidad Settings double-submit guard (FIN-M12)", () => {
     const mutate = vi.fn();
     render(
       <Settings
+        org="empresa-a"
         result={{ canManage: true, link: null } as never}
         busy={true}
         run={{ mutate } as never}

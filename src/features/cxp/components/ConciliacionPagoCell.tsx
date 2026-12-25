@@ -5,6 +5,7 @@
  *
  * v13.190.0 · Ola 2 · Item 3
  */
+import { estadoAuxiliar } from "@/lib/domain/estadoAuxiliar";
 import { ArrowLeftRight, CheckCircle2, Link2, Link2Off } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ToneBadge } from "@/components/shared/ToneBadge";
@@ -22,6 +23,8 @@ interface MovimientoVinculado {
   concepto: string | null;
   referencia: string | null;
   cargo: number | string;
+  origen?: string | null;
+  hash_dedupe?: string | null;
   cuentas_bancarias?: { moneda: string } | null;
 }
 
@@ -63,14 +66,15 @@ function ConciliacionPagoBancarioCell({
 
 
   if (movimiento) {
+    const estado = estadoAuxiliar({ estado_conciliacion: "Conciliado", origen: movimiento.origen, hash_dedupe: movimiento.hash_dedupe });
     const monedaBancaria = movimiento.cuentas_bancarias?.moneda;
     const cargo = monedaBancaria
       ? formatCurrency(Number(movimiento.cargo), monedaBancaria)
       : `${formatNumber(Number(movimiento.cargo), { decimals: 2 })} · Moneda bancaria no disponible`;
     return (
       <div className="flex items-center gap-2">
-        <ToneBadge tone="success" size="md">
-          <CheckCircle2 className="h-3 w-3" /> Conciliado
+        <ToneBadge tone={estado === "Vinculado al banco" ? "success" : "info"} size="md">
+          <CheckCircle2 className="h-3 w-3" /> {estado}
         </ToneBadge>
 
         <div className="flex flex-col text-label text-muted-foreground min-w-0">

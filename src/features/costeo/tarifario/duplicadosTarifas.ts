@@ -3,6 +3,7 @@
  * programadas o en borrador con vigencia que se cruza) o que vienen repetidas
  * en el mismo lote. Lógica pura: la pantalla decide cuáles conservar.
  */
+import { indiceRutas } from "./indiceRutas";
 import type { TarifaImport } from "./importarTarifas";
 import { resolverIdCanonicoTipo, type TipoContenedorCanonico } from "@/features/catalogos/domain";
 
@@ -23,10 +24,10 @@ export interface Conflicto {
   estadoOtro: string;
 }
 
-function rutaDe(t: TarifaImport, rutas: readonly Ruta[]): string {
-  if (t.input.ruta_id) return t.input.ruta_id;
-  return rutas.find((r) => r.puerto_origen_id === t.origenId && r.puerto_destino_id === t.destinoId)?.id
-    ?? `nueva:${t.origenId}>${t.destinoId}`;
+function agrupar<T>(indice: Map<string, T[]>, clave: string, item: T) {
+  const grupo = indice.get(clave);
+  if (grupo) grupo.push(item);
+  else indice.set(clave, [item]);
 }
 
 const clave = (agente: string, naviera: string, ruta: string, tipo: string) => `${agente}|${naviera}|${ruta}|${tipo}`;
@@ -46,13 +47,15 @@ export function detectarConflictos(
     if (!estaActiva(e, hoy)) continue;
     if (!e.naviera_id || !e.ruta_id || !e.tipo_contenedor_id) continue;
     const k = clave(e.agente_id, e.naviera_id, e.ruta_id, resolverIdCanonicoTipo(tipos, e.tipo_contenedor_id));
-    porClave.set(k, [...(porClave.get(k) ?? []), e]);
+    agrupar(porClave, k, e);
   }
+  const buscarRuta = lote.some(t => !t.input.ruta_id) ? indiceRutas(rutas) : undefined;
   const vistos = new Map<string, TarifaImport[]>();
   const out: Conflicto[] = [];
   lote.forEach((t, indice) => {
     const i = t.input;
-    const k = clave(i.agente_id, i.naviera_id, rutaDe(t, rutas), resolverIdCanonicoTipo(tipos, i.tipo_contenedor_id));
+    const ruta = i.ruta_id || (buscarRuta?.(t.origenId, t.destinoId) ?? `nueva:${t.origenId}>${t.destinoId}`);
+    const k = clave(i.agente_id, i.naviera_id, ruta, resolverIdCanonicoTipo(tipos, i.tipo_contenedor_id));
     const previa = (vistos.get(k) ?? []).find((p) => seCruzan(p.input.vigente_desde, p.input.vigente_hasta, i.vigente_desde, i.vigente_hasta));
     const existente = (porClave.get(k) ?? []).find((e) => seCruzan(e.vigente_desde, e.vigente_hasta, i.vigente_desde, i.vigente_hasta));
     if (existente) {
@@ -60,7 +63,7 @@ export function detectarConflictos(
     } else if (previa) {
       out.push({ indice, tipo: "repetida", fleteOtro: previa.input.flete_base, vigenciaOtro: `${previa.input.vigente_desde} → ${previa.input.vigente_hasta}`, estadoOtro: `fila ${previa.fila}` });
     }
-    vistos.set(k, [...(vistos.get(k) ?? []), t]);
+    agrupar(vistos, k, t);
   });
   return out;
 }

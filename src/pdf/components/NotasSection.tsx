@@ -19,14 +19,15 @@ const keepNoteToken = (word: string) => [word];
 // note remains unchanged; layout-only breaks add neither hyphens nor clipping.
 
 interface Props {
+  titulo?: string;
   notas?: string | null;
 }
 
 /** Bounded opening shared with the compact proforma closing row. */
-export function NotasInicio({ texto, continua = false, compacta = false }: { texto: string; continua?: boolean; compacta?: boolean }) {
+export function NotasInicio({ texto, continua = false, compacta = false, titulo = "Notas" }: { texto: string; continua?: boolean; compacta?: boolean; titulo?: string }) {
   if (!texto) return null;
   return <View wrap={false}>
-    <Text style={[styles.h3, { marginTop: 10, marginBottom: 6 }, compacta ? { marginBottom: 4, paddingBottom: 2 } : {}]}>Notas</Text>
+    <Text style={[styles.h3, { marginTop: 10, marginBottom: 6 }, compacta ? { marginBottom: 4, paddingBottom: 2 } : {}]}>{titulo}</Text>
     <View style={[styles.notesBox, compacta ? { marginTop: 0, padding: 6 } : {}, continua ? { marginBottom: 0, paddingBottom: 0 } : {}]}>
       <Text hyphenationCallback={compacta ? keepNoteToken : undefined}>
         {compacta ? <DescriptionText text={texto.normalize("NFC")} maxWidth={200} fontSize={10} /> : texto}
@@ -45,7 +46,7 @@ export function NotasContinuacion({ texto, separada = false }: { texto: string; 
   </View>;
 }
 
-export function NotasSection({ notas }: Props) {
+export function NotasSection({ notas, titulo }: Props) {
   // v13.823.345: el PDF es superficie de cliente — las notas internas
   // ([interno], #interno, residuos "QA SMOKE") se filtran aquí. Si sólo había
   // notas internas, no se renderiza el bloque.
@@ -57,7 +58,7 @@ export function NotasSection({ notas }: Props) {
 
   return (
     <View>
-      <NotasInicio texto={head} continua={hayResto} />
+      <NotasInicio titulo={titulo} texto={head} continua={hayResto} />
       <NotasContinuacion texto={rest} />
     </View>
   );

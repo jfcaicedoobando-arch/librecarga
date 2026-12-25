@@ -118,3 +118,6 @@ export const RUTAS_LIBRES: readonly string[] = Object.freeze([
 
 /** Prefijos reservados a la consola de plataforma (dueño Libre Carga). */
 export const PREFIJOS_PLATAFORMA: readonly string[] = Object.freeze(["/admin"]);
+
+export const INTEGRACIONES_EMPRESA_ROLES = ["admin", "admin_org", "contador", "tesorero"] as const;
+export const INTEGRACIONES_EMPRESA_EXCLUIDOS = ["auxiliar_contable", "super_admin"] as const;

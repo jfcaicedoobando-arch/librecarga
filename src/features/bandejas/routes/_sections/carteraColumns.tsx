@@ -107,7 +107,7 @@ export function buildCarteraColumns(onRecordatorio?: (row: CarteraRow) => void):
       meta: { width: COL_W.tiny, align: "right" },
       cell: ({ row }) => {
         const sinTimbrar = row.original.estado === "Borrador" || !row.original.uuid_fiscal;
-        if (!onRecordatorio || sinTimbrar) return null;
+        if (!onRecordatorio || sinTimbrar || row.original.en_sustitucion) return null;
         return (
           <Button
             variant="ghost"

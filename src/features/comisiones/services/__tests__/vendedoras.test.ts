@@ -23,6 +23,7 @@ import {
   fetchEmbarquesSinVendedora,
   asignarVendedoraEmbarque
 } from "../vendedoras";
+import { buildNombreVendedoraMap } from "../devengadas.helpers";
 import { UNRESOLVED_EMAIL } from "@/features/admin/services/usuario";
 
 describe("vendedoras service", () => {
@@ -31,6 +32,25 @@ describe("vendedoras service", () => {
     mock.resetResults();
     mockNombresUsuarios.mockReset();
     mockAvailableUsers.mockReset();
+  });
+
+  it("devengadas conserva los nombres solicitados sin repetir ni incluir otros usuarios", async () => {
+    mockNombresUsuarios.mockResolvedValueOnce([
+      { id: "u1", full_name: "Ana" }, { id: "u2", full_name: null },
+      { id: "u3", full_name: "Eva" }, { id: "u4", full_name: "Bea" },
+    ]);
+    expect(await buildNombreVendedoraMap(["u4", "u1", "u2", "u1", "ausente"])).toEqual({
+      u1: "Ana", u4: "Bea",
+    });
+    expect(mockNombresUsuarios).toHaveBeenCalledTimes(1);
+  });
+
+  it("devengadas evita consultas vacías y tolera un directorio indisponible", async () => {
+    expect(await buildNombreVendedoraMap([])).toEqual({});
+    expect(mockNombresUsuarios).not.toHaveBeenCalled();
+    mockNombresUsuarios.mockRejectedValueOnce(new Error("sin directorio"));
+    expect(await buildNombreVendedoraMap(["u1"])).toEqual({});
+    expect(mockNombresUsuarios).toHaveBeenCalledTimes(1);
   });
 
   it("fetchVendedorasConfig: mezcla con nombres y maneja errores de usuarios", async () => {
@@ -87,6 +107,23 @@ describe("vendedoras service", () => {
     mock.setTableResult("organization_members", { data: [{ user_id: "u1", role: "vendedor" }, { user_id: "u2", role: "vendedor" }], error: null });
     mockNombresUsuarios.mockResolvedValue([{ id: "u1", full_name: "Ana" }, { id: "u2", full_name: "Ana" }]);
     expect((await fetchUsuariosVendedores()).every((v) => !v.identidadResuelta)).toBe(true);
+  });
+
+  it("conserva el primer registro de cada ID y desambigua solo entre las vendedoras solicitadas", async () => {
+    mock.setTableResult("vendedora_config", { data: [
+      { user_id: "u1" }, { user_id: "u2" }, { user_id: "u3" }, { user_id: "u3" },
+    ], error: null });
+    mockNombresUsuarios.mockResolvedValue([
+      { id: "u1", full_name: " ANA " }, { id: "u1", full_name: "Otro" },
+      { id: "u2", full_name: "Ana" }, { id: "u3", full_name: "Vera" },
+      { id: "u4", full_name: "VERA" },
+    ]);
+    const rows = await fetchVendedorasConfig(false, "org-prueba");
+    expect(rows.map(r => [r.nombre, r.identidadResuelta])).toEqual([
+      ["ANA", false], ["Ana", false], ["Vera", true], ["Vera", true],
+    ]);
+    expect(mockNombresUsuarios).toHaveBeenCalledOnce();
+    expect(mockAvailableUsers).not.toHaveBeenCalled();
   });
 
   it("crearVendedoraConfig: inserta sin modificar una configuración previa", async () => {

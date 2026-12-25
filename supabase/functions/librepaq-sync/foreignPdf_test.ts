@@ -1,119 +1,6 @@
 import { strict as assert } from "node:assert";
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
-import { type Link } from "./client.ts";
-import type { SourceData } from "./contract.ts";
-import { deliver } from "./delivery.ts";
+import { doc, id, org, path, pdf, row, samplePdf, setup, source, transport } from "./foreignPdf.fixture.ts";
 import { MAX_PDF, pdfSupport } from "./pdf.ts";
-import { sourceForDelivery } from "./sources.ts";
-
-const org = "c0000000-0000-4000-8000-000000000001";
-const source = "c0000000-0000-4000-8000-000000000002";
-const id = "c0000000-0000-4000-8000-000000000003";
-const link: Link = {
-  org,
-  company: "empresa",
-  rfc: "",
-  cutoff: "2026-01-01",
-  credential: "synthetic",
-  modified_at: "",
-  state: "active",
-  revision: 1, suspended: false, remote_suspended: false,
-  cursor_seq: 0,
-};
-const row = { id, kind: "purchase" as const, source, version: 1, attempts: 1, payload: null };
-const doc = {
-  date: "2026-02-10",
-  currency: "USD",
-  amount: 17,
-  rate: 20,
-  reference: "A-34",
-  state: "active",
-  foreign: true,
-} satisfies SourceData;
-const pdf = (marker = "A", type = "application/pdf") =>
-  new Blob(["%PDF-1.4\nobj " + marker + "\n%%EOF\n"], { type });
-const path = org + "/cfdi/" + source + "/factura-original.pdf";
-function setup() {
-  const config = {
-    raw: { ...doc, _pdf: path } as Record<string, unknown>,
-    pdf: pdf(),
-    size: 22,
-    status: 200,
-    downloads: 0,
-    rpc: 0,
-  };
-  const writes: Array<Record<string, unknown>> = [];
-  const paths: string[] = [];
-  const db = {
-    rpc: (fn: string, args: Record<string, string>) => {
-      config.rpc++;
-      assert.equal(fn, "lp_source");
-      assert.equal(args.p_org, org);
-      assert.equal(args.p_source, source);
-      return { data: config.raw, error: null };
-    },
-    storage: {
-      from: (name: string) => {
-        assert.equal(name, "facturas");
-        return {
-          info: (p: string) => {
-            paths.push(p);
-            return config.status === 200
-              ? { data: { size: config.size }, error: null }
-              : { data: null, error: { message: "Storage", status: config.status } };
-          },
-          download: (p: string) => {
-            config.downloads++;
-            assert.equal(p, paths.at(-1));
-            return { data: config.pdf, error: null };
-          },
-        };
-      },
-    },
-    from: (name: string) => {
-      assert.ok(["lp_outbox", "lp_connections"].includes(name));
-      return {
-        select: () => ({ eq() { return this; }, maybeSingle: () => ({ data: { org } }) }),
-        update: (change: Record<string, unknown>) => {
-          writes.push(change);
-          const query = {
-            eq: () => query,
-            select: () => query,
-            single: () => ({ data: { id }, error: null }),
-            data: { id },
-            error: null,
-          };
-          return query;
-        },
-      };
-    },
-  } as unknown as SupabaseClient;
-  return {
-    config,
-    writes,
-    paths,
-    db,
-    prepare: (kind = "purchase") => sourceForDelivery(db, org, kind, source, link.cutoff),
-  };
-}
-type Transport = (path: string, init: RequestInit) => Promise<Response> | Response;
-type Delivery = Parameters<typeof deliver>[2];
-async function transport(db: SupabaseClient, event: Delivery, handle: Transport, delivered = true) {
-  const originalFetch = globalThis.fetch;
-  const originalEnv = Deno.env.get;
-  try {
-    Deno.env.get = () => "https://bridge.example.test";
-    globalThis.fetch = async (url, init) => {
-      const target = new URL(String(url));
-      assert.equal(target.origin, "https://bridge.example.test");
-      return await handle(target.pathname, init!);
-    };
-    assert.equal(await deliver(db, link, event), delivered);
-  } finally {
-    globalThis.fetch = originalFetch;
-    Deno.env.get = originalEnv;
-  }
-}
 
 Deno.test("PDF de facturas y NC extranjeras abre sólo el documento privado, sin revelar URL ni PDF en el snapshot", async () => {
   for (const kind of ["purchase", "purchase_credit"]) {
@@ -156,6 +43,8 @@ Deno.test("Un PDF sin soporte verificable se envía a revisión sin huella", asy
     const invalid of [
       pdf("A", "application/octet-stream"),
       new Blob(["%PDF-1.4\ntruncado!"], { type: "application/pdf" }),
+      new Blob(["%PDF-1.4\ntexto sin objetos\n%%EOF"], { type: "application/pdf" }),
+      new Blob([samplePdf().replace(/startxref\n\d+/, "startxref\n1")], { type: "application/pdf" }),
       new Blob(["incorrecto     %%EOF"], { type: "application/pdf" }),
     ]
   ) {
@@ -166,6 +55,28 @@ Deno.test("Un PDF sin soporte verificable se envía a revisión sin huella", asy
   assert.ok((await f.prepare()).data.issue);
   f.config.status = 503;
   await assert.rejects(f.prepare(), /consultar el respaldo/);
+});
+Deno.test("Un UUID vacío de una compra extranjera se omite al presentar el PDF", async () => {
+  const f = setup();
+  f.config.raw.uuid = "   ";
+  const result = await f.prepare();
+  assert.equal(result.data.foreign, true);
+  assert.equal(result.data.uuid, undefined);
+  assert.equal(result.pdf, f.config.pdf);
+});
+Deno.test("Una compra con UUID y sólo PDF llega como incidencia de XML, sin enviar ni abrir el PDF", async () => {
+  const f = setup();
+  f.config.raw.uuid = id;
+  await transport(f.db, row, (_route, init) => {
+    assert.equal(new Headers(init.headers).get("Content-Type"), "application/json");
+    const { data } = JSON.parse(String(init.body));
+    assert.equal(data.foreign, false);
+    assert.equal(data.uuid, id);
+    assert.match(data.issue, /Falta el XML/);
+    assert.equal(data.support, undefined);
+    return Response.json({ id, status: "blocked" });
+  });
+  assert.deepEqual(f.paths, []);
 });
 Deno.test("Otros eventos no exportan el identificador privado ni leen el PDF", async () => {
   const f = setup();
@@ -249,4 +160,29 @@ Deno.test("El intento sin PDF conserva contenido JSON y motiva expresamente la r
     return Response.json({ id, status: "blocked" });
   });
   assert.equal(sends, 1);
+});
+Deno.test("Una compra congelada con UUID recupera su acuse o requiere otra versión, sin enviar el PDF", async () => {
+  for (const kind of ["purchase", "purchase_credit"] as const) {
+    for (const uuid of [undefined, id]) {
+      const f = setup();
+      const payload = { ...doc, support: (await pdfSupport(f.config.pdf))!, uuid };
+      const event = { ...row, kind, payload };
+      f.config.raw.uuid = id;
+      await transport(f.db, event, (route, init) => {
+        assert.equal(route, "/v1/events/" + id);
+        assert.equal(init.method, "GET");
+        return Response.json({ id, status: "linked", poliza_id: "pol_existente" });
+      });
+      assert.equal(f.writes.at(-1)?.poliza_id, "pol_existente");
+      await transport(f.db, event, (route, init) => {
+        assert.equal(route, "/v1/events/" + id);
+        assert.equal(init.method, "GET");
+        return Response.json({ error: "LC_NOT_FOUND" }, { status: 404 });
+      }, false);
+      assert.equal(f.writes.at(-1)?.reason, "LC_CFDI_REQUIRES_NEW_VERSION");
+      assert.equal(f.writes.at(-1)?.status, "failed");
+      assert.equal(f.config.downloads, 0);
+      assert.equal(f.writes.some((write) => "payload" in write), false);
+    }
+  }
 });

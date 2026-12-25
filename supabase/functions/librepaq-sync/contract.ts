@@ -41,6 +41,9 @@ export interface SourceData {
   thirdParty?: string | null;
   rfc?: string | null;
   foreign?: boolean;
+  // Evidencia operativa informativa. No autoriza pagos ni decisiones fiscales.
+  invoiceReview?: { serviceEnd: string; capturedOn: string; documentState: "pending" | "supported"; version: string };
+  bankEvidence?: Array<{ line: string; allocation: string; date: string; currency: string; amount: number }>;
   bankId?: string | null;
   // Si el banco liquida en otra divisa, importe real de la cartola y paridad en MXN.
   bankCurrency?: "USD" | "MXN";
@@ -61,6 +64,13 @@ export interface SourceData {
   // En compras extranjeras activas, sha256:<hex> del PDF binario adjunto a POST /v1/events.
   // La propuesta y los acuses nunca contienen los bytes ni el localizador privado del origen.
   support?: string;
+  // Provisiones expresadas en la moneda del concepto y ligadas a su soporte.
+  originalAmount?: number;
+  coveredAmount?: number;
+  coveredOn?: string;
+  // La comisión nace del cobro. La liquidación identifica los devengos íntegros.
+  paymentId?: string;
+  commissions?: Array<{ source: string; amount: number }>;
   applications?: Array<
     {
       id: string;

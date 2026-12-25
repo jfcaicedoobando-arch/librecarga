@@ -47,13 +47,21 @@ const POSTGRES_RULES = new Set([
   "LC_PROFORMA_TC_REQUERIDO", "LC_DEMORA_NO_AUTORIZADA",
 ]);
 
+// registrar_traspaso_bancario usa 22023 para fechas y saldo. El detalle incluye importes.
+const TRASPASO_RULES = new Set([
+  "LC_TRASPASO_FECHA_REQUERIDA", "LC_TRASPASO_FECHA_FUTURA",
+  "LC_TRASPASO_FECHA_ANTERIOR_CORTE", "LC_TRASPASO_SALDO_INSUFICIENTE",
+]);
+
 export function postgresTelemetryRule(error: unknown): string | undefined {
-  if (postgresTelemetryCode(error) !== "P0001") return;
+  const code = postgresTelemetryCode(error);
+  if (code !== "P0001" && code !== "22023") return;
   const value = error as TelemetryDatabaseError;
   const message = value.cause?.message ?? value.message;
   if (typeof message !== "string") return;
   const rule = message.split(":", 1)[0].trim();
-  return POSTGRES_RULES.has(rule) ? rule : undefined;
+  const reviewed = code === "22023" ? TRASPASO_RULES : POSTGRES_RULES;
+  return reviewed.has(rule) ? rule : undefined;
 }
 
 export function postgresTelemetryCode(error: unknown): string | undefined {

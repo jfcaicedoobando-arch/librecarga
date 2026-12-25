@@ -26,6 +26,11 @@ import { useTcInicial } from "@/features/catalogos/hooks/useTcInicial";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { CotizacionesBannerOrigen } from "@/features/cotizacion/components/CotizacionesBannerOrigen";
 
+function resumenListado({ isLoading, isError, total }: Pick<ReturnType<typeof useCotizacionesPageController>, "isLoading" | "isError" | "total">) {
+  if (isLoading || isError) return undefined;
+  return `${pluralizar(total, "cotización", { plural: "cotizaciones" })} ${total === 1 ? "encontrada" : "encontradas"}`;
+}
+
 export default function Cotizaciones() {
   const c = useCotizacionesPageController();
   const navigate = useNavigate();
@@ -68,7 +73,7 @@ export default function Cotizaciones() {
       <Seo title="Cotizaciones · Libre Carga" description="Consulta, filtra y da seguimiento a tus cotizaciones." />
       <PageHeader
         title="Cotizaciones"
-        description={`${pluralizar(c.total, "cotización", { plural: "cotizaciones" })} ${c.total === 1 ? "encontrada" : "encontradas"}`}
+        description={resumenListado(c)}
         actions={
           <CotizacionesPageActions
             canEdit={c.canEdit}
@@ -110,7 +115,7 @@ export default function Cotizaciones() {
       <CargaGuard
         isLoading={c.isLoading} isError={c.isError} onRetry={() => c.refetch()}
         errorTitle="No se pudieron cargar las cotizaciones"
-        errorDescription="Revisa tu conexión e intenta de nuevo."
+        errorDescription={c.errorDescription}
       >
       <Card>
         <CardContent className="p-0">

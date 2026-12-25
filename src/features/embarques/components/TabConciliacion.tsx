@@ -11,6 +11,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useEmbarqueTarifaInfo } from "@/features/embarques/hooks/useEmbarqueTarifaInfo";
 import { ReconciliacionTresColumnas } from "@/features/embarques/components/reconciliacion/ReconciliacionTresColumnas";
+import { ExpedienteContable } from "./ExpedienteContable";
 
 const DECISION_NICE: Record<string, string> = {
   sin_cambios: "Sin cambios respecto a la tarifa cotizada",
@@ -32,6 +33,7 @@ export function TabConciliacion({ embarqueId }: Props) {
 
   return (
     <div className="space-y-6">
+      <ExpedienteContable embarqueId={embarqueId} />
       {decisionLabel && (
         // P2-6: `text-info-foreground` es el color para fondos sólidos `bg-info`;
         // sobre `bg-info/10` quedaba casi blanco en tema claro. El texto usa

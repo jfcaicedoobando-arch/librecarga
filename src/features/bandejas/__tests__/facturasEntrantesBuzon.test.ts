@@ -128,6 +128,17 @@ describe("filtrarEntrantes", () => {
 });
 
 describe("ordenarEntrantes", () => {
+  it("respeta desfases, empates y la lista original en un buzón completo", () => {
+    const filas = Array.from({ length: 200 }, (_, i) => ({
+      nombre_archivo: "entrante-" + i,
+      created_at: i === 199 ? "2026-11-30T23:59:59-06:00" : "2026-12-01T05:00:00Z",
+    }));
+    const original = filas.slice();
+    const recientes = ordenarEntrantes(filas, "recientes");
+    expect(recientes).toEqual([original[199], ...original.slice(0, -1)]);
+    expect(ordenarEntrantes(recientes, "antiguos")).toEqual(original);
+    expect(filas).toEqual(original);
+  });
   it("ordena por proveedor alfabéticamente", () => {
     const a = fila({ proveedores: { nombre: "Zim", origen_proveedor: "Nacional" } });
     const b = fila({ proveedores: { nombre: "Alpha", origen_proveedor: "Nacional" } });

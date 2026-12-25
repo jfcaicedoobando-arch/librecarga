@@ -4,6 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import { huellaDefinicion, type indexarMigraciones } from "./replayMirror";
+import { REVIEWED_FROM_0200 } from "./replayMirrorDrizzle0200";
 import { normalizeSql } from "./replayMirrorSql";
 
 export const PATCH_0035 = "0035_cotizacion_aceptada_hasta_confirmar_embarque.sql";
@@ -204,14 +205,7 @@ const REVIEWED_FORWARD_FIXES: ReadonlyArray<readonly [string, string]> = [
   ["0197_almacenaje_confirmacion_conceptos_iva.sql", "b88b7803191a2e19a783976e53cd54a68e5ea484cc5bca0af147ff88974b3670"],
   ["0198_almacenaje_conversion_embarque_ubicacion.sql", "34481ed89d85095be47fd564adfc93a29b5e19bca340845496f499316b65216b"],
   ["0199_almacenaje_tenant_scope.sql", "43bd796bc199e15f57b55ff1a31ba80bf611ad16661cd3a357be501f8f8b7693"],
-  ["0200_almacenaje_cargos_y_conciliacion.sql", "23819d955dbd70e5636c94d260faefd7499a99044f47a472bade87a9e05046aa"],
-  ["0201_comprobacion_aplicacion_0200.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0202_auditoria_almacenaje_y_demoras.sql", "417aa33f71aa37ed791f4e8ad978be62066fe9359ccb4c223437bcc0d9ff25fc"],
-  ["0203_comprobacion_aplicacion_0202.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0204_auditoria_r2_seguridad_y_operacion.sql", "9d0538ab5570920095933b2fd5c62f3bb602d251a1e32cfef32a65200fdfd622"],
-  ["0205_comprobacion_aplicacion_0204.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
-  ["0206_auditoria_r3_seguridad_rls_y_operacion.sql", "63820e95c2d16c36a3c841adb9ded0a2e6b19a1925d48f6c4391645662ebf466"],
-  ["0207_comprobacion_aplicacion_0206.sql", "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a"],
+  ...REVIEWED_FROM_0200,
 ];
 
 function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: JournalEntry[]): void {
@@ -233,25 +227,24 @@ function verificarOrdenJournal(sources: ReadonlyMap<string, string>, journal: Jo
 
 export function aplicarDrizzle0035(index: Index, sources: ReadonlyMap<string, string>, journal: JournalEntry[]): Index {
   const sql = sources.get(PATCH_0035);
-  if (!sql || createHash("sha256").update(sql).digest("hex") !== SOURCE_HASH) {
+  if (!sql || createHash("sha256").update(sql).digest("hex") !== SOURCE_HASH)
     throw new Error("Drizzle0035: unsupported or missing patch source");
-  }
   verificarOrdenJournal(sources, journal);
   verificarFuentePosterior(sources);
   const result = new Map(index);
   for (const patch of patches) {
     const previous = index.get(patch.signature);
-    if (!previous || previous.migracion !== patch.migration
-      || huellaDefinicion(previous.definicion) !== patch.preimage) {
+    const sameSource = previous && previous.migracion === patch.migration;
+    if (!sameSource || huellaDefinicion(previous.definicion) !== patch.preimage) {
       throw new Error(`Drizzle0035: preimage changed for ${patch.signature}`);
     }
     const parts: string[] = JSON.parse(previous.definicion.cuerpo);
-    const before = normalizeSql(patch.old);
-    if (parts.length !== 3 || parts[1].split(before).length - 1 !== patch.occurrences) {
+    const segments = parts[1]?.split(normalizeSql(patch.old));
+    if (parts.length !== 3 || segments.length - 1 !== patch.occurrences) {
       throw new Error(`Drizzle0035: unexpected replacement count for ${patch.signature}`);
     }
     // SQL replace changes every occurrence. All declaration attributes remain.
-    parts[1] = parts[1].split(before).join(normalizeSql(patch.next));
+    parts[1] = segments.join(normalizeSql(patch.next));
     result.set(patch.signature, { migracion: `drizzle/migrations/${PATCH_0035}`,
       definicion: { ...previous.definicion, cuerpo: JSON.stringify(parts) } });
   }

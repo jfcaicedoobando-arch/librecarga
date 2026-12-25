@@ -1,10 +1,12 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
+export type { SupabaseClient };
 
 export interface Link {
   org: string;
   company: string | null;
   rfc: string;
   cutoff: string;
+  history_month?: string | null;
   requested_cutoff?: string | null;
   credential: string;
   modified_at: string;
@@ -15,6 +17,7 @@ export interface Link {
   last_success_at?: string | null;
   cursor_seq: number;
   recovery_id?: string | null;
+  conciliacion_2027?: boolean;
 }
 export class SyncError extends Error {
   constructor(message: string, readonly status = 503) {
@@ -40,13 +43,16 @@ function apiBase(link: Link): string {
   return base.replace(/\/$/, "") + "/v1/";
 }
 export async function request(link: Link, path: string, body?: unknown, method = body ? "POST" : "GET") {
+  const headers: Record<string, string> = { Authorization: "Bearer " + link.credential };
+  if (!(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if (method === "POST" && (path === "bank-preflight" || path === "bank-statements")) {
+    headers["x-lc-bank-mode"] = "document";
+  }
   const response = await fetch(apiBase(link) + path, {
     method,
     redirect: "error",
     signal: AbortSignal.timeout(12000),
-    headers: body instanceof FormData
-      ? { Authorization: "Bearer " + link.credential }
-      : { Authorization: "Bearer " + link.credential, "Content-Type": "application/json" },
+    headers,
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   });
   const result = await response.json().catch(() => null);
@@ -73,7 +79,7 @@ export async function connect(db: SupabaseClient, org: string, code: string, cut
     !/^\d{4}-\d{2}-\d{2}$/.test(cutoff) || !Number.isFinite(Date.parse(cutoff)) ||
     new Date(cutoff).toISOString().slice(0, 10) !== cutoff || !/^[a-f0-9]{32}$/.test(code)
   ) {
-    throw new SyncError("Revisa el código y la fecha de corte.", 422);
+    throw new SyncError("Revisa el código y la fecha de inicio de la integración.", 422);
   }
   // Conservar el corte confirmado hasta que LibrePaq acepte la ampliación.
   const previous = requireResult(
@@ -115,9 +121,43 @@ export async function connect(db: SupabaseClient, org: string, code: string, cut
     }
     throw error;
   });
-  requireResult(
-    await db.from("lp_connections").update({ state: "paused", company: result.company, cutoff, requested_cutoff: null, rfc })
-      .eq("org", org).eq("modified_at", link.modified_at).eq("state", "connecting").select("org").single(),
-  );
-  return { company: result.company };
+  return finishConnection(db, link, result.company, rfc, cutoff);
+}
+
+// El acuse remoto sólo puede consultarse con la credencial del intento ya iniciado.
+export async function recoverConnection(db: SupabaseClient, org: string, cutoff: string) {
+  const link: Link | null = requireResult(await db.from("lp_connections").select("*").eq("org", org).single());
+  if (!link?.conciliacion_2027 || link.state !== "connecting" || link.org !== org ||
+    !link.company || !link.requested_cutoff || cutoff !== link.requested_cutoff || cutoff > link.cutoff) {
+    throw new SyncError("Revisa la vinculación pendiente.", 409);
+  }
+  const rfc = await fiscalRfc(db, org);
+  const receipt = await request(link, "connections");
+  if (receipt.org !== org || receipt.rfc !== rfc || rfc !== link.rfc ||
+    receipt.cutoff !== cutoff || receipt.company !== link.company) {
+    throw new SyncError("No coincide el acuse de LibrePaq.", 409);
+  }
+  return finishConnection(db, link, receipt.company, rfc, cutoff);
+}
+
+export async function finishConnection(db: SupabaseClient, link: Link, company: string, rfc: string, cutoff: string) {
+  if (!company || (link.company && company !== link.company)) throw new SyncError("Empresa distinta.", 409);
+  // Mientras está en connecting, lp_enqueue no admite altas. Incluso una entrega ya
+  // finalizada exige conservar recovery_id para la relectura de acuses y versiones.
+  let firstReview = false;
+  if (link.conciliacion_2027 && link.company && link.recovery_id && !link.history_month) {
+    const existing = requireResult(await db.from("lp_outbox").select("id").eq("org", link.org).limit(1));
+    if (!Array.isArray(existing)) throw new SyncError("No se pudo comprobar el historial.");
+    firstReview = existing.length === 0;
+  }
+  const update = db.from("lp_connections").update({
+    state: "paused", company, cutoff, requested_cutoff: null, rfc,
+    ...(firstReview ? { recovery_id: null } : {}),
+  }).eq("org", link.org).eq("modified_at", link.modified_at).eq("state", "connecting");
+  if (firstReview) {
+    update.eq("conciliacion_2027", true).eq("recovery_id", link.recovery_id)
+      .eq("requested_cutoff", cutoff).is("history_month", null).eq("revision", link.revision);
+  }
+  requireResult(await update.select("org").single());
+  return { company };
 }

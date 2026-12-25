@@ -30,12 +30,13 @@ export function fallbackResult(conceptos: Concepto[]): AiSugerencia {
 export function parseToolCallResponse(j: unknown, categorias: Categoria[]): AiSugerencia | null {
   const args = (j as { choices?: Array<{ message?: { tool_calls?: Array<{ function?: { arguments?: string } }> } }> })
     .choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
-  if (!args) return null;
+  if (typeof args !== "string" || !args || args.length > 32_768) return null;
   try {
     const parsed = JSON.parse(args);
-    const id = String(parsed.categoria_id ?? "").trim();
+    if (typeof parsed?.categoria_id !== "string" || typeof parsed?.notas !== "string") return null;
+    const id = parsed.categoria_id.trim();
     const valid = categorias.some(c => c.id === id);
-    return { categoria_id: valid ? id : null, notas: String(parsed.notas ?? "").slice(0, 240) };
+    return { categoria_id: valid ? id : null, notas: parsed.notas.slice(0, 240) };
   } catch {
     return null;
   }

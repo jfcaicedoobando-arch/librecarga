@@ -2,6 +2,58 @@
 
 ## Sin publicar
 
+## [13.824.130] - 2026-12-24
+
+- **Asistentes de IA y MCP.** Administra las conexiones por empresa desde Configuración. Los accesos nuevos duran 7 días y muestran última actividad y vencimiento. Puedes renovar una clave antes de revocar la anterior.
+- **Tesorería.** Consulta propuestas de IA de todas tus cuentas o de una sola desde Conciliación bancaria. Los enlaces anteriores siguen abiertos bajo los permisos y plazos vigentes.
+
+## [13.824.129] - 2026-12-24
+
+- **Tesorería.** El cotejo de BBVA y Banco BASE comprueba los importes y las fechas contra el PDF original. Cuando BBVA imprime la fecha de liquidación, el puente la conserva si la versión de LibrePaq admite ese dato.
+- **Conexión MCP.** Las consultas del piloto muestran los estados bancarios por cuenta, periodo y versión. Una rectificación requiere volver a la primera página para incluir los renglones corregidos. El acceso OAuth usa permisos individuales. Tesorería puede revisar y confirmar lotes de coincidencias exactas y remesas parciales dentro de LibreCarga.
+
+## [13.824.128] - 2026-12-24
+
+- **Tesorería.** En el piloto, el despacho puede recibir el PDF de una cuenta identificada antes de asignarle un auxiliar contable. Verás por separado el original guardado en LibreCarga y el acuse de cada versión en LibrePaq. La recepción documental funciona durante la pausa contable y no crea pólizas.
+
+## [13.824.127] - 2026-12-23
+
+- **Tesorería.** En el piloto, la lectura de un estado de cuenta se contrasta con el texto del PDF. Las diferencias requieren revisión y el servidor vuelve a comprobar el acceso antes de guardar la lectura.
+- **LibrePaq.** Las facturas y los embarques identifican la póliza del acuse y muestran si se canceló el documento.
+
+## [13.824.126] - 2026-12-23
+
+- **Embarques.** Las acciones de corregir, retirar y reactivar facturas de proveedor respetan el rol en la organización y el estado del documento. Operaciones conserva la carga de archivos.
+- **Pricing.** Si la oportunidad ya está cerrada o dejó de estar disponible, se puede consultar la respuesta y se explica por qué no se puede cotizar desde ella.
+- **Rastreo público y registro de errores.** El servidor comprueba los límites de solicitudes por separado y conserva la identidad original al consultar un embarque o registrar un error.
+- **LibrePaq.** Al salir de la factura se cancela la consulta pendiente. Si se corta la conexión durante una actualización, se identifica el último estado disponible y se puede volver a consultar.
+- **Tesorería.** El formulario de traspasos permite actualizar el saldo y evita registrar un cargo que, con la comisión, supere el saldo conocido de la cuenta de origen.
+- **Cotizaciones.** Si la base cancela la lectura del listado, se puede reintentar con los mismos filtros sin esperar dos intentos automáticos adicionales.
+
+## [13.824.125] - 2026-12-23
+
+- **Complementos de pago.** La conciliación de REP cancelados acepta la fecha del proveedor como texto u objeto de fecha, conserva los controles de cancelación y registra el motivo cuando no puede acreditar la parcialidad.
+
+## [13.824.124] - 2026-12-23
+
+- **PDF de cotizaciones.** Permite elegir español o inglés al exportar cotizaciones y tarifarios. Traduce etiquetas y condiciones del documento sin alterar importes, notas ni descripciones capturadas.
+
+## [13.824.123] - 2026-12-23
+
+- **Conciliación bancaria.** El piloto comprueba el destino en LibrePaq antes de compartir un estado. Tesorería puede revisar el inicio operativo de cada cuenta y corregir cobros y pagos individuales con motivo y vista previa.
+- **Lectura de PDF.** Se recupera la lectura inicial interrumpida en el mismo navegador. Al filtrar movimientos se descartan las selecciones ocultas y, si falla la consulta, se puede reintentar sin volver a cargar el archivo.
+
+## [13.824.122] - 2026-12-22
+
+- **Tesorería y LibrePaq.** El piloto conserva estados de cuenta en PDF, muestra las lecturas por revisar y comparte el original y las correcciones con el despacho aun en pausa contable. La confirmación de cada cruce sigue a cargo del operador.
+- **Embarques e invoices.** La terminación efectiva del servicio determina el mes del nuevo informe operativo. El desglose de costos permite al despacho revisar las provisiones antes de aprobar la compra.
+- **Accesos MCP.** Cada usuario del piloto puede consultar y preparar las acciones permitidas. La confirmación se realiza dentro del ERP con la versión y los permisos vigentes.
+- **Lectura automática.** La configuración de IA se comparte entre el análisis de hallazgos, las categorías de CFDI y la lectura de constancias, invoices y estados de cuenta.
+
+## [13.824.121] - 2026-12-21
+
+- **Complementos de pago.** La conciliación de nuevos cobros de facturas históricas reconoce la numeración de REP cancelados, incluso si el pago está en la papelera. Verifica identidad, cancelación y parcialidad con el proveedor y sólo ajusta el número cuando saldos, importes, moneda e impuestos coinciden; no restaura cobros ni cambia documentos fiscales. RESICO y el retimbrado del mismo pago conservan sus candados independientes.
+
 ## [13.824.120] - 2026-12-18
 
 - **Almacenaje.** Se pueden confirmar ingresos y gestionar salidas aunque la fecha estimada haya quedado atrás. El recálculo separa importes base, IVA y ajustes al mínimo.

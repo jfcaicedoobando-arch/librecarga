@@ -1,6 +1,7 @@
 import {
   assert,
   co,
+  db,
   event,
   ingest,
   lc,
@@ -20,18 +21,18 @@ ${out("source", "cur->>'pago_id'")} ${out("datos", "lp_source(o,'receipt',cur->>
   out("saldo", "lp_balances(o,lastday)->'cxc'")
 } ${out("banks", "lp_balances(o,lastday)->'banks'")}`);
 const full = a.datos;
+assert.match(full.relatedUuid, /^[0-9a-f-]{36}$/i);
+const invoice = JSON.parse(db("lp", `
+ SELECT json_build_object('companyId',company_id,'uuid',uuid,'tipoComprobante',tipo_comprobante,
+   'direction',direction,'statusSat',status_sat,'moneda',moneda,'tipoCambio',tipo_cambio,
+   'metodoPago',metodo_pago,'emisorRfc',emisor_rfc,'receptorRfc',receptor_rfc,'total',total)
+ FROM cfdi_documents WHERE company_id='${co}' AND upper(uuid)=upper('${full.relatedUuid}')`));
+assert.equal(invoice.total, 116);
+assert.equal(invoice.metodoPago, "PPD");
 log("origen", { bancos: a.banks, cxc: a.saldo });
 function post(name, kind, side, base = full) {
   const { ctx, seed } = mappings(side);
-  ctx.documents = [{
-    companyId: co,
-    uuid: base.relatedUuid,
-    direction: "EMITIDO",
-    statusSat: "VIGENTE",
-    moneda: "MXN",
-    tipoCambio: 1,
-    metodoPago: "PPD",
-  }];
+  ctx.documents = [invoice];
   const e = event(kind, a.source, base);
   const checked = lp(ingest(e) + out("context", "lc_review_context(c,ev)"), seed);
   const pl = plan(e, { ...ctx, ...checked.context });
@@ -60,15 +61,7 @@ function post(name, kind, side, base = full) {
 post("control", "receipt", []);
 post("cambio de auxiliar", "receipt", [["party:customer:" + customer, "105-89-501", "ACTIVO"]]);
 const { ctx, seed } = mappings([]);
-ctx.documents = [{
-  companyId: co,
-  uuid: full.relatedUuid,
-  direction: "EMITIDO",
-  statusSat: "VIGENTE",
-  moneda: "MXN",
-  tipoCambio: 1,
-  metodoPago: "PPD",
-}];
+ctx.documents = [invoice];
 const e1 = event("receipt", a.source, full, 1),
   e2 = event("receipt", e1.source, { ...full, reference: "transitorio" }, 2),
   e3 = event("receipt", e1.source, full, 3);

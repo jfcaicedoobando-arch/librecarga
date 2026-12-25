@@ -5,6 +5,7 @@ import { runLocal } from "./driver.mjs";
 import { out } from "./apps.mjs";
 import { invoice, sha } from "./invoice.mjs";
 import { sql } from "../local-docker.mjs";
+import { treasuryChecks } from "../local-capabilities.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const sync = async (page) => {
@@ -58,6 +59,16 @@ await runLocal(async (open) => {
     assert.equal(sha(fs.readFileSync(await download.path())), hash);
     console.log("PDF idéntico al original");
     await page.getByLabel("Proveedor extranjero del catálogo").selectOption("pc_proveedor_ext827");
+    const checked = page.getByLabel("Cotejé el proveedor, folio, fecha, moneda e importe con el PDF original");
+    if (treasuryChecks) {
+      assert.equal(await button(page, "Previsualizar contabilización").isDisabled(), true);
+      await checked.check();
+      await checked.uncheck();
+      assert.equal(await button(page, "Previsualizar contabilización").isDisabled(), true);
+      await checked.check();
+    } else {
+      assert.equal(await checked.count(), 0);
+    }
     await button(page, "Previsualizar contabilización").click();
     await button(page, "Aprobar propuesta").waitFor();
     assert.equal(Number(count()), before);

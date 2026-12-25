@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": ".cache/tsc/tsconfig.bun.tsbuildinfo",
+    "types": ["bun"]
+  },
+  "include": ["scripts/puente/**/*.ts", "scripts/codemod-sonner-to-appfeedback.ts"]
+}

@@ -11,7 +11,7 @@ interface CuentaLike {
   moneda: string;
 }
 
-/** Cuentas de la moneda del pago + preselección automática al abrir. */
+/** Cuentas de la moneda del pago, con selección explícita si hay varias opciones. */
 export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
   cuentas: T[];
   moneda: string;
@@ -47,16 +47,11 @@ export function useCuentaPagoSeleccionada<T extends CuentaLike>(args: {
       if (cuentaId) setCuentaId("");
       return;
     }
-    if (cuentas.length === 0 || pagoEditarId) return;
-    if (!cuentaId) {
-      setCuentaId((cuentasDeMoneda[0] ?? cuentas[0]).id);
-      return;
-    }
-    // Al abrir (o al cambiar la moneda del pago antes de que el usuario elija
-    // cuenta manualmente), realinear a una cuenta activa de la misma moneda.
-    if (!cuentaTocada && cuentaSeleccionada && cuentaSeleccionada.moneda !== moneda && cuentasDeMoneda.length > 0) {
-      setCuentaId(cuentasDeMoneda[0].id);
-    }
+    if (pagoEditarId || cuentaTocada) return;
+    // Si cambia la moneda o llegan otras cuentas, retirar una sugerencia ahora ambigua.
+    // Nunca escoger por orden de alias ni sugerir otra moneda.
+    const sugerida = cuentasDeMoneda.length === 1 ? cuentasDeMoneda[0].id : "";
+    if (cuentaId !== sugerida) setCuentaId(sugerida);
   }, [
     open, cuentaId, cuentas, cuentasDeMoneda, cuentaSeleccionada, moneda,
     pagoEditarId, setCuentaId, requiereCuenta, cuentaTocada,

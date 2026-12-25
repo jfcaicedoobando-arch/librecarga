@@ -19,13 +19,13 @@ export const signupSchema = z
     email: z.string().email(COPY_VALIDACION.correoInvalido),
     password: passwordSchema,
     password2: passwordSchema,
-    acceptTerms: z.literal(true, {
-      message: COPY_VALIDACION.terminosRequeridos,
-    }),
+    acceptTerms: z.boolean({ error: COPY_VALIDACION.terminosRequeridos })
+      .pipe(z.literal(true, { error: COPY_VALIDACION.terminosRequeridos })),
   })
   .refine((v) => v.password === v.password2, {
     path: ["password2"],
     message: COPY_VALIDACION.contrasenasNoCoinciden,
   });
 
-export type SignupValues = z.infer<typeof signupSchema>;
+export type SignupFields = z.input<typeof signupSchema>;
+export type SignupValues = z.output<typeof signupSchema>;

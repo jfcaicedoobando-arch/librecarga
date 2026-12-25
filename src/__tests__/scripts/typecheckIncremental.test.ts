@@ -28,7 +28,7 @@ function write(file: string, content: string) {
   fs.writeFileSync(file, content);
 }
 
-function childConfig(name: "app" | "node" | "extra") {
+function childConfig(name: "app" | "node" | "extra" | "test-tooling" | "bun") {
   return {
     compilerOptions: {
       strict: true, skipLibCheck: true, noEmit: true, incremental: true,
@@ -122,6 +122,33 @@ describe("incremental CI typecheck with the installed compiler", () => {
     write(configFile, JSON.stringify({ ...config, compilerOptions: { ...config.compilerOptions, noUncheckedIndexedAccess: true } }));
     fs.utimesSync(configFile, original.atime, original.mtime);
     expect(expectCleanParity(f).diagnostics.join("\n")).toContain("TS2322");
+  });
+
+  it("reports auxiliary errors with a warm cache and clears them after correction", () => {
+    const f = fixture();
+    const projects = ["test-tooling", "bun"] as const;
+    for (const name of projects) {
+      f.rootConfig.references.push({ path: `./tsconfig.${name}.json` });
+      write(path.join(f.cwd, `tsconfig.${name}.json`), JSON.stringify(childConfig(name)));
+      write(path.join(f.cwd, name, "probe.ts"), "export const value: number = 42;");
+    }
+    write(path.join(f.cwd, "tsconfig.json"), JSON.stringify(f.rootConfig));
+    const calls: string[][] = [];
+    const spawn: Launch = (_command, args) => {
+      calls.push(args);
+      return { status: 0, signal: null };
+    };
+    expect(runTypecheck({ cwd: f.cwd, spawn })).toBe(0);
+    expect(calls).toEqual(f.rootConfig.references.map(({path: file}) => [compiler, "-p", path.resolve(f.cwd, file)]));
+    seed(f);
+    for (const name of projects)
+      write(path.join(f.cwd, name, "probe.ts"), "export const value: number = 'wrong';");
+    const failed = expectCleanParity(f);
+    expect(failed.status).not.toBe(0);
+    expect(failed.diagnostics.filter(line => line.includes("TS2322"))).toHaveLength(2);
+    for (const name of projects)
+      write(path.join(f.cwd, name, "probe.ts"), "export const value: number = 42;");
+    expect(expectCleanParity(f)).toEqual({ status: 0, diagnostics: [] });
   });
 
   it("reports both app and Node errors without duplicating preliminary diagnostics", () => {

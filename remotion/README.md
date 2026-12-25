@@ -18,7 +18,9 @@ bun run typecheck
 bun run versions
 ```
 
-TypeScript **7.0.2** es una dependencia de desarrollo local. React/DOM usan
+TypeScript **7.1.2** es una dependencia de desarrollo local. El comando
+`bun run typecheck` usa ese compilador en modo estricto, incluso si el ERP
+tiene otra versión de la API de TypeScript para ESLint. React/DOM usan
 **19.3.1**, con tipos **19.3.4 / 19.3.0**. Node y sus tipos usan
 **26.13.0 / 26.6.12**. Todos los paquetes Remotion directos están alineados en
 **4.0.550** exacto. El lock de este subproyecto se actualiza por separado del ERP.

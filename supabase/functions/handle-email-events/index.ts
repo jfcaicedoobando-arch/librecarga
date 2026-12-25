@@ -1,4 +1,4 @@
-import { createEmailWebhookHandler } from 'npm:@lovable.dev/email-js@0.20.0'
+import { createEmailWebhookHandler } from 'npm:@lovable.dev/email-js@0.20.1'
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { wrapEdgeHandler } from '../_shared/sentry.ts'
 

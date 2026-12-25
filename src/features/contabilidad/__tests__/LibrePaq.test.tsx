@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import LibrePaq from "../LibrePaq";
+import { Equivalences } from "../Equivalences";
+import { EventDetail } from "../BridgePanels";
 import { difference } from "../bridge";
 import { getRouteExcludedRoles, hasRouteAccess } from "@/lib/access/roleRouteMatrix";
 
@@ -17,7 +20,9 @@ afterEach(() => {
   cleanup();
   mock.invoke.mockReset();
 });
-function renderModule(manage: boolean, state = "paused", suspended = false, remote = false) {
+const eventId = "3fb48fc6-0b13-400f-98a9-b9da8109b197";
+const shipmentId = "f6e204c4-620f-498b-b633-fde21fc88e30";
+function renderModule(manage: boolean, state = "paused", suspended = false, remote = false, path = "/") {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const amounts = { cxc: 10, cxp: 20, banks: 30, revenue: 40, costs: 50 };
   mock.invoke.mockImplementation((_name, { body }) => {
@@ -53,6 +58,13 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
       return { data: [{ kind: "sale", status: "rejected", reason: "Falta equivalencia" }] };
     }
     if (body.action === "detail") {
+      if (body.id === eventId) {
+        return { data: {
+          kind: "accrual_cost", status: "pending", date: "2026-02-04", reference: "Flete",
+          amount: 60.19, currency: "USD", rate: 20, originalAmount: 100.19, coveredAmount: 40,
+          allocations: [{ shipmentId, reference: "EXP-04", mode: "Marítimo", amount: 60.19 }],
+        } };
+      }
       return {
         data: { date: "2026-02-04", reference: "F001", amount: 10.01, currency: "MXN", rate: 1, uuid: "ABC-UUID" },
       };
@@ -61,11 +73,46 @@ function renderModule(manage: boolean, state = "paused", suspended = false, remo
   });
   return render(
     <QueryClientProvider client={cache}>
-      <LibrePaq />
+      <MemoryRouter initialEntries={[path]}><LibrePaq /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
 describe("Contabilidad · LibrePaq", () => {
+  it.each(["commission", "commission_payment"])("vincula el soporte de %s con su origen exacto", async (kind) => {
+    mock.invoke.mockResolvedValue({ data: {
+      kind, status: "approved", polizaId: "AS-101", source: eventId, support: shipmentId, date: "2026-02-04",
+      amount: 40, currency: "MXN", rate: 1, reference: "Pago",
+      commissions: kind === "commission_payment" ? [{ source: shipmentId, amount: 40 }] : undefined,
+    } });
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(<QueryClientProvider client={cache}><MemoryRouter>
+      <EventDetail org={mock.org} id={eventId} />
+    </MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText("Póliza del acuse · AS-101")).toBeVisible();
+    expect(screen.getByText(/El acuse conserva la referencia/)).toHaveTextContent(/Confirma en LibrePaq qué pólizas están vigentes/);
+    expect(screen.getByRole("link", { name: "Revisar comisión" })).toHaveAttribute(
+      "href", "/comisiones?origen=" + (kind === "commission" ? eventId : shipmentId),
+    );
+    if (kind === "commission") {
+      expect(screen.getByRole("link", { name: "Abrir factura del cobro" })).toHaveAttribute("href", "/facturacion/" + shipmentId);
+    } else {
+      expect(screen.getByRole("link", { name: "Revisar liquidación" })).toHaveAttribute(
+        "href", "/comisiones?tab=liquidaciones&liquidacion=" + eventId,
+      );
+    }
+  });
+  it("llega al soporte de un evento fuera de página y explica el remanente", async () => {
+    renderModule(false, "paused", false, false, "/contabilidad/librepaq?evento=" + eventId);
+    expect(await screen.findByText(/Provisión de costo · Por aprobar/)).toBeVisible();
+    expect(screen.getByText(/Original .*100\.19.*Facturado .*40\.00/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "EXP-04" })).toHaveAttribute("href", `/embarques/${shipmentId}?tab=costos`);
+    expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", { body: { action: "detail", id: eventId, org: mock.org } });
+  });
+  it("ignora parámetros de evento inválidos sin consultar el detalle", async () => {
+    renderModule(false, "active", false, false, "/contabilidad/librepaq?evento=../otra");
+    expect(await screen.findByRole("tab", { name: "Configuración" })).toHaveAttribute("aria-selected", "true");
+    expect(mock.invoke.mock.calls.some(([, args]) => args.body.action === "detail")).toBe(false);
+  });
   it("limita la ruta a los perfiles autorizados", () => {
     const path = "/contabilidad/librepaq";
     expect(hasRouteAccess("contador", path)).toBe(true);
@@ -113,8 +160,12 @@ describe("Contabilidad · LibrePaq", () => {
   });
   it("A17 conserva el corte de la vinculación anterior al reconectar", async () => {
     renderModule(true, "revoked");
-    const cutoff = await screen.findByLabelText("Fecha de corte");
+    const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
+    expect(cutoff).toHaveAccessibleDescription(/Incluye los movimientos de ese día en adelante.*no activa los envíos ni cambia el expediente fiscal/);
     expect(cutoff).toHaveValue("01/01/2026");
+    fireEvent.change(cutoff, { target: { value: "02/01/2026" } });
+    expect(cutoff).toBeInvalid();
+    fireEvent.change(cutoff, { target: { value: "01/01/2026" } });
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
@@ -124,12 +175,10 @@ describe("Contabilidad · LibrePaq", () => {
   });
   it("amplía el período sin adelantar el corte original", async () => {
     renderModule(true, "revoked");
-    const cutoff = await screen.findByLabelText("Fecha de corte");
+    const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
     fireEvent.change(cutoff, { target: { value: "01/02/2026" } });
-    fireEvent.blur(cutoff);
-    expect(cutoff).toHaveAttribute("aria-invalid", "true");
+    expect(cutoff).toBeInvalid();
     fireEvent.change(cutoff, { target: { value: "01/01/2025" } });
-    fireEvent.blur(cutoff);
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
@@ -139,7 +188,7 @@ describe("Contabilidad · LibrePaq", () => {
   });
   it("mantiene la fecha del intento pendiente aunque se pierda el acuse", async () => {
     renderModule(true, "connecting");
-    const cutoff = await screen.findByLabelText("Fecha de corte");
+    const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
     expect(cutoff).toHaveAttribute("readonly");
     expect(cutoff).toHaveValue("01/01/2025");
     const code = "a".repeat(32);
@@ -158,6 +207,11 @@ describe("Contabilidad · LibrePaq", () => {
   it("preparar históricos no activa la sincronización y permite revisar el documento", async () => {
     renderModule(true);
     fireEvent.click(await screen.findByRole("button", { name: /Preparar históricos/ }));
+    expect(mock.invoke.mock.calls.some(([, options]) => options.body.action === "seed")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar todos los meses" }));
+    await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", {
+      body: { action: "seed", org: "empresa-a", historyMonth: null, cutoff: "2026-01-01" },
+    }));
     fireEvent.click(await screen.findByRole("button", { name: /Venta · F001/ }));
     expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
     expect(mock.invoke.mock.calls.some(([, options]) => options.body.action === "resume")).toBe(false);
@@ -205,4 +259,24 @@ describe("Contabilidad · LibrePaq", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver movimiento de LibreCarga" }));
     expect(await screen.findByText(/ABC-UUID/)).toBeInTheDocument();
   });
+});
+
+it("resuelve equivalencias por tipo, respeta el orden y marca destinos ausentes", async () => {
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  mock.invoke.mockResolvedValueOnce({ data: {
+    accounts: [{ id: "1", code: "101", name: "Banco" }],
+    parties: [],
+    segments: [{ id: "1", code: "MAR", name: "Marítimo" }],
+    mappings: [
+      { key: "Flete", segment_id: "1" },
+      { key: "Pago", account_id: "1" },
+      { key: "Faltante", account_id: "otra", segment_id: "1" },
+      { key: "Sin destino" },
+    ],
+  } });
+  render(<QueryClientProvider client={cache}><Equivalences org="empresa-a" /></QueryClientProvider>);
+  expect(await screen.findByText(/1 cuentas afectables · 0 terceros · 1 segmentos/)).toBeVisible();
+  expect(screen.getAllByRole("definition").map((node) => node.textContent)).toEqual([
+    "MAR · Marítimo", "101 · Banco", "Revisar destino", "Revisar destino",
+  ]);
 });

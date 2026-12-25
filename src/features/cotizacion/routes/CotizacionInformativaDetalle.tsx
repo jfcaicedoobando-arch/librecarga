@@ -23,6 +23,9 @@ import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 
 import { notifyError } from "@/lib/ui/appFeedback";
 
+import { IdiomaPdfSelect } from "../components/detalle/IdiomaPdfSelect";
+import type { IdiomaCotizacionPdf } from "@/pdf/documents/cotizacionIdioma";
+
 interface TarifaRow {
   id: string;
   modo: string;
@@ -46,7 +49,7 @@ interface Props {
   cotizacion: CotizacionRow;
 }
 
-async function descargarTarifario(cotizacion: CotizacionRow) {
+async function descargarTarifario(cotizacion: CotizacionRow, idioma: IdiomaCotizacionPdf) {
   const scope = captureAuthOperationScope();
   const [{ TarifarioDocument }, { descargarPdf }, { cargarEmisorDocumento }, { slugifyOrg }] = await Promise.all([
     import("@/pdf/documents/TarifarioDocument"),
@@ -58,8 +61,8 @@ async function descargarTarifario(cotizacion: CotizacionRow) {
   const emisor = await cargarEmisorDocumento(cotizacion.organization_id);
   scope.assertCurrent();
   await descargarPdf(
-    <TarifarioDocument cotizacion={cotizacion} emisor={emisor} />,
-    `${slugifyOrg(emisor.organizacionNombre || emisor.razonSocial)}_tarifario-${cotizacion.folio}`,
+    <TarifarioDocument cotizacion={cotizacion} emisor={emisor} idioma={idioma} />,
+    `${slugifyOrg(emisor.organizacionNombre || emisor.razonSocial)}_tarifario-${cotizacion.folio}-${idioma}`,
   );
 }
 
@@ -78,6 +81,7 @@ export default function CotizacionInformativaDetalle({ cotizacion }: Props) {
     precio: formatCurrency(t.precio, t.moneda),
     notas: t.notas || "—",
   }));
+  const [idiomaPdf, setIdiomaPdf] = useState<IdiomaCotizacionPdf>("es");
   const [generando, setGenerando] = useState(false);
   const descargaEnCurso = useRef(false);
 
@@ -85,7 +89,7 @@ export default function CotizacionInformativaDetalle({ cotizacion }: Props) {
     if (descargaEnCurso.current) return;
     descargaEnCurso.current = true;
     setGenerando(true);
-    try { await descargarTarifario(cotizacion); }
+    try { await descargarTarifario(cotizacion, idiomaPdf); }
     catch (e) {
       const msg = getErrorMessage(e);
       notifyError(undefined, { title: msg, error: e, method: "PAGES_COTIZACIONES_COTIZACIONINFORMATIVADETALLE_1" });
@@ -103,9 +107,12 @@ export default function CotizacionInformativaDetalle({ cotizacion }: Props) {
         title={`Tarifario ${cotizacion.folio}`}
         subtitle={`Cliente: ${cotizacion.cliente_nombre}`}
         trailing={
+          <div className="flex flex-wrap items-center gap-2">
+          <IdiomaPdfSelect value={idiomaPdf} onChange={setIdiomaPdf} disabled={generando} />
           <Button onClick={handleDescargar} disabled={generando}>
             <Download className="h-4 w-4 mr-2" /> {generando ? "Generando PDF…" : "Exportar PDF"}
           </Button>
+          </div>
         }
       />
 

@@ -1,9 +1,8 @@
 /**
- * Importación masiva de tarifas (CSV/Excel) para el tarifario.
- * Usa las mismas columnas que «Descargar Excel», así el archivo descargado
- * sirve de plantilla. Cada renglón puede generar una tarifa de 20" y otra de 40".
- * Lógica pura: no toca la base; la pantalla decide qué guardar.
+ * Prepara tarifas de 20" y 40" por renglón del CSV o Excel exportado.
+ * La pantalla decide qué guardar.
  */
+import { indiceRutas } from "./indiceRutas.ts";
 import { fechaIso, numero } from "./valoresImportacion.ts";
 export { fechaIso } from "./valoresImportacion.ts";
 import type { TarifaInput } from "@/features/costeo/services/tarifas";
@@ -151,6 +150,7 @@ export function prepararImportacion(
 ): ResultadoImport {
   const tarifas: TarifaImport[] = [];
   const errores: string[] = [];
+  const buscarRuta = indiceRutas(c.rutas);
   const tipos = new Map(c.tipos.map(t => [norm(t.code), t.id]));
   const resolver = (tam: "20" | "40", valor: unknown) => {
     const codigo = norm(valor);
@@ -186,9 +186,8 @@ export function prepararImportacion(
       errores.push(`Fila ${fila}: ${fallas.join("; ")}`);
       return;
     }
-    const ruta = c.rutas.find((x) => x.puerto_origen_id === o.id && x.puerto_destino_id === d.id);
     const base = {
-      agente_id: ag.id, naviera_id: nav.id, ruta_id: ruta?.id ?? "", dias_libres_demoras: Number(dias),
+      agente_id: ag.id, naviera_id: nav.id, ruta_id: buscarRuta(o.id, d.id) ?? "", dias_libres_demoras: Number(dias),
       vigente_desde: desde, vigente_hasta: hasta, notas: String(r.obs ?? "").trim() || null, recargos: [],
     };
     const t20 = resolver("20", r.contenedor20);

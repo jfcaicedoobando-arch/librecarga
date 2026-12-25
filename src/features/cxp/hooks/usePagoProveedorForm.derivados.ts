@@ -3,6 +3,7 @@
  * (montos, IVA, totales) y vista previa del impacto. Aplica igual al
  * registrar y al editar un pago existente.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { useMemo } from "react";
 import type { FacturaCxP } from "@/features/cxp/services";
 import type { Database } from "@/integrations/supabase/types";
@@ -37,9 +38,6 @@ export interface DerivadosArgs {
   montoOriginalEnMonedaFactura: number;
 }
 
-function etiquetaCuenta(c: CuentaBancaria | null): string | null {
-  return c ? `${c.banco} · ${c.alias ?? "Cuenta"} (${c.moneda})` : null;
-}
 
 export function usePagoProveedorDerivados(a: DerivadosArgs) {
   const { factura } = a;
@@ -124,7 +122,7 @@ export function usePagoProveedorDerivados(a: DerivadosArgs) {
       tcNum: a.tcNum || null,
       bloqueadoPorTc: a.bloqueadoPorTc,
       requiereCuenta: a.requiereCuenta,
-      cuentaEtiqueta: etiquetaCuenta(a.cuenta),
+      cuentaEtiqueta: a.cuenta ? etiquetaCuenta(a.cuenta) : null,
       proveedor: proveedorBase,
     });
   }, [

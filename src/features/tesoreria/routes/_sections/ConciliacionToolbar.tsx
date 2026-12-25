@@ -5,6 +5,8 @@
  * Extraída de `TesoreriaConciliacion.tsx` para respetar el límite de 200
  * líneas por archivo (baseline de arquitectura). Sólo presentación.
  */
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
+import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useState, type ChangeEvent, type RefObject } from "react";
 import { Upload, Sparkles, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,14 +46,17 @@ interface Props {
   onFile: (e: ChangeEvent<HTMLInputElement>) => void;
   importando: boolean;
   /** Espejo UI de la política RLS de `bbva_movimientos` (tesorero + admins). */
-  puedeCapturar: boolean;
+  permisos: { capturar: boolean; revisar: boolean; piloto?: boolean | null; onRetryPiloto?: () => void };
 }
+
+const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
+  piloto === false || (piloto === true && revisar);
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
   onCuentaChange, estado, onEstadoChange,
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
-  fileRef, onFile, importando, puedeCapturar,
+  fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
   return (
     <Card>
@@ -61,7 +66,7 @@ export function ConciliacionToolbar({
             <SelectValue placeholder={textoSelectorCuenta(cuentasLoading, cuentasError, cuentas.length)} />
           </SelectTrigger>
           <SelectContent>
-            {cuentas.map((c) => <SelectItem key={c.id} value={c.id}>{c.banco} · {c.alias} ({c.moneda})</SelectItem>)}
+            {cuentas.map((c) => <SelectItem key={c.id} value={c.id}>{etiquetaCuenta(c)}</SelectItem>)}
           </SelectContent>
         </Select>
         {cuentasError && (
@@ -75,7 +80,7 @@ export function ConciliacionToolbar({
           <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="Pendiente">Pendientes</SelectItem>
-            <SelectItem value="Conciliado">Conciliados</SelectItem>
+            <SelectItem value="Conciliado">Registrados o vinculados</SelectItem>
             <SelectItem value="Ignorado">Ignorados</SelectItem>
             <SelectItem value="todos">Todos</SelectItem>
           </SelectContent>
@@ -83,12 +88,16 @@ export function ConciliacionToolbar({
 
         <div className="flex-1" />
 
-        <ConciliarCoincidencias
+        {piloto === null && <div className="flex flex-wrap items-center gap-2">
+          <p role="status">Importación y conciliación en espera de verificar la empresa.</p>
+          {onRetryPiloto && <Button size="sm" variant="outline" onClick={onRetryPiloto}>Volver a verificar empresa</Button>}
+        </div>}
+        {piloto === false && <ConciliarCoincidencias
           moneda={cuentas.find((c) => c.id === cuentaId)?.moneda}
           cuentaId={cuentaId} estado={estado} pendientesCount={pendientesCount}
           pendientesCuenta={pendientesCuenta} isAutoConciliando={isAutoConciliando}
           onConciliarExactos={onConciliarExactos}
-        />
+        />}
 
         {puedeCapturar ? (
           <>
@@ -96,6 +105,7 @@ export function ConciliacionToolbar({
               <Plus className="h-4 w-4 mr-2" /> Movimiento manual
             </Button>
 
+            {permiteImportar(piloto, puedeRevisar) && <>
             <input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} className="hidden" />
             {/* VIZ-04: deshabilitado conservaba el azul primario y parecía
                 habilitado junto a los demás botones atenuados. Sin cuenta
@@ -112,6 +122,7 @@ export function ConciliacionToolbar({
                 {importando ? "Importando…" : "Importar XLSX/CSV"}
               </Button>
             </Hint>
+            </>}
           </>
         ) : (
           <span className="text-body-sm text-muted-foreground">

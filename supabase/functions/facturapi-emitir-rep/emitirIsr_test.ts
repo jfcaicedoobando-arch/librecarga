@@ -67,6 +67,13 @@ Deno.test("REP RESICO conserva las bases del proveedor y congela el mismo intent
   assertEquals((snapshot.documento.impuestos as Array<{ base: number }>).map((g) => g.base), [36.1168, 36.1168, 36.1168]);
 });
 
+Deno.test("REP RESICO no concilia una numeración saltada por un cancelado", async () => {
+  const { args, llamados } = caso();
+  args.ctx = { ...ctx, documento_relacionado: { ...ctx.documento_relacionado, num_parcialidad: 1 } };
+  assertEquals((await emitirRepIsr(args)).status, 422);
+  assertEquals(llamados.map((c) => c.op), ["resumen"]);
+});
+
 Deno.test("REP RESICO detiene la emisión ante UUID, parcialidad, saldo o impuestos discordantes", async () => {
   for (const alterado of [
     { uuid: "UUID-ajeno" }, { installment: 3 }, { last_balance: 94.64 }, { taxes: [] },

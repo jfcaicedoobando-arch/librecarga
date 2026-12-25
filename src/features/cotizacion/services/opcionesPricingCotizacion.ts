@@ -53,8 +53,16 @@ export async function fetchOpcionesPricingCotizacion(filtro: { organizationId: s
   scope.assertCurrent();
   if (solicitudes.length === 0) return [];
   const ligadas = await leerLigadas(solicitudes.map((s) => s.id), filtro.organizationId);
+  scope.assertCurrent();
+  const tarifasPorSolicitud = new Map<string, Set<string>>();
+  for (const { solicitud_pricing_id, id } of ligadas) {
+    if (solicitud_pricing_id === null) continue;
+    const conjunto = tarifasPorSolicitud.get(solicitud_pricing_id);
+    if (conjunto) conjunto.add(id);
+    else tarifasPorSolicitud.set(solicitud_pricing_id, new Set([id]));
+  }
   const pares = solicitudes.flatMap((s) => {
-    const ids = new Set(ligadas.filter((l) => l.solicitud_pricing_id === s.id).map((l) => l.id));
+    const ids = tarifasPorSolicitud.get(s.id) ?? new Set<string>();
     if (s.tarifa_tarifario_id) ids.add(s.tarifa_tarifario_id);
     return [...ids].map((tarifaId) => ({ s, tarifaId }));
   });
