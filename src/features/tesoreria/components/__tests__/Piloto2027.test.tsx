@@ -124,7 +124,7 @@ it("prepara, filtra y confirma un lote sin escritura durante la selección", asy
       }),
     }),
   );
-  fireEvent.change(screen.getByLabelText("Periodo"), { target: { value: "2027-02" } });
+  fireEvent.change(screen.getByLabelText("Periodo"), { target: { value: "02/2027" } });
   await waitFor(() =>
     expect(rpc).toHaveBeenLastCalledWith(
       "banco_operar",

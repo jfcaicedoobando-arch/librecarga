@@ -32,7 +32,7 @@ export function buildConciliacionColumns() {
       header: "Expediente",
       accessorFn: (r) => r.expediente,
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-medium">{row.original.expediente}</span>
+        <span className="font-mono text-label font-medium">{row.original.expediente}</span>
       ),
     },
     { id: "cliente", header: "Cliente", accessorFn: (r) => r.cliente_nombre ?? "—" },
@@ -42,7 +42,7 @@ export function buildConciliacionColumns() {
       accessorFn: (r) => r.estado ?? "—",
       cell: ({ row }) =>
         row.original.estado ? (
-          <Badge variant="outline" className="text-xs">{row.original.estado}</Badge>
+          <Badge variant="outline" className="text-label">{row.original.estado}</Badge>
         ) : "—",
     },
     {
@@ -79,7 +79,7 @@ export function buildConciliacionColumns() {
       cell: ({ row }) => row.original.pendientes_tc > 0 || row.original.estado_conciliacion === "ajuste" ? "N/D" : (
         <div className="flex items-center gap-2 min-w-[120px]">
           <Progress value={Math.round(row.original.cobertura * 100)} className="h-1.5" />
-          <span className="text-xs tabular-nums w-8 text-right">
+          <span className="text-label tabular-nums w-8 text-right">
             {Math.round(row.original.cobertura * 100)}%
           </span>
         </div>
@@ -91,11 +91,11 @@ export function buildConciliacionColumns() {
       accessorFn: (r) => r.conceptos_pendientes,
       cell: ({ row }) =>
         row.original.conceptos_pendientes > 0 ? (
-          <Badge variant="outline" className="text-xs">
+          <Badge variant="outline" className="text-label">
             {row.original.conceptos_pendientes}/{row.original.conceptos_total}
           </Badge>
         ) : (
-          <span className="text-xs text-muted-foreground">0</span>
+          <span className="text-label text-muted-foreground">0</span>
         ),
     },
     {
@@ -107,7 +107,7 @@ export function buildConciliacionColumns() {
         const meta = CONCILIACION_ESTADO_LABELS[row.original.estado_conciliacion];
         const Icon = meta.icon;
         return (
-          <Badge variant={meta.variant} className="gap-1 text-xs whitespace-nowrap">
+          <Badge variant={meta.variant} className="gap-1 text-label whitespace-nowrap">
             <Icon className="size-3.5 shrink-0" /> {meta.label}
           </Badge>
         );

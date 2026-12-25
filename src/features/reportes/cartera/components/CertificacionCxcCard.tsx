@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MonthPickerMx } from "@/components/ui/month-picker-mx";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { getErrorMessage } from "@/lib/errors";
@@ -15,18 +17,27 @@ function VistaPreviaCxc({ fecha, hoy, preview }: {
   if (!fecha) return null;
   if (fecha >= hoy) return <p role="status">Selecciona un mes terminado.</p>;
   if (preview.isFetching) return <p role="status">Calculando saldo al corte…</p>;
-  if (preview.isError) return <p role="alert">{getErrorMessage(preview.error)}</p>;
+  if (preview.isError) {
+    return (
+      <ErrorStateInline
+        title="No se pudo calcular el saldo al corte"
+        message={getErrorMessage(preview.error)}
+        onRetry={() => void preview.refetch()}
+        retrying={preview.isFetching}
+      />
+    );
+  }
   if (!preview.isSuccess) return null;
   const totales = new Map<string, number>();
   for (const fila of preview.data.filas) {
     totales.set(fila.moneda, (totales.get(fila.moneda) ?? 0) + fila.saldo);
   }
-  return <div role="status">
-    <p>{preview.data.filas.length} facturas con saldo al {formatDate(fecha)}.</p>
-    <ul>{[...totales].map(([moneda, saldo]) => <li key={moneda}>{formatCurrency(saldo, moneda)}</li>)}</ul>
+  return <div role="status" className="text-body-sm space-y-1">
+    <p><span className="tabular-nums">{preview.data.filas.length}</span> facturas con saldo al <span className="tabular-nums">{formatDate(fecha)}</span>.</p>
+    <ul className="tabular-nums font-medium">{[...totales].map(([moneda, saldo]) => <li key={moneda}>{formatCurrency(saldo, moneda)}</li>)}</ul>
     {preview.data.filas.length > 0 && <details>
-      <summary>Ver saldo por factura</summary>
-      <ul className="mt-2 max-h-60 overflow-y-auto">
+      <summary className="cursor-pointer text-primary hover:underline">Ver saldo por factura</summary>
+      <ul className="mt-2 max-h-60 overflow-y-auto tabular-nums space-y-0.5">
         {preview.data.filas.map((fila) => (
           <li key={fila.id}>{fila.folio} · {fila.contraparte} · {formatCurrency(fila.saldo, fila.moneda)}</li>
         ))}
@@ -78,8 +89,15 @@ export function CertificacionCxcCard() {
         <CardDescription>Concilia los saldos por factura y moneda antes de certificar el cierre.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {apertura.isPending && <p role="status">Consultando apertura…</p>}
-        {apertura.isError && <Button variant="outline" onClick={() => void apertura.refetch()}>Reintentar consulta de apertura</Button>}
+        {apertura.isPending && <p role="status" className="text-body-sm text-muted-foreground">Consultando apertura…</p>}
+        {apertura.isError && (
+          <ErrorStateInline
+            title="No se pudo consultar la apertura conciliada"
+            message="Reintenta para verificar el inicio del historial de cortes."
+            onRetry={() => void apertura.refetch()}
+            retrying={apertura.isFetching}
+          />
+        )}
         {apertura.isSuccess && (
           <form noValidate className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
@@ -87,13 +105,20 @@ export function CertificacionCxcCard() {
           }}>
             {apertura.data ? (
               <>
-                <p>Apertura conciliada del {formatDate(apertura.data)}.</p>
-                <Label htmlFor="mes-certificacion-cxc">Mes a certificar</Label>
-                <Input id="mes-certificacion-cxc" type="month" value={mes} max={hoy.slice(0, 7)}
-                  onChange={(event) => { setMes(event.target.value); setEvidencia(""); }} />
+                <p className="text-body-sm">Apertura conciliada del <span className="tabular-nums">{formatDate(apertura.data)}</span>.</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="mes-certificacion-cxc">Mes a certificar</Label>
+                  <MonthPickerMx
+                    id="mes-certificacion-cxc"
+                    value={mes}
+                    max={hoy.slice(0, 7)}
+                    onChange={(v) => { setMes(v); setEvidencia(""); }}
+                    className="w-44"
+                  />
+                </div>
                 <VistaPreviaCxc fecha={fecha} hoy={hoy} preview={preview} />
               </>
-            ) : <p>Registra la referencia del auxiliar que conciliaste con la cartera actual para iniciar el historial de cortes.</p>}
+            ) : <p className="text-body-sm text-muted-foreground">Registra la referencia del auxiliar que conciliaste con la cartera actual para iniciar el historial de cortes.</p>}
             <Label htmlFor="evidencia-certificacion-cxc">Referencia de conciliación</Label>
             <Input id="evidencia-certificacion-cxc" value={evidencia} onChange={(event) => setEvidencia(event.target.value)}
               minLength={10} maxLength={1000} required />

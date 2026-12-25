@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { ProveedorAgingCard } from "../ProveedorAgingCard";
@@ -9,6 +9,16 @@ import {
   type MovimientoProveedor,
 } from "@/features/proveedor/domain/movimientosProveedor";
 import { estadoCuentaMovimientosSchema } from "@/features/proveedor/services/readSchemas";
+
+const viewport = vi.hoisted(() => ({ isMobile: false }));
+vi.mock("@/hooks/shared", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/hooks/shared")>();
+  return { ...mod, useIsMobile: () => viewport.isMobile };
+});
+
+beforeEach(() => {
+  viewport.isMobile = false;
+});
 
 const movimiento = (cambios: Partial<MovimientoProveedor>): MovimientoProveedor => ({
   fecha: "2026-10-01", tipo: "Factura", ref_id: "factura", folio: "AUD70-USD",
@@ -72,5 +82,18 @@ describe("Auditoría70–71: movimientos y aging de proveedor", () => {
     expect(devolucion).toHaveAccessibleName(
       "Devolución de anticipo: Sin fecha bancaria de devolución; fecha de registro como referencia");
     expect(devolucion).toHaveAttribute("tabindex", "0");
+  });
+
+  it("en móvil renderiza tarjeta con cargo, abono y saldo corrido", () => {
+    viewport.isMobile = true;
+    const movimientos = conSaldoCorrido([
+      movimiento({ folio: "FAC-MOV", expediente: "EXP-9", cargo: 200, abono: 50 }),
+    ]);
+    render(<MemoryRouter><ProveedorMovimientosTable movimientos={movimientos} /></MemoryRouter>);
+    expect(screen.getByText("FAC-MOV")).toBeInTheDocument();
+    expect(screen.getByText(/EXP-9/)).toBeInTheDocument();
+    expect(screen.getByText(/Cargo:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Abono:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Saldo:/i)).toBeInTheDocument();
   });
 });

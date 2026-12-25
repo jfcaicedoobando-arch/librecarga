@@ -4,10 +4,11 @@ import { MemoryRouter } from "react-router";
 import AgenteTarifas from "../AgenteTarifas";
 import type { ErrorNotifyOptions } from "@/lib/ui/appFeedback";
 
-const { fetchRecargos, notifyError, editor } = vi.hoisted(() => ({
+const { fetchRecargos, notifyError, editor, multimodo } = vi.hoisted(() => ({
   fetchRecargos: vi.fn(),
   notifyError: vi.fn((_toast: undefined, _options: ErrorNotifyOptions) => undefined),
   editor: vi.fn(),
+  multimodo: vi.fn(),
 }));
 
 vi.mock("@/features/costeo/services/topTarifas", () => ({
@@ -16,6 +17,9 @@ vi.mock("@/features/costeo/services/topTarifas", () => ({
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError }));
 vi.mock("@/features/portal-agente/components/AgenteTarifaForm", () => ({
   AgenteTarifaForm: (props: unknown) => { editor(props); return null; },
+}));
+vi.mock("@/features/portal-agente/components/AgenteTarifaMultimodoForm", () => ({
+  AgenteTarifaMultimodoForm: (props: unknown) => { multimodo(props); return null; },
 }));
 vi.mock("@/features/portal-agente/hooks", () => ({
   useAgenteTarifas: () => ({ data: [{
@@ -76,5 +80,11 @@ describe("AgenteTarifas · duplicar", () => {
       }),
     })));
     expect(fetchRecargos.mock.calls).toEqual([["t1"], ["t1"]]);
+  });
+
+  it("abre el formulario multimodal al pulsar Aérea / Terrestre", () => {
+    render(<MemoryRouter><AgenteTarifas /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: /Aérea \/ Terrestre/ }));
+    expect(multimodo).toHaveBeenCalledWith(expect.objectContaining({ open: true, modo: "crear" }));
   });
 });

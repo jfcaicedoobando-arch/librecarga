@@ -43,9 +43,9 @@ it("con tarifa futura valida la fecha y refresca cotizaciones y pendientes al gu
   const campo = await screen.findByLabelText("Fecha estimada de operación");
   expect(qc.getQueryData(cotizaciones.estadoHandover("cot", "tar"))).toEqual({ inicio: "2026-12-12", pendiente: true });
   const guardar = screen.getByRole("button", { name: "Guardar fecha" });
-  fireEvent.change(campo, { target: { value: "2026-12-11" } });
+  fireEvent.change(campo, { target: { value: "11/12/2026" } });
   expect(guardar).toBeDisabled();
-  fireEvent.change(campo, { target: { value: "2026-12-12" } });
+  fireEvent.change(campo, { target: { value: "12/12/2026" } });
   expect(screen.getByRole("button", { name: /Disponible a partir del/ })).toBeDisabled();
   fireEvent.click(guardar);
   await waitFor(() => expect(programar).toHaveBeenCalledWith("cot", "2026-12-12", null));
@@ -102,19 +102,19 @@ it("RC116-007 · bloquea mientras consulta o falla y permite volver a consultar"
   expect(screen.queryByRole("button", { name: "Pasar a handover" })).toBeNull();
   expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo verificar");
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-  expect(await screen.findByLabelText("Fecha estimada de operación")).toHaveValue("2026-12-15");
+  expect(await screen.findByLabelText("Fecha estimada de operación")).toHaveValue("15/12/2026");
   expect(pasar).not.toHaveBeenCalled();
 });
 
 it("RC116-008 · separa capturas por documento y actualiza una fecha limpia", async () => {
   const { actualizar } = montar(aceptada);
   const input = () => screen.findByLabelText("Fecha estimada de operación");
-  fireEvent.change(await input(), { target: { value: "2026-12-14" } });
+  fireEvent.change(await input(), { target: { value: "14/12/2026" } });
   actualizar("otra", "2026-12-15");
-  expect(await input()).toHaveValue("2026-12-15");
+  expect(await input()).toHaveValue("15/12/2026");
   actualizar("otra", "2026-12-16");
-  expect(await input()).toHaveValue("2026-12-16");
-  fireEvent.change(await input(), { target: { value: "2026-12-18" } });
+  expect(await input()).toHaveValue("16/12/2026");
+  fireEvent.change(await input(), { target: { value: "18/12/2026" } });
   fireEvent.click(screen.getByRole("button", { name: "Guardar fecha" }));
   await waitFor(() => expect(programar).toHaveBeenCalledWith("otra", "2026-12-18", "2026-12-16"));
 });
@@ -122,12 +122,12 @@ it("RC116-008 · separa capturas por documento y actualiza una fecha limpia", as
 it("RC116-008 · una actualización concurrente exige reconciliar la captura antes de guardar", async () => {
   const { actualizar } = montar({ ...aceptada, fecha_estimada_operacion: "2026-12-15" });
   const campo = await screen.findByLabelText("Fecha estimada de operación");
-  fireEvent.change(campo, { target: { value: "2026-12-19" } });
+  fireEvent.change(campo, { target: { value: "19/12/2026" } });
   actualizar("cot", "2026-12-16");
-  expect(campo).toHaveValue("2026-12-19");
+  expect(campo).toHaveValue("19/12/2026");
   expect(screen.getByRole("alert")).toHaveTextContent("La fecha guardada cambió");
   expect(screen.getByRole("button", { name: "Guardar fecha" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Usar fecha guardada" }));
-  expect(campo).toHaveValue("2026-12-16");
+  expect(campo).toHaveValue("16/12/2026");
   expect(programar).not.toHaveBeenCalled();
 });

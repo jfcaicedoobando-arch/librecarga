@@ -4,10 +4,10 @@ import { Warehouse } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PortalPageShell } from "@/features/portal";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import { DetailHeader } from "@/components/shared/DetailHeader";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -37,7 +37,7 @@ function SolicitarSalida({ servicio }: { servicio: PortalAlmacenaje }) {
   const texto = !servicio.fecha_ingreso_real ? "Disponible al confirmar el ingreso" : pendiente ? "Salida ya solicitada" : "Enviar solicitud de salida";
   return <Card><CardHeader><CardTitle>Solicitar salida</CardTitle></CardHeader><CardContent className="space-y-3">
     <div className="grid gap-1.5"><Label htmlFor="fecha-salida-portal">Fecha deseada</Label>
-      <Input id="fecha-salida-portal" type="date" min={hoyMx()} value={fecha} onChange={(e) => setFecha(e.target.value)} /></div>
+      <DatePickerMx id="fecha-salida-portal" calendarMin={hoyMx()} value={fecha} allowClear={false} onChange={(v) => setFecha(v)} /></div>
     <div className="grid gap-1.5"><Label htmlFor="comentario-salida-portal">Comentario para operaciones</Label>
       <Textarea id="comentario-salida-portal" maxLength={500} value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
     <Button disabled={!fecha || pendiente || !servicio.fecha_ingreso_real || solicitud.isPending}
@@ -72,8 +72,8 @@ export default function PortalAlmacenajeDetalle() {
   const { data, isLoading, isError, refetch } = usePortalAlmacenajes(id);
   const servicio = data?.[0];
   useDocumentTitle(servicio ? `Almacenaje · ${servicio.expediente}` : "Almacenaje");
-  if (isLoading) return <DetailSkeleton />;
-  if (isError) return <ErrorStateInline title="No pudimos cargar el almacenaje" message="Reintenta para consultar la estadía." onRetry={() => void refetch()} />;
-  if (!servicio) return <EmptyStateInline icon={Warehouse} message="Servicio no encontrado" hint="No tienes acceso a este almacenaje o ya no está disponible." />;
+  if (isLoading) return <PortalPageShell><DetailSkeleton /></PortalPageShell>;
+  if (isError) return <PortalPageShell title="Almacenaje" icon={<Warehouse className="size-6 text-accent" />}><ErrorStateInline title="No pudimos cargar el almacenaje" message="Reintenta para consultar la estadía." onRetry={() => void refetch()} /></PortalPageShell>;
+  if (!servicio) return <PortalPageShell title="Almacenaje" icon={<Warehouse className="size-6 text-accent" />}><EmptyStateInline icon={Warehouse} message="Servicio no encontrado" hint="No tienes acceso a este almacenaje o ya no está disponible." /></PortalPageShell>;
   return <Contenido servicio={servicio} />;
 }

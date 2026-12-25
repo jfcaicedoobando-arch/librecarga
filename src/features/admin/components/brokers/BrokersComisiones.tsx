@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useLocalPagination } from "@/hooks/shared/useLocalPagination";
 import SearchInput from "@/components/shared/SearchInput";
-import { Input } from "@/components/ui/input";
+import { SectionHeading } from "@/components/shared/SectionHeading";
+import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { Button } from "@/components/ui/button";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { moneyColumn } from "@/components/shared/dataTable/columnBuilders";
@@ -54,15 +55,15 @@ export function BrokersComisiones() {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h3 className="text-h4">Comisiones de brokers</h3>
+        <SectionHeading as="h3" variant="subsection">Comisiones de brokers</SectionHeading>
         <div className="flex flex-wrap items-end gap-2">
         <Button size="sm" variant="outline" loading={recalcular.isPending} onClick={() => recalcular.mutate()}>
           Recalcular no liquidadas
         </Button>
-        <label htmlFor="broker-periodo" className="flex items-center gap-2 text-body-sm">
-          Mes a liquidar
-          <Input id="broker-periodo" type="month" className="w-40" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
-        </label>
+        <div className="flex items-center gap-2 text-body-sm">
+          <label htmlFor="broker-periodo">Mes a liquidar</label>
+          <MonthPickerMx id="broker-periodo" title="Mes a liquidar" className="w-40" value={periodo} onChange={setPeriodo} />
+        </div>
         </div>
       </div>
       <SearchInput value={busqueda} placeholder="Buscar por broker…" aria-label="Buscar por broker"
@@ -74,7 +75,7 @@ export function BrokersComisiones() {
       <DataTable columns={columns} data={cartera.pageRows} pagination={cartera.pagination} rowKey={(r) => r.broker_id}
         isLoading={resumen.isLoading} isError={resumen.isError} onRetry={resumen.refetch}
         emptyMessage={filtro ? "Ningún broker coincide con la búsqueda." : "Aún no hay comisiones de brokers."} />
-      <h4 className="text-h4">Liquidaciones pendientes y recuperaciones ({documentos.pagination.total})</h4>
+      <SectionHeading as="h3" variant="subsection">Liquidaciones pendientes y recuperaciones ({documentos.pagination.total})</SectionHeading>
       <DataTable columns={liquidaciones} data={documentos.pageRows} pagination={documentos.pagination} rowKey={(r) => r.id}
         isLoading={liqs.isLoading} isError={liqs.isError} onRetry={liqs.refetch}
         emptyMessage="Sin liquidaciones pendientes ni recuperaciones." />

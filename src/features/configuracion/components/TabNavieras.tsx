@@ -50,7 +50,7 @@ export default function TabNavieras() {
     : navieras;
 
   const columns: ColumnDef<Naviera, unknown>[] = defineColumns<Naviera>([
-    { id: "code", header: "Código", meta: { className: "font-mono text-xs" }, cell: ({ row }) => row.original.code },
+    { id: "code", header: "Código", meta: { className: "font-mono text-label" }, cell: ({ row }) => row.original.code },
     { id: "name", header: "Nombre", cell: ({ row }) => row.original.name },
     {
       id: "activo", header: "Visible en mi empresa",

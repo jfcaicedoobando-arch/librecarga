@@ -42,7 +42,7 @@ const COPY_POR_FUENTE = {
 
 function AvisoProveedor({ notas }: { notas?: string[] }) {
   if (!notas?.length) return null;
-  return <p role="status" className="text-sm text-warning">{avisoNcProveedorSinBase(notas.length)}</p>;
+  return <p role="status" className="text-body-sm text-warning">{avisoNcProveedorSinBase(notas.length)}</p>;
 }
 
 export default function ProfitEstadoResultados() {
@@ -115,7 +115,7 @@ export default function ProfitEstadoResultados() {
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground flex items-center gap-1.5 px-1">
+      <p className="text-label text-muted-foreground flex items-center gap-1.5 px-1">
         <Info className="h-3 w-3" />
         {c.fuente === "facturas"
           ? "Fuente devengada: facturas emitidas (CxC) por fecha de timbrado en México, o de emisión si no hay timbrado válido, menos NC aplicadas por fecha de emisión; contra facturas de proveedor (CxP) por fecha de emisión y sus NC por fecha del documento."

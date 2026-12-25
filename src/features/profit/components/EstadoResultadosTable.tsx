@@ -34,7 +34,7 @@ function Row({ label, fila }: { label: string; fila: FilaER }) {
 function SectionHeader({ label }: { label: string }) {
   return (
     <DetailTableRow hoverable={false} className="bg-primary/5 border-t">
-      <TableCell colSpan={6} className="py-2 px-3 text-body-sm font-bold uppercase tracking-wider text-primary">
+      <TableCell colSpan={6} className="py-2 px-3 text-overline font-bold text-primary">
         {label}
       </TableCell>
     </DetailTableRow>
@@ -84,7 +84,7 @@ export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
   const { gastosOp, totalGastosOp, utilidadOp, margenOp } = resultadosOperativos(data);
   return (
     <>
-      {!!data.valuacion?.referencias_dof?.length && <details className="text-sm text-muted-foreground">
+      {!!data.valuacion?.referencias_dof?.length && <details className="text-body-sm text-muted-foreground">
         <summary>Tipos de cambio DOF usados como respaldo</summary>
         <ul>{data.valuacion.referencias_dof.map((ref) => <li key={ref.moneda + ref.fecha_registro}>
           {ref.moneda} · {ref.fecha_publicacion
@@ -92,7 +92,7 @@ export function EstadoResultadosTable({ data }: { data: EstadoResultados }) {
             : "Fecha del registro " + ref.fecha_registro}
         </li>)}</ul>
       </details>}
-      {incompleta && <div role="status" className="p-3 text-sm text-warning">
+      {incompleta && <div role="status" className="p-3 text-body-sm text-warning">
         <p>{avisoValuacion(data)}</p>
         <details><summary>Conceptos excluidos de los parciales MXN</summary><ul>
           {data.valuacion?.excluidos_sin_tc.map((e, i) => <li key={i}>

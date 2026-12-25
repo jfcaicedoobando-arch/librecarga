@@ -18,7 +18,7 @@ function CaseFilters({ owners, filters, change }: {
   const [text, setText] = useState(filters.search);
   const set = (partial: Partial<Filters>) => change({ ...filters, ...partial, page: 0 });
   return (
-    <form className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4"
+    <form className="grid gap-3 text-body-sm sm:grid-cols-2 xl:grid-cols-4"
       onSubmit={e => { e.preventDefault(); set({ search: text.trim() }); }}>
       <label>Área
         <select className={selectStyle} value={filters.area} onChange={e => set({ area: e.target.value })}>
@@ -57,7 +57,7 @@ export function AssignedExceptions() {
 }
 
 function CaseCount({ total }: { total: number }) {
-  return <p className="text-sm text-muted-foreground" role="status">
+  return <p className="text-body-sm text-muted-foreground" role="status">
     {total} {total === 1 ? "caso" : "casos"} · El seguimiento no cambia el movimiento.
     {" "}Se cierra al resolverse o sustituirse la versión.
   </p>;
@@ -90,7 +90,7 @@ export function Exceptions({ org, assignedOnly = false }: { org: string; assigne
         <CaseCount total={data.total} />
         <ul className="divide-y" aria-busy={query.isPlaceholderData}>
           {query.isPlaceholderData ? <li role="status">Consultando casos…</li> : data.rows.map(row => (
-            <li key={row.id} data-exception={row.id} className="space-y-2 py-3 text-sm [overflow-wrap:anywhere]">
+            <li key={row.id} data-exception={row.id} className="space-y-2 py-3 text-body-sm [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{row.reference} {manage && <>· {label(row.kind)} · v{row.version}</>}</strong>
                 <span className="rounded-md bg-muted px-2 py-1">{stages[row.stage]}</span>

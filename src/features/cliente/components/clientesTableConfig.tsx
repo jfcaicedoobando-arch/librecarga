@@ -63,7 +63,7 @@ export function buildClientesColumns(): ColumnDef<ClienteRow, unknown>[] {
       enableSorting: true,
       sortFn: sortByString<ClienteRow>((c) => c.rfc),
       // Se oculta en <md porque en móvil ya se muestra en la mobile card.
-      meta: { width: COL_W.folio, className: "text-xs font-mono hidden md:table-cell", headerClassName: "hidden md:table-cell" },
+      meta: { width: COL_W.folio, className: "text-label font-mono hidden md:table-cell", headerClassName: "hidden md:table-cell" },
       cell: ({ row }) => (row.original.rfc || "").toUpperCase(),
     },
     {
@@ -72,7 +72,7 @@ export function buildClientesColumns(): ColumnDef<ClienteRow, unknown>[] {
       accessorFn: (c) => c.ciudad,
       enableSorting: true,
       sortFn: sortByString<ClienteRow>((c) => c.ciudad),
-      meta: { width: COL_W.nombre, className: "text-xs" },
+      meta: { width: COL_W.nombre, className: "text-label" },
       cell: ({ row }) => {
         const ciudad = correctSpanishPlace(row.original.ciudad);
         const estado = correctSpanishPlace(row.original.estado);
@@ -87,7 +87,7 @@ export function buildClientesColumns(): ColumnDef<ClienteRow, unknown>[] {
       enableSorting: true,
       meta: {
         width: COL_W.estado,
-        className: "text-xs text-right tabular-nums whitespace-nowrap",
+        className: "text-label text-right tabular-nums whitespace-nowrap",
         headerClassName: "text-right",
       },
       cell: ({ row }) => {
@@ -108,7 +108,7 @@ export function buildClientesColumns(): ColumnDef<ClienteRow, unknown>[] {
       id: "contacto",
       header: "Contacto",
       // Oculto en tableta (<xl) para evitar overflow horizontal.
-      meta: { width: COL_W.nombre, className: "text-xs hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+      meta: { width: COL_W.nombre, className: "text-label hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
       cell: ({ row }) => {
         const v = toTitleCase(row.original.contacto);
         return v ? v : <span className="text-muted-foreground">—</span>;
@@ -117,7 +117,7 @@ export function buildClientesColumns(): ColumnDef<ClienteRow, unknown>[] {
     {
       id: "telefono",
       header: "Teléfono",
-      meta: { width: COL_W.fecha, className: "text-xs whitespace-nowrap hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+      meta: { width: COL_W.fecha, className: "text-label whitespace-nowrap hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
       cell: ({ row }) => {
         const v = formatPhoneMx(row.original.telefono);
         return v ? v : <span className="text-muted-foreground">—</span>;

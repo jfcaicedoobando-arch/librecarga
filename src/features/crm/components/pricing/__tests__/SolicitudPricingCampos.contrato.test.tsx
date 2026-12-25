@@ -12,7 +12,7 @@ it("la fecha obligatoria conserva texto al editarse y los campos opcionales se v
   render(<SolicitudPricingCampos set={set} datos={{
     solicitante_id: "u", fecha: "2026-10-01", cliente: "Cliente", complejidad: "media",
   }} />);
-  fireEvent.change(screen.getByLabelText(/^Fecha\s*\*?$/), { target: { value: "2026-11-03" } });
+  fireEvent.change(screen.getByLabelText(/^Fecha\s*\*?$/), { target: { value: "03/11/2026" } });
   expect(set).toHaveBeenCalledWith("fecha", "2026-11-03");
   fireEvent.change(screen.getByLabelText(/^Fecha\s*\*?$/), { target: { value: "" } });
   expect(set).toHaveBeenCalledWith("fecha", "");

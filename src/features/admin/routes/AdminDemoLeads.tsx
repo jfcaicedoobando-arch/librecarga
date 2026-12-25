@@ -51,7 +51,7 @@ export default function AdminDemoLeads() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Users2 className="h-6 w-6 text-primary" />}
+        icon={<Users2 className="h-6 w-6 text-accent" />}
         title="Leads de la demo"
         description={`${rows.length} contactos capturados desde la landing.`}
         actions={
@@ -78,7 +78,7 @@ export default function AdminDemoLeads() {
       ) : (
         <div className="rounded-md border overflow-x-auto">
           <Table className="w-full text-body">
-            <TableHeader className="bg-muted/50 text-body-sm uppercase tracking-wide text-muted-foreground">
+            <TableHeader className="bg-muted/50 text-overline text-muted-foreground">
               <TableRow>
                 <DetailTableHead>Fecha</DetailTableHead>
                 <DetailTableHead>Nombre</DetailTableHead>

@@ -6,6 +6,7 @@ import { DraftRestoreBanner } from "@/components/shared/DraftRestoreBanner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { PageContainer } from "@/components/shared/PageContainer";
 import { EmbarqueWizardLayout } from "@/features/embarques/components/EmbarqueWizardLayout";
 import { NuevoEmbarquePasos } from "@/features/embarques/components/NuevoEmbarquePasos";
 import { useNuevoEmbarquePageController } from "@/features/embarques/hooks/useNuevoEmbarquePageController";
@@ -40,26 +41,30 @@ export default function NuevoEmbarque() {
   return (
     <FormProvider {...w.methods}>
       <CotizacionVinculadaProvider cotizacion={w.cotizacionVinculada}>
-      {banderaBorrador && draftDetectado && (
-        <DraftRestoreBanner
-          savedAt={draftDetectado.savedAt}
-          onRestore={handleRestore}
-          onDiscard={handleDiscard}
-        />
-      )}
-      {conflictoExterno && (
-        <Alert className="border-warning/40 bg-warning/5 mb-4">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription className="text-body-sm flex items-center justify-between gap-2">
-            <span>
-              <strong>Tienes este asistente abierto en otra pestaña</strong> y acaba de guardar
-              cambios ahí. Para no mezclar capturas, trabaja en una sola pestaña.
-            </span>
-            <Button type="button" variant="ghost" size="sm" onClick={descartarConflicto}>
-              Entendido
-            </Button>
-          </AlertDescription>
-        </Alert>
+      {((banderaBorrador && draftDetectado) || conflictoExterno) && (
+        <PageContainer noSpacing className="space-y-3 pb-0 pt-4 sm:pt-6">
+          {banderaBorrador && draftDetectado && (
+            <DraftRestoreBanner
+              savedAt={draftDetectado.savedAt}
+              onRestore={handleRestore}
+              onDiscard={handleDiscard}
+            />
+          )}
+          {conflictoExterno && (
+            <Alert className="border-warning/40 bg-warning/5">
+              <AlertTriangle className="size-4" />
+              <AlertDescription className="text-body-sm flex items-center justify-between gap-2">
+                <span>
+                  <strong>Tienes este asistente abierto en otra pestaña</strong> y acaba de guardar
+                  cambios ahí. Para no mezclar capturas, trabaja en una sola pestaña.
+                </span>
+                <Button type="button" variant="ghost" size="sm" onClick={descartarConflicto}>
+                  Entendido
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </PageContainer>
       )}
       <EmbarqueWizardLayout
         title="Nuevo embarque"

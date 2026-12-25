@@ -6,15 +6,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { useAgenteTarifas } from "@/features/portal-agente/hooks";
 import { AgenteTarifaForm } from "@/features/portal-agente/components/AgenteTarifaForm";
 import { AgenteTarifaMultimodoForm } from "@/features/portal-agente/components/AgenteTarifaMultimodoForm";
-import { Plus, Plane, FileSpreadsheet } from "lucide-react";
+import { Plus, Plane, FileSpreadsheet, Info } from "lucide-react";
 import type { TarifaInput, TarifaRecargoInput } from "@/features/costeo/services/tarifas";
 import type { TarifaMultimodoForm } from "@/features/costeo/domain/tarifaMultimodo";
 import { fetchRecargosDeTarifa } from "@/features/costeo/services/topTarifas";
@@ -114,36 +114,36 @@ export default function AgenteTarifas() {
   );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={<FileSpreadsheet className="h-6 w-6 text-accent" />}
-        title="Mis tarifas"
-        description="Tarifas marítimas, aéreas y terrestres que has subido. Quedan en borrador hasta que operaciones las aprueba."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => nuevaTarifa(true)}>
-              <Plane className="size-4 mr-1" /> Aérea / Terrestre
-            </Button>
-            <Button onClick={() => nuevaTarifa(false)}>
-              <Plus className="h-4 w-4 mr-1" /> Nueva tarifa
-            </Button>
-          </div>
-        }
-      />
+    <PortalPageShell
+      icon={<FileSpreadsheet className="h-6 w-6 text-accent" />}
+      title="Mis tarifas"
+      description="Tarifas marítimas, aéreas y terrestres que has subido. Quedan en borrador hasta que operaciones las aprueba."
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => nuevaTarifa(true)}>
+            <Plane className="size-4 mr-1" /> Aérea / Terrestre
+          </Button>
+          <Button onClick={() => nuevaTarifa(false)}>
+            <Plus className="size-4 mr-1" /> Nueva tarifa
+          </Button>
+        </div>
+      }
+    >
 
-      <Card className="p-3">
-        <p className="text-xs text-muted-foreground">
+      <Alert variant="info">
+        <Info className="size-4" aria-hidden="true" />
+        <AlertDescription className="text-body-sm">
           <strong>¿Cómo funciona?</strong> Captura o actualiza una tarifa y queda en <em>borrador</em>.
           Operaciones la revisa y la pasa a <em>vigente</em> — entonces aparece como opción en las
           cotizaciones que envían los vendedores. Si la <em>rechazan</em>, edítala y vuelve a guardarla.
           Las tarifas <em>vigentes</em> no se pueden editar: usa <strong>Duplicar</strong> para crear una versión nueva.
-        </p>
-      </Card>
+        </AlertDescription>
+      </Alert>
 
       <Tabs value={filtro} onValueChange={(v) => setFiltro(v as FiltroTarifasAgente)}>
-        <TabsList className="h-auto flex flex-wrap justify-start gap-1">
+        <TabsList variant="seccion" className="h-auto flex flex-wrap justify-start gap-1">
           {FILTROS_TARIFAS_AGENTE.map(({ value, label }) => (
-            <TabsTrigger key={value} value={value}>
+            <TabsTrigger variant="seccion" key={value} value={value}>
               {label} ({value === "todas" ? tarifas.length : clasificadas.filter((t) => t.filtro === value).length})
             </TabsTrigger>
           ))}
@@ -191,6 +191,6 @@ export default function AgenteTarifas() {
           recargosIniciales={multimodo.recargos}
         />
       )}
-    </div>
+    </PortalPageShell>
   );
 }

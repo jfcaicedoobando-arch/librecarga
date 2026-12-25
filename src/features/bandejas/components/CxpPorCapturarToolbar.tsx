@@ -48,7 +48,7 @@ function ChipGroup<T extends string>({
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}:</span>
+      <span className="text-label font-medium text-muted-foreground">{label}:</span>
       <ToggleGroup type="single" value={value} aria-label={label} className="flex-wrap justify-start"
         onValueChange={(next) => {
           const option = options.find((item) => item.value === next);
@@ -100,7 +100,7 @@ export function CxpPorCapturarToolbar({
             : <ArrowUpZA className="h-4 w-4" />}
         </Button>
 
-        <div className="ml-auto text-xs text-muted-foreground tabular-nums">
+        <div className="ml-auto text-label text-muted-foreground tabular-nums">
           {isFiltered ? `${totalFiltradas} de ${totalGlobal} ${pluralizar(totalGlobal, "embarque", { includeCount: false })}` : pluralizar(totalGlobal, "embarque")}
         </div>
       </div>

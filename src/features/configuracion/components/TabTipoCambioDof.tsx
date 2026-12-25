@@ -83,8 +83,8 @@ export default function TabTipoCambioDof() {
               Publicación oficial (Banxico FIX, Art. 20 CFF). Se actualiza automáticamente todos los días a las 7:05 AM (CDMX).
             </CardDescription>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
-            <RefreshCw className={`h-4 w-4 mr-1 ${isFetching ? "animate-spin" : ""}`} /> Actualizar
+          <Button variant="outline" size="sm" onClick={() => void refetch()} loading={isFetching}>
+            {!isFetching && <RefreshCw className="size-4 mr-1" />} Actualizar
           </Button>
         </div>
       </CardHeader>
@@ -92,15 +92,15 @@ export default function TabTipoCambioDof() {
         {!isError && ultimo && (
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">Última publicación</p>
-              <p className="text-sm font-medium">{formatDate(ultimo.fecha)}</p>
+              <p className="text-label text-muted-foreground">Última publicación</p>
+              <p className="text-body-sm font-medium">{formatDate(ultimo.fecha)}</p>
             </div>
             <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">USD / MXN</p>
+              <p className="text-label text-muted-foreground">USD / MXN</p>
               <p className="text-kpi tabular-nums">{fmtTc(ultimo.usd_mxn)}</p>
             </div>
             <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">EUR / MXN</p>
+              <p className="text-label text-muted-foreground">EUR / MXN</p>
               <p className="text-kpi tabular-nums">{fmtTc(ultimo.eur_mxn)}</p>
             </div>
           </div>
@@ -118,8 +118,8 @@ export default function TabTipoCambioDof() {
             <FormField label="EUR / MXN" hint="opcional" className="space-y-1">
               <Input className="w-32" inputMode="decimal" placeholder="19.9389" value={eur} onChange={(e) => setEur(e.target.value)} />
             </FormField>
-            <Button size="sm" onClick={handleGuardar} disabled={upsert.isPending || !usd}>
-              <Save className="h-4 w-4 mr-1" /> Guardar captura manual
+            <Button size="sm" onClick={handleGuardar} disabled={!usd} loading={upsert.isPending}>
+              {!upsert.isPending && <Save className="size-4 mr-1" />} Guardar captura manual
             </Button>
           </div>
         ) : (
@@ -141,7 +141,7 @@ export default function TabTipoCambioDof() {
             density={TABLE_DENSITY.embebida}
           />
         </div>
-        {!isLoading && !isError && <p className="text-xs text-muted-foreground">{historial.length} publicaciones en el historial (últimos 90 días).</p>}
+        {!isLoading && !isError && <p className="text-label text-muted-foreground">{historial.length} publicaciones en el historial (últimos 90 días).</p>}
       </CardContent>
     </Card>
   );

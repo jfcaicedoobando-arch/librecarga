@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Hint } from "@/components/shared/Hint";
@@ -59,7 +60,7 @@ export function AccionesSolicitudPricing({ solicitud: s, puedeCancelar, puedeRes
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center gap-3 py-4">
-        <span className="text-h4 font-semibold">{s.folio}</span>
+        <SectionHeading as="h2" variant="subsection">{s.folio}</SectionHeading>
         <Badge variant="outline">{ETIQUETA_ESTADO_PRICING[s.estado] ?? s.estado}</Badge>
         <RelojPricing enviadaAt={s.enviada_at} venceAt={s.vence_at} respondidaAt={s.respondida_at}
           cancelada={s.estado === "cancelada" || s.estado === "sin_opcion"} pausada={s.estado === "info_requerida"} />

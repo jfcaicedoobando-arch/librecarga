@@ -39,7 +39,9 @@ it("permite resolver la salida cuando el ingreso real rebasa la salida estimada"
   expect(await screen.findByText("En almacén")).toBeVisible();
   expect(screen.getByText(/cálculo de cargos está pendiente/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Confirmar cargos" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Fecha real de salida"), { target: { value: "2026-12-06" } });
+  const inputFecha = screen.getByLabelText("Fecha real de salida");
+  fireEvent.change(inputFecha, { target: { value: "06/12/2026" } });
+  fireEvent.blur(inputFecha);
   fireEvent.click(screen.getByRole("button", { name: /Confirmar salida del/ }));
   await waitFor(() => expect(mock.rpcCalls).toContainEqual({ fn: "almacenaje_resolver_salida", args: {
     p_salida_id: "sol", p_decision: "confirmada", p_fecha_real: "2026-12-06", p_motivo: "",

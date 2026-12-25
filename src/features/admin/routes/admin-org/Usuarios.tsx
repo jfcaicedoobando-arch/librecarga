@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import NuevoUsuarioDialog from "@/features/admin/components/usuario/NuevoUsuarioDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import {
   useUsuarios,
@@ -42,7 +43,7 @@ export default function Usuarios() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<ShieldCheck className="h-6 w-6 text-primary" />}
+        icon={<ShieldCheck className="h-6 w-6 text-accent" />}
         title="Gestión de usuarios"
         description="Administra usuarios internos y accesos a los portales de clientes y agentes."
         actions={
@@ -71,26 +72,19 @@ export default function Usuarios() {
         errorDescription="Revisa tu conexión y vuelve a intentar."
       >
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="internos">
-            Internos
-            {tab === "internos" ? (
-              <span className="ml-1 text-body-sm text-muted-foreground">({internos.length})</span>
-            ) : null}
+        <TabsList variant="seccion">
+          <TabsTrigger variant="seccion" value="internos">
+            <DetailTabLabel count={tab === "internos" ? internos.length : undefined}>Internos</DetailTabLabel>
           </TabsTrigger>
-          <TabsTrigger value="cliente">
-            Portal Cliente
-            {tab === "cliente" ? (
-              <span className="ml-1 text-body-sm text-muted-foreground">({portalCliente.length})</span>
-            ) : null}
+          <TabsTrigger variant="seccion" value="cliente">
+            <DetailTabLabel count={tab === "cliente" ? portalCliente.length : undefined}>Portal Cliente</DetailTabLabel>
           </TabsTrigger>
-          <TabsTrigger value="agente">
-            Portal Agente
-            {tab === "agente" ? (
-              <span className="ml-1 text-body-sm text-muted-foreground">({portalAgente.length})</span>
-            ) : null}
+          <TabsTrigger variant="seccion" value="agente">
+            <DetailTabLabel count={tab === "agente" ? portalAgente.length : undefined}>Portal Agente</DetailTabLabel>
           </TabsTrigger>
-          <TabsTrigger value="brokers">Brokers</TabsTrigger>
+          <TabsTrigger variant="seccion" value="brokers">
+            <DetailTabLabel>Brokers</DetailTabLabel>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="internos">

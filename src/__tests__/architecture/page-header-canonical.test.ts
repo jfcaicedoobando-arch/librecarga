@@ -19,6 +19,7 @@ const ALLOWLIST = [
   "src/features/auth/components/AuthCard.tsx",
   "src/features/auth/routes/NotFound.tsx",
   "src/features/auth/routes/SinAcceso.tsx",
+  "src/features/onboarding/routes/Onboarding.tsx",
   "src/features/portal/components/PortalSinCliente.tsx",
   "src/features/portal/components/dashboard/PortalWelcomeCard.tsx",
   "src/features/embarques/routes/TrackingPublico.tsx",

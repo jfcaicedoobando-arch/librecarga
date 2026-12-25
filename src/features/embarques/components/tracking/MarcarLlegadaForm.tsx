@@ -89,8 +89,8 @@ export function MarcarLlegadaForm({
                   value={field.value ?? ""}
                   onChange={field.onChange}
                   className="w-full"
-                  min={salidaFutura ? undefined : fechaSalida}
-                  max={hoy}
+                  calendarMin={salidaFutura ? undefined : fechaSalida}
+                  calendarMax={hoy}
                   disabled={isPending || salidaFutura}
                   errorText={errors.fecha?.message ?? null}
                 />

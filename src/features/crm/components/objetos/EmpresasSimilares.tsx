@@ -37,7 +37,7 @@ function ResultadosEmpresas({ filas, total, onElegir, disabled }: {
   const [destino, setDestino] = useState<string | null>(null);
   return (
     <div className="rounded-md border bg-muted/40 p-2" role="region" aria-label="Empresas existentes">
-      <p className="mb-1 text-caption text-muted-foreground">
+      <p className="mb-1 text-label text-muted-foreground">
         Ya existen {total} empresa{total === 1 ? "" : "s"} con ese nombre:
       </p>
       <ul className="space-y-0.5">

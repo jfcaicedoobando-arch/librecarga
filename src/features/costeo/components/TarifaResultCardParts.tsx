@@ -113,7 +113,7 @@ export function EtiquetasList({ etiquetas }: { etiquetas: string[] }) {
   return (
     <div className="flex flex-wrap gap-1">
       {etiquetas.map((e) => (
-        <Badge key={e} variant="secondary" className="text-label uppercase tracking-wide font-semibold">
+        <Badge key={e} variant="secondary" className="text-overline font-semibold">
           {e}
         </Badge>
       ))}

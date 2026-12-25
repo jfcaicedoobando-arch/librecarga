@@ -35,14 +35,18 @@ export function ProgramarPagoDialog({
   open, onOpenChange, cantidad, fechaProgramada, onFechaChange, isRunning, progreso, fallos = [], onConfirmar,
 }: Props) {
   const [touched, setTouched] = useState(false);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
 
   useEffect(() => {
-    if (!open) setTouched(false);
+    if (!open) {
+      setTouched(false);
+      setFechaInvalida(false);
+    }
   }, [open]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isRunning || !fechaProgramada || !cantidad) return;
+    if (isRunning || !fechaProgramada || fechaInvalida || !cantidad) return;
     onConfirmar();
   };
 
@@ -67,7 +71,7 @@ export function ProgramarPagoDialog({
               : fallos.length > 0 ? "Reintentar facturas pendientes" : "Confirmar programación"
           }
           loading={isRunning}
-          disabled={isRunning || !fechaProgramada || !cantidad}
+          disabled={isRunning || !fechaProgramada || fechaInvalida || !cantidad}
         />
       }
     >
@@ -77,7 +81,9 @@ export function ProgramarPagoDialog({
           id="programar-fecha"
           disabled={isRunning}
           value={fechaProgramada}
-          onChange={(v) => { if (v) { setTouched(true); onFechaChange(v); } }}
+          avisarInhabil
+          onInvalidChange={setFechaInvalida}
+          onChange={(v) => { setTouched(true); onFechaChange(v); }}
           className="w-full"
         />
       </div>

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { HallazgosTablaPaginada } from "../HallazgosTablaPaginada";
 import type { AuditoriaRevision, HallazgoAuditoria } from "@/features/auditoria/types";
@@ -100,7 +101,7 @@ describe("HallazgosTablaPaginada RBAC", () => {
         responsable_email: "ana@test.com",
       })],
     ]);
-    render(<HallazgosTablaPaginada hallazgos={[hallazgo, hallazgoRevisado, hallazgoEnProgreso]} mostrarRevisadosDefault />);
+    render(<MemoryRouter><HallazgosTablaPaginada hallazgos={[hallazgo, hallazgoRevisado, hallazgoEnProgreso]} mostrarRevisadosDefault /></MemoryRouter>);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Marcar revisado" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Asignar" })).not.toBeInTheDocument();
@@ -117,7 +118,7 @@ describe("HallazgosTablaPaginada RBAC", () => {
   it("muestra checkboxes, botones y diálogos para roles permitidos y permite abrir/cerrar acciones", () => {
     authState.effectiveRole = "coordinador_logistico";
     revisionesState.data = new Map();
-    render(<HallazgosTablaPaginada hallazgos={[hallazgo]} />);
+    render(<MemoryRouter><HallazgosTablaPaginada hallazgos={[hallazgo]} /></MemoryRouter>);
     const checkboxes = screen.getAllByRole("checkbox");
     expect(checkboxes.length).toBeGreaterThan(0);
     fireEvent.click(checkboxes[1]);

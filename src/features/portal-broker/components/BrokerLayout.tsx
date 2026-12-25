@@ -1,13 +1,18 @@
 /**
- * Layout del Portal de Brokers: encabezado con marca, correo y salida.
+ * Layout del Portal de Brokers: encabezado con marca, navegación, migas,
+ * menú de usuario, feedback y pie con versión (paridad con Cliente y Agente).
  */
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
-import { Building2, LogOut, Search, Wallet } from "lucide-react";
+import { useMemo } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Building2, Search, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { BrandLockup } from "@/components/layout/BrandLockup";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { Button } from "@/components/ui/button";
+import { FeedbackButton } from "@/components/feedback/FeedbackButton";
+import { PortalUserMenu } from "@/components/layout/portal/PortalUserMenu";
+import { PortalBreadcrumbsBar, type PortalCrumb } from "@/components/layout/portal/PortalBreadcrumbsBar";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { APP_VERSION } from "@/constants/appVersion";
 import { signOutWithFeedback } from "@/lib/auth/signOutWithFeedback";
 
 const BROKER_NAV_ITEMS = [
@@ -16,10 +21,35 @@ const BROKER_NAV_ITEMS = [
   { to: "/broker/comisiones", label: "Comisiones", icon: Wallet, end: false },
 ];
 
+const BROKER_BREADCRUMB_MAP: Record<string, string> = {
+  "/broker": "Mis empresas",
+  "/broker/consultar": "Consultar empresa",
+  "/broker/comisiones": "Comisiones",
+};
+
+function useBrokerBreadcrumbs(pathname: string): PortalCrumb[] {
+  return useMemo(() => {
+    const crumbs: PortalCrumb[] = [{ label: "Mis empresas", href: "/broker" }];
+    const sectionLabel = BROKER_BREADCRUMB_MAP[pathname];
+    if (pathname !== "/broker" && sectionLabel) {
+      crumbs.push({ label: sectionLabel, href: pathname });
+    }
+    return crumbs;
+  }, [pathname]);
+}
+
+function computeInitials(source: string): string {
+  const parts = source.split(/[\s.@]+/).filter(Boolean);
+  return parts.map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "?";
+}
+
 export default function BrokerLayout() {
   const { signOut, user } = useAuth();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const breadcrumbs = useBrokerBreadcrumbs(pathname);
   const salir = () => signOutWithFeedback(signOut, () => navigate("/login"));
+  const initials = computeInitials(user?.user_metadata?.full_name ?? user?.email ?? "");
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
@@ -29,7 +59,7 @@ export default function BrokerLayout() {
       >
         Saltar al contenido principal
       </a>
-      <header className="border-b bg-card sticky top-0 z-50 shadow-card">
+      <header className="border-b bg-card sticky top-0 z-header shadow-card">
         <div className="max-w-screen-2xl mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-2 sm:px-6 lg:flex lg:h-16 lg:justify-between">
           <Link
             to="/broker"
@@ -56,25 +86,32 @@ export default function BrokerLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="col-start-2 row-start-1 flex items-center gap-1.5 sm:gap-2">
-            {user?.email && (
-              <span className="hidden md:inline text-body-sm text-muted-foreground truncate max-w-[220px]">
-                {user.email}
-              </span>
-            )}
+          <div className="col-start-2 row-start-1 flex items-center gap-1 sm:gap-2 shrink-0">
             <ThemeToggle />
-            <Button variant="ghost" size="sm" onClick={salir} className="min-h-11 lg:min-h-9 gap-1.5">
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Salir</span>
-            </Button>
+            <FeedbackButton />
+            <PortalUserMenu
+              initials={initials}
+              clienteName={user?.user_metadata?.full_name ?? null}
+              email={user?.email ?? null}
+              onSignOut={salir}
+            />
           </div>
         </div>
       </header>
+      <div className="hidden sm:block">
+        <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
+      </div>
       <main id="broker-main" className="flex-1">
-        <PageContainer>
+        <PageContainer noSpacing>
           <Outlet />
         </PageContainer>
       </main>
+      <footer className="border-t bg-card/40 mt-auto">
+        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between text-label text-muted-foreground">
+          <span>© {new Date().getFullYear()} Libre Carga · Portal de Brokers</span>
+          <span className="tabular-nums">v{APP_VERSION}</span>
+        </div>
+      </footer>
     </div>
   );
 }

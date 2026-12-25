@@ -67,7 +67,7 @@ export function VincularEmbarqueAnticipoDialog({ open, onOpenChange, anticipo }:
           expediente={expediente}
           onChange={(id, exp) => { setEmbarqueId(id); setExpediente(exp); }}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Es informativo: no bloquea a qué factura se aplica el anticipo, sólo avisa si no coinciden.
         </p>
       </FormDialogSection>

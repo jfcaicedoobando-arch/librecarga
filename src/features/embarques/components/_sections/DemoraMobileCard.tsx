@@ -33,6 +33,27 @@ function DemoraContenedorTitulo({ label, tipo }: { label: string; tipo: string }
   );
 }
 
+function FechaDemoraField({
+  label, ariaLabel, calendarLabel, value, fallback, canEdit, calendarMin, calendarMax, onChange,
+}: {
+  label: string; ariaLabel: string; calendarLabel: string; value: string | null; fallback: string | null | undefined;
+  canEdit: boolean; calendarMin?: string; calendarMax?: string; onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-label text-muted-foreground">{label}</Label>
+      {canEdit ? (
+        <DatePickerMx
+          value={value ?? ""} calendarMin={calendarMin} calendarMax={calendarMax}
+          onChange={onChange} aria-label={ariaLabel} calendarLabel={calendarLabel} className="w-full"
+        />
+      ) : (
+        <p className="text-body">{formatDate(fallback ?? "")}</p>
+      )}
+    </div>
+  );
+}
+
 export function DemoraMobileCard({
   row, canEdit, hasDraft, savingId, valorActual, setDraft, guardar, tiposContenedor,
 }: Props) {
@@ -51,34 +72,20 @@ export function DemoraMobileCard({
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label className="text-label text-muted-foreground">Fecha de descarga</Label>
-          {canEdit ? (
-            <DatePickerMx
-              value={descarga ?? ""}
-              onChange={(v) => setDraft(row.id, { fecha_descarga: v || null })}
-              aria-label={`Fecha de descarga, contenedor ${labelCont}`}
-              calendarLabel={`Abrir calendario de descarga, contenedor ${labelCont}`}
-              className="w-full"
-            />
-          ) : (
-            <p className="text-body">{formatDate(row.fecha_descarga ?? "")}</p>
-          )}
-        </div>
-        <div className="space-y-1">
-          <Label className="text-label text-muted-foreground">Fecha de devolución</Label>
-          {canEdit ? (
-            <DatePickerMx
-              value={devolucion ?? ""}
-              onChange={(v) => setDraft(row.id, { fecha_devolucion: v || null })}
-              aria-label={`Fecha de devolución, contenedor ${labelCont}`}
-              calendarLabel={`Abrir calendario de devolución, contenedor ${labelCont}`}
-              className="w-full"
-            />
-          ) : (
-            <p className="text-body">{formatDate(row.fecha_devolucion ?? "")}</p>
-          )}
-        </div>
+        <FechaDemoraField
+          label="Fecha de descarga" value={descarga} fallback={row.fecha_descarga} canEdit={canEdit}
+          calendarMax={devolucion ?? undefined}
+          onChange={(v) => setDraft(row.id, { fecha_descarga: v || null })}
+          ariaLabel={`Fecha de descarga, contenedor ${labelCont}`}
+          calendarLabel={`Abrir calendario de descarga, contenedor ${labelCont}`}
+        />
+        <FechaDemoraField
+          label="Fecha de devolución" value={devolucion} fallback={row.fecha_devolucion} canEdit={canEdit}
+          calendarMin={descarga ?? undefined}
+          onChange={(v) => setDraft(row.id, { fecha_devolucion: v || null })}
+          ariaLabel={`Fecha de devolución, contenedor ${labelCont}`}
+          calendarLabel={`Abrir calendario de devolución, contenedor ${labelCont}`}
+        />
       </div>
 
       <div className="flex items-end justify-between gap-3">

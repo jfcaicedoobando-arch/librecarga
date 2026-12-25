@@ -2,6 +2,8 @@
  * Pestañas del detalle de proforma, en espejo con facturas emitidas y
  * recibidas: Conceptos · Cliente y datos generales · Facturación.
  */
+import { FileText } from "lucide-react";
+import EmptyState from "@/components/empty/EmptyState";
 import { DocumentoTabs, type DocumentoTabItem } from "@/components/shared/documento/DocumentoTabs";
 import { ProformaConceptosCard } from "@/features/proformas/components/detalle/ProformaConceptosCard";
 import { ProformaDatosGeneralesCard } from "@/features/proformas/components/detalle/ProformaDatosGeneralesCard";
@@ -82,9 +84,11 @@ export function ProformaTabs({ proforma, conceptos, totales, emptyConceptos, blo
         facturas.length > 0 ? (
           <FacturaAsociadaCard facturas={facturas} />
         ) : (
-          <p className="rounded-md border bg-muted/20 px-4 py-6 text-center text-body text-muted-foreground">
-            Esta proforma aún no tiene facturas asociadas.
-          </p>
+          <EmptyState
+            icon={FileText}
+            title="Sin facturas asociadas"
+            description="Esta proforma aún no tiene facturas asociadas."
+          />
         ),
     },
   ];

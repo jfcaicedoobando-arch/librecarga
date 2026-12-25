@@ -162,4 +162,16 @@ describe("EmbarquesFiltros", () => {
     expect(screen.getByRole("button", { name: "Quitar Estado: En Proceso" })).toBeInTheDocument();
     await waitFor(() => expect(actualizarUrl.mock.lastCall?.[0].searchParams.get("estado")).toBe("En Proceso"));
   });
+
+  it("aplica el rango de fechas ETD desde y ETA hasta desde el panel", async () => {
+    const actualizarUrl = mostrarListado("", false);
+    const panel = abrirPanel("Filtros");
+    fireEvent.change(panel.getByLabelText("ETD desde"), { target: { value: "01/05/2026" } });
+    fireEvent.change(panel.getByLabelText("ETA hasta"), { target: { value: "31/05/2026" } });
+    fireEvent.click(panel.getByRole("button", { name: "Aplicar" }));
+
+    await waitFor(() => expect(actualizarUrl).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: /Quitar ETD desde:/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Quitar ETA hasta:/ })).toBeInTheDocument();
+  });
 });

@@ -58,11 +58,11 @@ export function CxpPorPagarFiltersBar(props: CxpPorPagarFiltersBarProps) {
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="cxp-from">{rangoLabel("Vencimiento", "desde")}</Label>
-            <DatePickerMx value={draft.dateFrom} onChange={(v) => updateDraft("dateFrom", v)} />
+            <DatePickerMx id="cxp-from" value={draft.dateFrom} onChange={(v) => updateDraft("dateFrom", v)} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="cxp-to">{rangoLabel("Vencimiento", "hasta")}</Label>
-            <DatePickerMx value={draft.dateTo} onChange={(v) => updateDraft("dateTo", v)} />
+            <DatePickerMx id="cxp-to" value={draft.dateTo} onChange={(v) => updateDraft("dateTo", v)} />
           </div>
         </div>
       }

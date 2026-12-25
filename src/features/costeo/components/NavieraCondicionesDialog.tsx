@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileSignature, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -53,7 +54,11 @@ export function NavieraCondicionesDialog({
       title={seleccion ? `Condiciones — ${seleccion.naviera_nombre}` : "Condiciones"}
       description="Carta garantía, días libres y tabulador de demoras por tipo de contenedor."
       size="3xl"
-      footer={null}
+      footer={
+        <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={formState.busy}>
+          Cerrar
+        </FormDialogCancelarBoton>
+      }
     >
       {seleccion && (
         <Tabs

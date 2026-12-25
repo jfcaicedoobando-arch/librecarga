@@ -89,7 +89,7 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
   const data = query.data;
   if (!data) return <p role="status">Consultando documento…</p>;
   return (
-    <div className="grid min-w-0 gap-1 rounded-md bg-muted p-3 text-sm [overflow-wrap:anywhere]">
+    <div className="grid min-w-0 gap-1 rounded-md bg-muted p-3 text-body-sm [overflow-wrap:anywhere]">
       <SourceHeading data={data} />
       <p>{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
       {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
@@ -116,7 +116,7 @@ export function EventDetail({ org, id }: { org: string; id: string }) {
 function RetryNotice({ event, paused }: { event: Operation; paused?: boolean }) {
   if (!["retry", "failed"].includes(event.status)) return null;
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-body-sm text-muted-foreground">
       Intentos registrados · {event.attempts ?? 0}.
       {" "}{paused
         ? "Reprocesar conserva la pausa. Un administrador debe reanudar los envíos para entregar el movimiento."
@@ -174,14 +174,14 @@ export function Movements(
           </div>
           <RetryNotice event={event} paused={paused} />
           {event.reason && (
-            <p className="text-sm">
+            <p className="text-body-sm">
               {event.reason === "LC_CFDI_REQUIRES_NEW_VERSION"
                 ? "La compra tiene UUID. Un administrador debe preparar de nuevo el mes para cotejar el XML."
                 : event.reason}
             </p>
           )}
           {event.poliza_id && (
-            <p className="break-all text-sm">
+            <p className="break-all text-body-sm">
               {polizaDelAcuse(event.poliza_id, event.origin_state === "cancelled")}
             </p>
           )}

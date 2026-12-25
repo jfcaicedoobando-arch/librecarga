@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { FileSpreadsheet, FileText, LayoutList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SearchInput from "@/components/shared/SearchInput";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -25,22 +26,8 @@ import { useCarteraPdfExport } from "@/features/reportes/cartera/hooks/useCarter
 import { CarteraCxcHistorica } from "@/features/reportes/cartera/components/CarteraCxcHistorica";
 
 export default function ReportesCartera() {
-  const [historica, setHistorica] = useState(false);
-  return <PageContainer>
-    {historica && <PageHeader title="Cartera y antigüedad" description="Cortes certificados de cuentas por cobrar." />}
-    <Button variant="outline" onClick={() => setHistorica(!historica)}>
-      {historica ? "Ver cartera de hoy" : "Consultar cortes mensuales de CxC"}
-    </Button>
-    {historica ? <CarteraCxcHistorica /> : <CarteraActual />}
-  </PageContainer>;
-}
-
-function CarteraActual() {
   useDocumentTitle("Cartera y antigüedad");
-  // Ola 4 · N25: los saldos que alimentan este reporte son "a hoy" (RPCs de
-  // cobranza/CxP), así que una fecha de corte pasada mostraría saldos actuales
-  // con fecha equivocada. El corte queda fijo en hoy hasta tener saldos
-  // históricos por fecha.
+  const [vista, setVista] = useState<"actual" | "historica">("actual");
   const fechaCorte = useDiaNegocio();
   const [busqueda, setBusqueda] = useState("");
   const busquedaActiva = Boolean(busqueda.trim());
@@ -57,98 +44,116 @@ function CarteraActual() {
     fechaCorte, leyenda, bloques, dataScope, puedeExportar, busqueda,
   });
 
+  const actions = vista === "actual" ? (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => { if (puedeExportar && dataScope) descargarCarteraCsv(fechaCorte, bloques, dataScope, busqueda); }}
+        disabled={!puedeExportar}
+      >
+        <FileSpreadsheet className="mr-2 size-4" aria-hidden /> Exportar CSV
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => void exportarPdf()}
+        disabled={!puedeExportar || generandoPdf}
+        loading={generandoPdf}
+      >
+        {!generandoPdf && <FileText className="mr-2 size-4" aria-hidden />}
+        {generandoPdf ? "Generando…" : "Exportar PDF"}
+      </Button>
+    </div>
+  ) : undefined;
+
   return (
-    <>
+    <PageContainer>
       <PageHeader
         icon={<LayoutList className="h-6 w-6 text-accent" />}
         title="Cartera y antigüedad"
-        description="Saldos por cobrar y por pagar con antigüedad y valuación en pesos para uso contable."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { if (puedeExportar && dataScope) descargarCarteraCsv(fechaCorte, bloques, dataScope, busqueda); }}
-              disabled={!puedeExportar}
-            >
-              <FileSpreadsheet className="mr-2 h-4 w-4" aria-hidden /> Exportar CSV
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void exportarPdf()}
-              disabled={!puedeExportar || generandoPdf}
-              loading={generandoPdf}
-            >
-              {!generandoPdf && <FileText className="mr-2 h-4 w-4" aria-hidden />}
-              {generandoPdf ? "Generando…" : "Exportar PDF"}
-            </Button>
-          </div>
+        description={
+          vista === "historica"
+            ? "Cortes certificados de cuentas por cobrar."
+            : "Saldos por cobrar y por pagar con antigüedad y valuación en pesos para uso contable."
         }
+        actions={actions}
       />
 
-      {truncada && (
-        <p role="alert" className="text-body text-destructive">
-          La consulta alcanzó el límite de registros. Ocultamos los saldos y desactivamos las exportaciones
-          para evitar cifras parciales. Puedes consultar un corte mensual certificado de CxC.
-        </p>
-      )}
-      <Card>
-        <CardContent className="flex flex-wrap items-end gap-4 p-4">
-          <div className="space-y-1">
-            <p className="text-body font-medium">Corte al {formatDate(fechaCorte)}</p>
-            <p className="text-body-sm text-muted-foreground">Los saldos provienen de la cartera vigente al día de hoy.</p>
-          </div>
-          <div className="min-w-[220px] flex-1 space-y-1">
-            <Label htmlFor="cartera-buscar">Cliente, proveedor, folio o expediente</Label>
-            <SearchInput
-              id="cartera-buscar"
-              value={busqueda}
-              onChange={setBusqueda}
-              placeholder="Buscar…"
-              aria-describedby={busquedaActiva ? "cartera-alcance-busqueda" : undefined}
-            />
-            {busquedaActiva && (
-              <div className="flex flex-wrap items-center gap-2">
-                <p id="cartera-alcance-busqueda" role="status" className="text-body-sm text-muted-foreground">
-                  Saldos de coincidencias. PDF y CSV usan esta misma búsqueda.
-                </p>
-                <Button variant="link" size="sm" onClick={() => setBusqueda("")}>Limpiar búsqueda</Button>
+      <Tabs value={vista} onValueChange={(v) => setVista(v as "actual" | "historica")}>
+        <TabsList variant="vista">
+          <TabsTrigger variant="vista" value="actual">Cartera al día</TabsTrigger>
+          <TabsTrigger variant="vista" value="historica">Cortes mensuales de CxC</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="actual" className="space-y-4">
+          {truncada && (
+            <p role="alert" className="text-body text-destructive">
+              La consulta alcanzó el límite de registros. Ocultamos los saldos y desactivamos las exportaciones
+              para evitar cifras parciales. Puedes consultar un corte mensual certificado de CxC.
+            </p>
+          )}
+          <Card>
+            <CardContent className="flex flex-wrap items-end gap-4 p-4">
+              <div className="space-y-1">
+                <p className="text-body font-medium">Corte al {formatDate(fechaCorte)}</p>
+                <p className="text-body-sm text-muted-foreground">Los saldos provienen de la cartera vigente al día de hoy.</p>
               </div>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {leyenda} {LEYENDA_VALUACION_EUR}
-          </p>
-        </CardContent>
-      </Card>
+              <div className="min-w-[220px] flex-1 space-y-1">
+                <Label htmlFor="cartera-buscar">Cliente, proveedor, folio o expediente</Label>
+                <SearchInput
+                  id="cartera-buscar"
+                  value={busqueda}
+                  onChange={setBusqueda}
+                  placeholder="Buscar…"
+                  aria-describedby={busquedaActiva ? "cartera-alcance-busqueda" : undefined}
+                />
+                {busquedaActiva && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p id="cartera-alcance-busqueda" role="status" className="text-body-sm text-muted-foreground">
+                      Saldos de coincidencias. PDF y CSV usan esta misma búsqueda.
+                    </p>
+                    <Button variant="link" size="sm" onClick={() => setBusqueda("")}>Limpiar búsqueda</Button>
+                  </div>
+                )}
+              </div>
+              <p className="text-label text-muted-foreground">
+                {leyenda} {LEYENDA_VALUACION_EUR}
+              </p>
+            </CardContent>
+          </Card>
 
-      <CarteraBloque
-        titulo="Cuentas por cobrar"
-        etiquetaContraparte="Cliente"
-        naturaleza="cxc"
-        filas={cxc.filas}
-        buckets={cxc.buckets}
-        total={cxc.total}
-        busquedaActiva={busquedaActiva}
-        isLoading={isLoading}
-        isError={isError}
-        onRetry={refetch}
-      />
+          <CarteraBloque
+            titulo="Cuentas por cobrar"
+            etiquetaContraparte="Cliente"
+            naturaleza="cxc"
+            filas={cxc.filas}
+            buckets={cxc.buckets}
+            total={cxc.total}
+            busquedaActiva={busquedaActiva}
+            isLoading={isLoading}
+            isError={isError}
+            onRetry={refetch}
+          />
 
-      <CarteraBloque
-        titulo="Cuentas por pagar"
-        etiquetaContraparte="Proveedor"
-        naturaleza="cxp"
-        filas={cxp.filas}
-        buckets={cxp.buckets}
-        total={cxp.total}
-        busquedaActiva={busquedaActiva}
-        isLoading={isLoading}
-        isError={isError}
-        onRetry={refetch}
-      />
-    </>
+          <CarteraBloque
+            titulo="Cuentas por pagar"
+            etiquetaContraparte="Proveedor"
+            naturaleza="cxp"
+            filas={cxp.filas}
+            buckets={cxp.buckets}
+            total={cxp.total}
+            busquedaActiva={busquedaActiva}
+            isLoading={isLoading}
+            isError={isError}
+            onRetry={refetch}
+          />
+        </TabsContent>
+
+        <TabsContent value="historica" className="space-y-4">
+          <CarteraCxcHistorica />
+        </TabsContent>
+      </Tabs>
+    </PageContainer>
   );
 }
-

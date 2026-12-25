@@ -39,7 +39,7 @@ export function CarteraBloque({
       <SectionHeading
         className="flex-col md:flex-row"
         actions={
-          !sinResumen && <p className="text-xs text-muted-foreground">
+          !sinResumen && <p className="text-label text-muted-foreground">
             {busquedaActiva && "Saldos de coincidencias · "}
             {total.conteo} factura(s) · {formatCurrency(total.mxnCorte, "MXN")} al corte ·
             {" "}dif. cambiaria {formatCurrency(total.diferencia, "MXN")}
@@ -53,7 +53,7 @@ export function CarteraBloque({
         {buckets.map((b) => (
           <Card key={b.bucket}>
             <CardContent className="p-3">
-              <p className="text-xs text-muted-foreground">{BUCKET_AGING_LABELS[b.bucket]}</p>
+              <p className="text-label text-muted-foreground">{BUCKET_AGING_LABELS[b.bucket]}</p>
               <p
                 className={cn(
                   "mt-1 text-kpi tabular-nums",

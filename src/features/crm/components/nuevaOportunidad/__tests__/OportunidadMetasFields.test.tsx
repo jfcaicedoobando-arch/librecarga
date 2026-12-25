@@ -50,6 +50,16 @@ describe("Campos comerciales de oportunidad", () => {
     expect(screen.queryByText("Monto estimado")).not.toBeInTheDocument();
   });
 
+  it("actualiza fecha estimada de cierre y fecha de cierre real", () => {
+    render(<Formulario esGanada />);
+    const estimada = screen.getByLabelText("Fecha estimada de cierre", { selector: "input" });
+    const real = screen.getByLabelText("Fecha de cierre real *", { selector: "input" });
+    fireEvent.change(estimada, { target: { value: "10/11/2026" } });
+    fireEvent.change(real, { target: { value: "15/11/2026" } });
+    expect(estimada).toHaveValue("10/11/2026");
+    expect(real).toHaveValue("15/11/2026");
+  });
+
   it("conserva el contrato de guardado: margen vacío o cero como nulo", () => {
     expect(buildOportunidadFormPayload(EMPTY_OPORTUNIDAD, false).margen_pct).toBeNull();
     expect(buildOportunidadFormPayload({ ...EMPTY_OPORTUNIDAD, margen_pct: 0 }, false).margen_pct).toBeNull();

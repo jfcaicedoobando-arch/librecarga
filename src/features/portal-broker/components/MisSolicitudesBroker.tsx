@@ -1,5 +1,7 @@
 /** Estado de las peticiones del broker (pendiente / autorizada / rechazada). */
 import PaginationControls from "@/components/shared/PaginationControls";
+import { SectionHeading } from "@/components/shared/SectionHeading";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -13,7 +15,7 @@ export default function MisSolicitudesBroker() {
   const filas = data?.filas ?? [];
   return (
     <section className="space-y-2">
-      <h2 className="text-h4">Mis solicitudes</h2>
+      <SectionHeading>Mis solicitudes</SectionHeading>
       <Card>
         <CardContent className="p-0 divide-y">
           {isError && (
@@ -24,9 +26,13 @@ export default function MisSolicitudesBroker() {
               retrying={isFetching}
             />
           )}
-          {isLoading && <p role="status" className="p-3 text-body-sm text-muted-foreground">Cargando solicitudes…</p>}
+          {isLoading && (
+            <div role="status">
+              <EmptyStateInline loading message="Cargando solicitudes…" />
+            </div>
+          )}
           {!isLoading && !isError && filas.length === 0 && (
-            <p className="p-3 text-body-sm text-muted-foreground">Todavía no has enviado solicitudes.</p>
+            <EmptyStateInline message="Todavía no has enviado solicitudes." className="p-3" />
           )}
           {filas.map((s) => (
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-body-sm">

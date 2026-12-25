@@ -13,7 +13,7 @@ export function Toaster() {
     <SonnerToaster
       theme={theme}
       position="bottom-right"
-      offset={{ bottom: "96px", right: "16px" }}
+      offset={{ bottom: "16px", right: "16px" }}
       mobileOffset={{ bottom: "96px", left: "16px", right: "16px" }}
       className="lc-toaster !z-toast"
       containerAriaLabel="Notificaciones"

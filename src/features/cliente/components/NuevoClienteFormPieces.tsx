@@ -53,16 +53,16 @@ export function CsfDropZone({ parsingCsf, fileName, onFile }: CsfDropZoneProps) 
           <Skeleton className="h-4 w-32" />
         </SkeletonGroup>
       ) : fileName ? (
-        <div className="flex min-w-0 items-center justify-center gap-2 text-sm">
+        <div className="flex min-w-0 items-center justify-center gap-2 text-body">
           <FileText className="h-4 w-4 shrink-0 text-primary" />
           <span className="min-w-0 break-all text-left font-medium">{fileName}</span>
           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-1 text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-1 text-body-sm text-muted-foreground">
           <Upload className="h-5 w-5" />
           <span>Arrastra la <strong>Constancia de Situación Fiscal (PDF)</strong> o haz clic para seleccionar</span>
-          <span className="text-xs">Pre-llenará Nombre, RFC, CP, dirección y régimen</span>
+          <span className="text-label">Pre-llenará Nombre, RFC, CP, dirección y régimen</span>
         </div>
       )}
     </label>
@@ -88,14 +88,14 @@ export function ModoAltaTabs({ modo, onChange }: ModoTabsProps) {
       <ToggleGroupItem
         value="manual"
         aria-label="Captura manual"
-        className="text-xs data-[state=on]:bg-background data-[state=on]:text-foreground"
+        className="text-label data-[state=on]:bg-background data-[state=on]:text-foreground"
       >
         Captura manual
       </ToggleGroupItem>
       <ToggleGroupItem
         value="csf"
         aria-label="Subir CSF (PDF)"
-        className="text-xs data-[state=on]:bg-background data-[state=on]:text-foreground"
+        className="text-label data-[state=on]:bg-background data-[state=on]:text-foreground"
       >
         Subir CSF (PDF)
       </ToggleGroupItem>

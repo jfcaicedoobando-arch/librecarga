@@ -110,22 +110,22 @@ export default function Facturacion() {
   return (
     <PageContainer width="wide">
       <TooltipProvider delayDuration={150}>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <PageHeader
-            title="Facturación"
-            description="Panel fiscal: CFDI, complemento de pagos (REP) y cartera de clientes"
-          />
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            {activeBandeja === "emitidas" && (
-              <PeriodoFiscalSelector desdeIso={desdeIso} hastaIso={hastaIso} onChange={setRango} />
-            )}
-            {canEmitirFactura && (
-              <Button className="w-full sm:w-auto" onClick={() => setOpenFacturaManual(true)}>
-                <FilePlus2 className="h-4 w-4 mr-2" /> Nueva factura manual
-              </Button>
-            )}
-          </div>
-        </div>
+        <PageHeader
+          title="Facturación"
+          description="Panel fiscal: CFDI, complemento de pagos (REP) y cartera de clientes"
+          actions={
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              {activeBandeja === "emitidas" && (
+                <PeriodoFiscalSelector desdeIso={desdeIso} hastaIso={hastaIso} onChange={setRango} />
+              )}
+              {canEmitirFactura && (
+                <Button className="w-full sm:w-auto" onClick={() => setOpenFacturaManual(true)}>
+                  <FilePlus2 className="size-4 mr-2" /> Nueva factura manual
+                </Button>
+              )}
+            </div>
+          }
+        />
 
         <DashboardEjecutivoFacturacion />
 

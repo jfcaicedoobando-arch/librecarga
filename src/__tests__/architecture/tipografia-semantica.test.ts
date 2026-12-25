@@ -39,11 +39,35 @@ const MODULOS_MIGRADOS: readonly string[] = [
   // ya no pueden tener el mismo rol con distinta fuente.
   "src/components/shared",
   "src/components/ui",
-
+  // Ola ERP Design-System — homologación tipográfica completa.
+  "src/features/configuracion",
+  "src/features/anticipos-proveedor",
+  "src/features/bandejas",
+  "src/features/compras",
+  "src/features/cliente",
+  "src/features/comisiones",
+  "src/features/contabilidad",
+  "src/features/portal-agente",
+  "src/features/portal-broker",
+  "src/features/profit",
+  "src/features/presupuesto",
+  "src/features/reportes",
+  "src/features/cxc",
+  "src/features/cobranza",
+  "src/features/operaciones",
+  "src/features/almacenaje",
+  "src/features/expediente",
+  "src/features/catalogos",
+  "src/features/onboarding",
+  "src/features/auth",
+  "src/components/layout",
 ];
 
 /** Escalones crudos de Tailwind prohibidos en los módulos migrados. */
 const CRUDO = /\btext-(sm|xs)\b/;
+
+/** Clases fantasma que no existen en tailwind.config.ts. */
+const INEXISTENTE = /\btext-(caption|page|h[1-6])\b/;
 
 describe("architecture — tipografía semántica (V-1)", () => {
   it.each(MODULOS_MIGRADOS)("%s no usa text-sm ni text-xs", (modulo) => {
@@ -64,6 +88,28 @@ describe("architecture — tipografía semántica (V-1)", () => {
       violaciones,
       "Escalones crudos de Tailwind detectados. Usa text-body (cuerpo),\n" +
         "text-body-sm (denso) o text-label (micro-copy).\n\n" +
+        violaciones.join("\n"),
+    ).toEqual([]);
+  });
+
+  it("ningún archivo usa clases tipográficas inexistentes (text-caption, text-page, text-h1..h6)", () => {
+    const violaciones: string[] = [];
+    for (const f of walk(join(ROOT, "src"), {
+      excludeDirs: ["__tests__", "node_modules"],
+      excludeFileRe: /\.(test|spec)\.tsx?$/,
+    })) {
+      if (!f.endsWith(".tsx")) continue;
+      const lineas = readFileSync(f, "utf8").split("\n");
+      for (let i = 0; i < lineas.length; i++) {
+        if (INEXISTENTE.test(lineas[i])) {
+          violaciones.push(`${relPath(ROOT, f)}:${i + 1}`);
+        }
+      }
+    }
+    expect(
+      violaciones,
+      "Clases tipográficas inexistentes detectadas. Usa los tokens semánticos\n" +
+        "del design system (text-label, text-body-sm, SectionHeading, text-subsection, etc.).\n\n" +
         violaciones.join("\n"),
     ).toEqual([]);
   });

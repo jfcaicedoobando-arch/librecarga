@@ -5,7 +5,8 @@
  * `useComprasNotasCreditoController`.
  */
 import { useMemo } from "react";
-import { ReceiptText, Download, Banknote, Coins, Euro, ListFilter, SearchX } from "lucide-react";
+import { ReceiptText, Download, Banknote, Coins, Euro, ListFilter, SearchX, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -53,10 +54,17 @@ export default function ComprasNotasCredito() {
         description="Listado global de notas de crédito. Sólo las Aplicadas reducen el saldo a pagar."
         actions={
           <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || rows.length === 0 || isError || isLoading}>
-            <Download className="h-4 w-4 mr-1.5" /> Exportar CSV
+            <Download className="size-4 mr-1.5" /> Exportar CSV
           </Button>
         }
       />
+
+      {errorRango && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>Corrige el rango de fechas para consultar las notas de crédito.</AlertDescription>
+        </Alert>
+      )}
 
       {!errorRango && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -127,7 +135,7 @@ export default function ComprasNotasCredito() {
             emptyHint="Ajusta el rango de fechas o los filtros para ver resultados."
             emptyIcon={ReceiptText}
             rowKey={(r) => r.id}
-            density={TABLE_DENSITY.embebida}
+            density={TABLE_DENSITY.listado}
             mobileCard={(row) => <ComprasNotaCreditoMobileCard row={row} />}
           />
           )}

@@ -96,4 +96,16 @@ describe("AUD33: diagnóstico mensual de notas sin desglose en la pantalla real"
       expect.objectContaining({ concepto: "UTILIDAD BRUTA", total: "-1849.89" }),
     ]));
   });
+
+  it("muestra aviso provisional cuando hay notas de crédito de proveedor sin base", () => {
+    vi.mocked(useEstadoResultados).mockReturnValue({
+      organizationId: "org-test", mesActual: mes, mesesDisponibles: [mes], setMesKey: vi.fn(), irMesAnterior: vi.fn(), irMesSiguiente: vi.fn(),
+      puedeIrAtras: false, puedeIrAdelante: false,
+      data: { ...datosConNc1(), notas_proveedor_sin_base: ["NCP-1", "NCP-2"] },
+      isLoading: false, isFetching: false, dataUpdatedAt: 0, isError: false, error: null,
+      refetch: vi.fn(), fuente: "facturas", setFuente: vi.fn(),
+    });
+    render(<MemoryRouter><ProfitEstadoResultados /></MemoryRouter>);
+    expect(screen.getByRole("status")).toHaveTextContent(/Reporte provisional: 2 nota\(s\) de crédito de proveedor sin base/);
+  });
 });

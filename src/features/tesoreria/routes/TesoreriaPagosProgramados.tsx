@@ -137,7 +137,7 @@ export default function TesoreriaPagosProgramados() {
   // R-05: la bandeja debe ofrecer reintento si la consulta falla o se cuelga.
   if (isLoading || isError) {
     return (
-      <PageContainer>
+      <PageContainer width="wide">
         <PageHeader title="Pagos programados" description="Bandeja semanal de Tesorería." />
         <LoadingState
           label="Cargando pagos programados…"

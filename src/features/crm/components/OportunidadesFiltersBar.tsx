@@ -24,7 +24,7 @@ export default function OportunidadesFiltersBar({ etapas, vendedores, value, onC
     onChange({ ...value, [k]: v });
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 items-end">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 items-end">
       <FormField label="Etapa" className="min-w-0">
         <Select value={value.etapaId} onValueChange={(v) => set("etapaId", v)}>
           <SelectTrigger><SelectValue /></SelectTrigger>
@@ -44,10 +44,10 @@ export default function OportunidadesFiltersBar({ etapas, vendedores, value, onC
         </Select>
       </FormField>
       <FormField label={rangoLabel("Cierre", "desde")} className="min-w-0">
-        <DatePickerMx calendarLabel="Abrir calendario de cierre desde" value={value.cierreDesde} onChange={(v) => set("cierreDesde", v)} className="w-full" />
+        <DatePickerMx calendarLabel="Abrir calendario de cierre desde" calendarMax={value.cierreHasta || undefined} value={value.cierreDesde} onChange={(v) => set("cierreDesde", v)} className="w-full" />
       </FormField>
       <FormField label={rangoLabel("Cierre", "hasta")} className="min-w-0">
-        <DatePickerMx calendarLabel="Abrir calendario de cierre hasta" value={value.cierreHasta} onChange={(v) => set("cierreHasta", v)} className="w-full" />
+        <DatePickerMx calendarLabel="Abrir calendario de cierre hasta" calendarMin={value.cierreDesde || undefined} value={value.cierreHasta} onChange={(v) => set("cierreHasta", v)} className="w-full" />
       </FormField>
       <FormField label="Monto mínimo" className="min-w-0">
         <Input

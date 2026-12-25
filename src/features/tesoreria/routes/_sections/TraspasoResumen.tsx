@@ -63,7 +63,7 @@ export function TraspasoResumen({
       </div>
       <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2">
         <span className="text-body font-medium">Monto recibido en la cuenta destino</span>
-        <span className="text-h4 font-semibold tabular-nums text-primary">
+        <span className="text-kpi font-semibold tabular-nums text-primary">
           {formatCurrency(r.montoDestino, monedaDestino)}
         </span>
       </div>

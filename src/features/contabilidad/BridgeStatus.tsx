@@ -88,7 +88,7 @@ function StatementNotice({ link }: { link: NonNullable<Overview["link"]> }) {
   const suspended = link.suspended || link.remote_suspended;
   if (!suspended && link.state !== "paused") return null;
   return (
-    <p className="mt-2 max-w-prose text-sm">
+    <p className="mt-2 max-w-prose text-body-sm">
       {suspended
         ? "La entrega de estados bancarios también está suspendida."
         : "Los estados bancarios se comparten durante la pausa. Revisa en Tesorería el acuse de cada versión."}
@@ -109,26 +109,26 @@ export function ConnectionSummary({ link, total, batchOnly, canManage, run }: {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
       <div>
         <strong>{link.rfc} · {label(link.state)}</strong>
-        <p className="text-sm">Movimientos desde el {link.cutoff} (inclusive) · {total} {total === 1 ? "evento" : "eventos"}{batchOnly ? " del lote" : ""}</p>
+        <p className="text-body-sm">Movimientos desde el {link.cutoff} (inclusive) · {total} {total === 1 ? "evento" : "eventos"}{batchOnly ? " del lote" : ""}</p>
         {link.history_month && (
-          <p className="mt-2 text-sm font-medium">
+          <p className="mt-2 text-body-sm font-medium">
             Envíos limitados a {formatDate(link.history_month, "MMMM yyyy")}.
             {" "}Los demás meses quedan en espera.
           </p>
         )}
         {link.state === "paused" && (
-          <p className="mt-2 text-sm">Envíos contables en pausa. Puedes revisar movimientos y saldos.
+          <p className="mt-2 text-body-sm">Envíos contables en pausa. Puedes revisar movimientos y saldos.
             {" "}{canManage ? "Activa la sincronización solo después del cotejo." : "Un administrador puede reanudar los envíos."}
           </p>
         )}
         {link.conciliacion_2027 && link.state === "paused" && (
-          <p className="mt-2 max-w-prose text-sm">
+          <p className="mt-2 max-w-prose text-body-sm">
             Antes de activar, revisa cada apertura bancaria con el despacho. Si la cuenta arrancó después del
             inicio de la integración, el saldo inicial ya incluye los movimientos anteriores al arranque.
           </p>
         )}
         {suspension && (
-          <p role="status" className="mt-2 text-sm font-medium">
+          <p role="status" className="mt-2 text-body-sm font-medium">
             Envíos suspendidos por {suspension}. Los movimientos en cola se conservan.
             {" "}Solicita al administrador de esa plataforma que revise la suspensión técnica.
           </p>

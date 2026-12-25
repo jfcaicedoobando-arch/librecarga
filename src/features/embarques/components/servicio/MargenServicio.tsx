@@ -3,8 +3,8 @@ import { Link } from "react-router";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { usePilotoBancario } from "@/hooks/shared/usePilotoBancario";
@@ -75,7 +75,13 @@ function Informe({ sesion, abrir, contable }: { sesion: ContextoServicio; abrir:
       Si falta soporte, el total queda pendiente. Los embarques sin fecha se muestran aparte.</p>
     <p>La facturación, el cobro, el abono y el REP pueden ocurrir en meses distintos. Verifica el periodo contable en la póliza de LibrePaq.</p>
     <Label htmlFor={fieldId}>Mes de terminación del servicio</Label>
-    <Input className="max-w-xs" id={fieldId} type="month" value={mes} onChange={e => { setMes(e.target.value); setPagina(0); }} />
+    <MonthPickerMx
+      id={fieldId}
+      className="max-w-xs"
+      value={mes}
+      clearable={false}
+      onChange={(v) => { setMes(v); setPagina(0); }}
+    />
     {consulta.isError ? <ErrorStateInline title="No se pudo consultar el margen" message="Verifica tu empresa y tus permisos."
       onRetry={() => void consulta.refetch()} /> : datos ? <>
       <p role="status">Servicios con fecha en el mes · {datos.filas.length} · Utilidad {importe(datos.utilidad)}

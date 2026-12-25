@@ -61,7 +61,7 @@ afterEach(() => window.history.replaceState({}, "", "/"));
 it("abre el periodo indicado y muestra la diferencia de apertura sin registrar movimientos", async () => {
   mostrar();
   expect(await screen.findByText(/diferencia banco menos auxiliar USD 24.60/)).toBeInTheDocument();
-  expect(screen.getByLabelText("Periodo")).toHaveValue("2026-10");
+  expect(screen.getByLabelText("Periodo")).toHaveValue("10/2026");
   expect(rpc).toHaveBeenCalledExactlyOnceWith("banco_operar", {
     p_accion: "revisar",
     p_cuenta: "c",

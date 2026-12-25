@@ -27,7 +27,7 @@ function mount() {
   render(<MemoryRouter><QueryClientProvider client={client}>
     <Reconciliation org="A" cutoff={closing.cutoff} />
   </QueryClientProvider></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText("Saldo al cierre del día"), { target: { value: day } });
+  fireEvent.change(screen.getByLabelText("Saldo al cierre del día"), { target: { value: "28/02/2025" } });
 }
 const click = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 

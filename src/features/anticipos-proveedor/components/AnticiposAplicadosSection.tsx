@@ -35,8 +35,8 @@ export function AnticiposAplicadosSection({ facturaId }: Props) {
             retrying={isFetching}
           />
         ) : <div className="overflow-x-auto">
-          <Table className="w-full text-sm">
-            <TableHeader className="bg-muted/40 text-label uppercase tracking-wider text-muted-foreground">
+          <Table className="w-full text-body-sm">
+            <TableHeader className="bg-muted/40 text-overline text-muted-foreground">
               <TableRow>
                 <DetailTableHead>Fecha Aplicación</DetailTableHead>
                 <DetailTableHead className="text-right">Monto Aplicado</DetailTableHead>
@@ -49,7 +49,7 @@ export function AnticiposAplicadosSection({ facturaId }: Props) {
                   <TableCell className="whitespace-nowrap">
                     {formatDate(app.fecha_aplicacion)}
                   </TableCell>
-                  <TableCell className="text-right whitespace-nowrap font-medium">
+                  <TableCell className="text-right whitespace-nowrap font-medium tabular-nums">
                     {formatCurrency(app.monto_aplicado, app.moneda_aplicada)}
                   </TableCell>
                   <TableCell className="text-center whitespace-nowrap">

@@ -46,7 +46,7 @@ const STATUS_META: Record<
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-2 border-b last:border-0">
-      <span className="text-body-sm uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-overline text-muted-foreground">{label}</span>
       <span className="text-body font-mono break-all">{value}</span>
     </div>
   );
@@ -165,7 +165,7 @@ export default function SentryDiagnostico() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Bug className="h-6 w-6 text-primary" />}
+        icon={<Bug className="h-6 w-6 text-accent" />}
         title="Diagnóstico de Sentry"
         description="Estado en runtime del SDK de monitoreo de errores."
       />

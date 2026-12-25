@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
 import { todayLocalISO } from "@/lib/date/today";
 import type { Overview } from "./bridge";
@@ -26,11 +27,11 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
         ? (
           <>
             <p className="break-all">Empresa en LibrePaq · {link.company}</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body-sm text-muted-foreground">
               Al activar, los eventos se envían cada cinco minutos. El contador aprueba las propuestas en LibrePaq.
             </p>
             {link.conciliacion_2027 && (
-              <p className="text-sm">
+              <p className="text-body-sm">
                 Los PDF bancarios se comparten con el despacho desde Tesorería incluso con los envíos contables en pausa.
                 La suspensión técnica o la revocación del vínculo detienen también la entrega de los PDF.
               </p>
@@ -84,20 +85,21 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
                 onChange={(e) => setCode(e.target.value)}
               />
             </label>
-            <label className="block">
-              Fecha de inicio de la integración
-              <Input
+            <div className="block space-y-1">
+              <label htmlFor="librepaq-inicio-integracion" className="block text-body-sm font-medium">Fecha de inicio de la integración</label>
+              <DatePickerMx
+                id="librepaq-inicio-integracion"
                 aria-label="Fecha de inicio de la integración"
                 aria-describedby="inicio-integracion-ayuda"
-                type="date"
-                required
+                aria-required
                 max={originalCutoff || todayLocalISO()}
+                allowClear={false}
                 readOnly={!!pending}
                 value={pending ?? cutoff}
-                onChange={(e) => setCutoff(e.target.value)}
+                onChange={setCutoff}
               />
-            </label>
-            <p id="inicio-integracion-ayuda" className="text-sm text-muted-foreground">
+            </div>
+            <p id="inicio-integracion-ayuda" className="text-body-sm text-muted-foreground">
               Incluye los movimientos de ese día en adelante. Los saldos pendientes de días anteriores se revisan
               como saldos iniciales. Esta fecha no activa los envíos ni cambia el expediente fiscal.
             </p>
@@ -116,9 +118,9 @@ export function Settings({ org, result, busy, run }: { org: string; result: Over
               </div>
             )}
             {originalCutoff && (
-              <p className="text-sm">La integración anterior comenzaba el {originalCutoff}. Puedes elegir una fecha anterior si aún no hay saldos iniciales aprobados o vinculados.</p>
+              <p className="text-body-sm">La integración anterior comenzaba el {originalCutoff}. Puedes elegir una fecha anterior si aún no hay saldos iniciales aprobados o vinculados.</p>
             )}
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body-sm text-muted-foreground">
               Genera el código en Integraciones → LibreCarga con el mismo RFC. La conexión inicia en pausa para
               revisar los históricos.
             </p>

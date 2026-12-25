@@ -6,6 +6,7 @@ import { HorizontalScrollFades } from "@/components/shared/dataTable/HorizontalS
 import { useHorizontalScrollEdges } from "@/components/shared/dataTable/useHorizontalScrollEdges";
 import { revelarElementoHorizontal } from "@/components/shared/utils/revelarElementoHorizontal";
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/hint";
 import { useActividadesVencidasCount } from "@/features/crm/hooks";
 import { useCrmHotkeys } from "@/features/crm/hooks";
 import { usePermissions } from "@/hooks/shared";
@@ -111,51 +112,48 @@ export default function CrmLayout() {
                 que la ruta /crm/configuracion (admin del tenant + gerente
                 comercial), no el permiso amplio de edición del CRM. */}
             {isSuperAdmin && (
-              <NavLink
-                to="/crm/propiedades"
-                className={({ isActive }) =>
-                  cn(
-                    "inline-flex items-center justify-center w-9 h-9 rounded-md text-body transition-colors",
-                    isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                  )
-                }
-                title="Propiedades del CRM"
-                aria-label="Propiedades"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </NavLink>
+              <Hint label="Propiedades del CRM">
+                <NavLink
+                  to="/crm/propiedades"
+                  className={cn(
+                    "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname.startsWith("/crm/propiedades") ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
+                  aria-label="Propiedades"
+                >
+                  <SlidersHorizontal className="size-4" />
+                </NavLink>
+              </Hint>
             )}
             {isSuperAdmin && (
-              <NavLink
-                to="/crm/puntaje"
-                className={({ isActive }) =>
-                  cn(
-                    "inline-flex items-center justify-center w-9 h-9 rounded-md text-body transition-colors",
-                    isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                  )
-                }
-                title="Puntaje A/B/C"
-                aria-label="Puntaje"
-              >
-                <Gauge className="h-4 w-4" />
-              </NavLink>
+              <Hint label="Puntaje A/B/C">
+                <NavLink
+                  to="/crm/puntaje"
+                  className={cn(
+                    "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname.startsWith("/crm/puntaje") ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
+                  aria-label="Puntaje"
+                >
+                  <Gauge className="size-4" />
+                </NavLink>
+              </Hint>
             )}
             {canConfigurarCrm && (
-              <NavLink
-                to="/crm/configuracion"
-                className={({ isActive }) =>
-                  cn(
-                    "inline-flex items-center justify-center w-9 h-9 rounded-md text-body transition-colors",
-                    isActive
+              <Hint label="Configuración del CRM">
+                <NavLink
+                  to="/crm/configuracion"
+                  className={cn(
+                    "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname.startsWith("/crm/configuracion")
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                  )
-                }
-                title="Configuración del CRM"
-                aria-label="Configuración"
-              >
-                <Settings className="h-4 w-4" />
-              </NavLink>
+                  )}
+                  aria-label="Configuración"
+                >
+                  <Settings className="size-4" />
+                </NavLink>
+              </Hint>
             )}
           </div>
         </div>

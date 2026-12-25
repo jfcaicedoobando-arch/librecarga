@@ -35,7 +35,7 @@ export function useAgenteGarantiasColumns(
           id: "scac",
           header: "SCAC",
           accessorFn: (f) => f.naviera_code,
-          meta: { className: "font-mono text-xs", width: COL_W.fecha },
+          meta: { className: "font-mono text-label", width: COL_W.fecha },
           cell: ({ row }) => row.original.naviera_code,
         },
         {

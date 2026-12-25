@@ -68,7 +68,7 @@ afterEach(() => {
 
 it("consulta octubre en pausa, abre la cuenta y recupera periodo, pestaña y movimiento al volver", async () => {
   mostrar();
-  fireEvent.change(await screen.findByLabelText("Mes para revisar"), { target: { value: "2026-10" } });
+  fireEvent.change(await screen.findByLabelText("Mes para revisar"), { target: { value: "10/2026" } });
   fireEvent.click(boton("Consultar mes"));
   await screen.findByText(/Vista previa de octubre/);
   expect(acciones()).toEqual(["status", "history-preview"]);
@@ -85,7 +85,7 @@ it("consulta octubre en pausa, abre la cuenta y recupera periodo, pestaña y mov
   await screen.findByText(/Referencia interna a/);
   expect(screen.getByRole("tab", { name: "Movimientos" })).toHaveAttribute("aria-selected", "true");
   tab("Configuración");
-  expect(screen.getByLabelText("Mes para revisar")).toHaveValue("2026-10");
+  expect(screen.getByLabelText("Mes para revisar")).toHaveValue("10/2026");
   expect(acciones().every((a) => ["status", "history-preview", "detail"].includes(a))).toBe(true);
 });
 
@@ -123,7 +123,7 @@ it("un día anterior al inicio queda señalado y no consulta saldos fuera de alc
   await screen.findByLabelText("Mes para revisar");
   tab("Conciliación");
   const input = await screen.findByLabelText("Saldo al cierre del día");
-  fireEvent.change(input, { target: { value: "2025-12-31" } });
+  fireEvent.change(input, { target: { value: "31/12/2025" } });
   expect(screen.getByRole("alert")).toHaveTextContent(/entre el inicio/);
   expect(boton("Actualizar saldos")).toBeDisabled();
   expect(fake.bridge).not.toHaveBeenCalledWith("a", "reconciliation", { period: "2025-12-31", monthly: true });
@@ -193,7 +193,7 @@ it("muestra en Bancos el saldo nominal, el equivalente y la vigencia de las baja
   mostrar();
   await screen.findByLabelText("Mes para revisar");
   tab("Conciliación");
-  fireEvent.change(screen.getByLabelText("Saldo al cierre del día"), { target: { value: "2026-08-31" } });
+  fireEvent.change(screen.getByLabelText("Saldo al cierre del día"), { target: { value: "31/08/2026" } });
   fireEvent.click(await screen.findByRole("button", { name: "Bancos" }));
   expect(await screen.findByText(/baja posterior al 2026-08-31/)).toBeVisible();
   expect(screen.getByText(/Saldo al cierre · Cuenta USD/)).toBeVisible();
@@ -240,14 +240,14 @@ it("conserva el recorrido de las empresas fuera del piloto", async () => {
 
 it("un cambio de empresa no arrastra la pestaña, el mes ni la respuesta tardía de otra", async () => {
   const actualizar = mostrar();
-  fireEvent.change(await screen.findByLabelText("Mes para revisar"), { target: { value: "2026-10" } });
+  fireEvent.change(await screen.findByLabelText("Mes para revisar"), { target: { value: "10/2026" } });
   let resolver!: () => void;
   fake.bridge.mockImplementationOnce(() => new Promise((resolve) => { resolver = () => resolve(vista); }));
   fireEvent.click(boton("Consultar mes"));
   await screen.findByText("Consultando movimientos…");
   fake.org = "b";
   actualizar();
-  await waitFor(() => expect(screen.getByLabelText("Mes para revisar")).toHaveValue("2026-01"));
+  await waitFor(() => expect(screen.getByLabelText("Mes para revisar")).toHaveValue("01/2026"));
   resolver();
   await waitFor(() => expect(fake.bridge).toHaveBeenCalledWith("b", "status", expect.any(Object)));
   expect(screen.queryByText(/Revisar folio/)).toBeNull();

@@ -93,6 +93,7 @@ export function DialogEditarConceptosFactura({
       description="Sólo aplica a facturas capturadas a mano, sin pagos y no canceladas. Revisa el desglose y los importes antes de guardar. El cambio queda en la bitácora."
       size="4xl"
       isDirty={modificado}
+      busy={isPending}
       footer={
         <FormDialogFooter
           onCancel={() => onOpenChange(false)}
@@ -105,10 +106,10 @@ export function DialogEditarConceptosFactura({
     >
       {isError && <p role="alert" className="text-body-sm text-destructive">No se pudo cargar una versión consistente de la factura. Cierra este diálogo y vuelve a abrirlo para revisar los conceptos actuales.</p>}
       {cambia && api.conceptos.length > 0 && (
-        <div className="rounded-md border bg-muted/30 px-3 py-2 text-body-sm leading-relaxed">
+        <div className="border-l-2 border-primary pl-3 py-1 text-body-sm leading-relaxed text-muted-foreground">
           Al guardar, el subtotal de la factura cambia de{" "}
-          <strong className="tabular-nums">{formatCurrency(anterior.subtotal, monedaMostrada)}</strong> a{" "}
-          <strong className="tabular-nums">{formatCurrency(subtotalNuevo, monedaMostrada)}</strong>.
+          <strong className="tabular-nums text-foreground">{formatCurrency(anterior.subtotal, monedaMostrada)}</strong> a{" "}
+          <strong className="tabular-nums text-foreground">{formatCurrency(subtotalNuevo, monedaMostrada)}</strong>.
         </div>
       )}
       {hayRenglonEnCero && (

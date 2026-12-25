@@ -12,7 +12,7 @@ export function buildCxcAgingDrillDownColumns() {
       header: "Factura",
       accessorKey: "numero",
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-medium">{row.original.numero}</span>
+        <span className="font-mono text-label font-medium">{row.original.numero}</span>
       ),
     },
     {
@@ -20,21 +20,21 @@ export function buildCxcAgingDrillDownColumns() {
       header: "Expediente",
       accessorKey: "expediente",
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground">{row.original.expediente || "-"}</span>
+        <span className="text-label text-muted-foreground">{row.original.expediente || "-"}</span>
       ),
     },
     {
       id: "fecha_emision",
       header: "Emisión",
       accessorKey: "fecha_emision",
-      cell: ({ row }) => <span className="text-xs">{formatDate(row.original.fecha_emision)}</span>,
+      cell: ({ row }) => <span className="text-label">{formatDate(row.original.fecha_emision)}</span>,
     },
     {
       id: "fecha_vencimiento",
       header: "Vence",
       accessorKey: "fecha_vencimiento",
       cell: ({ row }) => (
-        <span className="text-xs">{formatDate(row.original.fecha_vencimiento)}</span>
+        <span className="text-label">{formatDate(row.original.fecha_vencimiento)}</span>
       ),
     },
     {

@@ -21,7 +21,7 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn("p-3", className)}
       classNames={{
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+        months: "relative flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4",
         // v13.389.2 — `captionLayout="dropdown"` renderizaba los <select>
         // nativos sin estilo junto al texto del mes (se veía "agosto agosto ›").
@@ -30,18 +30,18 @@ function Calendar({
         caption_label: "inline-flex items-center gap-1 text-body font-medium",
         dropdowns: "flex items-center gap-1.5",
         dropdown_root:
-          "relative inline-flex items-center rounded-md border border-input bg-background px-2 py-1 text-body font-medium hover:bg-accent hover:text-accent-foreground focus-within:ring-2 focus-within:ring-ring",
-        dropdown: "absolute inset-0 h-full w-full cursor-pointer opacity-0",
+          "relative inline-flex items-center rounded-md border border-input bg-background px-2 py-1 text-body font-medium hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring",
+        dropdown: "absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 bg-popover text-popover-foreground",
         months_dropdown: "capitalize",
-        nav: "space-x-1 flex items-center absolute inset-x-1 top-1 justify-between",
+        nav: "z-10 pointer-events-none [&_button]:pointer-events-auto space-x-1 flex items-center absolute inset-x-1 top-1 justify-between",
 
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
         ),
         button_next: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
         ),
         month_grid: "w-full border-collapse space-y-1",
         weekdays: "flex",

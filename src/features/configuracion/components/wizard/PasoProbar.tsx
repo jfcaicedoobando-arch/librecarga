@@ -44,7 +44,7 @@ export function PasoProbar({ ambiente, resultado, probando, onProbar }: Props) {
     <div className="space-y-4">
       <Alert>
         <PlugZap className="h-4 w-4" />
-        <AlertDescription className="text-xs">
+        <AlertDescription className="text-label">
           Vamos a llamar a FacturApi (ambiente <strong>{ambiente === "live" ? "Producción" : "Sandbox"}</strong>)
           para verificar que la API key funciona y autocompletar tu Organization ID.
           No se genera ningún CFDI en esta prueba.
@@ -66,7 +66,7 @@ export function PasoProbar({ ambiente, resultado, probando, onProbar }: Props) {
       {resultado?.ok && (
         <Alert variant="success">
           <CheckCircle2 className="h-4 w-4" aria-hidden />
-          <AlertDescription className="text-xs space-y-1">
+          <AlertDescription className="text-label space-y-1">
             <div className="font-semibold text-success">¡Conexión exitosa!</div>
             {resultado.nombre && (
               <div>
@@ -91,7 +91,7 @@ export function PasoProbar({ ambiente, resultado, probando, onProbar }: Props) {
       {resultado && !resultado.ok && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertDescription className="text-xs">
+          <AlertDescription className="text-label">
             {traducirError(resultado.status, resultado.detail ?? resultado.message ?? resultado.error)}
           </AlertDescription>
         </Alert>

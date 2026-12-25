@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileX } from "lucide-react";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { Badge } from "@/components/ui/badge";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import EmptyState from "@/components/empty/EmptyState";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import type { MovimientoConSaldo } from "@/features/proveedor/domain/movimientosProveedor";
@@ -41,7 +44,7 @@ export function ProveedorMovimientosTable({ movimientos }: Props) {
   const cols: ColumnDef<Mov, unknown>[] = defineColumns<Mov>(movimientosProveedorColumns<Mov>());
 
   return (
-    <DataTable
+    <ResponsiveDataTable
       columns={cols}
       data={pageItems}
       rowKey={(m) => `${m.tipo}-${m.ref_id}-${m.__idx}`}
@@ -67,6 +70,24 @@ export function ProveedorMovimientosTable({ movimientos }: Props) {
         pageSizeOptions: PAGE_SIZE_OPTIONS,
         total: filas.length,
       }}
+      mobileCard={(m) => (
+        <div className="space-y-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-body font-medium">{m.folio}</p>
+              <p className="text-label tabular-nums text-muted-foreground">
+                {formatDate(m.fecha)}{m.expediente ? ` · ${m.expediente}` : ""}
+              </p>
+            </div>
+            <Badge variant="outline">{m.tipo}</Badge>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-label tabular-nums">
+            {m.cargo > 0 && <span>Cargo: {formatCurrency(m.cargo, m.moneda)}</span>}
+            {m.abono > 0 && <span className="text-success">Abono: {formatCurrency(m.abono, m.moneda)}</span>}
+            <span className="ml-auto font-semibold">Saldo: {formatCurrency(m.saldo, m.moneda)}</span>
+          </div>
+        </div>
+      )}
       emptyState={
         <div className="p-6">
           <EmptyState

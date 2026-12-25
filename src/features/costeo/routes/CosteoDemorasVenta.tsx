@@ -5,8 +5,10 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DataTable } from "@/components/shared/DataTable";
-import { Plus } from "lucide-react";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
+import { formatCurrency, formatDate } from "@/lib/formatters";
+import { Plus, Trash2 } from "lucide-react";
 import { useDemorasVenta, useDemorasVentaMutations } from "@/features/costeo/hooks/useDemorasVenta";
 import { useTiposContenedor } from "@/features/catalogos/hooks";
 import type { DemoraVentaTarifaInput } from "@/features/costeo/services/demorasVenta";
@@ -85,13 +87,30 @@ export default function CosteoDemorasVenta() {
         <ListSkeleton rows={5} variant="table" />
       ) : (
         <Card>
-          <DataTable
+          <ResponsiveDataTable
             columns={columns}
             data={tarifas}
             rowKey={(t) => t.id}
+            density={TABLE_DENSITY.listado}
             emptyState={
               <EmptyStateInline icon={Timer} message="Sin tarifas. Crea la primera." className="py-6" />
             }
+            mobileCard={(t) => (
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-body font-medium">{tipoMap.get(t.tipo_contenedor_id) ?? "—"}</p>
+                  <p className="text-body-sm tabular-nums text-muted-foreground">
+                    Días {t.desde_dia}–{t.hasta_dia ?? "∞"} · {formatCurrency(Number(t.monto_por_dia_usd), "USD")}/día
+                  </p>
+                  <p className="text-label tabular-nums text-muted-foreground">
+                    {formatDate(t.vigente_desde)} – {t.vigente_hasta ? formatDate(t.vigente_hasta) : "Sin fin"}
+                  </p>
+                </div>
+                <Button size="icon" variant="ghost" onClick={() => setAEliminar(t.id)} aria-label="Eliminar tarifa de demoras">
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </div>
+            )}
           />
         </Card>
       )}

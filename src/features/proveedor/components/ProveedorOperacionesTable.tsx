@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileX } from "lucide-react";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { formatCurrency, formatDate, toTitleCase } from "@/lib/formatters";
 import EmptyState from "@/components/empty/EmptyState";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import type { PartidaEstadoCuenta } from "@/features/proveedor/domain/estadoCuentaProveedor";
@@ -51,7 +54,7 @@ export function ProveedorOperacionesTable({ partidas, filtro = "todas" }: Props)
   const opCols: ColumnDef<Op, unknown>[] = defineColumns<Op>(partidasOperacionesColumns<Op>());
 
   return (
-    <DataTable
+    <ResponsiveDataTable
       columns={opCols}
       data={pageItems}
       rowKey={(o) => `${o.concepto_costo_id}-${o.__idx}`}
@@ -67,6 +70,30 @@ export function ProveedorOperacionesTable({ partidas, filtro = "todas" }: Props)
         pageSizeOptions: PAGE_SIZE_OPTIONS,
         total: filtradas.length,
       }}
+      mobileCard={(o) => (
+        <div className="space-y-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-body font-medium">{o.expediente || "—"}</p>
+              <p className="truncate text-body-sm text-muted-foreground">
+                {o.concepto || "—"}
+              </p>
+            </div>
+            <StatusBadge domain="conciliacion_costo" status={o.estado_conciliacion} />
+          </div>
+          <p className="truncate text-label text-muted-foreground">
+            {toTitleCase(o.cliente_nombre ?? "") || "—"}
+            {o.fecha_vencimiento ? ` · Vence ${formatDate(o.fecha_vencimiento)}` : ""}
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-label tabular-nums">
+            <span>Costeado: <strong>{formatCurrency(o.comprometido, o.moneda)}</strong></span>
+            <span>Facturado: {formatCurrency(o.facturado, o.moneda)}</span>
+            {Number(o.por_facturar) > 0.01 && (
+              <span className="text-warning">Por facturar: {formatCurrency(o.por_facturar, o.moneda)}</span>
+            )}
+          </div>
+        </div>
+      )}
       emptyState={
         <div className="p-6">
           <EmptyState

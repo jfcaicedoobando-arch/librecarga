@@ -15,7 +15,7 @@ export function AvisoGastosSinTc({ count }: { count: number }) {
   const uno = count === 1;
   return (
     <Card className="border-warning/50">
-      <CardContent className="p-3 text-sm text-warning">
+      <CardContent className="p-3 text-body-sm text-warning">
         {pluralizar(count, "gasto")} en moneda extranjera {uno ? "no tiene" : "no tienen"} tipo de cambio
         capturado y {uno ? "quedó" : "quedaron"} fuera del real. Captura su tipo de cambio para que se{" "}
         {uno ? "refleje" : "reflejen"} aquí.

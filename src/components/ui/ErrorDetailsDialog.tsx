@@ -25,7 +25,7 @@ function ErrorDetailsContent({ report }: { report: ErrorReport }) {
     }
   };
   return (
-    <DialogContent className={cn(dialogSize["3xl"], "z-[70]")} overlayClassName="z-[70]">
+    <DialogContent className={cn(dialogSize["3xl"], "z-sentry")} overlayClassName="z-sentry">
       <DialogHeader>
         <DialogTitle>Detalles de la operación</DialogTitle>
         <DialogDescription>Comparte el JSON con soporte para identificar la operación y el aviso original.</DialogDescription>

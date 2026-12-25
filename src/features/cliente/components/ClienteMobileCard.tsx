@@ -6,7 +6,7 @@ export function ClienteMobileCard({ c }: { c: ClienteRow }) {
   const saldo = Number(c.saldo_pendiente_mxn ?? 0);
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
-      <div className="font-semibold text-sm truncate">{toTitleCase(c.nombre)}</div>
+      <div className="font-semibold text-body truncate">{toTitleCase(c.nombre)}</div>
       {creditoClienteExcedido(c) && (
         <Badge variant="destructive" className="w-fit text-2xs px-1.5 py-0">
           Crédito excedido

@@ -33,6 +33,7 @@ export function NavieraCartaGarantiaFields({ form, setForm }: Props) {
         <div>
           <Label htmlFor="carta-vigente">{rangoLabel("Vigencia", "hasta")} *</Label>
           <DatePickerMx
+            id="carta-vigente"
             value={form.carta_garantia_vigente_hasta ?? ""}
             onChange={(v) =>
               setForm({ ...form, carta_garantia_vigente_hasta: v || null })

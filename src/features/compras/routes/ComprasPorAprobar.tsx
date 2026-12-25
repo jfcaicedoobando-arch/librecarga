@@ -144,7 +144,7 @@ export default function ComprasPorAprobar() {
               isLoading={isLoading}
               emptyMessage="No hay facturas que coincidan con la búsqueda"
               rowKey={(f) => f.id}
-              density={TABLE_DENSITY.embebida}
+              density={TABLE_DENSITY.listado}
               initialSort={{ key: "vencimiento", dir: "asc" }}
               getRowHref={(fact) => `/compras/facturas/${fact.id}`}
               getRowAriaLabel={(fact) => `Abrir factura ${fact.folio_proveedor || fact.folio_interno || "sin folio"}`}

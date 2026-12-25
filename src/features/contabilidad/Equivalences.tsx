@@ -22,7 +22,7 @@ export function Equivalences({ org }: { org: string }) {
   return (
     <section className="space-y-3">
       <p>{accounts} cuentas afectables · {parties} terceros · {segments} segmentos</p>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-body-sm">
         El contador configura las equivalencias en LibrePaq, dentro de Integraciones → LibreCarga.
       </p>
       <dl>

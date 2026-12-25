@@ -39,3 +39,12 @@ it("actualiza fechaCorte inicial al cruzar medianoche CDMX", async () => {
   expect(screen.getByText("Corte al 13/10/2026")).toBeInTheDocument();
   expect(m.hook).toHaveBeenLastCalledWith("2026-10-13", "");
 });
+
+it("limpia la búsqueda activa al pulsar 'Limpiar búsqueda'", () => {
+  render(<ReportesCartera />);
+  const input = screen.getByRole("searchbox", { name: "Cliente, proveedor, folio o expediente" });
+  fireEvent.change(input, { target: { value: "ACME" } });
+  expect(input).toHaveValue("ACME");
+  fireEvent.click(screen.getByRole("button", { name: "Limpiar búsqueda" }));
+  expect(input).toHaveValue("");
+});

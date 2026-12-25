@@ -96,8 +96,8 @@ export function ForgotPasswordDialog({ open, onOpenChange, defaultEmail = "" }: 
       {sent ? (
         <div role="status" className="space-y-3 py-2 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">Enlace enviado</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-body font-medium text-foreground">Enlace enviado</p>
+          <p className="text-label text-muted-foreground">
             Revisa la bandeja de entrada de <strong>{email.trim()}</strong>. El enlace expira en 1 hora.
           </p>
         </div>

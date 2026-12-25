@@ -8,6 +8,7 @@ vi.mock("@/features/comisiones/hooks", () => ({
   useRegistrarPagoLiquidacion: () => reg,
 }));
 vi.mock("@/lib/date/today", () => ({ todayLocalISO: () => "2026-10-15" }));
+vi.mock("@/lib/date/mx", () => ({ hoyMx: () => "2026-10-15" }));
 vi.mock("@/components/ui/date-picker-mx", () => ({
   DatePickerMx: ({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) => (
     <input id={id} aria-label="Fecha" value={value} onChange={(e) => onChange(e.target.value)} />
@@ -63,5 +64,12 @@ describe("DialogRegistrarPagoLiquidacion", () => {
     reg.isPending = true;
     fireEvent.click(button);
     expect(reg.mutate).not.toHaveBeenCalled();
+  });
+
+  it("cierra el diálogo al presionar Cancelar", () => {
+    const onOpenChange = vi.fn();
+    render(<DialogRegistrarPagoLiquidacion open onOpenChange={onOpenChange} liq={liq("l-1")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

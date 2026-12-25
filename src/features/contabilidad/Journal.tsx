@@ -61,7 +61,7 @@ export function Journal({ org, metric, period }: { org: string; metric: Metric; 
 function JournalEntry({ org, line }: { org: string; line: JournalLine }) {
   const [open, setOpen] = useState(false);
   return (
-    <article className="space-y-1 break-words border-b pb-3 text-sm">
+    <article className="space-y-1 break-words border-b pb-3 text-body-sm">
       <strong>{line.day} {line.kind ? label(line.kind) : line.code} · {line.reference} {line.shipment}</strong>
       {line.amount != null && <p>{money(line.amount)}</p>}
       {line.status && <p>{label(line.status)} · {line.reason}</p>}

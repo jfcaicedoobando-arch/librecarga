@@ -65,14 +65,14 @@ function InspectionPanel(props: PanelProps) {
   const query = useInvoiceStatus(props);
   const data = query.data;
   const visible = data?.linked && (data.draftIssue || data.events.length > 0);
-  const aviso = query.isError && <p role="status" className="text-sm text-muted-foreground">
+  const aviso = query.isError && <p role="status" className="text-body-sm text-muted-foreground">
     {visible ? "No pudimos actualizar el estado contable. Se muestra la última consulta." : "No pudimos consultar el estado contable."}{" "}
     <button type="button" className="underline" disabled={query.isFetching} onClick={() => void query.refetch()}>
       Volver a consultar
     </button>
   </p>;
   if (!visible) return aviso;
-  if (data.draftIssue) return <>{aviso}<p role="status" className="mb-3 rounded-md border border-warning/60 p-3 text-sm">
+  if (data.draftIssue) return <>{aviso}<p role="status" className="mb-3 rounded-md border border-warning/60 p-3 text-body-sm">
     <strong>Revisión previa de LibrePaq</strong> · {data.draftIssue}
   </p></>;
   const { events } = data;
@@ -91,7 +91,7 @@ function InspectionPanel(props: PanelProps) {
       {next && <p>{next}</p>}
     </div>;
   });
-  return <section aria-label="Estado contable en LibrePaq" className="mb-3 rounded-md border bg-muted/30 px-4 py-2 text-sm">
+  return <section aria-label="Estado contable en LibrePaq" className="mb-3 rounded-md border bg-muted/30 px-4 py-2 text-body-sm">
     <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">LibrePaq</span>
       {!aviso && <button type="button" className="text-primary underline" disabled={query.isFetching} onClick={()=>void query.refetch()}>
         {query.isFetching ? "Consultando…" : "Actualizar estado"}</button>}

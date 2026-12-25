@@ -45,9 +45,12 @@ function contarUppercase(): number {
 /**
  * Ola 3 · O3.5 — la deuda bajó de 146 a 131 al adoptar `text-overline` en
  * las micro-etiquetas manuales de CxP, admin, costeo, cotización y
- * anticipos. Mantén este número igual al conteo real al migrar más.
+ * anticipos.
+ * Ola ERP Design-System — bajó de 131 a 85 al completar la migración de
+ * micro-etiquetas a `text-overline` en los módulos restantes. Mantén este
+ * número igual al conteo real al migrar más.
  */
-const DEUDA_CONGELADA = 131;
+const DEUDA_CONGELADA = 85;
 const HOLGURA = 10;
 const MAX_UPPERCASE = DEUDA_CONGELADA + HOLGURA;
 

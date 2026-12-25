@@ -9,6 +9,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { formatCurrency } from "@/lib/formatters/numbers";
 import { ExternalLink } from "lucide-react";
 import { Link } from "react-router";
@@ -57,7 +58,7 @@ export function KpiDrilldownSheet({
   const visibles = [...items, ...sinValuar];
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-md overflow-y-auto" data-testid="kpi-drilldown-sheet">
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),1rem)]" data-testid="kpi-drilldown-sheet">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
@@ -72,7 +73,7 @@ export function KpiDrilldownSheet({
         )}
         <div className="mt-4 space-y-2">
           {visibles.length === 0 ? (
-            <p className="text-body text-muted-foreground py-6 text-center">{emptyText}</p>
+            <EmptyStateInline message={emptyText} className="py-6" />
           ) : (
             <ul className="divide-y">
               {visibles.map((it, i) => {

@@ -40,9 +40,9 @@ export default function TablaContactos({
   const columns: ColumnDef<ContactoCliente, unknown>[] = defineColumns<ContactoCliente>([
     { id: "nombre", header: "Nombre", meta: { className: "font-medium" }, cell: ({ row }) => toTitleCase(row.original.nombre) },
     { id: "tipo", header: "Tipo", cell: ({ row }) => <Badge variant={tipoBadgeVariant(row.original.tipo)}>{row.original.tipo}</Badge> },
-    { id: "lugar", header: "País / Ciudad", meta: { className: "text-xs" }, cell: ({ row }) => `${correctSpanishPlace(row.original.pais)}, ${correctSpanishPlace(row.original.ciudad)}` },
-    { id: "contacto", header: "Contacto", meta: { className: "text-xs" }, cell: ({ row }) => toTitleCase(row.original.contacto) },
-    { id: "email", header: "Email", meta: { className: "text-xs" }, cell: ({ row }) => row.original.email },
+    { id: "lugar", header: "País / Ciudad", meta: { className: "text-label" }, cell: ({ row }) => `${correctSpanishPlace(row.original.pais)}, ${correctSpanishPlace(row.original.ciudad)}` },
+    { id: "contacto", header: "Contacto", meta: { className: "text-label" }, cell: ({ row }) => toTitleCase(row.original.contacto) },
+    { id: "email", header: "Email", meta: { className: "text-label" }, cell: ({ row }) => row.original.email },
     {
       id: "acciones",
       header: "Acciones",

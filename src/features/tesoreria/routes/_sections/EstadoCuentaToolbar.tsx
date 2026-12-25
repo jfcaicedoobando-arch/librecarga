@@ -63,7 +63,7 @@ export function EstadoCuentaToolbar({
             aria-label="Desde (fecha inicial del estado de cuenta)"
             value={rango.desde}
             onChange={(iso) => onRangoChange({ ...rango, desde: iso })}
-            max={rango.hasta}
+            calendarMax={rango.hasta}
           />
         </div>
         <div>
@@ -74,7 +74,7 @@ export function EstadoCuentaToolbar({
             aria-label="Hasta (fecha final del estado de cuenta)"
             value={rango.hasta}
             onChange={(iso) => onRangoChange({ ...rango, hasta: iso })}
-            min={rango.desde}
+            calendarMin={rango.desde}
           />
         </div>
 

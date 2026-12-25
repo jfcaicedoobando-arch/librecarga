@@ -92,7 +92,7 @@ export function EmbarquesEstadoDialog({ open, onOpenChange, onCloseAutoFocus, op
       />
 
       {truncated && (
-        <div id={alcanceId} className="flex items-start gap-2 text-xs text-warning bg-warning/10 border border-warning/30 rounded-md p-2">
+        <div id={alcanceId} className="flex items-start gap-2 text-label text-warning bg-warning/10 border border-warning/30 rounded-md p-2">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             Busca en los {items.length} embarques mostrados de {total}. {esFinalizado

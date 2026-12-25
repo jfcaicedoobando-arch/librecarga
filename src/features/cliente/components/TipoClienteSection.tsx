@@ -36,7 +36,7 @@ export function TipoClienteSection<T extends Value>({ form, setForm, disabled }:
           </SelectContent>
         </Select>
         {disabled && (
-          <p className="text-xs text-muted-foreground">Sólo un administrador o gerente puede cambiarlo.</p>
+          <p className="text-label text-muted-foreground">Sólo un administrador o gerente puede cambiarlo.</p>
         )}
       </div>
     </FormDialogSection>

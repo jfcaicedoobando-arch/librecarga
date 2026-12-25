@@ -25,7 +25,7 @@ export function EjecutivoAtencionCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-end gap-2">
-          <div className="text-4xl font-bold tabular-nums text-foreground">
+          <div className="text-kpi font-bold tabular-nums text-foreground">
             {porcentajeAtendidos}
             <span className="text-xl text-muted-foreground">%</span>
           </div>

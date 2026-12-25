@@ -15,6 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
+import { formatDateOnlyLocal } from "@/lib/date/dateOnly";
 import {
   SIN_RESPONSABLE,
   useAsignarResponsableController,
@@ -35,9 +37,11 @@ function computeAsignarIsDirty(
   fechaLimite: Date | undefined,
   revision?: AuditoriaRevision | null,
 ): boolean {
+  const actualIso = fechaLimite ? formatDateOnlyLocal(fechaLimite) : "";
+  const originalIso = revision?.fecha_limite ? revision.fecha_limite.slice(0, 10) : "";
   return (
     responsableId !== (revision?.responsable_id ?? SIN_RESPONSABLE) ||
-    Boolean(fechaLimite) !== Boolean(revision?.fecha_limite)
+    actualIso !== originalIso
   );
 }
 
@@ -76,6 +80,7 @@ export function AsignarResponsableDialog({
       open={open}
       onOpenChange={onOpenChange}
       isDirty={computeAsignarIsDirty(ctrl.responsableId, ctrl.fechaLimite, revisionExistente)}
+      busy={ctrl.cargando}
       icon={UserPlus}
       title={ctrl.yaAsignado ? "Reasignar responsable" : "Asignar responsable"}
       description={description}
@@ -94,14 +99,10 @@ export function AsignarResponsableDialog({
               Tomarlo yo
             </Button>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
+          <FormDialogCancelarBoton
+            onCancelar={() => onOpenChange(false)}
             disabled={ctrl.cargando}
-          >
-            Cancelar
-          </Button>
+          />
           <Button size="sm" onClick={() => ctrl.submit(false)} disabled={ctrl.cargando || ctrl.loadingUsers || ctrl.errorUsers} loading={ctrl.cargando}>
             {ctrl.cargando ? (
               "Guardando…"

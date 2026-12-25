@@ -41,8 +41,8 @@ export default function ContactosBrokerFields({ value, onChange, problema }: Pro
       aria-describedby={problema?.campo === "contactos" ? "broker-contactos-error" : undefined}>
       {problema?.campo === "contactos" && <p id="broker-contactos-error" className="text-body-sm text-destructive">{problema.mensaje}</p>}
       {value.map((c, i) => (
-        <fieldset key={i} className="grid gap-2 sm:grid-cols-2 rounded-md border p-3">
-          <legend className="px-1 text-body-sm font-medium">Contacto {i + 1}</legend>
+        <fieldset key={i} className="grid gap-3 sm:grid-cols-2 border-t pt-3 first:border-t-0 first:pt-0">
+          <legend className="text-body-sm font-medium mb-2">Contacto {i + 1}</legend>
           {CAMPOS.map((f) => {
             const id = `broker-contacto-${i}-${f.k}`;
             const correoInvalido = problema?.campo === "email" && problema.contacto === i && f.k === "email";

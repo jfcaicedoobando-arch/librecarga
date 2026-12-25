@@ -4,10 +4,11 @@
  * (≤200 líneas por archivo).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MENSAJE_FECHA_INVALIDA } from "@/components/ui/picker-mx-shell";
 import {
   applyMaskTyping, caretTrasMascara, isoToDisplay, parseDisplay, parseFlexible,
 } from "./date-picker-mx-helpers";
-
+import { validarRangoIso } from "./date-picker-mx-rango";
 
 interface Params {
   value: string;
@@ -17,55 +18,91 @@ interface Params {
   disabled?: boolean;
   readOnly?: boolean;
   allowClear?: boolean;
-}
-
-function isoInRange(iso: string, min?: string, max?: string): boolean {
-  if (min && iso < min) return false;
-  if (max && iso > max) return false;
-  return true;
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 export function useDatePickerMxValor({
-  value, onChange, min, max, disabled, readOnly, allowClear = true,
+  value, onChange, min, max, disabled, readOnly, allowClear = true, onInvalidChange,
 }: Params) {
   const [text, setText] = useState<string>(() => isoToDisplay(value));
-  const [invalid, setInvalid] = useState(false);
+  const [internalError, setInternalError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const purgingInvalidRef = useRef(false);
+  const onInvalidChangeRef = useRef(onInvalidChange);
+
+  const invalid = Boolean(internalError);
 
   // Si se pierde el permiso se descarta el borrador antes de pintar el control bloqueado.
-  if ((readOnly || disabled) && (open || invalid || text !== isoToDisplay(value))) {
+  if ((readOnly || disabled) && (open || internalError || text !== isoToDisplay(value))) {
     setOpen(false);
     setText(isoToDisplay(value));
-    setInvalid(false);
+    setInternalError(null);
   }
 
   useEffect(() => {
+    onInvalidChangeRef.current = onInvalidChange;
+  }, [onInvalidChange]);
+
+  useEffect(() => {
+    onInvalidChangeRef.current?.(invalid);
+  }, [invalid]);
+
+  useEffect(() => {
+    if (purgingInvalidRef.current) {
+      purgingInvalidRef.current = false;
+      if (!value) return;
+    }
     if (document.activeElement !== inputRef.current) {
       setText(isoToDisplay(value));
-      setInvalid(false);
+      setInternalError(null);
     }
   }, [value]);
 
+  useEffect(() => {
+    if (disabled || readOnly || !value) return;
+    const rangoError = validarRangoIso(value, min, max);
+    if (rangoError) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mantiene el mensaje de rango al purgar un valor existente (B-038)
+      setInternalError(rangoError);
+      if (allowClear) {
+        purgingInvalidRef.current = true;
+        onChange("");
+      }
+    } else {
+      setInternalError((prev) => (prev && prev !== MENSAJE_FECHA_INVALIDA ? null : prev));
+    }
+  }, [value, min, max, disabled, readOnly, allowClear, onChange]);
+
+  const purgeForInvalid = useCallback(() => {
+    if (value && allowClear) {
+      purgingInvalidRef.current = true;
+      onChange("");
+    }
+  }, [allowClear, onChange, value]);
+
   const emitIfValid = useCallback((iso: string): boolean => {
-    if (!isoInRange(iso, min, max)) {
-      setInvalid(true);
+    const rangoError = validarRangoIso(iso, min, max);
+    if (rangoError) {
+      setInternalError(rangoError);
       // B-038 (v13.320.48): si el ISO cae fuera de rango, purgar el valor
       // controlado del padre para que RHF/Zod detecten fecha vacía en lugar de
       // arrastrar la ISO stale (que pasaba validación silenciosamente).
-      if (value && allowClear) onChange("");
+      purgeForInvalid();
       return false;
     }
-    setInvalid(false);
+    purgingInvalidRef.current = false;
+    setInternalError(null);
     if (iso !== value) onChange(iso);
     return true;
-  }, [allowClear, min, max, onChange, value]);
+  }, [min, max, onChange, purgeForInvalid, value]);
 
   const commit = useCallback((raw: string) => {
     if (readOnly || disabled) return;
     const trimmed = raw.trim();
     if (!trimmed) {
-      setInvalid(false);
+      purgingInvalidRef.current = false;
+      setInternalError(null);
       if (!allowClear) setText(isoToDisplay(value));
       else if (value) onChange("");
       return;
@@ -78,10 +115,10 @@ export function useDatePickerMxValor({
       emitIfValid(flex);
       return;
     }
-    setInvalid(true);
+    setInternalError(MENSAJE_FECHA_INVALIDA);
     // B-038: texto no parseable — purgar valor previo para no dejar ISO stale.
-    if (value && allowClear) onChange("");
-  }, [allowClear, disabled, emitIfValid, onChange, readOnly, value]);
+    purgeForInvalid();
+  }, [allowClear, disabled, emitIfValid, onChange, purgeForInvalid, readOnly, value]);
 
   const colocarCaret = (pos: number) => {
     requestAnimationFrame(() => {
@@ -102,7 +139,8 @@ export function useDatePickerMxValor({
     colocarCaret(alFinal
       ? masked.length
       : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length));
-    if (invalid) setInvalid(false);
+    purgingInvalidRef.current = false;
+    if (internalError) setInternalError(null);
     if (masked.length === 10) {
       const iso = parseDisplay(masked);
       if (iso) emitIfValid(iso);
@@ -124,15 +162,15 @@ export function useDatePickerMxValor({
       emitIfValid(iso);
       return;
     }
-    setInvalid(true);
-    if (value && allowClear) onChange("");
+    setInternalError(MENSAJE_FECHA_INVALIDA);
+    purgeForInvalid();
   };
-
 
   const limpiar = () => {
     if (!allowClear) return;
+    purgingInvalidRef.current = false;
     setText("");
-    setInvalid(false);
+    setInternalError(null);
     onChange("");
   };
 
@@ -149,7 +187,7 @@ export function useDatePickerMxValor({
   };
 
   return {
-    text, invalid, open, setOpen, inputRef,
+    text, invalid, internalError, open, setOpen, inputRef,
     commit, handleChange, handlePaste, clear, onPick, onCalendarClear: limpiar,
   };
 }

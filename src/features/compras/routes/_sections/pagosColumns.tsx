@@ -43,7 +43,7 @@ export function buildPagosColumns() {
       accessorFn: (r) => r.referencia ?? "—",
       cell: ({ row }) =>
         row.original.referencia ? (
-          <span className="font-mono text-xs">{row.original.referencia}</span>
+          <span className="font-mono text-label">{row.original.referencia}</span>
         ) : "—",
     },
     {

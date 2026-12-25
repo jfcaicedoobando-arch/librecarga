@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Check, Handshake, X } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { PageContainer } from "@/components/shared/PageContainer";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
@@ -22,9 +23,9 @@ export default function BrokerSolicitudes() {
   const porAutorizar = filas.find((solicitud) => solicitud.id === autorizarId);
 
   return (
-    <div className="space-y-4">
+    <PageContainer>
       <PageHeader
-        icon={<Handshake className="h-6 w-6 text-primary" />}
+        icon={<Handshake className="h-6 w-6 text-accent" />}
         title="Solicitudes de brokers"
         description="Brokers que piden trabajar prospectos existentes."
       />
@@ -92,6 +93,6 @@ export default function BrokerSolicitudes() {
           }
         }}
       />
-    </div>
+    </PageContainer>
   );
 }

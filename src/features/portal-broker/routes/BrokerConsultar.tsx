@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Plus, Search } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import SearchInput from "@/components/shared/SearchInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ function ResultadosEmpresa({ estado, empresas, onPedir, onAlta, onRetry }: {
   onRetry: () => void;
 }) {
   if (estado === "inactiva") return null;
-  if (estado === "buscando") return <p role="status" className="text-body-sm text-muted-foreground">Buscando…</p>;
+  if (estado === "buscando") return <div role="status"><EmptyStateInline loading message="Buscando…" /></div>;
   if (estado === "error") return (
     <div role="alert" className="flex flex-wrap items-center gap-2 text-body-sm text-destructive">
       <p>No se pudo consultar esta empresa.</p>
@@ -112,12 +112,11 @@ export default function BrokerConsultar() {
   const res = q.data ?? [];
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        icon={<Search className="h-6 w-6 text-primary" />}
-        title="Consultar empresa"
-        description="Revisa si una empresa ya existe antes de registrarla."
-      />
+    <PortalPageShell
+      icon={<Search className="h-6 w-6 text-accent" />}
+      title="Consultar empresa"
+      description="Revisa si una empresa ya existe antes de registrarla."
+    >
       <OrganizacionesConsulta orgs={orgs} brokerId={brokerId} onChange={setElegido} />
       {brokerId && (
         <div className="space-y-1">
@@ -133,6 +132,6 @@ export default function BrokerConsultar() {
       <MisSolicitudesBroker />
       <SolicitudEmpresaDialog brokerId={brokerId} empresa={pedir} onClose={() => setPedir(null)} />
       {alta && <AltaProspectoDialog brokerId={brokerId} open nombreInicial={alta} onClose={() => setAlta(null)} />}
-    </div>
+    </PortalPageShell>
   );
 }

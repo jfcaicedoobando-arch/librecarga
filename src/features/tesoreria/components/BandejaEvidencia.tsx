@@ -1,7 +1,9 @@
 import { useRevisionMes } from "../hooks/useRevisionMes";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { TablaEvidencia } from "./TablaEvidencia";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { todayLocalISO } from "@/lib/date/today";
 import { propuestas, partida, clavePropuesta, etiquetaEstado } from "../domain/evidencia";
 import { RevisarEvidencia } from "./RevisarEvidencia";
@@ -40,6 +42,7 @@ export function BandejaEvidencia({
   periodo?: string;
   datosCuenta?: CuentaPdf;
 }) {
+  const periodoId = useId();
   const [mes, setMes] = useState(() => {
     const parametro = new URLSearchParams(globalThis.location?.search).get("mes");
     return (
@@ -53,9 +56,10 @@ export function BandejaEvidencia({
         Registrado indica que el movimiento existe en el auxiliar. Vinculado al banco requiere un cruce
         confirmado. Consulta en LibrePaq si el despacho lo verificó en contabilidad.
       </p>
-      <label>
-        Periodo <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
-      </label>
+      <div className="max-w-xs space-y-1">
+        <Label htmlFor={periodoId}>Periodo</Label>
+        <MonthPickerMx id={periodoId} value={mes} clearable={false} onChange={setMes} />
+      </div>
       {mes && datosCuenta?.id === cuenta && (
         <PanelEstadoPdf key={datosCuenta.organization_id + cuenta + mes} cuenta={datosCuenta} mes={mes} />
       )}

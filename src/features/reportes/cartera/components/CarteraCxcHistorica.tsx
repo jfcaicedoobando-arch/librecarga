@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
 import { formatDate } from "@/lib/formatters";
@@ -32,9 +32,15 @@ export function CarteraCxcHistorica() {
   return (
     <section className="space-y-4" aria-label="Cortes de cuentas por cobrar">
       <div className="flex flex-wrap items-end gap-3">
-        <div>
+        <div className="space-y-1.5">
           <Label htmlFor="cartera-mes-historico">Mes del corte</Label>
-          <Input id="cartera-mes-historico" type="month" max={hoy.slice(0, 7)} value={mes} onChange={(event) => setMes(event.target.value)} />
+          <MonthPickerMx
+            id="cartera-mes-historico"
+            max={hoy.slice(0, 7)}
+            value={mes}
+            onChange={setMes}
+            className="w-44"
+          />
         </div>
         <Button variant="outline" disabled={!exportable}
           onClick={() => descargarCarteraCsv(fecha, bloques, dataScope, "", revisionCorte)}>Exportar CSV</Button>
@@ -44,7 +50,7 @@ export function CarteraCxcHistorica() {
       <EstadoCorte fecha={fecha} hoy={hoy} corte={corte} />
       {certificado && (
         <>
-          <p>{formatDate(fecha)} · {leyenda}</p>
+          <p className="text-body-sm tabular-nums">{formatDate(fecha)} · {leyenda}</p>
           <CarteraBloque {...bloques[0]} etiquetaContraparte="Cliente" busquedaActiva={false}
             isLoading={false} isError={false} onRetry={() => void corte.refetch()} />
         </>

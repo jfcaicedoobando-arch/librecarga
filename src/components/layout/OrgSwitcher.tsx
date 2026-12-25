@@ -78,7 +78,7 @@ function OrgSwitcherBase({ collapsed }: { collapsed?: boolean }) {
         <div className="text-2xs font-medium uppercase tracking-wider text-sidebar-foreground/75">
           {organization ? "Organización" : "Contexto"}
         </div>
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-sidebar-foreground/95">
+        <div className="flex items-center gap-1.5 text-body font-semibold text-sidebar-foreground/95">
           {organization ? (
             <Building2 className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/75" aria-hidden="true" />
           ) : (

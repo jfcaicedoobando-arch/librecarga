@@ -3,16 +3,11 @@ import { clavesPropias } from "@/lib/domain/clavesPropias";
  * Sub-componentes de `HallazgosFiltros` extraídos para mantener el archivo
  * principal ≤200 LOC (Power of 10).
  */
-import { es } from "date-fns/locale/es";
-import { formatFechaDia } from "@/lib/formatters";
-import { CalendarIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
 import type { ReglaAuditoria, SeveridadAuditoria } from "@/features/auditoria/types";
 import type { FiltroRevision, FiltroResponsable } from "@/features/auditoria/hooks";
 import { reglaLabel } from "./hallazgosTablaConfig";
@@ -99,35 +94,26 @@ interface DateRangeProps {
 }
 
 export function HallazgosFiltrosFechas({ etaDesde, etaHasta, setEtaDesde, setEtaHasta }: DateRangeProps) {
+  const desdeIso = etaDesde ? formatDateOnlyLocal(etaDesde) : "";
+  const hastaIso = etaHasta ? formatDateOnlyLocal(etaHasta) : "";
   return (
     <>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="outline" size="sm"
-            className={cn("h-8 text-body-sm justify-start font-normal", !etaDesde && "text-muted-foreground")}>
-            <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
-            {etaDesde ? formatFechaDia(etaDesde) : "ETA desde"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar mode="single" selected={etaDesde} onSelect={setEtaDesde} locale={es}
-            autoFocus className={cn("p-3 pointer-events-auto")} />
-        </PopoverContent>
-      </Popover>
-
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="outline" size="sm"
-            className={cn("h-8 text-body-sm justify-start font-normal", !etaHasta && "text-muted-foreground")}>
-            <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
-            {etaHasta ? formatFechaDia(etaHasta) : "ETA hasta"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar mode="single" selected={etaHasta} onSelect={setEtaHasta} locale={es}
-            autoFocus className={cn("p-3 pointer-events-auto")} />
-        </PopoverContent>
-      </Popover>
+      <DatePickerMx
+        aria-label="ETA desde"
+        placeholder="ETA desde"
+        value={desdeIso}
+        calendarMax={hastaIso || undefined}
+        onChange={(iso) => setEtaDesde(iso ? parseDateOnlyLocal(iso) : undefined)}
+        className="w-[160px]"
+      />
+      <DatePickerMx
+        aria-label="ETA hasta"
+        placeholder="ETA hasta"
+        value={hastaIso}
+        calendarMin={desdeIso || undefined}
+        onChange={(iso) => setEtaHasta(iso ? parseDateOnlyLocal(iso) : undefined)}
+        className="w-[160px]"
+      />
     </>
   );
 }

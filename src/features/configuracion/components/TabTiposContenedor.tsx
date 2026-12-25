@@ -47,7 +47,7 @@ export default function TabTiposContenedor() {
     : tipos;
 
   const columns: ColumnDef<TipoContenedor, unknown>[] = defineColumns<TipoContenedor>([
-    { id: "code", header: "Código", meta: { className: "font-mono text-xs" }, cell: ({ row }) => row.original.code },
+    { id: "code", header: "Código", meta: { className: "font-mono text-label" }, cell: ({ row }) => row.original.code },
     { id: "name", header: "Nombre", cell: ({ row }) => row.original.name },
     {
       id: "activo", header: "Visible en mi empresa",

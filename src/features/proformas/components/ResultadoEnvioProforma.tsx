@@ -37,7 +37,7 @@ export function ResultadoEnvioProforma({ resultado, onCopiar }: Props) {
       )}
       {enlace && (
         <div>
-          <Label size="sm" className="uppercase text-muted-foreground" htmlFor="proforma-enlace-portal">
+          <Label size="sm" className="text-overline text-muted-foreground" htmlFor="proforma-enlace-portal">
             Enlace del portal
           </Label>
           <div className="flex gap-2 mt-1">

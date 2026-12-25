@@ -7,10 +7,12 @@ import { MESES_ES_SHORT } from "./month-picker-mx-valor";
 interface Props {
   /** `YYYY-MM` seleccionado (o vacío). */
   value: string;
+  min?: string;
+  max?: string;
   onSelect: (ym: string) => void;
 }
 
-export function MonthPickerMxPanel({ value, onSelect }: Props) {
+export function MonthPickerMxPanel({ value, min, max, onSelect }: Props) {
   const parsed = /^\d{4}-\d{2}$/.test(value)
     ? { year: Number(value.slice(0, 4)), month: Number(value.slice(5, 7)) }
     : null;
@@ -38,17 +40,22 @@ export function MonthPickerMxPanel({ value, onSelect }: Props) {
         </Button>
       </div>
       <div className="grid grid-cols-3 gap-1">
-        {MESES_ES_SHORT.map((label, idx) => (
-          <Button
-            key={label}
-            variant={parsed?.year === viewYear && parsed?.month === idx + 1 ? "default" : "ghost"}
-            size="sm"
-            className="min-h-11 md:min-h-0 md:h-8 text-body-sm"
-            onClick={() => onSelect(`${viewYear}-${String(idx + 1).padStart(2, "0")}`)}
-          >
-            {label}
-          </Button>
-        ))}
+        {MESES_ES_SHORT.map((label, idx) => {
+          const ym = `${viewYear}-${String(idx + 1).padStart(2, "0")}`;
+          const outOfRange = Boolean((min && ym < min) || (max && ym > max));
+          return (
+            <Button
+              key={label}
+              variant={parsed?.year === viewYear && parsed?.month === idx + 1 ? "default" : "ghost"}
+              size="sm"
+              disabled={outOfRange}
+              className="min-h-11 md:min-h-0 md:h-8 text-body-sm"
+              onClick={() => onSelect(ym)}
+            >
+              {label}
+            </Button>
+          );
+        })}
       </div>
     </>
   );

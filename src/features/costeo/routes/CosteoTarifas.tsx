@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
+import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { CosteoTarifasFiltros } from "@/features/costeo/components/CosteoTarifasFiltros";
 import { TarifasKpis } from "@/features/costeo/components/TarifasKpis";
@@ -47,44 +48,42 @@ export default function CosteoTarifas() {
 
   return (
     <PageContainer className="short:space-y-3">
+      <PageHeader
+        title="Tarifas de costeo"
+        description="Consulta tarifas marítimas, aéreas y terrestres por agente y ruta."
+        actions={
+          tab === "tarifas" && puedeAltaTarifas ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setImportarMm(true)}>
+                <Upload className="size-4 mr-1.5" aria-hidden />
+                Importar aéreas/terrestres
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setMultimodo(true)}>
+                <Plane className="size-4 mr-1.5" aria-hidden />
+                Nueva aérea/terrestre
+              </Button>
+              <Hint label="Puedes capturar una tarifa o seleccionar varias rutas para crearlas en lote.">
+                <Button size="sm" onClick={s.nuevo}>
+                  <Plus className="size-4 mr-1.5" aria-hidden />
+                  Nueva tarifa marítima
+                </Button>
+              </Hint>
+            </div>
+          ) : undefined
+        }
+      />
       <Tabs value={tab} onValueChange={cambiarTab} className="min-w-0">
-        <ScrollableTabsList activeValue={tab} aria-label="Tarifas de costeo">
-          <TabsTrigger value="tarifas" className="gap-1.5">
-            Tarifas
-            {!s.isLoading && (
-              <Badge variant="neutral" size="sm">{s.tarifasFiltradas.length}</Badge>
-            )}
+        <ScrollableTabsList variant="seccion" activeValue={tab} aria-label="Tarifas de costeo">
+          <TabsTrigger variant="seccion" value="tarifas">
+            <DetailTabLabel count={!s.isLoading ? s.tarifasFiltradas.length : undefined}>
+              Tarifas
+            </DetailTabLabel>
           </TabsTrigger>
-          <TabsTrigger value="bandeja">Bandeja de pricing</TabsTrigger>
-          <TabsTrigger value="costo-real">Cotizado vs real</TabsTrigger>
+          <TabsTrigger variant="seccion" value="bandeja">Bandeja de pricing</TabsTrigger>
+          <TabsTrigger variant="seccion" value="costo-real">Cotizado vs real</TabsTrigger>
         </ScrollableTabsList>
         <TabsContent value="tarifas">
           <div className="space-y-4 pt-4" aria-busy={s.isFetching || undefined}>
-            <PageHeader
-              title="Tarifas de costeo"
-              description="Consulta tarifas marítimas, aéreas y terrestres por agente y ruta."
-              actions={
-                puedeAltaTarifas ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setImportarMm(true)}>
-                      <Upload className="size-4 mr-1.5" aria-hidden />
-                      Importar aéreas/terrestres
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setMultimodo(true)}>
-                      <Plane className="size-4 mr-1.5" aria-hidden />
-                      Nueva aérea/terrestre
-                    </Button>
-                    <Hint label="Puedes capturar una tarifa o seleccionar varias rutas para crearlas en lote.">
-                      <Button size="sm" onClick={s.nuevo}>
-                        <Plus className="size-4 mr-1.5" aria-hidden />
-                        Nueva tarifa marítima
-                      </Button>
-                    </Hint>
-                  </div>
-                ) : undefined
-              }
-            />
-
             <TarifasKpis
               tarifas={s.tarifasFiltradas}
               onFilterPendientes={s.onFilterPendientes}

@@ -12,7 +12,8 @@ import { Seo } from "@/components/shared/Seo";
 import { completeOnboarding } from "@/features/onboarding/services/completeOnboarding";
 import { OnboardingForm, type OnboardingFormProps } from "@/features/onboarding/components/OnboardingForm";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BrandLockup } from "@/components/layout/BrandLockup";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Building2 } from "lucide-react";
 import { PageSkeleton } from "@/components/shared/skeletons/PageSkeleton";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
@@ -118,7 +119,7 @@ export default function Onboarding() {
   };
 
   return (
-    <div className="min-h-dvh bg-muted/30 flex items-center justify-center p-4 py-8">
+    <main className="min-h-dvh bg-muted/30 flex items-center justify-center p-4 py-8">
       <Seo
         title="Configura tu agencia · Libre Carga"
         description="Completa los datos de tu agencia de carga (RFC, dirección y moneda) para empezar a operar embarques y cotizaciones en Libre Carga."
@@ -140,11 +141,12 @@ export default function Onboarding() {
         }}
       />
       <Card className="w-full max-w-xl">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Building2 className="h-6 w-6 text-primary" aria-hidden="true" />
+        <CardHeader className="text-center space-y-3">
+          <BrandLockup variant="stacked" size="md" className="mb-1" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/10">
+            <Building2 className="h-6 w-6 text-accent" aria-hidden="true" />
           </div>
-          <CardTitle>Completa los datos de tu agencia</CardTitle>
+          <h1 className="text-display text-foreground">Completa los datos de tu agencia</h1>
           <CardDescription>
             {organization?.nombre ? `Configuremos ${organization.nombre} ` : "Configuremos tu organización "}
             antes de continuar. Captura el RFC para guardar los datos fiscales o usa Configurar después para continuar sin ellos y completarlos desde Configuración.
@@ -178,6 +180,6 @@ export default function Onboarding() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

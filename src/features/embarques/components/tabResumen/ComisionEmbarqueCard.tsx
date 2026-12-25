@@ -83,7 +83,7 @@ export function ComisionEmbarqueCard({ embarqueId }: { embarqueId: string }) {
           </Select>
         </div>
         <div className="space-y-1">
-          <div className="text-body-sm uppercase tracking-wide text-muted-foreground">Resultado</div>
+          <div className="text-overline text-muted-foreground">Resultado</div>
           <Badge variant={efectivo ? "outline" : "secondary"}>
             {efectivo ? "No genera comisión" : "Genera comisión"}
           </Badge>

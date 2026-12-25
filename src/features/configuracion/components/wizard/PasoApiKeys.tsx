@@ -65,7 +65,7 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
   return (
     <div className={`rounded border p-3 space-y-2 ${activo ? "border-primary/50 bg-primary/5" : ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <Label className="text-sm flex items-center gap-2 flex-wrap">
+        <Label className="flex items-center gap-2 flex-wrap">
           {label}
           {activo && <Badge variant="default" className="text-2xs">ambiente activo</Badge>}
           {cargada ? (
@@ -99,7 +99,7 @@ function KeyRow({ orgId, ambiente, last4, label, prefijo, activo }: KeyRowProps)
           placeholder={cargada ? "Pega una nueva key para reemplazar" : `${prefijo}…`}
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          className="min-w-40 flex-1 font-mono text-xs"
+          className="min-w-40 flex-1 font-mono text-label"
         />
         <Button type="button" onClick={onGuardar} aria-label={saveLabel} disabled={!valor.trim() || setKey.isPending} loading={setKey.isPending}>
           {!setKey.isPending && (
@@ -135,7 +135,7 @@ export function PasoApiKeys({ orgId, ambiente, sandboxLast4, liveLast4 }: Props)
     <div className="space-y-3">
       <Alert>
         <Key className="h-4 w-4" />
-        <AlertDescription className="text-xs">
+        <AlertDescription className="text-label">
           Copia tu <em>Secret key</em> desde el panel de FacturApi
           (<a href="https://docs.facturapi.io/" target="_blank" rel="noreferrer" className="underline">docs.facturapi.io</a>)
           y pégala aquí. La key se cifra en el servidor; sólo verás los últimos 4 dígitos.

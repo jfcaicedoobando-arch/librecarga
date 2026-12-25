@@ -47,8 +47,8 @@ export function DiagnosticoFilters({
   onReset,
 }: Props) {
   return (
-    <div className="grid grid-cols-1 gap-3 rounded-md border bg-card p-4 md:grid-cols-6">
-      <FormField label="Buscar en mensaje" htmlFor="diag-search" span={2}>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border bg-card p-4 md:grid-cols-3">
+      <FormField label="Buscar en mensaje" htmlFor="diag-search">
         <SearchInput
           value={search}
           onChange={onSearchChange}
@@ -79,6 +79,8 @@ export function DiagnosticoFilters({
       </FormField>
       <FormField label={RANGO_DESDE_LABEL} htmlFor="diag-from">
         <DatePickerMx
+          calendarLabel="Abrir calendario de fecha inicial"
+          calendarMax={to || undefined}
           value={from ?? ""}
           onChange={(v) => onFromChange(v || null)}
           className="w-full"
@@ -86,12 +88,14 @@ export function DiagnosticoFilters({
       </FormField>
       <FormField label={RANGO_HASTA_LABEL} htmlFor="diag-to">
         <DatePickerMx
+          calendarLabel="Abrir calendario de fecha final"
+          calendarMin={from || undefined}
           value={to ?? ""}
           onChange={(v) => onToChange(v || null)}
           className="w-full"
         />
       </FormField>
-      <div className="md:col-span-6 flex justify-end">
+      <div className="sm:col-span-2 md:col-span-3 flex justify-end">
         <Button variant="ghost" size="sm" onClick={onReset}>
           <RotateCcw className="h-3.5 w-3.5 mr-1" /> Limpiar filtros
         </Button>

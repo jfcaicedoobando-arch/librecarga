@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { calendarMonthBoundsIso } from "@/lib/date/dateOnly";
 import { formatDate } from "@/lib/formatters";
 import { bridge, type HistoryPreview, label, type Overview } from "./bridge";
@@ -29,19 +29,19 @@ export function HistoryPlanner(props: Props) {
       <SectionHeading description="Consultar un mes conserva la fecha de inicio, el alcance de los envíos y el estado de la conexión.">
         Históricos y saldos abiertos
       </SectionHeading>
-      <label className="block max-w-xs space-y-1 text-sm">
-        Mes para revisar
-        <Input
+      <div className="block max-w-xs space-y-1 text-body-sm">
+        <label htmlFor="librepaq-mes-revisar" className="block font-medium">Mes para revisar</label>
+        <MonthPickerMx
+          id="librepaq-mes-revisar"
           aria-label="Mes para revisar"
-          type="month"
           min={min}
           value={month}
-          required
+          clearable={false}
           disabled={run.isPending}
-          onChange={(event) => setMonth(event.target.value)}
+          onChange={setMonth}
         />
-      </label>
-      {!canManage && <p className="text-sm text-muted-foreground">
+      </div>
+      {!canManage && <p className="text-body-sm text-muted-foreground">
         Puedes consultar el mes. Solicita a un administrador que prepare el lote o cambie la pausa.
       </p>}
       {start && month >= min
@@ -70,7 +70,7 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
   });
   const data = preview.isFetchedAfterMount && !preview.isFetching && !preview.error ? preview.data : undefined;
   return (
-    <div className="space-y-3 text-sm">
+    <div className="space-y-3 text-body-sm">
       <Button
         variant="outline"
         disabled={run.isPending}
@@ -166,7 +166,7 @@ function AllMonths({ link, run }: Pick<Props, "link" | "run">) {
       {confirm
         ? (
           <>
-            <p className="text-sm">
+            <p className="text-body-sm">
               Se prepararán todos los meses desde el {formatDate(link.cutoff)} y los saldos abiertos anteriores.
               {" "}Al activar, se enviarán todos los pendientes sin límite mensual. La conexión seguirá en pausa por ahora.
             </p>

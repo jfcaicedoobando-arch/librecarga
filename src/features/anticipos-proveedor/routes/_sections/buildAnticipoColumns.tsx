@@ -31,13 +31,13 @@ interface Options {
 
 function EmbarqueCell({ row }: { row: AnticipoProveedorRow }) {
   if (!row.embarque_id) {
-    return <span className="text-xs italic text-muted-foreground">Sin embarque</span>;
+    return <span className="text-label italic text-muted-foreground">Sin embarque</span>;
   }
   return (
     <Button
       asChild
       variant="ghost"
-      className="h-auto p-0 font-mono text-sm font-normal text-accent hover:bg-transparent hover:underline"
+      className="h-auto p-0 font-mono text-body-sm font-normal text-accent hover:bg-transparent hover:underline"
     >
       <Link
         to={`/embarques/${row.embarque_id}`}

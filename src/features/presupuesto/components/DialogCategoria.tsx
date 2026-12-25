@@ -112,7 +112,7 @@ export function DialogCategoria({ open, onOpenChange, categoria }: Props) {
           <Label htmlFor="categoria-orden">Orden</Label>
           <Input id="categoria-orden" type="number" inputMode="numeric" value={orden} onChange={(e) => setOrden(Number(e.target.value))} />
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-body-sm">
           <Checkbox checked={activa} onCheckedChange={(v) => setActiva(!!v)} /> Activa
         </label>
       </div>

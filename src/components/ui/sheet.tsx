@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { hasOpenInteractivePopper, isEventInsideSonnerToaster } from "@/components/ui/overlay-guards";
 
 const Sheet = SheetPrimitive.Root;
 
@@ -49,10 +50,39 @@ interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
     VariantProps<typeof sheetVariants> {}
 
-const SheetContent = ({ ref, side = "right", className, children, ...props }: SheetContentProps & { ref?: React.Ref<React.ElementRef<typeof SheetPrimitive.Content>> }) => (
+const SheetContent = ({
+  ref,
+  side = "right",
+  className,
+  children,
+  onPointerDownOutside,
+  onInteractOutside,
+  onEscapeKeyDown,
+  ...props
+}: SheetContentProps & { ref?: React.Ref<React.ElementRef<typeof SheetPrimitive.Content>> }) => (
     <SheetPortal>
       <SheetOverlay />
-      <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
+      <SheetPrimitive.Content
+        ref={ref}
+        className={cn(sheetVariants({ side }), className)}
+        onPointerDownOutside={(event) => {
+          if (isEventInsideSonnerToaster(event.detail.originalEvent)) event.preventDefault();
+          onPointerDownOutside?.(event);
+        }}
+        onInteractOutside={(event) => {
+          if (isEventInsideSonnerToaster(event.detail.originalEvent)) event.preventDefault();
+          onInteractOutside?.(event);
+        }}
+        onEscapeKeyDown={(event) => {
+          // Si hay un Select/Popover abierto encima del panel, Esc cierra sólo ese popover.
+          if (hasOpenInteractivePopper()) {
+            event.preventDefault();
+            return;
+          }
+          onEscapeKeyDown?.(event);
+        }}
+        {...props}
+      >
         {children}
         <SheetPrimitive.Close className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-md opacity-80 ring-offset-background transition-opacity data-[state=open]:bg-secondary hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none">
           <X className="h-4 w-4" aria-hidden="true" />

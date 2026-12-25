@@ -1,9 +1,13 @@
 import { useState } from "react";
+import { CalendarCheck2 } from "lucide-react";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { useDiaNegocio } from "@/hooks/shared/useDiaNegocio";
+
+const FORM_ID = "form-confirmar-fecha-entrega";
 
 export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirmar, cerrar }: {
   fechaLlegada?: string;
@@ -22,28 +26,42 @@ export function ConfirmarFechaEntrega({ fechaLlegada, isPending = false, confirm
         : null;
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !isPending) cerrar(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Confirmar entrega</DialogTitle>
-          <DialogDescription>Indica el día en que se entregó el embarque.</DialogDescription>
-        </DialogHeader>
-        <form noValidate onSubmit={(event) => { event.preventDefault(); if (!errorFecha && !isPending) void confirmar(fecha); }} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="fecha-efectiva-entrega">Fecha efectiva de entrega</Label>
-            <DatePickerMx id="fecha-efectiva-entrega" value={fecha} onChange={setFecha} min={fechaLlegada} max={hoy} disabled={isPending} />
-            {errorFecha && (
-              <p role="alert" className="text-body-sm text-destructive">{errorFecha}</p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={cerrar} disabled={isPending}>Cancelar</Button>
-            <Button type="submit" disabled={Boolean(errorFecha) || isPending} loading={isPending}>
-              {isPending ? "Guardando…" : "Marcar Entregado"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open
+      onOpenChange={(open) => { if (!open && !isPending) cerrar(); }}
+      icon={CalendarCheck2}
+      title="Confirmar entrega"
+      description="Indica el día en que se entregó el embarque."
+      size="sm"
+      busy={isPending}
+      isDirty={fecha !== hoy}
+      formId={FORM_ID}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!errorFecha && !isPending) void confirmar(fecha);
+      }}
+      footer={
+        <>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={isPending} />
+          <Button type="submit" form={FORM_ID} disabled={Boolean(errorFecha) || isPending} loading={isPending}>
+            {isPending ? "Guardando…" : "Marcar Entregado"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="fecha-efectiva-entrega">Fecha efectiva de entrega</Label>
+        <DatePickerMx
+          id="fecha-efectiva-entrega"
+          value={fecha}
+          onChange={setFecha}
+          calendarMin={fechaLlegada}
+          calendarMax={hoy}
+          disabled={isPending}
+          errorText={errorFecha}
+          className="w-full"
+        />
+      </div>
+    </FormDialogShell>
   );
 }

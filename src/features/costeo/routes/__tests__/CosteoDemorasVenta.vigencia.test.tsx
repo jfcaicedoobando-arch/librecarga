@@ -1,14 +1,35 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CosteoDemorasVenta from "../CosteoDemorasVenta";
 
-const { crear } = vi.hoisted(() => ({ crear: vi.fn() }));
+const { crear, state } = vi.hoisted(() => ({
+  crear: vi.fn(),
+  state: {
+    mobile: false,
+    tarifas: [] as Array<{
+      id: string;
+      tipo_contenedor_id: string;
+      desde_dia: number;
+      hasta_dia: number | null;
+      monto_por_dia_usd: number;
+      vigente_desde: string;
+      vigente_hasta: string | null;
+      notas: string | null;
+    }>,
+  },
+}));
+
+vi.mock("@/hooks/shared", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/shared")>()),
+  useIsMobile: () => state.mobile,
+}));
 
 vi.mock("@/features/costeo/hooks/useDemorasVenta", () => ({
-  useDemorasVenta: () => ({ data: [], isLoading: false, isError: false }),
+  useDemorasVenta: () => ({ data: state.tarifas, isLoading: false, isError: false }),
   useDemorasVentaMutations: () => ({
     crear: { mutateAsync: crear, isPending: false },
-    eliminar: { isPending: false },
+    eliminar: { isPending: false, mutate: vi.fn() },
   }),
 }));
 
@@ -17,7 +38,7 @@ vi.mock("@/features/catalogos/hooks", () => ({
 }));
 
 async function abrirNuevaTarifa() {
-  render(<CosteoDemorasVenta />);
+  render(<MemoryRouter><CosteoDemorasVenta /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Nueva tarifa" }));
   fireEvent.keyDown(screen.getByRole("combobox", { name: /Tipo de contenedor/ }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: "20DV" }));
@@ -28,7 +49,12 @@ async function abrirNuevaTarifa() {
   };
 }
 
-beforeEach(() => crear.mockResolvedValue(undefined));
+beforeEach(() => {
+  crear.mockReset();
+  crear.mockResolvedValue(undefined);
+  state.mobile = false;
+  state.tarifas = [];
+});
 
 describe("Vigencia de tarifa de venta de demoras", () => {
   it("impide guardar un rango invertido y permite corregirlo al mismo día", async () => {
@@ -76,5 +102,44 @@ describe("Vigencia de tarifa de venta de demoras", () => {
     await waitFor(() => expect(crear).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       vigente_desde: "2026-03-20", vigente_hasta: null,
     })));
+  });
+
+  it("permite editar días, monto USD y cancelar en el diálogo", async () => {
+    await abrirNuevaTarifa();
+    const desdeDia = screen.getByLabelText("Desde día");
+    const hastaDia = screen.getByLabelText(/Hasta día/);
+    const monto = screen.getByLabelText(/Monto por día \(USD\)/);
+
+    fireEvent.change(desdeDia, { target: { value: "5" } });
+    expect(desdeDia).toHaveValue(5);
+    fireEvent.change(hastaDia, { target: { value: "10" } });
+    expect(hastaDia).toHaveValue(10);
+    fireEvent.change(hastaDia, { target: { value: "" } });
+    expect(hastaDia).toHaveValue(null);
+    fireEvent.change(monto, { target: { value: "125" } });
+    expect(monto).toHaveValue("125");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByRole("alertdialog", { name: "¿Descartar los cambios?" })).toBeInTheDocument();
+  });
+
+  it("renderiza la tarjeta móvil y abre la confirmación al eliminar", () => {
+    state.mobile = true;
+    state.tarifas = [{
+      id: "dv-1",
+      tipo_contenedor_id: "20",
+      desde_dia: 6,
+      hasta_dia: null,
+      monto_por_dia_usd: 150,
+      vigente_desde: "2026-01-01",
+      vigente_hasta: null,
+      notas: null,
+    }];
+    render(<MemoryRouter><CosteoDemorasVenta /></MemoryRouter>);
+
+    expect(screen.getByText("20DV")).toBeInTheDocument();
+    expect(screen.getByText(/Días 6–∞/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar tarifa de demoras" }));
+    expect(screen.getByRole("alertdialog", { name: "¿Eliminar tarifa de demoras?" })).toBeInTheDocument();
   });
 });

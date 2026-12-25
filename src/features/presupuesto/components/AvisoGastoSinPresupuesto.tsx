@@ -9,7 +9,7 @@ export function AvisoGastoSinPresupuesto({ filas }: { filas: FilaVsReal[] }) {
   const importe = sinBase.reduce((total, fila) => total + fila.real_mxn, 0);
   return (
     <Card className="border-warning/50">
-      <CardContent className="p-3 text-sm text-warning" role="status">
+      <CardContent className="p-3 text-body-sm text-warning" role="status">
         Gasto positivo sin presupuesto: {formatCurrency(importe, "MXN")} en {sinBase.length}{" "}
         {sinBase.length === 1 ? "categoría" : "categorías"}. Incluye presupuestos cero y capturas ausentes.
         {" "}El porcentaje no aplica. Se muestra en "Solo excepciones", separado del conteo de categorías en exceso del 110%.

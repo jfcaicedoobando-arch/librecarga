@@ -25,6 +25,7 @@ import { PlantillasTabla } from "@/features/cotizacion/components/plantillas/Pla
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { ErrorState } from "@/components/shared/states/ErrorState";
+import EmptyState from "@/components/empty/EmptyState";
 
 type FiltroVis = "todos" | PlantillaVisibilidad;
 
@@ -111,25 +112,27 @@ export default function CotizacionPlantillas() {
           ) : isLoading ? (
             <ListSkeleton variant="card" rows={3} />
           ) : filtradas.length === 0 ? (
-            <div className="text-body text-muted-foreground py-12 text-center space-y-2">
-              <p>
-                {plantillas.length === 0
-                  ? "Aún no has guardado plantillas."
-                  : "Sin resultados con esos filtros."}
-              </p>
-              {plantillas.length === 0 ? (
-                <p className="text-body-sm">
-                  Guarda tu primera plantilla desde el diálogo "Cotización creada" al terminar el asistente.
-                </p>
-              ) : (
-                <Button variant="outline" size="sm" onClick={() => {
-                  if (busqueda.trim()) setBusqueda("");
-                  else setFiltroVis("todos");
-                }}>
-                  {busqueda.trim() ? "Limpiar búsqueda" : "Ver todas las plantillas"}
-                </Button>
-              )}
-            </div>
+            <EmptyState
+              icon={Sparkles}
+              title={plantillas.length === 0 ? "Aún no has guardado plantillas" : "Sin resultados con esos filtros"}
+              description={
+                plantillas.length === 0
+                  ? "Guarda tu primera plantilla desde el diálogo «Cotización guardada» al terminar el asistente."
+                  : "Ajusta la búsqueda o cambia el filtro de visibilidad."
+              }
+              primaryAction={
+                plantillas.length === 0
+                  ? undefined
+                  : {
+                      label: busqueda.trim() ? "Limpiar búsqueda" : "Ver todas las plantillas",
+                      variant: "outline",
+                      onClick: () => {
+                        if (busqueda.trim()) setBusqueda("");
+                        else setFiltroVis("todos");
+                      },
+                    }
+              }
+            />
           ) : (
             <PlantillasTabla
               plantillas={filtradas}

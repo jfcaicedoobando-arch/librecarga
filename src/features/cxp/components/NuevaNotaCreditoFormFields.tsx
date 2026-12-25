@@ -79,15 +79,15 @@ export function NuevaNotaCreditoFormFields({ origen, datos, divisa }: Props) {
   } = divisa;
   const monedaExtranjera = moneda === "MXN" ? monedaFactura : moneda;
   return (
-    <div className="rounded-lg border bg-muted/30">
+    <div className="space-y-4">
       <ToggleGroup type="single" value={mode} aria-label="Modo de captura de la nota"
-        className="flex flex-wrap" onValueChange={(next) => {
+        className="flex flex-wrap border-b pb-3" onValueChange={(next) => {
           if ((next === "manual" || next === "cfdi") && next !== mode) onModeChange(next);
         }}>
         <ToggleGroupItem value="manual" className="flex-1">Captura manual</ToggleGroupItem>
         <ToggleGroupItem value="cfdi" className="flex-1">Cargar XML CFDI</ToggleGroupItem>
       </ToggleGroup>
-      <div className="p-4">
+      <div>
         {mode === "cfdi" && (
           <CargaXmlNcSection key={facturaId} parsed={parsedCfdi} onParsed={onCfdiParsed} facturaId={facturaId} onClear={onClearCfdi} />
         )}

@@ -44,7 +44,7 @@ function DeltaTable({ cambios }: { cambios: DeltaConcepto[] }) {
   const sufijo = cambios.length === 1 ? "" : "s";
   return (
     <div className="border rounded-md overflow-hidden">
-      <p className="px-3 py-1.5 text-label uppercase bg-muted/50 text-muted-foreground">
+      <p className="px-3 py-1.5 text-overline bg-muted/50 text-muted-foreground">
         Snapshot del delta al convertir ({cambios.length} concepto{sufijo})
       </p>
       <Table className="w-full text-body-sm">
@@ -142,7 +142,7 @@ function TarifaChip({
   return (
     <Hint label={id ?? undefined}>
     <div className="p-2 rounded border bg-muted/30">
-      <p className="text-label uppercase text-muted-foreground">{label}</p>
+      <p className="text-overline text-muted-foreground">{label}</p>
       {!id ? (
         <p className="text-body-sm text-muted-foreground">—</p>
       ) : resumen ? (

@@ -93,8 +93,8 @@ export default function DashboardEjecutivoPage() {
             isFetching={isFetching}
           />
           <FuenteEerrToggle />
-          <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={exportar} disabled={!data || isFetching || generandoPdf}>
-            <Download className="size-4 mr-1" aria-hidden="true" /> {generandoPdf ? "Generando…" : "PDF"}
+          <Button variant="outline" size="sm" className="min-h-11 sm:min-h-9" onClick={exportar} disabled={!data || isFetching} loading={generandoPdf}>
+            {!generandoPdf && <Download className="size-4 mr-1" aria-hidden="true" />} {generandoPdf ? "Generando…" : "PDF"}
           </Button>
         </CardContent>
       </Card>

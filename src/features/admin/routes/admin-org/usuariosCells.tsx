@@ -63,7 +63,7 @@ export function UsuarioCell({ user, isSelf }: UsuarioCellProps) {
           </span>
         )}
         {isSelf && (
-          <span className="text-label uppercase tracking-wide text-primary font-semibold">
+          <span className="text-overline text-primary">
             Tú
           </span>
         )}
@@ -73,7 +73,7 @@ export function UsuarioCell({ user, isSelf }: UsuarioCellProps) {
               <TooltipTrigger asChild>
                 <Badge
                   variant="outline"
-                  className="mt-0.5 w-fit gap-1 border-warning/60 bg-warning/10 text-label uppercase tracking-wide text-warning-foreground"
+                  className="mt-0.5 w-fit gap-1 border-warning/60 bg-warning/10 text-overline text-warning-foreground"
                 >
                   <AlertTriangle className="size-3.5" />
                   Rol legado
@@ -114,7 +114,7 @@ export function ChangeRoleCell({ user, isSelf, onPendingRole }: ChangeRoleCellPr
       {/* El trigger muestra SOLO la etiqueta del rol: `SelectValue` clonaría el
           contenido del `SelectItem` (etiqueta + descripción) y desbordaba la
           celda encimando el texto entre filas (auditoría visual 1366×768). */}
-      <SelectTrigger className="w-full min-w-[160px] sm:min-w-[180px] lg:min-w-[220px] max-w-[260px]"
+      <SelectTrigger className="w-full min-w-[160px] max-w-[260px]"
         aria-label={`Rol de ${user.email}`} aria-describedby={rolActualId}>
         <span id={rolActualId} className="truncate text-left">{ROLE_LABELS[user.role]}</span>
       </SelectTrigger>
@@ -122,7 +122,7 @@ export function ChangeRoleCell({ user, isSelf, onPendingRole }: ChangeRoleCellPr
       <SelectContent>
         {esRolLegacy(user.role) && (
           <SelectGroup>
-            <SelectLabel className="text-label uppercase tracking-wide text-warning-foreground">
+            <SelectLabel className="text-overline text-warning-foreground">
               Rol legado (migrar)
             </SelectLabel>
             <SelectItem key={user.role} value={user.role} disabled>

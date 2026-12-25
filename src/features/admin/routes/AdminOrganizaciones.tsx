@@ -26,7 +26,7 @@ export default function AdminOrganizaciones() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Building2 className="h-6 w-6 text-primary" />}
+        icon={<Building2 className="h-6 w-6 text-accent" />}
         title="Organizaciones"
         description={descripcion}
         actions={

@@ -1,7 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { formatFechaDia } from "@/lib/formatters/dates";
 import { cn } from "@/lib/utils";
@@ -60,8 +60,8 @@ function Editor({ datos }: { datos: NonNullable<ReturnType<typeof useHandoverPro
       )}
       <div className="space-y-1">
         <Label htmlFor="fecha-estimada-operacion">Fecha estimada de operación</Label>
-        <Input id="fecha-estimada-operacion" type="date" value={fecha} min={inicioTarifa ?? undefined}
-          disabled={ocupado || conflicto} onChange={(e) => setFecha(e.target.value)} className="w-44" />
+        <DatePickerMx id="fecha-estimada-operacion" value={fecha} min={inicioTarifa ?? undefined}
+          disabled={ocupado || conflicto} onChange={setFecha} className="w-48" />
       </div>
       <Button variant="outline" disabled={ocupado || conflicto || !fechaEstimadaValida(fecha, inicioTarifa)}
         onClick={() => guardar.mutate()}>Guardar fecha</Button>

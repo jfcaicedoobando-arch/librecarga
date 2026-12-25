@@ -1,8 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import { TabCategorias } from "../TabCategorias";
 
-const { useCategorias, seed } = vi.hoisted(() => ({ useCategorias: vi.fn(), seed: vi.fn() }));
+const { useCategorias, seed, isMobile } = vi.hoisted(() => ({
+  useCategorias: vi.fn(),
+  seed: vi.fn(),
+  isMobile: { value: false },
+}));
+vi.mock("@/hooks/shared", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  useIsMobile: () => isMobile.value,
+}));
 vi.mock("@/features/presupuesto/hooks", () => ({
   usePresupuestoCategorias: useCategorias,
   useEliminarCategoriaPresupuesto: () => ({}),
@@ -13,6 +22,11 @@ vi.mock("@/features/presupuesto/services", () => ({ seedCategoriasDefault: seed 
 vi.mock("@/lib/contexts/OrganizationContext", () => ({ useOrganization: () => ({ organizationId: "org-qa" }) }));
 
 describe("configuración de categorías presupuestales", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isMobile.value = false;
+  });
+
   it("identifica el tipo contable obligatorio y anuncia la ayuda de la opción seleccionada", async () => {
     useCategorias.mockReturnValue({ isSuccess: true, data: [] });
     render(<TabCategorias />);
@@ -45,5 +59,26 @@ describe("configuración de categorías presupuestales", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", crear)).toBeEnabled();
     expect(seed).not.toHaveBeenCalled();
+  });
+
+  it("en móvil renderiza tarjeta y permite abrir editar y eliminar", () => {
+    isMobile.value = true;
+    useCategorias.mockReturnValue({
+      isSuccess: true,
+      isError: false,
+      data: [{ id: "cat-1", nombre: "Renta", tipo_contable: "Administracion", orden: 2, activa: true }],
+    });
+    render(<MemoryRouter><TabCategorias /></MemoryRouter>);
+    expect(document.querySelector("table")).toBeNull();
+    expect(screen.getByText("Renta")).toBeInTheDocument();
+    expect(screen.getByText("Orden: 2")).toBeInTheDocument();
+    expect(screen.getByText("Activa")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar categoría Renta" }));
+    expect(screen.getByRole("dialog", { name: /Editar categoría/ })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: /Editar categoría/ }), { key: "Escape" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar categoría Renta" }));
+    expect(screen.getByRole("alertdialog", { name: "Eliminar categoría" })).toBeInTheDocument();
   });
 });

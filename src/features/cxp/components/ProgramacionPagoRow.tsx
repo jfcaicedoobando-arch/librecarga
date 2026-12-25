@@ -22,7 +22,7 @@ interface Props {
 
 function formatoLocal(iso: string | null): string {
   if (!iso) return "";
-  return iso; // yyyy-mm-dd ya es el formato de <input type="date">
+  return iso; // yyyy-mm-dd (formato ISO date-only)
 }
 
 function formatoBonito(iso: string | null): string | null {
@@ -59,7 +59,7 @@ export function ProgramacionPagoRow({ facturaId, fechaProgramada, yaSaldada, aut
           value={valor}
           onChange={setValor}
           disabled={yaSaldada || prog.isPending}
-          className="h-8 w-auto max-w-[180px] text-body-sm"
+          className="w-44 text-body-sm"
         />
         <Button
           type="button"

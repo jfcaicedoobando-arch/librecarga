@@ -58,7 +58,7 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
 
         <div className="mt-4 space-y-3">
           {filas.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">
+            <p className="text-body-sm text-muted-foreground py-6 text-center">
               Ninguna categoría excede el 110% este mes.
             </p>
           ) : (
@@ -67,14 +67,14 @@ export function BudgetOverrunSheet({ open, onOpenChange, filas, periodo }: Props
                 const tono = toneFor(f.cumplimiento_pct);
                 return (
                   <li key={f.categoria_id} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-sm">
+                    <div className="flex items-center justify-between gap-2 text-body-sm">
                       <span className="font-medium truncate">{f.categoria_nombre}</span>
                       <Badge variant={tono.badge} className="shrink-0 text-2xs">
                         {f.cumplimiento_pct.toFixed(0)}%
                       </Badge>
                     </div>
                     <BarraCumplimiento pct={f.cumplimiento_pct} />
-                    <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                    <div className="flex items-center justify-between text-label text-muted-foreground tabular-nums">
                       <span>
                         {formatCurrency(f.real_mxn, "MXN")} / {formatCurrency(f.presupuesto_mxn, "MXN")}
                       </span>

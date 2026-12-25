@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
 import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { getAuthSnapshot } from "@/lib/auth/authSnapshot";
@@ -27,6 +28,8 @@ export function SubirEstadoPdf({ cuenta, mes, bloqueado, cargar }: {
   bloqueado: boolean;
   cargar: (archivo: File, desde: string, hasta: string) => void;
 }) {
+  const desdeId = useId();
+  const hastaId = useId();
   const periodo = periodoPdf(mes);
   const [desde, iniciar] = useState(periodo.from);
   const [hasta, terminar] = useState(periodo.to);
@@ -38,16 +41,30 @@ export function SubirEstadoPdf({ cuenta, mes, bloqueado, cargar }: {
   const listo = !!pdf && valido && !!inspeccion?.pages;
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="max-w-full">
-        Inicio del periodo
-        <Input aria-label="Inicio del periodo" type="date" value={desde} min={periodo.from} max={periodo.to}
-          disabled={bloqueado} onChange={(e) => { iniciar(e.currentTarget.value); confirmar(false); }} />
-      </label>
-      <label>
-        Fin del periodo
-        <Input aria-label="Fin del periodo" type="date" value={hasta} min={desde} max={periodo.to}
-          disabled={bloqueado} onChange={(e) => { terminar(e.currentTarget.value); confirmar(false); }} />
-      </label>
+      <div className="max-w-full space-y-1">
+        <label htmlFor={desdeId} className="block">Inicio del periodo</label>
+        <DatePickerMx
+          id={desdeId}
+          aria-label="Inicio del periodo"
+          value={desde}
+          calendarMin={periodo.from}
+          calendarMax={periodo.to}
+          disabled={bloqueado}
+          onChange={(v) => { iniciar(v); confirmar(false); }}
+        />
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={hastaId} className="block">Fin del periodo</label>
+        <DatePickerMx
+          id={hastaId}
+          aria-label="Fin del periodo"
+          value={hasta}
+          calendarMin={desde}
+          calendarMax={periodo.to}
+          disabled={bloqueado}
+          onChange={(v) => { terminar(v); confirmar(false); }}
+        />
+      </div>
       <label className="max-w-full">
         Seleccionar PDF del banco (máximo 10 MB)
         <Input aria-label="Seleccionar PDF del banco (máximo 10 MB)" type="file" accept="application/pdf,.pdf" disabled={bloqueado}

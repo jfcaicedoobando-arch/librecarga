@@ -84,7 +84,7 @@ export default function CxpPorCapturar() {
   const presupuestoSublabel = presupuestoMxnLabel && presupuestoUsdLabel ? presupuestoUsdLabel : undefined;
 
   return (
-    <PageContainer>
+    <PageContainer width="wide">
       <PageHeader
         icon={<Ship className="h-6 w-6 text-accent" />}
         title={`CxP — Por capturar${data.length > 0 ? ` · ${data.length}` : ""}`}
@@ -146,7 +146,7 @@ export default function CxpPorCapturar() {
               data={filters.filtradas}
               isLoading={isLoading}
               rowKey={(r) => r.embarque_id}
-              density={TABLE_DENSITY.embebida}
+              density={TABLE_DENSITY.listado}
               sortMode="server"
               controlledSort={controlledSort}
               onSortChange={handleSortChange}

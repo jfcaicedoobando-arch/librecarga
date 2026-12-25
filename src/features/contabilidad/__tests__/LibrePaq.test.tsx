@@ -162,8 +162,10 @@ describe("Contabilidad · LibrePaq", () => {
     renderModule(true, "revoked");
     const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
     expect(cutoff).toHaveAccessibleDescription(/Incluye los movimientos de ese día en adelante.*no activa los envíos ni cambia el expediente fiscal/);
-    expect(cutoff).toHaveValue("2026-01-01");
-    expect(cutoff).toHaveAttribute("max", "2026-01-01");
+    expect(cutoff).toHaveValue("01/01/2026");
+    fireEvent.change(cutoff, { target: { value: "02/01/2026" } });
+    expect(cutoff).toBeInvalid();
+    fireEvent.change(cutoff, { target: { value: "01/01/2026" } });
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
@@ -174,9 +176,9 @@ describe("Contabilidad · LibrePaq", () => {
   it("amplía el período sin adelantar el corte original", async () => {
     renderModule(true, "revoked");
     const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
-    fireEvent.change(cutoff, { target: { value: "2026-02-01" } });
+    fireEvent.change(cutoff, { target: { value: "01/02/2026" } });
     expect(cutoff).toBeInvalid();
-    fireEvent.change(cutoff, { target: { value: "2025-01-01" } });
+    fireEvent.change(cutoff, { target: { value: "01/01/2025" } });
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
@@ -188,7 +190,7 @@ describe("Contabilidad · LibrePaq", () => {
     renderModule(true, "connecting");
     const cutoff = await screen.findByLabelText("Fecha de inicio de la integración");
     expect(cutoff).toHaveAttribute("readonly");
-    expect(cutoff).toHaveValue("2025-01-01");
+    expect(cutoff).toHaveValue("01/01/2025");
     const code = "a".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));

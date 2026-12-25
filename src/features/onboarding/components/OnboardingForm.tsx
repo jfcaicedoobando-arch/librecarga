@@ -73,14 +73,14 @@ export function OnboardingForm({
           maxLength={13}
           autoComplete="off"
         />
-        <p id="onb-rfc-ayuda" className="text-xs text-muted-foreground">
+        <p id="onb-rfc-ayuda" className="text-label text-muted-foreground">
           Para Guardar y continuar, captura el RFC: 12 caracteres para persona moral o 13 para persona física. Si prefieres hacerlo después, usa Configurar después.
         </p>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="onb-direccion">
-          Dirección fiscal <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
+          Dirección fiscal <span className="text-label font-normal text-muted-foreground">(opcional)</span>
         </Label>
         <Textarea
           id="onb-direccion"
@@ -110,7 +110,7 @@ export function OnboardingForm({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Moneda base para mostrar montos por defecto en cotizaciones y embarques.
         </p>
       </div>
@@ -129,7 +129,7 @@ export function OnboardingForm({
           Configurar después
         </Button>
       </div>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-label text-muted-foreground">
         Al pulsar Configurar después, continuarás sin guardar el RFC ni la dirección capturados. Puedes completarlos después en Configuración.
       </p>
     </form>

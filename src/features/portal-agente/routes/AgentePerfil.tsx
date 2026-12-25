@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import { User as UserIcon, Eye, EyeOff } from "lucide-react";
 import { actualizarPasswordAgente } from "@/features/portal-agente/services/perfil";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
@@ -145,27 +145,27 @@ export default function AgentePerfil() {
   const { data: ctx } = useAgenteContext();
 
   return (
-    <div className="max-w-xl space-y-6">
-      <PageHeader
-        icon={<UserIcon className="h-6 w-6 text-accent" />}
-        title="Mi perfil"
-        description="Datos de tu cuenta de agente y cambio de contraseña."
-      />
+    <PortalPageShell
+      className="max-w-xl"
+      icon={<UserIcon className="h-6 w-6 text-accent" />}
+      title="Mi perfil"
+      description="Datos de tu cuenta de agente y cambio de contraseña."
+    >
 
       <Card className="p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body">
           <div>
-            <p className="text-xs text-muted-foreground">Agente</p>
+            <p className="text-label text-muted-foreground">Agente</p>
             <p className="font-medium">{ctx?.agenteNombre ?? "—"}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Email</p>
+            <p className="text-label text-muted-foreground">Email</p>
             <p className="font-medium break-all">{ctx?.email ?? "—"}</p>
           </div>
         </div>
       </Card>
 
       <AgentePasswordForm />
-    </div>
+    </PortalPageShell>
   );
 }

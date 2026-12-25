@@ -65,7 +65,7 @@ export function NotificacionesPopover() {
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent side="bottom" className="text-xs">
+        <TooltipContent side="bottom" className="text-label">
           Notificaciones
         </TooltipContent>
       </Tooltip>
@@ -91,7 +91,7 @@ export function NotificacionesPopover() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-11 px-3 md:h-6 md:px-2 text-xs"
+                  className="h-11 px-3 md:h-6 md:px-2 text-label"
                   onClick={() => marcarTodasLeidas()}
                   loading={marcandoTodasLeidas}
                 >
@@ -132,12 +132,12 @@ export function NotificacionesPopover() {
                       <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                     )}
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-medium truncate">
+                      <div className="text-label font-medium truncate">
                         {!n.leida && <span className="sr-only">No leída. </span>}
                         {n.titulo}
                       </div>
                       <div id={`${headingId}-aviso-${n.id}`}
-                        className={`text-xs text-muted-foreground whitespace-pre-line ${avisoAbierto === n.id ? "" : "line-clamp-2"}`}>
+                        className={`text-label text-muted-foreground whitespace-pre-line ${avisoAbierto === n.id ? "" : "line-clamp-2"}`}>
                         {formatNotificacionMensaje(n.mensaje)}
                       </div>
                       {!n.enlace && (

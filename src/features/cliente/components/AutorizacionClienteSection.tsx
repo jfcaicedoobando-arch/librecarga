@@ -37,7 +37,7 @@ function FilaSwitch({ id, titulo, ayuda, checked, disabled, onChange }: FilaProp
     <div className="md:col-span-2 flex items-start justify-between gap-4 rounded-md border border-border p-3">
       <div className="space-y-1">
         <Label htmlFor={id}>{titulo}</Label>
-        <p className="text-xs text-muted-foreground">{ayuda}</p>
+        <p className="text-label text-muted-foreground">{ayuda}</p>
       </div>
       <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
     </div>
@@ -73,7 +73,7 @@ export function AutorizacionClienteSection<T extends Value>({ form, setForm, dis
         <div className="md:col-span-2">
           <Alert>
             <Info className="h-4 w-4" />
-            <AlertDescription className="text-xs">
+            <AlertDescription className="text-label">
               Este cliente quedará marcado como <strong>cliente de casa</strong>: sus cotizaciones y
               proformas podrán aceptarse internamente. Cada aprobación se registra en la bitácora.
             </AlertDescription>
@@ -81,7 +81,7 @@ export function AutorizacionClienteSection<T extends Value>({ form, setForm, dis
         </div>
       )}
       {disabled && (
-        <p className="md:col-span-2 text-xs text-muted-foreground">
+        <p className="md:col-span-2 text-label text-muted-foreground">
           Sólo administración o gerencia comercial puede cambiar esta política.
         </p>
       )}

@@ -52,7 +52,7 @@ export function CatalogListPanel<T extends { id: string }>({
         />
       </div>
       {!isLoading && !isError && (
-        <div className="text-xs text-muted-foreground">
+        <div className="text-label text-muted-foreground">
           {active && <p role="status">{filtered.length} de {items.length} {nombrePlural} coinciden con la búsqueda.</p>}
           <p>Catálogo completo · {items.length} {nombrePlural} en total · {items.filter(isVisible).length} visibles en mi empresa</p>
         </div>

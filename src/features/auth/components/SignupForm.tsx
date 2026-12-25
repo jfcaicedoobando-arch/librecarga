@@ -63,8 +63,8 @@ export function SignupForm() {
     return (
       <div role="status" className="space-y-3 py-4 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
-        <p className="text-sm font-medium text-foreground">¡Listo! Te enviamos un correo de confirmación.</p>
-        <p className="text-xs text-muted-foreground">Abre el enlace para activar tu cuenta y entrar a Libre Carga.</p>
+        <p className="text-body font-medium text-foreground">¡Listo! Te enviamos un correo de confirmación.</p>
+        <p className="text-label text-muted-foreground">Abre el enlace para activar tu cuenta y entrar a Libre Carga.</p>
       </div>
     );
   }
@@ -138,7 +138,7 @@ export function SignupForm() {
           {...register("password2")}
         />
       </FormField>
-      <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer py-1">
+      <label className="flex items-start gap-2.5 text-label text-muted-foreground cursor-pointer py-1">
         <Controller
           control={control}
           name="acceptTerms"

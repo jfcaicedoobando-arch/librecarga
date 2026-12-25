@@ -82,7 +82,7 @@ export function ClosingSource({ org, period, metric }: { org: string; period: st
   const cross = metric === "revenue" || metric === "costs";
   const heading = metric === "missing" ? "Fuentes por verificar" : "Auxiliar de LibreCarga · " + metrics[metric];
   return (
-    <section aria-label={heading} className="min-w-0 space-y-2 rounded-md border p-3 text-sm [overflow-wrap:anywhere]">
+    <section aria-label={heading} className="min-w-0 space-y-2 rounded-md border p-3 text-body-sm [overflow-wrap:anywhere]">
       <SectionHeading as="h3">{heading} ({data.count})</SectionHeading>
       {cross && <p>El cruce usa el documento de origen. Consulta el otro auxiliar para identificar pólizas sin origen vinculado.</p>}
       {bank && <p>

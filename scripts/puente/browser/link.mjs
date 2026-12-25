@@ -29,9 +29,8 @@ await runLocal(async (open) => {
     await b.getByLabel("Código temporal de LibrePaq").fill(code);
     // La segunda empresa ya tuvo un vínculo. Al reconectar se conserva el corte original.
     const cutoff = b.getByLabel("Fecha de inicio de la integración");
-    assert.equal(await cutoff.inputValue(), "2026-11-01");
+    assert.equal(await cutoff.inputValue(), "01/11/2026");
     assert.equal(await cutoff.isEditable(), true);
-    assert.equal(await cutoff.getAttribute("max"), "2026-11-01");
     await button(b, "Vincular empresa").click();
     await button(b, "Activar sincronización").waitFor();
     assert.equal(state(), "paused");

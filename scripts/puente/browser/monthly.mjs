@@ -45,7 +45,7 @@ await runLocal(async open => {
       return data.action === action && data.period === period && !data.metric;
     });
     const [read] = await Promise.all([
-      response("reconciliation"), page.getByLabel("Saldo al cierre del día").fill(period),
+      response("reconciliation"), page.getByLabel("Saldo al cierre del día").fill("30/11/2026"),
     ]);
     const report = await read.json();
     assert.equal(read.status(),200,report.error);

@@ -1,13 +1,9 @@
-import { formatFechaDia } from "@/lib/formatters";
 import { useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { CalendarIcon } from "lucide-react";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { dateToIso, isoToDate } from "@/components/ui/date-picker-mx-helpers";
 import { FormField } from "@/components/shared/FormField";
 import { TransitoField } from "./TarifaFields";
 import SeguroBlock from "./SeguroBlock";
@@ -22,7 +18,7 @@ interface Props {
 }
 
 export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props) {
-  const { watch, setValue } = ctx;
+  const { watch, setValue, formState: { errors } } = ctx;
   const seguro = watch("seguro");
   const validezPropuesta = watch("validezPropuesta");
 
@@ -51,25 +47,15 @@ export default function NoMaritimoFields({ ctx, tarifaCtx, tarifaHasta }: Props)
         <Input value={watch("rutaTexto")} onChange={e => setValue("rutaTexto", e.target.value)} placeholder="Ej. Manzanillo → Los Angeles → Nueva York" />
       </FormField>
 
-      <FormField label="Validez de la propuesta">
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !validezPropuesta && "text-muted-foreground")}>
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {/* VF-18: es botón-calendario (no acepta tecleo); el placeholder "DD/MM/AAAA" sugería lo contrario. */}
-              {validezPropuesta ? formatFechaDia(validezPropuesta) : "Selecciona una fecha"}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={validezPropuesta}
-              onSelect={d => setValue("validezPropuesta", d, { shouldValidate: true, shouldDirty: true })}
-              disabled={(date) => date < hoy || (!!tarifaHasta && date > tarifaHasta)}
-              className={cn("p-3 pointer-events-auto")}
-            />
-          </PopoverContent>
-        </Popover>
+      <FormField label="Validez de la propuesta" error={errors.validezPropuesta?.message}>
+        <DatePickerMx
+          value={validezPropuesta ? dateToIso(validezPropuesta) : ""}
+          onChange={(iso) => setValue("validezPropuesta", iso ? isoToDate(iso) : undefined, { shouldValidate: true, shouldDirty: true })}
+          calendarMin={dateToIso(hoy)}
+          calendarMax={tarifaHasta ? dateToIso(tarifaHasta) : undefined}
+          calendarLabel="Elegir validez de la propuesta"
+          className="w-full"
+        />
       </FormField>
 
       <SeguroBlock ctx={ctx} seguro={seguro} />

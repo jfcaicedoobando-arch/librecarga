@@ -26,7 +26,7 @@ export function AuthCard({ title, maxWidth = "md", children, className }: AuthCa
       <Card className={cn("w-full shadow-raised", maxWidth === "sm" ? "max-w-sm" : "max-w-md", className)}>
         <CardHeader className="text-center space-y-4 pb-4">
           <BrandLockup variant="stacked" size="md" subtitle={BRAND.tagline} />
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
+          <h1 className="text-section tracking-tight text-foreground">{title}</h1>
         </CardHeader>
         <CardContent className="pt-2">{children}</CardContent>
       </Card>

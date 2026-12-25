@@ -43,7 +43,7 @@ export function ExpedienteResumenCard({ titulo, resumen, onAgregar }: Props) {
           </Badge>
         </CardTitle>
         {resumen.vencidos > 0 && (
-          <span className="text-xs text-destructive">
+          <span className="text-label text-destructive">
             {resumen.vencidos} documento(s) vencido(s)
           </span>
         )}
@@ -55,7 +55,7 @@ export function ExpedienteResumenCard({ titulo, resumen, onAgregar }: Props) {
             className="flex items-start justify-between gap-2 rounded-md border p-3"
           >
             <div className="min-w-0 space-y-0.5">
-              <p className="flex items-center gap-2 text-sm font-medium">
+              <p className="flex items-center gap-2 text-body font-medium">
                 <IconoEstado estado={r.estado} />
                 <span className="truncate">{r.tipo}</span>
               </p>

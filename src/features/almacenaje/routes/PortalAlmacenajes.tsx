@@ -3,7 +3,7 @@ import { Warehouse } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PortalPageShell } from "@/features/portal";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { DetailSkeleton } from "@/components/shared/skeletons";
@@ -14,7 +14,7 @@ import { usePortalAlmacenajes } from "../hooks/usePortalAlmacenaje";
 export default function PortalAlmacenajes() {
   useDocumentTitle("Mi almacenaje");
   const { data, isLoading, isError, refetch } = usePortalAlmacenajes();
-  if (isLoading) return <DetailSkeleton />;
+  if (isLoading) return <PortalPageShell><DetailSkeleton /></PortalPageShell>;
   return <PortalPageShell title="Mi almacenaje" icon={<Warehouse className="size-6 text-accent" />}
     description="Consulta tus estadías y solicita la salida de tu mercancía.">
     {isError ? <ErrorStateInline title="No pudimos cargar tu almacenaje" message="Reintenta para consultar tus servicios." onRetry={() => void refetch()} /> : data?.length === 0 ? (

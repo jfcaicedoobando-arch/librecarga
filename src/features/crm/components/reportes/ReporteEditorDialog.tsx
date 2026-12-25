@@ -5,11 +5,13 @@ import { clavesPropias } from "@/lib/domain/clavesPropias";
  */
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { FormDialogSection } from "@/components/shared/FormDialogSection";
+import { FormDialogFooter } from "@/components/shared/FormDialogFooter";
 import { useEtapasPipeline } from "@/features/crm/hooks/useEtapasPipeline";
 import {
   AGRUPACIONES,
@@ -119,10 +121,18 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
       open={open} onOpenChange={onOpenChange} isDirty={isDirty} busy={guardando} icon={BarChart3}
       title={reporte ? "Editar reporte" : "Nuevo reporte"}
       description="Elige qué medir, cómo agruparlo y en qué gráfica verlo."
-      footer={<Button onClick={guardar} disabled={guardando || rangoInvalido}>{guardando ? "Guardando…" : "Guardar reporte"}</Button>}
+      footer={(
+        <FormDialogFooter
+          onCancel={() => onOpenChange(false)}
+          onConfirm={guardar}
+          confirmLabel={guardando ? "Guardando…" : "Guardar reporte"}
+          loading={guardando}
+          disabled={guardando || rangoInvalido}
+        />
+      )}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2 sm:col-span-2">
+      <FormDialogSection title="Configuración">
+        <div className="space-y-2 md:col-span-2">
           <Label htmlFor="rep-nombre">Nombre</Label>
           <Input id="rep-nombre" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Ej. Oportunidades por etapa" maxLength={80} />
         </div>
@@ -154,15 +164,17 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
             <SelectContent>{TIPOS_GRAFICA.map((g) => <SelectItem key={g.valor} value={g.valor}>{g.etiqueta}</SelectItem>)}</SelectContent>
           </Select>
         </div>
+      </FormDialogSection>
+      <FormDialogSection title="Filtros opcionales">
         <div className="space-y-2">
           <Label htmlFor="rep-desde">Creados desde (opcional)</Label>
-          <Input id="rep-desde" type="date" aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} />
+          <DatePickerMx id="rep-desde" calendarLabel="Abrir calendario de fecha inicial" calendarMax={f.hasta || undefined} aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.desde} onChange={(v) => setF((p) => ({ ...p, desde: v }))} className="w-full" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="rep-hasta">Creados hasta (opcional)</Label>
-          <Input id="rep-hasta" type="date" aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} />
+          <DatePickerMx id="rep-hasta" calendarLabel="Abrir calendario de fecha final" calendarMin={f.desde || undefined} aria-invalid={rangoInvalido} aria-describedby={rangoInvalido ? "rep-rango-error" : undefined} value={f.hasta} onChange={(v) => setF((p) => ({ ...p, hasta: v }))} className="w-full" />
         </div>
-        {rangoInvalido && <p id="rep-rango-error" role="alert" className="text-body-sm text-destructive sm:col-span-2">La fecha inicial debe ser anterior o igual a la final.</p>}
+        {rangoInvalido && <p id="rep-rango-error" role="alert" className="text-body-sm text-destructive md:col-span-2">La fecha inicial debe ser anterior o igual a la final.</p>}
         {f.objeto === "oportunidad" && (
           <>
             <div className="space-y-2">
@@ -181,7 +193,7 @@ export function ReporteEditorDialog({ open, onOpenChange, reporte, guardando, on
             </div>
           </>
         )}
-      </div>
+      </FormDialogSection>
     </FormDialogShell>
   );
 }

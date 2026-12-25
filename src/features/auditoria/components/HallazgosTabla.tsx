@@ -6,7 +6,9 @@ import { CheckCircle2, ExternalLink } from "lucide-react";
 import { HallazgoSeveridadBadge } from "./HallazgoSeveridadBadge";
 import { Hint } from "@/components/shared/Hint";
 import { Button } from "@/components/ui/button";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { HallazgoMobileCard } from "./HallazgoMobileCard";
 import { revisionKey } from "@/features/auditoria/hooks";
 import type { AuditoriaRevision, HallazgoAuditoria } from "@/features/auditoria/types";
 import {
@@ -156,13 +158,28 @@ export function HallazgosTabla(props: Props) {
 
   return (
     <div className="rounded-md border overflow-hidden">
-      <DataTable
+      <ResponsiveDataTable
         columns={cols}
         data={visibles}
         rowKey={(h) => `${h.embarque_id}-${h.regla}-${start + visibles.indexOf(h)}`}
-        density={TABLE_DENSITY.embebida}
+        density={TABLE_DENSITY.listado}
         rowClassName={(h) => getRevision(h)?.estado_revision === "revisado" ? "opacity-70" : ""}
         emptyMessage="Sin hallazgos que coincidan con los filtros."
+        mobileCard={(h) => {
+          const id = `${h.embarque_id}::${h.regla}`;
+          return (
+            <HallazgoMobileCard
+              hallazgo={h}
+              id={id}
+              revision={getRevision(h)}
+              canWriteRevisiones={canWriteRevisiones}
+              selected={selectedIds.has(id)}
+              onToggleSelected={onToggleSelected}
+              onMarcarRevisado={onMarcarRevisado}
+              onAbrirEmbarque={abrirEmbarque}
+            />
+          );
+        }}
       />
     </div>
   );

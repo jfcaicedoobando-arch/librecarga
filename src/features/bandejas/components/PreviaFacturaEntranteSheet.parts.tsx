@@ -20,7 +20,7 @@ function DatoLinea({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="min-w-0">
       <p className="text-overline">{etiqueta}</p>
-      <Hint label={valor}><p className="truncate text-sm font-medium">{valor}</p></Hint>
+      <Hint label={valor}><p className="truncate text-body-sm font-medium">{valor}</p></Hint>
     </div>
   );
 }
@@ -64,7 +64,7 @@ function VisorToolbar({ url, nombreArchivo, ampliado, onToggleAmpliado }: {
 }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-2 py-1.5">
-      <span className="truncate text-xs text-muted-foreground">Vista previa del PDF</span>
+      <span className="truncate text-label text-muted-foreground">Vista previa del PDF</span>
       <div className="flex shrink-0 items-center gap-1">
         <Button size="sm" variant="ghost" onClick={onToggleAmpliado}>
           {ampliado
@@ -95,7 +95,7 @@ export function PreviaVisor({
 }: VisorProps) {
   if (error) {
     return (
-      <p className="p-4 text-sm text-muted-foreground">
+      <p className="p-4 text-body-sm text-muted-foreground">
         No se pudo cargar la vista previa (el archivo no se descargó). Usa "Ver" o descarga el
         documento desde las acciones.
       </p>
@@ -103,7 +103,7 @@ export function PreviaVisor({
   }
   if (!esPdf) {
     return (
-      <p className="p-4 text-sm text-muted-foreground">
+      <p className="p-4 text-body-sm text-muted-foreground">
         Este documento no es un PDF: descárgalo para revisarlo.
       </p>
     );

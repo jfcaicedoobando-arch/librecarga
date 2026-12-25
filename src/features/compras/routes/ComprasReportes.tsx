@@ -6,8 +6,9 @@
  * P1-B: datos/estado/exportación viven en `useComprasReportesController`.
  */
 import {
-  BarChart3, Download, TrendingUp, Banknote, Coins,
+  AlertCircle, BarChart3, Download, TrendingUp, Banknote, Coins,
 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { TopProveedoresCard } from "./_sections/TopProveedoresCard";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -48,7 +49,7 @@ export default function ComprasReportes() {
         description="Importe facturado bruto, sin IVA y antes de notas de crédito. Por proveedor y período de emisión de la factura."
         actions={
           <Button variant="outline" size="sm" onClick={handleExport} disabled={!!errorRango || isLoading || isError || topProveedores.length === 0}>
-            <Download className="h-4 w-4 mr-1.5" /> Exportar CSV Top 10 proveedores
+            <Download className="size-4 mr-1.5" /> Exportar CSV Top 10 proveedores
           </Button>
         }
       />
@@ -69,6 +70,13 @@ export default function ComprasReportes() {
           </div>
         </CardContent>
       </Card>
+
+      {errorRango && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden />
+          <AlertDescription>Corrige el rango de fechas para consultar el reporte.</AlertDescription>
+        </Alert>
+      )}
 
       {!errorRango && isError && (
         <ErrorState className="mb-4" onRetry={() => void refetch()} />
@@ -93,7 +101,7 @@ export default function ComprasReportes() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-accent" /> Evolución mensual del importe facturado bruto
+            <TrendingUp className="size-4 text-accent" /> Evolución mensual del importe facturado bruto
           </CardTitle>
         </CardHeader>
         <CardContent>

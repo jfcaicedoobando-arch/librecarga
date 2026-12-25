@@ -100,7 +100,7 @@ it("separa fecha de factura de cobro, abono y REP, y no infiere fecha contable",
   mock.rpc.mockResolvedValueOnce({ data: { ...reporte, filas: [], utilidad: null, margen: null } }).mockResolvedValue({ data: reporte });
   const renderizar = inicio("margen");
   await screen.findByText(/Utilidad N\/D/);
-  fireEvent.change(screen.getByLabelText(/Mes de terminación/), { target: { value: "2026-10" } });
+  fireEvent.change(screen.getByLabelText(/Mes de terminación/), { target: { value: "10/2026" } });
   await screen.findByText(/Margen 60%/);
   expect(mock.rpc).toHaveBeenLastCalledWith("embarque_margen_servicio", { p_org: mock.org, p_mes: "2026-10-01", p_pagina: 0 });
   expect(screen.getByText(/Facturación ·/)).toHaveTextContent("07/11/2026");

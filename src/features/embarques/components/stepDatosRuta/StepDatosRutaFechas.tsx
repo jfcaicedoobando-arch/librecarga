@@ -8,8 +8,6 @@ import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { sugerirETA, type StepValidationErrors } from "@/features/embarques/domain/embarqueWizardSchemas";
 import type { EmbarqueFormValues } from "@/features/embarques/hooks";
 
-const errClass = "text-body-sm text-destructive mt-1";
-
 interface Props {
   errors: StepValidationErrors;
   diasTransitoSugerencia?: number | null;
@@ -127,12 +125,13 @@ export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
               id="emb-etd"
               name="etd"
               value={field.value ?? ""}
+              calendarMax={eta || undefined}
               onChange={field.onChange}
-              className={`w-full ${errors.etd ? "border-destructive" : ""}`}
+              errorText={errors.etd ?? null}
+              className="w-full"
             />
           )}
         />
-        {errors.etd && <p className={errClass}>{errors.etd}</p>}
       </div>
 
       <div className="space-y-2">
@@ -156,12 +155,13 @@ export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
               id="emb-eta"
               name="eta"
               value={field.value ?? ""}
+              calendarMin={etd || undefined}
               onChange={field.onChange}
-              className={`w-full ${errors.eta ? "border-destructive" : ""}`}
+              errorText={errors.eta ?? null}
+              className="w-full"
             />
           )}
         />
-        {errors.eta && <p className={errClass}>{errors.eta}</p>}
       </div>
     </>
   );

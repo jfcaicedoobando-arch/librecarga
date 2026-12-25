@@ -7,8 +7,18 @@ import { crearAgenteProvisional } from "@/features/proveedor/services/altaProvis
 
 const VACIO = { nombre: "", pais: "CN", contacto: "", email: "" };
 
-export function useAgenteProvisionalDialog(onCreado: (agenteId: string) => void) {
-  const [open, setOpen] = useState(false);
+export interface AgenteProvisionalControl {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function useAgenteProvisionalDialog(
+  onCreado: (agenteId: string) => void,
+  control?: AgenteProvisionalControl,
+) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = control?.open ?? internalOpen;
+  const setOpen = control?.onOpenChange ?? setInternalOpen;
   const [f, setF] = useState(VACIO);
   const qc = useQueryClient();
   const crear = useMutation({

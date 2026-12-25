@@ -17,7 +17,7 @@ export function PasoAmbiente({ ambiente, onChange }: Props) {
     <div className="space-y-4">
       <Alert>
         <Info className="h-4 w-4" />
-        <AlertDescription className="text-xs">
+        <AlertDescription className="text-label">
           El ambiente define contra qué API de FacturApi se timbra.{" "}
           <strong>Sandbox</strong> es para pruebas (no genera CFDI válidos ante el SAT).{" "}
           <strong>Producción</strong> emite CFDI reales y consume folios.
@@ -26,7 +26,7 @@ export function PasoAmbiente({ ambiente, onChange }: Props) {
       </Alert>
 
       <div className="rounded border p-4 space-y-3">
-        <p id="facturapi-ambiente-title" className="text-sm font-medium">Ambiente para timbrar</p>
+        <p id="facturapi-ambiente-title" className="text-body font-medium">Ambiente para timbrar</p>
         <RadioGroup value={ambiente} aria-labelledby="facturapi-ambiente-title"
           onValueChange={(value) => onChange(value === "live" ? "live" : "sandbox")}>
           <Label htmlFor="facturapi-ambiente-sandbox" className="flex min-h-11 items-center gap-3 rounded-md border p-3">

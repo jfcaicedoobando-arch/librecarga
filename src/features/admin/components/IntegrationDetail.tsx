@@ -1,6 +1,10 @@
+import { Cable } from "lucide-react";
 import { SectionHeading } from "@/components/shared/SectionHeading";
+import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { formatFechaHoraTexto } from "@/lib/formatters";
 import { useIntegrationControls, useIntegrationDetail } from "../hooks/useAdminIntegrations";
@@ -8,26 +12,10 @@ import { alerts, type Command, type Integration, type loadIntegration } from "..
 import { IntegrationStatus } from "./IntegrationStatus";
 
 const commands = {
-  adminSuspend: {
-    label: "Suspender envíos",
-    confirm: "Confirmar suspensión",
-    description: "Se detendrán los próximos envíos. Se conservarán la cola y la vinculación.",
-  },
-  adminResume: {
-    label: "Reanudar envíos",
-    confirm: "Confirmar reanudación",
-    description: "Se retira la suspensión de LibreCarga. La pausa del cliente y la suspensión de LibrePaq se respetan.",
-  },
-  adminRetry: {
-    label: "Reintentar fallos técnicos",
-    confirm: "Confirmar reintento",
-    description: "Se devolverán a la cola hasta 20 envíos fallidos. Las propuestas rechazadas o bloqueadas se conservan.",
-  },
-  adminDiagnose: {
-    label: "Ejecutar diagnóstico",
-    confirm: "Confirmar diagnóstico",
-    description: "Se comprobará la conexión con LibrePaq sin enviar movimientos.",
-  },
+  adminSuspend: { label: "Suspender envíos", confirm: "Confirmar suspensión", description: "Se detendrán los próximos envíos. Se conservarán la cola y la vinculación." },
+  adminResume: { label: "Reanudar envíos", confirm: "Confirmar reanudación", description: "Se retira la suspensión de LibreCarga. La pausa del cliente y la suspensión de LibrePaq se respetan." },
+  adminRetry: { label: "Reintentar fallos técnicos", confirm: "Confirmar reintento", description: "Se devolverán a la cola hasta 20 envíos fallidos. Las propuestas rechazadas o bloqueadas se conservan." },
+  adminDiagnose: { label: "Ejecutar diagnóstico", confirm: "Confirmar diagnóstico", description: "Se comprobará la conexión con LibrePaq sin enviar movimientos." },
 };
 
 function details(item: Integration) {
@@ -88,7 +76,7 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
         >
           <SectionHeading as="h3" variant="subsection">{commands[pending.action].label} · {item.rfc}</SectionHeading>
           <p>{commands[pending.action].description}</p>
-          <label htmlFor="integration-reason" className="font-medium">Motivo</label>
+          <Label htmlFor="integration-reason">Motivo</Label>
           <Textarea
             id="integration-reason"
             value={reason}
@@ -104,7 +92,7 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
             <Button type="button" disabled={busy} variant="outline" onClick={() => { setReason(""); setPending(null); }}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={!canSubmit}>
+            <Button type="submit" disabled={!canSubmit} loading={busy}>
               {busy ? "Procesando…" : commands[pending.action].confirm}
             </Button>
           </div>
@@ -159,38 +147,48 @@ export function IntegrationDetail({ org, close }: { org: string; close: () => vo
   const q = useIntegrationDetail(org);
   const item = q.data?.item;
   return (
-    <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="break-words">{item?.name ?? "Integración con LibrePaq"}</DialogTitle>
-          <DialogDescription>LibreCarga y LibrePaq {item && "· " + item.rfc}</DialogDescription>
-        </DialogHeader>
-        {q.isPending && <p role="status">Consultando la integración…</p>}
-        {q.error && (
-          <div role="alert">
-            <p>{q.error.message}</p>
-            <Button variant="outline" onClick={() => void q.refetch()}>Reintentar</Button>
-          </div>
-        )}
-        {q.isSuccess && !item && <p>Esta organización aún no tiene una vinculación con LibrePaq.</p>}
-        {item && q.isSuccess && (
-          <>
-            <IntegrationStatus item={item} />
-            {item.errorCode && <p className="text-body break-all">Último error · {item.errorCode}</p>}
-            <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-body sm:grid-cols-3">
-              {details(item).map(([key, value]) => (
-                <div key={key}>
-                  <dt className="text-muted-foreground">{key}</dt>
-                  <dd className="tabular-nums font-medium">{value ?? "Sin datos"}</dd>
-                </div>
-              ))}
-            </dl>
-            <Actions item={item} controls={controls} />
-            <Feedback operation={controls.operation} />
-            <History data={q.data} />
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+    <FormDialogShell
+      open
+      onOpenChange={open => { if (!open && !busy) close(); }}
+      busy={busy}
+      icon={Cable}
+      title={<span className="break-words">{item?.name ?? "Integración con LibrePaq"}</span>}
+      description={`LibreCarga y LibrePaq${item ? " · " + item.rfc : ""}`}
+      size="2xl"
+      footer={<Button type="button" variant="outline" disabled={busy} onClick={close}>Listo</Button>}
+    >
+      {q.isPending && (
+        <div role="status" className="space-y-3" aria-label="Consultando la integración">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      )}
+      {q.error && (
+        <ErrorStateInline
+          title="No se pudo consultar la integración"
+          message={q.error.message}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
+        />
+      )}
+      {q.isSuccess && !item && <p className="text-body-sm text-muted-foreground">Esta organización aún no tiene una vinculación con LibrePaq.</p>}
+      {item && q.isSuccess && (
+        <>
+          <IntegrationStatus item={item} />
+          {item.errorCode && <p className="text-body break-all">Último error · {item.errorCode}</p>}
+          <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-body sm:grid-cols-3">
+            {details(item).map(([key, value]) => (
+              <div key={key}>
+                <dt className="text-muted-foreground">{key}</dt>
+                <dd className="tabular-nums font-medium">{value ?? "Sin datos"}</dd>
+              </div>
+            ))}
+          </dl>
+          <Actions item={item} controls={controls} />
+          <Feedback operation={controls.operation} />
+          <History data={q.data} />
+        </>
+      )}
+    </FormDialogShell>
   );
 }

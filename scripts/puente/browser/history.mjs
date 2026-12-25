@@ -48,7 +48,7 @@ async function checkOrigin(open, sample) {
   page.on("request", (r) => {
     if (r.url().endsWith("/librepaq-sync") && r.method() === "POST") actions.push(r.postDataJSON()?.action);
   });
-  await month.fill("2026-11");
+  await month.fill("11/2026");
   const result = await read(page, "/functions/v1/librepaq-sync", () => button(page, "Consultar mes").click());
   assert.equal(result.month, "2026-11-01");
   assert.ok(result.total > 0);

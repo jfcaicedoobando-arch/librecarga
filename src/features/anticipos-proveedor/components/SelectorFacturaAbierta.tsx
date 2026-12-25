@@ -17,7 +17,7 @@ export function SelectorFacturaAbierta({ proveedorId, value, onChange }: Props) 
 
   if (!proveedorId) {
     return (
-      <Select disabled value="">
+      <Select disabled>
         <SelectTrigger><SelectValue placeholder="Selecciona un proveedor primero" /></SelectTrigger>
         <SelectContent />
       </Select>

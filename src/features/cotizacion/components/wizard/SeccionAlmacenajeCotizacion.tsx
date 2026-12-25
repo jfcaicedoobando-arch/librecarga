@@ -1,5 +1,6 @@
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/shared/FormField";
 import { WizardSection } from "@/components/shared/WizardSection";
@@ -9,8 +10,10 @@ import type { CotizacionFormValues } from "@/features/cotizacion/types";
 import { formatCurrency } from "@/lib/formatters";
 
 export default function SeccionAlmacenajeCotizacion() {
-  const { register, watch, formState: { errors } } = useFormContext<CotizacionFormValues>();
+  const { control, register, watch, formState: { errors } } = useFormContext<CotizacionFormValues>();
   const tarifaId = watch("almacenajeTarifaId");
+  const fechaIngreso = watch("almacenajeFechaIngreso");
+  const fechaSalida = watch("almacenajeFechaSalida");
   const { data: t } = useTarifaAlmacenaje(tarifaId);
   return <WizardSection title="Almacenaje" columns={2}>
     {!tarifaId && <p role="alert" className="md:col-span-2 text-body-sm text-destructive">
@@ -21,10 +24,38 @@ export default function SeccionAlmacenajeCotizacion() {
       {t.minimo != null && <span> · Mínimo {formatCurrency(t.minimo, t.moneda ?? "MXN")}</span>}
     </div>}
     <FormField label="Fecha de ingreso" required error={errors.almacenajeFechaIngreso?.message}>
-      <Input type="date" aria-label="Fecha de ingreso al almacén" {...register("almacenajeFechaIngreso", { required: "Captura la fecha de ingreso." })} />
+      <Controller
+        control={control}
+        name="almacenajeFechaIngreso"
+        rules={{ required: "Captura la fecha de ingreso." }}
+        render={({ field }) => (
+          <DatePickerMx
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            calendarMax={fechaSalida || undefined}
+            aria-label="Fecha de ingreso al almacén"
+            calendarLabel="Elegir fecha de ingreso al almacén"
+            className="w-full"
+          />
+        )}
+      />
     </FormField>
     <FormField label="Fecha estimada de salida" required error={errors.almacenajeFechaSalida?.message}>
-      <Input type="date" aria-label="Fecha estimada de salida del almacén" {...register("almacenajeFechaSalida", { required: "Captura la fecha estimada de salida." })} />
+      <Controller
+        control={control}
+        name="almacenajeFechaSalida"
+        rules={{ required: "Captura la fecha estimada de salida." }}
+        render={({ field }) => (
+          <DatePickerMx
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            calendarMin={fechaIngreso || undefined}
+            aria-label="Fecha estimada de salida del almacén"
+            calendarLabel="Elegir fecha estimada de salida del almacén"
+            className="w-full"
+          />
+        )}
+      />
     </FormField>
     <FormField label="Cantidad de unidades" required error={errors.almacenajeCantidad?.message}>
       <Input

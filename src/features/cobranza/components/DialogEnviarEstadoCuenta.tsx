@@ -119,12 +119,12 @@ export function DialogEnviarEstadoCuenta({
         <p className="text-body-sm">
           Periodo del correo: <strong>{formatPeriodoFechas(desde, hasta)}</strong>
         </p>
-        <div className="space-y-2 text-sm">
+        <div className="space-y-2 text-body-sm">
           <p className="font-medium">Resumen de filas visibles</p>
           <p className="text-muted-foreground">El correo toma el periodo completo. Los importes de abajo resumen las filas visibles.</p>
           {totales.length === 0 && <p className="text-muted-foreground">Sin importes disponibles en las filas visibles.</p>}
           {totales.map(([moneda, importes]) => (
-            <dl key={moneda} aria-label={`Importes en ${moneda}`} className="grid grid-cols-1 gap-2 rounded-md border p-3 sm:grid-cols-3">
+            <dl key={moneda} aria-label={`Importes en ${moneda}`} className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-3">
               <div>
                 <dt className="text-muted-foreground">Total</dt>
                 <dd className="font-semibold tabular-nums">{formatCurrency(importes.total, moneda)}</dd>
@@ -154,11 +154,11 @@ export function DialogEnviarEstadoCuenta({
             onChange={(e) => setEmail(e.target.value)}
           />
           {emailValido ? (
-            <p id="email-estado-cuenta-ayuda" className="text-xs text-muted-foreground">
+            <p id="email-estado-cuenta-ayuda" className="text-label text-muted-foreground">
               {ayuda}
             </p>
           ) : (
-            <p id="email-estado-cuenta-error" className="text-xs text-destructive">
+            <p id="email-estado-cuenta-error" className="text-label text-destructive">
               Ingresa un correo válido, por ejemplo contacto@cliente.com.
             </p>
           )}

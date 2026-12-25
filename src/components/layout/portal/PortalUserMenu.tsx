@@ -16,7 +16,7 @@ interface Props {
   clienteName?: string | null;
   email?: string | null;
   onSignOut: () => void;
-  perfilRoute: string;
+  perfilRoute?: string;
 }
 
 export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfilRoute }: Props) {
@@ -45,12 +45,16 @@ export function PortalUserMenu({ initials, clienteName, email, onSignOut, perfil
             {email}
           </span>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to={perfilRoute}>
-            <UserIcon className="h-4 w-4 mr-2" aria-hidden="true" /> Mi perfil
-          </Link>
-        </DropdownMenuItem>
+        {perfilRoute && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to={perfilRoute}>
+                <UserIcon className="size-4 mr-2" aria-hidden="true" /> Mi perfil
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={onSignOut}

@@ -285,7 +285,13 @@ it("restaura las páginas detectadas por el lector y exige cotejar nuevamente un
 });
 
 const cambiar = (etiqueta: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } });
+  fireEvent.change(screen.getByLabelText(etiqueta), {
+    target: {
+      value: /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`
+        : value,
+    },
+  });
 
 it("restringe la lectura a los bancos disponibles antes de consultar o cargar documentos", () => {
   mostrar("Otro banco");

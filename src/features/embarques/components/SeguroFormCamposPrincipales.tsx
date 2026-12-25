@@ -30,14 +30,30 @@ export function SeguroFormCamposPrincipales({ form, setField }: Props) {
 
       <div>
         <Label htmlFor="seguro-vigencia-desde">Vigencia desde *</Label>
-        <DatePickerMx id="seguro-vigencia-desde" aria-required value={form.vigencia_desde} onChange={(v) => setField("vigencia_desde", v)} className="w-full" />
+        <DatePickerMx
+          id="seguro-vigencia-desde"
+          aria-required
+          value={form.vigencia_desde}
+          calendarMax={form.vigencia_hasta || undefined}
+          onChange={(v) => setField("vigencia_desde", v)}
+          className="w-full"
+        />
       </div>
       <div>
         <Label htmlFor="seguro-vigencia-hasta">Vigencia hasta *</Label>
-        <DatePickerMx id="seguro-vigencia-hasta" aria-required value={form.vigencia_hasta} onChange={(v) => setField("vigencia_hasta", v)} className="w-full" />
-        {form.vigencia_hasta < form.vigencia_desde && (
-          <p className="text-body-sm text-destructive mt-1">La vigencia final es anterior a la inicial.</p>
-        )}
+        <DatePickerMx
+          id="seguro-vigencia-hasta"
+          aria-required
+          value={form.vigencia_hasta}
+          calendarMin={form.vigencia_desde || undefined}
+          onChange={(v) => setField("vigencia_hasta", v)}
+          errorText={
+            form.vigencia_desde && form.vigencia_hasta && form.vigencia_hasta < form.vigencia_desde
+              ? "La vigencia final es anterior a la inicial."
+              : null
+          }
+          className="w-full"
+        />
       </div>
 
       <div>

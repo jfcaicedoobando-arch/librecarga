@@ -39,7 +39,7 @@ export function ComprasPorAprobarBulkBar({
         hasSelection ? "bg-accent/5 border-accent/40" : "bg-muted/30",
       )}
     >
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         {hasSelection
           ? `${pluralizar(selectedCount, "factura")} ${selectedCount === 1 ? "seleccionada" : "seleccionadas"} · ${formatCurrency(totales.MXN, "MXN")} · ${formatCurrency(totales.USD, "USD")}${totales.EUR !== 0 ? ` · ${formatCurrency(totales.EUR, "EUR")}` : ""}`
           : "Selecciona una o más facturas para validarlas en el SAT y aprobarlas en lote."}

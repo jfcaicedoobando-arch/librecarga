@@ -3,10 +3,13 @@
  * contactos del cliente: varias personas por proveedor y un solo principal.
  */
 import { useState } from "react";
-import { Plus, Users } from "lucide-react";
+import { Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
+import { toTitleCase } from "@/lib/formatters";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import EmptyState from "@/components/empty/EmptyState";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
@@ -74,12 +77,41 @@ export function ProveedorContactosCard({ proveedorId, organizationId, canEdit }:
             className="m-6"
           />
         ) : (
-          <DataTable
+          <ResponsiveDataTable
             columns={cols}
             data={contactos}
             isLoading={isLoading}
             rowKey={(c) => c.id}
             density={TABLE_DENSITY.embebida}
+            mobileCard={(c) => (
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-body font-medium">{toTitleCase(c.nombre)}</span>
+                    {c.es_principal && <Badge variant="warning" size="xs">Principal</Badge>}
+                  </div>
+                  {(c.puesto || c.area) && (
+                    <p className="text-label text-muted-foreground">{[c.puesto, c.area].filter(Boolean).join(" · ")}</p>
+                  )}
+                  {c.email && <p className="truncate text-body-sm">{c.email}</p>}
+                  {c.telefono && (
+                    <p className="text-body-sm tabular-nums text-muted-foreground">
+                      {c.telefono}{c.extension ? ` ext. ${c.extension}` : ""}
+                    </p>
+                  )}
+                </div>
+                {canEdit && (
+                  <div className="flex shrink-0 gap-1">
+                    <Button variant="ghost" size="icon" aria-label={`Editar contacto ${c.nombre}`} onClick={() => abrir(c)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="text-destructive" aria-label={`Eliminar contacto ${c.nombre}`} onClick={() => setPorBorrar(c)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
             emptyState={
               <div className="p-6">
                 <EmptyState

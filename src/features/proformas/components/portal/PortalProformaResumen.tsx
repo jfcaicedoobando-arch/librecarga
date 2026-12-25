@@ -33,7 +33,7 @@ function BloqueTotalesPortal({ moneda, subtotal, iva, total, estimado = false }:
 }) {
   return (
     <div className="min-w-48 space-y-1 text-body">
-      <div className="text-body-sm uppercase text-muted-foreground">{moneda}</div>
+      <div className="text-overline text-muted-foreground">{moneda}</div>
       <div className="flex justify-between gap-6">
         <span className="text-muted-foreground">Subtotal</span>
         <span>{fmtDinero(subtotal, moneda)}</span>
@@ -70,19 +70,19 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-4 text-body">
           <div>
-            <div className="text-body-sm uppercase text-muted-foreground">Número</div>
+            <div className="text-overline text-muted-foreground">Número</div>
             <div className="font-semibold">{proforma.numero ?? "—"}</div>
           </div>
           <div>
-            <div className="text-body-sm uppercase text-muted-foreground">Embarque</div>
+            <div className="text-overline text-muted-foreground">Embarque</div>
             <div className="font-semibold">{proforma.expediente ?? "—"}</div>
           </div>
           <div>
-            <div className="text-body-sm uppercase text-muted-foreground">Cliente</div>
+            <div className="text-overline text-muted-foreground">Cliente</div>
             <div className="font-semibold">{proforma.cliente_nombre ?? "—"}</div>
           </div>
           <div>
-            <div className="text-body-sm uppercase text-muted-foreground">Moneda</div>
+            <div className="text-overline text-muted-foreground">Moneda</div>
             <div className="font-semibold">{fiscal?.map((bloque) => bloque.moneda).join(" · ") ?? moneda}</div>
           </div>
         </div>
@@ -100,7 +100,7 @@ export function PortalProformaResumen({ proforma, conceptos }: Props) {
           <div className="overflow-x-auto">
             <Table className="w-full text-body">
               <TableHeader>
-                <TableRow className="border-b text-left text-body-sm uppercase text-muted-foreground">
+                <TableRow className="border-b text-left text-overline text-muted-foreground">
                   <DetailTableHead className="pr-2">Descripción</DetailTableHead>
                   <DetailTableHead className="text-right">Cantidad</DetailTableHead>
                   <DetailTableHead className="text-right">P. unit.</DetailTableHead>

@@ -169,3 +169,22 @@ describe.each([
     expect(screen.getByRole("button", { name: "Eliminar" })).toBeDisabled();
   });
 });
+
+it("limpia la búsqueda o el filtro de visibilidad desde el estado vacío", async () => {
+  const originales = state.plantillas;
+  viewport.mobile = false;
+  state.plantillas = [originales[0]];
+  try {
+    render(<CotizacionPlantillas />, { wrapper });
+    await screen.findByText("Shanghai → MZLO");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar plantilla" }), { target: { value: "sin-match" } });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Limpiar búsqueda" }))[1]);
+    expect(await screen.findByText("Shanghai → MZLO")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/filtrar visibilidad/i));
+    fireEvent.click(await screen.findByRole("option", { name: /sólo mías/i }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Ver todas las plantillas" }))[1]);
+    expect(await screen.findByText("Shanghai → MZLO")).toBeInTheDocument();
+  } finally {
+    state.plantillas = originales;
+  }
+});

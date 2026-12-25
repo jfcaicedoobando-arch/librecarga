@@ -3,7 +3,7 @@ import { useBridgeField, usePilotBankStart } from "./useBridgeView";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { DetailTable, DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
-import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { todayLocalISO } from "@/lib/date/today";
 import { bridge, type Comparison, metricKeys, metrics, money } from "./bridge";
 import { compareMetric } from "./closing";
@@ -24,17 +24,20 @@ export function Reconciliation({ org, cutoff }: { org: string; cutoff?: string }
   });
   return (
     <section className="space-y-4">
-      <label className="block max-w-xs">
-        Saldo al cierre del día
-        <Input
+      <div className="max-w-xs space-y-1">
+        <label htmlFor="librepaq-saldo-cierre" className="block text-body-sm font-medium">
+          Saldo al cierre del día
+        </label>
+        <DatePickerMx
+          id="librepaq-saldo-cierre"
           aria-label="Saldo al cierre del día"
-          type="date"
           value={period}
-          min={cutoff}
-          max={todayLocalISO()}
-          onChange={(e) => { setPeriod(e.target.value); setMetric("exceptions"); }}
+          calendarMin={cutoff}
+          calendarMax={todayLocalISO()}
+          allowClear={false}
+          onChange={(v) => { setPeriod(v); setMetric("exceptions"); }}
         />
-      </label>
+      </div>
       <Button
         disabled={result.isFetching || !valid}
         variant="outline"
@@ -61,14 +64,14 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
       <ClosingSummary org={org} period={period} data={data}
         onMissing={() => setMetric("missing")} onPending={() => setMetric("exceptions")} />
       {!!data.originPending && (
-        <div role="status" className="space-y-2 rounded-md border border-warning/60 p-3 text-sm">
+        <div role="status" className="space-y-2 rounded-md border border-warning/60 p-3 text-body-sm">
           <p className="font-semibold">Envíos sin acuse en LibreCarga ({data.originPending})</p>
           <p>Revisa la cola antes del cierre, incluso si los saldos coinciden. Un envío en tránsito puede estar en revisión en LibrePaq.</p>
           <Button variant="outline" onClick={() => setMetric("origin")}>Ver envíos sin acuse</Button>
         </div>
       )}
         <DetailTable
-          className="text-right text-sm tabular-nums sm:[&_td]:px-3 max-sm:block max-sm:[&_thead]:sr-only max-sm:[&_tbody]:block"
+          className="text-right text-body-sm tabular-nums sm:[&_td]:px-3 max-sm:block max-sm:[&_thead]:sr-only max-sm:[&_tbody]:block"
           caption={`Conciliación de saldos en pesos al ${period}`}
           header={
             <>
@@ -95,15 +98,15 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
                   </button>
                 </th>
                 <td className="max-sm:text-left">
-                  <span className="block text-xs text-muted-foreground sm:hidden" aria-hidden>LibreCarga</span>
+                  <span className="block text-label text-muted-foreground sm:hidden" aria-hidden>LibreCarga</span>
                   {money(data.expected[key])}
                 </td>
                 <td>
-                  <span className="block text-xs text-muted-foreground sm:hidden" aria-hidden>LibrePaq</span>
+                  <span className="block text-label text-muted-foreground sm:hidden" aria-hidden>LibrePaq</span>
                   {money(right)}
                 </td>
                 <td className="max-sm:col-start-2 max-sm:row-start-1">
-                  <span className="block text-xs text-muted-foreground sm:hidden" aria-hidden>Diferencia</span>
+                  <span className="block text-label text-muted-foreground sm:hidden" aria-hidden>Diferencia</span>
                   <span className={delta != null && delta !== 0 ? "text-destructive font-semibold" : ""}>{money(delta)}</span>
                 </td>
                 <td className="max-sm:col-span-2">{state}</td>
@@ -111,11 +114,11 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
             );
           })}
         </DetailTable>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body-sm text-muted-foreground">
         Diferencia en pesos de LibreCarga menos LibrePaq. La cartera y los bancos son acumulados.
         N/D indica que falta información. Selecciona un concepto para investigar sus movimientos.
       </p>
-      {pilotStart && <p className="text-sm">
+      {pilotStart && <p className="text-body-sm">
         Bancos muestra el saldo al cierre del día elegido. Las bajas posteriores pueden explicar
         diferencias con el auxiliar vigente de Tesorería. Revisa cada cuenta en «Bancos».
       </p>}

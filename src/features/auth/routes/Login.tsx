@@ -20,6 +20,7 @@ type TabKey = "login" | "signup";
 const SUBTITULOS_AUDIENCIA: Record<string, string> = {
   cliente: "Portal de clientes",
   agente: "Portal de agentes",
+  broker: "Portal de brokers",
 };
 
 export default function Login() {

@@ -16,7 +16,7 @@ function TenantContextBannerBase() {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/15 px-3 py-2 sm:py-1.5 text-xs text-foreground sm:px-6"
+      className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning/15 px-3 py-2 sm:py-1.5 text-label text-foreground sm:px-6"
     >
       <Building2 className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
       <span className="min-w-0">
@@ -25,7 +25,7 @@ function TenantContextBannerBase() {
       <Button
         variant="outline"
         size="sm"
-        className="ml-auto min-h-9 gap-1.5 text-xs shrink-0"
+        className="ml-auto min-h-9 gap-1.5 text-label shrink-0"
         onClick={clearActiveOrganization}
       >
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

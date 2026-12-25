@@ -12,9 +12,8 @@ import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarB
 import { formatCurrency } from "@/lib/formatters";
 import { usePresupuestoCategorias } from "@/features/presupuesto/hooks";
 import { useEditarFacturaProveedorForm } from "@/features/cxp/hooks";
-import { FacturaProveedorFormFields } from "./FacturaProveedorFormFields";
-import { Kpi } from "./DialogDetallePagosProveedor.parts";
 import type { FacturaCxP } from "@/features/cxp/services";
+import { FacturaProveedorFormFields } from "./FacturaProveedorFormFields";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 
 interface Props {
@@ -57,7 +56,7 @@ function EditorBody({ factura, ctl, categorias }: EditorBodyProps) {
   return (
     <>
       <div className="flex items-center gap-3 flex-wrap -mt-1">
-        <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-body-sm font-mono font-semibold uppercase tracking-wider border">
+        <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-overline font-mono font-semibold border">
           {factura.folio_interno}
         </span>
         <span className="text-body-sm text-muted-foreground truncate">
@@ -65,12 +64,24 @@ function EditorBody({ factura, ctl, categorias }: EditorBodyProps) {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-        <Kpi label="Subtotal" value={formatCurrency(sub, moneda)} />
-        <Kpi label="IVA" value={formatCurrency(iva, moneda)} />
-        <Kpi label="Retenciones" value={formatCurrency(ret, moneda)} />
-        <Kpi label="Total" value={formatCurrency(ctl.total, moneda)} emphasis />
-      </div>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b pb-3">
+        <div>
+          <dt className="text-overline text-muted-foreground">Subtotal</dt>
+          <dd className="text-body font-semibold tabular-nums">{formatCurrency(sub, moneda)}</dd>
+        </div>
+        <div>
+          <dt className="text-overline text-muted-foreground">IVA</dt>
+          <dd className="text-body font-semibold tabular-nums">{formatCurrency(iva, moneda)}</dd>
+        </div>
+        <div>
+          <dt className="text-overline text-muted-foreground">Retenciones</dt>
+          <dd className="text-body font-semibold tabular-nums">{formatCurrency(ret, moneda)}</dd>
+        </div>
+        <div>
+          <dt className="text-overline text-muted-foreground">Total</dt>
+          <dd className="text-body font-semibold tabular-nums text-primary">{formatCurrency(ctl.total, moneda)}</dd>
+        </div>
+      </dl>
 
       {factura.pagado > 0 && (
         <BannerContexto tone="warn" icon={AlertTriangle}>
@@ -132,6 +143,7 @@ export function DialogEditarFacturaProveedor({ factura, onOpenChange }: Props) {
       footer={footer}
       // YG-04: con cambios sin guardar, cerrar pide confirmación.
       isDirty={ctl.hayCambios}
+      busy={ctl.isPending}
     >
       {ctl.isLoadingRow && (
         <div className="flex items-center justify-center py-12 text-body text-muted-foreground">

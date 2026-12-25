@@ -15,7 +15,7 @@ export function ComprasConciliacionMobileCard({ row }: { row: EmbarqueConciliaci
           <div className="font-mono font-semibold text-body">{row.expediente}</div>
           <div className="text-body-sm text-muted-foreground truncate">{row.cliente_nombre ?? "—"}</div>
         </div>
-        <Badge variant={meta.variant} className="gap-1 text-xs shrink-0 whitespace-nowrap">
+        <Badge variant={meta.variant} className="gap-1 text-label shrink-0 whitespace-nowrap">
           <Icon className="size-3.5 shrink-0" /> {meta.label}
         </Badge>
       </div>

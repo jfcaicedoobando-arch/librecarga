@@ -91,7 +91,7 @@ export function LeadsSinContactarCard({
           <AlertTriangle className="size-4 text-destructive" /> Leads sin contactar (&gt;{" "}
           {SEMANA_LEAD_SIN_CONTACTAR_DIAS} días)
         </CardTitle>
-        <p className="text-caption text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Seguimiento semanal. En “Mi día”, las sugerencias avisan desde las{" "}
           {NBA_LEAD_SIN_CONTACTAR_HORAS} horas sin contacto.
         </p>

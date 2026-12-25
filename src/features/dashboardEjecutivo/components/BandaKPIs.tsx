@@ -1,6 +1,5 @@
 import type { FuenteEERR } from "@/features/profit/hooks/useFuenteEerr";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { DollarSign, TrendingUp, Landmark, AlertTriangle, Receipt, Target } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { formatNumber, formatPercent} from "@/lib/formatters/numbers";
@@ -68,12 +67,31 @@ function utilidadVariant(kpis: KPIsEjecutivos): "positive" | "negative" | "neutr
   return kpis.margen_pct >= 0 ? "positive" : "negative";
 }
 
+function kpiLinkProps(puedeDrill: boolean, href: string, abrirDrill: () => void) {
+  return puedeDrill ? { onClick: abrirDrill } : { to: href };
+}
+
+function deltaIngresosKpi(kpis: KPIsEjecutivos, delta: ReturnType<typeof formatDelta>) {
+  return {
+    delta: kpis.eerr_incompleto ? "Valuación incompleta" : delta.text,
+    deltaVariant: kpis.eerr_incompleto ? "neutral" as const : delta.variant,
+  };
+}
+
+function deltaCobranzaKpi(kpis: KPIsEjecutivos) {
+  return {
+    delta: kpis.cartera_vencida_incompleta ? "Valuación incompleta · ver detalle" : `${kpis.cartera_vencida_count} cliente(s)`,
+    deltaVariant: !kpis.cartera_vencida_incompleta && kpis.cartera_vencida_mxn > 0 ? "negative" as const : "neutral" as const,
+  };
+}
+
 export function BandaKPIs({ kpis, periodo, fuente, topDeudores, topAcreedores, presupuesto, deudoresSinValuar, acreedoresSinValuar }: Props) {
-  const nav = useNavigate();
   const detalleHref = `/profit/estado-resultados?${new URLSearchParams({ mes: periodo, fuente })}`;
   const [drill, setDrill] = useState<null | "deudores" | "acreedores" | "presupuesto">(null);
   const delta = formatDelta(kpis.ingresos_delta_pct);
   const cumpl = cumplimientoDisplay(kpis, presupuesto);
+  const ingresosDelta = deltaIngresosKpi(kpis, delta);
+  const cobranzaDelta = deltaCobranzaKpi(kpis);
 
   const puedeDrillDeudores = Array.isArray(topDeudores);
   const puedeDrillAcreedores = Array.isArray(topAcreedores);
@@ -85,10 +103,10 @@ export function BandaKPIs({ kpis, periodo, fuente, topDeudores, topAcreedores, p
         <KpiCard
           label="Ingresos del periodo"
           value={importeEjecutivo(kpis.ingresos_mxn, kpis.eerr_incompleto)}
-          delta={kpis.eerr_incompleto ? "Valuación incompleta" : delta.text}
-          deltaVariant={kpis.eerr_incompleto ? "neutral" : delta.variant}
+          delta={ingresosDelta.delta}
+          deltaVariant={ingresosDelta.deltaVariant}
           icon={DollarSign}
-          onClick={() => nav(detalleHref)}
+          to={detalleHref}
         />
         <KpiCard
           label="Utilidad operativa"
@@ -96,29 +114,29 @@ export function BandaKPIs({ kpis, periodo, fuente, topDeudores, topAcreedores, p
           delta={buildUtilidadDelta(kpis)}
           deltaVariant={utilidadVariant(kpis)}
           icon={TrendingUp}
-          onClick={() => nav(detalleHref)}
+          to={detalleHref}
         />
         <KpiCard
           label="Saldo en bancos"
           value={importeEjecutivo(kpis.saldo_bancos_mxn, kpis.saldo_bancos_incompleto)}
           delta={kpis.saldo_bancos_incompleto ? "Valuación incompleta · ver saldos nominales" : undefined}
           icon={Landmark}
-          onClick={() => nav("/tesoreria")}
+          to="/tesoreria"
         />
         <KpiCard
           label="Cobranza vencida (>30d)"
           value={importeEjecutivo(kpis.cartera_vencida_mxn, kpis.cartera_vencida_incompleta)}
-          delta={kpis.cartera_vencida_incompleta ? "Valuación incompleta · ver detalle" : `${kpis.cartera_vencida_count} cliente(s)`}
-          deltaVariant={!kpis.cartera_vencida_incompleta && kpis.cartera_vencida_mxn > 0 ? "negative" : "neutral"}
+          delta={cobranzaDelta.delta}
+          deltaVariant={cobranzaDelta.deltaVariant}
           icon={AlertTriangle}
-          onClick={() => (puedeDrillDeudores ? setDrill("deudores") : nav("/facturacion"))}
+          {...kpiLinkProps(puedeDrillDeudores, "/facturacion", () => setDrill("deudores"))}
         />
         <KpiCard
           label="CxP próx. 7 días"
           value={importeEjecutivo(kpis.cxp_7dias_mxn, kpis.cxp_7dias_incompleto)}
           delta={kpis.cxp_7dias_incompleto ? "Valuación incompleta · ver detalle" : undefined}
           icon={Receipt}
-          onClick={() => (puedeDrillAcreedores ? setDrill("acreedores") : nav("/compras/facturas"))}
+          {...kpiLinkProps(puedeDrillAcreedores, "/compras/facturas", () => setDrill("acreedores"))}
         />
         <KpiCard
           label="Cumplim. presupuesto"
@@ -126,7 +144,7 @@ export function BandaKPIs({ kpis, periodo, fuente, topDeudores, topAcreedores, p
           delta={cumpl.delta}
           deltaVariant={cumpl.variant}
           icon={Target}
-          onClick={() => (puedeDrillPresupuesto ? setDrill("presupuesto") : nav(presupuestoVsRealHref(presupuesto?.periodo)))}
+          {...kpiLinkProps(puedeDrillPresupuesto, presupuestoVsRealHref(presupuesto?.periodo), () => setDrill("presupuesto"))}
         />
       </KpiStrip>
 

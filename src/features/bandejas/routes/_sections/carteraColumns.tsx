@@ -40,7 +40,7 @@ export function buildCarteraColumns(onRecordatorio?: (row: CarteraRow) => void):
       id: "embarque",
       header: "Embarque",
       enableSorting: false,
-      meta: { width: COL_W.monto, className: "font-mono text-xs hidden md:table-cell", headerClassName: "hidden md:table-cell" },
+      meta: { width: COL_W.monto, className: "font-mono text-label hidden md:table-cell", headerClassName: "hidden md:table-cell" },
       cell: ({ row }) => row.original.expediente ?? "—",
     },
     {
@@ -49,7 +49,7 @@ export function buildCarteraColumns(onRecordatorio?: (row: CarteraRow) => void):
         header: "Vencimiento",
         accessor: (r) => r.fecha_vencimiento,
       }),
-      meta: { width: COL_W.fecha, className: "text-xs whitespace-nowrap" },
+      meta: { width: COL_W.fecha, className: "text-label whitespace-nowrap" },
     },
     {
       id: "dias",
@@ -92,7 +92,7 @@ export function buildCarteraColumns(onRecordatorio?: (row: CarteraRow) => void):
       id: "ultimo",
       header: "Último contacto",
       enableSorting: false,
-      meta: { width: COL_W.monto, className: "text-xs hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+      meta: { width: COL_W.monto, className: "text-label hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
       cell: ({ row }) =>
         row.original.ultimo_contacto ? (
           formatDate(row.original.ultimo_contacto)

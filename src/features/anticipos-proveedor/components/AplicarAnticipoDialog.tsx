@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { MoneyInput } from "@/components/shared/MoneyInput";
@@ -13,7 +14,7 @@ import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { SelectorFacturaAbierta } from "@/features/anticipos-proveedor/components/SelectorFacturaAbierta";
 import { useAplicarAnticipo } from "@/features/anticipos-proveedor/hooks/useAnticipoProveedorMutations";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { hoyMx } from "@/lib/date/mx";
 import type { AnticipoProveedorRow } from "@/features/anticipos-proveedor/hooks/useAnticiposProveedor";
 import { fechaMinimaDesdeAnticipo } from "../domain/fechaAplicacion";
@@ -29,6 +30,8 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   anticipo: AnticipoProveedorRow | null;
 }
+
+const textoFechaMinima = (fecha?: string) => (fecha ? formatDate(fecha) : "—");
 
 export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const aplicar = useAplicarAnticipo();
@@ -108,10 +111,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={aplicar.isPending}>Cancelar</Button>
-      <Button onClick={onSubmit} disabled={!facturaId} loading={aplicar.isPending}>
-        {aplicar.isPending ? "Aplicando…" : "Aplicar anticipo"}
-      </Button>
+      <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={aplicar.isPending} />
+      <Button onClick={onSubmit} disabled={!facturaId} loading={aplicar.isPending}>{aplicar.isPending ? "Aplicando…" : "Aplicar anticipo"}</Button>
     </>
   );
 
@@ -150,7 +151,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
               />
             )}
           />
-          {errors.facturaId && <p className="text-xs text-destructive">{errors.facturaId.message}</p>}
+          {errors.facturaId && <p className="text-label text-destructive">{errors.facturaId.message}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="apl-fecha">Fecha de aplicación</Label>
@@ -169,8 +170,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
               />
             )}
           />
-          <p className="text-xs text-muted-foreground">Fecha mínima: {fechaMinima}.</p>
-          {errors.fechaAplicacion && <p className="text-xs text-destructive">{errors.fechaAplicacion.message}</p>}
+          <p className="text-label text-muted-foreground">Fecha mínima: {textoFechaMinima(fechaMinima)}.</p>
+          {errors.fechaAplicacion && <p className="text-label text-destructive">{errors.fechaAplicacion.message}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="apl-monto">Monto a aplicar ({anticipo.moneda})</Label>
@@ -181,14 +182,14 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
               max={tope.tope ?? saldoDisponible} disabled={aplicar.isPending} aria-invalid={!!errors.monto}
             />
           )} />
-          {errors.monto && <p className="text-xs text-destructive">{errors.monto.message}</p>}
+          {errors.monto && <p className="text-label text-destructive">{errors.monto.message}</p>}
         </div>
         {monedaDifiere && (
-          <p className="text-xs text-muted-foreground md:col-span-2">
+          <p className="text-label text-muted-foreground md:col-span-2">
             Capturas el monto en {anticipo.moneda} y la factura está en {monedaFactura}.{" "}
             {tope.sinTipoCambio
-              ? `No hay tipo de cambio oficial para el ${fechaTope}: captúralo antes de aplicar.`
-              : `Con el tipo de cambio oficial del ${fechaTope} puedes aplicar hasta ${formatCurrency(tope.tope ?? 0, anticipo.moneda)}.`}
+              ? `No hay tipo de cambio oficial para el ${formatDate(fechaTope)}: captúralo antes de aplicar.`
+              : `Con el tipo de cambio oficial del ${formatDate(fechaTope)} puedes aplicar hasta ${formatCurrency(tope.tope ?? 0, anticipo.moneda)}.`}
           </p>
         )}
       </FormDialogSection>

@@ -52,7 +52,7 @@ export function SelectTratamientoIva({ tipoIva, aplicaIva, tasaIva, disabled, on
       <SelectTrigger
         aria-label="Tratamiento de IVA"
         data-testid={pendiente ? "tratamiento-iva-pendiente" : undefined}
-        className={cn("h-8 text-caption", pendiente && "border-warning text-warning")}
+        className={cn("h-8 text-label", pendiente && "border-warning text-warning")}
       >
         <SelectValue placeholder={pendiente ? "IVA: Por definir" : "IVA: según tasa"}>
           {value ? `IVA: ${TIPO_IVA_LABEL_CORTO[value]}` : undefined}

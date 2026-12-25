@@ -44,7 +44,7 @@ export function ClosingSummary({ org, period, data, onMissing, onPending }: Prop
   if (!c) return <p role="status">{status.title}</p>;
   const { pending, blocked, rejected } = c.coverage;
   return (
-    <section aria-label="Cobertura del corte" className="space-y-3 rounded-lg border p-4 text-sm">
+    <section aria-label="Cobertura del corte" className="space-y-3 rounded-lg border p-4 text-body-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="status"><SectionHeading as="h3">{status.title}</SectionHeading></div>
         <span className="rounded-md bg-muted px-2 py-1">

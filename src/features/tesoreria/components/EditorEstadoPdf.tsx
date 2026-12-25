@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
 import {
   lecturaPdf, lecturaVacia, MAX_PAGINAS_PDF, revisarLecturaPdf, totalesPdf,
@@ -25,6 +26,8 @@ function paginasEsperadas(paginas: number | null) {
 }
 
 function Resumen({ datos, cambiar, paginasFijas }: { datos: LecturaPdf; cambiar: Cambiar; paginasFijas: boolean }) {
+  const fromId = useId();
+  const toId = useId();
   const faltantes = paginasEsperadas(datos.pages);
   const revisadas = new Set(datos.readPages);
   const pendientes = faltantes.filter((n) => !revisadas.has(n));
@@ -61,12 +64,10 @@ function Resumen({ datos, cambiar, paginasFijas }: { datos: LecturaPdf; cambiar:
             <option>USD</option>
           </select>
         </label>
-        <label>Inicio del estado
-          <Input aria-label="Inicio del estado" type="date" value={datos.from ?? ""} onChange={(e) => cambiar({ from: e.target.value || null })} />
-        </label>
-        <label>Fin del estado
-          <Input aria-label="Fin del estado" type="date" value={datos.to ?? ""} onChange={(e) => cambiar({ to: e.target.value || null })} />
-        </label>
+        <div className="space-y-1"><label htmlFor={fromId} className="block">Inicio del estado</label>
+          <DatePickerMx id={fromId} aria-label="Inicio del estado" value={datos.from ?? ""} onChange={(v) => cambiar({ from: v || null })} /></div>
+        <div className="space-y-1"><label htmlFor={toId} className="block">Fin del estado</label>
+          <DatePickerMx id={toId} aria-label="Fin del estado" value={datos.to ?? ""} onChange={(v) => cambiar({ to: v || null })} /></div>
         <label>Páginas del PDF
           <Input aria-label="Páginas del PDF" type="number" min={1} max={MAX_PAGINAS_PDF} value={datos.pages ?? ""} readOnly={paginasFijas}
             onChange={(e) => cambiar({ pages: e.target.valueAsNumber || null, readPages: [] })} />

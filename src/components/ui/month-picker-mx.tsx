@@ -5,7 +5,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
-  PICKER_AYUDA_TECLADO, PLACEHOLDER_PERIODO, pickerClearClass, pickerClearIconClass,
+  PICKER_AYUDA_TECLADO, pickerClearClass, pickerClearIconClass,
   pickerErrorClass, pickerIconClass, pickerRootClass, pickerTriggerClass,
 } from "@/components/ui/picker-mx-shell";
 import { PATRON_PERIODO } from "./date-picker-mx-segmentos";
@@ -14,7 +14,7 @@ import { MonthPickerMxPanel } from "./month-picker-mx-panel";
 import { Hint } from "@/components/ui/hint";
 import { useMonthPickerMxValor, ymADisplay } from "./month-picker-mx-valor";
 
-interface MonthPickerMxProps {
+export interface MonthPickerMxProps {
   /** Valor `YYYY-MM` (o vacío). */
   value: string;
   onChange: (v: string) => void;
@@ -23,6 +23,8 @@ interface MonthPickerMxProps {
   title?: string;
   clearable?: boolean;
   disabled?: boolean;
+  min?: string;
+  max?: string;
   errorText?: string | null;
   id?: string;
 }
@@ -36,8 +38,8 @@ interface MonthPickerMxProps {
  * de segmento, `F4` para abrir la rejilla de meses).
  */
 export function MonthPickerMx({
-  value, onChange, placeholder = PLACEHOLDER_PERIODO, className, title,
-  clearable = true, disabled = false, errorText, id,
+  value, onChange, placeholder = "MM/AAAA", className, title,
+  clearable = true, disabled = false, min, max, errorText, id,
 }: MonthPickerMxProps) {
   const autoErrorId = useId();
   const errorId = id ? `${id}-error` : autoErrorId;
@@ -50,7 +52,11 @@ export function MonthPickerMx({
 
   return (
     <div className={cn(pickerRootClass, className)}>
-      <Hint label={title ?? PICKER_AYUDA_TECLADO}>
+      <Hint
+        label={title ?? PICKER_AYUDA_TECLADO}
+        suppressed={open && !disabled}
+        className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
+      >
       <div
         role="group"
         aria-label={title}
@@ -69,6 +75,7 @@ export function MonthPickerMx({
           onPaste={handlePaste}
 
           onKeyDown={(e) => {
+            if (disabled) return;
             if (e.key === "Escape" && open) {
               e.preventDefault();
               e.stopPropagation();
@@ -95,7 +102,7 @@ export function MonthPickerMx({
             });
           }}
           onBlur={() => commit(text)}
-          placeholder="MM/AAAA"
+          placeholder={placeholder}
           disabled={disabled}
           aria-label={id ? undefined : (title ?? placeholder)}
           aria-invalid={showError || undefined}
@@ -121,7 +128,7 @@ export function MonthPickerMx({
         )}
 
         <Popover
-          open={open}
+          open={open && !disabled}
           onOpenChange={(o) => {
             if (disabled) return;
             setOpen(o);
@@ -135,7 +142,7 @@ export function MonthPickerMx({
                 tabIndex={-1}
                 disabled={disabled}
                 aria-label="Abrir selector de mes"
-                className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:hover:bg-transparent md:size-auto md:p-0.5"
               >
                 <CalendarIcon className={pickerIconClass} aria-hidden="true" />
               </button>
@@ -144,6 +151,8 @@ export function MonthPickerMx({
           <PopoverContent className="w-64 p-3 pointer-events-auto" align="start">
             <MonthPickerMxPanel
               value={value}
+              min={min}
+              max={max}
               onSelect={(ym) => {
                 emitir(ym);
                 setOpen(false);

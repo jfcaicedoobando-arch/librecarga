@@ -62,7 +62,7 @@ export function RegistrarAnticipoFields({
               )}
             />
           )}
-          {errors.proveedorId && <p className="text-xs text-destructive">{errors.proveedorId.message}</p>}
+          {errors.proveedorId && <p className="text-label text-destructive">{errors.proveedorId.message}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="ant-fecha">Fecha</Label>
@@ -80,12 +80,12 @@ export function RegistrarAnticipoFields({
               />
             )}
           />
-          {errors.fechaAnticipo && <p className="text-xs text-destructive">{errors.fechaAnticipo.message}</p>}
+          {errors.fechaAnticipo && <p className="text-label text-destructive">{errors.fechaAnticipo.message}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="ant-monto">Monto</Label>
           <Input id="ant-monto" type="number" inputMode="decimal" step="0.01" min="0" {...register("monto")} />
-          {errors.monto && <p className="text-xs text-destructive">{errors.monto.message}</p>}
+          {errors.monto && <p className="text-label text-destructive">{errors.monto.message}</p>}
         </div>
         <div className="space-y-1.5">
           <Label>Moneda</Label>
@@ -109,8 +109,8 @@ export function RegistrarAnticipoFields({
             <Label htmlFor="ant-tc">Tipo de cambio a MXN <span className="text-destructive">*</span></Label>
             <Input id="ant-tc" type="number" inputMode="decimal" step="0.0001" min="0" {...register("tipoCambioUsd")} />
             {errors.tipoCambioUsd
-              ? <p className="text-xs text-destructive">{errors.tipoCambioUsd.message}</p>
-              : tcHint && <p className="text-xs text-muted-foreground">{tcHint}</p>}
+              ? <p className="text-label text-destructive">{errors.tipoCambioUsd.message}</p>
+              : tcHint && <p className="text-label text-muted-foreground">{tcHint}</p>}
           </div>
         )}
         <RegistrarAnticipoPagoFields
@@ -133,7 +133,7 @@ export function RegistrarAnticipoFields({
           expediente={embarqueExpediente ?? null}
           onChange={onEmbarqueChange}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Sirve para saber de qué expediente es el dinero adelantado y amarrarlo después con la
           factura del proveedor. Puedes dejarlo vacío y ligarlo más tarde.
         </p>
@@ -141,7 +141,7 @@ export function RegistrarAnticipoFields({
 
       {equivalenteMxn !== null && (
         <FormDialogSection title="Resumen" cols={1}>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-sm text-muted-foreground">
             Saldo a favor que quedará disponible:{" "}
             <span className="font-medium text-foreground">{formatCurrency(equivalenteMxn, "MXN")}</span>{" "}
             equivalentes en pesos.

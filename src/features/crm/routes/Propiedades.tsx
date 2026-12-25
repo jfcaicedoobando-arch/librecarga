@@ -23,13 +23,13 @@ export default function CrmPropiedades() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<SlidersHorizontal className="h-6 w-6 text-primary" />}
+        icon={<SlidersHorizontal className="h-6 w-6 text-accent" />}
         title="Propiedades del CRM"
         description="Campos que se capturan en cada objeto. Renombrar o archivar no borra datos guardados."
       />
       <Tabs defaultValue="empresa">
-        <TabsList>
-          {OBJETOS.map((o) => <TabsTrigger key={o.valor} value={o.valor}>{o.etiqueta}</TabsTrigger>)}
+        <TabsList variant="seccion">
+          {OBJETOS.map((o) => <TabsTrigger variant="seccion" key={o.valor} value={o.valor}>{o.etiqueta}</TabsTrigger>)}
         </TabsList>
         {OBJETOS.map((o) => (
           <TabsContent key={o.valor} value={o.valor} className="pt-3">

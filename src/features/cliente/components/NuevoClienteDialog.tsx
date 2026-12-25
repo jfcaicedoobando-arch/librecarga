@@ -64,8 +64,8 @@ export default function NuevoClienteDialog({ open, onOpenChange, onAbrirCliente 
 
   const headerAside = c.csfFile ? (
     <div className="flex flex-col items-end gap-0.5">
-      <span className="text-2xs font-semibold uppercase tracking-wide text-success">CSF adjunta</span>
-      <span className="text-xs text-muted-foreground truncate max-w-[180px]">{c.csfFile?.name}</span>
+      <span className="text-overline font-semibold text-success">CSF adjunta</span>
+      <span className="text-label text-muted-foreground truncate max-w-[180px]">{c.csfFile?.name}</span>
     </div>
   ) : undefined;
 

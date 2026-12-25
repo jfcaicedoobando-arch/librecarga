@@ -121,4 +121,23 @@ describe("Integraciones del superadmin", () => {
     expect(await screen.findByText("Sin conexiones para esta búsqueda.")).toBeInTheDocument();
     expect(screen.queryByText("Transportes Sierra")).toBeNull();
   });
+
+  it("si falla la consulta del detalle permite reintentar", async () => {
+    directory();
+    const baseImpl = invoke.getMockImplementation()!;
+    let failOnce = true;
+    invoke.mockImplementation((name, args) => {
+      if (args.body.action === "adminDetail" && failOnce) {
+        failOnce = false;
+        return { data: null, error: new Error("timeout remoto") };
+      }
+      return baseImpl(name, args);
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Ver integración de Transportes Sierra" }));
+    const modal = within(screen.getByRole("dialog"));
+    expect(await modal.findByText("No se pudo consultar la integración")).toBeInTheDocument();
+    fireEvent.click(modal.getByRole("button", { name: "Reintentar" }));
+    expect(await modal.findByText("Bitácora administrativa")).toBeInTheDocument();
+    expect(invoke.mock.calls.filter(([, args]) => args.body.action === "adminDetail")).toHaveLength(2);
+  });
 });

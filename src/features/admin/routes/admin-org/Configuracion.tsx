@@ -29,6 +29,19 @@ function getSaveButtonLabel(isSaving: boolean): string {
   return isSaving ? "Guardando…" : "Guardar Cambios";
 }
 
+function ConfiguracionSaveAction({ isSaving, isDirty, onSave }: { isSaving: boolean; isDirty: boolean; onSave: () => void }) {
+  return (
+    <Hint label={!isDirty ? "No hay cambios pendientes" : undefined}>
+      <span className="inline-flex">
+        <Button onClick={onSave} disabled={isSaving || !isDirty} loading={isSaving}>
+          {!isSaving && <Save className="size-4 mr-2" aria-hidden="true" />}
+          {getSaveButtonLabel(isSaving)}
+        </Button>
+      </span>
+    </Hint>
+  );
+}
+
 function AvisoCambioRemoto({ visible, guardando, recargar }: { visible: boolean; guardando: boolean; recargar: () => void }) {
   if (!visible) return null;
   return (
@@ -83,14 +96,7 @@ export default function Configuracion() {
         title="Configuración"
         description="Parámetros generales del sistema"
         actions={mostrarGuardar ? (
-          <Hint label={!isDirty ? "No hay cambios pendientes" : undefined}>
-            <span className="inline-flex">
-              <Button onClick={handleSave} disabled={isSaving || !isDirty}>
-                <Save className="h-4 w-4 mr-2" aria-hidden="true" />
-                {getSaveButtonLabel(isSaving)}
-              </Button>
-            </span>
-          </Hint>
+          <ConfiguracionSaveAction isSaving={isSaving} isDirty={isDirty} onSave={handleSave} />
         ) : null}
       />
 

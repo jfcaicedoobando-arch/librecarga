@@ -52,10 +52,10 @@ export function FuenteEerrToggle({ ariaLabel = "Fuente del Estado de Resultados"
             <Info className="h-4 w-4" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-80 text-sm space-y-2" align="end">
+        <PopoverContent className="w-80 text-body-sm space-y-2" align="end">
           <div>
             <div className="font-semibold">Embarques (Operativa)</div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-label">
               Suma ventas facturadas de embarques cuya <strong>ETA</strong> cae en el mes,
               menos notas de crédito aplicadas, contra sus conceptos de costo.
               El mes lo determina la ETA, no la fecha de emisión de la factura.
@@ -67,13 +67,13 @@ export function FuenteEerrToggle({ ariaLabel = "Fuente del Estado de Resultados"
           </div>
           <div>
             <div className="font-semibold">Facturas (Devengada)</div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-label">
               Suma facturas emitidas <strong>menos notas de crédito aplicadas</strong>
               contra CxP recibidas en el mes. Coincide con lo contable pero puede
               diferir de la operativa por facturación diferida.
             </p>
           </div>
-          <p className="text-xs italic pt-1 border-t">
+          <p className="text-label italic pt-1 border-t">
             Es normal que las cifras difieran; comparar ambas ayuda a detectar rezagos de facturación.
           </p>
         </PopoverContent>

@@ -110,7 +110,7 @@ describe("Históricos de LibrePaq", () => {
   it("el contador ve motivos, bajas y aperturas sin preparar, activar ni enviar", async () => {
     mount({ canManage: false });
     await review();
-    expect(screen.getByLabelText("Mes para revisar")).toHaveValue("2026-01");
+    expect(screen.getByLabelText("Mes para revisar")).toHaveValue("01/2026");
     expect(screen.getByText("Sin incidencias")).toBeInTheDocument();
     expect(screen.getByText("Bajas")).toBeInTheDocument();
     expect(screen.getByText(/Aperturas incluidas · 1. Pendientes fuera del lote · 15/)).toBeInTheDocument();
@@ -126,10 +126,10 @@ describe("Históricos de LibrePaq", () => {
     mount();
     await review();
     const input = screen.getByLabelText("Mes para revisar");
-    fireEvent.change(input, { target: { value: "2025-12" } });
+    fireEvent.change(input, { target: { value: "12/2025" } });
     expect(screen.getByRole("alert")).toHaveTextContent("Selecciona un mes a partir de enero 2026");
     expect(screen.queryByRole("button", { name: "Consultar mes" })).toBeNull();
-    fireEvent.change(input, { target: { value: "2026-02" } });
+    fireEvent.change(input, { target: { value: "02/2026" } });
     expect(screen.queryByRole("button", { name: /Preparar solo/ })).toBeNull();
     click("Consultar mes");
     fireEvent.click(await screen.findByRole("button", { name: "Preparar solo febrero 2026" }));

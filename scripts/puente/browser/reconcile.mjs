@@ -13,7 +13,7 @@ await runLocal(async (open) => {
       const body = r.request().postDataJSON();
       return body.action === "reconciliation" && body.period === period && !body.metric;
     }),
-    page.getByLabel("Saldo al cierre del día").fill(period),
+    page.getByLabel("Saldo al cierre del día").fill("30/11/2026"),
   ]);
   assert.equal(r.status(), 200);
   const { actual, expected } = await r.json();

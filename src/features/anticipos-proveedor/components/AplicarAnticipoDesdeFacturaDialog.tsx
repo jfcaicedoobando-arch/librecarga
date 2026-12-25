@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -56,9 +57,7 @@ export function AplicarAnticipoDesdeFacturaDialog({
 
   const footer = (
     <>
-      <Button variant="outline" onClick={() => f.handleOpenChange(false)} disabled={f.isPending}>
-        Cancelar
-      </Button>
+      <FormDialogCancelarBoton onCancelar={() => f.handleOpenChange(false)} disabled={f.isPending} />
       <Button onClick={f.onSubmit} disabled={!f.anticipoId || Boolean(f.errorFecha)} loading={f.isPending}>
         {f.isPending ? "Aplicando…" : "Aplicar anticipo"}
       </Button>
@@ -133,23 +132,23 @@ export function AplicarAnticipoDesdeFacturaDialog({
             onChange={(e) => f.setMonto(e.target.value)}
           />
           {f.excedeTope && (
-            <p className="text-xs text-destructive">
+            <p className="text-label text-destructive">
               El monto excede el máximo aplicable ({formatCurrency(f.tope.tope ?? 0, f.anticipo?.moneda ?? importes.moneda)});
               ajústalo antes de aplicar.
             </p>
           )}
           {f.anticipo && f.tope.requiereConversion && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               {f.tope.sinTipoCambio
-                ? `Sin tipo de cambio oficial del ${f.fecha} no se puede convertir el saldo de la factura (${importes.moneda}).`
-                : `Máximo aplicable con el tipo de cambio del ${f.fecha}: ${formatCurrency(f.tope.tope ?? 0, f.anticipo.moneda)}.`}
+                ? `Sin tipo de cambio oficial del ${formatDate(f.fecha)} no se puede convertir el saldo de la factura (${importes.moneda}).`
+                : `Máximo aplicable con el tipo de cambio del ${formatDate(f.fecha)}: ${formatCurrency(f.tope.tope ?? 0, f.anticipo.moneda)}.`}
             </p>
           )}
         </div>
         {f.desajuste.hayDesajuste && (
           <div className="md:col-span-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-            <p className="text-xs text-foreground">{f.desajuste.mensaje}</p>
+            <p className="text-label text-foreground">{f.desajuste.mensaje}</p>
           </div>
         )}
       </FormDialogSection>

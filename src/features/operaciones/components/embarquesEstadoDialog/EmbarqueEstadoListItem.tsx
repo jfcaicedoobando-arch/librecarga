@@ -28,8 +28,8 @@ export function EmbarqueEstadoListItem({ e, estado, onNavigate }: Props) {
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-sm">{e.expediente}</span>
-          <span className="text-xs text-muted-foreground truncate">
+          <span className="font-semibold text-body">{e.expediente}</span>
+          <span className="text-label text-muted-foreground truncate">
             {toTitleCase(e.clienteNombre || "Sin cliente")}
           </span>
           {subt.length > 0 && (

@@ -77,7 +77,7 @@ export function ProveedorAnticiposCard({
                   </div>
                 ))}
               </div>
-              <ul className="divide-y divide-border text-sm">
+              <ul className="divide-y divide-border text-body-sm">
                 {anticipos.map((a) => (
                   <li key={a.id} className="flex items-center justify-between gap-3 py-2">
                     <span className="text-muted-foreground">

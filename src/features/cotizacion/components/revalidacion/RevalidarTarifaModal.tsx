@@ -120,7 +120,7 @@ export function RevalidarTarifaModal({
       }
     >
       {cambios.length > 0 && (
-        <div className="border rounded-md overflow-hidden">
+        <div className="border rounded-md overflow-x-auto">
           <Table className="w-full text-body">
             <TableHeader className="bg-muted/50">
               <TableRow className="text-left">
@@ -140,10 +140,10 @@ export function RevalidarTarifaModal({
                       <Badge variant="destructive" className="ml-2">Eliminado</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">{fmtMoney(c.monto_anterior, c.moneda)}</TableCell>
-                  <TableCell className="text-right">{fmtMoney(c.monto_actual, c.moneda)}</TableCell>
-                  <TableCell className="text-right">{fmtMoney(c.delta_abs, c.moneda)}</TableCell>
-                  <TableCell className="text-right">{c.delta_pct == null ? "—" : `${c.delta_pct}%`}</TableCell>
+                  <TableCell className="text-right tabular-nums">{fmtMoney(c.monto_anterior, c.moneda)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{fmtMoney(c.monto_actual, c.moneda)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{fmtMoney(c.delta_abs, c.moneda)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{c.delta_pct == null ? "—" : `${c.delta_pct}%`}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -49,6 +49,21 @@ describe("LeadIcpCard", () => {
     expect(notifyError).not.toHaveBeenCalled();
   });
 
+  it("actualiza y envía la fecha de nutrición del perfil ICP", async () => {
+    setup();
+    fireEvent.change(screen.getByLabelText("Fecha de nutrición"), {
+      target: { value: "20/12/2026" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Guardar perfil ICP/i }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "l1",
+        patch: expect.objectContaining({ fecha_nutricion: "2026-12-20" }),
+      }),
+    );
+  });
+
   it("ICP: si falla no repite el aviso de error (el hook ya notifica)", async () => {
     mutateAsync.mockRejectedValueOnce(new Error("RLS denegado"));
     setup();

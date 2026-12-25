@@ -85,7 +85,7 @@ export default function ActividadRowActions({ actividad }: Props) {
                         <DropdownMenuItem key={dias} onSelect={() => void handlePosponer(dias)}
                           className="flex flex-col items-start gap-0.5">
                           <span>{etiqueta}</span>
-                          <span className="text-caption text-muted-foreground">
+                          <span className="text-label text-muted-foreground">
                             {formatFechaHoraCorta(destino)} · CDMX{sigueVencida ? " · Sigue vencida" : ""}
                           </span>
                         </DropdownMenuItem>

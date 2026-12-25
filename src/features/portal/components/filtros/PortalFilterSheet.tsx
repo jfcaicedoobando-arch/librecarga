@@ -67,8 +67,8 @@ export function PortalFilterSheet({
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>Los filtros se aplican al seleccionarlos.</SheetDescription>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">{children}</div>
-          <SheetFooter className="p-4 border-t flex-row gap-2 sm:flex-row sm:justify-between">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">{children}</div>
+          <SheetFooter className="p-4 pb-[max(env(safe-area-inset-bottom),1rem)] border-t flex-row gap-2 sm:flex-row sm:justify-between">
             <Button variant="ghost" onClick={onClear} disabled={activeCount === 0} className="gap-2">
               <X className="h-4 w-4" /> Limpiar
             </Button>

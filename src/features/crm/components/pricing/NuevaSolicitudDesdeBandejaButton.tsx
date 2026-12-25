@@ -5,10 +5,12 @@
  */
 import { useState } from "react";
 import { Link } from "react-router";
-import { Plus, Search } from "lucide-react";
+import { Plus, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { FormDialogShell } from "@/components/shared/FormDialogShell";
+import SearchInput from "@/components/shared/SearchInput";
+import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { useAuth } from "@/lib/contexts/AuthContext";
 import { useOportunidades, type CrmOportunidadRow } from "@/features/crm/hooks/useOportunidades";
 import { resolverClienteOportunidad } from "@/features/crm/services/pricing/pricingCrm";
@@ -29,29 +31,24 @@ function SelectorOportunidadBody({ onSelect }: { onSelect: (op: CrmOportunidadRo
 
   return (
     <div className="space-y-3">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar oportunidad o cliente…"
-          className="pl-8"
-          aria-label="Buscar oportunidad o cliente"
-        />
-      </div>
-      {isLoading && <p className="py-4 text-center text-body-sm text-muted-foreground">Cargando oportunidades…</p>}
+      <SearchInput
+        value={search}
+        onChange={setSearch}
+        placeholder="Buscar oportunidad o cliente…"
+        aria-label="Buscar oportunidad o cliente"
+        className="w-full"
+      />
+      {isLoading && <ListSkeleton rows={4} />}
       {!isLoading && oportunidades.length === 0 && (
-        <div className="space-y-3 rounded-lg border border-dashed p-5 text-center">
-          <p className="text-body-sm text-muted-foreground">
-            No tienes oportunidades disponibles para vincular una solicitud.
-          </p>
+        <div className="space-y-3 text-center">
+          <EmptyStateInline message="No tienes oportunidades disponibles para vincular una solicitud." />
           <Button asChild size="sm">
             <Link to="/crm/oportunidades">Crear oportunidad en CRM</Link>
           </Button>
         </div>
       )}
       {oportunidades.length > 0 && (
-        <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+        <div className="max-h-72 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
           {oportunidades.map((op) => {
             const meta = [op.cliente_nombre, op.modo, op.origen, op.destino].filter(Boolean).join(" · ");
             return (
@@ -59,7 +56,7 @@ function SelectorOportunidadBody({ onSelect }: { onSelect: (op: CrmOportunidadRo
                 key={op.id}
                 type="button"
                 onClick={() => onSelect(op)}
-                className="w-full rounded-md border bg-card px-3 py-2 text-left transition-colors hover:bg-muted/60"
+                className="w-full rounded-md border bg-card px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="text-body-sm font-medium text-foreground">{op.nombre}</div>
                 {meta && <div className="text-label text-muted-foreground">{meta}</div>}
@@ -101,17 +98,18 @@ export function NuevaSolicitudDesdeBandejaButton({
       <Button size="sm" onClick={() => setSelectorOpen(true)}>
         <Plus className="mr-1 size-4" /> Nueva solicitud
       </Button>
-      <Dialog open={selectorOpen} onOpenChange={setSelectorOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Selecciona una oportunidad</DialogTitle>
-            <DialogDescription>
-              Elige la oportunidad comercial a la que se vinculará la solicitud de Pricing.
-            </DialogDescription>
-          </DialogHeader>
-          {selectorOpen && <SelectorOportunidadBody onSelect={(op) => void handleSelectOportunidad(op)} />}
-        </DialogContent>
-      </Dialog>
+      <FormDialogShell
+        open={selectorOpen}
+        onOpenChange={setSelectorOpen}
+        busy={resolviendo}
+        icon={ClipboardList}
+        title="Selecciona una oportunidad"
+        description="Elige la oportunidad comercial a la que se vinculará la solicitud de Pricing."
+        size="lg"
+        footer={<Button type="button" variant="outline" onClick={() => setSelectorOpen(false)} disabled={resolviendo}>Cancelar</Button>}
+      >
+        {selectorOpen && <SelectorOportunidadBody onSelect={(op) => void handleSelectOportunidad(op)} />}
+      </FormDialogShell>
       {seleccionada && (
         <SolicitudPricingDialog
           open

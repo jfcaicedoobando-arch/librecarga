@@ -138,13 +138,13 @@ export function CatalogoClavesSATCard() {
           ) : (
             <DetailTableRow key={r.id}>
               <TableCell className="font-medium">{r.patron}</TableCell>
-              <TableCell className="font-mono text-xs">{r.clave_sat}</TableCell>
+              <TableCell className="font-mono text-label">{r.clave_sat}</TableCell>
               <TableCell>
                 <Badge variant={TIPO_IVA_VARIANT[r.tipo_iva]} aria-label={TIPO_IVA_LABEL[r.tipo_iva]}>
                   {TIPO_IVA_BADGE[r.tipo_iva]}
                 </Badge>
               </TableCell>
-              <TableCell className="font-mono text-xs">{r.clave_unidad_sat}</TableCell>
+              <TableCell className="font-mono text-label">{r.clave_unidad_sat}</TableCell>
               <TableCell>{r.activo ? "Sí" : "No"}</TableCell>
               <TableCell className="text-right">
                 <Button size="icon" variant="ghost" onClick={() => startEdit(r)} disabled={editando || busy} aria-label={`Editar producto ${r.patron}`}><Pencil className="h-4 w-4" /></Button>

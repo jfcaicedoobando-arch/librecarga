@@ -8,7 +8,6 @@ import { FileMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
-import { Kpi } from "./DialogDetallePagosProveedor.parts";
 import { formatCurrency } from "@/lib/formatters";
 import { useCrearNotaCredito, useSubirArchivosNcProveedor } from "@/features/cxp/hooks/useNotasCreditoProveedor";
 import { useNcProveedorTipoCambio } from "@/features/cxp/hooks/useNcProveedorTipoCambio";
@@ -106,7 +105,7 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
   const footer = (
     <>
       <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={busy} />
-      <Button disabled={!valido || busy} onClick={onSubmit}>
+      <Button disabled={!valido || busy} loading={busy} onClick={onSubmit}>
         {busy ? "Guardando…" : "Registrar"}
       </Button>
     </>
@@ -123,16 +122,22 @@ export function DialogNotaCreditoProveedor({ open, onOpenChange, facturaId, mone
       isDirty={isDirty}
       busy={busy}
     >
-      <div className="grid grid-cols-3 gap-2.5 -mt-1">
-        <Kpi
-          label="Saldo factura"
-          value={formatCurrency(saldoFactura, monedaFactura)}
-          tone={saldoFactura > 0.01 ? "warn" : "default"}
-          emphasis
-        />
-        <Kpi label="Moneda" value={monedaFactura} />
-        <Kpi label="Motivo" value={motivoLabel} />
-      </div>
+      <dl className="grid grid-cols-3 gap-4 border-b pb-3 -mt-1">
+        <div>
+          <dt className="text-overline text-muted-foreground">Saldo factura</dt>
+          <dd className={`text-body font-semibold tabular-nums ${saldoFactura > 0.01 ? "text-warning" : "text-foreground"}`}>
+            {formatCurrency(saldoFactura, monedaFactura)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-overline text-muted-foreground">Moneda</dt>
+          <dd className="text-body font-semibold text-foreground">{monedaFactura}</dd>
+        </div>
+        <div>
+          <dt className="text-overline text-muted-foreground">Motivo</dt>
+          <dd className="text-body font-semibold text-foreground truncate">{motivoLabel}</dd>
+        </div>
+      </dl>
       <NuevaNotaCreditoFormFields
         origen={{ mode, facturaId, onModeChange: (next) => { clearCfdi(); setMode(next); }, parsedCfdi, onCfdiParsed: handleCfdiParsed, onClearCfdi: clearCfdi }}
         datos={{

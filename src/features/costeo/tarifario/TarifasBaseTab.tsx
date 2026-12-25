@@ -95,7 +95,7 @@ export function TarifasBaseTab({
         emptyState={texto.trim() ? <EmptyStateInline message="Ninguna tarifa coincide con esta búsqueda."
           action={{ label: "Limpiar búsqueda", onClick: () => setTexto("") }} /> : undefined}
         emptyMessage={filtro === "todas" ? "Sin tarifas capturadas." : `Sin tarifas ${etiquetaFiltro.toLowerCase()}.`} />
-      <p className="text-caption text-muted-foreground">Para editar o duplicar una tarifa usa el catálogo de tarifas; la versión anterior se conserva como histórico.</p>
+      <p className="text-label text-muted-foreground">Para editar o duplicar una tarifa usa el catálogo de tarifas; la versión anterior se conserva como histórico.</p>
       {importar && <ImportarTarifasDialog open={importar} onOpenChange={setImportar} onDone={() => { void q.refetch(); }} />}
       {extraer && <ExtraerCorreoDialog open={extraer} onOpenChange={setExtraer} onDone={() => { void q.refetch(); }} />}
       {nueva && <TarifaForm open={nueva} onOpenChange={setNueva} onSaved={() => { void q.refetch(); }} />}

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -14,6 +14,8 @@ interface HintProps {
   /** Retardo antes de mostrar el tooltip (ms). */
   delayDuration?: number;
   className?: string;
+  /** Mantiene cerrado el tooltip sin desmontar el hijo ni perder foco/refs. */
+  suppressed?: boolean;
 }
 
 /**
@@ -37,10 +39,19 @@ export function Hint({
   side = "top",
   delayDuration = 200,
   className,
+  suppressed = false,
 }: HintProps) {
+  const [open, setOpen] = useState(false);
+  if (suppressed && open) setOpen(false);
   if (label === undefined || label === null || label === "") return children;
   return (
-    <Tooltip delayDuration={delayDuration}>
+    <Tooltip
+      delayDuration={delayDuration}
+      open={suppressed ? false : open}
+      onOpenChange={(next) => {
+        if (!suppressed) setOpen(next);
+      }}
+    >
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side} className={className}>
         {label}

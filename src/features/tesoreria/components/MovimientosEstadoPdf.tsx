@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
 import { MAX_LINEAS_PDF, MAX_PAGINAS_PDF, type LecturaPdf } from "../domain/estadoPdf";
 
@@ -56,15 +57,24 @@ export function MovimientosEstadoPdf({ lineas, cambiar }: {
               <Input aria-label="Página" type="number" min={1} max={MAX_PAGINAS_PDF} value={linea.page || ""}
                 onChange={(e) => modificar(index, { page: Number(e.target.value) })} />
             </label>
-            <label className="lg:col-span-2">
-              Operación
-              <Input aria-label="Fecha" type="date" value={linea.date} onChange={(e) => modificar(index, { date: e.target.value })} />
-            </label>
-            <label className="lg:col-span-2">
-              Liquidación
-              <Input aria-label="Fecha de liquidación" type="date" value={linea.settlementDate ?? ""}
-                onChange={(e) => modificar(index, { settlementDate: e.target.value || undefined })} />
-            </label>
+            <div className="space-y-1 lg:col-span-2">
+              <label htmlFor={`${linea.id}-date`} className="block">Operación</label>
+              <DatePickerMx
+                id={`${linea.id}-date`}
+                aria-label="Fecha"
+                value={linea.date}
+                onChange={(v) => modificar(index, { date: v })}
+              />
+            </div>
+            <div className="space-y-1 lg:col-span-2">
+              <label htmlFor={`${linea.id}-settlement`} className="block">Liquidación</label>
+              <DatePickerMx
+                id={`${linea.id}-settlement`}
+                aria-label="Fecha de liquidación"
+                value={linea.settlementDate ?? ""}
+                onChange={(v) => modificar(index, { settlementDate: v || undefined })}
+              />
+            </div>
             <label className="col-span-2 lg:col-span-2">
               Descripción
               <Input aria-label="Descripción" type="text" value={linea.description} maxLength={1000}

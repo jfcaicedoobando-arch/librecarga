@@ -91,8 +91,8 @@ export default function ReportesTablaClientes({ data, isLoading, sortField, sort
               <div className="flex flex-col gap-2 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm truncate">{toTitleCase(c.cliente_nombre)}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">{c.total_embarques} embarques</div>
+                    <div className="font-semibold text-body-sm truncate">{toTitleCase(c.cliente_nombre)}</div>
+                    <div className="text-label text-muted-foreground mt-0.5">{c.total_embarques} embarques</div>
                   </div>
                   {margenBadge(c.margen, c.venta_usd)}
                 </div>

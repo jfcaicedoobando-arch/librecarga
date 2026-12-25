@@ -72,9 +72,9 @@ function OperationalDashboard() {
 
       {showScopeToggle && (
         <Tabs value={scope} onValueChange={(v) => setScope(v as DashboardScope)}>
-          <TabsList className="grid w-full sm:w-auto grid-cols-2 h-auto p-1">
-            <TabsTrigger value="mios" disabled={!operadorEmail} className="min-h-10 sm:min-h-8">Míos</TabsTrigger>
-            <TabsTrigger value="todos" className="min-h-10 sm:min-h-8">Todos</TabsTrigger>
+          <TabsList variant="vista" className="grid w-full sm:w-auto grid-cols-2 h-auto">
+            <TabsTrigger variant="vista" value="mios" disabled={!operadorEmail} className="min-h-10 sm:min-h-8">Míos</TabsTrigger>
+            <TabsTrigger variant="vista" value="todos" className="min-h-10 sm:min-h-8">Todos</TabsTrigger>
           </TabsList>
         </Tabs>
       )}

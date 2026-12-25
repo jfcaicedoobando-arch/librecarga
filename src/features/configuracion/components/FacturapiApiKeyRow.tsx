@@ -70,7 +70,7 @@ export function FacturapiApiKeyRow({ orgId, ambiente, last4, label, prefijo }: A
   return (
     <div className="rounded border p-3 space-y-2">
       <div className="flex items-center justify-between">
-        <Label className="text-sm flex items-center gap-2">
+        <Label className="flex items-center gap-2">
           API key — {label}
           {cargada ? (
             <Badge variant="secondary" className="gap-1"><CheckCircle2 className="h-3 w-3" /> Cargada · {prefijo}••••{last4}</Badge>
@@ -98,7 +98,7 @@ export function FacturapiApiKeyRow({ orgId, ambiente, last4, label, prefijo }: A
           placeholder={cargada ? "Pega una nueva key para reemplazar" : `${prefijo}…`}
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          className="min-w-40 flex-1 font-mono text-xs"
+          className="min-w-40 flex-1 font-mono text-label"
           aria-describedby={reemplazoPendiente ? avisoReemplazoId : undefined}
         />
         <Button type="button" onClick={onGuardar} disabled={!valor.trim() || setKey.isPending} loading={setKey.isPending}>

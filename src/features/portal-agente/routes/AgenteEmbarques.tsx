@@ -5,7 +5,8 @@
  */
 import { useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
+import PaginationControls from "@/components/shared/PaginationControls";
 import SearchInput from "@/components/shared/SearchInput";
 import { Button } from "@/components/ui/button";
 import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
@@ -84,21 +85,21 @@ export default function AgenteEmbarques() {
         header: "Modo",
         accessorFn: (e) => e.modo,
         enableSorting: true,
-        meta: { className: "text-xs" },
+        meta: { className: "text-label" },
         cell: ({ row }) => row.original.modo,
       },
       {
         id: "ruta",
         header: "Ruta",
         accessorFn: rutaVisible,
-        meta: { className: "text-xs" },
+        meta: { className: "text-label" },
         cell: ({ row }) => rutaVisible(row.original),
       },
       {
         id: "bl_master",
         header: "BL Master",
         accessorFn: (e) => e.bl_master ?? "",
-        meta: { className: "text-xs font-mono" },
+        meta: { className: "text-label font-mono" },
         cell: ({ row }) => row.original.bl_master ?? "—",
       },
       {
@@ -107,7 +108,7 @@ export default function AgenteEmbarques() {
         accessorFn: (e) => e.etd,
         sortFn: sortByDate((e) => e.etd),
         enableSorting: true,
-        meta: { className: "text-xs" },
+        meta: { className: "text-label" },
         cell: ({ row }) => formatFechaDia(row.original.etd),
       },
       {
@@ -116,7 +117,7 @@ export default function AgenteEmbarques() {
         accessorFn: (e) => e.eta,
         sortFn: sortByDate((e) => e.eta),
         enableSorting: true,
-        meta: { className: "text-xs" },
+        meta: { className: "text-label" },
         cell: ({ row }) => formatFechaDia(row.original.eta),
       },
       statusColumn<EmbarqueAgente>({
@@ -128,12 +129,11 @@ export default function AgenteEmbarques() {
   );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={<Ship className="h-6 w-6 text-accent" />}
-        title="Mis embarques"
-        description="Embarques donde figuras como agente de carga. Sólo lectura — sin datos comerciales del cliente final."
-      />
+    <PortalPageShell
+      icon={<Ship className="h-6 w-6 text-accent" />}
+      title="Mis embarques"
+      description="Embarques donde figuras como agente de carga. Sólo lectura — sin datos comerciales del cliente final."
+    >
 
       {mostrarBusqueda && (
         <div className="flex flex-wrap items-center gap-2">
@@ -152,11 +152,12 @@ export default function AgenteEmbarques() {
       )}
 
       {!completo && (hayMas || pagina > 0) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" disabled={!pagina} onClick={() => setPagina(pagina - 1)}>Anterior</Button>
-          <span role="status" className="text-body-sm">Página {pagina + 1} · Orden por página</span>
-          <Button variant="outline" size="sm" disabled={!hayMas} onClick={() => setPagina(pagina + 1)}>Siguiente</Button>
-          <Button variant="ghost" size="sm" onClick={() => setHistorial(true)}>Ver historial completo</Button>
+        <div className="space-y-2 rounded-lg border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+            <span role="status" className="text-body-sm text-muted-foreground">Página {pagina + 1} · Orden por página</span>
+            <Button variant="ghost" size="sm" onClick={() => setHistorial(true)}>Ver historial completo</Button>
+          </div>
+          <PaginationControls page={pagina} totalPages={hayMas ? pagina + 2 : pagina + 1} onPageChange={setPagina} />
         </div>
       )}
 
@@ -178,15 +179,15 @@ export default function AgenteEmbarques() {
               <StatusBadge domain="embarque" status={estadoVisible(e)} />
             </div>
             <p className="text-body-sm break-words">{rutaVisible(e)}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">
+            <p className="text-label text-muted-foreground tabular-nums">
               {e.modo} · ETD {formatFechaDia(e.etd)} · ETA {formatFechaDia(e.eta)}
             </p>
-            {e.bl_master && <p className="text-xs text-muted-foreground break-all">BL Master: {e.bl_master}</p>}
+            {e.bl_master && <p className="text-label text-muted-foreground break-all">BL Master: {e.bl_master}</p>}
           </div>
         )}
       />
       )}
 
-    </div>
+    </PortalPageShell>
   );
 }

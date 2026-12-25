@@ -14,6 +14,10 @@ vi.mock("@/features/costeo/hooks/useCosteoAgentes", () => ({
   useCosteoAgentes: () => ({ ...estado.catalogo, refetch: estado.refetch }),
 }));
 vi.mock("@/features/costeo/services/tarifas/crearMultimodo", () => ({ crearTarifaMultimodo: estado.guardar }));
+vi.mock("@/features/costeo/components/AgenteProvisionalDialog", () => ({
+  AgenteProvisionalDialog: ({ open, onCreado }: { open: boolean; onCreado: (id: string) => void }) =>
+    open ? <button type="button" data-testid="confirmar-provisional" onClick={() => onCreado("a1")}>Confirmar provisional</button> : null,
+}));
 
 function mostrar(inicial?: Partial<TarifaMultimodoForm>) {
   const client = new QueryClient();
@@ -110,5 +114,26 @@ describe("alta de tarifas aéreas o terrestres", () => {
     expect(desde).not.toHaveAttribute("aria-invalid");
     expect(segundo).not.toHaveAttribute("aria-invalid");
     expect(screen.getByRole("button", { name: "Quitar rango 2 (desde 120 kg)" })).toBeVisible();
+  });
+
+  it("cambia de modo sin confirmar cuando no hay cambios y actualiza agente y vigencias", async () => {
+    mostrar();
+    await elegir(/Modo/, "Terrestre");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Origen/ })).toBeVisible();
+
+    await elegir(/Agente/, "Agente de prueba");
+    expect(screen.getByRole("combobox", { name: /Agente/ })).toHaveTextContent("Agente de prueba");
+
+    fireEvent.click(screen.getByRole("button", { name: /Agente provisional/ }));
+    fireEvent.click(screen.getByTestId("confirmar-provisional"));
+    expect(screen.getByRole("combobox", { name: /Agente/ })).toHaveTextContent("Agente de prueba");
+
+    const desde = screen.getByRole("textbox", { name: "Vigente desde" });
+    const hasta = screen.getByRole("textbox", { name: "Vigente hasta" });
+    fireEvent.change(desde, { target: { value: "01/06/2026" } });
+    fireEvent.change(hasta, { target: { value: "30/06/2026" } });
+    expect(desde).toHaveValue("01/06/2026");
+    expect(hasta).toHaveValue("30/06/2026");
   });
 });

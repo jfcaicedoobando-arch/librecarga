@@ -45,7 +45,7 @@ function AvisoRefacturar({ proformaId, numero, facturaNum }: {
         La factura {facturaNum} de esta proforma fue cancelada. Puedes crear una proforma nueva
         con los mismos conceptos para emitir la factura corregida.
       </p>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <RefreshCw className="mr-2 h-4 w-4" /> Refacturar desde esta proforma
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>

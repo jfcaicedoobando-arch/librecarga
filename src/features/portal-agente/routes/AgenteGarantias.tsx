@@ -6,11 +6,10 @@
  * y abre el panel lateral con las condiciones.
  */
 import { useMemo, useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Info, ShieldCheck } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import {
   useCondicionesNaviera,
   useNavierasCatalogo,
@@ -110,22 +109,21 @@ export default function AgenteGarantias() {
   const columns = useAgenteGarantiasColumns(setSeleccion, proveedorDisponible, prioridad.ids);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={<ShieldCheck className="h-6 w-6 text-accent" />}
-        title="Carta garantía y demoras"
-        description="Mantén actualizada tu carta garantía y el tabulador escalonado de demoras por naviera."
-      />
+    <PortalPageShell
+      icon={<ShieldCheck className="h-6 w-6 text-accent" />}
+      title="Carta garantía y demoras"
+      description="Mantén actualizada tu carta garantía y el tabulador escalonado de demoras por naviera."
+    >
 
-      <Card className="p-3 flex items-start gap-2 bg-muted/40">
-        <Info className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-        <p className="text-xs text-muted-foreground">
+      <Alert variant="info">
+        <Info className="size-4" aria-hidden="true" />
+        <AlertDescription className="text-body-sm">
           <strong>¿Por qué importa?</strong> La carta garantía vigente permite que tus tarifas
           aparezcan como prioritarias en el comparador de cotizaciones. Si vence, el sistema
           marca tus tarifas con un aviso amarillo. El tabulador escalonado define cuánto cobra la
           naviera por cada día extra de demora (después de los días libres).
-        </p>
-      </Card>
+        </AlertDescription>
+      </Alert>
 
       {hayErrorCatalogo ? (
         <ErrorState
@@ -139,7 +137,7 @@ export default function AgenteGarantias() {
         <>
           {!cargandoProveedor && !proveedorDisponible && (
             <Alert variant="warning">
-              <Info className="h-4 w-4" />
+              <Info className="size-4" />
               <AlertTitle>Proveedor Naviera pendiente</AlertTitle>
               <AlertDescription>
                 No hay proveedores tipo Naviera disponibles. Pide a Operaciones que dé de alta
@@ -191,6 +189,6 @@ export default function AgenteGarantias() {
         organizationIdOverride={ctx?.organizationId}
         proveedorFijo={proveedorFijo}
       /> : <AgenteGarantiaRequisitoDialog seleccion={seleccion} onOpenChange={(o) => !o && setSeleccion(null)} />}
-    </div>
+    </PortalPageShell>
   );
 }

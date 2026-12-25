@@ -58,7 +58,7 @@ export default function Cartera() {
   const empty = carteraEmptyState({ search: paged.search, ...paged.filters, dateFrom: paged.dateFrom, dateTo: paged.dateTo });
 
   return (
-    <PageContainer>
+    <PageContainer width="wide">
       <PageHeader
         title="Cobranza"
         description="Facturas vencidas y por vencer en los próximos 7 días. Cambia el filtro de urgencia para ver toda la cartera."
