@@ -63,7 +63,7 @@ export default function TabPortalCliente({
     {
       id: "email",
       header: "Email",
-      meta: { className: "text-sm" },
+      meta: { className: "text-body" },
       cell: ({ row }) => <span className="font-medium">{row.original.email}</span>,
     },
     {
@@ -75,7 +75,7 @@ export default function TabPortalCliente({
     {
       id: "ultimo",
       header: "Último acceso",
-      meta: { className: "text-sm" },
+      meta: { className: "text-body" },
       cell: ({ row }) => {
         const { text, muted } = renderUltimoAcceso(row.original.last_sign_in_at);
         return <span className={muted ? "text-muted-foreground" : ""}>{text}</span>;
@@ -84,7 +84,7 @@ export default function TabPortalCliente({
     {
       id: "desde",
       header: "Vinculado",
-      meta: { className: "text-sm" },
+      meta: { className: "text-body" },
       cell: ({ row }) => row.original.created_at ? formatDate(row.original.created_at, "dd MMM yyyy") : "—",
     },
     {

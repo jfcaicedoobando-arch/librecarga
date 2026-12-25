@@ -48,17 +48,17 @@ export function CarteraSelectionBar({
         {total} {total === 1 ? "factura" : "facturas"}
       </Badge>
       {lote ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-sm text-muted-foreground">
           <span className="font-medium text-foreground">{lote.clienteNombre || "Cliente"}</span>
           {" · "}
           {lote.moneda}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-sm text-muted-foreground">
           {bloqueoCobro ?? motivoInvalido(total, hayEnCancelacion)}
         </p>
       )}
-      <p className="hidden text-xs text-muted-foreground lg:block">
+      <p className="hidden text-label text-muted-foreground lg:block">
         Modo selección: al hacer clic en una fila se marca o desmarca. Usa el folio para abrir el
         detalle.
       </p>

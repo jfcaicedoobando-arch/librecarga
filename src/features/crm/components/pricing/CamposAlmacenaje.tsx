@@ -2,7 +2,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { FormField } from "@/components/shared/FormField";
 import { aNumero } from "@/features/crm/services/pricing/tiposPricing";
-import { CampoTexto } from "./CamposPricing";
+import { CampoFecha, CampoTexto } from "./CamposPricing";
 import type { DatosSolicitud } from "./SolicitudPricingCampos";
 
 interface Props {
@@ -14,9 +14,11 @@ interface Props {
 export function CamposAlmacenaje({ datos, set, disabled }: Props) {
   return (
     <FormDialogSection title="Almacenaje" description="Fechas estimadas para cotizar la estadía con el almacén proveedor.">
-      <CampoTexto id="pr-alm-ingreso" label="Ingreso estimado" type="date" required disabled={disabled}
+      <CampoFecha id="pr-alm-ingreso" label="Ingreso estimado" required disabled={disabled}
+        calendarMax={datos.almacenaje_fecha_salida || undefined}
         value={datos.almacenaje_fecha_ingreso} onChange={(v) => set("almacenaje_fecha_ingreso", v || null)} />
-      <CampoTexto id="pr-alm-salida" label="Salida estimada" type="date" required disabled={disabled}
+      <CampoFecha id="pr-alm-salida" label="Salida estimada" required disabled={disabled}
+        calendarMin={datos.almacenaje_fecha_ingreso || undefined}
         value={datos.almacenaje_fecha_salida} onChange={(v) => set("almacenaje_fecha_salida", v || null)} />
       <CampoTexto id="pr-alm-cantidad" label="Cantidad para almacenaje" type="number" required disabled={disabled}
         value={datos.almacenaje_cantidad} onChange={(v) => set("almacenaje_cantidad", aNumero(v))} />

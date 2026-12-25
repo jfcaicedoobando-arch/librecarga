@@ -6,7 +6,7 @@
  * separadores se insertan solos (`14/08/2026 09:30`).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseDisplay, parseFlexible } from "./date-picker-mx-helpers";
+import { caretTrasMascara, parseDisplay, parseFlexible } from "./date-picker-mx-helpers";
 
 export const HORA_DEFAULT = "09:00";
 
@@ -45,10 +45,11 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => valorADisplay(value));
   const [invalid, setInvalid] = useState(false);
+  const [horaPendiente, setHoraPendiente] = useState(HORA_DEFAULT);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Si se pierde el permiso se descarta el borrador antes de pintar el control bloqueado.
-  if ((disabled) && (open || invalid || text !== valorADisplay(value))) {
+  if (disabled && (open || invalid || text !== valorADisplay(value))) {
     setOpen(false);
     setText(valorADisplay(value));
     setInvalid(false);
@@ -81,10 +82,23 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
     if (value) onChange("");
   }, [disabled, emitir, onChange, value]);
 
+  const colocarCaret = (pos: number) => {
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el && document.activeElement === el) el.setSelectionRange(pos, pos);
+    });
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (disabled) return;
-    const masked = aplicarMascaraFechaHora(e.target.value);
+    const raw = e.target.value;
+    const pos = e.target.selectionStart ?? raw.length;
+    const alFinal = pos >= raw.length;
+    const masked = aplicarMascaraFechaHora(raw);
     setText(masked);
+    colocarCaret(alFinal
+      ? masked.length
+      : caretTrasMascara(masked, raw.slice(0, pos).replace(/\D/g, "").length));
     if (invalid) setInvalid(false);
     if (masked.length === 16) {
       const v = parsearFechaHora(masked);
@@ -115,15 +129,23 @@ export function useDateTimePickerMxValor(value: string, onChange: (v: string) =>
   const limpiar = () => {
     setText("");
     setInvalid(false);
+    setHoraPendiente(HORA_DEFAULT);
     onChange("");
   };
 
-  /** Fecha ISO (`YYYY-MM-DD`) y hora actuales del valor confirmado. */
+  /** Fecha ISO (`YYYY-MM-DD`) y hora actuales del valor confirmado o borrador. */
   const iso = /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : "";
-  const hora = value.slice(11, 16) || HORA_DEFAULT;
+  const hora = value.slice(11, 16) || horaPendiente;
+
+  const cambiarHora = (nuevaHora: string) => {
+    const h = nuevaHora || HORA_DEFAULT;
+    setHoraPendiente(h);
+    if (iso) emitir(`${iso}T${h}`);
+  };
 
   return {
-    text, invalid, open, setOpen, inputRef, iso, hora, commit, handleChange, handlePaste, emitir, limpiar,
+    text, invalid, open, setOpen, inputRef, iso, hora, cambiarHora,
+    commit, handleChange, handlePaste, emitir, limpiar,
   };
 
 }

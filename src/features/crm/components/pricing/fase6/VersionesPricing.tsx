@@ -14,7 +14,7 @@ function Version({ v }: { v: VersionPricingRow }) {
     <li className="space-y-1 rounded-md border p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">Versión {v.version}</Badge>
-        <span className="text-caption text-muted-foreground">Recotizada el {formatDateTimeShort(v.created_at)}</span>
+        <span className="text-label text-muted-foreground">Recotizada el {formatDateTimeShort(v.created_at)}</span>
       </div>
       <p className="text-body-sm"><span className="text-muted-foreground">Motivo: </span>{v.motivo}</p>
       {opciones.length + tarifas.length === 0 && <p className="text-body-sm text-muted-foreground">Sin opciones guardadas.</p>}

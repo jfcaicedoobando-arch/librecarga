@@ -57,7 +57,7 @@ export function TrackingPublicoDocumentos({ documentos }: Props) {
         ) : (
           <>
             <div>
-              <p className="text-body-sm font-medium uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-overline font-medium text-muted-foreground mb-1">
                 Recibidos ({recibidos.length})
               </p>
               {recibidos.length === 0 ? (
@@ -68,7 +68,7 @@ export function TrackingPublicoDocumentos({ documentos }: Props) {
             </div>
 
             <div>
-              <p className="text-body-sm font-medium uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-overline font-medium text-muted-foreground mb-1">
                 Requeridos por entregar ({requeridos.length})
               </p>
               {requeridos.length === 0 ? (
@@ -89,7 +89,7 @@ export function TrackingPublicoDocumentos({ documentos }: Props) {
             </div>
             {opcionales.length > 0 && (
               <div>
-                <p className="text-body-sm font-medium uppercase tracking-wide text-muted-foreground mb-1">
+                <p className="text-overline font-medium text-muted-foreground mb-1">
                   Opcionales pendientes ({opcionales.length})
                 </p>
                 <ul>{opcionales.map((d) => <Fila key={d.nombre} doc={d} />)}</ul>

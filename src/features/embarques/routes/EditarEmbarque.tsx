@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams, Navigate } from "react-router";
 import { FormProvider } from "react-hook-form";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 
 import { useEditarEmbarqueWizard } from "@/features/embarques/hooks";
 import { EmbarqueWizardLayout } from "@/features/embarques/components/EmbarqueWizardLayout";
@@ -11,7 +10,6 @@ import { StepDatosRuta } from "@/features/embarques/components/StepDatosRuta";
 import { StepCostosPrecios } from "@/features/embarques/components/StepCostosPrecios";
 import { labelExpediente } from "@/lib/domain/labelExpediente";
 import { usePermissions } from "@/hooks/shared/usePermissions";
-import { useVolver } from "@/hooks/shared/useVolver";
 import { useDocumentTitle } from "@/hooks/shared";
 
 import {
@@ -20,6 +18,8 @@ import {
 
 import { useRegisterBreadcrumbLabel } from "@/lib/contexts/BreadcrumbContext";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { DetailNotFound } from "@/components/shared/DetailNotFound";
+import { PackageX } from "lucide-react";
 import { EmbarqueBloqueadoAlert } from "@/features/embarques/components/EmbarqueBloqueadoAlert";
 import { EditarEmbarqueError } from "@/features/embarques/components/EditarEmbarqueError";
 import { EditarEmbarqueModales } from "@/features/embarques/components/facturacion/EditarEmbarqueModales";
@@ -29,7 +29,6 @@ export default function EditarEmbarque() {
   const [searchParams] = useSearchParams();
   // P2-3 (R5): roles de sólo lectura no deben poder entrar por deep-link al wizard.
   const { canEdit, canEditCostosEmbarque } = usePermissions();
-  const volver = useVolver("/embarques");
   const {
     embarque, isLoading, isError, errorCarga, refetch, methods, currentStep, setCurrentStep,
     clientes, proveedoresDb, contactos, selectedCliente,
@@ -71,18 +70,20 @@ export default function EditarEmbarque() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-[calc(100vh-4rem)] -m-6">
-        <SkeletonGroup className="flex-none border-b bg-background p-4 space-y-3">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-8 w-full" />
-        </SkeletonGroup>
-        <div className="flex-1 overflow-y-auto p-4">
-          <SkeletonGroup className="max-w-4xl mx-auto space-y-4">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-64 w-full" />
+      <PageContainer noSpacing>
+        <div className="flex flex-col h-[calc(100dvh-4rem)]">
+          <SkeletonGroup className="flex-none border-b bg-background p-4 space-y-3">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-8 w-full" />
           </SkeletonGroup>
+          <div className="flex-1 overflow-y-auto p-4">
+            <SkeletonGroup className="max-w-4xl mx-auto space-y-4">
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-64 w-full" />
+            </SkeletonGroup>
+          </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -99,12 +100,13 @@ export default function EditarEmbarque() {
 
   if (!embarque) {
     return (
-      <PageContainer>
-        <div className="flex flex-col items-center justify-center py-16">
-          <p className="text-muted-foreground">Embarque no encontrado</p>
-          <Button variant="outline" className="mt-4" onClick={volver}>Volver</Button>
-        </div>
-      </PageContainer>
+      <DetailNotFound
+        icon={PackageX}
+        title="Embarque no encontrado"
+        description="El embarque que buscas no existe, fue eliminado o no tienes permiso para verlo."
+        backTo="/embarques"
+        backLabel="Volver a Embarques"
+      />
     );
   }
 

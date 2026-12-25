@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import { COL_W } from "@/components/shared/dataTable/columnWidths";
 import { useOrganization } from "@/lib/contexts/OrganizationContext";
@@ -140,11 +141,35 @@ export function TabCategorias() {
               Sin categorías. Crea las 6 por defecto (Nómina, Renta, Servicios, Marketing, Comisiones, Otros) o agrega manualmente.
             </p>
           ) : (
-            <DataTable
+            <ResponsiveDataTable
               columns={columns}
               data={cats.data}
               rowKey={(c) => c.id}
               density={TABLE_DENSITY.embebida}
+              mobileCard={(c) => (
+                <div className="space-y-2 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-body-sm font-semibold truncate">{c.nombre}</p>
+                      <Badge variant={c.tipo_contable !== "CostoDirectoEmbarque" ? "secondary" : "outline"} size="sm" className="mt-1">
+                        {tipoLabelDe(c)}
+                      </Badge>
+                    </div>
+                    <Badge variant={c.activa ? "success" : "neutral"} size="sm">{c.activa ? "Activa" : "Inactiva"}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between text-label text-muted-foreground pt-1 border-t">
+                    <span className="tabular-nums">Orden: {c.orden}</span>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => { setEditar(c); setOpen(true); }} aria-label={`Editar categoría ${c.nombre}`}>
+                        <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden /> Editar
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setBorrarId(c.id)} aria-label={`Eliminar categoría ${c.nombre}`}>
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
             />
           )}
         </CardContent>

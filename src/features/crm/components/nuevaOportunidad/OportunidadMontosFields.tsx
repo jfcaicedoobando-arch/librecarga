@@ -60,8 +60,8 @@ export default function OportunidadMontosFields({ form, set, esGanada }: Props) 
         )}
       </div>
       <div className="space-y-1">
-        <Label>Fecha estimada de cierre</Label>
-        <DatePickerMx title="Fecha estimada de cierre" value={form.fecha_estimada_cierre} onChange={(v) => set("fecha_estimada_cierre", v)} className="w-full" />
+        <Label htmlFor="op-fecha-cierre-estimada">Fecha estimada de cierre</Label>
+        <DatePickerMx id="op-fecha-cierre-estimada" calendarLabel="Abrir calendario de fecha estimada de cierre" title="Fecha estimada de cierre" value={form.fecha_estimada_cierre} onChange={(v) => set("fecha_estimada_cierre", v)} className="w-full" />
       </div>
       {/* B-034: al cerrar en etapa "ganada" exigimos fecha y valor reales;
           sin ellos el Resumen (monto_estimado) y el Leaderboard
@@ -69,8 +69,8 @@ export default function OportunidadMontosFields({ form, set, esGanada }: Props) 
       {esGanada && (
         <>
           <div className="space-y-1">
-            <Label>Fecha de cierre real *</Label>
-            <DatePickerMx value={form.fecha_cierre_real} onChange={(v) => set("fecha_cierre_real", v)} className="w-full" />
+            <Label htmlFor="op-fecha-cierre-real">Fecha de cierre real *</Label>
+            <DatePickerMx id="op-fecha-cierre-real" calendarLabel="Abrir calendario de fecha de cierre real" title="Fecha de cierre real" aria-required value={form.fecha_cierre_real} onChange={(v) => set("fecha_cierre_real", v)} className="w-full" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="op-valor-real">Valor real</Label>

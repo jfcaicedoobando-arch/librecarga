@@ -127,7 +127,7 @@ export function FormDialogShell({
       <DialogContent
         className={cn(
           dialogSize[size],
-          "max-h-[92vh] short:max-h-[calc(100dvh-1.5rem)] flex flex-col gap-0 p-0",
+          "max-h-[92dvh] short:max-h-[calc(100dvh-1.5rem)] flex flex-col gap-0 p-0",
         )}
         aria-busy={busy}
         onCloseAutoFocus={onCloseAutoFocus}
@@ -170,7 +170,7 @@ export function FormDialogShell({
             (p.ej. "Cancelar") pueden usar `useFormDialogCerrar()` y respetar
             la confirmación de descarte cuando hay captura. */}
         <FormDialogCloseContext.Provider value={cerrarGuardado}>
-          <div className="border-t bg-background px-4 sm:px-6 py-3 flex flex-wrap justify-end items-center gap-2">
+          <div className="border-t bg-background px-4 sm:px-6 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] flex flex-wrap justify-end items-center gap-2">
             {footer}
           </div>
         </FormDialogCloseContext.Provider>

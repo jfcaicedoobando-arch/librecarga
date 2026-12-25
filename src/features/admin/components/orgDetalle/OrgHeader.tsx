@@ -22,7 +22,7 @@ export function OrgHeader({ nombre, rfc, plan, activo, toggleActivoPending, dele
     <DetailHeader
       backTo={volver}
       backLabel="Volver a Organizaciones"
-      icon={<Building2 className="h-6 w-6 text-primary shrink-0" />}
+      icon={<Building2 className="h-6 w-6 text-accent shrink-0" />}
       title={nombre}
       subtitle={`RFC: ${rfc || "—"} · Plan: ${plan}`}
       trailing={

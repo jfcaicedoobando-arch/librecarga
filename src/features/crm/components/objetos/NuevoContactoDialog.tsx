@@ -97,7 +97,7 @@ export function NuevoContactoDialog({ open, onOpenChange }: Props) {
       busy={crear.isPending}
       footer={
         <>
-          {faltan && (nombre || empresa) && <span className="mr-auto text-caption text-muted-foreground">Falta: {faltan}</span>}
+          {faltan && (nombre || empresa) && <span className="mr-auto text-label text-muted-foreground">Falta: {faltan}</span>}
           <FormDialogCancelarBoton onCancelar={cerrar} disabled={crear.isPending} />
           <Button type="submit" form={FORM_ID} disabled={!listo}>{crear.isPending ? "Guardando…" : "Guardar"}</Button>
         </>

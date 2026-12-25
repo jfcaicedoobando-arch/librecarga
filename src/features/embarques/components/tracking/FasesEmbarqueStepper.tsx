@@ -44,7 +44,7 @@ function StepperCompacto({ fases, enRiesgo }: { fases: FaseEmbarque[]; enRiesgo:
     <div data-testid="fases-stepper" data-variant="compacta">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-2 min-w-0">
-          <span className="text-body-sm uppercase tracking-wide text-muted-foreground">
+          <span className="text-overline text-muted-foreground">
             Paso {idxActual + 1} de {fases.length}
           </span>
           <span className="text-body font-semibold truncate">{actual?.label}</span>

@@ -37,13 +37,13 @@ function OrgInfoCardBase() {
           de Libre Carga; comparte el ID si necesitas soporte.
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-body-sm">
         <div className="space-y-1">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Nombre</div>
+          <div className="text-overline text-muted-foreground">Nombre</div>
           <div className="font-medium">{organization.nombre}</div>
         </div>
         <div className="space-y-1">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Plan</div>
+          <div className="text-overline text-muted-foreground">Plan</div>
           <div>
             <Badge variant="secondary" className="font-normal capitalize">{organization.plan || "—"}</Badge>
             {!organization.activo && (
@@ -52,9 +52,9 @@ function OrgInfoCardBase() {
           </div>
         </div>
         <div className="space-y-1 md:col-span-2">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">ID de organización</div>
+          <div className="text-overline text-muted-foreground">ID de organización</div>
           <div className="flex items-center gap-2">
-            <code className="px-2 py-1 rounded bg-muted text-xs font-mono truncate">{organization.id}</code>
+            <code className="px-2 py-1 rounded bg-muted text-label font-mono truncate">{organization.id}</code>
             <Button variant="ghost" size="icon" className="min-h-11 min-w-11 md:h-7 md:w-7 md:min-h-0 md:min-w-0" onClick={copiarId} aria-label="Copiar ID">
               <Copy className="h-3.5 w-3.5" />
             </Button>

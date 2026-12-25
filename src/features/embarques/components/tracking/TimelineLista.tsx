@@ -38,7 +38,7 @@ export function TimelineLista({ eventos }: Props) {
         {grupos.map((grupo) => (
           <div key={grupo.dia} className="space-y-4">
             <div className="relative pl-12">
-              <span className="text-2xs uppercase tracking-wide text-muted-foreground">
+              <span className="text-overline text-muted-foreground">
                 {grupo.dia}
               </span>
             </div>

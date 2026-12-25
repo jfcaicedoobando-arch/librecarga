@@ -37,7 +37,7 @@ export function RecotizarPricing({ solicitud: s }: { solicitud: SolicitudPricing
           <Label htmlFor="motivo-recotizar">Motivo de la recotización</Label>
           <Textarea id="motivo-recotizar" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500}
             placeholder="Ej. el cliente cambió la fecha de carga" />
-          <p className="text-caption text-muted-foreground">Mínimo {MINIMO_MOTIVO_RECOTIZAR} caracteres.</p>
+          <p className="text-label text-muted-foreground">Mínimo {MINIMO_MOTIVO_RECOTIZAR} caracteres.</p>
         </div>
       </ConfirmActionDialog>
     </>

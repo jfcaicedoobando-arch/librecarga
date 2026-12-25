@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CosteoDemorasVenta from "../CosteoDemorasVenta";
 
@@ -17,7 +18,7 @@ vi.mock("@/features/catalogos/hooks", () => ({
 }));
 
 async function abrirNuevaTarifa() {
-  render(<CosteoDemorasVenta />);
+  render(<MemoryRouter><CosteoDemorasVenta /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "Nueva tarifa" }));
   fireEvent.keyDown(screen.getByRole("combobox", { name: /Tipo de contenedor/ }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: "20DV" }));

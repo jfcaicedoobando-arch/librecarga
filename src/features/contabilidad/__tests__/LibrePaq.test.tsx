@@ -114,8 +114,7 @@ describe("Contabilidad · LibrePaq", () => {
   it("A17 conserva el corte de la vinculación anterior al reconectar", async () => {
     renderModule(true, "revoked");
     const cutoff = await screen.findByLabelText("Fecha de corte");
-    expect(cutoff).toHaveValue("2026-01-01");
-    expect(cutoff).toHaveAttribute("max", "2026-01-01");
+    expect(cutoff).toHaveValue("01/01/2026");
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
@@ -126,9 +125,11 @@ describe("Contabilidad · LibrePaq", () => {
   it("amplía el período sin adelantar el corte original", async () => {
     renderModule(true, "revoked");
     const cutoff = await screen.findByLabelText("Fecha de corte");
-    fireEvent.change(cutoff, { target: { value: "2026-02-01" } });
-    expect(cutoff).toBeInvalid();
-    fireEvent.change(cutoff, { target: { value: "2025-01-01" } });
+    fireEvent.change(cutoff, { target: { value: "01/02/2026" } });
+    fireEvent.blur(cutoff);
+    expect(cutoff).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(cutoff, { target: { value: "01/01/2025" } });
+    fireEvent.blur(cutoff);
     const code = "f".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));
@@ -140,7 +141,7 @@ describe("Contabilidad · LibrePaq", () => {
     renderModule(true, "connecting");
     const cutoff = await screen.findByLabelText("Fecha de corte");
     expect(cutoff).toHaveAttribute("readonly");
-    expect(cutoff).toHaveValue("2025-01-01");
+    expect(cutoff).toHaveValue("01/01/2025");
     const code = "a".repeat(32);
     fireEvent.change(screen.getByLabelText("Código temporal de LibrePaq"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Vincular empresa" }));

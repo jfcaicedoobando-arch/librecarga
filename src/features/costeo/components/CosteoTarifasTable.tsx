@@ -6,10 +6,13 @@
  */
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { DataTable } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { DialogRechazarTarifa } from "./DialogRechazarTarifa";
 import { useAprobacionTarifa } from "../hooks/useAprobacionTarifa";
 import { buildTarifasColumns, type TarifaRow } from "./_sections/tarifasColumns";
+import { AccionesTarifaCell, EstadoTarifaCell, TotalTarifaCell } from "./_sections/tarifasColumns.cells";
+import { destinoDe, origenDe, rutaCorta } from "../utils/puertoLabel";
+import { formatVigencia } from "../routes/CosteoTarifas.helpers";
 import { esTarifaElegible } from "@/features/costeo/utils/tarifasAgrupacion";
 import { todayLocalISO } from "@/lib/date/today";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
@@ -39,22 +42,24 @@ export function CosteoTarifasTable({ tarifas, isLoading, onEditar, onDuplicar, o
     return map;
   }, [tarifas]);
 
-  const columns = useMemo(
-    () => buildTarifasColumns({
+  const deps = useMemo(
+    () => ({
       mejorPorGrupo,
       aprobarPending: aprobar.isPending,
       reactivarPending: reactivar.isPending,
       onEditar, onDuplicar, onEliminar,
-      onAprobar: (id) => aprobar.mutate({ id }),
-      onRechazar: (id) => setRechazandoId(id),
-      onReactivar: (id) => reactivar.mutate(id),
+      onAprobar: (id: string) => aprobar.mutate({ id }),
+      onRechazar: (id: string) => setRechazandoId(id),
+      onReactivar: (id: string) => reactivar.mutate(id),
     }),
     [mejorPorGrupo, aprobar, reactivar, onEditar, onDuplicar, onEliminar],
   );
 
+  const columns = useMemo(() => buildTarifasColumns(deps), [deps]);
+
   return (
     <Card>
-      <DataTable<TarifaRow>
+      <ResponsiveDataTable<TarifaRow>
         columns={columns}
         data={pageRows}
         rowKey={(t) => t.id}
@@ -63,7 +68,31 @@ export function CosteoTarifasTable({ tarifas, isLoading, onEditar, onDuplicar, o
         emptyMessage="Sin tarifas."
         density={TABLE_DENSITY.listado}
         stickyHeader
-        scrollClassName="max-h-[70vh]"
+        mobileCard={(t) => (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-body font-medium">{rutaCorta(origenDe(t), destinoDe(t))}</p>
+                <p className="truncate text-body-sm text-muted-foreground">
+                  {t.agente_nombre} · {t.naviera_nombre}
+                </p>
+              </div>
+              <EstadoTarifaCell t={t} />
+            </div>
+            <div className="flex items-end justify-between gap-2">
+              <div className="min-w-0 text-label text-muted-foreground">
+                <p className="truncate">{t.tipo_contenedor_nombre}</p>
+                <p className="tabular-nums">{formatVigencia(t.vigente_desde, t.vigente_hasta)}</p>
+              </div>
+              <div className="text-right tabular-nums">
+                <TotalTarifaCell t={t} mejorPorGrupo={mejorPorGrupo} />
+              </div>
+            </div>
+            <div className="flex justify-end border-t pt-2">
+              <AccionesTarifaCell t={t} deps={deps} />
+            </div>
+          </div>
+        )}
       />
 
       <DialogRechazarTarifa

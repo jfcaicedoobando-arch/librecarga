@@ -41,7 +41,7 @@ export function buildCxpPorCapturarColumns(opts: BuildOpts): ColumnDef<RowData, 
       header: "Expediente",
       accessorFn: referenciaCxpEmbarque,
       enableSorting: true,
-      meta: { width: COL_W.ruta, className: "text-sm" },
+      meta: { width: COL_W.ruta, className: "text-body-sm" },
       cell: ({ row }) => <div className="space-y-0.5">
         <span className="font-mono whitespace-nowrap">{referenciaCxpEmbarque(row.original)}</span>
         {row.original.estado_embarque === "Borrador" &&
@@ -90,7 +90,7 @@ export function buildCxpPorCapturarColumns(opts: BuildOpts): ColumnDef<RowData, 
       header: "Última factura",
       accessorFn: (r) => r.ultima_factura_fecha ?? "",
       enableSorting: true,
-      meta: { width: COL_W.monto, className: "text-sm" },
+      meta: { width: COL_W.monto, className: "text-body-sm" },
       cell: ({ row }) => {
         const r = row.original;
         if (!r.ultima_factura_fecha) return <span className="text-muted-foreground">—</span>;
@@ -99,7 +99,7 @@ export function buildCxpPorCapturarColumns(opts: BuildOpts): ColumnDef<RowData, 
         return (
           <div className="flex flex-col">
             <span>{formatDate(r.ultima_factura_fecha)}</span>
-            <span className={cn("text-xs tabular-nums", chipClass)}>hace {dias} d</span>
+            <span className={cn("text-label tabular-nums", chipClass)}>hace {dias} d</span>
           </div>
         );
       },

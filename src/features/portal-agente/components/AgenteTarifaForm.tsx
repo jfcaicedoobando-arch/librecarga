@@ -53,9 +53,9 @@ export function AgenteTarifaForm({ open, onOpenChange, initial, tarifaId, modo }
       retrying={catalogo.isFetching}
     />;
   } else if (catalogo.isLoading) {
-    avisoRutas = <p role="status" className="text-sm text-muted-foreground">Consultando las rutas de tu agencia…</p>;
+    avisoRutas = <p role="status" className="text-body text-muted-foreground">Consultando las rutas de tu agencia…</p>;
   } else if (!rutas.some((ruta) => ruta.activa)) {
-    avisoRutas = <p className="text-sm text-muted-foreground">Solicita a Operaciones que habilite una ruta para tu agencia.</p>;
+    avisoRutas = <p className="text-body text-muted-foreground">Solicita a Operaciones que habilite una ruta para tu agencia.</p>;
   }
 
   return (

@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { AlertCircle, Banknote, Hand, Receipt } from "lucide-react";
 import { formatCurrencyCompact } from "@/lib/formatters";
 
@@ -14,7 +15,7 @@ interface Props {
 interface Chip {
   icon: React.ReactNode;
   label: string;
-  className: string;
+  variant: NonNullable<BadgeProps["variant"]>;
 }
 
 /**
@@ -41,21 +42,21 @@ export function FinanceHeader({
       ? {
           icon: <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
           label: `${formatCurrencyCompact(vencidoMxn, "MXN")} vencido`,
-          className: "border-destructive/30 bg-destructive/10 text-destructive",
+          variant: "destructive",
         }
       : null,
     porPagarMxn > 0
       ? {
           icon: <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
           label: `${formatCurrencyCompact(porPagarMxn, "MXN")} por pagar`,
-          className: "border-warning/50 bg-warning/15 text-warning dark:bg-warning/30 dark:text-warning",
+          variant: "warning",
         }
       : null,
     porTimbrar > 0
       ? {
           icon: <Receipt className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
           label: `${porTimbrar} por timbrar`,
-          className: "border-info/50 bg-info/15 text-info dark:bg-info/30 dark:text-info",
+          variant: "info",
         }
       : null,
   ];
@@ -78,13 +79,14 @@ export function FinanceHeader({
         chips.length > 0 ? (
           <div className="flex flex-wrap gap-1.5 w-full md:w-auto">
             {chips.map((c) => (
-              <span
+              <Badge
                 key={c.label}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-label font-medium tabular-nums ${c.className}`}
+                variant={c.variant}
+                className="gap-1 px-2.5 py-1 tabular-nums"
               >
                 {c.icon}
                 {c.label}
-              </span>
+              </Badge>
             ))}
           </div>
         ) : undefined

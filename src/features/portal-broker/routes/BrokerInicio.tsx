@@ -4,7 +4,7 @@
  */
 import { Building2 } from "lucide-react";
 import PaginationControls from "@/components/shared/PaginationControls";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { Badge } from "@/components/ui/badge";
@@ -18,12 +18,11 @@ export default function BrokerInicio() {
   const empresas = q.data?.filas ?? [];
 
   return (
-    <>
-      <PageHeader
-        icon={<Building2 className="h-6 w-6 text-primary" />}
-        title="Mis empresas"
-        description="Empresas que trajiste y la etapa en la que va cada oportunidad."
-      />
+    <PortalPageShell
+      icon={<Building2 className="h-6 w-6 text-accent" />}
+      title="Mis empresas"
+      description="Empresas que trajiste y la etapa en la que va cada oportunidad."
+    >
       <CargaGuard
         isLoading={q.isLoading}
         isError={q.isError}
@@ -64,6 +63,6 @@ export default function BrokerInicio() {
         )}
         <PaginationControls {...pagination} />
       </CargaGuard>
-    </>
+    </PortalPageShell>
   );
 }

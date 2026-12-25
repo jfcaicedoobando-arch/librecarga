@@ -14,7 +14,7 @@ export function NotFoundState() {
       description="El embarque que buscas no existe, fue eliminado o no tienes permiso para verlo."
       backTo="/embarques"
       backLabel="Volver a Embarques"
-      withContainer={false}
+      withContainer
     />
   );
 }

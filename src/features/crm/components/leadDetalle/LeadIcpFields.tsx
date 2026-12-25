@@ -3,6 +3,7 @@
  * Separado de `LeadIcpCard` para respetar Power of 10 (≤200 líneas).
  */
 import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -171,12 +172,13 @@ export default function LeadIcpFields({ form, set, canEdit }: Props) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="lead-icp-fecha-nutricion">Fecha de nutrición</Label>
-        <Input
+        <DatePickerMx
           id="lead-icp-fecha-nutricion"
-          type="date"
+          calendarLabel="Abrir calendario de fecha de nutrición"
           value={form.fecha_nutricion}
-          onChange={(e) => set("fecha_nutricion", e.target.value)}
+          onChange={(v) => set("fecha_nutricion", v)}
           disabled={!canEdit}
+          className="w-full"
         />
       </div>
       <div className="sm:col-span-2 space-y-1">

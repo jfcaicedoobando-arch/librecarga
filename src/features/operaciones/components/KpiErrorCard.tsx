@@ -16,7 +16,7 @@ export function KpiErrorCard({ onRetry, label = "Tarifas pendientes" }: KpiError
     <Card className="border-destructive/30 bg-destructive/5 flex flex-col justify-center gap-2 p-4">
       <div className="flex items-center gap-2 text-destructive">
         <AlertTriangle className="h-4 w-4" aria-hidden />
-        <span className="text-xs font-medium">{label}</span>
+        <span className="text-label font-medium">{label}</span>
       </div>
       <p className="text-body-sm text-muted-foreground">No se pudo cargar</p>
       <Button variant="outline" size="sm" className="w-fit" onClick={onRetry}>

@@ -43,7 +43,7 @@ export default function OportunidadMetasFields({ form, set, margenBloqueado = fa
           }
         />
         {margenBloqueado && (
-          <p className="text-caption text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Sólo gerencia comercial o administración puede editar el margen.
           </p>
         )}

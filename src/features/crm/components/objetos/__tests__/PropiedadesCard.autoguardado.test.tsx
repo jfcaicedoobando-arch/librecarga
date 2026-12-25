@@ -201,7 +201,7 @@ describe("feedback de autoguardado en fichas CRM con IO ficticio", () => {
 
   it.each([
     ["Volumen", "120", "valor_numero", 120],
-    ["Fecha de contacto", "2026-11-02", "valor_fecha", "2026-11-02"],
+    ["Fecha de contacto", "02/11/2026", "valor_fecha", "2026-11-02"],
   ])("mantiene el guardado al salir de %s", async (etiqueta, entrada, columna, valor) => {
     await tarjeta();
     const input = screen.getByLabelText(etiqueta);

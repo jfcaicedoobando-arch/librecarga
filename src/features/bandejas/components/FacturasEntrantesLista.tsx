@@ -66,8 +66,8 @@ export function FacturasEntrantesLista({
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
             <Inbox className="h-5 w-5 text-muted-foreground" />
           </span>
-          <p className="text-sm font-medium">{tituloVacio}</p>
-          <p className="max-w-sm text-xs text-muted-foreground">{textoVacio}</p>
+          <p className="text-body-sm font-medium">{tituloVacio}</p>
+          <p className="max-w-sm text-label text-muted-foreground">{textoVacio}</p>
         </CardContent>
       </Card>
     );

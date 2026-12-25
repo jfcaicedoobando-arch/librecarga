@@ -53,7 +53,7 @@ export function CotizacionSuccessDialog({
       <DialogContent className={dialogSize.md}>
         <DialogHeader>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/15 mb-2">
-            <CheckCircle2 className="h-6 w-6 [color:hsl(var(--success))]" aria-hidden />
+            <CheckCircle2 className="h-6 w-6 text-success" aria-hidden />
           </div>
           <DialogTitle className="text-center">Cotización guardada</DialogTitle>
           <DialogDescription className="text-center">

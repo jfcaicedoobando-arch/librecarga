@@ -107,7 +107,7 @@ function ParteCampo({ label, valor, embarqueId }: { label: string; valor?: strin
   const texto = (valor ?? "").trim();
   return (
     <div className="space-y-1">
-      <div className="text-body-sm uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-overline text-muted-foreground">{label}</div>
       {texto ? (
         <div className="text-foreground">{texto}</div>
       ) : (

@@ -16,7 +16,7 @@ describe("dialogTokens", () => {
     }
   });
   it("scrollableDialog limita altura y activa overflow-y", () => {
-    expect(scrollableDialog).toContain("max-h-[85vh]");
+    expect(scrollableDialog).toContain("max-h-[85dvh]");
     expect(scrollableDialog).toContain("overflow-y-auto");
   });
 });

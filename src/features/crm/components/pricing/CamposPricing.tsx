@@ -3,6 +3,7 @@
  * lista y Sí/No). Radix Select no admite valor vacío: usamos "sin" como nulo.
  */
 import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { FormField } from "@/components/shared/FormField";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -12,12 +13,25 @@ interface Base { id: string; label: string; disabled?: boolean }
 
 export function CampoTexto({ id, label, value, onChange, disabled, type = "text", required, error }: Base & {
   error?: string;
-  value: string | number | null | undefined; onChange: (v: string) => void; type?: "text" | "number" | "date"; required?: boolean;
+  value: string | number | null | undefined; onChange: (v: string) => void; type?: "text" | "number"; required?: boolean;
 }) {
   return (
     <FormField label={label} htmlFor={id} required={required} error={error}>
       <Input aria-required={required || undefined} type={type} value={value ?? ""} disabled={disabled} maxLength={type === "text" ? 300 : undefined}
         onChange={(e) => onChange(e.target.value)} />
+    </FormField>
+  );
+}
+
+export function CampoFecha({ id, label, value, onChange, disabled, required, error, calendarMin, calendarMax }: Base & {
+  value: string | null | undefined; onChange: (v: string) => void;
+  required?: boolean; error?: string; calendarMin?: string; calendarMax?: string;
+}) {
+  return (
+    <FormField label={label} htmlFor={id} required={required} error={error}>
+      <DatePickerMx value={value ?? ""} onChange={onChange} disabled={disabled}
+        calendarMin={calendarMin} calendarMax={calendarMax} calendarLabel={`Abrir calendario de ${label}`}
+        aria-required={required || undefined} className="w-full" />
     </FormField>
   );
 }

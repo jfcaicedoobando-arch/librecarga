@@ -127,8 +127,8 @@ export default function FacturapiOnboardingWizard({ orgId, open, onOpenChange }:
           Siguiente <ArrowRight className="h-4 w-4 ml-1" />
         </Button>
       ) : (
-        <Button type="button" onClick={onFinalizar} disabled={!puedeFinalizar}>
-          <CheckCircle2 className="h-4 w-4 mr-1" />
+        <Button type="button" onClick={onFinalizar} disabled={!puedeFinalizar} loading={upsert.isPending}>
+          {!upsert.isPending && <CheckCircle2 className="size-4 mr-1" />}
           {upsert.isPending ? "Guardando…" : "Finalizar"}
         </Button>
       )}

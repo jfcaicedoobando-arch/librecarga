@@ -52,7 +52,7 @@ export default function Seguridad() {
             Recabamos los datos necesarios para operar la plataforma: información de la cuenta
             (nombre, correo, organización) y los datos operativos que cada agencia captura
             (clientes, embarques, cotizaciones, facturas). Consulta nuestro{" "}
-            <Link to={ROUTES.LEGAL_PRIVACIDAD} className="text-accent hover:underline">Aviso de privacidad</Link>{" "}
+            <Link to={ROUTES.LEGAL_PRIVACIDAD} className="rounded-sm text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Aviso de privacidad</Link>{" "}
             para el detalle completo.
           </p>
 
@@ -66,7 +66,7 @@ export default function Seguridad() {
           <h2 className="text-xl font-semibold">Retención y eliminación</h2>
           <p>
             Los datos que cada agencia carga son de su propiedad. Puedes exportar tu información o
-            solicitar su eliminación escribiendo a <a className="text-accent hover:underline" href="mailto:contacto@librecarga.com">contacto@librecarga.com</a>.
+            solicitar su eliminación escribiendo a <a className="rounded-sm text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" href="mailto:contacto@librecarga.com">contacto@librecarga.com</a>.
             Conservamos respaldos por un periodo limitado para fines de recuperación operativa.
           </p>
 
@@ -81,7 +81,7 @@ export default function Seguridad() {
           <h2 className="text-xl font-semibold">Reportar un problema de seguridad</h2>
           <p>
             Si identificas una posible vulnerabilidad o un incidente, escríbenos a{" "}
-            <a className="text-accent hover:underline" href="mailto:contacto@librecarga.com">contacto@librecarga.com</a>{" "}
+            <a className="rounded-sm text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" href="mailto:contacto@librecarga.com">contacto@librecarga.com</a>{" "}
             con los detalles para reproducirlo. Confirmaremos la recepción y daremos seguimiento
             hasta la resolución.
           </p>
@@ -104,7 +104,7 @@ export default function Seguridad() {
           </div>
           <a
             href="mailto:contacto@librecarga.com"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Mail className="h-4 w-4" /> Contactar al equipo
           </a>

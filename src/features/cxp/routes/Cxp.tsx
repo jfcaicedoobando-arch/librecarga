@@ -154,7 +154,7 @@ export default function Cxp() {
                 onRetry={() => refetch()}
                 emptyMessage="No hay facturas que coincidan con los filtros"
                 rowKey={(f) => f.id}
-                density={TABLE_DENSITY.embebida}
+                density={TABLE_DENSITY.listado}
                 // `server` = TanStack no reordena las filas que recibe; el
                 // orden lo aplica la pantalla sobre la lista completa.
                 sortMode="server"

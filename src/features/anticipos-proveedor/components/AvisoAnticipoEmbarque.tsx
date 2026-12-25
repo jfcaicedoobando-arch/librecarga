@@ -31,11 +31,11 @@ export function AvisoAnticipoEmbarque({ proveedorId, embarqueId, expediente }: P
         proveedor en {ref}
       </AlertTitle>
       <AlertDescription className="space-y-1">
-        <p className="text-xs">
+        <p className="text-label">
           Saldo por aplicar: <span className="font-medium tabular-nums">{resumen}</span>. Al guardar
           la factura podrás aplicarlo desde su detalle (no se aplica automáticamente).
         </p>
-        <ul className="space-y-0.5 text-xs text-muted-foreground">
+        <ul className="space-y-0.5 text-label text-muted-foreground">
           {anticipos.map((a) => (
             <li key={a.id} className="tabular-nums">
               {formatDate(a.fecha_anticipo)} · {formatCurrency(a.disponible, a.moneda)} disponibles

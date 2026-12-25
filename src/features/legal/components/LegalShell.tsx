@@ -31,8 +31,8 @@ export function LegalShell({
     <div className="min-h-dvh bg-background text-foreground">
       <header className="border-b border-border bg-background/80 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
-          <Link to={backTo} aria-label="Libre Carga"><BrandLockup variant="horizontal" size="sm" /></Link>
-          <Link to={backTo} className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground min-h-11">
+          <Link to={backTo} aria-label="Libre Carga" className="rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><BrandLockup variant="horizontal" size="sm" /></Link>
+          <Link to={backTo} className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground min-h-11 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <ArrowLeft className="h-4 w-4" /> Volver
           </Link>
         </div>

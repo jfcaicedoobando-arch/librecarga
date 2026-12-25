@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
 import { usePuertos } from "@/features/catalogos/hooks";
 import { paisesDePuertos, puertoTrasCambioPais } from "@/features/crm/services/pricing/puertosPorPais";
-import { CampoLista, CampoTexto } from "./CamposPricing";
+import { CampoFecha, CampoLista, CampoTexto } from "./CamposPricing";
 import { CampoPuerto } from "./CampoPuerto";
 import { RutaAerea } from "./RutaAerea";
 import { RutaTerrestre } from "./RutaTerrestre";
@@ -39,7 +39,7 @@ export function SolicitudPricingRuta({ datos, set, disabled }: Props) {
               puertos={puertos} excluirEtiqueta={datos.pol} onChange={(v) => set("pod", v)} />
           </fieldset>
         </>}
-      <CampoTexto id="pr-carga" label="Fecha tentativa de carga" type="date" disabled={disabled} value={datos.fecha_tentativa_carga}
+      <CampoFecha id="pr-carga" label="Fecha tentativa de carga" disabled={disabled} value={datos.fecha_tentativa_carga}
         onChange={(v) => set("fecha_tentativa_carga", v || null)} />
       <CampoTexto id="pr-delivery" label="Entrega" disabled={disabled} value={datos.delivery} onChange={(v) => set("delivery", v || null)} />
     </FormDialogSection>

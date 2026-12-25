@@ -7,9 +7,7 @@
  * un CTA que lo lleva al Perfil ICP.
  */
 import { ClipboardList } from "lucide-react";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { Button } from "@/components/ui/button";
 
 interface Props {
@@ -24,25 +22,18 @@ export default function LeadGateProspectoDialog({
   open, onOpenChange, faltantes, onIrAlPerfil,
 }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ClipboardList className="h-5 w-5 text-accent" />
-            Falta completar el perfil comercial
-          </DialogTitle>
-          <DialogDescription>
-            Para calificar el lead como prospecto captura estos campos del Perfil ICP:
-          </DialogDescription>
-        </DialogHeader>
-        <ul className="list-disc pl-5 space-y-1 text-body-sm" aria-label="Campos faltantes del perfil ICP">
-          {faltantes.map((campo) => (
-            <li key={campo}>{campo}</li>
-          ))}
-        </ul>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
+    <FormDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={ClipboardList}
+      title="Falta completar el perfil comercial"
+      description="Para calificar el lead como prospecto captura estos campos del Perfil ICP:"
+      size="md"
+      footer={(
+        <>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
           <Button
+            type="button"
             onClick={() => {
               onOpenChange(false);
               onIrAlPerfil();
@@ -50,8 +41,14 @@ export default function LeadGateProspectoDialog({
           >
             Ir al Perfil ICP
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      )}
+    >
+      <ul className="list-disc pl-5 space-y-1 text-body-sm" aria-label="Campos faltantes del perfil ICP">
+        {faltantes.map((campo) => (
+          <li key={campo}>{campo}</li>
+        ))}
+      </ul>
+    </FormDialogShell>
   );
 }

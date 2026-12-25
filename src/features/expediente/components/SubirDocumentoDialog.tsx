@@ -54,6 +54,9 @@ export function SubirDocumentoDialog({
   const [notas, setNotas] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
+  const [fechaDocInvalida, setFechaDocInvalida] = useState(false);
+  const [fechaVenceInvalida, setFechaVenceInvalida] = useState(false);
+  const hayFechaInvalida = fechaDocInvalida || fechaVenceInvalida;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Ola 12 · R3FE-06: el diálogo NO se desmonta entre aperturas — sin esto el
@@ -69,6 +72,8 @@ export function SubirDocumentoDialog({
       setNotas("");
       setError(null);
       setErrorArchivo(null);
+      setFechaDocInvalida(false);
+      setFechaVenceInvalida(false);
     }
   }, [open, tipoInicial]);
 
@@ -86,7 +91,7 @@ export function SubirDocumentoDialog({
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isPending || !tipo) return;
+    if (isPending || !tipo || hayFechaInvalida) return;
     if (!archivo) {
       setErrorArchivo(errorArchivo ?? "Selecciona un archivo (PDF, XML o imagen).");
       fileInputRef.current?.focus();
@@ -103,11 +108,7 @@ export function SubirDocumentoDialog({
     if (errorVigencia) { setError(errorVigencia); return; }
     setError(null);
     onGuardar({
-      tipo,
-      archivo,
-      fechaDocumento: fechaDocumento || null,
-      fechaVencimiento: fechaVencimiento || null,
-      notas,
+      tipo, archivo, fechaDocumento: fechaDocumento || null, fechaVencimiento: fechaVencimiento || null, notas,
     });
   };
 
@@ -126,40 +127,32 @@ export function SubirDocumentoDialog({
       footer={
         <>
           <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={isPending} />
-          <Button type="submit" form={FORM_ID} loading={isPending} disabled={!tipo}>
+          <Button type="submit" form={FORM_ID} loading={isPending} disabled={!tipo || hayFechaInvalida}>
             Guardar documento
           </Button>
         </>
       }
     >
       <FormDialogSection title="Documento">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="doc-tipo">Tipo de documento</Label>
-            <Select required value={tipo} onValueChange={(nuevoTipo) => { setTipo(nuevoTipo); setError(null); }}>
-              <SelectTrigger id="doc-tipo" className="min-h-10" aria-required="true"><SelectValue placeholder="Selecciona el tipo de documento" /></SelectTrigger>
-              <SelectContent>
-                {tipos.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="doc-archivo">Archivo</Label>
-            <Input
-              ref={fileInputRef}
-              id="doc-archivo"
-              type="file"
-              accept=".pdf,.xml,.jpg,.jpeg,.png,.webp"
-              className="min-h-10 cursor-pointer file:mr-3 file:font-medium"
-              aria-invalid={!!errorArchivo}
-              aria-describedby={errorArchivo ? "doc-archivo-ayuda doc-archivo-error" : "doc-archivo-ayuda"}
-              onChange={seleccionarArchivo}
-            />
-            <p id="doc-archivo-ayuda" className="text-label text-muted-foreground">
-              {archivo ? `${archivo.name} (${Math.max(1, Math.round(archivo.size / 1024))} KB)` : `PDF, XML o imagen, hasta ${MAX_MB} MB.`}
-            </p>
-            {errorArchivo && <p id="doc-archivo-error" role="alert" className="text-body-sm text-destructive">{errorArchivo}</p>}
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="doc-tipo">Tipo de documento</Label>
+          <Select required value={tipo} onValueChange={(nuevoTipo) => { setTipo(nuevoTipo); setError(null); }}>
+            <SelectTrigger id="doc-tipo" className="min-h-10" aria-required="true"><SelectValue placeholder="Selecciona el tipo de documento" /></SelectTrigger>
+            <SelectContent>{tipos.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="doc-archivo">Archivo</Label>
+          <Input
+            ref={fileInputRef} id="doc-archivo" type="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp"
+            className="min-h-10 cursor-pointer file:mr-3 file:font-medium" aria-invalid={!!errorArchivo}
+            aria-describedby={errorArchivo ? "doc-archivo-ayuda doc-archivo-error" : "doc-archivo-ayuda"}
+            onChange={seleccionarArchivo}
+          />
+          <p id="doc-archivo-ayuda" className="text-label text-muted-foreground">
+            {archivo ? `${archivo.name} (${Math.max(1, Math.round(archivo.size / 1024))} KB)` : `PDF, XML o imagen, hasta ${MAX_MB} MB.`}
+          </p>
+          {errorArchivo && <p id="doc-archivo-error" role="alert" className="text-body-sm text-destructive">{errorArchivo}</p>}
         </div>
       </FormDialogSection>
 
@@ -167,25 +160,25 @@ export function SubirDocumentoDialog({
         title="Vigencia"
         description="Las opiniones de cumplimiento y las cartas bancarias caducan; captura su vigencia para recibir avisos."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="doc-fecha">Fecha del documento</Label>
-            <DatePickerMx id="doc-fecha" value={fechaDocumento}
-              onChange={(fecha) => { setFechaDocumento(fecha); setError(null); }} max={fechaVencimiento || undefined}
-              aria-label="Fecha del documento" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="doc-vence">
-              Vigente hasta {tiposConVencimiento.includes(tipo) ? "(obligatoria)" : "(opcional)"}
-            </Label>
-            <DatePickerMx id="doc-vence" value={fechaVencimiento} errorText={error}
-              onChange={(fecha) => { setFechaVencimiento(fecha); setError(null); }} min={fechaDocumento || undefined}
-              aria-label="Vigente hasta" />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="doc-fecha">Fecha del documento</Label>
+          <DatePickerMx id="doc-fecha" value={fechaDocumento}
+            onChange={(fecha) => { setFechaDocumento(fecha); setError(null); }}
+            calendarMax={fechaVencimiento || undefined} onInvalidChange={setFechaDocInvalida}
+            aria-label="Fecha del documento" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="doc-vence">
+            Vigente hasta {tiposConVencimiento.includes(tipo) ? "(obligatoria)" : "(opcional)"}
+          </Label>
+          <DatePickerMx id="doc-vence" value={fechaVencimiento} errorText={error}
+            onChange={(fecha) => { setFechaVencimiento(fecha); setError(null); }}
+            calendarMin={fechaDocumento || undefined} onInvalidChange={setFechaVenceInvalida}
+            aria-label="Vigente hasta" />
         </div>
       </FormDialogSection>
 
-      <FormDialogSection title="Notas">
+      <FormDialogSection title="Notas" cols={1}>
         <div className="space-y-2">
           <Label htmlFor="doc-notas">Notas (opcional)</Label>
           <Textarea id="doc-notas" value={notas} onChange={(e) => setNotas(e.target.value)}

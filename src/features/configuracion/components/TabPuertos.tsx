@@ -48,7 +48,7 @@ export default function TabPuertos() {
     : puertos;
 
   const columns: ColumnDef<Puerto, unknown>[] = defineColumns<Puerto>([
-    { id: "code", header: "Código", meta: { className: "font-mono text-xs" }, cell: ({ row }) => row.original.code },
+    { id: "code", header: "Código", meta: { className: "font-mono text-label" }, cell: ({ row }) => row.original.code },
     { id: "name", header: "Nombre", cell: ({ row }) => row.original.name },
     { id: "country", header: "País", cell: ({ row }) => row.original.country },
     {

@@ -92,7 +92,7 @@ export default function PortalInviteDialog({
           </p>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Se creará una cuenta con rol de cliente y se le enviará un correo. Al abrir
         el enlace, el cliente crea su contraseña y entra directo al portal. Tendrá
         acceso solo a sus propios embarques, cotizaciones y facturas. Puede agregar

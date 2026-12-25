@@ -8,6 +8,7 @@ import EmptyState from "@/components/empty/EmptyState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DetailSkeleton } from "@/components/shared/skeletons";
 import { DetailHeader } from "@/components/shared/DetailHeader";
+import { DetailTabLabel } from "@/components/shared/DetailTabLabel";
 import { ModoIcon } from "@/components/shared/ModoIcon";
 import { formatDate, getOrigen, getDestino } from "@/lib/formatters";
 import { PortalEmbarqueTimeline } from "@/features/portal/components/PortalEmbarqueTimeline";
@@ -147,17 +148,12 @@ export default function PortalEmbarqueDetalle() {
       <Tabs defaultValue="resumen" className="space-y-4">
         <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="resumen">Resumen</TabsTrigger>
-          <TabsTrigger value="tracking" className="relative">
-            Tracking
-            {eventosVisiblesCount > 0 && (
-              <span className="ml-1.5 rounded-full bg-accent/10 text-accent text-label px-1.5 font-bold">{eventosVisiblesCount}</span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="documentos" className="relative">
-            Documentos
-            {docsTotal > 0 && (
-              <span className="ml-1.5 rounded-full bg-accent/10 text-accent text-label px-1.5 font-bold">{docsValidados}/{docsTotal}</span>
-            )}
+          <TabsTrigger value="tracking"><DetailTabLabel count={eventosVisiblesCount}>Tracking</DetailTabLabel></TabsTrigger>
+          <TabsTrigger value="documentos">
+            <span className="flex items-center gap-1.5">
+              <span>Documentos</span>
+              {docsTotal > 0 && <span className="rounded-full bg-muted text-muted-foreground px-1.5 text-2xs font-medium tabular-nums">{docsValidados}/{docsTotal}</span>}
+            </span>
           </TabsTrigger>
         </TabsList>
 

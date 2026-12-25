@@ -63,7 +63,7 @@ export function ActividadItem({ item }: Props) {
         className="absolute -left-[21px] top-2 h-2 w-2 rounded-full bg-border ring-4 ring-background"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={CATEGORIA_VARIANT[item.categoria] ?? "secondary"} className="text-2xs uppercase">
+        <Badge variant={CATEGORIA_VARIANT[item.categoria] ?? "secondary"} className="text-overline">
           {CATEGORIA_LABEL[item.categoria]}
         </Badge>
         <span className="font-medium">{accion}</span>

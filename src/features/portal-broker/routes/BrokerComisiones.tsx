@@ -1,10 +1,10 @@
 /** Portal de Brokers · Comisiones: totales y estatus de cada comisión (sólo lectura). */
 import { Wallet } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
+import { KpiCard } from "@/components/shared/KpiCard";
+import { KpiStrip } from "@/components/shared/KpiStrip";
 import { CargaGuard } from "@/components/shared/states/CargaGuard";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { defineColumns } from "@/components/shared/DataTable";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { dateColumn, moneyColumn } from "@/components/shared/dataTable/columnBuilders";
@@ -37,21 +37,6 @@ const columns = defineColumns<ComisionBrokerFila>([
   } },
 ]);
 
-function Total({ label, monto, isLoading }: { label: string; monto: number; isLoading: boolean }) {
-  return (
-    <Card>
-      <CardContent className="p-4 space-y-1">
-        <p className="text-body-sm text-muted-foreground">{label}</p>
-        {isLoading ? (
-          <Skeleton className="h-7 w-32" />
-        ) : (
-          <p className="text-h4 tabular-nums">{formatCurrency(monto, "MXN")}</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function BrokerComisiones() {
   useDocumentTitle("Mis comisiones");
   const { consulta: q, pagination } = useMisComisionesBroker();
@@ -59,20 +44,21 @@ export default function BrokerComisiones() {
   const t = q.data?.totales;
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        icon={<Wallet className="h-6 w-6 text-primary" />}
-        title="Mis comisiones"
-        description="Por servicio: ganancia en USD menos 150 USD por operación, por el % del tabulador o el mínimo garantizado. Se ganan conforme el cliente paga."
-      />
+    <PortalPageShell
+      icon={<Wallet className="h-6 w-6 text-accent" />}
+      title="Mis comisiones"
+      description="Por servicio: ganancia en USD menos 150 USD por operación, por el % del tabulador o el mínimo garantizado. Se ganan conforme el cliente paga."
+    >
       <CargaGuard isLoading={q.isLoading} isError={q.isError} onRetry={q.refetch}
         errorTitle="No se pudieron cargar tus comisiones" errorDescription="Revisa tu conexión y vuelve a intentar.">
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
-          <Total label="Pendiente (devengada)" monto={t?.pendiente ?? 0} isLoading={!t} />
-          <Total label="Liquidada por pagar" monto={t?.liquidado ?? 0} isLoading={!t} />
-          <Total label="Pagada" monto={t?.pagado ?? 0} isLoading={!t} />
-          {t?.recuperar !== undefined && <Total label="Por recuperar de lo pagado" monto={t.recuperar} isLoading={false} />}
-        </div>
+        <KpiStrip desktopCols={t?.recuperar !== undefined ? 4 : 3}>
+          <KpiCard label="Pendiente (devengada)" value={formatCurrency(t?.pendiente ?? 0, "MXN")} loading={!t} />
+          <KpiCard label="Liquidada por pagar" value={formatCurrency(t?.liquidado ?? 0, "MXN")} loading={!t} />
+          <KpiCard label="Pagada" value={formatCurrency(t?.pagado ?? 0, "MXN")} variant="success" loading={!t} />
+          {t?.recuperar !== undefined && (
+            <KpiCard label="Por recuperar de lo pagado" value={formatCurrency(t.recuperar, "MXN")} variant="warning" />
+          )}
+        </KpiStrip>
         <ResponsiveDataTable
           columns={columns}
           data={filas}
@@ -109,6 +95,6 @@ export default function BrokerComisiones() {
           }}
         />
       </CargaGuard>
-    </div>
+    </PortalPageShell>
   );
 }

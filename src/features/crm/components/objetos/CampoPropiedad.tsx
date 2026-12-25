@@ -2,8 +2,9 @@
  * Captura de un valor de propiedad según su tipo. Guarda al salir del campo
  * (texto/número/fecha) o al elegir (listas).
  */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,6 +81,7 @@ export function CampoPropiedad(props: Props) {
 
 function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar, capturaLocal, onEditar, descripcionId, renderEstado }: Props) {
   const [borrador, setBorrador] = useState<{ texto: string; version: string | null } | null>(null);
+  const borradorRef = useRef<{ texto: string; version: string | null } | null>(null);
   const actual = inicialTexto(prop, valor);
   const version = valor?.updated_at ?? null;
   const texto = capturaLocal ?? borrador?.texto ?? actual;
@@ -91,26 +93,53 @@ function CampoCaptura({ prop, valor, disabled, conflicto, consultando, onGuardar
       return;
     }
     const tieneCambios = textoNuevo !== actual;
-    setBorrador(tieneCambios ? { texto: textoNuevo, version: borrador ? borrador.version : version } : null);
+    const next = tieneCambios ? { texto: textoNuevo, version: borradorRef.current ? borradorRef.current.version : version } : null;
+    borradorRef.current = next;
+    setBorrador(next);
     onEditar?.(tieneCambios);
   }
 
   async function guardar(versionObservada: string | null) {
-    if (!borrador || disabled) return;
-    const confirmado = await onGuardar(borrador.texto || null, versionObservada);
-    if (confirmado !== false) setBorrador((previo) => previo === borrador ? null : previo);
+    const draft = borradorRef.current ?? borrador;
+    if (!draft || disabled) return;
+    const confirmado = await onGuardar(draft.texto || null, versionObservada);
+    if (confirmado !== false) {
+      if (borradorRef.current === draft) borradorRef.current = null;
+      setBorrador((previo) => previo === draft ? null : previo);
+    }
   }
 
-  const tipoInput = prop.tipo === "numero" ? "number" : prop.tipo === "fecha" ? "date" : "text";
+  const tipoInput = prop.tipo === "numero" ? "number" : "text";
   return (
     <>
-    <Input
-      id={`prop-${prop.id}`} type={tipoInput} value={texto} disabled={disabled} aria-label={prop.etiqueta}
-      onChange={(e) => editar(e.target.value)}
-      onBlur={() => { if (borrador && !hayConflicto) void guardar(borrador.version); }}
-      aria-describedby={descripcionId}
-      maxLength={prop.tipo === "texto" ? 500 : undefined}
-    />
+    {prop.tipo === "fecha" ? (
+      <div
+        onBlur={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+          const draft = borradorRef.current;
+          if (draft && !hayConflicto) void guardar(draft.version);
+        }}
+      >
+        <DatePickerMx
+          id={`prop-${prop.id}`}
+          value={texto}
+          disabled={disabled}
+          aria-label={prop.etiqueta}
+          calendarLabel={`Abrir calendario de ${prop.etiqueta}`}
+          aria-describedby={descripcionId}
+          onChange={editar}
+          className="w-full"
+        />
+      </div>
+    ) : (
+      <Input
+        id={`prop-${prop.id}`} type={tipoInput} value={texto} disabled={disabled} aria-label={prop.etiqueta}
+        onChange={(e) => editar(e.target.value)}
+        onBlur={() => { if (borrador && !hayConflicto) void guardar(borrador.version); }}
+        aria-describedby={descripcionId}
+        maxLength={prop.tipo === "texto" ? 500 : undefined}
+      />
+    )}
     {hayConflicto && (
       <div className="space-y-2 text-body-sm">
         <p role="status">Valor actual: {actual || "Sin definir"}</p>

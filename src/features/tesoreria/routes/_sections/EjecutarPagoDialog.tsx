@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PagoProgramadoTipoCambio } from "./PagoProgramadoTipoCambio";
 import { esPagoEfectivo } from "@/features/tesoreria/domain/conciliacionPago";
 import { erroresPagoProgramado } from "@/features/tesoreria/domain/pagoProgramadoValidacion";
-import { todayLocalISO } from "@/lib/date/today";
+import { hoyMx } from "@/lib/date/mx";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Label } from "@/components/ui/label";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
@@ -100,7 +100,7 @@ export function EjecutarPagoDialog({
   facturaPago, onClose, cuentasCompatibles, consultaCuentas, form, setField, onEjecutar, isDirty, isPending, recuperando = false,
 }: Props) {
   const efectivo = esPagoEfectivo(form.metodoPago);
-  const hoy = todayLocalISO();
+  const hoy = hoyMx();
   const moneda = facturaPago?.moneda ?? "MXN";
   const errores = erroresPagoProgramado(form, facturaPago ?? { moneda: "MXN" }, hoy);
   const cuentaValida = cuentaElegible(consultaCuentas, cuentasCompatibles, form.cuentaBancariaId);
@@ -150,7 +150,7 @@ export function EjecutarPagoDialog({
         )}
         <div>
           <Label htmlFor="pago-fecha">Fecha *</Label>
-          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} className="w-full" min={facturaPago?.fecha_emision ?? undefined} max={hoy} errorText={errores.fecha} />
+          <DatePickerMx id="pago-fecha" value={form.fecha} onChange={(v) => setField("fecha", v)} className="w-full" calendarMin={facturaPago?.fecha_emision ?? undefined} calendarMax={hoy} errorText={errores.fecha} />
         </div>
 
         <div>

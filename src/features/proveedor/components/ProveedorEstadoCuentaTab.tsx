@@ -7,6 +7,7 @@ import { Download, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { Label } from "@/components/ui/label";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { getErrorMessage } from "@/lib/errors";
@@ -98,13 +99,13 @@ export function ProveedorEstadoCuentaTab({ proveedorId, proveedorNombre, rfc }: 
     <div className="space-y-4">
       <Card>
         <CardContent density="compact" className="flex flex-wrap items-end gap-3">
-          <div>
-            <p className="mb-1 text-body-sm text-muted-foreground">Desde</p>
-            <DatePickerMx value={desde} onChange={setDesde} max={hasta} aria-label="Fecha inicial del estado de cuenta" />
+          <div className="space-y-1">
+            <Label htmlFor="prov-ec-desde" size="sm" className="text-muted-foreground">Desde</Label>
+            <DatePickerMx id="prov-ec-desde" value={desde} onChange={setDesde} max={hasta} allowClear={false} aria-label="Fecha inicial del estado de cuenta" />
           </div>
-          <div>
-            <p className="mb-1 text-body-sm text-muted-foreground">Hasta</p>
-            <DatePickerMx value={hasta} onChange={setHasta} min={desde} aria-label="Fecha final del estado de cuenta" />
+          <div className="space-y-1">
+            <Label htmlFor="prov-ec-hasta" size="sm" className="text-muted-foreground">Hasta</Label>
+            <DatePickerMx id="prov-ec-hasta" value={hasta} onChange={setHasta} min={desde} allowClear={false} aria-label="Fecha final del estado de cuenta" />
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={!puedeDescargar} onClick={() => descargarEstadoCuentaCsv(datosExport)}>

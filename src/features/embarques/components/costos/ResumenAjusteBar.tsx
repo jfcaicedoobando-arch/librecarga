@@ -66,7 +66,7 @@ function Tile({
   return (
     <Hint label={title}>
       <div className="min-w-0">
-        <p className="text-2xs uppercase tracking-wide text-muted-foreground truncate">{label}</p>
+        <p className="text-overline text-muted-foreground truncate">{label}</p>
         <p className={cn("text-body tabular-nums truncate", valueClassName ?? "font-medium")}>{value}</p>
       </div>
     </Hint>

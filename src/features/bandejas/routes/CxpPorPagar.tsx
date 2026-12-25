@@ -96,7 +96,7 @@ export default function CxpPorPagar() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer width="wide">
       <PageHeader
         title="CxP — Por pagar"
         description="Facturas de proveedor vigentes con saldo. Programa y registra los pagos."

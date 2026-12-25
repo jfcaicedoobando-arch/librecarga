@@ -40,9 +40,9 @@ export function HeaderPanel({
         <SheetTitle className="font-mono text-base">{embarque.expediente}</SheetTitle>
         <EstadoConciliacionBadge estado={embarque.estado_conciliacion} />
         {embarque.estado && (
-          <Badge variant="outline" className="text-xs">{embarque.estado}</Badge>
+          <Badge variant="outline" className="text-label">{embarque.estado}</Badge>
         )}
-        <Badge variant="secondary" className="text-xs">{embarque.moneda}</Badge>
+        <Badge variant="secondary" className="text-label">{embarque.moneda}</Badge>
       </div>
       <SheetDescription>
         {embarque.cliente_nombre ?? "Cliente sin nombre"}
@@ -98,10 +98,10 @@ export function ResumenGrid({
         {totalesPorMoneda.map((t) => <TilesMoneda key={t.moneda} t={t} />)}
       </div>
       <div className="rounded-md border p-3">
-        <div className="text-2xs uppercase tracking-wide text-muted-foreground mb-2">
+        <div className="text-overline text-muted-foreground mb-2">
           Renglones por estatus
         </div>
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-2 gap-2 text-label">
           <EstatusCount label="Sin match" count={resumenEstatus.sin_match} tone="destructive" />
           <EstatusCount label="Parcial" count={resumenEstatus.parcial} tone="warning" />
           <EstatusCount label="Conciliado" count={resumenEstatus.conciliado} tone="success" />

@@ -33,9 +33,9 @@ export function ProveedorEntrante({
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       {nombre ? (
-        <span className="truncate text-sm font-semibold">{nombre}</span>
+        <span className="truncate text-body-sm font-semibold">{nombre}</span>
       ) : (
-        <span className="truncate text-sm italic text-muted-foreground">
+        <span className="truncate text-body-sm italic text-muted-foreground">
           Proveedor sin identificar
           {row.rfc_emisor ? ` · RFC ${row.rfc_emisor}` : ""}
         </span>
@@ -94,7 +94,7 @@ export function MetaEntrante({ row }: { row: Fila }) {
     : `Recibida ${formatDate(row.created_at)}`;
 
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+    <p className="flex flex-wrap items-center gap-x-1.5 text-label text-muted-foreground">
       <span className="shrink-0">{row.embarques?.expediente ?? "Sin expediente"}</span>
       <OperadorEntrante correo={row.embarques?.operador ?? null} />
       {row.folio_serie && <span className="shrink-0">· Folio {row.folio_serie}</span>}
@@ -136,7 +136,7 @@ export function ImporteEntrante({
           <Button
             size="sm"
             variant="link"
-            className="h-auto p-0 text-xs"
+            className="h-auto p-0 text-label"
             onClick={() => onAgregarImporte(row)}
           >
             Agregar importe
@@ -150,7 +150,7 @@ export function ImporteEntrante({
     <div className="w-full shrink-0 text-left md:w-[128px] md:text-right">
       <Tooltip>
         <TooltipTrigger asChild>
-          <p className="truncate text-sm font-semibold tabular-nums">
+          <p className="truncate text-body-sm font-semibold tabular-nums">
             {formatCurrency(importe.monto, importe.moneda)}
           </p>
         </TooltipTrigger>

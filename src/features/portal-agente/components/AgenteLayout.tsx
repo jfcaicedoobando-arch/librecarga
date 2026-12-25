@@ -87,13 +87,13 @@ export default function AgenteLayout() {
     <div className="min-h-dvh bg-background flex flex-col">
       <a
         href="#agente-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-body focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
       >
         Ir al contenido principal
       </a>
-      <header className="border-b bg-card sticky top-0 z-50 shadow-card">
+      <header className="border-b bg-card sticky top-0 z-header shadow-card">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14 sm:h-16 gap-2">
-          <Link to="/agente" className="flex items-center min-w-0 xl:max-w-[260px]">
+          <Link to="/agente" className="flex items-center min-w-0 xl:max-w-[260px] rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             <span className="hidden xl:flex min-w-0">
               <BrandLockup
                 variant="horizontal"
@@ -114,7 +114,7 @@ export default function AgenteLayout() {
                   key={item.href}
                   to={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-body font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                     active
                       ? "bg-accent/10 text-accent"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -130,7 +130,7 @@ export default function AgenteLayout() {
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {orgName && (
               <Hint label={orgName}>
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/60 text-xs font-medium text-foreground max-w-[200px]">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/60 text-label font-medium text-foreground max-w-[200px]">
                   <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span className="truncate">{orgName}</span>
                 </span>
@@ -158,7 +158,7 @@ export default function AgenteLayout() {
                 key={item.href}
                 to={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-1.5 min-h-11 px-3 py-2 rounded text-xs font-medium whitespace-nowrap ${
+                className={`flex items-center gap-1.5 min-h-11 px-3 py-2 rounded text-label font-medium whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                   active ? "bg-accent/10 text-accent" : "text-muted-foreground"
                 }`}
               >

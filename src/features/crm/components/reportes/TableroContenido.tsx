@@ -25,9 +25,9 @@ interface Props {
 export function TableroContenido(p: Props) {
   return (
     <Tabs value={p.activoId ?? ""} onValueChange={p.onSeleccionarTablero}>
-      <TabsList aria-label="Tableros de CRM">
+      <TabsList variant="seccion" aria-label="Tableros de CRM">
         {p.tableros.map((t) => (
-          <TabsTrigger key={t.id} value={t.id}>{t.nombre}</TabsTrigger>
+          <TabsTrigger variant="seccion" key={t.id} value={t.id}>{t.nombre}</TabsTrigger>
         ))}
       </TabsList>
       <TabsContent value={p.activoId ?? ""}>

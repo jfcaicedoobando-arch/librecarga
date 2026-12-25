@@ -98,7 +98,7 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="password">Contraseña</Label>
-          <Button type="button" variant="link" size="sm" onClick={onForgotPassword} className="h-auto min-h-11 sm:min-h-0 py-2 sm:py-1 px-0 text-xs">
+          <Button type="button" variant="link" size="sm" onClick={onForgotPassword} className="h-auto min-h-11 sm:min-h-0 py-2 sm:py-1 px-0 text-label">
             ¿Olvidaste tu contraseña?
           </Button>
         </div>
@@ -134,7 +134,7 @@ export function LoginForm({ onForgotPassword, onEmailChange }: Props) {
           </button>
         </div>
         {capsOn && (
-          <p role="status" className="text-xs text-warning flex items-center gap-1">
+          <p role="status" className="text-label text-warning flex items-center gap-1">
             <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" /> Bloq Mayús está activado
           </p>
         )}

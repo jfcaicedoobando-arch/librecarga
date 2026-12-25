@@ -39,7 +39,7 @@ function Equivalencia({ saldos, eq }: { saldos: SaldosPorMonedaCartera; eq: Equi
       : undefined;
   return (
     <Hint label={hint}>
-      <div className="text-xs text-muted-foreground mt-1">
+      <div className="text-label text-muted-foreground mt-1">
         ≈ {formatCurrency(eq.totalMxn, "MXN")} equivalente
         {estimado && <span className="ml-1 text-warning">(T/C estimado)</span>}
         {eq.facturasSinTc > 0 && <span className="ml-1">({eq.facturasSinTc} sin TC)</span>}

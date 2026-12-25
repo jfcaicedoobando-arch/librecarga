@@ -9,6 +9,7 @@ import CxpAging from "@/features/cxp/routes/CxpAging";
 const { csv, cxc, cxp } = vi.hoisted(() => ({ csv: vi.fn(), cxc: vi.fn(), cxp: vi.fn() }));
 vi.mock("@/lib/ui/notifyCsvExport", () => ({ downloadCsvWithFeedback: csv }));
 vi.mock("@/lib/date/today", () => ({ todayLocalISO: () => "2026-11-04" }));
+vi.mock("@/lib/date/mx", () => ({ hoyMx: () => "2026-11-04" }));
 vi.mock("@/features/cxc/hooks/useCxcAging", () => ({ useCxcAging: cxc }));
 vi.mock("@/features/cxp/hooks/useCxpAging", () => ({ useCxpAging: cxp }));
 vi.mock("@/features/cxc/components/cxcAgingColumns", () => ({ buildCxcAgingColumns: () => [] }));

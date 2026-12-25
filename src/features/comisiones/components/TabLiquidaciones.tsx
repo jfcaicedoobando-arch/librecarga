@@ -48,7 +48,7 @@ export function TabLiquidaciones({ vendedoras }: { vendedoras: VendedoraOpt[] })
       ),
     },
     {
-      id: "total", header: "Total MXN", meta: { width: COL_W.monto, align: "right", className: "font-semibold" },
+      id: "total", header: "Total MXN", meta: { width: COL_W.monto, align: "right", className: "font-semibold tabular-nums" },
       cell: ({ row }) => formatCurrency(Number(row.original.total_mxn), "MXN"),
     },
     {

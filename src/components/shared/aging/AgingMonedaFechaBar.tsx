@@ -5,7 +5,7 @@
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { cn } from "@/lib/utils";
-import { todayLocalISO } from "@/lib/date/today";
+import { hoyMx } from "@/lib/date/mx";
 
 interface Props {
   monedas: readonly string[];
@@ -48,7 +48,8 @@ export function AgingMonedaFechaBar({
           id={idFecha}
           title={fechaLabel}
           value={fecha}
-          onChange={(v: string) => onFechaChange(v || todayLocalISO())}
+          allowClear={false}
+          onChange={(v: string) => onFechaChange(v || hoyMx())}
         />
       </div>
     </div>

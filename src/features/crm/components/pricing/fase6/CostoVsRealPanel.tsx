@@ -59,7 +59,7 @@ export function CostoVsRealPanel() {
                           <span className="text-body-sm">{s.cliente ?? "Sin cliente"}</span>
                           <span className="text-body-sm text-muted-foreground">{s.servicio}</span>
                           <Badge variant="outline">{etiqueta}</Badge>
-                          {resumen?.expediente && <span className="text-caption text-muted-foreground">{resumen.expediente}</span>}
+                          {resumen?.expediente && <span className="text-label text-muted-foreground">{resumen.expediente}</span>}
                         </div>
                         {resumen && <TablaCostoReal resumen={resumen} />}
                       </CardContent>

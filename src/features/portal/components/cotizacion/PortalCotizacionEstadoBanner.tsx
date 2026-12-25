@@ -51,9 +51,9 @@ export default function PortalCotizacionEstadoBanner({
   // mostramos el banner de operación con acceso directo al embarque.
   if (embarqueId) {
     return (
-      <Alert className="border-success/40 bg-success/15">
-        <Ship className="h-4 w-4 text-success" />
-        <AlertDescription className="text-foreground">
+      <Alert variant="success">
+        <Ship className="size-4" aria-hidden="true" />
+        <AlertDescription>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <p>
               Esta cotización ya está en operación.
@@ -86,9 +86,9 @@ export default function PortalCotizacionEstadoBanner({
 
   if (estado === "Aceptada") {
     return (
-      <Alert className="border-success/40 bg-success/15">
-        <CheckCircle2 className="h-4 w-4 text-success" />
-        <AlertDescription className="text-foreground">
+      <Alert variant="success">
+        <CheckCircle2 className="size-4" aria-hidden="true" />
+        <AlertDescription>
           <p className="font-medium">Tu respuesta fue registrada. Aceptaste esta cotización.</p>
           <p className="text-body text-muted-foreground mt-0.5">
             El equipo de Libre Carga dará seguimiento y te avisará cuando tu embarque sea creado.
@@ -107,9 +107,9 @@ export default function PortalCotizacionEstadoBanner({
 
   if (estado === "Rechazada") {
     return (
-      <Alert className="border-destructive/50 bg-destructive/10">
-        <XCircle className="h-4 w-4 text-destructive" />
-        <AlertDescription className="text-destructive">
+      <Alert variant="destructive">
+        <XCircle className="size-4" aria-hidden="true" />
+        <AlertDescription>
           <p className="font-medium">Tu respuesta fue registrada. Rechazaste esta cotización.</p>
           <p className="text-body opacity-80 mt-0.5">
             Si necesitas cambios, contacta al equipo de operaciones para generar una nueva propuesta:{" "}
@@ -132,9 +132,9 @@ export default function PortalCotizacionEstadoBanner({
 
   if (estado === "Enviada") {
     return (
-      <Alert className="border-info/50 bg-info/10">
-        <Info className="h-4 w-4 text-info" />
-        <AlertDescription className="text-info">
+      <Alert variant="info">
+        <Info className="size-4" aria-hidden="true" />
+        <AlertDescription>
           Esta cotización está pendiente de tu respuesta. Puedes aceptarla o rechazarla.
         </AlertDescription>
       </Alert>

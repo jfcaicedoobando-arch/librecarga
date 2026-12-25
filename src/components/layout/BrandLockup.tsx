@@ -30,8 +30,8 @@ const ICON_PX: Record<Size, number> = {
 };
 
 const WORDMARK_SIZE: Record<Size, string> = {
-  sm: "text-sm",
-  md: "text-lg",
+  sm: "text-body",
+  md: "text-section",
   lg: "text-2xl",
 };
 
@@ -93,7 +93,7 @@ export function BrandLockup({
             {BRAND.name}
           </div>
           {subtitle && (
-            <div className="text-xs text-muted-foreground">{subtitle}</div>
+            <div className="text-label text-muted-foreground">{subtitle}</div>
           )}
         </div>
       </div>

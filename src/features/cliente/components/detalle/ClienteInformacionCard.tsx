@@ -43,9 +43,9 @@ function Campo({
 }) {
   return (
     <div className="min-w-0">
-      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="text-label text-muted-foreground">{label}</div>
       <div className="flex items-center gap-1 min-w-0">
-        <div className="text-sm font-medium break-words">{children}</div>
+        <div className="text-body font-medium break-words">{children}</div>
         {copyValue ? <CopyValueButton value={copyValue} label={label} /> : null}
       </div>
     </div>

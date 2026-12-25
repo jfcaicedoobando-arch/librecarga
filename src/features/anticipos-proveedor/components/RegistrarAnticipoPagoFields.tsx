@@ -52,13 +52,13 @@ export function RegistrarAnticipoPagoFields({
           )}
         />
         {errors.metodoPago && (
-          <p className="text-xs text-destructive">{errors.metodoPago.message}</p>
+          <p className="text-label text-destructive">{errors.metodoPago.message}</p>
         )}
       </div>
       {!requiereCuenta ? (
         <div className="space-y-1.5">
           <Label>Cuenta bancaria</Label>
-          <p className="rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
+          <p className="rounded-md border border-border bg-muted/30 p-2 text-label text-muted-foreground">
             En efectivo no se usa cuenta bancaria: no se registra ninguna salida de dinero en
             tesorería.
           </p>
@@ -87,15 +87,15 @@ export function RegistrarAnticipoPagoFields({
           )}
         />
         {errors.cuentaBancariaId && (
-          <p className="text-xs text-destructive">{errors.cuentaBancariaId.message}</p>
+          <p className="text-label text-destructive">{errors.cuentaBancariaId.message}</p>
         )}
         {sinCuentas && (
-          <p className="text-xs text-warning">
+          <p className="text-label text-warning">
             No hay cuentas activas en {moneda}. Créala en Tesorería → Cuentas.
           </p>
         )}
         {mostrarAviso && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Se registrará el cargo bancario conciliado en esta cuenta.
           </p>
         )}

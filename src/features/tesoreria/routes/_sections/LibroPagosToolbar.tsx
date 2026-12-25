@@ -67,7 +67,7 @@ export function LibroPagosToolbar({
             id={`${idRango}-desde`}
             value={rango.desde}
             onChange={(iso) => onRangoChange({ ...rango, desde: iso })}
-            max={rango.hasta}
+            calendarMax={rango.hasta}
           />
         </div>
         <div className="min-w-0 lg:col-span-2">
@@ -76,7 +76,7 @@ export function LibroPagosToolbar({
             id={`${idRango}-hasta`}
             value={rango.hasta}
             onChange={(iso) => onRangoChange({ ...rango, hasta: iso })}
-            min={rango.desde}
+            calendarMin={rango.desde}
           />
         </div>
 

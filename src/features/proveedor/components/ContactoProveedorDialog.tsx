@@ -83,7 +83,7 @@ export function ContactoProveedorDialog({
         </>
       }
     >
-      <FormDialogSection title="Persona">
+      <FormDialogSection title="Persona" flat>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Nombre" required error={error?.campo === "nombre" ? error.mensaje : undefined}>
             <Input id="cp-nombre" aria-required="true" autoComplete="name" value={form.nombre}
@@ -102,7 +102,7 @@ export function ContactoProveedorDialog({
         </div>
       </FormDialogSection>
 
-      <FormDialogSection title="Medios de contacto" description="Captura al menos correo o teléfono.">
+      <FormDialogSection title="Medios de contacto" description="Captura al menos correo o teléfono." flat>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label="Correo" className="sm:col-span-2" error={error?.campo === "correo" ? error.mensaje : undefined}>
             <Input id="cp-email" type="email" spellCheck={false} autoComplete="email" value={form.email}
@@ -127,13 +127,14 @@ export function ContactoProveedorDialog({
       <FormDialogSection
         title="Preferencias"
         description="El contacto principal es el que usamos por defecto para avisos y envíos."
+        cols={1}
       >
-        <div className="flex items-center justify-between rounded-md border p-3">
+        <div className="flex items-center justify-between py-1">
           <Label htmlFor="cp-principal">Contacto principal</Label>
           <Switch id="cp-principal" checked={form.es_principal}
             onCheckedChange={(v) => set("es_principal", v)} />
         </div>
-        <div className="mt-4 space-y-2">
+        <div className="space-y-2">
           <Label htmlFor="cp-notas">Notas (opcional)</Label>
           <Textarea id="cp-notas" rows={3} value={form.notas}
             onChange={(e) => set("notas", e.target.value)} />

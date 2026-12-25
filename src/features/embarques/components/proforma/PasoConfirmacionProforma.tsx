@@ -38,7 +38,7 @@ export function PasoConfirmacionProforma({
         </div>
       )}
       <div className="rounded-md border bg-warning/10 border-warning/30 p-3 text-body">
-        <p className="[color:hsl(var(--warning))]">
+        <p className="text-warning">
           {numeroCreado
             ? `Proforma ${numeroCreado} creada. Si la descarga falló, reintenta sólo su PDF; no se generará otra proforma.`
             : "Aún no se ha guardado nada. Revisa el resumen y confirma para generar la proforma y descargar el PDF."}
@@ -73,7 +73,7 @@ export function PasoConfirmacionProforma({
 
 
 
-      {bloquesFiscales ? <div className="rounded-md border bg-muted/20 p-4">
+      {bloquesFiscales ? <div className="border-t pt-4">
         <TotalesFiscalesProforma bloques={bloquesFiscales} />
       </div> : <div className="rounded-md border-2 border-primary/30 bg-primary/5 p-4 space-y-2">
         <SectionHeading as="h3" className="mb-2">{antesDeRetenciones ? "Importes antes de retenciones" : "Totales finales"}</SectionHeading>
@@ -95,7 +95,7 @@ export function PasoConfirmacionProforma({
       </div>}
 
       {notas.trim() && (
-        <div className="rounded-md border p-3 bg-muted/20">
+        <div className="border-t pt-3">
           <p className="text-body-sm font-semibold text-muted-foreground mb-1">Notas:</p>
           <p className="text-body whitespace-pre-wrap">{notas}</p>
         </div>

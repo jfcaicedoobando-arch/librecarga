@@ -10,7 +10,7 @@ import { useDirtyGuard } from "@/hooks/shared/useDirtyGuard";
 import { useRegistrarAnticipo } from "@/features/anticipos-proveedor/hooks/useAnticipoProveedorMutations";
 import { useRegistrarAnticipoDefaults } from "@/features/anticipos-proveedor/hooks/useRegistrarAnticipoDefaults";
 import { equivalenteMxnAnticipo } from "@/features/anticipos-proveedor/domain/registrarAnticipoPolicy";
-import { todayLocalISO } from "@/lib/date/today";
+import { hoyMx } from "@/lib/date/mx";
 import { RegistrarAnticipoFields } from "./RegistrarAnticipoFields";
 import { usePayloadRequestId, scopeDePayload } from "@/lib/idempotency";
 import { registrarAnticipoSchema, type RegistrarAnticipoFormInput, type RegistrarAnticipoFormValues } from "./registrarAnticipo.schema";
@@ -40,7 +40,7 @@ export function RegistrarAnticipoDialog({
       resolver: zodResolver(registrarAnticipoSchema),
       defaultValues: {
         proveedorId: proveedorIdInicial ?? "", monto: 0, moneda: "MXN",
-        fechaAnticipo: todayLocalISO(),
+        fechaAnticipo: hoyMx(),
         metodoPago: "Transferencia",
         cuentaBancariaId: "",
         tipoCambioUsd: undefined,

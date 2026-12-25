@@ -19,8 +19,8 @@ export function ResumenTile({
     : "text-foreground";
   return (
     <div className="rounded-md border p-2">
-      <div className="text-2xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={`text-sm font-semibold tabular-nums ${toneClass}`}>{value}</div>
+      <div className="text-overline text-muted-foreground">{label}</div>
+      <div className={`text-body-sm font-semibold tabular-nums ${toneClass}`}>{value}</div>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function EstadoConciliacionBadge({
   const meta = CONCILIACION_ESTADO_LABELS[estado];
   const Icon = meta.icon;
   return (
-    <Badge variant={meta.variant} className="gap-1 text-xs">
+    <Badge variant={meta.variant} className="gap-1 text-label">
       <Icon className="h-3 w-3" /> {meta.label}
     </Badge>
   );

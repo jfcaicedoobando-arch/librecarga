@@ -40,7 +40,7 @@ export function EmbarqueAnticipoPicker({ value, expediente, onChange }: Props) {
     return (
       <div className="flex items-center gap-2 rounded-md border border-success/40 bg-success/5 px-3 py-2">
         <Ship className="h-4 w-4 text-success" />
-        <span className="text-sm">Ligado al expediente</span>
+        <span className="text-body-sm">Ligado al expediente</span>
         <Badge variant="outline" className="font-mono">{expediente ?? value.slice(0, 8)}</Badge>
         <Button
           type="button"
@@ -66,7 +66,7 @@ export function EmbarqueAnticipoPicker({ value, expediente, onChange }: Props) {
       />
 
       {estado === "cargando" && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Buscando embarques…
         </div>
       )}
@@ -80,7 +80,7 @@ export function EmbarqueAnticipoPicker({ value, expediente, onChange }: Props) {
         />
       )}
       {estado === "vacio" && (
-        <p className="text-xs italic text-muted-foreground">
+        <p className="text-label italic text-muted-foreground">
           No encontramos embarques con ese texto (los cerrados y cancelados no se muestran).
         </p>
       )}
@@ -96,10 +96,10 @@ export function EmbarqueAnticipoPicker({ value, expediente, onChange }: Props) {
               onClick={() => onChange(e.embarque_id, e.expediente ?? null)}
               className="h-auto w-full justify-start whitespace-normal rounded-md border bg-background px-3 py-2 text-left font-normal transition-colors hover:border-accent hover:bg-accent/5"
             >
-              <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-2 text-body-sm">
                 <span className="font-mono font-medium">{e.expediente ?? "—"}</span>
                 <span className="truncate text-muted-foreground">· {e.cliente_nombre ?? "Sin cliente"}</span>
-                {e.estado && <Badge variant="secondary" className="ml-auto text-xs">{e.estado}</Badge>}
+                {e.estado && <Badge variant="secondary" className="ml-auto text-label">{e.estado}</Badge>}
               </div>
             </Button>
           ))}

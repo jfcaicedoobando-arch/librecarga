@@ -41,8 +41,10 @@ describe("Cartera — exportaciones completas y estados", () => {
       estado: "certificado", id: "corte-2", revision: 2, fecha: "2026-08-31", filas: [fila], tipoCambio: null,
     } } });
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Consultar cortes mensuales de CxC" }));
-    fireEvent.change(screen.getByLabelText("Mes del corte"), { target: { value: "2026-08" } });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Cortes mensuales de CxC" }), { button: 0 });
+    const mesInput = screen.getByLabelText("Mes del corte");
+    fireEvent.change(mesInput, { target: { value: "08/2026" } });
+    fireEvent.blur(mesInput);
     expect(mocks.corte).toHaveBeenLastCalledWith("2026-08-31");
     expect(screen.getByText("F-100")).toBeInTheDocument();
     expect(screen.queryByText("FP-000007")).not.toBeInTheDocument();
@@ -58,8 +60,10 @@ describe("Cartera — exportaciones completas y estados", () => {
   it("indica periodo reabierto y bloquea sus exportaciones", () => {
     mocks.corte.mockReturnValue({ listo: true, scope: dataScope, corte: { data: { estado: "reabierto" } } });
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Consultar cortes mensuales de CxC" }));
-    fireEvent.change(screen.getByLabelText("Mes del corte"), { target: { value: "2026-08" } });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Cortes mensuales de CxC" }), { button: 0 });
+    const mesInput = screen.getByLabelText("Mes del corte");
+    fireEvent.change(mesInput, { target: { value: "08/2026" } });
+    fireEvent.blur(mesInput);
     expect(screen.getByText("Periodo reabierto. Pendiente de recertificación.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeDisabled();

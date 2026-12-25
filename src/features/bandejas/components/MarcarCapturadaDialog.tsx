@@ -80,7 +80,7 @@ export function MarcarCapturadaDialog({
 
         {candidatasDisponibles && candidatas.length === 0 && (
           <Alert>
-            <AlertDescription className="text-sm">
+            <AlertDescription className="text-body-sm">
               El embarque {expediente ?? ""} todavía no tiene facturas de proveedor capturadas.
               Captúrala primero en el tab <strong>Costos</strong> del embarque y regresa aquí.
             </AlertDescription>
@@ -105,7 +105,7 @@ export function MarcarCapturadaDialog({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Sólo se listan facturas vivas de este embarque; las canceladas quedan fuera.
             </p>
           </div>

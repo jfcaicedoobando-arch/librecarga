@@ -72,7 +72,7 @@ export function ClienteDetalleHeader({ cliente, canEdit, onEdit }: Props) {
       title={toTitleCase(cliente.nombre)}
       subtitle={
         cliente.rfc ? (
-          <span className="font-mono text-xs tracking-wide">RFC / Tax ID · {cliente.rfc}</span>
+          <span className="font-mono text-label tracking-wide">RFC / Tax ID · {cliente.rfc}</span>
         ) : undefined
       }
       badge={
@@ -136,7 +136,7 @@ export function ClienteNotFoundState() {
       description="El cliente no existe, fue eliminado o no tienes permiso para verlo."
       backTo="/clientes"
       backLabel="Volver a Clientes"
-      withContainer={false}
+      withContainer
     />
   );
 }

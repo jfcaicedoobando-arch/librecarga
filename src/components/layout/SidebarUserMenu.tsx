@@ -61,7 +61,7 @@ export function SidebarUserMenu({
               <>
                 <span className="flex-1 min-w-0 block">
                   {displayName && (
-                    <span className="block text-xs font-medium text-sidebar-foreground truncate leading-tight">
+                    <span className="block text-label font-medium text-sidebar-foreground truncate leading-tight">
                       {displayName}
                     </span>
                   )}
@@ -70,7 +70,7 @@ export function SidebarUserMenu({
                       "block truncate leading-tight",
                       displayName
                         ? "text-2xs text-sidebar-foreground/80"
-                        : "text-xs font-medium text-sidebar-foreground",
+                        : "text-label font-medium text-sidebar-foreground",
                     )}
                   >
                     {email}
@@ -93,7 +93,7 @@ export function SidebarUserMenu({
         >
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-medium truncate">{email}</span>
+              <span className="text-label font-medium truncate">{email}</span>
               {roleLabel && <span className="text-2xs text-muted-foreground">{roleLabel}</span>}
             </div>
           </DropdownMenuLabel>

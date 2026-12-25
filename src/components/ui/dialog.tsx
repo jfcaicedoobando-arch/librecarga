@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { hasOpenInteractivePopper, isEventInsideSonnerToaster } from "@/components/ui/overlay-guards";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -23,22 +24,6 @@ const DialogOverlay = ({ ref, className, ...props }: React.ComponentPropsWithout
   />
 );
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
-
-const isEventInsideSonnerToaster = (event: { target: EventTarget | null }): boolean => {
-  const target = event.target as Element | null;
-  return !!target?.closest?.("[data-sonner-toaster]");
-};
-
-const hasOpenInteractivePopper = (): boolean => {
-  if (typeof document === "undefined") return false;
-  if (document.querySelector('[role="listbox"][data-state="open"]')) return true;
-  const wrappers = document.querySelectorAll("[data-radix-popper-content-wrapper]");
-  for (const wrapper of wrappers) {
-    // Los Tooltip usan Popper pero no son popovers interactivos: no deben bloquear Escape.
-    if (!wrapper.querySelector('[role="tooltip"]')) return true;
-  }
-  return false;
-};
 
 const DialogContent = ({ ref, className, overlayClassName, children, onPointerDownOutside, onInteractOutside, onEscapeKeyDown, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   ref?: React.Ref<React.ElementRef<typeof DialogPrimitive.Content>>;

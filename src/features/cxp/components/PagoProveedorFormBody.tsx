@@ -52,7 +52,7 @@ export function PagoProveedorFormBody(p: Props) {
   const campoError = p.validacion.campoError;
   const errorMonto = campoError === "monto" ? errorVisible : null;
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+    <div className="space-y-6">
       <AvisosValidacion avisos={p.validacion.avisos} />
 
       <FormSection title="Fecha y método">

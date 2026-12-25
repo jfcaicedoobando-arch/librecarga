@@ -4,13 +4,17 @@
  * control de vigencia, descarga con liga firmada y borrado lógico.
  */
 import { useMemo, useState } from "react";
-import { FilePlus2, FolderOpen } from "lucide-react";
+import { Download, FilePlus2, FolderOpen, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/formatters";
+import { estadoVigencia, formatTamano } from "@/features/expediente/domain/expediente";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/shared/skeletons";
-import { DataTable, defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { defineColumns, type ColumnDef } from "@/components/shared/DataTable";
+import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { TABLE_DENSITY } from "@/components/shared/dataTable/tableTokens";
 import EmptyState from "@/components/empty/EmptyState";
 import DoubleConfirmDeleteDialog from "@/components/shared/DoubleConfirmDeleteDialog";
@@ -123,7 +127,35 @@ export function ProveedorDocumentosTab({
           </CardContent>
         ) : (
           <CardContent className="p-0 overflow-x-auto">
-            <DataTable columns={cols} data={documentos} rowKey={(d) => d.id} density={TABLE_DENSITY.embebida} />
+            <ResponsiveDataTable
+              columns={cols}
+              data={documentos}
+              rowKey={(d) => d.id}
+              density={TABLE_DENSITY.embebida}
+              mobileCard={(d) => (
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-body font-medium">{d.tipo}</p>
+                    <p className="truncate text-body-sm text-muted-foreground">{d.nombre}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-label tabular-nums text-muted-foreground">
+                      <Badge variant="outline">{estadoVigencia(d.fecha_vencimiento)}</Badge>
+                      {d.fecha_vencimiento && <span>{formatDate(d.fecha_vencimiento)}</span>}
+                      <span>{formatTamano(d.tamano_bytes)}</span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button variant="ghost" size="icon" aria-label={`Descargar ${d.nombre}`} onClick={() => void descargar(d)}>
+                      <Download className="size-4" />
+                    </Button>
+                    {canEdit && (
+                      <Button variant="ghost" size="icon" className="text-destructive" aria-label={`Eliminar ${d.nombre}`} onClick={() => setPorBorrar(d)}>
+                        <Trash2 className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            />
           </CardContent>
         )}
       </Card>

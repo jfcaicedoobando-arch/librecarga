@@ -71,7 +71,7 @@ export function DesempenoOperadores({ operadores, isLoading }: Props) {
             (1400px) sin aportar comparativa; se omite y queda la card-resumen. */}
         {operadores.length > 1 && (
         <div>
-          <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+          <p className="text-overline font-semibold text-muted-foreground mb-2">
             Comparativa de carga de trabajo (incluye embarques finalizados)
           </p>
           <Suspense fallback={<ChartSkeleton height={320} />}>

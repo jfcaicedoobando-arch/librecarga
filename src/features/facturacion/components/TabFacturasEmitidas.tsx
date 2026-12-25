@@ -1,5 +1,6 @@
 import { useId, useMemo } from "react";
-import { Receipt } from "lucide-react";
+import { AlertCircle, Receipt } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -105,12 +106,13 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
             <FacturasExportMenu acciones={a} rangoInvertido={f.rangoInvertido} />
           </div>
           {f.rangoInvertido ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p role="alert" className="text-body-sm text-destructive">
-                La fecha final de emisión es anterior a la inicial.
-              </p>
-              <Button variant="link" size="sm" onClick={f.limpiarRango}>Quitar rango de emisión</Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" aria-hidden />
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                <span>La fecha final de emisión es anterior a la inicial.</span>
+                <Button variant="link" size="sm" className="h-auto p-0" onClick={f.limpiarRango}>Quitar rango de emisión</Button>
+              </AlertDescription>
+            </Alert>
           ) : consultaPendiente ? (
             <p role="status" className="text-body-sm text-muted-foreground">
               {t.isError ? "Los conteos no están disponibles." : "Consultando facturas…"}

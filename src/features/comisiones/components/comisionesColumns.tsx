@@ -40,7 +40,7 @@ export function buildComisionesColumns(): ColumnDef<ComisionDevengada, unknown>[
     },
     {
       id: "expediente", header: "Expediente",
-      meta: { width: COL_W.monto, className: "font-mono text-xs" },
+      meta: { width: COL_W.monto, className: "font-mono text-label" },
       cell: ({ row }) => row.original.expediente?.trim() || "—",
     },
     {
@@ -55,7 +55,7 @@ export function buildComisionesColumns(): ColumnDef<ComisionDevengada, unknown>[
     },
     {
       id: "factura", header: "Factura",
-      meta: { width: COL_W.fecha, className: "font-mono text-xs whitespace-nowrap" },
+      meta: { width: COL_W.fecha, className: "font-mono text-label whitespace-nowrap" },
       cell: ({ row }) => row.original.factura_numero ?? "—",
     },
     {
@@ -92,7 +92,7 @@ export function buildComisionesColumns(): ColumnDef<ComisionDevengada, unknown>[
         defaultCurrency: "MXN",
       }),
       cell: ({ row }) => comisionSinEmbarque(row.original)
-        ? <span>No calculada<span className="block text-xs font-normal text-muted-foreground">Sin embarque asociado</span></span>
+        ? <span>No calculada<span className="block text-label font-normal text-muted-foreground">Sin embarque asociado</span></span>
         : formatCurrency(row.original.comision_mxn, "MXN"),
       meta: { width: COL_W.monto, align: "right", className: "tabular-nums font-semibold" },
     },
@@ -116,7 +116,7 @@ export function buildComisionesColumns(): ColumnDef<ComisionDevengada, unknown>[
     },
     {
       id: "nota", header: "Nota",
-      meta: { width: COL_W.nombre, className: "text-xs text-muted-foreground hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
+      meta: { width: COL_W.nombre, className: "text-label text-muted-foreground hidden xl:table-cell", headerClassName: "hidden xl:table-cell" },
       cell: ({ row }) => row.original.nota ?? "—",
     },
   ]);

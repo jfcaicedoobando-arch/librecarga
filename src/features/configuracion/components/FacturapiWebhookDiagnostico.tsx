@@ -70,7 +70,7 @@ export function FacturapiWebhookDiagnostico({ orgId, ambiente, estadoGuardado, v
   return (
     <div className="space-y-2 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-medium">
+        <div className="flex items-center gap-2 text-body font-medium">
           <ShieldCheck className="h-4 w-4" />
           Ambiente {ETIQUETA_AMBIENTE[ambiente]}
           {estado ? (
@@ -92,20 +92,20 @@ export function FacturapiWebhookDiagnostico({ orgId, ambiente, estadoGuardado, v
       </div>
 
       {verificadoAt && !diag ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Última verificación: {formatFechaHora(verificadoAt)}
         </p>
       ) : null}
 
       {mensajeError ? (
         <Alert variant="destructive">
-          <AlertDescription className="text-xs">{mensajeError}</AlertDescription>
+          <AlertDescription className="text-label">{mensajeError}</AlertDescription>
         </Alert>
       ) : null}
 
       {diag ? (
         <Alert variant={diag.estado === "ok" ? "default" : "destructive"}>
-          <AlertDescription className="space-y-1 text-xs">
+          <AlertDescription className="space-y-1 text-label">
             <p>{diag.mensaje}</p>
             {diag.urlRemota && diag.urlRemota !== diag.urlEsperada ? (
               <p className="font-mono break-all">Registrada: {diag.urlRemota}</p>

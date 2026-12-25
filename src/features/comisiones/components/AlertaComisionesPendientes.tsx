@@ -17,7 +17,7 @@ export function AlertaComisionesPendientes() {
   if (isError) return <ErrorStateInline title="No se pudieron consultar las comisiones pendientes"
     message="Reintenta la consulta para revisar qué comisiones requieren recálculo."
     retrying={isFetching} onRetry={() => void refetch()} />;
-  if (isLoading) return <p role="status" className="text-sm text-muted-foreground">Consultando comisiones pendientes…</p>;
+  if (isLoading) return <p role="status" className="text-body-sm text-muted-foreground">Consultando comisiones pendientes…</p>;
   if (pendientes.length === 0) return null;
 
   return <div className="space-y-4">

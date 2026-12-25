@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getErrorMessage } from "@/lib/errors";
-import { Plane } from "lucide-react";
+import { Plane, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput, NullableNumericInput } from "@/components/shared/NumericInput";
@@ -53,10 +53,11 @@ function EstadoAgentes({ consulta }: { consulta: ReturnType<typeof useCosteoAgen
 }
 
 function AgenteMultimodoField({
-  agenteIdFijo, agenteNombreFijo, value, consulta, pending, onChange,
+  agenteIdFijo, agenteNombreFijo, value, consulta, pending, onChange, onAbrirProvisional,
 }: {
   agenteIdFijo?: string; agenteNombreFijo?: string; value: string;
-  consulta: ReturnType<typeof useCosteoAgentes>; pending: boolean; onChange: (id: string) => void;
+  consulta: ReturnType<typeof useCosteoAgentes>; pending: boolean;
+  onChange: (id: string) => void; onAbrirProvisional: () => void;
 }) {
   const agentes = consulta.data ?? [];
   return (
@@ -70,7 +71,11 @@ function AgenteMultimodoField({
             <SelectContent>{agentes.map((a) => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}</SelectContent>
           </Select>
           <EstadoAgentes consulta={consulta} />
-          {!pending && <AgenteProvisionalDialog onCreado={onChange} />}
+          {!pending && (
+            <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-1 text-label text-muted-foreground" onClick={onAbrirProvisional}>
+              <Plus className="mr-1 size-3" /> Agente provisional
+            </Button>
+          )}
         </>
       )}
     </div>
@@ -87,15 +92,12 @@ export function NuevaTarifaMultimodoDialog({
   const [f, setF] = useState<TarifaMultimodoForm>(base);
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>(recargosIniciales ?? []);
   const [modoPendiente, setModoPendiente] = useState<TarifaMultimodoForm["modo"] | null>(null);
+  const [agenteProvOpen, setAgenteProvOpen] = useState(false);
   const wasOpenRef = useRef(open);
   useEffect(() => {
     const justOpened = open && !wasOpenRef.current;
     wasOpenRef.current = open;
-    if (justOpened || !open) {
-      setF(base);
-      setRecargos(recargosIniciales ?? []);
-      setModoPendiente(null);
-    }
+    if (justOpened || !open) { setF(base); setRecargos(recargosIniciales ?? []); setModoPendiente(null); setAgenteProvOpen(false); }
   }, [open, base, recargosIniciales]);
   const set = (p: Partial<TarifaMultimodoForm>) => setF((prev) => ({ ...prev, ...p }));
   const { organizationId: orgCtx } = useOrganization();
@@ -122,21 +124,21 @@ export function NuevaTarifaMultimodoDialog({
     setF({ ...base, agente_id: f.agente_id, moneda: f.moneda, modo, tipo_aeronave: null });
   };
   const cambiarModo = (modo: TarifaMultimodoForm["modo"]) => {
-    if (recargos.length > 0 || CAMPOS_REINICIADOS.some((campo) => f[campo] !== base[campo])) {
-      setModoPendiente(modo);
-    } else {
-      aplicarModo(modo);
-    }
+    if (recargos.length > 0 || CAMPOS_REINICIADOS.some((campo) => f[campo] !== base[campo])) setModoPendiente(modo);
+    else aplicarModo(modo);
   };
+  const isDirty = JSON.stringify(f) !== JSON.stringify(base)
+    || JSON.stringify(recargos) !== JSON.stringify(recargosIniciales ?? []);
   const porKg = usaTramos(f);
   return (
-    <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Plane} size="lg"
+    <>
+    <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Plane} size="2xl"
       title={tituloOverride ?? "Nueva tarifa aérea o terrestre"} description="Elige la moneda de la tarifa base. Los recargos locales se capturan en MXN y los internacionales en USD."
-      isDirty={f !== base || (recargosIniciales ? recargos !== recargosIniciales : recargos.length > 0)} busy={m.isPending} formId="tarifa-multimodo"
+      isDirty={isDirty} busy={m.isPending} formId="tarifa-multimodo"
       onSubmit={(e) => { e.preventDefault(); if (!m.isPending && faltan.length === 0) m.mutate(); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={m.isPending} />
-        <Button type="submit" form="tarifa-multimodo" disabled={m.isPending || faltan.length > 0}>Guardar</Button>
+        <Button type="submit" form="tarifa-multimodo" disabled={m.isPending || faltan.length > 0} loading={m.isPending}>Guardar</Button>
       </>}>
       <FormDialogSection title="Ruta">
         <div><Label htmlFor="mm-modo">Modo *</Label>
@@ -147,7 +149,7 @@ export function NuevaTarifaMultimodoDialog({
         <AgenteMultimodoField
           agenteIdFijo={agenteIdFijo} agenteNombreFijo={agenteNombreFijo}
           value={f.agente_id} consulta={consultaAgentes} pending={m.isPending}
-          onChange={(v) => set({ agente_id: v })}
+          onChange={(v) => set({ agente_id: v })} onAbrirProvisional={() => setAgenteProvOpen(true)}
         />
         <CamposRutaMultimodo f={f} set={set} />
       </FormDialogSection>
@@ -155,7 +157,7 @@ export function NuevaTarifaMultimodoDialog({
         <div><Label htmlFor="mm-moneda">Moneda *</Label>
           <Select value={f.moneda} onValueChange={(v) => set({ moneda: v as TarifaMultimodoForm["moneda"] })}>
             <SelectTrigger id="mm-moneda"><SelectValue /></SelectTrigger>
-            <SelectContent>{MONEDAS_TARIFA_MULTIMODO.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+            <SelectContent>{MONEDAS_TARIFA_MULTIMODO.map((mon) => <SelectItem key={mon} value={mon}>{mon}</SelectItem>)}</SelectContent>
           </Select></div>
         <div><Label htmlFor="mm-flete">{porKg ? `Precio base por kg (${f.moneda}) *` : `Precio por viaje (${f.moneda}) *`}</Label>
           <NumericInput id="mm-flete" decimals maxDecimals={2} value={f.flete_base} onChange={(n) => set({ flete_base: n })} className="h-10" /></div>
@@ -163,10 +165,10 @@ export function NuevaTarifaMultimodoDialog({
           <NullableNumericInput id="mm-min" decimals maxDecimals={2} value={f.minimo} onChange={(n) => set({ minimo: n })} /></div>
         <div><Label htmlFor="mm-vigente-desde">Vigente desde *</Label>
           <DatePickerMx id="mm-vigente-desde" aria-label="Vigente desde" calendarLabel="Abrir calendario de vigencia desde"
-            value={f.vigente_desde} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
+            calendarMax={f.vigente_hasta || undefined} value={f.vigente_desde} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
         <div><Label htmlFor="mm-vigente-hasta">Vigente hasta *</Label>
           <DatePickerMx id="mm-vigente-hasta" aria-label="Vigente hasta" calendarLabel="Abrir calendario de vigencia hasta"
-            value={f.vigente_hasta} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
+            calendarMin={f.vigente_desde || undefined} value={f.vigente_hasta} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
         <div><Label htmlFor="mm-tt">Tiempo de tránsito (días)</Label>
           <NullableNumericInput id="mm-tt" value={f.transit_time_dias} onChange={(n) => set({ transit_time_dias: n })} /></div>
       </FormDialogSection>
@@ -179,19 +181,14 @@ export function NuevaTarifaMultimodoDialog({
         <TarifaRecargosEditor value={recargos} onChange={setRecargos} modo={f.modo} moneda={f.moneda} />
       </FormDialogSection>
       {faltan.length > 0 && <p className="text-body-sm text-muted-foreground">Falta: {faltan.join(", ")}</p>}
-      <ConfirmActionDialog
-        open={open && modoPendiente !== null}
-        onOpenChange={(sigueAbierto) => { if (!sigueAbierto) setModoPendiente(null); }}
-        title={`¿Cambiar el modo a ${modoPendiente ?? ""}?`}
-        description="Se descartarán los cambios de ruta, vigencia, precios, tramos y recargos. El agente y la moneda se conservan."
-        cancelLabel="Conservar captura"
-        confirmLabel="Cambiar modo"
-        variant="destructive"
-        onConfirm={() => {
-          if (modoPendiente) aplicarModo(modoPendiente);
-          setModoPendiente(null);
-        }}
-      />
     </FormDialogShell>
+    <AgenteProvisionalDialog open={agenteProvOpen} onOpenChange={setAgenteProvOpen} hideTrigger onCreado={(v) => set({ agente_id: v })} />
+    <ConfirmActionDialog open={open && modoPendiente !== null}
+      onOpenChange={(sigueAbierto) => { if (!sigueAbierto) setModoPendiente(null); }}
+      title={`¿Cambiar el modo a ${modoPendiente ?? ""}?`}
+      description="Se descartarán los cambios de ruta, vigencia, precios, tramos y recargos. El agente y la moneda se conservan."
+      cancelLabel="Conservar captura" confirmLabel="Cambiar modo" variant="destructive"
+      onConfirm={() => { if (modoPendiente) aplicarModo(modoPendiente); setModoPendiente(null); }} />
+    </>
   );
 }

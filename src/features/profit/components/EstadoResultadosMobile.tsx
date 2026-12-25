@@ -60,7 +60,7 @@ function MobileSection({ label, filas, total, totalLabel }: {
 }) {
   return (
     <div>
-      <h2 className="bg-primary/5 border-y px-3 py-2 text-body-sm font-bold uppercase tracking-wider text-primary">
+      <h2 className="bg-primary/5 border-y px-3 py-2 text-overline font-bold text-primary">
         {label}
       </h2>
       {filas.length === 0

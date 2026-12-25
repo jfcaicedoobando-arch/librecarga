@@ -22,8 +22,8 @@ export function TablaBody({ filas, expandidos, onToggle, costosHref }: {
 }) {
   return (
     <div className="rounded-md border overflow-x-auto [scrollbar-width:thin]">
-      <Table className="w-full min-w-[560px] text-xs">
-        <TableHeader className="bg-muted/50 text-2xs uppercase tracking-wide text-muted-foreground">
+      <Table className="w-full min-w-[560px] text-label">
+        <TableHeader className="bg-muted/50 text-overline text-muted-foreground">
           <TableRow>
             <DetailTableHead className="w-6"></DetailTableHead>
             <DetailTableHead>Concepto</DetailTableHead>
@@ -59,7 +59,7 @@ export function TotalesMonedaFooter({ totalesPorMoneda }: { totalesPorMoneda: To
           <div
             key={t.moneda}
             data-testid={`total-moneda-${t.moneda}`}
-            className="rounded-md border bg-muted/30 px-3 py-2 grid grid-cols-5 gap-2 text-xs tabular-nums"
+            className="rounded-md border bg-muted/30 px-3 py-2 grid grid-cols-5 gap-2 text-label tabular-nums"
           >
             <div className="font-semibold">TOTAL {t.moneda}</div>
             <div className="text-right">{formatCurrency(t.cotizado, t.moneda)}</div>

@@ -8,8 +8,8 @@ const MODOS_BANDEJA = ["todos", "Marítimo", "Aéreo", "Terrestre"] as const;
 export function TabsModoPricing({ valor, onCambiar }: { valor: string; onCambiar: (v: string) => void }) {
   return (
     <Tabs value={valor} onValueChange={onCambiar}>
-      <TabsList aria-label="Modo de transporte">
-        {MODOS_BANDEJA.map((m) => <TabsTrigger key={m} value={m}>{m === "todos" ? "Todas" : m}</TabsTrigger>)}
+      <TabsList variant="vista" aria-label="Modo de transporte">
+        {MODOS_BANDEJA.map((m) => <TabsTrigger variant="vista" key={m} value={m}>{m === "todos" ? "Todas" : m}</TabsTrigger>)}
       </TabsList>
     </Tabs>
   );

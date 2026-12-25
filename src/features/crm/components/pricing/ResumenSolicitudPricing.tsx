@@ -66,7 +66,7 @@ export function ResumenSolicitudPricing({ solicitud: s }: { solicitud: Solicitud
       <CardContent className="grid grid-cols-2 gap-3 py-4 md:grid-cols-4">
         {campos.map(([l, v]) => (
           <div key={l}>
-            <p className="text-caption text-muted-foreground">{l}</p>
+            <p className="text-label text-muted-foreground">{l}</p>
             <p className="text-body-sm">{v ?? "—"}</p>
           </div>
         ))}
@@ -74,7 +74,7 @@ export function ResumenSolicitudPricing({ solicitud: s }: { solicitud: Solicitud
         {s.plazo_motivo && <Motivo titulo="Motivo del nuevo plazo" texto={s.plazo_motivo} />}
         {s.notas && (
           <div className="col-span-full">
-            <p className="text-caption text-muted-foreground">Notas importantes</p>
+            <p className="text-label text-muted-foreground">Notas importantes</p>
             <p className="whitespace-pre-wrap text-body-sm">{s.notas}</p>
           </div>
         )}
@@ -86,7 +86,7 @@ export function ResumenSolicitudPricing({ solicitud: s }: { solicitud: Solicitud
 function Motivo({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <div className="col-span-full">
-      <p className="text-caption text-muted-foreground">{titulo}</p>
+      <p className="text-label text-muted-foreground">{titulo}</p>
       <p className="whitespace-pre-wrap text-body-sm">{texto}</p>
     </div>
   );

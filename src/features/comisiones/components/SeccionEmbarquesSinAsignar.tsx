@@ -30,10 +30,10 @@ export function SeccionEmbarquesSinAsignar({ vendedoras }: { vendedoras: Vendedo
         ) : (
           <div className="space-y-1.5 max-h-[400px] overflow-y-auto">
             {embarques.slice(0, visibles).map((e) => (
-              <div key={e.id} className="flex items-center gap-2 border rounded p-2 text-sm">
+              <div key={e.id} className="flex items-center gap-2 border rounded p-2 text-body-sm">
                 <div className="flex-1">
-                  <p className="font-mono text-xs">{e.expediente}</p>
-                  <p className="text-xs text-muted-foreground">{e.cliente_nombre}</p>
+                  <p className="font-mono text-label">{e.expediente}</p>
+                  <p className="text-label text-muted-foreground">{e.cliente_nombre}</p>
                 </div>
                 <Select value={sel[e.id] ?? ""} onValueChange={(v) => setSel((s) => ({ ...s, [e.id]: v }))}>
                   <SelectTrigger className="w-[200px]"><SelectValue placeholder="Vendedora" /></SelectTrigger>

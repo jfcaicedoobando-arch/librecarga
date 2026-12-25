@@ -74,7 +74,7 @@ export default function AnticiposProveedor() {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="w-full md:w-64">
-              <label className="text-xs font-medium text-muted-foreground uppercase mb-1.5 block">
+              <label className="text-overline text-muted-foreground mb-1.5 block">
                 Estado
               </label>
               <Select value={estado} onValueChange={setEstado}>
@@ -93,7 +93,7 @@ export default function AnticiposProveedor() {
             </div>
 
             <div className="w-full md:w-80">
-              <label className="text-xs font-medium text-muted-foreground uppercase mb-1.5 block">
+              <label className="text-overline text-muted-foreground mb-1.5 block">
                 Proveedor
               </label>
               <Select value={proveedorId} onValueChange={setProveedorId}>
@@ -111,7 +111,7 @@ export default function AnticiposProveedor() {
               </Select>
             </div>
             <div className="w-full md:w-64">
-              <label className="text-xs font-medium text-muted-foreground uppercase mb-1.5 block">
+              <label className="text-overline text-muted-foreground mb-1.5 block">
                 Vínculo con embarque
               </label>
               <Select

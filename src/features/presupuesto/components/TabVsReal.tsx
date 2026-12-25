@@ -29,7 +29,7 @@ import { captureAuthOperationScope } from "@/lib/auth/authOperationScope";
 import { usePeriodoMesUrl } from "@/features/profit/hooks/usePeriodoMesUrl";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { getErrorMessage } from "@/lib/errors";
-import { usePdfExport } from "@/hooks/shared";
+import { useIsMobile, usePdfExport } from "@/hooks/shared";
 import { Table, TableHeader, TableBody } from "@/components/ui/table";
 import { DetailTableRow } from "@/components/shared/DetailTable";
 import { ThSort } from "./VsRealSortableHeader";
@@ -37,8 +37,10 @@ import { ordenarFilas, type SortKey, type SortDir } from "./vsRealSort";
 import { AvisoGastoSinPresupuesto } from "./AvisoGastoSinPresupuesto";
 import { esExcepcionVsReal } from "../services/vsRealExcepciones";
 import { AvisoGastosSinTc, VsRealCuerpo } from "./VsRealCuerpo";
+import { VsRealMobileList } from "./VsRealMobileList";
 
 export function TabVsReal() {
+  const isMobile = useIsMobile();
   const periodoCtl = usePeriodoMesUrl("periodo_vs_real");
   const { mesActual, setMesKey } = periodoCtl;
   const periodo = mesActual.key;
@@ -118,11 +120,11 @@ export function TabVsReal() {
       ) : (
         <>
           {!!data.notas_proveedor_sin_base_count && (
-            <p role="status" className="text-sm text-warning">{avisoNcProveedorSinBase(data.notas_proveedor_sin_base_count)}</p>
+            <p role="status" className="text-body-sm text-warning">{avisoNcProveedorSinBase(data.notas_proveedor_sin_base_count)}</p>
           )}
           {data.real_truncado && (
             <Card className="border-warning/50">
-              <CardContent className="p-3 text-sm text-warning">
+              <CardContent className="p-3 text-body-sm text-warning">
                 El real de este periodo alcanzó el límite de filas consultadas y puede estar
                 incompleto. Refina el periodo o contacta a soporte para un corte exacto.
               </CardContent>
@@ -133,7 +135,7 @@ export function TabVsReal() {
           <AvisoGastoSinPresupuesto filas={data.filas} />
           {sinPresupuestoGlobal && (
             <Card className="border-dashed">
-              <CardContent className="p-3 text-sm text-muted-foreground">
+              <CardContent className="p-3 text-body-sm text-muted-foreground">
                 El presupuesto total de {periodo} es cero. Revisa la pestaña "Captura" para distinguir importes cero de capturas pendientes.
               </CardContent>
             </Card>
@@ -155,6 +157,9 @@ export function TabVsReal() {
 
           <Card>
             <CardContent className="p-0">
+              {isMobile ? (
+                <VsRealMobileList filas={filasVisibles} soloExcesos={soloExcesos} />
+              ) : (
               <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -175,6 +180,7 @@ export function TabVsReal() {
                 </TableBody>
               </Table>
               </div>
+              )}
             </CardContent>
           </Card>
         </>

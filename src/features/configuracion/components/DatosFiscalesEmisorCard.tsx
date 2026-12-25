@@ -25,9 +25,9 @@ function PerfilFiscalContenido({ orgId, ambiente }: { orgId: string; ambiente: F
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant={ambiente === "live" ? "default" : "outline"}>{ambiente === "live" ? "Producción" : "Sandbox"}</Badge>
       <Badge variant="secondary">{ESTADOS_PERFIL[data.estado]}</Badge>
-      {perfil && <span className="text-xs text-muted-foreground">Versión {perfil.version}</span>}
+      {perfil && <span className="text-label text-muted-foreground">Versión {perfil.version}</span>}
     </div>
-    {!perfil && <p className="text-sm text-muted-foreground">Sincroniza para consultar el RFC, régimen y domicilio fiscal de la organización que emite tus facturas.</p>}
+    {!perfil && <p className="text-body-sm text-muted-foreground">Sincroniza para consultar el RFC, régimen y domicilio fiscal de la organización que emite tus facturas.</p>}
     {perfil && <PerfilFiscalDatos perfil={perfil} />}
     {data.problemas.length > 0 && <Alert><AlertDescription>
       <ul className="list-disc space-y-1 pl-4">{data.problemas.map((p) => <li key={p}>{mensajeProblemaPerfil(p)}</li>)}</ul>
@@ -36,14 +36,14 @@ function PerfilFiscalContenido({ orgId, ambiente }: { orgId: string; ambiente: F
       <Button variant="outline" size="sm" disabled={busy} onClick={() => mutation.mutate({ accion: "sincronizar" })}>
         {mutation.isPending ? "Actualizando…" : "Sincronizar desde Facturapi"}
       </Button>
-      <a href="https://dashboard.facturapi.io" target="_blank" rel="noopener noreferrer" className="text-sm underline">
+      <a href="https://dashboard.facturapi.io" target="_blank" rel="noopener noreferrer" className="text-body-sm underline">
         Abrir Facturapi
       </a>
     </div>
-    <p className="text-xs text-muted-foreground">Los datos se corrigen en Facturapi → Configuración → Datos fiscales. Cada sincronización guarda una versión para revisar y confirmar.</p>
+    <p className="text-label text-muted-foreground">Los datos se corrigen en Facturapi → Configuración → Datos fiscales. Cada sincronización guarda una versión para revisar y confirmar.</p>
     {perfil && data.estado === "sin_confirmar" && <ConfirmarPerfilFiscal key={perfil.id} disabled={busy}
       onConfirmar={(fecha) => mutation.mutate({ accion: "confirmar", perfil_id: perfil.id, vigente_desde: fecha })} />}
-    {data.estado === "confirmado" && <p className="text-sm">Confirmación registrada{perfil?.vigente_desde ? ` · Vigente desde ${perfil.vigente_desde}` : ""}.</p>}
+    {data.estado === "confirmado" && <p className="text-body-sm">Confirmación registrada{perfil?.vigente_desde ? ` · Vigente desde ${perfil.vigente_desde}` : ""}.</p>}
   </div>;
 }
 

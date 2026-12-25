@@ -30,6 +30,18 @@ function crearEstadoInicial(solicitudId: string): TarifaAlmacenajeInput {
   };
 }
 
+function esTarifaAlmacenajeDirty(
+  f: TarifaAlmacenajeInput,
+  inicial: TarifaAlmacenajeInput,
+  recargosCount: number,
+): boolean {
+  return Boolean(
+    f.proveedor_id || f.flete_base !== inicial.flete_base || f.minimo !== null
+    || f.vigente_desde || f.vigente_hasta || f.notas || recargosCount > 0
+    || f.moneda !== inicial.moneda || f.unidad !== inicial.unidad || f.periodicidad !== inicial.periodicidad,
+  );
+}
+
 export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, onSaved }: Props) {
   const [f, setF] = useState<TarifaAlmacenajeInput>(() => crearEstadoInicial(solicitudId));
   const [recargos, setRecargos] = useState<TarifaRecargoInput[]>([]);
@@ -47,6 +59,8 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
   }, [open, solicitudId]);
   const set = (patch: Partial<TarifaAlmacenajeInput>) => setF((actual) => ({ ...actual, ...patch }));
   const faltantes = faltantesTarifaAlmacenaje(f);
+  const inicial = crearEstadoInicial(solicitudId);
+  const isDirty = esTarifaAlmacenajeDirty(f, inicial, recargos.length);
   const { almacenes, guardar } = useTarifaAlmacenaje(open, () => {
     onSaved();
     onOpenChange(false);
@@ -55,7 +69,7 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
   return (
     <FormDialogShell open={open} onOpenChange={onOpenChange} icon={Warehouse} size="lg"
       title="Nueva tarifa de almacenaje" description="Registra el costo del almacén proveedor y sus cargos adicionales."
-      formId="tarifa-almacenaje" busy={guardar.isPending}
+      formId="tarifa-almacenaje" isDirty={isDirty} busy={guardar.isPending}
       onSubmit={(e) => { e.preventDefault(); if (faltantes.length === 0 && !guardar.isPending) guardar.mutate({ tarifa: { ...f, solicitud_pricing_id: solicitudId }, recargos }); }}
       footer={<>
         <FormDialogCancelarBoton onCancelar={() => onOpenChange(false)} disabled={guardar.isPending} />
@@ -92,9 +106,9 @@ export function NuevaTarifaAlmacenajeDialog({ open, onOpenChange, solicitudId, o
       </FormDialogSection>
       <FormDialogSection title="Vigencia y notas">
         <div><Label htmlFor="alm-desde">Vigente desde *</Label><DatePickerMx id="alm-desde" aria-label="Vigente desde"
-          value={f.vigente_desde} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
+          value={f.vigente_desde} calendarMax={f.vigente_hasta || undefined} onChange={(v) => set({ vigente_desde: v ?? "" })} /></div>
         <div><Label htmlFor="alm-hasta">Vigente hasta *</Label><DatePickerMx id="alm-hasta" aria-label="Vigente hasta"
-          value={f.vigente_hasta} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
+          value={f.vigente_hasta} calendarMin={f.vigente_desde || undefined} onChange={(v) => set({ vigente_hasta: v ?? "" })} /></div>
         <div className="col-span-full"><Label htmlFor="alm-notas">Notas</Label>
           <Input id="alm-notas" value={f.notas} maxLength={500} onChange={(e) => set({ notas: e.target.value })} /></div>
       </FormDialogSection>

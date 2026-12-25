@@ -27,7 +27,7 @@ export function ComisionClienteSection<T extends Value>({ form, setForm }: Props
           <Label htmlFor="cliente-sin-comision">
             Cuenta directa (sin comisión)
           </Label>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Al activarlo, los embarques de este cliente no devengan comisión salvo que el
             embarque indique lo contrario.
           </p>

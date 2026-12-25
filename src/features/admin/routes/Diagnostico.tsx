@@ -62,16 +62,16 @@ export default function Diagnostico() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Activity className="h-6 w-6 text-primary" />}
+        icon={<Activity className="h-6 w-6 text-accent" />}
         title="Diagnóstico"
         description={description}
       />
 
       <Tabs defaultValue="salud" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="salud">Salud</TabsTrigger>
-          <TabsTrigger value="alertas">Alertas</TabsTrigger>
-          <TabsTrigger value="bitacora">Bitácora</TabsTrigger>
+        <TabsList variant="seccion">
+          <TabsTrigger variant="seccion" value="salud">Salud</TabsTrigger>
+          <TabsTrigger variant="seccion" value="alertas">Alertas</TabsTrigger>
+          <TabsTrigger variant="seccion" value="bitacora">Bitácora</TabsTrigger>
         </TabsList>
 
         <TabsContent value="salud" className="space-y-4">

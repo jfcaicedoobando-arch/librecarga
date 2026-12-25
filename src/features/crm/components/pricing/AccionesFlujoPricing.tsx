@@ -80,7 +80,7 @@ export function AccionesFlujoPricing({ solicitud: s }: { solicitud: SolicitudPri
         <div className="space-y-1">
           <Label htmlFor="motivo-flujo-pricing">{dialogo ? DIALOGO[dialogo].etiqueta : ""}</Label>
           <Textarea id="motivo-flujo-pricing" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} />
-          <p className="text-caption text-muted-foreground">Mínimo {minimo} caracteres.</p>
+          <p className="text-label text-muted-foreground">Mínimo {minimo} caracteres.</p>
         </div>
       </ConfirmActionDialog>
     </div>

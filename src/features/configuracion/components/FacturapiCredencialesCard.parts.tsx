@@ -55,7 +55,7 @@ export function AccesoAsistenteFacturapi({ configurado, abrir }: { configurado: 
   return (
     <div className="flex items-center justify-between gap-3 rounded border border-dashed p-3 bg-muted/30">
       <div className="space-y-0.5">
-        <p className="text-sm font-medium">
+        <p className="text-body font-medium">
           {configurado ? "Reconfigurar conexión" : "Asistente paso a paso"}
         </p>
         <p className="text-label text-muted-foreground">

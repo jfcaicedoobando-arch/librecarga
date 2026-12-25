@@ -37,7 +37,7 @@ export function EstadoConVigencia({ t }: { t: AgenteTarifaRow }) {
   return (
     <div className="flex flex-col gap-0.5">
       {programada ? <Badge variant="neutral" className="w-fit">Programada</Badge> : <EstadoBadge estado={etiqueta} />}
-      <span className="text-xs text-warning">{advertencia}</span>
+      <span className="text-label text-warning">{advertencia}</span>
     </div>
   );
 }
@@ -75,13 +75,13 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       accessorFn: (t) => etiquetaRutaTarifa(t),
       sortFn: sortByString((t) => etiquetaRutaTarifa(t)),
       enableSorting: true,
-      meta: { className: "text-sm max-w-[220px] xl:max-w-[260px]" },
+      meta: { className: "text-body max-w-[220px] xl:max-w-[260px]" },
       cell: ({ row }) => (
         <div className="min-w-0">
           <div className="break-words">{etiquetaRutaTarifa(row.original)}</div>
-          <span className="block text-xs text-muted-foreground 2xl:hidden">{etiquetaCarrierTarifa(row.original)}</span>
+          <span className="block text-label text-muted-foreground 2xl:hidden">{etiquetaCarrierTarifa(row.original)}</span>
           {row.original.estado_aprobacion === "rechazada" && row.original.motivo_rechazo && (
-            <p className="text-xs text-destructive mt-1">
+            <p className="text-label text-destructive mt-1">
               <strong>Motivo:</strong> {row.original.motivo_rechazo}
             </p>
           )}
@@ -146,7 +146,7 @@ export function buildAgenteTarifasColumns(deps: AgenteTarifasColumnsDeps): Colum
       accessorFn: (t) => t.vigente_desde,
       sortFn: sortByDate((t) => t.vigente_desde),
       enableSorting: true,
-      meta: { className: "text-xs text-muted-foreground whitespace-nowrap" },
+      meta: { className: "text-label text-muted-foreground whitespace-nowrap" },
       // UIB-14: mismo formato corto que el resto de la app (dd/MM/yy), no ISO crudo.
       cell: ({ row }) =>
         `${formatDate(row.original.vigente_desde, "dd/MM/yy")} → ${formatDate(row.original.vigente_hasta, "dd/MM/yy")}`,

@@ -54,7 +54,7 @@ export function Layout() {
                 <TooltipTrigger asChild>
                   <SidebarTrigger className="shrink-0" />
                 </TooltipTrigger>
-                <TooltipContent side="bottom" className="text-xs">
+                <TooltipContent side="bottom" className="text-label">
                   Colapsar / expandir menú · <kbd className="ml-1 rounded bg-muted px-1 py-0.5 text-2xs font-mono">⌘B</kbd>
                 </TooltipContent>
               </Tooltip>
@@ -72,22 +72,20 @@ export function Layout() {
           </header>
           <TenantContextBanner />
           <main id="main-content" tabIndex={-1} ref={mainRef} className="flex-1 overflow-auto focus:outline-hidden">
-            <PageContainer noSpacing>
-              <ErrorBoundary resetKey={location.pathname}>
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  {/* RG6: mientras el contexto restaura el tenant del super
-                      admin no se evalúa `requiereSeleccionOrg`; si no, la
-                      pantalla de selección parpadea en cada recarga. */}
-                  {loading ? (
-                    <RouteLoadingFallback />
-                  ) : requiereSeleccionOrg ? (
-                    <SeleccionaOrganizacion />
-                  ) : (
-                    <Outlet />
-                  )}
-                </Suspense>
-              </ErrorBoundary>
-            </PageContainer>
+            <ErrorBoundary resetKey={location.pathname}>
+              <Suspense fallback={<PageContainer><RouteLoadingFallback /></PageContainer>}>
+                {/* RG6: mientras el contexto restaura el tenant del super
+                    admin no se evalúa `requiereSeleccionOrg`; si no, la
+                    pantalla de selección parpadea en cada recarga. */}
+                {loading ? (
+                  <PageContainer><RouteLoadingFallback /></PageContainer>
+                ) : requiereSeleccionOrg ? (
+                  <PageContainer><SeleccionaOrganizacion /></PageContainer>
+                ) : (
+                  <Outlet />
+                )}
+              </Suspense>
+            </ErrorBoundary>
           </main>
 
 

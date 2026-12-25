@@ -25,8 +25,8 @@ function SeleccionaOrganizacionBase() {
           <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Elige la organización que quieres administrar</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-section font-semibold">Elige la organización que quieres administrar</h2>
+          <p className="text-body text-muted-foreground">
             Como administrador de Libre Carga no perteneces a ninguna organización.
             Selecciona un cliente para ver sus datos operativos.
           </p>
@@ -48,7 +48,7 @@ function SeleccionaOrganizacionBase() {
             se quedaba atrapado sin lista y sin forma de reintentar. */}
         {errorOrganizaciones && (
           <div className="space-y-2" role="alert">
-            <p className="text-sm text-destructive">
+            <p className="text-body text-destructive">
               No se pudieron cargar las organizaciones. Revisa tu conexión.
             </p>
             <Button variant="outline" size="sm" onClick={reintentarCargaOrganizaciones}>

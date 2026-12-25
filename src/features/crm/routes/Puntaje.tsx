@@ -15,14 +15,14 @@ export default function CrmPuntaje() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Gauge className="h-6 w-6 text-primary" />}
+        icon={<Gauge className="h-6 w-6 text-accent" />}
         title="Puntaje A/B/C"
         description="Qué datos suman puntos y desde cuántos puntos una empresa u oportunidad es A, B o C."
       />
       <Tabs defaultValue="empresa">
-        <TabsList>
-          <TabsTrigger value="empresa">Empresas</TabsTrigger>
-          <TabsTrigger value="oportunidad">Oportunidades</TabsTrigger>
+        <TabsList variant="seccion">
+          <TabsTrigger variant="seccion" value="empresa">Empresas</TabsTrigger>
+          <TabsTrigger variant="seccion" value="oportunidad">Oportunidades</TabsTrigger>
         </TabsList>
         <TabsContent value="empresa" className="pt-3"><ReglasScoringAdmin objeto="empresa" /></TabsContent>
         <TabsContent value="oportunidad" className="pt-3"><ReglasScoringAdmin objeto="oportunidad" /></TabsContent>

@@ -39,7 +39,7 @@ export default function FacturapiCredencialesForm(props: Props) {
   return (
     <>
       <Alert>
-        <AlertDescription className="text-xs">
+        <AlertDescription className="text-label">
           <strong>1.</strong> Crea tu cuenta en{" "}
           <a href="https://facturapi.io" target="_blank" rel="noreferrer" className="underline">facturapi.io</a>
           {" "}y sube tu CSD.{" "}
@@ -86,20 +86,20 @@ export default function FacturapiCredencialesForm(props: Props) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t">
         <div className="flex items-center justify-between rounded border p-3">
           <div>
-            <Label htmlFor="facturapi-datos-fiscales" className="text-sm">Datos fiscales</Label>
+            <Label htmlFor="facturapi-datos-fiscales">Datos fiscales</Label>
             <p className="text-label text-muted-foreground">RFC, régimen, domicilio</p>
           </div>
           <Switch id="facturapi-datos-fiscales" checked={datosFiscales} onCheckedChange={setDatosFiscales} />
         </div>
         <div className="flex items-center justify-between rounded border p-3">
           <div>
-            <Label htmlFor="facturapi-csd-cargado" className="text-sm">CSD cargado</Label>
+            <Label htmlFor="facturapi-csd-cargado">CSD cargado</Label>
             <p className="text-label text-muted-foreground">En FacturApi</p>
           </div>
           <Switch id="facturapi-csd-cargado" checked={csdCargado} onCheckedChange={setCsdCargado} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="csd_vence" className="text-sm">CSD vence</Label>
+          <Label htmlFor="csd_vence">CSD vence</Label>
           <DatePickerMx id="csd_vence" value={csdVence} onChange={setCsdVence} />
         </div>
       </div>

@@ -7,6 +7,7 @@
  *
  * El estado y las validaciones viven en `useDevolverAnticipoForm.ts`.
  */
+import { useState } from "react";
 import { Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { FormDialogShell } from "@/components/shared/FormDialogShell";
 import { FormDialogSection } from "@/components/shared/FormDialogSection";
+import { FormDialogCancelarBoton } from "@/components/shared/FormDialogCancelarBoton";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { useDevolverAnticipoForm } from "@/features/anticipos-proveedor/hooks/useDevolverAnticipoForm";
@@ -37,13 +39,24 @@ interface Props {
 
 export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const f = useDevolverAnticipoForm({ open, anticipo, onOpenChange });
+  const [fechaInvalida, setFechaInvalida] = useState(false);
+
+  const cerrar = () => {
+    setFechaInvalida(false);
+    onOpenChange(false);
+  };
 
   if (!anticipo) return null;
 
   return (
     <FormDialogShell
       open={open}
-      onOpenChange={(o) => { if (o || !f.isPending) onOpenChange(o); }}
+      onOpenChange={(o) => {
+        if (o || !f.isPending) {
+          if (!o) setFechaInvalida(false);
+          onOpenChange(o);
+        }
+      }}
       isDirty={f.isDirty}
       busy={f.isPending}
       icon={Undo2}
@@ -58,29 +71,32 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={f.isPending}>
-            Volver
-          </Button>
-          <Button onClick={() => void f.handleConfirm()} disabled={f.isPending || !f.medioValido} loading={f.isPending}>
+          <FormDialogCancelarBoton onCancelar={cerrar} disabled={f.isPending}>Volver</FormDialogCancelarBoton>
+          <Button
+            onClick={() => { if (!fechaInvalida) void f.handleConfirm(); }}
+            disabled={f.isPending || !f.medioValido || !f.fecha || fechaInvalida}
+            loading={f.isPending}
+          >
             {f.isPending ? "Registrando…" : "Registrar devolución"}
           </Button>
         </>
       }
     >
       <fieldset disabled={f.isPending} className="min-w-0 space-y-4">
-      <FormDialogSection title="Devolución recibida">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="dev-medio">Medio de devolución</Label>
-          <Select value={f.medio} onValueChange={(v) => f.setMedio(v === "Efectivo" ? "Efectivo" : "Bancario")}>
-            <SelectTrigger id="dev-medio"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Efectivo">Efectivo</SelectItem>
-              <SelectItem value="Bancario">Depósito bancario</SelectItem>
-            </SelectContent>
-          </Select>
-          {f.medio === "Efectivo" && <p className="text-xs text-muted-foreground">Registra el efectivo recibido sin generar movimientos bancarios.</p>}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FormDialogSection title="Devolución recibida">
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="dev-medio">Medio de devolución</Label>
+            <Select value={f.medio} onValueChange={(v) => f.setMedio(v === "Efectivo" ? "Efectivo" : "Bancario")}>
+              <SelectTrigger id="dev-medio"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Efectivo">Efectivo</SelectItem>
+                <SelectItem value="Bancario">Depósito bancario</SelectItem>
+              </SelectContent>
+            </Select>
+            {f.medio === "Efectivo" && (
+              <p className="text-label text-muted-foreground">Registra el efectivo recibido sin generar movimientos bancarios.</p>
+            )}
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="dev-monto">Monto devuelto</Label>
             <MoneyInput
@@ -92,8 +108,8 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
               disabled
               aria-invalid={f.excede}
             />
-            <p className="text-xs text-muted-foreground">
-              La devolución es por el saldo completo: {formatCurrency(f.disponible, f.moneda)}.
+            <p className="text-label text-muted-foreground">
+              La devolución es por el saldo completo: <span className="tabular-nums">{formatCurrency(f.disponible, f.moneda)}</span>.
             </p>
           </div>
           <div className="space-y-1.5">
@@ -104,36 +120,40 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
               onChange={f.setFecha}
               min={anticipo.fecha_anticipo ?? undefined}
               max={hoyMx()}
+              avisarInhabil
+              onInvalidChange={setFechaInvalida}
               aria-label="Fecha de la devolución"
+              className="w-full"
             />
           </div>
-          {f.medio === "Bancario" && <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="dev-cuenta">Cuenta bancaria donde entró el dinero</Label>
-            <Select value={f.cuentaId} onValueChange={f.setCuentaId}>
-              <SelectTrigger id="dev-cuenta">
-                <SelectValue placeholder={`Selecciona una cuenta en ${f.moneda}`} />
-              </SelectTrigger>
-              <SelectContent>
-                {f.cuentasDeMoneda.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {etiquetaCuenta(c)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {f.otraCuenta ? "Elegiste una cuenta distinta de la salida original. Confirma que aquí se recibió la devolución."
-                : f.cuentaOriginal ? "Se propone la cuenta de la salida original. Puedes elegir otra si ahí entró el depósito."
-                  : "La cuenta original no está disponible en esta moneda. Elige explícitamente dónde entró la devolución."}
-            </p>
-            {f.cuentasDeMoneda.length === 0 && (
-              <p className="text-xs text-destructive">
-                No hay cuentas bancarias activas en {f.moneda}. Regístrala en Tesorería antes de
-                continuar.
+          {f.medio === "Bancario" && (
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="dev-cuenta">Cuenta bancaria donde entró el dinero</Label>
+              <Select value={f.cuentaId} onValueChange={f.setCuentaId}>
+                <SelectTrigger id="dev-cuenta">
+                  <SelectValue placeholder={`Selecciona una cuenta en ${f.moneda}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {f.cuentasDeMoneda.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {etiquetaCuenta(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-label text-muted-foreground">
+                {f.otraCuenta ? "Elegiste una cuenta distinta de la salida original. Confirma que aquí se recibió la devolución."
+                  : f.cuentaOriginal ? "Se propone la cuenta de la salida original. Puedes elegir otra si ahí entró el depósito."
+                    : "La cuenta original no está disponible en esta moneda. Elige explícitamente dónde entró la devolución."}
               </p>
-            )}
-          </div>}
-          <div className="space-y-1.5 sm:col-span-2">
+              {f.cuentasDeMoneda.length === 0 && (
+                <p className="text-label text-destructive">
+                  No hay cuentas bancarias activas en {f.moneda}. Regístrala en Tesorería antes de continuar.
+                </p>
+              )}
+            </div>
+          )}
+          <div className="space-y-1.5 md:col-span-2">
             <Label htmlFor="dev-referencia">Referencia (opcional)</Label>
             <Input
               id="dev-referencia"
@@ -142,21 +162,20 @@ export function DevolverAnticipoDialog({ open, onOpenChange, anticipo }: Props) 
               placeholder="Ej. SPEI 4821990"
             />
           </div>
-        </div>
-      </FormDialogSection>
+        </FormDialogSection>
 
-      <FormDialogSection title="Motivo">
-        <div className="space-y-1.5">
-          <Label htmlFor="dev-motivo">¿Por qué nos devolvieron el anticipo?</Label>
-          <Textarea
-            id="dev-motivo"
-            rows={3}
-            value={f.motivo}
-            onChange={(e) => f.setMotivo(e.target.value)}
-            placeholder="Ej. El servicio no se realizó; el proveedor reembolsó el remanente."
-          />
-        </div>
-      </FormDialogSection>
+        <FormDialogSection title="Motivo" cols={1}>
+          <div className="space-y-1.5">
+            <Label htmlFor="dev-motivo">¿Por qué nos devolvieron el anticipo?</Label>
+            <Textarea
+              id="dev-motivo"
+              rows={3}
+              value={f.motivo}
+              onChange={(e) => f.setMotivo(e.target.value)}
+              placeholder="Ej. El servicio no se realizó; el proveedor reembolsó el remanente."
+            />
+          </div>
+        </FormDialogSection>
       </fieldset>
     </FormDialogShell>
   );

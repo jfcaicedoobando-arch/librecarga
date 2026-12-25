@@ -94,14 +94,14 @@ export function ClienteCreditoCard({ clienteId }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-body">
           <Field label="Días de crédito" value={v.diasLabel} />
           <Field label="Límite (MXN)" value={v.limiteLabel} />
           <Field label="En uso" value={v.enUsoLabel} tone={v.enUsoTone} />
           <Field label="Disponible" value={v.disponibleLabel} tone={v.disponibleTone} />
         </div>
         {v.facturasVivas > 0 && (
-          <p className="text-xs text-muted-foreground mt-3">
+          <p className="text-label text-muted-foreground mt-3">
             Calculado sobre {v.facturasVivas} factura(s) vigente(s) con saldo.
           </p>
         )}
@@ -121,8 +121,8 @@ function Field({
 }) {
   return (
     <div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`font-medium ${tone === "danger" ? "text-destructive" : ""}`}>{value}</div>
+      <div className="text-label text-muted-foreground">{label}</div>
+      <div className={`font-medium tabular-nums ${tone === "danger" ? "text-destructive" : ""}`}>{value}</div>
     </div>
   );
 }

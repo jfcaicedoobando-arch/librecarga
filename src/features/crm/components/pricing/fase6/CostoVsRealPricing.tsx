@@ -71,7 +71,7 @@ export function CostoVsRealPricing({ solicitudId }: { solicitudId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle as="h3">Costo cotizado vs real</CardTitle>
             {visible && <Badge variant="outline">{ETIQUETA_ESTADO_COSTO[visible.estado]}</Badge>}
-            {visible?.cotizacionFolio && <span className="text-caption text-muted-foreground">
+            {visible?.cotizacionFolio && <span className="text-label text-muted-foreground">
               {[visible.cotizacionFolio, visible.expediente].filter(Boolean).join(" · ")}</span>}
           </div>
         </CardHeader>
@@ -83,7 +83,7 @@ export function CostoVsRealPricing({ solicitudId }: { solicitudId: string }) {
           {visible && (
             <>
               <TablaCostoReal resumen={visible} />
-              <p className="text-caption text-muted-foreground">Real = facturas de proveedor vigentes del embarque, antes de IVA. Cada moneda se compara por separado.</p>
+              <p className="text-label text-muted-foreground">Real = facturas de proveedor vigentes del embarque, antes de IVA. Cada moneda se compara por separado.</p>
             </>
           )}
         </CardContent>

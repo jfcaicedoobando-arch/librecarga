@@ -134,7 +134,7 @@ export default function OportunidadFormFields({
           disabled
         />
         {isEdit && (
-          <p className="text-caption text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             La etapa se cambia desde el tablero o detalle del pipeline.
           </p>
         )}

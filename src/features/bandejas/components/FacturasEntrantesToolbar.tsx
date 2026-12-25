@@ -74,7 +74,7 @@ export function FacturasEntrantesToolbar({
       </Select>
 
       <div className="flex w-full items-center gap-2 md:ml-auto md:w-auto">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-label text-muted-foreground">
           {visibles} de {total} documento{total === 1 ? "" : "s"}
         </span>
         {(chip !== "todos" || q.trim() !== "") && (

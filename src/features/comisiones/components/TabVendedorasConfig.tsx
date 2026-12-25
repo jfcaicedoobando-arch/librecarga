@@ -164,10 +164,10 @@ function SeccionConfig({ vendedoras, estadoUsuarios }: PropsConfig) {
               return (
                 <div key={c.id} className="flex flex-wrap items-center gap-3 border rounded p-2">
                   <div className="flex-1">
-                    <p className={`text-sm font-medium ${v?.nombre ? "" : "text-muted-foreground italic"}`}>
+                    <p className={`text-body-sm font-medium ${v?.nombre ? "" : "text-muted-foreground italic"}`}>
                       {v?.nombre ?? "No disponible"}
                     </p>
-                    <p className="text-xs text-muted-foreground">Alta: {formatDate(c.fecha_alta.slice(0, 10))}</p>
+                    <p className="text-label text-muted-foreground">Alta: {formatDate(c.fecha_alta.slice(0, 10))}</p>
                   </div>
                   <Input
                     type="number" inputMode="decimal" step="0.1" min="0" max="100"
@@ -183,7 +183,7 @@ function SeccionConfig({ vendedoras, estadoUsuarios }: PropsConfig) {
                   </Button>
                   <div className="flex items-center gap-2">
                     <Switch checked={c.activa} disabled={guardando} onCheckedChange={(val) => toggleActiva(c.id, val)} aria-label={`Comisión activa de ${v?.nombre || "vendedora sin identificar"}`} />
-                    <span className="text-xs text-muted-foreground">Activa</span>
+                    <span className="text-label text-muted-foreground">Activa</span>
                   </div>
                   {invalido && <p id={errorId} className="w-full text-body-sm text-destructive">{ERROR_PORCENTAJE}</p>}
                 </div>

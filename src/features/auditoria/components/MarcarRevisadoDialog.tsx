@@ -85,7 +85,7 @@ export function MarcarRevisadoDialog({ hallazgo, revisionExistente, open, onOpen
           </TabsTrigger>
           <TabsTrigger value="snooze" className="text-body-sm">
             <CalendarOff className="h-3 w-3 mr-1" />
-            Snooze
+            Posponer
           </TabsTrigger>
         </TabsList>
 

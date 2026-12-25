@@ -113,8 +113,8 @@ export default function ResetPassword() {
           ) : done ? (
             <div role="status" className="space-y-3 py-4 text-center">
               <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">{copy.exito}</p>
-              <p className="text-xs text-muted-foreground">{copy.exitoDetalle}</p>
+              <p className="text-body font-medium text-foreground">{copy.exito}</p>
+              <p className="text-label text-muted-foreground">{copy.exitoDetalle}</p>
               <Button asChild className="w-full min-h-11 sm:min-h-10">
                 <Link to={destinoExito} replace>
                   {esInvitacion ? "Ir a mi portal" : "Ir a iniciar sesión"}
@@ -124,8 +124,8 @@ export default function ResetPassword() {
           ) : !validSession ? (
             <div role="alert" className="space-y-3 py-4 text-center">
               <AlertCircle className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">Enlace no válido o expirado</p>
-              <p className="text-xs text-muted-foreground">{copy.vencidoDetalle}</p>
+              <p className="text-body font-medium text-foreground">Enlace no válido o expirado</p>
+              <p className="text-label text-muted-foreground">{copy.vencidoDetalle}</p>
               <Button asChild variant="outline" className="w-full min-h-11 sm:min-h-10">
                 <Link to={copy.vencidoDestino}>
                   {copy.vencidoAccion}
@@ -134,7 +134,7 @@ export default function ResetPassword() {
             </div>
           ) : (
             <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <p className="text-sm text-muted-foreground">{copy.intro}</p>
+              <p className="text-body text-muted-foreground">{copy.intro}</p>
               {error && (
                 <Alert variant="destructive" role="alert">
                   <AlertCircle className="h-4 w-4" aria-hidden="true" />

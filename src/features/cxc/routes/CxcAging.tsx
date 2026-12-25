@@ -18,7 +18,7 @@ import { UnifiedFiltersBar } from "@/components/shared/filters/UnifiedFiltersBar
 import { useClientPagedList } from "@/hooks/shared/useClientPagedList";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import type { CxcAgingRow } from "@/features/cxc/services/cxcAging";
-import { todayLocalISO } from "@/lib/date/today";
+import { hoyMx } from "@/lib/date/mx";
 import { exportarCxcAgingCsv } from "@/features/cxc/services/cxcAgingExport";
 import { AgingMonedaFechaBar } from "@/components/shared/aging/AgingMonedaFechaBar";
 import {
@@ -39,7 +39,7 @@ import {
 
 export default function CxcAging() {
   useDocumentTitle("Antigüedad de cobranza");
-  const [fecha, setFecha] = useState<string>(() => todayLocalISO());
+  const [fecha, setFecha] = useState<string>(() => hoyMx());
   const aging = useCxcAging(fecha);
   const {
     rowsFiltradas, isLoading, isFetching, totales, isError, refetch, monedas, monedaActiva, setMoneda,
@@ -168,7 +168,7 @@ export default function CxcAging() {
             />}
             striped
             hoverable
-            density={TABLE_DENSITY.embebida}
+            density={TABLE_DENSITY.listado}
             mobileCard={(r) => <CxcAgingMobileCard row={r} />}
           />
         </CardContent>

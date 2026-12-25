@@ -39,7 +39,7 @@ export default function AdminIntegraciones() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Cable className="h-6 w-6 text-primary" />}
+        icon={<Cable className="h-6 w-6 text-accent" />}
         title="Integraciones"
         description="Estado de las conexiones con LibrePaq. La sincronización se comprueba cada cinco minutos."
         actions={

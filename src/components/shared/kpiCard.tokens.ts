@@ -42,17 +42,9 @@ export const kpiVariantToTone: Record<KpiVariant, KpiTone> = {
   secondary: "secondary",
 };
 
-/** Escalones de tipografía adaptativa según longitud e iconVariant. */
-export function kpiValueSize(valueStr: string, iconVariant: KpiIconVariant) {
-  if (iconVariant === "chip") {
-    if (valueStr.length <= 8) return "text-3xl";
-    if (valueStr.length <= 13) return "text-2xl";
-    if (valueStr.length <= 18) return "text-xl";
-    return "text-lg";
-  }
-  if (valueStr.length <= 8) return "text-2xl";
-  if (valueStr.length <= 13) return "text-xl";
-  return "text-lg";
+/** Tipografía fluida unificada para cifras KPI adyacentes sobre una misma línea base. */
+export function kpiValueSize(_valueStr: string, _iconVariant: KpiIconVariant) {
+  return "text-kpi";
 }
 
 export function kpiDeltaClass(deltaVariant: KpiDeltaVariant) {

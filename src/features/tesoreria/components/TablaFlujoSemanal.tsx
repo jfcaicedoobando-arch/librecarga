@@ -188,7 +188,7 @@ function DetalleDocumento({ d }: { d: DetalleFlujo }) {
     <span className="block">
       <span className="block truncate">{d.concepto}</span>
       {conversion && (
-        <span className="block text-caption text-muted-foreground">
+        <span className="block text-label text-muted-foreground">
           {formatCurrency(montoOriginal, d.moneda)} × TC documento {d.moneda}/MXN {tcDocumento.toFixed(4)}
         </span>
       )}

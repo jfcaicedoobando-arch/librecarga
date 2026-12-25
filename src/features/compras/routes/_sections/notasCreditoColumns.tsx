@@ -35,7 +35,7 @@ export function buildNotasCreditoColumns() {
       header: "Folio NC",
       accessorFn: (r) => r.folio_nc ?? "—",
       cell: ({ row }) => (
-        <span className="font-mono text-xs">{row.original.folio_nc ?? "—"}</span>
+        <span className="font-mono text-label">{row.original.folio_nc ?? "—"}</span>
       ),
     },
     {
@@ -51,7 +51,7 @@ export function buildNotasCreditoColumns() {
       header: "Factura",
       accessorFn: (r) => r.factura_folio_interno ?? "—",
       cell: ({ row }) => (
-        <div className="flex flex-col text-xs">
+        <div className="flex flex-col text-label">
           <span>{row.original.factura_folio_interno ?? "—"}</span>
           {row.original.factura_folio_proveedor && (
             <span className="text-muted-foreground">

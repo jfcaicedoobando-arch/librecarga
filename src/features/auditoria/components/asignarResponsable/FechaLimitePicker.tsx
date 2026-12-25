@@ -1,12 +1,7 @@
-import { es } from "date-fns/locale/es";
-import { formatFechaDia } from "@/lib/formatters";
-import { CalendarIcon } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
+import { formatDateOnlyLocal, parseDateOnlyLocal } from "@/lib/date/dateOnly";
 
 interface Props {
   fechaLimite: Date | undefined;
@@ -15,48 +10,17 @@ interface Props {
 
 export function FechaLimitePicker({ fechaLimite, onChange }: Props) {
   const fechaId = useId();
+  const value = fechaLimite ? formatDateOnlyLocal(fechaLimite) : "";
   return (
     <div className="space-y-1.5">
       <Label htmlFor={fechaId}>Fecha límite (opcional)</Label>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            id={fechaId}
-            variant="outline"
-            size="sm"
-            className={cn(
-              "w-full justify-start text-body-sm h-9",
-              !fechaLimite && "text-muted-foreground",
-            )}
-          >
-            <CalendarIcon className="mr-2 h-3.5 w-3.5" />
-            {fechaLimite
-              ? formatFechaDia(fechaLimite)
-              : "Sin fecha límite"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={fechaLimite}
-            onSelect={onChange}
-            autoFocus
-            locale={es}
-          />
-          {fechaLimite && (
-            <div className="p-2 border-t">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full text-body-sm"
-                onClick={() => onChange(undefined)}
-              >
-                Quitar fecha
-              </Button>
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
+      <DatePickerMx
+        id={fechaId}
+        value={value}
+        onChange={(iso) => onChange(iso ? parseDateOnlyLocal(iso) : undefined)}
+        placeholder="Sin fecha límite"
+        className="w-full"
+      />
     </div>
   );
 }

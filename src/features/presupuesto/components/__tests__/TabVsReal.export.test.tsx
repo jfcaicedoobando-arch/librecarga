@@ -3,7 +3,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { TabVsReal } from "../TabVsReal";
 const mocks = vi.hoisted(() => ({ download: vi.fn(), run: vi.fn(), query: vi.fn(), emisor: vi.fn() }));
 vi.mock("@/features/presupuesto/hooks", () => ({ usePresupuestoVsReal: mocks.query }));
-vi.mock("@/hooks/shared", () => ({ usePdfExport: () => ({ isExporting: false, run: mocks.run }) }));
+vi.mock("@/hooks/shared", () => ({
+  useIsMobile: () => false,
+  usePdfExport: () => ({ isExporting: false, run: mocks.run }),
+}));
 vi.mock("@/pdf/render/descargarPdf", () => ({ descargarPdf: mocks.download }));
 vi.mock("@/pdf/documents/ReportePresupuestoDocument", () => ({ ReportePresupuestoDocument: () => null }));
 vi.mock("@/lib/filenames", () => ({ slugifyOrg: (name: string) => name.replace(/\s+/g, "_") }));

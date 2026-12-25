@@ -148,7 +148,7 @@ export default function FacturapiCredencialesCard() {
         <AccesoAsistenteFacturapi configurado={configurado} abrir={() => setWizardOpen(true)} />
 
         <details className="rounded border">
-          <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted/30">
+          <summary className="cursor-pointer select-none px-3 py-2 text-label font-medium text-muted-foreground hover:bg-muted/30">
             Modo avanzado — editar campos manualmente
           </summary>
           <div className="p-3 space-y-4">

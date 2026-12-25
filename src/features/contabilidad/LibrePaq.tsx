@@ -1,19 +1,25 @@
-import { formatFechaHoraTexto } from "@/lib/formatters";
-import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
-import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
-import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
+import { Building2, History } from "lucide-react";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
-import { BridgeError, Navigation } from "./BridgeNavigation";
+import PaginationControls from "@/components/shared/PaginationControls";
+import { PageSkeleton } from "@/components/shared/skeletons";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
+import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
+import { formatFechaHoraTexto } from "@/lib/formatters";
 import { bridge, type BridgeAction, label, type Overview, requiresConnection } from "./bridge";
+import { BridgeError, Navigation } from "./BridgeNavigation";
+import { Equivalences, Movements } from "./BridgePanels";
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
+import { bridgeKeys } from "./queryKeys";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
-import { Equivalences, Movements } from "./BridgePanels";
+
+const PAGE_SIZE = 50;
 
 export default function LibrePaq() {
   useDocumentTitle("Contabilidad · LibrePaq");
@@ -24,9 +30,15 @@ export default function LibrePaq() {
         title="Contabilidad · LibrePaq"
         description="Sincronización de documentos, pagos y saldos para revisión contable."
       />
-      {organizationId
-        ? <CompanyBridge key={organizationId} org={organizationId} />
-        : <p>Selecciona una organización.</p>}
+      {organizationId ? (
+        <CompanyBridge key={organizationId} org={organizationId} />
+      ) : (
+        <EmptyStateInline
+          icon={Building2}
+          message="Selecciona una organización."
+          hint="Elige una empresa activa para revisar su vinculación contable."
+        />
+      )}
     </PageContainer>
   );
 }
@@ -84,21 +96,23 @@ function CompanyBridge({ org }: { org: string }) {
       />
     );
   }
-  if (!result) return <p role="status">Consultando vinculación…</p>;
+  if (!result) return <PageSkeleton />;
   const link = result.link;
   const connected = link && ["paused", "active"].includes(link.state);
   const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
   const busy = run.isPending;
   const total = tab === "Historial" ? result.historyTotal : result.total;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
   return (
     <div className="space-y-4">
       {connected && (
         <ConnectionSummary link={link} total={result.total} canManage={result.canManage} run={run} />
       )}
       <Feedback run={run} />
-      <Tabs value={visibleTab} onValueChange={setTab}>
-        <Navigation connected={!!connected} />
-        <TabsContent value="Configuración" className="max-w-xl space-y-4 pt-4">
+      <Tabs value={visibleTab} onValueChange={setTab} className="space-y-4">
+        <Navigation connected={!!connected} activeValue={visibleTab} />
+        <TabsContent value="Configuración" className="max-w-xl space-y-4">
           <Settings key={link?.state} result={result} busy={busy} run={run} />
         </TabsContent>
         <TabsContent value="Equivalencias">
@@ -113,26 +127,45 @@ function CompanyBridge({ org }: { org: string }) {
           />
         </TabsContent>
         <TabsContent value="Historial">
-          {result.history.length === 0 && <p>Aún no hay eventos.</p>}
-          {result.history.map((row, i) => (
-            <p key={i} className="break-words border-b py-3">
-              {formatFechaHoraTexto(row.created_at)} · {label(row.action)} · {row.event_id ?? row.actor}{" "}
-              {row.reason}
-            </p>
-          ))}
+          <Card>
+            <CardContent className="p-0">
+              {result.history.length === 0 ? (
+                <EmptyStateInline
+                  icon={History}
+                  message="Aún no hay eventos."
+                  hint="El historial de cambios y sincronizaciones se registrará aquí."
+                />
+              ) : (
+                <div className="divide-y">
+                  {result.history.map((row, i) => (
+                    <p key={i} className="break-words p-4 text-body-sm">
+                      <span className="tabular-nums text-muted-foreground">{formatFechaHoraTexto(row.created_at)}</span>
+                      {" · "}
+                      <span className="font-medium">{label(row.action)}</span>
+                      {" · "}
+                      {row.event_id ?? row.actor}
+                      {row.reason ? ` · ${row.reason}` : ""}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
         <TabsContent value="Conciliación">
           <Reconciliation org={org} />
         </TabsContent>
       </Tabs>
-      {["Movimientos", "Historial"].includes(tab) && total > 50 && (
-        <div className="flex items-center gap-3">
-          <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Anterior</Button>
-          Página {page + 1} de {Math.ceil(total / 50)}
-          <Button variant="outline" disabled={(page + 1) * 50 >= total} onClick={() => setPage(page + 1)}>
-            Siguiente
-          </Button>
-        </div>
+      {["Movimientos", "Historial"].includes(tab) && total > PAGE_SIZE && (
+        <Card>
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            pageSize={PAGE_SIZE}
+            total={total}
+          />
+        </Card>
       )}
     </div>
   );

@@ -148,7 +148,7 @@ function BreadcrumbsBase() {
 
   return (
     <nav aria-label="Migas de pan" className="min-w-0 flex-1">
-      <ol className="flex items-center gap-1.5 text-sm overflow-hidden">
+      <ol className="flex items-center gap-1.5 text-body overflow-hidden">
         {crumbs.map((c, i) => (
           <li key={`${c.to}-${i}`} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && (

@@ -1,8 +1,27 @@
-import { bridgeKeys } from "./queryKeys";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowLeftRight, ListChecks, RefreshCw } from "lucide-react";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
+import { DetailTable, DetailTableHead, DetailTableRow } from "@/components/shared/DetailTable";
+import { CardSkeleton } from "@/components/shared/skeletons";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { bridge, type Catalog, type Detail, label, money, type Operation } from "./bridge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDate } from "@/lib/formatters";
+import { bridge, type Catalog, label, money, type Operation } from "./bridge";
+import { EventDetail } from "./EventDetail";
+import { bridgeKeys } from "./queryKeys";
+
+export { EventDetail } from "./EventDetail";
+
+function operationBadgeVariant(status: string): BadgeProps["variant"] {
+  if (status === "approved" || status === "linked") return "success";
+  if (status === "rejected" || status === "failed") return "destructive";
+  if (status === "blocked" || status === "retry") return "warning";
+  if (status === "sending" || status === "pending") return "info";
+  return "neutral";
+}
 
 export function Equivalences({ org }: { org: string }) {
   const catalog = useQuery({
@@ -10,104 +29,138 @@ export function Equivalences({ org }: { org: string }) {
     queryFn: () => bridge<Catalog>(org, "catalogs"),
     retry: false,
   });
-  if (catalog.error) return <p role="alert">{catalog.error.message}</p>;
-  if (!catalog.data) return <p role="status">Consultando cuentas…</p>;
+  if (catalog.error) {
+    return (
+      <ErrorStateInline
+        title="No se pudieron consultar las equivalencias"
+        message={catalog.error.message}
+        onRetry={() => void catalog.refetch()}
+        retrying={catalog.isFetching}
+      />
+    );
+  }
+  if (!catalog.data) return <CardSkeleton lines={5} />;
   const { accounts, segments, parties, mappings } = catalog.data;
   return (
-    <section className="space-y-3">
-      <p>{accounts.length} cuentas afectables · {parties.length} terceros · {segments.length} segmentos</p>
-      <p className="text-muted-foreground text-sm">
-        El contador configura las equivalencias en LibrePaq, dentro de Integraciones → LibreCarga.
-      </p>
-      <dl>
-        {mappings.map((row) => {
-          const target = row.account_id
-            ? accounts.find((a) => a.id === row.account_id)
-            : segments.find((s) => s.id === row.segment_id);
-          return (
-            <div key={row.key} className="flex flex-wrap justify-between gap-3 border-b py-3">
-              <dt className="break-all">{row.key}</dt>
-              <dd>{target ? target.code + " · " + target.name : "Revisar destino"}</dd>
-            </div>
-          );
-        })}
-      </dl>
-      {!mappings.length && <p>Falta configurar equivalencias.</p>}
-    </section>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ArrowLeftRight className="size-4 text-accent" aria-hidden />
+          Equivalencias contables
+        </CardTitle>
+        <CardDescription>
+          <span className="tabular-nums">{accounts.length} cuentas afectables · {parties.length} terceros · {segments.length} segmentos.</span>{" "}
+          El contador configura las equivalencias en LibrePaq, dentro de Integraciones → LibreCarga.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-0">
+        {!mappings.length ? (
+          <EmptyStateInline
+            icon={ArrowLeftRight}
+            message="Falta configurar equivalencias."
+            hint="El contador debe asignar los destinos contables desde LibrePaq."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <DetailTable
+              caption="Equivalencias entre conceptos de LibreCarga y cuentas de LibrePaq"
+              header={
+                <>
+                  <DetailTableHead scope="col">Concepto origen</DetailTableHead>
+                  <DetailTableHead scope="col">Destino en LibrePaq</DetailTableHead>
+                </>
+              }
+            >
+              {mappings.map((row) => {
+                const target = row.account_id
+                  ? accounts.find((a) => a.id === row.account_id)
+                  : segments.find((s) => s.id === row.segment_id);
+                return (
+                  <DetailTableRow key={row.key}>
+                    <td className="px-4 py-3 text-body-sm font-mono break-all">{row.key}</td>
+                    <td className="px-4 py-3 text-body-sm">
+                      {target ? `${target.code} · ${target.name}` : <Badge variant="warning">Revisar destino</Badge>}
+                    </td>
+                  </DetailTableRow>
+                );
+              })}
+            </DetailTable>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
-export function EventDetail({ org, id }: { org: string; id: string }) {
-  const query = useQuery({
-    queryKey: bridgeKeys.detail(org, id),
-    queryFn: () => bridge<Detail>(org, "detail", { id }),
-    retry: false,
-  });
-  if (query.error) return <p role="alert">{query.error.message}</p>;
-  const data = query.data;
-  if (!data) return <p role="status">Consultando documento…</p>;
-  return (
-    <div className="grid gap-1 break-words rounded-md bg-muted p-3 text-sm">
-      <p>{data.date} · {data.reference} · {money(data.amount, data.currency)} · TC {data.rate ?? "N/D"}</p>
-      {data.state === "cancelled" && <p>Baja · {data.cancelledOn || "Fecha por confirmar"}</p>}
-      {data.paymentOn && <p>Fecha del pago · {data.paymentOn}</p>}
-      {data.reclassifiedOn && <p>Desvinculación · {data.reclassifiedOn}</p>}
-      {data.openAmount != null && <p>Saldo abierto al corte {money(data.openAmount, data.currency)}</p>}
-      {data.issue && <p>{data.issue}</p>}
-      {data.uuid && <p>UUID {data.uuid}</p>}
-      {data.relatedUuid && <p>Relacionado con {data.relatedUuid}</p>}
-      {data.bankId && <p>Cuenta {data.bankId}</p>}
-      {data.allocations?.map((part, index) => (
-        <p key={part.shipmentId + index}>{part.reference} · {part.mode} · {money(part.amount, data.currency)}</p>
-      ))}
-      {data.applications?.map((part) => (
-        <p key={part.id}>Aplicación {part.uuid || part.id} · {money(part.applied, part.currency)}</p>
-      ))}
-    </div>
-  );
-}
+
 export function Movements(
   { org, events, busy, retry }: { org: string; events: Operation[]; busy: boolean; retry: (id: string) => void },
 ) {
   const [selected, setSelected] = useState("");
-  if (!events.length) return <p>No hay movimientos en esta página.</p>;
+  if (!events.length) {
+    return (
+      <Card>
+        <CardContent className="p-0">
+          <EmptyStateInline
+            icon={ListChecks}
+            message="No hay movimientos en esta página."
+            hint="Los eventos sincronizados con LibrePaq aparecerán aquí."
+          />
+        </CardContent>
+      </Card>
+    );
+  }
   return (
-    <ul className="divide-y">
-      {events.map((event) => (
-        <li key={event.id} className="space-y-2 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="min-w-0 flex-1 break-all text-left text-primary underline"
-              aria-expanded={selected === event.id}
-              onClick={() => setSelected(selected === event.id ? "" : event.id)}
-            >
-              {label(event.kind)} · {event.reference || event.source}
-              {event.kind === "rep" && event.origin_state === "active" && <> · Alta · {event.origin_day}</>}
-              {event.origin_state === "cancelled" && <> · Baja {event.cancelled_on || "sin fecha confirmada"}</>}
-              {event.version != null && <span className="sr-only"> · versión {event.version}</span>}
-            </button>
-            {event.amount && <span className="tabular-nums">{money(Number(event.amount), event.currency)}</span>}
-            <strong>{label(event.status)}</strong>
-            {["rejected", "blocked", "retry", "failed"].includes(event.status) &&
-              (
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => retry(event.id)}
+    <Card>
+      <CardContent className="p-0">
+        <ul className="divide-y">
+          {events.map((event) => (
+            <li key={event.id} className="space-y-2 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 break-all text-left text-body-sm font-medium text-primary hover:underline"
+                  aria-expanded={selected === event.id}
+                  onClick={() => setSelected(selected === event.id ? "" : event.id)}
                 >
-                  Reprocesar
-                </Button>
+                  {label(event.kind)} · {event.reference || event.source}
+                  {event.kind === "rep" && event.origin_state === "active" && event.origin_day && (
+                    <> · Alta · {formatDate(event.origin_day)}</>
+                  )}
+                  {event.origin_state === "cancelled" && (
+                    <> · Baja {event.cancelled_on ? formatDate(event.cancelled_on) : "sin fecha confirmada"}</>
+                  )}
+                  {event.version != null && <span className="sr-only"> · versión {event.version}</span>}
+                </button>
+                {event.amount && (
+                  <span className="text-body-sm font-medium tabular-nums">
+                    {money(Number(event.amount), event.currency)}
+                  </span>
+                )}
+                <Badge variant={operationBadgeVariant(event.status)}>{label(event.status)}</Badge>
+                {["rejected", "blocked", "retry", "failed"].includes(event.status) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    loading={busy}
+                    onClick={() => retry(event.id)}
+                  >
+                    {!busy && <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />}
+                    Reprocesar
+                  </Button>
+                )}
+              </div>
+              {event.reason && <p className="text-body-sm text-muted-foreground">{event.reason}</p>}
+              {event.poliza_id && (
+                <p className="break-all text-label text-muted-foreground font-mono">
+                  {event.origin_state === "cancelled" ? "Póliza de reversión" : "Póliza"} {event.poliza_id}
+                </p>
               )}
-          </div>
-          {event.reason && <p className="text-sm">{event.reason}</p>}
-          {event.poliza_id && (
-            <p className="break-all text-sm">
-              {event.origin_state === "cancelled" ? "Póliza de reversión" : "Póliza"} {event.poliza_id}
-            </p>
-          )}
-          {selected === event.id && <EventDetail org={org} id={event.id} />}
-        </li>
-      ))}
-    </ul>
+              {selected === event.id && <EventDetail org={org} id={event.id} />}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

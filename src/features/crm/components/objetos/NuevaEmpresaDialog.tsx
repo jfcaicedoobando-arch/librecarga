@@ -117,7 +117,7 @@ export function NuevaEmpresaDialog({ open, onOpenChange }: Props) {
       footer={
         <>
           {propiedades.isSuccess && nombre.trim() && faltan.length > 0 && (
-            <span className="mr-auto text-caption text-muted-foreground">Falta: {faltan.join(", ")}</span>
+            <span className="mr-auto text-label text-muted-foreground">Falta: {faltan.join(", ")}</span>
           )}
           <FormDialogCancelarBoton onCancelar={cerrar} disabled={crear.isPending} />
           <Button type="submit" form={FORM_ID} disabled={!listo}>{crear.isPending ? "Guardando…" : "Guardar"}</Button>

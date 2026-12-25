@@ -38,10 +38,10 @@ export function FacturapiWebhookUrlSection({ orgId, copiar, cred = null }: Props
 
   return (
     <div className="space-y-2 border-t pt-4">
-      <div className="flex items-center gap-2 text-sm font-medium">
+      <div className="flex items-center gap-2 text-body font-medium">
         <Webhook className="h-4 w-4" /> Webhook FacturApi
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Copia esta URL y pégala en FacturApi → Dashboard → Webhooks. Sincroniza
         automáticamente cambios de estado de facturas y REPs (timbrado,
         cancelación, entrega por email).
@@ -52,7 +52,7 @@ export function FacturapiWebhookUrlSection({ orgId, copiar, cred = null }: Props
           id="webhook-url"
           readOnly
           value={webhookUrl}
-          className="font-mono text-xs"
+          className="font-mono text-label"
           onFocus={(e) => e.currentTarget.select()}
         />
         <Button type="button" variant="outline" size="icon" onClick={() => copiar(webhookUrl)} aria-label="Copiar URL">
@@ -60,7 +60,7 @@ export function FacturapiWebhookUrlSection({ orgId, copiar, cred = null }: Props
         </Button>
       </div>
       <Alert>
-        <AlertDescription className="text-xs">
+        <AlertDescription className="text-label">
           La clave de firma (HMAC SHA-256) es independiente por ambiente: una para
           Pruebas y otra para Producción. Pega en FacturApi la del ambiente que
           estés configurando como <em>Webhook Secret</em>.

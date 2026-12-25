@@ -1,24 +1,25 @@
+import { ScrollableTabsList } from "@/components/shared/ScrollableTabsList";
+import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsTrigger } from "@/components/ui/tabs";
 import { requiresConnection, type Overview } from "./bridge";
 
 const sections = ["Configuración", "Equivalencias", "Movimientos", "Historial", "Conciliación"];
-export function Navigation({ connected }: { connected: boolean }) {
+
+export function Navigation({ connected, activeValue = "Configuración" }: { connected: boolean; activeValue?: string }) {
   return (
-    <div className="overflow-auto">
-      <TabsList variant="underline">
-        {sections.map((name) => (
-          <TabsTrigger
-            variant="underline"
-            key={name}
-            value={name}
-            disabled={!connected && requiresConnection(name)}
-          >
-            {name}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </div>
+    <ScrollableTabsList variant="seccion" activeValue={activeValue}>
+      {sections.map((name) => (
+        <TabsTrigger
+          variant="seccion"
+          key={name}
+          value={name}
+          disabled={!connected && requiresConnection(name)}
+        >
+          {name}
+        </TabsTrigger>
+      ))}
+    </ScrollableTabsList>
   );
 }
 
@@ -32,13 +33,16 @@ export function BridgeError({ tab, setTab, data, error, retry, first, page }: {
   page: number;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Tabs value={tab} onValueChange={setTab}>
-        <Navigation connected={!!data?.link} />
+        <Navigation connected={!!data?.link} activeValue={tab} />
       </Tabs>
-      <p role="alert">{error.message}</p>
-      <Button variant="outline" onClick={retry}>Reintentar</Button>
-      {page > 0 && <Button variant="outline" onClick={first}>Primera página</Button>}
+      <ErrorStateInline
+        title="No se pudo consultar LibrePaq"
+        message={error.message}
+        onRetry={retry}
+      />
+      {page > 0 && <Button variant="outline" size="sm" onClick={first}>Primera página</Button>}
     </div>
   );
 }

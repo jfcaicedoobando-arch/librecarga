@@ -30,7 +30,7 @@ export function DesglosePuntajeCard({ objeto, registroId }: Props) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="flex items-center gap-2 text-h4"><Gauge className="size-4" /> Puntaje</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-subsection"><Gauge className="size-4 text-accent" /> Puntaje</CardTitle>
         {resultado && <InsigniaPuntaje letra={resultado.letra} puntaje={resultado.puntaje} />}
       </CardHeader>
       <CardContent className="space-y-1 text-body-sm">

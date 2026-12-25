@@ -40,8 +40,8 @@ function Renglon(
     <div
       className={
         destacado
-          ? "flex items-baseline justify-between gap-3 border-t border-border pt-2 mt-1 text-sm font-semibold text-foreground"
-          : "flex items-baseline justify-between gap-3 text-sm text-muted-foreground"
+          ? "flex items-baseline justify-between gap-3 border-t border-border pt-2 mt-1 text-body-sm font-semibold text-foreground"
+          : "flex items-baseline justify-between gap-3 text-body-sm text-muted-foreground"
       }
     >
       <span>{label}</span>
@@ -65,7 +65,7 @@ function NotasAplicacion(
 ) {
   if (res.sinTipoCambio) {
     return (
-      <p className="text-xs text-warning">
+      <p className="text-label text-warning">
         El anticipo está en {monedaAnticipo} y la factura en {moneda}: sin tipo de cambio oficial
         de la fecha de aplicación no se puede estimar el saldo restante.
       </p>
@@ -73,14 +73,14 @@ function NotasAplicacion(
   }
   if (res.excedente > 0) {
     return (
-      <p className="text-xs text-warning">
+      <p className="text-label text-warning">
         El monto excede el saldo por pagar en {formatCurrency(res.excedente, moneda)}.
       </p>
     );
   }
   if (res.estimado) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         El anticipo está en {monedaAnticipo} y la factura en {moneda}: el equivalente mostrado
         ({formatCurrency(res.montoEnMonedaFactura ?? 0, moneda)}) usa el tipo de cambio oficial de
         la fecha de aplicación, igual que el servidor.
@@ -88,7 +88,7 @@ function NotasAplicacion(
     );
   }
   if (res.quedaCubierta && montoAplicar > 0) {
-    return <p className="text-xs text-muted-foreground">La factura queda totalmente cubierta.</p>;
+    return <p className="text-label text-muted-foreground">La factura queda totalmente cubierta.</p>;
   }
   return null;
 }
@@ -104,8 +104,8 @@ export function AplicarAnticipoResumen({ factura, anticipo, montoAplicar, tc }: 
   });
 
   return (
-    <div className="md:col-span-2 grid gap-4 md:grid-cols-2">
-      <section className="rounded-md border border-border bg-muted/30 p-3 space-y-1.5">
+    <div className="md:col-span-2 grid gap-6 md:grid-cols-2">
+      <section className="space-y-1.5">
         <SectionHeading as="h3" variant="overline">
           Esta factura
         </SectionHeading>
@@ -121,12 +121,12 @@ export function AplicarAnticipoResumen({ factura, anticipo, montoAplicar, tc }: 
           <Renglon label="Notas de crédito" valor={factura.notasCredito} moneda={m} negativo />
         )}
         <Renglon label="Saldo por pagar" valor={factura.saldo} moneda={m} destacado />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           El saldo por pagar ya incluye IVA y está neto de retenciones, pagos y notas de crédito.
         </p>
       </section>
 
-      <section className="rounded-md border border-border bg-muted/30 p-3 space-y-1.5">
+      <section className="space-y-1.5 border-t pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
         <SectionHeading as="h3" variant="overline">
           Anticipo seleccionado
         </SectionHeading>
@@ -137,7 +137,7 @@ export function AplicarAnticipoResumen({ factura, anticipo, montoAplicar, tc }: 
             <Renglon label="Disponible" valor={anticipo.disponible} moneda={anticipo.moneda} destacado />
             <Renglon label="Se va a aplicar" valor={montoAplicar > 0 ? montoAplicar : 0} moneda={anticipo.moneda} />
             {res.saldoRestante === null ? (
-              <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2 mt-1 text-sm font-semibold text-foreground">
+              <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2 mt-1 text-body-sm font-semibold text-foreground">
                 <span>Saldo después de aplicar</span>
                 <span className="tabular-nums">—</span>
               </div>
@@ -158,7 +158,7 @@ export function AplicarAnticipoResumen({ factura, anticipo, montoAplicar, tc }: 
 
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Selecciona un anticipo para ver el desglose.</p>
+          <p className="text-body-sm text-muted-foreground">Selecciona un anticipo para ver el desglose.</p>
         )}
       </section>
     </div>

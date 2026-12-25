@@ -64,9 +64,9 @@ export function NumerosFields({ form, setForm, errores }: NumerosProps) {
 
 export function VigenciaFields({ form, setForm, errores }: NumerosProps) {
   const id = useId();
-  const errorId = `${id}-rango`;
-  const msg = errores && (errores.vigente_desde || errores.vigente_hasta)
-    ? mensajeVigencia(form.vigente_desde, form.vigente_hasta)
+  const errorDesde = errores?.vigente_desde && !form.vigente_desde ? "Captura la fecha de inicio de vigencia." : null;
+  const errorHasta = errores?.vigente_hasta
+    ? (!form.vigente_hasta ? "Captura la fecha de fin de vigencia." : mensajeVigencia(form.vigente_desde, form.vigente_hasta))
     : null;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -75,11 +75,11 @@ export function VigenciaFields({ form, setForm, errores }: NumerosProps) {
         <DatePickerMx
           id={`${id}-desde`}
           calendarLabel="Elegir inicio de vigencia"
-          aria-describedby={msg ? errorId : undefined}
           value={form.vigente_desde}
           calendarMax={form.vigente_hasta || undefined}
           onChange={(v) => setForm({ ...form, vigente_desde: v })}
-          className={`w-full ${invalidCls(errores?.vigente_desde) ?? ""}`}
+          errorText={errorDesde}
+          className="w-full"
         />
       </div>
       <div>
@@ -87,14 +87,13 @@ export function VigenciaFields({ form, setForm, errores }: NumerosProps) {
         <DatePickerMx
           id={`${id}-hasta`}
           calendarLabel="Elegir término de vigencia"
-          aria-describedby={msg ? errorId : undefined}
           value={form.vigente_hasta}
           calendarMin={form.vigente_desde || undefined}
           onChange={(v) => setForm({ ...form, vigente_hasta: v })}
-          className={`w-full ${invalidCls(errores?.vigente_hasta) ?? ""}`}
+          errorText={errorHasta}
+          className="w-full"
         />
       </div>
-      {msg && <p id={errorId} role="alert" className="sm:col-span-2 text-body-sm text-destructive">{msg}</p>}
     </div>
   );
 }

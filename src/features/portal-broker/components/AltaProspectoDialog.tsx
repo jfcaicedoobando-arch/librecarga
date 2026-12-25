@@ -54,10 +54,10 @@ export default function AltaProspectoDialog({ brokerId, open, nombreInicial, onC
         </>
       }
     >
-      <FormDialogSection title="Empresa">
+      <FormDialogSection flat title="Empresa">
         <EmpresaBrokerFields value={empresa} onChange={setEmpresa} problema={problema} />
       </FormDialogSection>
-      <FormDialogSection title="Contactos">
+      <FormDialogSection flat title="Contactos">
         <ContactosBrokerFields value={contactos} onChange={setContactos} problema={problema} />
       </FormDialogSection>
     </FormDialogShell>

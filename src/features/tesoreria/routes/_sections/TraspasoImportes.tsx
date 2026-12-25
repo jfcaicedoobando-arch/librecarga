@@ -39,7 +39,7 @@ export function TraspasoImportes({
       <div className="space-y-1.5">
         <Label htmlFor="traspaso-fecha">Fecha</Label>
         <DatePickerMx id="traspaso-fecha" value={fecha} onChange={onFechaChange}
-          min={fechaMinima} max={hoyMx()} errorText={errorFecha} />
+          calendarMin={fechaMinima} calendarMax={hoyMx()} errorText={errorFecha} />
         {fechaMinima && <div className="text-body-sm text-muted-foreground" aria-live="polite">
           {corteOrigen && <p>Corte de cuenta origen: {formatDate(corteOrigen)}.</p>}
           {corteDestino && <p>Corte de cuenta destino: {formatDate(corteDestino)}.</p>}

@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DatePickerMx } from "@/components/ui/date-picker-mx";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -30,7 +32,7 @@ function Resumen({ datos, acciones }: { datos: OperacionAlmacenaje; acciones: Ac
       {c && <> · {c.dias} día(s) · {c.periodos} periodo(s) de cobro {s.periodicidad.toLowerCase()}</>}</p>
     {!s.fecha_ingreso_real && <div className="flex flex-wrap items-end gap-2 rounded-md border p-3">
       <div className="grid gap-1.5"><Label htmlFor="fecha-ingreso-real">Fecha real de ingreso</Label>
-        <Input id="fecha-ingreso-real" type="date" value={fecha} max={hoyMx()} onChange={(e) => setFecha(e.target.value)} /></div>
+        <DatePickerMx id="fecha-ingreso-real" value={fecha} calendarMax={hoyMx()} allowClear={false} onChange={(v) => setFecha(v)} /></div>
       <Button disabled={!fecha || acciones.ingreso.isPending} onClick={() => acciones.ingreso.mutate({ servicioId: s.id, fecha })}>Confirmar ingreso</Button>
     </div>}
   </CardContent></Card>;
@@ -42,7 +44,7 @@ function Salidas({ datos, acciones }: { datos: OperacionAlmacenaje; acciones: Ac
   const { servicio: s, salidas } = datos;
   const pendientes = salidas.filter((r) => r.estado === "solicitada");
   return <Card><CardHeader><CardTitle>Solicitudes de salida</CardTitle></CardHeader><CardContent className="space-y-3">
-    {salidas.length === 0 && <p className="text-body-sm text-muted-foreground">El cliente aún no solicita una salida.</p>}
+    {salidas.length === 0 && <EmptyStateInline message="El cliente aún no solicita una salida." />}
     {salidas.map((r) => <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
       <div><p className="font-medium">Salida solicitada: {formatDate(r.fecha_solicitada)}</p>
         {r.comentario && <p className="text-body-sm text-muted-foreground">{r.comentario}</p>}
@@ -52,7 +54,7 @@ function Salidas({ datos, acciones }: { datos: OperacionAlmacenaje; acciones: Ac
     {pendientes.length > 0 && !s.fecha_salida_real && <div className="space-y-3 rounded-md border border-primary/30 p-3">
       <div className="grid gap-3 md:grid-cols-2">
         <div className="grid gap-1.5"><Label htmlFor="fecha-salida-real">Fecha real de salida</Label>
-          <Input id="fecha-salida-real" type="date" value={fecha} max={hoyMx()} min={s.fecha_ingreso_real ?? undefined} onChange={(e) => setFecha(e.target.value)} /></div>
+          <DatePickerMx id="fecha-salida-real" value={fecha} calendarMax={hoyMx()} calendarMin={s.fecha_ingreso_real ?? undefined} allowClear={false} onChange={(v) => setFecha(v)} /></div>
         <div className="grid gap-1.5"><Label htmlFor="motivo-rechazo-salida">Motivo si se rechaza</Label>
           <Input id="motivo-rechazo-salida" value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} /></div>
       </div>

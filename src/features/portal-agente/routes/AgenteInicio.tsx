@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle, FileSpreadsheet, ShieldCheck, Ship, ClipboardCheck, Clock, LayoutDashboard } from "lucide-react";
 import { Link } from "react-router";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PortalPageShell } from "@/components/layout/portal/PortalPageShell";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { useAgenteContext, useAgenteTarifas } from "@/features/portal-agente/hooks";
@@ -38,12 +38,11 @@ export default function AgenteInicio() {
   const embarquesActivos = consultaEmbarques.data ?? "—";
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={<LayoutDashboard className="h-6 w-6 text-accent" aria-hidden="true" />}
-        title="Inicio"
-        description={`Bienvenido, ${ctx?.agenteNombre ?? "agente"}. Desde aquí puedes mantener tus tarifas marítimas y tu carta garantía siempre al día.`}
-      />
+    <PortalPageShell
+      icon={<LayoutDashboard className="h-6 w-6 text-accent" aria-hidden="true" />}
+      title="Inicio"
+      description={`Bienvenido, ${ctx?.agenteNombre ?? "agente"}. Desde aquí puedes mantener tus tarifas marítimas y tu carta garantía siempre al día.`}
+    >
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard icon={ClipboardCheck} label="Tarifas vigentes" value={valorTarifas(vigentes)} loading={consultaTarifas.isLoading} />
@@ -64,11 +63,11 @@ export default function AgenteInicio() {
           <AlertTriangle className="h-4 w-4" aria-hidden />
           <AlertTitle>Tarifas rechazadas</AlertTitle>
           <AlertDescription className="space-y-2">
-            <p className="text-sm">
+            <p className="text-body">
               Tienes <strong>{rechazadas}</strong> tarifa(s) rechazada(s) por operaciones.
               <Link to={`${ROUTES.AGENTE_TARIFAS}?estado=rechazadas`} className="text-accent ml-1 underline">Revisarlas</Link>
             </p>
-            <ul className="text-xs space-y-1 list-disc pl-5">
+            <ul className="text-label space-y-1 list-disc pl-5">
               {tarifas
                 .filter((t) => t.estado_aprobacion === "rechazada")
                 .slice(0, 3)
@@ -88,7 +87,7 @@ export default function AgenteInicio() {
         <QuickLink to={ROUTES.AGENTE_GARANTIAS} icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />} title="Carta garantía" desc="Sube tu carta garantía y mantén el tabulador de demoras actualizado." />
         <QuickLink to={ROUTES.AGENTE_EMBARQUES} icon={<Ship className="h-5 w-5" aria-hidden="true" />} title="Mis embarques" desc="Consulta los embarques donde estás asignado como agente." />
       </div>
-    </div>
+    </PortalPageShell>
   );
 }
 
@@ -99,7 +98,7 @@ function QuickLink({
     <Link to={to} className="block rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
       <Card className="p-4 hover:bg-muted/40 transition-colors h-full">
         <div className="flex items-center gap-2 text-accent">{icon}<span className="font-medium">{title}</span></div>
-        <p className="text-xs text-muted-foreground mt-2">{desc}</p>
+        <p className="text-label text-muted-foreground mt-2">{desc}</p>
       </Card>
     </Link>
   );

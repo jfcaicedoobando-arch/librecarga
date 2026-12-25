@@ -68,14 +68,14 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
       header: () => <span className="whitespace-normal">Folio proveedor</span>,
       accessorFn: (r) => r.folio_proveedor ?? "",
       enableSorting: true,
-      meta: { width: COL_W.folio, className: "font-mono text-xs whitespace-nowrap" },
+      meta: { width: COL_W.folio, className: "font-mono text-label whitespace-nowrap" },
       cell: ({ row }) => row.original.folio_proveedor ?? "—",
     },
     {
       id: "embarque",
       header: "Embarque",
       enableSorting: false,
-      meta: { width: COL_W.folio, className: "font-mono text-xs hidden 2xl:table-cell", headerClassName: "hidden 2xl:table-cell" },
+      meta: { width: COL_W.folio, className: "font-mono text-label hidden 2xl:table-cell", headerClassName: "hidden 2xl:table-cell" },
       cell: ({ row }) => row.original.expediente ?? "—",
     },
     {
@@ -83,7 +83,7 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
       header: "Vencimiento",
       accessorFn: (r) => r.fecha_vencimiento ?? "",
       enableSorting: true,
-      meta: { width: COL_W.fecha, className: "text-xs whitespace-nowrap" },
+      meta: { width: COL_W.fecha, className: "text-label whitespace-nowrap" },
       cell: ({ row }) => (
         <span className="inline-flex items-center gap-1.5">
           {row.original.fecha_vencimiento ? formatDate(row.original.fecha_vencimiento) : "—"}
@@ -144,7 +144,7 @@ export function buildCxpPorPagarColumns(): ColumnDef<CxpRow, unknown>[] {
           <div className="text-right tabular-nums whitespace-nowrap">
             <span className="font-semibold">{formatCurrency(Number(row.original.saldo), row.original.moneda)}</span>
             {pagado > 0 && (
-              <span className="block text-xs font-normal text-muted-foreground 2xl:hidden">
+              <span className="block text-label font-normal text-muted-foreground 2xl:hidden">
                 Pagado: {formatCurrency(pagado, row.original.moneda)}
               </span>
             )}

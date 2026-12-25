@@ -37,7 +37,7 @@ export function TopProveedoresCard({ isLoading, rows, facturasSinTipoCambio }: P
           </p>
         )}
         {tcEstimado ? (
-          <p className="text-xs text-warning">
+          <p className="text-label text-warning">
             Orden calculado con tipo de cambio estimado (no oficial): úsalo sólo como referencia.
           </p>
         ) : null}
@@ -46,22 +46,22 @@ export function TopProveedoresCard({ isLoading, rows, facturasSinTipoCambio }: P
         {isLoading ? (
           <EmptyStateInline loading message="Cargando…" />
         ) : rows.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
+          <div className="p-8 text-center text-body-sm text-muted-foreground">
             Sin facturas en el período seleccionado.
           </div>
         ) : (
           <div className="divide-y">
             {rows.map((p, i) => (
-              <div key={p.nombre + i} className="flex items-center justify-between px-4 py-2 text-sm">
+              <div key={p.nombre + i} className="flex items-center justify-between px-4 py-2 text-body-sm">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-xs font-mono text-muted-foreground w-5">{i + 1}.</span>
+                  <span className="text-label font-mono text-muted-foreground w-5">{i + 1}.</span>
                   <span className="truncate font-medium">{p.nombre}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-label text-muted-foreground">
                     ({p.count} {p.count === 1 ? "factura" : "facturas"})
                     {p.sinTipoCambio > 0 && <span className="ml-2 text-warning">Equivalente parcial</span>}
                   </span>
                 </div>
-                <div className="flex gap-4 tabular-nums text-xs">
+                <div className="flex gap-4 tabular-nums text-label">
                   {p.mxn > 0 && <span>{formatCurrency(p.mxn, "MXN")}</span>}
                   {p.usd > 0 && <span>{formatCurrency(p.usd, "USD")}</span>}
                   {p.eur > 0 && <span>{formatCurrency(p.eur, "EUR")}</span>}

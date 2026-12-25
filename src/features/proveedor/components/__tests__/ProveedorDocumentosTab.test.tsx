@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import type { DocumentoProveedor } from "@/features/proveedor/domain/documentosProveedor";
 
 const h = vi.hoisted(() => ({
@@ -30,12 +31,14 @@ const doc: DocumentoProveedor = {
 
 function renderTab() {
   return render(
-    <ProveedorDocumentosTab
-      proveedorId="p1"
-      organizationId="o1"
-      esNacional
-      canEdit
-    />,
+    <MemoryRouter>
+      <ProveedorDocumentosTab
+        proveedorId="p1"
+        organizationId="o1"
+        esNacional
+        canEdit
+      />
+    </MemoryRouter>,
   );
 }
 

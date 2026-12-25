@@ -1,7 +1,8 @@
-import { LogOut, ChevronUp, User } from "lucide-react";
+import { LogOut, ChevronUp } from "lucide-react";
 import { NavLink } from "@/components/layout/NavLink";
 import { useLocation } from "react-router";
 import { useAuth } from "@/lib/contexts/AuthContext";
+import { signOutWithFeedback } from "@/lib/auth/signOutWithFeedback";
 import {
   Sidebar,
   SidebarContent,
@@ -53,7 +54,7 @@ export function AdminSidebar() {
         {adminGroups.map((group) => (
           <SidebarGroup key={group.label}>
             {!collapsed && (
-              <SidebarGroupLabel className="px-3 py-2 text-body-sm font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+              <SidebarGroupLabel className="px-3 py-2 text-overline text-sidebar-foreground/60">
                 {group.label}
               </SidebarGroupLabel>
             )}
@@ -115,11 +116,10 @@ export function AdminSidebar() {
           <DropdownMenuContent side="top" align="start" className="w-56">
             <DropdownMenuLabel className="truncate">{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled>
-              <User className="size-4 mr-2" /> Mi perfil
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              onClick={() => { void signOutWithFeedback(signOut); }}
+              className="text-destructive focus:text-destructive"
+            >
               <LogOut className="size-4 mr-2" /> Cerrar sesión
             </DropdownMenuItem>
           </DropdownMenuContent>
