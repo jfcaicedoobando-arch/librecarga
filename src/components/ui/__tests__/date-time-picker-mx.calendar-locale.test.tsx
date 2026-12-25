@@ -132,4 +132,45 @@ describe("DateTimePickerMx: calendario en español", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith("2026-10-14T09:00");
     expect(input).toHaveValue("14/10/2026 09:00");
   });
+
+  it("marca días inhábiles en el calendario cuando avisarInhabil está activo", async () => {
+    render(<StatefulPicker onChange={vi.fn()} />);
+    const calendar = await openCalendar(screen.getByRole("textbox"));
+    expect(calendar.getByRole("button", { name: "domingo, 18 de octubre de 2026" }).closest("td"))
+      .not.toHaveClass("text-warning");
+
+    // Re-render con avisarInhabil para ejecutar el modifier de días inhábiles.
+    render(<DateTimePickerMx value={INITIAL_VALUE} onChange={vi.fn()} avisarInhabil title="Con aviso" />);
+    const input2 = screen.getByRole("textbox", { name: "Con aviso" });
+    act(() => input2.focus());
+    fireEvent.keyDown(input2, { key: "F4" });
+    const dialogs = await screen.findAllByRole("dialog");
+    const cal2 = within(dialogs[dialogs.length - 1]);
+    expect(cal2.getByRole("button", { name: "domingo, 18 de octubre de 2026" }).closest("td"))
+      .toHaveClass("text-warning");
+  });
+
+  it("cierra con Escape en el input, confirma con Enter al editar y limpia con botón X", async () => {
+    const onChange = vi.fn();
+    render(<DateTimePickerMx value={INITIAL_VALUE} onChange={onChange} />);
+    const input = screen.getByRole("textbox");
+    await openCalendar(input);
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    act(() => {
+      input.dispatchEvent(esc);
+    });
+    expect(esc.defaultPrevented).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.change(input, { target: { value: "20/10/2026 11:15" } });
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    act(() => {
+      input.dispatchEvent(enter);
+    });
+    expect(enter.defaultPrevented).toBe(true);
+    expect(onChange).toHaveBeenLastCalledWith("2026-10-20T11:15");
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar fecha" }));
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
 });

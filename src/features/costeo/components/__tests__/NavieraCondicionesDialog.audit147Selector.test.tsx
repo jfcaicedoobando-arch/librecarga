@@ -190,5 +190,7 @@ describe("audit147 · selector y borrador de condiciones de naviera", () => {
     expect(proveedorControl()).toHaveTextContent("Selecciona proveedor");
     expect(screen.getByRole("button", { name: "Crear condiciones" })).toBeDisabled();
     expect(screen.getByRole("tab", { name: "Tabulador de demoras" })).toBeDisabled(); sinEscrituras();
+    fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" })[0]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

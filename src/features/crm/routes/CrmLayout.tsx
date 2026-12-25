@@ -115,12 +115,10 @@ export default function CrmLayout() {
               <Hint label="Propiedades del CRM">
                 <NavLink
                   to="/crm/propiedades"
-                  className={({ isActive }) =>
-                    cn(
-                      "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                    )
-                  }
+                  className={cn(
+                    "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname.startsWith("/crm/propiedades") ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
                   aria-label="Propiedades"
                 >
                   <SlidersHorizontal className="size-4" />
@@ -131,12 +129,10 @@ export default function CrmLayout() {
               <Hint label="Puntaje A/B/C">
                 <NavLink
                   to="/crm/puntaje"
-                  className={({ isActive }) =>
-                    cn(
-                      "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                    )
-                  }
+                  className={cn(
+                    "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname.startsWith("/crm/puntaje") ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
                   aria-label="Puntaje"
                 >
                   <Gauge className="size-4" />
@@ -147,14 +143,12 @@ export default function CrmLayout() {
               <Hint label="Configuración del CRM">
                 <NavLink
                   to="/crm/configuracion"
-                  className={({ isActive }) =>
-                    cn(
-                      "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                    )
-                  }
+                  className={cn(
+                    "inline-flex items-center justify-center h-11 w-11 sm:h-9 sm:w-9 rounded-md text-body transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    pathname.startsWith("/crm/configuracion")
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
                   aria-label="Configuración"
                 >
                   <Settings className="size-4" />

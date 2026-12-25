@@ -133,3 +133,12 @@ it("mantiene vivos los selects de escritorio, búsqueda, chips y Limpiar todo", 
   fireEvent.click(screen.getByRole("button", { name: "Limpiar todo" }));
   expect(reset).toHaveBeenCalledOnce();
 });
+
+it("aplica la fecha final del rango desde el borrador de filtros", () => {
+  mount("?page=1");
+  open();
+  fireEvent.change(screen.getAllByRole("textbox", { name: "Fecha" })[1], { target: { value: "2026-10-20" } });
+  expect(commit).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+  expect(commit).toHaveBeenCalledWith("to", "2026-10-20");
+});

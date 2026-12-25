@@ -65,4 +65,11 @@ describe("DialogRegistrarPagoLiquidacion", () => {
     fireEvent.click(button);
     expect(reg.mutate).not.toHaveBeenCalled();
   });
+
+  it("cierra el diálogo al presionar Cancelar", () => {
+    const onOpenChange = vi.fn();
+    render(<DialogRegistrarPagoLiquidacion open onOpenChange={onOpenChange} liq={liq("l-1")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });

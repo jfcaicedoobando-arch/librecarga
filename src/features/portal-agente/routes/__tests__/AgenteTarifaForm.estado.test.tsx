@@ -35,3 +35,14 @@ it("ofrece recuperar la agencia y las rutas sin cerrar el flujo", () => {
   expect(reintentarRutas).toHaveBeenCalledOnce();
   expect(screen.getByLabelText("Notas de la tarifa")).toHaveValue("Conservar esta nota");
 });
+
+it("avisa mientras carga las rutas y cuando no hay ninguna ruta activa", () => {
+  contexto.mockReturnValue({ data: { organizationId: "org-prueba", agenteId: "agente-prueba" } });
+  rutas.mockReturnValue({ isLoading: true, isError: false, data: undefined, refetch: vi.fn() });
+  const vista = render(<AgenteTarifaForm open modo="crear" onOpenChange={vi.fn()} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Consultando las rutas de tu agencia…");
+
+  rutas.mockReturnValue({ isLoading: false, isError: false, data: [], refetch: vi.fn() });
+  vista.rerender(<AgenteTarifaForm open modo="crear" onOpenChange={vi.fn()} />);
+  expect(screen.getByText("Solicita a Operaciones que habilite una ruta para tu agencia.")).toBeInTheDocument();
+});

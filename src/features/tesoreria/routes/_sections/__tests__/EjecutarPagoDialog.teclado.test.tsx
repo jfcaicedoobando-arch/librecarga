@@ -68,4 +68,24 @@ describe("<EjecutarPagoDialog /> teclado y dinero", () => {
     expect(onEjecutar).not.toHaveBeenCalled();
   });
 
+  it("propaga el cambio de fecha al formulario", () => {
+    const setField = vi.fn();
+    render(
+      <EjecutarPagoDialog
+        facturaPago={factura}
+        onClose={() => {}}
+        cuentasCompatibles={cuentas}
+        consultaCuentas={{ isLoading: false, isError: false, isFetching: false, refetch: vi.fn() }}
+        form={form}
+        setField={setField}
+        onEjecutar={vi.fn()}
+        isPending={false}
+      />,
+    );
+    const fecha = screen.getByLabelText("Fecha *");
+    fireEvent.change(fecha, { target: { value: "09/08/2026" } });
+    fireEvent.blur(fecha);
+    expect(setField).toHaveBeenCalledWith("fecha", "2026-08-09");
+  });
+
 });

@@ -1,8 +1,13 @@
+import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { ReporteEditorDialog } from "../ReporteEditorDialog";
 
 vi.mock("@/features/crm/hooks/useEtapasPipeline", () => ({ useEtapasPipeline: () => ({ data: [] }) }));
+vi.mock("@/components/shared/FormDialogShell", () => ({
+  FormDialogShell: ({ open, children, footer }: { open: boolean; children: ReactNode; footer: ReactNode }) =>
+    open ? <div>{children}{footer}</div> : null,
+}));
 
 it("impide guardar fechas invertidas y permite fechas iguales", () => {
   const guardar = vi.fn();
@@ -21,4 +26,11 @@ it("impide guardar fechas invertidas y permite fechas iguales", () => {
   expect(guardar).toHaveBeenCalledWith(expect.objectContaining({
     filtro: expect.objectContaining({ desde: "2026-11-12", hasta: "2026-11-12" }),
   }));
+});
+
+it("cierra el diálogo al pulsar Cancelar", () => {
+  const onOpenChange = vi.fn();
+  render(<ReporteEditorDialog open onOpenChange={onOpenChange} guardando={false} onGuardar={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
 });
