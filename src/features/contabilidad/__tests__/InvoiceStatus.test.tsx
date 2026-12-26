@@ -33,8 +33,9 @@ it("enseña el acuse por documento y separa el pago del REP",async()=>{
  setup();
  expect(await screen.findByText("Póliza del acuse · AS-1")).toBeVisible();
  expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync",{body:{id,org:"org-A",action:"sale"},signal:expect.any(AbortSignal)});
- expect(screen.getAllByText("Ver movimiento")[0]).toHaveAttribute("href","/contabilidad/librepaq?evento="+id);
+ expect(screen.getByText("Ver venta")).toHaveAttribute("href","/contabilidad/librepaq?evento="+id);
  fireEvent.click(screen.getByText("Pagos y complementos (1)"));
+ expect(screen.getByText("Ver complemento (REP)")).toBeVisible();
  expect(screen.getByText(/sin repetir el movimiento bancario/)).toBeVisible();
 });
 it("no conserva datos del cliente al pasar a una empresa independiente",async()=>{

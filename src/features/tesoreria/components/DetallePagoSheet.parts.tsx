@@ -88,13 +88,13 @@ export function BloquePago({ pago }: { pago: PagoDetalleEncabezado }) {
         <Dato label="Fecha">{formatDate(pago.fecha)}</Dato>
         <Dato label={esCliente ? "Cliente" : "Proveedor"}>{pago.contraparte ?? "—"}</Dato>
         <Dato label="Método">{pago.metodo_pago ?? "—"}</Dato>
-        <Dato label="Referencia">{pago.referencia ?? "—"}</Dato>
+        {pago.referencia?.trim() && <Dato label="Referencia">{pago.referencia}</Dato>}
         <Dato label="Cuenta bancaria">{pago.cuenta_alias ?? "—"}</Dato>
         {pago.saldo_disponible != null ? (
           <Dato label="Saldo del anticipo">
             {formatCurrency(pago.saldo_disponible, pago.moneda)}
           </Dato>
-        ) : (
+        ) : pago.diferencia_cambiaria_mxn !== 0 && (
           <Dato label="Diferencia cambiaria">
             {formatCurrency(pago.diferencia_cambiaria_mxn, "MXN")}
           </Dato>
@@ -150,19 +150,14 @@ export function BloqueMovimiento({
   );
   return (
     <section className="space-y-2">
-      <SectionHeading
-        as="h3"
-        variant="subsection"
-        actions={
-          <EstadoPagoBancario movimiento={movimiento} cerrar={cerrar} />
-        }
-      >
-        Movimiento bancario
-      </SectionHeading>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeading as="h3" variant="subsection">Movimiento bancario</SectionHeading>
+        <EstadoPagoBancario movimiento={movimiento} cerrar={cerrar} />
+      </div>
       <div className="space-y-2 rounded-md border p-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="break-words text-body font-medium">{movimiento.concepto ?? "Movimiento del banco"}</p>
+            <p className="text-body font-medium [overflow-wrap:anywhere]">{movimiento.concepto ?? "Movimiento del banco"}</p>
             <p className="text-body-sm text-muted-foreground">
               {formatDate(movimiento.fecha)} · {movimiento.cuenta_alias ?? "Cuenta"} ·{" "}
               {esCargo ? "Cargo" : "Abono"}

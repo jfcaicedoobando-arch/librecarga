@@ -104,6 +104,9 @@ describe("Contabilidad · LibrePaq", () => {
   it("llega al soporte de un evento fuera de página y explica el remanente", async () => {
     renderModule(false, "paused", false, false, "/contabilidad/librepaq?evento=" + eventId);
     expect(await screen.findByText(/Provisión de costo · Por aprobar/)).toBeVisible();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Activar sincronización|Sincronizar ahora|Reprocesar/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ver todos los movimientos" })).toHaveAttribute("href", "/contabilidad/librepaq?seccion=movimientos");
     expect(screen.getByText(/Original .*100\.19.*Facturado .*40\.00/)).toBeVisible();
     expect(screen.getByRole("link", { name: "EXP-04" })).toHaveAttribute("href", `/embarques/${shipmentId}?tab=costos`);
     expect(mock.invoke).toHaveBeenCalledWith("librepaq-sync", { body: { action: "detail", id: eventId, org: mock.org } });

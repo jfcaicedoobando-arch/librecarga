@@ -59,6 +59,7 @@ function filtrarEventosHistorial(eventos: EventoHistorialFactura[]): EventoHisto
 
 interface Props {
   facturaId: string;
+  compacto?: boolean;
 }
 
 function iconoTipo(tipo: string) {
@@ -136,7 +137,7 @@ function FilaEvento({ ev }: { ev: EventoHistorialFactura }) {
   );
 }
 
-export function HistorialFacturaSection({ facturaId }: Props) {
+export function HistorialFacturaSection({ facturaId, compacto = false }: Props) {
   const {
     data: eventos = [],
     isLoading,
@@ -146,6 +147,11 @@ export function HistorialFacturaSection({ facturaId }: Props) {
     refetch,
   } = useHistorialFactura(facturaId, true);
   const eventosVisibles = filtrarEventosHistorial(eventos);
+  const faltantes = eventosVisibles.filter(e => e.detalles?.snapshot_historico_disponible === false).length;
+  const sinVerificar = eventosVisibles.filter(e => e.detalles?.procedencia_verificada === false).length;
+  const lista = <ol className="relative ml-3 space-y-4 border-l-2 border-border pl-1">
+    {eventosVisibles.map((ev, i) => <FilaEvento key={`${ev.tipo}-${ev.ts}-${i}`} ev={ev} />)}
+  </ol>;
 
   return (
     <DocumentoRailCard count={eventosVisibles.length}>
@@ -176,11 +182,14 @@ export function HistorialFacturaSection({ facturaId }: Props) {
               <span>Actualizando…</span>
             </div>
           )}
-          <ol className="relative ml-3 space-y-4 border-l-2 border-border pl-1">
-            {eventosVisibles.map((ev, i) => (
-              <FilaEvento key={`${ev.tipo}-${ev.ts}-${i}`} ev={ev} />
-            ))}
-          </ol>
+          {compacto ? <details>
+            <summary className="cursor-pointer py-2 text-body-sm font-medium">
+              Ver historial completo
+              {faltantes > 0 && <span className="block text-muted-foreground">Sin importe o moneda · {faltantes}</span>}
+              {sinVerificar > 0 && <span className="block text-muted-foreground">Procedencia sin verificar · {sinVerificar}</span>}
+            </summary>
+            {lista}
+          </details> : lista}
         </>
       )}
     </DocumentoRailCard>

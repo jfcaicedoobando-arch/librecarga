@@ -94,9 +94,11 @@ function InspectionPanel(props: PanelProps) {
     return <div key={item.kind+":"+item.source} className="space-y-1 break-words py-1">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <strong>{label(item.kind)} · {item.status ? label(item.status) : "Sin envío"}</strong>
-        {item.kind!==kind && <span>{item.reference}</span>}
+        {item.kind!==kind && item.reference && !esUuid(item.reference) && <span>{item.reference}</span>}
         {item.polizaId && <span>{polizaDelAcuse(item.polizaId, item.state === "cancelled")}</span>}
-        {item.id && <Link className="text-primary underline" to={`/contabilidad/librepaq?evento=${item.id}`}>Ver movimiento</Link>}
+        {item.id && <Link className="text-primary underline" to={`/contabilidad/librepaq?evento=${item.id}`}>
+          Ver {item.kind === "rep" ? "complemento (REP)" : label(item.kind).toLocaleLowerCase("es-MX")}
+        </Link>}
       </div>
       {next && <p>{next}</p>}
     </div>;

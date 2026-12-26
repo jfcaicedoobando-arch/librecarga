@@ -7,6 +7,8 @@
  * Incluye filtros por fecha, tipo de movimiento y usuario/operador, además de
  * ordenamiento por fecha.
  */
+import { resumenCorreccionPago } from "../services/bitacoraTesoreriaCorreccion";
+import { esRegistro } from "@/lib/domain/registros";
 import { useMemo, useState } from "react";
 import { ListSkeleton } from "@/components/shared/states/ListSkeleton";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -36,10 +38,11 @@ interface Props {
   /** Folio mostrado en el archivo exportado. */
   folio?: string;
   proveedor?: string;
+  compacta?: boolean;
 }
 
 export function BitacoraTesoreriaSection({
-  facturaId, monedaFactura, folio, proveedor,
+  facturaId, monedaFactura, folio, proveedor, compacta,
 }: Props) {
   const { organizationId } = useOrgActiva();
   const { data, isLoading, isPlaceholderData, isError, isFetching, refetch } = useBitacora({
@@ -92,7 +95,7 @@ export function BitacoraTesoreriaSection({
 
   const vacioPorFiltros = entradas.length > 0 && visibles.length === 0;
 
-  return (
+  const contenido = (
     <section className="space-y-3">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <SectionHeading
@@ -155,4 +158,25 @@ export function BitacoraTesoreriaSection({
       )}
     </section>
   );
+  if (!compacta) return contenido;
+  return <details className="rounded-md border px-3 text-body-sm">
+    <ResumenBitacora entradas={entradas} nombreCuenta={nombreCuenta} />
+    {contenido}
+  </details>;
+}
+
+function ResumenBitacora({ entradas, nombreCuenta }: {
+  entradas: readonly { accion: string; detalles?: unknown }[];
+  nombreCuenta: ReadonlyMap<string, string>;
+}) {
+  const correcciones = entradas.filter(e => e.accion === "corregir_pago_proveedor");
+  const detalles = correcciones[0]?.detalles;
+  const cambio = correcciones.length === 1 && esRegistro(detalles) ? resumenCorreccionPago(detalles, nombreCuenta) : null;
+  return <summary className="cursor-pointer py-3 font-medium">
+      Ver bitácora de tesorería ({entradas.length})
+      {cambio && <span className="mt-1 block font-normal [overflow-wrap:anywhere]">
+        Pago corregido · {[cambio.cuenta, cambio.fecha].filter(Boolean).join(" · ") || "Ver motivo"}
+      </span>}
+      {correcciones.length > 1 && <span className="block font-normal">{correcciones.length} correcciones registradas</span>}
+    </summary>;
 }

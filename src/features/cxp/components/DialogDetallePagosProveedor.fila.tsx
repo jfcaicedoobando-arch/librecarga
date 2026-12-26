@@ -162,10 +162,10 @@ export function PagoTarjeta(props: Props) {
         <p className="whitespace-nowrap font-semibold tabular-nums">{formatCurrency(Number(p.monto), p.moneda)}</p>
       </div>
       {p.referencia && <p className="break-words text-body-sm text-muted-foreground">Referencia · {p.referencia}</p>}
-      {p.tipo_cambio_usd && <p className="text-body-sm tabular-nums">
+      {p.tipo_cambio_usd != null && (p.moneda !== "MXN" || Number(p.tipo_cambio_usd) !== 1) && <p className="text-body-sm tabular-nums">
         Tipo de cambio · {Number(p.tipo_cambio_usd).toFixed(4)}
       </p>}
-      {p.diferencia_cambiaria_mxn != null && <p className="text-body-sm tabular-nums">
+      {Number(p.diferencia_cambiaria_mxn ?? 0) !== 0 && <p className="text-body-sm tabular-nums">
         Diferencia cambiaria · {formatCurrency(Number(p.diferencia_cambiaria_mxn), "MXN")}
       </p>}
       <BancoPago {...props} />

@@ -279,7 +279,7 @@ it("precarga sin escribir y conserva el detalle del vínculo confirmado", async 
     p_accion: "confirmar",
     p_datos: { modo: "remesa", partidas: [{ linea: cargo.id, movimiento: pago.id, importe: 100 }] },
   });
-  expect(screen.getByText("Conciliación bancaria confirmada")).toBeVisible();
+  expect(screen.getByText("Vínculo bancario confirmado en LibreCarga")).toBeVisible();
   expect(screen.getByLabelText(/Justificación/)).not.toBeVisible();
   fireEvent.click(screen.getByText("Revisar clasificación y soporte"));
   expect(screen.getByLabelText(/Justificación/)).toBeVisible();

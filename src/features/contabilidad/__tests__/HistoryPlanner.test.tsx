@@ -142,7 +142,9 @@ describe("Históricos de LibrePaq", () => {
     expect(screen.getByRole("tab", { name: "Movimientos" })).toHaveAttribute("aria-selected", "true");
     expect(actions()).not.toContain("resume");
     expect(actions()).not.toContain("sync");
-    click("Activar sincronización");
+    expect(screen.queryByRole("button", { name: "Activar sincronización" })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Configuración" }), { button: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: "Activar sincronización" }));
     await screen.findByRole("button", { name: "Pausar" });
     expect(mock.bridge).toHaveBeenCalledWith("empresa-a", "resume", { historyMonth: february, cutoff });
   });

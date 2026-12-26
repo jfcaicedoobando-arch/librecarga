@@ -123,7 +123,7 @@ export function FacturaProveedorTabs({
 
           <AnticiposAplicadosSection facturaId={f.id} />
           <ConciliacionTesoreriaSection facturaId={f.id} monedaFactura={f.moneda} />
-          <BitacoraTesoreriaSection
+          <BitacoraTesoreriaSection key={f.id} compacta
             facturaId={f.id}
             monedaFactura={f.moneda}
             folio={f.folio_proveedor || f.folio_interno}
