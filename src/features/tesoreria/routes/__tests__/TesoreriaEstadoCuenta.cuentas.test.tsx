@@ -90,7 +90,7 @@ describe("N03/N04 · estado de cuenta sin cuentas", () => {
     </MemoryRouter>);
     expect(mock.estado.mock.lastCall).toEqual(["c1", "2028-02-01", "2028-02-29"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Año", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Año$/ }));
     const anio = new Date().getFullYear();
     expect(mock.estado.mock.lastCall).toEqual(["c1", `${anio}-01-01`, `${anio}-12-31`]);
     expect(screen.getByLabelText("Fechas en la dirección")).toHaveTextContent(
