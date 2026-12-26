@@ -10,4 +10,9 @@
  */
 export * from "./services";
 export * from "./hooks";
-export { PagoOrigenBancario } from "./components/PagoOrigenBancario";
+import { lazy } from "react";
+
+// El detalle de evidencia sólo se necesita al consultar un pago con cuenta de origen.
+export const PagoOrigenBancario = lazy(async () => ({
+  default: (await import("./components/PagoOrigenBancario")).PagoOrigenBancario,
+}));

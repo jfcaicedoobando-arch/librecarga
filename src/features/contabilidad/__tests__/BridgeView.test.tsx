@@ -7,6 +7,10 @@ import { Journal } from "../Journal";
 
 const fake = vi.hoisted(() => ({ org: "a", bridge: vi.fn() }));
 vi.mock("@/hooks/shared/useOrgActiva", () => ({ useOrgActiva: () => ({ organizationId: fake.org }) }));
+vi.mock("@/features/tesoreria/hooks/useOrigenBancario", () => ({
+  useOrigenBancario: () => ({ proveedor: "Proveedor de prueba", cuenta: "Banco de prueba" }),
+}));
+vi.mock("@/features/tesoreria/hooks/useVinculosPdfPorMovimiento", () => ({ useVinculosPdfPorMovimiento: () => ({}) }));
 vi.mock("@/hooks/shared/useDocumentTitle", () => ({ useDocumentTitle: vi.fn() }));
 vi.mock("../services/bridge", () => ({ bridge: fake.bridge }));
 
@@ -69,7 +73,7 @@ afterEach(() => {
 it("enfoca el evento con enlace de solo consulta al banco, sin cola, activación ni referencias a la vista", async () => {
   fake.bridge.mockResolvedValueOnce({ ...datos, link: { ...link, company: "lp-1" }, total: 1520, canManage: true })
     .mockResolvedValueOnce({ kind: "receipt", date: "2026-10-10", reference: "QA-27", amount: 100, currency: "MXN",
-      rate: 1, bankId, uuid: evento.id });
+      rate: 1, bankId, uuid: evento.id, applications: [{ id: "ap-1", applied: 100, currency: "MXN" }] });
   mostrar("/?evento=" + evento.id);
   const destino = await screen.findByRole("link", { name: /Consultar estado en LibrePaq/ });
   expect(destino).toHaveAttribute("href",
@@ -79,7 +83,26 @@ it("enfoca el evento con enlace de solo consulta al banco, sin cola, activación
   expect(screen.getByText("UUID " + evento.id)).not.toBeVisible();
   fireEvent.click(screen.getByText("Referencias y aplicaciones"));
   expect(screen.getByText("UUID " + evento.id)).toBeVisible();
+  expect(screen.getByText(/Aplicación ap-1/)).toHaveTextContent("100.00");
   expect(acciones()).toEqual(["status", "detail"]);
+});
+
+it("muestra el origen del pago y conserva la consulta de cuenta si la línea aún no está vinculada", async () => {
+  fake.bridge.mockResolvedValueOnce({ ...datos, link: { ...link, company: "lp-1" } })
+    .mockResolvedValueOnce({ kind: "payment", date: "2026-10-10", amount: 100, currency: "MXN",
+      rate: 1, bankId, source: evento.id });
+  mostrar("/?evento=" + evento.id);
+  expect(await screen.findByText("Proveedor de prueba · Banco de prueba")).toBeVisible();
+  expect(screen.getByRole("link", { name: /Revisar cuenta y periodo/ })).toBeVisible();
+});
+
+it("usa la fecha del movimiento cuando su referencia es un identificador interno", async () => {
+  fake.bridge.mockResolvedValueOnce({ ...datos, events: [{ ...evento, reference: bankId, origin_day: "2026-10-09" }] });
+  mostrar();
+  await screen.findByLabelText("Mes para revisar");
+  tab("Movimientos");
+  expect(boton(/2026-10-09/)).toBeVisible();
+  expect(screen.queryByText(new RegExp(bankId))).toBeNull();
 });
 
 it("consulta octubre en pausa, abre la cuenta y recupera periodo, pestaña y movimiento al volver", async () => {

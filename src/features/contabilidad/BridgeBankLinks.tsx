@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { PagoOrigenBancario } from "@/features/tesoreria";
 import { ROUTES } from "@/constants/routes";
 import { Link } from "react-router";
@@ -11,7 +12,9 @@ export function BankLinks({ org, data, company }: { org: string; data: Detail; c
     to={ROUTES.TESORERIA_CONCILIACION + "?cuenta=" + bank + "&mes=" + month}>Revisar cuenta y periodo en Tesorería</Link>;
   return <>
       {company && bank && data.kind === "payment" && data.source && esUuid(data.source) && data.state !== "cancelled"
-        ? <PagoOrigenBancario org={org} pago={data.source} cuenta={bank} alternativa={fallback} />
+        ? <Suspense fallback={fallback}>
+          <PagoOrigenBancario org={org} pago={data.source} cuenta={bank} alternativa={fallback} />
+        </Suspense>
         : fallback}
       {company && bank && <a className="inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-3 py-2 font-medium text-primary-foreground hover:bg-primary/90" target="_blank" rel="noopener noreferrer"
         href={"https://librepaq.com/integraciones/librecarga?" + new URLSearchParams({

@@ -28,6 +28,16 @@ const devolucion: PagoDetalleEncabezado = {
 };
 
 describe("Tesorería AUD98/99/100 visible", () => {
+  it.each(["USD", "MXN"])("sólo suma aplicaciones en la misma moneda que USD (%s)", moneda => {
+    const base = { documento_tipo: "proveedor" as const, folio_proveedor: null, embarque_id: null,
+      monto_aplicado: 10, total: 10, pagado: 10, notas_credito_aplicadas: 0, fecha_aplicacion: null, pago_id: "p" };
+    render(<MemoryRouter><BloqueAplicaciones aplicaciones={[
+      { ...base, documento_id: "1", folio: "FP-1", moneda: "USD" },
+      { ...base, documento_id: "2", folio: "FP-2", moneda },
+    ]} /></MemoryRouter>);
+    if (moneda === "USD") expect(screen.getByText(/Total aplicado/)).toHaveTextContent("20.00");
+    else expect(screen.queryByText(/Total aplicado/)).toBeNull();
+  });
   it("FP11 expresa saldo actual cero y abre Pagos de la misma factura", () => {
     render(<MemoryRouter><BloqueAplicaciones aplicaciones={[{
       documento_id: "fp11", documento_tipo: "proveedor", folio: "FP-000011", folio_proveedor: null,
