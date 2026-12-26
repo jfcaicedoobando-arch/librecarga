@@ -33,6 +33,13 @@ const opcionales = (linea: Linea) => ({
   aclaracion: !!linea.revision?.aclaracion,
 });
 
+function estadoRevision(datos: Bandeja, linea: Linea, ocupado: boolean) {
+  const baja = bajaVinculada(linea);
+  const cerrado = periodoCerrado(datos, linea);
+  const completa = linea.vinculos.length > 0 && !resto(linea) && !baja;
+  return { baja, cerrado, completa, bloqueado: ocupado || cerrado };
+}
+
 function MarcaHistorica({ previa, manual, asignar, bloqueada }: {
   previa: boolean; manual: boolean; asignar: (valor: boolean) => void; bloqueada: boolean;
 }) {
@@ -75,9 +82,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
   const [detalle, anotar] = useState(anterior.detalle);
   const relacionada = previas.relacionada;
   const traspaso = naturaleza === "Traspaso";
-  const cerrado = periodoCerrado(datos, l);
-  const baja = bajaVinculada(l);
-  const completa = l.vinculos.length > 0 && !resto(l) && !baja;
+  const { baja, cerrado, completa, bloqueado } = estadoRevision(datos, l, ocupado);
   const formulario = (
     <div className="space-y-3">
       <p className="font-medium">Clasificación y soporte</p>
@@ -119,7 +124,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
     </div>
   );
   return (
-    <fieldset disabled={ocupado || cerrado} className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
+    <fieldset disabled={bloqueado} className="min-w-0 space-y-3 rounded-md border p-3 text-body-sm">
       <legend className="max-w-full px-1 font-medium tabular-nums [overflow-wrap:anywhere]">
         {formatDate(l.fecha)} · {l.referencia} · {formatoImporteRevision(l.importe, datos.moneda)}
         {l.ocurrencia > 1 && ` · ocurrencia ${l.ocurrencia}`}
@@ -152,7 +157,7 @@ export function RevisarEvidencia({ cuenta, datos, linea: l, ocupado, enviar }: P
               {referencia} · {formatoImporteRevision(v.importe, datos.moneda)}
               {l.vinculos.length > 1 && ` · ${v.id.slice(0, 8)}`}
             </span>
-            <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={ocupado || cerrado}
+            <RevertirVinculo vinculo={v} referencia={referencia} moneda={datos.moneda} bloqueado={bloqueado}
               revertir={motivo => enviar("revertir", { partidas: [{ vinculo: v.id, motivo }] })} />
           </div>
         );

@@ -78,13 +78,9 @@ function BancoPago({ pago: p, canEdit, pilotoBancario, cuentaActual, vinculosPdf
   );
 }
 
-function AccionesPago({ pago: p, canEdit, onEliminar, onEditar, pilotoBancario, vinculosPdf, verificando, falloPdf }: Props) {
-  if (!canEdit || p.lote_id) return null;
-  const esAnticipo = esPagoAnticipo(p);
-  const esEfectivo = ["efectivo", "01"].includes(p.metodo_pago.trim().toLowerCase());
-  const correccionBancaria = pilotoBancario && !!p.cuenta_bancaria_id;
+function proteccionBancaria({ pago: p, vinculosPdf, verificando, falloPdf }: Props) {
   const apunte = apuntePorPago(p);
-  if (correccionBancaria && apunte && !esAnticipo && !p.es_ajuste) {
+  if (apunte && !esPagoAnticipo(p) && !p.es_ajuste) {
     if (verificando) return <span role="status" className="text-body-sm">Consultando evidencia…</span>;
     if (falloPdf) return <p role="alert" className="text-body-sm">Actualiza el pago para verificar el vínculo antes de modificarlo.</p>;
     if (vinculosPdf?.has(apunte.id)) {
@@ -93,6 +89,17 @@ function AccionesPago({ pago: p, canEdit, onEliminar, onEditar, pilotoBancario, 
       </p>;
     }
   }
+  return null;
+}
+
+function AccionesPago(props: Props) {
+  const { pago: p, canEdit, onEliminar, onEditar, pilotoBancario } = props;
+  if (!canEdit || p.lote_id) return null;
+  const esAnticipo = esPagoAnticipo(p);
+  const esEfectivo = ["efectivo", "01"].includes(p.metodo_pago.trim().toLowerCase());
+  const correccionBancaria = pilotoBancario && !!p.cuenta_bancaria_id;
+  const aviso = correccionBancaria && proteccionBancaria(props);
+  if (aviso) return aviso;
   const etiquetaEditar = correccionBancaria ? "Corregir cuenta o fecha" : "Editar pago";
   return (
       <div className="flex flex-wrap items-center gap-1 md:justify-end">
