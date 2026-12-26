@@ -14426,6 +14426,16 @@ export type Database = {
         }
         Returns: string
       }
+      banco_vinculos_pdf_movimiento: {
+        Args: { p_movimientos: string[] }
+        Returns: {
+          cuenta: string
+          estado: string
+          linea: string
+          mes: string
+          movimiento: string
+        }[]
+      }
       broker_alta_prospecto: {
         Args: { p_broker_id: string; p_contactos: Json; p_empresa: Json }
         Returns: Json

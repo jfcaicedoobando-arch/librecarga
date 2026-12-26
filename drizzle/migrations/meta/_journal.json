@@ -1688,6 +1688,13 @@
       "when": 1798257969010,
       "tag": "0240_banco_vinculos_pdf_movimiento",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1798261529916,
+      "tag": "0241_comprobacion_aplicacion_0240",
+      "breakpoints": true
     }
   ]
 }
