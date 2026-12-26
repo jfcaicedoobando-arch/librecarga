@@ -128,7 +128,7 @@ describe("CambiarPasswordDialog", () => {
     expect(found).toBe(true);
   });
 
-  it("ejecuta el fallback onCancelar cuando no hay cierre guardado del shell", () => {
+  it("CambiarPasswordDialog ejecuta el fallback onCancelar cuando no hay cierre guardado del shell", () => {
     const onOpenChange = vi.fn();
     cerrarState.sinContexto = true;
     try {

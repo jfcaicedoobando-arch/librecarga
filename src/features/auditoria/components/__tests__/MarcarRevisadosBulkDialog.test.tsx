@@ -58,7 +58,7 @@ it("reintenta solo el hallazgo fallido, incluso cuando comparte expediente", asy
   await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
 });
 
-it("cierra el diálogo al presionar Cancelar", () => {
+it("MarcarRevisadosBulkDialog cierra el diálogo al presionar Cancelar", () => {
   mocks.forceNullClose = true;
   const onOpenChange = vi.fn();
   render(<MarcarRevisadosBulkDialog open hallazgos={[]} onOpenChange={onOpenChange} onSuccess={vi.fn()} />);

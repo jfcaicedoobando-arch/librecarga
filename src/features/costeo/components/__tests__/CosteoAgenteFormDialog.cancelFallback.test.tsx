@@ -13,7 +13,7 @@ vi.mock("../AltaRapidaProveedorAgente", () => ({
 import { CosteoAgenteFormDialog } from "../CosteoAgenteFormDialog";
 
 describe("CosteoAgenteFormDialog fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("CosteoAgenteFormDialog invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <CosteoAgenteFormDialog

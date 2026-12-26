@@ -17,7 +17,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
 import { InvitarAgentePortalDialog } from "../InvitarAgentePortalDialog";
 
 describe("InvitarAgentePortalDialog fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("InvitarAgentePortalDialog invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <InvitarAgentePortalDialog

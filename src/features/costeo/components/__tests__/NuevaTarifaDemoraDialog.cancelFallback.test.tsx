@@ -10,7 +10,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
 import { NuevaTarifaDemoraDialog } from "../NuevaTarifaDemoraDialog";
 
 describe("NuevaTarifaDemoraDialog fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("NuevaTarifaDemoraDialog invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <NuevaTarifaDemoraDialog

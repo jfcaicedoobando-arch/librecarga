@@ -17,7 +17,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
 import { GuardarPlantillaDialog } from "../GuardarPlantillaDialog";
 
 describe("GuardarPlantillaDialog fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("GuardarPlantillaDialog invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <GuardarPlantillaDialog

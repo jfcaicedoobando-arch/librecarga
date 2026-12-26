@@ -14,7 +14,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
 import DialogConvertirProspecto from "../DialogConvertirProspecto";
 
 describe("DialogConvertirProspecto fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("DialogConvertirProspecto invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <DialogConvertirProspecto

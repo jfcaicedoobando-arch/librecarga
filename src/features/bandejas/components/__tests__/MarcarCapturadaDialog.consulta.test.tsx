@@ -36,7 +36,7 @@ it("distingue una falla de consulta y recupera las candidatas sin confirmar el m
   expect(props.onConfirm).not.toHaveBeenCalled();
 });
 
-it("cierra el diálogo al presionar Cancelar", () => {
+it("MarcarCapturadaDialog cierra el diálogo al presionar Cancelar", () => {
   consulta.forceNullClose = true;
   const props = { open: true, onOpenChange: vi.fn(), onConfirm: vi.fn(), pendiente: false, embarqueId: "embarque-local" };
   render(<MarcarCapturadaDialog {...props} />);

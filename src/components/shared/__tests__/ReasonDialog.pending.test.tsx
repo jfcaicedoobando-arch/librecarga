@@ -31,7 +31,7 @@ describe("ReasonDialog pending guard", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it("ejecuta el fallback onCancelar cuando no hay cierre guardado del shell", () => {
+  it("ReasonDialog ejecuta el fallback onCancelar cuando no hay cierre guardado del shell", () => {
     const onOpenChange = vi.fn();
     cerrarState.sinContexto = true;
     try {

@@ -18,7 +18,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
 import { AgenteProvisionalDialog } from "../AgenteProvisionalDialog";
 
 describe("AgenteProvisionalDialog fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("AgenteProvisionalDialog invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <AgenteProvisionalDialog open onOpenChange={onOpenChange} hideTrigger onCreado={vi.fn()} />,

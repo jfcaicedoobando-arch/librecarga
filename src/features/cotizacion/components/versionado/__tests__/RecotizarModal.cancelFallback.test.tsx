@@ -13,7 +13,7 @@ vi.mock("@/components/shared/FormDialogShell", () => ({
 import { RecotizarModal } from "../RecotizarModal";
 
 describe("RecotizarModal fallback de cierre", () => {
-  it("invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
+  it("RecotizarModal invoca onOpenChange(false) desde el botón Cancelar fuera de FormDialogShell", () => {
     const onOpenChange = vi.fn();
     render(
       <RecotizarModal open onOpenChange={onOpenChange} cotizacionId="c1" versionActual={1} />,
