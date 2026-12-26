@@ -27,11 +27,11 @@ function Destino() {
   const go = useNavigate();
   return <button onClick={() => go(-1)}>Regresar</button>;
 }
-function mostrar() {
+function mostrar(path = "/") {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const pantalla = () => (
     <QueryClientProvider client={cache}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/" element={<LibrePaq />} />
           <Route path="*" element={<Destino />} />
@@ -64,6 +64,22 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   fake.bridge.mockReset();
+});
+
+it("enfoca el evento con enlace de solo consulta al banco, sin cola, activación ni referencias a la vista", async () => {
+  fake.bridge.mockResolvedValueOnce({ ...datos, link: { ...link, company: "lp-1" }, total: 1520, canManage: true })
+    .mockResolvedValueOnce({ kind: "receipt", date: "2026-10-10", reference: "QA-27", amount: 100, currency: "MXN",
+      rate: 1, bankId, uuid: evento.id });
+  mostrar("/?evento=" + evento.id);
+  const destino = await screen.findByRole("link", { name: /Consultar estado en LibrePaq/ });
+  expect(destino).toHaveAttribute("href",
+    "https://librepaq.com/integraciones/librecarga?empresaBanco=lp-1&mesBanco=2026-10&cuentaOrigen=" + bankId);
+  expect(screen.queryByText(/1520|TC 1/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /Activar sincronización|Sincronizar ahora|Reprocesar/ })).toBeNull();
+  expect(screen.getByText("UUID " + evento.id)).not.toBeVisible();
+  fireEvent.click(screen.getByText("Referencias y aplicaciones"));
+  expect(screen.getByText("UUID " + evento.id)).toBeVisible();
+  expect(acciones()).toEqual(["status", "detail"]);
 });
 
 it("consulta octubre en pausa, abre la cuenta y recupera periodo, pestaña y movimiento al volver", async () => {
@@ -219,7 +235,8 @@ it("al revisar una reversión muestra solo la referencia del acuse y conserva la
   fireEvent.click(boton(/QA-27/));
   expect(await screen.findByText(/Confirma en LibrePaq qué pólizas están vigentes/)).toBeVisible();
   expect(screen.queryByText(/BORRADOR-PRIVADO/)).toBeNull();
-  expect(boton("Sincronizar ahora")).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Sincronizar ahora" })).toBeNull();
+  expect(screen.getByText("Envíos contables en pausa")).toBeVisible();
   expect(acciones()).toEqual(["status", "detail"]);
 });
 

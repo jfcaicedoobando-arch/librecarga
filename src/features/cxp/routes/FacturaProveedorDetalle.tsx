@@ -105,7 +105,6 @@ export default function FacturaProveedorDetalle() {
   return (
     <TooltipProvider delayDuration={150}>
       <PageContainer>
-        <InvoiceStatus id={f.id} kind="purchase" />
         <DocumentoDetalleShell
           kpis={buildKpisFacturaProveedor(f)}
           header={
@@ -127,8 +126,9 @@ export default function FacturaProveedorDetalle() {
               }
             />
           }
-          rail={<HistorialFacturaSection facturaId={f.id} />}
+          rail={<HistorialFacturaSection key={f.id} facturaId={f.id} compacto />}
         >
+          <InvoiceStatus id={f.id} kind="purchase" />
           <FacturaProveedorTabs
             factura={f}
             consultaPagos={pagosQ}

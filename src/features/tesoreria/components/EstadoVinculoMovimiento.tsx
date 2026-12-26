@@ -16,7 +16,7 @@ export function EstadoVinculoMovimiento({ movimiento, vinculo, cerrar }: {
 
   const parcial = vinculo.estado === "parcial";
   return (
-    <div className="space-y-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <StatusBadge domain="conciliacion" status={parcial ? "Parcial" : "Vinculado al banco"}
         label={parcial ? "Vínculo parcial al PDF" : "Vinculado al PDF"} className="text-2xs" />
       {vinculo.href && <Link to={vinculo.href} onClick={cerrar} className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary underline underline-offset-2 md:min-h-9">Ver evidencia bancaria</Link>}

@@ -37,9 +37,9 @@ function DetallePagoConvencional({ ref_pago, onOpenChange, desdeAuxiliar }: Prop
   return (
     <Sheet open={!!ref_pago} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
+        <SheetHeader className="pr-7">
           <SheetTitle>{data?.pago.es_ajuste ? "Detalle del ajuste" : "Detalle del pago"}</SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="sr-only">
             {data?.pago.es_ajuste
               ? "Ajuste no monetario y aplicaciones a facturas."
               : "Datos del pago, aplicaciones a facturas y conciliación bancaria."}

@@ -98,7 +98,9 @@ export function ConciliacionTesoreriaSection({ facturaId, monedaFactura }: Props
         )}
 
         {resumen.saldoPorMoneda.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2.5 text-body">
+          <details className="px-3 py-2.5 text-body-sm">
+            <summary className="cursor-pointer font-medium">Consultar saldo global del proveedor</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body">
             <span className="text-muted-foreground text-body-sm">Saldo pendiente del proveedor
               <span className="block text-label">Facturas aprobadas de esta organización · todos los meses · por moneda</span>
             </span>
@@ -110,7 +112,8 @@ export function ConciliacionTesoreriaSection({ facturaId, monedaFactura }: Props
                 </span>
               </span>
             ))}
-          </div>
+            </div>
+          </details>
         )}
       </div>
 

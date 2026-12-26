@@ -54,6 +54,19 @@ describe("bitácora: identidad y snapshot de la misma factura", () => {
   });
 });
 
+it("mantiene la corrección resumida y revela el historial y controles al solicitarlos", () => {
+  mocks.query.mockReturnValue({ data: { datos: [
+    { id: "pago", accion: "corregir_pago_proveedor", created_at: "2026-10-08T14:00:00Z",
+      usuario_email: "prueba@example.test", detalles: { anterior: "a", nueva: "b", motivo: "Revisión de cuenta" } },
+  ] } });
+  render(<BitacoraTesoreriaSection facturaId="f" monedaFactura="MXN" compacta />);
+  expect(screen.getByText(/Pago corregido · Cuenta anterior → Cuenta nueva/)).toBeVisible();
+  expect(screen.getByTestId("export")).not.toBeVisible();
+  fireEvent.click(screen.getByText(/Ver bitácora de tesorería/));
+  expect(screen.getByTestId("export")).toBeVisible();
+  expect(screen.getByText("Motivo · Revisión de cuenta")).toBeVisible();
+});
+
 it("mantiene el registro histórico y distingue la corrección con su actor y motivo", () => {
   mocks.query.mockReturnValue({ data: { datos: [
     { id: "inicio", accion: "pagar", created_at: "2026-08-28T10:00:00Z",

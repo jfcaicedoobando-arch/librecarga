@@ -18,7 +18,7 @@ export function ResumenVinculoBancario({ linea, moneda }: { linea: Linea; moneda
     <div className="space-y-2 rounded-md border bg-muted/30 p-3 [overflow-wrap:anywhere]">
       <p className="flex items-center gap-2 font-semibold">
         <Icono aria-hidden className={pendiente ? "size-5" : "size-5 text-success"} />
-        {pendiente ? "Cruce parcial" : "Conciliación bancaria confirmada"}
+        {pendiente ? "Cruce parcial" : "Vínculo bancario confirmado en LibreCarga"}
       </p>
       <p>{linea.concepto}</p>
       <p className="tabular-nums">

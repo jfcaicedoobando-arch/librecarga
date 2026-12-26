@@ -11,15 +11,15 @@ import { useOrgActiva } from "@/hooks/shared/useOrgActiva";
 import { useDocumentTitle } from "@/hooks/shared/useDocumentTitle";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/shared/PageHeader";
-import PaginationControls from "@/components/shared/PaginationControls";
 import { Button } from "@/components/ui/button";
 import { BridgeError, Navigation } from "./BridgeNavigation";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { bridge, type BridgeAction, type HistoryPreview, label, type Overview, requiresConnection } from "./bridge";
+import { bridge, isLinked, type BridgeAction, type HistoryPreview, label, type Overview, requiresConnection } from "./bridge";
 import { ConnectionSummary, Feedback } from "./BridgeStatus";
 import { Reconciliation } from "./Reconciliation";
 import { Settings } from "./Settings";
-import { MovementSource, Movements } from "./BridgePanels";
+import { SingleEvent, BatchStatus, BridgePager } from "./BridgeEvent";
+import { Movements } from "./BridgePanels";
 import { Exceptions } from "./Exceptions";
 
 export default function LibrePaq() {
@@ -33,7 +33,7 @@ export default function LibrePaq() {
     <PageContainer>
       <PageHeader
         title="Contabilidad · LibrePaq"
-        description="Sincronización de documentos, pagos y saldos para revisión contable."
+        description={eventId ? "Consulta del movimiento seleccionado." : "Sincronización de documentos, pagos y saldos para revisión contable."}
       />
       {organizationId
         ? <BridgeView.Provider value={view}>
@@ -48,7 +48,8 @@ function useBridgePages(eventId: string | null) {
   const [movementPage, setMovementPage] = useBridgeField("movementPage", 0);
   const [historyPage, setHistoryPage] = useBridgeField("historyPage", 0);
   const [batchOnly, setBatchOnly] = useBridgeField("batchOnly", false);
-  const [tab, setTab] = useBridgeField<string>("tab", eventId ? "Movimientos" : "Configuración");
+  const [search] = useSearchParams();
+  const [tab, setTab] = useBridgeField<string>("tab", eventId || search.get("seccion") === "movimientos" ? "Movimientos" : "Configuración");
   const history = tab === "Historial";
   const page = history ? historyPage : movementPage;
   const setPage = history ? setHistoryPage : setMovementPage;
@@ -69,13 +70,13 @@ type BridgeResponse = { count?: number; delivered?: number; failed?: number; out
   & Partial<Pick<HistoryPreview, "month" | "newEvents" | "deferred">>;
 export type BridgeRun = Pick<UseMutationResult<BridgeResponse, Error, BridgeRequest>, "mutate" | "isPending" | "error" | "data">;
 
-function isLinked(link: Overview["link"]): link is NonNullable<Overview["link"]> {
-  return !!link && ["paused", "active"].includes(link.state);
-}
-
 function movementState(link: Overview["link"], fetching: boolean, pending: boolean) {
   const pilotStart = isLinked(link) && link.conciliacion_2027 ? link.cutoff : undefined;
   return { paused: link?.state === "paused", checking: fetching || pending, pilotStart };
+}
+
+function currentTab(connected: boolean, tab: string) {
+  return !connected && requiresConnection(tab) ? "Configuración" : tab;
 }
 
 function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }) {
@@ -119,13 +120,14 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
   if (!result) return <p role="status">Consultando vinculación…</p>;
   const link = result.link;
   const connected = isLinked(link);
-  const visibleTab = !connected && requiresConnection(tab) ? "Configuración" : tab;
+  const visibleTab = currentTab(connected, tab);
   const busy = run.isPending;
   const { paused, checking, pilotStart } = movementState(link, overview.isFetching, busy);
   const total = tab === "Historial" ? result.historyTotal : result.total;
+  if (eventId) return <SingleEvent org={org} eventId={eventId} link={link} pilotStart={pilotStart} />;
   return (
     <BridgeReviewScope pilotStart={pilotStart}>
-      {connected && (
+      {connected && visibleTab === "Configuración" && (
         <ConnectionSummary key={[link.state, link.cutoff, link.history_month, link.suspended, link.remote_suspended].join("-")} link={link} total={result.total} batchOnly={result.batchOnly} canManage={result.canManage} run={run} />
       )}
       <div className="flex flex-wrap items-center gap-x-2 text-body-sm text-muted-foreground">
@@ -143,7 +145,7 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           <Equivalences org={org} />
         </TabsContent>
         <TabsContent value="Movimientos">
-          <MovementSource org={org} id={eventId} connected={!!connected} />
+          {connected && <BatchStatus result={result} link={link} />}
           {connected && link.history_month && (
             <Button
               variant="outline"
@@ -182,16 +184,7 @@ function CompanyBridge({ org, eventId }: { org: string; eventId: string | null }
           <Reconciliation org={org} cutoff={link?.cutoff} />
         </TabsContent>
       </Tabs>
-      {["Movimientos", "Historial"].includes(tab) && (
-        <PaginationControls
-          page={page}
-          totalPages={Math.ceil(total / 50)}
-          total={total}
-          pageSize={50}
-          onPageChange={setPage}
-          hideWhenSinglePage
-        />
-      )}
+      <BridgePager tab={tab} total={total} page={page} setPage={setPage} />
     </BridgeReviewScope>
   );
 }

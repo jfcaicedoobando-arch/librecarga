@@ -10,3 +10,4 @@
  */
 export * from "./services";
 export * from "./hooks";
+export { PagoOrigenBancario } from "./components/PagoOrigenBancario";
