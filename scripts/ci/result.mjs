@@ -7,3 +7,5 @@ for(const [job,flag] of [['database','database'],['edge','edge']]) {
   assert.equal(jobs[job]?.result,required==='true'?'success':'skipped',job+' has unexpected result');
 }
 
+const imagesRequired = jobs.changes.outputs.database === 'true' || jobs['bridge-plan']?.outputs.matrix !== '[]';
+assert.equal(jobs.images?.result, imagesRequired ? 'success' : 'skipped', 'images has unexpected result');

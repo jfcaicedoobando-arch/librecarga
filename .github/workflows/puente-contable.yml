@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   laboratorio:
@@ -36,6 +37,20 @@ jobs:
         run: |
           [[ "$LC_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$LP_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: control
+          sparse-checkout: scripts/ci
+      - name: Verificar las imágenes antes del laboratorio
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/reader-auth
+          READER_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$READER_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || echo 'GHCR sin sesión. Se permite el origen fijado.'
+          unset READER_TOKEN
+          node control/scripts/ci/pull-image.mjs prepare both
       - name: LibreCarga
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -77,13 +92,11 @@ jobs:
           DOCKER_CONFIG: ${{ runner.temp }}/docker-public
         working-directory: LibreCarga
         run: |
-          node scripts/puente/ci-images.mjs both &
-          images=$!
+          node ../control/scripts/ci/pull-image.mjs
           bash scripts/ci/install.sh
           # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.
           node node_modules/playwright/cli.js install chromium
           node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
-          wait "$images"
       - name: Actualización, instalación limpia, API y recorridos en Chromium
         working-directory: LibreCarga
         id: lab
