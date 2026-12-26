@@ -110,4 +110,18 @@ describe("Conciliación y cierre mensual", () => {
     expect(request).toHaveBeenCalledWith("A", "share-close", { period: day });
     expect(clicks).toBe(2);
   });
+
+  it("reintenta la conciliación cuando falla la consulta inicial", async () => {
+    let attempts = 0;
+    request.mockImplementation(async (_org, _action, options) => {
+      if (options.metric) return [];
+      if (options.period === day && !attempts++) throw new Error("Sin conexión");
+      return report;
+    });
+    mount();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin conexión");
+    await click("Reintentar");
+    expect(await screen.findByText(/Saldos conciliados/)).toBeVisible();
+    expect(attempts).toBe(2);
+  });
 });

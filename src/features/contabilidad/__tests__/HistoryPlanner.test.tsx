@@ -211,7 +211,7 @@ describe("Históricos de LibrePaq", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo consultar");
     expect(screen.queryByRole("button", { name: /Preparar solo/ })).toBeNull();
     mock.bridge.mockResolvedValueOnce({ ...preview, cutoff: "2026-01-01" });
-    click("Consultar mes");
+    click("Reintentar");
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Cambió el periodo"));
     expect(screen.queryByRole("button", { name: /Preparar solo/ })).toBeNull();
     mock.bridge.mockResolvedValueOnce({ ...preview, total: 0 });

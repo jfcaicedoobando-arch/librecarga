@@ -21,19 +21,31 @@ vi.mock("@/features/admin/components/brokers/BrokersTab", () => ({ BrokersTab: (
 vi.mock("@/features/admin/components/usuario/NuevoUsuarioDialog", () => ({ default: () => null }));
 
 describe("Usuarios · Tabs fuera de CargaGuard", () => {
-  it("mantiene visibles las pestañas cuando la pestaña activa carga o falla", () => {
+  it("mantiene visibles las pestañas y ejecuta reintento en cada tab con error", () => {
+    state.internos = { data: [], isLoading: false, isError: true, refetch: vi.fn() };
+    state.cliente = { data: [], isLoading: false, isError: true, refetch: vi.fn() };
+    state.agente = { data: [], isLoading: false, isError: true, refetch: vi.fn() };
     render(
       <MemoryRouter initialEntries={["/usuarios"]}>
         <Usuarios />
       </MemoryRouter>,
     );
     expect(screen.getByRole("tablist")).toHaveClass("flex-wrap");
-    expect(screen.getByRole("tab", { name: "Internos" })).toBeVisible();
-    const portalTab = screen.getByRole("tab", { name: "Portal Cliente" });
-    expect(portalTab).toBeVisible();
-    fireEvent.mouseDown(portalTab);
-    fireEvent.click(portalTab);
-    expect(screen.getByRole("tablist")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Reintentar/ }));
+    expect(state.internos.refetch).toHaveBeenCalledTimes(1);
+
+    const clienteTab = screen.getByRole("tab", { name: "Portal Cliente" });
+    fireEvent.mouseDown(clienteTab);
+    fireEvent.click(clienteTab);
+    fireEvent.click(screen.getByRole("button", { name: /Reintentar/ }));
+    expect(state.cliente.refetch).toHaveBeenCalledTimes(1);
+
+    const agenteTab = screen.getByRole("tab", { name: "Portal Agente" });
+    fireEvent.mouseDown(agenteTab);
+    fireEvent.click(agenteTab);
+    fireEvent.click(screen.getByRole("button", { name: /Reintentar/ }));
+    expect(state.agente.refetch).toHaveBeenCalledTimes(1);
+
     expect(screen.getByRole("tab", { name: "Brokers" })).toBeVisible();
   });
 });

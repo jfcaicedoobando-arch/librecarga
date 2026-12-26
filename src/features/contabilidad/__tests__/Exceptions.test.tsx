@@ -127,7 +127,7 @@ describe("Excepciones de LibreCarga", () => {
     bridge.mockRejectedValueOnce(new Error("No disponible")).mockResolvedValue({ ...list, total: 0, rows: [] });
     mount();
     expect(await screen.findByRole("alert")).toHaveTextContent("No disponible");
-    await click("Actualizar casos");
+    await click("Reintentar");
     expect(await screen.findByText(/No hay casos/)).toBeVisible();
   });
 });

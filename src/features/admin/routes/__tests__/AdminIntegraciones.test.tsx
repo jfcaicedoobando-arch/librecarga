@@ -157,6 +157,21 @@ describe("Integraciones del superadmin", () => {
     } });
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("Página 1 de 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Siguiente" })).toBeEnabled();
+    const nextBtn = screen.getByRole("button", { name: "Siguiente" });
+    expect(nextBtn).toBeEnabled();
+    invoke.mockResolvedValueOnce({ data: {
+      rows: [{ org: "org-2", name: "Org 2", rfc: "BBB020202BBB", revision: 1, state: "active", suspended: false, remoteSuspended: false, queued: 0, failed: 0, retryable: 0, alerts: [] }],
+      total: 30,
+      summary: { linked: 30, active: 30, paused: 0, errors: 0, queued: 0, suspended: 0 },
+    } });
+    fireEvent.click(nextBtn);
+    expect(await screen.findByText("Org 2")).toBeInTheDocument();
+    invoke.mockResolvedValueOnce({ data: {
+      rows: [{ org: "org-2", name: "Org 2", rfc: "BBB020202BBB", revision: 1, state: "active", suspended: false, remoteSuspended: false, queued: 0, failed: 0, retryable: 0, alerts: [] }],
+      total: 30,
+      summary: { linked: 30, active: 30, paused: 0, errors: 0, queued: 0, suspended: 0 },
+    } });
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(4));
   });
 });
