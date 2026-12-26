@@ -70,27 +70,33 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
   // Un refresco denegado nunca deja visibles las filas o el editor de una consulta anterior.
   const lista = consulta.isSuccess ? consulta.data : [];
   const ocupado = accion.isPending;
+  const tieneVerificado = lista.some((estado) => estado.status === "verified");
+  const [rolAviso, colorAviso] = accion.isError ? ["alert", "text-destructive"] : ["status", "text-muted-foreground"];
+  const formulario = (
+    <div className="space-y-2 text-muted-foreground">
+      <p>LibreCarga comparte el PDF automáticamente con el despacho en LibrePaq, incluso con los envíos contables en pausa.
+        Con la cuenta identificada en ambos sistemas, puedes cargar el PDF aunque el despacho aún no haya asignado un auxiliar.</p>
+      <p>La entrega del documento no concilia movimientos ni genera pólizas.</p>
+      <p>La IA leerá los movimientos para que puedas revisarlos. El proveedor de IA puede conservar el documento.</p>
+      <p>Antes de cargar, verifica la cuenta y las fechas impresas en el PDF.</p>
+      <SubirEstadoPdf key={lista.length} cuenta={cuenta} mes={mes} bloqueado={ocupado || !!revision || !consulta.isSuccess}
+        cargar={(archivo, desde, hasta) => accion.mutate({ tipo: "cargar", archivo, desde, hasta })} />
+    </div>
+  );
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-3 text-body-sm" aria-label="PDF del estado bancario">
-      <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">{cuenta.banco} · terminación {terminacionPdf(cuenta)} · {cuenta.moneda} · {mes}</h3>
-        <p>LibreCarga comparte el PDF automáticamente con el despacho en LibrePaq, incluso con los envíos contables en pausa.
-          Con la cuenta identificada en ambos sistemas, puedes cargar el PDF aunque el despacho aún no haya asignado un auxiliar.</p>
-        <p>La entrega del documento no concilia movimientos ni genera pólizas.</p>
-        <p>La IA leerá los movimientos para que puedas revisarlos. El proveedor de IA puede conservar el documento.</p>
-        <p>Antes de cargar, verifica la cuenta y las fechas impresas en el PDF.</p>
+        <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
+          onClick={() => void consulta.refetch()}>Actualizar lista</Button>
       </div>
       {consulta.isLoading && <p role="status">Buscando PDF del periodo…</p>}
       {consulta.isError && <p role="alert" className="text-body-sm text-destructive">No se pudo consultar la lista. Revisa tu conexión y actualiza.</p>}
       {consulta.isSuccess && lista.length === 0 && <p>Sin PDF para esta cuenta y periodo.</p>}
-      <SubirEstadoPdf key={lista.length} cuenta={cuenta} mes={mes} bloqueado={ocupado || !!revision || !consulta.isSuccess}
-        cargar={(archivo, desde, hasta) => accion.mutate({ tipo: "cargar", archivo, desde, hasta })} />
-      <Button type="button" variant="ghost" size="sm" disabled={ocupado || consulta.isFetching}
-        onClick={() => void consulta.refetch()}>Actualizar lista</Button>
       {ocupado && <p role="status">{leyendo ? "Lectura con IA en curso…" : "Procesando solicitud…"}</p>}
       {consulta.isSuccess && aviso && (
-        <p role={accion.isError ? "alert" : "status"} className={accion.isError ? "text-body-sm text-destructive" : "text-body-sm text-muted-foreground"}>
+        <p role={rolAviso} className={`text-body-sm ${colorAviso}`}>
           {aviso}
         </p>
       )}
@@ -98,6 +104,14 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
         <DocumentoPdf key={estado.id} cuenta={cuenta} estado={estado} control={control} />
       ))}
       {consulta.isSuccess && <RevisionPdf cuenta={cuenta} control={control} lista={lista} />}
+      {tieneVerificado ? (
+        <details className="border-t pt-2">
+          <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+            Cargar otro PDF
+          </summary>
+          <div className="mt-2">{formulario}</div>
+        </details>
+      ) : formulario}
     </section>
   );
 }
@@ -135,7 +149,6 @@ function DocumentoPdf({ cuenta, estado, control }: {
         <p className="break-words">Motivo del retiro · {estado.withdrawalReason || "Consulta el historial del estado."}</p>
       )}
       <Entrega estado={estado} />
-      {estado.version > 1 && <HistorialCotejoPdf key={estado.version} cuenta={cuenta.id} id={estado.id} />}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={ocupado}
           onClick={() => accion.mutate({ tipo: "descargar", estado })}>Descargar PDF original</Button>
@@ -156,6 +169,7 @@ function DocumentoPdf({ cuenta, estado, control }: {
             onClick={() => editar(estado)}>{estado.lectura ? "Revisar lectura" : "Capturar manualmente"}</Button>
         )}
       </div>
+      {estado.version > 1 && <HistorialCotejoPdf key={estado.version} cuenta={cuenta.id} id={estado.id} />}
     </article>
   );
 }

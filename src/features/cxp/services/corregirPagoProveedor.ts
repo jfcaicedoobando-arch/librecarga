@@ -23,6 +23,12 @@ const respuesta = z.discriminatedUnion("estado", [
   z.object({ estado: z.literal("sin_cambios"), movimiento: z.string().uuid() }),
 ]);
 
+export class CorreccionPagoProveedorError extends Error {
+  constructor(readonly codigo: string) {
+    super(mensajes[codigo] ?? "Revisa ambas cuentas y actualiza el pago antes de reintentar.");
+  }
+}
+
 export async function corregirPagoProveedor(
   pago: PagoEditable, factura: string, cuenta: string, fecha: string,
   confirmacion?: { version: string; motivo: string },
@@ -32,7 +38,7 @@ export async function corregirPagoProveedor(
     p_version: confirmacion?.version ?? null,
     p_motivo: confirmacion?.motivo.trim() ?? null,
   });
-  if (error) throw new Error(mensajes[error.message] ?? "Revisa ambas cuentas y actualiza el pago antes de reintentar.");
+  if (error) throw new CorreccionPagoProveedorError(error.message);
   const r = respuesta.safeParse(data);
   if (!r.success) throw new Error("No se pudo verificar el resultado. Actualiza el pago antes de reintentar.");
   const p = r.data;

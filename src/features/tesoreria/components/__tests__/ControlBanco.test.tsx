@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { BandejaEvidencia } from "../BandejaEvidencia";
 
 const rpc = vi.hoisted(() => vi.fn());
+const consultarAuxiliar = vi.hoisted(() => vi.fn());
 vi.mock("@/services/conciliacion2027", () => ({ clienteConciliacion: () => ({ rpc }) }));
+vi.mock("../../services/estadoCuenta", () => ({ fetchEstadoCuentaBancario: consultarAuxiliar }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn() }));
 const fecha = "2026-10-05";
 const datos = { fecha, concepto: "Entrada local", referencia: "A-100", importe: 100 };
@@ -36,11 +38,11 @@ const contraparte = {
   cuenta: "BBVA MXN",
 };
 
-function mostrar() {
+function mostrar(lineaInicial?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <BandejaEvidencia cuenta="c" />
+      <BandejaEvidencia cuenta="c" periodo="2026-10" linea={lineaInicial} />
     </QueryClientProvider>,
   );
 }
@@ -53,14 +55,13 @@ const elegir = async (etiqueta: string | RegExp, opcion: string | RegExp) => {
   fireEvent.keyDown(await screen.findByRole("option", { name: opcion }), { key: "Enter" });
 };
 beforeEach(() => {
-  window.history.replaceState({}, "", "/?mes=2026-10");
+  consultarAuxiliar.mockReset();
   rpc.mockReset().mockImplementation((_fn, p) => {
     if (p.p_accion === "revisar") return { data: bandeja };
     if (p.p_accion === "contrapartes") return { data: [contraparte] };
     return { data: { ok: true } };
   });
 });
-afterEach(() => window.history.replaceState({}, "", "/"));
 
 it("abre el periodo indicado y muestra la diferencia de apertura sin registrar movimientos", async () => {
   mostrar();
@@ -71,6 +72,18 @@ it("abre el periodo indicado y muestra la diferencia de apertura sin registrar m
     p_cuenta: "c",
     p_datos: { inicio: "2026-10-01", fin: "2026-10-31" },
   });
+});
+
+it("oculta el detalle y sus acciones mientras el periodo capturado es inválido", async () => {
+  mostrar(linea.id);
+  await screen.findByRole("region", { name: "Detalle de la línea bancaria" });
+  const periodo = screen.getByRole("textbox", { name: "Periodo" });
+  fireEvent.change(periodo, { target: { value: "13/2026" } });
+  fireEvent.blur(periodo);
+  expect(periodo).toHaveAttribute("aria-invalid", "true");
+  expect(screen.queryByRole("region", { name: "Detalle de la línea bancaria" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Confirmar (selección|distribución)/ })).toBeNull();
+  expect(rpc).toHaveBeenCalledTimes(1);
 });
 
 it("una coincidencia ya aplicada en otro renglón invalida el lote", async () => {
@@ -154,7 +167,7 @@ it("al marcar una línea como histórica oculta el reparto y guarda solo la clas
   expect(rpc).toHaveBeenCalledTimes(1);
   motivo();
   fireEvent.click(boton(/Guardar clasificación/));
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Clasificación guardada.");
   expect(rpc.mock.calls[1][1]).toMatchObject({
     p_accion: "clasificar",
     p_datos: { linea: "l", historica: true, detalle: "Orden revisada" },
@@ -192,7 +205,7 @@ it("ofrece traspaso entre dos cuentas y exige tipo de cambio con USD", async () 
   expect(boton(/Relacionar ambos/)).toBeDisabled();
   fireEvent.change(screen.getByLabelText(/Tipo de cambio documentado/), { target: { value: "20" } });
   fireEvent.click(boton(/Relacionar ambos/));
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Traspaso relacionado.");
   expect(rpc.mock.calls[2][1]).toMatchObject({
     p_accion: "traspasar",
     p_datos: { linea: "l", versionLinea: "l1", contraparte: "otra", versionOtra: "l2", tipoCambio: 20 },
@@ -238,6 +251,51 @@ it("exige centavos y no oculta el residual de una distribución parcial", async 
   await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
 });
 
+it("precarga sin escribir y conserva el detalle del vínculo confirmado", async () => {
+  const cargo = { ...linea, importe: -100, revision: {
+    naturaleza: "Gasto", soporte: "CFDI", detalle: "CFDI cotejado", aclaracion: false,
+  } };
+  const pago = { ...apunte, importe: -100, concepto: "Pago prov. QA-01", referencia: "" };
+  const vinculo = { id: "vinculo1", movimiento: pago.id, importe: 100, motivo: "CFDI cotejado" };
+  rpc.mockResolvedValueOnce({ data: { ...bandeja, filas: [cargo], movimientos: [pago] } })
+    .mockResolvedValueOnce({ data: { ok: true } })
+    .mockResolvedValueOnce({ data: { ...bandeja, movimientos: [], filas: [{
+      ...cargo, versionLinea: "l2", vinculos: [vinculo], historial: [{
+        ...vinculo, fecha, referencia: null, autor: "persona", creado: "2026-10-05T10:00:00Z", reverso: null, cobros: [],
+      }],
+    }] } });
+  consultarAuxiliar.mockResolvedValue({ movimientos: [pago] });
+
+  mostrar(cargo.id);
+  expect(await screen.findByRole("region", { name: "Detalle de la línea bancaria" })).toHaveFocus();
+  fireEvent.click(boton(/Usar importe disponible/));
+  expect(screen.getByRole("spinbutton")).toHaveValue(100);
+  expect(screen.getByText("Por aplicar USD 0.00")).toBeVisible();
+  expect(rpc).toHaveBeenCalledTimes(1);
+  fireEvent.click(boton(/Vincular cargo por USD 100.00/));
+  await screen.findByText("Cruce bancario confirmado.");
+  expect(screen.getByText("Aplicado USD 100.00 · Pendiente USD 0.00")).toBeVisible();
+  expect(rpc.mock.calls[1][1]).toMatchObject({
+    p_accion: "confirmar",
+    p_datos: { modo: "remesa", partidas: [{ linea: cargo.id, movimiento: pago.id, importe: 100 }] },
+  });
+  expect(consultarAuxiliar).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Historial del vínculo"));
+  expect(await screen.findByText(/Pago prov. QA-01/)).toBeVisible();
+  expect(consultarAuxiliar).toHaveBeenCalledWith("c", fecha, fecha);
+  fireEvent.click(boton(/Cerrar detalle/));
+  expect(boton(/^Detalle$/)).toHaveFocus();
+});
+
+it("el enlace a una línea ausente conserva la bandeja sin preparar un cruce", async () => {
+  mostrar("linea-de-otra-cuenta");
+  expect(await screen.findByRole("button", { name: "Detalle" })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("region", { name: "Detalle de la línea bancaria" })).toBeNull();
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("banco_operar", {
+    p_accion: "revisar", p_cuenta: "c", p_datos: { inicio: "2026-10-01", fin: "2026-10-31" },
+  });
+});
+
 it("comprueba el historial, la fecha de cobro y la emisión del REP en el mes posterior", async () => {
   const registro = {
     id: "vinculo1", movimiento: "m", importe: 100, motivo: "Cobro cotejado", fecha, referencia: "F-300",
@@ -251,8 +309,9 @@ it("comprueba el historial, la fecha de cobro y la emisión del REP en el mes po
   rpc.mockResolvedValueOnce({ data: { ...bandeja, filas: [{ ...linea, historial: [registro, reverso] }] } });
   mostrar();
   await detalle();
-  fireEvent.click(screen.getByText("Vínculos, reversiones y REP"));
-  expect(screen.getByText(/Vínculo vinculo1/)).toHaveTextContent(/usuario persona1/);
+  fireEvent.click(screen.getByText("Historial del vínculo"));
+  expect(screen.getByText(/Vínculo vinculo1/)).toHaveTextContent(/USD 100.00/);
+  expect(screen.getAllByText(/usuario persona1/)).toHaveLength(2);
   expect(screen.getByText(/Reversión de vinculo1/)).toBeInTheDocument();
   expect(screen.getByText(/Pago 2026-10-05 · REP Timbrado/)).toHaveTextContent(/timbrado .*nov|timbrado .*11/i);
   expect(screen.getByText(/REP Pendiente/)).toHaveTextContent(/sin fecha de timbrado/);
@@ -273,7 +332,7 @@ it("pide motivo distinto para separar un traspaso e identifica la orden y ambas 
   expect(separar).toBeDisabled();
   motivo();
   fireEvent.click(separar);
-  await screen.findByText("Revisión guardada.");
+  await screen.findByText("Traspaso separado.");
   expect(rpc.mock.calls[1][1]).toMatchObject({
     p_cuenta: "c", p_accion: "separar",
     p_datos: { linea: "l", versionLinea: "l1", contraparte: "otra", detalle: "Orden revisada" },

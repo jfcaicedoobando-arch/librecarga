@@ -149,7 +149,8 @@ REVOKE EXECUTE ON FUNCTION public._mcp_estado_bancario(public.banco_estados,publ
   public._mcp_aplicar_0220(public.mcp_solicitudes)
   FROM authenticated,service_role;
 REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf(uuid,text,jsonb), public.mcp_erp(uuid,text,jsonb),
-  public.banco_operar(uuid,text,jsonb), public.invoice_documentar(uuid,jsonb), public.invoice_control(uuid),
+  public.banco_operar(uuid,text,jsonb), public.banco_vinculos_pdf_movimiento(uuid[]),
+  public.invoice_documentar(uuid,jsonb), public.invoice_control(uuid),
   public.embarque_terminacion(uuid,uuid,jsonb), public.embarque_margen_servicio(uuid,date,int)
   FROM service_role;
 -- 0187, 0193 y 0194. Los cambios de estado pasan por RPC. Las consultas del

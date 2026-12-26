@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+## [13.824.131] - 2026-12-25
+
+- **Tesorería.** Conciliación y Estado de cuenta conservan la cuenta y el mes al navegar. El original verificado aparece primero. Puedes usar el importe disponible para preparar un cruce y consultar el vínculo al confirmarlo. Las tarjetas de evidencia muestran el estado y la acción de detalle en pantallas angostas.
+- **Compras.** Los pagos de proveedor muestran su cuenta actual y el estado del vínculo bancario. La bitácora conserva la cuenta original y muestra las correcciones posteriores. Desde la confirmación de una corrección puedes volver a Conciliación con la cuenta y el periodo.
+
 ## [13.824.130] - 2026-12-24
 
 - **Asistentes de IA y MCP.** Administra las conexiones por empresa desde Configuración. Los accesos nuevos duran 7 días y muestran última actividad y vencimiento. Puedes renovar una clave antes de revocar la anterior.

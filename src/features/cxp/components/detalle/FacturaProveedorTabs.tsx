@@ -101,6 +101,7 @@ export function FacturaProveedorTabs({
             retrying={isFetching}
             onRetry={() => void refetch()}
             canEdit={editarPagos}
+            pilotoBancario={piloto === true}
             onEliminarPago={onEliminarPago}
             onEditarPago={corregir ? (p) => setPagoEditar(aPagoEditable(p)) : undefined}
           />

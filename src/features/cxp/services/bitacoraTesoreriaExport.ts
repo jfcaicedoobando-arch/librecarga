@@ -7,11 +7,14 @@
  */
 import { formatCurrency, formatDateTimeShort } from "@/lib/formatters";
 import { toCsv } from "@/lib/csv/serializeCsv";
+import { resumenCorreccionPago, usuarioEventoPago } from "./bitacoraTesoreriaCorreccion";
+import { TIPO_MOVIMIENTO_LABELS, type TipoMovimientoBitacora } from "./bitacoraTesoreriaFiltros";
 
 export interface EntradaBitacoraExport {
   accion: string;
   created_at: string;
   usuario_email: string;
+  usuario_id?: string | null;
   detalles?: Record<string, unknown> | null;
 }
 
@@ -35,12 +38,6 @@ export const ENCABEZADOS_BITACORA_EXPORT = [
   "Usuario",
 ] as const;
 
-const ACCION_LABELS: Record<string, string> = {
-  pagar: "Pago registrado",
-  editar_pago: "Pago editado",
-  eliminar_pago: "Pago eliminado",
-};
-
 const ESTADO_MOVIMIENTO_LABELS: Record<string, string> = {
   creado: "Movimiento creado",
   dado_de_baja: "Movimiento dado de baja",
@@ -56,6 +53,11 @@ function num(d: Record<string, unknown>, k: string): number | null {
 function str(d: Record<string, unknown>, k: string): string | null {
   const v = d[k];
   return typeof v === "string" && v !== "" ? v : null;
+}
+
+function formatoEstadoMovimiento(estado: string | null, correccion: ReturnType<typeof resumenCorreccionPago> | null) {
+  if (correccion) return [correccion.fecha, correccion.motivo].filter(Boolean).join(" · ") || "—";
+  return estado ? (ESTADO_MOVIMIENTO_LABELS[estado] ?? estado) : "—";
 }
 
 export interface OpcionesFilasBitacora {
@@ -75,14 +77,15 @@ export function filasBitacoraExport(
     const cargoMxn = num(d, "cargo_mxn");
     const cuentaId = str(d, "cuenta_bancaria_id");
     const estado = str(d, "movimiento_tesoreria");
+    const correccion = e.accion === "corregir_pago_proveedor" ? resumenCorreccionPago(d, nombreCuenta) : null;
     return {
       fecha: formatDateTimeShort(e.created_at),
-      movimiento: ACCION_LABELS[e.accion] ?? e.accion,
+      movimiento: TIPO_MOVIMIENTO_LABELS[e.accion as TipoMovimientoBitacora] ?? e.accion,
       monto: monto !== null ? formatCurrency(monto, moneda) : "—",
       cargoMxn: cargoMxn !== null ? formatCurrency(cargoMxn, "MXN") : "—",
-      cuenta: cuentaId ? (nombreCuenta.get(cuentaId) ?? "Cuenta bancaria") : "—",
-      estadoMovimiento: estado ? (ESTADO_MOVIMIENTO_LABELS[estado] ?? estado) : "—",
-      usuario: e.usuario_email || "—",
+      cuenta: correccion?.cuenta || (cuentaId ? nombreCuenta.get(cuentaId) ?? "Cuenta bancaria" : "—"),
+      estadoMovimiento: formatoEstadoMovimiento(estado, correccion),
+      usuario: e.usuario_id || e.usuario_email ? usuarioEventoPago(e.usuario_email, e.usuario_id) : "—",
     };
   });
 }

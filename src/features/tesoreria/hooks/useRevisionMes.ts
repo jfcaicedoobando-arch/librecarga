@@ -4,6 +4,7 @@ import { captureAuthDataScope } from "@/lib/auth/authOperationScope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { consultaTesoreria, tesoreria } from "../queryKeys";
 import { consultarContrapartes, descargarOriginal, ErrorBanco, guardar, revisar } from "../services/evidencia";
+import { fetchEstadoCuentaBancario } from "../services/estadoCuenta";
 import type { AccionBanco } from "../domain/evidencia";
 
 export function useContrapartes(cuenta: string, linea: string) {
@@ -21,7 +22,23 @@ export function useContrapartes(cuenta: string, linea: string) {
   });
 }
 
-export function useRevisionMes(cuenta: string, mes: string) {
+export function useApuntesHistorialBancario(cuenta: string, desde?: string, hasta?: string) {
+  const sesion = captureAuthDataScope();
+  return useQuery({
+    queryKey: consultaTesoreria([...tesoreria.estadoCuenta(cuenta, desde ?? "", hasta ?? ""), "historial"], sesion),
+    enabled: !!desde && !!hasta,
+    gcTime: 0,
+    retry: false,
+    queryFn: async () => {
+      sesion.assertCurrent();
+      const datos = await fetchEstadoCuentaBancario(cuenta, desde!, hasta!);
+      sesion.assertCurrent();
+      return datos.movimientos;
+    },
+  });
+}
+
+export function useRevisionMes(cuenta: string, mes: string, lineaInicial?: string) {
   const cliente = useQueryClient();
   const sesion = captureAuthDataScope();
   const q = useQuery({
@@ -35,7 +52,7 @@ export function useRevisionMes(cuenta: string, mes: string) {
     },
     retry: false,
   });
-  const [seleccion, setSeleccion] = useState("");
+  const [seleccion, setSeleccion] = useState(lineaInicial ?? "");
   const [filtro, setFiltro] = useState("");
   const [marcados, marcar] = useState<string[]>([]);
   const descargar = useMutation({
@@ -54,11 +71,15 @@ export function useRevisionMes(cuenta: string, mes: string) {
     onSettled: async (_, fallo, { tipo }) => {
       if (!sesion.isCurrent()) return;
       marcar([]);
-      if (!fallo) setSeleccion("");
       if (tipo === "traspasar" || tipo === "separar") {
         await cliente.invalidateQueries({ queryKey: tesoreria.all });
       } else {
-        await q.refetch();
+        await Promise.all([
+          q.refetch(),
+          ...(!fallo && (tipo === "confirmar" || tipo === "revertir")
+            ? [cliente.invalidateQueries({ queryKey: tesoreria.vinculosPdfAll })]
+            : []),
+        ]);
       }
     },
   });

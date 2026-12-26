@@ -36,7 +36,7 @@ it("FIN116-008/009 recupera pagos después de la fila 50 y conserva un evento po
     .toEqual([expect.objectContaining({ id: "original", accion: "pagar" })]);
   expect(res.datos).toContainEqual(baja);
   expect(res.datos[0]).toEqual({ ...manuales[0], detalles: {} });
-  const [primera, programados, segunda] = mock.tableCalls.map(({ ops, opArgs }) => (
+  const [primera, programados, segunda] = mock.tableCalls.filter(({ table }) => table === tabla).map(({ ops, opArgs }) => (
     opArgs.filter((_, i) => ops[i] === "eq" || ops[i] === "range")
   ));
   expect(primera).toContainEqual(["entidad_id", "factura-a"]);
@@ -55,4 +55,26 @@ it("FIN116-010 propaga la página fallida aunque la primera tenga datos", async 
   mock.setTableResultOnce(tabla, { data: [], error: null });
   mock.setTableResult(tabla, { data: null, error });
   await expect(fetchBitacora(filtros)).rejects.toBe(error);
+});
+
+it("recupera correcciones por los IDs de pago de la factura y de la empresa activa", async () => {
+  const registro = evento("registro", "pagar");
+  const correccion = {
+    ...evento("correccion", "corregir_pago_proveedor", "pago-de-factura"),
+    modulo: "tesoreria", detalles: { anterior: "origen", nueva: "destino", motivo: "Cotejo del PDF" },
+  };
+  mock.setTableResultOnce(tabla, { data: [registro], error: null });
+  mock.setTableResultOnce(tabla, { data: [], error: null });
+  mock.setTableResult("pagos_proveedor", { data: [{ id: "pago-de-factura" }], error: null });
+  mock.setTableResultOnce(tabla, { data: [correccion], error: null });
+
+  const res = await fetchBitacora(filtros);
+  expect(res.datos.map(e => e.id)).toEqual(["registro", "correccion"]);
+  expect(res.datos.at(-1)?.detalles).toEqual(correccion.detalles);
+  expect(mock.tableCalls.find(c => c.table === "pagos_proveedor")?.opArgs).toEqual(expect.arrayContaining([
+    ["id"], ["organization_id", "org-a"], ["proveedor_factura_id", "factura-a"],
+  ]));
+  expect(mock.tableCalls.at(-1)?.opArgs).toEqual(expect.arrayContaining([
+    ["organization_id", "org-a"], ["accion", "corregir_pago_proveedor"], ["entidad_id", ["pago-de-factura"]],
+  ]));
 });

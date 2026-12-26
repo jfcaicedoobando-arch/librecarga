@@ -1,10 +1,3 @@
-/**
- * Barra de acciones de Conciliación bancaria (cuenta, estado, importar,
- * conciliar exactos y movimiento manual).
- *
- * Extraída de `TesoreriaConciliacion.tsx` para respetar el límite de 200
- * líneas por archivo (baseline de arquitectura). Sólo presentación.
- */
 import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
 import { conciliacion2027 } from "@/lib/conciliacion2027";
 import { useState, type ChangeEvent, type RefObject } from "react";
@@ -14,17 +7,22 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/shared/Hint";
 import { ConfirmActionDialog } from "@/components/shared/dialogs/ConfirmActionDialog";
 import { toleranciaMonto, TOLERANCIA_DIAS } from "@/lib/domain/tolerancia";
+import { etiquetasFiltroAuxiliar, type EstadoFiltroAuxiliar } from "@/features/tesoreria/domain/conciliacionPago";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-
-type EstadoFiltro = "Pendiente" | "Conciliado" | "Ignorado" | "todos";
 
 interface CuentaOpcion {
   id: string;
   banco: string;
   alias: string;
   moneda: string;
+}
+
+interface FiltroAuxiliar {
+  estado: EstadoFiltroAuxiliar;
+  onEstadoChange: (estado: EstadoFiltroAuxiliar) => void;
+  enAuxiliar?: boolean;
 }
 
 interface Props {
@@ -35,8 +33,7 @@ interface Props {
   reintentandoCuentas?: boolean;
   onRetryCuentas?: () => void;
   onCuentaChange: (id: string) => void;
-  estado: EstadoFiltro;
-  onEstadoChange: (estado: EstadoFiltro) => void;
+  filtro: FiltroAuxiliar;
   pendientesCount: number;
   pendientesCuenta?: number;
   isAutoConciliando: boolean;
@@ -54,7 +51,7 @@ const permiteImportar = (piloto: boolean | null, revisar: boolean) =>
 
 export function ConciliacionToolbar({
   cuentas, cuentaId, cuentasLoading, cuentasError, reintentandoCuentas, onRetryCuentas,
-  onCuentaChange, estado, onEstadoChange,
+  onCuentaChange, filtro: { estado, onEstadoChange, enAuxiliar },
   pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos, onAbrirManual,
   fileRef, onFile, importando, permisos: { capturar: puedeCapturar, revisar: puedeRevisar, piloto = conciliacion2027, onRetryPiloto },
 }: Props) {
@@ -76,15 +73,7 @@ export function ConciliacionToolbar({
           </div>
         )}
 
-        <Select value={estado} onValueChange={(v) => onEstadoChange(v as EstadoFiltro)} disabled={!cuentaId}>
-          <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-[160px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Pendiente">Pendientes</SelectItem>
-            <SelectItem value="Conciliado">Registrados o vinculados</SelectItem>
-            <SelectItem value="Ignorado">Ignorados</SelectItem>
-            <SelectItem value="todos">Todos</SelectItem>
-          </SelectContent>
-        </Select>
+        <FiltroEstadoAuxiliar estado={estado} onEstadoChange={onEstadoChange} disabled={!cuentaId} visible={!enAuxiliar} />
 
         <div className="flex-1" />
 
@@ -136,8 +125,22 @@ export function ConciliacionToolbar({
   );
 }
 
-type ConciliarProps = Pick<Props, "cuentaId" | "estado" | "pendientesCount" | "pendientesCuenta"
-  | "isAutoConciliando" | "onConciliarExactos"> & { moneda?: string };
+export function FiltroEstadoAuxiliar({ estado, onEstadoChange, disabled, visible = true }: Pick<FiltroAuxiliar, "estado" | "onEstadoChange">
+  & { disabled?: boolean; visible?: boolean }) {
+  if (!visible) return null;
+  return (
+    <Select value={estado} onValueChange={(v) => onEstadoChange(v as EstadoFiltroAuxiliar)} disabled={disabled}>
+      <SelectTrigger aria-label="Estado de conciliación" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {Object.entries(etiquetasFiltroAuxiliar).map(([valor, etiqueta]) =>
+          <SelectItem key={valor} value={valor}>{etiqueta}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+type ConciliarProps = Pick<Props, "cuentaId" | "pendientesCount" | "pendientesCuenta"
+  | "isAutoConciliando" | "onConciliarExactos"> & { estado: EstadoFiltroAuxiliar; moneda?: string };
 
 function ConciliarCoincidencias({
   moneda, cuentaId, estado, pendientesCount, pendientesCuenta, isAutoConciliando, onConciliarExactos,

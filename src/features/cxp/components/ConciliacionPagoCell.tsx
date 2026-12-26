@@ -5,28 +5,17 @@
  *
  * v13.190.0 · Ola 2 · Item 3
  */
-import { estadoAuxiliar } from "@/lib/domain/estadoAuxiliar";
-import { ArrowLeftRight, CheckCircle2, Link2, Link2Off } from "lucide-react";
+import { ArrowLeftRight, Link2 } from "lucide-react";
 import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ToneBadge } from "@/components/shared/ToneBadge";
 import { Button } from "@/components/ui/button";
+import type { VinculoPdfMovimiento } from "@/features/tesoreria";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatCurrency, formatFechaDia, formatNumber } from "@/lib/formatters";
+import { formatCurrency, formatFechaDia } from "@/lib/formatters";
 import { useConciliacionPagoCellController } from "@/features/cxp/hooks/useConciliacionPagoCellController";
-import { Hint } from "@/components/shared/Hint";
+import { ApuntePagoVinculado, type MovimientoVinculado } from "./ConciliacionPagoCell.vinculo";
 import { PagoAnticipoBancoCell } from "./PagoAnticipoBancoCell";
 import type { OrigenPagoAnticipo } from "../domain/pagoAnticipoOrigen";
-
-interface MovimientoVinculado {
-  id: string;
-  fecha: string;
-  concepto: string | null;
-  referencia: string | null;
-  cargo: number | string;
-  origen?: string | null;
-  hash_dedupe?: string | null;
-  cuentas_bancarias?: { moneda: string } | null;
-}
 
 interface Props {
   esAjuste?: boolean;
@@ -39,6 +28,9 @@ interface Props {
   movimiento: MovimientoVinculado | null;
   disabled?: boolean;
   origenAnticipo?: OrigenPagoAnticipo | null;
+  pilotoBancario?: boolean;
+  vinculoPdf?: VinculoPdfMovimiento;
+  consultaPdfDisponible?: boolean;
 }
 
 export function ConciliacionPagoCell({ origenAnticipo, esAjuste, ...props }: Props) {
@@ -58,6 +50,7 @@ export function ConciliacionPagoCell({ origenAnticipo, esAjuste, ...props }: Pro
 
 function ConciliacionPagoBancarioCell({
   pagoId, fechaPago, monto, moneda = "MXN", tipoCambio = null, cuentaBancariaId, movimiento, disabled,
+  pilotoBancario, vinculoPdf, consultaPdfDisponible,
 }: Props) {
   const { open, setOpen, candidatos, vincular, desvincular } =
     useConciliacionPagoCellController({
@@ -66,37 +59,7 @@ function ConciliacionPagoBancarioCell({
 
 
   if (movimiento) {
-    const estado = estadoAuxiliar({ estado_conciliacion: "Conciliado", origen: movimiento.origen, hash_dedupe: movimiento.hash_dedupe });
-    const monedaBancaria = movimiento.cuentas_bancarias?.moneda;
-    const cargo = monedaBancaria
-      ? formatCurrency(Number(movimiento.cargo), monedaBancaria)
-      : `${formatNumber(Number(movimiento.cargo), { decimals: 2 })} · Moneda bancaria no disponible`;
-    return (
-      <div className="flex items-center gap-2">
-        <ToneBadge tone={estado === "Vinculado al banco" ? "success" : "info"} size="md">
-          <CheckCircle2 className="h-3 w-3" /> {estado}
-        </ToneBadge>
-
-        <div className="flex flex-col text-label text-muted-foreground min-w-0">
-          <span className="tabular-nums">{formatFechaDia(movimiento.fecha)} · {cargo}</span>
-          {movimiento.referencia && <span className="truncate">Ref: {movimiento.referencia}</span>}
-        </div>
-        {!disabled && (
-          <Hint label="Desvincular movimiento">
-            <Button
-              variant="ghost" size="icon"
-              className="min-h-11 min-w-11 md:h-6 md:w-6 md:min-h-0 md:min-w-0 text-muted-foreground hover:text-destructive"
-              onClick={() => desvincular.mutate(movimiento.id)}
-              disabled={desvincular.isPending}
-              loading={desvincular.isPending}
-              aria-label="Desvincular movimiento"
-            >
-              {!desvincular.isPending && <Link2Off className="h-3 w-3" />}
-            </Button>
-          </Hint>
-        )}
-      </div>
-    );
+    return <ApuntePagoVinculado {...{ movimiento, disabled, pilotoBancario, vinculoPdf, consultaPdfDisponible, desvincular }} />;
   }
 
   return (
@@ -110,7 +73,7 @@ function ConciliacionPagoBancarioCell({
           <Link2 className="h-3 w-3 mr-1" /> Vincular banco
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-0">
+      <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-0">
         <div className="p-3 border-b bg-muted/30">
           <p className="text-body-sm font-medium">Movimientos bancarios candidatos</p>
           <p className="text-label text-muted-foreground">

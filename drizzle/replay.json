@@ -1904,5 +1904,13 @@
       "0239_comprobacion_aplicacion_0238.sql"
     ],
     "scope": "isolated-ci"
+  },
+  {
+    "file": "0240_banco_vinculos_pdf_movimiento.sql",
+    "sha256": "06d675075a5394473a37426c295e62cff2fc7a800acdeb429ffcb2484993cfb9",
+    "replays": [
+      "0240_banco_vinculos_pdf_movimiento.sql"
+    ],
+    "scope": "isolated-ci"
   }
 ]

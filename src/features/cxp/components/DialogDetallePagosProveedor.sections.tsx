@@ -8,7 +8,10 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { Wallet } from "lucide-react";
 import { HeaderWithTooltip } from "./DialogDetallePagosProveedor.parts";
-import { PagoFila, type PagoRow } from "./DialogDetallePagosProveedor.fila";
+import { PagoFila, PagoTarjeta, type PagoRow } from "./DialogDetallePagosProveedor.fila";
+import { useCuentasBancarias, useVinculosPdfPorMovimiento } from "@/features/tesoreria";
+import { etiquetaCuenta } from "@/features/anticipos-proveedor/domain/etiquetaCuenta";
+import { useIsMobile } from "@/hooks/shared/useIsMobile";
 
 import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { DetailTableHead } from "@/components/shared/DetailTable";
@@ -19,12 +22,13 @@ interface PagosTableProps {
   retrying: boolean;
   onRetry: () => void;
   canEdit: boolean;
+  pilotoBancario?: boolean;
   onEliminarPago: (id: string) => void;
   onEditarPago?: (pago: PagoRow) => void;
 }
 
 /** Tabla de pagos aplicados a la factura de proveedor. */
-export function PagosTable({ pagos, isLoading, isError, retrying, onRetry, canEdit, onEliminarPago, onEditarPago }: PagosTableProps) {
+export function PagosTable({ pagos, isLoading, isError, retrying, onRetry, ...acciones }: PagosTableProps) {
   if (isError) {
     return (
       <ErrorStateInline
@@ -44,6 +48,26 @@ export function PagosTable({ pagos, isLoading, isError, retrying, onRetry, canEd
       />
     );
   }
+  return <PagosList pagos={pagos} {...acciones} />;
+}
+
+function PagosList({ pagos, canEdit, pilotoBancario, onEliminarPago, onEditarPago }: Omit<
+  PagosTableProps, "isLoading" | "isError" | "retrying" | "onRetry"
+>) {
+  const mobile = useIsMobile();
+  const { data: cuentas = [] } = useCuentasBancarias(false);
+  const ids = pilotoBancario ? pagos.flatMap(pago =>
+    (pago.lote_id ? pago.pagos_proveedor_lote?.bbva_movimientos : pago.bbva_movimientos)
+      ?.filter(m => !m.deleted_at).map(m => m.id) ?? []) : [];
+  const { data: vinculosPdf } = useVinculosPdfPorMovimiento(ids);
+  const PaginaPago = mobile ? PagoTarjeta : PagoFila;
+  const filas = pagos.map(pago => {
+    const cuenta = cuentas.find(c => c.id === pago.cuenta_bancaria_id);
+    return <PaginaPago key={pago.id} pago={pago} canEdit={canEdit} pilotoBancario={pilotoBancario}
+      cuentaActual={cuenta ? etiquetaCuenta(cuenta) : undefined} vinculosPdf={vinculosPdf}
+      onEliminar={onEliminarPago} onEditar={onEditarPago} />;
+  });
+  if (mobile) return <ul aria-label="Pagos de la factura" className="space-y-2">{filas}</ul>;
   return (
     <div className="overflow-x-auto rounded-md border">
       <Table className="w-full min-w-[540px] text-body">
@@ -63,9 +87,7 @@ export function PagosTable({ pagos, isLoading, isError, retrying, onRetry, canEd
           </TableRow>
         </TableHeader>
         <TableBody className="divide-y divide-border">
-          {pagos.map((p) => (
-            <PagoFila key={p.id} pago={p} canEdit={canEdit} onEliminar={onEliminarPago} onEditar={onEditarPago} />
-          ))}
+          {filas}
         </TableBody>
       </Table>
     </div>

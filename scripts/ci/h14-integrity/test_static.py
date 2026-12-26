@@ -200,6 +200,24 @@ class PostMigrateCompanionTests(unittest.TestCase):
 
     def test_only_reviewed_acl_restorations_changed(self):
         source=(ci.ROOT/'supabase/tests/rls/_ci_post_migrate.sql').read_bytes()
+        # 0240 conserva la revocación de service_role después del GRANT general.
+        reader_delta = (
+            b"  public.banco_operar(uuid,text,jsonb), public.banco_vinculos_pdf_movimiento(uuid[]),\n"
+            b"  public.invoice_documentar(uuid,jsonb), public.invoice_control(uuid),\n"
+        )
+        reader_acl = (
+            b"REVOKE EXECUTE ON FUNCTION public.banco_estado_pdf(uuid,text,jsonb), public.mcp_erp(uuid,text,jsonb),\n"
+            + reader_delta +
+            b"  public.embarque_terminacion(uuid,uuid,jsonb), public.embarque_margen_servicio(uuid,date,int)\n"
+            b"  FROM service_role;\n"
+        )
+        self.assertEqual(source.count(b'public.banco_vinculos_pdf_movimiento(uuid[])'), 1)
+        self.assertEqual(source.count(reader_acl), 1)
+        self.assertLess(source.index(b'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;'),
+                        source.index(reader_acl))
+        source = source.replace(reader_delta,
+                                b"  public.banco_operar(uuid,text,jsonb), public.invoice_documentar(uuid,jsonb), public.invoice_control(uuid),\n",
+                                1)
         oauth_table = b'public.mcp_oauth_accesos,'
         oauth_table_acl = (
             b"REVOKE ALL ON public.banco_estados,public.banco_versiones,public.mcp_accesos,\n"

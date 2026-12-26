@@ -15,7 +15,7 @@ assert.equal(docker(["network", "inspect", net, "--format", "{{.Internal}}"]).st
 const actor = "11110000-1000-4000-8000-000000000001";
 const account = "11110000-1000-4000-8000-000000000002";
 const scope = { company: "demo", account: "demobank", year: 2026, month: 10 };
-for (const key of ["lc", "lp"]) {
+function seed(key) {
   for (const service of ["db", "rest"]) {
     assert.equal(
       docker([
@@ -146,7 +146,7 @@ async function bundle(repo, makeApp = app) {
 async function check(browser, repo) {
   const scripts = await bundle(repo);
   if (repo === root) {
-    const original = Buffer.from("Fecha,Referencia,Cargo\n2026-11-27,T-10,20").toString("base64");
+    const original = Buffer.from("Fecha,Referencia,Cargo\n2026-11-27,T-10,20\n2026-11-28,T-UX-37,37.25").toString("base64");
     const result = rpc("lc", "banco_operar", {
       p_cuenta: account,
       p_accion: "recibir",
@@ -156,10 +156,13 @@ async function check(browser, repo) {
         moneda: "USD",
         inicio: "2026-11-01",
         fin: "2026-11-30",
-        filas: [{ fecha: "2026-11-27", referencia: "T-10", concepto: "Orden", cargo: 20, abono: 0 }],
+        filas: [
+          { fecha: "2026-11-27", referencia: "T-10", concepto: "Orden", cargo: 20, abono: 0 },
+          { fecha: "2026-11-28", referencia: "T-UX-37", concepto: "SPEI a proveedor", cargo: 37.25, abono: 0 },
+        ],
       },
     });
-    assert.equal(JSON.parse(result.body).nuevas, 1);
+    assert.equal(JSON.parse(result.body).nuevas, 2);
   }
   const page = await browser.newPage({ viewport: { width: 390, height: 820 }, serviceWorkers: "block" });
   const errors = [],
@@ -202,14 +205,22 @@ async function check(browser, repo) {
     assert.equal(writes.length, 0);
     if (repo === root) {
       await page.getByText("Confirmar selección (1)").click();
-      await page.getByText("Revisión guardada.").waitFor();
+      await page.getByText("Cruce bancario confirmado.").waitFor();
       assert.equal(writes[0].p_datos.partidas[0].movimiento, "11110000-1000-4000-8000-000000000004");
+      const tarjeta = page.getByRole("listitem").filter({ hasText: "T-UX-37" });
+      await tarjeta.getByRole("button", { name: "Detalle", exact: true }).click();
+      await page.getByRole("textbox", { name: /Justificación/ }).fill("Orden bancaria T-UX-37 cotejada con el pago UX-37.");
+      await page.getByRole("button", { name: /Usar importe disponible/ }).click();
+      assert.equal(writes.length, 1);
+      await page.getByRole("button", { name: /Vincular cargo por USD 37\.25/ }).click();
+      await page.getByText(/Aplicado USD 37\.25.*Pendiente USD 0\.00/).waitFor();
+      assert.equal(writes[1].p_datos.partidas[0].movimiento, "11110000-1000-4000-8000-000000000006");
       for (const name of ["pais", "identificacion", "beneficiario", "transporte", "comprobante", "remesa"])
         await page.locator("[name=" + name + "]").fill(name === "pais" ? "CHN" : "Referencia");
       await page.locator("[name=fin_servicio]").fill("03/10/2026");
       await page.getByText("Guardar versión").click();
       await page.getByText("Versión guardada.").waitFor();
-      assert.equal(writes[1].p_datos.fin_servicio, "2026-10-03");
+      assert.equal(writes[2].p_datos.fin_servicio, "2026-10-03");
     } else {
       await page.getByText("Confirmar selección (1)").click();
       await page.getByText(/Vínculos confirmados/).waitFor();
@@ -224,10 +235,10 @@ async function check(browser, repo) {
       await page.getByText("Guardar dictamen").waitFor({ state: "hidden" });
       assert.equal(writes[1].p_decision.percentage, "42.5");
     }
-    assert.equal(writes.length, 2);
+    assert.equal(writes.length, repo === root ? 3 : 2);
     assert.deepEqual(errors, []);
     if (repo === root) {
-      assert.equal(sql("lc", "select count(*) from public.banco_aplicaciones"), "1");
+      assert.equal(sql("lc", "select count(*) from public.banco_aplicaciones"), "2");
       assert.equal(sql("lc", "select fin_servicio from public.invoice_expediente"), "2026-10-03");
     } else {
       assert.equal(sql("lp", "select count(*) from public.erp27_matches where company_id='demo'"), "1");
@@ -241,14 +252,20 @@ async function check(browser, repo) {
     await page.close();
   }
 }
-const browser = await chromium.launch({ headless: true });
-try {
-  for (const repo of [root, paq]) await check(browser, repo);
-  await checkStatements(browser, bundle, rpc, root, paq);
-  if (process.env.PUENTE_VOLUMEN_BANCARIO === "1") {
-    const { checkVolume } = await import("./volumen-bancario.mjs");
-    await checkVolume();
+export async function checkConciliacion(keys) {
+  assert.ok(keys.includes("lc") && keys.every((key) => key === "lc" || key === "lp"));
+  for (const key of keys) seed(key);
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const key of keys) await check(browser, key === "lc" ? root : paq);
+    if (keys.includes("lp")) {
+      await checkStatements(browser, bundle, rpc, root, paq);
+      if (process.env.PUENTE_VOLUMEN_BANCARIO === "1") {
+        const { checkVolume } = await import("./volumen-bancario.mjs");
+        await checkVolume();
+      }
+    }
+  } finally {
+    await browser.close();
   }
-} finally {
-  await browser.close();
 }

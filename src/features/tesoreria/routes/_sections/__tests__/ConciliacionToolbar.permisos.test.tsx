@@ -14,8 +14,7 @@ function renderToolbar(puedeCapturar: boolean, opciones?: Partial<ComponentProps
       cuentas={[{ id: "c1", banco: "BBVA", alias: "Principal", moneda: "MXN" }]}
       cuentaId="c1"
       onCuentaChange={vi.fn()}
-      estado="Pendiente"
-      onEstadoChange={vi.fn()}
+      filtro={{ estado: "Pendiente", onEstadoChange: vi.fn() }}
       pendientesCount={2}
       isAutoConciliando={false}
       onConciliarExactos={vi.fn()}
@@ -59,6 +58,21 @@ describe("<ConciliacionToolbar /> permisos de captura", () => {
     expect(clickSpy).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: /conciliar coincidencias únicas/i }));
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("selecciona los movimientos registrados o vinculados sin iniciar una conciliación", async () => {
+    const cambiarEstado = vi.fn();
+    const conciliar = vi.fn();
+    renderToolbar(true, {
+      filtro: { estado: "Pendiente", onEstadoChange: cambiarEstado },
+      onConciliarExactos: conciliar,
+    });
+    const selector = screen.getByRole("combobox", { name: "Estado de conciliación" });
+    fireEvent.keyDown(selector, { key: "ArrowDown" });
+    const registrados = await screen.findByRole("option", { name: "Registrados o vinculados" });
+    fireEvent.keyDown(registrados, { key: "Enter" });
+    expect(cambiarEstado).toHaveBeenCalledExactlyOnceWith("Conciliado");
+    expect(conciliar).not.toHaveBeenCalled();
   });
 
   it("oculta las acciones de escritura y explica por qué cuando el rol es de lectura", () => {

@@ -35,9 +35,9 @@ export function ConciliacionTesoreriaSection({ facturaId, monedaFactura }: Props
         <SectionHeading
           as="h3"
           variant="subsection"
-          description="Tu rol no puede ejecutar la conciliación. Solicítala a Contabilidad o a un administrador para actualizar el saldo y el estatus de la factura."
+          description="Solicita a Contabilidad o Administración que revise el saldo y el estatus de esta factura."
         >
-          Conciliación de tesorería
+          Comprobación de pagos y saldo
         </SectionHeading>
       </section>
     );
@@ -49,7 +49,7 @@ export function ConciliacionTesoreriaSection({ facturaId, monedaFactura }: Props
         as="h3"
         variant="subsection"
         className="flex-wrap"
-        description="Saldo y estatus recalculados a partir de los pagos y movimientos bancarios registrados."
+        description="Recalcula el saldo y el estatus de la factura con sus pagos y apuntes registrados. Para comprobar el cargo del PDF, consulta el vínculo bancario."
         actions={
           <Button
             variant="outline"
@@ -58,11 +58,11 @@ export function ConciliacionTesoreriaSection({ facturaId, monedaFactura }: Props
             disabled={conciliar.isPending}
           >
             <RefreshCw className={conciliar.isPending ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-            {conciliar.isPending ? "Conciliando…" : "Volver a conciliar"}
+            {conciliar.isPending ? "Comprobando…" : "Revisar pagos y saldo"}
           </Button>
         }
       >
-        Conciliación de tesorería
+        Comprobación de pagos y saldo
       </SectionHeading>
 
 

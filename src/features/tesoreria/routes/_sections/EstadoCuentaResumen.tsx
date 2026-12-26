@@ -16,15 +16,17 @@ export function EstadoCuentaResumen({ estado, isLoading }: Props) {
   const loading = isLoading || !estado;
   const saldoNegativo = (estado?.saldo_final ?? 0) < 0;
   const resumen = estado ? resumenEstadoCuenta(estado) : null;
+  const periodo = periodoEfectivo(estado);
 
   return (
     <div className="space-y-2">
+      {periodo.rango}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KpiCard label="Saldo inicial" value={resumen?.saldoInicial ?? ""} loading={loading} />
         <KpiCard label="Entradas" value={resumen?.entradas ?? ""} loading={loading} />
         <KpiCard label="Salidas" value={resumen?.salidas ?? ""} loading={loading} />
         <KpiCard
-          label="Saldo final"
+          label={periodo.saldoFinal}
           value={resumen?.saldoFinal ?? ""}
           variant={saldoNegativo ? "destructive" : "default"}
           loading={loading}
@@ -34,6 +36,17 @@ export function EstadoCuentaResumen({ estado, isLoading }: Props) {
       <ArranqueEstadoCuenta estado={estado} />
     </div>
   );
+}
+
+function periodoEfectivo(estado?: EstadoCuentaBancario) {
+  if (!estado || estado.cobertura_historica === "sin_cobertura") {
+    return { rango: null, saldoFinal: "Saldo final" };
+  }
+  const hasta = formatDate(estado.hasta);
+  return {
+    rango: <p className="text-body-sm text-muted-foreground">Auxiliar del {formatDate(estado.desde)} al {hasta}</p>,
+    saldoFinal: `Saldo final al ${hasta}`,
+  };
 }
 
 function ArranqueEstadoCuenta({ estado }: Pick<Props, "estado">) {
