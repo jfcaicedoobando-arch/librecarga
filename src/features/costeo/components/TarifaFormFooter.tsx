@@ -30,15 +30,17 @@ export function TarifaFormFooter({ pendiente, rutasBloqueadas = false, tooltipFa
     <div className="flex w-full justify-end gap-2">
       <BotonCancelarTarifa disabled={pendiente} onCerrarSinGuarda={onCerrar} />
       <Hint label={pendiente ? "Guardando…" : tooltipFaltantes}>
-        <Button
-          type="submit"
-          form="tarifa-form"
-          disabled={pendiente || rutasBloqueadas}
-          aria-busy={pendiente || undefined}
-          aria-describedby={tooltipFaltantes ? "tarifa-form-resumen" : undefined}
-          loading={pendiente}>
-          {guardarLabel}
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="submit"
+            form="tarifa-form"
+            disabled={pendiente || rutasBloqueadas}
+            aria-busy={pendiente || undefined}
+            aria-describedby={tooltipFaltantes ? "tarifa-form-resumen" : undefined}
+            loading={pendiente}>
+            {guardarLabel}
+          </Button>
+        </span>
       </Hint>
     </div>
   );

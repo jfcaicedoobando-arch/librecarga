@@ -36,6 +36,7 @@ export function Journal({ org, metric, period }: { org: string; metric: Metric; 
     return (
       <ErrorStateInline
         message={query.error.message}
+        retryLabel="Reintentar auxiliar"
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}
       />

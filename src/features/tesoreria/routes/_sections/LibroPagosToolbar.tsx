@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { badgeVariants } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -63,7 +64,7 @@ export function LibroPagosToolbar({
     <Card>
       <CardContent density="compact" className="grid grid-cols-2 items-end gap-3 short:gap-2 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-2">
-          <label htmlFor={`${idRango}-desde`} className="mb-1 block text-body-sm text-muted-foreground">Desde</label>
+          <Label htmlFor={`${idRango}-desde`} className="mb-1 block text-body-sm font-normal text-muted-foreground">Desde</Label>
           <DatePickerMx
             id={`${idRango}-desde`}
             value={rango.desde}
@@ -72,7 +73,7 @@ export function LibroPagosToolbar({
           />
         </div>
         <div className="min-w-0 lg:col-span-2">
-          <label htmlFor={`${idRango}-hasta`} className="mb-1 block text-body-sm text-muted-foreground">Hasta</label>
+          <Label htmlFor={`${idRango}-hasta`} className="mb-1 block text-body-sm font-normal text-muted-foreground">Hasta</Label>
           <DatePickerMx
             id={`${idRango}-hasta`}
             value={rango.hasta}

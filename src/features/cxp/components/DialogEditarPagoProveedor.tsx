@@ -76,9 +76,11 @@ export function DialogEditarPagoProveedor({ open, onOpenChange, factura, pago }:
         Cancelar
       </Button>
       <Hint label={f.validacion.error ?? undefined}>
-        <Button onClick={submit} disabled={submitDisabled} loading={actualizar.isPending}>
-          {actualizar.isPending ? "Guardando…" : "Guardar cambios"}
-        </Button>
+        <span className="inline-flex">
+          <Button onClick={submit} disabled={submitDisabled} loading={actualizar.isPending}>
+            {actualizar.isPending ? "Guardando…" : "Guardar cambios"}
+          </Button>
+        </span>
       </Hint>
     </>
   );

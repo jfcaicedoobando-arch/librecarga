@@ -77,9 +77,9 @@ function InspectionPanel(props: PanelProps) {
   if (data.draftIssue) return (
     <>
       {aviso}
-      <Alert className="mb-3">
-        <AlertTriangle className="size-4 text-warning" aria-hidden />
-        <AlertDescription role="status">
+      <Alert variant="warning" className="mb-3">
+        <AlertTriangle className="size-4" aria-hidden />
+        <AlertDescription>
           <strong>Revisión previa de LibrePaq</strong> · {data.draftIssue}
         </AlertDescription>
       </Alert>

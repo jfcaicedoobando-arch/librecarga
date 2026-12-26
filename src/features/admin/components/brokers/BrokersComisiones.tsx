@@ -5,6 +5,7 @@ import SearchInput from "@/components/shared/SearchInput";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { DataTable, defineColumns } from "@/components/shared/DataTable";
 import { moneyColumn } from "@/components/shared/dataTable/columnBuilders";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
@@ -47,7 +48,7 @@ export function BrokersComisiones() {
     moneyColumn({ id: "pagado", header: "Pagado", accessor: (r) => Number(r.pagado_mxn) }),
     { id: "acciones", header: "Acciones", enableSorting: false, meta: { align: "right" },
       cell: ({ row: { original: r } }) => (
-        <Button size="sm" variant="outline" disabled={Number(r.devengado_mxn) <= 0 || liquidar.isPending}
+        <Button size="sm" variant="outline" disabled={Number(r.devengado_mxn) <= 0 || !periodo || liquidar.isPending}
           onClick={() => liquidar.mutate({ brokerId: r.broker_id, periodo })}>Liquidar mes</Button>
       ) },
   ]);
@@ -60,9 +61,9 @@ export function BrokersComisiones() {
         <Button size="sm" variant="outline" loading={recalcular.isPending} onClick={() => recalcular.mutate()}>
           Recalcular no liquidadas
         </Button>
-        <div className="flex items-center gap-2 text-body-sm">
-          <label htmlFor="broker-periodo">Mes a liquidar</label>
-          <MonthPickerMx id="broker-periodo" title="Mes a liquidar" className="w-40" value={periodo} onChange={setPeriodo} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="broker-periodo">Mes a liquidar</Label>
+          <MonthPickerMx id="broker-periodo" title="Mes a liquidar" className="w-full sm:w-48 md:w-40" value={periodo} onChange={setPeriodo} />
         </div>
         </div>
       </div>

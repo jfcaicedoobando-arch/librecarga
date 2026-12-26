@@ -7,6 +7,7 @@ import { CardSkeleton } from "@/components/shared/skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerMx } from "@/components/ui/date-picker-mx";
+import { Label } from "@/components/ui/label";
 import { todayLocalISO } from "@/lib/date/today";
 import { bridge, type Comparison, metricKeys, metrics, money } from "./bridge";
 import { compareMetric } from "./closing";
@@ -31,9 +32,7 @@ export function Reconciliation({ org, cutoff }: { org: string; cutoff?: string }
   return (
     <section className="space-y-4">
       <div className="max-w-xs space-y-1">
-        <label htmlFor="librepaq-saldo-cierre" className="block text-body-sm font-medium">
-          Saldo al cierre del día
-        </label>
+        <Label htmlFor="librepaq-saldo-cierre">Saldo al cierre del día</Label>
         <DatePickerMx
           id="librepaq-saldo-cierre"
           aria-label="Saldo al cierre del día"
@@ -84,8 +83,8 @@ function ComparisonPanel({ org, period, data, metric, setMetric }: {
       <ClosingSummary org={org} period={period} data={data}
         onMissing={() => setMetric("missing")} onPending={() => setMetric("exceptions")} />
       {!!data.originPending && (
-        <Alert>
-          <AlertTriangle className="size-4 text-warning" aria-hidden />
+        <Alert variant="warning">
+          <AlertTriangle className="size-4" aria-hidden />
           <AlertTitle>Envíos sin acuse en LibreCarga ({data.originPending})</AlertTitle>
           <AlertDescription role="status" className="space-y-2">
             <p>Revisa la cola antes del cierre, incluso si los saldos coinciden. Un envío en tránsito puede estar en revisión en LibrePaq.</p>

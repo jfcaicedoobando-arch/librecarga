@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-const DAY_WIDTH = "w-[min(2.75rem,calc((100vw-2.5rem)/7))] md:w-9";
+const DAY_WIDTH = "w-[min(2.75rem,calc((90vw-2rem)/7))] md:w-9";
 
 /**
  * El locale oficial de DayPicker incluye fechas y labels ARIA en español.
@@ -39,11 +39,11 @@ function Calendar({
         nav: "z-10 pointer-events-none [&_button]:pointer-events-auto flex h-11 md:h-9 items-center absolute inset-x-0 top-0 justify-between",
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
         ),
         button_next: cn(
           buttonVariants({ variant: "outline" }),
-          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100",
+          "h-11 w-11 md:h-9 md:w-9 bg-transparent p-0 opacity-70 hover:opacity-100 hover:bg-muted hover:text-foreground hover:border-input",
         ),
         month_grid: "w-full border-collapse",
         weekdays: "flex",
@@ -55,7 +55,7 @@ function Calendar({
         ),
         day_button: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-11 md:h-9 p-0 font-normal aria-selected:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+          "h-11 md:h-9 p-0 font-normal aria-selected:opacity-100 hover:bg-muted hover:text-foreground",
           DAY_WIDTH,
         ),
         range_end: "day-range-end",

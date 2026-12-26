@@ -27,7 +27,7 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
   if (estado.status === "withdrawn") return (
     <div className="space-y-1">
       <p>{pendiente ? "Retiro pendiente de acuse de LibrePaq" : "Retiro confirmado por LibrePaq · versión " + version}</p>
-      {pendiente && reason && <p role="alert">{causas[reason] ?? "Verifica el enlace y reintenta el retiro."}</p>}
+      {pendiente && reason && <p role="alert" className="text-body-sm text-destructive">{causas[reason] ?? "Verifica el enlace y reintenta el retiro."}</p>}
     </div>
   );
   return (
@@ -40,7 +40,7 @@ function Entrega({ estado }: { estado: EstadoPdf }) {
       {pendiente && <p>{deliveredVersion > 0
         ? "Entrega de la versión " + version + " pendiente."
         : "Entrega a LibrePaq pendiente de acuse. Conserva esta carga y reintenta desde aquí."}</p>}
-      {pendiente && reason && <p role="alert">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
+      {pendiente && reason && <p role="alert" className="text-body-sm text-destructive">{causas[reason] ?? "Revisa el enlace con LibrePaq antes de reintentar."}</p>}
     </div>
   );
 }
@@ -82,7 +82,7 @@ function ListaPdf({ cuenta, mes }: { cuenta: CuentaPdf; mes: string }) {
         <p>Antes de cargar, verifica la cuenta y las fechas impresas en el PDF.</p>
       </div>
       {consulta.isLoading && <p role="status">Buscando PDF del periodo…</p>}
-      {consulta.isError && <p role="alert">No se pudo consultar la lista. Revisa tu conexión y actualiza.</p>}
+      {consulta.isError && <p role="alert" className="text-body-sm text-destructive">No se pudo consultar la lista. Revisa tu conexión y actualiza.</p>}
       {consulta.isSuccess && lista.length === 0 && <p>Sin PDF para esta cuenta y periodo.</p>}
       <SubirEstadoPdf key={lista.length} cuenta={cuenta} mes={mes} bloqueado={ocupado || !!revision || !consulta.isSuccess}
         cargar={(archivo, desde, hasta) => accion.mutate({ tipo: "cargar", archivo, desde, hasta })} />

@@ -9,6 +9,7 @@
  */
 import { useId, useMemo } from "react";
 import { Calendar } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -91,10 +92,10 @@ export function PeriodoFiscalSelector({ desdeIso, hastaIso, onChange }: Props) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-none">
-      <label htmlFor={id} className="flex items-center gap-2 text-body-sm text-muted-foreground">
+      <Label htmlFor={id} className="flex items-center gap-2 text-body-sm text-muted-foreground">
         <Calendar className="size-4" aria-hidden />
         Periodo de emisión
-      </label>
+      </Label>
       <Select value={preset} onValueChange={handleChange}>
         <SelectTrigger id={id} className="w-full text-body sm:w-[220px]">
           <SelectValue />

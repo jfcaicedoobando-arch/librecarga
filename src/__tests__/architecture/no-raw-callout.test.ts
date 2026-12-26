@@ -15,14 +15,18 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { sync as globSync } from "fast-glob";
 
-/** className con borde semántico tintado + fondo suave = callout artesanal. */
+/** className con borde semántico tintado (o border-warning plano / /60) + fondo suave = callout artesanal. */
 const RAW_CALLOUT =
-  /\bborder-(info|success|warning|destructive|primary|accent)\/[2345]0\b[^"'\n`]*\bbg-[a-z-]+\/(5|10)\b|\bbg-(info|success|warning|destructive|primary|accent)\/(5|10)\b[^"'\n`]*\bborder-[a-z-]+\/[2345]0\b/g;
+  /\b(?:border-(?:info|success|warning|destructive|primary|accent)\/[23456]0|border-warning)\b[^"'\n`]*\bbg-[a-z-]+\/(?:5|10|15)\b|\bbg-(?:info|success|warning|destructive|primary|accent)\/(?:5|10|15)\b[^"'\n`]*\b(?:border-[a-z-]+\/[23456]0|border-warning)\b/g;
 
 /** Deuda restante tras la migración de los banners de mayor visibilidad.
  *  FIX-R3 (review_ola3 H2): baseline real verificado con este mismo regex —
- *  147 ocurrencias al 2026-08-31 (el baseline previo, 145, mentía por abajo). */
-const DEUDA_CONGELADA = 147;
+ *  147 ocurrencias al 2026-08-31 (el baseline previo, 145, mentía por abajo).
+ *  Ronda 3 (PR #734): el regex previo bajó de 145 a 140 tras migrar los Alert
+ *  de warning; al ampliar la detección a border-warning plano / /60 y
+ *  bg-semántico/15, el conteo real queda congelado en 185 (45 ocurrencias
+ *  adicionales preexistentes en 26 archivos; 0 Alert con override de warning). */
+const DEUDA_CONGELADA = 185;
 const HOLGURA = 10;
 const MAX_RAW_CALLOUT = DEUDA_CONGELADA + HOLGURA;
 

@@ -1,6 +1,7 @@
 import { useId, useMemo } from "react";
 import { AlertCircle, Receipt } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -72,7 +73,7 @@ export function TabFacturasEmitidas({ filtros: f, tabla: t, acciones: a }: Factu
   );
   const rangoFecha = (etiqueta: "desde" | "hasta", value: string, onChange: (v: string) => void) => (
     <div className="space-y-1.5">
-      <label htmlFor={`${dateId}-${etiqueta}`} className="text-body-sm font-medium text-muted-foreground">{rangoLabel("Emisión", etiqueta)}</label>
+      <Label htmlFor={`${dateId}-${etiqueta}`} className="text-body-sm font-medium text-muted-foreground">{rangoLabel("Emisión", etiqueta)}</Label>
       <DatePickerMx id={`${dateId}-${etiqueta}`} value={value} onChange={onChange} className="w-full" />
     </div>
   );

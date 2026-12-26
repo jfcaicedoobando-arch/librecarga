@@ -88,8 +88,12 @@ export default function TabTiposContenedor() {
           <FormField label="Nombre" className="space-y-1">
             <Input className="w-64" placeholder="40' High Cube" value={nuevoName} onChange={(e) => setNuevoName(e.target.value)} />
           </FormField>
-          <Button size="sm" onClick={handleAgregar} disabled={agregarTipo.isPending}>
-            <Plus className="h-4 w-4 mr-1" /> Agregar
+          <Button
+            size="sm"
+            onClick={handleAgregar}
+            disabled={agregarTipo.isPending || !nuevoCode.trim() || !nuevoName.trim()}
+          >
+            <Plus className="size-4 mr-1" /> Agregar
           </Button>
         </div>
         )}

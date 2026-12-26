@@ -34,7 +34,7 @@ export function CatalogListPanel<T extends { id: string }>({
   return (
     <>
       <SearchInput value={value} onChange={onChange} placeholder={placeholder} />
-      <div className="max-h-[calc(100vh-20rem)] min-h-[320px] overflow-auto rounded-md border">
+      <div className="max-h-[calc(100dvh-20rem)] min-h-[320px] overflow-auto rounded-md border">
         <DataTable
           columns={columns}
           data={filtered}

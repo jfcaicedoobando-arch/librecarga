@@ -51,7 +51,7 @@ export default function NuevoEmbarque() {
             />
           )}
           {conflictoExterno && (
-            <Alert className="border-warning/40 bg-warning/5">
+            <Alert variant="warning">
               <AlertTriangle className="size-4" />
               <AlertDescription className="text-body-sm flex items-center justify-between gap-2">
                 <span>

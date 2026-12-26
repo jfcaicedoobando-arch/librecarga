@@ -13,7 +13,7 @@ import {
   DateTimePickerMxPopoverContent, DateTimePickerMxTrigger,
 } from "./date-time-picker-mx-popover";
 import {
-  HORA_DEFAULT, useDateTimePickerMxValor, valorADisplay,
+  HORA_DEFAULT, MENSAJE_FECHA_HORA_INVALIDA, useDateTimePickerMxValor, valorADisplay,
 } from "./date-time-picker-mx-valor";
 
 interface DateTimePickerMxAria {
@@ -58,7 +58,7 @@ export function DateTimePickerMx({
   const errorId = id ? `${id}-error` : autoErrorId;
   const avisoId = `${id ?? autoErrorId}-aviso`;
   const {
-    text, invalid, open, setOpen, inputRef, iso, hora, cambiarHora,
+    text, invalid, internalError, open, setOpen, inputRef, iso, hora, cambiarHora,
     commit, handleChange, handlePaste, emitir, limpiar,
   } = useDateTimePickerMxValor(value, onChange, { disabled, readOnly, allowClear, min, max });
 
@@ -159,7 +159,7 @@ export function DateTimePickerMx({
               </button>
             )}
 
-            <DateTimePickerMxTrigger disabled={bloqueado} />
+            <DateTimePickerMxTrigger disabled={bloqueado} suppressed={isOpen} />
           </div>
         </PopoverAnchor>
 
@@ -181,7 +181,7 @@ export function DateTimePickerMx({
 
       {showError && (
         <span id={errorId} role="alert" className={pickerErrorClass}>
-          {errorText ?? "Fecha inválida. Usa DD/MM/AAAA HH:MM."}
+          {errorText ?? internalError ?? MENSAJE_FECHA_HORA_INVALIDA}
         </span>
       )}
       {aviso && (

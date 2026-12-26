@@ -70,6 +70,7 @@ describe("PortalLayout — cuenta sin cliente vinculado", () => {
     renderLayout();
 
     expect(screen.getByText("Contenido del portal")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.queryByText(/no está vinculada a una empresa/i)).not.toBeInTheDocument();
   });
 

@@ -41,18 +41,20 @@ export function CotizacionesPageActions({
         </Link>
       </Button>
       <Hint label={motivoExportar}>
-        <Button
-          variant="outline"
-          onClick={onExportar}
-          disabled={exportacionBloqueada}
-          // Un botón deshabilitado no dispara el tooltip de Radix (no recibe
-          // eventos de puntero): dejamos la causa como descripción accesible
-          // (sin `title` nativo, prohibido por la auditoría de arquitectura).
-          aria-describedby={motivoExportar ? "exportar-csv-motivo" : undefined}
-          className="hidden md:inline-flex"
-        >
-          <Download className="size-4 mr-2" /> {etiquetaExportar}
-        </Button>
+        <span className="hidden md:inline-flex">
+          <Button
+            variant="outline"
+            onClick={onExportar}
+            disabled={exportacionBloqueada}
+            // Un botón deshabilitado no dispara el tooltip de Radix (no recibe
+            // eventos de puntero): dejamos la causa como descripción accesible
+            // (sin `title` nativo, prohibido por la auditoría de arquitectura).
+            aria-describedby={motivoExportar ? "exportar-csv-motivo" : undefined}
+            className="hidden md:inline-flex"
+          >
+            <Download className="size-4 mr-2" /> {etiquetaExportar}
+          </Button>
+        </span>
       </Hint>
       {motivoExportar && (
         <span id="exportar-csv-motivo" className="sr-only">

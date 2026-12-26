@@ -64,9 +64,9 @@ export function NotaCreditoCamposFiscales(props: Props) {
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label>Motivo *</Label>
+          <Label htmlFor="nc-motivo">Motivo *</Label>
           <Select value={motivo} onValueChange={(v) => setMotivo(v as Motivo)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id="nc-motivo"><SelectValue /></SelectTrigger>
             <SelectContent>
               {MOTIVOS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
             </SelectContent>

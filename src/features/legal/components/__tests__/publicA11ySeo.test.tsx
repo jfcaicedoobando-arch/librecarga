@@ -41,8 +41,11 @@ describe("Superficies públicas — landmarks, h1 visible, SEO y copy legal", ()
   });
 
   it("Seguridad usa tipografía semántica en aviso, tarjeta y CTA", () => {
-    render(<MemoryRouter><Seguridad /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: /Contactar al equipo/i }).className).toContain("text-body");
+    const { container } = render(<MemoryRouter><Seguridad /></MemoryRouter>);
+    const cta = screen.getByRole("link", { name: /Contactar al equipo/i });
+    expect(cta.className).toContain("text-body");
+    expect(cta.className).toContain("min-h-11 md:min-h-0");
+    expect(container.querySelector(".prose-sm")).toBeNull();
     expect(screen.getByText(/contenido editable mantenido por Libre Carga/i).className).toContain("text-label");
   });
 });

@@ -73,7 +73,7 @@ export default function MetasActividadEditor() {
 
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table className="min-w-[540px]">
         <TableHeader>
           <TableRow>
             <TableHead>Periodo</TableHead>

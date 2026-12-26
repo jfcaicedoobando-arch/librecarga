@@ -113,7 +113,7 @@ export function CertificacionCxcCard() {
                     value={mes}
                     max={hoy.slice(0, 7)}
                     onChange={(v) => { setMes(v); setEvidencia(""); }}
-                    className="w-44"
+                    className="w-full sm:w-48 md:w-44"
                   />
                 </div>
                 <VistaPreviaCxc fecha={fecha} hoy={hoy} preview={preview} />

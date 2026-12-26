@@ -74,7 +74,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 const DialogHeader = ({ ref, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) => (
     <div
       ref={ref}
-      className={cn("flex flex-col space-y-1.5 text-center sm:text-left pr-12", className)}
+      className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className, "pr-12")}
       {...props}
     />
   );

@@ -11,10 +11,17 @@ import { esDiaInhabilMx } from "@/lib/date/festivosMx";
 import { dateToIso, isoToDate } from "./date-picker-mx-helpers";
 
 /** Botón disparador del calendario embebido en `DateTimePickerMx`. */
-export function DateTimePickerMxTrigger({ disabled }: { disabled: boolean }) {
+export function DateTimePickerMxTrigger({
+  disabled,
+  suppressed = false,
+}: {
+  disabled: boolean;
+  suppressed?: boolean;
+}) {
   return (
     <Hint
       label="Abrir calendario (Alt + Flecha abajo)"
+      suppressed={suppressed}
       className="max-w-[min(24rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]"
     >
       <PopoverTrigger asChild>

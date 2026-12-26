@@ -99,8 +99,8 @@ export function ClaimPendingBanner({ facturaId, facturapiId, facturapiClaimAt, n
   };
 
   return (
-    <Alert variant="destructive" className="border-warning bg-warning/10 text-warning">
-      <AlertTriangle className="h-4 w-4" />
+    <Alert variant="warning">
+      <AlertTriangle className="size-4" />
       <AlertTitle>Timbrado en proceso interrumpido</AlertTitle>
       <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span>
@@ -108,15 +108,17 @@ export function ClaimPendingBanner({ facturaId, facturapiId, facturapiClaimAt, n
           {" "}{puedeIntentar ? "Verifica si el CFDI se emitió." : "Podrás verificarlo tres minutos después del intento."}
         </span>
         {!soloLectura && <Hint label={!puedeIntentar ? "Espera al menos 3 minutos desde el intento de timbrado." : undefined}>
-          <Button loading={loading}
-            size="sm"
-            variant="outline"
-            onClick={onRecuperar}
-            disabled={loading || !puedeIntentar}
-          >
-            <RefreshCw className="h-4 w-4 mr-1" />
-            Verificar y recuperar
-          </Button>
+          <span className="inline-flex">
+            <Button loading={loading}
+              size="sm"
+              variant="outline"
+              onClick={onRecuperar}
+              disabled={loading || !puedeIntentar}
+            >
+              <RefreshCw className="size-4 mr-1" />
+              Verificar y recuperar
+            </Button>
+          </span>
         </Hint>}
       </AlertDescription>
     </Alert>

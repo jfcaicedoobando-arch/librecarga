@@ -140,8 +140,8 @@ export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="emb-eta" className="flex items-center gap-2 flex-wrap">
-          <span>ETA (Fecha Llegada Estimada) *</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Label htmlFor="emb-eta">ETA (Fecha Llegada Estimada) *</Label>
           <EtaLabelAdornment
             hasSugerencia={hasSugerencia}
             autoApplied={autoApplied}
@@ -151,7 +151,7 @@ export function StepDatosRutaFechas({ errors, diasTransitoSugerencia }: Props) {
             diasTransitoSugerencia={diasTransitoSugerencia}
             recalcular={recalcular}
           />
-        </Label>
+        </div>
         <Controller
           control={control}
           name="eta"

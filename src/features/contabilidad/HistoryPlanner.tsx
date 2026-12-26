@@ -7,6 +7,7 @@ import { ErrorStateInline } from "@/components/empty/ErrorStateInline";
 import { CardSkeleton } from "@/components/shared/skeletons";
 import { useBridgeField } from "./useBridgeView";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { MonthPickerMx } from "@/components/ui/month-picker-mx";
 import { calendarMonthBoundsIso } from "@/lib/date/dateOnly";
 import { bridge, type HistoryPreview, type Overview } from "./bridge";
@@ -35,7 +36,7 @@ export function HistoryPlanner(props: Props) {
         Históricos y saldos abiertos
       </SectionHeading>
       <div className="block max-w-xs space-y-1 text-body-sm">
-        <label htmlFor="librepaq-mes-revisar" className="block font-medium">Mes para revisar</label>
+        <Label htmlFor="librepaq-mes-revisar">Mes para revisar</Label>
         <MonthPickerMx
           id="librepaq-mes-revisar"
           aria-label="Mes para revisar"
@@ -106,8 +107,8 @@ function MonthlyPreview({ org, link, month, run, canManage }: Props & { month: s
         <>
           <PreviewResult data={data} />
           {link.conciliacion_2027 && data.openings > 0 && (
-            <Alert>
-              <AlertTriangle className="size-4 text-warning" aria-hidden />
+            <Alert variant="warning">
+              <AlertTriangle className="size-4" aria-hidden />
               <AlertDescription>
                 Si hay aperturas bancarias, coteja cada cuenta y moneda con el mayor de LibrePaq al cierre del día anterior al arranque.
                 Si el histórico ya cubre el saldo, conserva solo la evidencia. Aclara cualquier diferencia antes de activar.

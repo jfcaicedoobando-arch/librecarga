@@ -24,11 +24,12 @@ function paginasEsperadas(paginas: number | null) {
 }
 
 export function ResumenEstadoPdf({
-  datos, cambiar, paginasFijas, onFechaInvalida,
+  datos, cambiar, paginasFijas, disabled, onFechaInvalida,
 }: {
   datos: LecturaPdf;
   cambiar: Cambiar;
   paginasFijas: boolean;
+  disabled?: boolean;
   onFechaInvalida: (campo: "from" | "to", invalida: boolean) => void;
 }) {
   const bankId = useId();
@@ -92,12 +93,12 @@ export function ResumenEstadoPdf({
         </div>
         <div className="space-y-1">
           <Label htmlFor={fromId}>Inicio del estado</Label>
-          <DatePickerMx id={fromId} aria-label="Inicio del estado" value={datos.from ?? ""}
+          <DatePickerMx id={fromId} aria-label="Inicio del estado" value={datos.from ?? ""} disabled={disabled}
             onInvalidChange={(inv) => onFechaInvalida("from", inv)} onChange={(v) => cambiar({ from: v || null })} />
         </div>
         <div className="space-y-1">
           <Label htmlFor={toId}>Fin del estado</Label>
-          <DatePickerMx id={toId} aria-label="Fin del estado" value={datos.to ?? ""}
+          <DatePickerMx id={toId} aria-label="Fin del estado" value={datos.to ?? ""} disabled={disabled}
             onInvalidChange={(inv) => onFechaInvalida("to", inv)} onChange={(v) => cambiar({ to: v || null })} />
         </div>
         <div className="space-y-1">

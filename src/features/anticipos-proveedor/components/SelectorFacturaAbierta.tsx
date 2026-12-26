@@ -7,18 +7,19 @@ import { EmptyStateInline } from "@/components/empty/EmptyStateInline";
 import { FileX } from "lucide-react";
 
 interface Props {
+  id?: string;
   proveedorId: string | null;
   value: string;
   onChange: (facturaId: string, saldo: number, moneda: string, fechaEmision?: string | null) => void;
 }
 
-export function SelectorFacturaAbierta({ proveedorId, value, onChange }: Props) {
+export function SelectorFacturaAbierta({ id, proveedorId, value, onChange }: Props) {
   const { data: options = [], isLoading, isError, isFetching, refetch } = useFacturasAbiertasProveedor(proveedorId);
 
   if (!proveedorId) {
     return (
       <Select disabled>
-        <SelectTrigger><SelectValue placeholder="Selecciona un proveedor primero" /></SelectTrigger>
+        <SelectTrigger id={id}><SelectValue placeholder="Selecciona un proveedor primero" /></SelectTrigger>
         <SelectContent />
       </Select>
     );
@@ -44,7 +45,7 @@ export function SelectorFacturaAbierta({ proveedorId, value, onChange }: Props) 
       }}
       disabled={isLoading}
     >
-      <SelectTrigger>
+      <SelectTrigger id={id}>
         <SelectValue placeholder={isLoading ? "Cargando facturas…" : "Selecciona una factura abierta"} />
       </SelectTrigger>
       <SelectContent>

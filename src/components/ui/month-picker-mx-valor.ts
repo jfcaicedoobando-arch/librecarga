@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseFlexible } from "./date-picker-mx-helpers";
 
+export const MENSAJE_PERIODO_INVALIDO = "Periodo inválido. Usa MM/AAAA.";
+
 export const MESES_ES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
@@ -63,12 +65,15 @@ function parsearIsoPeriodo(texto: string): string | null {
   return `${anio}-${String(mes).padStart(2, "0")}`;
 }
 
-function periodoEnRango(ym: string, min?: string, max?: string): boolean {
+function validarRangoPeriodo(ym: string, min?: string, max?: string): string | null {
   const minYm = min?.slice(0, 7);
   const maxYm = max?.slice(0, 7);
-  if (minYm && ym < minYm) return false;
-  if (maxYm && ym > maxYm) return false;
-  return true;
+  const fueraMin = Boolean(minYm && ym < minYm);
+  const fueraMax = Boolean(maxYm && ym > maxYm);
+  if (!fueraMin && !fueraMax) return null;
+  if (minYm && maxYm) return `El periodo debe estar entre ${ymADisplay(minYm)} y ${ymADisplay(maxYm)}.`;
+  if (fueraMin && minYm) return `El periodo debe ser igual o posterior a ${ymADisplay(minYm)}.`;
+  return maxYm ? `El periodo debe ser igual o anterior a ${ymADisplay(maxYm)}.` : null;
 }
 
 export interface MonthPickerValorOptions {
@@ -86,14 +91,15 @@ export function useMonthPickerMxValor(
 ) {
   const { min, max, clearable = true, disabled = false, onInvalidChange } = options;
   const [text, setText] = useState(() => ymADisplay(value));
-  const [invalid, setInvalid] = useState(false);
+  const [internalError, setInternalError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const purgingRef = useRef(false);
   const onInvalidChangeRef = useRef(onInvalidChange);
+  const invalid = Boolean(internalError);
 
-  if (disabled && (invalid || text !== ymADisplay(value))) {
+  if (disabled && (internalError || text !== ymADisplay(value))) {
     setText(ymADisplay(value));
-    setInvalid(false);
+    setInternalError(null);
   }
 
   useEffect(() => {
@@ -111,27 +117,25 @@ export function useMonthPickerMxValor(
     }
     if (document.activeElement !== inputRef.current) {
       setText(ymADisplay(value));
-      setInvalid(false);
+      setInternalError(null);
     }
   }, [value]);
 
   const purgarSiAplica = useCallback(() => {
-    if (value && clearable) {
-      purgingRef.current = true;
-      onChange("");
-    }
+    if (value && clearable) { purgingRef.current = true; onChange(""); }
   }, [clearable, onChange, value]);
 
   const emitir = useCallback((ym: string) => {
-    if (!periodoEnRango(ym, min, max)) {
+    const rangoError = validarRangoPeriodo(ym, min, max);
+    if (rangoError) {
       setText(ymADisplay(ym));
-      setInvalid(true);
+      setInternalError(rangoError);
       purgarSiAplica();
       return;
     }
     purgingRef.current = false;
     setText(ymADisplay(ym));
-    setInvalid(false);
+    setInternalError(null);
     if (ym !== value) onChange(ym);
   }, [max, min, onChange, purgarSiAplica, value]);
 
@@ -140,14 +144,14 @@ export function useMonthPickerMxValor(
     const trimmed = raw.trim();
     if (!trimmed) {
       purgingRef.current = false;
-      setInvalid(false);
+      setInternalError(null);
       if (!clearable) setText(ymADisplay(value));
       else if (value) onChange("");
       return;
     }
     const ym = parsearPeriodo(trimmed);
     if (ym) { emitir(ym); return; }
-    setInvalid(true);
+    setInternalError(MENSAJE_PERIODO_INVALIDO);
     purgarSiAplica();
   }, [clearable, disabled, emitir, onChange, purgarSiAplica, value]);
 
@@ -156,7 +160,7 @@ export function useMonthPickerMxValor(
     const masked = aplicarMascaraPeriodo(e.target.value);
     setText(masked);
     purgingRef.current = false;
-    if (invalid) setInvalid(false);
+    if (internalError) setInternalError(null);
     if (masked.length === 7) {
       const ym = parsearPeriodo(masked);
       if (ym) emitir(ym);
@@ -176,7 +180,7 @@ export function useMonthPickerMxValor(
       ?? parseFlexible(pegado)?.slice(0, 7)
       ?? null;
     if (ym) { emitir(ym); return; }
-    setInvalid(true);
+    setInternalError(MENSAJE_PERIODO_INVALIDO);
     purgarSiAplica();
   };
 
@@ -184,9 +188,9 @@ export function useMonthPickerMxValor(
     if (!clearable || disabled) return;
     purgingRef.current = false;
     setText("");
-    setInvalid(false);
+    setInternalError(null);
     onChange("");
   };
 
-  return { text, invalid, inputRef, commit, handleChange, handlePaste, emitir, limpiar };
+  return { text, invalid, internalError, inputRef, commit, handleChange, handlePaste, emitir, limpiar };
 }

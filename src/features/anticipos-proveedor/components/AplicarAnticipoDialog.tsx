@@ -25,13 +25,12 @@ import { useTcDofPorFecha } from "@/features/catalogos/hooks";
 type FormInput = z.input<ReturnType<typeof buildSchema>>;
 type FormValues = z.output<ReturnType<typeof buildSchema>>;
 
-interface Props {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  anticipo: AnticipoProveedorRow | null;
-}
+interface Props { open: boolean; onOpenChange: (o: boolean) => void; anticipo: AnticipoProveedorRow | null; }
 
 const textoFechaMinima = (fecha?: string) => (fecha ? formatDate(fecha) : "—");
+const avisoConversion = (sinTc: boolean, fecha: string, tope: number | null, moneda: string) => sinTc
+  ? `No hay tipo de cambio oficial para el ${formatDate(fecha)}: captúralo antes de aplicar.`
+  : `Con el tipo de cambio oficial del ${formatDate(fecha)} puedes aplicar hasta ${formatCurrency(tope ?? 0, moneda)}.`;
 
 export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const aplicar = useAplicarAnticipo();
@@ -41,6 +40,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const [saldoFacturaTope, setSaldoFacturaTope] = useState(0);
   const [monedaFacturaTope, setMonedaFacturaTope] = useState("MXN");
   const [fechaFactura, setFechaFactura] = useState<string | null>(null);
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const fechaMinima = fechaMinimaDesdeAnticipo(anticipo, fechaFactura);
   // MNY P1.3: el tope se calcula con el DOF de la FECHA DE APLICACIÓN, igual
   // que la valuación del servidor. Sin paridad no se adivina un 1:1.
@@ -68,10 +68,8 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setSaldoFacturaTope(0);
-    setFechaFactura(null);
-    setMonedaFacturaTope("MXN");
-    setFechaTope(hoyMx());
+    setSaldoFacturaTope(0); setFechaFactura(null);
+    setMonedaFacturaTope("MXN"); setFechaTope(hoyMx());
     reset({ facturaId: "", saldoFactura: 0, monedaFactura: "MXN", monto: 0, fechaAplicacion: hoyMx() });
   }, [open, reset]);
 
@@ -112,7 +110,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
   const footer = (
     <>
       <FormDialogCancelarBoton onCancelar={() => handleOpenChange(false)} disabled={aplicar.isPending} />
-      <Button onClick={onSubmit} disabled={!facturaId} loading={aplicar.isPending}>{aplicar.isPending ? "Aplicando…" : "Aplicar anticipo"}</Button>
+      <Button onClick={onSubmit} disabled={!facturaId || fechaInvalida} loading={aplicar.isPending}>{aplicar.isPending ? "Aplicando…" : "Aplicar anticipo"}</Button>
     </>
   );
 
@@ -132,12 +130,13 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
     >
       <FormDialogSection title="Factura destino">
         <div className="space-y-1.5 md:col-span-2">
-          <Label>Factura abierta</Label>
+          <Label htmlFor="apl-factura">Factura abierta</Label>
           <Controller
             control={control}
             name="facturaId"
             render={({ field }) => (
               <SelectorFacturaAbierta
+                id="apl-factura"
                 proveedorId={anticipo.proveedor_id}
                 value={field.value}
                 onChange={(id, saldo, moneda, fechaEmision) => {
@@ -164,6 +163,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
                 name="fechaAplicacion"
                 value={field.value ?? ""}
                 onChange={field.onChange}
+                onInvalidChange={setFechaInvalida}
                 calendarMin={fechaMinima}
                 calendarMax={hoyMx()}
                 className="w-full"
@@ -187,9 +187,7 @@ export function AplicarAnticipoDialog({ open, onOpenChange, anticipo }: Props) {
         {monedaDifiere && (
           <p className="text-label text-muted-foreground md:col-span-2">
             Capturas el monto en {anticipo.moneda} y la factura está en {monedaFactura}.{" "}
-            {tope.sinTipoCambio
-              ? `No hay tipo de cambio oficial para el ${formatDate(fechaTope)}: captúralo antes de aplicar.`
-              : `Con el tipo de cambio oficial del ${formatDate(fechaTope)} puedes aplicar hasta ${formatCurrency(tope.tope ?? 0, anticipo.moneda)}.`}
+            {avisoConversion(tope.sinTipoCambio, fechaTope, tope.tope, anticipo.moneda)}
           </p>
         )}
       </FormDialogSection>

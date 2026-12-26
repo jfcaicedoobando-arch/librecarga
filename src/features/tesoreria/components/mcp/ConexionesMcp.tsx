@@ -100,7 +100,7 @@ export function ConexionesMcp({ sesion }: { sesion: SesionAccesoMcp }) {
 
   if (q.isError) return (
     <div className="space-y-2">
-      <p role="alert">No se pudieron consultar tus conexiones. Comprueba que tu empresa esté habilitada para el piloto y que tengas permisos financieros.</p>
+      <p role="alert" className="text-body-sm text-destructive">No se pudieron consultar tus conexiones. Comprueba que tu empresa esté habilitada para el piloto y que tengas permisos financieros.</p>
       <Button variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}>Reintentar</Button>
     </div>
   );

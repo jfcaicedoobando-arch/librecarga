@@ -62,6 +62,12 @@ const MODULOS_MIGRADOS: readonly string[] = [
   "src/features/auth",
   "src/features/legal",
   "src/components/layout",
+  // Ronda 3 (PR #734) — módulos restantes sellados.
+  "src/components/empty",
+  "src/components/feedback",
+  "src/features/notificaciones",
+  "src/features/search",
+  "src/features/dev",
 ];
 
 /** Escalones crudos de Tailwind prohibidos en los módulos migrados. */

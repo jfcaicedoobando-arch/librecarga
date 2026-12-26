@@ -47,6 +47,7 @@ describe("AgenteLayout — paridad entre portales", () => {
     renderAgente();
     const skip = screen.getByRole("link", { name: "Saltar al contenido principal" });
     expect(skip.className).toContain("focus:bg-card");
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByText(/Agencia MX · Portal del Agente/)).toBeInTheDocument();
   });
 

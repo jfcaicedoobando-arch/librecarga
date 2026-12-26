@@ -33,7 +33,6 @@ const EXCLUDED_PREFIXES: readonly string[] = [
  * Sólo puede decrecer.
  */
 const RAW_HEADING_DEBT: readonly string[] = [
-  "src/components/empty/EmptyState.tsx",
   "src/components/shared/states/ErrorState.tsx",
   "src/components/layout/SeleccionaOrganizacion.tsx",
 ];

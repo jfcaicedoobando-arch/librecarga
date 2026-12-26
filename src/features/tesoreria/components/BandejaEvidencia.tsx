@@ -108,8 +108,8 @@ function RevisionMes({ cuenta, mes }: { cuenta: string; mes: string }) {
     <>
       <AperturaBancaria datos={q.data} />
       {filas.some((x) => x.estado === "Revisar baja") && (
-        <Alert>
-          <AlertTriangle className="size-4 text-warning" aria-hidden />
+        <Alert variant="warning">
+          <AlertTriangle className="size-4" aria-hidden />
           <AlertDescription>
             Hay vínculos con apuntes dados de baja. Filtra por «Revisar baja» y abre el detalle antes de dar
             por conciliado el periodo. El importe continúa reservado hasta que se revierta el vínculo.

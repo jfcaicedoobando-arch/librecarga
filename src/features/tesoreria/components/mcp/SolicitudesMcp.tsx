@@ -11,7 +11,7 @@ import { RevisarMcp } from "./RevisarMcp";
 function Bandeja({ sesion, abrir, consulta: q }: {
   sesion: SesionMcp; abrir: (id: string) => void; consulta: ReturnType<typeof useBandejaMcp>;
 }) {
-  if (q.isError) return <p role="alert">Verifica tu empresa y permisos antes de consultar propuestas.</p>;
+  if (q.isError) return <p role="alert" className="text-body-sm text-destructive">Verifica tu empresa y permisos antes de consultar propuestas.</p>;
   if (!q.data) return <p role="status">Consultando propuestas…</p>;
   return (
     <>

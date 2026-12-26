@@ -91,8 +91,8 @@ export function ReaprobacionTarifaBanner({ cotizacionId, estado, estadoCotizacio
   }
 
   return (
-    <Alert variant="default" className="border-warning bg-warning/10">
-      <AlertTriangle className="h-4 w-4 text-warning" />
+    <Alert variant="warning">
+      <AlertTriangle className="size-4" />
       <AlertTitle>Tarifa pendiente de re-aprobación</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>

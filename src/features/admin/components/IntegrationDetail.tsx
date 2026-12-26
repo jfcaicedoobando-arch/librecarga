@@ -88,7 +88,9 @@ function Actions({ item, controls }: { item: Integration; controls: Controls }) 
             maxLength={240}
             required
           />
-          {pending.revision !== item.revision && <p role="alert">La vinculación cambió. Cancela y revisa el estado.</p>}
+          {pending.revision !== item.revision && (
+            <Alert variant="destructive"><AlertDescription>La vinculación cambió. Cancela y revisa el estado.</AlertDescription></Alert>
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" disabled={busy} variant="outline" onClick={() => { setReason(""); setPending(null); }}>
               Cancelar
@@ -152,6 +154,7 @@ export function IntegrationDetail({ org, close }: { org: string; close: () => vo
       open
       onOpenChange={open => { if (!open && !busy) close(); }}
       busy={busy}
+      isDirty={Boolean(controls.pending && controls.reason.trim())}
       icon={Cable}
       title={<span className="break-words">{item?.name ?? "Integración con LibrePaq"}</span>}
       description={`LibreCarga y LibrePaq${item ? " · " + item.rfc : ""}`}

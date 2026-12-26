@@ -16,6 +16,8 @@ interface Props {
   onRetry?: () => void;
   /** Indica que la operación de reintento está en curso */
   retrying?: boolean;
+  /** Etiqueta personalizada del botón de reintento. */
+  retryLabel?: string;
   /** Clases extra */
   className?: string;
 }
@@ -25,6 +27,7 @@ export function ErrorStateInline({
   message,
   onRetry,
   retrying = false,
+  retryLabel = "Reintentar",
   className,
 }: Props) {
   return (
@@ -38,8 +41,8 @@ export function ErrorStateInline({
     >
       <AlertTriangle className="h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
       <div className="space-y-1">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-foreground max-w-md break-words">{message}</p>
+        <p className="text-body font-medium">{title}</p>
+        <p className="text-body-sm text-foreground max-w-md break-words">{message}</p>
       </div>
       {onRetry && (
         <Button
@@ -50,7 +53,7 @@ export function ErrorStateInline({
           className="gap-2 text-foreground"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", retrying && "animate-spin")} aria-hidden="true" />
-          {retrying ? "Reintentando…" : "Reintentar"}
+          {retrying ? "Reintentando…" : retryLabel}
         </Button>
       )}
     </div>

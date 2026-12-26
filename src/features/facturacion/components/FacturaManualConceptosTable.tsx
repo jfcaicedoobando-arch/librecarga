@@ -9,6 +9,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useId, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/shared/NumericInput";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import {
@@ -72,7 +73,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
             onClick={add}
             className="text-primary hover:text-primary hover:bg-primary/10"
           >
-            <Plus className="h-4 w-4 mr-1" /> Agregar concepto
+            <Plus className="size-4 mr-1" /> Agregar concepto
           </Button>
         }
       >
@@ -85,7 +86,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
             return (
               <div key={getKey(c)} className="grid grid-cols-1 sm:grid-cols-12 gap-3 px-3 py-3 items-end">
                 <div className="min-w-0 sm:col-span-8">
-                  <label className="block text-label text-muted-foreground mb-1" htmlFor={`concepto-descripcion-${idx}`}>Descripción</label>
+                  <Label size="sm" className="block text-muted-foreground mb-1" htmlFor={`concepto-descripcion-${idx}`}>Descripción</Label>
                   <Input
                     ref={idx === conceptos.length - 1 ? descripcionUltimoConcepto : undefined}
                     id={`concepto-descripcion-${idx}`}
@@ -97,7 +98,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
                   />
                 </div>
                 <div className="min-w-0 sm:col-span-4">
-                  <label className="block text-label text-muted-foreground mb-1" htmlFor={`concepto-clave-${idx}`}>Clave SAT</label>
+                  <Label size="sm" className="block text-muted-foreground mb-1" htmlFor={`concepto-clave-${idx}`}>Clave SAT</Label>
                   <Input
                     id={`concepto-clave-${idx}`}
                     value={c.clave_sat ?? ""}
@@ -165,7 +166,7 @@ export function FacturaManualConceptosTable({ conceptos, moneda, onChange }: Pro
                       aria-describedby={conceptos.length === 1 ? requisitoConceptoId : undefined}
                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="size-4" />
                     </Button>
                   </div>
                 </div>

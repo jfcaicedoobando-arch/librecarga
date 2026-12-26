@@ -46,7 +46,7 @@ export default function Seguridad() {
           </Card>
         </div>
 
-        <div className="prose prose-sm mt-12 max-w-none space-y-4 text-foreground/85">
+        <div className="mt-12 max-w-none space-y-4 text-foreground/85">
           <h2 className="text-xl font-semibold">Datos que recabamos</h2>
           <p>
             Recabamos los datos necesarios para operar la plataforma: información de la cuenta
@@ -104,7 +104,7 @@ export default function Seguridad() {
           </div>
           <a
             href="mailto:contacto@librecarga.com"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 md:min-h-0 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Mail className="size-4" /> Contactar al equipo
           </a>

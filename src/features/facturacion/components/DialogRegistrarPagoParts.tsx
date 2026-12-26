@@ -87,7 +87,7 @@ export function NotasPago({
         </p>
       )}
       {montoNum > 0 && tcBloqueado && (
-        <Alert className="border-warning/40 bg-warning/5">
+        <Alert variant="warning">
           <AlertDescription className="text-body-sm">
             {cruceNoSoportado ? (
               <>
@@ -113,7 +113,7 @@ export function NotasPago({
         </Alert>
       )}
       {pueIncompleto && (
-        <Alert className="border-warning/40 bg-warning/5">
+        <Alert variant="warning">
           <AlertDescription className="text-body-sm">
             Esta factura es <strong>PUE</strong> (pago en una sola exhibición): el cobro debe
             liquidar el <strong>saldo total</strong>. Si el cliente abona parcialmente, cambia la

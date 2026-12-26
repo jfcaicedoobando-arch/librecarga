@@ -45,9 +45,11 @@ export function DialogCobroLoteCliente(p: Props) {
     <>
       <FormDialogCancelarBoton onCancelar={() => p.onOpenChange(false)} disabled={s.guardando} />
       <Hint label={s.error ?? undefined}>
-        <Button onClick={s.submit} disabled={!!s.error} loading={s.guardando}>
-          {s.guardando ? "Guardando…" : "Aplicar cobro en lote"}
-        </Button>
+        <span className="inline-flex">
+          <Button onClick={s.submit} disabled={!!s.error} loading={s.guardando}>
+            {s.guardando ? "Guardando…" : "Aplicar cobro en lote"}
+          </Button>
+        </span>
       </Hint>
     </>
   );

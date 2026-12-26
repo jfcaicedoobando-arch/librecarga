@@ -10,7 +10,7 @@ export function CotejoTextoPdf({ resultado, alCambiar }: Props) {
   const { evidencia, cotejo, revisado, revisar } = resultado;
   if (!evidencia) return <p role="status">Comparando la lectura con el texto del PDF original…</p>;
   if (evidencia === "no-verificado") return (
-    <p role="alert">No se pudo verificar el original de esta versión. Actualiza la lista y vuelve a abrir la revisión.</p>
+    <p role="alert" className="text-body-sm text-destructive">No se pudo verificar el original de esta versión. Actualiza la lista y vuelve a abrir la revisión.</p>
   );
   if (typeof evidencia !== "object" || !cotejo || (!cotejo.comparados && !evidencia.movimientos.length &&
       !cotejo.diferencias.length && !evidencia.sinMovimientos.length)) {
@@ -27,7 +27,7 @@ export function CotejoTextoPdf({ resultado, alCambiar }: Props) {
       {!!evidencia.sinMovimientos.length && <p>El original incluye el texto «Sin movimientos». Confirma el periodo y los saldos.</p>}
       {diferencias.length > 0 && (
         <>
-          <p role="alert">Diferencias por revisar · {diferencias.length}. Corrige la lectura o coteja cada diferencia con el original.</p>
+          <p role="alert" className="text-body-sm text-destructive">Diferencias por revisar · {diferencias.length}. Corrige la lectura o coteja cada diferencia con el original.</p>
           <ul className="max-h-40 list-disc space-y-1 overflow-auto break-words pl-4" tabIndex={0} aria-label="Diferencias con el PDF">
             {diferencias.map((aviso, i) => <li key={i}>{aviso}</li>)}
           </ul>

@@ -166,7 +166,7 @@ export function CatalogoClavesSATTabla({ estado, ocultar, children }: Props) {
   if (ocultar) return null;
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table className="min-w-[540px]">
         <TableHeader>
           <TableRow>
             <DetailTableHead className="w-[30%]">Nombre</DetailTableHead>

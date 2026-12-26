@@ -3,6 +3,7 @@
  * La factura es fija: sólo se elige el anticipo con saldo a favor y el monto.
  * El estado y las validaciones viven en `useAplicarAnticipoDesdeFactura`.
  */
+import { useState } from "react";
 import { FechaAplicacionAyuda } from "./FechaAplicacionAyuda";
 import { ArrowRightLeft, AlertTriangle } from "lucide-react";
 import { esMismoEmbarque } from "@/features/anticipos-proveedor/domain/ordenAnticiposPorEmbarque";
@@ -55,10 +56,11 @@ export function AplicarAnticipoDesdeFacturaDialog({
     facturaFechaEmision,
   });
 
+  const [fechaInvalida, setFechaInvalida] = useState(false);
   const footer = (
     <>
       <FormDialogCancelarBoton onCancelar={() => f.handleOpenChange(false)} disabled={f.isPending} />
-      <Button onClick={f.onSubmit} disabled={!f.anticipoId || Boolean(f.errorFecha)} loading={f.isPending}>
+      <Button onClick={f.onSubmit} disabled={!f.anticipoId || Boolean(f.errorFecha) || fechaInvalida} loading={f.isPending}>
         {f.isPending ? "Aplicando…" : "Aplicar anticipo"}
       </Button>
     </>
@@ -112,6 +114,7 @@ export function AplicarAnticipoDesdeFacturaDialog({
             name="fechaAplicacion"
             value={f.fecha}
             onChange={f.setFecha}
+            onInvalidChange={setFechaInvalida}
             calendarMin={f.fechaMinima}
             calendarMax={hoyMx()}
             className="w-full"

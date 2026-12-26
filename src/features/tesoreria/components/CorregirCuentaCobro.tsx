@@ -119,14 +119,14 @@ function EditorCuenta({ detalle }: Props) {
     </Select>
     {cuentas.isError && <Button variant="outline" onClick={() => void cuentas.refetch()}>Reintentar cuentas</Button>}
     {cuentas.isSuccess && !opciones.length && <p>No hay otra cuenta activa de esa moneda.</p>}
-    {previo && <p role="alert">El cobro es anterior al inicio de la cuenta. No registres otro abono. Pide al despacho cotejar el depósito histórico en LibrePaq y el saldo de apertura antes de corregir la cuenta.</p>}
+    {previo && <p role="alert" className="text-body-sm text-destructive">El cobro es anterior al inicio de la cuenta. No registres otro abono. Pide al despacho cotejar el depósito histórico en LibrePaq y el saldo de apertura antes de corregir la cuenta.</p>}
     {version && <div className="space-y-2">
       <p role="status">{pago.cuenta_bancaria_id ? "Se retirará el abono de la cuenta actual y se registrará" : "Se registrará un abono"} en {destino && etiquetaCuenta(destino)}. El importe, la factura y el complemento se conservan.</p>
       <Label htmlFor="motivo-cuenta-cobro">Motivo y referencia del comprobante</Label>
       <Textarea id="motivo-cuenta-cobro" minLength={10} maxLength={500} disabled={ocupado} value={motivo} onChange={e => anotar(e.target.value)} />
       <p>Escribe al menos 10 caracteres. Omite datos bancarios completos.</p>
     </div>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="text-body-sm text-destructive">{error}</p>}
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" disabled={ocupado} onClick={() => { limpiar(); abrir(false); }}>Cancelar</Button>
       <Button disabled={!habilitado} onClick={revisar}>

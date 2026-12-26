@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { ResponsiveDataTable } from "@/components/shared/dataTable/ResponsiveDataTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAnticiposProveedor, type AnticipoProveedorRow } from "../hooks/useAnticiposProveedor";
 import { RegistrarAnticipoDialog } from "../components/RegistrarAnticipoDialog";
@@ -74,11 +75,11 @@ export default function AnticiposProveedor() {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="w-full md:w-64">
-              <label className="text-overline text-muted-foreground mb-1.5 block">
+              <Label htmlFor="anticipos-estado" className="text-overline text-muted-foreground mb-1.5 block">
                 Estado
-              </label>
+              </Label>
               <Select value={estado} onValueChange={setEstado}>
-                <SelectTrigger>
+                <SelectTrigger id="anticipos-estado">
                   <SelectValue placeholder="Todos los estados" />
                 </SelectTrigger>
                 <SelectContent>
@@ -93,11 +94,11 @@ export default function AnticiposProveedor() {
             </div>
 
             <div className="w-full md:w-80">
-              <label className="text-overline text-muted-foreground mb-1.5 block">
+              <Label htmlFor="anticipos-proveedor" className="text-overline text-muted-foreground mb-1.5 block">
                 Proveedor
-              </label>
+              </Label>
               <Select value={proveedorId} onValueChange={setProveedorId}>
-                <SelectTrigger>
+                <SelectTrigger id="anticipos-proveedor">
                   <SelectValue placeholder="Todos los proveedores" />
                 </SelectTrigger>
                 <SelectContent>
@@ -111,14 +112,14 @@ export default function AnticiposProveedor() {
               </Select>
             </div>
             <div className="w-full md:w-64">
-              <label className="text-overline text-muted-foreground mb-1.5 block">
+              <Label htmlFor="anticipos-vinculo" className="text-overline text-muted-foreground mb-1.5 block">
                 Vínculo con embarque
-              </label>
+              </Label>
               <Select
                 value={soloSinEmbarque ? "sin" : "todos"}
                 onValueChange={(v) => setSoloSinEmbarque(v === "sin")}
               >
-                <SelectTrigger aria-label="Filtrar anticipos por vínculo con embarque">
+                <SelectTrigger id="anticipos-vinculo" aria-label="Filtrar anticipos por vínculo con embarque">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

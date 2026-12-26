@@ -105,7 +105,7 @@ export default function BrokerLayout() {
       <div className="hidden sm:block">
         <PortalBreadcrumbsBar breadcrumbs={breadcrumbs} />
       </div>
-      <main id="broker-main" className="flex-1">
+      <main id="broker-main" tabIndex={-1} className="flex-1">
         <PageContainer noSpacing>
           <ErrorBoundary resetKey={pathname}>
             <Outlet />

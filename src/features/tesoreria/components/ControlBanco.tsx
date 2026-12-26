@@ -38,7 +38,7 @@ export function AperturaBancaria({ datos }: { datos: Bandeja }) {
                   {monto(diferencia, datos.moneda)}
                 </p>
                 {item.alCorte != null && (
-                  <p role="alert">
+                  <p role="alert" className="text-body-sm text-warning">
                     Al cierre anterior el auxiliar incluía movimientos con baja posterior. Su saldo al corte era{" "}
                     {monto(item.alCorte, datos.moneda)}. Revisa sus fechas de baja antes de explicar la diferencia.
                   </p>

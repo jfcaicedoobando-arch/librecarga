@@ -22,8 +22,8 @@ export function PreviewResult({ data }: { data: HistoryPreview }) {
       </dl>
       <p>Aperturas incluidas · {data.openings}. Pendientes fuera del lote · {data.deferred}.</p>
       {data.issues.length > 0 && (
-        <Alert>
-          <AlertTriangle className="size-4 text-warning" aria-hidden />
+        <Alert variant="warning">
+          <AlertTriangle className="size-4" aria-hidden />
           <AlertTitle>Motivos de revisión</AlertTitle>
           <AlertDescription>
             <ul className="mt-1 space-y-1">

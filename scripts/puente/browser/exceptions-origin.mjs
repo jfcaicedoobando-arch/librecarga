@@ -5,6 +5,10 @@ import { sql } from "../local-docker.mjs";
 import { runLocal } from "./driver.mjs";
 
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
+const pick = async (page, scope, comboName, optionName) => {
+  await scope.getByRole("combobox", { name: comboName }).click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+};
 const edge = (session, org) => (action, rest = {}) => call("lc", "/functions/v1/librepaq-sync", {
   method: "POST", token: session.access_token, body: { action, org, ...rest },
 });
@@ -77,7 +81,7 @@ await runLocal(async (open) => {
   const { page } = dashboard;
   await page.getByRole("tab", { name:"Excepciones" }).click();
   const cases = page.getByRole("region", { name:"Centro de excepciones" });
-  await cases.getByRole("combobox", { name:"Área" }).selectOption("operaciones");
+  await pick(page, cases, "Área", "Operaciones");
   await cases.getByText(new RegExp("^"+expected+" casos")).waitFor();
   if (expected > 25) {
     await button(cases,"Siguiente").click();
@@ -89,7 +93,8 @@ await runLocal(async (open) => {
   const locate = scope => scope.locator('li[data-exception="' + id + '"]');
   const detail = locate(cases);
   await button(detail, "Gestionar caso").click();
-  await detail.getByRole("combobox", { name:"Asignar a" }).selectOption(uid);
+  const workerName = initial.owners.find(o => o.id === uid).name;
+  await pick(page, detail, "Asignar a", workerName);
   await button(detail, "Asignar").click();
   await detail.getByText("Seguimiento actualizado.").waitFor();
   const own = await list(operator);

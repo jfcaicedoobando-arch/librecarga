@@ -4,6 +4,7 @@ import { aUSD } from "@/lib/financial/costosUSD";
 import { Card, CardContent } from "@/components/ui/card";
 import { Hint } from "@/components/shared/Hint";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useContenedoresEmbarque } from "@/features/embarques/hooks";
 import { useTcInicial, type TcInicial } from "@/features/catalogos/hooks/useTcInicial";
@@ -167,14 +168,14 @@ export function StepCostosPrecios(props: Props) {
           <CardContent className="p-4 space-y-3">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:text-center">
               <div>
-                <label htmlFor="tc-usd-input" className="block text-body-sm text-muted-foreground">Tipo de Cambio USD</label>
+                <Label htmlFor="tc-usd-input" className="block text-body-sm text-muted-foreground">Tipo de Cambio USD</Label>
                 <Input id="tc-usd-input" {...register('tipoCambioUSD')} inputMode="decimal" className="mt-1 min-h-10 sm:text-center [appearance:textfield]" />
                 <p className="text-label text-muted-foreground mt-1">
                   {tcOrigen ?? "Captura el tipo de cambio del día"}
                 </p>
               </div>
               <div>
-                <label htmlFor="tc-eur-input" className="block text-body-sm text-muted-foreground">Tipo de Cambio EUR</label>
+                <Label htmlFor="tc-eur-input" className="block text-body-sm text-muted-foreground">Tipo de Cambio EUR</Label>
                 <Input id="tc-eur-input" {...register('tipoCambioEUR')} inputMode="decimal" className="mt-1 min-h-10 sm:text-center [appearance:textfield]" />
               </div>
               <div className="min-w-0">
